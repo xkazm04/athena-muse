@@ -24,7 +24,10 @@ not guessed by recall.
   core is an explicit act (`make core`), never a query that happens to span two projects. A stamp
   or setting naming a space that no longer exists fails closed to core.
 - **The turn frame.** In a project, every turn is told the project's name, brief, apps and the
-  facts kept there. Core turns get none of it.
+  facts kept there. Core turns get none of it. What a turn recalls on its own leaves out the
+  exchanges its history already sends in full (compared by stored text, before the limit, so older
+  matches take their places), a paired device's copy with the same words included. The `recall` tool
+  leaves nothing out and answers with ids, so a recent exchange can still be found and forgotten.
 - **Erase** deletes the project's memory, conversation and cards and then the project; it is
   refused (409 `space_busy`) while a turn runs there, and no turn starts in a project being
   erased. The desktop asks twice and states what will go.

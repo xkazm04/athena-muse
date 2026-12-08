@@ -33,6 +33,7 @@ from athena.contracts import (
     AppNew,
     Card,
     Surface,
+    Turn,
     TurnPart,
     tool_event,
 )
@@ -201,7 +202,25 @@ def run_turn(
     return _stream(daemon, engine, text, space_id, portal, design, picked)
 
 
-def _frame(daemon: Daemon, space_id: str, text: str) -> str:
+def _episode(text: str, reply: str) -> str:
+    """One exchange as memory keeps it."""
+    return f"Person: {text[:EPISODE_PART_MAX]}\nAthena: {reply[:EPISODE_PART_MAX]}"
+
+
+def _sent(history: list[Turn]) -> list[str]:
+    """The episodes a history already tells in full: each of her turns with the question before it. A
+    reply whose question fell outside the history is not one, so that exchange can still be recalled."""
+    out: list[str] = []
+    asked: str | None = None
+    for t in history:
+        if t["role"] == "person":
+            asked = t["text"]
+        elif asked is not None:
+            out.append(_episode(asked, t["text"]))
+    return out
+
+
+def _frame(daemon: Daemon, space_id: str, text: str, history: list[Turn]) -> str:
     parts = [LAW]
     kept = daemon.memory.kept(space_id)
     if space_id != "":
@@ -221,7 +240,8 @@ def _frame(daemon: Daemon, space_id: str, text: str) -> str:
         parts.append("### Kept for this project" if space_id else "### Kept")
         parts.extend(f"- [{r['id']}] {r['line']}" for r in kept)
     kept_ids = {r["id"] for r in kept}
-    recalled = [r for r in daemon.memory.recall(space_id, text) if r["id"] not in kept_ids]
+    found = daemon.memory.recall(space_id, text, exclude=_sent(history))
+    recalled = [r for r in found if r["id"] not in kept_ids]
     if recalled:
         parts.append("### From memory")
         parts.extend(f"- [{r['id']}] {r['line']}" for r in recalled)
@@ -230,8 +250,8 @@ def _frame(daemon: Daemon, space_id: str, text: str) -> str:
 
 def _messages(daemon: Daemon, space_id: str, text: str) -> list[dict[str, Any]]:
     # The person turn is already stored, so it closes the history.
-    system = _frame(daemon, space_id, text)
     history = daemon.conversation.said(space_id, HISTORY_TURNS)
+    system = _frame(daemon, space_id, text, history)
     out: list[dict[str, Any]] = [{"role": "system", "content": system}]
     for t in history:
         out.append({"role": "user" if t["role"] == "person" else "assistant", "content": t["text"]})
@@ -692,9 +712,7 @@ def _stream(
             parts=seen.parts if design is None else None,
             duration_ms=seen.elapsed() if design is None else None,
         )
-        daemon.memory.append_episode(
-            space_id, f"Person: {text[:EPISODE_PART_MAX]}\nAthena: {reply[:EPISODE_PART_MAX]}"
-        )
+        daemon.memory.append_episode(space_id, _episode(text, reply))
         daemon.events.publish({"type": "turn_done", "space_id": space_id, "turn_id": turn_id})
         yield from closing
         done: dict[str, Any] = {"type": "done", "turn_id": turn_id, "waiting": bool(cards)}
@@ -766,8 +784,9 @@ def _sign_add_app(daemon: Daemon, space_id: str, args: dict[str, Any]) -> str:
 def _run_auto(daemon: Daemon, space_id: str, call: ToolCall) -> Dispatched:
     """One of the turn's own AUTO actions: it runs and streams its line, or it is refused."""
     if call.name == "recall":
+        # Asked for outright, so nothing is left out; the ids are what `forget` takes.
         rows = daemon.memory.recall(space_id, str(call.arguments.get("query", "")))
-        result = "\n".join(f"- {r['line']}" for r in rows) or "Nothing found."
+        result = "\n".join(f"- [{r['id']}] {r['line']}" for r in rows) or "Nothing found."
         return Dispatched(result, [tool_event("recall", "Looked through memory")])
     if call.name != "remember":  # an AUTO action this turn did not offer (the stage's sketch, ask)
         return Dispatched("That action is not offered here.", refused=True)

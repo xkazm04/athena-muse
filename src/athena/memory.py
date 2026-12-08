@@ -9,7 +9,7 @@ from __future__ import annotations
 import hashlib
 import re
 import sqlite3
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Any
 
 from athena.clock import mint, now_iso
@@ -71,26 +71,33 @@ class Memory:
     def write_fact(self, space_id: str, text: str) -> MemoryRow:
         return self._insert("fact", space_id, text)
 
-    def recall(self, space_id: str, query: str, limit: int = 8) -> list[MemoryRow]:
-        """Full-text over episodes and facts inside `visible_spaces(space_id)`."""
+    def recall(
+        self, space_id: str, query: str, limit: int = 8, *, exclude: Collection[str] = ()
+    ) -> list[MemoryRow]:
+        """Full-text over episodes and facts inside `visible_spaces(space_id)`. An episode whose stored
+        text is in `exclude` (a handful: each is one bound value) is left out before the limit, so the
+        next match takes its place."""
         terms = _terms(query)
         if not terms:
             return []
         visible = visible_spaces(space_id)
         marks = ",".join("?" * len(visible))
+        out = ",".join("?" * len(exclude))
+        sent = f"AND NOT (m.kind = 'episode' AND m.text IN ({out})) " if exclude else ""
         if self._store.fts:
             match = " OR ".join(f'"{t}"' for t in terms)
             rows = self._store.query(
                 "SELECT m.* FROM memory_fts JOIN memory m ON m.rowid = memory_fts.rowid "
-                f"WHERE memory_fts MATCH ? AND m.space_id IN ({marks}) ORDER BY memory_fts.rank LIMIT ?",
-                (match, *visible, limit),
+                f"WHERE memory_fts MATCH ? AND m.space_id IN ({marks}) {sent}"
+                "ORDER BY memory_fts.rank LIMIT ?",
+                (match, *visible, *exclude, limit),
             )
         else:
             like = " OR ".join("lower(m.text) LIKE ?" for _ in terms)
             rows = self._store.query(
-                f"SELECT m.* FROM memory m WHERE ({like}) AND m.space_id IN ({marks}) "
+                f"SELECT m.* FROM memory m WHERE ({like}) AND m.space_id IN ({marks}) {sent}"
                 "ORDER BY m.rowid DESC LIMIT ?",
-                (*(f"%{t}%" for t in terms), *visible, limit),
+                (*(f"%{t}%" for t in terms), *visible, *exclude, limit),
             )
         return [_row(r) for r in rows]
 
