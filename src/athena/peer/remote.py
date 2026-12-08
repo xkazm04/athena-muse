@@ -14,8 +14,9 @@ The life of one remote message, by ``request_id`` (a ``job_`` id: a job one devi
    turns still running gets 429 ``busy``.
 2. **Buffered.** Each event of the turn is stored as the peer's JSON (:func:`shape`): the same
    ``kind`` vocabulary the phone page reads (``turn.started``, ``text.delta``, ``tool.result``,
-   ``decision.requested``, ``turn.finished``, ``turn.error``). At most :data:`MAX_EVENTS` are kept;
-   the rest are counted.
+   ``decision.requested``, ``turn.finished``, ``turn.error``). At most :data:`MAX_DELTAS`
+   deltas and :data:`MAX_STEPS` other events are kept, and the finish or error always is; the rest
+   are counted. An event's index is its place among those kept.
 3. **Closed**, when the turn ends: a last ``remote.closed {reason, showing, total, footer}`` frame.
    A turn that filed a card ends too, with ``waiting`` true: the card lives in the gate and is
    answered through ``/peer/decisions`` (or by the person here), so no continuation is waited for.
@@ -45,6 +46,7 @@ import json
 import re
 import threading
 import time
+from collections import Counter
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import suppress
 from dataclasses import dataclass, field
@@ -90,8 +92,15 @@ MAX_TEXT_CHARS = 8000
 MAX_TURNS = 32
 #: How many turns one peer may have running (not yet closed) at once; past it, 429 ``busy``.
 MAX_WAITING_PER_PEER = 4
-#: How many events one turn's buffer keeps. Past it the rest are counted, not kept.
-MAX_EVENTS = 2000
+#: How many text deltas one turn's buffer keeps. Past it the rest are counted, not kept: the finish
+#: carries the whole reply.
+MAX_DELTAS = 2000
+#: How many other events (tools, cards) it keeps, apart from the deltas so a long reply cannot push
+#: them out. The first finish and the first error are kept even past it.
+MAX_STEPS = 2000
+TERMINAL_KINDS = ("turn.finished", "turn.error")
+#: How much of the reply the finish carries. A longer one is cut there, and the text says so.
+MAX_REPLY_CHARS = 500_000
 #: A turn stream that carries nothing for this long ends, and its reader comes back with ``from``.
 STREAM_QUIET_S = 15.0
 #: The relay's socket patience: past the peer's quiet window, so only a dead peer trips it.
@@ -155,6 +164,7 @@ class RemoteTurn:
     peer_name: str
     touched: float
     events: list[dict[str, Any]] = field(default_factory=list)
+    kept: Counter[str] = field(default_factory=Counter)
     total: int = 0
     closed: dict[str, Any] | None = None
 
@@ -212,8 +222,9 @@ class RemoteTurns:
                 return
             turn.total += 1
             turn.touched = self._clock()
-            if len(turn.events) < MAX_EVENTS:
+            if _has_room(turn, payload["kind"]):
                 turn.events.append(payload)
+                turn.kept[payload["kind"]] += 1
             self._cond.notify_all()
 
     def close(self, turn: RemoteTurn, why: str) -> None:
@@ -259,6 +270,15 @@ class RemoteTurns:
                 return
 
 
+def _has_room(turn: RemoteTurn, kind: str) -> bool:
+    deltas = turn.kept["text.delta"]
+    if kind == "text.delta":
+        return deltas < MAX_DELTAS
+    if kind in TERMINAL_KINDS and not turn.kept[kind]:
+        return True
+    return len(turn.events) - deltas < MAX_STEPS
+
+
 def _moved(turn: RemoteTurn, index: int) -> bool:
     return index < len(turn.events) or turn.closed is not None
 
@@ -292,15 +312,20 @@ def _drain(
     """Worker thread: copy the daemon's turn into the buffer, then close it."""
     why = "finished"
     reply: list[str] = []
+    said = 0
     try:
         for event in _chain(first, rest):
             payload = shape(event)
             if payload is None:
                 continue
             if payload["kind"] == "text.delta":
-                reply.append(payload["text"])
+                if piece := payload["text"][: max(0, MAX_REPLY_CHARS - said)]:
+                    reply.append(piece)
+                said += len(payload["text"])
             elif payload["kind"] == "turn.finished":
                 payload["text"] = "".join(reply).strip()
+                if said > MAX_REPLY_CHARS:
+                    payload["text"] += f"\n(showing {MAX_REPLY_CHARS} of {said})"
             elif payload["kind"] == "turn.error":
                 why = "error"
             turns.append(turn, payload)

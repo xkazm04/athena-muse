@@ -270,12 +270,64 @@ def test_one_peer_may_have_only_a_few_turns_running() -> None:
 def test_the_buffer_keeps_a_cap_and_says_what_it_dropped() -> None:
     turns = remote.RemoteTurns()
     turn = turns.file(row())
-    for n in range(remote.MAX_EVENTS + 5):
+    for n in range(remote.MAX_DELTAS + 5):
         turns.append(turn, {"kind": "text.delta", "text": str(n)})
     turns.close(turn, "finished")
     turns.append(turn, {"kind": "text.delta", "text": "late"})  # a closed turn takes no more
-    assert turn.closed is not None and turn.total == remote.MAX_EVENTS + 5
-    assert turn.closed["footer"] == f"(showing {remote.MAX_EVENTS} of {remote.MAX_EVENTS + 5})"
+    assert turn.closed is not None and turn.total == remote.MAX_DELTAS + 5
+    assert turn.closed["footer"] == f"(showing {remote.MAX_DELTAS} of {remote.MAX_DELTAS + 5})"
+
+
+def drained(deltas: int, *after: dict[str, Any]) -> tuple[remote.RemoteTurns, remote.RemoteTurn]:
+    """A turn of ``deltas`` two-character deltas, then ``after``, through the worker's own drain."""
+    turns = remote.RemoteTurns()
+    turn = turns.file(row())
+    words = ({"type": "text", "delta": "x "} for _ in range(deltas))
+    remote._drain(turns, turn, {"type": "start", "turn_id": "turn_1"}, (e for s in (words, after) for e in s))
+    return turns, turn
+
+
+CARD = {"type": "card", "card": {"id": "card_1", "action": "propose_brief", "label": "L"}}
+DONE = {"type": "done", "turn_id": "turn_1", "waiting": True}
+
+
+@pytest.mark.parametrize("deltas", [1500, 1998, 2500, 6000])
+def test_a_long_reply_keeps_its_card_and_its_finish_with_the_whole_text(deltas: int) -> None:
+    turns, turn = drained(deltas, CARD, DONE)
+    got = frames("".join(turns.frames(turn)))
+    assert [e["kind"] for _, e in got[-3:]] == ["decision.requested", "turn.finished", "remote.closed"]
+    assert got[-2][1]["text"] == ("x " * deltas).strip()
+    # Ids stay the position in what was kept, so a reader that comes back with `from` misses nothing.
+    assert [i for i, _ in got[:-1]] == list(range(len(got) - 1))
+    resumed = frames("".join(turns.frames(turn, len(got) - 3)))
+    assert resumed == got[-3:]
+    closed = got[-1][1]
+    assert (closed["showing"], closed["total"]) == (len(got) - 1, deltas + 3)
+    assert bool(closed["footer"]) == (closed["showing"] < closed["total"])
+
+
+def test_a_long_reply_that_stops_keeps_its_error() -> None:
+    _, turn = drained(2500, {"type": "error", "error": "engine_unavailable", "reason": "it stopped"})
+    assert turn.events[-1] == {"kind": "turn.error", "reason": "engine_unavailable", "detail": "it stopped"}
+    assert turn.closed is not None and turn.closed["reason"] == "error"
+
+
+def test_a_runaway_turn_stays_bounded_and_still_ends() -> None:
+    tool = {"type": "tool", "name": "recall", "label": "Looked"}
+    over = remote.MAX_STEPS + 50
+    error = {"type": "error", "error": "engine_unavailable", "reason": "it stopped"}
+    _, turn = drained(remote.MAX_DELTAS + 50, *[tool] * over, DONE, *[error] * 50)
+    kinds = [e["kind"] for e in turn.events]
+    assert kinds.count("text.delta") == remote.MAX_DELTAS
+    assert len(kinds) == remote.MAX_DELTAS + remote.MAX_STEPS + 2  # one finish and one error past it
+    assert kinds[-2:] == ["turn.finished", "turn.error"]
+    assert turn.closed is not None and turn.closed["total"] == remote.MAX_DELTAS + 50 + over + 52
+
+
+def test_the_finish_text_is_cut_at_its_ceiling_and_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(remote, "MAX_REPLY_CHARS", 5)
+    _, turn = drained(4, DONE)
+    assert turn.events[-1]["text"] == "x x x\n(showing 5 of 8)"
 
 
 def test_a_turn_nobody_touched_is_forgotten_and_a_quiet_stream_ends_open() -> None:

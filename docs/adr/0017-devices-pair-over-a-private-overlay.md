@@ -98,7 +98,9 @@ Athena being told the fleet in her turn frame.
 A paired device granted `chat` sends `POST /peer/message {text}` (at most 8000 characters) and the
 **daemon** runs it: `remote.py` builds the engine as `/run` does, takes the turn's slot at once (no
 engine answers 503, a refusal a turn can make answers now), files the turn under a `job_` id and drains
-`run_turn(daemon, engine, text, "")` on a worker thread into a buffer of at most 2000 events, closed with
+`run_turn(daemon, engine, text, "")` on a worker thread into a buffer of at most 2000 text deltas
+and, counted apart so a long reply cannot push them out, 2000 other events; the finish (with the whole
+reply, cut and marked past 500,000 characters) or the error is always kept. The buffer is closed with
 `remote.closed {reason, showing, total, footer}` and forgotten after 10 minutes with nothing new. A peer
 with four turns still running gets 429 `busy`. The sender reads `GET /peer/turns/<id>?from=n` as SSE with
 an `id:` per event (only the sender, else 403 `not_sender`; a stream quiet for 15 s ends with `retry`).
