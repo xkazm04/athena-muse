@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+  <title>Athena · Five decisions</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="athena.js"></script>
+</head>
+<body data-case="art">
+  <div class="shell">
+    <header>
+      <div class="line">
+        <button id="athena" class="brand" data-action="commands" title="Ask Athena · Ctrl K" aria-label="Athena commands"></button>
+        <span class="slash"></span>
+        <button id="space" class="quiet" data-action="switch" title="Switch project or twin"></button>
+      </div>
+      <div class="line controls">
+        <span class="sim">Simulated</span>
+        <button id="devices" class="icon" data-action="devices" title="Devices and sync" aria-label="Devices and sync"></button>
+        <div class="pager">
+          <button class="icon" data-action="prev" title="Previous scenario" aria-label="Previous scenario"></button>
+          <button id="position" data-action="switch" aria-label="All five scenarios"></button>
+          <button class="icon" data-action="next" title="Next scenario" aria-label="Next scenario"></button>
+        </div>
+      </div>
+    </header>
+    <main id="canvas" aria-labelledby="heading"></main>
+    <footer>
+      <form id="composer" autocomplete="off">
+        <button type="button" class="icon" id="suggest" data-action="commands" aria-label="Show requests and shortcuts" title="Try a request"></button>
+        <input id="request" type="text" maxlength="300" aria-label="Ask Athena or change projects" placeholder="Ask Athena or switch projects…" spellcheck="false">
+        <button type="button" id="engine" data-action="model" title="Project model, effort and benchmarks"></button>
+        <button id="go" class="icon" type="submit" aria-label="Submit request"></button>
+      </form>
+    </footer>
+  </div>
+  <div id="toast" role="status" hidden></div>
+  <dialog id="modal" aria-labelledby="modalHeading"></dialog>
+  <input type="file" id="import" accept=".json,application/json" hidden>
+  <noscript>Enable JavaScript to run the five offline simulations.</noscript>
+</body>
+</html>

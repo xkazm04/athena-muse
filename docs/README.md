@@ -1,6 +1,7 @@
 # Docs index
 
 - [features](features/README.md) - what is built: chore onboarding, Twins; and what is still open
+- [Universal interface](concepts/universal-ui/index.html) - five interactive, simulated workspaces in one viewport. [Walkthrough and offline packaging](concepts/universal-ui/README.md)
 - [Athena as a personal agent](concepts/personal-agent/index.html) - December 2026 product study, simulated desktop prototype and pilot plan. Open the HTML file locally. [Proposed ADR 0029](adr/0029-the-desktop-owns-delegation.md)
 - [concepts/blue-hour-onboarding](concepts/blue-hour-onboarding/README.md) - the first run as Blue Hour; key paste and probe built, the rest parked
 - [concepts/business-channel](concepts/business-channel/README.md) - a real business (an AI-music channel) walked through Athena; gap map and phased plan
