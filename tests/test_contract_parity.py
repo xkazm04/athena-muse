@@ -247,3 +247,16 @@ def test_app_shapes_match() -> None:
     for cap in ("APP_FILE_MAX_BYTES", "DEVICE_APPS_MAX"):
         m = re.search(rf"export const {cap} = (\d+);", TS)
         assert m and int(m.group(1)) == getattr(contracts, cap), cap
+
+
+def test_memory_shapes_match() -> None:
+    # ADR 0038, 0039: memory's shapes, its caps and who wrote a row, optional on one side exactly when
+    # on the other.
+    for name in ("MemoryRow", "ForgottenRow", "ForgottenList", "MemoryText", "MemoryMoveBody"):
+        assert _ts_interface_keys(name) == _py_keys(name), name
+    for name in ("MemorySettings", "MemorySettingsBody", "CoreRecallBody", "SpaceSummary"):
+        assert _ts_interface_keys(name) == _py_keys(name), name
+    assert _ts_union("MemoryBy") == set(typing.get_args(contracts.MemoryBy))
+    for cap in ("MEMORY_TEXT_MAX", "MEMORY_UNDO_S", "EPISODE_DAYS_MAX"):
+        m = re.search(rf"export const {cap} = (\d+);", TS)
+        assert m and int(m.group(1)) == getattr(contracts, cap), cap

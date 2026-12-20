@@ -186,7 +186,7 @@ def test_a_refusal_from_dispatch_is_an_error(
 ) -> None:
     _, token = _lease(client, daemon)
 
-    def dispatch(*_: object) -> Dispatched:
+    def dispatch(*_: object, **__: object) -> Dispatched:  # dispatch also takes who asks (ADR 0039)
         if isinstance(answer, ApiError):
             raise answer
         return answer

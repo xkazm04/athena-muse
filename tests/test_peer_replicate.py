@@ -199,6 +199,36 @@ def test_the_manifest_asks_for_a_token_and_a_sane_query(fleet: Fleet) -> None:
     assert call(fleet.url, "GET", "/peer/brain/manifest?after=mem_000000000001", token=TOKEN).status == 400
 
 
+def test_the_persons_changes_stay_local_and_are_never_a_conflict(fleet: Fleet) -> None:
+    """ADR 0039: an edited row is not served; a row deleted, edited or moved here is not filed again
+    when a fresh pass offers it, and no conflict is kept. A pulled row names the device it came from."""
+    put(fleet.server.memory, "mem_0000000000b1", "kept as said", "2026-01-01T00:00:00Z", "fact")
+    put(fleet.server.memory, "mem_0000000000b2", "to be reworded", "2026-01-01T00:00:01Z", "fact")
+    put(fleet.server.memory, "mem_0000000000b3", "an exchange", "2026-01-01T00:00:02Z")
+    put(fleet.server.memory, "mem_0000000000b4", "to be moved", "2026-01-01T00:00:03Z", "fact")
+    fleet.server.memory.edit("", "mem_0000000000b2", "reworded on the server")
+    assert call(fleet.url, "GET", "/peer/brain/file?id=mem_0000000000b2", token=TOKEN).status == 404
+    assert pull(fleet).pulled == 3
+    got = fleet.client.memory.get("mem_0000000000b1")
+    assert (got["by"], got["device"]) == ("device", SERVER)
+
+    fleet.client.memory.delete("", "mem_0000000000b1")
+    fleet.client.memory.edit("", "mem_0000000000b3", "an exchange, as I recall it")
+    space = fleet.client.store.run(
+        "INSERT INTO spaces(id, name, brief, apps, hue, created, updated) "
+        "VALUES ('spc_0000000000aa', 'P', '', '[]', 1, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')"
+    )
+    assert space == 1
+    fleet.client.memory.move("", "mem_0000000000b4", "spc_0000000000aa")
+    fleet.client.puller.cursors_path.unlink()  # a fresh pairing reads everything again
+    fleet.client.puller._cursors.clear()
+    again = pull(fleet)
+    assert (again.pulled, again.skipped, again.conflicts) == (0, 3, 0)
+    assert fleet.client.memory.forgotten("")[0]["id"] == "mem_0000000000b1"
+    assert fleet.client.memory.get("mem_0000000000b3")["line"] == "an exchange, as I recall it"
+    assert fleet.client.memory.get("mem_0000000000b4")["space_id"] == "spc_0000000000aa"
+
+
 def test_receive_is_idempotent_and_strict() -> None:
     memory = Memory(Store(":memory:"))
     row = {"id": "mem_0000000000e1", "kind": "fact", "text": "t", "created": "2026-01-01T00:00:00Z"}

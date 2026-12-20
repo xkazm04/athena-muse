@@ -1,6 +1,6 @@
 # 0017 - Devices pair over a private overlay, and Settings draws them
 
-Status: accepted
+Status: accepted; memory replication amended by [0039](0039-memory-the-person-can-correct-and-where-it-came-from.md) (the person's edits, moves and deletes are local: an edited row is not served, and a row changed here is not filed again)
 Date: 2026-11-01
 
 ## Context

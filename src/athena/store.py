@@ -19,8 +19,15 @@ CREATE TABLE IF NOT EXISTS spaces (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, brief TEXT NOT NULL, apps TEXT NOT NULL,
   hue INTEGER NOT NULL, created TEXT NOT NULL, updated TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS memory (
-  id TEXT PRIMARY KEY, kind TEXT NOT NULL, text TEXT NOT NULL, space_id TEXT NOT NULL, created TEXT NOT NULL);
+  id TEXT PRIMARY KEY, kind TEXT NOT NULL, text TEXT NOT NULL, space_id TEXT NOT NULL, created TEXT NOT NULL,
+  by TEXT, turn_id TEXT, card_id TEXT, device TEXT, edited TEXT);
 CREATE INDEX IF NOT EXISTS memory_space ON memory (space_id, kind);
+CREATE TABLE IF NOT EXISTS memory_trash (
+  id TEXT PRIMARY KEY, kind TEXT NOT NULL, text TEXT NOT NULL, space_id TEXT NOT NULL, created TEXT NOT NULL,
+  by TEXT, turn_id TEXT, card_id TEXT, device TEXT, edited TEXT, at INTEGER NOT NULL, deleted TEXT NOT NULL,
+  until TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS memory_trash_space ON memory_trash (space_id, until);
+CREATE TABLE IF NOT EXISTS memory_gone (id TEXT PRIMARY KEY, gone TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS turns (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL,
   created TEXT NOT NULL, cost_usd REAL, card_id TEXT);
@@ -159,6 +166,12 @@ _ADDED = (
     ("turns", "duration_ms", "INTEGER"),  # ADR 0024: how long an Athena turn took, start to stored
     ("turns", "stopped", "TEXT"),  # ADR 0024: why the engine stopped the turn, in plain words
     ("turns", "picked", "INTEGER"),  # ADR 0028: 1 on a person's turn that picked her suggestion
+    # ADR 0039: where a memory came from, NULL on a row stored before it was kept
+    ("memory", "by", "TEXT"),  # person, athena, twin, agent or device
+    ("memory", "turn_id", "TEXT"),  # the person's turn it came from
+    ("memory", "card_id", "TEXT"),  # the signed card that wrote it
+    ("memory", "device", "TEXT"),  # the paired device it was received from; NULL = this computer
+    ("memory", "edited", "TEXT"),  # when the person last changed its words
 )
 
 # External-content index over memory.text, kept current by triggers so a delete anywhere stays honest.
@@ -233,7 +246,10 @@ class Store:
                 if column not in have:
                     self._db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
             try:
+                had = self._db.execute("SELECT 1 FROM sqlite_master WHERE name = 'memory_fts'").fetchone()
                 self._db.executescript(_FTS)
+                if had is None:  # a new index over rows already kept (FTS5 arrived later): fill it
+                    self._db.execute("INSERT INTO memory_fts(memory_fts) VALUES ('rebuild')")
                 self.fts = True
             except sqlite3.OperationalError:  # FTS5 not compiled in: recall falls back to LIKE
                 self.fts = False

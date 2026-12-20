@@ -9,7 +9,15 @@ from __future__ import annotations
 import typing
 from typing import Any, cast
 
-from athena.contracts import EngineId, Look, MotionChoice, ThemeChoice, TypeScale
+from athena.contracts import (
+    EPISODE_DAYS_MAX,
+    EngineId,
+    Look,
+    MemorySettings,
+    MotionChoice,
+    ThemeChoice,
+    TypeScale,
+)
 from athena.errors import ApiError
 from athena.store import Store
 
@@ -18,6 +26,7 @@ ENGINE_KEY = "engine"
 THEME_KEY = "theme"
 TYPE_SCALE_KEY = "type_scale"
 MOTION_KEY = "motion"
+EPISODE_DAYS_KEY = "episode_days"  # ADR 0039: how long an exchange is kept; missing = for good
 
 DEFAULT_LOOK: Look = {"theme": "auto", "type_scale": "standard", "motion": "system"}
 
@@ -78,6 +87,36 @@ class Settings:
             for wire, value in body.items():
                 self.set(LOOK_ROWS[wire][0], cast("str", value))
         return self.look()
+
+    def episode_days(self) -> int | None:
+        """How many days an exchange is kept (ADR 0039); None keeps every one. A row that does not
+        read as a whole number from 1 to EPISODE_DAYS_MAX keeps every one (never sweeps by mistake)."""
+        raw = self.get(EPISODE_DAYS_KEY)
+        if not raw.isdigit():
+            return None
+        days = int(raw)
+        return days if 1 <= days <= EPISODE_DAYS_MAX else None
+
+    def memory(self) -> MemorySettings:
+        days = self.episode_days()
+        return {} if days is None else {"episode_days": days}
+
+    def set_memory(self, body: dict[str, Any]) -> MemorySettings:
+        """`{episode_days}`: a whole number of days from 1 to EPISODE_DAYS_MAX, or null to keep every
+        exchange. Facts are never swept by this."""
+        unknown = sorted(set(body) - {"episode_days"})
+        if unknown or "episode_days" not in body:
+            raise ApiError(
+                "bad_request", "send episode_days: a number of days, or null to keep every exchange"
+            )
+        days = body["episode_days"]
+        if days is None:
+            self._store.run("DELETE FROM settings WHERE key = ?", (EPISODE_DAYS_KEY,))
+            return self.memory()
+        if isinstance(days, bool) or not isinstance(days, int) or not 1 <= days <= EPISODE_DAYS_MAX:
+            raise ApiError("bad_request", f"episode_days must be a whole number from 1 to {EPISODE_DAYS_MAX}")
+        self.set(EPISODE_DAYS_KEY, str(days))
+        return self.memory()
 
     def engine_choice(self) -> str:
         """The engine chosen in Settings, or "" when none was (or the row is not an engine)."""

@@ -25,7 +25,8 @@ and the stored choice is shown again.
 - **Daemon.** The rows are in the daemon's `settings` table (`src/athena/settings.py`): `theme`,
   `type_scale`, `motion`, `engine`, beside the existing `active_space_id`. Routes in
   `src/athena/routes_settings.py`: `GET /settings` (a `SettingsView`), `POST /settings/look` (any of
-  the three, all or none), `POST /settings/engine` (one engine). Each write answers the whole view.
+  the three, all or none), `POST /settings/engine` (one engine), `POST /settings/memory` (how long
+  exchanges are kept, [Memory](memory.md), ADR 0039). Each write answers the whole view.
 - **Engine.** `engine.decide(keys, stored)` (`src/athena/engine/__init__.py`, ADR 0012 as amended):
   the stored choice first, whenever it can run; then `ATHENA_ENGINE`; then Muse with a key, else the
   first installed CLI wrapper (Claude Code, then Muse Code), else Simulated. A choice that cannot run

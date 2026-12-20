@@ -24,6 +24,7 @@ const emptyLedger: LedgerPage = { rows: [], totals: { calls: 0, cost_usd: 0, cos
 
 const settings = (over: Partial<SettingsView> = {}): SettingsView => ({
   look: { theme: "auto", type_scale: "standard", motion: "system" },
+  memory: {},
   engine: "muse",
   source: "default",
   engines: [

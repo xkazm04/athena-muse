@@ -91,6 +91,7 @@ class Daemon:
             peers=_peer_host(data_dir, peer_port) if peers and data_dir is not None else None,
         )
         recover(daemon)  # a job still `running` on disk was cut off by the app closing
+        daemon.memory.sweep()  # ADR 0039: deleted memories past their undo window, old exchanges
         return daemon
 
     def active_space(self) -> str:

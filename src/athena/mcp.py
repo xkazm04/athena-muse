@@ -109,6 +109,8 @@ class Lease:
     label: str | None = None
     client: str | None = None
     ceiling: Ceiling | None = None
+    # A turn's lease: the person's turn it serves, kept on a memory written through it (ADR 0039).
+    turn_id: str | None = None
 
 
 class Leases:
@@ -127,11 +129,12 @@ class Leases:
         lease_id: str | None = None,
         label: str | None = None,
         ceiling: Ceiling | None = None,
+        turn_id: str | None = None,
     ) -> Lease:
         ttl = max(1.0, min(ttl, LEASE_TTL_MAX_S))
         expires = (datetime.now(UTC) + timedelta(seconds=ttl)).isoformat(timespec="seconds")
         lease = Lease(secrets.token_urlsafe(32), space_id, self._clock() + ttl, expires, tools, sink)
-        lease.lease_id, lease.label, lease.ceiling = lease_id, label, ceiling
+        lease.lease_id, lease.label, lease.ceiling, lease.turn_id = lease_id, label, ceiling, turn_id
         with self._lock:
             now = self._clock()
             for token in [t for t, held in self._held.items() if held.expires_at <= now]:
@@ -325,10 +328,15 @@ def call_tool(daemon: Daemon, lease: Lease, name: Any, arguments: Any) -> dict[s
 def run(daemon: Daemon, lease: Lease, name: str, args: dict[str, Any]) -> dict[str, Any]:
     """One admitted call through the turn's dispatch: an AUTO action runs, a GATED one files a card."""
     from athena.engine import ToolCall
+    from athena.memory import Source
     from athena.turn import dispatch
 
+    # ADR 0039: a memory written through an outside agent's lease is the agent's, a turn's is hers.
+    source = Source(by="agent" if lease.lease_id is not None else "athena", turn_id=lease.turn_id)
     try:
-        done = dispatch(daemon, lease.space_id, ToolCall(f"mcp_{secrets.token_hex(4)}", name, args))
+        done = dispatch(
+            daemon, lease.space_id, ToolCall(f"mcp_{secrets.token_hex(4)}", name, args), source=source
+        )
     except ApiError as e:  # a project or file that went away mid-call: refused in plain words
         return {"content": [{"type": "text", "text": f"Refused: {e.reason}."}], "isError": True}
     return answer(lease, done)

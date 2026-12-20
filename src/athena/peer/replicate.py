@@ -1,9 +1,11 @@
 """Write-once memory replication between paired PCs (ADR 0017, "Memory replication").
 
 Every device is a full Athena with its own memory, and what one of them remembers the others come
-to remember. Only what cannot go stale travels: an **episode** or a **fact** is written once (no
-rewrite path exists for either), so a copy is either here byte for byte or not here yet. And only
-the **core** space travels, because a project's space id is minted per device: the same id on two
+to remember. Only what cannot go stale travels: an **episode** or a **fact** is written once, so a
+copy is either here byte for byte or not here yet. The person's corrections are local (ADR 0039): a
+row they edited is never served again, and one they edited, moved into a project or deleted here is
+not filed again when a peer offers it (``local``, counted as skipped, no conflict). And only the
+**core** space travels, because a project's space id is minted per device: the same id on two
 machines names two different projects.
 
 **Serving** (grant ``memory``, :func:`peer_routes`):
@@ -25,7 +27,10 @@ manifest from the cursor and files each new row through :meth:`athena.memory.Mem
 - same id, same sha256 of the text: skipped;
 - same id, different sha: the local row stays and the remote copy is kept at
   ``<data>/peer/conflicts/<id>.<peer_id>.json`` for a person, counted, and logged by id only;
-- new: filed under the sender's id and stamp, through the store's own insert (FTS stays honest).
+- changed here on purpose (edited, moved into a project, deleted) or an exchange older than the
+  retention setting: skipped, not filed (ADR 0039);
+- new: filed under the sender's id and stamp, ``by`` device with the sender's peer id, through the
+  store's own insert (FTS stays honest).
 
 **The cursor** (``<data>/peer/cursors.json``, ``{peer_id: iso}``) is the newest ``created`` a pass
 saw, held back to the oldest item it could not finish, minus :data:`SKEW` (ten minutes, two PCs'
@@ -52,7 +57,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
-from athena.memory import REPLICATED_KINDS, Memory, memory_sha
+from athena.memory import LOCAL, REPLICATED_KINDS, Memory, memory_sha
 from athena.peer.client import CALL_TIMEOUT_S, call
 from athena.peer.identity import now_iso, write_whole
 from athena.peer.listener import PeerRequest, PeerRoute, log, peer_error
@@ -419,14 +424,14 @@ class Puller:
             work.hold(item)
             return
         try:
-            filed = self.memory.receive(row)
+            filed = self.memory.receive(row, peer_id=peer_id)
         except ValueError:
             result.refused += 1
             log(f"replication refused {item.id} from {peer_id}")
             return
         if filed == "added":
             result.pulled += 1
-        elif filed == "same":
+        elif filed in ("same", LOCAL):  # LOCAL: the person changed it here on purpose (ADR 0039)
             result.skipped += 1
         else:
             self._conflict(peer_id, row, work)

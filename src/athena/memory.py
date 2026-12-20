@@ -1,8 +1,13 @@
-"""The memory wall.
+"""The memory wall, and the person's hand on it.
 
 Every memory is stamped with the space it was written in (CORE = ""). A view sees its `Scope`
 (ADR 0038, amending ADR 0003): core sees core; a project sees all of its own memory and, from core,
 facts only (kept on purpose, never the raw exchanges) and only while the project lets core in.
+
+Every new row says where it came from (ADR 0039): by whom, the person's turn, the card, the device.
+The person can add a fact, change a memory's words, delete one (restorable for `MEMORY_UNDO_S`,
+then swept) and move a core fact back into a project. Episodes older than the retention setting are
+swept; facts never are.
 """
 
 from __future__ import annotations
@@ -10,13 +15,24 @@ from __future__ import annotations
 import hashlib
 import re
 import sqlite3
-from collections.abc import Collection, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from athena.clock import mint, now_iso
-from athena.contracts import MemoryKind, MemoryPage, MemoryRow, SpaceCounts
+from athena.contracts import (
+    MEMORY_TEXT_MAX,
+    MEMORY_UNDO_S,
+    ForgottenRow,
+    MemoryBy,
+    MemoryKind,
+    MemoryPage,
+    MemoryRow,
+    SpaceCounts,
+)
 from athena.errors import ApiError
+from athena.settings import Settings
 from athena.store import Store
 
 LINE_MAX = 240
@@ -26,6 +42,43 @@ REPLICATED_KINDS = ("episode", "fact")
 _MEM_ID = re.compile(r"^mem_[0-9a-f]{12}$")
 _STAMP = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
 RECEIVE_TEXT_MAX = 1_048_576
+#: A memory row's columns, shared by `memory` and `memory_trash` (a deleted row keeps all of them).
+_COLUMNS = "id, kind, text, space_id, created, by, turn_id, card_id, device, edited"
+#: What `receive` answers for a row this computer changed on purpose: edited, moved into a project,
+#: deleted (in the trash or for good) or, for an exchange, older than the retention setting.
+LOCAL = "local"
+
+
+@dataclass(frozen=True)
+class Source:
+    """Where a new memory came from (ADR 0039). `device` is None for this computer."""
+
+    by: MemoryBy = "athena"
+    turn_id: str | None = None
+    card_id: str | None = None
+    device: str | None = None
+
+
+@dataclass(frozen=True)
+class Swept:
+    """What one sweep ended: deleted memories past their undo window, exchanges past retention."""
+
+    trash: int
+    episodes: int
+
+
+def _stamp(at: datetime) -> str:
+    return at.astimezone(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def _clean_text(v: Any) -> str:
+    """A person's words for a memory: text, 1 to MEMORY_TEXT_MAX characters once trimmed."""
+    if not isinstance(v, str):
+        raise ApiError("bad_request", "text must be text")
+    text = v.strip()
+    if not 1 <= len(text) <= MEMORY_TEXT_MAX:
+        raise ApiError("bad_request", f"a memory is 1 to {MEMORY_TEXT_MAX} characters")
+    return text
 
 
 @dataclass(frozen=True)
@@ -55,14 +108,26 @@ def _line(text: str) -> str:
     return one if len(one) <= LINE_MAX else one[: LINE_MAX - 1].rstrip() + "…"
 
 
+_PROVENANCE = ("by", "turn_id", "card_id", "device", "edited")
+
+
 def _row(r: sqlite3.Row) -> MemoryRow:
-    return {
+    out: MemoryRow = {
         "id": r["id"],
         "kind": r["kind"],
         "line": _line(r["text"]),
         "created": r["created"],
         "space_id": r["space_id"],
     }
+    for key in _PROVENANCE:  # omitted when unknown: a row stored before provenance was kept
+        if r[key] is not None:
+            out[key] = r[key]  # type: ignore[literal-required]
+    return out
+
+
+def _forgotten(r: sqlite3.Row) -> ForgottenRow:
+    row = _row(r)
+    return {**row, "deleted": r["deleted"], "restore_until": r["until"]}
 
 
 def _terms(query: str) -> list[str]:
@@ -74,22 +139,41 @@ def _terms(query: str) -> list[str]:
 
 
 class Memory:
-    def __init__(self, store: Store) -> None:
+    def __init__(self, store: Store, now: Callable[[], datetime] | None = None) -> None:
         self._store = store
+        self._settings = Settings(store)
+        self._now = now or (lambda: datetime.now(UTC))  # a test pins the clock the sweep reads
 
-    def _insert(self, kind: MemoryKind, space_id: str, text: str) -> MemoryRow:
+    def _insert(self, kind: MemoryKind, space_id: str, text: str, source: Source) -> MemoryRow:
         mem_id = mint("mem_")
         self._store.run(
-            "INSERT INTO memory(id, kind, text, space_id, created) VALUES (?,?,?,?,?)",
-            (mem_id, kind, text, space_id, now_iso()),
+            "INSERT INTO memory(id, kind, text, space_id, created, by, turn_id, card_id, device)"
+            " VALUES (?,?,?,?,?,?,?,?,?)",
+            (
+                mem_id,
+                kind,
+                text,
+                space_id,
+                now_iso(),
+                source.by,
+                source.turn_id,
+                source.card_id,
+                source.device,
+            ),
         )
         return self.get(mem_id)
 
-    def append_episode(self, space_id: str, text: str) -> MemoryRow:
-        return self._insert("episode", space_id, text)
+    def append_episode(self, space_id: str, text: str, *, source: Source | None = None) -> MemoryRow:
+        """One exchange; by Athena unless `source` says otherwise."""
+        return self._insert("episode", space_id, text, source or Source())
 
-    def write_fact(self, space_id: str, text: str) -> MemoryRow:
-        return self._insert("fact", space_id, text)
+    def write_fact(self, space_id: str, text: str, *, source: Source | None = None) -> MemoryRow:
+        """One fact; by Athena unless `source` says otherwise."""
+        return self._insert("fact", space_id, text, source or Source())
+
+    def add(self, space_id: str, text: Any) -> MemoryRow:
+        """A fact in the person's own words (ADR 0039): `by` person, 1 to MEMORY_TEXT_MAX characters."""
+        return self.write_fact(space_id, _clean_text(text), source=Source(by="person"))
 
     def scope(self, space_id: str) -> Scope:
         """What a view in `space_id` sees. A project lets core's facts in unless the person switched
@@ -176,12 +260,129 @@ class Memory:
             raise ApiError("unknown_ref", "no such memory in this project")
         return _row(rows[0])
 
-    def forget(self, mem_id: str, *, seen_from: str | None = None) -> None:
-        """Deletes one memory. With `seen_from`, only one that view's scope sees (`seen`)."""
-        if seen_from is not None:
-            self.seen(seen_from, mem_id)
-        if self._store.run("DELETE FROM memory WHERE id = ?", (mem_id,)) == 0:
-            raise ApiError("unknown_ref", "no such memory")
+    def forget(self, mem_id: str, *, seen_from: str | None = None) -> ForgottenRow:
+        """Deletes one memory into the trash, restorable for MEMORY_UNDO_S (ADR 0039). With
+        `seen_from`, only one that view's scope sees (`seen`)."""
+        with self._store.tx() as db:
+            if seen_from is not None:
+                self.seen(seen_from, mem_id)
+            if db.execute("SELECT 1 FROM memory WHERE id = ?", (mem_id,)).fetchone() is None:
+                raise ApiError("unknown_ref", "no such memory")
+            return self._trash(db, mem_id)
+
+    # --- the person's corrections (ADR 0039) ----------------------------------------------------------
+
+    def _own(self, db: sqlite3.Connection, space_id: str, mem_id: str) -> sqlite3.Row:
+        """The row kept in exactly `space_id` (core when ""); ApiError("unknown_ref") otherwise."""
+        row: sqlite3.Row | None = db.execute("SELECT * FROM memory WHERE id = ?", (mem_id,)).fetchone()
+        if row is None or row["space_id"] != space_id:
+            raise ApiError("unknown_ref", "no such memory here")
+        return row
+
+    def _trash(self, db: sqlite3.Connection, mem_id: str) -> ForgottenRow:
+        """Moves a row into the trash in the open transaction. The delete trigger drops it from the
+        index, so recall stops finding it at once."""
+        now = self._now()
+        until = now + timedelta(seconds=MEMORY_UNDO_S)
+        db.execute(
+            f"INSERT OR REPLACE INTO memory_trash({_COLUMNS}, at, deleted, until) "
+            f"SELECT {_COLUMNS}, rowid, ?, ? FROM memory WHERE id = ?",
+            (_stamp(now), _stamp(until), mem_id),
+        )
+        db.execute("DELETE FROM memory WHERE id = ?", (mem_id,))
+        return _forgotten(db.execute("SELECT * FROM memory_trash WHERE id = ?", (mem_id,)).fetchone())
+
+    def edit(self, space_id: str, mem_id: str, text: Any) -> MemoryRow:
+        """The person's words replace a memory's (episode or fact), in the space it is kept in;
+        `edited` is stamped and the update trigger re-indexes it. A core row edited here is this
+        computer's own from then on: it stops replicating, and a paired device keeps its copy."""
+        clean = _clean_text(text)
+        with self._store.tx() as db:
+            self._own(db, space_id, mem_id)
+            db.execute("UPDATE memory SET text = ?, edited = ? WHERE id = ?", (clean, now_iso(), mem_id))
+        return self.get(mem_id)
+
+    def delete(self, space_id: str, mem_id: str) -> ForgottenRow:
+        """The person deletes a memory kept in `space_id`: into the trash, restorable until its
+        `restore_until`, then swept for good."""
+        with self._store.tx() as db:
+            self._own(db, space_id, mem_id)
+            return self._trash(db, mem_id)
+
+    def forgotten(self, space_id: str) -> list[ForgottenRow]:
+        """Exactly this space's deleted memories that can still be restored, last deleted first."""
+        rows = self._store.query(
+            "SELECT * FROM memory_trash WHERE space_id = ? AND until > ? ORDER BY deleted DESC, at DESC",
+            (space_id, _stamp(self._now())),
+        )
+        return [_forgotten(r) for r in rows]
+
+    def restore(self, space_id: str, mem_id: str) -> MemoryRow:
+        """Puts a deleted memory back where it was, with its words, stamp and provenance (and its old
+        place in the order when that is free). ApiError("unknown_ref") once its undo window passed."""
+        with self._store.tx() as db:
+            row = db.execute(
+                "SELECT * FROM memory_trash WHERE id = ? AND space_id = ? AND until > ?",
+                (mem_id, space_id, _stamp(self._now())),
+            ).fetchone()
+            if row is None:
+                raise ApiError(
+                    "unknown_ref", "nothing to restore: it was not deleted here, or its time passed"
+                )
+            free = db.execute("SELECT 1 FROM memory WHERE rowid = ?", (row["at"],)).fetchone() is None
+            columns = f"rowid, {_COLUMNS}" if free else _COLUMNS
+            picked = f"at, {_COLUMNS}" if free else _COLUMNS
+            db.execute(
+                f"INSERT INTO memory({columns}) SELECT {picked} FROM memory_trash WHERE id = ?", (mem_id,)
+            )
+            db.execute("DELETE FROM memory_trash WHERE id = ?", (mem_id,))
+        return self.get(mem_id)
+
+    def move(self, space_id: str, mem_id: str, to: Any) -> MemoryRow:
+        """A core fact back into a project, the way `make_core` takes one out. Only from core, only a
+        fact, only into a project on record. It stops replicating (only core does); a paired device
+        keeps its copy in its core."""
+        if space_id != "":
+            raise ApiError(
+                "bad_request", "only a core fact moves into a project; a project's fact is made core"
+            )
+        if not isinstance(to, str) or to == "":
+            raise ApiError("bad_request", "space_id must name a project")
+        with self._store.tx() as db:
+            if db.execute("SELECT 1 FROM spaces WHERE id = ?", (to,)).fetchone() is None:
+                raise ApiError("unknown_ref", "no such project")
+            row = self._own(db, "", mem_id)
+            if row["kind"] != "fact":
+                raise ApiError(
+                    "bad_request", "only a fact moves into a project; an exchange stays where it was said"
+                )
+            db.execute("UPDATE memory SET space_id = ? WHERE id = ?", (to, mem_id))
+        return self.get(mem_id)
+
+    def sweep(self) -> Swept:
+        """Ends what the person's rules say has ended: deleted memories past their undo window (their
+        ids are kept, no words, so a paired device cannot bring them back) and exchanges older than
+        the retention setting. Never a fact."""
+        now = _stamp(self._now())
+        days = self._settings.episode_days()
+        with self._store.tx() as db:
+            db.execute(
+                "INSERT OR IGNORE INTO memory_gone(id, gone) SELECT id, ? FROM memory_trash WHERE until <= ?",
+                (now, now),
+            )
+            trash = db.execute("DELETE FROM memory_trash WHERE until <= ?", (now,)).rowcount
+            episodes = 0
+            if days is not None:
+                cutoff = _stamp(self._now() - timedelta(days=days))
+                episodes = db.execute(
+                    "DELETE FROM memory WHERE kind = 'episode' AND created < ?", (cutoff,)
+                ).rowcount
+        return Swept(trash=trash, episodes=episodes)
+
+    def _cutoff(self) -> str | None:
+        """The oldest stamp an exchange may carry under the retention setting; None keeps all."""
+        days = self._settings.episode_days()
+        return None if days is None else _stamp(self._now() - timedelta(days=days))
 
     def counts(self, space_id: str) -> SpaceCounts:
         rows = self._store.query(
@@ -191,18 +392,20 @@ class Memory:
         return {"episodes": by.get("episode", 0), "facts": by.get("fact", 0)}
 
     def erase_space(self, space_id: str) -> SpaceCounts:
-        """Deletes every memory stamped with the space; answers what went."""
+        """Deletes every memory stamped with the space, its trash too; answers what went."""
         with self._store.tx():
             gone = self.counts(space_id)
             self._store.run("DELETE FROM memory WHERE space_id = ?", (space_id,))
+            self._store.run("DELETE FROM memory_trash WHERE space_id = ?", (space_id,))
         return gone
 
     # --- replication (ADR 0017): core episodes and facts only; a project's space ids are per-device ---
 
     def replicable_page(self, since: str | None, after: str | None, limit: int) -> list[dict[str, Any]]:
-        """Core episodes and facts from `since` (inclusive; past `after` when given) by (created, id)."""
+        """Core episodes and facts from `since` (inclusive; past `after` when given) by (created, id).
+        A row the person edited is no longer the write-once row a paired device holds: never listed."""
         marks = ",".join("?" * len(REPLICATED_KINDS))
-        where, params = f"space_id = '' AND kind IN ({marks})", list(REPLICATED_KINDS)
+        where, params = f"space_id = '' AND edited IS NULL AND kind IN ({marks})", list(REPLICATED_KINDS)
         if since is not None and after is not None:
             where += " AND (created > ? OR (created = ? AND id > ?))"
             params += [since, since, after]
@@ -216,21 +419,26 @@ class Memory:
         return [{"id": r["id"], "kind": r["kind"], "text": r["text"], "created": r["created"]} for r in rows]
 
     def replicable(self, mem_id: str) -> dict[str, Any] | None:
-        """One core episode or fact as a replication row, or None for anything else."""
+        """One core episode or fact, never edited, as a replication row; None for anything else."""
         rows = self._store.query(
-            "SELECT id, kind, text, created FROM memory WHERE id = ? AND space_id = ''", (mem_id,)
+            "SELECT id, kind, text, created FROM memory WHERE id = ? AND space_id = '' AND edited IS NULL",
+            (mem_id,),
         )
         if not rows or rows[0]["kind"] not in REPLICATED_KINDS:
             return None
         r = rows[0]
         return {"id": r["id"], "kind": r["kind"], "text": r["text"], "created": r["created"]}
 
-    def receive(self, row: Mapping[str, Any]) -> str:
-        """File a memory another device wrote, under its own id and stamp: `added`, `same` or `differs`.
+    def receive(self, row: Mapping[str, Any], *, peer_id: str | None = None) -> str:
+        """File a memory another device wrote, under its own id and stamp: `added`, `same`, `differs`
+        or `local`.
 
         Idempotent. Core space only, episodes and facts only, an id shaped like ours: anything else is
-        ValueError. An id already held with other text (or kept in a project) stays as it is and answers
-        `differs`. It goes through the same insert as a local write, so the FTS triggers keep recall honest.
+        ValueError. An id held in core, unedited, with other text stays as it is and answers `differs`.
+        An id this computer changed on purpose (edited, moved into a project, deleted, in the trash) or
+        an exchange older than the retention setting answers `local` and is not filed: the person's
+        change here stands (ADR 0039). An added row is `by` device, its `device` the sender's peer id.
+        It goes through the same insert as a local write, so the FTS triggers keep recall honest.
         """
         mem_id, kind, text, created = (row.get(k) for k in ("id", "kind", "text", "created"))
         if not (isinstance(mem_id, str) and _MEM_ID.match(mem_id)):
@@ -241,14 +449,24 @@ class Memory:
             raise ValueError("a memory has text")
         if not isinstance(created, str) or not _STAMP.match(created):
             raise ValueError("created is a UTC stamp")
+        cutoff = self._cutoff() if kind == "episode" else None
         with self._store.tx() as db:
-            have = db.execute("SELECT kind, text, space_id FROM memory WHERE id = ?", (mem_id,)).fetchone()
+            have = db.execute(
+                "SELECT kind, text, space_id, edited FROM memory WHERE id = ?", (mem_id,)
+            ).fetchone()
             if have is not None:
-                same = have["text"] == text and have["kind"] == kind and have["space_id"] == ""
-                return "same" if same else "differs"
+                if have["space_id"] != "" or have["edited"] is not None:
+                    return LOCAL
+                return "same" if have["text"] == text and have["kind"] == kind else "differs"
+            deleted = db.execute(
+                "SELECT 1 FROM memory_trash WHERE id = ? UNION ALL SELECT 1 FROM memory_gone WHERE id = ?",
+                (mem_id, mem_id),
+            ).fetchone()
+            if deleted is not None or (cutoff is not None and created < cutoff):
+                return LOCAL
             db.execute(
-                "INSERT INTO memory(id, kind, text, space_id, created) VALUES (?,?,?,?,?)",
-                (mem_id, kind, text, "", created),
+                "INSERT INTO memory(id, kind, text, space_id, created, by, device) VALUES (?,?,?,?,?,?,?)",
+                (mem_id, kind, text, "", created, "device", peer_id),
             )
         return "added"
 

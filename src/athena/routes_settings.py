@@ -1,4 +1,5 @@
-"""Routes over Settings (ADR 0012): GET /settings, POST /settings/look, POST /settings/engine.
+"""Routes over Settings (ADR 0012): GET /settings, POST /settings/look, POST /settings/engine,
+POST /settings/memory (ADR 0039).
 
 The active project keeps its own route (`/settings/active-space`, in routes_state.py). The engine is
 built per request, so a stored choice reaches the next turn without restarting anything.
@@ -9,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any, cast
 
+from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
@@ -40,6 +42,7 @@ def view(daemon: Daemon, keys: KeyStore) -> SettingsView:
         raise ApiError("engine_unavailable", e.reason) from e
     out: SettingsView = {
         "look": daemon.settings.look(),
+        "memory": daemon.settings.memory(),
         "engine": engine_id,
         "source": source,
         "engines": engine_mod.options(keys),
@@ -73,8 +76,15 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
         announce()
         return JSONResponse(view(daemon, keys))
 
+    async def memory(request: Request) -> Response:
+        """ADR 0039: how long an exchange is kept. The sweep runs at once, so a shorter rule shows."""
+        daemon.settings.set_memory(await _body(request))
+        await run_in_threadpool(daemon.memory.sweep)
+        return JSONResponse(view(daemon, keys))
+
     return [
         Route("/settings", settings, methods=["GET"]),
         Route("/settings/look", look, methods=["POST"]),
         Route("/settings/engine", engine, methods=["POST"]),
+        Route("/settings/memory", memory, methods=["POST"]),
     ]

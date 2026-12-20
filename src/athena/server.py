@@ -81,6 +81,19 @@ async def reap_apps(daemon: Daemon, every_s: float = REAP_EVERY_S) -> None:
             await asyncio.to_thread(daemon.app_clients.reap_idle)
 
 
+#: Seconds between memory sweeps (ADR 0039): the trash past its undo window, exchanges past retention.
+SWEEP_EVERY_S = 3600.0
+
+
+async def sweep_memory(daemon: Daemon, every_s: float = SWEEP_EVERY_S) -> None:
+    """Sweeps memory once an hour while the app runs (it also sweeps at start); a failed sweep is
+    tried again on the next one."""
+    while True:
+        await asyncio.sleep(every_s)
+        with contextlib.suppress(Exception):
+            await asyncio.to_thread(daemon.memory.sweep)
+
+
 async def health(_: Request) -> Response:
     return JSONResponse({"ok": True, "version": VERSION})
 
@@ -129,10 +142,11 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         """The routine host (the daemon's only background host, the twins' missions folded in) ticks
         while the app runs, unless ATHENA_TWIN_POLL is 0 (the tests); the peer host's tick and presence
         probe run while it does, when the daemon has one. The app children are reaped while it runs and
-        all stopped when it ends (ADR 0025)."""
+        all stopped when it ends (ADR 0025); memory is swept once an hour (ADR 0039)."""
         if daemon.peers is not None:
             await asyncio.to_thread(daemon.peers.start)
         reaper = asyncio.create_task(reap_apps(daemon))
+        sweeper = asyncio.create_task(sweep_memory(daemon))
         try:
             seconds = poller.interval()
             if seconds is None:
@@ -152,9 +166,10 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             finally:
                 await running.stop()
         finally:
-            reaper.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await reaper
+            for task in (reaper, sweeper):
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
             # The rest of the shutdown runs even when stopping the app children fails.
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.app_clients.shutdown)

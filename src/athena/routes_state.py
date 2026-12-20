@@ -83,15 +83,52 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         events.publish({"type": "space_changed", "space_id": space_id})
         return JSONResponse(updated)
 
-    async def space_memory(request: Request) -> Response:
-        space_id = _space_arg(request.path_params["id"])
+    def _known(raw: str) -> str:
+        space_id = _space_arg(raw)
         if not spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
+        return space_id
+
+    async def space_memory(request: Request) -> Response:
+        space_id = _known(request.path_params["id"])
+        if request.method == "POST":  # ADR 0039: a fact in the person's own words
+            row = memory.add(space_id, (await _body(request)).get("text"))
+            events.publish({"type": "space_changed", "space_id": space_id})
+            return JSONResponse(row, status_code=201)
         kind = request.query_params.get("kind")
         if kind is not None and kind not in ("episode", "fact"):
             raise ApiError("bad_request", "kind must be episode or fact")
         limit = _limit(request, MEMORY_LIMIT_DEFAULT, MEMORY_LIMIT_MAX)
         return JSONResponse(memory.page(space_id, cast("MemoryKind | None", kind), limit))
+
+    async def memory_item(request: Request) -> Response:
+        """ADR 0039: new words for one memory (POST), or delete it into the trash (DELETE)."""
+        space_id = _known(request.path_params["id"])
+        mem_id = request.path_params["mem_id"]
+        if request.method == "DELETE":
+            out: Any = memory.delete(space_id, mem_id)
+        else:
+            out = memory.edit(space_id, mem_id, (await _body(request)).get("text"))
+        events.publish({"type": "space_changed", "space_id": space_id})
+        return JSONResponse(out)
+
+    async def memory_move(request: Request) -> Response:
+        """ADR 0039: a core fact back into a project."""
+        source = _known(request.path_params["id"])
+        row = memory.move(source, request.path_params["mem_id"], (await _body(request)).get("space_id"))
+        for space_id in (source, row["space_id"]):
+            events.publish({"type": "space_changed", "space_id": space_id})
+        return JSONResponse(row)
+
+    async def memory_forgotten(request: Request) -> Response:
+        """ADR 0039: this space's deleted memories that can still be restored."""
+        return JSONResponse({"rows": memory.forgotten(_known(request.path_params["id"]))})
+
+    async def memory_restore(request: Request) -> Response:
+        space_id = _known(request.path_params["id"])
+        row = memory.restore(space_id, request.path_params["mem_id"])
+        events.publish({"type": "space_changed", "space_id": space_id})
+        return JSONResponse(row)
 
     async def memory_core(request: Request) -> Response:
         source = _space_arg(request.path_params["id"])
@@ -192,8 +229,12 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     return [
         Route("/spaces", spaces_index, methods=["GET", "POST"]),
         Route("/spaces/{id}", space_item, methods=["GET", "POST", "DELETE"]),
-        Route("/spaces/{id}/memory", space_memory, methods=["GET"]),
+        Route("/spaces/{id}/memory", space_memory, methods=["GET", "POST"]),
+        Route("/spaces/{id}/memory/{mem_id}", memory_item, methods=["POST", "DELETE"]),
         Route("/spaces/{id}/memory/{mem_id}/core", memory_core, methods=["POST"]),
+        Route("/spaces/{id}/memory/{mem_id}/move", memory_move, methods=["POST"]),
+        Route("/spaces/{id}/forgotten", memory_forgotten, methods=["GET"]),
+        Route("/spaces/{id}/forgotten/{mem_id}/restore", memory_restore, methods=["POST"]),
         Route("/spaces/{id}/core-recall", core_recall, methods=["POST"]),
         Route("/settings/active-space", active_space, methods=["GET", "POST"]),
         Route("/conversation", conversation, methods=["GET"]),

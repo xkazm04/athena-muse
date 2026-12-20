@@ -5,6 +5,7 @@ import { ITEMS, accountsFact, dataFact, devicesFact, engineBlocked, engineFact, 
 
 const view = (over: Partial<SettingsView> = {}): SettingsView => ({
   look: { theme: "auto", type_scale: "standard", motion: "system" },
+  memory: {},
   engine: "scripted",
   source: "default",
   engines: [

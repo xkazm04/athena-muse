@@ -59,6 +59,9 @@ HUE_MAX = 359
 TEXT_MAX = 8000  # one person message
 MEMORY_LIMIT_DEFAULT = 50
 MEMORY_LIMIT_MAX = 200
+MEMORY_TEXT_MAX = 2000  # a memory in the person's own words (ADR 0039)
+MEMORY_UNDO_S = 86400  # a deleted memory can be restored for a day, then it is swept (ADR 0039)
+EPISODE_DAYS_MAX = 3650  # the longest retention an exchange can be given, in days (ADR 0039)
 LEDGER_LIMIT_DEFAULT = 100
 TOOL_ROUNDS_MAX = 6  # model calls per turn
 
@@ -68,6 +71,7 @@ ErrorWord = Literal["bad_request", "unknown_ref", "space_busy", "unauthorized", 
 EngineId = Literal["muse", "muse_code", "claude_code", "scripted"]
 KeySource = Literal["env", "file", "absent"]
 MemoryKind = Literal["episode", "fact"]
+MemoryBy = Literal["person", "athena", "twin", "agent", "device"]  # who wrote a memory (ADR 0039)
 Role = Literal["person", "athena"]
 ActionClass = Literal["auto", "gated"]
 CardState = Literal["waiting", "approved", "declined"]
@@ -378,12 +382,42 @@ class MemoryRow(TypedDict):
     line: str  # <= 240 characters
     created: str
     space_id: str
+    # Where it came from (ADR 0039); each omitted when unknown (a row stored before it was kept).
+    by: NotRequired[MemoryBy]
+    turn_id: NotRequired[str]  # the person's turn it came from
+    card_id: NotRequired[str]  # the signed card that wrote it
+    device: NotRequired[str]  # the paired device it was received from; omitted for this computer
+    edited: NotRequired[str]  # when the person last changed its words; it no longer replicates
 
 
 class MemoryPage(TypedDict):
     rows: list[MemoryRow]
     showing: int
     total: int
+
+
+class ForgottenRow(MemoryRow):
+    """A deleted memory that can still be restored (ADR 0039)."""
+
+    deleted: str
+    restore_until: str  # MEMORY_UNDO_S after `deleted`; swept for good after it
+
+
+class ForgottenList(TypedDict):
+    rows: list[ForgottenRow]
+
+
+class MemoryText(TypedDict):
+    """POST /spaces/{id}/memory (a fact in the person's words) and /spaces/{id}/memory/{mem_id} (new
+    words for one memory): 1 to MEMORY_TEXT_MAX characters."""
+
+    text: str
+
+
+class MemoryMoveBody(TypedDict):
+    """POST /spaces/core/memory/{mem_id}/move: the project a core fact moves into."""
+
+    space_id: str
 
 
 class ActiveSpace(TypedDict):
@@ -417,10 +451,23 @@ class EngineOption(TypedDict):
     reason: NotRequired[str]  # plain words: why it cannot be chosen, and the fix
 
 
+class MemorySettings(TypedDict):
+    """How long an exchange is kept (ADR 0039). Facts are never swept by this."""
+
+    episode_days: NotRequired[int]  # 1 to EPISODE_DAYS_MAX; omitted keeps every exchange
+
+
+class MemorySettingsBody(TypedDict):
+    """POST /settings/memory: days, or null to keep every exchange."""
+
+    episode_days: int | None
+
+
 class SettingsView(TypedDict):
     """GET /settings: everything the Settings page reads in one answer."""
 
     look: Look
+    memory: MemorySettings
     engine: EngineId  # the engine the next turn runs on
     source: EngineSource
     choice: NotRequired[EngineId]  # the stored choice; omitted when none was made
@@ -2099,6 +2146,11 @@ ROUTES = {
     "space_memory": "/spaces/{id}/memory",
     "memory_core": "/spaces/{id}/memory/{mem_id}/core",
     "space_core_recall": "/spaces/{id}/core-recall",
+    "memory_item": "/spaces/{id}/memory/{mem_id}",
+    "memory_move": "/spaces/{id}/memory/{mem_id}/move",
+    "memory_forgotten": "/spaces/{id}/forgotten",
+    "memory_restore": "/spaces/{id}/forgotten/{mem_id}/restore",
+    "settings_memory": "/settings/memory",
     "active_space": "/settings/active-space",
     "settings": "/settings",
     "settings_look": "/settings/look",

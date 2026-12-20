@@ -2,7 +2,8 @@
 
 Built 2026-12-21. Decisions: [ADR 0003](../adr/0003-projects-are-walled-spaces.md) (projects are
 walled), [ADR 0038](../adr/0038-core-chat-stays-in-core-and-a-project-chooses-core-facts.md) (core
-chat stays in core). Daemon only: no window draws these controls yet.
+chat stays in core), [ADR 0039](../adr/0039-memory-the-person-can-correct-and-where-it-came-from.md)
+(corrections, provenance, retention). Daemon only: no window draws these controls yet.
 
 ## What it does
 
@@ -23,12 +24,46 @@ Core's episodes (raw core chat) never reach a project: not its frame, not the `r
 outside agent's lease. A project's memory never reaches core or another project. `forget` filed in a
 project, and the signed card, check the same scope.
 
+### Where each memory came from (ADR 0039)
+
+Every new row carries `by` (person, athena, twin, agent, device), `turn_id` (the person's turn it
+came from), `card_id` (a signed card that wrote it), `device` (the paired device it was received
+from) and `edited` (when the person changed its words). Each is omitted when unknown, so a row
+stored before this reads as it did.
+
+### Correcting it (ADR 0039)
+
+| Route | Does |
+|---|---|
+| `POST /spaces/{id}/memory {text}` | adds a fact in the person's own words (`by: person`) |
+| `POST /spaces/{id}/memory/{mem_id} {text}` | changes a memory's words; recall follows at once |
+| `DELETE /spaces/{id}/memory/{mem_id}` | deletes it into the trash (a `ForgottenRow` with `restore_until`) |
+| `GET /spaces/{id}/forgotten` | what can still be restored, last deleted first |
+| `POST /spaces/{id}/forgotten/{mem_id}/restore` | puts it back, in its old place |
+| `POST /spaces/core/memory/{mem_id}/move {space_id}` | moves a core fact into a project |
+| `POST /settings/memory {episode_days}` | keeps exchanges that many days (null: for good); never facts |
+
+`{id}` is the space the memory is kept in (`core` for core). A deleted memory can be restored for a
+day (`MEMORY_UNDO_S`), then the sweep ends it; it runs at start, hourly, and when retention changes.
+A signed `forget` card goes to the trash too.
+
+### On a paired computer
+
+Corrections are local. An edited core row stops replicating; a row edited, moved, deleted or past
+retention here is not filed again when the other computer offers it, and is never a conflict. The
+other computer keeps its copy until it is corrected there too.
+
 ## How it works
 
 - `src/athena/memory.py`: `Scope(space_id, core_facts)` with `sees(space, kind)` and the SQL
   `where()`; `Memory.scope(space_id)` reads `spaces.core_recall`; `recall` and `seen` use it.
 - `POST /spaces/{id}/core-recall {on: bool}` answers the project's `SpaceSummary`, whose
   `core_recall` is `false` when off and omitted while on.
+- Provenance is five nullable `memory` columns; the trash is `memory_trash` (the whole row and its
+  old rowid), the ids swept for good are `memory_gone`. `Memory.sweep()` is called by
+  `Daemon.open`, by `server.sweep_memory` every `SWEEP_EVERY_S` and by `POST /settings/memory`.
+  `Memory.receive` answers `local` for a row the person changed here; `peer/replicate.py` counts it
+  as skipped.
 
 ## Verified
 
@@ -39,7 +74,18 @@ project, and the signed card, check the same scope.
   unchanged; the route's refusals; a project stored before the switch reads as on.
 - `tests/test_turn_recall.py::test_a_project_turn_never_sees_core_exchanges` replaces the test that
   held the old rule.
+- `tests/test_memory_correct.py`: a turn's episode and remembered fact carry the person's turn; a
+  turn lease and an agent lease say who asked; a received row names its device; old rows (and an
+  old database without an index) read as before; add, edit (FTS and LIKE follow), delete, list,
+  restore in place, every refusal; the trash swept only after its window, its id kept; the chat
+  `forget` card restorable; move refusals; erase takes the trash; edits, deletes and moves answer
+  `local` to a paired device; retention sweeps old exchanges at once and never a fact, refuses
+  what is not a number of days; the sweep at start and on its timer.
+- `tests/test_peer_replicate.py::test_the_persons_changes_stay_local_and_are_never_a_conflict`
+  over two real peer listeners, a fresh pull included.
 
 ## Open
 
-- No window shows the switch or the memory list's new controls yet.
+- No window shows the switch, the provenance or the correction controls yet.
+- A deletion does not reach a paired computer (no deletion markers across devices).
+- Nothing writes `by: twin` or a `card_id` yet; the fields are ready for the first writer.

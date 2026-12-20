@@ -48,11 +48,19 @@ export const PASTE_MAX = 4000;
 export const SPACES_MAX = 100;
 export const HUE_MAX = 359;
 export const TEXT_MAX = 8000;
+/** A memory in the person's own words (ADR 0039). */
+export const MEMORY_TEXT_MAX = 2000;
+/** A deleted memory can be restored for a day, then it is swept (ADR 0039). */
+export const MEMORY_UNDO_S = 86400;
+/** The longest retention an exchange can be given, in days (ADR 0039). */
+export const EPISODE_DAYS_MAX = 3650;
 
 export type ErrorWord = "bad_request" | "unknown_ref" | "space_busy" | "unauthorized" | "engine_unavailable";
 export type EngineId = "muse" | "muse_code" | "claude_code" | "scripted";
 export type KeySource = "env" | "file" | "absent";
 export type MemoryKind = "episode" | "fact";
+/** Who wrote a memory (ADR 0039). */
+export type MemoryBy = "person" | "athena" | "twin" | "agent" | "device";
 export type Role = "person" | "athena";
 export type ActionClass = "auto" | "gated";
 export type CardState = "waiting" | "approved" | "declined";
@@ -705,12 +713,46 @@ export interface MemoryRow {
   line: string;
   created: string;
   space_id: string;
+  // Where it came from (ADR 0039); each omitted when unknown (a row stored before it was kept).
+  by?: MemoryBy;
+  /** The person's turn it came from. */
+  turn_id?: string;
+  /** The signed card that wrote it. */
+  card_id?: string;
+  /** The paired device it was received from; omitted for this computer. */
+  device?: string;
+  /** When the person last changed its words; it no longer replicates. */
+  edited?: string;
 }
 
 export interface MemoryPage {
   rows: MemoryRow[];
   showing: number;
   total: number;
+}
+
+/** A deleted memory that can still be restored (ADR 0039). */
+export interface ForgottenRow extends MemoryRow {
+  deleted: string;
+  /** MEMORY_UNDO_S after `deleted`; swept for good after it. */
+  restore_until: string;
+}
+
+export interface ForgottenList {
+  rows: ForgottenRow[];
+}
+
+/**
+ * POST /spaces/{id}/memory (a fact in the person's words) and /spaces/{id}/memory/{mem_id} (new
+ * words for one memory): 1 to MEMORY_TEXT_MAX characters.
+ */
+export interface MemoryText {
+  text: string;
+}
+
+/** POST /spaces/core/memory/{mem_id}/move: the project a core fact moves into. */
+export interface MemoryMoveBody {
+  space_id: string;
 }
 
 export interface ActiveSpace {
@@ -741,9 +783,21 @@ export interface EngineOption {
   reason?: string;
 }
 
+/** How long an exchange is kept (ADR 0039). Facts are never swept by this. */
+export interface MemorySettings {
+  /** 1 to EPISODE_DAYS_MAX; omitted keeps every exchange. */
+  episode_days?: number;
+}
+
+/** POST /settings/memory: days, or null to keep every exchange. */
+export interface MemorySettingsBody {
+  episode_days: number | null;
+}
+
 /** GET /settings: everything the Settings page reads in one answer. */
 export interface SettingsView {
   look: Look;
+  memory: MemorySettings;
   /** The engine the next turn runs on. */
   engine: EngineId;
   source: EngineSource;
@@ -1904,6 +1958,11 @@ export const ROUTES = {
   space_memory: "/spaces/{id}/memory",
   memory_core: "/spaces/{id}/memory/{mem_id}/core",
   space_core_recall: "/spaces/{id}/core-recall",
+  memory_item: "/spaces/{id}/memory/{mem_id}",
+  memory_move: "/spaces/{id}/memory/{mem_id}/move",
+  memory_forgotten: "/spaces/{id}/forgotten",
+  memory_restore: "/spaces/{id}/forgotten/{mem_id}/restore",
+  settings_memory: "/settings/memory",
   active_space: "/settings/active-space",
   settings: "/settings",
   settings_look: "/settings/look",

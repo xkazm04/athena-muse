@@ -40,6 +40,7 @@ from athena.contracts import (
 from athena.engine import Engine, EngineError, McpAccess, TextDelta, ToolCall, Usage
 from athena.engine.prices import estimate
 from athena.errors import ApiError
+from athena.memory import Source
 from athena.records import actions as records
 from athena.report import chat as report_parts
 from athena.spaces import normalise_origin
@@ -332,9 +333,10 @@ def _add_app(daemon: Daemon, space_id: str, args: dict[str, Any]) -> tuple[str, 
 NOT_OFFERED = "That action is not offered here."
 
 
-def dispatch(daemon: Daemon, space_id: str, call: ToolCall) -> Dispatched:
+def dispatch(daemon: Daemon, space_id: str, call: ToolCall, *, source: Source | None = None) -> Dispatched:
     """One catalog call, from a turn's round or from the MCP server (ADR 0015): an AUTO action runs
-    and answers, a GATED one files a card. Her browser's actions decide with per-origin trust too."""
+    and answers, a GATED one files a card. Her browser's actions decide with per-origin trust too.
+    `source` is who asks and from which turn, kept on a memory it writes (ADR 0039)."""
     name = call.name
     if name in browser.NAMES:
         return browser.act(daemon, space_id, name, call.arguments)
@@ -347,7 +349,7 @@ def dispatch(daemon: Daemon, space_id: str, call: ToolCall) -> Dispatched:
     if name not in CATALOG:
         return Dispatched("There is no such action.", refused=True)
     if CATALOG[name] == "auto":
-        return _run_auto(daemon, space_id, call)
+        return _run_auto(daemon, space_id, call, source or Source())
     if name not in ("propose_brief", "add_app", "forget"):
         return Dispatched("That action is not offered here.", refused=True)
     checked = _refuse_or_label(daemon, space_id, call)
@@ -477,8 +479,10 @@ def _rounds(
     surface: Surface,
     portal: Portal | None,
     design: Design | None,
+    source: Source | None = None,
 ) -> Generator[dict[str, Any], None, Rounds]:
-    """Up to TOOL_ROUNDS_MAX model calls; the turn runs each call's tools between them."""
+    """Up to TOOL_ROUNDS_MAX model calls; the turn runs each call's tools between them. `source` is
+    the turn a memory written by one of them came from (ADR 0039)."""
     reply_parts: list[str] = []
     cards: list[Card] = []
     cost_total: float | None = None
@@ -547,7 +551,7 @@ def _rounds(
             if name not in offered:
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": NOT_OFFERED})
                 continue
-            done = dispatch(daemon, space_id, call)
+            done = dispatch(daemon, space_id, call, source=source)
             yield from done.events
             if done.card is not None:
                 cards.append(done.card)
@@ -565,14 +569,18 @@ def _agent(
     tools: list[dict[str, Any]],
     space_id: str,
     surface: Surface,
+    turn_id: str | None = None,
 ) -> Generator[dict[str, Any], None, Rounds]:
     """An engine that calls tools itself (ADR 0015): one run against Athena's MCP server under a lease
     for this turn. The server's lines and cards arrive through the lease and stream in order with the
-    engine's words; the lease ends with the run."""
+    engine's words; the lease ends with the run. The lease carries the person's `turn_id`, so a memory
+    written through it says where it came from (ADR 0039)."""
     assert daemon.mcp_url is not None
     inbox: queue.Queue[tuple[str, Any]] = queue.Queue()
     names = frozenset(t["function"]["name"] for t in tools)
-    lease = daemon.mcp.mint(space_id, ttl=AGENT_LEASE_S, tools=names, sink=lambda e: inbox.put(("event", e)))
+    lease = daemon.mcp.mint(
+        space_id, ttl=AGENT_LEASE_S, tools=names, sink=lambda e: inbox.put(("event", e)), turn_id=turn_id
+    )
     access = McpAccess(daemon.mcp_url, lease.token, sorted(names))
     agent = getattr(engine, "agent")  # noqa: B009 - the Protocol has no agent(); tools_on says it exists
 
@@ -631,7 +639,8 @@ def _stream(
         turn_id = mint("turn_")
         seen = _Parts()  # the turn's clock starts here
         yield {"type": "start", "turn_id": turn_id, "engine": engine.id, "simulated": engine.simulated}
-        daemon.conversation.append(space_id, "person", text, picked=picked)
+        asked = daemon.conversation.append(space_id, "person", text, picked=picked)
+        source = Source(turn_id=asked["id"])  # ADR 0039: the turn her memory of it came from
         messages = _messages(daemon, space_id, text)
         if design is not None:
             tools = [TOOLS["recall"], *design.tools()]
@@ -651,10 +660,12 @@ def _stream(
 
         agentic = design is None and portal is None and daemon.mcp_url is not None
         if agentic and getattr(engine, "tools_on", False):
-            outcome = yield from seen.watch(_agent(daemon, engine, messages, tools, space_id, surface))
+            outcome = yield from seen.watch(
+                _agent(daemon, engine, messages, tools, space_id, surface, asked["id"])
+            )
         else:
             outcome = yield from seen.watch(
-                _rounds(daemon, engine, messages, tools, space_id, surface, portal, design)
+                _rounds(daemon, engine, messages, tools, space_id, surface, portal, design, source)
             )
         if outcome is None:
             if design is None and portal is None and seen.stopped is not None:
@@ -709,7 +720,7 @@ def _stream(
             parts=seen.parts if design is None else None,
             duration_ms=seen.elapsed() if design is None else None,
         )
-        daemon.memory.append_episode(space_id, _episode(text, reply))
+        daemon.memory.append_episode(space_id, _episode(text, reply), source=source)
         daemon.events.publish({"type": "turn_done", "space_id": space_id, "turn_id": turn_id})
         yield from closing
         done: dict[str, Any] = {"type": "done", "turn_id": turn_id, "waiting": bool(cards)}
@@ -778,8 +789,9 @@ def _sign_add_app(daemon: Daemon, space_id: str, args: dict[str, Any]) -> str:
     return f"Added {app['label']} to the project."
 
 
-def _run_auto(daemon: Daemon, space_id: str, call: ToolCall) -> Dispatched:
-    """One of the turn's own AUTO actions: it runs and streams its line, or it is refused."""
+def _run_auto(daemon: Daemon, space_id: str, call: ToolCall, source: Source) -> Dispatched:
+    """One of the turn's own AUTO actions: it runs and streams its line, or it is refused. A fact it
+    keeps carries `source` (ADR 0039)."""
     if call.name == "recall":
         # Asked for outright, so nothing is left out; the ids are what `forget` takes.
         rows = daemon.memory.recall(space_id, str(call.arguments.get("query", "")))
@@ -790,7 +802,7 @@ def _run_auto(daemon: Daemon, space_id: str, call: ToolCall) -> Dispatched:
     fact = str(call.arguments.get("text", "")).strip()
     if not fact:
         return Dispatched("Nothing to remember.", refused=True)
-    daemon.memory.write_fact(space_id, fact)
+    daemon.memory.write_fact(space_id, fact, source=source)
     return Dispatched("Kept.", [tool_event("remember", f"Remembered: {_short(fact)}")])
 
 
