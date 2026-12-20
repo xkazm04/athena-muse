@@ -102,10 +102,12 @@ def test_an_unknown_stored_row_reads_as_its_default(client: TestClient, daemon: 
 def test_options_say_what_each_engine_lacks(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     on_path(monkeypatch, "claude")
     engines = {o["id"]: o for o in client.get("/settings").json()["engines"]}
-    assert engines["claude_code"] == {"id": "claude_code", "readiness": "ready"}
+    # Each option also carries its manifest (ADR 0034); a ready one has no reason.
+    assert engines["claude_code"]["readiness"] == "ready"
+    assert "reason" not in engines["claude_code"]
     assert engines["muse_code"]["readiness"] == "not_installed" and "`muse`" in engines["muse_code"]["reason"]
     assert engines["muse"]["readiness"] == "no_key" and "META_API_KEY" in engines["muse"]["reason"]
-    assert engines["scripted"] == {"id": "scripted", "readiness": "simulated"}
+    assert engines["scripted"]["readiness"] == "simulated" and "reason" not in engines["scripted"]
 
 
 def test_choosing_an_engine_moves_the_next_turn(

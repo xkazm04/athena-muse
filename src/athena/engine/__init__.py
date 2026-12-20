@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol
 
-from athena.contracts import EngineId, EngineOption, EngineSource, EngineStatus, Probe
+from athena.contracts import EngineId, EngineOption, EngineReadiness, EngineSource, EngineStatus, Probe
 from athena.keys import KeyStore
 
 if TYPE_CHECKING:
@@ -175,25 +175,40 @@ def choose(keys: KeyStore, stored: str = "") -> EngineId:
     return decide(keys, stored)[0]
 
 
+def _readiness(engine_id: EngineId, keys: KeyStore) -> tuple[EngineReadiness, str | None]:
+    if engine_id == "scripted":
+        return "simulated", None
+    if runnable(engine_id, keys):
+        return "ready", None
+    if engine_id == "muse":
+        return "no_key", NO_KEY
+    return "not_installed", NOT_INSTALLED[engine_id]
+
+
 def options(keys: KeyStore) -> list[EngineOption]:
-    """Every engine as Settings offers it, read without calling one: a key on file, a program on PATH.
-    Whether the key works or the CLI is signed in is the probe's to say."""
-    from athena.engine.cli import which
+    """Every engine as Settings offers it, read without calling one: a key on file, a program on PATH,
+    and its manifest as declared (ADR 0034). Whether the key works or the CLI is signed in is the
+    probe's to say."""
+    from athena.engine.manifest import CAPABILITIES, manifest
 
     found: list[EngineOption] = []
     for engine_id in ENGINES:
-        if engine_id == "scripted":
-            found.append({"id": engine_id, "readiness": "simulated"})
-        elif engine_id == "muse":
-            found.append(
-                {"id": engine_id, "readiness": "ready"}
-                if keys.get()
-                else {"id": engine_id, "readiness": "no_key", "reason": NO_KEY}
-            )
-        elif which(PROGRAMS[engine_id]) is None:
-            found.append({"id": engine_id, "readiness": "not_installed", "reason": NOT_INSTALLED[engine_id]})
-        else:
-            found.append({"id": engine_id, "readiness": "ready"})
+        readiness, reason = _readiness(engine_id, keys)
+        m = manifest(engine_id)
+        option: EngineOption = {
+            "id": engine_id,
+            "readiness": readiness,
+            "provider": m.provider,
+            "version": m.version,
+            "destination": m.destination,
+            "billing": m.billing,
+            "auth": m.auth,
+            "capabilities": [c for c in CAPABILITIES if m.can(c)],
+            "hosts": list(m.hosts),
+        }
+        if reason is not None:
+            option["reason"] = reason
+        found.append(option)
     return found
 
 
@@ -224,6 +239,7 @@ def build_engine(
     choice (ADR 0012); `runner` replaces the CLI subprocess call (tests)."""
     from athena.engine.claude_code import ClaudeCodeEngine
     from athena.engine.cli import which
+    from athena.engine.manifest import endpoint_refusal, manifest
     from athena.engine.meta import MuseEngine
     from athena.engine.muse_code import MuseCodeEngine
     from athena.engine.scripted import ScriptedEngine
@@ -242,6 +258,9 @@ def build_engine(
         if key is None:
             raise EngineError(NO_KEY)
         base = os.environ.get("META_BASE_URL", "").strip() or DEFAULT_BASE_URL
+        refused = endpoint_refusal(manifest("muse"), base, "META_BASE_URL")
+        if refused is not None:  # the manifest's allow-list (ADR 0034): the key never leaves for it
+            raise EngineError(refused)
         return MuseEngine(key, model=model, base_url=base, transport=transport)
     program = which(PROGRAMS[engine_id])
     if program is None:  # gone between the check and here

@@ -160,6 +160,11 @@ export type MotionChoice = "system" | "calm";
 /** Who decided the engine turns run on. */
 export type EngineSource = "env" | "setting" | "default";
 export type EngineReadiness = "ready" | "no_key" | "not_installed" | "simulated";
+/** An engine's manifest (ADR 0034): where the words go, who pays, how it signs in, what its adapter does. */
+export type EngineDestination = "device" | "cloud";
+export type EngineBilling = "own_key" | "plan" | "none";
+export type EngineAuth = "api_key" | "cli_sign_in" | "none";
+export type EngineCapability = "tools" | "streaming" | "usage" | "cancellation" | "structured_output";
 
 export const CATALOG: Record<ActionName, ActionClass> = {
   recall: "auto",
@@ -732,6 +737,16 @@ export interface EngineOption {
   readiness: EngineReadiness;
   /** Plain words: why it cannot be chosen, and the fix. */
   reason?: string;
+  /** Who receives the words ("Meta", "Anthropic, through Claude Code"). Its manifest, as declared (ADR 0034). */
+  provider: string;
+  version: number;
+  destination: EngineDestination;
+  billing: EngineBilling;
+  auth: EngineAuth;
+  /** What Athena's adapter does, in a fixed order. */
+  capabilities: EngineCapability[];
+  /** The only hosts Athena may call for it (beside this computer); empty for none. */
+  hosts: string[];
 }
 
 /** GET /settings: everything the Settings page reads in one answer. */

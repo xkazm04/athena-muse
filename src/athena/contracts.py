@@ -171,6 +171,11 @@ TypeScale = Literal["standard", "large"]  # large adds 2 px to every size under 
 MotionChoice = Literal["system", "calm"]  # calm stills every animation, whatever the system asks
 EngineSource = Literal["env", "setting", "default"]  # who decided the engine turns run on
 EngineReadiness = Literal["ready", "no_key", "not_installed", "simulated"]
+# An engine's manifest (ADR 0034): where the words go, who pays, how it signs in, what its adapter does.
+EngineDestination = Literal["device", "cloud"]
+EngineBilling = Literal["own_key", "plan", "none"]  # the person's key, their CLI plan, or nothing
+EngineAuth = Literal["api_key", "cli_sign_in", "none"]
+EngineCapability = Literal["tools", "streaming", "usage", "cancellation", "structured_output"]
 
 # The closed action catalog. The daemon is its only author; the class decides whether it runs or
 # files a card. A project never changes a class.
@@ -410,6 +415,14 @@ class EngineOption(TypedDict):
     id: EngineId
     readiness: EngineReadiness
     reason: NotRequired[str]  # plain words: why it cannot be chosen, and the fix
+    # Its manifest (ADR 0034), as declared: read, never measured.
+    provider: str  # who receives the words ("Meta", "Anthropic, through Claude Code")
+    version: int  # the manifest's version
+    destination: EngineDestination
+    billing: EngineBilling
+    auth: EngineAuth
+    capabilities: list[EngineCapability]  # what Athena's adapter does, in a fixed order
+    hosts: list[str]  # the only hosts Athena may call for it (beside this computer); [] for none
 
 
 class SettingsView(TypedDict):

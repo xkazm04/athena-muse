@@ -35,6 +35,13 @@ and the stored choice is shown again.
   Engine tile shows it. The Meta key section lives on the Engine level only. `engine.options(keys)` says, without calling anything, whether each engine
   can run: a key on file, a program on PATH. The engine is built per request, so a choice reaches
   the next turn with no restart; choosing announces the `engine` event so both windows' lamps follow. The bar's lamp names the engine (Claude Code, Muse Code, Muse) with the model in its title, or says Simulated.
+- **Manifests** (ADR 0034, `src/athena/engine/manifest.py`). Each engine declares one frozen,
+  versioned manifest: the provider, where the words go (`device` or `cloud`), who pays (`own_key`,
+  `plan`, `none`), how it signs in, what Athena's adapter can do (tools, streaming, usage,
+  cancellation, structured output) and the only hosts Athena may call for it. Each engine option in
+  `GET /settings` carries it. An HTTP engine is built only for an address on its list (https), or on
+  this computer: `META_BASE_URL` pointing anywhere else stops the turn with the host named, before the
+  key or a word leaves.
 - **The key's custody** (ADR 0033, `src/athena/keys.py`). A saved Meta key is sealed by the operating
   system, as the account tokens are: DPAPI on Windows, the keystore elsewhere with the `connectors`
   extra, else the owner-only file seal (said as `file`), memory with no data dir. `META_API_KEY`
@@ -60,6 +67,10 @@ and the stored choice is shown again.
   choice stops the turn, the probe and the report's compose with one reason while Settings and
   `/engine` still answer, a pin, the defaults with and without a key, and a CLI on PATH left unused. `tests/test_contract_parity.py::test_settings_match` covers every new
   enum and shape. `tests/test_engine_choice.py` checks every route hands over the stored choice.
+- `tests/test_engine_manifest.py`: one frozen manifest per engine id, the declarations, Settings
+  showing them in the contract's order, the Muse allow-list (its host over https, loopback, look-alike
+  hosts, plain http, non-URLs), loopback read never resolved, a refused base URL never sending, and a
+  turn stopping on it in plain words.
 - `tests/test_keys.py`: the platform seal round-trips and survives a reopen (DPAPI ciphertext holds
   no plaintext on Windows), a plain file moved in once, a failed move keeping the file and saying so,
   no seal refusing a save, delete destroying the sealed value and any plain file, the file seal
@@ -73,6 +84,9 @@ and the stored choice is shown again.
 - Not yet seen in a running Tauri window; the gates above are the evidence.
 
 ## Limits
+
+- The chores' senses reader (`--reader meta`) builds its own client from `META_BASE_URL` and is not
+  yet held to the Muse manifest's hosts.
 
 - A window paints the default look until `/settings` answers on boot (a loopback round trip).
 - "Ready" for a CLI engine means the program is on PATH, not that it is signed in; the first turn

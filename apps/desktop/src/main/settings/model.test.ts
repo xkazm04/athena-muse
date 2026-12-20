@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Connection, SettingsView } from "../../lib/contract";
 import type { DevicesView } from "../../lib/fleet";
+import { option } from "./fixtures";
 import { ITEMS, accountsFact, dataFact, devicesFact, engineBlocked, engineFact, isItem, lookFact } from "./model";
 
 const view = (over: Partial<SettingsView> = {}): SettingsView => ({
@@ -8,10 +9,10 @@ const view = (over: Partial<SettingsView> = {}): SettingsView => ({
   engine: "scripted",
   source: "default",
   engines: [
-    { id: "muse", readiness: "no_key", reason: "There is no Meta key: add one in Settings or set META_API_KEY" },
-    { id: "muse_code", readiness: "not_installed", reason: "Muse Code is not installed: put `muse` on PATH" },
-    { id: "claude_code", readiness: "ready" },
-    { id: "scripted", readiness: "simulated" },
+    option("muse", "no_key", "There is no Meta key: add one in Settings or set META_API_KEY"),
+    option("muse_code", "not_installed", "Muse Code is not installed: put `muse` on PATH"),
+    option("claude_code", "ready"),
+    option("scripted", "simulated"),
   ],
   ...over,
 });

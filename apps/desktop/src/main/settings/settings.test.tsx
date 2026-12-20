@@ -9,6 +9,7 @@ import { parseHash, toHash } from "../route";
 import { resetMain, useMain } from "../store";
 import type { DevicesView } from "../../lib/fleet";
 import { resetDevicesForTests } from "./devices/store";
+import { option } from "./fixtures";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
@@ -28,10 +29,10 @@ const settings = (over: Partial<SettingsView> = {}): SettingsView => ({
   engine: "muse",
   source: "default",
   engines: [
-    { id: "muse", readiness: "ready" },
-    { id: "muse_code", readiness: "not_installed", reason: "Muse Code is not installed: put `muse` on PATH" },
-    { id: "claude_code", readiness: "ready" },
-    { id: "scripted", readiness: "simulated" },
+    option("muse", "ready"),
+    option("muse_code", "not_installed", "Muse Code is not installed: put `muse` on PATH"),
+    option("claude_code", "ready"),
+    option("scripted", "simulated"),
   ],
   data_dir: "athena-data",
   ...over,
