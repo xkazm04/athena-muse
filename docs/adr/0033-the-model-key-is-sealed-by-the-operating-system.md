@@ -1,0 +1,44 @@
+# 0033 - The model key is sealed by the operating system
+
+Status: accepted
+Date: 2026-12-21
+
+## Context
+
+ADR 0004 kept the Meta key the person pastes into Athena as plain JSON, `meta-key.json`, in the data
+dir (owner-only mode on POSIX, nothing more on Windows). Connected-account tokens (ADR 0008) already
+rest in a seal chosen by the platform: DPAPI on Windows, the keystore elsewhere when the `connectors`
+extra is installed, else an owner-only file labelled as the weakest rung, and memory when the daemon
+has no data dir. The model key is the credential that spends the person's money, and it sat in the
+weakest place of all. The product direction ([the personal-agent
+concept](../concepts/personal-agent/index.html), section 05) asks for user-managed credentials in
+the operating system vault, out of logs and exports.
+
+## Decision
+
+1. **The key rests in the same seal as the account tokens.** `KeyStore` seals it under the name
+   `model-key.meta` with `select_seal(<data_dir>/keys)`; a store with no data dir uses `MemorySeal`.
+   `META_API_KEY` in the environment still wins over everything. The key leaves `KeyStore` only
+   through `get()`; its `repr` masks it, and no route or log carries it.
+2. **The old file is moved in once.** Opening a store with a `meta-key.json` seals its key, reads the
+   sealed value back, and only when it is equal deletes the file. Every later open finds nothing to
+   move. When the seal is missing or refuses, the file stays where it was, the key keeps working,
+   and the store's `notice` (logged as words, never the key) says why.
+3. **Where it rests is said honestly.** `KeySource` grows from `env | file | absent` to
+   `env | sealed | file | memory | absent`: `sealed` is DPAPI or the keystore; `file` is anything not
+   encrypted (the owner-only file seal, or a plain file the seal could not take); `memory` is a daemon
+   with no data dir. `GET /engine` answers it as `EngineStatus.key`.
+4. **No new plaintext.** With no seal at all, or a seal that refuses, `POST /engine/key` is refused
+   with `engine_unavailable` in plain words (set `META_API_KEY` instead); nothing is written. A save
+   that succeeds also deletes a plain file a failed move left behind.
+
+## Consequences
+
+- On Windows the key is DPAPI ciphertext bound to the person's logon: another user or another machine
+  cannot read a copied data folder's key. Off Windows without the `connectors` extra it is the same
+  owner-only file as before, now labelled `file` on the wire.
+- The keystore entry (off Windows, with the extra) lives under the user's keystore service shared with
+  the connectors, so two data folders of one user share one stored model key there, as they share
+  account tokens.
+- The desktop treats `sealed`, `file` and `memory` alike as "saved in Athena"; its fixtures say
+  `sealed`.

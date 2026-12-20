@@ -3,9 +3,14 @@
 
 import { useCallback, useState } from "react";
 import * as api from "../../lib/api";
-import type { Probe } from "../../lib/contract";
+import type { KeySource, Probe } from "../../lib/contract";
 import type { SealState } from "../../theme";
 import { reasonOf, useMain } from "../store";
+
+/** The key was saved into Athena (sealed, a file, or this daemon's memory), not read from the environment. */
+export function keptHere(key: KeySource | undefined): boolean {
+  return key === "sealed" || key === "file" || key === "memory";
+}
 
 export type ProbePhase = "idle" | "checking" | "ok" | "invalid" | "network" | "failed";
 

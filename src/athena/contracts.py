@@ -66,7 +66,9 @@ TOOL_ROUNDS_MAX = 6  # model calls per turn
 
 ErrorWord = Literal["bad_request", "unknown_ref", "space_busy", "unauthorized", "engine_unavailable"]
 EngineId = Literal["muse", "muse_code", "claude_code", "scripted"]
-KeySource = Literal["env", "file", "absent"]
+# Where the model key rests (ADR 0033): the environment, the OS seal (DPAPI or the keystore), a file
+# (the owner-only file seal, or a plain file the seal could not take), the process only, or nowhere.
+KeySource = Literal["env", "sealed", "file", "memory", "absent"]
 MemoryKind = Literal["episode", "fact"]
 Role = Literal["person", "athena"]
 ActionClass = Literal["auto", "gated"]

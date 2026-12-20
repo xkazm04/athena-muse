@@ -34,3 +34,9 @@ things Athena might do change the person's work and must not happen without them
 The product works without a key (simulated, labelled), and with one the person sees what each Muse
 call cost before anyone else does. The API facts move from press to measured when the first key
 arrives; the client's shape adapts behind the seam. SAM, Llama and voice are not in this decision.
+
+## Amendment (2026-12-21)
+
+The key no longer rests in `meta-key.json`: [ADR 0033](0033-the-model-key-is-sealed-by-the-operating-system.md)
+seals it with the operating system (DPAPI, the keystore, or the labelled owner-only file) and moves
+an existing file into the seal once.

@@ -161,5 +161,6 @@ def test_probe_scripted_and_key_roundtrip(client: TestClient, daemon: Daemon) ->
     row = daemon.ledger.page(10)["rows"][0]
     assert row["surface"] == "probe" and row["space_id"] == ""
     assert client.post("/engine/key", json={"key": "has space"}, headers=H).status_code == 400
-    assert client.post("/engine/key", json={"key": "k1"}, headers=H).json()["key"] == "file"
+    # This daemon has no data dir, so the key is kept in memory and says so (ADR 0033).
+    assert client.post("/engine/key", json={"key": "k1"}, headers=H).json()["key"] == "memory"
     assert client.delete("/engine/key", headers=H).json()["key"] == "absent"

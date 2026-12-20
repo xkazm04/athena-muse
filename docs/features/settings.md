@@ -35,6 +35,13 @@ and the stored choice is shown again.
   Engine tile shows it. The Meta key section lives on the Engine level only. `engine.options(keys)` says, without calling anything, whether each engine
   can run: a key on file, a program on PATH. The engine is built per request, so a choice reaches
   the next turn with no restart; choosing announces the `engine` event so both windows' lamps follow. The bar's lamp names the engine (Claude Code, Muse Code, Muse) with the model in its title, or says Simulated.
+- **The key's custody** (ADR 0033, `src/athena/keys.py`). A saved Meta key is sealed by the operating
+  system, as the account tokens are: DPAPI on Windows, the keystore elsewhere with the `connectors`
+  extra, else the owner-only file seal (said as `file`), memory with no data dir. `META_API_KEY`
+  wins. A `meta-key.json` from before is moved into the seal and deleted the first time the daemon
+  opens; if the seal cannot take it the file stays and the key keeps working. `GET /engine` says
+  where it rests: `env`, `sealed`, `file`, `memory` or `absent`. With no seal, a save is refused
+  rather than written in plain text.
 - **Draft jobs (ADR 0020).** When a draft's background job (writing, the preview, the test run) ends while the app is not in focus, Athena shows one system notification (the Tauri notification plugin; permission is asked at the first such moment, never at start). In the app, a Project with an open draft carries a badge - Writing / Preparing cards / Testing, Ready to check, or Needs you - that opens the stage.
 - **Look.** `ui/look.ts` paints `data-theme` (through the theme's `applyTheme`), `data-type-scale`
   and `data-motion` on the document; `ui/look.css` holds the large-text sizes and the calm rule. The
@@ -53,6 +60,10 @@ and the stored choice is shown again.
   choice stops the turn, the probe and the report's compose with one reason while Settings and
   `/engine` still answer, a pin, the defaults with and without a key, and a CLI on PATH left unused. `tests/test_contract_parity.py::test_settings_match` covers every new
   enum and shape. `tests/test_engine_choice.py` checks every route hands over the stored choice.
+- `tests/test_keys.py`: the platform seal round-trips and survives a reopen (DPAPI ciphertext holds
+  no plaintext on Windows), a plain file moved in once, a failed move keeping the file and saying so,
+  no seal refusing a save, delete destroying the sealed value and any plain file, the file seal
+  labelled `file`, `repr` masking, and the daemon's route sealing.
 - Desktop: `main/settings/model.test.ts` (the facts), `main/settings/settings.test.tsx` (the
   overview, a refused read, the welcome, an unknown item, the look painted before the write and
   settling back on refusal, a look from the other window, engine options, choice, refusal and the

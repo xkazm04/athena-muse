@@ -1,12 +1,14 @@
 import { useState } from "react";
 import type { EngineStatus } from "../../lib/contract";
-import { ProbeLine, useProbe } from "../onboarding/probe";
+import { ProbeLine, keptHere, useProbe } from "../onboarding/probe";
 import { useMain } from "../store";
 
 /** The Meta key for the Muse engine: add, replace, remove, check. It lives in Settings only. */
 const SOURCE: Record<EngineStatus["key"], string> = {
   env: "The key comes from this computer's environment.",
-  file: "The key is saved on this computer.",
+  sealed: "The key is saved on this computer, sealed by the operating system.",
+  file: "The key is saved on this computer in a plain file, not sealed.",
+  memory: "The key is kept only while Athena runs.",
   absent: "No key yet.",
 };
 
@@ -52,7 +54,7 @@ export function MuseKey() {
         <button type="button" className="btn btn-quiet" onClick={() => setReplacing((v) => !v)}>
           {engine?.key === "absent" ? "Add a key" : "Replace the key"}
         </button>
-        {engine?.key === "file" && !asking && (
+        {keptHere(engine?.key) && !asking && (
           <button type="button" className="btn btn-quiet" onClick={() => setAsking(true)}>
             Remove the key
           </button>

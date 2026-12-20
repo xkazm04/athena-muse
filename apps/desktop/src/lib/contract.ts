@@ -51,7 +51,8 @@ export const TEXT_MAX = 8000;
 
 export type ErrorWord = "bad_request" | "unknown_ref" | "space_busy" | "unauthorized" | "engine_unavailable";
 export type EngineId = "muse" | "muse_code" | "claude_code" | "scripted";
-export type KeySource = "env" | "file" | "absent";
+/** Where the model key rests (ADR 0033): `sealed` is DPAPI or the OS keystore; `file` is not encrypted. */
+export type KeySource = "env" | "sealed" | "file" | "memory" | "absent";
 export type MemoryKind = "episode" | "fact";
 export type Role = "person" | "athena";
 export type ActionClass = "auto" | "gated";

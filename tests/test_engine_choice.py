@@ -135,7 +135,7 @@ def test_status_reports_the_chosen_engine(monkeypatch: pytest.MonkeyPatch) -> No
     assert status(keys(True)) == {
         "engine": "muse_code",
         "model": "muse-spark-1.3",
-        "key": "file",
+        "key": "memory",  # a store with no data dir keeps the key in the process (ADR 0033)
         "simulated": False,
     }
     assert choose(keys(False)) == "muse_code"
