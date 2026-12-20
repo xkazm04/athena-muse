@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+  <title>Athena · Flow and Depth</title>
+  <link rel="stylesheet" href="studies.css">
+  <script defer src="map.js"></script>
+  <script defer src="records.js"></script>
+  <script defer src="views.js"></script>
+  <script defer src="workspace.js"></script>
+</head>
+<body data-mode="flow">
+<div id="studio">
+  <header>
+    <div class="row brandline"><button data-go="help" class="brand" aria-label="Athena · How to use"><span id="logo"></span><span>Athena</span></button>
+      <button data-go="jump" id="project" title="Switch project · Ctrl K"></button></div>
+    <div class="modes" aria-label="Design study">
+      <button data-go="flow">Flow</button><button data-go="depth">Depth</button>
+    </div>
+    <div class="row utility"><span class="simulation">Simulated</span><button data-go="model" id="model" aria-label="Model preferences"></button>
+      <button data-go="help" class="icon" aria-label="How to use">?</button></div>
+  </header>
+  <main>
+    <div id="intro"><div><div id="trail"></div><h1></h1></div><div id="control"></div></div>
+    <div id="stage"></div>
+  </main>
+  <footer>
+    <div id="suggestions"></div>
+    <form id="ask" autocomplete="off">
+      <button type="button" class="icon" data-go="jump" aria-label="Projects and example requests"></button>
+      <input id="prompt" aria-label="Request" maxlength="240" placeholder="Ask a follow-up or switch projects…">
+      <button type="submit" class="icon send" aria-label="Ask"></button>
+    </form>
+  </footer>
+</div>
+<dialog id="dialog" aria-labelledby="modalName"></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>Enable JavaScript for the two interactive simulations.</noscript>
+</body>
+</html>
