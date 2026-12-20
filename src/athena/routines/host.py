@@ -144,10 +144,13 @@ class Host:
         from athena.routines import kinds, twin
 
         try:
-            if routine["kind"] == "twin":
-                twin.run(ctx)
-            else:
-                kinds.RUN[routine["kind"]](ctx)
+            # Whatever it sends without a card keeps a receipt as the routine's (ADR 0041); a twin's
+            # missions say `twin` inside it.
+            with self._daemon.receipts.acting("routine", routine["space_id"]):
+                if routine["kind"] == "twin":
+                    twin.run(ctx)
+                else:
+                    kinds.RUN[routine["kind"]](ctx)
             run["outcome"] = "ran"
             note = ctx.note
         except Skip as e:

@@ -48,6 +48,10 @@ export const PASTE_MAX = 4000;
 export const SPACES_MAX = 100;
 export const HUE_MAX = 359;
 export const TEXT_MAX = 8000;
+/** The shape of an action receipt (ADR 0041); a new shape is a new version. */
+export const RECEIPT_VERSION = 1;
+export const RECEIPTS_PAGE_DEFAULT = 50;
+export const RECEIPTS_PAGE_MAX = 200;
 
 export type ErrorWord = "bad_request" | "unknown_ref" | "space_busy" | "unauthorized" | "engine_unavailable";
 export type EngineId = "muse" | "muse_code" | "claude_code" | "scripted";
@@ -57,6 +61,9 @@ export type Role = "person" | "athena";
 export type ActionClass = "auto" | "gated";
 export type CardState = "waiting" | "approved" | "declined";
 export type Verdict = "approve" | "decline";
+/** What came of an action a receipt records (ADR 0041): `unknown` = it was sent and no answer came, so it
+ *  may have happened; never read as failed, which would invite a second send. */
+export type ReceiptOutcome = "ok" | "unknown" | "failed";
 export type Surface = "turn" | "probe" | "design" | "rehearsal" | "twin" | "report" | "routine";
 export type ActionName =
   | "recall"
@@ -845,6 +852,39 @@ export interface LedgerTotals {
 export interface LedgerPage {
   rows: LedgerRow[];
   totals: LedgerTotals;
+}
+
+/**
+ * One action run on the person's behalf (ADR 0041), written once when it ran or failed to. `actor` is
+ * `person` (a signed card), `twin`, `routine`, `athena` or `agent:<label>`. `target` and `summary` never
+ * hold a message body. `key` is the idempotency key: the caller's, else the card's id, else minted.
+ */
+export interface Receipt {
+  /** `rcp_...` */
+  id: string;
+  /** RECEIPT_VERSION when it was written. */
+  version: number;
+  space_id: string;
+  at: string;
+  actor: string;
+  /** A catalog action, or `<connector>.<tool>` for a write through a connected account. */
+  action: string;
+  target: string;
+  summary: string;
+  key: string;
+  outcome: ReceiptOutcome;
+  /** Plain words: why it failed, what it could not hear, or what it said. */
+  reason?: string;
+  /** The signed card, or an agent's signed limits. */
+  card_id?: string;
+  /** The outside agent's lease (kept after it ends, so this resolves). */
+  lease_id?: string;
+}
+
+/** Newest first; `next` is the cursor for the following page (send it as `before`), omitted on the last. */
+export interface ReceiptPage {
+  receipts: Receipt[];
+  next?: string;
 }
 
 export type TurnEvent =
@@ -1902,6 +1942,8 @@ export const ROUTES = {
   cards: "/cards",
   decision: "/decisions/{card_id}",
   ledger: "/ledger",
+  receipts: "/receipts",
+  space_receipts: "/spaces/{id}/receipts",
   events: "/events",
   chores: "/chores",
   chore: "/chores/{id}",

@@ -19,6 +19,10 @@ on each call:
    came (a timeout, a dropped connection after it was sent, a 5xx) is `outcome_unknown`, not a
    failure: it may have run, and a record that said "failed" would invite a second send.
 6. **No secret surface.** Nothing here lists, shows or rotates a credential.
+7. **Every write keeps a receipt** (ADR 0041), refused or sent: its recipients or pages, a short
+   summary (never the body), its outcome and the caller's idempotency key (`params["idempotency_key"]`,
+   taken off the params before the rules see them) or a minted one. Whoever is acting is read from
+   the call's context; the door's own actor is `twin` for a twin's send and `athena` otherwise.
 """
 
 from __future__ import annotations
@@ -32,6 +36,8 @@ from athena.connectors.addresses import one_address, refusal_reason
 from athena.connectors.providers import gmail, notion
 from athena.connectors.spec import ConnectorSpec, ToolSpec
 from athena.connectors.vault import NeedsReauth, NoAnswer, Vault, VaultError
+from athena.contracts import ReceiptOutcome
+from athena.receipts import Receipts, outbound
 
 __all__ = [
     "READ_CAP",
@@ -47,6 +53,9 @@ __all__ = [
 READ_CAP = 1600
 #: A whole conversation for a twin to answer: longer than one read, still bounded.
 THREAD_CAP = 12_000
+#: The parameter a caller may send to name one action across retries (ADR 0041); it is the receipt's,
+#: never the provider's.
+IDEMPOTENCY_KEY = "idempotency_key"
 
 Provider = Callable[[Any, str, Mapping[str, Any]], tuple[bool, str]]
 PROVIDERS: dict[str, Provider] = {"gmail": gmail.execute, "notion": notion.execute}
@@ -120,6 +129,8 @@ class Service:
         if provider is None:
             raise VaultError(f"no provider is built for connector {spec.id!r}")
         self._provider = provider
+        #: Where a write's receipt is kept when no choke point said who is acting (set by the daemon).
+        self.witness: Receipts | None = None
 
     def call(self, name: str, params: Mapping[str, Any]) -> ExecResult:
         """Run one tool under every rule, the allow-list included."""
@@ -175,10 +186,51 @@ class Service:
 
         return request
 
-    def _run(self, name: str, params: Mapping[str, Any], *, any_recipient: bool) -> ExecResult:
+    def _run(self, name: str, given: Mapping[str, Any], *, any_recipient: bool) -> ExecResult:
         tool = self.spec.tool(name)
         if tool is None:
             return ExecResult.failure("unknown_ref", f"{self.spec.label} has no tool {name!r}")
+        params = dict(given)
+        raw_key = params.pop(IDEMPOTENCY_KEY, None)
+        key = raw_key.strip() if isinstance(raw_key, str) and raw_key.strip() else None
+        result = self._attempt(tool, name, params, any_recipient=any_recipient)
+        if tool.tool.is_write():
+            self._receipt(tool, name, params, result, key, any_recipient=any_recipient)
+        return result
+
+    def _receipt(
+        self,
+        tool: ToolSpec,
+        name: str,
+        params: Mapping[str, Any],
+        result: ExecResult,
+        key: str | None,
+        *,
+        any_recipient: bool,
+    ) -> None:
+        """The write's one receipt: where it went, a short summary (its subject or title, never its
+        body) and what came of it."""
+        outcome: ReceiptOutcome = "ok"
+        if not result.ok:
+            outcome = "unknown" if result.error == "outcome_unknown" else "failed"
+        summary = f"{self.spec.label}: {name.replace('_', ' ')}"
+        headline = params.get("subject") or params.get("title")
+        if isinstance(headline, str) and headline.strip():
+            summary += f" ({headline.strip()})"
+        outbound(
+            self.witness,
+            actor="twin" if any_recipient else "athena",
+            action=f"{self.spec.id}.{name}",
+            target=", ".join(_values(params, tool.egress_params)),
+            summary=summary,
+            outcome=outcome,
+            reason="" if result.ok else result.output,
+            key=key,
+        )
+
+    def _attempt(
+        self, tool: ToolSpec, name: str, params: Mapping[str, Any], *, any_recipient: bool
+    ) -> ExecResult:
         misfit = check_params(tool.tool.params_schema, params)
         if misfit is not None:
             return ExecResult.failure("validator_failed", misfit)

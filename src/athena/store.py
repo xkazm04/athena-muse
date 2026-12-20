@@ -1,6 +1,5 @@
 """One SQLite file (WAL) is the truth for spaces, memory, conversations, ledger, cards, settings, drafts,
-twins, files, sites, apps and
-the outside agents a project connected."""
+twins, files, sites, apps, the outside agents a project connected and the receipts of what was done."""
 
 from __future__ import annotations
 
@@ -94,6 +93,12 @@ CREATE TABLE IF NOT EXISTS agent_notes (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, lease_id TEXT NOT NULL, label TEXT NOT NULL,
   text TEXT NOT NULL, created TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS agent_notes_space ON agent_notes (space_id);
+CREATE TABLE IF NOT EXISTS receipts (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, at TEXT NOT NULL, version INTEGER NOT NULL,
+  actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL, summary TEXT NOT NULL,
+  idem_key TEXT NOT NULL, outcome TEXT NOT NULL, reason TEXT, card_id TEXT, lease_id TEXT);
+CREATE INDEX IF NOT EXISTS receipts_space ON receipts (space_id);
+CREATE INDEX IF NOT EXISTS receipts_key ON receipts (idem_key);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.
@@ -125,6 +130,9 @@ APP_TABLES = ("apps", "app_remotes")
 #: The outside agents a project connected and the notes they left (spark agent-leases): erased with
 #: the space. Only the rows are kept; a token lives in memory and ends with the daemon.
 AGENT_TABLES = ("agent_leases", "agent_notes")
+
+#: The action receipts of a project (ADR 0041): erased with the space, like its cards.
+AUDIT_TABLES = ("receipts",)
 
 #: Every table a twin keeps, each with `space_id`: erasing a space empties them (spaces.erase).
 TWIN_TABLES = (

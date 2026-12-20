@@ -60,6 +60,9 @@ TEXT_MAX = 8000  # one person message
 MEMORY_LIMIT_DEFAULT = 50
 MEMORY_LIMIT_MAX = 200
 LEDGER_LIMIT_DEFAULT = 100
+RECEIPT_VERSION = 1  # the shape of an action receipt (ADR 0041); a new shape is a new version
+RECEIPTS_PAGE_DEFAULT = 50
+RECEIPTS_PAGE_MAX = 200
 TOOL_ROUNDS_MAX = 6  # model calls per turn
 
 # --- enums ----------------------------------------------------------------------------------------
@@ -72,6 +75,9 @@ Role = Literal["person", "athena"]
 ActionClass = Literal["auto", "gated"]
 CardState = Literal["waiting", "approved", "declined"]
 Verdict = Literal["approve", "decline"]
+#: What came of an action a receipt records (ADR 0041): `unknown` = it was sent and no answer came, so it
+#: may have happened; never read as failed, which would invite a second send.
+ReceiptOutcome = Literal["ok", "unknown", "failed"]
 Surface = Literal["turn", "probe", "design", "rehearsal", "twin", "report", "routine"]
 ActionName = Literal[
     "recall",
@@ -533,6 +539,36 @@ class LedgerTotals(TypedDict):
 class LedgerPage(TypedDict):
     rows: list[LedgerRow]
     totals: LedgerTotals
+
+
+class Receipt(TypedDict):
+    """One action run on the person's behalf (ADR 0041), written once when it ran or failed to. `actor`
+    is `person` (a signed card), `twin`, `routine`, `athena` or `agent:<label>` (the name the person gave
+    an outside agent). `target` is who or where it reached (a recipient, a page, a host, an app's
+    tool) and `summary` a short line; neither ever holds a message body. `key` is the idempotency key:
+    the caller's when it sent one, else the card's id, else minted."""
+
+    id: str  # `rcp_...`
+    version: int  # RECEIPT_VERSION when it was written
+    space_id: str
+    at: str
+    actor: str
+    action: str  # a catalog action, or `<connector>.<tool>` for a write through a connected account
+    target: str
+    summary: str
+    key: str
+    outcome: ReceiptOutcome
+    reason: NotRequired[str]  # plain words: why it failed, what it could not hear, or what it said
+    card_id: NotRequired[str]  # the signed card, or an agent's signed limits
+    lease_id: NotRequired[str]  # the outside agent's lease (kept after it ends, so this resolves)
+
+
+class ReceiptPage(TypedDict):
+    """Newest first. `next` is the cursor for the page after this one (send it as `before`); omitted on
+    the last page."""
+
+    receipts: list[Receipt]
+    next: NotRequired[str]
 
 
 class ChoreApp(TypedDict):
@@ -2098,6 +2134,8 @@ ROUTES = {
     "cards": "/cards",
     "decision": "/decisions/{card_id}",
     "ledger": "/ledger",
+    "receipts": "/receipts",
+    "space_receipts": "/spaces/{id}/receipts",
     "events": "/events",
     "chores": "/chores",
     "chore": "/chores/{id}",

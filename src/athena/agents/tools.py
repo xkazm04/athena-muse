@@ -57,7 +57,8 @@ def call(daemon: Daemon, lease: Lease, name: str, args: dict[str, Any]) -> dict[
         return _text(fenced(daemon.agents.notes.list(lease.space_id)))
     asked = ASKER.set(lease.label)
     try:
-        return _gated(daemon, lease, name, args)
+        with daemon.receipts.acting(f"agent:{lease.label}", lease.space_id, lease_id=lease.lease_id):
+            return _gated(daemon, lease, name, args)
     finally:
         ASKER.reset(asked)
 
@@ -76,9 +77,20 @@ def _gated(daemon: Daemon, lease: Lease, name: str, args: dict[str, Any]) -> dic
         return mcp.run(daemon, lease, name, args)  # not an app tool that would file a card
     said = ceiling.take(name, lambda _c: daemon.agents.kept(lease))
     if said == "ok" and ceiling.card_id is not None:
-        done = apps_tools.run_unattended(
-            daemon, lease.space_id, name, args, ceiling.card_id, str(lease.label)
-        )
+        # One unattended call is one action: one receipt, under the agent's name and its signed limits.
+        with daemon.receipts.action(
+            f"agent:{lease.label}",
+            lease.space_id,
+            "app_act",
+            summary=f"{lease.label} ran {name} without asking",
+            card_id=ceiling.card_id,
+            lease_id=lease.lease_id,
+        ) as acting:
+            done = apps_tools.run_unattended(
+                daemon, lease.space_id, name, args, ceiling.card_id, str(lease.label)
+            )
+            if done.refused:
+                acting.note(outcome="failed", reason=done.result)
         log.info(
             "agent %s ran %s without asking (%d of %d)", lease.label, name, ceiling.used, ceiling.max_calls
         )

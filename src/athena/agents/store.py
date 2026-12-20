@@ -8,7 +8,8 @@ optionally unattended calls (:mod:`athena.agents.ceiling`) that only run once th
 
 The rows (`agent_leases`) are kept so the window can show who was connected; a token lives only in
 memory (`daemon.mcp`), so a daemon that starts again ends every lease it finds. An ended lease is
-listed for an hour, then dropped. Both tables are erased with the project.
+listed for an hour, then left out of the list; its row is kept, marked ended, so a receipt that names
+the agent (ADR 0041) still resolves. Both tables are erased with the project.
 """
 
 from __future__ import annotations
@@ -40,7 +41,7 @@ if TYPE_CHECKING:
 
 #: The tools only an agent's lease is offered.
 AGENT_NAMES = ("card_status", "note_add", "note_list")
-#: How long an ended lease stays in the list.
+#: How long an ended lease stays in the list (its row stays for the audit).
 ENDED_KEPT = timedelta(hours=1)
 GONE = "That agent is no longer connected, so nothing was allowed."
 
@@ -247,7 +248,8 @@ class Agents:
         return out
 
     def list(self, daemon: Daemon, space_id: str) -> list[AgentLease]:
-        """Newest first; an ended lease is listed for an hour after it ended, then dropped."""
+        """Newest first; an ended lease is listed for an hour after it ended, then left out. Its row is
+        never deleted here: the audit's receipts name it (ADR 0041)."""
         if space_id == "" or not daemon.spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
         rows = self._store.query(
@@ -260,7 +262,6 @@ class Agents:
             if view["state"] == "ended":
                 ended = _when(row["revoked"]) if row["revoked"] else _when(row["expires"])
                 if now - ended > ENDED_KEPT:
-                    self._store.run("DELETE FROM agent_leases WHERE id = ?", (row["id"],))
                     continue
             out.append(view)
         return out

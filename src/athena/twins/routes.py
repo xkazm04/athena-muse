@@ -25,6 +25,7 @@ from athena.contracts import ROUTES, PasteBody
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
+from athena.receipts import Acting, scoped
 from athena.twins import missions, panels, preview, rehearse, setup, threads, view, web
 
 
@@ -109,11 +110,18 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
         return handler
 
+    def _work(built: Engine, twin_id: str, mission_id: str) -> bool:
+        """A mission's first work, as the twin: its send keeps a receipt (ADR 0041)."""
+        with daemon.receipts.acting("twin", daemon.twins.row(twin_id)["space_id"]):
+            return missions.run(daemon, built, twin_id, mission_id)
+
     async def rehearsal(request: Request) -> Response:
         body = await _body(request)
         twin_id = request.path_params["id"]
-        daemon.twins.row(twin_id)
-        return await _stream(rehearse.rehearse(daemon, engine(), twin_id, body.get("goal")))
+        space_id = daemon.twins.row(twin_id)["space_id"]
+        # The practice page's lines are the twin's writes: each keeps a receipt (ADR 0041).
+        acting = Acting(receipts=daemon.receipts, actor="twin", space_id=space_id)
+        return await _stream(scoped(acting, rehearse.rehearse(daemon, engine(), twin_id, body.get("goal"))))
 
     async def plain(request: Request, act: Callable[[Daemon, str], None]) -> Response:
         twin_id = request.path_params["id"]
@@ -132,7 +140,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         daemon.twins.row(twin_id)
         built = engine()
         mission_id = await run_in_threadpool(missions.create, daemon, twin_id, body)
-        await run_in_threadpool(missions.run, daemon, built, twin_id, mission_id)
+        await run_in_threadpool(_work, built, twin_id, mission_id)
         return JSONResponse(
             await run_in_threadpool(missions.one, daemon, twin_id, mission_id), status_code=201
         )

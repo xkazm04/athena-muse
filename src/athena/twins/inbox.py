@@ -163,7 +163,8 @@ def _mark(daemon: Daemon, twin_id: str, space_id: str, report: dict[str, Any], l
     live = daemon.twins.row(twin_id)["state"] == "live"
     ruling = decide(channel, DraftFacts(kind="reply", confidence=100, risks=()), twin_live=live)
     if ruling.decision == "sent_alone":
-        problem = missions.write_note(daemon, str(report["page"]), text)
+        with daemon.receipts.acting("twin", space_id):  # the note keeps a receipt (ADR 0041)
+            problem = missions.write_note(daemon, str(report["page"]), text)
         if problem:
             log.info("a taken note for %s did not go", mid)
         return

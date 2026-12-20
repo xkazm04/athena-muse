@@ -4,6 +4,9 @@ A twin's draft (ADR 0009) is a card whose text the person may edit before signin
 is stored on the card, the original kept beside it as `drafted`. An executor that fails returns the
 card to `waiting` and its problem is the answer, so a card never reads as signed when nothing ran
 and the person can sign it again once the problem is fixed.
+
+Every run of a signed card writes exactly one action receipt (ADR 0041), actor `person`: what it did,
+where it went, and whether it went, failed, or may have gone.
 """
 
 from __future__ import annotations
@@ -19,6 +22,7 @@ from athena.clock import mint, now_iso
 from athena.contracts import TEXT_MAX, ActionName, Card, CardState, Verdict
 from athena.errors import ApiError
 from athena.events import Events
+from athena.receipts import Receipts
 from athena.store import Store
 
 log = logging.getLogger(__name__)
@@ -53,11 +57,32 @@ def _card(r: sqlite3.Row) -> Card:
     return c
 
 
+#: The card's own arguments that name where a signed action goes, in the order a receipt looks for one
+#: (a door it runs through may name it more exactly: an app's tool, a connector's recipient).
+TARGET_ARGS = ("to", "where", "origin", "url", "address", "page", "label")
+
+
+def target_of(card: Card) -> str:
+    """Where a signed card's action goes, from its own arguments: a recipient, a page, a host. Never
+    its text."""
+    args = card["args"]
+    for name in TARGET_ARGS:
+        value = args.get(name)
+        if isinstance(value, list):
+            value = ", ".join(str(v) for v in value)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    if card["action"] == "record_put":
+        return f"{args.get('kind', 'record')} record"
+    return ""
+
+
 class Gate:
-    def __init__(self, store: Store, events: Events) -> None:
+    def __init__(self, store: Store, events: Events, receipts: Receipts | None = None) -> None:
         self._store = store
         self._events = events
         self._executor: Executor | None = None
+        self.receipts = receipts if receipts is not None else Receipts(store)
 
     def set_executor(self, executor: Executor) -> None:
         self._executor = executor
@@ -83,7 +108,8 @@ class Gate:
         UPDATE won; while it runs the card is signed, so a second signature loses the race. An
         executor that raises returns the card to `waiting` and raises its problem in plain words.
         `edited` is the person's text for a twin's draft: checked for the action, then stored on
-        the card in place of the draft's (which stays as `drafted`). Publishes `card_resolved`."""
+        the card in place of the draft's (which stays as `drafted`). A run writes one receipt
+        (ADR 0041), ok or not; a decline runs nothing and writes none. Publishes `card_resolved`."""
         before = self.get(card_id)  # unknown_ref when absent
         args = _edit(before, edited) if edited is not None and verdict == "approve" else before["args"]
         state = "approved" if verdict == "approve" else "declined"
@@ -95,18 +121,28 @@ class Gate:
         if changed == 0:
             raise ApiError("bad_request", "already decided")
         if verdict == "approve" and self._executor is not None:
-            try:
-                outcome = self._executor(card)
-            except Exception as e:
-                self._store.run(
-                    "UPDATE cards SET state = 'waiting', resolved = NULL WHERE id = ?", (card_id,)
-                )
-                if isinstance(e, ApiError):
-                    raise
-                log.warning("a signed %s card did not run (%s)", card["action"], type(e).__name__)
-                raise ApiError(
-                    "bad_request", "It could not be done, so nothing changed. Try again."
-                ) from None
+            with self.receipts.action(
+                "person",
+                card["space_id"],
+                card["action"],
+                summary=card["label"],
+                target=target_of(card),
+                card_id=card_id,
+                key=card_id,
+            ) as acting:
+                try:
+                    outcome = self._executor(card)
+                except Exception as e:
+                    self._store.run(
+                        "UPDATE cards SET state = 'waiting', resolved = NULL WHERE id = ?", (card_id,)
+                    )
+                    if isinstance(e, ApiError):
+                        raise
+                    log.warning("a signed %s card did not run (%s)", card["action"], type(e).__name__)
+                    raise ApiError(
+                        "bad_request", "It could not be done, so nothing changed. Try again."
+                    ) from None
+                acting.said = outcome if isinstance(outcome, str) else ""
             if isinstance(outcome, str) and outcome:
                 self._store.run("UPDATE cards SET outcome = ? WHERE id = ?", (outcome[:1000], card_id))
                 card = self.get(card_id)
