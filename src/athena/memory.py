@@ -1,7 +1,8 @@
 """The memory wall.
 
-Every memory is stamped with the space it was written in (CORE = ""). A view sees
-`visible_spaces(active)`: core sees ("",), a project sees ("", project).
+Every memory is stamped with the space it was written in (CORE = ""). A view sees its `Scope`
+(ADR 0038, amending ADR 0003): core sees core; a project sees all of its own memory and, from core,
+facts only (kept on purpose, never the raw exchanges) and only while the project lets core in.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ import hashlib
 import re
 import sqlite3
 from collections.abc import Collection, Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from athena.clock import mint, now_iso
@@ -26,8 +28,26 @@ _STAMP = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
 RECEIVE_TEXT_MAX = 1_048_576
 
 
-def visible_spaces(active: str) -> tuple[str, ...]:
-    return ("",) if active == "" else ("", active)
+@dataclass(frozen=True)
+class Scope:
+    """What one view of memory sees (ADR 0038). Its own space, every kind; and in a project whose
+    `core_facts` is on, core's facts. A core episode (a raw exchange) never reaches a project, and a
+    project's memory never reaches core or another project."""
+
+    space_id: str
+    core_facts: bool
+
+    def sees(self, space_id: str, kind: str) -> bool:
+        if space_id == self.space_id:
+            return True
+        return self.core_facts and self.space_id != "" and space_id == "" and kind == "fact"
+
+    def where(self, alias: str = "m") -> tuple[str, tuple[str, ...]]:
+        """The SQL that keeps a query inside this scope, and its one parameter."""
+        if self.space_id == "" or not self.core_facts:
+            return f"{alias}.space_id = ?", (self.space_id,)
+        core_facts = f"({alias}.space_id = '' AND {alias}.kind = 'fact')"
+        return f"({alias}.space_id = ? OR {core_facts})", (self.space_id,)
 
 
 def _line(text: str) -> str:
@@ -71,33 +91,39 @@ class Memory:
     def write_fact(self, space_id: str, text: str) -> MemoryRow:
         return self._insert("fact", space_id, text)
 
+    def scope(self, space_id: str) -> Scope:
+        """What a view in `space_id` sees. A project lets core's facts in unless the person switched
+        `core_recall` off; a project that is not on record lets nothing in (fails closed)."""
+        if space_id == "":
+            return Scope("", core_facts=False)
+        rows = self._store.query("SELECT core_recall FROM spaces WHERE id = ?", (space_id,))
+        return Scope(space_id, core_facts=bool(rows) and rows[0]["core_recall"] != 0)
+
     def recall(
         self, space_id: str, query: str, limit: int = 8, *, exclude: Collection[str] = ()
     ) -> list[MemoryRow]:
-        """Full-text over episodes and facts inside `visible_spaces(space_id)`. An episode whose stored
-        text is in `exclude` (a handful: each is one bound value) is left out before the limit, so the
-        next match takes its place."""
+        """Full-text over episodes and facts inside `scope(space_id)`. An episode whose stored text is
+        in `exclude` (a handful: each is one bound value) is left out before the limit, so the next
+        match takes its place."""
         terms = _terms(query)
         if not terms:
             return []
-        visible = visible_spaces(space_id)
-        marks = ",".join("?" * len(visible))
+        inside, params = self.scope(space_id).where()
         out = ",".join("?" * len(exclude))
         sent = f"AND NOT (m.kind = 'episode' AND m.text IN ({out})) " if exclude else ""
         if self._store.fts:
             match = " OR ".join(f'"{t}"' for t in terms)
             rows = self._store.query(
                 "SELECT m.* FROM memory_fts JOIN memory m ON m.rowid = memory_fts.rowid "
-                f"WHERE memory_fts MATCH ? AND m.space_id IN ({marks}) {sent}"
+                f"WHERE memory_fts MATCH ? AND {inside} {sent}"
                 "ORDER BY memory_fts.rank LIMIT ?",
-                (match, *visible, *exclude, limit),
+                (match, *params, *exclude, limit),
             )
         else:
             like = " OR ".join("lower(m.text) LIKE ?" for _ in terms)
             rows = self._store.query(
-                f"SELECT m.* FROM memory m WHERE ({like}) AND m.space_id IN ({marks}) {sent}"
-                "ORDER BY m.rowid DESC LIMIT ?",
-                (*(f"%{t}%" for t in terms), *visible, *exclude, limit),
+                f"SELECT m.* FROM memory m WHERE ({like}) AND {inside} {sent}ORDER BY m.rowid DESC LIMIT ?",
+                (*(f"%{t}%" for t in terms), *params, *exclude, limit),
             )
         return [_row(r) for r in rows]
 
@@ -142,7 +168,18 @@ class Memory:
             db.execute("UPDATE memory SET space_id = '' WHERE id = ?", (mem_id,))
         return self.get(mem_id)
 
-    def forget(self, mem_id: str) -> None:
+    def seen(self, space_id: str, mem_id: str) -> MemoryRow:
+        """The memory as a view in `space_id` sees it; ApiError("unknown_ref") when it is absent or
+        outside that view's scope (another project's, a core exchange, a core fact kept out)."""
+        rows = self._store.query("SELECT * FROM memory WHERE id = ?", (mem_id,))
+        if not rows or not self.scope(space_id).sees(rows[0]["space_id"], rows[0]["kind"]):
+            raise ApiError("unknown_ref", "no such memory in this project")
+        return _row(rows[0])
+
+    def forget(self, mem_id: str, *, seen_from: str | None = None) -> None:
+        """Deletes one memory. With `seen_from`, only one that view's scope sees (`seen`)."""
+        if seen_from is not None:
+            self.seen(seen_from, mem_id)
         if self._store.run("DELETE FROM memory WHERE id = ?", (mem_id,)) == 0:
             raise ApiError("unknown_ref", "no such memory")
 

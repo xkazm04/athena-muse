@@ -99,6 +99,13 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         events.publish({"type": "space_changed", "space_id": source})
         return JSONResponse({"id": row["id"], "kind": row["kind"]})
 
+    async def core_recall(request: Request) -> Response:
+        """ADR 0038: whether core's facts reach this project's recall."""
+        space_id = request.path_params["id"]
+        updated = spaces.set_core_recall(space_id, (await _body(request)).get("on"))
+        events.publish({"type": "space_changed", "space_id": space_id})
+        return JSONResponse(updated)
+
     async def active_space(request: Request) -> Response:
         if request.method == "GET":
             return JSONResponse({"space_id": daemon.active_space()})
@@ -187,6 +194,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/spaces/{id}", space_item, methods=["GET", "POST", "DELETE"]),
         Route("/spaces/{id}/memory", space_memory, methods=["GET"]),
         Route("/spaces/{id}/memory/{mem_id}/core", memory_core, methods=["POST"]),
+        Route("/spaces/{id}/core-recall", core_recall, methods=["POST"]),
         Route("/settings/active-space", active_space, methods=["GET", "POST"]),
         Route("/conversation", conversation, methods=["GET"]),
         Route("/cards", cards, methods=["GET"]),

@@ -350,6 +350,15 @@ class SpaceSummary(TypedDict):
     counts: SpaceCounts
     kinds: NotRequired[list[RecordKind]]  # the record kinds it keeps; omitted when none
     draft: NotRequired[DraftBadge]  # its open (not yet saved) draft; omitted when none
+    # ADR 0038: false when core's facts are kept out of its recall; omitted while they come in (the
+    # default). Core's exchanges never reach a project either way.
+    core_recall: NotRequired[bool]
+
+
+class CoreRecallBody(TypedDict):
+    """POST /spaces/{id}/core-recall: let core's facts into this project's recall, or keep them out."""
+
+    on: bool
 
 
 class SpaceList(TypedDict):
@@ -2089,6 +2098,7 @@ ROUTES = {
     "space": "/spaces/{id}",
     "space_memory": "/spaces/{id}/memory",
     "memory_core": "/spaces/{id}/memory/{mem_id}/core",
+    "space_core_recall": "/spaces/{id}/core-recall",
     "active_space": "/settings/active-space",
     "settings": "/settings",
     "settings_look": "/settings/look",

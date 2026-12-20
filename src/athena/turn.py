@@ -40,7 +40,6 @@ from athena.contracts import (
 from athena.engine import Engine, EngineError, McpAccess, TextDelta, ToolCall, Usage
 from athena.engine.prices import estimate
 from athena.errors import ApiError
-from athena.memory import visible_spaces
 from athena.records import actions as records
 from athena.report import chat as report_parts
 from athena.spaces import normalise_origin
@@ -272,10 +271,8 @@ def _refuse_or_label(daemon: Daemon, space_id: str, call: ToolCall) -> tuple[str
         return _add_app(daemon, space_id, args)
     mem_id = str(args.get("id", ""))
     try:
-        row = daemon.memory.get(mem_id)
+        row = daemon.memory.seen(space_id, mem_id)  # ADR 0038: only what this view sees
     except ApiError:
-        return "There is no such memory."
-    if row["space_id"] not in visible_spaces(space_id):
         return "There is no such memory."
     return f"Forget: {_short(row['line'], 100)}", {"id": mem_id}
 
@@ -830,7 +827,7 @@ def execute(daemon: Daemon, card: Card) -> str:
     if card["action"] == "agent_grant":  # an outside agent's unattended calls (spark agent-leases)
         return daemon.agents.sign(card)
     if card["action"] == "forget":
-        daemon.memory.forget(args["id"])
+        daemon.memory.forget(args["id"], seen_from=space_id)  # ADR 0038: still in this view's scope
         return "Forgotten."
     if card["action"] == "portal_act":
         return _portal_for(daemon, args).execute(args)

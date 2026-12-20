@@ -131,12 +131,18 @@ def test_an_exchange_half_out_of_the_history_is_recalled(daemon: Daemon, branch:
     assert recalled(messages) == [half]
 
 
-def test_a_project_turn_still_sees_core_exchanges(daemon: Daemon, branch: str) -> None:
+def test_a_project_turn_never_sees_core_exchanges(daemon: Daemon, branch: str) -> None:
+    """ADR 0038: core's raw chat stays in core; a project recalls its own exchanges."""
     space = daemon.spaces.create({"name": "Pond"})["id"]
     say(daemon, "The heron likes the pond", "Heron, pond.")
     core = only_episode(daemon, "heron")
     say(daemon, "The pond needs a pump", "Pump, pond.", space)
-    assert recalled(say(daemon, "tell me about the pond", "Yes.", space)) == [core]
+    assert recalled(say(daemon, "tell me about the pond", "Yes.", space)) == []
+    for i in range(turn.HISTORY_TURNS // 2):
+        say(daemon, f"filler {i}", f"fine {i}", space)
+    pump = only_episode(daemon, "pump")
+    found = recalled(say(daemon, "what does the pond need", "Yes.", space))
+    assert pump in found and core not in found
 
 
 def test_a_paired_devices_exchange_stays_unless_its_words_are_already_sent(

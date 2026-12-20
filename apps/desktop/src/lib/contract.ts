@@ -675,6 +675,16 @@ export interface SpaceSummary {
   kinds?: RecordKind[];
   /** Its open (not yet saved) draft; omitted when none. */
   draft?: DraftBadge;
+  /**
+   * ADR 0038: false when core's facts are kept out of its recall; omitted while they come in (the
+   * default). Core's exchanges never reach a project either way.
+   */
+  core_recall?: boolean;
+}
+
+/** POST /spaces/{id}/core-recall: let core's facts into this project's recall, or keep them out. */
+export interface CoreRecallBody {
+  on: boolean;
 }
 
 // List routes answer wrapped, never as a bare array.
@@ -1893,6 +1903,7 @@ export const ROUTES = {
   space: "/spaces/{id}",
   space_memory: "/spaces/{id}/memory",
   memory_core: "/spaces/{id}/memory/{mem_id}/core",
+  space_core_recall: "/spaces/{id}/core-recall",
   active_space: "/settings/active-space",
   settings: "/settings",
   settings_look: "/settings/look",

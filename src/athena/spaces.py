@@ -129,6 +129,8 @@ class Spaces:
         kinds = json.loads(r["kinds"] or "[]")
         if kinds:  # business Phase 1: omitted when the project keeps no records
             summary["kinds"] = kinds
+        if r["core_recall"] == 0:  # ADR 0038: omitted while core's facts come in (the default)
+            summary["core_recall"] = False
         draft = self._store.query(
             "SELECT id, step, job FROM drafts WHERE space_id = ? AND step != 'saved'"
             " ORDER BY updated DESC, rowid DESC LIMIT 1",
@@ -200,6 +202,18 @@ class Spaces:
         self._store.run(
             "UPDATE spaces SET name = ?, brief = ?, apps = ?, hue = ?, updated = ? WHERE id = ?",
             (name, brief, json.dumps(apps), hue, now_iso(), space_id),
+        )
+        return self.get(space_id)
+
+    def set_core_recall(self, space_id: str, on: Any) -> SpaceSummary:
+        """Whether core's facts reach this project's recall (ADR 0038). Core's exchanges never do,
+        whatever this says. Core itself has no switch: ApiError("unknown_ref")."""
+        if not isinstance(on, bool):
+            raise _bad("on must be true or false")
+        self.get(space_id)  # unknown_ref first, core included
+        self._store.run(
+            "UPDATE spaces SET core_recall = ?, updated = ? WHERE id = ?",
+            (1 if on else 0, now_iso(), space_id),
         )
         return self.get(space_id)
 

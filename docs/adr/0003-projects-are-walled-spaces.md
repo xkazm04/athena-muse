@@ -1,6 +1,6 @@
 # 0003 - Projects are walled spaces
 
-Status: accepted
+Status: accepted; the wall's core rule amended by [0038](0038-core-chat-stays-in-core-and-a-project-chooses-core-facts.md) (a project sees core's facts only, and only while it lets them in; never core's exchanges)
 Date: 2026-10-26
 
 ## Context
