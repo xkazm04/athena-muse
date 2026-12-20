@@ -10,6 +10,7 @@ import { FirstRun, readSkipped } from "./onboarding/FirstRun";
 import { Field } from "./projects/Field";
 import { Level } from "./projects/Level";
 import { CoreLevel, Memory } from "./projects/Memory";
+import { LumenRoute } from "./lumen/entry";
 import { isTwinRoute } from "./route";
 import { SettingsView } from "./settings/Settings";
 import { Stage } from "./stage/Stage";
@@ -28,6 +29,8 @@ export function App() {
   // Settings' "Show the welcome again": the first run is drawn over the shell; no row changes.
   const welcome = useMain((s) => s.welcome);
   const setWelcome = useMain((s) => s.setWelcome);
+  // The Lumen preview is simulated end to end, so it opens whether or not the service is up.
+  const lumen = useMain((s) => s.route.view === "lumen");
 
   const wake = useCallback(async () => {
     setBoot({ phase: "waking" });
@@ -46,6 +49,7 @@ export function App() {
     void wake();
   }, [wake]);
 
+  if (lumen) return <LumenRoute />;
   if (boot.phase === "waking") {
     return (
       <Centered>

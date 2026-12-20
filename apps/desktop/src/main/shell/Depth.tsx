@@ -9,6 +9,7 @@ import { CORE } from "../../lib/contract";
 import { toggleAthena } from "../../lib/windows";
 import { Backdrop, Seal } from "../../theme";
 import { ProjectPill } from "../../ui";
+import { LumenEntry } from "../lumen/entry";
 import { isTwinRoute, type Route } from "../route";
 import { ENGINE_LABEL } from "../settings/model";
 import { useMain } from "../store";
@@ -31,6 +32,7 @@ export type PlaceKey = (typeof PLACES)[number]["key"];
 export function placeOf(route: Route): PlaceKey | null {
   switch (route.view) {
     case "home":
+    case "lumen":
       return null;
     case "chores":
     case "chore":
@@ -197,6 +199,7 @@ export function Crumbs({ route, extra }: { route: Route; extra?: ReactNode }) {
         <span id={BAR_SLOT} className="m-bar__slot" />
         {extra}
         <ProjectPill spaces={spaces} activeId={active} onSelect={(id) => void setActive(id)} />
+        <LumenEntry route={route} />
         <Lamp />
       </div>
     </header>

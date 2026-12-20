@@ -130,6 +130,52 @@
   color: var(--muted-foreground);
 }
 
+/* The way into the Lumen preview: a pill with a thin gradient edge, the next design's two accents. */
+.m-bar__lumen {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: var(--sp-1) 10px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--card-bg) 70%, transparent);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--dur-fast) ease;
+}
+.m-bar__lumen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #5be7ff, #8c7cff);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.m-bar__lumen svg {
+  fill: none;
+  stroke: #5be7ff;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.m-bar__lumen:hover {
+  background: var(--wash);
+}
+/* While the preview's code arrives: its own night, so the switch does not flash the app's look. */
+.m-lumen-wait {
+  position: fixed;
+  inset: 0;
+  background: #05060a;
+}
+
 /* ---- the rail: how deep you are ---- */
 .m-rail {
   --rail-top: 96px;
