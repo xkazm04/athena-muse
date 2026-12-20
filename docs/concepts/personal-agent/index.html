@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'">
-<title>Athena — A personal agent that stays yours</title>
+<title>Athena — Target product specification</title>
 <style>
 :root{
   --paper:#f8f6ef;--sheet:#fffef9;--ink:#172e2a;--sub:#4c5f58;--line:#cfd3c7;
@@ -392,6 +392,48 @@ footer .mark{width:24px;height:24px}
   #roadmap .plan li{gap:3%;grid-template-columns:.37fr 1fr 1fr}
   #roadmap .subsection{margin-top:42px}
 }
+/* The brief stands on its own. The original study remains available below it. */
+.brief{padding-block:52px 32px}
+.briefRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7%;padding-block:32px;border-top:1px solid var(--line);scroll-margin-top:8px}
+.briefRow:first-child{padding-top:0;border-top:none}
+.briefRow h2{display:flex;align-items:baseline;gap:14px;font-size:clamp(28px,2.4vw,36px);margin-bottom:18px}
+.briefRow h2 span{font:500 13px/1.5 var(--mono);letter-spacing:.06em;color:var(--accent)}
+.briefRow ul{padding-left:1.12em;color:var(--sub);font-size:16px;line-height:1.52}
+.briefRow li{padding-left:.24em;text-wrap:pretty}
+.briefRow li+li{margin-top:9px}
+.briefRow li::marker{color:var(--accent)}
+.briefNote{border-left:3px solid var(--accent);padding:16px 22px;background:var(--tint);margin:6px 0 16px;font-size:16px}
+#archive>summary{padding:24px 0;font-size:17px}
+#archive>summary .small{font-weight:400}
+#archive nav{display:flex;flex-wrap:wrap;gap:12px 26px;padding:4px 0 24px;font-size:15px}
+#archive nav a:hover{color:var(--accent)}
+details[open] details:not([open])>summary:after{content:"+"}
+@media screen and (min-width:681px){
+  .hero .wrap{padding-block:clamp(40px,4.2vw,66px)}
+  .hero h1{font-size:clamp(45px,5.25vw,76px);margin:20px 0}
+  .hero .row{margin-top:24px}
+}
+@media screen and (max-width:760px){
+  .brief{padding-block:32px 16px}
+  .briefRow{grid-template-columns:1fr;gap:26px;padding-block:26px}
+  .briefRow h2{margin-bottom:13px}
+  #archive>summary .small{display:none}
+}
+@media print{
+  #archive,footer{display:none!important}
+  header{height:36px}
+  .brand{font-size:20pt}
+  .hero .wrap{padding-block:16px}
+  .hero h1{font-size:27pt;margin:10px 0}
+  .hero p{max-width:55%}
+  .brief{padding:16px 0 0}
+  .briefRow{padding-block:11px;gap:5%;break-inside:avoid}
+  .briefRow h2{font-size:16pt;gap:8px;margin-bottom:8px}
+  .briefRow h2 span{font-size:8pt}
+  .briefRow ul,.briefNote{font-size:9.5pt;line-height:1.36}
+  .briefRow li+li{margin-top:4px}
+  .briefNote{margin:0;padding:9px 14px}
+}
 </style>
 </head>
 <body id="top">
@@ -421,25 +463,86 @@ footer .mark{width:24px;height:24px}
 <header>
   <div class="wrap split">
     <a class="brand" href="#top"><svg class="mark" aria-hidden="true"><use href="#star"/></svg>Athena</a>
-    <nav class="nav" aria-label="Study sections">
-      <a href="#prototype">Prototype</a><a href="#research">Research</a><a href="#design">Design</a><a href="#roadmap">Roadmap</a><a href="#sources">Sources</a>
+    <nav class="nav" aria-label="Product specification">
+      <a href="#workspace">Workspace</a><a href="#delegation">Delegation</a><a href="#platform">Models &amp; devices</a><a href="#archive">Earlier study</a>
     </nav>
-    <button class="print" aria-label="Print report or save as PDF" id="print"><svg class="ico" aria-hidden="true"><use href="#printer"/></svg><span>Print report</span></button>
+    <button class="print" aria-label="Print the specification or save as PDF" id="print"><svg class="ico" aria-hidden="true"><use href="#printer"/></svg><span>Print vision</span></button>
   </div>
 </header>
 <main>
 <section class="hero" aria-labelledby="headline">
   <div class="wrap">
-    <div class="label">Product strategy <span>20 Dec 2026</span></div>
+    <div class="label">Target product specification <span>20 Dec 2026</span></div>
     <h1 id="headline">A personal agent<br>that stays <em>yours.</em></h1>
-    <p>Build Athena as a desktop partner that learns how you work, speaks for you within limits, and keeps your rules and favorite views when you switch AI providers.</p>
+    <p>Athena is a personal AI partner that runs on your desktop. It learns how you work, coordinates agents and brings everyday and business decisions into one workspace.</p>
     <div class="row">
-      <a class="btn" href="#prototype">Try the prototype <svg class="ico" aria-hidden="true"><use href="#down"/></svg></a>
-      <a class="textlink" href="#research">Read the research <svg class="ico" aria-hidden="true"><use href="#arrow"/></svg></a>
+      <a class="btn" href="#workspace">Read the specification <svg class="ico" aria-hidden="true"><use href="#down"/></svg></a>
     </div>
   </div>
   <canvas id="landscape" width="1700" height="1100" role="img" aria-label="A traveler in silhouette on a mountain ridge under a red sun"></canvas>
 </section>
+<div class="wrap brief">
+  <div class="briefRow" id="workspace">
+    <section aria-labelledby="workspace-title">
+      <h2 id="workspace-title"><span>01</span> One working screen</h2>
+      <ul>
+        <li>Fit the decision, evidence and actions on one desktop screen without permanent menus. Show a dashboard only when the task calls for one.</li>
+        <li>Reserve space for incoming results. Update the relevant parts as answers arrive, keeping selections and edits through follow-ups.</li>
+        <li>Open details in context, from a roadmap to a failing check or from an OCR error to the source image.</li>
+      </ul>
+    </section>
+    <section aria-labelledby="composition-title">
+      <h2 id="composition-title"><span>02</span> Tools and reusable views</h2>
+      <ul>
+        <li>Let the model compose a task-specific interface from websites, MCP tools and headless APIs.</li>
+        <li>Manage hundreds of projects and processes behind the scenes. Select tools by intent, project scope and permissions.</li>
+        <li>Grow a reusable component tree. Match branches to the data, refresh their contents and adapt styling within shared design rules.</li>
+      </ul>
+    </section>
+  </div>
+  <div class="briefRow" id="delegation">
+    <section aria-labelledby="partner-title">
+      <h2 id="partner-title"><span>03</span> A personal partner</h2>
+      <ul>
+        <li>Let users shape Athena’s personality, tone and initiative. Make memories easy to review, correct or delete.</li>
+        <li>Offer emotional support through listening, reflection and optional check-ins. Keep private conversations separate from work.</li>
+        <li>Switch projects or twins mid-conversation. Resume each with its own goals, permissions and pending decisions.</li>
+      </ul>
+    </section>
+    <section aria-labelledby="twin-title">
+      <h2 id="twin-title"><span>04</span> A digital twin at work</h2>
+      <ul>
+        <li>Communicate in the user’s voice through connected accounts. Set recipients, allowed topics and approval rules.</li>
+        <li>Run business workflows, assign tasks to development agents, verify results and flag blockers.</li>
+        <li>Enforce permissions on the desktop. Let users audit actions, pause work and revoke access.</li>
+      </ul>
+    </section>
+  </div>
+  <div class="briefRow" id="platform">
+    <section aria-labelledby="model-title">
+      <h2 id="model-title"><span>05</span> Model choice and cost</h2>
+      <ul>
+        <li>Run local models or connect providers with your own keys. Pay only for tokens used, with estimates and spending limits.</li>
+        <li>Save provider, model and reasoning effort in project and workflow metadata. Allow per-task overrides.</li>
+        <li>Offer to benchmark new models on approved workflows. Compare quality, speed and cost before changing defaults.</li>
+      </ul>
+    </section>
+    <section aria-labelledby="devices-title">
+      <h2 id="devices-title"><span>06</span> Continuity across devices</h2>
+      <ul>
+        <li>Keep projects and memory on the desktop. Extend device pairing so work can continue on another screen.</li>
+        <li>Offer optional encrypted sync through storage such as Google Drive beyond the local network.</li>
+        <li>Sync drafts, decisions, reusable views and model preferences. Flag conflicting edits. Keep keys and live permissions local.</li>
+      </ul>
+    </section>
+  </div>
+  <p class="briefNote"><strong>Open design question</strong> &nbsp; How can someone compare apartments, question the price, review a software release and return to the same homes and exclusions without losing their place?</p>
+</div>
+<details id="archive">
+  <summary class="wrap">Earlier product study <span class="small">Research, simulated demo and original pilot plan</span></summary>
+  <nav class="wrap" aria-label="Earlier study chapters">
+    <a href="#prototype">Demo</a><a href="#research">Research</a><a href="#design">Product design</a><a href="#views">Adaptive views</a><a href="#people">Identity and care</a><a href="#roadmap">Pilot plan</a><a href="#sources">Sources</a>
+  </nav>
 <section class="chapter" id="prototype">
   <div class="wrap">
     <div class="split demoIntro">
@@ -761,6 +864,7 @@ footer .mark{width:24px;height:24px}
     </ol>
   </div>
 </section>
+</details>
 </main>
 <footer class="wrap split">
   <a class="brand" href="#top"><svg class="mark" aria-hidden="true"><use href="#star"/></svg>Athena</a>
@@ -1090,12 +1194,19 @@ calc.addEventListener("input",()=>{
     "Check the four values":"Est. "+(dollars>0&&dollars<.01?"under $0.01":dollars.toLocaleString("en-US",{style:"currency",currency:"USD"}))+" / 30 days";
 });
 byId("print").onclick=()=>window.print();
-let closed=[];
-window.addEventListener("beforeprint",()=>{closed=all("details:not([open])");closed.forEach(d=>d.open=true)});
-window.addEventListener("afterprint",()=>closed.forEach(d=>d.open=false));
+const archive=byId("archive");
+function revealStudy(){
+  const target=byId(location.hash.slice(1));
+  if(target&&archive.contains(target)){
+    archive.open=true;
+    target.scrollIntoView();
+  }
+}
+window.addEventListener("hashchange",revealStudy);
+document.querySelector('.nav a[href="#archive"]').onclick=()=>{archive.open=true};
+revealStudy();
 function current(){
-  const active=all(".chapter").filter(s=>s.getBoundingClientRect().top<=window.innerHeight*.32).pop()?.id;
-  const name=active==="views"||active==="people"?"design":active;
+  const name=all(".briefRow,#archive").filter(s=>s.getBoundingClientRect().top<=window.innerHeight*.32).pop()?.id;
   all(".nav a").forEach(a=>{
     if(a.hash==="#"+name)a.setAttribute("aria-current","location");
     else a.removeAttribute("aria-current")
