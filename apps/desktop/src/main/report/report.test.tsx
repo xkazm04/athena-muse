@@ -283,6 +283,20 @@ describe("the report on the project's page", () => {
     expect(screen.getByRole("button", { name: "All projects" }).compareDocumentPosition(report) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it("follows its records: a records_changed for the open project reads its report again, another's does not", async () => {
+    vi.mocked(api.spaceReport).mockResolvedValue(FIXTURE);
+    await act(async () => start([space()], { view: "project", id: SPACE_ID }));
+    expect(api.spaceReport).toHaveBeenCalledTimes(1);
+    await act(async () =>
+      useMain.getState().handleEvent({ type: "records_changed", space_id: "spc_other", kinds: ["track"], revisions: 2 }),
+    );
+    expect(api.spaceReport).toHaveBeenCalledTimes(1);
+    await act(async () =>
+      useMain.getState().handleEvent({ type: "records_changed", space_id: SPACE_ID, kinds: ["stat"], revisions: 3 }),
+    );
+    expect(api.spaceReport).toHaveBeenCalledTimes(2);
+  });
+
   it("follows the daemon: a report event, a card, and a change of kinds read the open project's report again", async () => {
     vi.mocked(api.spaceReport).mockResolvedValue(FIXTURE);
     vi.mocked(api.cards).mockResolvedValue([]);

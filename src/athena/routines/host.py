@@ -145,8 +145,11 @@ class Host:
 
         try:
             # Whatever it sends without a card keeps a receipt as the routine's (ADR 0041); a twin's
-            # missions say `twin` inside it.
-            with self._daemon.receipts.acting("routine", routine["space_id"]):
+            # missions say `twin` inside it. The records it keeps tell the windows once, at the end.
+            with (
+                self._daemon.receipts.acting("routine", routine["space_id"]),
+                self._daemon.records.batch(),
+            ):
                 if routine["kind"] == "twin":
                     twin.run(ctx)
                 else:

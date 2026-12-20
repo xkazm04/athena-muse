@@ -118,7 +118,8 @@ export type AppEventType =
   | "report"
   | "routine"
   | "draft_job"
-  | "app";
+  | "app"
+  | "records_changed";
 /** Her browser's answer when a hand did not run (ADR 0013). */
 export type HandReason = "no_browser" | "no_tab" | "moved" | "refused" | "timeout" | "failed" | "unknown_ref";
 export type WheelState = "back" | "closed" | "timeout";
@@ -914,6 +915,9 @@ export interface AppEvent {
   site?: Site;
   draft_id?: string;
   job?: DraftJob;
+  /** records_changed: the kinds written and how many revisions were appended, once per put or batch. */
+  kinds?: RecordKind[];
+  revisions?: number;
 }
 
 /**

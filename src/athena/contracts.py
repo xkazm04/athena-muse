@@ -134,6 +134,7 @@ AppEventType = Literal[
     "routine",
     "draft_job",
     "app",
+    "records_changed",
 ]
 #: Her browser's answer when a hand did not run (ADR 0013).
 HandReason = Literal["no_browser", "no_tab", "moved", "refused", "timeout", "failed", "unknown_ref"]
@@ -1270,7 +1271,9 @@ class AppEvent(TypedDict):
     wheel: `wheel`; site: `space_id`, `site` (a look at one of the project's sites changed what it found);
     report: `space_id` (Athena arranged that project's report again);
     routine: `space_id`, `routine` (a routine ran, skipped or changed);
-    draft_job: `space_id`, `draft_id`, `job` (a draft's job started or ended).
+    draft_job: `space_id`, `draft_id`, `job` (a draft's job started or ended);
+    records_changed: `space_id`, `kinds`, `revisions` (revisions were appended to that project's records:
+    once per put, or once per project at the end of a batch such as a routine's run).
     """
 
     type: AppEventType
@@ -1285,6 +1288,8 @@ class AppEvent(TypedDict):
     site: NotRequired[Site]
     draft_id: NotRequired[str]
     job: NotRequired[DraftJob]
+    kinds: NotRequired[list[RecordKind]]
+    revisions: NotRequired[int]
 
 
 # --- twins (ADR 0008-0010) ------------------------------------------------------------------------
