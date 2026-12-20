@@ -24,7 +24,11 @@ describe("the engine fact", () => {
   it("says simulated plainly, and names a Muse choice that has no key", () => {
     expect(engineFact(view()).standing).toBe("todo");
     expect(engineFact(view()).line).toMatch(/simulated until you add a Meta key/);
-    expect(engineFact(view({ choice: "muse" }))).toMatchObject({ standing: "missing" });
+    // A Muse choice with no key stays the engine (ADR 0032), and needs you.
+    expect(engineFact(view({ engine: "muse", source: "setting", choice: "muse" }))).toMatchObject({
+      standing: "missing",
+      line: "Muse is chosen. There is no Meta key: add one in Settings or set META_API_KEY.",
+    });
     expect(engineFact(view({ source: "setting", choice: "scripted" })).line).toMatch(/Simulated is chosen/);
   });
 
@@ -44,10 +48,13 @@ describe("the engine fact", () => {
     expect(engineBlocked(pinned, "scripted")).toBeUndefined();
   });
 
-  it("says when the chosen engine cannot run and which one runs instead", () => {
-    const fell = view({ engine: "claude_code", source: "default", choice: "muse" });
-    expect(engineFact(fell).standing).toBe("missing");
-    expect(engineFact(fell).line).toMatch(/^Muse is chosen but cannot run here\..*Claude Code runs her turns until it can\.$/);
+  it("says why the chosen engine cannot run in the daemon's words, and names no stand-in (ADR 0032)", () => {
+    const reason =
+      "Muse is chosen in Settings but cannot run here: there is no Meta key. Add the key in Settings, or choose another engine in Settings; Athena does not switch engines on her own";
+    const stopped = view({ engine: "muse", source: "setting", choice: "muse", blocked: reason });
+    expect(engineFact(stopped)).toMatchObject({ standing: "missing", line: `${reason}.` });
+    const pinned = view({ engine: "muse_code", source: "env", blocked: "Muse Code is not installed: put `muse` on PATH" });
+    expect(engineFact(pinned).line).toBe("ATHENA_ENGINE sets Muse Code. Muse Code is not installed: put `muse` on PATH.");
   });
 
   it("blocks an engine with its own reason, and leaves the simulated one open", () => {

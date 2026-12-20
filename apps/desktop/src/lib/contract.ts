@@ -648,6 +648,8 @@ export interface EngineStatus {
   model: string;
   key: KeySource;
   simulated: boolean;
+  /** Plain words: why this engine cannot run here, so the next turn stops instead (ADR 0032). */
+  blocked?: string;
 }
 
 export interface Probe {
@@ -739,6 +741,8 @@ export interface SettingsView {
   source: EngineSource;
   /** The stored choice; omitted when none was made. */
   choice?: EngineId;
+  /** Why `engine` cannot run here: the next turn stops on these words (ADR 0032). Omitted when it can. */
+  blocked?: string;
   engines: EngineOption[];
   /** Where this daemon keeps its files; omitted when nothing is on disk. */
   data_dir?: string;

@@ -117,17 +117,14 @@ export function engineFact(view: SettingsView | null): Fact {
   const label = ENGINE_LABEL[view.engine];
   const option = optionOf(view, view.engine);
   const blocked = option && option.readiness !== "ready" && option.readiness !== "simulated";
-  if (view.choice && view.choice !== view.engine) {
-    const chosen = optionOf(view, view.choice);
-    return fact(
-      "missing",
-      `${ENGINE_LABEL[view.choice]} is chosen but cannot run here. ${said(chosen?.reason)} ${label} runs her turns until it can.`,
-    );
+  // ADR 0032: an engine that cannot run stops her turns with the daemon's reason; none stands in.
+  if (view.blocked) {
+    return fact("missing", view.source === "env" ? `ATHENA_ENGINE sets ${label}. ${said(view.blocked)}` : said(view.blocked));
   }
   if (view.engine === "scripted") {
     return view.source === "setting"
       ? fact("todo", "Simulated is chosen: no model runs, and every reply says so.")
-      : fact("todo", "No engine yet: replies are simulated until you add a Meta key or install Claude Code or Muse Code.");
+      : fact("todo", "No engine yet: replies are simulated until you add a Meta key or choose an engine here.");
   }
   if (blocked) {
     const who = view.source === "env" ? `ATHENA_ENGINE sets ${label}.` : `${label} is chosen.`;

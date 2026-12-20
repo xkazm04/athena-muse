@@ -100,3 +100,9 @@ as in athena-portable (its ADR 0007). Decision 4 is replaced:
 - The Muse key section lives in Settings only (the Engine level); the Athena page no longer carries it.
 - The look is not cached per window; the first-frame default stays (owner).
 - The tests stub `which` to find no CLI, so a developer's own `claude` never runs in a test.
+
+## Amendment (2026-12-21)
+
+[ADR 0032](0032-a-chosen-engine-that-cannot-run-stops-and-asks.md) replaces the fall-through above: a
+stored choice that cannot run stops the turn with its reason, and the default no longer picks an
+installed CLI wrapper.

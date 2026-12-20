@@ -78,6 +78,18 @@ NOT_INSTALLED: dict[EngineId, str] = {
     "muse_code": "Muse Code is not installed: put `muse` on PATH, or set another ATHENA_ENGINE",
     "claude_code": "Claude Code is not installed: put `claude` on PATH, or set another ATHENA_ENGINE",
 }
+LABELS: dict[EngineId, str] = {
+    "muse": "Muse",
+    "muse_code": "Muse Code",
+    "claude_code": "Claude Code",
+    "scripted": "Simulated",
+}
+# What a chosen engine lacks, and the fix, for the reason a turn stops on (ADR 0032).
+LACKS: dict[EngineId, tuple[str, str]] = {
+    "muse": ("there is no Meta key", "Add the key in Settings"),
+    "muse_code": ("the `muse` program is not on PATH", "Install Muse Code"),
+    "claude_code": ("the `claude` program is not on PATH", "Install Claude Code"),
+}
 DEFAULT_MODELS: dict[EngineId, str] = {
     "muse": DEFAULT_MODEL,
     "muse_code": DEFAULT_MODEL,
@@ -95,14 +107,15 @@ def _known(raw: str) -> EngineId | None:
 
 
 def decide(keys: KeyStore, stored: str = "") -> tuple[EngineId, EngineSource]:
-    """The one place the engine is chosen, and who chose it (ADR 0006, ADR 0012 as amended).
+    """The one place the engine is chosen, and who chose it (ADR 0006, ADR 0012, ADR 0032).
 
-    Settings is the place to change the engine: the stored choice wins whenever it can run (a key
-    for `muse`, the program on PATH for a CLI). Else `ATHENA_ENGINE`, for the bench, the seams and
-    a fresh data folder. Else the default: `muse` with a key, else the first installed CLI wrapper
-    (Claude Code, then Muse Code), else `scripted`, labelled simulated."""
+    The engine chosen in Settings is the engine, whether or not it can run here: one that cannot
+    stops the turn with the reason (`blocked`), it never hands the turn to another provider. With
+    nothing chosen, `ATHENA_ENGINE` pins one (the bench, the seams, a fresh data folder). With
+    neither, the default: Muse when a key is stored (typing the key into Athena is the choice), else
+    `scripted`, labelled simulated. An installed CLI is never picked for the person."""
     chosen = _known(stored)
-    if chosen is not None and runnable(chosen, keys):
+    if chosen is not None:
         return chosen, "setting"
     raw = os.environ.get("ATHENA_ENGINE", "").strip()
     if raw:
@@ -110,7 +123,7 @@ def decide(keys: KeyStore, stored: str = "") -> tuple[EngineId, EngineSource]:
         if pinned is None:
             raise EngineError("ATHENA_ENGINE must be one of muse, muse_code, claude_code or scripted")
         return pinned, "env"
-    return fallback(keys), "default"
+    return default_engine(keys), "default"
 
 
 def runnable(engine_id: EngineId, keys: KeyStore) -> bool:
@@ -125,12 +138,35 @@ def runnable(engine_id: EngineId, keys: KeyStore) -> bool:
     return True
 
 
-def fallback(keys: KeyStore) -> EngineId:
-    """The engine with nothing chosen: Muse with a key, else an installed CLI, else simulated."""
-    for engine_id in ("muse", "claude_code", "muse_code"):
-        if runnable(engine_id, keys):
-            return engine_id
-    return "scripted"
+def default_engine(keys: KeyStore) -> EngineId:
+    """The engine with nothing chosen and nothing pinned: Muse with a key, else simulated. A CLI on
+    PATH is offered in Settings as ready, but only the person picks it (ADR 0032)."""
+    return "muse" if runnable("muse", keys) else "scripted"
+
+
+def chosen_blocked(engine_id: EngineId) -> str:
+    """The plain-words stop when the engine chosen in Settings cannot run: which engine, why, and
+    that Settings is where to choose another. Athena does not switch engines on her own."""
+    lacks, fix = LACKS[engine_id]
+    return (
+        f"{LABELS[engine_id]} is chosen in Settings but cannot run here: {lacks}. "
+        f"{fix}, or choose another engine in Settings; Athena does not switch engines on her own"
+    )
+
+
+def _reason(engine_id: EngineId, keys: KeyStore, *, from_setting: bool) -> str | None:
+    if runnable(engine_id, keys):
+        return None
+    if from_setting:
+        return chosen_blocked(engine_id)
+    return NO_KEY if engine_id == "muse" else NOT_INSTALLED[engine_id]
+
+
+def blocked(keys: KeyStore, stored: str = "") -> str | None:
+    """Why the engine `decide` picks cannot run here, in plain words; None when it can. Settings and
+    the status show it; building the engine raises it. Raises EngineError on a bad ATHENA_ENGINE."""
+    engine_id, source = decide(keys, stored)
+    return _reason(engine_id, keys, from_setting=source == "setting")
 
 
 def choose(keys: KeyStore, stored: str = "") -> EngineId:
@@ -195,6 +231,9 @@ def build_engine(
     engine_id = choose(keys, stored)
     if engine_id == "scripted":
         return ScriptedEngine()
+    why = _reason(engine_id, keys, from_setting=_known(stored) is not None)
+    if why is not None:  # the chosen engine stops the turn; it never hands it to another (ADR 0032)
+        raise EngineError(why)
     model = engine_model(engine_id)
     if engine_id in ("muse", "muse_code") and "contributor" in model.lower():
         raise EngineError("That model trains on your content, so Athena will not use it")
@@ -205,21 +244,24 @@ def build_engine(
         base = os.environ.get("META_BASE_URL", "").strip() or DEFAULT_BASE_URL
         return MuseEngine(key, model=model, base_url=base, transport=transport)
     program = which(PROGRAMS[engine_id])
+    if program is None:  # gone between the check and here
+        raise EngineError(NOT_INSTALLED[engine_id])
     if engine_id == "muse_code":
-        if program is None:
-            raise EngineError(NOT_INSTALLED["muse_code"])
         return MuseCodeEngine(program, model=model, runner=runner)
-    if program is None:
-        raise EngineError(NOT_INSTALLED["claude_code"])
     return ClaudeCodeEngine(program, model=model, runner=runner)
 
 
 def status(keys: KeyStore, stored: str = "") -> EngineStatus:
-    """The engine `choose` picks, as the windows show it. Raises EngineError on a bad ATHENA_ENGINE."""
+    """The engine `choose` picks, as the windows show it, with why it cannot run when it cannot (the
+    next turn stops on that reason). Raises EngineError on a bad ATHENA_ENGINE."""
     engine_id = choose(keys, stored)
-    return {
+    out: EngineStatus = {
         "engine": engine_id,
         "model": engine_model(engine_id),
         "key": keys.source(),
         "simulated": engine_id == "scripted",
     }
+    why = _reason(engine_id, keys, from_setting=_known(stored) is not None)
+    if why is not None:
+        out["blocked"] = why
+    return out

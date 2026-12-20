@@ -10,7 +10,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
-from athena.engine import build_engine, decide
+from athena.engine import blocked, build_engine, decide
 from athena.keys import KeyStore
 from athena.server import create_app
 from athena.settings import DEFAULT_LOOK, ENGINE_KEY, THEME_KEY
@@ -153,15 +153,18 @@ def test_a_choice_in_settings_beats_athena_engine(
     assert daemon.settings.engine_choice() == "scripted"
 
 
-def test_a_choice_that_cannot_run_falls_through_to_the_default(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_choice_that_cannot_run_stays_the_choice(monkeypatch: pytest.MonkeyPatch) -> None:
+    # ADR 0032 replaces the fall-through (ADR 0012 as amended): the chosen engine is the engine, and
+    # one that cannot run stops the turn with its reason rather than handing it to another provider.
     keys = KeyStore(None)
-    assert decide(keys, "muse") == ("scripted", "default")
-    on_path(monkeypatch, "claude")
-    assert decide(keys, "muse") == ("claude_code", "default")
-    monkeypatch.setenv("ATHENA_ENGINE", "muse_code")
-    assert decide(keys, "muse") == ("muse_code", "env")
-    keys.save("sk-test")
     assert decide(keys, "muse") == ("muse", "setting")
+    assert blocked(keys, "muse") is not None and "no Meta key" in str(blocked(keys, "muse"))
+    on_path(monkeypatch, "claude")
+    assert decide(keys, "muse") == ("muse", "setting")
+    monkeypatch.setenv("ATHENA_ENGINE", "muse_code")
+    assert decide(keys, "muse") == ("muse", "setting")
+    keys.save("sk-test")
+    assert decide(keys, "muse") == ("muse", "setting") and blocked(keys, "muse") is None
 
 
 def test_a_key_saved_through_the_engine_routes_makes_muse_choosable(client: TestClient) -> None:

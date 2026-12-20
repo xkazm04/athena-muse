@@ -27,10 +27,11 @@ uv run python -m athena.bench <id> [--engine claude_code|muse_code|muse|scripted
 
 `senses build` writes `senses/sensed.json` (fixture builds are byte-identical), `prove` writes
 `senses/proofs.json`; the bench writes `playbooks/<id>/bench.json` and a full report under `runs/`.
-Settings picks Athena's engine in the app; with nothing chosen there, `ATHENA_ENGINE` picks it; with
-neither, Muse with a key, else an installed CLI wrapper (Claude Code, then Muse Code), else simulated
-(ADR 0006, ADR 0012). Claude Code in development, Muse Code before a submission, the Muse API for
-the submission itself.
+Settings picks Athena's engine in the app, and a chosen engine that cannot run stops the turn with
+the reason: Athena never switches provider on her own. With nothing chosen there, `ATHENA_ENGINE`
+pins it; with neither, Muse when a key is stored, else simulated. An installed CLI wrapper is offered
+in Settings, never picked for the person (ADR 0006, ADR 0012, ADR 0032). Claude Code in
+development, Muse Code before a submission, the Muse API for the submission itself.
 
 The gates are declared in `.ai/manifest.yaml` `capabilities`. Run them before claiming anything
 works; report output faithfully. Architecture: [ADR 0002](docs/adr/0002-two-windows-over-one-loopback-daemon.md).

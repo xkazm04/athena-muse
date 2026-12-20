@@ -26,10 +26,13 @@ and the stored choice is shown again.
   `type_scale`, `motion`, `engine`, beside the existing `active_space_id`. Routes in
   `src/athena/routes_settings.py`: `GET /settings` (a `SettingsView`), `POST /settings/look` (any of
   the three, all or none), `POST /settings/engine` (one engine). Each write answers the whole view.
-- **Engine.** `engine.decide(keys, stored)` (`src/athena/engine/__init__.py`, ADR 0012 as amended):
-  the stored choice first, whenever it can run; then `ATHENA_ENGINE`; then Muse with a key, else the
-  first installed CLI wrapper (Claude Code, then Muse Code), else Simulated. A choice that cannot run
-  falls through, and Settings names both engines. The Meta key section lives on the Engine level only. `engine.options(keys)` says, without calling anything, whether each engine
+- **Engine.** `engine.decide(keys, stored)` (`src/athena/engine/__init__.py`, ADR 0012, ADR 0032):
+  the stored choice is the engine, whether or not it can run; with none, `ATHENA_ENGINE`; with
+  neither, Muse when a key is stored, else Simulated. An installed CLI wrapper is offered as ready
+  but never picked for the person. A chosen engine that cannot run stops every surface's turn with
+  the reason (which engine, why, and that Settings is where to choose another); no other provider
+  takes it. `GET /settings` and `GET /engine` still answer, with the reason as `blocked`, and the
+  Engine tile shows it. The Meta key section lives on the Engine level only. `engine.options(keys)` says, without calling anything, whether each engine
   can run: a key on file, a program on PATH. The engine is built per request, so a choice reaches
   the next turn with no restart; choosing announces the `engine` event so both windows' lamps follow. The bar's lamp names the engine (Claude Code, Muse Code, Muse) with the model in its title, or says Simulated.
 - **Draft jobs (ADR 0020).** When a draft's background job (writing, the preview, the test run) ends while the app is not in focus, Athena shows one system notification (the Tauri notification plugin; permission is asked at the first such moment, never at start). In the app, a Project with an open draft carries a badge - Writing / Preparing cards / Testing, Ready to check, or Needs you - that opens the stage.
@@ -45,8 +48,10 @@ and the stored choice is shown again.
 - `tests/test_settings.py` (18 cases, through the real app): defaults, a look written and heard as
   an event, partial writes, every bad look refused whole, unknown stored rows read as defaults,
   engine readiness per engine, a choice moving `/engine` and the next build, refusals (no key, not
-  installed, unknown), a choice beating `ATHENA_ENGINE`, a choice that cannot run falling through to the default, a key saved making Muse choosable, the data folder and a
-  look surviving a reopen. `tests/test_contract_parity.py::test_settings_match` covers every new
+  installed, unknown), a choice beating `ATHENA_ENGINE`, a choice that cannot run staying the choice (ADR 0032), a key saved making Muse choosable, the data folder and a
+  look surviving a reopen. `tests/test_engine_choice.py` also checks no silent switch: a blocked
+  choice stops the turn, the probe and the report's compose with one reason while Settings and
+  `/engine` still answer, a pin, the defaults with and without a key, and a CLI on PATH left unused. `tests/test_contract_parity.py::test_settings_match` covers every new
   enum and shape. `tests/test_engine_choice.py` checks every route hands over the stored choice.
 - Desktop: `main/settings/model.test.ts` (the facts), `main/settings/settings.test.tsx` (the
   overview, a refused read, the welcome, an unknown item, the look painted before the write and

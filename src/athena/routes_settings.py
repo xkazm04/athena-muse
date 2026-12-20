@@ -1,4 +1,4 @@
-"""Routes over Settings (ADR 0012): GET /settings, POST /settings/look, POST /settings/engine.
+"""Routes over Settings (ADR 0012, ADR 0032): GET /settings, POST /settings/look, POST /settings/engine.
 
 The active project keeps its own route (`/settings/active-space`, in routes_state.py). The engine is
 built per request, so a stored choice reaches the next turn without restarting anything.
@@ -36,6 +36,7 @@ def view(daemon: Daemon, keys: KeyStore) -> SettingsView:
     stored = daemon.settings.engine_choice()
     try:
         engine_id, source = engine_mod.decide(keys, stored)
+        blocked = engine_mod.blocked(keys, stored)
     except EngineError as e:  # a bad ATHENA_ENGINE: say how to fix it
         raise ApiError("engine_unavailable", e.reason) from e
     out: SettingsView = {
@@ -46,6 +47,8 @@ def view(daemon: Daemon, keys: KeyStore) -> SettingsView:
     }
     if stored:
         out["choice"] = cast("EngineId", stored)
+    if blocked is not None:  # shown, not raised: Settings is where the person fixes it (ADR 0032)
+        out["blocked"] = blocked
     if daemon.data_dir is not None:
         out["data_dir"] = str(daemon.data_dir)
     return out

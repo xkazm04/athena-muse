@@ -325,6 +325,8 @@ class EngineStatus(TypedDict):
     model: str
     key: KeySource
     simulated: bool
+    #: Plain words: why this engine cannot run here, so the next turn stops instead (ADR 0032).
+    blocked: NotRequired[str]
 
 
 class Probe(TypedDict):
@@ -415,6 +417,9 @@ class SettingsView(TypedDict):
     engine: EngineId  # the engine the next turn runs on
     source: EngineSource
     choice: NotRequired[EngineId]  # the stored choice; omitted when none was made
+    #: Why `engine` cannot run here: the next turn stops on these words, no other engine takes it
+    #: (ADR 0032). Omitted when it can run.
+    blocked: NotRequired[str]
     engines: list[EngineOption]
     data_dir: NotRequired[str]  # where this daemon keeps its files; omitted when nothing is on disk
 
