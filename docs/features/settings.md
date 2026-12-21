@@ -40,7 +40,9 @@ and the stored choice is shown again.
   but never picked for the person. A chosen engine that cannot run stops every surface's turn with
   the reason (which engine, why, and that Settings is where to choose another); no other provider
   takes it. `GET /settings` and `GET /engine` still answer, with the reason as `blocked`, and the
-  Engine tile shows it. The Meta key section lives on the Engine level only. `engine.options(keys)` says, without calling anything, whether each engine
+  Engine tile shows it. A stored engine id this version does not know (a downgrade, a hand edit) is
+  kept and stops the turn the same way, in Settings and for a project; it is never read as nothing
+  chosen ([ADR 0059](../adr/0059-engines-fail-closed.md)). The Meta key section lives on the Engine level only. `engine.options(keys)` says, without calling anything, whether each engine
   can run: a key on file, a program on PATH. The engine is built per request, so a choice reaches
   the next turn with no restart; choosing announces the `engine` event so both windows' lamps follow. The bar's lamp names the engine (Claude Code, Muse Code, Muse) with the model in its title, or says Simulated.
 - **Manifests** (ADR 0034, `src/athena/engine/manifest.py`). Each engine declares one frozen,
@@ -127,6 +129,10 @@ and the stored choice is shown again.
   environment variable, the key route's `provider` and Settings' `keys`, an Anthropic key alone never
   choosing Claude, a choice without a key stopping, the default model and `ATHENA_MODEL`, an address
   off the manifest and local-only refused, and a turn through the daemon priced as an estimate.
+- `tests/test_engine_unknown_choice.py` (ADR 0059): an unknown stored engine raises in `decide` and
+  the build, with a pin and a Meta key present, and is shown as `blocked`; in Settings it stops the
+  turn and the probe with nothing sent, Settings and `/engine` still answer, and the row is kept; for
+  a project it stops that project while the core runs on Settings.
 - `tests/test_engine_per_project.py` (16 cases): a project from before the columns following
   Settings, the route setting and clearing a project's engine and model, its refusals in plain words
   (bad engine, bad model, the simulated engine with a model, an engine that cannot run, an unknown

@@ -1,6 +1,6 @@
 # 0032 - A chosen engine that cannot run stops and asks
 
-Status: accepted
+Status: accepted; the amendment's unknown stored engine amended by [0059](0059-engines-fail-closed.md) on 2026-12-21 (kept, and the turn stops on it)
 Date: 2026-12-21
 
 ## Context
@@ -72,5 +72,6 @@ Settings choice nor any other engine takes them, and the rest of Athena keeps ru
 On the wire, `SpaceSummary` carries `engine` and `model` when set, `POST /spaces/{id}/engine`
 (`SpaceEngineBody`) sets them with the same refusals as `POST /settings/engine` (an engine that cannot
 run here is refused, the simulated engine takes no model), and `DELETE /spaces/{id}/engine` puts the
-project back on Settings. A stored engine this version does not know is read as no choice, as a
-Settings row is.
+project back on Settings. A stored engine this version does not know is no longer read as no
+choice: since [ADR 0059](0059-engines-fail-closed.md) (2026-12-21) it is kept, and the turn stops on
+it with the reason, in Settings and for a project.

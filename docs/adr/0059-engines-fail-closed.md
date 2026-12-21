@@ -1,0 +1,44 @@
+# 0059 - Engines fail closed
+
+Status: accepted; amends [0032](0032-a-chosen-engine-that-cannot-run-stops-and-asks.md) (an unknown stored engine is no longer read as no choice)
+Date: 2026-12-21
+
+## Context
+
+[ADR 0032](0032-a-chosen-engine-that-cannot-run-stops-and-asks.md) says a chosen engine that cannot
+run stops the turn with the reason, and no other provider takes it. Two council reviews of the
+overnight backend (21 Dec) found places where Athena still reads "I cannot tell" as "nothing there",
+and then runs something the person did not choose:
+
+- **An unknown stored engine id.** `Settings.engine_choice()` answered "" for any value not in the
+  contract's `EngineId`, and `for_daemon` dropped a project's unknown engine to the Settings choice. A
+  downgrade, a hand edit or a newer Athena's id therefore resolved to Muse when a Meta key was stored,
+  or to the Settings choice for a project. Reproduced with a stored `gemini`: the turn answered on
+  Muse.
+
+## Decision
+
+1. **An unknown stored engine is kept, and stops the turn with the reason.** `engine.unknown_choice`
+   reads a non-empty stored id that names no engine of this version. `decide` and `build_engine`
+   raise `UnknownEngine` (an `EngineError`), quoting the value (printable, at most 40 characters) and
+   where to choose again: "in Settings", or "for this project". The row is never rewritten.
+   - Every surface turns it into `engine_unavailable` with the reason, as for any chosen engine that
+     cannot run. Neither the default, the `ATHENA_ENGINE` pin, nor (for a project) the Settings
+     choice takes the turn.
+   - `Settings.engine_choice()` answers the stored value as it is. It is the one settings row that
+     does not read an unknown value as its default.
+   - `for_daemon` builds a project's own engine whenever the project stores one, known or not.
+2. **Shown where the person fixes it.** `GET /settings` and `GET /engine` still answer, with the
+   reason as `blocked`. The wire's required `engine` field has no honest id for a value the contract
+   does not know, so it says `scripted` with `simulated: false`; `choice` is left out. Choosing a
+   known engine in Settings (or for the project) moves on.
+
+## Consequences
+
+- Downgrading Athena past an engine the person chose stops their turns, in plain words, until they
+  choose again. It never moves their words to another provider.
+- The bar's lamp and the surface line name "Simulated" for an unknown Settings engine; Settings'
+  Engine tile shows the reason. A window that shows `blocked` beside the lamp is open work.
+- The switch hold of [ADR 0055](0055-a-projects-engine-switch-waits-for-a-passing-replay.md) still
+  reads a project's unknown engine as following Settings when it compares engines. It runs nothing on
+  it; the replay track owns that module.

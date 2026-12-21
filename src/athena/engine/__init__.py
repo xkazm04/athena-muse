@@ -125,7 +125,16 @@ DEFAULT_MODELS: dict[EngineId, str] = {
 }
 
 
-def _known(raw: str) -> EngineId | None:
+#: How much of a stored engine id this version does not know a reason quotes.
+UNKNOWN_SHOWN = 40
+
+
+class UnknownEngine(EngineError):
+    """A stored engine id this version does not know (ADR 0059): it stays stored, and a turn stops
+    on it. Never read as "nothing chosen", so no default, pin or Settings choice takes the turn."""
+
+
+def known(raw: str) -> EngineId | None:
     raw = raw.strip().lower()
     for engine_id in ENGINES:
         if raw == engine_id:
@@ -133,20 +142,40 @@ def _known(raw: str) -> EngineId | None:
     return None
 
 
+def unknown_choice(stored: str, *, project: bool = False) -> str | None:
+    """Why a stored engine id this version does not know stops the turn (a downgrade, a hand edit);
+    None when nothing is stored or the id is known. The words quote the value, shortened."""
+    raw = stored.strip()
+    if not raw or known(raw) is not None:
+        return None
+    shown = "".join(c if c.isprintable() else "?" for c in raw)
+    if len(shown) > UNKNOWN_SHOWN:
+        shown = shown[: UNKNOWN_SHOWN - 3] + "..."
+    where = "for this project" if project else "in Settings"
+    return (
+        f'The engine chosen {where} ("{shown}") is one this version of Athena does not know, so her '
+        f"turns stop there. Choose an engine {where}; Athena does not switch engines on her own"
+    )
+
+
 def decide(keys: KeyStore, stored: str = "") -> tuple[EngineId, EngineSource]:
     """The one place the engine is chosen, and who chose it (ADR 0006, ADR 0012, ADR 0032).
 
     The engine chosen in Settings is the engine, whether or not it can run here: one that cannot
-    stops the turn with the reason (`blocked`), it never hands the turn to another provider. With
-    nothing chosen, `ATHENA_ENGINE` pins one (the bench, the seams, a fresh data folder). With
-    neither, the default: Muse when a key is stored (typing the key into Athena is the choice), else
-    `scripted`, labelled simulated. An installed CLI is never picked for the person."""
-    chosen = _known(stored)
+    stops the turn with the reason (`blocked`), it never hands the turn to another provider. A stored
+    id this version does not know raises UnknownEngine (ADR 0059). With nothing chosen,
+    `ATHENA_ENGINE` pins one (the bench, the seams, a fresh data folder). With neither, the default:
+    Muse when a key is stored (typing the key into Athena is the choice), else `scripted`, labelled
+    simulated. An installed CLI is never picked for the person."""
+    unknown = unknown_choice(stored)
+    if unknown is not None:
+        raise UnknownEngine(unknown)
+    chosen = known(stored)
     if chosen is not None:
         return chosen, "setting"
     raw = os.environ.get("ATHENA_ENGINE", "").strip()
     if raw:
-        pinned = _known(raw)
+        pinned = known(raw)
         if pinned is None:
             raise EngineError(f"ATHENA_ENGINE must be one of {', '.join(ENGINES[:-1])} or {ENGINES[-1]}")
         return pinned, "env"
@@ -251,7 +280,10 @@ def _reason(
 def blocked(keys: KeyStore, stored: str = "", *, local_only: bool = False) -> str | None:
     """Why the engine `decide` picks cannot run here, in plain words; None when it can. Settings and
     the status show it; building the engine raises it. Raises EngineError on a bad ATHENA_ENGINE."""
-    engine_id, source = decide(keys, stored)
+    try:
+        engine_id, source = decide(keys, stored)
+    except UnknownEngine as e:
+        return e.reason
     return _reason(engine_id, keys, from_setting=source == "setting", local_only=local_only)
 
 
@@ -342,11 +374,14 @@ def build_engine(
     from athena.engine.muse_code import MuseCodeEngine
     from athena.engine.scripted import ScriptedEngine
 
+    unknown = unknown_choice(stored, project=project)
+    if unknown is not None:  # kept as stored, and no other engine takes the turn (ADR 0059)
+        raise UnknownEngine(unknown)
     engine_id = choose(keys, stored)
     if engine_id == "scripted":
         return ScriptedEngine()
     why = _reason(
-        engine_id, keys, from_setting=_known(stored) is not None, local_only=local_only, project=project
+        engine_id, keys, from_setting=known(stored) is not None, local_only=local_only, project=project
     )
     if why is not None:  # it stops the turn; no other engine takes it (ADR 0032, ADR 0034)
         raise EngineError(why)
@@ -376,15 +411,26 @@ def build_engine(
 
 def status(keys: KeyStore, stored: str = "", *, local_only: bool = False) -> EngineStatus:
     """The engine `choose` picks, as the windows show it, with why it cannot run when it cannot (the
-    next turn stops on that reason). Raises EngineError on a bad ATHENA_ENGINE."""
-    engine_id = choose(keys, stored)
+    next turn stops on that reason). Raises EngineError on a bad ATHENA_ENGINE. A stored id this
+    version does not know names no engine that runs: `scripted` stands in the required field, not
+    simulated, and `blocked` says why the next turn stops (ADR 0059)."""
+    try:
+        engine_id = choose(keys, stored)
+    except UnknownEngine as e:
+        return {
+            "engine": "scripted",
+            "model": "scripted",
+            "key": keys.source(),
+            "simulated": False,
+            "blocked": e.reason,
+        }
     out: EngineStatus = {
         "engine": engine_id,
         "model": engine_model(engine_id),
         "key": keys.source(),
         "simulated": engine_id == "scripted",
     }
-    why = _reason(engine_id, keys, from_setting=_known(stored) is not None, local_only=local_only)
+    why = _reason(engine_id, keys, from_setting=known(stored) is not None, local_only=local_only)
     if why is not None:
         out["blocked"] = why
     return out
@@ -400,11 +446,12 @@ def for_daemon(
     """The engine a daemon surface runs on: the project's own engine and model when `space_id` has
     one, else the Settings choice, and local-only either way, read from the daemon's rows at each
     call (ADR 0032 as amended). A project's engine that cannot run stops that project's turns with
-    the reason; neither the Settings choice nor any other engine takes them. Every surface that
-    builds an engine (turns, the probe, drafts, the report, routines, twins, the peer and setup
-    turns) comes through here, so one rule holds on all of them."""
+    the reason; neither the Settings choice nor any other engine takes them, nor when the project's
+    engine is one this version does not know (ADR 0059). Every surface that builds an engine (turns,
+    the probe, drafts, the report, routines, twins, the peer and setup turns) comes through here, so
+    one rule holds on all of them."""
     own = daemon.spaces.engine_of(space_id)
-    if own is not None and _known(own[0]) is not None:
+    if own is not None and own[0].strip():
         return build_engine(
             keys,
             stored=own[0],
