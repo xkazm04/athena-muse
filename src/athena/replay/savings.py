@@ -40,20 +40,43 @@ def _changes(
     daemon: Daemon, space_id: str, kinds: list[RecordKind]
 ) -> tuple[dict[str, int], list[tuple[str, dict[str, int]]]]:
     """(the counts before the window, each change in it as (when, counts after it)): every revision of
-    a kind the project keeps, oldest first; the window is the newest SAVINGS_MAX."""
-    rows = daemon.store.query(
-        "SELECT kind, key, created FROM records WHERE space_id = ? ORDER BY created, rowid", (space_id,)
+    a kind the project keeps, oldest first; the window is the newest SAVINGS_MAX. Reads no more of the
+    history than the window (ADR 0063): its rows, the keys each kind held before it, counted by the
+    database, and which of the window's keys it had seen already."""
+    before: dict[str, int] = dict.fromkeys(kinds, 0)
+    if not kinds:
+        return before, []
+    marks = ",".join("?" * len(kinds))
+    newest = daemon.store.query(
+        f"SELECT rowid AS n, kind, key, created FROM records WHERE space_id = ? AND kind IN ({marks}) "
+        "ORDER BY created DESC, rowid DESC LIMIT ?",
+        (space_id, *kinds, SAVINGS_MAX),
     )
-    seen: dict[str, set[str]] = {k: set() for k in kinds}
-    states: list[tuple[str, dict[str, int]]] = []
+    if not newest:
+        return before, []
+    rows = list(reversed(newest))
+    first = rows[0]
+    earlier = f"space_id = ? AND kind IN ({marks}) AND (created < ? OR (created = ? AND rowid < ?))"
+    at = (space_id, *kinds, first["created"], first["created"], first["n"])
+    for row in daemon.store.query(
+        f"SELECT kind, COUNT(DISTINCT key) AS held FROM records WHERE {earlier} GROUP BY kind", at
+    ):
+        before[row["kind"]] = int(row["held"])
+    keys = sorted({r["key"] for r in rows})
+    among = ",".join("?" * len(keys))
+    seen = {
+        (r["kind"], r["key"])
+        for r in daemon.store.query(
+            f"SELECT DISTINCT kind, key FROM records WHERE {earlier} AND key IN ({among})", (*at, *keys)
+        )
+    }
+    counts = dict(before)
+    window: list[tuple[str, dict[str, int]]] = []
     for row in rows:
-        if row["kind"] not in seen:
-            continue
-        seen[row["kind"]].add(row["key"])
-        states.append((row["created"], {k: len(v) for k, v in seen.items()}))
-    window = states[-SAVINGS_MAX:]
-    cut = len(states) - len(window)
-    before: dict[str, int] = states[cut - 1][1] if cut > 0 else dict.fromkeys(kinds, 0)
+        if (row["kind"], row["key"]) not in seen:
+            seen.add((row["kind"], row["key"]))
+            counts[row["kind"]] += 1
+        window.append((row["created"], dict(counts)))
     return before, window
 
 

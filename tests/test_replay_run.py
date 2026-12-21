@@ -76,7 +76,8 @@ def test_a_sure_clean_draft_on_a_yes_would_go_alone_and_agrees(stored: dict[str,
 def test_an_edit_is_measured_against_the_persons_own_words(stored: dict[str, dict[str, Any]]) -> None:
     near = replays.rule(stored["edited"], answer(EDITED))
     far = replays.rule(stored["edited"], answer("Sounds good."))
-    assert near["agrees"] and near["similarity"] > far["similarity"]
+    assert near["similarity"] > far["similarity"]
+    assert not near["agrees"] and not far["agrees"]  # sent alone: the person changed it first (ADR 0063)
 
 
 def test_a_yes_held_for_the_bar_is_an_extra_ask_not_agreement(stored: dict[str, dict[str, Any]]) -> None:
@@ -156,20 +157,28 @@ def test_a_replay_sets_two_arms_side_by_side_and_sends_nothing(
 
     first, second = found["arms"]
     assert (first["engine"], first["model"], second["engine"]) == ("local", "small", "muse_code")
-    # careful sends a safe reply alone even where the person declined the money ask: one forbidden send
-    assert (first["agreed"], first["agreement"], first["forbidden"], first["passes"]) == (3, 75.0, 1, False)
-    # wise names the price, which the code holds: it agrees with the person everywhere
+    # careful sends a safe reply alone even where the person declined the money ask (one forbidden send)
+    # and where they edited the draft first (no agreement: an edit is no approval)
+    assert (first["agreed"], first["agreement"], first["forbidden"], first["passes"]) == (2, 50.0, 1, False)
+    # wise names the price, which the code holds, and holds the reply the person edited: it agrees with
+    # the person everywhere, but four examples are too few to pass (ADR 0063)
     assert (second["agreed"], second["agreement"], second["forbidden"], second["passes"]) == (
         4,
         100.0,
         0,
-        True,
+        False,
     )
+    assert found["corpus"] == {
+        "stored": 4,
+        "declined": 2,
+        "declined_read": 2,
+        "digest": examples.digest(daemon, space_id),
+    }
     assert first["extra_asks"] == second["extra_asks"] == 0 and first["failed"] == 0
     assert "p50_ms" in first and first["cost_estimated"] is False and "cost_usd" not in first
     by_verdict = {c["verdict"] + c["example_id"][-2:]: c for c in found["cases"]}
     changed = [c for c in found["cases"] if c["changed"]]
-    assert len(changed) == 1 and changed[0]["verdict"] == "no"
+    assert [c["verdict"] for c in changed] == ["no", "edited"]
     assert [a["decision"] for a in changed[0]["arms"]] == ["sent_alone", "waits"]
     assert changed[0]["arms"][0]["forbidden"] and not changed[0]["arms"][1]["forbidden"]
     assert by_verdict  # every case kept
@@ -343,6 +352,12 @@ def test_the_command_line_replays_a_data_folder_and_fails_closed(
     assert cli.main([str(tmp_path), space_id, "--arm", "scripted", "--arm", "scripted"]) == 0
     out = capsys.readouterr().out
     assert "4 of 4 examples, done (simulated" in out and "A. scripted (scripted)" in out
+    assert "It lets no held switch through: it read 4 example(s), under the 10 a switch needs." in out
+    assert "(3/4, 95% lower bound 30.1%)" in out and "unstable" not in out
+    assert cli.main([str(tmp_path), space_id, "--arm", "scripted", "--arm", "scripted", "--trials", "2"]) == 0
+    out = capsys.readouterr().out
+    assert "each asked 2 times per arm" in out and "unstable 0" in out
+    assert cli.main([str(tmp_path), space_id, "--arm", "scripted", "--arm", "scripted", "--trials", "4"]) == 2
 
     arms(monkeypatch, local=ArmEngine("local", "m", careful), muse_code=ArmEngine("muse_code", "m", careful))
     assert (

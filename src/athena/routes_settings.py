@@ -147,7 +147,7 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
             if why is not None and not override:
                 raise ApiError("switch_held", why)
             summary = daemon.spaces.set_engine(space_id, wanted, model)
-        if why is not None and to is not None:  # switched over the hold: the person's own call, kept
+        if why is not None:  # switched over the hold: the person's own call, kept
             hold.overridden(daemon, space_id, to, why)
         daemon.events.publish({"type": "space_changed", "space_id": space_id})
         return JSONResponse(summary)

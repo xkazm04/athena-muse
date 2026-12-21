@@ -117,6 +117,6 @@ and then runs something the person did not choose:
   reused across its tool rounds.
 - The bar's lamp and the surface line name "Simulated" for an unknown Settings engine; Settings'
   Engine tile shows the reason. A window that shows `blocked` beside the lamp is open work.
-- The switch hold of [ADR 0055](0055-a-projects-engine-switch-waits-for-a-passing-replay.md) still
-  reads a project's unknown engine as following Settings when it compares engines. It runs nothing on
-  it; the replay track owns that module.
+- The switch hold of [ADR 0055](0055-a-projects-engine-switch-waits-for-a-passing-replay.md) read a
+  project's unknown engine as following Settings when it compared engines. Closed on 2026-12-21 by
+  [ADR 0063](0063-a-replay-is-a-release-gate.md) §9: the hold fails closed on an engine it cannot name.

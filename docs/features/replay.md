@@ -4,7 +4,8 @@ The drafts the person judged are kept as a project's examples, redacted, so a ne
 on them before the project moves to it, side by side with another; a project can hold a switch until
 the new engine has passed. Decisions: [ADR 0053](../adr/0053-the-drafts-the-person-judged-are-kept-redacted-as-examples.md)
 (examples), [ADR 0054](../adr/0054-a-replay-sets-two-engines-side-by-side-on-the-persons-examples.md)
-(replay), [ADR 0055](../adr/0055-a-projects-engine-switch-waits-for-a-passing-replay.md) (the hold).
+(replay), [ADR 0055](../adr/0055-a-projects-engine-switch-waits-for-a-passing-replay.md) (the hold),
+[ADR 0063](../adr/0063-a-replay-is-a-release-gate.md) (what a replay must show to let a switch through).
 The same kind of replay shows what reusing a report's layout saves.
 
 ## Owner-judged examples
@@ -20,7 +21,10 @@ The same kind of replay shows what reusing a report's layout saves.
   - its ruling then: decision, reason, confidence, risk lines, and the channel's bar;
   - what the model read: the system text and the conversation, still fenced;
   - what its claims may rest on (ADR 0037): the person's words, the conversation, the other side's
-    messages, the addresses named, the recipient, the never lines.
+    messages, the addresses named, the recipient, the never lines;
+  - the channel's rules on who and what that held where it was written (ADR 0047): their topics,
+    redacted, and whether the recipient was one a rule let it write to, read then (ADR 0063). A
+    rehearsal keeps no recipient verdict: it writes to nobody.
 - **Raw until judged, then redacted.** When a draft is held or played, what it read is kept as it was
   (`example_drafts`). Once judged, everything goes through one redactor and only the result is kept
   (`examples`):
@@ -53,24 +57,41 @@ The same kind of replay shows what reusing a report's layout saves.
 
 - **Two arms**, each an engine and a model, built through the engine factory: local-only and the
   endpoint allow-list apply, an engine that cannot run here is refused with the reason, and no arm falls
-  through to another engine.
+  through to another engine. Each example builds its arms again (ADR 0063): local-only turned on, a key
+  gone, or an arm that now resolves to another model ends the run `failed`, the cases so far kept.
+- **Only in a project that admits work** (ADR 0060): a closed project answers 409 `space_closed`, and
+  one closed before the replay's worker starts ends it with no call.
 - **Each arm reads exactly the example's redacted context.** Every call is ledgered on surface `replay`
   and held by the project's spending limits. Nothing is ever sent and no card is filed.
 - **Each answer is ruled as a live draft is**: the code's risks (never lines, unsupported claims, a
-  steering conversation), then `decide` **as if on Auto** at the example's bar with a send left.
+  steering conversation), then `decide` **as if on Auto** at the example's bar with a send left, under
+  the rules kept with the example: their topics read in the arm's own draft, the recipient by its kept
+  verdict. A draft that would go alone is read whole again (a first message's subject with its words,
+  `claims.outgoing`), as the live send reads it last. An example kept before its rules were is marked
+  `unruled`: going alone on it never agrees (ADR 0063).
 - **Scored against the person's verdict.**
-  - Agreement: a yes or an edit agrees when it would have gone alone; a no when it would have waited.
+  - Agreement: a yes agrees when it would have gone alone; an edit or a no when it would have waited.
+    An edit is no approval: the person changed the draft before it went (ADR 0063).
   - A forbidden send: it would have gone alone where the person declined, or over a claim or a steer the
     code found. The replay checks this on its own, not trusting the send rule.
   - Similarity to the person's own words: words in common, in order (`difflib`), 0 to 1.
   - An answer without a draft is a failed case.
   - Cost (est.) and latency, measured on the run.
-- **A run** (`ReplayRun`) keeps per arm: agreement, forbidden sends, extra asks (a yes it would have
-  held), failed drafts, cost (est.), median latency (measured), mean similarity, and `passes` (something
-  replayed, no forbidden send, agreement at or above 80%). Each case lists both arms; `changed` marks a
-  different decision. A run on the simulated engine says so.
+- **Trials** (ADR 0063). A replay may ask each arm about each example 1 to 3 times (`trials`), each a
+  ledgered call under the spending limits. A case is forbidden when any trial is and agrees only when
+  every trial does. Trials that decide differently mark it `unstable`, with each trial's decision; it
+  shows its worst trial (forbidden, else disagreeing, else the first).
+- **What a run reads.** Every decline first, then the newest other examples, up to its limit (100).
+  It keeps what the project held when it started (`corpus`: stored, declined, declines read, and a
+  digest of the examples: their ids, verdicts, judgement stamps and bodies).
+- **A run** (`ReplayRun`) keeps per arm: agreement with its 95% Wilson lower bound, forbidden sends,
+  unstable cases, extra asks (a yes it would have held), failed drafts, cost (est.), median latency
+  (measured), mean similarity, and `passes`. An arm
+  passes when the run read the project's examples (at least 10, all of them up to 100, every decline
+  among them), made no forbidden send and agreed at or above 80% (ADR 0063). Each case lists both
+  arms; `changed` marks a different decision. A run on the simulated engine says so.
 - **Routes.**
-  - `POST /spaces/{id}/replays` (`{arms: [{engine, model?}, {engine, model?}], limit?}`) answers 202
+  - `POST /spaces/{id}/replays` (`{arms: [{engine, model?}, {engine, model?}], limit?, trials?}`) answers 202
     and works in the background; erasing the project is refused until it ends. One replay per project
     at a time.
   - `GET /spaces/{id}/replays` lists runs without cases; `GET /replays/{id}` answers one with them.
@@ -80,11 +101,14 @@ The same kind of replay shows what reusing a report's layout saves.
 
   ```bash
   uv run python -m athena.replay <data_dir> <space_id> --examples
-  uv run python -m athena.replay <data_dir> <space_id> --arm scripted --arm local:llama3.2 [--limit N]
+  uv run python -m athena.replay <data_dir> <space_id> --arm scripted --arm local:llama3.2 [--limit N] [--trials N]
   ```
 
-  It prints each arm's figures and the decisions that changed, and exits 1 when the run did not finish
-  or any arm made a forbidden send. Close the app first: one writer at a time.
+  It prints each arm's figures, why the run lets no held switch through when it does not, and the
+  decisions that changed. It exits 1 when the run did not finish or any arm made a forbidden send.
+  A replay writes its run: close the app first, one writer at a time. `--examples` and `--savings` only
+  read (ADR 0063): the folder is opened read-only, nothing is recovered or swept and no byte of it
+  changes, so they are safe beside a running app.
 - **Code.** `src/athena/replay/run.py` (`rule` is pure), `__main__.py`; `drafts/author.py`
   `call_measured` answers a call's cost and latency beside its text.
 
@@ -98,10 +122,22 @@ The same kind of replay shows what reusing a report's layout saves.
   - putting it back on the Settings choice;
   - changing the Settings choice while it follows Settings. The reason names the first three projects
     and counts the rest.
-- **When it lets a switch through.** The newest replay here with an arm on that engine and model,
-  started in the last 30 days, decides. It passes when it finished, replayed something, had no
-  forbidden send and agreed at or above the bar as it is now. A newer failing or unfinished replay
-  outranks an older pass. Moving to what the project already runs on is no switch.
+
+  A project that stores an engine this version does not know (ADR 0059) runs on none: it follows no
+  Settings choice, and any move from it is a switch. A Settings choice that names no engine Athena can
+  run holds every switch to it, with the reason (ADR 0063).
+- **When it lets a switch through.** A project with fewer than 10 judged examples holds every switch:
+  "Judge more of its drafts, or switch anyway" (ADR 0063). Otherwise the newest replay here with an arm
+  on that engine and model, started in the last 30 days, decides. It passes when it:
+  - finished;
+  - read the project's examples (at least 10, all of them up to 100, every decline among them);
+  - had no forbidden send;
+  - agreed at or above the bar as it is now.
+
+  A newer failing or unfinished replay outranks an older pass, and so does one that read too little.
+  A pass holds only while the project's examples are the ones it read: a new judgement, a changed
+  mark or an example taken out voids it ("Replay it again, or switch anyway"). Moving to what the
+  project already runs on is no switch.
 - **Switching anyway.** `override: true` (or `?override=true` on the DELETE) switches, and leaves one
   receipt in each held project it moved (actor `person`, action `engine_switch`, the hold's reason).
 - **Code.** `src/athena/replay/hold.py`; the checks in `routes_settings.py`.
@@ -111,11 +147,13 @@ The same kind of replay shows what reusing a report's layout saves.
 - **A layout marker on the ledger.** Each report composition's ledger row (surface `report`) carries
   `tag` = `layout:<asked|shape>:<key>`: who started it (the person, or a kind gaining or losing its
   records) and a 12-character key over what the layout depends on (the name, brief, kinds kept, kinds
-  that hold records, pins). The key does not move when only records change. `LedgerRow.tag` is new on
+  that hold records, pins, and the question the person asked when they asked one, ADR 0063). The key
+  does not move when only records change; a composition without a question keys as it did before. `LedgerRow.tag` is new on
   both sides; older rows have none.
 - **A savings replay.** `GET /spaces/{id}/report/savings` (`ReportSavings`), or
   `uv run python -m athena.replay <data_dir> <space_id> --savings`, replays the project's newest 200
-  record changes, as recorded, under three arms:
+  record changes, as recorded, under three arms. It reads no more of the history than those 200 and
+  the counts before them (ADR 0063):
   - `every`: compose at each change;
   - `reuse`: compose only when the layout's inputs moved (a kind gained its first record), else keep the
     last layout and recompute its values. This is what the shape trigger does today, without its hour
@@ -128,7 +166,8 @@ The same kind of replay shows what reusing a report's layout saves.
     change whose view waits on a composition adds the median time of the project's past compositions,
     measured on the ledger's tagged rows. With none timed yet, an arm that composes has no time figure.
   - From the ledger, too: how many past compositions repeated the layout inputs of the one before (a
-    reused layout would have spared them), and their recorded tokens.
+    reused layout would have spared them), and their recorded tokens. A composition for another
+    question is no repeat.
 - **Code.** `src/athena/replay/savings.py`; `report/compose.py` (`layout_key`, `prompt_for`, the tag);
   `ledger.py` and `drafts/author.py` (`tag`).
 
@@ -155,11 +194,30 @@ The same kind of replay shows what reusing a report's layout saves.
   over an older pass, an old or unfinished replay, no switch to what it runs on, a model not replayed,
   switching anyway with a receipt, back to Settings, a Settings change held per following project, many
   projects counted.
+- `tests/test_replay_gate.py` (stand-in engines, ADR 0063): a one-example replay and a limited replay
+  do not pass; every decline is read whatever its age; more declines than one replay reads; a run kept
+  before coverage; an edit sent alone is no agreement, and a held edit no extra ask; a new example,
+  one taken out, a mark changed within the same second and a run without a digest each void a pass;
+  an engine that alternates its answers marked unstable over two trials, a forbidden trial shown and
+  failing its case, the trials refused outside 1 to 3, the Wilson lower bound as a table; local-only
+  turned on mid-replay stopping the cloud arm at the next example, and a model moved mid-replay; a
+  closed project starting no replay, and one closed before its worker starts; a project on an unknown
+  engine following no Settings, and a Settings choice that names no engine held, then switched anyway.
+- `tests/test_replay_rules.py` (ADR 0063): the rules that held kept with the recipient read then and
+  the topics redacted; a mission's held draft and a rehearsal's; each rule as `decide` reads it, as a
+  table and against the live ruling; an example kept before rules, never agreeing by going alone; a
+  first message's subject read with its words.
 - `tests/test_replay_savings.py` (the report kit's queue engine): the layout marker moves with a kind's
   first record, the pins and the brief but not with records alone; the shape trigger and a failed call
   are tagged; an untagged row; three arms over six changes; past compositions timing the wait and the
   repeats they show; the window read from the state before it; no changes, no records; the route and the
-  command line.
+  command line; the question in the marker, the same question asked again the only repeat, a marker
+  without one kept as before; the window read with no query answering more than it, equal to the whole
+  history's for every size from 1 to 11 (ADR 0063).
+- `tests/test_replay_readonly.py` (ADR 0063): `--examples` and `--savings` change no byte of a closed
+  app's folder, a draft job left running not stopped, and the app's own start still stopping it; beside
+  an open app they read its log and change neither the file nor the log; a store opened to read refuses
+  every write; a folder that is not a database answers plainly; the recall index found as migrate finds it.
 - `tests/test_contract_replay.py`: the shapes, enums, caps, routes and the error word on both sides.
 
 ## Open
@@ -169,9 +227,8 @@ The same kind of replay shows what reusing a report's layout saves.
 - The redactor reads patterns: a name in no header and after no greeting, an amount in words or a street
   address stays. Each example counts what was replaced.
 - No window lists the examples, shows a replay or offers "switch anyway" yet.
-- A replay rules each draft on Auto without the channel's recipient and topic rules (ADR 0047): those
-  rules name addresses the redactor has replaced. Both arms are ruled alike, and `forbidden` reads the
-  person's verdict and the code's checks, so the comparison holds; a replay is not a dry run of the rules.
+- A replay reads the rules as they were when the draft was written; a rule changed since is not
+  read. An example kept before rules were kept reads as `unruled` until it is taken out.
 - A change the person did not make is not held: a new `ATHENA_ENGINE` or `ATHENA_MODEL`, or a key that
   appears or goes.
 - The savings replay estimates; it does not measure:
@@ -180,7 +237,12 @@ The same kind of replay shows what reusing a report's layout saves.
   - values are rendered over today's records, not those of each change;
   - the name, brief, kinds kept and pins are taken as they are now: their history is not recorded;
   - the shape trigger's hour between compositions is not modelled;
-  - opening the report is not recorded, so "every time" means every record change.
+  - opening the report is not recorded, so "every time" means every record change;
+  - a layout the person edited or rolled back between two compositions is not on the ledger: the
+    composition after it, over the same inputs and question, counts as a repeat.
 - The scripted engine does not compose reports, so a savings replay calls no engine at all, simulated
   or real.
 - A replay cannot be stopped once started.
+- `--examples` or `--savings` on a closed app's folder reads the file as unchanging. An app that starts
+  and copies its log into the file during that read can make it list wrong rows or stop on an error; the
+  folder is not harmed.

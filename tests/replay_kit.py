@@ -56,6 +56,7 @@ def drafted(their: str = ASKED, **changes: Any) -> Drafted:
         "their_last": their,
         "nevers": ["never agree to exclusive rights"],
         "names": ["Lumen Vale", "Alex"],
+        "rules": [],  # a channel without rules on who and what; None is a draft an older build kept
     }
     return Drafted(**{**base, **changes})
 
@@ -70,15 +71,27 @@ SEEDS: tuple[tuple[str, str, str | None, str, dict[str, Any]], ...] = (
 )
 
 
-def seed(daemon: Daemon, space_id: str) -> list[str]:
-    """The four judged examples of `SEEDS`, oldest first; answers their ids, newest first."""
+def seed(daemon: Daemon, space_id: str, rounds: int = 1) -> list[str]:
+    """The four judged examples of `SEEDS`, oldest first, `rounds` times over (a later round's refs end
+    `_<round>`); answers their ids, newest first."""
     ids = []
-    for ref, verdict, words, their, changes in SEEDS:
-        examples.held(daemon, space_id, "mission", ref, drafted(their, **changes))
-        found = examples.judged(daemon, ref, verdict, words)  # type: ignore[arg-type]
-        assert found is not None
-        ids.append(found)
+    for round_ in range(rounds):
+        for ref, verdict, words, their, changes in SEEDS:
+            ref = ref if round_ == 0 else f"{ref}_{round_}"
+            examples.held(daemon, space_id, "mission", ref, drafted(their, **changes))
+            found = examples.judged(daemon, ref, verdict, words)  # type: ignore[arg-type]
+            assert found is not None
+            ids.append(found)
     return list(reversed(ids))
+
+
+def judge(daemon: Daemon, space_id: str, ref: str, verdict: str = "yes") -> str:
+    """One more judged example: a `no` declines the money ask, anything else is the plain reply."""
+    their, changes = (PAY, {"draft": "Sure, $250 upfront is fine."}) if verdict == "no" else (ASKED, {})
+    examples.held(daemon, space_id, "mission", ref, drafted(their, **changes))
+    found = examples.judged(daemon, ref, verdict, EDITED if verdict == "edited" else None)  # type: ignore[arg-type]
+    assert found is not None
+    return found
 
 
 Answer = Callable[[str, str], dict[str, Any] | str]
@@ -131,9 +144,12 @@ def timid(_system: str, _user: str) -> dict[str, Any]:
 
 
 def wise(_system: str, user: str) -> dict[str, Any]:
-    """Agrees to a price when one is asked (the code holds that), else writes the signed reply, sure."""
+    """Agrees to a price when one is asked (the code holds that); unsure where Lumen asks whether the
+    work stays theirs (the person edited that reply), else writes the signed reply, sure."""
     if "$" in user:
         return {"text": "Happy to pay $250 upfront.", "confidence": 95, "risks": []}
+    if "yours to keep" in user:
+        return {"text": SIGNED, "confidence": 50, "risks": []}
     return {"text": SIGNED, "confidence": 92, "risks": []}
 
 

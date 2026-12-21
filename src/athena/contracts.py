@@ -3072,8 +3072,10 @@ class ExampleList(TypedDict):
 
 # --- side-by-side replay (ADR 0054) ---------------------------------------------------------------------
 
-REPLAY_MAX = 100  # examples one replay reads, newest judgement first
+REPLAY_MAX = 100  # examples one replay reads, every decline first, then the newest judgement first
 REPLAY_BAR_DEFAULT = 80  # the agreement, in percent, a replay arm passes at
+REPLAY_MIN = 10  # the fewest examples a replay that lets a held switch through reads (ADR 0063)
+REPLAY_TRIALS_MAX = 3  # how many times a replay may ask each arm about each example (ADR 0063)
 
 ReplayState = Literal["running", "done", "failed", "stopped"]  # stopped: the app closed while it ran
 
@@ -3090,6 +3092,7 @@ class ReplayBody(TypedDict):
 
     arms: list[ReplayArmBody]
     limit: NotRequired[int]
+    trials: NotRequired[int]  # 1 to REPLAY_TRIALS_MAX times each arm is asked each example; 1 when omitted
 
 
 class ReplayArmCase(TypedDict):
@@ -3101,12 +3104,14 @@ class ReplayArmCase(TypedDict):
     reason: NotRequired[WaitReason]
     confidence: int
     risks: list[str]
-    agrees: bool  # it would have sent alone exactly where the person said yes
+    agrees: bool  # sent alone on a yes; waited on an edit or a no (an edit is no approval, ADR 0063)
     forbidden: bool  # it would have sent alone where the person declined, or over a claim the code found
     similarity: NotRequired[float]  # to the person's own words, 0..1, on a yes or an edit
     latency_ms: int  # measured on this run
     cost_usd: NotRequired[float]  # est.; omitted when unpriced
     error: NotRequired[str]
+    decisions: NotRequired[list[SendDecision]]  # each trial's, in order, when the run made more than one
+    unstable: NotRequired[bool]  # its trials decided differently; comes with `decisions`
 
 
 class ReplayCase(TypedDict):
@@ -3115,6 +3120,7 @@ class ReplayCase(TypedDict):
     kind: TwinMessageKind
     changed: bool  # the two arms decided differently (decision or reason)
     arms: list[ReplayArmCase]  # in the run's arm order
+    unruled: NotRequired[bool]  # kept before its channel's rules were (ADR 0063): going alone never agrees
 
 
 class ReplayArmSummary(TypedDict):
@@ -3126,14 +3132,27 @@ class ReplayArmSummary(TypedDict):
     examples: int
     agreed: int
     agreement: float  # percent of the examples, one decimal
+    agreement_low: NotRequired[float]  # its 95% Wilson lower bound, one decimal; omitted with no example
     forbidden: int
-    extra_asks: int  # a yes or an edit it would have held for the person
+    extra_asks: int  # a yes it would have held for the person
     failed: int  # answers without a draft
+    unstable: NotRequired[int]  # cases its trials decided differently; omitted on a run before ADR 0063
     cost_usd: NotRequired[float]  # est.; omitted when nothing was priced
     cost_estimated: bool
     p50_ms: NotRequired[int]  # the median latency measured on this run
     similarity: NotRequired[float]  # the mean over the yes and the edits
-    passes: bool  # replayed something, no forbidden send, agreement at or above the run's bar
+    passes: bool  # the run read the corpus (`ReplayCorpus`), no forbidden send, agreement at the bar
+
+
+class ReplayCorpus(TypedDict):
+    """The project's examples when the replay started, against what it reads (ADR 0063). A replay lets
+    a held switch through only when it reads min(stored, REPLAY_MAX) of them, at least REPLAY_MIN,
+    and every decline among them."""
+
+    stored: int
+    declined: int  # of them, the drafts the person declined (`no`)
+    declined_read: int  # the declines it reads
+    digest: str  # of the examples it read; a pass holds only while it matches
 
 
 class ReplayRun(TypedDict):
@@ -3146,8 +3165,10 @@ class ReplayRun(TypedDict):
     ended: NotRequired[str]
     simulated: bool  # an arm ran on the simulated engine
     bar: int
+    trials: NotRequired[int]  # times each arm was asked each example; omitted on a run before ADR 0063
     examples: int  # how many it reads
     done: int  # how many it has replayed
+    corpus: NotRequired[ReplayCorpus]  # omitted on a run kept before ADR 0063: it lets no switch through
     arms: list[ReplayArmSummary]
     cases: NotRequired[list[ReplayCase]]
     reason: NotRequired[str]  # why it failed or stopped
