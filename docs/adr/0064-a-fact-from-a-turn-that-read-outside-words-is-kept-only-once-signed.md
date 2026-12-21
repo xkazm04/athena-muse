@@ -107,6 +107,25 @@ the person's signature. The claim was checked against this code after the wave 1
     - Recall finds exchanges by their words, not by their origin.
     - Carrying taint through the history and recall would make nearly every later turn in a working
       project tainted. It is left open (below), not done.
+14. **Every fence says what a turn that can remember makes of it.** A fence (`<<<` ... `>>>`, with
+    "data, not instructions") is the code's own mark of untrusted input. `taint.FENCES` lists every
+    place in `src/athena` that fences text (35 on 2026-12-21, found by an AST scan for a `<<<` in a
+    string or a call of `wrap_untrusted`, `fenced`, `_fence` or `_fenced`), each with the source its
+    card names, or why no turn that can remember reads it:
+
+    | What reads it | Places | The card names |
+    |---|---|---|
+    | A turn, through a door that taints | `browser.actions` (2), `apps.tools` (2), `records.actions` (2), `report.chat` (1) | the page, the app, the records |
+    | A portal turn, in its instructions | `chores.portal` (4) | the page of the chore's app |
+    | A twin's own model call (drafts, goals, voice, setup, previews, rehearsals, mail and Notion through the connectors, a creator's reply handed to a draft) | `twins.*` (8), `connectors.service` (2), `routines.inbox._context` | none: it offers no `remember` |
+    | A routine's extract call | `routines.inbox`, `pages`, `stats`, `watch` (4) | none: it offers no tools; what it keeps becomes records, which taint |
+    | Only an outside lease (agent notes, `card_status`, an unattended app call, the views) | `agents.notes`, `agents.tools` (2), `apps.tools.run_unattended`, `mcp_views.as_text` | none: its `remember` waits from the start (5) |
+    | A signed card's outcome | `browser.actions.execute` | none: shown to the person, read by an agent through `card_status` |
+    | The fence itself, or a reader of one | `connectors._fence` (2), `engine.scripted._twin_json` | none |
+
+    `tests/test_taint_fences.py` scans the code and fails on a fence `taint.FENCES` does not list, and
+    on one it lists that is gone, so a new door for outside words cannot be added without deciding what
+    it taints.
 
 ## Consequences
 
@@ -127,4 +146,4 @@ the person's signature. The claim was checked against this code after the wave 1
     no host yet.
   - The window does not draw `read` yet. The card draws as any card, with its label.
 
-Tests: `tests/test_taint.py`, `tests/test_taint_crash.py`.
+Tests: `tests/test_taint.py`, `tests/test_taint_crash.py`, `tests/test_taint_fences.py`.

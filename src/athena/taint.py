@@ -26,6 +26,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -140,3 +141,75 @@ def why(read: str) -> str:
     if read in UNSEEN:
         return f"it came from {read}, and Athena cannot see what it read"
     return f"this turn read {read}"
+
+
+@dataclass(frozen=True)
+class Fence:
+    """What one place that fences outside text is to a turn that can remember (ADR 0064). `reads`:
+    the source such a turn names on its card once it read it; None when no such turn reads it."""
+
+    reads: str | None
+    why: str
+
+
+_DOOR = "an answer through turn.dispatch, which taints the turn it enters"
+THE_PAGE = Fence(PAGE, f"her browser's answer: {_DOOR}")
+AN_APP = Fence(APP, f"a project's app (on this computer or a paired device): {_DOOR}")
+THE_RECORDS = Fence(RECORDS, f"record_list and the report parts in her reply: {_DOOR}")
+THE_PORTAL = Fence(
+    PORTAL, "a chore's page: in a portal turn's instructions, so the turn is tainted from the start"
+)
+A_TWIN = Fence(
+    None, "a twin's own model call (a draft, its goals, its voice, its setup): it offers no remember"
+)
+A_ROUTINE = Fence(
+    None, "a routine's extract call: it offers no tools; what it keeps becomes records (THE_RECORDS)"
+)
+AN_OUTSIDE_LEASE = Fence(
+    None, "read only through an outside agent's or host's lease, whose remember is a card from the start"
+)
+AN_OUTCOME = Fence(
+    None, "a signed card's outcome: shown to the person, and read by an agent through card_status"
+)
+THE_FENCE = Fence(None, "the fence itself, or a reader looking for one: it fences no new text")
+
+#: Every place in `src/athena` that fences outside text, by module and qualified name (the module alone
+#: for its own lines), and what a turn that can remember makes of it (ADR 0064). The fence is the code's
+#: own mark of untrusted input: `tests/test_taint_fences.py` finds every one and fails on one not here.
+FENCES: dict[str, Fence] = {
+    "athena.agents.notes.fenced": AN_OUTSIDE_LEASE,  # agent notes, read by agents (note_list)
+    "athena.agents.tools.call": AN_OUTSIDE_LEASE,
+    "athena.agents.tools.card_status": AN_OUTSIDE_LEASE,
+    "athena.apps.tools._fence": AN_APP,
+    "athena.apps.tools.act": AN_APP,
+    "athena.apps.tools.run_unattended": AN_OUTSIDE_LEASE,  # an agent's unattended call
+    "athena.browser.actions._fence": THE_PAGE,
+    "athena.browser.actions.act": THE_PAGE,
+    "athena.browser.actions.execute": AN_OUTCOME,
+    "athena.chores.portal": THE_PORTAL,
+    "athena.chores.portal.Portal.frame": THE_PORTAL,
+    "athena.chores.portal.Portal._fenced": THE_PORTAL,
+    "athena.chores.portal.Portal.read": THE_PORTAL,
+    "athena.connectors._fence._markers": THE_FENCE,
+    "athena.connectors._fence.wrap_untrusted": THE_FENCE,
+    "athena.connectors.service.fenced": A_TWIN,  # mail and Notion: only a twin reads a connector
+    "athena.connectors.service.Service._attempt": A_TWIN,
+    "athena.engine.scripted._twin_json": THE_FENCE,
+    "athena.mcp_views.as_text": AN_OUTSIDE_LEASE,  # the views an outside host reads
+    "athena.records.actions._fence": THE_RECORDS,
+    "athena.records.actions._list": THE_RECORDS,
+    "athena.report.chat._said": THE_RECORDS,
+    "athena.routines.inbox._context": A_TWIN,  # a creator's message, handed to a twin's draft
+    "athena.routines.inbox.run": A_ROUTINE,
+    "athena.routines.pages.fenced": A_ROUTINE,
+    "athena.routines.stats.run": A_ROUTINE,
+    "athena.routines.watch.run": A_ROUTINE,
+    "athena.twins.missions._answer": A_TWIN,
+    "athena.twins.panels._mail_message": A_TWIN,
+    "athena.twins.preview.preview": A_TWIN,
+    "athena.twins.rehearse._twin_turn": A_TWIN,
+    "athena.twins.setup.TwinDesign._slips": A_TWIN,  # the setup turn is a design turn: no remember
+    "athena.twins.threads.goals": A_TWIN,
+    "athena.twins.voice.compile_voice": A_TWIN,
+    "athena.twins.web.prompt": A_TWIN,
+}

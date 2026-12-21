@@ -116,6 +116,8 @@ made core in one call: [projects.md](projects.md#the-review-at-delivery-what-it-
   (`turn.OWN` is what does not), and a browser answer names its site (`Dispatched.read`). A tainted
   `remember` files the card (`turn._ask_to_keep`); `turn.execute` keeps it (`_keep`), admitted first.
   `taint.read_by` fails closed for a source no running turn serves (`AGENT`, `HOST`, `ENDED`).
+  `taint.FENCES` lists every place the code fences outside text, with the source its card names or
+  why no turn that can remember reads it.
   Its checker (`operations.checkers`, ADR 0056) finds a signed fact by `Memory.by_card`.
 - `POST /spaces/{id}/core-recall {on: bool}` answers the project's `SpaceSummary`, whose
   `core_recall` is `false` when off and omitted while on.
@@ -168,6 +170,10 @@ made core in one call: [projects.md](projects.md#the-review-at-delivery-what-it-
   outside agent's lease (its card says who asks; signed, the fact is the agent's) and a lease that
   outlived its turn file the card too (before: each kept the fact at once); the lease of a clean
   running turn keeps at once.
+- `tests/test_taint_fences.py` (ADR 0064): an AST scan of `src/athena` finds every fence (a `<<<`
+  in a string, or a call of a fencing function: 35 places on 2026-12-21) and fails on one
+  `taint.FENCES` does not list, or one it lists that is gone; a door added tomorrow, fenced by hand
+  or through `fenced`, is found.
 - `tests/test_taint_crash.py` (ADR 0064 with 0056): a signed fact cut off before its receipt ends
   approved at the next start with one `ok` receipt and one fact (before the checker: back to waiting
   marked interrupted, and signing again kept it twice); one cut off before it ran goes back as it was.
