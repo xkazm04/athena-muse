@@ -182,7 +182,12 @@ The vision: "Resume each with its own goals, permissions and pending decisions."
 
 Decisions: [ADR 0081](../adr/0081-after-delivery-an-outcome-with-receipts-and-one-signed-path.md) (the
 routes), [ADR 0094](../adr/0094-after-delivery-is-computed-from-what-the-project-holds.md) (how each is
-computed).
+computed). Shown by Lumen's Develop stage (`apps/desktop/src/lumen/develop/`): the outcome as a band of
+facts with its receipts at L1 and one receipt at L2; the three paths with the suggestion marked, the grow
+timeline, the playbook with its run bars (est. hatched) and the saved playbooks, what closing keeps,
+removes and revokes; What I'll remember with a switch each; one signature on the trusted frame. A grown
+project's next build-up is started there and shown as planned while build-ups answer 501; a closed
+project shows its archive as signed; the "four weeks later" jump plays only where the engine is scripted.
 
 - **The outcome** (`GET /spaces/{id}/outcome`, delivered or closed): at most four facts counted from what
   the project holds (its report's first figure, receipts by outcome, signed and declined cards, the time
@@ -218,8 +223,8 @@ nothing of the person, playbooks listed, started and deleted, erase), `tests/tes
   /spaces/{id}/phase` keeps all its rows until it is erased (the statement says so).
 - **A run from a playbook** is a new project from its shape until build-ups can be marked with the
   playbook they reuse (ADR 0094).
-- No window shows the phase, the delivery step or the three ways on, nor the rules list or the
-  review at delivery.
+- The rules list is shown by no window; the three ways on and the review at delivery are shown by Lumen's
+  Develop stage only.
 - The review covers the project's memory only: its records, files and twin's facts are not in it.
 - The rules list leaves out what is not set per project: the engine a project runs on, the sites
   her browser trusts (ADR 0014) and a record kind's card floor are not listed yet.

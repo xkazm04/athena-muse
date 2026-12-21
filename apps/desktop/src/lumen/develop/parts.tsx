@@ -1,0 +1,627 @@
+// The pieces of the Develop stage: the outcome's band and its column, the three paths and the picture of
+// each, What I'll remember with its switches, and the Reuse playbooks (DESIGN.md "3 Develop").
+
+import { useState, type CSSProperties, type ReactNode } from "react";
+import * as api from "../../lib/api";
+import type {
+  ClosePreview,
+  DevelopPath,
+  DevelopView,
+  GrowPreview,
+  KeepItem,
+  Outcome,
+  Receipt,
+  ReusePlaybook,
+  ReusePreview,
+} from "../../lib/contract";
+import { reasonOf, useMain } from "../../main/store";
+import { t, type MessageKey } from "../locale/t";
+import { drill, focusPanel } from "../shell/state";
+import { useLoad } from "./load";
+
+export const PATHS: readonly DevelopPath[] = ["grow", "reuse", "close"];
+
+const PATH_WORDS: Record<DevelopPath, { label: MessageKey; sub: MessageKey; stamp: MessageKey }> = {
+  grow: { label: "develop.grow", sub: "develop.grow.sub", stamp: "develop.stamp.grow" },
+  reuse: { label: "develop.reuse", sub: "develop.reuse.sub", stamp: "develop.stamp.reuse" },
+  close: { label: "develop.close", sub: "develop.close.sub", stamp: "develop.stamp.close" },
+};
+
+export const pathLabel = (p: DevelopPath) => t(PATH_WORDS[p].label);
+
+const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+
+// ---------- the outcome ----------
+
+/** L0: the headline and its sentence, the four facts, and the receipts behind them. */
+export function OutcomeBand({ outcome }: { outcome: Outcome }) {
+  return (
+    <div className="lm-dv-out">
+      <div className="lm-dv-oh">
+        <b className="lm-dv-big" title={outcome.headline}>
+          {outcome.headline}
+        </b>
+        <p title={outcome.line}>{outcome.line}</p>
+      </div>
+      {!outcome.facts.length && outcome.missing.length ? (
+        <ul className="lm-dv-list lm-dv-missing" aria-label={t("develop.out.missing")}>
+          {outcome.missing.map((m) => (
+            <li key={m} title={m}>
+              {m}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {outcome.facts.length ? (
+        <dl className="lm-dv-facts">
+          {outcome.facts.map((f) => (
+            <div key={f.label} className="lm-dv-fact" title={f.basis ? `${f.label}: ${f.value}. ${f.basis}` : `${f.label}: ${f.value}`}>
+              <dt>{f.label}</dt>
+              <dd>
+                {f.value}
+                {f.estimate ? <em className="lm-dv-est">{t("develop.est")}</em> : null}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {outcome.receipts.length ? (
+        <button type="button" className="lm-dv-rcpts" onClick={() => focusPanel("outcome")} title={t("develop.receipts.title")}>
+          <b>{outcome.receipts.length}</b>
+          {t("develop.receipts.n", { n: outcome.receipts.length })}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** L1: what happened, each fact with how it was counted, the receipts (each opens at L2), and what is missing. */
+export function OutcomeColumn({ outcome }: { outcome: Outcome }) {
+  return (
+    <>
+      <p className="lm-lead">{outcome.line}</p>
+      {outcome.facts.length ? (
+        <>
+          <h5>{t("develop.out.numbers")}</h5>
+          <div className="lm-rows">
+            {outcome.facts.map((f) => (
+              <div key={f.label} className="lm-row lm-dv-basis">
+                <span>
+                  <b>{f.label}</b>
+                  {f.basis ? <small>{f.basis}</small> : null}
+                </span>
+                <b>
+                  {f.value}
+                  {f.estimate ? <em className="lm-dv-est">{t("develop.est")}</em> : null}
+                </b>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : null}
+      {outcome.receipts.length ? (
+        <>
+          <h5>{t("develop.out.receipts")}</h5>
+          <div className="lm-rows">
+            {outcome.receipts.map((r) => (
+              <button key={r.id} type="button" className="lm-row lm-dv-rcpt" data-outcome={r.outcome} onClick={() => drill(r.summary, <ReceiptView receipt={r} />)}>
+                <span>
+                  <b>{r.summary}</b>
+                  <small>{when(r.at)}</small>
+                </span>
+                <i className="lm-chev" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </>
+      ) : null}
+      {outcome.missing.length ? (
+        <>
+          <h5>{t("develop.out.missing")}</h5>
+          <ul className="lm-dv-list">
+            {outcome.missing.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      <p className="lm-from">{t("develop.out.from", { when: when(outcome.at) })}</p>
+    </>
+  );
+}
+
+const OUTCOME_WORDS: Record<Receipt["outcome"], MessageKey> = {
+  ok: "develop.receipt.ok",
+  failed: "develop.receipt.failed",
+  unknown: "develop.receipt.unknown",
+};
+
+/** L2: one receipt, as it was filed. */
+export function ReceiptView({ receipt }: { receipt: Receipt }) {
+  const rows: [MessageKey, string | undefined][] = [
+    ["develop.receipt.what", receipt.action],
+    ["develop.receipt.target", receipt.target],
+    ["develop.receipt.by", receipt.actor],
+    ["develop.receipt.when", when(receipt.at)],
+    ["develop.receipt.outcome", t(OUTCOME_WORDS[receipt.outcome])],
+    ["develop.receipt.reason", receipt.reason],
+    ["develop.receipt.card", receipt.card_id],
+  ];
+  return (
+    <>
+      <dl className="lm-fields">
+        {rows
+          .filter(([, v]) => v)
+          .map(([k, v]) => (
+            <div key={k}>
+              <dt>{t(k)}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+      </dl>
+      <p className="lm-from">{t("develop.receipt.from", { id: receipt.id })}</p>
+    </>
+  );
+}
+
+// ---------- the three paths ----------
+
+const ICONS: Record<DevelopPath, ReactNode> = {
+  grow: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 18c5 0 8-3 9-9" />
+      <path d="M13 9l-4 1M13 9l1 4" />
+      <path d="M17 5l3 3M20 5l-3 3" />
+    </svg>
+  ),
+  reuse: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 12a8 8 0 0 1 14-5.3L20 9" />
+      <path d="M20 4v5h-5" />
+      <path d="M20 12a8 8 0 0 1-14 5.3L4 15" />
+      <path d="M4 20v-5h5" />
+    </svg>
+  ),
+  close: (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="5" rx="1.5" />
+      <path d="M5 10v8.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V10" />
+      <path d="M10 14h4" />
+    </svg>
+  ),
+};
+
+interface PathsProps {
+  view: DevelopView;
+  chosen: DevelopPath;
+  onChoose: (p: DevelopPath) => void;
+  /** Why the cards cannot be chosen (a closed project), or null. */
+  locked: string | null;
+  /** What this window's signature did, shown under the stamp. */
+  after?: ReactNode;
+}
+
+/** L0: three cards, the suggestion marked; why the one chosen; its picture. */
+export function Paths({ view, chosen, onChoose, locked, after }: PathsProps) {
+  const signed = view.signed?.path;
+  return (
+    <div className="lm-dv-pathb">
+      <div className="lm-dv-paths" role="group" aria-label={t("develop.paths.label")}>
+        {PATHS.map((p) => (
+          <button
+            key={p}
+            type="button"
+            className="lm-dv-path"
+            data-path={p}
+            aria-pressed={p === chosen}
+            aria-disabled={locked ? true : undefined}
+            title={locked ?? undefined}
+            onClick={() => (locked ? undefined : onChoose(p))}
+          >
+            <span className="lm-dv-pi">{ICONS[p]}</span>
+            <span className="lm-dv-pl">
+              <b>{pathLabel(p)}</b>
+              <small>{t(PATH_WORDS[p].sub)}</small>
+            </span>
+            {p === view.suggest && !signed ? <span className="lm-dv-rec">{t("develop.suggested")}</span> : null}
+            {p === signed ? <span className="lm-dv-rec">{t("develop.signedTag")}</span> : null}
+          </button>
+        ))}
+      </div>
+      <p className="lm-dv-why">
+        <b>{chosen === signed ? t("develop.why.signed") : chosen === view.suggest ? t("develop.why.suggest") : t("develop.why.instead")}</b>
+        {chosen === view.suggest && chosen !== signed ? view.because : view.why[chosen]}
+      </p>
+      <div className="lm-dv-viz" key={chosen}>
+        {chosen === "grow" ? <GrowViz grow={view.grow} /> : chosen === "reuse" ? <ReuseViz reuse={view.reuse} missing={view.missing} /> : <CloseViz shut={view.close} />}
+        {signed === chosen ? (
+          <div className="lm-dv-done">
+            <span className="lm-dv-stamp">{t(PATH_WORDS[chosen].stamp)}</span>
+            {after}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+const STEP_WORDS: Record<string, MessageKey> = {
+  done: "develop.step.done",
+  now: "develop.step.now",
+  next: "develop.step.next",
+  later: "develop.step.later",
+};
+
+export function GrowViz({ grow }: { grow: GrowPreview }) {
+  return (
+    <div className="lm-dv-grow">
+      <ol className="lm-dv-tl" aria-label={t("develop.grow.timeline")}>
+        {grow.timeline.map((s, i) => (
+          <li key={`${s.label}-${i}`} className="lm-dv-node" data-st={s.state} style={{ "--i": i } as CSSProperties} aria-label={`${s.when}, ${s.label}, ${t(STEP_WORDS[s.state] ?? "develop.step.later")}`}>
+            <i aria-hidden="true" />
+            <small>{s.when}</small>
+            <b>{s.label}</b>
+            {s.detail ? <span>{s.detail}</span> : null}
+          </li>
+        ))}
+      </ol>
+      <div className="lm-dv-two">
+        <section>
+          <h6>{t("develop.grow.carry")}</h6>
+          <ul className="lm-dv-list lm-dv-carry">
+            {grow.carry.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
+        </section>
+        <section>
+          <h6>{t("develop.grow.asks", { n: grow.asks.length })}</h6>
+          <ul className="lm-dv-list lm-dv-asks">
+            {grow.asks.map((a) => (
+              <li key={a.id}>
+                <span>{t("develop.grow.askAgain")}</span>
+                <b>{a.ask}</b>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export function ReuseViz({ reuse, missing }: { reuse: ReusePreview; missing: string[] }) {
+  const max = Math.max(0, ...reuse.runs.map((r) => r.value));
+  return (
+    <div className="lm-dv-reuse">
+      <section>
+        <h6>{t("develop.reuse.kit", { title: reuse.title })}</h6>
+        <div className="lm-dv-kit">
+          {reuse.kit.map((k, i) => (
+            <div key={k.label} className="lm-dv-kc" style={{ "--i": i } as CSSProperties} title={k.detail}>
+              <b>{k.label}</b>
+              <small>{k.detail}</small>
+            </div>
+          ))}
+        </div>
+      </section>
+      <div className="lm-dv-two">
+        <section>
+          <h6>{reuse.unit || t("develop.reuse.runs")}</h6>
+          {reuse.runs.length ? (
+            <div className="lm-dv-eff">
+              {reuse.runs.map((r, i) => (
+                <div key={r.label} className="lm-dv-er" data-est={r.estimate ? "" : undefined} style={{ "--i": i } as CSSProperties} title={r.basis}>
+                  <span>{r.label}</span>
+                  <i>
+                    <em style={{ inlineSize: `${max ? ((r.value / max) * 100).toFixed(1) : 0}%` }} />
+                  </i>
+                  <b>
+                    {r.value}
+                    {r.estimate ? <em className="lm-dv-est">{t("develop.est")}</em> : null}
+                  </b>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="lm-dv-note">{missing.join(" ") || t("develop.reuse.noRuns")}</p>
+          )}
+        </section>
+        <section>
+          <h6>{t("develop.reuse.leftOut")}</h6>
+          <ul className="lm-dv-list lm-dv-left">
+            {reuse.left_out.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export function CloseViz({ shut }: { shut: ClosePreview }) {
+  const cols: [MessageKey, string[], string, MessageKey][] = [
+    ["develop.close.keep", shut.keep, "keep", "develop.close.keep.none"],
+    ["develop.close.remove", shut.remove, "rm", "develop.close.remove.none"],
+    ["develop.close.revoke", shut.revoke, "rv", "develop.close.revoke.none"],
+  ];
+  return (
+    <div className="lm-dv-close">
+      <div className="lm-dv-cols">
+        {cols.map(([title, items, kind, none]) => (
+          <section key={kind} className="lm-dv-ccol" data-kind={kind}>
+            <h6>{t(title)}</h6>
+            {items.length ? (
+              <ul className="lm-dv-list">
+                {items.map((x) => (
+                  <li key={x}>{x}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="lm-dv-note">{t(none)}</p>
+            )}
+          </section>
+        ))}
+      </div>
+      <p className="lm-dv-ret">
+        {shut.retention.kept.length
+          ? t("develop.close.retention", { lines: shut.retention.kept.map((k) => `${k.what}: ${k.kept}`).join(" · ") })
+          : t("develop.close.retention.none")}
+      </p>
+    </div>
+  );
+}
+
+/** L1 beside the paths: why each, the signature of the one chosen, and the saved playbooks. */
+export function PathsColumn({ view, chosen }: { view: DevelopView; chosen: DevelopPath }) {
+  const sig = view.signatures[chosen];
+  return (
+    <>
+      <p className="lm-lead">{view.because}</p>
+      <h5>{t("develop.col.why")}</h5>
+      <div className="lm-rows">
+        {PATHS.map((p) => (
+          <div key={p} className="lm-row lm-dv-basis">
+            <span>
+              <b>{pathLabel(p)}</b>
+              <small>{view.why[p]}</small>
+            </span>
+          </div>
+        ))}
+      </div>
+      <h5>{t("develop.col.signature", { title: sig.title })}</h5>
+      <dl className="lm-fields">
+        {sig.fields.map((f) => (
+          <div key={f.label}>
+            <dt>{f.label}</dt>
+            <dd>{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <ul className="lm-dv-list lm-dv-checks">
+        {sig.checks.map((c) => (
+          <li key={c}>{c}</li>
+        ))}
+      </ul>
+      {chosen === "close" || chosen === "reuse" ? (
+        <>
+          <h5>{t("develop.col.retention")}</h5>
+          <ul className="lm-dv-list">
+            {view.close.retention.stopped.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+          <p>{view.close.retention.erase}</p>
+        </>
+      ) : null}
+      <Playbooks />
+      <p className="lm-from">{view.basis === "buildup" ? t("develop.basis.buildup.from") : t("develop.basis.history.from")}</p>
+    </>
+  );
+}
+
+// ---------- Reuse playbooks ----------
+
+/** The saved playbooks; each opens at L2, where a run starts from it or it is deleted. */
+export function Playbooks() {
+  const [load, reload] = useLoad(api.reusePlaybooks, "playbooks", true, t("develop.books.problem"));
+  return (
+    <section className="lm-records" aria-label={t("develop.books")}>
+      <h5>{t("develop.books")}</h5>
+      {load.state === "reading" ? (
+        <p className="lm-wait" role="status">
+          {t("develop.books.reading")}
+        </p>
+      ) : null}
+      {load.state === "problem" ? (
+        <div className="lm-problem" role="alert">
+          <p>{load.reason}</p>
+          <button type="button" className="lm-btn" onClick={reload}>
+            {t("panel.retry")}
+          </button>
+        </div>
+      ) : null}
+      {load.state === "ready" && !load.data.length ? <p className="lm-empty">{t("develop.books.none")}</p> : null}
+      {load.state === "ready" && load.data.length ? (
+        <div className="lm-rows">
+          {load.data.map((b) => (
+            <button key={b.id} type="button" className="lm-row" onClick={() => drill(b.title, <PlaybookView book={b} onGone={reload} />)}>
+              <span>
+                <b>{b.title}</b>
+                <small>{t("develop.books.meta", { from: b.made_from, n: b.runs })}</small>
+              </span>
+              <i className="lm-chev" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+const ROLE_WORDS = { source: "develop.book.sources", tile: "develop.book.panels", output: "develop.book.outputs" } as const;
+
+/** L2: one playbook, what it keeps and leaves out; the next run starts here. */
+export function PlaybookView({ book, onGone }: { book: ReusePlaybook; onGone: () => void }) {
+  const loadSpaces = useMain((s) => s.loadSpaces);
+  const navigate = useMain((s) => s.navigate);
+  const [busy, setBusy] = useState<"" | "start" | "delete">("");
+  const [sure, setSure] = useState(false);
+  const [problem, setProblem] = useState("");
+  const [gone, setGone] = useState(false);
+  const start = async () => {
+    setBusy("start");
+    setProblem("");
+    try {
+      const run = await api.startFromPlaybook(book.id, {});
+      await loadSpaces();
+      navigate({ view: "lumen", id: run.space.id, phase: "use" });
+    } catch (e) {
+      setProblem(reasonOf(e, t("develop.book.startProblem")));
+    } finally {
+      setBusy("");
+    }
+  };
+  const remove = async () => {
+    if (!sure) return setSure(true);
+    setBusy("delete");
+    setProblem("");
+    try {
+      await api.deleteReusePlaybook(book.id);
+      setGone(true);
+      onGone();
+    } catch (e) {
+      setProblem(reasonOf(e, t("develop.book.deleteProblem")));
+    } finally {
+      setBusy("");
+      setSure(false);
+    }
+  };
+  if (gone) return <p className="lm-empty">{t("develop.book.gone")}</p>;
+  const roles = (["source", "tile", "output"] as const).map((r) => [r, book.parts.filter((p) => p.role === r).map((p) => p.label)] as const);
+  return (
+    <>
+      <dl className="lm-fields">
+        <div>
+          <dt>{t("develop.book.from")}</dt>
+          <dd>{book.made_from}</dd>
+        </div>
+        <div>
+          <dt>{t("develop.book.made")}</dt>
+          <dd>{when(book.made)}</dd>
+        </div>
+        {roles
+          .filter(([, labels]) => labels.length)
+          .map(([r, labels]) => (
+            <div key={r}>
+              <dt>{t(ROLE_WORDS[r])}</dt>
+              <dd>{labels.join(", ")}</dd>
+            </div>
+          ))}
+        {book.gates.length ? (
+          <div>
+            <dt>{t("develop.book.gates")}</dt>
+            <dd>{book.gates.join(" ")}</dd>
+          </div>
+        ) : null}
+        <div>
+          <dt>{t("develop.book.runs")}</dt>
+          <dd>{book.runs}</dd>
+        </div>
+      </dl>
+      <h5>{t("develop.reuse.leftOut")}</h5>
+      <ul className="lm-dv-list lm-dv-left">
+        {book.left_out.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+      {problem ? (
+        <p className="lm-problem" role="alert">
+          {problem}
+        </p>
+      ) : null}
+      <div className="lm-dv-actions">
+        <button type="button" className="lm-btn lm-dv-primary" onClick={() => void start()} disabled={busy !== ""}>
+          {busy === "start" ? t("develop.book.starting") : t("develop.book.start")}
+        </button>
+        <button type="button" className="lm-btn" data-danger={sure ? "" : undefined} onClick={() => void remove()} disabled={busy !== ""}>
+          {sure ? t("develop.book.deleteSure") : t("develop.book.delete")}
+        </button>
+      </div>
+      <p className="lm-from">{t("develop.book.note")}</p>
+    </>
+  );
+}
+
+// ---------- What I'll remember ----------
+
+interface MemoryProps {
+  items: KeepItem[];
+  forget: Record<string, boolean>;
+  onToggle: ((id: string) => void) | null;
+  chosen: DevelopPath;
+  /** The project is archived: the list reads, the switches are gone. */
+  archived: boolean;
+}
+
+/** L0: what carries on, grouped, each with a switch to forget it; how many are kept. */
+export function Memory({ items, forget, onToggle, chosen, archived }: MemoryProps) {
+  const groups: [MessageKey, KeepItem[]][] = [
+    ["develop.mem.facts", items.filter((i) => i.memory.kind === "fact")],
+    ["develop.mem.episodes", items.filter((i) => i.memory.kind !== "fact")],
+  ];
+  const kept = items.filter((i) => !forget[i.memory.id]).length;
+  return (
+    <div className="lm-dv-mem">
+      <p className="lm-dv-memh">{archived ? t("develop.mem.archived") : chosen === "grow" ? t("develop.mem.head.grow") : t("develop.mem.head.close")}</p>
+      {groups
+        .filter(([, list]) => list.length)
+        .map(([title, list]) => (
+          <section key={title} className="lm-dv-mg">
+            <h6>{t(title)}</h6>
+            {list.map((i) => {
+              const on = !forget[i.memory.id];
+              return (
+                <div key={i.memory.id} className="lm-dv-mi" data-on={on ? "" : undefined} title={i.reason}>
+                  <span>
+                    <b>{i.memory.line}</b>
+                    <small>{i.reason}</small>
+                  </span>
+                  {onToggle ? (
+                    <button
+                      type="button"
+                      role="switch"
+                      className="lm-dv-switch"
+                      aria-checked={on}
+                      aria-label={on ? t("develop.mem.forget", { line: i.memory.line }) : t("develop.mem.keep", { line: i.memory.line })}
+                      onClick={() => onToggle(i.memory.id)}
+                    />
+                  ) : null}
+                </div>
+              );
+            })}
+          </section>
+        ))}
+      <p className="lm-dv-memf">
+        <b>{t("develop.mem.kept", { kept, n: items.length })}</b>
+        {t("develop.mem.where")}
+      </p>
+    </div>
+  );
+}
+
+/** L1 beside the memory: what the switches do, and how long an exchange stays. */
+export function MemoryColumn({ days }: { days: number | undefined }) {
+  return (
+    <>
+      <p className="lm-lead">{t("develop.mem.lead")}</p>
+      <ul className="lm-dv-list">
+        <li>{t("develop.mem.how.drop")}</li>
+        <li>{t("develop.mem.how.keep")}</li>
+        <li>{days ? t("develop.mem.how.days", { n: days }) : t("develop.mem.how.always")}</li>
+      </ul>
+      <p className="lm-from">{t("develop.mem.from")}</p>
+    </>
+  );
+}

@@ -69,3 +69,5 @@ suggestion comes from for a project that was never built up.
 - Closing through `POST /spaces/{id}/phase` still keeps every row until erase; only the develop
   signature removes copies and caches.
 - The build-up engine must call `develop.workspace.use` with its readers for the build-up basis to show.
+- Lumen's Develop stage reads these routes. Its "four weeks later" jump is a showcase's: it plays only
+  where the outcome is simulated (a scripted engine), once per project, never under calm motion.
