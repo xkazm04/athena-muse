@@ -28,7 +28,8 @@ and the stored choice is shown again.
   `src/athena/routes_settings.py`: `GET /settings` (a `SettingsView`), `POST /settings/look` (any of
   the three, all or none), `POST /settings/engine` (one engine), `POST /settings/memory` (how long
   exchanges are kept, [Memory](memory.md), ADR 0039), `POST /settings/manner` (any of the four, all
-  or none, ADR 0040). Each write answers the whole view.
+  or none, ADR 0040). Each write answers the whole view. `GET /export` answers the person's data as
+  one bundle with no secret in it ([Leave with your data](export.md)).
 - **Athena's manner (ADR 0040).** `src/athena/manner.py` turns the four preferences into a "How to
   speak to this person" section that `turn._frame` puts beside `turn.LAW` in every turn; one line
   always holds: she never starts an emotional check-in. Defaults: brief, plain, sometimes, off.

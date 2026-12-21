@@ -1,5 +1,6 @@
 """Routes over Settings (ADR 0012): GET /settings, POST /settings/look, POST /settings/engine,
-POST /settings/memory (ADR 0039), POST /settings/manner (ADR 0040).
+POST /settings/memory (ADR 0039), POST /settings/manner (ADR 0040), and GET /export (leaving with
+your data, export.md).
 
 The active project keeps its own route (`/settings/active-space`, in routes_state.py). The engine is
 built per request, so a stored choice reaches the next turn without restarting anything.
@@ -16,8 +17,9 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
 from athena import engine as engine_mod
+from athena import export
 from athena.app import Daemon
-from athena.contracts import EngineId, EngineStatus, SettingsView
+from athena.contracts import EngineId, EngineStatus, ExportBundle, SettingsView
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
@@ -88,10 +90,22 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
         daemon.settings.set_manner(await _body(request))
         return JSONResponse(view(daemon, keys))
 
+    def bundled() -> ExportBundle:
+        with daemon.store.tx() as db:  # one snapshot of every table
+            return export.bundle(db)
+
+    async def export_all(_: Request) -> Response:
+        """The person's data as one JSON bundle, offered as a file to save; never a secret."""
+        made = await run_in_threadpool(bundled)
+        day = made["manifest"]["exported"][:10]
+        headers = {"Content-Disposition": f'attachment; filename="athena-export-{day}.json"'}
+        return JSONResponse(made, headers=headers)
+
     return [
         Route("/settings", settings, methods=["GET"]),
         Route("/settings/look", look, methods=["POST"]),
         Route("/settings/engine", engine, methods=["POST"]),
         Route("/settings/memory", memory, methods=["POST"]),
         Route("/settings/manner", manner, methods=["POST"]),
+        Route("/export", export_all, methods=["GET"]),
     ]

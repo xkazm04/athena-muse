@@ -275,3 +275,11 @@ def test_project_phase_matches() -> None:
     assert _ts_union("SpacePhase") == set(typing.get_args(contracts.SpacePhase))
     assert _ts_interface_keys("PhaseBody") == _py_keys("PhaseBody")
     assert "space_closed" in _ts_union("ErrorWord")
+
+
+def test_export_shapes_match() -> None:
+    # Leaving with your data (docs/features/export.md): the bundle and its manifest, key for key.
+    for name in ("ExportLeftOut", "ExportManifest", "ExportSettings", "ExportBundle"):
+        assert _ts_interface_keys(name) == _py_keys(name), name
+    m = re.search(r"export const EXPORT_SCHEMA = (\d+);", TS)
+    assert m and int(m.group(1)) == contracts.EXPORT_SCHEMA

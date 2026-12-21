@@ -1,0 +1,294 @@
+"""Leave with your data: one portable JSON bundle of what the person made here.
+
+The bundle is `{manifest, settings, data}`. `data` holds the rows of the tables named in `TABLES`,
+newest schema as stored, with JSON text columns read back into JSON. It is built by allowlist: a
+table or a setting this module does not name stays out, and the manifest says so, so a table added
+later (which may hold a secret) is never carried by accident. A carried table's columns go whole,
+except the ones `TABLES` names and any column or nested value named as a secret (`SECRET_NAME`).
+
+Never in a bundle: the model key and any key in the system's seal, connected accounts' tokens,
+apps' sealed tokens, this computer's identity, its paired devices and their keys, the windows'
+session token, a lease's token (those live in memory only) and any command line (it may carry a
+key). Every nested value whose name says it is a secret (`SECRET_NAME`) is dropped, and a web
+address loses its user part and any query value so named. The manifest lists each thing left out
+and why, in plain words.
+
+    uv run python -m athena.export <data_dir> <out.json>
+
+reads `<data_dir>/athena.db` read-only and writes the bundle; `GET /export` answers it.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sqlite3
+import sys
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any, cast
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+from athena.contracts import (
+    EPISODE_DAYS_MAX,
+    EXPORT_SCHEMA,
+    VERSION,
+    EngineId,
+    ExportBundle,
+    ExportLeftOut,
+    ExportSettings,
+    Look,
+    Manner,
+    MemorySettings,
+)
+from athena.manner import DEFAULT_MANNER
+from athena.settings import (
+    ACTIVE_SPACE_KEY,
+    DEFAULT_LOOK,
+    ENGINE_IDS,
+    ENGINE_KEY,
+    EPISODE_DAYS_KEY,
+    LOOK_ROWS,
+    MANNER_ROWS,
+)
+from athena.store import TWIN_TABLES
+
+#: The tables a bundle carries, each with the columns it never carries and why.
+TABLES: dict[str, dict[str, str]] = {
+    "spaces": {},
+    "memory": {},
+    "turns": {},
+    "cards": {},
+    "records": {},
+    "reports": {},
+    "report_pins": {},
+    "routines": {},
+    "routine_runs": {},
+    **{t: {} for t in TWIN_TABLES},
+    "drafts": {},
+    "files": {},
+    "sites": {},
+    "apps": {
+        "token_sealed": "an app's sealed token: connect the app again on the new computer",
+        "argv": "the command that starts a tool, which may carry a key",
+    },
+    "agent_leases": {},
+    "agent_notes": {},
+    "ledger": {},
+}
+
+#: Tables kept out on purpose, and why.
+KEPT_OUT: dict[str, str] = {
+    "memory_trash": "deleted memories waiting to be swept: what was deleted is not taken along",
+    "memory_gone": "the ids of memories deleted for good (no words)",
+    "page_reads": "what her browser read on a chore's practice pages, a cache",
+    "app_remotes": "a paired computer's copy of an app: pairing belongs to this computer",
+    "meta": "the database's own version (the manifest carries it)",
+}
+#: Tables of the store's machinery, left out without a line.
+_MACHINERY = re.compile(r"^(sqlite_|memory_fts)")
+
+#: Files beside the database that never go in a bundle.
+FILES_OUT: tuple[ExportLeftOut, ...] = (
+    {
+        "what": "the model key, and any key kept in this computer's seal",
+        "why": "keys never leave; add the key again on the new computer",
+    },
+    {
+        "what": "connected accounts (Gmail, Notion) and their tokens",
+        "why": "sign in again on the new computer",
+    },
+    {
+        "what": "this computer's identity, its paired devices, their keys and replication conflicts",
+        "why": "pairing belongs to one computer; pair the new computer instead",
+    },
+    {"what": "the windows' session token", "why": "it opens this computer's daemon only"},
+    {
+        "what": "the contents of a project's files, a draft's folder and your own chores",
+        "why": "files are listed by name and hash; copy the folders from the data folder to keep them",
+    },
+)
+
+#: A value named like this is a secret wherever it sits; `input_tokens` (a count) is not.
+SECRET_NAME = re.compile(
+    r"(^|_)(token|secret|password|passphrase|api_?key|access_key|private_key|authorization|bearer|"
+    r"cookie|credentials?|sealed)$|^(token|secret|sealed)_|^argv$",
+    re.IGNORECASE,
+)
+_URL = re.compile(r"^https?://", re.IGNORECASE)
+
+
+def _clean_url(text: str) -> str:
+    """A web address without its user part or any query value named as a secret."""
+    try:
+        parts = urlsplit(text)
+    except ValueError:
+        return text
+    netloc = parts.netloc.rsplit("@", 1)[-1]
+    query = parts.query
+    if query:
+        query = urlencode(
+            [(k, v) for k, v in parse_qsl(query, keep_blank_values=True) if not SECRET_NAME.search(k)]
+        )
+    return urlunsplit((parts.scheme, netloc, parts.path, query, parts.fragment))
+
+
+class _Scrub:
+    """Walks one row's values, dropping what is named as a secret; remembers what it dropped."""
+
+    def __init__(self) -> None:
+        self.dropped: set[str] = set()
+
+    def value(self, v: Any, where: str) -> Any:
+        if isinstance(v, dict):
+            out: dict[str, Any] = {}
+            for k, inner in v.items():
+                if isinstance(k, str) and SECRET_NAME.search(k):
+                    self.dropped.add(f"{where}.{k}")
+                    continue
+                out[k] = self.value(inner, where)
+            return out
+        if isinstance(v, list):
+            return [self.value(inner, where) for inner in v]
+        if isinstance(v, str) and _URL.match(v):
+            return _clean_url(v)
+        return v
+
+
+def _read(raw: Any) -> Any:
+    """A column's value: JSON text read back into JSON, anything else as stored."""
+    if isinstance(raw, bytes):
+        return None  # no table here keeps bytes; never carry an opaque blob
+    if isinstance(raw, str) and raw[:1] in ("{", "["):
+        try:
+            return json.loads(raw)
+        except ValueError:
+            return raw
+    return raw
+
+
+def _settings(db: sqlite3.Connection, left_out: list[ExportLeftOut]) -> ExportSettings:
+    """The person's preferences, read as Settings reads them (an unknown value is its default). A
+    settings row this module does not know stays out, named."""
+    raw = {str(r[0]): str(r[1]) for r in db.execute("SELECT key, value FROM settings")}
+
+    def pick(rows: dict[str, tuple[str, tuple[str, ...]]], default: Any) -> dict[str, str]:
+        return {
+            wire: raw[key] if raw.get(key) in allowed else str(default[wire])
+            for wire, (key, allowed) in rows.items()
+        }
+
+    out: ExportSettings = {
+        "look": cast("Look", pick(LOOK_ROWS, DEFAULT_LOOK)),
+        "manner": cast("Manner", pick(MANNER_ROWS, DEFAULT_MANNER)),
+        "memory": _memory(raw.get(EPISODE_DAYS_KEY, "")),
+        "active_space_id": raw.get(ACTIVE_SPACE_KEY, ""),
+    }
+    if raw.get(ENGINE_KEY) in ENGINE_IDS:
+        out["engine"] = cast("EngineId", raw[ENGINE_KEY])
+    known = {ACTIVE_SPACE_KEY, ENGINE_KEY, EPISODE_DAYS_KEY}
+    known |= {key for key, _ in LOOK_ROWS.values()} | {key for key, _ in MANNER_ROWS.values()}
+    for key in sorted(set(raw) - known):
+        left_out.append(
+            {"what": f"the setting {key}", "why": "not known to this export, so left out to be safe"}
+        )
+    return out
+
+
+def _memory(raw: str) -> MemorySettings:
+    days = int(raw) if raw.isdigit() else 0
+    return {"episode_days": days} if 1 <= days <= EPISODE_DAYS_MAX else {}
+
+
+def bundle(db: sqlite3.Connection, *, now: datetime | None = None) -> ExportBundle:
+    """The whole bundle from one database connection, read in one snapshot by the caller."""
+    left_out: list[ExportLeftOut] = []
+    present = [
+        str(r[0])
+        for r in db.execute("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
+        if not _MACHINERY.match(str(r[0]))
+    ]
+    scrub = _Scrub()
+    data: dict[str, list[dict[str, Any]]] = {}
+    for table in present:
+        if table not in TABLES:
+            if table != "settings":
+                why = KEPT_OUT.get(table, "not known to this export, so left out to be safe")
+                left_out.append({"what": f"the table {table}", "why": why})
+            continue
+        drop = TABLES[table]
+        cursor = db.execute(f"SELECT * FROM {table} ORDER BY rowid")  # a name from TABLES
+        names = [d[0] for d in cursor.description]
+        for column in names:
+            if column in drop:
+                left_out.append({"what": f"{table}.{column}", "why": drop[column]})
+        rows: list[dict[str, Any]] = []
+        for raw in cursor.fetchall():
+            row = {n: _read(v) for n, v in zip(names, raw, strict=True) if n not in drop}
+            rows.append(scrub.value(row, table))
+        data[table] = rows
+    settings = _settings(db, left_out) if "settings" in present else _settings_empty()
+    for where in sorted(scrub.dropped):
+        left_out.append({"what": f"values named {where}", "why": "the name says it is a secret"})
+    left_out.extend(FILES_OUT)
+    stamp = (now or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+    return {
+        "manifest": {
+            "format": "athena-export",
+            "schema": EXPORT_SCHEMA,
+            "version": VERSION,
+            "exported": stamp,
+            "sections": {table: len(rows) for table, rows in data.items()},
+            "left_out": left_out,
+        },
+        "settings": settings,
+        "data": data,
+    }
+
+
+def _settings_empty() -> ExportSettings:
+    return {"look": {**DEFAULT_LOOK}, "manner": {**DEFAULT_MANNER}, "memory": {}, "active_space_id": ""}
+
+
+def read_only(path: Path) -> sqlite3.Connection:
+    """The database opened so nothing can be written (a running daemon keeps writing beside it)."""
+    return sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
+
+
+def from_folder(data_dir: Path) -> ExportBundle:
+    """The bundle of a data folder, read in one snapshot. FileNotFoundError when it has no database."""
+    path = data_dir / "athena.db"
+    if not path.is_file():
+        raise FileNotFoundError(f"no Athena database in {data_dir}")
+    db = read_only(path)
+    try:
+        db.execute("BEGIN")
+        return bundle(db)
+    finally:
+        db.close()
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    if len(args) != 2:
+        print("usage: python -m athena.export <data_dir> <out.json>", file=sys.stderr)
+        return 2
+    data_dir, out = Path(args[0]), Path(args[1])
+    if out.exists():
+        print(f"{out.name} already exists; choose a new file name", file=sys.stderr)
+        return 2
+    try:
+        made = from_folder(data_dir)
+    except (FileNotFoundError, sqlite3.Error) as e:
+        print(f"nothing exported: {e}", file=sys.stderr)
+        return 2
+    out.write_text(json.dumps(made, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    sections = made["manifest"]["sections"]
+    print(f"exported {sum(sections.values())} rows in {len(sections)} sections to {out.name}")
+    print(f"left out: {len(made['manifest']['left_out'])} things, each named in the manifest")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

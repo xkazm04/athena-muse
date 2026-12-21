@@ -62,6 +62,7 @@ MEMORY_LIMIT_MAX = 200
 MEMORY_TEXT_MAX = 2000  # a memory in the person's own words (ADR 0039)
 MEMORY_UNDO_S = 86400  # a deleted memory can be restored for a day, then it is swept (ADR 0039)
 EPISODE_DAYS_MAX = 3650  # the longest retention an exchange can be given, in days (ADR 0039)
+EXPORT_SCHEMA = 1  # the shape of a bundle `GET /export` answers (export.md)
 LEDGER_LIMIT_DEFAULT = 100
 TOOL_ROUNDS_MAX = 6  # model calls per turn
 
@@ -512,6 +513,45 @@ class SettingsView(TypedDict):
 
 class EngineChoiceBody(TypedDict):
     engine: EngineId
+
+
+# --- leaving with your data (docs/features/export.md) ----------------------------------------------
+
+
+class ExportLeftOut(TypedDict):
+    """One thing a bundle does not carry, in plain words."""
+
+    what: str
+    why: str
+
+
+class ExportManifest(TypedDict):
+    format: Literal["athena-export"]
+    schema: int  # EXPORT_SCHEMA
+    version: str  # the daemon's VERSION
+    exported: str  # ISO 8601 UTC
+    sections: dict[str, int]  # rows carried per section of `data`
+    left_out: list[ExportLeftOut]
+
+
+class ExportSettings(TypedDict):
+    """The person's preferences, without a secret: the look, Athena's manner, memory's retention,
+    the engine chosen (omitted when none was) and the active project."""
+
+    look: Look
+    manner: Manner
+    memory: MemorySettings
+    engine: NotRequired[EngineId]
+    active_space_id: str
+
+
+class ExportBundle(TypedDict):
+    """GET /export: everything the person made here that can travel, as rows per section (projects
+    are `spaces`, conversations `turns`), JSON text read back into JSON."""
+
+    manifest: ExportManifest
+    settings: ExportSettings
+    data: dict[str, list[dict[str, Any]]]
 
 
 class Card(TypedDict):
@@ -2188,6 +2228,7 @@ ROUTES = {
     "memory_restore": "/spaces/{id}/forgotten/{mem_id}/restore",
     "settings_memory": "/settings/memory",
     "settings_manner": "/settings/manner",
+    "export": "/export",
     "active_space": "/settings/active-space",
     "settings": "/settings",
     "settings_look": "/settings/look",

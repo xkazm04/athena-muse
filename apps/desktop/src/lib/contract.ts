@@ -54,6 +54,8 @@ export const MEMORY_TEXT_MAX = 2000;
 export const MEMORY_UNDO_S = 86400;
 /** The longest retention an exchange can be given, in days (ADR 0039). */
 export const EPISODE_DAYS_MAX = 3650;
+/** The shape of a bundle `GET /export` answers (export.md). */
+export const EXPORT_SCHEMA = 1;
 
 export type ErrorWord =
   | "bad_request"
@@ -852,6 +854,48 @@ export interface SettingsView {
 
 export interface EngineChoiceBody {
   engine: EngineId;
+}
+
+// --- leaving with your data (docs/features/export.md) ----------------------------------------------
+
+/** One thing a bundle does not carry, in plain words. */
+export interface ExportLeftOut {
+  what: string;
+  why: string;
+}
+
+export interface ExportManifest {
+  format: "athena-export";
+  /** EXPORT_SCHEMA. */
+  schema: number;
+  /** The daemon's VERSION. */
+  version: string;
+  exported: string;
+  /** Rows carried per section of `data`. */
+  sections: Record<string, number>;
+  left_out: ExportLeftOut[];
+}
+
+/**
+ * The person's preferences, without a secret: the look, Athena's manner, memory's retention, the
+ * engine chosen (omitted when none was) and the active project.
+ */
+export interface ExportSettings {
+  look: Look;
+  manner: Manner;
+  memory: MemorySettings;
+  engine?: EngineId;
+  active_space_id: string;
+}
+
+/**
+ * GET /export: everything the person made here that can travel, as rows per section (projects are
+ * `spaces`, conversations `turns`), JSON text read back into JSON.
+ */
+export interface ExportBundle {
+  manifest: ExportManifest;
+  settings: ExportSettings;
+  data: Record<string, Record<string, unknown>[]>;
 }
 
 export interface Card {
@@ -2007,6 +2051,7 @@ export const ROUTES = {
   memory_restore: "/spaces/{id}/forgotten/{mem_id}/restore",
   settings_memory: "/settings/memory",
   settings_manner: "/settings/manner",
+  export: "/export",
   active_space: "/settings/active-space",
   settings: "/settings",
   settings_look: "/settings/look",
