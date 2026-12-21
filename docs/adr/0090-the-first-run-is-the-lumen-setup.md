@@ -30,7 +30,8 @@ channels track lands.
    `summaries` or `talk` speaking on this computer; a voice `heart`, `bella`, `emma` or `george` is
    that feature's `af_heart`, `af_bella`, `bf_emma`, `bm_george`; a speed of 0.8 to 1.2 is a rate of
    80 to 120; hearing `whisper` is hearing on this computer, `system` the cloud service (audio leaves
-   the computer), `type` hearing off. Detail, delivery and the hold key stay tone rows.
+   the computer), `type` hearing off. Detail, delivery and the hold key stay tone rows, and so does
+   which of `summaries` and `talk` was chosen while speaking is on.
 4. **One cap over every project, on metered engines only (ADR 0083, 5).** The cap is a Settings row.
    A metered call passes its project's caps and this one in the same transaction that holds its
    estimate, so two calls cannot both take the last of it. An engine on the person's plan or on this

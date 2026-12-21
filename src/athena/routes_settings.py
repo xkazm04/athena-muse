@@ -1,5 +1,5 @@
 """Routes over Settings (ADR 0012, ADR 0032, ADR 0034): GET /settings, POST /settings/look,
-POST /settings/locale (ADR 0082),
+POST /settings/locale and POST /settings/tone (ADR 0082, ADR 0090),
 POST /settings/engine, POST /settings/local-only, POST /settings/memory (ADR 0039),
 POST /settings/manner (ADR 0040), and GET /export (leaving with your data, export.md).
 
@@ -23,12 +23,12 @@ from starlette.routing import BaseRoute, Route
 
 from athena import engine as engine_mod
 from athena import export
+from athena import tone as tone_mod
 from athena.app import Daemon
 from athena.contracts import ROUTES, EngineId, EngineStatus, ExportBundle, SettingsView
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
-from athena.manner import tone_of
 from athena.replay import hold
 from athena.settings import ENGINE_IDS, ENGINE_KEY
 
@@ -71,12 +71,11 @@ def view(daemon: Daemon, keys: KeyStore) -> SettingsView:
         engine_id, source, blocked = "scripted", "setting", e.reason
     except EngineError as e:  # a bad ATHENA_ENGINE: say how to fix it
         raise ApiError("engine_unavailable", e.reason) from e
-    manner = daemon.settings.manner()
     out: SettingsView = {
         "look": daemon.settings.look(),
         "locale": daemon.settings.locale(),
-        "tone": tone_of(manner),
-        "manner": manner,
+        "tone": tone_mod.tone(daemon.settings),
+        "manner": daemon.settings.manner(),
         "memory": daemon.settings.memory(),
         "engine": engine_id,
         "source": source,
@@ -109,6 +108,12 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
         """ADR 0082: the language of the app's words, and its direction, for both windows at once."""
         chosen = daemon.settings.set_locale(await _body(request))
         daemon.events.publish({"type": "settings", "locale": chosen})
+        return JSONResponse(view(daemon, keys))
+
+    async def tone(request: Request) -> Response:
+        """ADR 0082, ADR 0090: how Athena writes, talks and hears. Dials write the manner beside them, so
+        her next turn reads them. No event: the `settings` event carries the look and the locale only."""
+        tone_mod.set_tone(daemon.settings, await _body(request))
         return JSONResponse(view(daemon, keys))
 
     async def engine(request: Request) -> Response:
@@ -198,6 +203,7 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
         Route(ROUTES["settings"], settings, methods=["GET"]),
         Route(ROUTES["settings_look"], look, methods=["POST"]),
         Route(ROUTES["settings_locale"], locale, methods=["POST"]),
+        Route(ROUTES["settings_tone"], tone, methods=["POST"]),
         Route(ROUTES["settings_engine"], engine, methods=["POST"]),
         Route(ROUTES["settings_local_only"], local_only, methods=["POST"]),
         Route(ROUTES["space_engine"], space_engine, methods=["POST", "DELETE"]),
