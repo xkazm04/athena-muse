@@ -7,7 +7,11 @@
 
 import type { BinCount, RangeValue, SeriesPoint, SideCost, StageCount } from "../../lib/contract";
 import { t } from "../locale/t";
+import type { CSSProperties } from "react";
 import { FitList } from "./fit";
+
+/** The longest label's length in characters, so every row's bar starts at one line (at most 45%). */
+const longest = (rows: { label: string }[]) => Math.max(4, ...rows.map((r) => r.label.length)) + 1;
 import { compact, day, figure, num } from "./format";
 
 export interface Box {
@@ -147,7 +151,7 @@ export function Spread({ range, unit, word, size, dots, name }: { range: RangeVa
 export function Stages({ stages, onOpen, name }: { stages: StageCount[]; onOpen?: (i: number) => void; name: string }) {
   const max = Math.max(1, ...stages.map((s) => s.count));
   return (
-    <FitList className="lm-u-fit lm-u-stages" label={name}>
+    <FitList className="lm-u-fit lm-u-stages" label={name} style={{ "--lm-u-l": longest(stages) } as CSSProperties}>
       {stages.map((s, i) => {
         const say = t("use.stage.say", { label: s.label, n: s.count });
         const bar = (
@@ -183,7 +187,7 @@ export function Costs({ sides, name, onOpen }: { sides: SideCost[]; name: string
   const costs = sides.map((s) => s.cost ?? 0);
   const max = Math.max(1, ...costs);
   return (
-    <FitList className="lm-u-fit lm-u-costs" label={name}>
+    <FitList className="lm-u-fit lm-u-costs" label={name} style={{ "--lm-u-l": longest(sides) } as CSSProperties}>
       {sides.map((s, i) => {
         const at = typeof s.cost === "number" ? figure(s.cost, s.unit) : null;
         const say = at ? t("use.cost.say", { label: s.label, cost: at, n: s.count }) : t("use.cost.none", { label: s.label, n: s.count });

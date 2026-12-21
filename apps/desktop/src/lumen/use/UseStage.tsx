@@ -36,6 +36,8 @@ export interface Drawer {
 export interface ToolChip {
   id: string;
   label: string;
+  /** The chip in words, for its tooltip and for a reader that hears it ("2 wait on you"). */
+  say?: string;
   icon: ReactNode;
   /** A count beside the label, kept when the head is short of room (the icon and tooltip stay too). */
   short?: string;
@@ -44,7 +46,7 @@ export interface ToolChip {
 }
 
 /** True while the head's title is cut: the tools then give their room back, keeping counts and tooltips. */
-function useShortHead(probe: RefObject<HTMLElement | null>): boolean {
+function useShortHead(probe: RefObject<HTMLElement | null>, ready: boolean): boolean {
   const [short, setShort] = useState(false);
   useLayoutEffect(() => {
     const head = probe.current?.closest(".lm-head");
@@ -62,7 +64,7 @@ function useShortHead(probe: RefObject<HTMLElement | null>): boolean {
     const ro = new ResizeObserver(fit);
     ro.observe(head);
     return () => ro.disconnect();
-  }, [probe]);
+  }, [probe, ready]);
   return short;
 }
 
@@ -88,7 +90,7 @@ function Tools({
   closed: boolean;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
-  const short = useShortHead(ref);
+  const short = useShortHead(ref, view !== null);
   if (!view) return null;
   return (
     <span ref={ref} className="lm-u-tools" data-short={short ? "" : undefined}>
@@ -111,7 +113,7 @@ function Tools({
         </span>
       ) : null}
       {chips.map((c) => (
-        <button key={c.id} type="button" className={c.warn ? "lm-chip lm-chip--warn lm-u-tool" : "lm-chip lm-u-tool"} onClick={c.onClick} title={c.label} aria-label={c.label}>
+        <button key={c.id} type="button" className={c.warn ? "lm-chip lm-chip--warn lm-u-tool" : "lm-chip lm-u-tool"} onClick={c.onClick} title={c.say ?? c.label} aria-label={c.say ?? c.label}>
           <span className="lm-u-tool__i" aria-hidden="true">
             {c.icon}
           </span>
@@ -171,7 +173,7 @@ export function UseStage({ project }: StageProps) {
     const open = (id: string) => () => focusPanel(id);
     return [
       ...(waiting?.total
-        ? [{ id: "use-waiting", label: t("use.pending.chip", { n: waiting.total }), icon: Icon.reply, short: String(waiting.total), warn: waiting.overdue > 0, onClick: open("use-waiting") }]
+        ? [{ id: "use-waiting", label: t("use.pending.short"), say: t("use.pending.chip", { n: waiting.total }), icon: Icon.reply, short: String(waiting.total), warn: waiting.overdue > 0, onClick: open("use-waiting") }]
         : []),
       { id: "use-rules", label: t("use.rules.chip"), icon: Icon.lock, onClick: open("use-rules") },
       { id: "use-receipts", label: t("use.receipts.chip"), icon: Icon.pages, onClick: open("use-receipts") },

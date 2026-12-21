@@ -299,6 +299,7 @@ export const use = {
   "use.made.edited": "Placed by your edit.",
   // the shared bar's promises: what waits, receipts, rules, sources
   "use.bar.waiting": { one: "{name}: {n} thing waits on you", other: "{name}: {n} things wait on you" },
+  "use.pending.short": "Waiting",
   "use.pending.chip": { one: "{n} waits on you", other: "{n} wait on you" },
   "use.pending.drawer": "What waits on you",
   "use.pending.sub": "Cards to sign, drafts, overdue requests and promises, routines",

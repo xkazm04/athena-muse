@@ -22,15 +22,16 @@ export async function deliver(spaceId: string, go: (phase: Phase) => void): Prom
   return "";
 }
 
-/** The dock's suggestions on Use: two questions for her, and delivery while the project is active. */
+/** The dock's suggestions on Use: delivery while the project is active, then two questions for her. */
 export function useUsePrompts(project: SpaceSummary | null, go: (phase: Phase) => void, onProblem: (reason: string) => void): void {
   const list = useMemo<Prompt[] | null>(() => {
     if (!project) return null;
     const active = !project.phase || project.phase === "active";
+    // delivery first: the dock keeps the suggestions that fit its width, in order
     return [
+      { label: t("use.deliver.prompt"), when: () => active, run: async () => onProblem(await deliver(project.id, go)) },
       { label: t("ask.suggest.waiting") },
       { label: t("use.prompt.why") },
-      { label: t("use.deliver.prompt"), when: () => active, run: async () => onProblem(await deliver(project.id, go)) },
     ];
   }, [project, go, onProblem]);
   usePrompts(list);

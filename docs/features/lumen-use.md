@@ -103,6 +103,13 @@ layers.
 - `src/lumen/use/deliver.test.tsx` checks that delivery opens Develop, that a refusal stays on Use,
   and that the offer shows only while the project is active.
 - `src/lumen/shell/shell.test.tsx` walks L0, L1 and L2 and back with Escape.
+- A browser walk ran on 2026-12-21 against a daemon seeded with `scripts/business_fixture.py`, plus
+  invented fees, requests, a promise, watch time and two memories, and a range, a distribution and an
+  error cost added to the report. It used the scripted engine, taught for the walk alone to show
+  parts. It walked L0, L1 and L2 of every part at 1280 × 720, 1366 × 768, 1440 × 900 and
+  1920 × 1080, plus every drawer, a turn with its parts and recalled memories, a pin, a forgotten
+  source and a delivery. It found no text under 12 px, nothing clipped or overlapping, no console
+  error and no request beyond loopback.
 
 ## Open
 

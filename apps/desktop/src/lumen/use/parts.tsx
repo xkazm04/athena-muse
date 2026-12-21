@@ -16,7 +16,7 @@ import { drill, openSheet, useLayers } from "../shell/state";
 import { Bins, Costs, Line, Spread, Stages } from "./charts";
 import { usePart } from "./context";
 import { FitLine, FitList, useSize } from "./fit";
-import { bindingWords, day, figure, fieldValue, fieldWord, handle, kindCount, kindWord, num, recordName, statFigure, when, wordOf } from "./format";
+import { bindingWords, day, figure, fieldValue, fieldWord, handle, kindWord, num, recordName, statFigure, when, wordOf } from "./format";
 import { EvidenceRows, RecordCard } from "./records";
 
 // ---------- shared pieces ----------
@@ -94,7 +94,7 @@ function StatBody({ block, value }: { block: Block; value: BlockValue | undefine
   const b = block.binding;
   const line =
     typeof value?.count === "number" && b
-      ? kindCount(b.kind, value.count)
+      ? kindWord(b.kind, value.count)
       : b?.agg === "last"
         ? t("use.stat.last")
         : b?.agg === "sum"
@@ -184,7 +184,7 @@ function ItemsBody({ block, value }: { block: Block; value: BlockValue | undefin
     <div className="lm-u-items">
       <div className="lm-u-said">
         <Figure text={capped(items.length, block)} title={block.title} />
-        {kind ? <FitLine text={t(ITEMS_WORD[block.kind] ?? "use.list.line", { what: kindCount(kind, items.length) })} /> : null}
+        {kind ? <FitLine text={t(ITEMS_WORD[block.kind] ?? "use.list.line", { what: kindWord(kind, items.length) })} /> : null}
       </div>
       <FitList>
         {items.map((r) => {

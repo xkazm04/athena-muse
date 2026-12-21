@@ -49,7 +49,7 @@ export function partPanel(
     empty,
     partial: t("use.noValue"),
     retry: state === "partial" ? scope.reload : undefined,
-    body: renderer ? <Scoped scope={scope}>{renderer.body(block, value)}</Scoped> : null,
+    body: renderer && state !== "empty" ? <Scoped scope={scope}>{renderer.body(block, value)}</Scoped> : null,
     more:
       renderer?.more || column
         ? () => (

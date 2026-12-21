@@ -86,6 +86,7 @@ export function EvidenceRows({
   const key = `${spaceId}:${JSON.stringify(binding)}`;
   const [load, retry] = useLoad<Evidence>(key, () => api.reportEvidence(spaceId, binding), t("use.records.problem"));
   const focused = useLayers((s) => s.focused === panelId);
+  useEffect(() => () => clearThreads(), []);
   const tie = (row: Element) => {
     const fig = figureOf(panelId);
     if (!focused || !fig) return;

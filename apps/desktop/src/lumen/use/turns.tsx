@@ -13,6 +13,7 @@ import type { BlockRenderer, PanelDef } from "../shell/types";
 import { runTurn, useTurn } from "../shell/turn";
 import { useVoice } from "../shell/words";
 import type { PartScope } from "./context";
+import { FitList } from "./fit";
 import { partPanel } from "./panel";
 
 const HOW: Record<RecallHow, MessageKey> = { kept: "use.recall.kept", found: "use.recall.found" };
@@ -24,6 +25,17 @@ const BY: Record<MemoryBy, MessageKey> = {
   device: "use.recall.by.device",
 };
 
+/**
+ * The stored reply a streamed turn became. The stream names its turn by an id of its own, and the reply
+ * is kept under the conversation's id (athena/turn.py), which is what pin-part reads; the newest reply in
+ * the project that shows this part is the one just streamed (a project runs one turn at a time).
+ */
+async function storedReply(spaceId: string, streamed: string, partId: string): Promise<string> {
+  const turns = await api.conversation(spaceId);
+  const shows = turns.filter((x) => x.role === "athena" && x.parts?.some((p) => p.kind === "blocks" && p.shown.blocks.some((b) => b.id === partId)));
+  return shows[shows.length - 1]?.id ?? streamed;
+}
+
 /** Pins a part of her reply onto the project's report. */
 function PinPart({ spaceId, turnId, partId }: { spaceId: string; turnId: string; partId: string }) {
   const loadReport = useMain((s) => s.loadReport);
@@ -33,7 +45,7 @@ function PinPart({ spaceId, turnId, partId }: { spaceId: string; turnId: string;
     setState("busy");
     setProblem("");
     try {
-      await api.pinPart(spaceId, { turn_id: turnId, part_id: partId });
+      await api.pinPart(spaceId, { turn_id: await storedReply(spaceId, turnId, partId), part_id: partId });
       await loadReport(spaceId);
       setState("done");
     } catch (e) {
@@ -64,7 +76,7 @@ function Recalled() {
   const { recalled, text, exclude, spaceId, running } = useTurn();
   return (
     <div className="lm-u-items">
-      <div className="lm-rows">
+      <FitList className="lm-u-fit lm-u-recalled">
         {recalled.map((m) => (
           <div key={m.id} className="lm-row lm-u-version" data-ref={t("use.recall.ref", { line: m.line })} title={m.line}>
             <span>
@@ -76,7 +88,7 @@ function Recalled() {
             </button>
           </div>
         ))}
-      </div>
+      </FitList>
     </div>
   );
 }
@@ -116,7 +128,6 @@ export function useTurnPanels(project: SpaceSummary | null, _view: ReportView | 
         span: 6,
         state: "ready",
         body: <Recalled />,
-        focusable: false,
       });
     return out;
   }, [project, turnSpace, turnId, shown, recalled, exclude, renderers, reload]);
@@ -130,6 +141,7 @@ export function useLensFollows(view: ReportView | null, replyPanels: PanelDef[])
     if (!shownFirst || shownFirst === lastShown.current) return;
     lastShown.current = shownFirst;
     const el = document.querySelector(`[data-lm-panel="${CSS.escape(shownFirst)}"]`);
+    el?.scrollIntoView?.({ block: "nearest" });
     if (el) void look(el, replyPanels[0]?.title);
   }, [shownFirst, replyPanels]);
 
@@ -150,6 +162,7 @@ export function useLensFollows(view: ReportView | null, replyPanels: PanelDef[])
     if (!hit || hit.id === named.current) return;
     named.current = hit.id;
     const el = document.querySelector(`[data-lm-panel="${CSS.escape(hit.id)}"]`);
+    el?.scrollIntoView?.({ block: "nearest" });
     if (el) void look(el, hit.title);
   }, [full, speaking, view]);
 }
