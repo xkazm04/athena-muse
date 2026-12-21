@@ -188,6 +188,11 @@ CREATE TABLE IF NOT EXISTS buildups (
 CREATE INDEX IF NOT EXISTS buildups_space ON buildups (space_id);
 CREATE TABLE IF NOT EXISTS workspaces (
   space_id TEXT PRIMARY KEY, buildup_id TEXT NOT NULL, spec TEXT NOT NULL, signed TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS develop_state (
+  space_id TEXT PRIMARY KEY, body TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS reuse_playbooks (
+  id TEXT PRIMARY KEY, title TEXT NOT NULL, made TEXT NOT NULL, body TEXT NOT NULL,
+  runs INTEGER NOT NULL DEFAULT 0);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.
@@ -267,6 +272,10 @@ PEOPLE_TABLES = (
 #: A project's build-ups (ADR 0080, 0091): the one that grows it or made it, and the workspace spec its
 #: signature built. A build-up not yet signed for a new project has no `space_id` until it is.
 BUILDUP_TABLES = ("buildups", "workspaces")
+#: After delivery (ADR 0094): the path a project signed, its outcome as it stood then and the playbook it
+#: started from, by `space_id`: erased with the space. Reuse playbooks (`reuse_playbooks`) hold no project's
+#: id and outlive the project they were made from.
+DEVELOP_TABLES = ("develop_state",)
 
 #: Every table a twin keeps, each with `space_id`: erasing a space empties them (spaces.erase).
 TWIN_TABLES = (

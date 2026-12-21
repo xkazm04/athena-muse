@@ -25,11 +25,6 @@ class Planned(NamedTuple):
 
 
 PLANNED: dict[str, Planned] = {
-    "space_outcome": Planned(("GET",), "develop", "the outcome of a delivered project, with its receipts"),
-    "space_develop": Planned(("GET", "POST"), "develop", "grow, reuse or close under one signature"),
-    "reuse": Planned(("GET",), "develop", "Reuse playbooks"),
-    "reuse_one": Planned(("GET", "DELETE"), "develop", "Reuse playbooks"),
-    "reuse_start": Planned(("POST",), "develop", "starting a project from a Reuse playbook"),
     "settings_tone": Planned(("POST",), "setup", "storing how Athena writes, talks and hears"),
     "spend": Planned(("GET", "POST"), "setup", "one monthly cap over every project"),
 }

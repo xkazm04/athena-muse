@@ -96,6 +96,10 @@ TABLES: dict[str, dict[str, str]] = {
     # person's answers and notes, which are the person's own record of how the project was made.
     "buildups": {},
     "workspaces": {},
+    # After delivery (ADR 0094): the path a project signed and its outcome then; the Reuse playbooks, which
+    # keep a project's shape and nothing of the person's.
+    "develop_state": {},
+    "reuse_playbooks": {},
 }
 
 #: Tables kept out on purpose, and why.

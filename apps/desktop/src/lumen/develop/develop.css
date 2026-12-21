@@ -1,0 +1,901 @@
+/* The Develop stage: the outcome's band, the three paths and their pictures, What I'll remember, and the
+   showcase's time jump. Classes use the lm-dv- prefix. */
+
+/* ---------- the outcome ---------- */
+
+[data-lumen] .lm-dv-out {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.6fr) auto;
+  gap: 24px;
+  align-items: center;
+  block-size: 100%;
+}
+
+[data-lumen] .lm-dv-oh {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-dv-big {
+  font-family: var(--lm-heading);
+  font-weight: 300;
+  font-size: var(--lm-fs-stat);
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+  color: var(--lm-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+[data-lumen] .lm-dv-oh p {
+  margin: 0;
+  font-size: var(--lm-fs-ui);
+  line-height: 1.45;
+  color: var(--lm-ink2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+[data-lumen] .lm-dv-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-dv-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--lm-line2);
+}
+
+[data-lumen] .lm-dv-fact dt {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-dv-fact dd {
+  margin: 0;
+  font-weight: 500;
+  font-size: var(--lm-fs-read);
+  line-height: 1.3;
+  color: var(--lm-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+[data-lumen] .lm-dv-est {
+  margin-inline-start: 6px;
+  font-style: normal;
+  font-family: var(--lm-mono);
+  font-size: var(--lm-fs-label);
+  letter-spacing: var(--lm-track-tag);
+  color: var(--lm-warn);
+}
+
+[data-lumen] .lm-dv-missing {
+  grid-column: 2;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-dv-missing {
+  gap: 2px;
+  font-size: var(--lm-fs-label);
+}
+
+[data-lumen] .lm-dv-missing li {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-dv-missing li::before {
+  color: var(--lm-warn);
+}
+
+/* The band lists what is missing itself, so the panel's own note would only repeat it in less room. */
+[data-lumen] .lm-panel[data-lm-panel="outcome"] .lm-pb:has(.lm-dv-missing) > .lm-partial {
+  display: none;
+}
+
+[data-lumen] .lm-dv-rcpts {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  block-size: 34px;
+  padding-inline: 14px;
+  border-radius: 999px;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-sig-ink2);
+  background: var(--lm-sig-bg);
+  border: 1px solid var(--lm-sig-line);
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-dv-rcpts b {
+  color: var(--lm-sig-gold);
+}
+
+[data-lumen] .lm-dv-rcpts:hover {
+  border-color: var(--lm-sig-line3);
+}
+
+/* Under a narrow canvas the band stacks: headline, then the facts two by two. */
+@container lm-canvas (max-width: 1100px) {
+  [data-lumen] .lm-dv-out {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px 20px;
+  }
+  [data-lumen] :is(.lm-dv-facts, .lm-dv-missing) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* At L1 the outcome gives its place to the column, which reads whole (the prototype's). */
+[data-lumen] .lm-panel[data-lm-panel="outcome"][data-focus] > .lm-pb {
+  display: none;
+}
+
+[data-lumen] .lm-panel[data-lm-panel="outcome"][data-focus][data-column] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+[data-lumen] .lm-panel[data-lm-panel="outcome"][data-focus] > .lm-pm {
+  grid-column: 1;
+  border-inline-start: 0;
+  inline-size: 100%;
+  max-inline-size: 820px;
+}
+
+[data-lumen] .lm-dv-basis small {
+  white-space: normal;
+}
+
+[data-lumen] .lm-dv-rcpt[data-outcome="failed"] b {
+  color: var(--lm-bad);
+}
+
+[data-lumen] .lm-dv-rcpt[data-outcome="unknown"] b {
+  color: var(--lm-warn);
+}
+
+/* ---------- the paths ---------- */
+
+[data-lumen] .lm-dv-pathb {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-dv-paths {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding-block-start: 9px;
+}
+
+[data-lumen] .lm-dv-path {
+  position: relative;
+  display: flex;
+  gap: 11px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--lm-r-md);
+  text-align: start;
+  border: 1px solid var(--lm-line);
+  background: var(--lm-wash);
+  color: var(--lm-ink);
+  transition: border-color 0.3s var(--lm-ease), background 0.3s var(--lm-ease), transform 0.3s var(--lm-ease);
+}
+
+[data-lumen] .lm-dv-path:hover:not([aria-disabled]) {
+  border-color: var(--lm-line3);
+  transform: translateY(-1px);
+}
+
+[data-lumen] .lm-dv-path[aria-disabled] {
+  cursor: default;
+}
+
+[data-lumen] .lm-dv-path[aria-pressed="true"] {
+  border-color: color-mix(in oklab, var(--lm-a1) 50%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 8%, transparent);
+  box-shadow: 0 0 40px -18px var(--lm-a1);
+}
+
+[data-lumen] .lm-dv-pi {
+  flex: none;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: var(--lm-r-sm);
+  display: grid;
+  place-items: center;
+  background: var(--lm-hover);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-dv-path[aria-pressed="true"] .lm-dv-pi {
+  background: var(--lm-a1);
+  color: var(--lm-on-a1);
+}
+
+[data-lumen] .lm-dv-pi svg {
+  inline-size: 19px;
+  block-size: 19px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-lumen] .lm-dv-pl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+  flex: 1;
+}
+
+[data-lumen] .lm-dv-pl b {
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+}
+
+[data-lumen] .lm-dv-pl small {
+  font-size: var(--lm-fs-label);
+  line-height: 1.35;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-dv-rec {
+  position: absolute;
+  inset-inline-end: 10px;
+  inset-block-start: -9px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-family: var(--lm-mono);
+  font-size: var(--lm-fs-label);
+  letter-spacing: var(--lm-track-tag);
+  color: var(--lm-a1);
+  background: var(--lm-bg);
+  border: 1px solid color-mix(in oklab, var(--lm-a1) 45%, transparent);
+}
+
+[data-lumen] .lm-dv-why {
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.5;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-dv-why b {
+  font-weight: 500;
+  color: var(--lm-a1);
+  margin-inline-end: 6px;
+}
+
+[data-lumen] .lm-dv-viz {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+  border-radius: var(--lm-r-md);
+  padding: 16px 18px;
+  background-color: var(--lm-bp-bg);
+  background-image: linear-gradient(var(--lm-bp-grid) 1px, transparent 1px), linear-gradient(90deg, var(--lm-bp-grid) 1px, transparent 1px);
+  background-size: 24px 24px;
+  border: 1px solid var(--lm-bp-line);
+  overflow: auto;
+}
+
+[data-lumen] .lm-dv-viz > * {
+  animation: lm-dv-in 0.55s var(--lm-ease) both;
+}
+
+[data-lumen] .lm-dv-viz h6,
+[data-lumen] .lm-dv-mg h6 {
+  margin: 0 0 8px;
+  font-family: var(--lm-mono);
+  font-weight: 500;
+  font-size: var(--lm-fs-label);
+  letter-spacing: var(--lm-track-tag);
+  text-transform: uppercase;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-dv-grow,
+[data-lumen] .lm-dv-reuse,
+[data-lumen] .lm-dv-close {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+[data-lumen] .lm-dv-tl {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  margin: 0;
+  padding: 6px 0 4px;
+  list-style: none;
+}
+
+[data-lumen] .lm-dv-tl::before {
+  content: "";
+  position: absolute;
+  inset-inline: 8px 0;
+  inset-block-start: 15px;
+  block-size: 2px;
+  background: linear-gradient(90deg, var(--lm-good) 0 40%, var(--lm-a1) 60%, var(--lm-line2));
+}
+
+[data-lumen] .lm-dv-node {
+  position: relative;
+  flex: 1 0 110px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-inline-end: 12px;
+  min-inline-size: 0;
+  animation: lm-dv-in 0.5s var(--lm-ease) both;
+  animation-delay: calc(var(--i) * 80ms);
+}
+
+[data-lumen] .lm-dv-node i {
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 50%;
+  margin-block-end: 6px;
+  background: var(--lm-bg);
+  border: 2px solid var(--lm-bp-ink);
+  position: relative;
+  z-index: var(--lm-z-in);
+}
+
+[data-lumen] .lm-dv-node small {
+  font-family: var(--lm-mono);
+  font-weight: 500;
+  font-size: var(--lm-fs-label);
+  letter-spacing: var(--lm-track-tag);
+  color: var(--lm-ink3);
+  text-transform: uppercase;
+}
+
+[data-lumen] .lm-dv-node b {
+  font-weight: 500;
+  font-size: var(--lm-fs-ui);
+}
+
+[data-lumen] .lm-dv-node span {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+  line-height: 1.35;
+}
+
+[data-lumen] .lm-dv-node[data-st="done"] i {
+  border-color: var(--lm-good);
+  background: color-mix(in oklab, var(--lm-good) 25%, var(--lm-bg));
+}
+
+[data-lumen] .lm-dv-node[data-st="now"] i {
+  border-color: var(--lm-ink);
+  background: var(--lm-a1);
+  box-shadow: 0 0 18px var(--lm-a1);
+}
+
+[data-lumen] .lm-dv-node[data-st="next"] i {
+  border-color: var(--lm-a1);
+  border-style: dashed;
+}
+
+[data-lumen] .lm-dv-node[data-st="later"] {
+  opacity: 0.6;
+}
+
+[data-lumen] .lm-dv-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-dv-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 5px;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.4;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-dv-list li {
+  position: relative;
+  padding-inline-start: 16px;
+}
+
+[data-lumen] .lm-dv-list li::before {
+  content: "·";
+  position: absolute;
+  inset-inline-start: 2px;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-dv-carry li::before {
+  content: "↳";
+  inset-inline-start: 0;
+  color: var(--lm-a1);
+}
+
+[data-lumen] .lm-dv-asks li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: var(--lm-r-xs);
+  background: color-mix(in oklab, var(--lm-a1) 8%, transparent);
+}
+
+[data-lumen] .lm-dv-asks li::before {
+  content: none;
+}
+
+[data-lumen] .lm-dv-asks li span {
+  color: var(--lm-a1);
+}
+
+[data-lumen] .lm-dv-asks li b {
+  font-weight: 400;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-dv-kit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+[data-lumen] .lm-dv-kc {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+  padding: 10px 12px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-bp-line);
+  background: var(--lm-bp-bg);
+  animation: lm-dv-in 0.5s var(--lm-ease) both;
+  animation-delay: calc(var(--i) * 60ms);
+}
+
+[data-lumen] .lm-dv-kc b {
+  font-weight: 500;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-bp-strong);
+}
+
+[data-lumen] .lm-dv-kc small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-bp-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+[data-lumen] .lm-dv-eff {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+[data-lumen] .lm-dv-er {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--lm-fs-label);
+}
+
+[data-lumen] .lm-dv-er > span {
+  color: var(--lm-ink3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-dv-er > i {
+  block-size: 8px;
+  border-radius: 4px;
+  background: var(--lm-hover);
+  overflow: hidden;
+}
+
+[data-lumen] .lm-dv-er > i em {
+  display: block;
+  block-size: 100%;
+  border-radius: 4px;
+  background: var(--lm-a1);
+  transform-origin: 0 50%;
+  animation: lm-dv-bar 0.8s var(--lm-ease) both;
+  animation-delay: calc(var(--i) * 90ms + 100ms);
+}
+
+[data-lumen] .lm-dv-er[data-est] > i em {
+  background: repeating-linear-gradient(135deg, var(--lm-a1) 0 4px, color-mix(in oklab, var(--lm-a1) 55%, transparent) 4px 8px);
+}
+
+[data-lumen] .lm-dv-er > b {
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-lumen] .lm-dv-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+[data-lumen] .lm-dv-ccol {
+  padding: 12px 14px;
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-wash);
+  border: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-dv-ccol[data-kind="keep"] li::before {
+  content: "✓";
+  color: var(--lm-good);
+}
+
+[data-lumen] .lm-dv-ccol[data-kind="rm"] li::before {
+  content: "−";
+  color: var(--lm-bad);
+}
+
+[data-lumen] .lm-dv-ccol[data-kind="rv"] li::before {
+  content: "⊘";
+  color: var(--lm-warn);
+}
+
+[data-lumen] .lm-dv-ret,
+[data-lumen] .lm-dv-note {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-dv-note b {
+  margin-inline-end: 8px;
+  font-family: var(--lm-mono);
+  font-weight: 500;
+  font-size: var(--lm-fs-label);
+  letter-spacing: var(--lm-track-tag);
+  color: var(--lm-warn);
+}
+
+/* Under a narrow canvas the pictures stack their columns. */
+@container lm-canvas (max-width: 1100px) {
+  [data-lumen] .lm-dv-two,
+  [data-lumen] .lm-dv-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-lumen] .lm-dv-pl small {
+    display: none;
+  }
+}
+
+/* The path signed: its stamp, and what the signature did. */
+[data-lumen] .lm-dv-done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  margin-block-start: 14px;
+}
+
+[data-lumen] .lm-dv-stamp {
+  font-family: var(--lm-mono);
+  font-weight: 600;
+  font-size: var(--lm-fs-ui);
+  letter-spacing: var(--lm-track-label);
+  text-transform: uppercase;
+  color: var(--lm-sig-gold);
+  border: 2px solid var(--lm-sig-gold);
+  border-radius: var(--lm-r-xs);
+  padding: 8px 12px;
+  transform: rotate(-4deg);
+  background: var(--lm-sig-bg);
+  animation: lm-dv-stamp 0.5s var(--lm-spring) both;
+}
+
+[data-lumen] .lm-dv-after {
+  align-self: stretch;
+  display: grid;
+  gap: 6px;
+}
+
+[data-lumen] .lm-dv-after p {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink2);
+}
+
+/* ---------- What I'll remember ---------- */
+
+[data-lumen] .lm-dv-mem {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  block-size: 100%;
+  overflow: auto;
+}
+
+[data-lumen] .lm-panel:not([data-focus]) .lm-dv-mem {
+  padding-block-end: 20px;
+  mask-image: linear-gradient(180deg, var(--lm-mask) calc(100% - 28px), transparent);
+}
+
+[data-lumen] .lm-dv-memh {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+  line-height: 1.45;
+}
+
+[data-lumen] .lm-dv-mg {
+  display: grid;
+  gap: 4px;
+}
+
+[data-lumen] .lm-dv-mi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  padding-block: 6px;
+  padding-inline: 10px 8px;
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-wash);
+}
+
+[data-lumen] .lm-dv-mi > span {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-dv-mi b {
+  font-weight: 400;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink4);
+  line-height: 1.35;
+  text-decoration: line-through;
+}
+
+[data-lumen] .lm-dv-mi[data-on] b {
+  color: var(--lm-ink);
+  text-decoration: none;
+}
+
+[data-lumen] .lm-dv-mi small {
+  display: none;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-panel[data-focus] .lm-dv-mi small {
+  display: block;
+}
+
+[data-lumen] .lm-panel[data-focus] .lm-dv-mem {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  align-content: start;
+  gap: 18px;
+}
+
+[data-lumen] .lm-panel[data-focus] :is(.lm-dv-memh, .lm-dv-memf) {
+  grid-column: 1 / -1;
+}
+
+[data-lumen] .lm-dv-switch {
+  flex: none;
+  position: relative;
+  inline-size: 34px;
+  block-size: 20px;
+  border-radius: 999px;
+  background: var(--lm-line2);
+  border: 1px solid var(--lm-line3);
+  transition: background 0.2s var(--lm-ease);
+}
+
+[data-lumen] .lm-dv-switch::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  background: var(--lm-ink3);
+  transition: transform 0.2s var(--lm-ease), background 0.2s var(--lm-ease);
+}
+
+[data-lumen] .lm-dv-switch[aria-checked="true"] {
+  background: color-mix(in oklab, var(--lm-a1) 45%, transparent);
+  border-color: var(--lm-a1);
+}
+
+[data-lumen] .lm-dv-switch[aria-checked="true"]::after {
+  transform: translateX(14px);
+  background: var(--lm-ink);
+}
+
+[data-lumen] .lm-dv-switch[aria-checked="true"]:dir(rtl)::after {
+  transform: translateX(-14px);
+}
+
+[data-lumen] .lm-dv-memf {
+  margin: auto 0 0;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--lm-line);
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-dv-memf b {
+  color: var(--lm-ink);
+  font-weight: 500;
+  margin-inline-end: 6px;
+}
+
+/* ---------- actions, grown again ---------- */
+
+[data-lumen] .lm-dv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block-start: 12px;
+}
+
+[data-lumen] .lm-dv-primary {
+  background: var(--lm-primary-bg);
+  color: var(--lm-primary-ink);
+  border-color: transparent;
+}
+
+[data-lumen] .lm-btn[data-danger] {
+  color: var(--lm-bad);
+  border-color: color-mix(in oklab, var(--lm-bad) 45%, transparent);
+}
+
+[data-lumen] .lm-dv-grown {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+[data-lumen] .lm-dv-lead {
+  margin: 0;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.4;
+  color: var(--lm-ink);
+}
+
+/* ---------- the showcase's time jump ---------- */
+
+[data-lumen] .lm-canvas:has(> .lm-dv-jump) {
+  position: relative;
+}
+
+[data-lumen] .lm-dv-jump {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-bp);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  pointer-events: none;
+  opacity: 0;
+  background: color-mix(in oklab, var(--lm-bg) 78%, transparent);
+  backdrop-filter: blur(6px);
+  border-radius: var(--lm-r);
+  animation: lm-dv-jump 1.6s var(--lm-ease) forwards;
+}
+
+[data-lumen] .lm-dv-jump b {
+  font-family: var(--lm-heading);
+  font-weight: 300;
+  font-size: var(--lm-fs-title);
+  letter-spacing: -0.04em;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-dv-jump span {
+  font-family: var(--lm-mono);
+  font-weight: 500;
+  font-size: var(--lm-fs-label);
+  letter-spacing: var(--lm-track-label);
+  text-transform: uppercase;
+  color: var(--lm-a1);
+}
+
+@keyframes lm-dv-jump {
+  0% {
+    opacity: 0;
+    filter: blur(12px);
+    transform: scale(1.04);
+  }
+  30%,
+  70% {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    filter: blur(10px);
+    transform: scale(0.97);
+  }
+}
+
+@keyframes lm-dv-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes lm-dv-bar {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes lm-dv-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-4deg) scale(1.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-dv-viz > *,
+  [data-lumen] .lm-dv-node,
+  [data-lumen] .lm-dv-kc,
+  [data-lumen] .lm-dv-er > i em,
+  [data-lumen] .lm-dv-stamp {
+    animation: none;
+  }
+  [data-lumen] .lm-dv-jump {
+    display: none;
+  }
+  [data-lumen] .lm-dv-path,
+  [data-lumen] .lm-dv-switch,
+  [data-lumen] .lm-dv-switch::after {
+    transition: none;
+  }
+}

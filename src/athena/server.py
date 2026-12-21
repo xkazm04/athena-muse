@@ -40,6 +40,7 @@ from athena.buildup import routes as routes_buildup
 from athena.chores import routes_chores
 from athena.connectors import routes as routes_connectors
 from athena.contracts import VERSION
+from athena.develop import routes as routes_develop
 from athena.drafts import routes as routes_drafts
 from athena.engine import Engine
 from athena.errors import ApiError
@@ -125,6 +126,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_links.routes(daemon),  # connected apps (spark llm-tooling-wiring)
         *routes_voice.routes(daemon),  # hearing the person, reading her words out
         *routes_buildup.routes(daemon),  # ADR 0080, 0091: a project from one sentence
+        *routes_develop.routes(daemon),  # ADR 0081, ADR 0094: after delivery, and the Reuse playbooks
         *peer_wiring.install(daemon),
         *routes_planned.routes(),  # ADR 0080: last, so a built route always matches first
     ]
