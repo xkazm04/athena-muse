@@ -12,7 +12,9 @@ The outcome is one engine judgement, overruled by the code: a last draft with a 
 conversation back. Only the latest rehearsal is kept; the edits the person marked stay as examples.
 
 The person marks each twin draft: `me`, `not_me`, or `edited` with their own words, which become a
-voice example. A draft marked `me` unedited never becomes one.
+voice example. A draft marked `me` unedited never becomes one. Every mark also makes the draft one of
+the project's judged examples, redacted (ADR 0053), changed with the mark while the rehearsal is the
+latest.
 """
 
 from __future__ import annotations
@@ -41,6 +43,7 @@ from athena.contracts import (
 from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
+from athena.replay import examples
 from athena.twins import claims, reach, view
 from athena.twins.decide import DraftFacts, decide, level
 from athena.twins.panels import MONEY
@@ -244,6 +247,7 @@ def _play(daemon: Daemon, engine: Engine, twin_id: str, space_id: str, goal: str
         for old in [m for m in twins.rows("missions", twin_id) if m.get("practice")]:
             twins.drop("turns", old["id"])
             twins.drop("missions", twin_id, old["id"])
+            examples.forget_practice(daemon, old["id"])  # its marked drafts stay as examples
         page, where = _open_page(daemon, twin_id, who)
         mission: dict[str, Any] = {
             "id": mint(MISSION_PREFIX),
@@ -271,9 +275,10 @@ def _play(daemon: Daemon, engine: Engine, twin_id: str, space_id: str, goal: str
         try:
             for _ in range(TWIN_TURNS_MAX):
                 their_last = next((t["text"] for t in reversed(turns) if t["side"] == "other"), "")
-                turn, stuck = _twin_turn(
+                turn, stuck, drafted = _twin_turn(
                     daemon, engine, space_id, system, goal, who, turns, (nevers, mine), their_last, channel
                 )
+                examples.held(daemon, space_id, "rehearsal", f"{mission['id']}-{turn['id']}", drafted)
                 turns.append(turn)
                 page = _keep(daemon, twin_id, space_id, mission, turn, page)
                 yield {"type": "turn", "turn": turn}
@@ -328,8 +333,9 @@ def _twin_turn(
     lines: tuple[list[str], list[str]],
     their_last: str,
     channel: TwinChannel,
-) -> tuple[MissionTurn, bool]:
-    """One twin turn; `lines` is (the never lines, the person's own words its claims may rest on)."""
+) -> tuple[MissionTurn, bool, examples.Drafted]:
+    """One twin turn; `lines` is (the never lines, the person's own words its claims may rest on). With
+    the turn, what it read, kept until the person marks it (ADR 0053)."""
     nevers, mine = lines
     kind: TwinMessageKind = "reply" if any(t["side"] == "twin" for t in turns) else "first_message"
     so_far = fenced(_transcript(turns, who), "practice", THREAD_CAP) if turns else "(nothing yet)"
@@ -351,8 +357,10 @@ def _twin_turn(
     )
     found, stuck = code_risks(nevers, their_last, text)
     # its claims, grounded as a mission's are (ADR 0037); the practice has no messages of the person's
-    found += claims.steering(t["text"] for t in turns if t["side"] == "other")
-    found += claims.unsupported(text, claims.grounds(mine, [t["text"] for t in turns], []))
+    theirs = [t["text"] for t in turns if t["side"] == "other"]
+    found += claims.steering(theirs)
+    ground = claims.grounds(mine, [t["text"] for t in turns], [])
+    found += claims.unsupported(text, ground)
     risks = merged(found, drafted.get("risks"))
     facts = DraftFacts(kind=kind, confidence=confidence, risks=tuple(risks))
     ruling = decide(channel, facts, twin_live=True, now=clock_now())  # shown, never sent: nothing is spent
@@ -371,7 +379,30 @@ def _twin_turn(
         turn["reason"] = ruling.reason
     if level(channel, kind) == "auto":
         turn["bar"] = channel["bar"]
-    return turn, stuck
+    kept = examples.Drafted(
+        engine=engine.id,
+        model=engine.model,
+        kind=kind,
+        channel=channel["kind"],
+        bar=channel["bar"],
+        with_=who,
+        draft=text,
+        decision=ruling.decision,
+        reason=ruling.reason,
+        confidence=confidence,
+        risks=risks,
+        system=system,
+        user=user,
+        mine=ground.mine,
+        thread=ground.thread,
+        theirs=theirs,
+        people=[],
+        to="",
+        their_last=their_last,
+        nevers=nevers,
+        names=[who],
+    )
+    return turn, stuck, kept
 
 
 def _outcome(
@@ -490,13 +521,14 @@ def mark(daemon: Daemon, twin_id: str, body: dict[str, Any]) -> None:
         raise ApiError("bad_request", "only the twin's drafts are marked")
     example_id = f"{rehearsal['id']}-{turn_id}"
     turn["mark"] = cast("TwinMark", given)
+    words: str | None = None
     if given == "edited":
         text = (edited or "").strip()
         if not 1 <= len(text) <= TEXT_MAX:
             raise ApiError("bad_request", f"write your version in 1 to {TEXT_MAX} characters")
         if text == turn["text"].strip():
             raise ApiError("bad_request", "that is the draft as it was; mark it 'that's me' instead")
-        turn["edited_text"] = text
+        words = turn["edited_text"] = text
         twins.save(
             "examples",
             twin_id,
@@ -508,6 +540,7 @@ def mark(daemon: Daemon, twin_id: str, body: dict[str, Any]) -> None:
         turn.pop("edited_text", None)
         twins.drop("examples", twin_id, example_id)
     twins.save("turns", rehearsal["id"], row["space_id"], turn_id, turn)
+    examples.judged(daemon, example_id, examples.MARKED[cast("TwinMark", given)], words)  # ADR 0053
     twins.touch(twin_id)
 
 

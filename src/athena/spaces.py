@@ -29,7 +29,15 @@ from athena.contracts import (
 from athena.drafts.store import remove_folder
 from athena.errors import ApiError
 from athena.settings import ACTIVE_SPACE_KEY
-from athena.store import AGENT_TABLES, APP_TABLES, AUDIT_TABLES, RECORD_TABLES, TWIN_TABLES, Store
+from athena.store import (
+    AGENT_TABLES,
+    APP_TABLES,
+    AUDIT_TABLES,
+    RECORD_TABLES,
+    REPLAY_TABLES,
+    TWIN_TABLES,
+    Store,
+)
 
 _DEFAULT_PORTS = {"http": 80, "https": 443}
 MODEL_MAX = 100  # a project's own model name (ADR 0032 as amended)
@@ -319,7 +327,7 @@ class Spaces:
         cards, drafts (rows, then their folders once the rows are gone), files, sites (ADR 0014),
         records and the report (business Phase 1), every twin and its parts, its apps and their
         sealed tokens (ADR 0025), the agents it connected and their notes, the receipts of what was
-        done in it (ADR 0041), then the space."""
+        done in it (ADR 0041), the drafts the person judged (ADR 0053), then the space."""
         if space_id == "" or not self.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
         with self._busy.closing(space_id), self._store.tx() as db:
@@ -338,7 +346,8 @@ class Spaces:
                 )
             ]
             kept = ("memory", "memory_trash", "turns", "cards", "page_reads", "drafts", "files", "sites")
-            for table in (*kept, *RECORD_TABLES, *TWIN_TABLES, *APP_TABLES, *AGENT_TABLES, *AUDIT_TABLES):
+            erased = (*RECORD_TABLES, *TWIN_TABLES, *APP_TABLES, *AGENT_TABLES, *AUDIT_TABLES, *REPLAY_TABLES)
+            for table in (*kept, *erased):
                 db.execute(f"DELETE FROM {table} WHERE space_id = ?", (space_id,))
             db.execute("DELETE FROM spaces WHERE id = ?", (space_id,))
             db.execute(

@@ -2261,6 +2261,70 @@ export interface PasteBody {
   channel: ChannelKind;
 }
 
+// Replay before switching (ADRs 0053-0055).
+/** A project's judged examples kept, newest first (ADR 0053). */
+export const EXAMPLES_MAX = 500;
+/** A mission's held draft, or a rehearsal's draft. */
+export type ExampleSource = "mission" | "rehearsal";
+/** Signed as it was (or "that's me"), signed with the person's edit, declined (or "not me"). */
+export type ExampleVerdict = "yes" | "edited" | "no";
+/** How the draft was ruled when it was made (ADR 0009). */
+export interface ExampleRuling {
+  decision: SendDecision;
+  /** When it waited. */
+  reason?: WaitReason;
+  confidence: number;
+  /** Redacted. */
+  risks: string[];
+}
+/** How many distinct values of each kind the redactor replaced with a stand-in. */
+export interface ExampleRedacted {
+  addresses: number;
+  phones: number;
+  amounts: number;
+  names: number;
+}
+/** What the model read, redacted: what a replay sends to an engine, and nothing else. */
+export interface ExampleContext {
+  system: string;
+  /** The conversation inside it is still fenced as untrusted data. */
+  user: string;
+}
+/**
+ * One twin draft the person judged (ADR 0053), kept redacted. `words` is the person's own version when
+ * they edited it. `context` comes only with GET /spaces/{id}/examples/{ex_id}.
+ */
+export interface JudgedExample {
+  /** `ex_...` */
+  id: string;
+  space_id: string;
+  source: ExampleSource;
+  verdict: ExampleVerdict;
+  /** When it was drafted. */
+  created: string;
+  /** When the person judged it (a rehearsal's latest mark). */
+  judged: string;
+  kind: TwinMessageKind;
+  channel: ChannelKind;
+  /** The channel's bar when it was drafted. */
+  bar: number;
+  /** The engine that drafted it. */
+  engine: EngineId;
+  model: string;
+  /** Redacted. */
+  draft: string;
+  /** Redacted. */
+  words?: string;
+  ruling: ExampleRuling;
+  redacted: ExampleRedacted;
+  /** How long what the model read is. */
+  context_chars: number;
+  context?: ExampleContext;
+}
+export interface ExampleList {
+  examples: JudgedExample[];
+}
+
 export const ROUTES = {
   health: "/health",
   engine: "/engine",
@@ -2369,4 +2433,6 @@ export const ROUTES = {
   routine_run: "/routines/{id}/run",
   routine_runs: "/routines/{id}/runs",
   twin_paste: "/twins/{id}/paste",
+  space_examples: "/spaces/{id}/examples",
+  space_example: "/spaces/{id}/examples/{ex_id}",
 } as const;

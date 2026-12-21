@@ -30,6 +30,9 @@ the poller drafts again. Every send carries an idempotency key (`send_key`); a s
 never came keeps that key pending, and the next try first looks for it in the thread and in Sent
 mail, recording it as sent when it is there instead of sending twice.
 
+A held draft keeps what it read (`replay.examples`, ADR 0053); signed or declined, it becomes one of
+the project's judged examples, redacted. A draft set aside is forgotten.
+
 What only the daemon needs is kept on the mission's row under `_` keys, which the wire never shows:
 the address it writes to, the subject, the Gmail messages already turned into turns, the message it
 last answered, the card waiting on the person and an automatic send whose outcome is unknown.
@@ -72,6 +75,7 @@ from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.gate import SetAside
+from athena.replay import examples
 from athena.twins import catalogue, claims, grants, view
 from athena.twins.decide import DraftFacts, Ruling, decide, level
 from athena.twins.human import asks_for_human
@@ -395,8 +399,10 @@ def _answer(
     if not text:
         raise EngineError("The twin wrote nothing")
     found, _ = code_risks(nevers, their_last, text)
-    found += _steered([m.text for m in messages if not is_mine(m, account_of(daemon))])
-    found += claims.unsupported(text, _grounds(daemon, twin_id, mission, messages), to=mission["_to"])
+    theirs = [m.text for m in messages if not is_mine(m, account_of(daemon))]
+    found += _steered(theirs)
+    ground = _grounds(daemon, twin_id, mission, messages)
+    found += claims.unsupported(text, ground, to=mission["_to"])
     risks = merged(found, drafted.get("risks"))
     confidence = _percent(drafted.get("confidence"))
     channel = channel_of(daemon, twin_id, "gmail")
@@ -454,6 +460,30 @@ def _answer(
         turn["draft"] = card["args"]["draft"]
         twins.save("turns", mission["id"], space_id, turn["id"], dict(turn))
         sent_note = "Its draft waits for your signature."
+        drafted_as = examples.Drafted(
+            engine=engine.id,
+            model=engine.model,
+            kind=kind,
+            channel="gmail",
+            bar=channel["bar"],
+            with_=str(mission["with"]),
+            draft=text,
+            decision=ruling.decision,
+            reason=ruling.reason,
+            confidence=confidence,
+            risks=risks,
+            system=system,
+            user=user,
+            mine=ground.mine,
+            thread=ground.thread,
+            theirs=theirs,
+            people=sorted(ground.people),
+            to=str(mission["_to"]),
+            their_last=their_last,
+            nevers=nevers,
+            names=[name for m in messages for name, _ in getaddresses([m.sender, m.to]) if name],
+        )
+        examples.held(daemon, space_id, "mission", str(card["args"]["draft"]), drafted_as)
     return _after(daemon, twin_id, space_id, mission, (state, note, sure), sent_note, asked_money=asked_money)
 
 
@@ -967,6 +997,7 @@ def _set_aside(
     """The signed draft no longer fits the conversation: its turn goes, the mission forgets what it
     answered so the poller drafts again from the conversation as it is, and the card ends set aside."""
     daemon.twins.drop("turns", mission["id"], str(args.get("turn", "")))
+    examples.forget(daemon, str(args.get("draft", "")))  # never judged: it is no example (ADR 0053)
     mission.pop("_card", None)
     mission.pop("_answered", None)
     again = " It drafts again from the conversation as it is now." if mission["state"] == "open" else ""
@@ -997,6 +1028,7 @@ def _signed(
         if edited:
             turn["edited_text"] = text
         daemon.twins.save("turns", mission_id, space_id, turn["id"], turn)
+    examples.judged(daemon, str(args.get("draft", "")), "edited" if edited else "yes", text)
     if edited:
         daemon.twins.save(
             "examples",
@@ -1031,6 +1063,7 @@ def declined(daemon: Daemon, card: Card) -> None:
             mission["note"] = cut(f"{mission.get('note', '')} You chose not to file it.".strip(), DETAIL_MAX)
         else:
             daemon.twins.drop("turns", mission_id, str(args.get("turn", "")))
+            examples.judged(daemon, str(args.get("draft", "")), "no")
             mission.pop("_card", None)
             if mission["state"] == "open":
                 mission.update(

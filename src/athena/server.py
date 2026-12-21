@@ -46,6 +46,7 @@ from athena.peer import devices as peer_devices
 from athena.peer import wiring as peer_wiring
 from athena.peer.listener import DEFAULT_PEER_PORT as PEER_PORT
 from athena.records import routes as routes_records
+from athena.replay import routes as routes_replay
 from athena.report import routes as routes_report
 from athena.routines import routes as routes_routines
 from athena.routines.host import TICK_S, Host
@@ -114,6 +115,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_report.routes(daemon),
         *routes_routines.routes(daemon),
         *routes_apps.routes(daemon),
+        *routes_replay.routes(daemon),
         *peer_wiring.install(daemon),
     ]
 

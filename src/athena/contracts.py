@@ -2426,6 +2426,67 @@ class PasteBody(TypedDict):
     channel: ChannelKind
 
 
+# --- replay before switching (ADRs 0053-0055) -------------------------------------------------------
+
+EXAMPLES_MAX = 500  # a project's judged examples kept, newest first (ADR 0053)
+
+ExampleSource = Literal["mission", "rehearsal"]  # a mission's held draft, or a rehearsal's draft
+# signed as it was (or marked "that's me"), signed with the person's edit, declined (or "not me")
+ExampleVerdict = Literal["yes", "edited", "no"]
+
+
+class ExampleRuling(TypedDict):
+    """How the draft was ruled when it was made (ADR 0009): the decision, why it waited, and its facts."""
+
+    decision: SendDecision
+    reason: NotRequired[WaitReason]  # when it waited
+    confidence: int
+    risks: list[str]  # redacted
+
+
+class ExampleRedacted(TypedDict):
+    """How many distinct values of each kind the redactor replaced with a stand-in."""
+
+    addresses: int
+    phones: int
+    amounts: int
+    names: int
+
+
+class ExampleContext(TypedDict):
+    """What the model read, redacted: what a replay sends to an engine, and nothing else."""
+
+    system: str
+    user: str  # the conversation inside it is still fenced as untrusted data
+
+
+class JudgedExample(TypedDict):
+    """One twin draft the person judged (ADR 0053), kept redacted. `words` is the person's own version
+    when they edited it. `context` comes only with GET /spaces/{id}/examples/{ex_id}."""
+
+    id: str  # `ex_...`
+    space_id: str
+    source: ExampleSource
+    verdict: ExampleVerdict
+    created: str  # when it was drafted
+    judged: str  # when the person judged it (a rehearsal's latest mark)
+    kind: TwinMessageKind
+    channel: ChannelKind
+    bar: int  # the channel's bar when it was drafted
+    engine: EngineId  # the engine that drafted it
+    model: str
+    draft: str  # redacted
+    words: NotRequired[str]  # redacted
+    ruling: ExampleRuling
+    redacted: ExampleRedacted
+    context_chars: int  # how long what the model read is
+    context: NotRequired[ExampleContext]
+
+
+class ExampleList(TypedDict):
+    examples: list[JudgedExample]
+
+
 # --- routes ---------------------------------------------------------------------------------------
 
 ROUTES = {
@@ -2536,4 +2597,6 @@ ROUTES = {
     "routine_run": "/routines/{id}/run",
     "routine_runs": "/routines/{id}/runs",
     "twin_paste": "/twins/{id}/paste",
+    "space_examples": "/spaces/{id}/examples",
+    "space_example": "/spaces/{id}/examples/{ex_id}",
 }
