@@ -19,6 +19,11 @@ every project:
 - A record kept any time Python could parse. `9999-12-31` was accepted as a due date, and the overdue
   arithmetic (a date alone is due by the end of its day) overflowed: `GET /spaces` failed for every
   project as long as that record stood.
+- Pending settled an `unknown` receipt when any receipt with its key said `ok` or `failed`. A failure
+  before an uncertain try hid it, and two uncertain tries of one action were two lines. Track S
+  (ADR 0056) left one case open: a re-send the person asked for that Gmail refused wrote a `failed`
+  receipt with the send's key, which settled the `unknown` one of the first try, while the card still
+  waited and said the first try may have gone. Once declined, nothing said so any more.
 
 ## Decision
 
@@ -36,11 +41,29 @@ every project:
    read in UTC never leaves it. A time outside is refused in words when it is written; one kept before
    this rule reads as no time (`due_by` answers none), so no list fails on it. The text is kept as it
    was written.
+3. **The latest outcome per key decides what may have happened.** A key is one action's attempts
+   (ADR 0056); attempts stay history, and pending reads them as one:
+   - a key may have happened while its newest `unknown` receipt has no `ok` after it, wherever that
+     `ok` was written (a run, a settle on waking, a twin's reconcile);
+   - a `failed` attempt ends only itself. A refusal says the attempt it ends did not go, and nothing
+     of an earlier one: a re-send the person asked for that is refused leaves the first try's
+     `unknown` standing;
+   - a key is one line, its newest `unknown` receipt;
+   - a waiting card of the project that carries the key says it instead, as before. Declined, the card
+     says nothing any more, and the receipt is listed: the first try may still have gone, and the
+     person is told so once, with "check before trying again";
+   - a twin's automatic send keeps its rule (ADR 0056): listed while a mission keeps its key pending.
+
+   So the open case is coherent: while the card waits it is the one line and says the send may have
+   gone; declined, the `unknown` receipt says it. Settled `unknown` keys are read in one query per
+   project, never one per key.
 
 ## Consequences
 
 - A figure, a count or a decision to drop a part never depends on which records fit on one page.
 - A time a source writes outside the range is refused, so a routine that reads a page dated 9999-12-31
   keeps nothing for it rather than a record no computation can use.
+- An `unknown` stays on the list until an `ok` with its key: there is no way yet to mark one checked,
+  and a declined card's send is not looked for again on waking.
 - A computation now holds every latest revision of the kinds it reads in memory at once. For the kinds
   pending and the report read (requests, promises, stats, tracks) that is one row per key.

@@ -7,10 +7,16 @@ the rules are tested without a daemon. Each item is one plain line and a referen
 - **twin_draft**: a twin's message, web message or note held for a signature (a waiting `twin_send`,
   `twin_send_web` or `twin_note` card). One whose send went unconfirmed says it may have gone already.
 - **card**: any other card waiting for a signature.
-- **unknown**: an action that may have happened, a receipt whose outcome is `unknown` (ADR 0041) that
-  nothing settled since. Settled means: a later receipt with the same key says ok or failed; for a
-  signed card, the card is listed itself while it waits; for a twin's automatic send, no mission keeps
-  its key pending any more (the reconcile found it, or dropped it when the conversation moved on).
+- **unknown**: an action that may have happened: a key (one action's attempts, ADR 0056) whose newest
+  `unknown` receipt (ADR 0041) has no `ok` after it. The latest outcome per key decides (ADR 0061):
+  - an `ok` settles every `unknown` before it: it went;
+  - a `failed` attempt ends only itself: a refused re-send says nothing of the try before it, and a
+    failure before an uncertain try never hides it;
+  - a key is one line, its newest `unknown` receipt, and none while a waiting card of the project
+    carries it: the card says it may have gone already. Declined, the card no longer does, and the
+    receipt is listed again;
+  - a twin's automatic send is listed only while a mission keeps its key pending (the reconcile found
+    it, or let it go when the conversation moved on).
 - **overdue_request**, **overdue_commitment**: a request or a promise still open past its due time
   (`report.compute.overdue`, read at `now`).
 - **routine_failing**: an open project's routine, on, whose last run failed.
@@ -70,11 +76,21 @@ class Inputs:
 
     space_id: str
     cards: list[Card] = field(default_factory=list)  # its waiting cards
-    unknown: list[Receipt] = field(default_factory=list)  # its receipts whose outcome is unknown
-    settled: frozenset[str] = frozenset()  # keys a later receipt settled (ok or failed)
+    unknown: list[Receipt] = field(default_factory=list)  # its unknown receipts, oldest first
+    settled: frozenset[str] = frozenset()  # keys an `ok` came after the newest `unknown` of (it went)
     open_keys: frozenset[str] = frozenset()  # keys a twin's mission still keeps pending
     records: list[RecordItem] = field(default_factory=list)  # its latest requests and promises
     routines: list[Routine] = field(default_factory=list)  # its routines (none for a closed project)
+
+
+#: The keys of a project's `unknown` receipts that an `ok` with the same key came after (ADR 0061): it
+#: went. A `failed` one settles nothing before it. One read, however many keys.
+WENT = (
+    "SELECT idem_key FROM receipts WHERE idem_key IN"
+    " (SELECT idem_key FROM receipts WHERE space_id = ? AND outcome = 'unknown')"
+    " GROUP BY idem_key"
+    " HAVING MAX(CASE WHEN outcome = 'ok' THEN rowid END) > MAX(CASE WHEN outcome = 'unknown' THEN rowid END)"
+)
 
 
 def gather(daemon: Daemon, space_id: str) -> Inputs:
@@ -82,11 +98,7 @@ def gather(daemon: Daemon, space_id: str) -> Inputs:
     cards = [c for c in daemon.gate.list("waiting") if c["space_id"] == space_id]
     store = daemon.store
     unknown = daemon.receipts.unknown(space_id)
-    keys = {r["key"] for r in unknown}
-    settled: set[str] = set()
-    for key in keys:
-        if any(r["outcome"] in ("ok", "failed") for r in daemon.receipts.by_key(key)):
-            settled.add(key)
+    settled = {r["idem_key"] for r in store.query(WENT, (space_id,))} if unknown else set()
     open_keys: set[str] = set()
     records: list[RecordItem] = []
     routines: list[Routine] = []
@@ -206,12 +218,18 @@ def build(inputs: Inputs, now: datetime) -> PendingView:
     """What waits on the person in one project at `now`. Pure."""
     items: list[PendingItem] = [_card(c) for c in inputs.cards]
     waiting = {c["id"] for c in inputs.cards}
-    for receipt in inputs.unknown:
-        if receipt["key"] in inputs.settled:
+    newest: dict[str, Receipt] = {}  # per key, its newest unknown receipt: one line for one action
+    carried: set[str] = set()  # keys a waiting card carries
+    for receipt in inputs.unknown:  # oldest first
+        newest[receipt["key"]] = receipt
+        if receipt.get("card_id") in waiting:
+            carried.add(receipt["key"])
+    for key, receipt in newest.items():
+        if key in inputs.settled:  # an ok came after it: it went
             continue
-        if receipt.get("card_id") in waiting:  # the card says it, while it waits
+        if key in carried:  # the card says it, while it waits
             continue
-        if receipt["actor"] == "twin" and receipt["key"] not in inputs.open_keys:
+        if receipt["actor"] == "twin" and key not in inputs.open_keys:
             continue  # its mission settled it against Sent mail, or let it go
         items.append(_unknown(receipt))
     for record in inputs.records:
