@@ -213,7 +213,7 @@ def test_settings_match() -> None:
     for name in unions:
         assert _ts_union(name) == set(typing.get_args(getattr(contracts, name))), name
     shapes = ("Look", "LookBody", "EngineOption", "SettingsView", "EngineChoiceBody", "EngineStatus")
-    shapes += ("LocalOnlyBody", "KeySources", "EngineKeyBody")
+    shapes += ("LocalOnlyBody", "KeySources", "EngineKeyBody", "SpaceEngineBody")
     for name in (*shapes, "AppEvent"):
         assert _ts_interface_keys(name) == _py_keys(name), name
 

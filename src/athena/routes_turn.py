@@ -111,8 +111,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         text, space_id = data.get("text"), data.get("space_id", "")
         if not isinstance(text, str) or not isinstance(space_id, str):
             raise ApiError("bad_request", "send text and space_id as strings")
-        try:
-            engine = engine_mod.for_daemon(daemon, keys, transport=TRANSPORT)
+        try:  # the project's own engine when it has one (ADR 0032 as amended)
+            engine = engine_mod.for_daemon(daemon, keys, space_id=space_id, transport=TRANSPORT)
         except EngineError as e:
             raise ApiError("engine_unavailable", e.reason) from e
         events = run_turn(daemon, engine, text, space_id)  # raises the 4xx before any streaming

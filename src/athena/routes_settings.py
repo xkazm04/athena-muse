@@ -70,16 +70,35 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
         return JSONResponse(view(daemon, keys))
 
     async def engine(request: Request) -> Response:
-        wanted = (await _body(request)).get("engine")
+        wanted = runnable_or_refuse((await _body(request)).get("engine"))
+        daemon.settings.set(ENGINE_KEY, wanted)
+        announce()
+        return JSONResponse(view(daemon, keys))
+
+    def runnable_or_refuse(wanted: object) -> EngineId:
         if wanted not in ENGINE_IDS:
             raise ApiError("bad_request", f"engine must be one of {', '.join(ENGINE_IDS)}")
         offered = engine_mod.options(keys, local_only=daemon.settings.local_only())
         option = next(o for o in offered if o["id"] == wanted)
         if option["readiness"] in ("no_key", "not_installed", "refused"):
             raise ApiError("engine_unavailable", option.get("reason", "that engine cannot run here"))
-        daemon.settings.set(ENGINE_KEY, cast("str", wanted))
-        announce()
-        return JSONResponse(view(daemon, keys))
+        return cast("EngineId", wanted)
+
+    async def space_engine(request: Request) -> Response:
+        # A project's own engine and model, over the Settings choice (ADR 0032 as amended).
+        space_id = request.path_params["id"]
+        if request.method == "DELETE":
+            summary = daemon.spaces.clear_engine(space_id)
+        else:
+            body = await _body(request)
+            daemon.spaces.get(space_id)  # an unknown project is a 404 before the engine
+            wanted = runnable_or_refuse(body.get("engine"))
+            model = body.get("model", "")
+            if wanted == "scripted" and model:
+                raise ApiError("bad_request", "the simulated engine takes no model")
+            summary = daemon.spaces.set_engine(space_id, wanted, model)
+        daemon.events.publish({"type": "space_changed", "space_id": space_id})
+        return JSONResponse(summary)
 
     async def local_only(request: Request) -> Response:
         # Turning it on never moves the choice: a chosen cloud engine stops with the reason (ADR 0034).
@@ -95,4 +114,5 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
         Route(ROUTES["settings_look"], look, methods=["POST"]),
         Route(ROUTES["settings_engine"], engine, methods=["POST"]),
         Route(ROUTES["settings_local_only"], local_only, methods=["POST"]),
+        Route(ROUTES["space_engine"], space_engine, methods=["POST", "DELETE"]),
     ]

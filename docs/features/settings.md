@@ -63,6 +63,13 @@ and the stored choice is shown again.
   host is `api.anthropic.com`, so `ANTHROPIC_BASE_URL` pointing elsewhere is refused. Calls are priced
   in `engine/prices.py` as estimates (est.). An Anthropic key never makes it the engine on its own:
   it runs only when chosen in Settings or pinned by `ATHENA_ENGINE`.
+- **A project's own engine** (ADR 0032 as amended). `POST /spaces/{id}/engine` (`{engine, model?}`)
+  gives a project its own engine and model, refused in the same words as a Settings choice that
+  cannot run; `DELETE` puts it back on Settings; `SpaceSummary` shows `engine` and `model` when set.
+  The project's turns, report, routines, twin and drafts build it through
+  `engine.for_daemon(..., space_id=...)`, over the Settings choice, `ATHENA_ENGINE` and (for the
+  model) `ATHENA_MODEL`. One that cannot run stops that project's turns with the reason, worded for the
+  project; no other engine takes them. Local-only holds for it too.
 - **The keys' custody** (ADR 0033 as amended, `src/athena/keys.py`). One key per provider, Meta's
   for Muse and Anthropic's for the Claude API, each sealed under its own name (`model-key.meta`,
   `model-key.anthropic`); its environment variable (`META_API_KEY`, `ANTHROPIC_API_KEY`) wins.
@@ -112,6 +119,13 @@ and the stored choice is shown again.
   environment variable, the key route's `provider` and Settings' `keys`, an Anthropic key alone never
   choosing Claude, a choice without a key stopping, the default model and `ATHENA_MODEL`, an address
   off the manifest and local-only refused, and a turn through the daemon priced as an estimate.
+- `tests/test_engine_per_project.py` (16 cases): a project from before the columns following
+  Settings, the route setting and clearing a project's engine and model, its refusals in plain words
+  (bad engine, bad model, the simulated engine with a model, an engine that cannot run, an unknown
+  project), two projects' turns running on their own engines and models (local and the Claude API)
+  while the core stays on Settings, a project's engine beating the Settings choice and the pin, one
+  that cannot run stopping only that project with its own wording, local-only refusing it, the
+  report, twin, draft and turn surfaces building for their project, and a routine's host doing so.
 - `tests/test_keys.py`: the platform seal round-trips and survives a reopen (DPAPI ciphertext holds
   no plaintext on Windows), a plain file moved in once, a failed move keeping the file and saying so,
   no seal refusing a save, delete destroying the sealed value and any plain file, the file seal
@@ -125,6 +139,9 @@ and the stored choice is shown again.
 - Not yet seen in a running Tauri window; the gates above are the evidence.
 
 ## Limits
+
+- The desktop has no control for a project's own engine yet (the route and the `SpaceSummary` fields
+  are there), and `GET /engine` and the bar's lamp show the Settings choice, not the open project's.
 
 - The desktop has no field for the Anthropic key yet: the route and `api.saveKey(key, "anthropic")`
   are there. The Claude API engine sends no prompt-cache marks, sets no effort (the model's default)

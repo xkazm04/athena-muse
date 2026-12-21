@@ -173,13 +173,14 @@ def default_engine(keys: KeyStore) -> EngineId:
     return "muse" if runnable("muse", keys) else "scripted"
 
 
-def chosen_blocked(engine_id: EngineId) -> str:
-    """The plain-words stop when the engine chosen in Settings cannot run: which engine, why, and
-    that Settings is where to choose another. Athena does not switch engines on her own."""
+def chosen_blocked(engine_id: EngineId, *, project: bool = False) -> str:
+    """The plain-words stop when the chosen engine cannot run: which engine, why, and where to choose
+    another (Settings, or the project that chose it). Athena does not switch engines on her own."""
     lacks, fix = LACKS[engine_id]
+    where = "for this project" if project else "in Settings"
     return (
-        f"{LABELS[engine_id]} is chosen in Settings but cannot run here: {lacks}. "
-        f"{fix}, or choose another engine in Settings; Athena does not switch engines on her own"
+        f"{LABELS[engine_id]} is chosen {where} but cannot run here: {lacks}. "
+        f"{fix}, or choose another engine {where}; Athena does not switch engines on her own"
     )
 
 
@@ -230,7 +231,12 @@ def _refusal(engine_id: EngineId, *, local_only: bool) -> str | None:
 
 
 def _reason(
-    engine_id: EngineId, keys: KeyStore, *, from_setting: bool, local_only: bool = False
+    engine_id: EngineId,
+    keys: KeyStore,
+    *,
+    from_setting: bool,
+    local_only: bool = False,
+    project: bool = False,
 ) -> str | None:
     refused = _refusal(engine_id, local_only=local_only)
     if refused is not None:
@@ -238,7 +244,7 @@ def _reason(
     if runnable(engine_id, keys):
         return None
     if from_setting:
-        return chosen_blocked(engine_id)
+        return chosen_blocked(engine_id, project=project)
     return NO_KEYS[engine_id] if engine_id in KEYED else NOT_INSTALLED[engine_id]
 
 
@@ -318,14 +324,17 @@ def build_engine(
     keys: KeyStore,
     *,
     stored: str = "",
+    model: str = "",
+    project: bool = False,
     local_only: bool = False,
     transport: httpx.BaseTransport | None = None,
     runner: Runner | None = None,
 ) -> Engine:
     """Builds the chosen engine, or says in plain words why it cannot. `stored` is the Settings
-    choice (ADR 0012); `local_only` refuses any engine whose manifest sends the words off this
-    computer (ADR 0034); `runner` replaces the CLI subprocess call (tests). The daemon's surfaces
-    build through `for_daemon`, which reads both from its rows."""
+    choice (ADR 0012), or with `project` the project's own, and `model` its own model over the
+    environment's (ADR 0032 as amended); `local_only` refuses any engine whose manifest sends the
+    words off this computer (ADR 0034); `runner` replaces the CLI subprocess call (tests). The
+    daemon's surfaces build through `for_daemon`, which reads all of them from its rows."""
     from athena.engine.claude_api import ClaudeApiEngine
     from athena.engine.claude_code import ClaudeCodeEngine
     from athena.engine.cli import which
@@ -336,10 +345,12 @@ def build_engine(
     engine_id = choose(keys, stored)
     if engine_id == "scripted":
         return ScriptedEngine()
-    why = _reason(engine_id, keys, from_setting=_known(stored) is not None, local_only=local_only)
+    why = _reason(
+        engine_id, keys, from_setting=_known(stored) is not None, local_only=local_only, project=project
+    )
     if why is not None:  # it stops the turn; no other engine takes it (ADR 0032, ADR 0034)
         raise EngineError(why)
-    model = engine_model(engine_id)
+    model = model.strip() or engine_model(engine_id)
     if engine_id in ("muse", "muse_code") and "contributor" in model.lower():
         raise EngineError("That model trains on your content, so Athena will not use it")
     address = _base_url(engine_id)
@@ -383,12 +394,25 @@ def for_daemon(
     daemon: Daemon,
     keys: KeyStore,
     *,
+    space_id: str = "",
     transport: httpx.BaseTransport | None = None,
 ) -> Engine:
-    """The engine a daemon surface runs on: the Settings choice and local-only, read from the
-    daemon's rows at each call. Every surface that builds an engine (turns, the probe, drafts, the
-    report, routines, twins, the peer and setup turns) comes through here, so one rule holds on all
-    of them."""
+    """The engine a daemon surface runs on: the project's own engine and model when `space_id` has
+    one, else the Settings choice, and local-only either way, read from the daemon's rows at each
+    call (ADR 0032 as amended). A project's engine that cannot run stops that project's turns with
+    the reason; neither the Settings choice nor any other engine takes them. Every surface that
+    builds an engine (turns, the probe, drafts, the report, routines, twins, the peer and setup
+    turns) comes through here, so one rule holds on all of them."""
+    own = daemon.spaces.engine_of(space_id)
+    if own is not None and _known(own[0]) is not None:
+        return build_engine(
+            keys,
+            stored=own[0],
+            model=own[1],
+            project=True,
+            local_only=daemon.settings.local_only(),
+            transport=transport,
+        )
     return build_engine(
         keys,
         stored=daemon.settings.engine_choice(),

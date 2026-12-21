@@ -54,3 +54,23 @@ choice function stays the one place the engine is chosen.
   names its engine as before.
 - The contract grows by one optional key on each of `SettingsView` and `EngineStatus`. The desktop's
   engine fact shows the daemon's reason; its "X runs her turns until it can" line is gone.
+
+## Amendment: a project may choose its own engine and model
+
+A project (wire: space) may carry its own engine and model (`spaces.engine`, `spaces.model`; empty
+follows Settings). On every surface of that project (its turns, its report's compose, its routines,
+its twin, its drafts) `engine.for_daemon(daemon, keys, space_id=...)` builds the project's engine,
+over the Settings choice and over `ATHENA_ENGINE`; its model, when set, wins over `ATHENA_MODEL` the
+same way. The core (space `""`), the probe, and the peer and setup turns stay on the Settings choice.
+
+The rule above holds per project: a project's engine that cannot run stops that project's turns with
+the reason, worded for the project ("Claude API is chosen for this project but cannot run here: ...
+or choose another engine for this project; Athena does not switch engines on her own"). Neither the
+Settings choice nor any other engine takes them, and the rest of Athena keeps running. Local-only
+(ADR 0034) refuses a project's cloud engine as it refuses the Settings choice.
+
+On the wire, `SpaceSummary` carries `engine` and `model` when set, `POST /spaces/{id}/engine`
+(`SpaceEngineBody`) sets them with the same refusals as `POST /settings/engine` (an engine that cannot
+run here is refused, the simulated engine takes no model), and `DELETE /spaces/{id}/engine` puts the
+project back on Settings. A stored engine this version does not know is read as no choice, as a
+Settings row is.

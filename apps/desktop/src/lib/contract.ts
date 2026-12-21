@@ -686,6 +686,11 @@ export interface SpaceSummary {
   kinds?: RecordKind[];
   /** Its open (not yet saved) draft; omitted when none. */
   draft?: DraftBadge;
+  /** Its own engine, over the Settings choice, on every surface of the project (ADR 0032 as amended);
+   * omitted when it follows Settings. */
+  engine?: EngineId;
+  /** Its own model for that engine; omitted for the engine's default. */
+  model?: string;
 }
 
 // List routes answer wrapped, never as a bare array.
@@ -773,6 +778,13 @@ export interface SettingsView {
 
 export interface EngineChoiceBody {
   engine: EngineId;
+}
+
+/** POST /spaces/{id}/engine: the project's own engine, and model (the engine's default when
+ * omitted). DELETE /spaces/{id}/engine puts the project back on the Settings choice. */
+export interface SpaceEngineBody {
+  engine: EngineId;
+  model?: string;
 }
 
 /** Where each provider's key rests; never the key. */
@@ -1943,6 +1955,7 @@ export const ROUTES = {
   settings_look: "/settings/look",
   settings_engine: "/settings/engine",
   settings_local_only: "/settings/local-only",
+  space_engine: "/spaces/{id}/engine",
   conversation: "/conversation",
   run: "/run",
   cards: "/cards",

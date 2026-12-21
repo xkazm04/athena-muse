@@ -362,6 +362,10 @@ class SpaceSummary(TypedDict):
     counts: SpaceCounts
     kinds: NotRequired[list[RecordKind]]  # the record kinds it keeps; omitted when none
     draft: NotRequired[DraftBadge]  # its open (not yet saved) draft; omitted when none
+    #: Its own engine, over the Settings choice, on every surface of the project (ADR 0032 as amended);
+    #: omitted when it follows Settings.
+    engine: NotRequired[EngineId]
+    model: NotRequired[str]  # its own model for that engine; omitted for the engine's default
 
 
 class SpaceList(TypedDict):
@@ -447,6 +451,14 @@ class SettingsView(TypedDict):
 
 class EngineChoiceBody(TypedDict):
     engine: EngineId
+
+
+class SpaceEngineBody(TypedDict):
+    """POST /spaces/{id}/engine: the project's own engine, and model (the engine's default when
+    omitted). DELETE /spaces/{id}/engine puts the project back on the Settings choice."""
+
+    engine: EngineId
+    model: NotRequired[str]
 
 
 class KeySources(TypedDict):
@@ -2141,6 +2153,7 @@ ROUTES = {
     "settings_look": "/settings/look",
     "settings_engine": "/settings/engine",
     "settings_local_only": "/settings/local-only",
+    "space_engine": "/spaces/{id}/engine",
     "conversation": "/conversation",
     "run": "/run",
     "cards": "/cards",

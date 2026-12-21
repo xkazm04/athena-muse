@@ -33,7 +33,8 @@ pins it; with neither, Muse when a key is stored, else simulated. An installed C
 in Settings, never picked for the person (ADR 0006, ADR 0012, ADR 0032). `local` is a model on this
 computer (Ollama's `/v1` by default); local-only in Settings refuses every engine whose words leave
 the computer (ADR 0034). `claude_api` is Claude over Anthropic's API on the person's own key, run
-only when chosen; each provider's key is sealed on its own (ADR 0033). Claude Code in
+only when chosen; each provider's key is sealed on its own (ADR 0033). A project may choose its own
+engine and model, which every surface of that project runs on, under the same stop-and-ask rule. Claude Code in
 development, Muse Code before a submission, the Muse API for the submission itself.
 
 The gates are declared in `.ai/manifest.yaml` `capabilities`. Run them before claiming anything
