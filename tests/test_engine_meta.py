@@ -143,3 +143,26 @@ def test_probe() -> None:
     ok = engine(lambda _: httpx.Response(200, json={"choices": []})).probe()
     assert ok["ok"] and ok["model"] == "muse-spark-1.3" and "latency_ms" in ok
     assert engine(lambda _: httpx.Response(401)).probe() == {"ok": False, "error": "Meta refused the key"}
+
+
+# ADR 0059, ADR 0062: usage is known only when the reply reports both counts. A usage object
+# without them reads as unknown, so the call keeps its spend estimate instead of costing $0.
+@pytest.mark.parametrize("usage", [{}, {"total_tokens": 9}, {"prompt_tokens": 4}, {"completion_tokens": 4}])
+def test_a_reply_whose_usage_has_no_counts_reports_none(usage: dict[str, Any]) -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"choices": [{"message": {"content": "hi"}}], "usage": usage})
+
+    out = list(engine(handler).complete([], []))
+    assert out == [TextDelta("hi")]
+
+
+def test_a_later_chunk_without_counts_keeps_the_usage_already_reported() -> None:
+    def handler(_: httpx.Request) -> httpx.Response:
+        return sse(
+            delta(content="hi"),
+            {"choices": [], "usage": {"prompt_tokens": 12, "completion_tokens": 5}},
+            {"choices": [], "usage": {}},
+        )
+
+    out = list(engine(handler).complete([], []))
+    assert out == [TextDelta("hi"), Usage(12, 5)]

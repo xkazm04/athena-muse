@@ -39,6 +39,7 @@ A project may cap what Athena spends on engines billed per token on the person's
   - a database from before the limits.
 - `tests/test_contract_spend.py`: the shapes, the largest limit and the route on both sides.
 - `tests/test_spend_survives.py` (ADR 0062): a reply left mid-stream (one estimated row, and the next call refused at the limit), a call cut off after its first words, one that never connected, a call with no usage read the same by a new `Spend`, a draft's step and a routine's read cut off, a routine charged for a failed call, an agent run left mid-reply; a hold seen from a second connection, a restart mid-reply (one row at the estimate, the limit held, the old run's end writing nothing more), a restart before the first chunk, a call cut off by a restart in the month it ran, and an erase mid-call; cache reads and writes priced at their own rates (Haiku's long-prompt rates too), the Claude API's cache counts at the start, the close and unstreamed, and a cached call on the ledger; the month read through the index (its query plan), and the month's edges in UTC.
+- `tests/test_engine_meta.py` (ADR 0062): a Muse API reply whose usage lacks either count reads as unknown, so the call keeps its estimate rather than costing $0, and a later stream chunk without counts keeps the counts an earlier one reported.
 
 ## Open
 

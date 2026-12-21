@@ -81,9 +81,12 @@ def _args(raw: str) -> dict[str, Any]:
 
 
 def _usage(raw: Any) -> Usage | None:
-    if not isinstance(raw, dict):
+    """The call's usage when the reply reports both counts, else None: unknown usage stays unknown, so
+    the call keeps its spend estimate rather than costing $0 (ADR 0059, ADR 0062). A stream chunk
+    without counts therefore never replaces the counts an earlier chunk reported."""
+    if not isinstance(raw, dict) or raw.get("prompt_tokens") is None or raw.get("completion_tokens") is None:
         return None
-    return Usage(int(raw.get("prompt_tokens") or 0), int(raw.get("completion_tokens") or 0))
+    return Usage(int(raw["prompt_tokens"]), int(raw["completion_tokens"]))
 
 
 class ChatEngine:
