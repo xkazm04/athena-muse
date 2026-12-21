@@ -131,9 +131,23 @@ export type AccessState = "open" | "signed_in" | "skipped";
 export type AccessAct = "sign_in" | "check" | "skip" | "use_moved";
 
 // Records and the report (business Phase 1). Kinds are a catalog in code; a project picks from it.
-export type RecordKind = "creator" | "track" | "thread" | "agreement" | "file" | "render" | "release" | "stat";
+export type RecordKind =
+  | "creator"
+  | "track"
+  | "thread"
+  | "agreement"
+  | "file"
+  | "render"
+  | "release"
+  | "stat"
+  | "request"
+  | "commitment";
 /** Who wrote a revision. */
 export type RecordBy = "person" | "athena" | "routine" | "daemon";
+/** Where a request stands: waiting on someone, answered, or turned down. */
+export type RequestStatus = "open" | "done" | "declined";
+/** Where a promise stands: still owed, kept, or released by the one it was made to. */
+export type CommitmentStatus = "open" | "kept" | "released";
 /** Where a revision's facts came from (ADR 0042). */
 export type OriginKind = "connector" | "app" | "site" | "file" | "person" | "model";
 /** What a quantity counts when it is not money (a money quantity's unit is its ISO 4217 code). */
@@ -1744,6 +1758,34 @@ export interface StatBody {
   measured_at: string;
   /** A QuantityUnit, or the ISO 4217 code of a money reading; omitted on older ones. */
   unit?: string;
+}
+/** Someone asked for something; overdue is computed, never kept. */
+export interface RequestBody {
+  /** Who asked: a name, an address or a creator's key. */
+  asked_by: string;
+  what: string;
+  /** When it arrived (ISO 8601). */
+  received_at: string;
+  status: RequestStatus;
+  /** A date, or a date and time (ISO 8601). */
+  due?: string;
+  /** The conversation it came in. */
+  thread_key?: string;
+  note?: string;
+}
+/** Someone promised something; overdue is computed, never kept. */
+export interface CommitmentBody {
+  promised_by: string;
+  promised_to: string;
+  what: string;
+  /** When it was promised (ISO 8601). */
+  made_at: string;
+  status: CommitmentStatus;
+  /** Where it was promised: a thread's key, an address, or a few words. */
+  source: string;
+  /** A date, or a date and time (ISO 8601). */
+  due?: string;
+  note?: string;
 }
 /** Where a revision came from (ADR 0042): `ref` names the source (a connector, app, site origin or file). */
 export interface RecordOrigin {

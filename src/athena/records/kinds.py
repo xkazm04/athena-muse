@@ -18,15 +18,17 @@ import math
 import re
 import typing
 from datetime import datetime
-from typing import Any, TypedDict
+from typing import Any, NotRequired, TypedDict
 from urllib.parse import urlsplit, urlunsplit
 
 from athena.contracts import (
     TEXT_MAX,
     AgreementState,
+    CommitmentStatus,
     QuantityUnit,
     RecordKind,
     RenderState,
+    RequestStatus,
     SunoPlan,
     ThreadChannel,
     TrackVerdict,
@@ -46,6 +48,9 @@ UNITS: tuple[QuantityUnit, ...] = typing.get_args(QuantityUnit)
 #: The field that says how recent a kind's evidence is: a revision older than the one kept is stale and
 #: refused (ADR 0042). A kind not here has no such field (a stat's time is in its key).
 AS_OF: dict[RecordKind, str] = {"thread": "last_at"}
+#: Kinds keyed by the short name their writer gives (`body["key"]`), as a conversation is; each has a
+#: fallback in `key_of` when none is given.
+NAMED_KEY: frozenset[RecordKind] = frozenset({"thread", "request", "commitment"})
 
 
 class KindSpec(TypedDict):
@@ -53,7 +58,14 @@ class KindSpec(TypedDict):
     description: str  # read by the report composer; generated docs come from here (one authority)
     fields: dict[str, str]  # field -> plain description, for the composer
     numeric: list[str]  # fields a block may sum, take last of or draw as a series
+    computed: NotRequired[dict[str, str]]  # read-time fields a filter or a figure may use; never written
 
+
+#: The overdue fields computed when a report reads requests and promises (report.compute); no one writes them.
+_OVERDUE = {
+    "overdue": "Computed: true when it is still open and its due time has passed",
+    "days_overdue": "Computed: whole days past due, while overdue",
+}
 
 CATALOG: dict[RecordKind, KindSpec] = {
     "creator": {
@@ -158,6 +170,39 @@ CATALOG: dict[RecordKind, KindSpec] = {
             "the currency code of money",
         },
         "numeric": ["value"],
+    },
+    "request": {
+        "kind": "request",
+        "description": "Something someone asked for, with when it arrived, when it is due and where it "
+        "stands (open, done or declined). Keyed by the key it was given, else who asked and when.",
+        "fields": {
+            "asked_by": "Who asked: a name, an address or a creator's key",
+            "what": "What they asked for",
+            "received_at": "When it arrived (ISO 8601)",
+            "status": "open, done or declined",
+            "due": "Optional: when it is due (a date, or a date and time)",
+            "thread_key": "Optional: the conversation it came in",
+            "note": "Optional: a note",
+        },
+        "numeric": ["days_overdue"],
+        "computed": _OVERDUE,
+    },
+    "commitment": {
+        "kind": "commitment",
+        "description": "Something someone promised, to whom, by when, where it was promised and where "
+        "it stands (open, kept or released). Keyed by the key it was given, else who promised and when.",
+        "fields": {
+            "promised_by": "Who promised",
+            "promised_to": "To whom",
+            "what": "What was promised",
+            "made_at": "When it was promised (ISO 8601)",
+            "status": "open, kept or released",
+            "source": "Where it was promised: a thread's key, an address, or a few words",
+            "due": "Optional: when it is due (a date, or a date and time)",
+            "note": "Optional: a note",
+        },
+        "numeric": ["days_overdue"],
+        "computed": _OVERDUE,
     },
 }
 
@@ -441,6 +486,33 @@ def _stat(b: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _request(b: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "asked_by": _text(b, "asked_by", required=True),
+        "what": _text(b, "what", required=True),
+        "received_at": _when(b, "received_at", required=True),
+        "status": _choice(b, "status", RequestStatus, required=True),
+    }
+    _put(out, "due", _when(b, "due", required=False))
+    _put(out, "thread_key", _text(b, "thread_key", required=False))
+    _put(out, "note", _text(b, "note", required=False))
+    return out
+
+
+def _commitment(b: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "promised_by": _text(b, "promised_by", required=True),
+        "promised_to": _text(b, "promised_to", required=True),
+        "what": _text(b, "what", required=True),
+        "made_at": _when(b, "made_at", required=True),
+        "status": _choice(b, "status", CommitmentStatus, required=True),
+        "source": _text(b, "source", required=True),
+    }
+    _put(out, "due", _when(b, "due", required=False))
+    _put(out, "note", _text(b, "note", required=False))
+    return out
+
+
 _VALIDATORS = {
     "creator": _creator,
     "track": _track,
@@ -450,6 +522,8 @@ _VALIDATORS = {
     "render": _render,
     "release": _release,
     "stat": _stat,
+    "request": _request,
+    "commitment": _commitment,
 }
 
 
@@ -477,9 +551,17 @@ def validate(kind: RecordKind, body: dict[str, Any]) -> dict[str, Any]:
 def key_of(kind: RecordKind, body: dict[str, Any]) -> str:
     """The record's key under its kind's rule (track: url, stat: `<metric>@<measured_at>`, ...).
 
-    `body` is a cleaned body; a thread's key is not one of its fields and comes in `body["key"]`
-    (record_put carries it), else its address when it has one."""
-    if kind == "creator":
+    `body` is a cleaned body; a NAMED_KEY kind's key is not one of its fields and comes in
+    `body["key"]` (record_put carries it), else: a thread's address when it has one, a request's
+    `<asked_by>@<received_at>`, a commitment's `<promised_by>@<made_at>`."""
+    given = body.get("key") if kind in NAMED_KEY else None
+    if isinstance(given, str) and given.strip() and kind != "thread":
+        key = normalise_ref(given)
+    elif kind == "request":
+        key = normalise_ref(f"{body['asked_by']}@{body['received_at']}")
+    elif kind == "commitment":
+        key = normalise_ref(f"{body['promised_by']}@{body['made_at']}")
+    elif kind == "creator":
         key = str(body["channel_url"])
     elif kind == "track":
         key = str(body["url"])

@@ -45,6 +45,35 @@ Decision: [ADR 0042](../adr/0042-records-carry-their-origin-and-their-units.md).
   - `tests/test_routines_context.py`: a routine's origin is the site it read.
   - `tests/test_senses_rules.py`: money in its field's currency.
 
+## Requests and promises
+
+Two kinds any project may keep, beside the music catalog:
+
+- **`request`**: someone asked for something. It holds `asked_by`, `what`, `received_at`, `status` (open, done or declined), and optionally `due`, `thread_key` and `note`.
+- **`commitment`**: someone promised something. It holds `promised_by`, `promised_to`, `what`, `made_at`, `status` (open, kept or released), `source` (where it was promised), and optionally `due` and `note`.
+
+Keys and writing:
+
+- Both are keyed like a conversation: by the short name the writer gives (`key`), else by who asked or promised and when (`<asked_by>@<received_at>`, `<promised_by>@<made_at>`). A status change is a new revision of the same key.
+- Athena in conversation files a card for either kind; the person's signature keeps it.
+
+**Overdue is computed, never kept.**
+
+- `report/compute.py` has three pure functions of a body and a time passed in: `overdue`, `days_overdue` and `due_by`.
+  - One is overdue while its status is `open` and its due time has passed.
+  - A due date without a time is due by the end of that day in UTC.
+  - `days_overdue` counts whole days past due, starting at 0.
+- `computed()` gives them to the report as read-time fields (the kind catalog's `computed`):
+  - a block may filter on `{"overdue": true}`;
+  - a block may add `days_overdue`, in days (`BlockValue.unit` is `days`);
+  - a list cannot show them, and they never enter a body.
+- `value(..., now)` takes the time. Without one it reads `clock.now()`.
+- The default layout of a project keeping either kind counts those overdue ("Requests overdue", "Promises overdue") beside the plain count.
+
+**Tests:** `tests/test_records_requests.py` covers the rule at the edges, the keys, the refusals, a signed promise, the report's counts and days at two times, the validator's rules for computed fields, and the default layout.
+
 ## Open
 
 - The desktop shows neither origin nor unit yet. No block draws a currency from `BlockValue.unit`.
+- A due date alone is read in UTC, not in the person's time zone.
+- No routine finds requests or promises yet: the inbox could file them as cards.

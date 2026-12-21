@@ -25,7 +25,12 @@ _COUNT_TITLES: dict[RecordKind, str] = {
     "render": "Renders",
     "release": "Releases",
     "stat": "Readings",
+    "request": "Requests",
+    "commitment": "Promises",
 }
+
+#: Kinds that can be overdue get a count of those that are (computed at read time), beside their count.
+_OVERDUE_TITLES: dict[RecordKind, str] = {"request": "Requests overdue", "commitment": "Promises overdue"}
 
 
 def default_spec(title: str, kinds: list[RecordKind]) -> ReportSpec:
@@ -118,6 +123,18 @@ def default_spec(title: str, kinds: list[RecordKind]) -> ReportSpec:
             },
             "track",
         )
+    for kind, late in _OVERDUE_TITLES.items():
+        if kind in keep:
+            blocks.append(
+                {
+                    "id": f"d-{kind}-overdue",
+                    "kind": "stat",
+                    "title": late,
+                    "span": 3,
+                    "binding": {"kind": kind, "filter": {"overdue": True}, "agg": "count"},
+                    "config": {},
+                }
+            )
     for kind in _COUNT_TITLES:  # catalog order, so one kind set always gets one layout
         if kind in keep and kind not in shown:
             add(

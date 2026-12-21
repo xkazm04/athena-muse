@@ -20,7 +20,6 @@ import json
 import math
 import struct
 import sys
-import typing
 import wave
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -36,6 +35,17 @@ BRIEF = (
 )
 SITE = "https://youtube.example"  # a made-up address: nothing here is a real channel
 GENRES = ("lo-fi", "synthwave", "ambient", "chillhop")
+#: The channel's kinds: the music catalog, not the requests and promises any project may also keep.
+MUSIC_KINDS: tuple[RecordKind, ...] = (
+    "creator",
+    "track",
+    "thread",
+    "agreement",
+    "file",
+    "render",
+    "release",
+    "stat",
+)
 #: Business addresses the simulated mailbox (athena.browser.fixture) sends from.
 EMAILS = {"lumen-tide-sim": "lumen.tide@creators.example", "paper-orbit-sim": "paper.orbit@creators.example"}
 
@@ -96,7 +106,7 @@ def seed(daemon: Daemon, today: datetime | None = None) -> str:
     day = (today or datetime.now(UTC)).replace(hour=12, minute=0, second=0, microsecond=0)
     space = _project(daemon)
     records = daemon.records
-    records.set_kinds(space, {"kinds": list(typing.get_args(RecordKind))})
+    records.set_kinds(space, {"kinds": list(MUSIC_KINDS)})
 
     for name, handle in CREATORS:
         creator: dict[str, Any] = {"name": name, "channel_url": channel_url(handle), "followed": True}

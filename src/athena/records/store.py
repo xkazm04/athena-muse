@@ -47,7 +47,16 @@ from athena.contracts import (
 )
 from athena.errors import ApiError
 from athena.events import Events
-from athena.records.kinds import AS_OF, KINDS, check_kind, key_of, no_such_kind, normalise_ref, validate
+from athena.records.kinds import (
+    AS_OF,
+    KINDS,
+    NAMED_KEY,
+    check_kind,
+    key_of,
+    no_such_kind,
+    normalise_ref,
+    validate,
+)
 from athena.store import Store
 
 log = logging.getLogger(__name__)
@@ -169,12 +178,12 @@ class Records:
 
     def prepare(self, space_id: str, kind: RecordKind, body: dict[str, Any]) -> tuple[str, dict[str, Any]]:
         """(key, cleaned body), or ApiError in plain words: the kind's validator, its key rule, and
-        that every file id it names is one of this project's files. A thread's key comes in
-        `body["key"]`."""
+        that every file id it names is one of this project's files. A NAMED_KEY kind's key (a
+        thread's, a request's, a promise's) comes in `body["key"]`."""
         self._space(space_id)
         kind = check_kind(kind)
         cleaned = validate(kind, body)
-        given = body.get("key") if kind == "thread" and isinstance(body, dict) else None
+        given = body.get("key") if kind in NAMED_KEY and isinstance(body, dict) else None
         key = key_of(kind, {**cleaned, "key": given} if given is not None else cleaned)
         for field in ("file_id", "output_file_id"):
             file_id = cleaned.get(field)

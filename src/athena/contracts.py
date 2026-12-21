@@ -148,9 +148,15 @@ AccessState = Literal["open", "signed_in", "skipped"]
 AccessAct = Literal["sign_in", "check", "skip", "use_moved"]
 
 # Records and the report (business Phase 1). Kinds are a catalog in code; a project picks from it.
-RecordKind = Literal["creator", "track", "thread", "agreement", "file", "render", "release", "stat"]
+RecordKind = Literal[
+    "creator", "track", "thread", "agreement", "file", "render", "release", "stat", "request", "commitment"
+]
 #: Who wrote a revision.
 RecordBy = Literal["person", "athena", "routine", "daemon"]
+#: Where a request stands: waiting on someone, answered, or turned down.
+RequestStatus = Literal["open", "done", "declined"]
+#: Where a promise stands: still owed, kept, or released by the one it was made to.
+CommitmentStatus = Literal["open", "kept", "released"]
 #: Where a revision's facts came from (ADR 0042): a connected account, an app, a web page, one of the
 #: project's files, the person, or the model in conversation.
 OriginKind = Literal["connector", "app", "site", "file", "person", "model"]
@@ -1932,6 +1938,33 @@ class StatBody(TypedDict):
     value: float
     measured_at: str  # when it was read, never a claimed time; key `<metric>@<measured_at>`
     unit: NotRequired[str]  # a QuantityUnit, or the ISO 4217 code of a money reading; omitted on older ones
+
+
+class RequestBody(TypedDict):
+    """Someone asked for something. Keyed by the key it was given, else `<asked_by>@<received_at>`.
+    Overdue is computed (report.compute), never kept."""
+
+    asked_by: str  # who asked: a name, an address or a creator's key
+    what: str
+    received_at: str  # when it arrived (ISO 8601)
+    status: RequestStatus
+    due: NotRequired[str]  # a date, or a date and time (ISO 8601)
+    thread_key: NotRequired[str]  # the conversation it came in
+    note: NotRequired[str]
+
+
+class CommitmentBody(TypedDict):
+    """Someone promised something. Keyed by the key it was given, else `<promised_by>@<made_at>`.
+    Overdue is computed (report.compute), never kept."""
+
+    promised_by: str
+    promised_to: str
+    what: str
+    made_at: str  # when it was promised (ISO 8601)
+    status: CommitmentStatus
+    source: str  # where it was promised: a thread's key, an address, or a few words
+    due: NotRequired[str]  # a date, or a date and time (ISO 8601)
+    note: NotRequired[str]
 
 
 class RecordOrigin(TypedDict):
