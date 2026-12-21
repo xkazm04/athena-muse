@@ -16,7 +16,8 @@ from starlette.routing import BaseRoute, Route
 from athena import regions
 from athena.app import Daemon
 from athena.buildup import session
-from athena.contracts import ROUTES
+from athena.contracts import ROUTES, BuildUp
+from athena.develop import workspace as develop_workspace
 from athena.errors import ApiError
 from athena.keys import KeyStore
 
@@ -52,8 +53,15 @@ async def _stream(events: Iterator[dict[str, Any]]) -> Response:
     return StreamingResponse(lines(), media_type=NDJSON)
 
 
+def _signed(d: Daemon, buildup_id: str) -> BuildUp:
+    return session.view(session.store(d).get(buildup_id))
+
+
 def routes(daemon: Daemon) -> list[BaseRoute]:
     keys = KeyStore(daemon.data_dir)
+    # ADR 0094: the develop view reads a project's workspace spec and the build-up behind it through these,
+    # so its suggestion follows the person's answer about after delivery.
+    develop_workspace.use(session.workspace, _signed)
 
     async def buildups(request: Request) -> Response:
         if request.method == "GET":
