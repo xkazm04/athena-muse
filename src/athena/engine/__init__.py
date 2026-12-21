@@ -1,5 +1,5 @@
-"""The engine seam: Muse or Claude over their APIs on the person's key, Muse Code or Claude Code on the
-plan, a model on this computer, or a scripted stand-in."""
+"""The engine seam: Muse or Claude over their APIs on the person's key, Muse Code, Claude Code or
+Codex on the plan, a model on this computer, or a scripted stand-in."""
 
 from __future__ import annotations
 
@@ -33,6 +33,7 @@ DEFAULT_LOCAL_MODEL = "llama3.2"
 #: Anthropic's Messages API; `ANTHROPIC_BASE_URL` may only point at another of the manifest's hosts.
 DEFAULT_ANTHROPIC_URL = "https://api.anthropic.com"
 DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5"
+DEFAULT_CODEX_MODEL = "gpt-6.2-sol"
 
 
 @dataclass(frozen=True)
@@ -91,8 +92,16 @@ class Engine(Protocol):
     def probe(self) -> Probe: ...
 
 
-ENGINES: tuple[EngineId, ...] = ("muse", "muse_code", "claude_code", "claude_api", "local", "scripted")
-PROGRAMS: dict[EngineId, str] = {"muse_code": "muse", "claude_code": "claude"}
+ENGINES: tuple[EngineId, ...] = (
+    "muse",
+    "muse_code",
+    "claude_code",
+    "codex",
+    "claude_api",
+    "local",
+    "scripted",
+)
+PROGRAMS: dict[EngineId, str] = {"muse_code": "muse", "claude_code": "claude", "codex": "codex"}
 #: The engines that run on the person's own key, and whose key (ADR 0033 as amended).
 KEYED: dict[EngineId, KeyProvider] = {"muse": "meta", "claude_api": "anthropic"}
 NO_KEY = "There is no Meta key: add one in Settings or set META_API_KEY"
@@ -103,11 +112,13 @@ NO_KEYS: dict[EngineId, str] = {
 NOT_INSTALLED: dict[EngineId, str] = {
     "muse_code": "Muse Code is not installed: put `muse` on PATH, or set another ATHENA_ENGINE",
     "claude_code": "Claude Code is not installed: put `claude` on PATH, or set another ATHENA_ENGINE",
+    "codex": "Codex is not installed: put `codex` on PATH, or set another ATHENA_ENGINE",
 }
 LABELS: dict[EngineId, str] = {
     "muse": "Muse",
     "muse_code": "Muse Code",
     "claude_code": "Claude Code",
+    "codex": "Codex",
     "claude_api": "Claude API",
     "local": "The local model",
     "scripted": "Simulated",
@@ -117,6 +128,7 @@ LACKS: dict[EngineId, tuple[str, str]] = {
     "muse": ("there is no Meta key", "Add the key in Settings"),
     "muse_code": ("the `muse` program is not on PATH", "Install Muse Code"),
     "claude_code": ("the `claude` program is not on PATH", "Install Claude Code"),
+    "codex": ("the `codex` program is not on PATH", "Install Codex"),
     "claude_api": ("there is no Anthropic key", "Add the Anthropic key in Settings"),
 }
 #: Whose key, in the words a reason uses.
@@ -125,6 +137,7 @@ DEFAULT_MODELS: dict[EngineId, str] = {
     "muse": DEFAULT_MODEL,
     "muse_code": DEFAULT_MODEL,
     "claude_code": "sonnet",
+    "codex": DEFAULT_CODEX_MODEL,
     "claude_api": DEFAULT_CLAUDE_MODEL,
     "local": DEFAULT_LOCAL_MODEL,
     "scripted": "scripted",
@@ -400,6 +413,7 @@ def build_engine(
     from athena.engine.claude_api import ClaudeApiEngine
     from athena.engine.claude_code import ClaudeCodeEngine
     from athena.engine.cli import which
+    from athena.engine.codex import CodexEngine
     from athena.engine.meta import LocalEngine, MuseEngine
     from athena.engine.muse_code import MuseCodeEngine
     from athena.engine.scripted import ScriptedEngine
@@ -436,6 +450,8 @@ def build_engine(
         raise EngineError(NOT_INSTALLED[engine_id])
     if engine_id == "muse_code":
         return MuseCodeEngine(program, model=model, runner=runner)
+    if engine_id == "codex":
+        return CodexEngine(program, model=model, runner=runner)
     return ClaudeCodeEngine(program, model=model, runner=runner)
 
 

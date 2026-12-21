@@ -110,7 +110,7 @@ export type ErrorWord =
   | "switch_held"
   /** ADR 0058: a delivery review's call names words that changed since, or no revision. */
   | "review_stale";
-export type EngineId = "muse" | "muse_code" | "claude_code" | "claude_api" | "local" | "scripted";
+export type EngineId = "muse" | "muse_code" | "claude_code" | "codex" | "claude_api" | "local" | "scripted";
 /**
  * Where the model key rests (ADR 0033): `sealed` is DPAPI or the OS keystore; `file` is not encrypted.
  * `locked` (ADR 0059): a seal that cannot be read now; a key may rest there, so it is not `absent`.

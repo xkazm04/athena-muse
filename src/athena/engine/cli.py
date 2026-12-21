@@ -1,4 +1,4 @@
-"""What the two CLI engines share: one subprocess call per model call, behind a seam tests replace.
+"""What the CLI engines share: one subprocess call per model call, behind a seam tests replace.
 
 A CLI engine has no function-calling API, so tools travel as op lines (see oplines.py). A reply whose
 OP lines could not all be read is handled in two ways: when it still made at least one call, the notes
@@ -9,17 +9,19 @@ person told something was done that was not), the engine asks once more, at once
 from __future__ import annotations
 
 import contextvars
+import ctypes
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import time
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import IO, Any
 
 from athena.contracts import EngineId, Probe
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
@@ -30,9 +32,9 @@ CLI_TIMEOUT_S = 300.0
 STOPPED = "You stopped her."
 #: How often a running call looks at its limit and its Stop.
 WATCH_S = 0.1
-#: Keys a child process never inherits: each would move a run off the person's plan, and neither CLI
-#: needs the other's.
-STRIPPED_KEYS = ("ANTHROPIC_API_KEY", "META_API_KEY")
+#: Keys a child process never inherits: each would move a run off the person's plan, and no CLI needs
+#: another's.
+STRIPPED_KEYS = ("ANTHROPIC_API_KEY", "META_API_KEY", "OPENAI_API_KEY", "CODEX_API_KEY")
 
 
 @dataclass(frozen=True)
@@ -77,8 +79,44 @@ def check_stopped() -> None:
         raise EngineError(STOPPED)
 
 
-def kill_tree(proc: subprocess.Popen[str]) -> None:
+class _Job:
+    """A Windows job holding one process and everything it starts from then on, so the whole tree ends in
+    one step. `taskkill /T` lists the tree first and kills it after, and misses a child started between
+    the two: 14 to 31 of 80 calls stopped while starting a child (measured 2026-12-21, 20 at once)."""
+
+    def __init__(self, proc: subprocess.Popen[str]) -> None:
+        self._handle: int | None = None
+        if sys.platform != "win32":
+            return
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.CreateJobObjectW.restype = ctypes.c_void_p
+        kernel32.CreateJobObjectW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p]
+        kernel32.AssignProcessToJobObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        kernel32.TerminateJobObject.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+        kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+        self._kernel32 = kernel32
+        handle = kernel32.CreateJobObjectW(None, None)
+        if not handle:
+            return
+        if kernel32.AssignProcessToJobObject(handle, int(proc._handle)):  # type: ignore[attr-defined]
+            self._handle = handle
+        else:  # it ended already, or may not be held: `kill_tree` falls back on taskkill
+            kernel32.CloseHandle(handle)
+
+    def end(self) -> bool:
+        """Ends everything in the job; False when there is no job to end."""
+        return self._handle is not None and bool(self._kernel32.TerminateJobObject(self._handle, 1))
+
+    def close(self) -> None:
+        if self._handle is not None:
+            self._kernel32.CloseHandle(self._handle)
+            self._handle = None
+
+
+def kill_tree(proc: subprocess.Popen[str], job: _Job) -> None:
     """Ends the process and everything it started (a CLI wrapper runs the model in a child)."""
+    if job.end():
+        return
     if proc.poll() is not None:
         return
     if os.name == "nt":
@@ -98,6 +136,7 @@ class _Watch:
         self._proc = proc
         self._limits = limits
         self._done = threading.Event()
+        self._job = _Job(proc)
         self.why: str | None = None
         self._thread = threading.Thread(target=self._watch, name="cli-watch", daemon=True)
 
@@ -108,6 +147,10 @@ class _Watch:
     def __exit__(self, *_: object) -> None:
         self._done.set()
         self._thread.join()
+        self._job.close()
+
+    def end(self) -> None:
+        kill_tree(self._proc, self._job)
 
     def _watch(self) -> None:
         timeout, cancel = self._limits.timeout_s, self._limits.cancel
@@ -119,7 +162,7 @@ class _Watch:
                 self.why = f"The model took longer than {timeout or 0:g} seconds and was stopped"
             else:
                 continue
-            kill_tree(self._proc)
+            self.end()
             return
 
     def raise_if_stopped(self) -> None:
@@ -133,6 +176,8 @@ class CliCall:
     stdin: str | None
     env: dict[str, str]
     cwd: Path
+    #: Where `stream_cli` leaves what the program wrote to stderr; None drops it.
+    errors: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -175,16 +220,21 @@ Streamer = Callable[[CliCall], Iterator[str]]
 
 def stream_cli(call: CliCall) -> Iterator[str]:
     """The real streamer: stdout lines as they arrive; the run is stopped at its limit (CLI_TIMEOUT_S
-    unless a job set another) or on Stop, and says so. Its stderr is not kept: the final line says how
-    it ended."""
+    unless a job set another) or on Stop, and says so. Its stderr goes to `call.errors` when the call
+    names a file, else nowhere: the final line says how it ended."""
     limits = current_limits()
     check_stopped()
+    with call.errors.open("wb") if call.errors is not None else nullcontext() as errors:
+        yield from _stream(call, limits, errors)
+
+
+def _stream(call: CliCall, limits: CallLimits, errors: IO[bytes] | None) -> Iterator[str]:
     try:
         proc = subprocess.Popen(
             call.argv,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
+            stderr=errors if errors is not None else subprocess.DEVNULL,
             env=call.env,
             cwd=call.cwd,
             text=True,
@@ -202,7 +252,7 @@ def stream_cli(call: CliCall) -> Iterator[str]:
             proc.wait()
         finally:
             if proc.poll() is None:
-                kill_tree(proc)
+                watch.end()
                 proc.wait()
     watch.raise_if_stopped()
 
@@ -287,6 +337,8 @@ class OpLineEngine:
                 sum(u.input_tokens for u in counted),
                 sum(u.output_tokens for u in counted),
                 round(sum(costs), 8) if costs else None,
+                sum(u.cache_read_tokens for u in counted),
+                sum(u.cache_write_tokens for u in counted),
             )
 
     def probe(self) -> Probe:

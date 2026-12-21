@@ -1,0 +1,3 @@
+{"type":"item.started","item":{"id":"item_1","type":"web_search","call_id":"c1","query":"","action":{"type":"other"}}}
+{"type":"item.started","item":{"id":"item_2","type":"command_execution","command":"powershell.exe -Command 'echo hi'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.started","item":{"id":"item_3","type":"collab_tool_call","tool":"spawn_agent","sender_thread_id":"t1","receiver_thread_ids":["t2"],"prompt":null,"agents_states":{},"status":"in_progress"}}

@@ -26,7 +26,7 @@ Chores (ADR 0005):
 
 ```bash
 uv run python -m athena.senses build|prove|render|status <id> [--reader fixture|muse_code|meta]
-uv run python -m athena.bench <id> [--engine claude_code|claude_api|muse_code|muse|local|scripted] [--model M] [--no-write]
+uv run python -m athena.bench <id> [--engine claude_code|codex|claude_api|muse_code|muse|local|scripted] [--model M] [--no-write]
 ```
 
 `senses build` writes `senses/sensed.json` (fixture builds are byte-identical), `prove` writes
@@ -37,7 +37,8 @@ pins it; with neither, Muse when a key is stored, else simulated. An installed C
 in Settings, never picked for the person (ADR 0006, ADR 0012, ADR 0032). `local` is a model on this
 computer (Ollama's `/v1` by default); local-only in Settings refuses every engine whose words leave
 the computer (ADR 0034). `claude_api` is Claude over Anthropic's API on the person's own key, run
-only when chosen; each provider's key is sealed on its own (ADR 0033). A project may choose its own
+only when chosen; each provider's key is sealed on its own (ADR 0033). `codex` is Codex on the person's
+ChatGPT plan, run only when chosen, with every tool of its own off (ADR 0067). A project may choose its own
 engine and model, which every surface of that project runs on, under the same stop-and-ask rule. Claude Code in
 development, Muse Code before a submission, the Muse API for the submission itself.
 

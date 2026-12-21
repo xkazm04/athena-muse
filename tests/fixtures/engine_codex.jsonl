@@ -1,0 +1,4 @@
+{"type":"thread.started","thread_id":"t1"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"agent_message","text":"OP: {\"tool\":\"remember\",\"args\":{\"text\":\"You like green tea.\"}}\nI’ll remember that you like green tea. I’m Athena, your personal assistant. I haven’t been told which company made me.\n\nTIDEMARK","phase":"final_answer"}}
+{"type":"turn.completed","usage":{"input_tokens":349,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":52,"reasoning_output_tokens":0}}

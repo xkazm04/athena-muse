@@ -126,7 +126,7 @@ ErrorWord = Literal[
     "switch_held",  # ADR 0055: the project replays before switching, and the new engine has not passed
     "review_stale",  # ADR 0058: a delivery review's call names words that changed since, or no revision
 ]
-EngineId = Literal["muse", "muse_code", "claude_code", "claude_api", "local", "scripted"]
+EngineId = Literal["muse", "muse_code", "claude_code", "codex", "claude_api", "local", "scripted"]
 # Where the model key rests (ADR 0033): the environment, the OS seal (DPAPI or the keystore), a file
 # (the owner-only file seal, or a plain file the seal could not take), the process only, or nowhere.
 # `locked` (ADR 0059): a seal that cannot be read now; a key may rest there, so it is not `absent`.
