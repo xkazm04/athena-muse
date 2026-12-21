@@ -1,5 +1,5 @@
-"""Spend limits before the call (ADR 0043): a project may cap what Athena spends in a month and in one
-turn, and every model call is estimated, checked and reserved before it is made.
+"""Spend limits before the call (ADR 0043, amended by ADR 0062): a project may cap what Athena spends in
+a month and in one turn, and every model call is estimated, checked and reserved before it is made.
 
 The rules, each a pure function here:
 
@@ -18,12 +18,16 @@ The rules, each a pure function here:
      UTC: the metered calls on the ledger, plus calls still running), or would pass the per-turn cap;
    - a cap is set and the model's rate is unknown, because a call that cannot be priced cannot be held
      to a limit.
-4. **Reserve, then reconcile.** A call's estimate is held while it runs, so two calls at once cannot
-   both pass the last of a cap. After the call:
-   - the ledger's row (the engine's own usage, priced) replaces the hold;
-   - a call that failed releases it;
-   - a metered call that reported no usage keeps its estimate as spent: it was paid for, and no
-     smaller figure is known.
+4. **Reserve, then record.** A call's estimate is held while it runs, so two calls at once cannot
+   both pass the last of a cap. Leaving the hold writes the call's one ledger row however it ended
+   (ADR 0062): answered, failed, or left mid-stream when its reader went away. The row's cost is
+   - the engine's usage, priced (or the engine's own figure), when it reported usage;
+   - else, when the call reached the provider (a chunk or usage arrived, or it answered), its
+     estimate, labelled est. (`cost_estimated`): it was paid for, and no smaller figure is known;
+   - else none: a call that never reached the provider cost nothing.
+
+   What a project spent in a month is the sum of its metered rows that month, every row of them;
+   none of it lives only in memory.
 5. **A turn** is a chat or design turn's model calls together (`Budget`, passed by the turn). Any other
    call is a turn of its own: a draft's step, the report's composition, a twin's line, a routine's
    read.
@@ -37,17 +41,20 @@ from __future__ import annotations
 import json
 import math
 import threading
-from collections.abc import Iterator
+import time
+from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from athena import clock
-from athena.contracts import SPEND_CAP_MAX, EngineId, SpendCaps, SpendView
+from athena.contracts import SPEND_CAP_MAX, EngineId, LedgerRow, SpendCaps, SpendView, Surface
+from athena.engine import EngineError, Usage
 from athena.engine.manifest import MANIFESTS
 from athena.engine.prices import estimate
 from athena.errors import ApiError
+from athena.ledger import Ledger
 
 if TYPE_CHECKING:
     from athena.engine import Engine
@@ -61,6 +68,10 @@ CHARS_PER_TOKEN = 4
 OUTPUT_TOKENS = 8192
 _EPS = 1e-9
 _CAPS = {"month_usd": "spend_month_usd", "turn_usd": "spend_turn_usd"}
+#: The error on the row of a call whose reader went away before it finished (a window closed, a turn
+#: stopped). Its estimate is counted when it had reached the provider (ADR 0062).
+LEFT = "The reply was left before it finished"
+_T = TypeVar("_T")
 
 
 class SpendRefused(Exception):
@@ -155,17 +166,45 @@ def month_range(month: str) -> tuple[str, str]:
 
 @dataclass
 class Hold:
-    """One call's reservation. Set `cost_usd` to the call's priced cost (or leave None) and `ok` once the
-    call answered; leaving the `held` block reconciles."""
+    """One call's reservation, and what is known of the call so far. Pass the engine's answer through
+    `watch` (or each item of it to `see`), and call `failed` for an error that was not raised. Leaving
+    the `held` block writes the call's one ledger row and releases the hold: the call answered when
+    the block ended without an error. Then `cost_usd` is what the call counted (None: no figure) and
+    `row` is its ledger row."""
 
     space_id: str
-    month: str
     guessed: Guess
     turn: Budget | None
     held_usd: float
+    surface: Surface
+    engine: EngineId
+    cost_estimated: bool
+    tag: str | None = None
+    started: float = field(default_factory=time.monotonic)
+    #: A chunk or usage arrived: the call reached the provider, so it is paid for.
+    reached: bool = False
+    usage: Usage | None = None
+    error: str | None = None
     ok: bool = False
     cost_usd: float | None = None
+    row: LedgerRow | None = None
     _settled: bool = field(default=False, repr=False)
+
+    def see(self, item: object) -> None:
+        """One item of the engine's answer: the call reached the provider, and a Usage is kept."""
+        self.reached = True
+        if isinstance(item, Usage):
+            self.usage = item
+
+    def watch(self, answer: Iterable[_T]) -> Iterator[_T]:
+        """The engine's answer, passed through `see`."""
+        for item in answer:
+            self.see(item)
+            yield item
+
+    def failed(self, reason: str) -> None:
+        """The call ended in an error that was not raised (an agent run reports it as a value)."""
+        self.error = reason
 
 
 class Spend:
@@ -173,9 +212,9 @@ class Spend:
 
     def __init__(self, store: Store) -> None:
         self._store = store
+        self._ledger = Ledger(store)
         self._lock = threading.Lock()
         self._held: dict[str, float] = {}
-        self._unreported: dict[tuple[str, str], float] = {}
 
     # --- the caps -----------------------------------------------------------------------------------
 
@@ -227,15 +266,15 @@ class Spend:
     # --- what is spent ------------------------------------------------------------------------------
 
     def spent(self, space_id: str, month: str) -> float:
-        """The project's metered spend in `month` (est.): its priced ledger rows, plus calls that ran
-        with no usage reported (their estimate)."""
+        """The project's metered spend in `month` (est.): every metered ledger row of the month, failed
+        and abandoned calls too, priced from their usage or at their estimate (ADR 0062)."""
         metered = tuple(METERED)
         rows = self._store.query(
             "SELECT COALESCE(SUM(cost_usd), 0) AS s FROM ledger WHERE space_id = ? AND ts >= ? AND ts < ?"
-            f" AND ok = 1 AND engine IN ({','.join('?' * len(metered))})",
+            f" AND engine IN ({','.join('?' * len(metered))})",
             (space_id, *month_range(month), *metered),
         )
-        return float(rows[0]["s"]) + self._unreported.get((space_id, month), 0.0)
+        return float(rows[0]["s"])
 
     def view(self, space_id: str, now: datetime | None = None) -> SpendView:
         if not self._store.query("SELECT 1 FROM spaces WHERE id = ?", (space_id,)):
@@ -262,9 +301,13 @@ class Spend:
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]],
         turn: Budget | None = None,
+        *,
+        surface: Surface,
+        tag: str | None = None,
     ) -> Iterator[Hold]:
         """Checks the call against the project's caps and holds its estimate while it runs, or raises
-        SpendRefused before anything is called. Leaving the block reconciles (see the module's rules)."""
+        SpendRefused before anything is called. Leaving the block writes the call's ledger row on
+        `surface` (with `tag`, what it was for) and releases the hold, together (the module's rules)."""
         guessed = guess(engine, messages, tools)
         month = month_of(clock.now())
         caps = self.caps(space_id) if guessed.metered else {}
@@ -284,28 +327,71 @@ class Spend:
             amount = guessed.cost_usd or 0.0
             if amount:
                 self._held[space_id] = self._held.get(space_id, 0.0) + amount
-        hold = Hold(space_id, month, guessed, turn, amount)
+        hold = Hold(space_id, guessed, turn, amount, surface, engine.id, engine.cost_estimated, tag)
         try:
             yield hold
+            hold.ok = hold.error is None
+        except GeneratorExit:  # the reader went away mid-stream: the row is still written
+            hold.error = hold.error or LEFT
+            raise
+        except EngineError as e:
+            hold.error = e.reason
+            raise
+        except BaseException as e:
+            hold.error = hold.error or f"The call stopped ({type(e).__name__})"
+            raise
         finally:
             self._settle(hold)
 
     def _settle(self, hold: Hold) -> None:
+        """Writes the call's one ledger row and releases its hold (the module's rule 4)."""
         if hold._settled:
             return
         hold._settled = True
-        spent = hold.cost_usd
-        if hold.ok and spent is None and hold.guessed.metered and hold.guessed.cost_usd is not None:
-            spent = hold.guessed.cost_usd  # paid for, and no smaller figure is known
-            key = (hold.space_id, hold.month)
+        cost = _cost(hold)
+        try:
+            hold.row = self._ledger.record(
+                surface=hold.surface,
+                space_id=hold.space_id,
+                engine=hold.engine,
+                model=hold.guessed.model,
+                latency_ms=int((time.monotonic() - hold.started) * 1000),
+                ok=hold.ok,
+                input_tokens=hold.usage.input_tokens if hold.usage is not None else None,
+                output_tokens=hold.usage.output_tokens if hold.usage is not None else None,
+                cost_usd=cost,
+                # the estimate stands in for usage never reported: an estimate, whatever the engine
+                cost_estimated=hold.cost_estimated or (cost is not None and hold.usage is None),
+                error=hold.error,
+                tag=hold.tag,
+                at=clock.iso(clock.now()),
+            )
+        finally:
             with self._lock:
-                self._unreported[key] = self._unreported.get(key, 0.0) + spent
-        with self._lock:
-            if hold.held_usd:
-                left = self._held.get(hold.space_id, 0.0) - hold.held_usd
-                if left > _EPS:
-                    self._held[hold.space_id] = left
-                else:
-                    self._held.pop(hold.space_id, None)
-        if hold.ok and hold.turn is not None and spent is not None and hold.guessed.metered:
-            hold.turn.spent_usd += spent
+                if hold.held_usd:
+                    left = self._held.get(hold.space_id, 0.0) - hold.held_usd
+                    if left > _EPS:
+                        self._held[hold.space_id] = left
+                    else:
+                        self._held.pop(hold.space_id, None)
+        hold.cost_usd = cost
+        if hold.turn is not None and cost is not None and hold.guessed.metered:
+            hold.turn.spent_usd += cost
+
+
+def _cost(hold: Hold) -> float | None:
+    """What a call counts: its usage priced (or the engine's own figure); else its estimate once it
+    reached the provider on a metered engine; else nothing (ADR 0062)."""
+    usage = hold.usage
+    if usage is not None:
+        if usage.cost_usd is not None:
+            return usage.cost_usd
+        # A plan-billed engine (Muse Code) is never priced from the list: no figure is not $0.
+        return (
+            estimate(hold.guessed.model, usage.input_tokens, usage.output_tokens)
+            if hold.cost_estimated
+            else None
+        )
+    if (hold.ok or hold.reached) and hold.guessed.metered:
+        return hold.guessed.cost_usd  # paid for, and no smaller figure is known
+    return None

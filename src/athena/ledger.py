@@ -54,13 +54,15 @@ class Ledger:
         cost_estimated: bool = False,
         error: str | None = None,
         tag: str | None = None,
+        at: str | None = None,
     ) -> LedgerRow:
+        """`at` is the row's stamp (UTC ISO 8601, `clock.iso`); now when not given."""
         with self._store.tx() as db:
             cur = db.execute(
                 "INSERT INTO ledger(ts, surface, space_id, engine, model, input_tokens, output_tokens,"
                 " cost_usd, cost_estimated, latency_ms, ok, error, tag) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
-                    now_iso(),
+                    at or now_iso(),
                     surface,
                     space_id,
                     engine,

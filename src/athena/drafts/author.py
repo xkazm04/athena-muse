@@ -15,7 +15,6 @@ from __future__ import annotations
 import json
 import re
 import shutil
-import time
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -34,9 +33,8 @@ from athena.chores.spec import (
 )
 from athena.contracts import REPAIRS_MAX, Draft, PracticeApp, Surface
 from athena.drafts.rubric import CHORE_RUBRIC
-from athena.engine import Engine, EngineError, TextDelta, Usage
+from athena.engine import Engine, EngineError, TextDelta
 from athena.engine.cli import check_stopped
-from athena.engine.prices import estimate
 from athena.engine.scripted import ScriptedEngine
 from athena.errors import ApiError
 from athena.spend import SpendRefused
@@ -129,61 +127,26 @@ def call_measured(
 ) -> Called:
     """`call_model`, answering what the call cost and how long it took as well as its text."""
     check_stopped()  # a Stop pressed between calls (a repair round) starts no new one
-    started = time.monotonic()
     parts: list[str] = []
-    usage: Usage | None = None
-    cost: float | None = None
     try:
-        with daemon.spend.held(engine, space_id, messages, []) as hold:
-            try:
-                for chunk in engine.complete(messages, []):
-                    if isinstance(chunk, TextDelta):
-                        parts.append(chunk.text)
-                    elif isinstance(chunk, Usage):
-                        usage = chunk
-            except EngineError as e:
-                daemon.ledger.record(
-                    surface=surface,
-                    space_id=space_id,
-                    engine=engine.id,
-                    model=engine.model,
-                    latency_ms=int((time.monotonic() - started) * 1000),
-                    ok=False,
-                    error=e.reason,
-                    tag=tag,
-                )
-                raise
-            if usage is not None:
-                cost = usage.cost_usd
-                # A plan-billed engine is never priced from the list: no figure is not $0 (as a turn does).
-                if cost is None and engine.cost_estimated:
-                    cost = estimate(engine.model, usage.input_tokens, usage.output_tokens)
-            latency_ms = int((time.monotonic() - started) * 1000)
-            daemon.ledger.record(
-                surface=surface,
-                space_id=space_id,
-                engine=engine.id,
-                model=engine.model,
-                latency_ms=latency_ms,
-                ok=True,
-                input_tokens=usage.input_tokens if usage else None,
-                output_tokens=usage.output_tokens if usage else None,
-                cost_usd=cost,
-                cost_estimated=engine.cost_estimated,
-                tag=tag,
-            )
-            hold.ok, hold.cost_usd = True, cost
+        # Leaving the hold writes the call's ledger row, failed or not (ADR 0062); an EngineError
+        # goes on to the caller after it.
+        with daemon.spend.held(engine, space_id, messages, [], surface=surface, tag=tag) as hold:
+            for chunk in hold.watch(engine.complete(messages, [])):
+                if isinstance(chunk, TextDelta):
+                    parts.append(chunk.text)
     except SpendRefused as e:
         raise EngineError(e.reason) from None
     # An engine that cannot be killed mid-call (the Muse API over HTTP) finishes its call after a Stop;
     # its answer is not used, so the step ends as stopped all the same.
     check_stopped()
+    usage, row = hold.usage, hold.row
     return Called(
         text="".join(parts),
         input_tokens=usage.input_tokens if usage else None,
         output_tokens=usage.output_tokens if usage else None,
-        cost_usd=cost,
-        latency_ms=latency_ms,
+        cost_usd=hold.cost_usd,
+        latency_ms=row["latency_ms"] if row is not None else 0,
     )
 
 

@@ -10,7 +10,6 @@ from __future__ import annotations
 import json
 import queue
 import threading
-import time
 from collections.abc import Generator, Iterator
 from collections.abc import Set as AbstractSet
 from contextlib import ExitStack
@@ -48,14 +47,13 @@ from athena.contracts import (
     TurnPart,
     tool_event,
 )
-from athena.engine import Engine, EngineError, McpAccess, TextDelta, ToolCall, Usage
-from athena.engine.prices import estimate
+from athena.engine import Engine, EngineError, McpAccess, TextDelta, ToolCall
 from athena.errors import ApiError
 from athena.memory import Source
 from athena.records import actions as records
 from athena.report import chat as report_parts
 from athena.spaces import normalise_origin
-from athena.spend import Budget, SpendRefused
+from athena.spend import Budget, Hold, SpendRefused
 
 if TYPE_CHECKING:
     from athena.drafts.shape import Design
@@ -428,49 +426,6 @@ def dispatch(
     )
 
 
-def _record(
-    daemon: Daemon,
-    engine: Engine,
-    surface: Surface,
-    space_id: str,
-    started: float,
-    usage: Usage | None,
-    error: str | None = None,
-) -> float | None:
-    """One ledger row for one engine call; answers its cost when there is one."""
-    latency = int((time.monotonic() - started) * 1000)
-    if error is not None:
-        daemon.ledger.record(
-            surface=surface,
-            space_id=space_id,
-            engine=engine.id,
-            model=engine.model,
-            latency_ms=latency,
-            ok=False,
-            error=error,
-        )
-        return None
-    cost = None
-    if usage is not None:
-        cost = usage.cost_usd
-        # A plan-billed engine (Muse Code) is never priced from the list: no figure is not $0.
-        if cost is None and engine.cost_estimated:
-            cost = estimate(engine.model, usage.input_tokens, usage.output_tokens)
-    daemon.ledger.record(
-        surface=surface,
-        space_id=space_id,
-        engine=engine.id,
-        model=engine.model,
-        latency_ms=latency,
-        ok=True,
-        input_tokens=usage.input_tokens if usage else None,
-        output_tokens=usage.output_tokens if usage else None,
-        cost_usd=cost,
-        cost_estimated=engine.cost_estimated,
-    )
-    return cost
-
-
 #: What a turn's rounds hand back: the reply's parts, the cards filed, the cost; None after an error
 #: event was streamed.
 Rounds = tuple[list[str], list[Card], float | None] | None
@@ -553,41 +508,36 @@ def _rounds(
     the turn a memory written by one of them came from (ADR 0039); `hidden`, the memories left out of
     this turn, which her recall does not find (ADR 0048). Each call is checked against the
     project's spending limits and held while it runs (ADR 0043): a refused call ends the turn with
-    the limit's reason, and nothing is called."""
+    the limit's reason, and nothing is called. Leaving the hold writes the call's ledger row, also
+    when it failed or the reader went away mid-reply (ADR 0062)."""
     reply_parts: list[str] = []
     cards: list[Card] = []
     cost_total: float | None = None
     # A round runs only what it was offered: a model naming any other catalog action is refused.
     offered = {t.get("function", {}).get("name") for t in tools}
     for _ in range(TOOL_ROUNDS_MAX):
-        started = time.monotonic()
         round_text: list[str] = []
         calls: list[ToolCall] = []
-        usage: Usage | None = None
         # A design turn shows one line per frame: once a round has words, later rounds' words (the
         # model restating itself after its tools ran) are not shown or kept. Measured: joined rounds
         # repeated her line on both CLI engines (onboarding parity, no-repeats ~1.8 of 5).
         quiet = design is not None and design.one_line and any(part.strip() for part in reply_parts)
         try:
-            with daemon.spend.held(engine, space_id, messages, tools, turn) as hold:
-                for chunk in engine.complete(messages, tools):
+            with daemon.spend.held(engine, space_id, messages, tools, turn, surface=surface) as hold:
+                for chunk in hold.watch(engine.complete(messages, tools)):
                     if isinstance(chunk, TextDelta):
                         round_text.append(chunk.text)
                         if not quiet:
                             yield {"type": "text", "delta": chunk.text}
                     elif isinstance(chunk, ToolCall):
                         calls.append(chunk)
-                    else:
-                        usage = chunk
-                cost = _record(daemon, engine, surface, space_id, started, usage)
-                hold.ok, hold.cost_usd = True, cost
         except SpendRefused as e:
             yield _over_limit(e)
             return None
         except EngineError as e:
-            _record(daemon, engine, surface, space_id, started, None, e.reason)
             yield {"type": "error", "error": "engine_unavailable", "reason": e.reason}
             return None
+        cost = hold.cost_usd
         if cost is not None:
             cost_total = (cost_total or 0.0) + cost
         if not quiet:
@@ -654,17 +604,18 @@ def _agent(
     turn: Budget | None = None,
     hidden: AbstractSet[str] = frozenset(),
 ) -> Generator[dict[str, Any], None, Rounds]:
-    """`_agent_run`, checked against the project's spending limits and held while it runs (ADR 0043)."""
+    """`_agent_run`, checked against the project's spending limits and held while it runs (ADR 0043);
+    leaving the hold writes the run's ledger row (ADR 0062)."""
     with ExitStack() as stack:
         try:
-            hold = stack.enter_context(daemon.spend.held(engine, space_id, messages, tools, turn))
+            hold = stack.enter_context(
+                daemon.spend.held(engine, space_id, messages, tools, turn, surface=surface)
+            )
         except SpendRefused as e:
             yield _over_limit(e)
             return None
-        outcome = yield from _agent_run(daemon, engine, messages, tools, space_id, surface, turn_id, hidden)
-        if outcome is not None:
-            hold.ok, hold.cost_usd = True, outcome[2]
-        return outcome
+        outcome = yield from _agent_run(daemon, engine, messages, tools, space_id, hold, turn_id, hidden)
+    return None if outcome is None else (outcome[0], outcome[1], hold.cost_usd)
 
 
 def _agent_run(
@@ -673,7 +624,7 @@ def _agent_run(
     messages: list[dict[str, Any]],
     tools: list[dict[str, Any]],
     space_id: str,
-    surface: Surface,
+    hold: Hold,
     turn_id: str | None = None,
     hidden: AbstractSet[str] = frozenset(),
 ) -> Generator[dict[str, Any], None, Rounds]:
@@ -706,11 +657,9 @@ def _agent_run(
         except Exception as e:  # a crash in the reader must still end the turn
             inbox.put(("end", f"the engine stopped ({type(e).__name__})"))
 
-    started = time.monotonic()
     threading.Thread(target=work, name="athena-agent", daemon=True).start()
     parts: list[str] = []
     cards: list[Card] = []
-    usage: Usage | None = None
     try:
         while True:
             kind, item = inbox.get()
@@ -719,22 +668,20 @@ def _agent_run(
                     cards.append(item["card"])
                 yield item
             elif kind == "item":
+                hold.see(item)
                 if isinstance(item, TextDelta):
                     parts.append(item.text)
                     yield {"type": "text", "delta": item.text}
-                elif isinstance(item, Usage):
-                    usage = item
             else:
                 error = item
                 break
     finally:
         daemon.mcp.drop(lease.token)
     if error is not None:
-        _record(daemon, engine, surface, space_id, started, None, error)
+        hold.failed(error)
         yield {"type": "error", "error": "engine_unavailable", "reason": error}
         return None
-    cost = _record(daemon, engine, surface, space_id, started, usage)
-    return ["".join(parts)], cards, cost
+    return ["".join(parts)], cards, None  # its cost is the hold's, once the row is written
 
 
 def _stream(

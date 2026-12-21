@@ -1,7 +1,9 @@
 # 0043 - Spend limits are checked before the call, not counted after it
 
-Status: accepted; amended 2026-12-21 by [0062](0062-spend-survives.md): a month's spend is read through the
-ledger's `(space_id, ts)` index as a range of UTC stamps
+Status: accepted; amended 2026-12-21 by [0062](0062-spend-survives.md): every call that reached the provider
+writes a ledger row in the hold's `finally`, failed and abandoned ones too, at its usage or else its
+estimate (est.), so a call without usage is kept on the ledger, not in memory (§5); and a month's spend
+is read through the ledger's `(space_id, ts)` index as a range of UTC stamps
 Date: 2026-12-21
 
 ## Context

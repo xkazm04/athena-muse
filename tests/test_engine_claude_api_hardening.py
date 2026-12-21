@@ -119,8 +119,10 @@ def test_a_turn_without_usage_keeps_the_spend_estimate(client: TestClient, daemo
     out = [json.loads(x) for x in client.post("/run", json={"text": "hi", "space_id": ""}).text.splitlines()]
     assert any(e.get("delta") == "Claude here" for e in out)
     row = next(r for r in daemon.ledger.page(5)["rows"] if r["surface"] == "turn")
-    assert row["ok"] is True and "cost_usd" not in row and "input_tokens" not in row  # unknown, not $0
-    assert daemon.spend.spent("", month_of(clock.now())) > 0  # the estimate it held is kept as spent
+    assert row["ok"] is True and "input_tokens" not in row  # unknown, not $0
+    # ADR 0062: the estimate it held is its row's cost, labelled est., and the month counts it
+    assert row["cost_usd"] > 0 and row["cost_estimated"] is True
+    assert daemon.spend.spent("", month_of(clock.now())) == pytest.approx(row["cost_usd"])
 
 
 # --- retries ------------------------------------------------------------------------------------------

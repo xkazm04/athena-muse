@@ -127,8 +127,9 @@ class RunContext:
 
     def charge_since(self, mark: int, surfaces: tuple[str, ...] | None = None) -> None:
         """Charges the run with the ledger rows of its space written after `mark` (a twin's missions
-        and a draft call the model themselves; their rows are what they spent)."""
-        sql = "SELECT cost_usd FROM ledger WHERE id > ? AND space_id = ? AND ok = 1"
+        and a draft call the model themselves; their rows are what they spent). A failed call is
+        charged when it cost something (it reached the provider, ADR 0062), never as unpriced."""
+        sql = "SELECT cost_usd FROM ledger WHERE id > ? AND space_id = ? AND (ok = 1 OR cost_usd IS NOT NULL)"
         params: list[Any] = [mark, self.space_id]
         if surfaces:
             sql += f" AND surface IN ({','.join('?' for _ in surfaces)})"
@@ -296,50 +297,16 @@ def call(
     engine gives no price). Raises EngineError (after ledgering it) when the call fails, and
     CeilingReached before calling when the project's spending limits refuse it (ADR 0043: each call
     is a turn of its own). The drafts' `call_model`, answering the cost too."""
-    from athena.engine import EngineError, TextDelta, Usage
-    from athena.engine.prices import estimate
+    from athena.engine import TextDelta
     from athena.spend import SpendRefused
 
-    started = time.monotonic()
     parts: list[str] = []
-    usage: Usage | None = None
     try:
-        with daemon.spend.held(engine, space_id, messages, []) as hold:
-            try:
-                for chunk in engine.complete(messages, []):
-                    if isinstance(chunk, TextDelta):
-                        parts.append(chunk.text)
-                    elif isinstance(chunk, Usage):
-                        usage = chunk
-            except EngineError as e:
-                daemon.ledger.record(
-                    surface="routine",
-                    space_id=space_id,
-                    engine=engine.id,
-                    model=engine.model,
-                    latency_ms=int((time.monotonic() - started) * 1000),
-                    ok=False,
-                    error=e.reason,
-                )
-                raise
-            cost = None
-            if usage is not None:
-                cost = usage.cost_usd
-                if cost is None and engine.cost_estimated:
-                    cost = estimate(engine.model, usage.input_tokens, usage.output_tokens)
-            daemon.ledger.record(
-                surface="routine",
-                space_id=space_id,
-                engine=engine.id,
-                model=engine.model,
-                latency_ms=int((time.monotonic() - started) * 1000),
-                ok=True,
-                input_tokens=usage.input_tokens if usage else None,
-                output_tokens=usage.output_tokens if usage else None,
-                cost_usd=cost,
-                cost_estimated=engine.cost_estimated,
-            )
-            hold.ok, hold.cost_usd = True, cost
+        # Leaving the hold writes the call's ledger row, failed or not (ADR 0062).
+        with daemon.spend.held(engine, space_id, messages, [], surface="routine") as hold:
+            for chunk in hold.watch(engine.complete(messages, [])):
+                if isinstance(chunk, TextDelta):
+                    parts.append(chunk.text)
     except SpendRefused as e:
         raise CeilingReached(e.reason) from None
-    return "".join(parts), cost
+    return "".join(parts), hold.cost_usd
