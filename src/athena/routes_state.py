@@ -16,7 +16,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
 
-from athena import delivery, rulebook
+from athena import delivery, retention, rulebook
 from athena.app import Daemon
 from athena.contracts import (
     CORE,
@@ -142,14 +142,24 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         return JSONResponse({"id": row["id"], "kind": row["kind"]})
 
     async def space_phase(request: Request) -> Response:
-        """A project's life: active -> delivered -> active (grow) or closed. Closing ends the access
-        it had given: its agents are revoked and every lease on it ends."""
+        """A project's life: active -> delivered -> active (grow) or closed. Closing ends what the
+        project had running (its agents and leases, its routines, its twin) and answers what it keeps
+        and what was stopped (ADR 0049)."""
         space_id = request.path_params["id"]
         summary, closed = spaces.set_phase(space_id, (await _body(request)).get("phase"))
+        answer: dict[str, Any] = dict(summary)
         if closed:
-            daemon.agents.close_space(space_id)
+            stopped = await run_in_threadpool(retention.close, daemon, space_id)
+            answer["retention"] = await run_in_threadpool(
+                retention.statement, daemon, space_id, retention.done_lines(stopped)
+            )
         events.publish({"type": "space_changed", "space_id": space_id})
-        return JSONResponse(summary)
+        return JSONResponse(answer)
+
+    async def space_retention(request: Request) -> Response:
+        """What a project keeps and for how long, and what stands stopped once it is closed."""
+        space_id = request.path_params["id"]
+        return JSONResponse(await run_in_threadpool(retention.statement, daemon, space_id))
 
     async def space_rules(request: Request) -> Response:
         """Every rule that holds in the project, generated from the daemon's state (rulebook.py)."""
@@ -294,6 +304,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/spaces/{id}/phase", space_phase, methods=["POST"]),
         Route(ROUTES["space_rules"], space_rules, methods=["GET"]),
         Route(ROUTES["space_review"], space_review, methods=["GET", "POST"]),
+        Route(ROUTES["space_retention"], space_retention, methods=["GET"]),
         Route("/settings/active-space", active_space, methods=["GET", "POST"]),
         Route("/conversation", conversation, methods=["GET"]),
         Route("/cards", cards, methods=["GET"]),

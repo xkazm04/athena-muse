@@ -2,7 +2,8 @@
 
 Built 2026-12-21. Walls and erase: [ADR 0003](../adr/0003-projects-are-walled-spaces.md). The
 phases below are decided here (this track had no ADR number left; one should be given when the
-design is reviewed). Daemon only: no window draws the phase yet.
+design is reviewed). What a close stops and states: [ADR 0049](../adr/0049-closing-a-project-states-what-it-keeps-and-stops-what-it-ran.md).
+Daemon only: no window draws the phase yet.
 
 ## What it does
 
@@ -31,9 +32,17 @@ what was refused:
   refused (`routines/host.py`); no default routines are added;
 - an agent connecting (`agents/store.connect`) or an outside host's lease (`POST /mcp/lease`).
 
-**Closing ends the access it had given:** every live agent is revoked (token dropped, unattended
-calls stopped, row marked revoked) and every other lease on the project ends. Closing is refused
-while Athena works there (`space_busy`), like erase.
+**Closing ends the access it had given and what it ran** (ADR 0049): every live agent is revoked
+(token dropped, unattended calls stopped, row marked revoked) and every other lease on the project
+ends; each routine that is on is paused (its runs stay); a live twin is paused ("The project is
+closed."). Closing is refused while Athena works there (`space_busy`), like erase.
+
+**Closing states what is kept.** The answer to closing is the `SpaceSummary` with `retention`: each
+kind of row the project holds (facts, exchanges, deleted memories, messages, cards, record revisions,
+files, drafts, receipts, routine runs, agents' notes, its twin), how many and how long each stays,
+what this close stopped, what of it is on paired devices (nothing: only core's memory replicates) and
+what erasing does. `GET /spaces/{id}/retention` reads it again; in a closed project `stopped` says
+what stands stopped, in an open one it is `[]`. Nothing is deleted on close.
 
 Everything else still reads (the conversation, memory, records, the report), and the person can
 still tidy it (name, brief, memory corrections) before erasing it.
@@ -42,10 +51,12 @@ still tidy it (name, brief, memory corrections) before erasing it.
 
 - `spaces.phase` (column, NULL = active; a value that does not read is active), `Spaces.phase`,
   `Spaces.ensure_open(space, doing)` and `Spaces.set_phase` (`PHASE_NEXT`) in `src/athena/spaces.py`.
-- `POST /spaces/{id}/phase {phase}` answers the `SpaceSummary`, whose `phase` is omitted while
-  active. On closing, `Agents.close_space` revokes the agents and `Leases.drop_space` ends every
-  lease of the project.
-- Wire: `SpacePhase`, `PhaseBody`, `SpaceSummary.phase`, the error word `space_closed`.
+- `POST /spaces/{id}/phase {phase}` answers the `PhaseAnswer` (the `SpaceSummary`, whose `phase` is
+  omitted while active). On closing, `retention.close` (`src/athena/retention.py`) runs
+  `Agents.close_space` (which revokes the agents, and `Leases.drop_space` ends every lease of the
+  project), pauses the routines and the twin; `retention.statement` counts what it keeps.
+- Wire: `SpacePhase`, `PhaseBody`, `PhaseAnswer`, `Retention`, `RetentionLine`,
+  `SpaceSummary.phase`, the error word `space_closed`.
 
 ## Verified
 
@@ -53,7 +64,10 @@ still tidy it (name, brief, memory corrections) before erasing it.
 for a turn, a project stored before phases reads as active, a delivered project still takes a
 turn, a closed one refuses turns (also over `/run`), signed cards (and still declines them), a
 twin's mission and send, routine ticks (writing nothing) and Run now, agents and outside leases,
-and closing revokes a live agent's and an outside host's token.
+and closing revokes a live agent's and an outside host's token. `tests/test_space_retention.py`:
+the statement from counts (none listed at 0, an exchange's days), what a close did in words, and a
+close over a project with routines, a live twin, an agent, memory and messages: each stopped as said,
+the statement read again, closing again stating nothing, erase still removing it.
 
 ## The review at delivery: what it keeps
 
@@ -98,8 +112,8 @@ are signed).
 ## Open
 
 - **Reuse** (a playbook from a delivered project, without its personal data) is not built.
-- **Deleting copies on close, with the retention stated** is not built: a closed project keeps all
-  its rows until it is erased.
+- **Deleting on close** is not built: a closed project keeps all its rows until it is erased (the
+  statement says so). A paired device's app the project used stays wired until erase.
 - No window shows the phase, the delivery step or the three ways on, nor the rules list or the
   review at delivery.
 - The review covers the project's memory only: its records, files and twin's facts are not in it.

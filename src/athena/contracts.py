@@ -441,6 +441,33 @@ class PhaseBody(TypedDict):
     phase: SpacePhase
 
 
+class RetentionLine(TypedDict):
+    """One kind of thing a project keeps: what it is, how many, and how long it stays (plain words)."""
+
+    what: str
+    count: int
+    kept: str
+
+
+class Retention(TypedDict):
+    """What a project keeps and for how long, and what was stopped (ADR 0049). `kept` lists each kind
+    it holds (none at 0); `stopped` is what closing it just did on the answer to closing, else what
+    stands stopped in a closed project ([] in one that is not closed)."""
+
+    space_id: str
+    kept: list[RetentionLine]
+    stopped: list[str]
+    elsewhere: str  # what of it is on paired devices, in plain words
+    erase: str  # what erasing it does, in plain words
+
+
+class PhaseAnswer(SpaceSummary):
+    """The answer to POST /spaces/{id}/phase: the project, and on the answer to closing it, what it
+    keeps and what closing stopped (ADR 0049)."""
+
+    retention: NotRequired[Retention]
+
+
 class CoreRecallBody(TypedDict):
     """POST /spaces/{id}/core-recall: let core's facts into this project's recall, or keep them out."""
 
@@ -2598,6 +2625,7 @@ ROUTES = {
     "space_spend": "/spaces/{id}/spend",
     "space_rules": "/spaces/{id}/rules",
     "space_review": "/spaces/{id}/review",
+    "space_retention": "/spaces/{id}/retention",
     "events": "/events",
     "chores": "/chores",
     "chore": "/chores/{id}",

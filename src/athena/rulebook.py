@@ -206,7 +206,8 @@ def _sides(rule: TwinRule) -> Iterator[tuple[str, str]]:
 def _twin(twin: TwinHeld) -> Iterator[SpaceRule]:
     if twin.state != "live":
         said = "It is still being set up" if twin.state == "setting_up" else "It is paused"
-        why = f"{said}: {twin.paused_because}" if twin.paused_because else said
+        because = twin.paused_because.rstrip(". ")
+        why = f"{said}: {because[:1].lower()}{because[1:]}" if because else said
         yield _rule("twin", f"The twin {twin.name}", "Sends nothing on its own.", why + ".", "state")
     for channel in twin.channels:
         label = CHANNEL_WORDS.get(channel["kind"], channel["kind"])

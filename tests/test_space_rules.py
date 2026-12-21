@@ -160,6 +160,7 @@ def test_the_twins_levels_limits_rules_and_never_lines_appear(
     world.post(twin_id, "twin_pause")
     paused = of(listed(world.client, space), "twin")
     assert paused[0]["ref"] == "state" and paused[0]["rule"] == "Sends nothing on its own."
+    assert paused[0]["reason"] == "It is paused: you paused it."
 
 
 @pytest.fixture
