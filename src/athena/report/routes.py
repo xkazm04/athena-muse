@@ -1,7 +1,7 @@
 """The report routes: the report, its composition, pins and refusals (ADR 0044); its versions, rollback,
-the person's edit, empty patterns and forgetting a source (ADR 0045); and the shape trigger's wiring
-onto `daemon.records.on_change`. Everything that reads records or waits on a model runs off the event
-loop."""
+the person's edit, empty patterns and forgetting a source (ADR 0045); a reply's part pinned onto the
+report and the layouts export; and the shape trigger's wiring onto `daemon.records.on_change`.
+Everything that reads records or waits on a model runs off the event loop."""
 
 from __future__ import annotations
 
@@ -15,11 +15,11 @@ from starlette.routing import BaseRoute, Route
 from athena import engine as engine_mod
 from athena import mcp_views, routes_turn
 from athena.app import Daemon
-from athena.contracts import ROUTES, ForgetSourceBody, PinsBody, RecordKind, ReportEditBody
+from athena.contracts import ROUTES, ForgetSourceBody, PinPartBody, PinsBody, RecordKind, ReportEditBody
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
-from athena.report import compose, patterns, validate
+from athena.report import compose, layouts, patterns, validate
 from athena.report import forget as forget_mod
 
 
@@ -123,8 +123,21 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             )
         )
 
+    async def pin_part(request: Request) -> Response:
+        body = await _body(request)
+        return JSONResponse(
+            await run_in_threadpool(
+                layouts.pin_part, daemon, request.path_params["id"], cast("PinPartBody", body)
+            )
+        )
+
+    async def take_layouts(_: Request) -> Response:
+        return JSONResponse(await run_in_threadpool(layouts.export_layouts, daemon))
+
     return [
         Route(ROUTES["space_report"], report, methods=["GET"]),
+        Route(ROUTES["space_report_pin_part"], pin_part, methods=["POST"]),
+        Route(ROUTES["export_layouts"], take_layouts, methods=["GET"]),
         Route(ROUTES["space_report_compose"], compose_now, methods=["POST"]),
         Route(ROUTES["space_report_elsewhere"], elsewhere, methods=["GET"]),
         Route(ROUTES["space_report_pins"], pins, methods=["PUT"]),

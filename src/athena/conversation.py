@@ -87,6 +87,11 @@ class Conversation:
         )
         return _turn(self._store.query("SELECT * FROM turns WHERE id = ?", (turn_id,))[0])
 
+    def get(self, space_id: str, turn_id: str) -> Turn | None:
+        """One turn of that space; None when it is not there (or is another space's)."""
+        rows = self._store.query("SELECT * FROM turns WHERE id = ? AND space_id = ?", (turn_id, space_id))
+        return _turn(rows[0]) if rows else None
+
     def list(self, space_id: str, limit: int = 200) -> list[Turn]:
         """Oldest first, the last `limit` turns."""
         rows = self._store.query(

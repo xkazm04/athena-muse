@@ -69,6 +69,7 @@ MEMORY_TEXT_MAX = 2000  # a memory in the person's own words (ADR 0039)
 MEMORY_UNDO_S = 86400  # a deleted memory can be restored for a day, then it is swept (ADR 0039)
 EPISODE_DAYS_MAX = 3650  # the longest retention an exchange can be given, in days (ADR 0039)
 EXPORT_SCHEMA = 1  # the shape of a bundle `GET /export` answers (export.md)
+LAYOUTS_SCHEMA = 1  # the shape of `GET /export/layouts`: layouts and preferences only (report.md)
 LEDGER_LIMIT_DEFAULT = 100
 SPEND_CAP_MAX = 10_000.0  # the largest limit a project may set, in US dollars
 RECEIPT_VERSION = 1  # the shape of an action receipt (ADR 0041); a new shape is a new version
@@ -2441,6 +2442,50 @@ class ReportPatternList(TypedDict):
     patterns: list[ReportPattern]  # newest first, one per question and kind set
 
 
+class PinPartBody(TypedDict):
+    """A report part she showed in a reply (ADR 0022), to pin onto the project's report: the turn it was
+    shown in and its id there (`part-1`...)."""
+
+    turn_id: str
+    part_id: str
+
+
+class LayoutsManifest(TypedDict):
+    format: Literal["athena-layouts"]
+    schema: int  # LAYOUTS_SCHEMA
+    version: str  # the daemon's VERSION
+    exported: str  # ISO 8601 UTC
+    left_out: list[ExportLeftOut]
+
+
+class LayoutsPreferences(TypedDict):
+    """How the person likes Athena to look and speak, and nothing else."""
+
+    look: Look
+    manner: Manner
+
+
+class ProjectLayout(TypedDict):
+    """One project's report as a layout: no figure, no record's own words, no title or callout."""
+
+    id: str
+    name: str
+    kinds: list[RecordKind]  # the kinds the project keeps
+    default: bool  # the layout Athena starts from, never arranged
+    spec: ReportSpec  # emptied (`report.patterns.empty`)
+    pinned: list[str]  # block ids pinned, of the parts the layout carries
+    patterns: list[ReportPattern]
+
+
+class LayoutsExport(TypedDict):
+    """GET /export/layouts: the person's layouts and preferences to take along, with no record value and
+    no private field (no brief, memory, conversation, record or key). The full bundle is GET /export."""
+
+    manifest: LayoutsManifest
+    preferences: LayoutsPreferences
+    projects: list[ProjectLayout]
+
+
 class ForgetSourceBody(TypedDict):
     origin: RecordOrigin
 
@@ -2597,6 +2642,7 @@ ROUTES = {
     "settings_memory": "/settings/memory",
     "settings_manner": "/settings/manner",
     "export": "/export",
+    "export_layouts": "/export/layouts",
     "active_space": "/settings/active-space",
     "settings": "/settings",
     "settings_look": "/settings/look",
@@ -2688,6 +2734,7 @@ ROUTES = {
     "space_report_spec": "/spaces/{id}/report/spec",
     "space_report_patterns": "/spaces/{id}/report/patterns",
     "space_records_forget": "/spaces/{id}/records/forget",
+    "space_report_pin_part": "/spaces/{id}/report/pin-part",
     "space_routines": "/spaces/{id}/routines",
     "routine": "/routines/{id}",
     "routine_run": "/routines/{id}/run",

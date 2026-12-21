@@ -68,6 +68,8 @@ export const MEMORY_UNDO_S = 86400;
 export const EPISODE_DAYS_MAX = 3650;
 /** The shape of a bundle `GET /export` answers (export.md). */
 export const EXPORT_SCHEMA = 1;
+/** The shape of `GET /export/layouts`: layouts and preferences only. */
+export const LAYOUTS_SCHEMA = 1;
 /** The largest limit a project may set, in US dollars. */
 export const SPEND_CAP_MAX = 10_000;
 /** The shape of an action receipt (ADR 0041); a new shape is a new version. */
@@ -2259,6 +2261,41 @@ export interface ReportPatternList {
   /** Newest first, one per question and kind set. */
   patterns: ReportPattern[];
 }
+/** A report part she showed in a reply, to pin onto the project's report. */
+export interface PinPartBody {
+  turn_id: string;
+  /** Its id in the reply (`part-1`...). */
+  part_id: string;
+}
+export interface LayoutsManifest {
+  format: "athena-layouts";
+  /** LAYOUTS_SCHEMA. */
+  schema: number;
+  version: string;
+  exported: string;
+  left_out: ExportLeftOut[];
+}
+/** How the person likes Athena to look and speak, and nothing else. */
+export interface LayoutsPreferences {
+  look: Look;
+  manner: Manner;
+}
+/** One project's report as a layout: no figure, no record's own words, no title or callout. */
+export interface ProjectLayout {
+  id: string;
+  name: string;
+  kinds: RecordKind[];
+  default: boolean;
+  spec: ReportSpec;
+  pinned: string[];
+  patterns: ReportPattern[];
+}
+/** GET /export/layouts: layouts and preferences to take along, with no record value or private field. */
+export interface LayoutsExport {
+  manifest: LayoutsManifest;
+  preferences: LayoutsPreferences;
+  projects: ProjectLayout[];
+}
 export interface ForgetSourceBody {
   origin: RecordOrigin;
 }
@@ -2419,6 +2456,7 @@ export const ROUTES = {
   settings_memory: "/settings/memory",
   settings_manner: "/settings/manner",
   export: "/export",
+  export_layouts: "/export/layouts",
   active_space: "/settings/active-space",
   settings: "/settings",
   settings_look: "/settings/look",
@@ -2510,6 +2548,7 @@ export const ROUTES = {
   space_report_spec: "/spaces/{id}/report/spec",
   space_report_patterns: "/spaces/{id}/report/patterns",
   space_records_forget: "/spaces/{id}/records/forget",
+  space_report_pin_part: "/spaces/{id}/report/pin-part",
   space_routines: "/spaces/{id}/routines",
   routine: "/routines/{id}",
   routine_run: "/routines/{id}/run",

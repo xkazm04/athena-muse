@@ -86,6 +86,27 @@ Decision: [ADR 0046](../adr/0046-uncertainty-is-drawn-into-the-answer-by-code.md
   - `tests/test_report_uncertainty.py`: the arithmetic, values from records, no value from nothing or from two units, costs where the records carry them, the door, a range first, the host's figures and text, and the reply's refusal.
   - `tests/test_report_question.py` was updated, because a range is now an answer too.
 
+## Keep a reply's part, and take the layouts along
+
+These build on ADR 0045's versions and empty patterns.
+
+- **Pin a reply's part.** `POST /spaces/{id}/report/pin-part` with `{turn_id, part_id}` pins a part she showed in a reply onto the project's report.
+  - The part passes the report's door again over the kinds kept now, joins as the last part, and is marked reused.
+  - It is pinned, and a version is saved.
+  - A part the report already shows is pinned where it stands, never shown twice.
+  - The reply keeps the figures of its moment; the report counts now.
+  - A reply of another project, a part it did not show, a kind no longer kept, or a full report is refused in plain words.
+- **Layouts and preferences to take along.** `GET /export/layouts` gives:
+  - the person's look and Athena's manner;
+  - for each project that keeps records, its report as a layout (emptied like a pattern: no title, no callout, no part whose filter names a record's own words), its pins among the parts carried, and its empty patterns.
+  - No figure, record, brief, memory, conversation or key is in it. The manifest says what was left out. The full bundle stays `GET /export`.
+- **Code.** `report/layouts.py` (`pin_part`, `export_layouts`), and `Conversation.get`.
+- **Tests.** `tests/test_report_layouts.py` covers:
+  - a reply's part pinned with a version, and the reply's figures kept;
+  - a part already shown pinned in place;
+  - every refusal;
+  - a layouts export over planted record values, briefs and memory, none of which appears.
+
 ## Open
 
 - The desktop does not show the question, the refusals, the versions, the marks, rollback, edit or reuse yet.
