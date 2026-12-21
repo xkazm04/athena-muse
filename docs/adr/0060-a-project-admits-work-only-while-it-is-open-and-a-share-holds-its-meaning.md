@@ -10,13 +10,36 @@ The council review of 21 Dec found that a closed or erased project left some doo
 - **Erase.** Erasing a project ended its agents' leases but not the plain leases an outside host
   held (ADR 0015). A token issued before the erase still worked. A `remember` through it wrote a
   fact for a project that was no longer there, and the export then carried that fact.
+- **Doors a close left open.** Closing refused a turn, a signed card, a twin's mission, a routine
+  run, an agent and a new lease (ADR 0049), but each door checked the phase on its own and some had
+  no check. After a close, a rehearsal still played on the Notion practice page (one page and six
+  appends, simulated), going live switched the account writes back on, and a report was still
+  composed. An MCP tool call was checked against its lease before its body was read and never
+  again, and a project that was not there read as open.
 
 ## Decision
 
 1. **Erasing a project ends every lease on it**: an agent's lease, an outside host's plain lease and
    a turn's lease. The next call with any of them is refused as a missing lease (401).
+2. **One admission check** (`admission.admit`): a project that is not there is refused
+   `unknown_ref`, a closed one `space_closed` with what was refused. Core is always open. The doors
+   that start work use it:
+   - every MCP tool call, at dispatch: the lease must still be held (not revoked, ended or dropped
+     since the door checked it) and its project there and open. `POST /mcp` checks the lease again
+     once the body is read;
+   - a twin's rehearsal (again once the project is held busy), its going live (under the same hold,
+     so a close waits for it), and every model call its routes make (setup, samples, goals, the
+     preview);
+   - a report's composition, asked for or triggered by a change in its records;
+   - an outside host's lease and an agent connecting.
+   Reading what a project keeps, exporting it, correcting it, pausing its twin and erasing it never
+   pass this check: they stay open on a closed project.
 
 ## Consequences
 
 - An outside host that held a plain lease on an erased project gets 401 and must be given a new
   lease on another project.
+- A tool call refused at dispatch answers an error result in plain words ("Refused: ..."), as any
+  refusal does (ADR 0023), never a JSON-RPC error.
+- A call already past the check when an erase commits can still finish its own write: the check
+  narrows that window to the dispatch itself, and it does not close it.

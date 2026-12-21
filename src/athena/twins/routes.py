@@ -19,8 +19,8 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
 
+from athena import admission, routes_turn
 from athena import engine as engine_mod
-from athena import routes_turn
 from athena.app import Daemon
 from athena.contracts import ROUTES, PasteBody
 from athena.engine import Engine, EngineError
@@ -68,6 +68,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
     def engine(twin_id: str) -> Engine:
         space_id = str(daemon.twins.row(twin_id)["space_id"] or "")
+        # ADR 0060: every model call a twin's routes make is new work, refused in a closed project.
+        admission.admit(daemon, space_id, "its twin starts nothing new")
         try:
             # The twin's project's own engine when it has one (ADR 0032 as amended); the turn
             # routes' transport, read per request so tests can inject a mock one.

@@ -19,6 +19,7 @@ import threading
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
+from athena import admission
 from athena.agents.ceiling import Ceiling, check, whole
 from athena.agents.notes import Notes
 from athena.clock import mint, now_iso
@@ -102,7 +103,7 @@ class Agents:
 
         if space_id == "" or not daemon.spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
-        daemon.spaces.ensure_open(space_id, "no agent can connect to it")
+        admission.admit(daemon, space_id, "no agent can connect to it")
         if not isinstance(body, dict):
             raise ApiError("bad_request", "send a JSON object")
         if daemon.mcp_url is None:

@@ -12,7 +12,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
-from athena import mcp
+from athena import admission, mcp
 from athena.app import Daemon
 from athena.contracts import ROUTES, McpLease, PlainLease, PlainLeaseList
 from athena.errors import ApiError
@@ -36,6 +36,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             return JSONResponse(
                 {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "not JSON"}}
             )
+        if daemon.mcp.get(given) is not lease:  # revoked or dropped while the body was read (ADR 0060)
+            return ApiError("unauthorized", "missing, wrong or expired lease").response()
         answer = await run_in_threadpool(mcp.handle, daemon, lease, message)
         if answer is None:
             return Response(status_code=202)
@@ -49,7 +51,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         space_id = data.get("space_id") if isinstance(data, dict) else None
         if not isinstance(space_id, str) or not daemon.spaces.exists(space_id):
             raise ApiError("unknown_ref", "name a project the lease is for")
-        daemon.spaces.ensure_open(space_id, "no outside client can be given access to it")
+        admission.admit(daemon, space_id, "no outside client can be given access to it")
         if daemon.mcp_url is None:
             raise ApiError("bad_request", "the MCP server is not serving")
         held = daemon.mcp.mint(space_id, plain=True)

@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
-from athena import mcp_views
+from athena import admission, mcp_views
 from athena.contracts import CATALOG, VERSION, ActionName
 from athena.errors import ApiError
 
@@ -290,6 +290,11 @@ def _ok(msg_id: Any, result: dict[str, Any]) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": msg_id, "result": result}
 
 
+def _refused(reason: str) -> dict[str, Any]:
+    """A tool call refused in plain words: an error result, never a JSON-RPC error."""
+    return {"content": [{"type": "text", "text": f"Refused: {reason.rstrip('.')}."}], "isError": True}
+
+
 def handle(daemon: Daemon, lease: Lease, message: Any) -> dict[str, Any] | None:
     """One JSON-RPC message; None for a notification (answered 202 with no body)."""
     if (
@@ -349,6 +354,10 @@ def handle(daemon: Daemon, lease: Lease, message: Any) -> dict[str, Any] | None:
 
 
 def call_tool(daemon: Daemon, lease: Lease, name: Any, arguments: Any) -> dict[str, Any]:
+    # ADR 0060: admitted again here, at dispatch: the lease still held, its project there and open.
+    refusal = admission.tool_refusal(daemon, lease)
+    if refusal is not None:
+        return _refused(refusal)
     offered = {t["function"]["name"] for t in _offered(daemon, lease)}
     if not isinstance(name, str) or name not in offered:
         return {"content": [{"type": "text", "text": "There is no such tool here."}], "isError": True}
@@ -379,7 +388,7 @@ def run(daemon: Daemon, lease: Lease, name: str, args: dict[str, Any]) -> dict[s
             hidden=lease.hidden,
         )
     except ApiError as e:  # a project or file that went away mid-call: refused in plain words
-        return {"content": [{"type": "text", "text": f"Refused: {e.reason}."}], "isError": True}
+        return _refused(e.reason)
     return answer(lease, done)
 
 

@@ -13,8 +13,8 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
+from athena import admission, mcp_views, routes_turn
 from athena import engine as engine_mod
-from athena import mcp_views, routes_turn
 from athena.app import Daemon
 from athena.contracts import (
     ROUTES,
@@ -61,6 +61,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             raise ApiError("engine_unavailable", e.reason) from e
 
     def changed(space_id: str, kind: RecordKind, before: int, after: int) -> None:
+        if not admission.admitted(daemon, space_id):  # ADR 0060: a closed project is not recomposed
+            return
         compose.on_records_changed(daemon, lambda: engine(space_id), space_id, kind, before, after)
 
     daemon.records.on_change = changed
@@ -74,7 +76,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
     async def compose_now(request: Request) -> Response:
         space_id = request.path_params["id"]
-        await run_in_threadpool(compose.kinds_of, daemon, space_id)  # refusals come before the engine
+        # Refusals come before the engine: a project not there or closed (ADR 0060), then one that
+        # keeps no records.
+        await run_in_threadpool(admission.admit, daemon, space_id, "no report is composed in it")
+        await run_in_threadpool(compose.kinds_of, daemon, space_id)
         body = await _optional(request)
         question = validate.asked(body["question"]) if body.get("question") is not None else None
         reuse_from = body.get("reuse_from")

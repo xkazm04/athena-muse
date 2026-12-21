@@ -30,7 +30,12 @@ what was refused:
   nothing alone either;
 - a routine run: a tick passes the project by without writing a run; the person's Run now is
   refused (`routines/host.py`); no default routines are added;
-- an agent connecting (`agents/store.connect`) or an outside host's lease (`POST /mcp/lease`).
+- an agent connecting (`agents/store.connect`) or an outside host's lease (`POST /mcp/lease`);
+- ([ADR 0060](../adr/0060-a-project-admits-work-only-while-it-is-open-and-a-share-holds-its-meaning.md)) every MCP tool call, checked again at dispatch with its lease (`mcp.call_tool`); a
+  twin's rehearsal, its going live and every model call its routes make (`twins/rehearse.py`,
+  `twins/routes.py`); a report's composition, asked for or set off by a change in its records
+  (`report/routes.py`). A project that is not there is refused `unknown_ref` by the same check
+  (`src/athena/admission.py`).
 
 **Closing ends the access it had given and what it ran** (ADR 0049): every live agent is revoked
 (token dropped, unattended calls stopped, row marked revoked) and every other lease on the project
@@ -68,6 +73,10 @@ and closing revokes a live agent's and an outside host's token. `tests/test_spac
 the statement from counts (none listed at 0, an exchange's days), what a close did in words, and a
 close over a project with routines, a live twin, an agent, memory and messages: each stopped as said,
 the statement read again, closing again stating nothing, erase still removing it.
+`tests/test_space_admission.py`: after a close, a twin neither rehearses (no Notion call) nor goes
+live (the writes stay off), a report is neither composed nor recomposed while it still reads, and a
+tool call whose project was closed or erased, or whose lease was revoked, after the door checked it
+runs nothing.
 
 ## The review at delivery: what it keeps
 

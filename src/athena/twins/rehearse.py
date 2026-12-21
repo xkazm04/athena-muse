@@ -25,6 +25,7 @@ import time
 from collections.abc import Iterator
 from typing import Any, cast
 
+from athena import admission
 from athena.app import Daemon
 from athena.clock import mint, now_iso
 from athena.clock import now as clock_now
@@ -59,6 +60,9 @@ TWIN_TURNS_MAX = 4  # the twin's drafts in one rehearsal
 NAME_MAX = 60
 MISSION_PREFIX = "ms_"
 MARKS = ("me", "edited", "not_me")
+#: What a closed project refuses its twin (ADR 0060), in plain words.
+REHEARSES_NOTHING = "its twin starts nothing new: no rehearsal"
+GOES_NOWHERE = "its twin cannot go live"
 
 CAST_RULES = (
     "## Casting the rehearsal\n"
@@ -210,6 +214,7 @@ def rehearse(daemon: Daemon, engine: Engine, twin_id: str, goal: Any) -> Iterato
     row = daemon.twins.row(twin_id)
     if not isinstance(goal, str) or not 1 <= len(goal.strip()) <= GOAL_MAX:
         raise ApiError("bad_request", f"give it a goal in 1 to {GOAL_MAX} characters")
+    admission.admit(daemon, row["space_id"], REHEARSES_NOTHING)
     missing = _missing(daemon, twin_id)
     if missing:
         raise ApiError("bad_request", f"it is not ready to rehearse yet; it still needs {missing}")
@@ -244,6 +249,9 @@ def _transcript(turns: list[MissionTurn], who: str) -> str:
 def _play(daemon: Daemon, engine: Engine, twin_id: str, space_id: str, goal: str) -> Iterator[dict[str, Any]]:
     twins = daemon.twins
     with daemon.busy.turn(space_id):
+        # Again once the project is held: a close between the check above and this hold is refused
+        # here, and none can come while it is held (a close waits for Athena to finish).
+        admission.admit(daemon, space_id, REHEARSES_NOTHING)
         try:
             cast_as = _json(daemon, engine, space_id, CAST_RULES, f"The goal: {goal}", "with")
         except EngineError as e:
@@ -558,6 +566,7 @@ def go_live(daemon: Daemon, twin_id: str) -> None:
     """Ready and rehearsed once, it goes live: the writes switch goes on for each connected channel
     (ADR 0008). Every draft still passes the send rule."""
     row = daemon.twins.row(twin_id)
+    admission.admit(daemon, row["space_id"], GOES_NOWHERE)
     not_busy(daemon, row["space_id"])
     missing = _missing(daemon, twin_id)
     if missing:
@@ -565,10 +574,13 @@ def go_live(daemon: Daemon, twin_id: str) -> None:
     rehearsal = latest(daemon, twin_id)
     if rehearsal is None or not any(t["side"] == "twin" for t in daemon.twins.rows("turns", rehearsal["id"])):
         raise ApiError("bad_request", "rehearse it once on the practice page before it goes live")
-    for channel in daemon.twins.rows("channels", twin_id):
-        if daemon.connectors.connection(channel["id"])["status"] == "connected":
-            daemon.connectors.set_writes(channel["id"], True)
-    daemon.twins.put(twin_id, state="live", since=row["since"] or now_iso(), paused_because=None)
+    # Held while the writes go on (ADR 0060): a close waits for it, and one that came first is refused.
+    with daemon.busy.turn(row["space_id"]):
+        admission.admit(daemon, row["space_id"], GOES_NOWHERE)
+        for channel in daemon.twins.rows("channels", twin_id):
+            if daemon.connectors.connection(channel["id"])["status"] == "connected":
+                daemon.connectors.set_writes(channel["id"], True)
+        daemon.twins.put(twin_id, state="live", since=row["since"] or now_iso(), paused_because=None)
 
 
 def pause(daemon: Daemon, twin_id: str) -> None:
