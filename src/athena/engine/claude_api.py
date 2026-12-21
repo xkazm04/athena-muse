@@ -32,7 +32,7 @@ import httpx
 from athena.clock import mint
 from athena.contracts import EngineId, Probe
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
-from athena.engine.meta import _http_error
+from athena.engine.meta import _http_error, http_client, redirected
 
 DEFAULT_BASE_URL = "https://api.anthropic.com"
 DEFAULT_MODEL = "claude-sonnet-5-5"
@@ -138,7 +138,7 @@ class ClaudeApiEngine:
         return f"ClaudeApiEngine(model={self.model!r}, key=***)"
 
     def _client(self) -> httpx.Client:
-        return httpx.Client(timeout=TIMEOUT, transport=self._transport)
+        return http_client(self._base, timeout=TIMEOUT, transport=self._transport)
 
     def _headers(self) -> dict[str, str]:
         return {
@@ -251,6 +251,8 @@ class ClaudeApiEngine:
                 if resp.status_code >= 400:
                     resp.read()
                     raise self._error(resp.status_code)
+                if resp.is_redirect:
+                    raise redirected(resp, "Anthropic")
                 if "application/json" in resp.headers.get("content-type", ""):
                     yield from self._whole(json.loads(resp.read()))  # an answer that was not streamed
                 else:
@@ -349,6 +351,8 @@ class ClaudeApiEngine:
                 resp = client.get(f"{self._base}/v1/models/{self.model}", headers=self._headers())
             if resp.status_code >= 400:
                 raise self._error(resp.status_code)
+            if resp.is_redirect:
+                raise redirected(resp, "Anthropic")
         except httpx.HTTPError:
             return {"ok": False, "error": "Could not reach Anthropic"}
         except EngineError as e:

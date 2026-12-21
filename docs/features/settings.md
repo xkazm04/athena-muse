@@ -56,7 +56,10 @@ and the stored choice is shown again.
   through an OpenAI-compatible endpoint: Ollama's `http://127.0.0.1:11434/v1` unless
   `ATHENA_LOCAL_URL` says otherwise (any address off this computer is refused), the model from
   `ATHENA_LOCAL_MODEL` (default `llama3.2`). No key, no bill: its ledger rows are unpriced. Its errors
-  say "the local model" (a model not pulled, a server not running). **Local-only**
+  say "the local model" (a model not pulled, a server not running). It is called directly: proxy
+  variables in the environment are not read for an address on this computer, no engine follows a
+  redirect, and the local engine checks its destination on every call and every request
+  ([ADR 0059](../adr/0059-engines-fail-closed.md)). **Local-only**
   (`POST /settings/local-only`, `local_only` in the view) refuses every engine whose manifest sends
   the words off this computer, on every surface, with the reason; Settings shows those engines as
   `refused`. It never switches the choice: a chosen Muse stops until local-only is off or the local
@@ -119,6 +122,11 @@ and the stored choice is shown again.
   engine in Settings, stopping a chosen Muse on the turn, the probe and the report's compose with one
   reason and nothing sent, a pin and the default held too, the event and bad bodies, and the row
   surviving a reopen.
+- `tests/test_engine_local_transport.py` (ADR 0059, two real loopback servers, nothing leaves the
+  computer): with a proxy named for every scheme and no bypass, the local engine and a Muse stand-in
+  on loopback reach the model and the proxy sees nothing; a redirect stops the call and the probe
+  with where it pointed; an off-device local address is refused on the call and the probe with
+  nothing sent.
 - `tests/test_engine_claude_api.py` (30 cases, mock transport only, the real API is never called):
   the request (endpoint, `x-api-key` and version headers, system, messages, tools, no forced tool
   choice or sampling fields), a history opening on Athena's line, text and usage (cached input

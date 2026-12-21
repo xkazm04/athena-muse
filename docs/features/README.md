@@ -5,7 +5,7 @@ is built; its design history stays in git.
 
 - [Chore onboarding](chore-onboarding.md) - describe a need, watch it sketched in two views, test it against your own expectations, keep it (ADR 0007)
 - [Twins](twins/README.md) - a clone that speaks for you on Gmail and Notion, set up with Athena (ADRs 0008-0010)
-- [Settings](settings.md) - the engine her turns run on, the look both windows wear, the connected accounts and where the data lives (ADR 0012); Athena's own manner, how she speaks to you, never a twin's voice (ADR 0040); engines fail closed: an engine id this version does not know stops the turn with the reason, never falls back (ADR 0059)
+- [Settings](settings.md) - the engine her turns run on, the look both windows wear, the connected accounts and where the data lives (ADR 0012); Athena's own manner, how she speaks to you, never a twin's voice (ADR 0040); engines fail closed: an engine id this version does not know stops the turn with the reason, never falls back, and an engine on this computer is called directly, never through a proxy (ADR 0059)
 - [Devices](devices.md) - pair a phone or another computer with this one: a constellation, a pairing wizard that grows from the '+' node, and approvals armed after a pause (ADR 0017)
 - [Apps](apps.md) - a project's apps wired by kind (a website, a page on this computer, an app on this computer, a tool she starts), and a paired computer's copy used for one job (ADRs 0025, 0026)
 - [Agents](agents.md) - let an outside agent (Claude Code, another computer's) use a project through Athena: named, shown its config once, its cards say who asks, optional limits signed once for calls without asking, notes between agents (ADR 0027)

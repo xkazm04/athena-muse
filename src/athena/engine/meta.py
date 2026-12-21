@@ -1,22 +1,66 @@
 """Chat Completions (OpenAI-compatible), streamed, with a non-streamed fallback: Muse over Meta's API,
 and a local model on this computer (Ollama's `/v1`, ADR 0034). One client; each flavour names itself
-in its errors, so a refusal says who refused."""
+in its errors, so a refusal says who refused.
+
+Every HTTP engine's client comes from `http_client` (ADR 0059): it follows no redirect, and an address
+on this computer is called directly, never through a proxy the environment names. The local engine
+also checks where each request goes, on every call."""
 
 from __future__ import annotations
 
 import json
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
 from athena.clock import mint
 from athena.contracts import EngineId, Probe
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
+from athena.engine.manifest import endpoint_refusal, is_loopback, manifest
 
 TIMEOUT = httpx.Timeout(60.0, connect=10.0)
 MAX_TOKENS = 8192  # the most one reply may run to; a spend estimate reserves this much output
+
+
+def _host(url: str) -> str:
+    try:
+        return (urlsplit(url).hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+def http_client(
+    base: str,
+    *,
+    timeout: httpx.Timeout,
+    transport: httpx.BaseTransport | None = None,
+    on_request: Callable[[httpx.Request], None] | None = None,
+) -> httpx.Client:
+    """The client an HTTP engine calls `base` with (ADR 0059). It follows no redirect. When `base` is
+    on this computer, proxy variables in the environment are not read (`trust_env=False`): a proxy
+    may sit off this computer, and would carry the words, and a key over plain http, away with it. A
+    cloud host keeps the environment's proxy, which tunnels https to the same host. `on_request` sees
+    every request before it is sent, and may raise to stop it."""
+    hooks: dict[str, list[Callable[..., Any]]] = {"request": [on_request]} if on_request else {}
+    return httpx.Client(
+        timeout=timeout,
+        transport=transport,
+        follow_redirects=False,
+        trust_env=not is_loopback(_host(base)),
+        event_hooks=hooks,
+    )
+
+
+def redirected(resp: httpx.Response, who: str) -> EngineError:
+    """The stop for a redirect answer: no engine follows one, so nothing more is sent."""
+    who = who[:1].upper() + who[1:]
+    where = _host(resp.headers.get("location", "")) or "another address"
+    return EngineError(
+        f"{who} answered with a redirect to {where}; Athena does not follow it, so nothing more was sent"
+    )
 
 
 def _http_error(status: int, who: str = "Meta") -> EngineError:
@@ -64,7 +108,14 @@ class ChatEngine:
         return f"{type(self).__name__}(model={self.model!r}, key=***)"
 
     def _client(self) -> httpx.Client:
-        return httpx.Client(timeout=TIMEOUT, transport=self._transport)
+        return http_client(self._base, timeout=TIMEOUT, transport=self._transport, on_request=self._check)
+
+    def _check(self, request: httpx.Request) -> None:
+        """Every request before it is sent; the local engine holds each one to this computer."""
+
+    def _refused(self) -> str | None:
+        """Why this engine will not call its address now; None when it may (the local engine's rule)."""
+        return None
 
     def _headers(self) -> dict[str, str]:
         headers = {"Content-Type": "application/json"}
@@ -89,6 +140,9 @@ class ChatEngine:
         }
         if tools:
             body["tools"] = tools
+        refused = self._refused()
+        if refused is not None:
+            raise EngineError(refused)
         try:
             with self._client() as client:
                 for with_usage in (True, False):
@@ -104,6 +158,8 @@ class ChatEngine:
                             if resp.status_code == 400 and with_usage and "stream_options" in text:
                                 continue  # the API will not take usage on the stream; ask once without
                             raise self._error(resp.status_code)
+                        if resp.is_redirect:
+                            raise redirected(resp, self._who)
                         if "application/json" in resp.headers.get("content-type", ""):
                             yield from self._whole(json.loads(resp.read()))
                         else:
@@ -159,12 +215,17 @@ class ChatEngine:
 
     def probe(self) -> Probe:
         body = {"model": self.model, "messages": [{"role": "user", "content": "ping"}], "max_tokens": 1}
+        refused = self._refused()
+        if refused is not None:
+            return {"ok": False, "error": refused}
         started = time.monotonic()
         try:
             with self._client() as client:
                 resp = client.post(f"{self._base}/chat/completions", json=body, headers=self._headers())
             if resp.status_code >= 400:
                 raise self._error(resp.status_code)
+            if resp.is_redirect:
+                raise redirected(resp, self._who)
         except httpx.HTTPError:
             return {"ok": False, "error": self._unreachable()}
         except EngineError as e:
@@ -188,11 +249,22 @@ class MuseEngine(ChatEngine):
 class LocalEngine(ChatEngine):
     """A model on this computer behind an OpenAI-compatible endpoint (Ollama's `/v1` by default). No
     key, no bill: its calls are unpriced, never $0. The endpoint is held to loopback where it is
-    built (`build_engine`, the manifest's rule)."""
+    built (`build_engine`, the manifest's rule), and again on every call and every request (ADR 0059),
+    so an engine kept past a change, or built around the check, still sends nothing away."""
 
     id: EngineId = "local"
     cost_estimated = False
     _who = "the local model"
+
+    def _refused(self) -> str | None:
+        return endpoint_refusal(manifest(self.id), self._base, "ATHENA_LOCAL_URL")
+
+    def _check(self, request: httpx.Request) -> None:
+        if not is_loopback(request.url.host):
+            raise EngineError(
+                f"The local model's request was about to go to {request.url.host}, which is not this "
+                "computer; Athena stopped it, so your words stayed here"
+            )
 
     def _error(self, status: int) -> EngineError:
         if status == 404:  # Ollama answers 404 for a model it has not pulled
