@@ -410,21 +410,39 @@ class Gate:
             raise ApiError("bad_request", "already decided")
         return card
 
-    def settle(self, card_id: str, outcome: str) -> bool:
+    def settle(self, card_id: str, outcome: str, *, key: str | None = None) -> bool:
         """Ends a waiting card approved with `outcome`, running nothing: what it was signed for is known
         to have happened already (ADR 0051: a signed send that went unconfirmed, found in Sent mail when
         the daemon woke). False when the card is not waiting or a signature of it is being decided now.
-        Writes no receipt (no action ran; the signature's own receipt stands). Publishes `card_resolved`."""
+        The card's end, a resolution receipt (`ok`, with the action's `key`, so the `unknown` one it
+        settles leaves the pending list) and its operation's end commit together (ADR 0056); joined to
+        the caller's transaction when there is one. Publishes `card_resolved`."""
         with self._guard:
             if card_id in self._running:
                 return False
             self._running.add(card_id)
         try:
-            changed = self._store.run(
-                "UPDATE cards SET state = 'approved', resolved = ?, outcome = ? "
-                "WHERE id = ? AND state = 'waiting'",
-                (now_iso(), outcome[:1000], card_id),
-            )
+            with self._store.tx():
+                changed = self._store.run(
+                    "UPDATE cards SET state = 'approved', resolved = ?, outcome = ? "
+                    "WHERE id = ? AND state = 'waiting'",
+                    (now_iso(), outcome[:1000], card_id),
+                )
+                if changed:
+                    card = self.get(card_id)
+                    resolved = self.receipts.make(
+                        space_id=card["space_id"],
+                        actor="person",
+                        action=card["action"],
+                        target=target_of(card),
+                        summary=card["label"],
+                        outcome="ok",
+                        reason=outcome,
+                        card_id=card_id,
+                        key=key or card_id,
+                    )
+                    self.receipts.insert(resolved)
+                    self.operations.end(card_id, "confirmed")
         finally:
             with self._guard:
                 self._running.discard(card_id)

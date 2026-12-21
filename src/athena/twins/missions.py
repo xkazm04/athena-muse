@@ -691,7 +691,8 @@ def _reconcile(
     mission.pop("_pending")
     turn["decision"], turn["reason"] = "waits", "risk"
     turn["risks"] = [*[r for r in turn.get("risks", []) if r != MAY_HAVE_GONE], MAY_HAVE_GONE]
-    held = {"key": key, "sha": digest(turn["text"]), "text": turn["text"], "at": now_iso()}
+    held = {"key": key, "sha": digest(turn["text"]), "text": turn["text"], "at": now_iso()}  # as it went
+    turn["text"] = turn["text"].removesuffix(_DISCLOSED)  # what the person signs is theirs: no fixed line
     ruling = Ruling("waits", "risk")
     card = _hold(daemon, twin_id, space_id, mission, turn, ruling, their_last, messages, held, resend=True)
     turn["draft"] = card["args"]["draft"]
@@ -1091,7 +1092,7 @@ def _sign_send(daemon: Daemon, card: Card, twin_id: str, space_id: str, mission:
             went = cut_text(str(pending.get("text") or text))
             _signed(daemon, twin_id, space_id, mission, args, went, found, key=key)
             receipts.note(key=key)  # the run's receipt settles the unknown one (same key)
-            if digest(went) != digest(text):
+            if digest(went.removesuffix(_DISCLOSED)) != digest(text):
                 return f"{FOUND_SIGN} The words that went are the ones you signed first."
             return FOUND_SIGN
         if args.get("resend") is not True:  # ADR 0056: not found is not proof; the person decides
@@ -1202,7 +1203,7 @@ def recheck(daemon: Daemon, card: Card) -> bool:
             return False
         went = cut_text(str(pending.get("text") or args.get("text", "")))
         with daemon.store.tx():  # the card's end and what the mission records of it commit together
-            if not daemon.gate.settle(card["id"], FOUND_SIGN):
+            if not daemon.gate.settle(card["id"], FOUND_SIGN, key=key):
                 return False
             _signed(daemon, twin_id, space_id, mission, args, went, found, key=key)
     return True

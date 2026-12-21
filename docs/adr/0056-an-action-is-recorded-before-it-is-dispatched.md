@@ -81,7 +81,11 @@ commit the result, the receipt and the card's end together.
       more with the same key. If that goes unconfirmed too, the card asks again;
     - an automatic send is held as such a card (reason `risk`, with the line "Its first try may have
       gone"), never sent alone again, and so never charged to a limit signed since.
-12. **A run's checker knows its own send.** Each signature's operation carries an attempt id, and a
+12. **Settling a card writes its receipt.** A signed send found on waking (`Gate.settle`, ADR 0051)
+    ends its card approved, writes an `ok` receipt with the send's key and confirms its operation,
+    in one transaction, so the `unknown` receipt it settles leaves the pending list. An automatic send
+    found later writes the same `ok` receipt, as the twin, with its turn and its operation's end.
+13. **A run's checker knows its own send.** Each signature's operation carries an attempt id, and a
     send records the attempt it belongs to, so a check after the run never takes an earlier try for
     this one, even within the same second.
 

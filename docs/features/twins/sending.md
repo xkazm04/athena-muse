@@ -29,7 +29,11 @@ replay), `src/athena/connectors/providers/gmail.py` (`find_sent`, the key header
   more only if you want it sent again", is marked `resend` and relabelled "Send again to ...? Its
   first try may have gone"; the next signature looks first again, then sends once more with the same
   key. An automatic one is held as that card (reason `risk`, with the line "Its first try may have
-  gone"), so a retry never spends a limit signed since (`tests/test_send_uncertain.py`).
+  gone"), so a retry never spends a limit signed since (`tests/test_send_uncertain.py`). Its text is
+  the twin's words without the line that says an assistant sent it: what the person signs is theirs
+  (ADR 0036), while `pending` keeps the words as they went (`tests/test_send_settled.py`).
+- **Found later, settled with a receipt.** A send found on waking or at the mission's next check
+  writes an `ok` receipt with its key, so the pending list stops saying it may have gone.
 
 - **Recorded before it goes** (ADR 0056). A signed send is its own operation, keyed by its idempotency
   key, written before the message is handed to Gmail and confirmed with what the mission records. A run

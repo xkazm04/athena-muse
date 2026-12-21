@@ -17,6 +17,8 @@ its receipt and the card's end in one transaction, so no card ends approved with
 app that closed in the middle of a run is settled at the next start: approved when the action's
 checker finds it happened (a twin's send, a record, a forget), back to the person when it did not, and
 back marked `interrupted` with an `unknown` receipt when it may have. Nothing runs again on its own.
+A card settled without a run (a signed send found in Sent mail on waking) writes an `ok` receipt with
+the send's key in the same transaction, so the `unknown` one it settles leaves the pending list.
 
 Reads, declined cards and local bookkeeping (memory, notes, files brought in) keep none. Receipts are erased with their project. An agent's lease row is kept after it ends, so a receipt still names the agent.
 
@@ -55,6 +57,8 @@ Reads, declined cards and local bookkeeping (memory, notes, files brought in) ke
   before it ran goes back as it was; a `BaseException` while the app lives settles the same way; a
   signed send cut off after the signature, after Gmail took it or before its receipt goes exactly once;
   a run that broke after Gmail took the message keeps it pending and is found, not sent again.
+- `tests/test_send_settled.py`: a signed send found on waking ends approved with an `ok` receipt of
+  its key and leaves the pending list.
 
 ## Open
 
