@@ -38,6 +38,13 @@ and the panel it is drawn in.
 5. **Two currencies are never added.** An error cost whose sides carry different units shows the count
    of records as its figure, and each side its own sum.
 
+6. **Drawers over the stage.** The head's tools open drawers: panels drawn only while open, over the
+   stage at L1, closed with Escape like any panel. The first is the report's versions. There the person
+   arranges for a question or for one answered before, and rolls back on a hold. A part's own column
+   holds its place on the report: pin, wider, narrower, and take off on a hold, each through
+   `PUT .../report/spec`. When the head's title would be cut, the tools give back their labels and keep
+   their icons, counts and tooltips.
+
 ## Consequences
 
 - The stand-in `shell/UseStage.tsx` is superseded and can be deleted. `src/lumen/stages.tsx` registers

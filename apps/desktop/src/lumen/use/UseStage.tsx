@@ -1,17 +1,20 @@
 // A project's Use workspace (DESIGN.md "2 Use"): its report, live, each part a Lumen panel in three
 // layers, drawn by the renderer registered for its kind (parts.tsx). Reading, refused, empty and partly
-// drawn are each said on the stage, and nothing is shown that the daemon did not compute.
+// drawn are each said on the stage, and nothing is shown that the daemon did not compute. The head's
+// tools open drawers over the stage (L1): the report's versions, and the shared bar's promises.
 
-import { useCallback, useEffect, useMemo, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { Block, BlockValue, ReportView, SpaceSummary } from "../../lib/contract";
 import { REPORT_IDLE, useMain } from "../../main/store";
 import { t, type MessageKey } from "../locale/t";
 import { useStageHead } from "../shell/api";
 import { phaseLabel } from "../shell/Head";
 import { PanelGrid } from "../shell/Panel";
+import { Icon } from "../shell/parts";
 import { useRegistry } from "../shell/registry";
-import type { HeadSpec } from "../shell/state";
+import { focusPanel, useLayers, type HeadSpec } from "../shell/state";
 import type { BlockRenderer, PanelDef, StageProps } from "../shell/types";
+import { Arrange, Versions } from "./blueprint";
 import { PartContext, type PartScope } from "./context";
 import { bindingWords, kindWord } from "./format";
 import { stateOf } from "./parts";
@@ -39,13 +42,14 @@ export function Scoped({ scope, children }: { scope: PartScope; children: ReactN
   return <PartContext.Provider value={scope}>{children}</PartContext.Provider>;
 }
 
-/** One report part as a panel, at every layer. */
+/** One report part as a panel, at every layer; `column` adds to the end of its column (L1). */
 export function partPanel(
   block: Block,
   value: BlockValue | undefined,
   renderer: BlockRenderer | undefined,
   scope: PartScope,
   over: Partial<PanelDef> = {},
+  column?: ReactNode,
 ): PanelDef {
   const { state, empty } = stateOf(block, value, scope.view?.spec.callout);
   const made = scope.view?.made?.[block.id] ?? (scope.view?.default ? "reused" : "composed");
@@ -59,7 +63,15 @@ export function partPanel(
     partial: t("use.noValue"),
     retry: state === "partial" ? scope.reload : undefined,
     body: renderer ? <Scoped scope={scope}>{renderer.body(block, value)}</Scoped> : null,
-    more: renderer?.more ? () => <Scoped scope={scope}>{renderer.more!(block, value)}</Scoped> : undefined,
+    more:
+      renderer?.more || column
+        ? () => (
+            <Scoped scope={scope}>
+              {renderer?.more?.(block, value)}
+              {column}
+            </Scoped>
+          )
+        : undefined,
     blueprint: {
       origin: made,
       component: partWord(block.kind),
@@ -71,11 +83,54 @@ export function partPanel(
   };
 }
 
-/** The head's tools: what could not be drawn, a refresh that failed, and arranging it again. */
-function Tools({ view, composing, problem, onCompose, onRetry, closed }: { view: ReportView | null; composing: boolean; problem: string; onCompose: () => void; onRetry: () => void; closed: boolean }) {
+/** A drawer: a panel drawn only while it is open, over the stage (L1). */
+export interface Drawer {
+  id: string;
+  title: string;
+  sub?: string;
+  body: ReactNode;
+}
+
+export interface ToolChip {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  /** A count beside the label, kept when the head is short of room (the icon and tooltip stay too). */
+  short?: string;
+  warn?: boolean;
+  onClick: () => void;
+}
+
+/** True while the head's title is cut: the tools then give their room back, keeping counts and tooltips. */
+function useShortHead(probe: RefObject<HTMLElement | null>): boolean {
+  const [short, setShort] = useState(false);
+  useLayoutEffect(() => {
+    const head = probe.current?.closest(".lm-head");
+    const title = head?.querySelector<HTMLElement>(".lm-title");
+    if (!head || !title || typeof ResizeObserver === "undefined") return;
+    const fit = () => {
+      // measured with the labels shown, so the choice never flips back and forth
+      const tools = probe.current;
+      tools?.removeAttribute("data-short");
+      const cut = title.scrollWidth > title.clientWidth + 1;
+      if (cut) tools?.setAttribute("data-short", "");
+      setShort(cut);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(head);
+    return () => ro.disconnect();
+  }, [probe]);
+  return short;
+}
+
+/** The head's tools: what could not be drawn, a refresh that failed, the drawers, and arranging again. */
+function Tools({ view, chips, composing, problem, onCompose, onRetry, closed }: { view: ReportView | null; chips: ToolChip[]; composing: boolean; problem: string; onCompose: () => void; onRetry: () => void; closed: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const short = useShortHead(ref);
   if (!view) return null;
   return (
-    <span className="lm-u-tools">
+    <span ref={ref} className="lm-u-tools" data-short={short ? "" : undefined}>
       {view.dropped > 0 ? (
         <span className="lm-chip lm-chip--warn" title={view.reasons.join("\n")}>
           {t("use.dropped", { n: view.dropped })}
@@ -89,6 +144,15 @@ function Tools({ view, composing, problem, onCompose, onRetry, closed }: { view:
           </button>
         </span>
       ) : null}
+      {chips.map((c) => (
+        <button key={c.id} type="button" className={c.warn ? "lm-chip lm-chip--warn lm-u-tool" : "lm-chip lm-u-tool"} onClick={c.onClick} title={c.label} aria-label={c.label}>
+          <span className="lm-u-tool__i" aria-hidden="true">
+            {c.icon}
+          </span>
+          <span className="lm-u-tool__l">{c.label}</span>
+          {c.short ? <b className="lm-u-tool__s">{c.short}</b> : null}
+        </button>
+      ))}
       <button type="button" className="lm-btn" onClick={onCompose} disabled={composing || closed} title={closed ? t("use.closed.compose") : t("use.recompose.title")}>
         {composing ? t("use.composing") : view.default ? t("use.compose") : t("use.recompose")}
       </button>
@@ -103,6 +167,7 @@ export function UseStage({ project }: StageProps) {
   const loadReport = useMain((s) => s.loadReport);
   const composeReport = useMain((s) => s.composeReport);
   const renderers = useRegistry((s) => s.blocks);
+  const focused = useLayers((s) => s.focused);
   const closed = project?.phase === "closed";
 
   useEffect(() => {
@@ -117,17 +182,26 @@ export function UseStage({ project }: StageProps) {
   }, [id, composeReport]);
 
   const view = report.view;
-  const head = useMemo<HeadSpec | null>(() => (project ? headOf(project, view, report.load, <Tools view={view} composing={report.composing} problem={report.composeProblem || (view ? report.problem : "")} onCompose={compose} onRetry={reload} closed={closed} />) : null), [
-    project,
-    view,
-    report.load,
-    report.composing,
-    report.composeProblem,
-    report.problem,
-    compose,
-    reload,
-    closed,
-  ]);
+
+  const drawers = useMemo<Drawer[]>(() => {
+    if (!project || !view) return [];
+    return [{ id: "use-versions", title: t("use.versions.drawer"), sub: t("use.versions.sub"), body: <Versions spaceId={project.id} view={view} closed={closed} /> }];
+  }, [project, view, closed]);
+
+  const chips = useMemo<ToolChip[]>(() => (view ? [{ id: "use-versions", label: t("use.versions.chip"), icon: Icon.layers, short: view.version ? String(view.version) : undefined, onClick: () => focusPanel("use-versions") }] : []), [view]);
+
+  const head = useMemo<HeadSpec | null>(
+    () =>
+      project
+        ? headOf(
+            project,
+            view,
+            report.load,
+            <Tools view={view} chips={chips} composing={report.composing} problem={report.composeProblem || (view ? report.problem : "")} onCompose={compose} onRetry={reload} closed={closed} />,
+          )
+        : null,
+    [project, view, chips, report.load, report.composing, report.composeProblem, report.problem, compose, reload, closed],
+  );
   useStageHead(head);
 
   const panels: PanelDef[] = useMemo(() => {
@@ -143,6 +217,9 @@ export function UseStage({ project }: StageProps) {
         wait: report.load === "reading" ? t("use.reading") : t("panel.composing"),
       }));
     }
+    const open: PanelDef[] = drawers
+      .filter((d) => d.id === focused)
+      .map((d) => ({ id: d.id, title: d.title, sub: d.sub, span: 12, state: "ready", body: d.body, focusable: true }));
     if (!view.spec.blocks.length)
       return [
         {
@@ -158,12 +235,21 @@ export function UseStage({ project }: StageProps) {
             </button>
           ),
         },
+        ...open,
       ];
-    return view.spec.blocks.map((block) => {
+    const parts = view.spec.blocks.map((block) => {
       const scope: PartScope = { spaceId: project.id, on: "report", view, panelId: block.id, reload };
-      return partPanel(block, view.values[block.id], renderers[block.kind], scope, { tag: view.pinned.includes(block.id) ? t("use.pinned") : undefined });
+      return partPanel(
+        block,
+        view.values[block.id],
+        renderers[block.kind],
+        scope,
+        { tag: view.pinned.includes(block.id) ? t("use.pinned") : undefined },
+        <Arrange spaceId={project.id} view={view} block={block} closed={closed} />,
+      );
     });
-  }, [project, keeps, view, report.load, report.problem, report.composing, renderers, reload, compose, closed]);
+    return [...parts, ...open];
+  }, [project, keeps, view, report.load, report.problem, report.composing, renderers, reload, compose, closed, drawers, focused]);
 
   return <PanelGrid panels={panels} label={t("use.panels")} />;
 }

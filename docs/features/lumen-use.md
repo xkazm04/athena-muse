@@ -30,6 +30,14 @@ layers.
   unit. Also who wrote it, where its facts came from, and every revision before it with what changed.
 - **States.** Reading (dashed outlines), refused (with Try again), empty (in the part's own words) and
   partly shown (a part without figures while the rest of the report stands).
+- **Versions and the blueprint.** The Blueprint chip marks each panel composed, reused from a saved view
+  or placed by the person's edit, with what it binds. The head's Versions chip opens a drawer over the
+  stage. It arranges the report for a question typed there, or for a question answered before (the
+  project's saved patterns). It lists every version kept, with how each was saved (arranged, reused,
+  pinned, edited, rolled back, a source forgotten), and the one shown now. Holding "Hold to roll back"
+  saves an earlier version as the newest; history is never rewritten. In a part's column, "On the
+  report" pins it, makes it wider or narrower, or takes it off on a hold, through the same door as a
+  composed spec (`PUT .../report/spec`).
 - **Pointing.** Every figure, chart mark, list item and record row carries `data-ref`, so Alt+click adds
   it to the question.
 
@@ -58,6 +66,11 @@ layers.
   - the column reads the evidence and retries on a refusal;
   - a record shows its revisions, origin and currency;
   - Arabic keeps Western digits.
+- `src/lumen/use/blueprint.test.tsx` checks the following:
+  - versions with their marks;
+  - a rollback only on a hold;
+  - arranging for a question and for one answered before;
+  - a part made wider and taken off through the spec.
 - `src/lumen/shell/shell.test.tsx` walks L0, L1 and L2 and back with Escape.
 
 ## Open
