@@ -40,7 +40,11 @@ what was refused:
 **Closing ends the access it had given and what it ran** (ADR 0049): every live agent is revoked
 (token dropped, unattended calls stopped, row marked revoked) and every other lease on the project
 ends; each routine that is on is paused (its runs stay); a live twin is paused ("The project is
-closed."). Closing is refused while Athena works there (`space_busy`), like erase.
+closed."). Closing is refused while Athena works there (`space_busy`), like erase. The cleanup
+stops only what still runs, so it runs on every close, a repeated one included, and at startup for
+every closed project (`retention.finish_closes`, ADR 0060). A close cut off before it finished is
+finished by the next close or the next start. A repeated close that stopped something answers
+`retention` with it; one that found nothing left answers the summary alone.
 
 **Closing states what is kept.** The answer to closing is the `SpaceSummary` with `retention`: each
 kind of row the project holds (facts, exchanges, deleted memories, messages, cards, record revisions,
@@ -76,7 +80,8 @@ the statement read again, closing again stating nothing, erase still removing it
 `tests/test_space_admission.py`: after a close, a twin neither rehearses (no Notion call) nor goes
 live (the writes stay off), a report is neither composed nor recomposed while it still reads, and a
 tool call whose project was closed or erased, or whose lease was revoked, after the door checked it
-runs nothing.
+runs nothing. A close cut off between the routines and the twin is finished by closing again
+(which states the twin it paused) and by a restart.
 
 ## The review at delivery: what it keeps
 

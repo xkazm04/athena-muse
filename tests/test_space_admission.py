@@ -1,8 +1,10 @@
-"""Project admission (ADR 0060): an erased project leaves no lease that works, and a closed or erased
-project starts no work through any door, while what it keeps still reads."""
+"""Project admission (ADR 0060): an erased project leaves no lease that works, a closed or erased
+project starts no work through any door while what it keeps still reads, and a close cut off before its
+cleanup finished is finished by closing again or by the next start."""
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -10,11 +12,14 @@ from starlette.testclient import TestClient
 
 from agents_kit import connect, rpc
 from agents_kit import project as agent_project
-from athena import mcp
+from athena import mcp, retention
 from athena.app import Daemon
+from athena.retention import TWIN_CLOSED, Stopped, done_lines
+from records_kit import project as records_project
 from report_kit import Fake, track
 from report_kit import project as report_project
 from twins_kit import World, url
+from twins_web_kit import web_twin
 
 GOAL = "Get Lumen Vale's yes to feature 'Glass Harbor'"
 
@@ -141,3 +146,61 @@ def test_an_open_projects_lease_still_runs_its_tools(client: TestClient, daemon:
     r = _call(client, token, "remember", text="Mara prefers calls after 10")
     assert r.status_code == 200 and r.json()["result"]["isError"] is False
     assert daemon.store.query("SELECT COUNT(*) FROM memory WHERE space_id = ?", (space,))[0][0] == 1
+
+
+# --- P3: closing cleans up safely -----------------------------------------------------------------------
+
+
+def _running(daemon: Daemon) -> tuple[str, str, int]:
+    """A project with its default routines on and a live twin: (space, twin, routines)."""
+    space = records_project(daemon, ["creator", "track"])
+    routines = daemon.routines.ensure_defaults(space)
+    assert routines and all(r["state"] == "on" for r in routines)
+    _, twin_id = web_twin(daemon, ("gmail",), state="live", space_id=space)
+    return space, twin_id, len(routines)
+
+
+def _stopped(daemon: Daemon, space: str, twin_id: str) -> bool:
+    row = daemon.twins.row(twin_id)
+    routines = daemon.routines.of_space(space)
+    return all(r["state"] == "paused" for r in routines) and (row["state"], row["paused_because"]) == (
+        "paused",
+        TWIN_CLOSED,
+    )
+
+
+def test_a_close_cut_off_is_finished_by_closing_again(
+    client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    space, twin_id, _ = _running(daemon)
+    client.post(f"/spaces/{space}/phase", json={"phase": "delivered"})
+    put = daemon.twins.put
+
+    def cut(*_a: Any, **_k: Any) -> None:
+        raise RuntimeError("the app closed here")
+
+    monkeypatch.setattr(daemon.twins, "put", cut)  # cut off after the routines, before the twin
+    with pytest.raises(RuntimeError):
+        client.post(f"/spaces/{space}/phase", json={"phase": "closed"})
+    monkeypatch.setattr(daemon.twins, "put", put)
+    assert daemon.spaces.phase(space) == "closed" and daemon.twins.row(twin_id)["state"] == "live"
+    again = client.post(f"/spaces/{space}/phase", json={"phase": "closed"})
+    assert again.status_code == 200 and again.json()["phase"] == "closed"
+    assert again.json()["retention"]["stopped"] == done_lines(Stopped(twin=True))  # what it finished
+    assert _stopped(daemon, space, twin_id)
+    third = client.post(f"/spaces/{space}/phase", json={"phase": "closed"}).json()
+    assert "retention" not in third  # nothing left to stop: closing again changes nothing
+
+
+def test_a_close_cut_off_is_finished_at_startup(tmp_path: Path) -> None:
+    first = Daemon.open(tmp_path / "data")
+    space, twin_id, _ = _running(first)
+    first.spaces.set_phase(space, "delivered")
+    first.spaces.set_phase(space, "closed")  # the app closed before the cleanup ran
+    first.store.close()
+    again = Daemon.open(tmp_path / "data")
+    try:
+        assert _stopped(again, space, twin_id)
+        assert "Its twin sends nothing." in retention.statement(again, space)["stopped"]
+    finally:
+        again.store.close()

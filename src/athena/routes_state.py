@@ -171,15 +171,18 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     async def space_phase(request: Request) -> Response:
         """A project's life: active -> delivered -> active (grow) or closed. Closing ends what the
         project had running (its agents and leases, its routines, its twin) and answers what it keeps
-        and what was stopped (ADR 0049)."""
+        and what was stopped (ADR 0049). Closing again runs the same cleanup, which stops only what
+        still runs: a close cut off before it finished is finished, and states what it stopped then
+        (ADR 0060)."""
         space_id = request.path_params["id"]
         summary, closed = spaces.set_phase(space_id, (await _body(request)).get("phase"))
         answer: dict[str, Any] = dict(summary)
-        if closed:
+        if summary.get("phase") == "closed":
             stopped = await run_in_threadpool(retention.close, daemon, space_id)
-            answer["retention"] = await run_in_threadpool(
-                retention.statement, daemon, space_id, retention.done_lines(stopped)
-            )
+            if closed or stopped.anything:
+                answer["retention"] = await run_in_threadpool(
+                    retention.statement, daemon, space_id, retention.done_lines(stopped)
+                )
         events.publish({"type": "space_changed", "space_id": space_id})
         return JSONResponse(answer)
 

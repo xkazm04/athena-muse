@@ -2,17 +2,27 @@
 
 `close` runs once a project is closed: it revokes its outside agents and ends every lease on it, stops
 its routines (each one on is paused; their runs stay) and pauses its live twin, and answers what it
-did. `statement` says what the project keeps: `gather` counts each kind of row it holds from the
-store, `build` (pure) turns the counts into plain lines with how long each stays. Erasing still
-removes everything (`Spaces.erase`).
+did. It only ever stops what still runs, so it runs again at no cost: on every close, the first or a
+repeated one, and for every closed project at startup (`finish_closes`), which is how a close cut off
+before its cleanup finished is finished (ADR 0060). The closed phase is its record.
+
+`statement` says what the project keeps: `gather` counts each kind of row it holds from the store,
+`build` (pure) turns the counts into plain lines with how long each stays. Erasing still removes
+everything (`Spaces.erase`).
 """
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from athena.app import Daemon
 from athena.contracts import RUNS_KEPT, Retention, RetentionLine
+
+if TYPE_CHECKING:
+    from athena.app import Daemon
+
+log = logging.getLogger(__name__)
 
 ERASE = "Erasing the project removes all of this from this computer at once."
 ELSEWHERE = "Its memory is not on your paired devices: only core's memory is shared between them."
@@ -28,6 +38,11 @@ class Stopped:
     agents: int = 0
     routines: int = 0
     twin: bool = False
+
+    @property
+    def anything(self) -> bool:
+        """Whether this close stopped something that still ran."""
+        return bool(self.agents or self.routines or self.twin)
 
 
 @dataclass(frozen=True)
@@ -51,7 +66,7 @@ class Held:
 
 def close(daemon: Daemon, space_id: str) -> Stopped:
     """Ends what a closed project had running: its agents' access (and every lease on it), its routines
-    and its live twin. Run once, right after the project was closed."""
+    and its live twin. Stops only what still runs, so running it again stops nothing more (ADR 0060)."""
     agents = daemon.agents.close_space(space_id)
     routines = 0
     for routine in daemon.routines.of_space(space_id):
@@ -64,6 +79,19 @@ def close(daemon: Daemon, space_id: str) -> Stopped:
         daemon.twins.put(twin_id, state="paused", paused_because=TWIN_CLOSED)
         twin = True
     return Stopped(agents=agents, routines=routines, twin=twin)
+
+
+def finish_closes(daemon: Daemon) -> int:
+    """At startup: `close` for every closed project, so a close the app was cut off in the middle of is
+    finished (ADR 0060). A project that fails is logged and left for the next start; the others still
+    run. Answers how many projects had something left to stop."""
+    finished = 0
+    for row in daemon.store.query("SELECT id FROM spaces WHERE phase = 'closed'"):
+        try:
+            finished += close(daemon, row["id"]).anything
+        except Exception:  # one project's cleanup never keeps the daemon from starting
+            log.exception("finishing the close of %s", row["id"])
+    return finished
 
 
 def _count(daemon: Daemon, sql: str, space_id: str) -> int:

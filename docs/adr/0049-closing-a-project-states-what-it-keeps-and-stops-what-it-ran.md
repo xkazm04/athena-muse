@@ -1,6 +1,6 @@
 # 0049 - Closing a project states what it keeps and stops what it ran
 
-Status: accepted
+Status: accepted; amended 2026-12-21 by [0060](0060-a-project-admits-work-only-while-it-is-open-and-a-share-holds-its-meaning.md) (decision 1: the cleanup runs again on every close and at startup, so a close cut off before it finished is finished, and a repeated close that stopped something states it; one admission check guards every door that starts work)
 Date: 2026-12-21
 
 ## Context

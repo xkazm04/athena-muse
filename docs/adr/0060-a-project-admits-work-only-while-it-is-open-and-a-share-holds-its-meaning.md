@@ -16,6 +16,9 @@ The council review of 21 Dec found that a closed or erased project left some doo
   appends, simulated), going live switched the account writes back on, and a report was still
   composed. An MCP tool call was checked against its lease before its body was read and never
   again, and a project that was not there read as open.
+- **A cleanup that could be lost.** The cleanup on close (ADR 0049) ran after the phase was
+  committed, as a separate step. If it was cut off, nothing finished it: closing again changed
+  nothing, and a restart did not look.
 
 ## Decision
 
@@ -34,6 +37,13 @@ The council review of 21 Dec found that a closed or erased project left some doo
    - an outside host's lease and an agent connecting.
    Reading what a project keeps, exporting it, correcting it, pausing its twin and erasing it never
    pass this check: they stay open on a closed project.
+3. **The closed phase is the cleanup's record.** The cleanup stops only what still runs, so it can
+   run any number of times. It runs on every close, the first or a repeated one, and at startup for
+   every closed project (`retention.finish_closes`). A close cut off before its cleanup finished is
+   therefore finished by the next close or the next start. A repeated close that stopped something
+   answers `retention` with what it stopped; one that found nothing left answers the summary alone,
+   as before. A project whose cleanup fails at startup is logged and tried again at the next start;
+   it never keeps the daemon from starting.
 
 ## Consequences
 
@@ -43,3 +53,5 @@ The council review of 21 Dec found that a closed or erased project left some doo
   refusal does (ADR 0023), never a JSON-RPC error.
 - A call already past the check when an erase commits can still finish its own write: the check
   narrows that window to the dispatch itself, and it does not close it.
+- No new column records a pending cleanup: a cut-off cleanup is found by running it again. Startup
+  reads one row per closed project, plus its routines and its twin.
