@@ -1,12 +1,21 @@
 from __future__ import annotations
 
+import warnings
 from collections.abc import Iterator
 
 import pytest
 from starlette.testclient import TestClient
 
-from athena.app import Daemon
-from athena.server import create_app
+import hermetic
+
+# Before any product module loads, since a module may read the environment as it is imported (the
+# vault's opener keeps the proxies it found): no inherited key, engine, address or proxy, and no
+# network past loopback for the whole session (tests/hermetic.py).
+hermetic.scrub()
+hermetic.install()
+
+from athena.app import Daemon  # noqa: E402
+from athena.server import create_app  # noqa: E402
 
 TOKEN = "t"
 
@@ -24,20 +33,25 @@ def client(daemon: Daemon) -> TestClient:
 
 
 @pytest.fixture(autouse=True)
-def _no_engine_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A shell that exports an engine choice must not change what the tests run."""
-    # No test reaches a real model: a key or an address exported for other tools is not the test's.
-    for name in (
-        "ATHENA_ENGINE",
-        "ATHENA_MODEL",
-        "META_MODEL",
-        "META_BASE_URL",
-        "ANTHROPIC_API_KEY",
-        "ANTHROPIC_BASE_URL",
-        "ATHENA_LOCAL_URL",
-        "ATHENA_LOCAL_MODEL",
-    ):
+def _hermetic(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """A shell that exports a key, an engine choice, an address or a proxy must not change what a test
+    runs, nor may a value an earlier test set; and no test reaches past loopback (tests/hermetic.py).
+    A test that needs one of these variables sets it."""
+    for name in hermetic.CLEARED:
         monkeypatch.delenv(name, raising=False)
+    between = hermetic.GUARD.taken()
+    if between:  # a thread an earlier test left running; this test did not make it
+        warnings.warn(f"network refused between tests: {'; '.join(map(str, between))}", stacklevel=1)
+    yield
+    refused = hermetic.GUARD.taken()
+    if refused:
+        pytest.fail(f"this test reached past loopback: {'; '.join(map(str, refused))}", pytrace=False)
+
+
+def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
+    if hermetic.REMADE:
+        made, first = len(hermetic.REMADE), hermetic.REMADE[0]
+        terminalreporter.write_line(f"hermetic: {made} loopback pair(s) made again on fresh ports: {first}")
 
 
 @pytest.fixture(autouse=True)
