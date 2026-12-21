@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import urlsplit
 
+from athena import taint
 from athena.browser import sites
 from athena.contracts import CATALOG, ActionName, Card, tool_event
 from athena.errors import ApiError
@@ -59,12 +60,14 @@ class Dispatched:
     """A tool call's result for the model, the lines to stream, the card it filed if any, and whether
     it was refused: nothing ran (a bad argument, a site signed out, a browser call that failed). The
     flag is set where the refusal is decided, never inferred from the lines (ADR 0023): a refusal may
-    still stream a line that says so."""
+    still stream a line that says so. `read` names the outside source the result carries when the door
+    knows it better than its kind does (a page, by its site), for the turn it taints (ADR 0064)."""
 
     result: str
     events: list[dict[str, Any]] = field(default_factory=list)
     card: Card | None = None
     refused: bool = False
+    read: str | None = None
 
 
 def _tool(
@@ -327,8 +330,10 @@ def act(daemon: Daemon, space_id: str, raw_name: str, args: dict[str, Any]) -> D
                 f"{_said(result)} ({text})",
                 [tool_event("page_open", f"Could not open {_short(url, 60)}")],
                 refused=True,
+                read=taint.PAGE.format(_site(origin)),
             )
-        return Dispatched(text, [tool_event("page_open", f"Opened {_short(url, 60)}")])
+        opened = tool_event("page_open", f"Opened {_short(url, 60)}")
+        return Dispatched(text, [opened], read=taint.PAGE.format(_site(origin)))  # its title (ADR 0064)
     tab = _tab(args)
     if tab is None:
         return Dispatched("Name the tab by its number (tabs_read lists them).", refused=True)
@@ -350,10 +355,12 @@ def act(daemon: Daemon, space_id: str, raw_name: str, args: dict[str, Any]) -> D
     if CATALOG[name] == "auto" and trusted:
         result = daemon.relay.call(name, hand, tab=tab, load=page.get("load"), url=page.get("url"))
         line = tool_event(name, f"{name.removeprefix('page_').capitalize()} on {site}")
+        read = taint.PAGE.format(site)  # what the page said reaches the turn, fenced or not (ADR 0064)
         if not result.get("ok"):  # the hand did not run: the line stands, and it is refused
-            return Dispatched(_said(result), [line], refused=True)
+            return Dispatched(_said(result), [line], refused=True, read=read)
         output = _said(result)
-        return Dispatched(_fence(origin, output) if name in ("page_read", "page_find") else output, [line])
+        fenced = _fence(origin, output) if name in ("page_read", "page_find") else output
+        return Dispatched(fenced, [line], read=read)
     label = _label(name, hand, site, daemon, space_id)
     if CATALOG[name] == "auto":
         label += f" ({site} is not one of this project's sites)"

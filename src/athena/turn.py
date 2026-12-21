@@ -14,10 +14,11 @@ import time
 from collections.abc import Generator, Iterator
 from collections.abc import Set as AbstractSet
 from contextlib import ExitStack
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 from urllib.parse import urlsplit
 
-from athena import clock, manner, regions
+from athena import admission, clock, manner, regions, taint
 from athena.app import Daemon
 from athena.apps import tools as apps_tools
 from athena.apps.client import is_loopback_url
@@ -40,6 +41,7 @@ from athena.contracts import (
     ActionName,
     AppNew,
     Card,
+    MemoryBy,
     MemoryRow,
     RecalledItem,
     RecallHow,
@@ -97,7 +99,8 @@ TOOLS: dict[ActionName, dict[str, Any]] = {
     ),
     "remember": _tool(
         "remember",
-        "Keep one short fact for later. Runs at once, no signature needed.",
+        "Keep one short fact for later. Runs at once, unless this turn read a page, an app's answer or "
+        "the project's records: then it files a card the person signs before anything is kept.",
         {"text": "The fact, in one plain sentence"},
         ["text"],
     ),
@@ -388,6 +391,11 @@ def _add_app(daemon: Daemon, space_id: str, args: dict[str, Any]) -> tuple[str, 
 
 NOT_OFFERED = "That action is not offered here."
 
+#: The actions whose answer carries no outside words: her own memory and the project's own changes
+#: (ADR 0064). Every other door's answer may (a page, an app, the project's records), so it taints the
+#: turn it enters unless the door filed a card instead of answering.
+OWN: frozenset[str] = frozenset({"recall", "remember", "forget", "propose_brief", "add_app"})
+
 
 def dispatch(
     daemon: Daemon,
@@ -400,7 +408,34 @@ def dispatch(
     """One catalog call, from a turn's round or from the MCP server (ADR 0015): an AUTO action runs
     and answers, a GATED one files a card. Her browser's actions decide with per-origin trust too.
     `source` is who asks and from which turn, kept on a memory it writes (ADR 0039); `hidden`, the
-    memories the turn left out, which recall does not find (ADR 0048)."""
+    memories the turn left out, which recall does not find (ADR 0048). An answer from any door but
+    `OWN` taints the turn `source` names, whatever it says; a `remember` in a tainted turn files a
+    card (ADR 0064)."""
+    asked = source or Source()
+    done = _door(daemon, space_id, call, asked, hidden)
+    if call.name not in OWN and done.card is None:
+        taint.raised(asked, _read_from(daemon, space_id, call.name, done))
+    return done
+
+
+def _read_from(daemon: Daemon, space_id: str, name: str, done: Dispatched) -> str:
+    """The outside source an answer carries, by the door it came through (ADR 0064)."""
+    if done.read is not None:
+        return done.read
+    if name in browser.NAMES:
+        return taint.BROWSER
+    if name in records.NAMES or name in report_parts.NAMES:
+        return taint.RECORDS
+    if name == apps_tools.FETCH:
+        return taint.APP_FILE
+    entry = apps_tools.entry(daemon, space_id, name)
+    return taint.APP.format(entry.where) if entry is not None else taint.TOOL
+
+
+def _door(
+    daemon: Daemon, space_id: str, call: ToolCall, source: Source, hidden: AbstractSet[str]
+) -> Dispatched:
+    """The call through its door: her browser, the records, the report parts, an app, or the catalog."""
     name = call.name
     if name in browser.NAMES:
         return browser.act(daemon, space_id, name, call.arguments)
@@ -413,7 +448,7 @@ def dispatch(
     if name not in CATALOG:
         return Dispatched("There is no such action.", refused=True)
     if CATALOG[name] == "auto":
-        return _run_auto(daemon, space_id, call, source or Source(), hidden)
+        return _run_auto(daemon, space_id, call, source, hidden)
     if name not in ("propose_brief", "add_app", "forget"):
         return Dispatched("That action is not offered here.", refused=True)
     checked = _refuse_or_label(daemon, space_id, call)
@@ -748,12 +783,13 @@ def _stream(
     hidden: AbstractSet[str] = frozenset(),
 ) -> Iterator[dict[str, Any]]:
     surface: Surface = design.surface if design is not None else "turn"
-    with daemon.busy.turn(space_id), daemon.busy.chat(space_id):
+    with daemon.busy.turn(space_id), daemon.busy.chat(space_id), taint.turn() as outside:
         turn_id = mint("turn_")
         seen = _Parts()  # the turn's clock starts here
         yield {"type": "start", "turn_id": turn_id, "engine": engine.id, "simulated": engine.simulated}
         asked = daemon.conversation.append(space_id, "person", text, picked=picked)
         source = Source(turn_id=asked["id"])  # ADR 0039: the turn her memory of it came from
+        outside.serves(asked["id"])  # ADR 0064: her rounds and her MCP lease read and raise it
         messages, held = _framed(daemon, space_id, text, hidden)
         if design is None and portal is None and held:  # before her reply (ADR 0048)
             recalled: dict[str, Any] = {"type": "recalled", "items": held}
@@ -774,6 +810,8 @@ def _stream(
             messages[0]["content"] += (
                 "\n\n" + portal.frame() + reads.frame(daemon, space_id) + _waiting(daemon, space_id)
             )
+            # ADR 0064: the chore's page (its view, the pages read before) is in her instructions
+            outside.read(taint.PORTAL.format(portal.chore.app(portal.app_id).name))
 
         agentic = design is None and portal is None and daemon.mcp_url is not None
         budget = Budget(space_id)  # the per-turn spending limit counts this turn's calls together
@@ -840,7 +878,9 @@ def _stream(
             parts=seen.parts if design is None else None,
             duration_ms=seen.elapsed() if design is None else None,
         )
-        daemon.memory.append_episode(space_id, _episode(text, reply), source=source)
+        # ADR 0064: the exchange says what the turn read from outside, as a fact it kept would
+        exchange = replace(source, read=outside.said())
+        daemon.memory.append_episode(space_id, _episode(text, reply), source=exchange)
         daemon.events.publish({"type": "turn_done", "space_id": space_id, "turn_id": turn_id})
         yield from closing
         done: dict[str, Any] = {"type": "done", "turn_id": turn_id, "waiting": bool(cards)}
@@ -913,7 +953,8 @@ def _run_auto(
     daemon: Daemon, space_id: str, call: ToolCall, source: Source, hidden: AbstractSet[str] = frozenset()
 ) -> Dispatched:
     """One of the turn's own AUTO actions: it runs and streams its line, or it is refused. A fact it
-    keeps carries `source` (ADR 0039)."""
+    keeps carries `source` (ADR 0039); a fact asked for in a turn that read something from outside
+    waits on the person's card instead (ADR 0064)."""
     if call.name == "recall":
         # Asked for outright, so nothing the history holds is left out, only what the person left
         # out of this turn (ADR 0048); the ids are what `forget` takes.
@@ -925,8 +966,48 @@ def _run_auto(
     fact = str(call.arguments.get("text", "")).strip()
     if not fact:
         return Dispatched("Nothing to remember.", refused=True)
+    read = taint.read_by(source)
+    if read is not None:
+        return _ask_to_keep(daemon, space_id, fact, source, read)
     daemon.memory.write_fact(space_id, fact, source=source)
     return Dispatched("Kept.", [tool_event("remember", f"Remembered: {_short(fact)}")])
+
+
+#: How much of a fact its card's label shows; the card keeps it whole.
+ASKED_SHOWN = 200
+
+
+def _ask_to_keep(daemon: Daemon, space_id: str, fact: str, source: Source, read: str) -> Dispatched:
+    """A fact from a turn that read `read` from outside: a card the person signs, nothing written
+    (ADR 0064). The card keeps who asked and from which turn, so the signed fact says so."""
+    args: dict[str, Any] = {"text": fact, "read": read, "by": source.by}
+    if source.turn_id is not None:
+        args["turn_id"] = source.turn_id
+    label = taint.ask(_short(fact, ASKED_SHOWN), read)
+    card = daemon.gate.file(space_id, "remember", args, label)
+    return Dispatched(
+        f"Filed for the person to sign: this turn read {read}, so a fact from it is kept only once "
+        "they sign. Nothing is kept yet.",
+        [tool_event("remember", label), {"type": "card", "card": card}],
+        card,
+    )
+
+
+def _keep(daemon: Daemon, card: Card) -> str:
+    """A signed `remember` card (ADR 0064): the fact is kept, with who asked, the turn it came from,
+    the card, and what that turn had read. Nothing is kept in a project that is closed or gone."""
+    space_id = card["space_id"]
+    admission.admit(daemon, space_id, "no fact is kept in it; decline the card instead")
+    args = card["args"]
+    by: MemoryBy = "agent" if args.get("by") == "agent" else "athena"
+    source = Source(
+        by=by,
+        turn_id=args.get("turn_id"),
+        card_id=card["id"],
+        read=str(args.get("read") or "") or None,
+    )
+    daemon.memory.write_fact(space_id, str(args["text"]), source=source)
+    return "Kept."
 
 
 def _run_portal(
@@ -966,6 +1047,8 @@ def execute(daemon: Daemon, card: Card) -> str:
     if card["action"] == "forget":
         daemon.memory.forget(args["id"], seen_from=space_id)  # ADR 0038: still in this view's scope
         return "Forgotten."
+    if card["action"] == "remember":  # a fact from a turn that read something from outside (ADR 0064)
+        return _keep(daemon, card)
     if card["action"] == "portal_act":
         return _portal_for(daemon, args).execute(args)
     if card["action"] in browser.NAMES:
