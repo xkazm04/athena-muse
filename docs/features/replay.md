@@ -29,7 +29,10 @@ The same kind of replay shows what reusing a report's layout saves.
   - an unjudged raw copy goes after 30 days.
 - **The redactor** (`src/athena/replay/redact.py`, pure). It replaces:
   - addresses (Message-IDs too) with `contact1@example.invalid`;
-  - amounts with `9001`, keeping the currency; "$1,200" and "1200 EUR" are one amount;
+  - amounts with `9001`, keeping the currency. Amounts are those the one money parser finds
+    ([ADR 0057](../adr/0057-money-reads-one-way-and-a-claim-stands-only-on-the-same-fact.md)), a code
+    before the number included (`USD 5000`). There is one stand-in per exact value: "$1,200", "1200 EUR"
+    and "$1.2k" share one, but `$1.5k` and `$15k` do not;
   - phone numbers (9 to 15 digits, never a date) with `+1-555-0101`;
   - names from the headers, and a name after a greeting or under a sign-off, with `Person A`.
 
@@ -131,8 +134,9 @@ The same kind of replay shows what reusing a report's layout saves.
 
 ## Tests
 
-- `tests/test_replay_redact.py`: each kind, table by table; dates, times and the fence untouched; one
-  stand-in per value across fields, the same every time; the claim checker on redacted words.
+- `tests/test_replay_redact.py`: each kind, table by table; dates, times and the fence untouched (a
+  nonce holding a currency code too); one stand-in per value across fields, the same every time; the
+  claim checker on redacted words, currencies and agreements included.
 - `tests/test_replay_examples.py`:
   - a mission's draft signed, signed with an edit, declined, set aside;
   - a rehearsal's marks, a changed mark, the next rehearsal;

@@ -1,6 +1,6 @@
 # 0057 - Money reads one way, and a claim stands only on the same fact
 
-Status: accepted; amends [0042](0042-records-carry-their-origin-and-their-units.md) (how money's digits are read) and [0037](0037-a-twin-drafts-claims-are-checked-in-code.md) (what grounds a claim)
+Status: accepted; amends [0042](0042-records-carry-their-origin-and-their-units.md) (how money's digits are read), [0037](0037-a-twin-drafts-claims-are-checked-in-code.md) (what grounds a claim) and [0053](0053-the-drafts-the-person-judged-are-kept-redacted-as-examples.md) (how the redactor finds amounts)
 Date: 2026-12-21
 
 ## Context
@@ -41,6 +41,7 @@ The product rule is to refuse what cannot be read without a guess. ADR 0042 alre
    - A number with no marker (`120 chairs`, `in 3 days`) is not money.
    - Both markers together must agree: `$500 USD` is US dollars, `€500 USD` is refused.
    - A code that is also an English word counts only in capitals (`3 TRY`, never "give it 3 try").
+   - A code inside a token marks nothing (`3cad12` in a fence's nonce is no amount).
    - A space groups in prose only when a marker follows (`5 100 Kč`), so `$5 100 times` is $5.
 5. **A claim stands only on the same fact** (amends ADR 0037 §2):
    - **Money is the same value in a currency the draft's marker may mean.** The person's currencies must be no wider than the draft's. So `$500` stands on `USD 500`, but `USD 500` does not stand on `$500`: the draft would choose the dollar. `50 USD` never stands on `50 EUR`.
@@ -61,7 +62,13 @@ The product rule is to refuse what cannot be read without a guess. ADR 0042 alre
    - a copy (cc or bcc) must always be someone the conversation names.
 
    It is meant for the final envelope, just before a send ([ADR 0035](0035-a-twin-send-is-checked-again-at-send-time.md) checks there). Its lines are the same as those `steering` and `unsupported` give.
-9. **What was stored stays as it was.** A record keeps its amount as a number. It is never read again from text, so a fee kept before this decision reads back unchanged and survives a later revision. Only new text that reads two ways is refused.
+9. **The redactor's stand-ins come from the same parser** (amends ADR 0053 §4). It replaces the number and scale of every amount `find` reads, so what it replaces is exactly what the checker compares. There is one stand-in per value as the checker compares it:
+   - `$1,200.00`, `1200 EUR` and `$1.2k` share one;
+   - `$1.5k` and `$15k` do not, nor `$50.99` and `$50`;
+   - digits that read two ways share one per notation.
+
+   The currency stays as written, so the checker gives the same lines on the redacted words as on the real ones. That holds for currencies and agreements too.
+10. **What was stored stays as it was.** A record keeps its amount as a number. It is never read again from text, so a fee kept before this decision reads back unchanged and survives a later revision. Only new text that reads two ways is refused.
 
 ## Consequences
 
@@ -70,10 +77,11 @@ The product rule is to refuse what cannot be read without a guess. ADR 0042 alre
 - The claim checker compares amounts as exact values. Cents count, so `$50.99` no longer stands on `$50`. A code before the number is seen. An amount whose digits read two ways compares by its notation, so only the same notation grounds it.
 - Records hold floats on the wire as before. The exact `Decimal` is the parser's, not the body's.
 - More drafts wait, by design. A goal that names a bare number, or puts its figure in a sentence with a negation ("No discount, the fee is $300"), now needs the currency, or the figure in a sentence of its own. A twin that says "sure" to a proposal with a date or an amount the person never gave waits for a signature.
+- A judged example no longer keeps an amount written with its code first (`USD 5000`), which the redactor's own pattern missed.
 - A conversation in another language never goes alone. A part of English that is only nouns ("Invoice attached: quarterly analytics dashboard subscription renewal") can read as unread and hold a draft; that costs one signature.
 - The checker still reads patterns, not meaning:
   - "Refunds? No." splits into two sentences, so it still grounds a refund.
   - An agreement in other words ("brilliant, see you then") is not seen.
   - Amounts in words ("fifty euros") and a range's second number (`$1,200–1,500`) are still not read.
 
-Tests: `tests/test_money.py` (77 notations: numbers, prose and single values), `tests/test_records_origin.py` (refused and kept fees), `tests/test_twin_claims.py` (`$1.5k` against `$15k`; quantities, currencies, prohibitions; agreement in both directions; messages in other languages and scripts, ordinary English mail, the whole envelope, and an Auto send held by a German message).
+Tests: `tests/test_money.py` (78 notations: numbers, prose and single values), `tests/test_records_origin.py` (refused and kept fees), `tests/test_twin_claims.py` (`$1.5k` against `$15k`; quantities, currencies, prohibitions; agreement in both directions; messages in other languages and scripts, ordinary English mail, the whole envelope, and an Auto send held by a German message), `tests/test_replay_redact.py` (stand-ins by value, a nonce kept whole, the same lines before and after redaction).

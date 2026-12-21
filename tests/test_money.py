@@ -102,6 +102,7 @@ PROSE: list[tuple[str, list[tuple[str, str | None, tuple[str, ...]]]]] = [
     ("give it 3 try", []),  # a code that is also a word counts only in capitals
     ("track 3 of 12", []),
     ("v2 EUR", []),
+    ("nonce 3cad12aed45 or 12cad3", []),  # a code inside a token marks nothing
     # a space groups only before a marker that follows
     ("pay $5 100 times", [("$5", "5", ("USD", "CAD", "AUD", "NZD", "HKD", "SGD", "MXN"))]),
     ("5 100 Kč", [("5 100 Kč", "5100", ("CZK",))]),

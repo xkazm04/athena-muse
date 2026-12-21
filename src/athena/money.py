@@ -108,14 +108,15 @@ _TEXT = re.compile(
     re.I,
 )
 
-#: What may print before an amount in prose: a symbol, or a code standing alone as a word.
+#: What may print before an amount in prose: a symbol, or a code standing alone as a word (never one
+#: inside a token such as a fence's nonce, `3cad12`).
 _BEFORE = "|".join(
     [
         *(re.escape(s) for s in sorted([*SYMBOLS, *AMBIGUOUS], key=len, reverse=True) if s != "kr"),
-        rf"(?<![^\W\d_])(?:{'|'.join(sorted(CURRENCIES))}|kr){_NO_LETTER}",
+        rf"(?<!\w)(?:{'|'.join(sorted(CURRENCIES))}|kr){_NO_LETTER}",
     ]
 )
-#: What may print after an amount in prose: a code, a symbol or a word.
+#: What may print after an amount in prose: a code, a symbol or a word, ending there (`12cad3` is none).
 _AFTER = "|".join(re.escape(m) for m in _MARKERS)
 _SPACE = rf"[ {_SPACES}]"
 #: A number in prose: digit runs joined by `,` or `.`, or by a space before a group of three.
@@ -123,7 +124,7 @@ _PROSE_NUMBER = rf"\d+(?:[.,]\d+|{_SPACE}\d{{3}}(?!\d))*"
 _PROSE = re.compile(
     rf"(?:(?P<before>{_BEFORE}){_SPACE}?)?"
     rf"(?P<number>{_PROSE_NUMBER})(?:{_SPACE}?(?P<scale>{_SCALE}){_NO_LETTER})?"
-    rf"(?:{_SPACE}?(?P<after>{_AFTER}){_NO_LETTER})?",
+    rf"(?:{_SPACE}?(?P<after>{_AFTER})(?!\w))?",
     re.I,
 )
 _GROUP_HEAD = re.compile(r"[1-9]\d{0,2}")

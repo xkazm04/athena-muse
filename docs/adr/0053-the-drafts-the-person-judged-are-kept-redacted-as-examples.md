@@ -1,6 +1,6 @@
 # 0053 - The drafts the person judged are kept, redacted, as examples
 
-Status: accepted
+Status: accepted; §4 amended by [0057](0057-money-reads-one-way-and-a-claim-stands-only-on-the-same-fact.md) on 2026-12-21 (amounts are those the one money parser finds, a code before the number included; one stand-in per exact value, so `$1.5k` and `$15k` no longer share one; digits that read two ways, one per notation)
 Date: 2026-12-21
 
 ## Context
