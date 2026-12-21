@@ -47,7 +47,7 @@ import threading
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import UTC
+from datetime import UTC, datetime
 from email.utils import getaddresses, parsedate_to_datetime
 from typing import Any, Literal, NoReturn, cast
 
@@ -71,12 +71,14 @@ from athena.contracts import (
     MissionTurn,
     TwinChannel,
     TwinMessageKind,
+    WaitReason,
 )
 from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.gate import SetAside
-from athena.operations import Checked, Operation
+from athena.operations import Checked, Operation, OpState
+from athena.receipts import Acting
 from athena.replay import examples
 from athena.twins import catalogue, claims, grants, view
 from athena.twins.decide import DraftFacts, Ruling, decide, level
@@ -128,10 +130,16 @@ BROKE_SIGN = (
     "It was being sent when the app broke off, so it may have gone. Sign again: Athena looks for it in "
     "your Sent mail first."
 )
+MOVED_NOTE = (
+    "The conversation moved on while it was writing, so it sent nothing. It answers what was said since "
+    "on its next check."
+)
 FOUND_NOTE = "Gmail had sent its message after all: it found it in your Sent mail and did not send it again."
 
 #: How a send ended: it went, nobody heard whether it went, or Gmail refused it.
 Delivery = Literal["sent", "unknown", "refused"]
+#: What each end makes of the send's operation (ADR 0056).
+_ENDED: dict[Delivery, OpState] = {"sent": "confirmed", "refused": "refused", "unknown": "uncertain"}
 
 #: One runner per mission at a time: the poller, a new mission's first run and a signature never
 #: work the same conversation at once.
@@ -423,12 +431,18 @@ def _answer(
         said=(text, their_last),
     )
     ruling = decide(channel, facts, twin_live=live, now=now)
-    if ruling.decision == "sent_alone":  # one send of the signed limit, checked again as it is spent
-        ended = grants.take(daemon, twin_id, "gmail", now)
-        ruling = ruling if ended is None else Ruling("waits", ended)
-        text = disclosed(text) if ended is None else text
     if new_thread and not mission.get("_subject"):
         mission["_subject"] = _one_line(str(drafted.get("subject") or "")) or mission["title"]
+    if ruling.decision == "sent_alone":  # ADR 0056: the conversation as it is now, and the envelope
+        moved = _moved_while_drafting(daemon, mission, messages)
+        if moved:
+            return _noted(daemon, twin_id, space_id, mission, moved)
+        if new_thread:  # the subject the model chose is checked as its body was (ADR 0037)
+            subject = _subject(mission)
+            on_subject = code_risks(nevers, "", subject)[0] + claims.unsupported(subject, ground)
+            if on_subject:
+                risks = merged(found + on_subject, drafted.get("risks"))
+                ruling = Ruling("waits", "risk")
     turn: MissionTurn = {
         "id": f"t{len(turns) + 1}",
         "side": "twin",
@@ -449,24 +463,21 @@ def _answer(
 
     if ruling.decision == "sent_alone":
         key = send_key(mission["id"], turn["id"], last.id if last is not None else "first")
-        got, problem = _deliver(
-            daemon, mission, _send_params(mission, text, last.message_id if last else "", key)
-        )
-        if got == "refused":
-            grants.give_back(daemon, twin_id, "gmail", channel["grant"]["granted"])
-            mission.update(state="handed_back", note=_refused_note(problem))
-            return _settled(daemon, twin_id, space_id, mission, True)
-        if got == "unknown":  # it may have gone: nothing more happens here until Sent mail says
-            mission["_pending"] = {
-                "key": key,
-                "turn": dict(turn),
-                "answered": last.id if last is not None else "",
-                "count": len(messages),
-                "then": {"state": state, "note": note, "sure": sure},
-            }
-            mission["note"] = UNCONFIRMED_NOTE
-            return _settled(daemon, twin_id, space_id, mission, True)
-        twins.save("turns", mission["id"], space_id, turn["id"], dict(turn))
+        params = _send_params(mission, disclosed(text), last.message_id if last else "", key)
+        pending = {
+            "key": key,
+            "answered": last.id if last is not None else "",
+            "count": len(messages),
+            "then": {"state": state, "note": note, "sure": sure},
+        }
+        ended = _intend(daemon, twin_id, space_id, mission, turn, params, pending, now)
+        if ended is not None:  # the limit ended since it was ruled: the draft waits instead
+            ruling = Ruling("waits", ended)
+            turn["decision"], turn["reason"] = "waits", ended
+    if ruling.decision == "sent_alone":
+        got, problem, acting = _dispatch(daemon, space_id, mission, params)
+        if not _sent(daemon, twin_id, space_id, mission, turn, got, problem, acting):
+            return True
         sent_note = f"It sent its {'reply' if kind == 'reply' else 'first message'} on its own."
     else:
         card = _hold(daemon, twin_id, space_id, mission, turn, ruling, their_last, messages)
@@ -523,6 +534,116 @@ def _after(
     return _settled(daemon, twin_id, space_id, mission, True)
 
 
+def _moved_while_drafting(daemon: Daemon, mission: dict[str, Any], messages: list[ThreadMessage]) -> str:
+    """Why a message about to go alone must not go now, read from the conversation as it is right before
+    it goes (ADR 0056): "" while nobody wrote since it was read (a new message, a request for a
+    person, a changed participant are all a new message). A conversation that cannot be read sends
+    nothing."""
+    if not mission.get("thread"):
+        return ""
+    try:
+        now = read_thread(daemon, mission["thread"])
+    except ApiError as e:
+        return f"{e.reason} It sent nothing; it tries again on its next check."
+    return MOVED_NOTE if [m.id for m in now] != [m.id for m in messages] else ""
+
+
+def _intend(
+    daemon: Daemon,
+    twin_id: str,
+    space_id: str,
+    mission: dict[str, Any],
+    turn: MissionTurn,
+    params: dict[str, Any],
+    pending: dict[str, Any],
+    now: datetime,
+) -> WaitReason | None:
+    """Before a message goes alone (ADR 0056), in one transaction: one send of the channel's limit is
+    spent, the mission keeps the send `_pending` with the limit it was spent from, and the send is
+    recorded as dispatching. None when it may go; else why the limit no longer holds, and nothing
+    changed. The turn carries the fixed line it goes with (ADR 0036)."""
+    acting = receipts.ACTING.get()
+    with daemon.store.tx():
+        ended, grant_id = grants.reserve(daemon, twin_id, "gmail", now)
+        if ended is not None:
+            return ended
+        turn["text"] = str(params["body"])
+        mission["_pending"] = {**pending, "turn": dict(turn), "grant": grant_id}
+        daemon.twins.save("missions", twin_id, space_id, mission["id"], mission)
+        daemon.gate.operations.begin(
+            str(params["idempotency_key"]),
+            space_id=space_id,
+            action="twin_send",
+            actor=acting.actor if acting is not None else "twin",
+            grant_id=grant_id,
+            digest=envelope(params),
+            body={
+                "target": mission["_to"],
+                "summary": f"Gmail: send mail ({params['subject']})",
+                "receipt_action": "gmail.send_mail",
+                "interrupted": UNCONFIRMED_NOTE,
+                "mission": mission["id"],
+                "twin_id": twin_id,
+            },
+        )
+    return None
+
+
+def _dispatch(
+    daemon: Daemon, space_id: str, mission: dict[str, Any], params: dict[str, Any]
+) -> tuple[Delivery, str, Acting]:
+    """A message going alone, through the door; its receipt is collected for the transaction that
+    records how it ended (ADR 0056), under whoever is acting (the twin)."""
+    outer = receipts.ACTING.get()
+    with daemon.receipts.collect(
+        outer.actor if outer is not None else "twin",
+        space_id,
+        "gmail.send_mail",
+        summary=f"Gmail: send mail ({params['subject']})",
+        target=str(mission["_to"]),
+        key=str(params["idempotency_key"]),
+        lease_id=outer.lease_id if outer is not None else None,
+    ) as acting:
+        got, problem = _deliver(daemon, mission, params)
+    return got, problem, acting
+
+
+def _sent(
+    daemon: Daemon,
+    twin_id: str,
+    space_id: str,
+    mission: dict[str, Any],
+    turn: MissionTurn,
+    got: Delivery,
+    problem: str,
+    acting: Acting,
+) -> bool:
+    """How a message sent alone ended, in one transaction with its receipt and its operation's end
+    (ADR 0056). Sent: its turn is kept and the send is no longer pending; answers True and the caller
+    goes on. Refused: its send goes back to the limit it was spent from and the conversation is the
+    person's. Unknown: it stays pending, looked for before anything else happens here. Both answer
+    False: the mission is saved and there is nothing more to do."""
+    pending = mission.get("_pending") or {}
+    key = str(pending.get("key") or acting.key or "")
+    with daemon.store.tx():
+        daemon.receipts.insert(daemon.receipts.of(acting))
+        daemon.gate.operations.end(key, _ENDED[got])
+        if got == "sent":
+            mission.pop("_pending", None)
+            daemon.twins.save("turns", mission["id"], space_id, turn["id"], dict(turn))
+            daemon.twins.save("missions", twin_id, space_id, mission["id"], mission)
+            return True
+        if got == "refused":
+            mission.pop("_pending", None)
+            if pending.get("grant"):
+                grants.give_back(daemon, twin_id, "gmail", str(pending["grant"]))
+            mission.update(state="handed_back", note=_refused_note(problem))
+        else:  # it may have gone: nothing more happens here until Sent mail says
+            mission["note"] = UNCONFIRMED_NOTE
+        _settled(daemon, twin_id, space_id, mission, True)
+    return False
+
+
 def _reconcile(
     daemon: Daemon,
     twin_id: str,
@@ -546,9 +667,7 @@ def _reconcile(
     then = pending.get("then") or {}
     judged = (str(then.get("state", "open")), str(then.get("note", "")), int(then.get("sure", 0)))
     if found is not None:
-        mission.pop("_pending")
-        _mark_sent(mission, found)
-        daemon.twins.save("turns", mission["id"], space_id, turn["id"], dict(turn))
+        _found_alone(daemon, twin_id, space_id, mission, turn, key, found)
         return _after(daemon, twin_id, space_id, mission, judged, FOUND_NOTE)
     newest = messages[-1].id if messages else ""
     if newest != pending.get("answered", "") or len(messages) != pending.get("count", 0):
@@ -583,19 +702,54 @@ def _reconcile(
         turn["draft"] = card["args"]["draft"]
         daemon.twins.save("turns", mission["id"], space_id, turn["id"], dict(turn))
         return _after(daemon, twin_id, space_id, mission, judged, "Its draft waits for your signature.")
-    got, problem = _deliver(
-        daemon, mission, _send_params(mission, turn["text"], last.message_id if last else "", key)
+    params = _send_params(mission, turn["text"], last.message_id if last else "", key)
+    outer = receipts.ACTING.get()
+    daemon.gate.operations.begin(
+        key,
+        space_id=space_id,
+        action="twin_send",
+        actor=outer.actor if outer is not None else "twin",
+        grant_id=str(pending.get("grant") or "") or None,
+        digest=envelope(params),
+        body={"target": mission["_to"], "summary": f"Gmail: send mail ({params['subject']})"},
+        again=True,
     )
-    if got == "unknown":
-        return _noted(daemon, twin_id, space_id, mission, UNCONFIRMED_NOTE)
-    mission.pop("_pending")
-    if got == "refused":
-        if "grant" in channel:
-            grants.give_back(daemon, twin_id, "gmail", channel["grant"]["granted"])
-        mission.update(state="handed_back", note=_refused_note(problem))
-        return _settled(daemon, twin_id, space_id, mission, True)
-    daemon.twins.save("turns", mission["id"], space_id, turn["id"], dict(turn))
+    got, problem, acting = _dispatch(daemon, space_id, mission, params)
+    if not _sent(daemon, twin_id, space_id, mission, turn, got, problem, acting):
+        return True
     return _after(daemon, twin_id, space_id, mission, judged, "It sent its message on its own.")
+
+
+def _found_alone(
+    daemon: Daemon,
+    twin_id: str,
+    space_id: str,
+    mission: dict[str, Any],
+    turn: MissionTurn,
+    key: str,
+    found: dict[str, str],
+) -> None:
+    """An automatic send that went unconfirmed is found in the thread or in Sent mail: in one
+    transaction its turn is kept, it is no longer pending, its operation is confirmed, and a receipt
+    settles the `unknown` one with the same key (ADR 0056)."""
+    outer = receipts.ACTING.get()
+    receipt = daemon.receipts.make(
+        space_id=space_id,
+        actor=outer.actor if outer is not None else "twin",
+        action="gmail.send_mail",
+        target=str(mission["_to"]),
+        summary=f"Gmail: send mail ({_subject(mission)})",
+        outcome="ok",
+        reason=FOUND_NOTE,
+        key=key,
+    )
+    with daemon.store.tx():
+        mission.pop("_pending", None)
+        _mark_sent(mission, found)
+        daemon.twins.save("turns", mission["id"], space_id, turn["id"], dict(turn))
+        daemon.gate.operations.end(key, "confirmed")
+        daemon.receipts.insert(receipt)
+        daemon.twins.save("missions", twin_id, space_id, mission["id"], mission)
 
 
 def in_thread(messages: list[ThreadMessage], key: str) -> dict[str, str] | None:
@@ -890,7 +1044,8 @@ def write_note(daemon: Daemon, page_id: str, text: str) -> str:
 def sign(daemon: Daemon, card: Card) -> str:
     """The executor for a signed `twin_send` or `twin_note` card, with the person's words when they
     edited it. Raises ApiError with the problem in plain words when it did not go: the gate then
-    returns the card to waiting. A paused twin writes nothing, signed or not (ADR 0035). A sent edit
+    returns the card to waiting. A paused twin writes nothing, signed or not, read again once the
+    conversation is this signature's alone (ADR 0035). A sent edit
     becomes a voice example; an unedited one does not."""
     args = card["args"]
     twin_id, mission_id = str(args.get("twin_id", "")), str(args.get("mission", ""))
@@ -899,6 +1054,8 @@ def sign(daemon: Daemon, card: Card) -> str:
     if row["state"] != "live":
         raise ApiError("bad_request", PAUSED_SIGN)
     with _held(mission_id, wait=True):
+        if daemon.twins.row(twin_id)["state"] != "live":  # paused while it waited for the conversation
+            raise ApiError("bad_request", PAUSED_SIGN)
         mission = daemon.twins.one("missions", twin_id, mission_id)
         if mission is None:
             raise ApiError("unknown_ref", "the mission this draft belongs to is gone")

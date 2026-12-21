@@ -30,6 +30,18 @@ replay), `src/athena/connectors/providers/gmail.py` (`find_sent`, the key header
   key, written before the message is handed to Gmail and confirmed with what the mission records. A run
   that broke or an app that closed after the hand-over keeps the key `pending` and says it may have gone,
   never "nothing changed"; the next start settles the card (`tests/test_send_crash.py`).
+- **An automatic send is recorded with the send it spends** (ADR 0056). One transaction spends one
+  send of the limit, keeps the send `_pending` on the mission with the limit's id, and records the
+  operation as dispatching; only then is it handed to Gmail. Its receipt, the operation's end, its
+  turn and the mission (with the thread Gmail gave a first message) commit together after. A process
+  that dies anywhere leaves exactly one message in Gmail and one send spent
+  (`tests/test_send_auto.py`).
+- **The conversation is read again right before an automatic send.** A message that came while it
+  drafted (a reply, a request for a person, a new participant) sends nothing and spends nothing; the
+  next check answers the conversation as it is. A first message's subject is checked like its body
+  (code risks and claims) before it goes alone.
+- **A twin paused while a signature waited** for its conversation sends nothing: the state is read
+  again once the signature holds the conversation.
 
 Tests: `tests/test_twin_send_checks.py` (every case above, on the fake Gmail, including Gmail
 rewriting the Message-ID).
@@ -47,8 +59,9 @@ way, but the real-account run should note which one found it.
   channel: `hours` 1..168 (24 when omitted) and `sends` 1..50 (10 when omitted). Choosing it again
   signs a new one. `decide` (pure, `now` passed in) holds a draft with `auto_expired` or
   `auto_used_up` once it ends.
-- **Every message sent alone spends one**, taken under a lock as it goes; a refused send gives it
-  back, an unknown one keeps it spent and its retry is not charged again. Notion notes written alone
+- **Every message sent alone spends one**, taken in the transaction that records the send (ADR 0056);
+  a refused send gives it back to the limit it was spent from, never to one signed since; an unknown
+  one keeps it spent and its retry is not charged again, to that limit or a new one. Notion notes written alone
   spend Notion's limit; the rehearsal spends nothing.
 - **Open-ended Auto is off.** A channel stored with Auto and no limit reads as Review until Auto is
   set again.
@@ -58,7 +71,8 @@ way, but the real-account run should note which one found it.
   bot", "are you real", ...) hands the conversation back before anything is drafted.
 - **The voice never denies being an assistant** when asked.
 
-Tests: `tests/test_twin_auto_limits.py`, `tests/test_twins_decide.py` (the limit in the table).
+Tests: `tests/test_twin_auto_limits.py`, `tests/test_twins_decide.py` (the limit in the table),
+`tests/test_send_auto.py` (the limit spent with the send, given back to its own limit).
 
 **Open:** the autonomy slip on the desktop does not yet let the person pick the hours and the number
 of messages (the route takes them; the slip sends neither, so the defaults apply), and the twin page

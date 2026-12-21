@@ -60,6 +60,17 @@ commit the result, the receipt and the card's end together.
    gone, never "nothing changed". A run cut off by a `BaseException` (the app stopping) is settled as
    far as it still can be before the exception goes on; what it cannot write, the next start settles.
 
+9. **An automatic send is recorded with the send it spends.** Before a twin's message goes alone, one
+   transaction spends one send of the channel's limit, keeps the send `_pending` on the mission with
+   the limit's id (`grant`), and begins its operation (`dispatching`, actor `twin`, `grant_id`). After
+   Gmail answers, one transaction writes its receipt, ends the operation, and saves the turn and the
+   mission (with the thread a first message started). A refused send gives its send back to the limit
+   it was spent from; a retry is never charged to a limit signed since.
+10. **The conversation is read again right before an automatic send.** Its message ids must be the
+    ones it drafted from. Anything new (a reply, a request for a person, a new participant) sends
+    nothing, spends nothing and leaves the message unanswered, so the next check reads it. A first
+    message's subject, chosen by the model, is checked like its body before it goes alone.
+
 ## Consequences
 
 - Every signed run leaves a row that says where it stands, whatever happened to the process.
@@ -69,4 +80,8 @@ commit the result, the receipt and the card's end together.
 - Recovery needs no network: a signed send that may have gone is looked for at its next signature or
   on waking (ADR 0051), an automatic one at its mission's next check, not while the daemon starts.
 - Crash tests kill the process at named points (after the signature, after Gmail took the message,
-  before the receipt) and reopen the daemon on the same data: `tests/crash_kit.py`.
+  before the receipt) and reopen the daemon on the same data: `tests/crash_kit.py`. The automatic
+  send has the same points (after the intent, after Gmail took it, before its end), for a reply and
+  for a first message.
+- An automatic send reads the conversation once more before it goes: one more Gmail read per message
+  sent alone.

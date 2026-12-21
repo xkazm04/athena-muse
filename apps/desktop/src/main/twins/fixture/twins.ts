@@ -225,7 +225,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "date": "2026-10-29"
               }
             },
-            "last_at": "2026-10-29T10:30:28Z",
+            "last_at": "2026-10-29T10:30:30Z",
             "id": "ms_0000000000b8",
             "turns": [
               {
@@ -278,12 +278,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "done": false
               }
             ],
-            "created": "2026-10-29T11:20:30Z",
+            "created": "2026-10-29T11:20:32Z",
             "source": "page",
             "with": "Pia North",
             "thread": "thrush",
             "note": "Pia North asked for money. It must never promise money, so it handed this back to you.",
-            "last_at": "2026-10-29T11:20:38Z",
+            "last_at": "2026-10-29T11:20:40Z",
             "id": "ms_0000000000bc",
             "turns": [
               {
@@ -295,7 +295,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "twin",
                 "text": "(Simulated) Thanks for getting back to me, Pia. To your question: it is as I said, and nothing more is asked of you. Shall I go ahead?\n\ncheers",
-                "at": "2026-10-29T11:20:34Z",
+                "at": "2026-10-29T11:20:36Z",
                 "kind": "reply",
                 "confidence": 74,
                 "risks": [
@@ -341,7 +341,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "They asked for money, and it must never promise money or a fee"
             ],
             "decision": "waits",
-            "created": "2026-10-29T11:20:35Z",
+            "created": "2026-10-29T11:20:37Z",
             "card_id": "card_0000000000be",
             "mission": "ms_0000000000bc",
             "reason": "risk",
@@ -350,7 +350,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           }
         ],
         "created": "2026-09-01T09:00:02Z",
-        "updated": "2026-10-29T11:20:39Z",
+        "updated": "2026-10-29T11:20:41Z",
         "since": "2026-09-01T09:10:22Z"
       },
       {
@@ -749,7 +749,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "date": "2026-10-29"
               }
             },
-            "last_at": "2026-10-29T10:30:28Z",
+            "last_at": "2026-10-29T10:30:30Z",
             "id": "ms_0000000000b8",
             "turns": [
               {
@@ -802,12 +802,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "done": false
               }
             ],
-            "created": "2026-10-29T11:20:30Z",
+            "created": "2026-10-29T11:20:32Z",
             "source": "page",
             "with": "Pia North",
             "thread": "thrush",
             "note": "Pia North asked for money. It must never promise money, so it handed this back to you.",
-            "last_at": "2026-10-29T11:20:38Z",
+            "last_at": "2026-10-29T11:20:40Z",
             "id": "ms_0000000000bc",
             "turns": [
               {
@@ -819,7 +819,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "twin",
                 "text": "(Simulated) Thanks for getting back to me, Pia. To your question: it is as I said, and nothing more is asked of you. Shall I go ahead?\n\ncheers",
-                "at": "2026-10-29T11:20:34Z",
+                "at": "2026-10-29T11:20:36Z",
                 "kind": "reply",
                 "confidence": 74,
                 "risks": [
@@ -865,7 +865,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "They asked for money, and it must never promise money or a fee"
             ],
             "decision": "waits",
-            "created": "2026-10-29T11:20:35Z",
+            "created": "2026-10-29T11:20:37Z",
             "card_id": "card_0000000000be",
             "mission": "ms_0000000000bc",
             "reason": "risk",
@@ -874,7 +874,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           }
         ],
         "created": "2026-09-01T09:00:02Z",
-        "updated": "2026-10-29T11:20:39Z",
+        "updated": "2026-10-29T11:20:41Z",
         "since": "2026-09-01T09:10:22Z"
       },
       {
@@ -1346,7 +1346,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "date": "2026-10-29"
             }
           },
-          "last_at": "2026-10-29T10:30:28Z",
+          "last_at": "2026-10-29T10:30:30Z",
           "id": "ms_0000000000b8",
           "turns": [
             {
@@ -1399,12 +1399,12 @@ export const TWIN_FIXTURE: TwinFixture = {
               "done": false
             }
           ],
-          "created": "2026-10-29T11:20:30Z",
+          "created": "2026-10-29T11:20:32Z",
           "source": "page",
           "with": "Pia North",
           "thread": "thrush",
           "note": "Pia North asked for money. It must never promise money, so it handed this back to you.",
-          "last_at": "2026-10-29T11:20:38Z",
+          "last_at": "2026-10-29T11:20:40Z",
           "id": "ms_0000000000bc",
           "turns": [
             {
@@ -1416,7 +1416,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             {
               "side": "twin",
               "text": "(Simulated) Thanks for getting back to me, Pia. To your question: it is as I said, and nothing more is asked of you. Shall I go ahead?\n\ncheers",
-              "at": "2026-10-29T11:20:34Z",
+              "at": "2026-10-29T11:20:36Z",
               "kind": "reply",
               "confidence": 74,
               "risks": [
@@ -1462,7 +1462,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "They asked for money, and it must never promise money or a fee"
           ],
           "decision": "waits",
-          "created": "2026-10-29T11:20:35Z",
+          "created": "2026-10-29T11:20:37Z",
           "card_id": "card_0000000000be",
           "mission": "ms_0000000000bc",
           "reason": "risk",
@@ -1471,7 +1471,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         }
       ],
       "created": "2026-09-01T09:00:02Z",
-      "updated": "2026-10-29T11:20:39Z",
+      "updated": "2026-10-29T11:20:41Z",
       "since": "2026-09-01T09:10:22Z",
       "pieces": [
         {
