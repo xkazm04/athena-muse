@@ -148,6 +148,14 @@ CREATE TABLE IF NOT EXISTS composer_drafts (
 CREATE TABLE IF NOT EXISTS asleep (
   id TEXT PRIMARY KEY, since TEXT NOT NULL, until TEXT NOT NULL, why TEXT NOT NULL, missed TEXT NOT NULL,
   created TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS people_outbox (
+  envelope_id TEXT NOT NULL, share_id TEXT NOT NULL, to_fp TEXT NOT NULL, type TEXT NOT NULL,
+  state TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL, PRIMARY KEY (envelope_id, to_fp));
+CREATE INDEX IF NOT EXISTS people_outbox_share ON people_outbox (share_id, state);
+CREATE TABLE IF NOT EXISTS people_log (
+  envelope_id TEXT PRIMARY KEY, share_id TEXT NOT NULL, author_fp TEXT NOT NULL, seq INTEGER NOT NULL,
+  type TEXT NOT NULL, state TEXT NOT NULL, envelope TEXT NOT NULL, received TEXT NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS people_log_stream ON people_log (share_id, author_fp, seq) WHERE seq > 0;
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.

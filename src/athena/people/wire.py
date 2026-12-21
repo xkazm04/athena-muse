@@ -61,9 +61,12 @@ INVITE_ID_PREFIX = "inv_"  # inv_<12 hex>
 INVITE_MAX_DAYS = 7
 ENVELOPE_MAX_BYTES = 1_000_000
 BUNDLE_MAX_BYTES = 64_000_000
-FINGERPRINT_CODE_GROUPS = (
-    8  # the short code: first 40 bits of SHA-256(public key), 8 groups of two base32 chars
-)
+# A file travels whole in one envelope in v1: its raw size is capped so base64 (4/3) plus the envelope
+# stays under ENVELOPE_MAX_BYTES. A larger file is refused `too_large`; chunking is a later version.
+FILE_MAX_BYTES = 700_000
+# The short code read aloud: the leading 80 bits of the fingerprint's digest, base32, 8 groups of two
+# characters, dash-separated.
+FINGERPRINT_CODE_GROUPS = 8
 
 
 # --- envelope ----------------------------------------------------------------------------------
@@ -91,12 +94,16 @@ class InviteBody(TypedDict):
     expires: str
     owner_name: str
     owner_pub: str  # base64url public key of the owner, so the invitee can verify the owner's later envelopes
+    reach: NotRequired[
+        str
+    ]  # the owner's overlay address "host:port", when it has one; absent -> bundles only
 
 
 class AcceptBody(TypedDict):
     invite_id: str
     name: str  # the name the invitee gives themselves
     pub: str  # base64url public key; its SHA-256 must equal the envelope's author_fp
+    reach: NotRequired[str]  # the invitee's overlay address "host:port", when it has one
 
 
 class WelcomeBody(TypedDict):
