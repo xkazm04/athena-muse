@@ -1,0 +1,77 @@
+/* Lumen · setup · Tone: the question kinds (wt-) and the three lanes between you and Athena in the blueprint. */
+.wt-round{display:flex;align-items:center;gap:5px;margin-bottom:12px;font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+.wt-round i{width:16px;height:3px;border-radius:2px;background:rgba(255,255,255,.12)}
+.wt-round i.done{background:rgba(157,185,255,.5)}.wt-round i.on{background:var(--a1)}
+.wt-round span{margin-left:6px}
+.wt-you{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;padding:10px 14px;border-radius:14px 14px 14px 4px;background:rgba(255,255,255,.05);max-width:88%}
+.wt-you small,.wt-in small,.wt-out small{font:500 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+.wt-you q{quotes:none;font-size:14px;color:var(--ink)}
+.wt-ab .wl-opts,.wt-ab{display:flex;flex-direction:column;gap:8px}
+.wt-rep .wl-ot b{font-weight:400;font-size:14px;line-height:1.4}
+.wt-ab .wl-row{margin-top:4px}
+
+.wt-name{display:flex;flex-direction:column;gap:3px;margin-bottom:12px}
+.wt-name b{font:500 18px/1.2 var(--sans);background:linear-gradient(90deg,#fff,var(--a1));-webkit-background-clip:text;background-clip:text;color:transparent}
+.wt-name span{font-size:12.5px;color:var(--ink3)}
+.wt-chat{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.wt-in,.wt-out{display:flex;flex-direction:column;gap:5px;padding:10px 14px;font-size:13.5px;line-height:1.45}
+.wt-in{align-self:flex-end;max-width:80%;border-radius:14px 14px 4px 14px;background:rgba(255,255,255,.06);color:var(--ink2)}
+.wt-out{border-radius:14px 14px 14px 4px;background:rgba(157,185,255,.09);border:1px solid rgba(157,185,255,.2)}
+.wt-sample{margin:0;color:var(--ink)}
+.wt-dials{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.wt-dial{display:grid;grid-template-columns:76px 1fr 118px;align-items:center;gap:10px;font-size:12.5px;color:var(--ink2)}
+.wt-dial em{font-style:normal;color:var(--ink);font-size:12.5px}
+.wt-dial input{width:100%;accent-color:var(--a1)}
+
+.wt-play{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(157,185,255,.45);background:rgba(157,185,255,.1);color:var(--a1);transition:background .2s}
+.wt-play:hover{background:rgba(157,185,255,.25)}
+.wt-play span,.wt-play svg{width:13px;height:13px;display:block;fill:currentColor}
+.wt-wave{flex:none;display:flex;align-items:center;gap:2px;height:22px}
+.wt-wave i{width:2.5px;height:calc(var(--h) * 100%);border-radius:2px;background:rgba(157,185,255,.35);transform-origin:center}
+.wt-wave.on i{background:var(--a1);animation:wtWave .55s ease-in-out infinite alternate;animation-delay:var(--d)}
+@keyframes wtWave{from{transform:scaleY(.35)}to{transform:scaleY(1.1)}}
+.wt-voices .wl-opt{gap:10px;padding:7px 12px}
+.wt-voices{gap:6px}
+.wt-voices .wl-opt .wl-tag.sug{position:absolute;right:10px;top:-8px;padding:2px 6px;background:#141c36;font-size:10.5px}
+div.wl-opt{cursor:pointer}
+.wt-clipopt{gap:10px}
+.wt-clipopt .wl-ot small{font-size:12.5px;line-height:1.4;color:var(--ink2)}
+.wt-clipopt .wt-wave{display:none}
+.wt-listen{display:flex;flex-direction:column;gap:8px}
+.wt-clip{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line2);border-radius:12px}
+.wt-clip .wt-wave{flex:1;justify-content:space-between}
+.wt-listen .wt-dial{grid-template-columns:76px 1fr 90px}
+.wt-listen .wt-name{margin-bottom:4px}
+
+.wt-hear{display:flex;flex-direction:column;gap:10px}
+.wt-key{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:12px;border:1px dashed var(--line2);font-size:13px;color:var(--ink2)}
+.wt-key small{margin-left:auto;font-size:12px;color:var(--ink3)}
+.wt-key kbd,.wt-kbd{font:500 11.5px/1 var(--mono);padding:5px 8px;border-radius:6px;border:1px solid var(--line3);border-bottom-width:2px;background:rgba(255,255,255,.06);color:var(--ink)}
+
+/* the three lanes in the blueprint */
+.wl-n.lane{min-width:230px;gap:12px}
+.wl-n.lane .wt-wave{height:20px}
+.wl-n.lane .wt-wave i{background:rgba(169,228,255,.5)}
+.wl-n[data-s=warm]{border-style:solid;border-color:rgba(243,223,184,.6)}
+.wt-meter{display:grid;grid-template-columns:auto auto;gap:3px 14px;margin-left:4px;padding-left:12px;border-left:1px solid rgba(169,228,255,.15)}
+.wt-meter>span{display:flex;align-items:center;justify-content:space-between;gap:7px}
+.wt-meter small{font:500 10.5px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--bpc2)}
+.wt-meter>span>span{display:flex;gap:2px}
+.wt-meter i{width:5px;height:5px;border-radius:50%;background:rgba(169,228,255,.16);transition:background .4s}
+.wt-meter i.on{background:var(--bpc)}
+.wl-world[data-mode=all] .wl-n.lane{min-width:0}
+
+/* the two replies side by side, the voices two by two */
+.wl[data-layout=center] .wt-ab,.wl[data-layout=center] .wt-listen{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+.wl[data-layout=center] .wt-ab>:not(.wt-rep),.wl[data-layout=center] .wt-listen>:not(.wt-clipopt){grid-column:1/-1}
+.wl[data-layout=center] .wt-voices{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:row}
+.wt-voices>.wl-note{grid-column:1/-1;margin-top:2px}
+
+/* the lanes stand beside the panel, so the dial meter stays inside the panel's own dials */
+.wl[data-layout=center]:not(.exposed) .wl-n.lane .wt-meter{display:none}
+/* with the dials open, your message steps back so the sample reply and the dials fit */
+.wt-style.open .wt-in{display:none}
+.wl[data-layout=center] .wt-dials{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+.wl[data-layout=center] .wt-dial{grid-template-columns:70px 1fr 92px}
+
+.wt-key{padding:7px 12px}

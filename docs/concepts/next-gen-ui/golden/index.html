@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Athena · Golden paths</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="golden.css">
+</head>
+<body>
+<header class="top">
+  <a class="back" href="../index.html" aria-label="Back to Lumen">← Lumen</a>
+  <div class="brand">
+    <h1>Golden paths</h1>
+    <p>50 requests run through the onboarding framework. Same rules, different build-ups.</p>
+  </div>
+  <nav class="links" aria-label="Related">
+    <a href="#sources" class="ghost">Research sources</a>
+    <a href="../FRAMEWORK.md" class="ghost">Framework</a>
+  </nav>
+</header>
+
+<main id="main">
+  <aside class="side" aria-label="Coverage and filters">
+   <div class="side-scroll">
+    <section class="block">
+      <h2 class="lbl">Coverage · intake mode × archetype</h2>
+      <div id="coverage" class="cov"></div>
+      <p class="hint">Select a cell to see its paths.</p>
+    </section>
+    <section class="block">
+      <label class="lbl" for="q">Search</label>
+      <input id="q" type="search" placeholder="Taxes, garden, release…" autocomplete="off">
+    </section>
+    <section class="block"><h2 class="lbl">Domain</h2><div id="f-domain" class="fchips"></div></section>
+    <section class="block"><h2 class="lbl">Intake mode</h2><div id="f-mode" class="fchips"></div></section>
+    <section class="block"><h2 class="lbl">Archetype</h2><div id="f-arch" class="fchips"></div></section>
+    <section class="block">
+      <h2 class="lbl">Question budget</h2>
+      <div id="f-hist" class="hist" aria-hidden="true"></div>
+      <div class="range">
+        <label>From <input id="bmin" type="range" min="2" max="9" step="1" value="2"></label>
+        <label>to <input id="bmax" type="range" min="2" max="9" step="1" value="9"></label>
+        <output id="bout">2–9</output>
+      </div>
+    </section>
+    <section class="block"><h2 class="lbl">After delivery</h2><div id="f-after" class="fchips"></div></section>
+    <button id="reset" class="ghost wide" type="button">Reset filters</button>
+   </div>
+   <footer class="foot"><span class="dot"></span>Simulated · fictional people · offline</footer>
+  </aside>
+
+  <section class="paths" aria-label="Golden paths">
+    <div class="paths-head">
+      <p id="count" class="count" aria-live="polite"></p>
+      <p class="legend"><span>Budget = 2 + stakes + reversibility + unknowns + parties (up to 2) + sensitivity, capped 2–9.</span></p>
+    </div>
+    <div id="grid" class="grid"></div>
+  </section>
+</main>
+
+<section id="l1" class="layer" role="dialog" aria-modal="true" aria-labelledby="l1-title" hidden>
+  <div class="scrim" data-close="l1"></div>
+  <div class="panel" id="l1-panel"></div>
+</section>
+
+<section id="l2" class="layer l2" role="dialog" aria-modal="true" aria-labelledby="l2-title" hidden>
+  <div class="scrim" data-close="l2"></div>
+  <div class="panel" id="l2-panel"></div>
+</section>
+
+<script src="engine.js"></script>
+<script src="paths.js"></script>
+<script src="golden.js"></script>
+</body>
+</html>

@@ -1,0 +1,211 @@
+@charset "UTF-8";
+/* Looks: themes for the first-run setup, made for viewers in the UAE (prototype). Lumen is the default; Pearl,
+   the secondary look, is daylight: ivory and sand, deep sea teal, bronze gold; Dune, a third, is the desert at
+   night: warm dark, gold and turquoise, dunes along the foot of the blueprint, serif headings. Both draw the
+   blueprint's grid as an eight-point star lattice, set the greeting under an arch, and put Arabic beside the
+   English (the brand, the greeting, each step's title), the way the city's own signs pair the two scripts.
+   Only the setup takes a look: .frame[data-look] while .canvas.wl is on the stage, so the projects keep Lumen.
+   looks.js sets data-look and adds the Look chip. The shared rules below read the --lk-* tokens each look
+   defines. The signature sheet keeps its warm dark: the trusted frame looks the same in every look (in Pearl the
+   dock's signature card turns light, and the sheet it opens stays dark). Arabic text is never letter-spaced. */
+
+@font-face{font-family:"Noto Kufi Arabic";font-style:normal;font-weight:100 900;font-display:swap;src:url(../assets/fonts/noto-kufi-arabic-arabic-wght-normal.woff2) format("woff2-variations");unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F}
+
+/* ---------- the Look chip and its choices (every look) ---------- */
+.lookchip{display:none}
+.frame:has(.canvas.wl) .lookchip{display:inline-flex}
+.lookchip .sw{display:inline-flex;gap:3px}
+.lookchip .sw i{width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.22)}
+@container (max-width:1400px){.lookchip b{display:none}}
+.frame[data-reply=header] .lookchip b{display:none}
+.lookpop{width:330px}
+.lookpop .lki{position:relative;width:52px;height:34px;border-radius:6px;border:1px solid var(--line2);overflow:hidden}
+.lookpop .lki i{position:absolute;left:8px;right:8px;height:4px;border-radius:2px}
+.lookpop .lki i:nth-child(1){top:9px}.lookpop .lki i:nth-child(2){top:18px;right:22px}
+.lookpop .lki[data-v=lumen]{background:radial-gradient(90% 90% at 70% 30%,#16244a,#05070d)}
+.lookpop .lki[data-v=lumen] i:nth-child(1){background:#9db9ff}.lookpop .lki[data-v=lumen] i:nth-child(2){background:#86e3cf}
+.lookpop .lki[data-v=dune]{background:linear-gradient(180deg,transparent 62%,rgba(232,192,122,.22)),radial-gradient(90% 90% at 70% 30%,#33220f,#0b0806)}
+.lookpop .lki[data-v=dune] i:nth-child(1){background:#e8c07a}.lookpop .lki[data-v=dune] i:nth-child(2){background:#7fd3c0}
+.lookpop .lki[data-v=pearl]{background:radial-gradient(90% 90% at 70% 30%,#fffdf8,#eadfca)}
+.lookpop .lki[data-v=pearl] i:nth-child(1){background:#0f5a53}.lookpop .lki[data-v=pearl] i:nth-child(2){background:#b48a45}
+.lookpop .ar{font:500 12px/1 "Noto Kufi Arabic",sans-serif;letter-spacing:0;color:var(--ink3);margin-left:6px}
+
+/* ---------- Pearl: daylight (the secondary look) ---------- */
+.frame[data-look=pearl]:has(.canvas.wl){
+  --bg:#f3eee4;--bg2:#ebe4d6;--ink:#1c2523;--ink2:#46504c;--ink3:#6b746f;--ink4:#7b827a;--ink5:#d3cfc3;
+  --line:rgba(28,37,35,.08);--line2:rgba(28,37,35,.14);--line3:rgba(28,37,35,.24);
+  --glass:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,255,255,.55));
+  --a1:#8c5f1c;--a2:#0f6b62;--a3:#e3cfa4;--good:#1d8a58;--warn:#b7791f;--bad:#c0414c;
+  --bpc:#0f6b62;--bpc2:#7d6e55;--sig:#8a5a14;
+  --lk-l:120,92,48;--lk-w:160,100,20;--lk-warm:#8a5a14;
+  --lk-sky:radial-gradient(120% 90% at 70% 25%,#fffdf8,#f1e8d8);
+  --lk-glow:rgba(214,170,90,.18);
+  --lk-pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23a47c3c' stroke-opacity='.2' stroke-width='1'%3E%3Cpath d='M14 14h28v28H14z'/%3E%3Cpath d='M28 8.2 47.8 28 28 47.8 8.2 28z'/%3E%3Cpath d='M0 28h8.2M47.8 28H56M28 0v8.2M28 47.8V56M0 0l14 14M56 0 42 14M0 56l14-14M56 56 42 42'/%3E%3C/g%3E%3C/svg%3E");
+  --lk-node:rgba(255,253,248,.96);--lk-node-solid:#fffdf8;--lk-node-ink:#1c2523;--lk-ghost:rgba(255,245,226,.96);
+  --lk-shadow-set:rgba(120,92,48,.4);
+  --lk-panel:linear-gradient(180deg,rgba(255,255,255,.95),rgba(252,249,243,.96));--lk-panel-line:rgba(28,37,35,.09);--lk-panel-top:rgba(164,124,60,.55);
+  --lk-panel-shadow:0 40px 90px -36px rgba(80,60,25,.38),0 2px 6px -2px rgba(80,60,25,.08);
+  --lk-surface:rgba(255,255,255,.9);--lk-hover:rgba(28,37,35,.05);--lk-raised:#fff;--lk-patch:#fdfbf7;
+  --lk-input:#fff;--lk-pop:rgba(255,253,249,.97);--lk-pop-solid:#fffdf9;--lk-field:rgba(255,255,255,.94);
+  --lk-field-shadow:0 18px 44px -22px rgba(80,60,25,.4);
+  --lk-col:rgba(255,255,255,.75);--lk-bubble:rgba(28,37,35,.05);--lk-packet:#0f6b62;--lk-on-a1:#fff;
+  --lk-primary:#0f5a53;--lk-primary-ink:#fbf7ef;--lk-greet:#0f5a53;
+  background:var(--bg);color:var(--ink);color-scheme:light}
+.frame[data-look=pearl]:has(.canvas.wl) .canvas.wl{--chat:#0f7a6c;--mail:#8c5f1c}
+/* The sheet stays dark in daylight, so what it colours from the palette (a warning line) keeps the dark values. */
+.frame[data-look=pearl]:has(.canvas.wl) .sheet{--ink:#eef1f8;--ink2:#b3bacb;--ink3:#7a8297;--ink4:#636b82;--good:#5ef0a8;--warn:#ffc857;--bad:#ff6b7a;color-scheme:dark}
+.frame[data-look=pearl]:has(.canvas.wl) .aurora{opacity:.4}
+.frame[data-look=pearl]:has(.canvas.wl) .aurora i{mix-blend-mode:multiply}
+.frame[data-look=pearl]:has(.canvas.wl) .grid-bg{background-image:radial-gradient(rgba(28,37,35,.08) 1px,transparent 1.2px)}
+.frame[data-look=pearl]:has(.canvas.wl) .vignette{background:radial-gradient(ellipse 120% 90% at 50% 40%,transparent 60%,rgba(120,95,55,.12))}
+.frame[data-look=pearl]:has(.canvas.wl) .grain{opacity:.03}
+.frame[data-look=pearl]:has(.canvas.wl) :is(.wl-hi,.wt-name b){background-image:linear-gradient(90deg,var(--ink),var(--a2))}
+.frame[data-look=pearl]:has(.canvas.wl) .field .send{color:var(--bg)}
+/* marks drawn light for the dark stage (OpenAI, Slack) take the ink in daylight */
+.frame[data-look=pearl]:has(.canvas.wl) .wl-brand:is([title=OpenAI],[title=Slack]){color:var(--ink)!important}
+.frame[data-look=pearl]:has(.canvas.wl) .lens .tag{color:#fff}
+.frame[data-look=pearl]:has(.canvas.wl) .siglabel{color:#776d5c}
+.frame[data-look=pearl]:has(.canvas.wl) .canvas.wl .receipt{color:var(--ink2)}
+.frame[data-look=pearl]:has(.canvas.wl) .island .voice{background:rgba(255,253,249,.9)}
+.frame[data-look=pearl]:has(.canvas.wl) .island.open .voice{box-shadow:0 24px 60px -24px rgba(80,60,25,.45)}
+.frame[data-look=pearl]:has(.canvas.wl) :is(.pop,.bubble,.wl-pill){box-shadow:0 26px 60px -24px rgba(80,60,25,.4)}
+.frame[data-look=pearl]:has(.canvas.wl) .sigcard{background:linear-gradient(180deg,#fffaf0,#fbf3e3);border-color:rgba(160,100,20,.22);box-shadow:0 16px 40px -24px rgba(80,60,25,.4)}
+.frame[data-look=pearl]:has(.canvas.wl) .sigcard .t{color:var(--ink)}
+.frame[data-look=pearl]:has(.canvas.wl) .sigcard .m{color:var(--ink3)}
+.frame[data-look=pearl]:has(.canvas.wl) .sigcard .lock{background:rgba(160,100,20,.1);color:#8a5a14}
+.frame[data-look=pearl]:has(.canvas.wl) .sigcard .n{background:#8a5a14;color:#fffaf0}
+/* The empty card recedes by opacity, which costs more contrast on a light ground than on a dark one: here it recedes less. */
+.frame[data-look=pearl]:has(.canvas.wl) .sigcard.empty{opacity:.92}
+.frame[data-look=pearl]:has(.canvas.wl) .wl-n.big{box-shadow:0 12px 30px -18px rgba(80,60,25,.35)}
+
+/* ---------- Dune: the desert at night (the third look) ---------- */
+.frame[data-look=dune]:has(.canvas.wl){
+  --bg:#0b0806;--bg2:#130e0a;--ink:#f7efe1;--ink2:#d3c4aa;--ink3:#9d8d74;--ink4:#7c6d5b;--ink5:#30281f;
+  --line:rgba(240,212,165,.08);--line2:rgba(240,212,165,.14);--line3:rgba(240,212,165,.24);
+  --glass:linear-gradient(180deg,rgba(255,232,196,.05),rgba(255,232,196,.016));
+  --a1:#e8c07a;--a2:#7fd3c0;--a3:#4a2a12;--bpc:#f1dcae;--bpc2:#b39a72;--sig:#f3dfb8;
+  --lk-l:232,192,122;--lk-w:243,223,184;--lk-warm:#f3dfb8;
+  --lk-sky:linear-gradient(180deg,transparent 58%,rgba(232,150,80,.07)),radial-gradient(120% 90% at 70% 30%,rgba(46,31,18,.93),rgba(10,7,5,.97));
+  --lk-glow:rgba(232,170,90,.13);
+  --lk-pat:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none' stroke='%23e8c07a' stroke-opacity='.11' stroke-width='1'%3E%3Cpath d='M14 14h28v28H14z'/%3E%3Cpath d='M28 8.2 47.8 28 28 47.8 8.2 28z'/%3E%3Cpath d='M0 28h8.2M47.8 28H56M28 0v8.2M28 47.8V56M0 0l14 14M56 0 42 14M0 56l14-14M56 56 42 42'/%3E%3C/g%3E%3C/svg%3E");
+  --lk-dunes:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 240' preserveAspectRatio='none'%3E%3Cpath d='M0 118C220 58 430 70 650 116S1080 188 1300 120 1530 72 1600 88V240H0Z' fill='%23e8c07a' fill-opacity='.035'/%3E%3Cpath d='M0 168C260 118 520 128 770 170S1210 218 1600 148V240H0Z' fill='%23e8c07a' fill-opacity='.05'/%3E%3Cpath d='M0 212C300 178 640 184 910 210S1380 236 1600 198V240H0Z' fill='%23f0a868' fill-opacity='.065'/%3E%3C/svg%3E");
+  --lk-node:rgba(22,15,10,.93);--lk-node-solid:#16100b;--lk-node-ink:#f7efe1;--lk-ghost:rgba(42,30,14,.86);
+  --lk-shadow-set:rgba(232,170,90,.45);
+  --lk-panel:linear-gradient(180deg,rgba(40,29,19,.93),rgba(18,13,9,.95));--lk-panel-line:rgba(232,192,122,.14);--lk-panel-top:rgba(232,192,122,.5);
+  --lk-panel-shadow:0 40px 90px -30px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,232,196,.06);
+  --lk-surface:rgba(255,232,196,.028);--lk-hover:rgba(255,232,196,.06);--lk-raised:rgba(255,232,196,.08);--lk-patch:#251b12;
+  --lk-input:rgba(0,0,0,.3);--lk-pop:rgba(28,20,13,.96);--lk-pop-solid:#1c140d;--lk-field:rgba(24,17,11,.8);
+  --lk-field-shadow:0 20px 50px -20px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,232,196,.05);
+  --lk-col:rgba(22,15,10,.6);--lk-bubble:rgba(255,232,196,.06);--lk-packet:#fff4dc;--lk-on-a1:#1c1308;
+  --lk-primary:linear-gradient(180deg,#f2d393,#d5a654);--lk-primary-ink:#1c1308;--lk-greet:#e8c07a;
+  background:var(--bg);color:var(--ink)}
+.frame[data-look=dune]:has(.canvas.wl) .canvas.wl{--chat:#7fd3c0;--mail:#e8c07a}
+.frame[data-look=dune]:has(.canvas.wl) .wl-world::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;z-index:0;pointer-events:none;background:var(--lk-dunes) bottom/100% 100% no-repeat}
+.frame[data-look=dune]:has(.canvas.wl) :is(.wl-hi,.wt-name b){background-image:linear-gradient(90deg,#fff4dc,var(--a1))}
+.frame[data-look=dune]:has(.canvas.wl) .wl-hello .wl-hi{font:400 50px/1.02 "Instrument Serif","Newsreader",Georgia,serif;letter-spacing:0}
+.frame[data-look=dune]:has(.canvas.wl) .head h1{font:400 38px/1 "Instrument Serif","Newsreader",Georgia,serif;letter-spacing:0}
+.frame[data-look=dune]:has(.canvas.wl) .wl-cin h3{font-family:"Instrument Serif","Newsreader",Georgia,serif;font-size:27px;font-weight:400;letter-spacing:0;line-height:1.15}
+
+/* ---------- every look: the blueprint ---------- */
+.frame[data-look]:has(.canvas.wl) .wl-world{border-color:rgba(var(--lk-l),.18);background:var(--lk-sky)}
+.frame[data-look]:has(.canvas.wl) .wl-world::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:var(--lk-pat) center/56px 56px;
+  -webkit-mask-image:radial-gradient(ellipse 75% 80% at 50% 50%,rgba(0,0,0,.35) 20%,#000 80%);mask-image:radial-gradient(ellipse 75% 80% at 50% 50%,rgba(0,0,0,.35) 20%,#000 80%)}
+.frame[data-look]:has(.canvas.wl) .wl-glow{background:radial-gradient(40% 50% at var(--gx,68%) var(--gy,40%),var(--lk-glow),transparent 70%)}
+.frame[data-look]:has(.canvas.wl) .wl-world.ghost .w{stroke:rgba(var(--lk-l),.22)!important}
+.frame[data-look]:has(.canvas.wl) .wl-world.ghost .wl-n b{color:var(--bpc2)!important}
+.frame[data-look]:has(.canvas.wl) .w.set{stroke:rgba(var(--lk-l),.62)}
+.frame[data-look]:has(.canvas.wl) .w.live{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--a2) 60%,transparent))}
+.frame[data-look]:has(.canvas.wl) .w.empty{stroke:rgba(var(--lk-l),.36)}
+.frame[data-look]:has(.canvas.wl) .w.faint{stroke:rgba(var(--lk-l),.16)}
+.frame[data-look]:has(.canvas.wl) .w.later{stroke:rgba(var(--lk-l),.26)}
+.frame[data-look]:has(.canvas.wl) .w.ghost{stroke:rgba(var(--lk-w),.75)}
+.frame[data-look]:has(.canvas.wl) .w.warm{stroke:rgba(var(--lk-w),.55)}
+.frame[data-look]:has(.canvas.wl) .wl-packet{background:var(--lk-packet)}
+.frame[data-look]:has(.canvas.wl) .wl-n{border-color:rgba(var(--lk-l),.32);background:var(--lk-node);color:var(--lk-node-ink)}
+.frame[data-look]:has(.canvas.wl) .wl-n.core .wl-ni{background:radial-gradient(circle,color-mix(in srgb,var(--a1) 34%,transparent),transparent 70%)}
+.frame[data-look]:has(.canvas.wl) .wl-n[data-s=set]{border-color:rgba(var(--lk-l),.58);box-shadow:0 10px 30px -14px var(--lk-shadow-set)}
+.frame[data-look]:has(.canvas.wl) .wl-n[data-s=live]{border-color:color-mix(in srgb,var(--a2) 80%,transparent);box-shadow:0 0 26px -8px color-mix(in srgb,var(--a2) 65%,transparent)}
+.frame[data-look]:has(.canvas.wl) .wl-n[data-s=ghost]{border-color:rgba(var(--lk-w),.8);background:var(--lk-ghost)}
+.frame[data-look]:has(.canvas.wl) .wl-n[data-s=ghost] b{color:var(--lk-warm)}
+.frame[data-look]:has(.canvas.wl) :is(.wl-n[data-s=assumed],.wl-n[data-s=warm]){border-color:rgba(var(--lk-w),.62)}
+.frame[data-look]:has(.canvas.wl) .wl-n[data-s=default]{border-color:rgba(var(--lk-l),.34)}
+.frame[data-look]:has(.canvas.wl) .wl-n.act:hover{border-color:rgba(var(--lk-l),.88)}
+.frame[data-look]:has(.canvas.wl) .wl-n.land{animation-name:lkLand}
+@keyframes lkLand{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--a1) 75%,transparent)}35%{transform:translate(-50%,-50%) scale(1.07)}100%{transform:translate(-50%,-50%);box-shadow:0 0 0 24px transparent}}
+.frame[data-look]:has(.canvas.wl) .wl-n.lane .wt-wave i{background:rgba(var(--lk-l),.55)}
+
+/* ---------- every look: the panel ---------- */
+.frame[data-look]:has(.canvas.wl) .wl-cin{background:var(--lk-panel);border-color:var(--lk-panel-line);border-top-color:var(--lk-panel-top);box-shadow:var(--lk-panel-shadow)}
+.frame[data-look]:has(.canvas.wl) :is(.wl-dots i,.wt-round i){background:var(--line2)}
+.frame[data-look]:has(.canvas.wl) :is(.wl-dots i.done,.wt-round i.done){background:color-mix(in srgb,var(--a1) 50%,transparent)}
+.frame[data-look]:has(.canvas.wl) :is(.wl-dots i.on,.wt-round i.on){background:var(--a1)}
+.frame[data-look]:has(.canvas.wl) :is(.wl-back:hover,.replyopt:hover,.landed .show:hover,.pop .x:hover,.bubble .bx:hover,.btn:hover){background:var(--lk-hover)}
+.frame[data-look]:has(.canvas.wl) :is(.wl-bpb:hover,.wl-mini:hover,button.wl-tr:hover){border-color:color-mix(in srgb,var(--a1) 50%,transparent)}
+.frame[data-look]:has(.canvas.wl) .wl-sug{border-left-color:color-mix(in srgb,var(--a1) 50%,transparent)}
+.frame[data-look]:has(.canvas.wl) :is(.wl-mini,.wl-opt,.wl-tr,.wl-trio li,.wl-orow,.btn,.chip,.suggest button,.projects .rail,.ri,.wt-key kbd,.wt-kbd){background:var(--lk-surface)}
+/* The sheet's own tabs keep their dark ground, as the sheet does: on a light surface their light words would vanish. */
+.frame[data-look]:has(.canvas.wl) .sheet .chip{background:rgba(255,255,255,.03)}
+.frame[data-look]:has(.canvas.wl) :is(.wl-opt:hover:not([disabled]),.wl-opt:focus-visible){border-color:color-mix(in srgb,var(--a1) 60%,transparent);background:color-mix(in srgb,var(--a1) 7%,var(--lk-surface))}
+.frame[data-look]:has(.canvas.wl) .wl-opt.on{background:color-mix(in srgb,var(--a1) 13%,var(--lk-surface));box-shadow:0 0 0 1px color-mix(in srgb,var(--a1) 28%,transparent)}
+.frame[data-look]:has(.canvas.wl) .wl-tag.sug{border-color:color-mix(in srgb,var(--a1) 45%,transparent)}
+.frame[data-look]:has(.canvas.wl) :is(.wl-mx .wl-opt .wl-tag.sug,.wt-voices .wl-opt .wl-tag.sug){background:var(--lk-patch)}
+.frame[data-look]:has(.canvas.wl) .wl-mx .wl-opt.sug{border-color:color-mix(in srgb,var(--a1) 42%,transparent)}
+.frame[data-look]:has(.canvas.wl) :is(.wl-lk,.wl-lockl,.tw-lock,.tw-send,.wl-later b){color:var(--lk-warm)}
+.frame[data-look]:has(.canvas.wl) .wl-frame{background:rgba(var(--lk-w),.07);border-color:rgba(var(--lk-w),.22);color:var(--ink)}
+.frame[data-look]:has(.canvas.wl) .wl-dotrow i{background:rgba(var(--lk-w),.35)}
+.frame[data-look]:has(.canvas.wl) :is(.wl-key,.wl-pop pre.record){background:var(--lk-input)}
+.frame[data-look]:has(.canvas.wl) .wl-tr[data-sent=false]>i{background:var(--lk-warm)}
+.frame[data-look]:has(.canvas.wl) .wl-orow[data-done=true]{border-color:color-mix(in srgb,var(--a2) 36%,transparent)}
+.frame[data-look]:has(.canvas.wl) .wl-orow[data-done=true] .wl-oic{border-color:color-mix(in srgb,var(--a2) 48%,transparent);background:color-mix(in srgb,var(--a2) 10%,transparent)}
+.frame[data-look]:has(.canvas.wl) .wl-later{border-color:rgba(var(--lk-w),.38)}
+.frame[data-look]:has(.canvas.wl) .wl-pill{border-color:color-mix(in srgb,var(--a1) 45%,transparent);background:var(--lk-pop)}
+.frame[data-look]:has(.canvas.wl) .btn.primary{background:var(--lk-primary);color:var(--lk-primary-ink);border-color:transparent}
+.frame[data-look]:has(.canvas.wl) .btn.primary:hover{background:var(--lk-primary);filter:brightness(1.08)}
+
+/* ---------- every look: tone and twin ---------- */
+.frame[data-look]:has(.canvas.wl) :is(.wt-you,.wt-in,.tw-in){background:var(--lk-bubble)}
+.frame[data-look]:has(.canvas.wl) .wt-out{background:color-mix(in srgb,var(--a1) 9%,transparent);border-color:color-mix(in srgb,var(--a1) 24%,transparent)}
+.frame[data-look]:has(.canvas.wl) .wt-play{border-color:color-mix(in srgb,var(--a1) 45%,transparent);background:color-mix(in srgb,var(--a1) 10%,transparent)}
+.frame[data-look]:has(.canvas.wl) .wt-play:hover{background:color-mix(in srgb,var(--a1) 22%,transparent)}
+.frame[data-look]:has(.canvas.wl) .wt-wave i{background:color-mix(in srgb,var(--a1) 42%,transparent)}
+.frame[data-look]:has(.canvas.wl) .wt-meter{border-left-color:rgba(var(--lk-l),.18)}
+.frame[data-look]:has(.canvas.wl) .wt-meter i{background:rgba(var(--lk-l),.2)}
+.frame[data-look]:has(.canvas.wl) .tw-msg.on .tw-chk{color:var(--lk-on-a1)}
+.frame[data-look]:has(.canvas.wl) .tw-seg button.on{background:color-mix(in srgb,var(--a1) 15%,transparent)}
+.frame[data-look]:has(.canvas.wl) .tw-tog.ask{border-color:rgba(var(--lk-w),.55);color:var(--lk-warm);background:rgba(var(--lk-w),.08)}
+.frame[data-look]:has(.canvas.wl) .tw-draft .held{background:rgba(var(--lk-w),.12);box-shadow:0 0 0 1px rgba(var(--lk-w),.35);color:var(--lk-warm)}
+.frame[data-look]:has(.canvas.wl) .wl-view[data-id=twin] .pv{border-color:rgba(var(--lk-w),.8)!important;background:var(--lk-ghost)!important}
+.frame[data-look]:has(.canvas.wl) .wl-view[data-id=twin] .land{animation-name:lkTwLand}
+@keyframes lkTwLand{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--a1) 70%,transparent)}100%{box-shadow:0 0 0 18px transparent}}
+.frame[data-look]:has(.canvas.wl) .tw-mcol{border-color:rgba(var(--lk-l),.16);background:var(--lk-col)}
+.frame[data-look]:has(.canvas.wl) :is(.tw-mh,.tw-mvoice i){color:var(--ink)}
+.frame[data-look]:has(.canvas.wl) .tw-out{border-color:rgba(var(--lk-l),.34);background:var(--lk-node)}
+.frame[data-look]:has(.canvas.wl) .tw-out.set{background:color-mix(in srgb,var(--c) 8%,var(--lk-node-solid))}
+.frame[data-look]:has(.canvas.wl) .tw-mf{border-top-color:rgba(var(--lk-l),.12)}
+/* Only the traits that do not match yet take the look's quiet tone; the matched ones keep the channel's colour. */
+.frame[data-look]:has(.canvas.wl) .tw-match i:not(.on){background:rgba(var(--lk-l),.18)}
+.frame[data-look]:has(.canvas.wl) .tw-chip{border-color:rgba(var(--lk-l),.34);background:var(--lk-node)}
+.frame[data-look]:has(.canvas.wl) .tw-chip.set{border-color:rgba(var(--lk-l),.58);color:var(--ink)}
+
+/* ---------- every look: the shell around the setup ---------- */
+.frame[data-look]:has(.canvas.wl) :is(.proj[aria-current=true],.step[aria-current=true]){background:var(--lk-raised)}
+.frame[data-look]:has(.canvas.wl) :is(.pop,.toast,.bubble,.island.open .voice){background:var(--lk-pop)}
+.frame[data-look]:has(.canvas.wl) .bubble::before{background:var(--lk-pop-solid)}
+.frame[data-look]:has(.canvas.wl) .field{background:var(--lk-field);box-shadow:var(--lk-field-shadow)}
+
+/* ---------- every look: Arabic beside the English ---------- */
+.frame[data-look]:has(.canvas.wl) .brand::after{content:"أثينا";font:500 16px/1 "Noto Kufi Arabic","Segoe UI",Tahoma,sans-serif;letter-spacing:0;color:var(--ink3);direction:rtl;unicode-bidi:isolate;padding-left:11px;border-left:1px solid var(--line2)}
+.frame[data-look][data-reply=header]:has(.canvas.wl) .brand::after{display:none}
+.frame[data-look]:has(.canvas.wl) .head::after{grid-area:2/2/3/4;justify-self:end;align-self:end;margin-bottom:1px;font:400 22px/1.25 "Noto Kufi Arabic","Segoe UI",Tahoma,sans-serif;letter-spacing:0;color:var(--ink3);direction:rtl;unicode-bidi:isolate;white-space:nowrap}
+.frame[data-look]:has(.canvas.wl):has(.wl-hello) .head::after{content:"تعرف على أثينا"}
+.frame[data-look]:has(.canvas.wl):has(.step[data-phase=engine][aria-current=true]):not(:has(.wl-hello)) .head::after{content:"محرك أثينا"}
+.frame[data-look]:has(.canvas.wl):has(.step[data-phase=tone][aria-current=true]) .head::after{content:"أسلوب أثينا"}
+.frame[data-look]:has(.canvas.wl):has(.step[data-phase=twin][aria-current=true]) .head::after{content:"توأمك الرقمي"}
+.frame[data-look]:has(.canvas.wl):has(.step[data-phase=ready][aria-current=true]) .head::after{content:"أثينا جاهزة"}
+
+/* the greeting, under an arch: the seal, Arabic, then English */
+.frame[data-look]:has(.canvas.wl) .wl-cin.wl-hello{border-radius:200px 200px 22px 22px/70px 70px 22px 22px;padding-top:30px}
+.frame[data-look]:has(.canvas.wl) .wl-hello .wl-hihead{flex-direction:column;gap:4px;text-align:center;margin-bottom:12px}
+.frame[data-look]:has(.canvas.wl) .wl-hello .wl-hihead::after{content:"أهلاً وسهلاً";order:1;font:500 27px/1.55 "Noto Kufi Arabic","Segoe UI",Tahoma,sans-serif;letter-spacing:0;color:var(--lk-greet);direction:rtl;unicode-bidi:isolate}
+.frame[data-look]:has(.canvas.wl) .wl-hello .wl-hi{order:2}
+.frame[data-look]:has(.canvas.wl) .wl-hello .wl-pitch{text-align:center;text-wrap:balance}

@@ -1,0 +1,173 @@
+/* Lumen · Relay */
+.canvas[data-scene=relay]{display:grid;grid-template-columns:330px minmax(0,1fr) 344px;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:16px;
+  grid-template-areas:"web forecast signals" "web levers agents"}
+
+/* critical path */
+[data-scene=relay] #p-web .pb{display:flex;flex-direction:column;padding-top:4px}
+[data-scene=relay] .web{width:100%;flex:1;min-height:0;overflow:visible}
+[data-scene=relay] .web .edges path{fill:none;stroke:var(--a1);stroke-linecap:round;transition:stroke-width .8s var(--ease),opacity .8s}
+[data-scene=relay] .web .edges path.hot{stroke-dasharray:4 6;animation:flow 1s linear infinite}
+[data-scene=relay] .web .node{cursor:pointer;outline:none}
+[data-scene=relay] .web .node .glow{fill:var(--a1);opacity:calc(var(--k,0) * .28);filter:blur(9px);transition:opacity .8s}
+[data-scene=relay] .web .node .disc{fill:#0b0e17;stroke:none}
+[data-scene=relay] .web .node .track{fill:none;stroke:rgba(255,255,255,.1);stroke-width:3}
+[data-scene=relay] .web .node .arc{fill:none;stroke:var(--a1);stroke-width:3;stroke-linecap:round;transition:stroke-dasharray .8s}
+[data-scene=relay] .web .node.hot .disc{fill:color-mix(in oklab,var(--a1) 14%,#0b0e17)}
+[data-scene=relay] .web .node .inner{font:600 13px var(--sans);fill:var(--ink);text-anchor:middle}
+[data-scene=relay] .web .node.done .inner{fill:var(--good);font-size:14px}
+[data-scene=relay] .web .node.done .arc{stroke:var(--good)}
+[data-scene=relay] .web .node .name{font:500 12px var(--sans);fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:rgba(9,12,20,.82);stroke-width:4px;stroke-linejoin:round}
+[data-scene=relay] .web .node .when{font:10.5px var(--mono);fill:var(--ink3);text-anchor:middle;paint-order:stroke;stroke:rgba(9,12,20,.82);stroke-width:4px;stroke-linejoin:round}
+/* The thick line that sets the date runs straight down through the date of each stream on it: there the halo is
+   wide enough to close the gaps between the words, so the line passes behind the date and never through it. */
+[data-scene=relay] .web .node.hot .when{stroke:rgba(9,12,20,.94);stroke-width:7px}
+[data-scene=relay] .web .node.done .name{fill:var(--ink2)}
+[data-scene=relay] .web .node:hover .disc,[data-scene=relay] .web .node:focus .disc{stroke:var(--a1);stroke-width:1}
+/* Reached by the keyboard, a stream shows a ring like any other control: its glow sharpens into one. */
+[data-scene=relay] .web .node:focus-visible .glow{r:25px;fill:none;stroke:var(--a1);stroke-width:2;opacity:1;filter:none;transition:none}
+[data-scene=relay] .web .crit{transition:opacity .5s}
+[data-scene=relay] .web .crit rect{fill:var(--a1)}
+[data-scene=relay] .web .crit text{font:600 10.5px var(--mono);fill:#05060a;text-anchor:middle}
+[data-scene=relay] .web .ship rect{fill:color-mix(in oklab,var(--a1) 20%,#0b0e17);stroke:var(--a1);stroke-width:1.5}
+[data-scene=relay] .web .ship .name{font:600 13px var(--sans);fill:var(--ink)}
+[data-scene=relay] .web .ship .when{font:11px var(--mono);fill:var(--a1)}
+[data-scene=relay] .legend{display:flex;gap:14px;font-size:11.5px;color:var(--ink3);padding:4px 2px 0}
+[data-scene=relay] .legend span{display:flex;align-items:center;gap:6px}
+[data-scene=relay] .legend i{width:14px;height:3px;border-radius:2px;background:var(--a1)}
+[data-scene=relay] .legend i.l2{width:10px;height:10px;border-radius:50%;background:none;border:2px solid var(--a1)}
+[data-scene=relay] .legend i.l3{width:10px;height:10px;border-radius:50%;background:none;border:2px solid var(--good)}
+[data-scene=relay] .kvrow{display:flex;gap:18px;margin:4px 0 10px}
+[data-scene=relay] .kvrow .v{font-size:18px}
+[data-scene=relay] .ois{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:8px}
+[data-scene=relay] .oi{display:grid;grid-template-columns:52px 1fr auto auto;gap:8px;align-items:center;font-size:12.5px;padding:3px 0}
+
+/* forecast */
+[data-scene=relay] .fgrid{display:grid;grid-template-columns:186px 1fr;gap:20px;height:100%;align-items:center}
+[data-scene=relay] .dial{display:flex;flex-direction:column;align-items:center;gap:10px}
+[data-scene=relay] .ringwrap{position:relative;width:168px;height:168px}
+[data-scene=relay] .ringwrap svg{width:100%;height:100%;overflow:visible}
+[data-scene=relay] .ringwrap .rt{fill:none;stroke:rgba(255,255,255,.07);stroke-width:7}
+[data-scene=relay] .ringwrap .rticks{fill:none;stroke:rgba(255,255,255,.12);stroke-width:4;stroke-dasharray:1 5.5}
+[data-scene=relay] .ringwrap .rv{fill:none;stroke:url(#rg);stroke-width:7;stroke-linecap:round;transition:stroke-dasharray 1s var(--ease);filter:drop-shadow(0 0 8px var(--a1))}
+[data-scene=relay] .rnum{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:2px}
+[data-scene=relay] .rnum .pv{font-size:64px;font-weight:250;letter-spacing:-.06em;line-height:1}
+[data-scene=relay] .rnum small{font-size:20px;color:var(--ink3);margin-top:18px}
+[data-scene=relay] .rcap{font-size:12.5px;color:var(--ink3);text-align:center}
+[data-scene=relay] .rcap b{color:var(--ink);font-weight:500}
+[data-scene=relay] .dial.ok .rv{stroke:var(--good);filter:drop-shadow(0 0 10px var(--good))}
+[data-scene=relay] .fright{display:flex;flex-direction:column;gap:12px;min-width:0;height:100%;justify-content:center}
+[data-scene=relay] .hist{position:relative}
+[data-scene=relay] .hist svg,[data-scene=relay] .hist canvas{display:block;width:100%;height:auto}
+[data-scene=relay] .hist canvas{position:absolute;inset:0;pointer-events:none}
+[data-scene=relay] .hs .hg{stroke:rgba(255,255,255,.05)}
+[data-scene=relay] .hs .late{fill:rgba(255,255,255,.018)}
+[data-scene=relay] .hs .hb{fill:rgba(255,255,255,.13);transition:y .7s var(--ease),height .7s var(--ease)}
+[data-scene=relay] .hs .hb.in{fill:var(--a1);filter:drop-shadow(0 0 6px color-mix(in oklab,var(--a1) 60%,transparent))}
+[data-scene=relay] .hs .ghost{fill:none;stroke:rgba(255,255,255,.4);stroke-width:1;stroke-dasharray:2 3}
+[data-scene=relay] .hs .tline{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3}
+[data-scene=relay] .hs .tlab{font:500 11px var(--sans);fill:var(--ink)}
+[data-scene=relay] .hs .ax{font:10.5px var(--mono);fill:var(--ink3)}
+[data-scene=relay] .hs .mk{stroke-width:1.2}[data-scene=relay] .hs .mk.p50{stroke:var(--a2)}[data-scene=relay] .hs .mk.p85{stroke:#fff}
+[data-scene=relay] .hs .mkd.p50{fill:var(--a2)}[data-scene=relay] .hs .mkd.p85{fill:#fff}
+[data-scene=relay] .dotp50,[data-scene=relay] .dotp85{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--a2);margin-right:6px;vertical-align:1px}[data-scene=relay] .dotp85{background:#fff}
+[data-scene=relay] .fstats{display:grid;grid-template-columns:repeat(4,minmax(0,auto));gap:12px;justify-content:space-between;align-items:end}
+[data-scene=relay] .fstats .k{white-space:nowrap}
+[data-scene=relay] .fstats .v{font-size:18px;white-space:nowrap}
+[data-scene=relay] .fstats .k{font-size:11.5px}
+
+/* levers */
+[data-scene=relay] .levers{display:grid;gap:2px}
+[data-scene=relay] .lever{display:grid;grid-template-columns:auto minmax(0,1fr) 64px 70px;gap:14px;align-items:center;padding:6px 10px;border-radius:12px;transition:background .3s}
+[data-scene=relay] .lever:hover{background:rgba(255,255,255,.03)}
+[data-scene=relay] .lever.on{background:color-mix(in oklab,var(--a1) 7%,transparent)}
+[data-scene=relay] .lever .ll{font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-scene=relay] .lever .lc{font-size:11.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-scene=relay] .lever .own{font-size:11.5px;color:var(--ink3);text-align:right;white-space:nowrap}
+[data-scene=relay] .lever .imp{font:600 13px var(--mono);text-align:right;padding:5px 0;border-radius:8px}
+[data-scene=relay] .lever .imp.good{color:var(--good)}[data-scene=relay] .lever .imp.bad{color:var(--bad)}
+
+/* signals */
+[data-scene=relay] .sigs{display:grid;gap:0}
+[data-scene=relay] .sg{display:grid;grid-template-columns:minmax(0,1fr) 86px 74px;gap:12px;align-items:center;padding:5px 4px;border-bottom:1px solid var(--line);cursor:default}
+[data-scene=relay] .sg:last-child{border-bottom:0}
+[data-scene=relay] .sg .sl div{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-scene=relay] .sg small{display:block;font-size:11px;color:var(--ink3);white-space:nowrap}
+[data-scene=relay] .sg .sv{text-align:right}
+[data-scene=relay] .sg .sv b{font:500 14px var(--mono)}
+[data-scene=relay] .sg:hover{background:rgba(255,255,255,.025)}
+
+/* agents */
+[data-scene=relay] .ags{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+[data-scene=relay] .ag{min-width:0;padding:8px 11px;border-radius:13px;background:rgba(255,255,255,.025);border:1px solid var(--line)}
+[data-scene=relay] .ag.work{background:color-mix(in oklab,var(--a1) 5%,rgba(255,255,255,.02));border-color:color-mix(in oklab,var(--a1) 22%,transparent)}
+[data-scene=relay] .ah{display:flex;align-items:center;gap:8px;font-size:12.5px;white-space:nowrap;overflow:hidden}
+[data-scene=relay] .ah b{font-weight:500}
+[data-scene=relay] .ah .muted{font-size:11.5px;overflow:hidden;text-overflow:ellipsis}
+[data-scene=relay] .ad{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ink4)}
+[data-scene=relay] .ad.run{background:var(--a1);box-shadow:0 0 0 0 var(--a1);animation:ping 1.2s infinite}
+[data-scene=relay] .ad.ok{background:var(--good)}
+[data-scene=relay] .ad.wait{background:transparent;border:1.5px solid var(--ink3)}
+[data-scene=relay] .at{font-size:13px;margin:4px 0 6px}
+[data-scene=relay] .ticks{display:flex;gap:3px;margin-bottom:7px}
+[data-scene=relay] .ticks i{flex:1;height:6px;border-radius:2px;background:rgba(255,255,255,.1);transition:background .4s}
+[data-scene=relay] .ticks i.ok{background:var(--good)}
+[data-scene=relay] .am{display:flex;gap:12px;font-size:11px;color:var(--ink3)}
+[data-scene=relay] .alog{font-size:11px;color:var(--ink2);margin-top:6px;line-height:1.45}
+[data-scene=relay] .ag:not(.work) .alog{margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+[data-scene=relay] .ag:not(.work):hover .alog{white-space:normal}
+[data-scene=relay] #p-agents .pb{padding-top:8px;padding-bottom:8px}
+
+/* ---------- Layers: L0 keeps the figure and a short label; the panel's focus view shows everything ---------- */
+.canvas[data-scene=relay]{grid-template-columns:320px minmax(0,1fr) 336px}
+[data-scene=relay] .ll .f,[data-scene=relay] .sl .f{display:none}
+[data-scene=relay] .panel.focus .ll .f,[data-scene=relay] .panel.focus .sl .f{display:inline}
+[data-scene=relay] .panel.focus .ll .s,[data-scene=relay] .panel.focus .sl .s{display:none}
+[data-scene=relay] button.lt{display:block;min-width:0;text-align:left;padding:0;cursor:pointer}
+[data-scene=relay] button.lt:hover .ll{color:var(--a1)}
+[data-scene=relay] .lever .ll{font-size:13.5px}
+[data-scene=relay] .lever{grid-template-columns:auto minmax(0,1fr) 70px;padding:5px 10px}
+[data-scene=relay] .lever .lc,[data-scene=relay] .lever .own{display:none}
+[data-scene=relay] .panel.focus .lever{grid-template-columns:auto minmax(0,1fr) 90px 80px;padding:10px 14px}
+[data-scene=relay] .panel.focus .lever .lc,[data-scene=relay] .panel.focus .lever .own{display:block}
+[data-scene=relay] .panel.focus .lever .ll{font-size:15px}
+[data-scene=relay] .panel.focus .lever .lc{font-size:13px;white-space:normal}
+[data-scene=relay] .sg{grid-template-columns:minmax(0,1fr) 86px 70px;padding:6px 4px;cursor:pointer}
+[data-scene=relay] .sg .sl div{font-size:13.5px}
+[data-scene=relay] .sg small{display:none}
+[data-scene=relay] .panel.focus .sg{grid-template-columns:minmax(0,1fr) 220px 110px;padding:12px 8px}
+[data-scene=relay] .panel.focus .sg small{display:block;font-size:12.5px}
+[data-scene=relay] .panel.focus .sg .sl div{font-size:15px}
+[data-scene=relay] .panel.focus .sg svg{width:100%;height:44px}
+[data-scene=relay] .ag.rev,[data-scene=relay] .ag.tri{cursor:pointer;padding:7px 11px}
+[data-scene=relay] .ag:not(.work) .alog{display:none}
+[data-scene=relay] .ah .ast{margin-left:auto;font-size:12px;color:var(--ink3)}
+/* In the overview a waiting or finished agent names its engine on a second line instead of cutting it. */
+[data-scene=relay] .panel:not(.focus) .ag:not(.work) .ah{flex-wrap:wrap;row-gap:1px}
+/* Those second lines made the three cards as tall as the panel: a few pixels come off the gaps between and inside
+   them, so the last card ends above the panel's edge and keeps its own. */
+[data-scene=relay] .panel:not(.focus) .ags{gap:5px}
+[data-scene=relay] .panel:not(.focus) .ag .at{margin:3px 0 5px}
+[data-scene=relay] .panel:not(.focus) .ag .ticks{margin-bottom:5px}
+[data-scene=relay] .panel:not(.focus) .ag:not(.work) .ah .muted{order:3;flex-basis:100%;margin-left:16px}
+[data-scene=relay] .ah .muted{min-width:0}
+[data-scene=relay] .ag.work .alog{display:none}
+[data-scene=relay] .panel.focus .ag.work .alog{display:block}
+[data-scene=relay] .am{font-size:12px}
+[data-scene=relay] .panel.focus .ags{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-content:start;gap:12px}
+[data-scene=relay] .panel.focus .ag:not(.work) .alog{display:block;white-space:normal;font-size:12.5px}
+[data-scene=relay] .panel.focus .ag.work .alog{-webkit-line-clamp:unset;font-size:12.5px}
+[data-scene=relay] .panel.focus .fgrid{grid-template-columns:240px 1fr;align-items:center}
+[data-scene=relay] .panel.focus .ringwrap{width:220px;height:220px}
+[data-scene=relay] .panel.focus .rnum .pv{font-size:84px}
+[data-scene=relay] .panel.focus .rcap{font-size:14px}
+[data-scene=relay] .panel.focus .fstats .v{font-size:22px}
+[data-scene=relay] .panel.focus .fstats .k{font-size:12.5px}
+[data-scene=relay] .fstats .k{font-size:12px}
+[data-scene=relay] .panel.focus .web .node .name{font-size:13px}
+[data-scene=relay] .rl-more,[data-scene=relay] .rl-rec{display:flex;flex-direction:column;gap:14px}
+[data-scene=relay] .rl-spark svg{display:block;width:100%;height:auto}
+[data-scene=relay] .rl-more .rows .mono,[data-scene=relay] .rl-rec .rows .mono{font-size:12.5px;color:var(--ink2)}
+[data-scene=relay] .am{flex-wrap:wrap;row-gap:2px}
+[data-scene=relay] .am span{white-space:nowrap}
+[data-scene=relay] .rl-more .stats,[data-scene=relay] .rl-rec .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+

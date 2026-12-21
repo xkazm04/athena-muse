@@ -1,0 +1,252 @@
+/* Lumen · Eldervale. L0 shows one figure and one line per panel (.ar-l0, .ar-line); L1 adds the full component
+   (.ar-l1) and the explanation column (.pm); L2 records open inside that column. */
+.canvas[data-scene=art]{display:grid;grid-template-columns:minmax(0,1fr) 340px 340px;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:16px;
+  grid-template-areas:"tri bible roster" "tri recall brief"}
+.canvas[data-scene=art] .gthumb{flex:none;display:inline-block;width:24px;height:24px;border-radius:50%;background-size:340%;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+.canvas[data-scene=art] .ph .ps{font-size:13.5px}
+.canvas[data-scene=art] .panel:not(.focus) .ar-l1,.canvas[data-scene=art] .panel.focus .ar-l0{display:none!important}
+.canvas[data-scene=art] .ar-line{margin:0;font-size:14px;line-height:1.42;color:var(--ink2);text-wrap:pretty}
+.canvas[data-scene=art] .ar-line b{font-weight:500;color:var(--ink)}
+.canvas[data-scene=art] .ar-line.swap{animation:rise .5s var(--ease) both}
+.canvas[data-scene=art] .panel.focus .cards[data-mode=grid]~.ar-tline{display:none}
+.canvas[data-scene=art] .mk{width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;flex:none;font:600 11px/1 var(--sans);font-style:normal}
+.canvas[data-scene=art] .mk.pass{color:var(--good);background:rgba(94,240,168,.1)}
+.canvas[data-scene=art] .mk.warn{color:var(--warn);background:rgba(255,200,87,.12)}
+.canvas[data-scene=art] .mk.fail{color:var(--bad);background:rgba(255,107,122,.13)}
+.canvas[data-scene=art] .mk.est{box-shadow:0 0 0 1px var(--good);animation:stamp .5s var(--spring) both}
+.canvas[data-scene=art] .bad{color:var(--bad)}
+.canvas[data-scene=art] .good{color:var(--good)}
+.canvas[data-scene=art] .warn{color:var(--warn)}
+
+/* ---------- Round 3 · triptych ---------- */
+.canvas[data-scene=art] #p-tri .pb{display:flex;flex-direction:column;gap:12px;padding-top:8px}
+.canvas[data-scene=art] .lensbar{display:flex;align-items:center;gap:12px}
+.canvas[data-scene=art] .lenses{display:flex;gap:2px;padding:3px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.canvas[data-scene=art] .lenses button{height:30px;padding:0 13px;border-radius:9px;font-size:13.5px;color:var(--ink3);transition:all .25s var(--ease)}
+.canvas[data-scene=art] .lenses button:hover{color:var(--ink)}
+.canvas[data-scene=art] .lenses button[aria-pressed=true]{background:var(--a1);color:#1a0d05;font-weight:500;box-shadow:0 0 18px -4px var(--a1)}
+.canvas[data-scene=art] .lensbar .back{margin-left:auto;height:30px}
+.canvas[data-scene=art] .lensbar .back[hidden]{display:none}
+.canvas[data-scene=art] .cards{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,var(--cw,minmax(0,1fr)));gap:14px;align-content:center;justify-content:center}
+.canvas[data-scene=art] .cards[data-mode=focus]{grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-content:stretch}
+.canvas[data-scene=art] .cards[data-mode=focus] .gcard{min-height:0}
+.canvas[data-scene=art] .gcard{margin:0;display:flex;flex-direction:column;gap:9px;min-width:0;outline:none}
+.canvas[data-scene=art] .gcard[hidden]{display:none}
+.canvas[data-scene=art] .frameimg{position:relative;aspect-ratio:4/5;border-radius:14px;overflow:hidden;background:#0d0d10;cursor:zoom-in;
+  box-shadow:0 0 0 1px rgba(255,255,255,.08),0 24px 40px -24px #000;transition:box-shadow .5s var(--ease),transform .5s var(--ease)}
+.canvas[data-scene=art] .gcard:hover .frameimg,.canvas[data-scene=art] .gcard:focus-visible .frameimg{box-shadow:0 0 0 1px color-mix(in oklab,var(--a1) 55%,transparent),0 24px 50px -20px color-mix(in oklab,var(--a1) 40%,#000)}
+.canvas[data-scene=art] .gcard.kept .frameimg{box-shadow:0 0 0 1.5px var(--a1),0 0 40px -8px color-mix(in oklab,var(--a1) 60%,transparent)}
+/* The keyboard's ring is two pixels with a gap, so it reads apart from a hover and from the kept frame's own edge. */
+.canvas[data-scene=art] .gcard:focus-visible .frameimg{box-shadow:0 0 0 2px #0b0c12,0 0 0 4px var(--a1),0 24px 50px -20px color-mix(in oklab,var(--a1) 40%,#000)}
+.canvas[data-scene=art] .cards[data-mode=focus] .frameimg{cursor:default}
+.canvas[data-scene=art] #p-tri.pinning .frameimg{cursor:crosshair}
+.canvas[data-scene=art] .layer{position:absolute;inset:0;z-index:1}
+.canvas[data-scene=art] .layer img,.canvas[data-scene=art] .layer canvas.tinybig{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;user-select:none}
+.canvas[data-scene=art] .layer img.valueimg{filter:url(#artValue)}
+.canvas[data-scene=art] .layer img.dim{filter:brightness(.32) saturate(.5)}
+.canvas[data-scene=art] .layer .heat{position:absolute;inset:0;mix-blend-mode:screen;animation:art-heat 3.6s ease-in-out infinite alternate}
+@keyframes art-heat{to{opacity:.78}}
+.canvas[data-scene=art] .layer .hot{position:absolute;transform:translate(-50%,-50%);font:500 12px/1 var(--mono);color:#1a0d05;background:rgba(255,226,160,.92);padding:4px 7px;border-radius:999px;white-space:nowrap}
+.canvas[data-scene=art] .layer canvas.tinybig{image-rendering:pixelated}
+.canvas[data-scene=art] .tinyinset{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 6px 5px;border-radius:9px;background:rgba(6,7,11,.8);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.14)}
+.canvas[data-scene=art] .tinyinset canvas{display:block}
+.canvas[data-scene=art] .tinyinset span{font:12px/1 var(--sans);color:var(--ink2);white-space:nowrap}
+.canvas[data-scene=art] .discmock{position:absolute;inset:0;pointer-events:none}
+.canvas[data-scene=art] .discmock .d1{position:absolute;left:50%;top:11%;width:78%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;mix-blend-mode:overlay;
+  background:radial-gradient(circle,rgba(255,246,220,1) 0,rgba(255,228,175,.85) 30%,rgba(255,210,150,.35) 55%,transparent 70%)}
+.canvas[data-scene=art] .discmock .d2{position:absolute;left:50%;top:11%;width:46%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;mix-blend-mode:screen;
+  background:radial-gradient(circle,rgba(255,236,190,.55) 0,rgba(255,220,160,.2) 45%,transparent 70%)}
+.canvas[data-scene=art] .mocktag{position:absolute;left:8px;bottom:8px;font:500 12px/1 var(--sans);color:#1a0d05;background:var(--a1);padding:5px 8px;border-radius:7px}
+.canvas[data-scene=art] .sweepline{position:absolute;top:0;bottom:0;left:0;width:2px;margin-left:-1px;z-index:4;opacity:0;pointer-events:none;background:#fff;
+  box-shadow:0 0 10px 2px var(--a1),0 0 34px 8px color-mix(in oklab,var(--a1) 60%,transparent)}
+.canvas[data-scene=art] .key{position:absolute;left:9px;top:9px;z-index:5;width:26px;height:26px;display:grid;place-items:center;border-radius:8px;font-size:13.5px;font-weight:600;color:#fff;background:rgba(6,7,11,.6);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.18)}
+.canvas[data-scene=art] .verdict{position:absolute;right:9px;top:9px;z-index:5;font:500 13.5px/1 var(--sans);padding:7px 11px;border-radius:999px;opacity:0;transform:translateY(-6px);transition:all .6s var(--spring);background:rgba(6,7,11,.7);backdrop-filter:blur(8px);color:var(--ink);border:1px solid var(--line2);white-space:nowrap}
+.canvas[data-scene=art] .verdict.on{opacity:1;transform:none}
+.canvas[data-scene=art] .verdict.keep{background:var(--a1);color:#1a0d05;border-color:transparent}
+.canvas[data-scene=art] .verdict.borrow{color:var(--a1);border-color:color-mix(in oklab,var(--a1) 50%,transparent)}
+.canvas[data-scene=art] .verdict.move{color:#9fd3ff;border-color:rgba(159,211,255,.4)}
+/* On the narrowest stage a frame is 180 px wide: there the verdict takes a smaller size, so it stands clear of the
+   first pinned note beside it and both stay whole. */
+.frame.narrow .canvas[data-scene=art] #p-tri:not(.focus) .verdict{right:6px;font-size:12px;padding:7px}
+.canvas[data-scene=art] .gcard figcaption{display:flex;flex-direction:column;gap:8px;min-width:0}
+.canvas[data-scene=art] .gn{display:flex;align-items:baseline;justify-content:space-between;gap:8px;white-space:nowrap;min-width:0}
+.canvas[data-scene=art] .gn b{font-size:15.5px;font-weight:500;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis}
+.canvas[data-scene=art] .ar-sc{font-size:13.5px}
+.canvas[data-scene=art] .pal{display:flex;height:7px;border-radius:4px;overflow:hidden;gap:1px}
+.canvas[data-scene=art] .cards[data-mode=focus] .pal{display:none}
+/* pins */
+.canvas[data-scene=art] .pinlayer{position:absolute;inset:0;z-index:6;pointer-events:none}
+.canvas[data-scene=art] .pinlayer .pin{pointer-events:auto}
+.canvas[data-scene=art] #p-tri:not(.pinning) .pin{opacity:.85}
+.canvas[data-scene=art] .pin{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:var(--a1);color:#1a0d05;font:600 13.5px/26px var(--mono);text-align:center;
+  box-shadow:0 0 0 3px rgba(0,0,0,.35),0 0 16px var(--a1);animation:art-pinin .5s var(--spring) both}
+.canvas[data-scene=art] .pin.you{background:#fff;box-shadow:0 0 0 3px rgba(0,0,0,.35),0 0 16px #fff}
+@keyframes art-pinin{from{transform:scale(0)}}
+.canvas[data-scene=art] .pinread{position:absolute;left:8px;right:8px;bottom:8px;padding:9px 11px;border-radius:10px;background:rgba(10,11,16,.92);border:1px solid var(--line2);backdrop-filter:blur(10px);
+  font:13px/1.4 var(--sans);color:var(--ink);opacity:0;transform:translateY(6px);transition:all .25s var(--ease);pointer-events:none}
+.canvas[data-scene=art] .pinread.top{bottom:auto;top:40px;transform:translateY(-6px)}
+.canvas[data-scene=art] .pinread.on{opacity:1;transform:none}
+.canvas[data-scene=art] .pinread b{display:block;font:500 12px/1 var(--mono);color:var(--a1);margin-bottom:5px}
+.canvas[data-scene=art] .pindraft{position:absolute;z-index:8;transform:translate(-12px,-12px);display:flex;align-items:center;gap:6px}
+.canvas[data-scene=art] .pindraft i{width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(0,0,0,.35),0 0 16px #fff;flex:none}
+.canvas[data-scene=art] .pindraft input{width:190px;height:32px;padding:0 10px;border-radius:9px;border:1px solid var(--line3);background:rgba(10,11,16,.95);font-size:13.5px;outline:0;color:var(--ink)}
+.canvas[data-scene=art] .pindraft input:focus{border-color:color-mix(in oklab,var(--a1) 60%,transparent)}
+/* a guardian opened at L1: portrait beside its vista and detail */
+.canvas[data-scene=art] .focusframes{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:12px;min-width:0;min-height:0}
+.canvas[data-scene=art] .focusframes[hidden]{display:none}
+.canvas[data-scene=art] .ff{margin:0;display:flex;flex-direction:column;min-height:0;animation:rise .7s var(--ease) both;animation-delay:calc(var(--i) * 120ms + 200ms)}
+.canvas[data-scene=art] .ffimg{flex:1;min-height:0;border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+.canvas[data-scene=art] .ffimg img{width:100%;height:100%;object-fit:cover;display:block}
+.canvas[data-scene=art] .ff figcaption{font-size:13.5px;padding-top:7px}
+.canvas[data-scene=art] .ff figcaption b{font-weight:500}
+.canvas[data-scene=art] .ff figcaption p{margin:3px 0 0;color:var(--ink2);font-size:13.5px}
+
+/* ---------- Art bible · a ring of six rules per guardian ---------- */
+.canvas[data-scene=art] #p-bible .pb{display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding-top:12px}
+.canvas[data-scene=art] .ar-rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.canvas[data-scene=art] .ar-rg{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.canvas[data-scene=art] .ar-rg b{font-weight:500;font-size:13.5px}
+.canvas[data-scene=art] .ar-rg>span{font-size:13.5px;color:var(--ink2)}
+.canvas[data-scene=art] .ar-ring{position:relative;width:88px;height:88px;margin-bottom:2px}
+.canvas[data-scene=art] .ar-ring svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.canvas[data-scene=art] .ar-ring path{fill:none;stroke-width:6;stroke-linecap:round}
+.canvas[data-scene=art] .ar-ring path.pass{stroke:var(--good)}
+.canvas[data-scene=art] .ar-ring path.warn{stroke:var(--warn)}
+.canvas[data-scene=art] .ar-ring path.fail{stroke:var(--bad);filter:drop-shadow(0 0 4px var(--bad))}
+.canvas[data-scene=art] .ar-ring path.est{stroke-dasharray:4 3}
+.canvas[data-scene=art] .ar-rthumb{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background-size:300%;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+.canvas[data-scene=art] .ar-matrix{display:grid;align-content:start}
+.canvas[data-scene=art] .ar-mr{display:grid;grid-template-columns:minmax(0,1.15fr) repeat(3,minmax(0,1fr));gap:14px;align-items:center;padding:11px 6px;border-bottom:1px solid var(--line)}
+.canvas[data-scene=art] .ar-mh{padding-top:0}
+.canvas[data-scene=art] .ar-mh>span:first-child{font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+.canvas[data-scene=art] .ar-mc{display:flex;align-items:center;gap:9px;min-width:0;font-size:13.5px;line-height:1.35;color:var(--ink2)}
+.canvas[data-scene=art] .ar-mh .ar-mc b{font-weight:500;color:var(--ink);font-size:14.5px}
+.canvas[data-scene=art] .ar-ml{display:flex;flex-direction:column;gap:3px}
+.canvas[data-scene=art] .ar-ml b{font-weight:500;font-size:15px}
+.canvas[data-scene=art] .ar-ml small{font-size:12px;color:var(--ink3)}
+.canvas[data-scene=art] .ar-mc small{font-size:13.5px}
+
+/* ---------- Roster · nearest outline ---------- */
+.canvas[data-scene=art] #p-roster .pb{display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding-top:12px}
+.canvas[data-scene=art] .ar-ros{display:grid;gap:14px}
+.canvas[data-scene=art] .ar-rr{display:grid;gap:7px}
+.canvas[data-scene=art] .ar-rh{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0;white-space:nowrap}
+.canvas[data-scene=art] .ar-rh b{font-weight:500}
+.canvas[data-scene=art] .ar-near{color:var(--ink3);overflow:hidden;text-overflow:clip}
+.canvas[data-scene=art] .ar-rv{margin-left:auto;font-size:14px;color:var(--ink2)}
+.canvas[data-scene=art] .ar-rr.over .ar-rv,.canvas[data-scene=art] .ar-rr.over .ar-near{color:var(--bad)}
+.canvas[data-scene=art] .rtrack{position:relative;display:block;height:7px;border-radius:4px;background:rgba(255,255,255,.07)}
+.canvas[data-scene=art] .rtrack i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:color-mix(in oklab,var(--a1) 55%,rgba(255,255,255,.2));transition:width 1s var(--ease)}
+.canvas[data-scene=art] .rtrack em{position:absolute;top:-4px;bottom:-4px;width:1.5px;background:var(--ink2);opacity:.7}
+.canvas[data-scene=art] .over .rtrack i{background:var(--bad);box-shadow:0 0 10px var(--bad)}
+.canvas[data-scene=art] .ar-ros1{display:grid;gap:22px;align-content:start;max-width:760px}
+.canvas[data-scene=art] .ar-rg1{display:grid;gap:9px}
+.canvas[data-scene=art] .ar-rb{display:grid;grid-template-columns:240px minmax(0,1fr) 52px;gap:14px;align-items:center;font-size:14px;color:var(--ink2);padding-left:32px}
+.canvas[data-scene=art] .ar-rb small{color:var(--ink3)}
+.canvas[data-scene=art] .ar-rb>span:last-child{text-align:right}
+.canvas[data-scene=art] .ar-rb.over{color:var(--ink)}
+.canvas[data-scene=art] .ar-rb.over>span:last-child{color:var(--bad)}
+.canvas[data-scene=art] .ar-legend{margin:0;display:flex;align-items:center;gap:9px;font-size:13.5px;color:var(--ink3)}
+.canvas[data-scene=art] .ar-legend em{width:1.5px;height:14px;background:var(--ink2);opacity:.7}
+
+/* ---------- Playtest · 24 players per guardian ---------- */
+.canvas[data-scene=art] #p-recall .pb{display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding-top:12px}
+.canvas[data-scene=art] .ar-rec5{display:grid;gap:14px}
+.canvas[data-scene=art] .ar-r5{display:grid;grid-template-columns:24px minmax(0,1fr) 30px;gap:10px;align-items:center}
+.canvas[data-scene=art] .ar-r5>.num{font-size:19px;font-weight:500;text-align:right}
+.canvas[data-scene=art] .ar-r5[data-g=ember]>.num{color:var(--warn)}
+.canvas[data-scene=art] .ar-dots{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+.canvas[data-scene=art] .ar-dots i{aspect-ratio:1;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);animation:art-pinin .5s var(--spring) both;animation-delay:calc(var(--i) * 18ms + 200ms)}
+.canvas[data-scene=art] .ar-dots i.correct{background:var(--a1);box-shadow:0 0 6px -1px var(--a1)}
+.canvas[data-scene=art] .ar-dots i.confused{background:var(--bad);box-shadow:0 0 6px -1px var(--bad)}
+.canvas[data-scene=art] .panel.focus .ar-rec5{gap:24px;max-width:780px}
+.canvas[data-scene=art] .panel.focus .ar-r5{grid-template-columns:34px minmax(0,1fr) 44px;grid-template-areas:"t n n" "t d c";gap:8px 14px}
+.canvas[data-scene=art] .panel.focus .ar-r5>.gthumb{grid-area:t;width:34px;height:34px;align-self:start}
+.canvas[data-scene=art] .panel.focus .ar-r5 .ar-dots{grid-area:d;grid-template-columns:repeat(24,1fr);gap:5px}
+.canvas[data-scene=art] .panel.focus .ar-r5>.num{grid-area:c;font-size:24px}
+.canvas[data-scene=art] .ar-r5n{grid-area:n;display:flex;align-items:baseline;gap:12px;font-size:14px;color:var(--ink2)}
+.canvas[data-scene=art] .ar-r5n b{font-weight:500;font-size:15px;color:var(--ink)}
+.canvas[data-scene=art] .ar-key{display:flex;gap:18px;font-size:13.5px;color:var(--ink3)}
+.canvas[data-scene=art] .ar-key span{display:flex;align-items:center;gap:7px}
+.canvas[data-scene=art] .ar-key i{width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.canvas[data-scene=art] .ar-key i.correct{background:var(--a1);box-shadow:none}
+.canvas[data-scene=art] .ar-key i.confused{background:var(--bad);box-shadow:none}
+
+/* ---------- Round 4 · synthesis ---------- */
+.canvas[data-scene=art] #p-brief .pb{display:flex;flex-direction:column;justify-content:space-between;gap:10px;padding-top:12px}
+.canvas[data-scene=art] .ar-vds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.canvas[data-scene=art] .ar-vd{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}
+.canvas[data-scene=art] .ar-vthumb{width:64px;height:64px;border-radius:16px;background-size:260%;box-shadow:0 0 0 1px rgba(255,255,255,.16)}
+.canvas[data-scene=art] .ar-vd b{font-weight:500;font-size:14px;white-space:nowrap}
+.canvas[data-scene=art] .ar-vd[data-g=grove] .ar-vthumb{box-shadow:0 0 0 2px var(--a1),0 0 24px -6px var(--a1)}
+.canvas[data-scene=art] .ar-vd[data-g=grove] b{color:var(--a1)}
+.canvas[data-scene=art] .ar-vd[data-g=tide] .ar-vthumb{filter:saturate(.5) brightness(.75)}
+.canvas[data-scene=art] .ar-vd[data-g=tide] b{color:#9fd3ff}
+.canvas[data-scene=art] .bfoot{display:flex;align-items:center;gap:10px}
+.canvas[data-scene=art] .bfoot .btn,.canvas[data-scene=art] .pm>.btn{font-size:14px;height:36px}
+.canvas[data-scene=art] .ar-avs{display:flex}
+.canvas[data-scene=art] .ar-avs .av+.av{margin-left:-6px}
+.canvas[data-scene=art] .av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:600 13.5px/1 var(--mono);color:#0b0c10;background:var(--ink3);box-shadow:0 0 0 2px #15130f}
+.canvas[data-scene=art] .av.grove{background:#b8c47a}.canvas[data-scene=art] .av.ember{background:#ff8a5c}.canvas[data-scene=art] .av.none{background:#9aa3b8}
+.canvas[data-scene=art] .pc{flex:1;font-size:13.5px;color:var(--ink3);white-space:nowrap}
+.canvas[data-scene=art] .ar-syn1{display:grid;gap:22px;align-content:start;max-width:760px}
+.canvas[data-scene=art] .ar-synl{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.canvas[data-scene=art] .ar-synl li{display:flex;gap:12px;align-items:flex-start}
+.canvas[data-scene=art] .ar-synl li>i{flex:none;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-size:13px;background:color-mix(in oklab,var(--a1) 14%,transparent);color:var(--a1)}
+.canvas[data-scene=art] .ar-synl li>div{display:flex;flex-direction:column;gap:3px}
+.canvas[data-scene=art] .ar-synl b{font-weight:500;font-size:15.5px;line-height:1.35}
+.canvas[data-scene=art] .ar-synl small{font-size:14px;line-height:1.45;color:var(--ink2)}
+.canvas[data-scene=art] .ar-pins h5{margin:0 0 8px;font:500 10.5px/1 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
+.canvas[data-scene=art] .ar-pins ol{margin:0;padding-left:20px;display:grid;gap:7px;font-size:14px;line-height:1.45;color:var(--ink2)}
+.canvas[data-scene=art] .ar-pins ol b{font-weight:500;color:var(--ink)}
+.canvas[data-scene=art] .ar-pins ol small{color:var(--ink3);font-size:12.5px}
+
+/* ---------- L1 columns and L2 records ---------- */
+.canvas[data-scene=art] .ar-more{display:contents}
+.canvas[data-scene=art] .pm.drilled>.ar-more{display:none}
+.canvas[data-scene=art] .pm .ar-side{font:500 12.5px/1 var(--mono);color:var(--ink3);white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.canvas[data-scene=art] .ar-script{display:flex;gap:6px;margin-bottom:10px}
+.canvas[data-scene=art] .ar-script span{flex:1;display:flex;flex-direction:column;gap:5px;font-size:12px;line-height:1.25;color:var(--ink3);min-width:0}
+.canvas[data-scene=art] .ar-script i{height:20px;border-radius:6px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.canvas[data-scene=art] .ar-chips{display:flex;flex-wrap:wrap;gap:6px}
+.canvas[data-scene=art] .ar-chips span{font-size:13px;color:var(--ink2);padding:5px 10px;border-radius:999px;border:1px solid var(--line2)}
+.canvas[data-scene=art] .ar-rec{display:flex;flex-direction:column;gap:12px}
+.canvas[data-scene=art] .ar-sw{display:flex;gap:3px;border-radius:10px;overflow:hidden}
+.canvas[data-scene=art] .ar-sw span{display:flex;flex-direction:column;gap:6px;min-width:0}
+.canvas[data-scene=art] .ar-sw i{height:46px}
+.canvas[data-scene=art] .ar-sw small{font-size:11.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;padding-left:2px}
+.canvas[data-scene=art] .ar-quote{margin:0;padding:14px 16px;border-radius:14px;border-left:3px solid var(--a1);background:color-mix(in oklab,var(--a1) 6%,rgba(0,0,0,.2));font-size:15px;line-height:1.55;color:var(--ink)}
+.canvas[data-scene=art] .ar-quote small{display:block;margin-bottom:6px;font-size:12px;color:var(--a1)}
+.canvas[data-scene=art] .ar-players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
+.canvas[data-scene=art] .ar-players>div{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);padding:4px 0;border-bottom:1px solid var(--line)}
+.canvas[data-scene=art] .ar-players span{font-size:12px;color:var(--ink3)}
+.canvas[data-scene=art] .ar-players i{width:9px;height:9px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+.canvas[data-scene=art] .ar-players .correct i{background:var(--a1);box-shadow:none}
+.canvas[data-scene=art] .ar-players .confused i{background:var(--bad);box-shadow:none}
+.canvas[data-scene=art] .ar-players .confused{color:var(--ink)}
+.canvas[data-scene=art] .ar-msg{display:flex;gap:12px;padding:14px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
+.canvas[data-scene=art] .ar-msg b{font-weight:500}
+.canvas[data-scene=art] .ar-msg small{font-size:12.5px;color:var(--ink3)}
+.canvas[data-scene=art] .ar-msg p{margin:6px 0 0;font-size:15px;line-height:1.5;color:var(--ink)}
+.canvas[data-scene=art] .ar-brief{max-height:240px;overflow:auto}
+
+/* build-up lenses, held over the keeper's frame (pick intake) */
+.canvas[data-scene=art] .ar-ov{position:absolute;inset:0;pointer-events:none}
+.canvas[data-scene=art] .ar-ovl{position:absolute;font:500 12.5px/1 var(--sans);padding:5px 8px;border-radius:8px;background:rgba(6,7,11,.82);color:var(--ink);white-space:nowrap;transform:translate(-50%,-50%)}
+.canvas[data-scene=art] .ar-ovb{position:absolute;left:8px;right:8px;bottom:8px;font:500 12.5px/1.35 var(--sans);padding:7px 9px;border-radius:9px;background:rgba(6,7,11,.84);color:var(--ink);backdrop-filter:blur(6px);text-wrap:pretty}
+.canvas[data-scene=art] .ar-third{position:absolute;left:0;right:0;top:33.3%;border-top:1.5px dashed rgba(255,226,160,.85)}
+.canvas[data-scene=art] .ar-ov-rules .ar-ovl:first-of-type{transform:none}
+.canvas[data-scene=art] .ar-oring{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2px solid var(--a1);box-shadow:0 0 14px var(--a1)}
+.canvas[data-scene=art] .ar-ov-edge{background:#07080c}
+.canvas[data-scene=art] .ar-ov-edge img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:url(#arEdge)}
+.canvas[data-scene=art] .ar-ov-players{background:rgba(5,6,9,.62)}
+.canvas[data-scene=art] .ar-timer{position:absolute;left:50%;top:40%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;display:grid;place-items:center;border:3px solid var(--a1);box-shadow:0 0 30px -6px var(--a1),inset 0 0 20px -8px var(--a1)}
+.canvas[data-scene=art] .ar-timer b{font:500 24px/1 var(--sans);color:#fff}
+.canvas[data-scene=art] .ar-ovdots{position:absolute;left:12px;right:12px;bottom:52px;display:grid;grid-template-columns:repeat(12,1fr);gap:5px}
+.canvas[data-scene=art] .ar-ovdots i{aspect-ratio:1;border-radius:50%;border:1.5px solid rgba(255,255,255,.7)}
+.canvas[data-scene=art] .ar-ov-gaze{background:rgba(5,6,9,.55)}
+.canvas[data-scene=art] .ar-heat{position:absolute;inset:0;mix-blend-mode:screen}
+.canvas[data-scene=art] .ar-hot{color:#1a0d05;background:rgba(255,226,160,.94)}
+.canvas[data-scene=art] .ar-ov-cost{background:radial-gradient(circle at var(--x,50%) var(--y,50%),transparent 0,rgba(5,6,9,.66) 30%)}
+.canvas[data-scene=art] .ar-spot{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:2px dashed var(--warn);box-shadow:0 0 24px -4px var(--warn)}
+.canvas[data-scene=art] .ar-ms{color:#1a0d05;background:var(--warn)}

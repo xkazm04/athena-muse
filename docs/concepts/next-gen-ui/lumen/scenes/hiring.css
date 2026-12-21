@@ -1,0 +1,241 @@
+/* Lumen · Forma. L0 shows one figure and one line per panel; .panel.focus (L1) swaps in the full component. */
+.canvas[data-scene=hiring]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 400px;grid-template-rows:minmax(0,1fr) 232px;gap:16px;
+  grid-template-areas:"map map source" "notes gaps wait"}
+.frame[data-scene=hiring] .fm-l1,.frame[data-scene=hiring] .fm-doc,.frame[data-scene=hiring] .fm-n1,.frame[data-scene=hiring] .fm-g1,.frame[data-scene=hiring] .fm-w1{display:none}
+
+/* header tools */
+.frame[data-scene=hiring] .fm-noscore{height:30px}
+.frame[data-scene=hiring] .fm-blindchip{gap:9px}
+.frame[data-scene=hiring] .fm-blindchip .toggle{width:26px!important;height:15px!important}
+.frame[data-scene=hiring] .fm-blindchip .toggle::after{width:9px;height:9px;left:3px;top:3px}
+.frame[data-scene=hiring] .fm-blindchip .toggle[aria-checked=true]::after{transform:translateX(11px)}
+.frame[data-scene=hiring] .fm-blindchip[aria-pressed=true]{color:var(--ink);border-color:color-mix(in oklab,var(--a1) 45%,transparent)}
+
+/* names, avatars and blind review */
+.frame[data-scene=hiring] .fm-nm{white-space:nowrap}
+.frame[data-scene=hiring] .fm-av{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:600 13.5px/1 var(--sans);letter-spacing:0;
+  color:hsl(var(--h) 80% 86%);background:radial-gradient(circle at 30% 25%,hsl(var(--h) 60% 42% / .55),hsl(var(--h) 50% 22% / .5));box-shadow:inset 0 0 0 1px hsl(var(--h) 70% 70% / .3);transition:all .5s var(--ease)}
+.frame[data-scene=hiring].hiring-blind .fm-av:not(.fm-iv){color:var(--ink2);background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px var(--line2);font-family:var(--mono)}
+.frame[data-scene=hiring].hiring-blind .fm-nm{font-family:var(--mono);font-size:.94em;letter-spacing:-.01em}
+.frame[data-scene=hiring] .fm-av.fm-iv{width:26px;height:26px;font-size:11.5px;color:#fff;background:#6b5d4a;box-shadow:none}
+.frame[data-scene=hiring] svg .fm-gd{fill:var(--a1);filter:drop-shadow(0 0 4px color-mix(in oklab,var(--a1) 70%,transparent))}
+.frame[data-scene=hiring] svg .fm-gs-r{fill:none;stroke:var(--a1);stroke-width:1.5;opacity:.85}
+.frame[data-scene=hiring] svg .fm-gs-f{fill:var(--a1);opacity:.55}
+.frame[data-scene=hiring] svg .fm-gm{fill:none;stroke:var(--warn);stroke-width:1.4;stroke-dasharray:2.2 2.6;opacity:.85}
+.frame[data-scene=hiring] svg .fm-gn{fill:var(--ink4)}
+.frame[data-scene=hiring] .fm-ig{display:inline-flex;vertical-align:-3px;margin-right:6px}
+.frame[data-scene=hiring] .fm-ig svg{width:14px;height:14px}
+
+/* ---------- evidence map ---------- */
+.frame[data-scene=hiring] #p-map .pb{display:flex;flex-direction:column;padding-top:2px;padding-bottom:10px}
+/* Opened, the map reaches the foot of the stage, where a folded reply rests: its legend keeps the same 20 px every
+   other opened panel keeps, so the line under it stays clear. */
+.frame[data-scene=hiring] #p-map.focus .pb{padding-bottom:20px}
+.frame[data-scene=hiring] .fm-mxwrap{position:relative;flex:1;min-height:0}
+.frame[data-scene=hiring] .fm-mx{height:100%;display:grid;grid-template-columns:40px minmax(150px,1.15fr) repeat(var(--n),minmax(0,1fr));grid-template-rows:auto auto repeat(5,minmax(0,1fr));column-gap:2px;row-gap:1px}
+.frame[data-scene=hiring] .fm-band{grid-row:1;align-self:end;margin:0 6px;padding:0 0 4px;border-bottom:1.5px solid color-mix(in oklab,var(--a1) 45%,transparent);font-size:13.5px;color:var(--ink3);text-align:center;white-space:nowrap}
+.frame[data-scene=hiring] .fm-band.nice{border-bottom:1.5px dashed var(--line3)}
+.frame[data-scene=hiring] .fm-mh{grid-row:2;align-self:end;padding:6px 4px 5px;font-size:13.5px;color:var(--ink3)}
+.frame[data-scene=hiring] .fm-inv-h{text-align:center}
+.frame[data-scene=hiring] .fm-crit{text-align:center;cursor:help}
+.frame[data-scene=hiring] .fm-cl{display:block;font:500 13.5px/1.2 var(--sans);color:var(--ink);text-wrap:balance}
+.frame[data-scene=hiring] .fm-crit[data-b=nice] .fm-cl{color:var(--ink2);font-weight:400}
+.frame[data-scene=hiring] .fm-o{display:inline-grid;place-items:center;width:20px;height:20px;margin-right:6px;border-radius:50%;vertical-align:0;font:600 13.5px/1 var(--sans);font-style:normal;color:#1a0a10;background:var(--a1)}
+.frame[data-scene=hiring] .fm-cnt{display:block;margin-top:3px;font-size:13.5px;color:var(--a1);min-height:16px}
+.frame[data-scene=hiring] .fm-inv{align-self:center;justify-self:center;width:22px;height:22px;border-radius:7px;border:1.5px solid var(--ink4);position:relative;transition:all .3s var(--ease)}
+.frame[data-scene=hiring] .fm-inv::after{content:"";position:absolute;left:6px;top:2.5px;width:5px;height:10px;border:solid #1a0a10;border-width:0 2px 2px 0;transform:rotate(45deg) scale(0);transition:transform .35s var(--spring)}
+.frame[data-scene=hiring] .fm-inv:hover{border-color:var(--a1)}
+.frame[data-scene=hiring] .fm-inv[aria-checked=true]{background:var(--a1);border-color:var(--a1);box-shadow:0 0 14px -2px var(--a1)}
+.frame[data-scene=hiring] .fm-inv[aria-checked=true]::after{transform:rotate(45deg) scale(1)}
+.frame[data-scene=hiring] .fm-inv.locked{opacity:.5;cursor:not-allowed}
+.frame[data-scene=hiring] .fm-ask-inv .fm-inv:not([aria-checked=true]){animation:fm-invask 1.6s var(--ease) 2}
+@keyframes fm-invask{50%{border-color:var(--a1);box-shadow:0 0 0 5px color-mix(in oklab,var(--a1) 18%,transparent)}}
+.frame[data-scene=hiring] .fm-who{display:flex;align-items:center;gap:10px;padding:2px 8px;border-radius:12px;min-width:0;text-align:left;transition:background .3s}
+.frame[data-scene=hiring] .fm-who:hover{background:rgba(255,255,255,.04)}
+.frame[data-scene=hiring] .fm-who.picked{background:color-mix(in oklab,var(--a1) 9%,transparent)}
+.frame[data-scene=hiring] .fm-wt{display:flex;flex-direction:column;min-width:0}
+.frame[data-scene=hiring] .fm-who .fm-nm{font-size:14.5px;font-weight:500;color:var(--ink)}
+.frame[data-scene=hiring] .fm-who small{display:none;font-size:12.5px;color:var(--ink3)}
+.frame[data-scene=hiring] .fm-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:2px;border-radius:11px;border:1px solid transparent;transition:background .3s,border-color .3s,opacity .4s}
+.frame[data-scene=hiring] .fm-cell:hover{background:rgba(255,255,255,.04);border-color:var(--line)}
+.frame[data-scene=hiring] .fm-cell.sel{background:color-mix(in oklab,var(--a1) 10%,transparent);border-color:color-mix(in oklab,var(--a1) 45%,transparent)}
+.frame[data-scene=hiring] .fm-cell.dim{opacity:.22}
+.frame[data-scene=hiring] .fm-cell .fm-g{display:block;height:20px}
+.frame[data-scene=hiring] .fm-cell .fm-g svg{width:20px;height:20px}
+.frame[data-scene=hiring] .fm-cell .fm-sl{display:none;font:12px/1.2 var(--mono);color:var(--ink3);text-align:center}
+.frame[data-scene=hiring] .fm-cell[data-l=direct] .fm-sl{color:var(--ink2)}
+.frame[data-scene=hiring] .fm-cell[data-l=missing] .fm-sl{color:var(--warn)}
+.frame[data-scene=hiring] .fm-cell.fm-bump .fm-g{animation:fm-cellpop .55s var(--spring)}
+@keyframes fm-cellpop{from{transform:scale(.3);opacity:0}}
+.frame[data-scene=hiring] .fm-sweep{position:absolute;top:24px;bottom:0;left:0;width:64px;pointer-events:none;opacity:0;transition:opacity .3s;border-radius:12px;
+  background:linear-gradient(90deg,transparent,color-mix(in oklab,var(--a1) 14%,transparent) 70%,color-mix(in oklab,var(--a1) 55%,transparent) 96%,transparent);mix-blend-mode:screen}
+.frame[data-scene=hiring] .fm-mfoot{display:flex;align-items:center;gap:18px;padding:8px 6px 0;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink3)}
+.frame[data-scene=hiring] .fm-mfoot .fm-lg{display:flex;align-items:center;gap:6px}
+.frame[data-scene=hiring] .fm-mfoot .fm-lg svg{width:15px;height:15px;display:block}
+.frame[data-scene=hiring] .fm-mfoot .fm-sp{flex:1}
+.frame[data-scene=hiring] .fm-decide{color:var(--a1)}
+/* L1: the map at full size, with names' focus and each dot's source */
+.frame[data-scene=hiring] #p-map.focus .fm-mx{grid-template-columns:44px minmax(220px,1.3fr) repeat(var(--n),minmax(0,1fr));row-gap:4px}
+.frame[data-scene=hiring] #p-map.focus .fm-who small,.frame[data-scene=hiring] #p-map.focus .fm-sl{display:block}
+.frame[data-scene=hiring] #p-map.focus .fm-cell .fm-sl{max-width:100%;overflow-wrap:anywhere}
+
+/* ---------- source ---------- */
+.frame[data-scene=hiring] #p-source .pb{display:flex;flex-direction:column;padding-top:6px}
+.frame[data-scene=hiring] .fm-srcv{display:flex;flex-direction:column;flex:1;min-height:0}
+.frame[data-scene=hiring] .fm-srcv.fm-swap{animation:materialize .45s var(--ease)}
+.frame[data-scene=hiring] .fm-q0{display:flex;flex-direction:column;gap:12px;flex:1;min-height:0}
+.frame[data-scene=hiring] .fm-qh{display:flex;align-items:baseline;gap:9px}
+.frame[data-scene=hiring] .fm-kind{flex:none;font:600 13.5px/1 var(--sans);color:#1a0a10;background:var(--a1);padding:5px 8px;border-radius:6px}
+.frame[data-scene=hiring] .fm-qt{font-size:14px;font-weight:500;line-height:1.35;color:var(--ink2)}
+.frame[data-scene=hiring] .fm-quote{margin:0;padding:2px 0 2px 16px;border-left:2px solid var(--a1);font:400 19px/1.42 var(--sans);letter-spacing:-.012em;color:var(--ink);text-wrap:pretty}
+.frame[data-scene=hiring] .fm-quote.gap{border-color:var(--warn);color:var(--ink2);font-size:17px}
+.frame[data-scene=hiring] .fm-qf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13.5px;color:var(--ink3)}
+.frame[data-scene=hiring] .fm-qf .fm-nm{color:var(--ink)}
+.frame[data-scene=hiring] .fm-lv{display:inline-flex;align-items:center;gap:5px;color:var(--ink2)}
+.frame[data-scene=hiring] .fm-qf .fm-lv{margin-left:auto}
+.frame[data-scene=hiring] .fm-lv svg{width:15px;height:15px;display:block}
+.frame[data-scene=hiring] .fm-lv.missing{color:var(--warn)}
+.frame[data-scene=hiring] .fm-also{margin:0;padding-top:12px;border-top:1px solid var(--line);font-size:14px;line-height:1.45;color:var(--ink3)}
+.frame[data-scene=hiring] .fm-also b{font-weight:500;color:var(--ink2)}
+.frame[data-scene=hiring] .fm-open{align-self:flex-start;margin-top:auto;height:32px;padding:0 12px;border-radius:9px;border:1px solid var(--line2);font-size:13.5px;color:var(--ink2);transition:all .2s}
+.frame[data-scene=hiring] .fm-open:hover{color:var(--ink);border-color:color-mix(in oklab,var(--a1) 50%,transparent)}
+.frame[data-scene=hiring] #p-source.focus .fm-q0{display:none}
+.frame[data-scene=hiring] #p-source.focus .fm-doc{display:block}
+
+/* records: a source, a note, a question or a wait (L1 bodies and L2 cards) */
+.frame[data-scene=hiring] .fm-rec{display:flex;flex-direction:column;gap:12px}
+.frame[data-scene=hiring] .fm-srchead{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.frame[data-scene=hiring] .fm-srchead b{font-weight:500;font-size:15px}
+.frame[data-scene=hiring] .fm-sd{margin-left:auto;font:12px var(--mono);color:var(--ink3)}
+.frame[data-scene=hiring] .fm-srcfor{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13.5px;color:var(--ink3)}
+.frame[data-scene=hiring] .fm-srcfor .fm-nm{color:var(--ink);font-weight:500}
+.frame[data-scene=hiring] .fm-srcfor .fm-lv{margin-left:auto}
+.frame[data-scene=hiring] .fm-code{display:flex;flex-direction:column;gap:10px}
+.frame[data-scene=hiring] .fm-lines{border-radius:12px;background:#070910;border:1px solid var(--line);padding:6px 0;font:12.5px/1.7 var(--mono);overflow:auto;max-height:340px}
+.frame[data-scene=hiring] .fm-ln{display:grid;grid-template-columns:28px 14px 1fr auto;gap:2px;padding:0 10px 0 4px;white-space:pre;align-items:center}
+.frame[data-scene=hiring] .fm-ln .fm-no{color:var(--ink5);text-align:right;padding-right:5px}
+.frame[data-scene=hiring] .fm-ln .fm-m{color:var(--ink4)}
+.frame[data-scene=hiring] .fm-ln .fm-t{color:var(--ink2);overflow:hidden}
+.frame[data-scene=hiring] .fm-ln.add{background:rgba(94,240,168,.05)}.frame[data-scene=hiring] .fm-ln.add .fm-m{color:var(--good)}
+.frame[data-scene=hiring] .fm-ln.del{background:rgba(255,107,122,.06)}.frame[data-scene=hiring] .fm-ln.del .fm-m{color:var(--bad)}.frame[data-scene=hiring] .fm-ln.del .fm-t{color:var(--ink3);text-decoration:line-through;text-decoration-color:rgba(255,107,122,.5)}
+.frame[data-scene=hiring] .fm-ln.hl{background:color-mix(in oklab,var(--a1) 16%,transparent);box-shadow:inset 2px 0 0 var(--a1)}
+.frame[data-scene=hiring] .fm-ln.hl .fm-t{color:var(--ink)}
+.frame[data-scene=hiring] .fm-pin{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--a1);color:#1a0a10;font:600 10.5px/1 var(--mono)}
+.frame[data-scene=hiring] .fm-pin.gap{background:var(--warn)}
+.frame[data-scene=hiring] .fm-anns{list-style:none;margin:0;padding:0;display:grid;gap:7px;font-size:13.5px;color:var(--ink3);line-height:1.45}
+.frame[data-scene=hiring] .fm-anns li{display:flex;gap:8px;align-items:flex-start}
+.frame[data-scene=hiring] .fm-anns li .fm-pin{flex:none;margin-top:2px}
+.frame[data-scene=hiring] .fm-anns li b{font-weight:500;color:var(--ink2)}
+.frame[data-scene=hiring] .fm-anns li.on{color:var(--ink)}
+.frame[data-scene=hiring] .fm-anns li.on b{color:var(--a1)}
+.frame[data-scene=hiring] .fm-anns li.gap.on b{color:var(--warn)}
+.frame[data-scene=hiring] .fm-paper{border-radius:12px;padding:14px 16px;background:linear-gradient(180deg,#f4efe6,#ebe4d7);color:#2a2620;font:14px/1.55 var(--sans);box-shadow:0 18px 40px -20px #000,inset 0 0 0 1px rgba(255,255,255,.4);transform:rotate(-.3deg)}
+.frame[data-scene=hiring] .fm-paper p{margin:0 0 7px;color:#5a544a;font-size:14px}
+.frame[data-scene=hiring] .fm-paper p.hl{color:#1d1a15}
+.frame[data-scene=hiring] .fm-paper mark{background:linear-gradient(transparent 40%,color-mix(in oklab,var(--a1) 55%,#fff) 40%,color-mix(in oklab,var(--a1) 55%,#fff) 92%,transparent 92%);color:inherit;padding:0 1px}
+.frame[data-scene=hiring] .fm-paper.note{background:linear-gradient(180deg,#f3ecd8,#e9e0c6)}
+.frame[data-scene=hiring] .fm-paper.small{transform:none;padding:10px 14px}
+.frame[data-scene=hiring] .fm-byl{display:flex;align-items:center;gap:8px;font-size:13px;color:#6b6457;margin-bottom:8px}
+.frame[data-scene=hiring] .fm-byl b{color:#2a2620;font-weight:600}
+.frame[data-scene=hiring] .fm-flagnote{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(200,60,60,.1);color:#8a2b2b;font-size:13px}
+.frame[data-scene=hiring] .fm-sug p{color:var(--ink)}
+.frame[data-scene=hiring] .fm-miss{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:12px;border:1px dashed color-mix(in oklab,var(--warn) 45%,transparent);background:rgba(255,200,87,.03)}
+.frame[data-scene=hiring] .fm-miss .fm-mt{display:flex;align-items:center;gap:7px;font-size:14px;color:var(--ink2)}
+.frame[data-scene=hiring] .fm-miss .fm-mt svg{width:16px;height:16px;display:block}
+.frame[data-scene=hiring] .fm-miss .fm-mt b{font-weight:500;color:var(--ink)}
+.frame[data-scene=hiring] .fm-miss p{margin:0;font-size:14px;color:var(--ink3)}
+.frame[data-scene=hiring] .fm-miss small{display:block;font:500 11px/1 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink3);margin-bottom:6px}
+.frame[data-scene=hiring] .fm-searched{display:flex;flex-wrap:wrap;gap:5px}
+.frame[data-scene=hiring] .fm-searched .pill{height:24px;font-size:12.5px}
+.frame[data-scene=hiring] .fm-closeq p{font-size:14px;color:var(--ink);font-style:italic}
+.frame[data-scene=hiring] .fm-tl{list-style:none;margin:0;padding:0 0 0 14px;display:grid;gap:10px;border-left:1.5px solid var(--line2)}
+.frame[data-scene=hiring] .fm-tl li{position:relative;display:grid;grid-template-columns:76px 1fr;gap:10px;font-size:14px;color:var(--ink2)}
+.frame[data-scene=hiring] .fm-tl li::before{content:"";position:absolute;left:-19.5px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--ink4)}
+.frame[data-scene=hiring] .fm-tl li small{font:12.5px/1.6 var(--mono);color:var(--ink3)}
+.frame[data-scene=hiring] .fm-tl li.bad{color:var(--bad)}.frame[data-scene=hiring] .fm-tl li.bad::before{background:var(--bad)}
+.frame[data-scene=hiring] .fm-tl li.warn{color:var(--warn)}.frame[data-scene=hiring] .fm-tl li.warn::before{background:var(--warn)}
+.frame[data-scene=hiring] .pm:not(.drilled)>.fm-more{display:flex;flex-direction:column;gap:14px}
+.frame[data-scene=hiring] .pm .row small{display:block;margin-top:2px}
+
+/* ---------- panel notes ---------- */
+.frame[data-scene=hiring] #p-notes .pb{display:flex;flex-direction:column;padding-top:4px}
+.frame[data-scene=hiring] .fm-n0{display:flex;flex-direction:column;justify-content:space-between;gap:10px;flex:1;min-height:0}
+.frame[data-scene=hiring] .fm-fig{display:flex;align-items:baseline;gap:10px;font-size:14px;color:var(--ink2)}
+.frame[data-scene=hiring] .fm-fig b{font:300 38px/1 var(--sans);letter-spacing:-.03em;color:var(--bad)}
+.frame[data-scene=hiring] .fm-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.frame[data-scene=hiring] .fm-sg{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+.frame[data-scene=hiring] .fm-sq{display:flex;gap:4px}
+.frame[data-scene=hiring] .fm-nq{width:16px;height:22px;border-radius:5px;background:color-mix(in oklab,var(--a2) 40%,transparent);box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--a2) 60%,transparent);transition:transform .2s var(--spring)}
+.frame[data-scene=hiring] .fm-nq[data-k=impression]{background:var(--bad);box-shadow:0 0 12px -2px var(--bad)}
+.frame[data-scene=hiring] .fm-nq:hover{transform:translateY(-2px) scale(1.08)}
+.frame[data-scene=hiring] .fm-sg .fm-nm{font-size:13.5px;color:var(--ink2)}
+.frame[data-scene=hiring] .fm-nline{display:flex;gap:8px;align-items:flex-start;width:100%;text-align:left;padding:7px 11px;border-radius:11px;background:rgba(255,107,122,.06);border:1px solid rgba(255,107,122,.22);font-size:14px;line-height:1.4;color:var(--ink2);transition:border-color .2s}
+.frame[data-scene=hiring] .fm-nline:hover{border-color:rgba(255,107,122,.5)}
+.frame[data-scene=hiring] .fm-nline b{font-weight:500;color:var(--ink)}
+.frame[data-scene=hiring] .fm-fi{color:var(--bad)}
+.frame[data-scene=hiring] #p-notes.focus .fm-n0{display:none}
+.frame[data-scene=hiring] #p-notes.focus .fm-n1{display:grid;gap:8px;align-content:start}
+.frame[data-scene=hiring] .fm-ng{display:grid;grid-template-columns:150px repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
+.frame[data-scene=hiring] .fm-ngh{display:flex;align-items:center;gap:9px;font-size:14.5px;font-weight:500}
+.frame[data-scene=hiring] .fm-nr{display:flex;flex-direction:column;gap:3px;text-align:left;padding:8px 11px 9px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid transparent;font-size:13.5px;line-height:1.4;color:var(--ink2)}
+.frame[data-scene=hiring] .fm-nr:hover{border-color:color-mix(in oklab,var(--a1) 40%,transparent)}
+.frame[data-scene=hiring] .fm-nr small{display:flex;gap:7px;font-size:12.5px;color:var(--ink3)}
+.frame[data-scene=hiring] .fm-nr small em{margin-left:auto;font-style:normal;color:var(--bad)}
+.frame[data-scene=hiring] .fm-nr[data-k=impression]{background:rgba(255,107,122,.07);border-color:rgba(255,107,122,.25)}
+
+/* ---------- questions ---------- */
+.frame[data-scene=hiring] #p-gaps .pb{display:flex;flex-direction:column;padding-top:4px}
+.frame[data-scene=hiring] .fm-g0{display:flex;flex-direction:column;gap:2px}
+.frame[data-scene=hiring] .fm-gq{display:grid;grid-template-columns:28px max-content 14px max-content;align-items:center;gap:9px;height:28px;padding:0 8px 0 2px;border-radius:9px;text-align:left;transition:background .2s}
+.frame[data-scene=hiring] .fm-gq:hover{background:rgba(255,255,255,.04)}
+.frame[data-scene=hiring] .fm-gq .fm-av{width:28px;height:28px;font-size:13.5px}
+.frame[data-scene=hiring] .fm-gq .fm-nm{font-size:14px;color:var(--ink);min-width:54px}
+.frame[data-scene=hiring] .fm-gq i{font-style:normal;color:var(--ink4)}
+.frame[data-scene=hiring] .fm-gc{padding:2px 10px;border-radius:999px;font-size:13.5px;color:var(--a2);border:1px solid color-mix(in oklab,var(--a2) 35%,transparent);background:color-mix(in oklab,var(--a2) 7%,transparent)}
+.frame[data-scene=hiring] .fm-gc[data-k=gap]{color:var(--warn);border-color:color-mix(in oklab,var(--warn) 40%,transparent);background:rgba(255,200,87,.06)}
+.frame[data-scene=hiring] .fm-gline{margin:auto 0 0;font-size:13.5px;line-height:1.35;color:var(--ink3)}
+.frame[data-scene=hiring] #p-gaps.focus .fm-g0,.frame[data-scene=hiring] #p-gaps.focus .fm-gline{display:none}
+.frame[data-scene=hiring] #p-gaps.focus .fm-g1{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.frame[data-scene=hiring] .fm-g1 li{display:flex}
+.frame[data-scene=hiring] .fm-g1r{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start;width:100%;text-align:left;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid transparent}
+.frame[data-scene=hiring] .fm-g1r:hover{border-color:color-mix(in oklab,var(--a1) 40%,transparent)}
+.frame[data-scene=hiring] .fm-g1r b{display:block;font-weight:400;font-size:14.5px;line-height:1.42;color:var(--ink)}
+.frame[data-scene=hiring] .fm-g1r small{display:block;margin-top:3px;font-size:13px;color:var(--ink3)}
+
+/* ---------- waiting ---------- */
+.frame[data-scene=hiring] #p-wait .pb{display:flex;flex-direction:column;padding-top:2px}
+.frame[data-scene=hiring] .fm-w0{display:flex;flex-direction:column;gap:3px;flex:1;min-height:0}
+.frame[data-scene=hiring] .fm-wl,.frame[data-scene=hiring] .fm-hr{display:grid;grid-template-columns:58px minmax(0,1fr) 38px;gap:10px;align-items:center}
+.frame[data-scene=hiring] .fm-wl{height:19px}
+.frame[data-scene=hiring] .fm-wl .fm-pt{position:relative}
+.frame[data-scene=hiring] .fm-wl .fm-pl{position:absolute;left:var(--pp);bottom:0;transform:translateX(-50%);white-space:nowrap;font-size:13.5px;line-height:1;color:var(--ink2)}
+.frame[data-scene=hiring] .fm-hrs{position:relative;display:grid;gap:3px}
+.frame[data-scene=hiring] .fm-pline{position:absolute;top:-3px;bottom:-3px;width:1.5px;background:var(--ink2);pointer-events:none;left:calc(68px + (100% - 116px) * var(--pf))}
+.frame[data-scene=hiring] .fm-hr{height:21px;width:100%;padding:0;border-radius:7px;text-align:left;transition:background .2s}
+.frame[data-scene=hiring] .fm-hr:hover{background:rgba(255,255,255,.04)}
+.frame[data-scene=hiring] .fm-hr .fm-nm{font-size:14px;color:var(--ink)}
+.frame[data-scene=hiring] .fm-hb{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.06)}
+.frame[data-scene=hiring] .fm-hb .fm-fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:linear-gradient(90deg,color-mix(in oklab,var(--a1) 40%,transparent),var(--a1))}
+.frame[data-scene=hiring] .fm-hb .fm-fill.over{background:linear-gradient(90deg,color-mix(in oklab,var(--bad) 40%,transparent),var(--bad));box-shadow:0 0 12px -2px var(--bad)}
+.frame[data-scene=hiring] .fm-hb .fm-dl{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;transform:rotate(45deg);border:1.5px solid var(--warn);background:#1b1610}
+.frame[data-scene=hiring] .fm-hd{font:500 13.5px var(--mono);text-align:right;color:var(--ink2)}
+.frame[data-scene=hiring] .fm-hd.bad{color:var(--bad)}
+.frame[data-scene=hiring] .fm-wline{margin:auto 0 0;font-size:13.5px;line-height:1.35;color:var(--ink2)}
+.frame[data-scene=hiring] .fm-wline b{font-weight:500;color:var(--ink)}
+.frame[data-scene=hiring] #p-wait.focus .fm-w0{flex:none;max-width:760px;gap:6px}
+.frame[data-scene=hiring] #p-wait.focus .fm-hr{height:30px}
+.frame[data-scene=hiring] #p-wait.focus .fm-hb{height:12px;border-radius:6px}
+.frame[data-scene=hiring] #p-wait.focus .fm-wline{margin:8px 0 0;font-size:15px}
+.frame[data-scene=hiring] #p-wait.focus .fm-w1{display:grid;gap:4px;margin-top:22px}
+.frame[data-scene=hiring] .fm-wth,.frame[data-scene=hiring] .fm-wr{display:grid;grid-template-columns:150px minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;text-align:left}
+.frame[data-scene=hiring] .fm-wth{padding:0 12px 4px;font:500 11px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink3)}
+.frame[data-scene=hiring] .fm-wr{padding:10px 12px;border-radius:11px;background:rgba(255,255,255,.03);border:1px solid transparent;font-size:14px;color:var(--ink2)}
+.frame[data-scene=hiring] .fm-wr:hover{border-color:color-mix(in oklab,var(--a1) 40%,transparent)}
+.frame[data-scene=hiring] .fm-wr .fm-nm{color:var(--ink);font-weight:500}
+.frame[data-scene=hiring] .fm-wr .bad{color:var(--bad)}.frame[data-scene=hiring] .fm-wr .warn{color:var(--warn)}
+
+/* signature extras */
+.frame[data-scene=hiring] .fm-drafts{display:grid;gap:6px}
+.frame[data-scene=hiring] .fm-dr{border-radius:10px;border:1px solid rgba(255,236,200,.12);background:rgba(0,0,0,.2);padding:6px 10px;font-size:12.5px;color:#efe6d6}
+.frame[data-scene=hiring] .fm-dr summary{cursor:pointer;color:#d9c49c}
+.frame[data-scene=hiring] .fm-dr pre{white-space:pre-wrap;font:12.5px/1.5 var(--sans);margin:6px 0 2px;color:#c9bfae}

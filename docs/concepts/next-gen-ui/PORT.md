@@ -1,0 +1,119 @@
+# Porting Lumen into the desktop app
+
+Plan · 21 Dec 2026 · the [prototype](lumen/index.html) and its [spec](DESIGN.md) are the reference;
+the [framework](FRAMEWORK.md) and the [50 golden paths](golden/index.html) are the test set.
+
+The goal is the prototype's experience in `apps/desktop`, on live data where the daemon already
+serves it, with the backend built where it does not, and anything still out of reach shown as
+planned and labelled, as the prototype does.
+
+## Where things stand
+
+- **Frontend.** `apps/desktop/src/main/lumen/` holds an early port of one project's Use phase
+  (Relay), fully mocked, about 2,600 of the prototype's 13,000 to 14,000 lines. It takes over the
+  window before boot (`main/App.tsx`), so it has no daemon, no event stream and no stores. It
+  scales a 900 px stage; the prototype now uses 860 px and a `narrow` class.
+- **Design layer.** The app has a real token layer (`theme/tokens.css`) with gates: font sizes
+  through tokens, nothing under 12 px, a reduced-motion block per sheet, no hex outside tokens.
+  The early port's `lumen.css` is a second, ungated system (literal px, 10.5 px labels, 64 hex
+  colours, night only).
+- **Backend.** The daemon serves 146 routes; the desktop client wraps 85. About 45 built routes
+  have no client function: project engine, local-only, manner, memory edit and restore, spend,
+  phase, review, retention, pending, receipts, rules, record history, report versions and
+  rollback, leases, replay, twin rules, export, status and the people routes.
+- **Not built in the backend.** A general project build-up (today's interview shapes a chore);
+  an OpenAI provider and plan sign-in; a global monthly cap; separate writing and talking tone;
+  voice; chat channels for twins (Slack, WhatsApp) and Outlook; an outcome view; Reuse; events
+  for twins, receipts, spend and memory; any locale or right-to-left support.
+
+## Principles
+
+1. **One shell.** Lumen runs inside the booted app, on the stores and the event stream. The old
+   shell stays reachable from the bar until every page it holds has a home, then retires with an
+   ADR, and the Lumen button goes.
+2. **Behaviour is the spec, the CSS is a reference.** Port the rules in DESIGN.md as components
+   and tests; do not copy the prototype's stylesheets.
+3. **Tokens first.** One token layer. Lumen, Pearl and Dune are palettes over it, chosen through
+   the contract's `Look`. The 12 px floor and the motion rules keep their gates, extended to every
+   Lumen sheet.
+4. **Text that does not fit is a component rule:** whole items step aside, the full text goes to
+   the tooltip and reads whole at L1. No layout is tuned to fixture copy.
+5. **Failure is designed.** Every panel has loading, empty, error with retry, and partial states.
+   The prototype had none of these.
+6. **Live, built, or planned.** Each control is wired to a route, backed by a route this port
+   builds, or shown as planned with its reason. Simulated means labelled.
+7. **Contracts first.** Wave 0 commits the wire contract and compilable stubs before the parallel
+   tracks start (AGENTS.md).
+8. **Responsive, not scaled.** The stage keeps the prototype's arrangement and proportions but is
+   laid out with grids and container queries, never `transform: scale`. Text never reads under
+   12 px. The window's minimum becomes 1280 × 720.
+9. **Every string through one function, every edge logical.** Copy goes through the locale layer
+   from the first commit, and sheets use logical properties (`inline-start`, not `left`), so
+   Arabic and right-to-left need no second pass over each component.
+
+## Owner's decisions (21 Dec 2026)
+
+- Parallel tracks in worktrees, committed on `port/*` branches; nothing to `main` or GitHub
+  without the owner's word.
+- Responsive layout with a 12 px floor, not the prototype's scaled stage.
+- In scope beyond the journey: OpenAI (plan and key), voice on this computer (Kokoro to speak,
+  Whisper to hear, hold-to-talk), chat twin channels (Slack, WhatsApp) and Outlook, and Arabic
+  across the app with a right-to-left layout.
+- The five projects stay as a labelled, simulated showcase.
+- ADR numbers 0080 to 0099 are reserved for this port, so parallel work elsewhere does not
+  collide.
+
+## Waves
+
+Each track works in its own worktree on a `port/<track>` branch made from `port/integration`. A
+track merges into `port/integration` once its gates pass and its review is done. Nothing reaches
+`main` or GitHub without the owner's word. One commit per feature, with its tests and doc line.
+
+### Wave 0: foundation (two tracks, in parallel)
+
+| Track | Scope | Done when |
+|---|---|---|
+| **contract** | Client functions in `api.ts` for every built route the port uses. New contract types and stubbed routes for what wave 1 builds: the build-up session, the outcome, Reuse, a global monthly cap, writing and talking tone, `Look.palette` (lumen, pearl, dune), the OpenAI provider and engines, and events for twins, receipts, spend and memory. ADRs for each decision. | Parity test green; stubs answer 501 with a reason; pytest and the desktop gates green |
+| **shell** | The token layer and palettes (Geist, Instrument Serif, Noto Kufi Arabic); gates extended to Lumen sheets. The locale layer (`t()`, English catalog, `dir` on the root) and a gate for logical properties. A responsive stage with a 1280 × 720 minimum window. The Lumen shell inside `Shell`: bar (projects, phase stepper, chips for Setup, Blueprint, Replies, Look and Simulated), the stage with layers (L0, L1, L2, breadcrumb, Escape steps back), the lens and caption, the three reply placements, the dock with the question box, and the signature sheet bound to `/cards` and `/decisions`. One keyboard owner for B, U, D, Escape and `/`. Address `#p/<id>/<phase>`. | A project opens in the Lumen shell on live data; the old shell is still reachable; desktop gates green |
+
+### Wave 1: the journey (parallel tracks)
+
+| Track | Scope | Backend |
+|---|---|---|
+| **setup** | The first run as a blueprint and one question at a time, center layout: engine (Anthropic and OpenAI, plan or key; local shown as planned), tone (writing dials, talking choice), twin per channel with the mirror, summary with Revisit later. Pearl and Dune with Arabic beside the English. Replaces `FirstRun.tsx`. | Wires settings, keys, probe, engine choice, local-only, manner, twins and connectors; builds the global cap and the tone split |
+| **buildup-engine** | The general project build-up in the daemon: profile, budget, question modules, the question kinds, suggestions with reasons, locks with rules, Decide for me, Not sure yet, your own words, Decide the rest, pruning on change, the blueprint model with archetypes, Athena's picture, one read-only access signature that creates the project and its workspace spec. The model writes the questions under a strict schema; the scripted engine replays the golden paths. | New; extends `drafts/` |
+| **buildup-stage** | The journey on the stage: the question card and its kinds, the five intakes (interview, pick, calibrate, sort, place), the blueprint archetypes with the reflow and hover previews, B, the Then list, the counts, the signature, and the blueprint turning into the workspace in place. | Consumes buildup-engine through the wave 0 contract |
+| **use** | The workspace: the report's blocks as Lumen panels with L0, L1 and L2; new block kinds for ranges, distributions and error costs; the record inspector (`/records/{id}/history`); pending, receipts, rules, versions and rollback; Athena's turns streamed into the reply placements, with what she recalled and "not this one"; pin a part; point and ask. | Wires the report, records and turn routes; small additions where a block needs data |
+| **develop** | After delivery: phase, the outcome with its receipts, grow, reuse or close with a suggestion, What I'll remember (`/review`), retention on close, one signature. | Builds the outcome route and Reuse (a playbook without personal data); grow reuses buildup-engine for "only what changed" |
+| **engines** | The OpenAI provider (key engine and the Codex CLI for a plan), plan sign-in status for both providers, candidate probe before choosing, model lists. | New |
+| **voice** | On this computer: Kokoro voices to speak, Whisper to hear, the system speech service as the cloud option, hold-to-talk. Models download only when the person asks, with the size stated; tests run on fakes. | New, as an optional extra |
+| **channels** | Twin channels: Slack and WhatsApp for chat, Outlook beside Gmail for email, each on the person's own app or client like Gmail. Built and tested against fakes; a real-account run waits for the owner. | New |
+
+### Wave 2: finish
+
+| Track | Scope |
+|---|---|
+| **showcase** | The five projects as a labelled, simulated showcase running on the same components and a scripted engine, for demos. |
+| **pages** | Settings (with the newly wired items), twins, devices, chores, people and costs inside the Lumen shell; retire the old shell (ADR); remove the Lumen button. |
+| **locale** | Arabic across the app: the catalog (a draft for a native speaker to review), the locale setting, right-to-left layout checked page by page, Arabic typography (Noto Kufi Arabic, never letter-spaced, Western digits). |
+| **parity** | A browser walk of the ported app against the prototype at 1280 × 720, 1366 × 768, 1440 × 900 and 1920 × 1080: no clipping, no overlap, no text under 12 px, keyboard paths, reduced motion. The golden paths run through buildup-engine with the measures in [FRAMEWORK.md §10](FRAMEWORK.md#10-golden-paths). |
+
+## Gates for every track
+
+```bash
+uv run ruff check src tests && uv run ruff format --check src tests && uv run mypy && uv run pytest -q
+pnpm -C apps/desktop typecheck && pnpm -C apps/desktop lint && pnpm -C apps/desktop test
+node scripts/check.mjs
+```
+
+A track that changes what is on screen also runs its browser walk against the daemon (the app in
+a browser on port 1420 with `?daemon=&token=`) and reports what it saw.
+
+## Open decisions carried from the prototype
+
+- Reply placement: the port builds all three behind a setting, Floating by default, until the
+  owner picks.
+- Setup step counters change as answers add steps; "✓ 0 of 7" sits beside "Question 1 of 7"; the
+  Signature chip shows a check before anything is signed.
+- The Arabic copy needs a native speaker before anyone outside the team sees it; right-to-left
+  is not designed.
