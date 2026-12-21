@@ -75,6 +75,7 @@ ASLEEP_MIN_S = 300  # a gap longer than this, beyond what was waited for, is sle
 ASLEEP_SHOWN_S = 86400  # a routine says what it missed while asleep for a day after waking
 ASLEEP_KEPT = 50  # the asleep spans kept; the oldest go
 ASLEEP_LISTED = 10  # the spans the daemon's status lists, newest first
+PENDING_MAX = 100  # items one pending list shows, most urgent first; its counts count them all
 
 # --- enums ----------------------------------------------------------------------------------------
 
@@ -155,6 +156,18 @@ AppEventType = Literal[
     "app",
     "records_changed",
     "woke",
+]
+#: What waits on the person in a project when they come back to it (vision 3.4): a card to sign, a twin's
+#: draft held for a signature, an action that may have happened, a request or promise past due, a
+#: routine whose last run failed, or one that missed runs while the daemon was asleep.
+PendingKind = Literal[
+    "card",
+    "twin_draft",
+    "unknown",
+    "overdue_request",
+    "overdue_commitment",
+    "routine_failing",
+    "routine_missed",
 ]
 #: Why the daemon could not run its checks (ADR 0051): the computer slept (the wall clock jumped against
 #: the steady clock, or a wait took far longer than asked), or the daemon was not running at all.
@@ -431,6 +444,35 @@ class SpaceSummary(TypedDict):
     #: omitted when it follows Settings.
     engine: NotRequired[EngineId]
     model: NotRequired[str]  # its own model for that engine; omitted for the engine's default
+    #: What waits on the person there (GET /spaces and GET /spaces/{id} only); omitted when nothing does.
+    pending: NotRequired[PendingCounts]
+
+
+class PendingItem(TypedDict):
+    """One thing waiting on the person in a project, in plain words, with what it is about."""
+
+    kind: PendingKind
+    ref: str  # the card, receipt, record or routine it is about
+    line: str  # plain words, never a message body
+    since: NotRequired[str]  # when it began to wait: filed, done, due, run, or woken
+
+
+class PendingCounts(TypedDict):
+    total: int
+    cards: int  # cards to sign, other than a twin's
+    drafts: int  # a twin's drafts and notes held for a signature
+    unknown: int  # actions that may have happened: nobody heard whether they went
+    overdue: int  # requests and promises past due
+    routines: int  # routines whose last run failed, or that missed runs while the daemon was asleep
+
+
+class PendingView(TypedDict):
+    """GET /spaces/{id}/pending: what waits on the person in a project when they come back to it."""
+
+    space_id: str
+    items: list[PendingItem]  # the most urgent kind first, oldest first within it; at most PENDING_MAX
+    counts: PendingCounts  # every item, shown or not
+    at: str  # when it was read
 
 
 class ComposerDraft(TypedDict):
@@ -2526,6 +2568,7 @@ ROUTES = {
     "space_core_recall": "/spaces/{id}/core-recall",
     "space_phase": "/spaces/{id}/phase",
     "space_draft": "/spaces/{id}/draft",
+    "space_pending": "/spaces/{id}/pending",
     "memory_item": "/spaces/{id}/memory/{mem_id}",
     "memory_move": "/spaces/{id}/memory/{mem_id}/move",
     "memory_forgotten": "/spaces/{id}/forgotten",

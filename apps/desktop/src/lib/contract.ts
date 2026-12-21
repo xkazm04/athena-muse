@@ -60,6 +60,8 @@ export const ASLEEP_SHOWN_S = 86400;
 export const ASLEEP_KEPT = 50;
 /** The spans the daemon's status lists, newest first. */
 export const ASLEEP_LISTED = 10;
+/** Items one pending list shows, most urgent first; its counts count them all. */
+export const PENDING_MAX = 100;
 /** A memory in the person's own words (ADR 0039). */
 export const MEMORY_TEXT_MAX = 2000;
 /** A deleted memory can be restored for a day, then it is swept (ADR 0039). */
@@ -156,6 +158,19 @@ export type AppEventType =
   | "app"
   | "records_changed"
   | "woke";
+/**
+ * What waits on the person in a project when they come back to it (vision 3.4): a card to sign, a twin's
+ * draft held for a signature, an action that may have happened, a request or promise past due, a routine
+ * whose last run failed, or one that missed runs while the daemon was asleep.
+ */
+export type PendingKind =
+  | "card"
+  | "twin_draft"
+  | "unknown"
+  | "overdue_request"
+  | "overdue_commitment"
+  | "routine_failing"
+  | "routine_missed";
 /**
  * Why the daemon could not run its checks (ADR 0051): the computer slept (the wall clock jumped against
  * the steady clock, or a wait took far longer than asked), or the daemon was not running at all.
@@ -789,6 +804,44 @@ export interface SpaceSummary {
   engine?: EngineId;
   /** Its own model for that engine; omitted for the engine's default. */
   model?: string;
+  /** What waits on the person there (GET /spaces and GET /spaces/{id} only); omitted when nothing does. */
+  pending?: PendingCounts;
+}
+
+/** One thing waiting on the person in a project, in plain words, with what it is about. */
+export interface PendingItem {
+  kind: PendingKind;
+  /** The card, receipt, record or routine it is about. */
+  ref: string;
+  /** Plain words, never a message body. */
+  line: string;
+  /** When it began to wait: filed, done, due, run, or woken. */
+  since?: string;
+}
+
+export interface PendingCounts {
+  total: number;
+  /** Cards to sign, other than a twin's. */
+  cards: number;
+  /** A twin's drafts and notes held for a signature. */
+  drafts: number;
+  /** Actions that may have happened: nobody heard whether they went. */
+  unknown: number;
+  /** Requests and promises past due. */
+  overdue: number;
+  /** Routines whose last run failed, or that missed runs while the daemon was asleep. */
+  routines: number;
+}
+
+/** GET /spaces/{id}/pending: what waits on the person in a project when they come back to it. */
+export interface PendingView {
+  space_id: string;
+  /** The most urgent kind first, oldest first within it; at most PENDING_MAX. */
+  items: PendingItem[];
+  /** Every item, shown or not. */
+  counts: PendingCounts;
+  /** When it was read. */
+  at: string;
 }
 
 /**
@@ -2378,6 +2431,7 @@ export const ROUTES = {
   space_core_recall: "/spaces/{id}/core-recall",
   space_phase: "/spaces/{id}/phase",
   space_draft: "/spaces/{id}/draft",
+  space_pending: "/spaces/{id}/pending",
   memory_item: "/spaces/{id}/memory/{mem_id}",
   memory_move: "/spaces/{id}/memory/{mem_id}/move",
   memory_forgotten: "/spaces/{id}/forgotten",

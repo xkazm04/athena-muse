@@ -73,8 +73,28 @@ Decision: [ADR 0050](../adr/0050-late-results-are-refused-and-a-draft-is-kept-pe
 - **Code.** `src/athena/regions.py`, `src/athena/composer.py`, the stamp in `turn.run_turn` and `peer/setup.run_setup_turn`, `Records._publish`, `report/compose._arranged` and `_view`, `report/chat.act`.
 - **Tests.** `tests/test_regions.py`: numbered events over `/run`, a stream left early lets go of its project, the window's rules, revisions across records and the report and per project, parts in a reply, a restart, an older database, and the draft per project, its bounds, a closed project, erase and export. `apps/desktop/src/lib/regions.test.ts` checks the mirrored rules.
 
+## What waits on you when you come back
+
+The vision: "Resume each with its own goals, permissions and pending decisions." `GET /spaces/{id}/pending` (core's under `core`) answers `PendingView`: what waits on the person in that project, one plain line and a reference each, the most urgent kind first and the oldest first within it (at most `PENDING_MAX`; the counts count them all).
+
+| Kind | What it is | Reference |
+|---|---|---|
+| `twin_draft` | a twin's message, web message or note held for a signature; one whose send went unconfirmed says it may have gone already | the card |
+| `card` | any other card waiting for a signature | the card |
+| `unknown` | an action that may have happened (receipt `unknown`, ADR 0041) that nothing settled since | the receipt |
+| `overdue_commitment`, `overdue_request` | a promise or a request still open past its due time | the record's revision |
+| `routine_failing` | an open project's routine, on, whose last run failed | the routine |
+| `routine_missed` | a routine that missed runs while the daemon was asleep (ADR 0051), for a day | the routine |
+
+- **Settled is not pending.** An `unknown` receipt drops out when a later receipt with its key says ok or failed; a signed card's is said by the card itself while it waits; a twin's automatic send drops out once no mission keeps its key pending (its reconcile found it in Sent mail, or let it go when the conversation moved on).
+- **A line never holds a message's body**: it names a recipient, a page, a title.
+- **On the summary.** `GET /spaces` and `GET /spaces/{id}` carry `pending` (`PendingCounts`: total, cards, drafts, unknown, overdue, routines), omitted when nothing waits. Other answers that return a summary leave it out.
+- **Code.** `src/athena/pending.py`: `gather` reads one project, `build` is pure over what it read and the time. `Receipts.unknown`. The routes are in `routes_state.py`.
+- **Tests.** `tests/test_pending.py`: every kind in order with its line and reference, settled receipts left out, the bound, an empty list, a project over the routes with its counts on the summary, core and a closed project, and a twin's automatic send that waits only while its mission keeps it pending.
+
 ## Open
 
+- **Pending, in the windows.** No window shows the pending list or the counts yet.
 - **Results in place, in the windows.** The desktop's stores keep one draft and do not apply the rule yet. A card filed or decided does not move the revision.
 - **Reuse** (a playbook from a delivered project, without its personal data) is not built.
 - **Deleting copies on close, with the retention stated** is not built: a closed project keeps all

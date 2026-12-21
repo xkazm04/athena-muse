@@ -16,7 +16,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
 
-from athena import composer, wake
+from athena import clock, composer, pending, wake
 from athena.app import Daemon
 from athena.contracts import (
     CORE,
@@ -27,6 +27,7 @@ from athena.contracts import (
     RECEIPTS_PAGE_DEFAULT,
     RECEIPTS_PAGE_MAX,
     MemoryKind,
+    SpaceSummary,
     Verdict,
 )
 from athena.errors import ApiError
@@ -67,9 +68,17 @@ def _limit(request: Request, default: int, maximum: int) -> int:
 def routes(daemon: Daemon) -> list[BaseRoute]:
     spaces, memory, events = daemon.spaces, daemon.memory, daemon.events
 
+    def with_pending(summary: SpaceSummary) -> SpaceSummary:
+        """The project's summary with what waits on the person there (vision 3.4); omitted when nothing."""
+        counts = pending.view(daemon, summary["id"], clock.now())["counts"]
+        if counts["total"]:
+            summary["pending"] = counts
+        return summary
+
     async def spaces_index(request: Request) -> Response:
         if request.method == "GET":
-            return JSONResponse({"spaces": spaces.list()})
+            listed = await run_in_threadpool(lambda: [with_pending(s) for s in spaces.list()])
+            return JSONResponse({"spaces": listed})
         created = spaces.create(await _body(request))
         events.publish({"type": "space_changed", "space_id": created["id"]})
         return JSONResponse(created, status_code=201)
@@ -77,7 +86,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     async def space_item(request: Request) -> Response:
         space_id = request.path_params["id"]
         if request.method == "GET":
-            return JSONResponse(spaces.get(space_id))
+            return JSONResponse(await run_in_threadpool(lambda: with_pending(spaces.get(space_id))))
         if request.method == "DELETE":
             erased = spaces.erase(space_id)
             daemon.agents.forget_space(space_id)  # its agents' tokens end with it
@@ -147,6 +156,11 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             return JSONResponse(composer.get(daemon.store, space_id))
         closed = spaces.phase(space_id) == "closed"
         return JSONResponse(composer.put(daemon.store, space_id, await _body(request), closed=closed))
+
+    async def space_pending(request: Request) -> Response:
+        """What waits on the person in this project (core's under `core`) when they come back to it."""
+        space_id = _known(request.path_params["id"])
+        return JSONResponse(await run_in_threadpool(pending.view, daemon, space_id, clock.now()))
 
     async def status(_: Request) -> Response:
         """ADR 0051: whether the daemon's checks ran, and the spans they could not."""
@@ -288,6 +302,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/spaces/{id}/core-recall", core_recall, methods=["POST"]),
         Route("/spaces/{id}/phase", space_phase, methods=["POST"]),
         Route("/spaces/{id}/draft", space_draft, methods=["GET", "POST"]),
+        Route("/spaces/{id}/pending", space_pending, methods=["GET"]),
         Route("/status", status, methods=["GET"]),
         Route("/settings/active-space", active_space, methods=["GET", "POST"]),
         Route("/conversation", conversation, methods=["GET"]),
