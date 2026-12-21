@@ -1,7 +1,9 @@
 """The review at delivery (`GET/POST /spaces/{id}/review`): what a delivered project would keep, each
 memory with where it came from and a suggestion, the twin's keep-or-drop pattern; applying drops the
 chosen rows into the trash, moves chosen facts to core (never an exchange, ADR 0038) and keeps the
-rest. Every id is checked before anything changes."""
+rest. Every id is checked before anything changes. A call names the revision of the words reviewed
+(ADR 0058): words changed since, or no revision, are refused with the current review, and the whole
+decision applies in one transaction."""
 
 from __future__ import annotations
 
@@ -54,6 +56,12 @@ def delivered(daemon: Daemon, client: TestClient) -> str:
     return space
 
 
+def reviewed(client: TestClient, space: str) -> dict[str, str]:
+    """Each listed memory's revision, as the person's window holds it after reading the review."""
+    items = client.get(URL.format(id=space)).json()["items"]
+    return {i["memory"]["id"]: i["rev"] for i in items}
+
+
 def test_the_review_waits_for_the_delivery(client: TestClient, daemon: Daemon) -> None:
     space = daemon.spaces.create({"name": "Album"})["id"]
     for method in ("get", "post"):
@@ -104,7 +112,10 @@ def test_applying_drops_the_chosen_moves_facts_to_core_and_keeps_the_rest(
     gone = daemon.memory.add(space, "The draft fee was 400")
     talk = daemon.memory.append_episode(space, "Person: the fee?\nAthena: 400")
 
-    r = client.post(URL.format(id=space), json={"drop": [gone["id"], talk["id"]], "core": [general["id"]]})
+    revs = reviewed(client, space)
+    r = client.post(
+        URL.format(id=space), json={"drop": [gone["id"], talk["id"]], "core": [general["id"]], "revs": revs}
+    )
     assert r.status_code == 200, r.text
     applied = r.json()
     assert applied["dropped"] == [gone["id"], talk["id"]] and applied["made_core"] == [general["id"]]
@@ -161,7 +172,91 @@ def test_a_closed_project_can_still_be_reviewed_and_a_grown_one_cannot(
     space = delivered(daemon, client)
     fact = daemon.memory.add(space, "Keep me")
     assert client.post(f"/spaces/{space}/phase", json={"phase": "closed"}).status_code == 200
-    assert client.post(URL.format(id=space), json={"core": [fact["id"]]}).status_code == 200
+    revs = reviewed(client, space)
+    assert client.post(URL.format(id=space), json={"core": [fact["id"]], "revs": revs}).status_code == 200
     grown = delivered(daemon, client)
     client.post(f"/spaces/{grown}/phase", json={"phase": "active"})
     assert client.get(URL.format(id=grown)).status_code == 400
+
+
+def test_each_item_carries_the_revision_of_its_words(client: TestClient, daemon: Daemon) -> None:
+    space = delivered(daemon, client)
+    fact = daemon.memory.add(space, "Mastering at -14 LUFS")
+    first = reviewed(client, space)[fact["id"]]
+    assert len(first) == 16 and int(first, 16) >= 0
+    daemon.memory.edit(space, fact["id"], "Mastering at -14 LUFS")  # the same words: nothing changed
+    assert reviewed(client, space)[fact["id"]] == first
+    daemon.memory.edit(space, fact["id"], "Mastering at -9 LUFS")
+    assert reviewed(client, space)[fact["id"]] != first
+
+
+def test_a_call_on_words_changed_since_the_review_is_refused_with_the_current_review(
+    client: TestClient, daemon: Daemon
+) -> None:
+    space = delivered(daemon, client)
+    fact = daemon.memory.add(space, "Mastering at -14 LUFS")
+    other = daemon.memory.add(space, "Lumen prefers WAV")
+    revs = reviewed(client, space)
+    daemon.memory.edit(space, fact["id"], "The client's home address is 12 Elm Street")  # after the review
+
+    refused = client.post(URL.format(id=space), json={"core": [fact["id"], other["id"]], "revs": revs})
+    assert refused.status_code == 409
+    said = refused.json()
+    assert said["error"] == "review_stale" and said["stale"] == [fact["id"]]
+    assert "changed since you reviewed" in said["reason"]
+    now = {i["memory"]["id"]: i for i in said["review"]["items"]}
+    assert now[fact["id"]]["memory"]["line"] == "The client's home address is 12 Elm Street"
+    assert now[fact["id"]]["rev"] != revs[fact["id"]]
+    assert daemon.memory.get(fact["id"])["space_id"] == space  # nothing went to core,
+    assert daemon.memory.get(other["id"])["space_id"] == space  # not even the call that was current
+
+    again = client.post(
+        URL.format(id=space), json={"core": [fact["id"], other["id"]], "revs": reviewed(client, space)}
+    )
+    assert again.status_code == 200 and again.json()["made_core"] == [fact["id"], other["id"]]
+
+
+def test_a_call_without_its_revision_is_refused_with_the_current_review(
+    client: TestClient, daemon: Daemon
+) -> None:
+    space = delivered(daemon, client)
+    fact = daemon.memory.add(space, "Mastering at -14 LUFS")
+    for body in ({"drop": [fact["id"]]}, {"drop": [fact["id"]], "revs": {}}):
+        refused = client.post(URL.format(id=space), json=body)  # an older window sends no revision
+        assert refused.status_code == 409 and refused.json()["stale"] == [fact["id"]]
+        assert "read the review again" in refused.json()["reason"]
+        assert [i["memory"]["id"] for i in refused.json()["review"]["items"]] == [fact["id"]]
+    assert daemon.memory.get(fact["id"])["space_id"] == space
+    assert client.post(URL.format(id=space), json={}).status_code == 200  # calling nothing needs none
+
+
+@pytest.mark.parametrize("revs", ["not an object", {"mem_000000000001": 4}, ["mem_000000000001"]])
+def test_revisions_that_do_not_read_are_refused(client: TestClient, daemon: Daemon, revs: Any) -> None:
+    space = delivered(daemon, client)
+    fact = daemon.memory.add(space, "Keep me")
+    refused = client.post(URL.format(id=space), json={"drop": [fact["id"]], "revs": revs})
+    assert refused.status_code == 400 and "revs" in refused.json()["reason"]
+
+
+def test_a_decision_cut_off_halfway_changes_nothing(
+    client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    space = delivered(daemon, client)
+    gone = daemon.memory.add(space, "The draft fee was 400")
+    talk = daemon.memory.append_episode(space, "Person: the fee?\nAthena: 400")
+    general = daemon.memory.add(space, "The person signs contracts on paper")
+    revs = reviewed(client, space)
+
+    def cut(*_args: Any) -> None:
+        raise RuntimeError("cut off after the drops")
+
+    monkeypatch.setattr(daemon.memory, "make_core", cut)
+    with pytest.raises(RuntimeError):
+        client.post(
+            URL.format(id=space),
+            json={"drop": [gone["id"], talk["id"]], "core": [general["id"]], "revs": revs},
+        )
+    for row in (gone, talk, general):
+        assert daemon.memory.get(row["id"])["space_id"] == space  # every row where it was
+    assert daemon.store.query("SELECT 1 FROM memory_trash") == []
+    assert {r["id"] for r in daemon.memory.recall(space, "fee contracts")} >= {gone["id"], general["id"]}

@@ -79,13 +79,23 @@ kept (an outside agent's with "check it"), an exchange dropped from her recall (
 itself stays readable). The counts say how many of each it keeps in all, and `episode_days` how
 long an exchange stays.
 
-`POST /spaces/{id}/review {drop?, core?}` applies the person's calls: `drop` goes to the trash
-(restorable for a day), `core` moves facts to core (ADR 0038: an exchange never goes there), the
+`POST /spaces/{id}/review {drop?, core?, revs?}` applies the person's calls: `drop` goes to the
+trash (restorable for a day), `core` moves facts to core (ADR 0038: an exchange never goes there), the
 rest is kept. Every id is checked first (this project's own; not in both lists), so a call that does
 not read changes nothing. It answers `KeepApplied {dropped, made_core, review}`. An active project
 (or one grown again) answers "deliver the project first".
 
-Code: `src/athena/delivery.py`. Tests: `tests/test_delivery_review.py`.
+**A call applies to the words reviewed** (ADR 0058). Each `KeepItem` carries `rev`, the revision of
+its words as listed; `revs` names the revision of each id dropped or made core. A call whose words
+changed since, or that names none (an older window), refuses the whole decision with 409
+`review_stale`: a `KeepStale` with the `stale` ids and the review as it stands now. The decision is
+checked and applied in one transaction: it lands whole, or nothing changes.
+
+Code: `src/athena/delivery.py`. Tests: `tests/test_delivery_review.py`, with the revisions: an item's
+revision follows its words and not its stamp; an edit after the review refuses the decision with the
+current review and changes nothing, not even the call that was current (before the fix the edited
+words went to core); a call with no revision is refused the same way; revisions that do not read; a
+decision cut off after its drops leaves every row where it was (before the fix the drops stayed).
 
 ## The rules that hold, shown before they bite
 

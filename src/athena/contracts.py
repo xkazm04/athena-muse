@@ -98,6 +98,7 @@ ErrorWord = Literal[
     "engine_unavailable",
     "space_closed",
     "switch_held",  # ADR 0055: the project replays before switching, and the new engine has not passed
+    "review_stale",  # ADR 0058: a delivery review's call names words that changed since, or no revision
 ]
 EngineId = Literal["muse", "muse_code", "claude_code", "claude_api", "local", "scripted"]
 # Where the model key rests (ADR 0033): the environment, the OS seal (DPAPI or the keystore), a file
@@ -645,6 +646,7 @@ class KeepItem(TypedDict):
     memory: MemoryRow
     suggest: FactSuggest
     reason: str
+    rev: str  # ADR 0058: the revision of its words as listed (16 hex of their digest); a call names it
 
 
 class KeepReview(TypedDict):
@@ -664,6 +666,17 @@ class KeepBody(TypedDict):
 
     drop: NotRequired[list[str]]
     core: NotRequired[list[str]]
+    # ADR 0058: the revision each id in `drop` or `core` was reviewed at (its KeepItem.rev). One missing,
+    # or words changed since, refuse the whole decision with 409 `review_stale` (KeepStale).
+    revs: NotRequired[dict[str, str]]
+
+
+class KeepStale(ErrorBody):
+    """409 `review_stale` (ADR 0058): nothing was applied. `stale` names each call whose words changed
+    since the review or that named no revision; `review` is the review as it stands now."""
+
+    stale: list[str]
+    review: KeepReview
 
 
 class KeepApplied(TypedDict):

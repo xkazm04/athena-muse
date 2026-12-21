@@ -28,6 +28,12 @@ The council review of the overnight backend (21 Dec) found that what the person 
   (`server.sweep_memory`, ADR 0039) and after a retention change, but not on waking from sleep, so a
   computer that slept through the undo window kept the words until the next hour. (The review's
   claim that a daemon that stays up never sweeps was not reproduced: the hourly timer runs.)
+- **The delivery review applied to words nobody reviewed.** `POST /spaces/{id}/review` took ids
+  only. A fact edited after the person read the review went to core with its new words, unseen.
+  Reproduced: the reviewed line was "Mastering at -14 LUFS"; the fact edited to an address after the
+  review was made core by the old decision. The checks and the changes ran in separate
+  transactions, so a failure halfway left the drops applied and the moves not (reproduced: the
+  dropped row was in the trash after a failure in the move).
 
 ## Decision
 
@@ -57,6 +63,15 @@ The council review of the overnight backend (21 Dec) found that what the person 
   sweep ended the memory: at start, on the hourly timer or after a retention change.
 - **Waking sweeps.** The routine host's waking (ADR 0051) runs the whole sweep (`routines.host.sweep`:
   the memory sweep, then the conflicts), after it has looked for unconfirmed sends.
+- **A review decision is bound to the words reviewed.** Each `KeepItem` carries `rev`, the first 16
+  hex characters of the sha256 of the memory's words as listed. `KeepBody.revs` names the revision of
+  each id in `drop` or `core`. If one names no revision (an older window) or words changed since, the
+  whole decision is refused with 409 `review_stale` and a `KeepStale` body: `stale` (those ids) and
+  the review as it stands now. Nothing changes. Equal words give an equal revision, so an unchanged
+  save does not make a decision stale. An id no longer in the project still answers 404.
+- **A decision lands whole.** The checks and every drop and move run in one transaction; a failure
+  halfway rolls all of it back. The review itself is read in one snapshot, so a line and its
+  revision always describe the same words.
 
 ## Consequences
 
@@ -80,3 +95,7 @@ The council review of the overnight backend (21 Dec) found that what the person 
   or SQLite's own at 1000 pages), not at once.
 - A database whose index has the FTS5 option set needs SQLite 3.42.0 or later once a row was deleted;
   the runtime here bundles 3.53.1 (measured).
+- A wire change in both contracts: `KeepItem.rev`, `KeepBody.revs`, `KeepStale` and the error word
+  `review_stale`. No window sends the review yet, so no window had to change.
+- A window must send the revisions it read. A stale click now costs a second look instead of
+  sharing words the person never saw.

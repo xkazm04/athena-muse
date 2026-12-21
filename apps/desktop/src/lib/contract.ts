@@ -107,7 +107,9 @@ export type ErrorWord =
   | "engine_unavailable"
   | "space_closed"
   /** ADR 0055: the project replays before switching, and the new engine has not passed. */
-  | "switch_held";
+  | "switch_held"
+  /** ADR 0058: a delivery review's call names words that changed since, or no revision. */
+  | "review_stale";
 export type EngineId = "muse" | "muse_code" | "claude_code" | "claude_api" | "local" | "scripted";
 /** Where the model key rests (ADR 0033): `sealed` is DPAPI or the OS keystore; `file` is not encrypted. */
 export type KeySource = "env" | "sealed" | "file" | "memory" | "absent";
@@ -1026,6 +1028,8 @@ export interface KeepItem {
   memory: MemoryRow;
   suggest: FactSuggest;
   reason: string;
+  /** ADR 0058: the revision of its words as listed (16 hex of their digest); a call names it. */
+  rev: string;
 }
 
 /**
@@ -1048,6 +1052,20 @@ export interface KeepReview {
 export interface KeepBody {
   drop?: string[];
   core?: string[];
+  /**
+   * ADR 0058: the revision each id in `drop` or `core` was reviewed at (its KeepItem.rev). One missing,
+   * or words changed since, refuse the whole decision with 409 `review_stale` (KeepStale).
+   */
+  revs?: Record<string, string>;
+}
+
+/**
+ * 409 `review_stale` (ADR 0058): nothing was applied. `stale` names each call whose words changed since
+ * the review or that named no revision; `review` is the review as it stands now.
+ */
+export interface KeepStale extends ErrorBody {
+  stale: string[];
+  review: KeepReview;
 }
 
 /** The answer to a review applied: what was dropped and made core, and the review after it. */

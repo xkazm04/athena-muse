@@ -8,11 +8,19 @@ itself stays readable). Applying drops the rows named in `drop` (into the trash,
 ADR 0039), moves the facts named in `core` to core (ADR 0038: only a fact, never an exchange) and keeps
 everything else as it is. The review is open once the project is delivered, and stays open once it is
 closed (tidying is still allowed there).
+
+A call applies to the words the person reviewed (ADR 0058). Each item carries `rev`, the revision of
+its words as listed; a decision names the revision of each id it drops or makes core (`revs`). One
+whose words changed since, or that names none (an older window), refuses the whole decision with
+409 `review_stale` and the review as it stands now. The decision is checked and applied in one
+transaction, so it lands whole or not at all.
 """
 
 from __future__ import annotations
 
 from typing import Any
+
+from starlette.responses import JSONResponse
 
 from athena.app import Daemon
 from athena.contracts import (
@@ -22,9 +30,11 @@ from athena.contracts import (
     KeepApplied,
     KeepItem,
     KeepReview,
+    KeepStale,
     MemoryRow,
 )
 from athena.errors import ApiError
+from athena.memory import memory_sha
 
 #: Why each suggestion is made, by kind and by who wrote it, in plain words.
 FACT_REASONS = {
@@ -39,6 +49,37 @@ EPISODE_REASON = (
     "An exchange of this project. The conversation stays readable either way; dropped, it no longer "
     "comes back in her recall."
 )
+#: Why a decision was refused as stale (ADR 0058), in plain words.
+STALE_REASON = (
+    "Some of these memories changed since you reviewed them, or the call did not say which version you "
+    "reviewed: read the review again. Nothing was changed."
+)
+#: How many hex characters of the words' digest a revision keeps: enough to tell any change apart.
+REV_LEN = 16
+
+
+def rev(text: str) -> str:
+    """The revision of a memory's words, as the review lists it (ADR 0058). Pure: equal words, equal
+    revision, whatever was stamped in between."""
+    return memory_sha(text)[:REV_LEN]
+
+
+class Stale(ApiError):
+    """409 `review_stale`: the answer carries which calls were stale and the current review (KeepStale)."""
+
+    def __init__(self, stale: list[str], current: KeepReview) -> None:
+        super().__init__("review_stale", STALE_REASON, status=409)
+        self.stale = stale
+        self.current = current
+
+    def response(self) -> JSONResponse:
+        body: KeepStale = {
+            "error": self.error,
+            "reason": self.reason,
+            "stale": self.stale,
+            "review": self.current,
+        }
+        return JSONResponse(body, status_code=self.status)
 
 
 def suggest(row: MemoryRow) -> tuple[FactSuggest, str]:
@@ -48,9 +89,9 @@ def suggest(row: MemoryRow) -> tuple[FactSuggest, str]:
     return "keep", FACT_REASONS.get(row.get("by", ""), FACT_UNKNOWN)
 
 
-def _item(row: MemoryRow) -> KeepItem:
+def _item(row: MemoryRow, words: dict[str, str]) -> KeepItem:
     said, why = suggest(row)
-    return {"memory": row, "suggest": said, "reason": why}
+    return {"memory": row, "suggest": said, "reason": why, "rev": rev(words[row["id"]])}
 
 
 def _open(daemon: Daemon, space_id: str) -> None:
@@ -63,13 +104,21 @@ def _open(daemon: Daemon, space_id: str) -> None:
 
 
 def review(daemon: Daemon, space_id: str) -> KeepReview:
-    """What the project would keep: its facts, newest first, then its newest exchanges."""
-    _open(daemon, space_id)
-    facts = daemon.memory.page(space_id, "fact", REVIEW_FACTS_MAX)
-    episodes = daemon.memory.page(space_id, "episode", REVIEW_EPISODES)
+    """What the project would keep: its facts, newest first, then its newest exchanges, each with the
+    revision of its words, all read in one snapshot."""
+    with daemon.store.tx() as db:
+        _open(daemon, space_id)
+        facts = daemon.memory.page(space_id, "fact", REVIEW_FACTS_MAX)
+        episodes = daemon.memory.page(space_id, "episode", REVIEW_EPISODES)
+        listed = [r["id"] for r in (*facts["rows"], *episodes["rows"])]
+        marks = ",".join("?" * len(listed))  # at most REVIEW_FACTS_MAX + REVIEW_EPISODES
+        words = {
+            r["id"]: r["text"]
+            for r in db.execute(f"SELECT id, text FROM memory WHERE id IN ({marks})", listed)
+        }
     out: KeepReview = {
         "space_id": space_id,
-        "items": [_item(r) for r in facts["rows"]] + [_item(r) for r in episodes["rows"]],
+        "items": [_item(r, words) for r in facts["rows"]] + [_item(r, words) for r in episodes["rows"]],
         "facts": facts["total"],
         "episodes": episodes["total"],
     }
@@ -89,23 +138,41 @@ def _ids(raw: Any, side: str) -> list[str]:
     return list(dict.fromkeys(raw))
 
 
+def _revs(raw: Any) -> dict[str, str]:
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict) or not all(isinstance(v, str) for v in raw.values()):
+        raise ApiError("bad_request", "send revs as an object: each memory id to the revision you reviewed")
+    if len(raw) > REVIEW_FACTS_MAX + REVIEW_EPISODES:
+        raise ApiError("bad_request", f"revs names at most {REVIEW_FACTS_MAX + REVIEW_EPISODES} memories")
+    return {str(k): v for k, v in raw.items()}
+
+
 def apply(daemon: Daemon, space_id: str, body: dict[str, Any]) -> KeepApplied:
-    """The person's calls: every id is checked first (this project's own memory; `core` names facts
-    only; nothing in both), then `drop` goes to the trash and `core` moves to core. Nothing changes
-    when one id does not read."""
-    _open(daemon, space_id)
-    drop, core = _ids(body.get("drop"), "drop"), _ids(body.get("core"), "core")
-    both = set(drop) & set(core)
-    if both:
-        raise ApiError("bad_request", "a memory is either dropped or made core, not both")
-    for mem_id in (*drop, *core):
-        rows = daemon.store.query("SELECT space_id, kind FROM memory WHERE id = ?", (mem_id,))
-        if not rows or rows[0]["space_id"] != space_id:
-            raise ApiError("unknown_ref", "no such memory in this project")
-        if mem_id in core and rows[0]["kind"] != "fact":
-            raise ApiError("bad_request", "only a fact goes to core; an exchange stays in its project")
-    for mem_id in drop:
-        daemon.memory.delete(space_id, mem_id)
-    for mem_id in core:
-        daemon.memory.make_core(space_id, mem_id)
+    """The person's calls, in one transaction: every id is checked first (this project's own memory;
+    `core` names facts only; nothing in both; the words as reviewed, ADR 0058), then `drop` goes to the
+    trash and `core` moves to core. Nothing changes when one call does not read, is stale, or the
+    work stops halfway."""
+    with daemon.store.tx() as db:
+        _open(daemon, space_id)
+        drop, core = _ids(body.get("drop"), "drop"), _ids(body.get("core"), "core")
+        revs = _revs(body.get("revs"))
+        both = set(drop) & set(core)
+        if both:
+            raise ApiError("bad_request", "a memory is either dropped or made core, not both")
+        stale: list[str] = []
+        for mem_id in (*drop, *core):
+            row = db.execute("SELECT space_id, kind, text FROM memory WHERE id = ?", (mem_id,)).fetchone()
+            if row is None or row["space_id"] != space_id:
+                raise ApiError("unknown_ref", "no such memory in this project")
+            if mem_id in core and row["kind"] != "fact":
+                raise ApiError("bad_request", "only a fact goes to core; an exchange stays in its project")
+            if revs.get(mem_id) != rev(row["text"]):
+                stale.append(mem_id)
+        if stale:
+            raise Stale(stale, review(daemon, space_id))
+        for mem_id in drop:
+            daemon.memory.delete(space_id, mem_id)
+        for mem_id in core:
+            daemon.memory.make_core(space_id, mem_id)
     return {"space_id": space_id, "dropped": drop, "made_core": core, "review": review(daemon, space_id)}
