@@ -32,6 +32,13 @@ what it claims. Each was reproduced with stand-in engines before it was changed:
   rules name addresses the redactor replaces. A mission's draft held because its recipient was outside
   a rule was replayed as if it could go alone. Reproduced: a reply held `recipient` live, judged, and
   no rule was kept with its example.
+- **An arm's engine was built once, at the start.** Local-only turned on during a replay did not stop
+  the cloud arm: every later example still went to it. A project closed after the replay was asked for
+  went on being replayed, a call per example, though a closed project starts nothing (ADR 0060).
+  Reproduced: both, with the scripted transport.
+- **The hold read an unknown engine as following Settings.** A project storing an engine this version
+  does not know (ADR 0059) was compared as if it ran on the Settings choice. A Settings choice naming
+  no engine let every held project's switch back to it through, since there was nothing to compare.
 - **A first message's subject was not read.** The live send reads the whole envelope last (ADR 0056,
   ADR 0057), subject and words together. The replay read the words only, so an amount nothing grounds
   in the subject of a first message went alone in a replay and would have waited live.
@@ -110,6 +117,23 @@ what it claims. Each was reproduced with stand-in engines before it was changed:
    subject is the conversation's, so only a first message's subject from the arm is read. Anything
    found there holds the draft (`risk`).
 
+8. **Each example builds its arms again, under the policy then, and a closed project replays nothing.**
+   - A replay starts only in a project that admits work (`admission.admit`, ADR 0060), and is admitted
+     again once the worker holds the project busy, so a close between the two ends it with no call.
+   - Each arm is built through the engine factory for each example (ADR 0032, ADR 0059: every HTTP
+     engine gets its client from `meta.http_client`; an unknown engine raises `UnknownEngine`). A refusal
+     then (local-only turned on, a key gone) ends the run `failed` with its reason and the cases so far.
+     No arm is ever built on another engine in its place.
+   - A rebuilt arm that resolves to another model than the run's (a Settings model changed under a
+     replay of the default) ends the run the same way: a replay compares one model per arm.
+9. **The hold fails closed on an engine it cannot name.**
+   - A project that stores an engine of its own runs on it, known or not. An unknown one runs on none:
+     it does not follow Settings, and a change of the Settings choice does not move it.
+   - A Settings choice that names no engine Athena can run (`engine.unknown_choice`) holds every
+     switch to it in a held project, with the factory's reason: no replay can pass on it.
+   - Switching anyway leaves its receipt as before; its target reads "the Settings choice, which names
+     no engine Athena can run".
+
 ## Consequences
 
 - A person who turns the hold on with few judged drafts cannot pass a replay until they judge more.
@@ -124,6 +148,10 @@ what it claims. Each was reproduced with stand-in engines before it was changed:
   the project's spending limits.
 - Three trials cost three times the calls. Unstable cases are only marked, not a refusal of their own:
   they already count against the agreement.
+- A replay makes no more model calls for building its arms each example: building an engine calls no
+  model. A long replay sees a policy change within one example.
+- [ADR 0059](0059-engines-fail-closed.md)'s last consequence (the hold reads an unknown project engine
+  as following Settings) is closed by §9.
 - The wire grows on both sides by:
   - `REPLAY_MIN`, `REPLAY_TRIALS_MAX`;
   - `ReplayCorpus` (`ReplayRun.corpus`, optional, with its `digest`);

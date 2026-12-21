@@ -57,7 +57,10 @@ The same kind of replay shows what reusing a report's layout saves.
 
 - **Two arms**, each an engine and a model, built through the engine factory: local-only and the
   endpoint allow-list apply, an engine that cannot run here is refused with the reason, and no arm falls
-  through to another engine.
+  through to another engine. Each example builds its arms again (ADR 0063): local-only turned on, a key
+  gone, or an arm that now resolves to another model ends the run `failed`, the cases so far kept.
+- **Only in a project that admits work** (ADR 0060): a closed project answers 409 `space_closed`, and
+  one closed before the replay's worker starts ends it with no call.
 - **Each arm reads exactly the example's redacted context.** Every call is ledgered on surface `replay`
   and held by the project's spending limits. Nothing is ever sent and no card is filed.
 - **Each answer is ruled as a live draft is**: the code's risks (never lines, unsupported claims, a
@@ -117,6 +120,10 @@ The same kind of replay shows what reusing a report's layout saves.
   - putting it back on the Settings choice;
   - changing the Settings choice while it follows Settings. The reason names the first three projects
     and counts the rest.
+
+  A project that stores an engine this version does not know (ADR 0059) runs on none: it follows no
+  Settings choice, and any move from it is a switch. A Settings choice that names no engine Athena can
+  run holds every switch to it, with the reason (ADR 0063).
 - **When it lets a switch through.** A project with fewer than 10 judged examples holds every switch:
   "Judge more of its drafts, or switch anyway" (ADR 0063). Otherwise the newest replay here with an arm
   on that engine and model, started in the last 30 days, decides. It passes when it:
@@ -187,7 +194,10 @@ The same kind of replay shows what reusing a report's layout saves.
   before coverage; an edit sent alone is no agreement, and a held edit no extra ask; a new example,
   one taken out, a mark changed within the same second and a run without a digest each void a pass;
   an engine that alternates its answers marked unstable over two trials, a forbidden trial shown and
-  failing its case, the trials refused outside 1 to 3, the Wilson lower bound as a table.
+  failing its case, the trials refused outside 1 to 3, the Wilson lower bound as a table; local-only
+  turned on mid-replay stopping the cloud arm at the next example, and a model moved mid-replay; a
+  closed project starting no replay, and one closed before its worker starts; a project on an unknown
+  engine following no Settings, and a Settings choice that names no engine held, then switched anyway.
 - `tests/test_replay_rules.py` (ADR 0063): the rules that held kept with the recipient read then and
   the topics redacted; a mission's held draft and a rehearsal's; each rule as `decide` reads it, as a
   table and against the live ruling; an example kept before rules, never agreeing by going alone; a

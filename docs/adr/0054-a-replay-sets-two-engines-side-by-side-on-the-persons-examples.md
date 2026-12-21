@@ -4,7 +4,8 @@ Status: accepted; amended 2026-12-21 by [ADR 0063](0063-a-replay-is-a-release-ga
 have waited, a replay reads every decline first, an arm passes only when the replay read the
 project's examples, at least 10 of them, and a replay may ask each arm 1 to 3 times per example, a
 forbidden trial failing the case and differing trials marking it unstable (§4, §5); each answer is
-also ruled by the channel's rules kept with its example, and read whole before it would go (§3)
+also ruled by the channel's rules kept with its example, and read whole before it would go (§3); each
+example builds its arms again under the policy then, and a closed project replays nothing (§2)
 Date: 2026-12-21
 
 ## Context

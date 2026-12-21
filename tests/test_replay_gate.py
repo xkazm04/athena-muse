@@ -14,7 +14,7 @@ from starlette.testclient import TestClient
 from athena import engine as engine_mod
 from athena.app import Daemon
 from athena.contracts import REPLAY_MIN, REPLAY_TRIALS_MAX, ROUTES, ReplayRun
-from athena.replay import examples
+from athena.replay import examples, hold
 from athena.replay import run as replays
 from connectors_kit import conforms
 from replay_kit import EDITED, SIGNED, ArmEngine, arms, careful, drafted, judge, seed, timid, wise
@@ -296,3 +296,134 @@ def test_a_summary_carries_the_lower_bound(daemon: Daemon, client: TestClient, h
     run = replay(client, held)
     assert run["arms"][1]["agreement"] == 100.0 and run["arms"][1]["agreement_low"] == 75.7
     assert run["arms"][0]["agreement_low"] == replays.wilson_low(run["arms"][0]["agreed"], 12)
+
+
+# --- engines built per case, under the policy as it is then ----------------------------------------------
+
+
+def guarded(monkeypatch: pytest.MonkeyPatch, **by_engine: Any) -> list[tuple[str, bool]]:
+    """`arms`, with the factory's local-only refusal kept: a stand-in for an engine whose words leave this
+    computer is refused while local-only is on. Answers each build as (engine, local-only then)."""
+    arms(monkeypatch, **by_engine)
+    stand_in = engine_mod.build_engine
+    built: list[tuple[str, bool]] = []
+
+    def build(keys: Any, *, stored: str = "", local_only: bool = False, **rest: Any) -> Any:
+        built.append((stored, local_only))
+        if local_only and engine_mod.leaves_device(stored):  # type: ignore[arg-type]
+            raise engine_mod.EngineError(engine_mod.local_only_refusal(stored))  # type: ignore[arg-type]
+        return stand_in(keys, stored=stored, local_only=local_only, **rest)
+
+    monkeypatch.setattr(engine_mod, "build_engine", build)
+    return built
+
+
+def test_local_only_turned_on_mid_replay_stops_the_cloud_arm_at_the_next_example(
+    daemon: Daemon, client: TestClient, held: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def turning_on(system: str, user: str) -> dict[str, Any]:
+        daemon.settings.set_local_only(True)
+        return wise(system, user)
+
+    built = guarded(
+        monkeypatch,
+        local=ArmEngine("local", "m", turning_on),
+        claude_api=ArmEngine("claude_api", CLAUDE, wise),
+    )
+    seed(daemon, held, rounds=3)
+    run = replay(client, held)
+    assert (run["state"], run["done"]) == ("failed", 0)
+    assert run["reason"].startswith("Local-only is on, and Claude API sends your words off this computer")
+    # built at the start and again for the first example, where local-only came on between the two arms
+    assert built[:4] == [("local", False), ("claude_api", False), ("local", False), ("claude_api", True)]
+    daemon.settings.set_local_only(False)
+    assert "did not finish (Local-only is on" in switch(client, held).json()["reason"]
+
+
+def test_an_engine_that_moves_to_another_model_mid_replay_stops_it(
+    daemon: Daemon, client: TestClient, held: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cloud = ArmEngine("claude_api", CLAUDE, wise)
+
+    def moving(system: str, user: str) -> dict[str, Any]:
+        cloud.model = "claude-haiku-5-5"  # as if ATHENA_MODEL changed under the running replay
+        return wise(system, user)
+
+    arms(monkeypatch, local=ArmEngine("local", "m", moving), claude_api=cloud)
+    seed(daemon, held, rounds=3)
+    run = replay(client, held)
+    assert run["state"] == "failed" and run["done"] == 0
+    assert run["reason"] == (
+        f"Claude API moved from {CLAUDE} to claude-haiku-5-5 while it replayed; a replay compares one "
+        "model per arm. The cases so far are kept."
+    )
+
+
+def test_a_closed_project_starts_no_replay(daemon: Daemon, client: TestClient, held: str) -> None:
+    seed(daemon, held, rounds=3)
+    assert client.post(ROUTES["space_phase"].format(id=held), json={"phase": "delivered"}).status_code == 200
+    assert client.post(ROUTES["space_phase"].format(id=held), json={"phase": "closed"}).status_code == 200
+    r = client.post(
+        ROUTES["space_replays"].format(id=held),
+        json={"arms": [{"engine": "local"}, {"engine": "claude_api"}]},
+    )
+    assert r.status_code == 409 and r.json()["error"] == "space_closed"
+    assert "no replay runs in it" in r.json()["reason"]
+    assert daemon.store.query("SELECT COUNT(*) FROM replay_runs")[0][0] == 0
+
+
+def test_a_project_closed_before_its_replay_starts_working_is_refused_there(
+    daemon: Daemon, client: TestClient, held: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seed(daemon, held, rounds=3)
+    later: list[Any] = []
+    monkeypatch.setattr(replays, "SPAWN", later.append)  # it is filed; its worker has not begun
+    started = client.post(
+        ROUTES["space_replays"].format(id=held),
+        json={"arms": [{"engine": "local"}, {"engine": "claude_api"}]},
+    ).json()
+    client.post(ROUTES["space_phase"].format(id=held), json={"phase": "delivered"})
+    assert client.post(ROUTES["space_phase"].format(id=held), json={"phase": "closed"}).status_code == 200
+    later[0]()
+    found = client.get(ROUTES["replay"].format(id=started["id"])).json()
+    assert (found["state"], found["done"]) == ("failed", 0) and "no replay runs in it" in found["reason"]
+
+
+# --- the hold reads a project's unknown engine as no engine ------------------------------------------------
+
+
+def test_a_project_on_an_unknown_engine_runs_on_none_and_follows_no_settings(
+    daemon: Daemon, client: TestClient, held: str
+) -> None:
+    seed(daemon, held, rounds=3)
+    daemon.store.run("UPDATE spaces SET engine = 'gemini' WHERE id = ?", (held,))  # a newer build's id
+    # moving it to the Settings choice was "no switch" while the unknown engine read as following Settings
+    r = client.post(ROUTES["space_engine"].format(id=held), json={"engine": "scripted"})
+    assert r.status_code == 409 and "Simulated has no replay here" in r.json()["reason"]
+    r = client.delete(ROUTES["space_engine"].format(id=held))
+    assert r.status_code == 409
+    # it runs on its own (unknown) engine, so a Settings change does not move it and it does not hold one
+    assert client.post(ROUTES["settings_engine"], json={"engine": "local"}).status_code == 200
+
+
+def test_putting_a_project_back_on_a_settings_engine_this_version_does_not_know_is_held(
+    daemon: Daemon, client: TestClient, held: str
+) -> None:
+    seed(daemon, held, rounds=3)
+    assert client.post(ROUTES["space_engine"].format(id=held), json={"engine": "scripted"}).status_code == 200
+    daemon.settings.set("engine", "gemini")
+    r = client.delete(ROUTES["space_engine"].format(id=held))
+    assert r.status_code == 409
+    assert r.json()["reason"].startswith(
+        "This project replays before switching, and the Settings choice names no engine Athena can run "
+        '(The engine chosen in Settings ("gemini") is one this version of Athena does not know'
+    )
+    assert r.json()["reason"].endswith(
+        "No replay can pass on it: choose an engine in Settings, or switch anyway."
+    )
+    r = client.delete(ROUTES["space_engine"].format(id=held) + "?override=true")
+    assert r.status_code == 200 and daemon.spaces.engine_of(held) is None
+    (receipt,) = daemon.store.query(
+        "SELECT * FROM receipts WHERE space_id = ? AND action = ?", (held, hold.ACTION)
+    )
+    assert receipt["target"] == "the Settings choice, which names no engine Athena can run"

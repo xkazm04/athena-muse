@@ -3,9 +3,13 @@ anything.
 
 Each arm is an engine and a model, built through the engine factory with the rules every surface keeps:
 local-only refuses an engine whose words leave the computer, an engine that cannot run here is refused
-with the reason, and no arm ever falls through to another engine (ADR 0032, ADR 0034). Each call goes
-through the one ledgered door (`call_measured`, surface `replay`), so the project's spending limits
-hold it like any other call (ADR 0043).
+with the reason, and no arm ever falls through to another engine (ADR 0032, ADR 0034). The factory gives
+every HTTP engine its client from `meta.http_client` (ADR 0059). An arm is built again for each example,
+under the policy as it is then: local-only turned on, a key gone or an engine that now resolves to
+another model stops the run with the reason, the cases so far kept (ADR 0063). A replay starts only in a
+project that admits work (`admission.admit`, ADR 0060). Each call goes through the one ledgered door
+(`call_measured`, surface `replay`), so the project's spending limits hold it like any other call
+(ADR 0043).
 
 For each example, newest judgement first, each arm is sent exactly what the example kept of what the
 model read (redacted, ADR 0053) and its answer is ruled as a live draft is:
@@ -60,6 +64,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, cast
 
+from athena import admission
 from athena import engine as engine_mod
 from athena.clock import mint, now_iso
 from athena.contracts import (
@@ -99,6 +104,7 @@ RUN_PREFIX = "rpl_"
 REPLAYS_KEPT = 20  # a project's newest replay runs kept
 MODEL_MAX = 100
 APP_CLOSED = "The app closed while it ran; the cases so far are kept."
+REPLAYS_NOTHING = "no replay runs in it"  # what a closed project refuses (ADR 0060)
 NO_DRAFT = "It answered without a draft in the shape asked."
 _WORD = re.compile(r"\w+")
 #: The signed limit an Auto replay rules under, and the moment it rules at: one send left, never ended.
@@ -418,6 +424,29 @@ def build(daemon: Daemon, keys: KeyStore, arm: Arm, transport: Any = None) -> En
         raise ApiError("engine_unavailable", e.reason) from e
 
 
+def again(daemon: Daemon, keys: KeyStore, asked: Arm, ran: Arm, transport: Any = None) -> Engine:
+    """An arm's engine built again for the next example, under the policy as it is now (ADR 0063).
+    Raises EngineError, so the run ends `failed` with its cases kept, when the factory refuses it now
+    (local-only turned on, a key gone, an engine this version does not know) or it resolves to another
+    model than the run's arm: a replay compares one model per arm."""
+    try:
+        engine = build(daemon, keys, asked, transport)
+    except ApiError as e:
+        raise EngineError(e.reason) from e
+    if engine.model != ran.model:
+        raise EngineError(
+            f"{engine_mod.LABELS[ran.engine]} moved from {ran.model} to {engine.model} while it replayed; "
+            "a replay compares one model per arm"
+        )
+    return engine
+
+
+def _closed(engine: Engine) -> None:
+    close = getattr(engine, "close", None)
+    if callable(close):
+        close()
+
+
 def start(
     daemon: Daemon,
     keys: KeyStore,
@@ -425,9 +454,10 @@ def start(
     body: dict[str, Any],
     transport: Any = None,
 ) -> ReplayRun:
-    """Checks the arms and the examples, builds both engines (a refusal answers now), files the run and
-    works it off the caller's thread. One replay per project at a time."""
-    daemon.spaces.get(space_id)
+    """Checks the project (it must admit work), the arms and the examples, builds both engines (a
+    refusal answers now), files the run and works it off the caller's thread. One replay per project at
+    a time."""
+    admission.admit(daemon, space_id, REPLAYS_NOTHING)
     pair = arms_of(body)
     limit = body.get("limit", REPLAY_MAX)
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= REPLAY_MAX:
@@ -444,6 +474,9 @@ def start(
         raise ApiError("bad_request", "this project has no judged examples to replay yet")
     engines = [build(daemon, keys, arm, transport) for arm in pair]
     arms = [Arm(arm.engine, e.model) for arm, e in zip(pair, engines, strict=True)]
+    simulated = [e.simulated for e in engines]
+    for engine in engines:  # each example builds its own, under the policy then
+        _closed(engine)
     run_id = mint(RUN_PREFIX)
     with _guard:
         if space_id in _running:
@@ -456,13 +489,13 @@ def start(
         "space_id": space_id,
         "state": "running",
         "started": now_iso(),
-        "simulated": any(e.simulated for e in engines),
+        "simulated": any(simulated),
         "bar": bar,
         "trials": trials,
         "examples": len(chosen),
         "done": 0,
         "corpus": corpus_of(kept, chosen, digest),
-        "arms": [summary(a, e.simulated, [], bar) for a, e in zip(arms, engines, strict=True)],
+        "arms": [summary(a, s, [], bar) for a, s in zip(arms, simulated, strict=True)],
         "cases": [],
     }
     try:
@@ -470,7 +503,7 @@ def start(
     except BaseException:
         _release(space_id, run_id)
         raise
-    SPAWN(lambda: work(daemon, run_id, arms, engines, chosen))
+    SPAWN(lambda: work(daemon, keys, run_id, (pair, arms, simulated), chosen, transport))
     return view(record, cases=False)
 
 
@@ -482,10 +515,18 @@ def _release(space_id: str, run_id: str) -> None:
 
 
 def work(
-    daemon: Daemon, run_id: str, arms: list[Arm], engines: list[Engine], chosen: list[dict[str, Any]]
+    daemon: Daemon,
+    keys: KeyStore,
+    run_id: str,
+    sides: tuple[tuple[Arm, ...] | list[Arm], list[Arm], list[bool]],
+    chosen: list[dict[str, Any]],
+    transport: Any = None,
 ) -> None:
-    """Replays each example on each arm in turn, saving after each example. The project is held busy
-    while it runs: erasing it is refused until the replay ends."""
+    """Replays each example on each arm in turn, saving after each example. `sides` is (each arm as
+    asked, as it resolved at the start, whether it is simulated). Each arm is built again for each
+    example (`again`). The project is held busy while it runs: erasing or closing it is refused until
+    the replay ends, and it is admitted again once held."""
+    asked, arms, simulated = sides
     record = _load(daemon, run_id)
     if record is None:
         return
@@ -493,13 +534,21 @@ def work(
     trials = int(record.get("trials", 1))
     try:
         with daemon.busy.turn(space_id):
+            # Again once held: a close between the start and this hold is refused here (ADR 0060).
+            admission.admit(daemon, space_id, REPLAYS_NOTHING)
             for example in chosen:
-                pair = [
-                    combined([_trial(daemon, e, space_id, example) for _ in range(trials)]) for e in engines
-                ]
+                pair: list[ReplayArmCase] = []
+                for wanted, ran in zip(asked, arms, strict=True):
+                    engine = again(daemon, keys, wanted, ran, transport)
+                    try:
+                        pair.append(
+                            combined([_trial(daemon, engine, space_id, example) for _ in range(trials)])
+                        )
+                    finally:
+                        _closed(engine)
                 record["cases"].append(_case(example, pair))
                 record["done"] += 1
-                _summarise(record, arms, engines)
+                _summarise(record, arms, simulated)
                 _save(daemon, record)
         record["state"] = "done"
     except EngineError as e:
@@ -511,7 +560,7 @@ def work(
         record.update(state="failed", reason=f"It stopped on an error ({type(e).__name__}).")
     finally:
         record["ended"] = now_iso()
-        _summarise(record, arms, engines)
+        _summarise(record, arms, simulated)
         if daemon.spaces.exists(space_id):
             _save(daemon, record)
         _release(space_id, run_id)
@@ -546,11 +595,11 @@ def _case(example: dict[str, Any], pair: list[ReplayArmCase]) -> ReplayCase:
     return out
 
 
-def _summarise(record: dict[str, Any], arms: list[Arm], engines: list[Engine]) -> None:
+def _summarise(record: dict[str, Any], arms: list[Arm], simulated: list[bool]) -> None:
     covered, bar = short_of(record) is None, int(record["bar"])
     record["arms"] = [
-        summary(arm, engine.simulated, [c["arms"][i] for c in record["cases"]], bar, covered=covered)
-        for i, (arm, engine) in enumerate(zip(arms, engines, strict=True))
+        summary(arm, sim, [c["arms"][i] for c in record["cases"]], bar, covered=covered)
+        for i, (arm, sim) in enumerate(zip(arms, simulated, strict=True))
     ]
 
 

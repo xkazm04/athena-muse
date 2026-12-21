@@ -97,11 +97,19 @@ def _named(engine_id: EngineId, model: str) -> str:
     return label if engine_id == "scripted" else f"{label} ({model})"
 
 
-def _own(daemon: Daemon, space_id: str) -> tuple[EngineId, str] | None:
+def _stores_own(daemon: Daemon, space_id: str) -> bool:
+    """Whether the project stores an engine of its own, known to this version or not: then the Settings
+    choice does not move it (ADR 0059: an unknown one is kept, and stops its turns)."""
     own = daemon.spaces.engine_of(space_id)
-    if own is None or own[0] not in engine_mod.ENGINES:
+    return own is not None and bool(own[0].strip())
+
+
+def _own(daemon: Daemon, space_id: str) -> tuple[EngineId, str] | None:
+    """The project's own engine and model; None when it stores none, or one this version does not know."""
+    own = daemon.spaces.engine_of(space_id)
+    engine_id = engine_mod.known(own[0]) if own is not None else None
+    if own is None or engine_id is None:
         return None
-    engine_id: EngineId = own[0]  # narrowed by the check above
     return engine_id, _model(engine_id, own[1])
 
 
@@ -115,8 +123,25 @@ def settings_engine(daemon: Daemon, keys: KeyStore) -> tuple[EngineId, str] | No
 
 
 def runs_on(daemon: Daemon, keys: KeyStore, space_id: str) -> tuple[EngineId, str] | None:
-    """The engine and model the project runs on now: its own, else the Settings choice's."""
-    return _own(daemon, space_id) or settings_engine(daemon, keys)
+    """The engine and model the project runs on now: its own when it stores one, else the Settings
+    choice's. None when that names no engine this version can run (an unknown id, ADR 0059): the project
+    runs on none, never on the Settings choice in its place, so any move from it is a switch."""
+    if _stores_own(daemon, space_id):
+        return _own(daemon, space_id)
+    return settings_engine(daemon, keys)
+
+
+def _unrunnable(daemon: Daemon, keys: KeyStore) -> str:
+    """Why the Settings choice names no engine, in its own words (an unknown id, a bad pin)."""
+    try:
+        engine_mod.choose(keys, daemon.settings.engine_choice())
+    except engine_mod.EngineError as e:
+        return e.reason.rstrip(".")
+    return "it resolves to nothing"
+
+
+#: A receipt's target when the person put a held project back on a Settings choice that runs nothing.
+NO_ENGINE = "the Settings choice, which names no engine Athena can run"
 
 
 def _verdict(row: Any, arm: dict[str, Any], bar: int, digest: str) -> str | None:
@@ -144,8 +169,14 @@ def reason(daemon: Daemon, keys: KeyStore, space_id: str, to: tuple[EngineId, st
     """Why moving the project to `to` (an engine and model, "" for the engine's default) is held, in
     plain words; None when it is not."""
     held = setting(daemon, space_id)
-    if not held["on"] or to is None:
+    if not held["on"]:
         return None
+    if to is None:  # the Settings choice names no engine: no replay can pass on it (ADR 0063)
+        return (
+            "This project replays before switching, and the Settings choice names no engine Athena can run "
+            f"({_unrunnable(daemon, keys)}). No replay can pass on it: choose an engine in Settings, or "
+            "switch anyway."
+        )
     engine_id, model = to[0], _model(*to)
     if runs_on(daemon, keys, space_id) == (engine_id, model):
         return None
@@ -185,21 +216,22 @@ def followers(daemon: Daemon, keys: KeyStore, to: tuple[EngineId, str] | None) -
     """(project, reason) for each project that follows the Settings choice and holds a move to `to`."""
     out: list[tuple[str, str]] = []
     for row in daemon.store.query("SELECT id, name FROM spaces WHERE replay_hold = 1 ORDER BY created, id"):
-        if _own(daemon, row["id"]) is not None:
-            continue  # it runs on its own engine: the Settings choice does not move it
+        if _stores_own(daemon, row["id"]):
+            continue  # it runs on its own engine, known or not: the Settings choice does not move it
         why = reason(daemon, keys, row["id"], to)
         if why is not None:
             out.append((str(row["id"]), f"{row['name']}: {why}"))
     return out
 
 
-def overridden(daemon: Daemon, space_id: str, to: tuple[EngineId, str], why: str) -> None:
-    """The person switched over the hold: a receipt in the project says to what and why it was held."""
+def overridden(daemon: Daemon, space_id: str, to: tuple[EngineId, str] | None, why: str) -> None:
+    """The person switched over the hold: a receipt in the project says to what and why it was held.
+    `to` None is a Settings choice that names no engine."""
     daemon.receipts.write(
         space_id=space_id,
         actor="person",
         action=ACTION,
-        target=_named(to[0], _model(*to)),
+        target=_named(to[0], _model(*to)) if to is not None else NO_ENGINE,
         summary="Switched this project's engine without a passing replay",
         outcome="ok",
         reason=why,
