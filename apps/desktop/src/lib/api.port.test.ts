@@ -312,3 +312,71 @@ describe("people (ADR 0066)", () => {
     await expect(api.acceptOffer("inv_3", "N")).rejects.toMatchObject({ status: 410, reason: "This invitation ran out." });
   });
 });
+
+const notBuilt = (reason: string) =>
+  fetchMock.mockImplementationOnce(() =>
+    Promise.resolve(new Response(JSON.stringify({ error: "not_built", reason }), { status: 501 })),
+  );
+
+describe("the project build-up (ADR 0080)", () => {
+  it("builds every route", async () => {
+    answer({ buildups: [{ id: "bld_1" }] });
+    expect(await api.buildUps()).toEqual([{ id: "bld_1" }]);
+    expect(await called(() => api.startBuildUp({ sentence: "Plan the release date.", grows: "spc_1" }))).toEqual({
+      method: "POST",
+      url: "/buildups",
+      body: { sentence: "Plan the release date.", grows: "spc_1" },
+    });
+    expect(await called(() => api.buildUp("bld_1"))).toEqual({ method: "GET", url: "/buildups/bld_1" });
+    expect(await called(() => api.abandonBuildUp("bld_1"))).toEqual({ method: "DELETE", url: "/buildups/bld_1" });
+    expect(await called(() => api.answerBuildUp("bld_1", "risk", { values: ["slip"], note: "two weeks" }))).toEqual({
+      method: "PUT",
+      url: "/buildups/bld_1/answers/risk",
+      body: { values: ["slip"], note: "two weeks" },
+    });
+    expect(await called(() => api.decideForMe("bld_1", "risk"))).toEqual({
+      method: "POST",
+      url: "/buildups/bld_1/answers/risk/decide",
+    });
+    expect(await called(() => api.notSureYet("bld_1", "risk"))).toEqual({
+      method: "POST",
+      url: "/buildups/bld_1/answers/risk/assume",
+    });
+    expect(await called(() => api.decideTheRest("bld_1"))).toEqual({ method: "POST", url: "/buildups/bld_1/decide-rest" });
+    expect(await called(() => api.signBuildUp("bld_1", 7))).toEqual({
+      method: "POST",
+      url: "/buildups/bld_1/sign",
+      body: { rev: 7 },
+    });
+    expect(await called(() => api.spaceWorkspace("spc_1"))).toEqual({ method: "GET", url: "/spaces/spc_1/workspace" });
+  });
+
+  it("streams the say events in order", async () => {
+    const lines = [
+      { type: "start", turn_id: "t1", seq: 1, engine: "scripted", simulated: true },
+      { type: "text", turn_id: "t1", seq: 2, delta: "I read this as" },
+      { type: "buildup", turn_id: "t1", seq: 3, buildup: { id: "bld_1" } },
+      { type: "done", turn_id: "t1", seq: 4, waiting: false },
+    ];
+    fetchMock.mockImplementationOnce(() =>
+      Promise.resolve(new Response(lines.map((l) => JSON.stringify(l)).join("\n") + "\n", { status: 200 })),
+    );
+    const seen: string[] = [];
+    await api.buildUpSay("bld_1", {}, (e) => seen.push(e.type));
+    expect(seen).toEqual(["start", "text", "buildup", "done"]);
+    const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
+    expect([url, init.method, init.body]).toEqual(["http://127.0.0.1:1/buildups/bld_1/say", "POST", "{}"]);
+  });
+
+  it("tells a planned route from a failure", async () => {
+    notBuilt("Not built yet: the buildup-engine track builds Decide the rest.");
+    const refused = await api.decideTheRest("bld_1").catch((e: unknown) => e);
+    expect(api.isNotBuilt(refused)).toBe(true);
+    expect(refused).toMatchObject({ status: 501, reason: "Not built yet: the buildup-engine track builds Decide the rest." });
+    fetchMock.mockImplementationOnce(() =>
+      Promise.resolve(new Response(JSON.stringify({ error: "unknown_ref", reason: "no such build-up" }), { status: 404 })),
+    );
+    expect(api.isNotBuilt(await api.buildUp("bld_9").catch((e: unknown) => e))).toBe(false);
+    expect(api.isNotBuilt(new Error("x"))).toBe(false);
+  });
+});

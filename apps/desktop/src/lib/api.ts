@@ -167,8 +167,19 @@ import {
   type SpendCapsBody,
   type SpendView,
   type TwinRuleBody,
+  // the project build-up (ADR 0080)
+  type AnswerBody,
+  type BuildUp,
+  type BuildUpAbandoned,
+  type BuildUpEvent,
+  type BuildUpList,
+  type BuildUpSayBody,
+  type BuildUpSignBody,
+  type BuildUpSigned,
+  type NewBuildUpBody,
+  type WorkspaceSpec,
 } from "./contract";
-import { request, streamNdjson } from "./daemon";
+import { DaemonError, request, streamNdjson } from "./daemon";
 import type { DeviceKind, DevicesView, Grant, JoinView, OverlayPeers, PairingWindow } from "./fleet";
 
 export interface SpaceDraft {
@@ -618,3 +629,39 @@ export const sendMessage = (peerId: string, text: string) =>
     { text },
   );
 export { peerTurn as turn } from "./relay";
+
+// --- what the Lumen port adds (docs/concepts/next-gen-ui/PORT.md, "Contract") -------------------------
+
+/** A route the contract names before its track builds it answers 501 `not_built` with that track in its
+ *  reason (ADR 0080); a window shows the control as planned, with the reason, instead of an error. */
+export const isNotBuilt = (e: unknown): e is DaemonError => e instanceof DaemonError && e.error === "not_built";
+
+// The project build-up (ADR 0080): one sentence, a few questions, one signature.
+export const buildUps = async () => (await request<BuildUpList>("GET", ROUTES.buildups)).buildups;
+/** Starts from the sentence; `grows` names a project to grow, so only what changed is asked. Read it
+ *  with `buildUpSay` next. */
+export const startBuildUp = (body: NewBuildUpBody) => request<BuildUp>("POST", ROUTES.buildups, body);
+export const buildUp = (id: string) => request<BuildUp>("GET", path(ROUTES.buildup, { id }));
+export const abandonBuildUp = (id: string) => request<BuildUpAbandoned>("DELETE", path(ROUTES.buildup, { id }));
+/** With no body Athena reads the sentence (again, after `stopped`); with `question` and `text`, the
+ *  person's own words as that answer. Her narration streams, then the build-up after each step. */
+export const buildUpSay = (
+  id: string,
+  body: BuildUpSayBody,
+  onEvent: (e: BuildUpEvent) => void,
+  signal?: AbortSignal,
+) => streamNdjson<BuildUpEvent>("POST", path(ROUTES.buildup_say, { id }), body, onEvent, signal);
+/** Answers, or changes an answer; `last.pruned` names the answers that no longer apply. */
+export const answerBuildUp = (id: string, question: string, body: AnswerBody) =>
+  request<BuildUp>("PUT", path(ROUTES.buildup_answer, { id, question }), body);
+/** Decide for me: Athena answers this one with her suggestion (source `athena`). */
+export const decideForMe = (id: string, question: string) =>
+  request<BuildUp>("POST", path(ROUTES.buildup_decide, { id, question }));
+/** Not sure yet: Athena assumes, and the signature lists it to confirm later (source `assumed`). */
+export const notSureYet = (id: string, question: string) =>
+  request<BuildUp>("POST", path(ROUTES.buildup_assume, { id, question }));
+export const decideTheRest = (id: string) => request<BuildUp>("POST", path(ROUTES.buildup_decide_rest, { id }));
+/** The one signature: `rev` is the revision whose signature the person saw (409 `review_stale` if not). */
+export const signBuildUp = (id: string, rev: number) =>
+  request<BuildUpSigned>("POST", path(ROUTES.buildup_sign, { id }), { rev } satisfies BuildUpSignBody);
+export const spaceWorkspace = (id: string) => request<WorkspaceSpec>("GET", path(ROUTES.space_workspace, { id }));

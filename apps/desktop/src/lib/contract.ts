@@ -109,7 +109,9 @@ export type ErrorWord =
   /** ADR 0055: the project replays before switching, and the new engine has not passed. */
   | "switch_held"
   /** ADR 0058: a delivery review's call names words that changed since, or no revision. */
-  | "review_stale";
+  | "review_stale"
+  /** ADR 0080: the contract names this route, and the track that builds it has not yet (501). */
+  | "not_built";
 export type EngineId = "muse" | "muse_code" | "claude_code" | "claude_api" | "local" | "scripted";
 /**
  * Where the model key rests (ADR 0033): `sealed` is DPAPI or the OS keystore; `file` is not encrypted.
@@ -3355,6 +3357,385 @@ export interface InboxAnswer {
   result: ReceiveStatus;
 }
 
+// --- the project build-up (ADR 0080, docs/concepts/next-gen-ui/FRAMEWORK.md) ------------------------
+// One sentence becomes a workspace through a few questions, each of which visibly changes the blueprint.
+// Athena writes the plan under this schema; the daemon computes the budget, the blueprint for any set
+// of answers, the picture's counts and the signature. The 50 golden paths map onto BuildUpPlan.
+
+/** FRAMEWORK §3: the question budget is capped to 2-9; a ceiling, not a target. */
+export const BUDGET_MIN = 2;
+export const BUDGET_MAX = 9;
+export const BUILDUP_SENTENCE_MAX = 600;
+export const BUILDUP_TITLE_MAX = 40;
+/** A blueprint part's label, read whole at L0. */
+export const PART_LABEL_MAX = 42;
+export const OPTION_LABEL_MAX = 64;
+
+/** FRAMEWORK §2; `one_off` is the framework's "one-off". */
+export type ProfileRecurrence = "one_off" | "recurring" | "ongoing";
+export type ProfileHorizon = "hours" | "weeks" | "months";
+export type ProfileExpertise = "novice" | "practitioner" | "expert";
+export type ProfileEvidence = "numbers" | "documents" | "images" | "places" | "people" | "time" | "text";
+/** FRAMEWORK §3: the terms of `2 + stakes + reversibility + unknowns + min(parties, 2) + sensitivity`. */
+export type BudgetTermName = "base" | "stakes" | "reversibility" | "unknowns" | "parties" | "sensitivity";
+/** FRAMEWORK §5: how the person answers. */
+export type IntakeMode = "interview" | "pick" | "calibrate" | "sort" | "place" | "converse" | "import";
+/** FRAMEWORK §6: how the plan is drawn while it forms. */
+export type Archetype = "flow" | "pipeline" | "matrix" | "canvas" | "map" | "ledger" | "timeline";
+/** FRAMEWORK §4, in the order a build-up asks them; `quality` is the quality bar, `after` after delivery. */
+export type QuestionModule =
+  | "outcome"
+  | "evidence"
+  | "method"
+  | "quality"
+  | "privacy"
+  | "autonomy"
+  | "audience"
+  | "cadence"
+  | "budget"
+  | "after";
+/** The engine's four kinds, then the kinds a project registers for its intake: a registered kind still
+ *  resolves to the question's options; its stage is `material`, what the person did there `payload`. */
+export type QuestionKind = "choice" | "multi" | "scale" | "assume" | "pick" | "calibrate" | "sort" | "place";
+/** The person; Athena asked to decide; Athena's assumption ("Not sure yet"); the person's own words as
+ *  Athena read them; an earlier build-up of the project it grows. */
+export type AnswerSource = "you" | "athena" | "assumed" | "note" | "memory";
+export type PartRole = "source" | "tile" | "output";
+export type PartSourceKind = "app" | "file" | "mail" | "web" | "device" | "you";
+/** A tile's drawing (the glyph library of the prototype's journey.js, viewBox 120 x 64). */
+export type PartGlyph =
+  | "graph"
+  | "dist"
+  | "list"
+  | "spark"
+  | "lanes"
+  | "map"
+  | "image"
+  | "triptych"
+  | "matrix"
+  | "curve"
+  | "flow"
+  | "doc"
+  | "people"
+  | "range"
+  | "steps"
+  | "timeline"
+  | "gallery"
+  | "check"
+  | "gauge"
+  | "code"
+  | "question";
+/** `set` by an answer; `live` once signed; `ghost` a guess or a preview (dashed); `assumed` from an
+ *  assumed answer; `warm` when what it carries leaves this computer; `needs_signature` an output that
+ *  waits for the person's. */
+export type PartState = "set" | "live" | "ghost" | "assumed" | "warm" | "needs_signature";
+export type ConditionOp = "is" | "has" | "not";
+/** FRAMEWORK §9. */
+export type DevelopPath = "grow" | "reuse" | "close";
+export type BuildUpState = "reading" | "asking" | "ready" | "signed";
+
+/** How Athena reads the request (FRAMEWORK §2), shown at L1 as "How I read your request". */
+export interface Profile {
+  /** 0 low, 1 medium, 2 high, 3 regulated */
+  stakes: number;
+  /** 0 drafts only, 1 some outbound, 2 irreversible */
+  reversibility: number;
+  /** 0 clear, 1 partial, 2 open */
+  unknowns: number;
+  /** 0 just me, 1 one other, 2 several, 3 public */
+  parties: number;
+  /** 0 public, 1 personal, 2 special */
+  sensitivity: number;
+  recurrence: ProfileRecurrence;
+  horizon: ProfileHorizon;
+  expertise: ProfileExpertise;
+  /** the dominant first */
+  evidence: ProfileEvidence[];
+}
+export interface BudgetTerm {
+  term: BudgetTermName;
+  /** `parties` counts at most 2 */
+  value: number;
+}
+/** Computed by the daemon from the profile, never by a model: `raw` sums `terms`, `ceiling` caps it. */
+export interface Budget {
+  ceiling: number;
+  raw: number;
+  terms: BudgetTerm[];
+}
+/** A list holds when every condition does; one on an unanswered question does not hold. */
+export interface Condition {
+  question: string;
+  op: ConditionOp;
+  value: string;
+}
+/** Where a part stands, as its archetype reads it; omitted hints are the archetype's own. */
+export interface PartLayout {
+  w?: number;
+  h?: number;
+  group?: string;
+  order?: number;
+  at?: string;
+}
+/** A part as planned: without `when` and added by no option it is there from the first sketch; with
+ *  `when`, while that holds; chosen options then add and drop, in question order. */
+export interface PlanPart {
+  id: string;
+  role: PartRole;
+  label: string;
+  detail?: string;
+  kind?: PartSourceKind;
+  glyph?: PartGlyph;
+  gate?: boolean;
+  when?: Condition[];
+  layout?: PartLayout;
+}
+export interface PartChange {
+  part: string;
+  label?: string;
+  detail?: string;
+  layout?: PartLayout;
+  gate?: boolean;
+}
+/** A locked option shows its rule and changes nothing; a required one (multi) is always chosen. */
+export interface QuestionOption {
+  value: string;
+  label: string;
+  short?: string;
+  detail?: string;
+  /** what Athena says once it is chosen; the picture's preview on hover */
+  says?: string;
+  required?: boolean;
+  /** the rule, in plain words */
+  locked?: string;
+  adds?: string[];
+  drops?: string[];
+  changes?: PartChange[];
+}
+export interface MaterialItem {
+  id: string;
+  label: string;
+  detail?: string;
+  file?: string;
+  group?: string;
+  fields?: Record<string, string>;
+  at?: number[];
+}
+/** A registered kind's stage: typed for pick, calibrate, sort and place; `extra` for a project's own. */
+export interface KindMaterial {
+  items: MaterialItem[];
+  buckets?: string[];
+  verdicts?: string[];
+  extra?: Record<string, unknown>;
+}
+export interface MaterialMark {
+  item: string;
+  x: number;
+  y: number;
+  note?: string;
+}
+/** What the person did in a registered kind, beside the option it came to. */
+export interface KindPayload {
+  order?: string[];
+  buckets?: Record<string, string[]>;
+  verdicts?: Record<string, string>;
+  marks?: MaterialMark[];
+  corrections?: Record<string, Record<string, string>>;
+  point?: number;
+  extra?: Record<string, unknown>;
+}
+/** One question of the plan (FRAMEWORK §4); it earns its place only if an option changes the blueprint. */
+export interface Question {
+  id: string;
+  module: QuestionModule;
+  kind: QuestionKind;
+  ask: string;
+  short?: string;
+  /** "Why I ask" */
+  why: string;
+  /** assume: what Athena will assume */
+  statement?: string;
+  /** scale: its two ends */
+  ends?: string[];
+  /** several for multi, each required one among them */
+  suggest: string[];
+  because: string;
+  options: QuestionOption[];
+  when?: Condition[];
+  material?: KindMaterial;
+}
+export interface DevelopDefault {
+  path: DevelopPath;
+  why: string;
+}
+/** The golden path a scripted plan replays, so the showcase can label it. */
+export interface PlanExample {
+  n: number;
+  id: string;
+  persona: string;
+  basis: string[];
+}
+export interface BuildUpPlan {
+  title: string;
+  request: string;
+  domain?: string;
+  profile: Profile;
+  budget: Budget;
+  intake: IntakeMode;
+  archetype: Archetype;
+  /** in module order; at most `budget.ceiling` */
+  questions: Question[];
+  parts: PlanPart[];
+  gates: string[];
+  locks: string[];
+  develop: DevelopDefault;
+  done: string[];
+  /** a scripted replay of a golden path; omitted for a real plan */
+  example?: PlanExample;
+}
+export interface Answer {
+  question: string;
+  /** option values; one but for multi */
+  values: string[];
+  source: AnswerSource;
+  note?: string;
+  payload?: KindPayload;
+  at: string;
+}
+export interface BlueprintPart extends PlanPart {
+  state: PartState;
+}
+export interface BlueprintLink {
+  from: string;
+  to: string;
+  state?: PartState;
+}
+export interface Blueprint {
+  parts: BlueprintPart[];
+  links: BlueprintLink[];
+}
+/** Athena's picture: the need, what you get and when, what she does and what you decide, what happens
+ *  behind the scenes, and how well she understands the project (whole percent). */
+export interface Picture {
+  need: string;
+  get: string[];
+  when?: string;
+  does: string[];
+  decide: string[];
+  behind: string[];
+  understanding: number;
+}
+/** What the last answer changed: parts added, dropped and changed, answers pruned. */
+export interface BuildUpChange {
+  question: string;
+  added: string[];
+  dropped: string[];
+  changed: string[];
+  pruned: string[];
+}
+export interface AccessGrant {
+  part: string;
+  label: string;
+  kind: PartSourceKind;
+  access: "read";
+}
+export interface AssumedLine {
+  question: string;
+  line: string;
+}
+/** The one signature that builds the workspace; `rev` is the build-up revision it shows. */
+export interface AccessSignature {
+  grants: AccessGrant[];
+  checks: string[];
+  assumptions: AssumedLine[];
+  gates: string[];
+  rev: number;
+}
+export interface CarryLine {
+  question: string;
+  line: string;
+}
+export interface BuildUp {
+  /** `bld_...` */
+  id: string;
+  sentence: string;
+  state: BuildUpState;
+  rev: number;
+  plan?: BuildUpPlan;
+  answers: Answer[];
+  current?: string;
+  blueprint: Blueprint;
+  picture?: Picture;
+  last?: BuildUpChange;
+  signature?: AccessSignature;
+  carry: CarryLine[];
+  grows?: string;
+  space_id?: string;
+  engine: EngineId;
+  /** scripted: a golden path replayed, labelled as simulated */
+  simulated: boolean;
+  /** the engine stopped reading, in plain words; say again to retry */
+  stopped?: string;
+  created: string;
+  updated: string;
+}
+export interface BuildUpList {
+  buildups: BuildUp[];
+}
+export interface BuildUpAbandoned {
+  id: string;
+  abandoned: true;
+}
+export interface NewBuildUpBody {
+  sentence: string;
+  grows?: string;
+}
+/** POST /buildups/{id}/say: nothing reads the sentence; `question` and `text` read own words. */
+export interface BuildUpSayBody {
+  question?: string;
+  text?: string;
+}
+/** PUT /buildups/{id}/answers/{question}: an answer or a change to one; answers that no longer apply
+ *  are pruned. */
+export interface AnswerBody {
+  values: string[];
+  note?: string;
+  payload?: KindPayload;
+}
+/** POST /buildups/{id}/sign: the revision shown; another answers 409 `review_stale`. */
+export interface BuildUpSignBody {
+  rev: number;
+}
+export interface WorkspaceSpec {
+  space_id: string;
+  buildup_id: string;
+  signed: string;
+  title: string;
+  intake: IntakeMode;
+  archetype: Archetype;
+  blueprint: Blueprint;
+  grants: AccessGrant[];
+  gates: string[];
+  locks: string[];
+  develop: DevelopDefault;
+  carry: CarryLine[];
+  done: string[];
+}
+export interface BuildUpSigned {
+  buildup: BuildUp;
+  space: SpaceSummary;
+  workspace: WorkspaceSpec;
+}
+/** The say stream (NDJSON): her narration as she reads, and the build-up after each step. */
+export type BuildUpEvent = TurnStamp &
+  (
+    | { type: "start"; turn_id: string; engine: EngineId; simulated: boolean }
+    | { type: "text"; delta: string }
+    | { type: "buildup"; buildup: BuildUp }
+    | { type: "done"; turn_id: string; waiting: boolean; cost_usd?: number }
+    | { type: "error"; error: ErrorWord; reason: string }
+  );
+
 export const ROUTES = {
   health: "/health",
   engine: "/engine",
@@ -3502,4 +3883,14 @@ export const ROUTES = {
   people_outbox: "/people/outbox",
   people_bundle_export: "/people/bundles/export",
   people_bundle_import: "/people/bundles/import",
+  // the project build-up (ADR 0080)
+  buildups: "/buildups",
+  buildup: "/buildups/{id}",
+  buildup_say: "/buildups/{id}/say",
+  buildup_answer: "/buildups/{id}/answers/{question}",
+  buildup_decide: "/buildups/{id}/answers/{question}/decide",
+  buildup_assume: "/buildups/{id}/answers/{question}/assume",
+  buildup_decide_rest: "/buildups/{id}/decide-rest",
+  buildup_sign: "/buildups/{id}/sign",
+  space_workspace: "/spaces/{id}/workspace",
 } as const;

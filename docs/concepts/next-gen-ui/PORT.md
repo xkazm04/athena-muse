@@ -105,6 +105,17 @@ Wave 0's contract track laid this down on `port/contract`.
 - **Client (built routes).** Every route the daemon serves has its typed function in `api.ts`, except
   the two streams `daemon.ts` owns and the doors her browser and the engines use
   (`api.coverage.test.ts` names each with its reason). `chooseEngine` sends `override` (ADR 0055).
+- **Not built yet ([ADR 0080](../../adr/0080-a-project-is-built-up-from-one-sentence-under-one-schema.md)).**
+  A route a track has not built answers `501 not_built`, its reason naming the track; the stubs sit
+  in `src/athena/routes_planned.py`, and a track deletes a line when it builds the route.
+  `isNotBuilt(e)` in `api.ts` tells a planned control from a failure.
+- **buildup-engine, buildup-stage ([ADR 0080](../../adr/0080-a-project-is-built-up-from-one-sentence-under-one-schema.md)).**
+  `GET POST /buildups`, `GET DELETE /buildups/{id}`, `POST /buildups/{id}/say` (NDJSON),
+  `PUT /buildups/{id}/answers/{question}`, `POST .../answers/{question}/decide` and `/assume`,
+  `POST /buildups/{id}/decide-rest`, `POST /buildups/{id}/sign`, `GET /spaces/{id}/workspace`.
+  Types: `BuildUp`, `BuildUpPlan`, `Profile`, `Budget`, `Question`, `QuestionOption`, `PlanPart`,
+  `Blueprint`, `Picture`, `Answer`, `AccessSignature`, `WorkspaceSpec`, `BuildUpEvent`.
+  `tests/test_contract_buildup.py` maps the 50 golden paths onto the plan and back.
 
 ## Gates for every track
 

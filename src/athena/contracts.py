@@ -125,6 +125,7 @@ ErrorWord = Literal[
     "space_closed",
     "switch_held",  # ADR 0055: the project replays before switching, and the new engine has not passed
     "review_stale",  # ADR 0058: a delivery review's call names words that changed since, or no revision
+    "not_built",  # ADR 0080: the contract names this route, and the track that builds it has not yet
 ]
 EngineId = Literal["muse", "muse_code", "claude_code", "claude_api", "local", "scripted"]
 # Where the model key rests (ADR 0033): the environment, the OS seal (DPAPI or the keystore), a file
@@ -3337,6 +3338,455 @@ class InboxAnswer(TypedDict):
     result: ReceiveStatus
 
 
+# --- the project build-up (ADR 0080, docs/concepts/next-gen-ui/FRAMEWORK.md) ---------------------------
+# One sentence becomes a workspace through a few questions, each of which visibly changes the blueprint.
+# Athena writes the plan (the profile, the questions, the parts) under this schema; the daemon computes
+# the budget, the blueprint for any set of answers, the picture's counts and the signature. Any of the
+# 50 golden paths maps onto `BuildUpPlan` and back without loss (tests/test_contract_buildup.py).
+
+BUDGET_MIN = 2  # FRAMEWORK §3: the question budget is capped to 2-9; a ceiling, not a target
+BUDGET_MAX = 9
+BUILDUP_SENTENCE_MAX = 600  # the one sentence a build-up starts from
+BUILDUP_TITLE_MAX = 40  # a plan's title
+PART_LABEL_MAX = 42  # a blueprint part's label, read whole at L0
+OPTION_LABEL_MAX = 64  # an option's label
+
+#: FRAMEWORK §2. `one_off` is the framework's "one-off".
+ProfileRecurrence = Literal["one_off", "recurring", "ongoing"]
+ProfileHorizon = Literal["hours", "weeks", "months"]
+ProfileExpertise = Literal["novice", "practitioner", "expert"]
+ProfileEvidence = Literal["numbers", "documents", "images", "places", "people", "time", "text"]
+#: FRAMEWORK §3: the terms of `2 + stakes + reversibility + unknowns + min(parties, 2) + sensitivity`.
+BudgetTermName = Literal["base", "stakes", "reversibility", "unknowns", "parties", "sensitivity"]
+#: FRAMEWORK §5: how the person answers.
+IntakeMode = Literal["interview", "pick", "calibrate", "sort", "place", "converse", "import"]
+#: FRAMEWORK §6: how the plan is drawn while it forms.
+Archetype = Literal["flow", "pipeline", "matrix", "canvas", "map", "ledger", "timeline"]
+#: FRAMEWORK §4, in the order a build-up asks them; `quality` is the quality bar, `after` after delivery.
+QuestionModule = Literal[
+    "outcome",
+    "evidence",
+    "method",
+    "quality",
+    "privacy",
+    "autonomy",
+    "audience",
+    "cadence",
+    "budget",
+    "after",
+]
+#: The engine's four kinds, then the kinds a project registers for its intake. A registered kind still
+#: resolves to the question's options (their effects are the blueprint's); its stage is `material` and
+#: what the person did there is the answer's `payload`.
+QuestionKind = Literal["choice", "multi", "scale", "assume", "pick", "calibrate", "sort", "place"]
+#: Who answered: the person, Athena when asked to decide, Athena's assumption ("Not sure yet", flagged
+#: in the signature), the person's own words as Athena read them, or an earlier build-up of the project
+#: it grows (asked again only if it changed).
+AnswerSource = Literal["you", "athena", "assumed", "note", "memory"]
+PartRole = Literal["source", "tile", "output"]  # what Athena reads, a panel of the workspace, what you get
+PartSourceKind = Literal["app", "file", "mail", "web", "device", "you"]
+#: A tile's drawing (the glyph library of the prototype's journey.js, viewBox 120 x 64).
+PartGlyph = Literal[
+    "graph", "dist", "list", "spark", "lanes", "map", "image", "triptych", "matrix", "curve", "flow",
+    "doc", "people", "range", "steps", "timeline", "gallery", "check", "gauge", "code", "question",
+]  # fmt: skip
+#: How a part stands now: `set` by an answer; `live` once signed and running; `ghost` a guess from the
+#: sentence alone or an option's preview (drawn dashed); `assumed` from an assumed answer; `warm` when
+#: what it carries leaves this computer; `needs_signature` an output that waits for the person's.
+PartState = Literal["set", "live", "ghost", "assumed", "warm", "needs_signature"]
+#: A condition on an earlier answer: it is the value, includes it (multi), or is not it.
+ConditionOp = Literal["is", "has", "not"]
+DevelopPath = Literal["grow", "reuse", "close"]  # FRAMEWORK §9
+#: `reading`: Athena reads the sentence (no plan yet); `asking`; `ready`: every question answered and the
+#: signature waits; `signed`: the project and its workspace exist.
+BuildUpState = Literal["reading", "asking", "ready", "signed"]
+
+
+class Profile(TypedDict):
+    """How Athena reads the request (FRAMEWORK §2), shown at L1 as "How I read your request"."""
+
+    stakes: int  # 0 low, 1 medium, 2 high, 3 regulated
+    reversibility: int  # 0 drafts only, 1 some outbound, 2 irreversible (money, filings, publication)
+    unknowns: int  # 0 clear, 1 partial, 2 open
+    parties: int  # 0 just me, 1 one other, 2 several, 3 public
+    sensitivity: int  # 0 public, 1 personal, 2 special (health, money, minors, people decisions)
+    recurrence: ProfileRecurrence
+    horizon: ProfileHorizon
+    expertise: ProfileExpertise
+    evidence: list[ProfileEvidence]  # the dominant first
+
+
+class BudgetTerm(TypedDict):
+    term: BudgetTermName
+    value: int  # `parties` counts at most 2
+
+
+class Budget(TypedDict):
+    """The question budget (FRAMEWORK §3), computed by the daemon from the profile, never by a model:
+    `raw` is the sum of `terms`, `ceiling` the raw sum capped to BUDGET_MIN..BUDGET_MAX."""
+
+    ceiling: int
+    raw: int
+    terms: list[BudgetTerm]
+
+
+class Condition(TypedDict):
+    """When a part or a question applies. A list of them holds when every one does; a condition on a
+    question not answered yet does not hold."""
+
+    question: str
+    op: ConditionOp
+    value: str
+
+
+class PartLayout(TypedDict):
+    """Where a part stands, as its archetype reads it; each hint omitted when the archetype places it on
+    its own. `w` and `h` are grid cells (flow, canvas); `group` a stage, row, period or region (pipeline,
+    matrix, ledger, map); `order` its place within it; `at` a date or a place (timeline, map)."""
+
+    w: NotRequired[int]
+    h: NotRequired[int]
+    group: NotRequired[str]
+    order: NotRequired[int]
+    at: NotRequired[str]
+
+
+class PlanPart(TypedDict):
+    """One part of the blueprint as planned. Without `when` and added by no option, it is there from the
+    first sketch; with `when`, while that holds; each chosen option then adds its `adds` and takes away
+    its `drops`, in question order (the golden paths' engine.js)."""
+
+    id: str
+    role: PartRole
+    label: str  # at most PART_LABEL_MAX
+    detail: NotRequired[str]  # its second line
+    kind: NotRequired[PartSourceKind]  # a source's
+    glyph: NotRequired[PartGlyph]  # a tile's
+    gate: NotRequired[bool]  # an output that waits for a signature; omitted when it does not
+    when: NotRequired[list[Condition]]
+    layout: NotRequired[PartLayout]
+
+
+class PartChange(TypedDict):
+    """An option's change to a part that stays: new words, a new size, or now behind a signature."""
+
+    part: str
+    label: NotRequired[str]
+    detail: NotRequired[str]
+    layout: NotRequired[PartLayout]
+    gate: NotRequired[bool]
+
+
+class QuestionOption(TypedDict):
+    """One answer to offer. A locked option shows its rule and changes nothing (FRAMEWORK §8); a required
+    one (multi only) is always chosen and changes nothing."""
+
+    value: str
+    label: str  # at most OPTION_LABEL_MAX
+    short: NotRequired[str]  # its name in the list of answers
+    detail: NotRequired[str]  # its second line
+    says: NotRequired[str]  # what Athena says once it is chosen; the picture's preview on hover
+    required: NotRequired[bool]
+    locked: NotRequired[str]  # the rule, in plain words ("Merging always needs your signature.")
+    adds: NotRequired[list[str]]  # part ids
+    drops: NotRequired[list[str]]
+    changes: NotRequired[list[PartChange]]
+
+
+class MaterialItem(TypedDict):
+    """One thing a registered kind puts on the stage: a candidate to pick, a sample to correct, a card to
+    sort, a place to confirm."""
+
+    id: str
+    label: str
+    detail: NotRequired[str]
+    file: NotRequired[str]  # a project file it shows (a scan, a frame), by name
+    group: NotRequired[str]  # the bucket a card starts in, the set a candidate belongs to
+    fields: NotRequired[dict[str, str]]  # what Athena read on a sample, by field
+    at: NotRequired[list[float]]  # a place: latitude and longitude, or x and y on a plan
+
+
+class KindMaterial(TypedDict):
+    """What a question of a registered kind needs on the stage. Typed for pick, calibrate, sort and
+    place; `extra` carries what a project's own kind adds."""
+
+    items: list[MaterialItem]
+    buckets: NotRequired[list[str]]  # sort: the buckets, in order
+    verdicts: NotRequired[list[str]]  # pick: the verdicts offered ("keep", "borrow", "not here")
+    extra: NotRequired[dict[str, Any]]
+
+
+class MaterialMark(TypedDict):
+    """A point the person marked on an item: the part of a frame that works, a pin on a plan."""
+
+    item: str
+    x: float  # 0 to 1 across the item
+    y: float
+    note: NotRequired[str]
+
+
+class KindPayload(TypedDict):
+    """What the person did in a registered kind, beside the option it came to."""
+
+    order: NotRequired[list[str]]  # sort: item ids in order
+    buckets: NotRequired[dict[str, list[str]]]  # sort: item ids by bucket
+    verdicts: NotRequired[dict[str, str]]  # pick: a verdict by candidate
+    marks: NotRequired[list[MaterialMark]]  # pick, place
+    corrections: NotRequired[dict[str, dict[str, str]]]  # calibrate: by sample, by field, the right value
+    point: NotRequired[float]  # calibrate, scale: where on the trade-off, 0 to 1
+    extra: NotRequired[dict[str, Any]]
+
+
+class Question(TypedDict):
+    """One question of the plan (FRAMEWORK §4). It earns its place only if one of its options changes
+    the blueprint."""
+
+    id: str
+    module: QuestionModule
+    kind: QuestionKind
+    ask: str  # at most ASK_TEXT_MAX
+    short: NotRequired[str]  # its name in the Then list and the answers
+    why: str  # "Why I ask": what the answer changes
+    statement: NotRequired[str]  # assume: what Athena will assume
+    ends: NotRequired[list[str]]  # scale: its two ends
+    suggest: list[str]  # the suggested value; several for multi, each required one among them
+    because: str  # why Athena suggests it
+    options: list[QuestionOption]
+    when: NotRequired[list[Condition]]  # asked only while this holds
+    material: NotRequired[KindMaterial]  # a registered kind's stage
+
+
+class DevelopDefault(TypedDict):
+    """What Athena will suggest after delivery (FRAMEWORK §9), and why."""
+
+    path: DevelopPath
+    why: str
+
+
+class PlanExample(TypedDict):
+    """The golden path a scripted plan replays, so the showcase can label it: its number and id in the
+    catalogue, the persona it is told for, and the research it rests on (source ids)."""
+
+    n: int
+    id: str
+    persona: str
+    basis: list[str]
+
+
+class BuildUpPlan(TypedDict):
+    """What Athena makes of the sentence: the profile and what it sets (the budget, the intake, the
+    archetype), the questions, the parts they choose between, the gates and locks, the develop default
+    and what done means."""
+
+    title: str  # at most BUILDUP_TITLE_MAX
+    request: str  # the sentence as Athena restates it
+    domain: NotRequired[str]  # plain words ("Money & tax")
+    profile: Profile
+    budget: Budget
+    intake: IntakeMode
+    archetype: Archetype
+    questions: list[Question]  # in the framework's module order; at most `budget.ceiling`
+    parts: list[PlanPart]  # sources, tiles and outputs, each role in its own order
+    gates: list[str]  # what always waits for a signature, in plain words
+    locks: list[str]  # every rule a locked option names
+    develop: DevelopDefault
+    done: list[str]  # what "done" means
+    example: NotRequired[PlanExample]  # a scripted replay of a golden path; omitted for a real plan
+
+
+class Answer(TypedDict):
+    question: str
+    values: list[str]  # option values; one but for multi
+    source: AnswerSource
+    note: NotRequired[str]  # the person's own words
+    payload: NotRequired[KindPayload]
+    at: str
+
+
+class BlueprintPart(PlanPart):
+    """A part as the blueprint shows it now."""
+
+    state: PartState
+
+
+#: A line from one part to another (a source into a panel, a panel into an output). `from` is a Python
+#: keyword, hence this form.
+BlueprintLink = TypedDict("BlueprintLink", {"from": str, "to": str, "state": NotRequired[PartState]})
+
+
+class Blueprint(TypedDict):
+    """The blueprint for the answers so far, computed by the daemon from the plan."""
+
+    parts: list[BlueprintPart]
+    links: list[BlueprintLink]
+
+
+class Picture(TypedDict):
+    """Athena's picture in plain words (DESIGN "Athena's picture"): the need, what you get and when, what
+    she does and what you decide, what happens behind the scenes (copies, simulations, sandboxes), and how
+    well she understands the project, in whole percent."""
+
+    need: str
+    get: list[str]
+    when: NotRequired[str]
+    does: list[str]
+    decide: list[str]
+    behind: list[str]
+    understanding: int
+
+
+class BuildUpChange(TypedDict):
+    """What the last answer changed, for "In the blueprint: + Critical path": part ids added, dropped and
+    changed, and the answers taken out because their question no longer applies."""
+
+    question: str
+    added: list[str]
+    dropped: list[str]
+    changed: list[str]
+    pruned: list[str]
+
+
+class AccessGrant(TypedDict):
+    """Read-only access to one source of the blueprint (FRAMEWORK §1.5)."""
+
+    part: str
+    label: str
+    kind: PartSourceKind
+    access: Literal["read"]
+
+
+class AssumedLine(TypedDict):
+    """An answer Athena assumed ("Not sure yet"), as the signature lists it to confirm later."""
+
+    question: str
+    line: str
+
+
+class AccessSignature(TypedDict):
+    """The one signature that builds the workspace: the grants, what was checked, what was assumed, and
+    what will still wait for a signature in the workspace. `rev` is the build-up's revision it shows."""
+
+    grants: list[AccessGrant]
+    checks: list[str]
+    assumptions: list[AssumedLine]
+    gates: list[str]
+    rev: int
+
+
+class CarryLine(TypedDict):
+    """An answer that reaches the workspace, in plain words."""
+
+    question: str
+    line: str
+
+
+class BuildUp(TypedDict):
+    """A build-up session: the sentence, the plan once Athena has read it, the answers and what the
+    daemon computes from them. `rev` grows with every change; a signature names the one it was shown."""
+
+    id: str  # `bld_...`
+    sentence: str
+    state: BuildUpState
+    rev: int
+    plan: NotRequired[BuildUpPlan]  # omitted while reading
+    answers: list[Answer]  # in question order
+    current: NotRequired[str]  # the question to answer next; omitted once none is left
+    blueprint: Blueprint
+    picture: NotRequired[Picture]  # omitted while reading
+    last: NotRequired[BuildUpChange]  # omitted before the first answer
+    signature: NotRequired[AccessSignature]  # once ready
+    carry: list[CarryLine]
+    grows: NotRequired[str]  # the project it grows, asking only what changed
+    space_id: NotRequired[str]  # the project, once signed (the one it grows, when it grows one)
+    engine: EngineId  # the engine that read the sentence
+    simulated: bool  # scripted: a golden path replayed, labelled as simulated
+    stopped: NotRequired[str]  # the engine stopped reading, in plain words; say again to retry
+    created: str
+    updated: str
+
+
+class BuildUpList(TypedDict):
+    """GET /buildups: the open build-ups, newest first (a signed or abandoned one is not listed)."""
+
+    buildups: list[BuildUp]
+
+
+class BuildUpAbandoned(TypedDict):
+    id: str
+    abandoned: Literal[True]
+
+
+class NewBuildUpBody(TypedDict):
+    """POST /buildups: the sentence; `grows` names a project to grow, so only what changed is asked."""
+
+    sentence: str  # at most BUILDUP_SENTENCE_MAX
+    grows: NotRequired[str]
+
+
+class BuildUpSayBody(TypedDict):
+    """POST /buildups/{id}/say (NDJSON, BuildUpEvent): with nothing, Athena reads the sentence and writes
+    the plan (again, after `stopped`); with `question` and `text`, she reads the person's own words as
+    the answer to that question (source `note`)."""
+
+    question: NotRequired[str]
+    text: NotRequired[str]
+
+
+class AnswerBody(TypedDict):
+    """PUT /buildups/{id}/answers/{question}: the person's answer, or a change to it; answers to questions
+    that no longer apply are pruned (`BuildUp.last.pruned`)."""
+
+    values: list[str]
+    note: NotRequired[str]
+    payload: NotRequired[KindPayload]
+
+
+class BuildUpSignBody(TypedDict):
+    """POST /buildups/{id}/sign: the revision whose signature the person was shown. Another answers 409
+    `review_stale`, and nothing is built."""
+
+    rev: int
+
+
+class WorkspaceSpec(TypedDict):
+    """GET /spaces/{id}/workspace: what the signed build-up built, which the workspace composes in place:
+    the blueprint as signed, its grants, gates and locks, the develop default, the answers that carry
+    and what done means."""
+
+    space_id: str
+    buildup_id: str
+    signed: str
+    title: str
+    intake: IntakeMode
+    archetype: Archetype
+    blueprint: Blueprint
+    grants: list[AccessGrant]
+    gates: list[str]
+    locks: list[str]
+    develop: DevelopDefault
+    carry: list[CarryLine]
+    done: list[str]
+
+
+class BuildUpSigned(TypedDict):
+    """The answer to signing: the build-up, the project it created or updated, and its workspace."""
+
+    buildup: BuildUp
+    space: SpaceSummary
+    workspace: WorkspaceSpec
+
+
+class BuildUpSnapshot(TurnStamp):
+    """On the say stream: the build-up as it stands after a step (the plan written, an answer read)."""
+
+    type: Literal["buildup"]
+    buildup: BuildUp
+
+
+#: POST /buildups/{id}/say (NDJSON): her narration as she reads, and the build-up after each step.
+BuildUpEvent = StartEvent | TextEvent | BuildUpSnapshot | DoneEvent | ErrorEvent
+
+
 # --- routes ---------------------------------------------------------------------------------------
 
 ROUTES = {
@@ -3486,4 +3936,14 @@ ROUTES = {
     "people_outbox": "/people/outbox",
     "people_bundle_export": "/people/bundles/export",
     "people_bundle_import": "/people/bundles/import",
+    # the project build-up (ADR 0080)
+    "buildups": "/buildups",
+    "buildup": "/buildups/{id}",
+    "buildup_say": "/buildups/{id}/say",
+    "buildup_answer": "/buildups/{id}/answers/{question}",
+    "buildup_decide": "/buildups/{id}/answers/{question}/decide",
+    "buildup_assume": "/buildups/{id}/answers/{question}/assume",
+    "buildup_decide_rest": "/buildups/{id}/decide-rest",
+    "buildup_sign": "/buildups/{id}/sign",
+    "space_workspace": "/spaces/{id}/workspace",
 }
