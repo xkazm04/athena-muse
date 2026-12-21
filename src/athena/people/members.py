@@ -647,6 +647,12 @@ def offer(store: Store, invite_id: str) -> Offer:
     )
 
 
+def offers(store: Store) -> list[Offer]:
+    """Every invitation this install was given and still keeps, newest first."""
+    rows = store.query("SELECT invite_id FROM people_offers ORDER BY created DESC, rowid DESC")
+    return [offer(store, str(r["invite_id"])) for r in rows]
+
+
 def accept_offer(store: Store, keys: Keys, invite_id: str, name: str, reach: str | None = None) -> Envelope:
     """Say yes: the accept, carrying this install's key and the name chosen, waits for the owner. The
     project appears here only once the owner signs and the welcome arrives."""

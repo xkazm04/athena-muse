@@ -211,6 +211,9 @@ class OutboxItem(TypedDict):
 
 class OutboxAnswer(TypedDict):
     items: list[OutboxItem]
+    # the names of a shared project's files over FILE_MAX_BYTES, which stay on this computer; omitted
+    # when there are none
+    too_large: NotRequired[list[str]]
 
 
 class BundleAnswer(TypedDict):

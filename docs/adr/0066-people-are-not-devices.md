@@ -50,3 +50,10 @@ stated before any code crosses it.
 - A restored backup that reuses `seq` numbers is refused as replayed until it passes the highest
   number the others saw; this is accepted over accepting a rewind.
 - `people_outbox` and `people_log` (every envelope, verbatim, so history can be sent on) are named in the export's left-out list.
+
+## Consequences built
+
+- Every answer of the people routes is typed once in `people/wire.py`, named in `contracts.py` and mirrored in `contract.ts` (`tests/test_contract_people.py`); no new `ActionName` was added for the routes, so the catalogue's extension sites are untouched.
+- The transport point (4) holds as built: a bundle file is the transport every pair of people has, and handing one out is the disclosure, so the rows it carries count as delivered and a removal's counts include them. A bundle over 64 MB is split into parts; a lost one is made again, and the far side skips what it has by id.
+- Direct delivery is one peer-listener route, `POST /people/inbox`, address-gated like every peer route and outside the device grants: no device token, no grant; the envelope's signature is the authentication. The route reads up to one envelope's bound (a route may now set its own body bound and the answer to a body over it) and answers `too_large` after reading a larger body. The listener is kept up while this computer waits on someone (`PeerHost.listen_for_people`), and the deliverer posts only to overlay addresses, telling a person who could not be reached (`unreachable`, still waiting) from one whose Athena refused (`refused`).
+- Built: [People](../features/people.md).

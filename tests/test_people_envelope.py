@@ -159,12 +159,18 @@ def test_the_outbox_keeps_states(tmp_path: Path) -> None:
     outbox.enqueue(store, first, b.fingerprint)
     outbox.enqueue(store, first, b.fingerprint)  # filing twice changes nothing
     assert [e["id"] for _, e in outbox.pending(store, to_fp=b.fingerprint)] == [first["id"]]
-    assert outbox.mark(store, first["id"], b.fingerprint, "unreachable")
+    # a try that found nobody leaves it waiting (a bundle still carries it) and reads unreachable
+    outbox.failed(store, first["id"], b.fingerprint, "ConnectionRefusedError")
+    assert outbox.pending(store)[0][1] == first
+    assert [i["state"] for i in outbox.items(store)] == ["unreachable"]
+    assert outbox.mark(store, first["id"], b.fingerprint, "refused", error="wrong_project")
     assert outbox.pending(store) == []
-    assert outbox.pending(store, state="unreachable")[0][1] == first
+    assert outbox.pending(store, state="refused")[0][1] == first
+    assert [i["state"] for i in outbox.items(store)] == ["refused"]
     assert not outbox.mark(store, "env_nope", b.fingerprint, "delivered")
-    with pytest.raises(ValueError):
-        outbox.mark(store, first["id"], b.fingerprint, "lost")
+    for state in ("lost", "unreachable"):  # unreachable is how a waiting row reads, never set
+        with pytest.raises(ValueError):
+            outbox.mark(store, first["id"], b.fingerprint, state)
 
 
 def test_a_bundle_round_trip_loses_and_duplicates_nothing(tmp_path: Path) -> None:

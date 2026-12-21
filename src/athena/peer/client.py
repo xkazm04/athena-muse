@@ -61,14 +61,20 @@ def call(
     *,
     token: str | None = None,
     timeout: float = CALL_TIMEOUT_S,
+    raw: bytes | None = None,
 ) -> CallResult:
-    """One request to a peer listener at ``base_url`` (``http://host:port``)."""
+    """One request to a peer listener at ``base_url`` (``http://host:port``). ``raw`` is a JSON body
+    already encoded, sent as it is (a person's signed envelope, whose size is counted in its own
+    compact form); ``body`` is ignored then."""
     parts = urlsplit(base_url)
     if parts.scheme != "http" or not parts.hostname:
         return CallResult(0, {}, "not an http peer url")
     headers = {"Connection": "close"}
     payload: bytes | None = None
-    if body is not None:
+    if raw is not None:
+        payload = raw
+        headers["Content-Type"] = "application/json"
+    elif body is not None:
         payload = json.dumps(body).encode("utf-8")
         headers["Content-Type"] = "application/json"
     if token:

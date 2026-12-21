@@ -38,6 +38,19 @@ REASONS: dict[RefusalError, str] = {
     "too_large": "This message is too large to accept.",
     "closed": "This project is closed to new contributions.",
 }
+#: The HTTP status a refusal is answered with, by the loopback routes and the overlay inbox alike: a
+#: message that is not whole or not proven 400, one the sender may not send 403, one that does not fit
+#: this copy now (another project, already here, closed) 409, an invitation run out 410, too large 413.
+STATUS: dict[RefusalError, int] = {
+    "bad_signature": 400,
+    "unknown_member": 403,
+    "wrong_project": 409,
+    "replayed": 409,
+    "expired": 410,
+    "not_allowed": 403,
+    "too_large": 413,
+    "closed": 409,
+}
 
 
 def refuse(error: RefusalError, detail: str | None = None) -> Refusal:

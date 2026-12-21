@@ -12,6 +12,32 @@ from __future__ import annotations
 
 from typing import Any, Literal, NotRequired, TypedDict
 
+# A project shared with other people (ADR 0066): the people protocol's answers and its envelope are
+# defined once, in its own wire contract, and named here, so every loopback answer is in this file.
+from athena.people.wire import BUNDLE_MAX_BYTES as BUNDLE_MAX_BYTES
+from athena.people.wire import ENVELOPE_MAX_BYTES as ENVELOPE_MAX_BYTES
+from athena.people.wire import FILE_MAX_BYTES as FILE_MAX_BYTES
+from athena.people.wire import INVITE_MAX_DAYS as INVITE_MAX_DAYS
+from athena.people.wire import BundleAnswer as BundleAnswer
+from athena.people.wire import Envelope as Envelope
+from athena.people.wire import EnvelopeType as EnvelopeType
+from athena.people.wire import HoldCounts as HoldCounts
+from athena.people.wire import InviteAnswer as InviteAnswer
+from athena.people.wire import MemberItem as MemberItem
+from athena.people.wire import MembersAnswer as MembersAnswer
+from athena.people.wire import MemberState as MemberState
+from athena.people.wire import OfferItem as OfferItem
+from athena.people.wire import OffersAnswer as OffersAnswer
+from athena.people.wire import OkAnswer as OkAnswer
+from athena.people.wire import OutboxAnswer as OutboxAnswer
+from athena.people.wire import OutboxItem as OutboxItem
+from athena.people.wire import Refusal as Refusal
+from athena.people.wire import RefusalError as RefusalError
+from athena.people.wire import RemoveAnswer as RemoveAnswer
+from athena.people.wire import Role as PeopleRole
+from athena.people.wire import SelfView as SelfView
+from athena.people.wire import ShareAnswer as ShareAnswer
+
 VERSION = "0.1.0"
 
 # --- ids and caps ---------------------------------------------------------------------------------
@@ -3243,6 +3269,67 @@ class ReportSavings(TypedDict):
     arms: list[SavingsArm]
 
 
+# --- a project shared with other people (ADR 0066, docs/features/people.md) -----------------------
+# The answers are `athena.people.wire`'s, named at the top of this file. A refusal of a message from
+# another person answers the `Refusal` (`{ok: false, error, reason, detail?}`, `error` a RefusalError)
+# with its status (`people.envelope.STATUS`); every other failure is the daemon's `{error, reason}`.
+
+#: Where an envelope filed for another person stands. `unreachable`: still waiting, the last try over
+#: the overlay found nobody (a bundle carries it all the same); `refused`: their Athena said no.
+OutboxState = Literal["waiting", "delivered", "unreachable", "refused"]
+#: What the far side's door did with an envelope delivered over the overlay: applied it (and what it
+#: released), held it for a gap in its author's numbering, or skipped it as already there.
+ReceiveStatus = Literal["accepted", "held", "skipped"]
+
+
+class PeopleShareBody(TypedDict):
+    """POST /people/projects/{space_id}/share: the name the people it is shared with know you by."""
+
+    name: str
+
+
+class PeopleInviteBody(TypedDict):
+    """POST /people/invites: a single-use invitation to the shared project, for one role."""
+
+    share_id: str
+    role: PeopleRole
+    days: NotRequired[int]  # 1 to INVITE_MAX_DAYS; INVITE_MAX_DAYS when omitted
+
+
+class OfferImportBody(TypedDict):
+    """POST /people/offers/import: an invitation as it was sent (InviteAnswer.envelope)."""
+
+    envelope: Envelope
+
+
+class OfferAcceptBody(TypedDict):
+    """POST /people/offers/{invite_id}/accept: the name you give yourself in that project."""
+
+    name: str
+
+
+class BundleExportBody(TypedDict):
+    """POST /people/bundles/export: what waits, for one person (`to_fp`) or everyone; `again` takes
+    what was delivered too, for a bundle that was lost (the far side skips what it has, by id)."""
+
+    to_fp: NotRequired[str]
+    again: NotRequired[bool]
+
+
+class BundleImportBody(TypedDict):
+    """POST /people/bundles/import: a bundle file's bytes, base64."""
+
+    bundle_b64: str
+
+
+class InboxAnswer(TypedDict):
+    """POST /people/inbox on the peer listener: another person's Athena delivered an envelope over the
+    overlay and the door took it. A refusal answers the `Refusal` instead."""
+
+    ok: Literal[True]
+    result: ReceiveStatus
+
+
 # --- routes ---------------------------------------------------------------------------------------
 
 ROUTES = {
@@ -3378,4 +3465,18 @@ ROUTES = {
     "replay": "/replays/{id}",
     "space_replay_hold": "/spaces/{id}/replay-hold",
     "space_report_savings": "/spaces/{id}/report/savings",
+    "people_self": "/people/self",
+    "people_share": "/people/projects/{space_id}/share",
+    "people_invites": "/people/invites",
+    "people_invite": "/people/invites/{invite_id}",
+    "people_offers": "/people/offers",
+    "people_offers_import": "/people/offers/import",
+    "people_offer": "/people/offers/{invite_id}",
+    "people_offer_accept": "/people/offers/{invite_id}/accept",
+    "people_members": "/people/projects/{share_id}/members",
+    "people_member": "/people/projects/{share_id}/members/{fp}",
+    "people_leave": "/people/projects/{share_id}/leave",
+    "people_outbox": "/people/outbox",
+    "people_bundle_export": "/people/bundles/export",
+    "people_bundle_import": "/people/bundles/import",
 }

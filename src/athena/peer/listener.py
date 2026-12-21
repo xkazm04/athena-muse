@@ -21,8 +21,9 @@ peer), and before any body is read. A route marked ``open`` - the two pairing st
 a token; it was still address-gated.
 
 **Bound only while it is needed.** :meth:`PeerHost.reconcile` binds the listener while at least
-one live peer row exists, a pairing window or an unclaimed approval is open, or the beacon is on,
-and closes it when none holds. The lifecycle tick (every :data:`TICK_S`) reaps expired rows and
+one live peer row exists, a pairing window or an unclaimed approval is open, the beacon is on, or
+this computer waits on another person's envelopes (``listen_for_people``, ADR 0066), and closes it
+when none holds. The lifecycle tick (every :data:`TICK_S`) reaps expired rows and
 windows, then reconciles; the calls out (retrying a pair-back delivery, polling an outgoing join)
 run beside it on their own thread, so an unreachable computer cannot hold the tick back. With no
 overlay address (``overlay.state`` ``absent`` or ``logged_out``) the listener stays down, whatever
@@ -147,6 +148,10 @@ class PeerRoute:
     open: bool = False
     #: Claims every path that starts with ``path`` (``/peer/turns/``), after the exact routes.
     prefix: bool = False
+    #: The largest body it reads. A larger one is still read (bounded) before the answer is sent.
+    max_body: int = MAX_PEER_BODY_BYTES
+    #: The answer to a body over ``max_body``; ``None`` answers it as any body that cannot be read.
+    too_large: Reply | None = None
 
 
 @dataclass(frozen=True)
@@ -202,6 +207,7 @@ def build_peer_handler(host: PeerHost) -> type[BaseHTTPRequestHandler]:
         server_version = "athena-peer"
         timeout = IDLE_TIMEOUT_S
         body_read = False  # this request's body has been read, or drained
+        over_limit = False  # this request's body was larger than its route reads
 
         def log_message(self, format: str, *args: Any) -> None:
             return  # a request line could carry anything; nothing here logs one
@@ -288,12 +294,14 @@ def build_peer_handler(host: PeerHost) -> type[BaseHTTPRequestHandler]:
 
         def _body(self, limit: int) -> dict[str, Any] | None:
             self.body_read = True
+            self.over_limit = False
             length = self._length()
             if length is None:
                 return None
             if length <= 0:
                 return {}
             if length > limit:
+                self.over_limit = True
                 self._drop(length, limit)
                 return None
             try:
@@ -352,8 +360,11 @@ def build_peer_handler(host: PeerHost) -> type[BaseHTTPRequestHandler]:
                 if route.grant is not None and route.grant not in row.grants:
                     self._send(*peer_error(403, "grant_missing", f"needs {route.grant}", grant=route.grant))
                     return
-            body = self._body(MAX_PEER_BODY_BYTES)
+            body = self._body(route.max_body)
             if body is None:
+                if self.over_limit and route.too_large is not None:
+                    self._send(*route.too_large)
+                    return
                 self._send(*peer_error(400, "parse_error", "body must be a small JSON object"))
                 return
             if row is not None:
@@ -449,6 +460,10 @@ class PeerHost:
         #: whether that conversation was opened recently enough to keep the listener up.
         self.setup_phase: Callable[[], str | None] = lambda: None
         self.listen_for_setup: Callable[[], bool] = lambda: False
+        #: Set by :mod:`athena.people.delivery` (ADR 0066): whether this daemon waits on envelopes from
+        #: people it shares a project with over the overlay (an invitation out, a yes waiting for its
+        #: welcome, or a member in a shared project who has an address).
+        self.listen_for_people: Callable[[], bool] = lambda: False
         #: Set by :func:`athena.peer.wiring.install`: the look chosen in Settings (theme, type size,
         #: motion), which ``GET /peer/hello`` hands the phone page so it dresses like the computer.
         #: Nothing but the look: ``None`` on a host with no daemon behind it.
@@ -535,7 +550,7 @@ class PeerHost:
         return {base} if base else set()
 
     def wanted(self) -> bool:
-        held = self.pairings.active() or self.beacon or self.listen_for_setup()
+        held = self.pairings.active() or self.beacon or self.listen_for_setup() or self.listen_for_people()
         return self.registry.live_count() > 0 or held
 
     def reconcile(self) -> None:

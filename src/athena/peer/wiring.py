@@ -16,6 +16,7 @@ from athena.peer import phone as peer_phone
 from athena.peer import remote as peer_remote
 from athena.peer import replicate as peer_replicate
 from athena.peer import setup as peer_setup
+from athena.people import delivery as people_delivery
 from athena.vitals.service import VitalsService
 
 
@@ -29,6 +30,7 @@ def install(daemon: Daemon) -> list[BaseRoute]:
     host.add_routes(peer_remote.peer_routes(host, daemon, remote_turns))
     host.add_routes(peer_phone.peer_routes(host))
     host.add_routes(peer_apps.peer_routes(host, daemon))
+    host.add_routes(people_delivery.peer_routes(host, daemon))  # ADR 0066: a person's envelopes
     loopback: list[BaseRoute] = []
     loopback.extend(peer_replicate.loopback_routes(host))
     loopback.extend(peer_remote.loopback_routes(host))

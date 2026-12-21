@@ -150,7 +150,8 @@ CREATE TABLE IF NOT EXISTS asleep (
   created TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS people_outbox (
   envelope_id TEXT NOT NULL, share_id TEXT NOT NULL, to_fp TEXT NOT NULL, type TEXT NOT NULL,
-  state TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL, PRIMARY KEY (envelope_id, to_fp));
+  state TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL, error TEXT, again INTEGER,
+  PRIMARY KEY (envelope_id, to_fp));
 CREATE INDEX IF NOT EXISTS people_outbox_share ON people_outbox (share_id, state);
 CREATE TABLE IF NOT EXISTS people_log (
   envelope_id TEXT PRIMARY KEY, share_id TEXT NOT NULL, author_fp TEXT NOT NULL, seq INTEGER NOT NULL,

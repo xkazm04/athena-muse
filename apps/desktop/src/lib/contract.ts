@@ -3145,6 +3145,210 @@ export interface ReportSavings {
   arms: SavingsArm[];
 }
 
+// --- a project shared with other people (ADR 0066, docs/features/people.md) -----------------------
+// The daemon defines these once in `athena/people/wire.py`. A refusal of a message from another person
+// answers the `Refusal` (`ok: false`, `error` a RefusalError) with its status; every other failure is
+// the daemon's `{error, reason}`.
+
+/** Days an invitation may last; the default when none is given. */
+export const INVITE_MAX_DAYS = 7;
+/** The largest envelope, in bytes. */
+export const ENVELOPE_MAX_BYTES = 1_000_000;
+/** The largest bundle file, in bytes; a larger export is split into parts (`more`). */
+export const BUNDLE_MAX_BYTES = 64_000_000;
+/** The largest file that travels, in bytes; a larger one stays on this computer (`too_large`). */
+export const FILE_MAX_BYTES = 700_000;
+
+export type EnvelopeType =
+  | "invite"
+  | "accept"
+  | "welcome"
+  | "record"
+  | "file"
+  | "report"
+  | "request_note"
+  | "remove"
+  | "leave";
+/** What a person may do in a shared project. */
+export type PeopleRole = "viewer" | "contributor";
+export type MemberState = "invited" | "pending" | "active" | "removed" | "left";
+export type RefusalError =
+  | "bad_signature"
+  | "unknown_member"
+  | "wrong_project"
+  | "replayed"
+  | "expired"
+  | "not_allowed"
+  | "too_large"
+  | "closed";
+/**
+ * Where an envelope filed for another person stands. `unreachable`: still waiting, the last try over
+ * the overlay found nobody (a bundle carries it all the same); `refused`: their Athena said no.
+ */
+export type OutboxState = "waiting" | "delivered" | "unreachable" | "refused";
+/** What the far side's door did with an envelope delivered over the overlay. */
+export type ReceiveStatus = "accepted" | "held" | "skipped";
+
+/** The signed unit; `sig` is Ed25519 over the canonical JSON of the rest. */
+export interface Envelope {
+  v: number;
+  id: string;
+  type: EnvelopeType;
+  share_id: string;
+  author_fp: string;
+  seq: number;
+  created: string;
+  body: Record<string, unknown>;
+  sig: string;
+}
+
+/** A refused message from another person: `reason` is the sentence a person is shown. */
+export interface Refusal {
+  ok: false;
+  error: RefusalError;
+  reason: string;
+  detail?: string;
+}
+
+/** GET /people/self: this computer's key, as a person reads it aloud. */
+export interface SelfView {
+  fp: string;
+  /** The short code to read aloud. */
+  code: string;
+  pub: string;
+  /** The name this computer last went by in a shared project; empty before it gave one. */
+  name: string;
+}
+
+/** POST /people/projects/{space_id}/share. */
+export interface ShareAnswer {
+  share_id: string;
+}
+
+/** POST /people/invites: the invitation, to send as it is. */
+export interface InviteAnswer {
+  invite_id: string;
+  share_id: string;
+  expires: string;
+  envelope: Envelope;
+}
+
+/** Accept, decline, leave, withdraw an invitation. */
+export interface OkAnswer {
+  ok: true;
+}
+
+/** An invitation this computer was given. `project_name` and `owner_name` are the owner's words. */
+export interface OfferItem {
+  invite_id: string;
+  share_id: string;
+  project_name: string;
+  role: PeopleRole;
+  owner_name: string;
+  owner_code: string;
+  expires: string;
+  state: MemberState;
+}
+
+/** GET /people/offers. */
+export interface OffersAnswer {
+  items: OfferItem[];
+}
+
+export interface MemberItem {
+  fp: string;
+  name: string;
+  role: PeopleRole;
+  state: MemberState;
+  added: string;
+  /** When they were removed or left. */
+  removed?: string;
+}
+
+/** GET /people/projects/{share_id}/members. */
+export interface MembersAnswer {
+  share_id: string;
+  owner: boolean;
+  members: MemberItem[];
+}
+
+/** What a member already holds, which removal cannot take back. */
+export interface HoldCounts {
+  records: number;
+  files: number;
+  reports: number;
+}
+
+/** DELETE /people/projects/{share_id}/members/{fp}. */
+export interface RemoveAnswer {
+  fp: string;
+  holds: HoldCounts;
+}
+
+export interface OutboxItem {
+  envelope_id: string;
+  to_fp: string;
+  type: EnvelopeType;
+  state: OutboxState;
+}
+
+/** GET /people/outbox. */
+export interface OutboxAnswer {
+  items: OutboxItem[];
+  /** The names of a shared project's files that stay here, each too large to travel. */
+  too_large?: string[];
+}
+
+/** POST /people/bundles/export and /people/bundles/import. */
+export interface BundleAnswer {
+  envelopes: number;
+  /** Already here, by id (import). */
+  skipped: number;
+  refused: Refusal[];
+  /** Export only: the bundle file's bytes, base64url. */
+  bundle_b64?: string;
+  /** Export only: true when what waits did not fit and a next call takes the rest. */
+  more?: boolean;
+}
+
+export interface PeopleShareBody {
+  /** The name the people it is shared with know you by. */
+  name: string;
+}
+
+export interface PeopleInviteBody {
+  share_id: string;
+  role: PeopleRole;
+  /** 1 to INVITE_MAX_DAYS; INVITE_MAX_DAYS when omitted. */
+  days?: number;
+}
+
+export interface OfferImportBody {
+  envelope: Envelope;
+}
+
+export interface OfferAcceptBody {
+  /** The name you give yourself in that project. */
+  name: string;
+}
+
+export interface BundleExportBody {
+  /** Only what waits for this person. */
+  to_fp?: string;
+  /** What was handed over already too, for a bundle that was lost. */
+  again?: boolean;
+}
+
+export interface BundleImportBody {
+  bundle_b64: string;
+}
+
+/** POST /people/inbox on the peer listener (between two Athenas, over the overlay). */
+export interface InboxAnswer {
+  ok: true;
+  result: ReceiveStatus;
+}
+
 export const ROUTES = {
   health: "/health",
   engine: "/engine",
@@ -3278,4 +3482,18 @@ export const ROUTES = {
   replay: "/replays/{id}",
   space_replay_hold: "/spaces/{id}/replay-hold",
   space_report_savings: "/spaces/{id}/report/savings",
+  people_self: "/people/self",
+  people_share: "/people/projects/{space_id}/share",
+  people_invites: "/people/invites",
+  people_invite: "/people/invites/{invite_id}",
+  people_offers: "/people/offers",
+  people_offers_import: "/people/offers/import",
+  people_offer: "/people/offers/{invite_id}",
+  people_offer_accept: "/people/offers/{invite_id}/accept",
+  people_members: "/people/projects/{share_id}/members",
+  people_member: "/people/projects/{share_id}/members/{fp}",
+  people_leave: "/people/projects/{share_id}/leave",
+  people_outbox: "/people/outbox",
+  people_bundle_export: "/people/bundles/export",
+  people_bundle_import: "/people/bundles/import",
 } as const;
