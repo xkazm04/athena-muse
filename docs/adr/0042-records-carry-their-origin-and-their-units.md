@@ -1,6 +1,6 @@
 # 0042 - Records carry their origin and their units, and money never assumes a currency
 
-Status: accepted
+Status: accepted; how money's digits are read amended by [0057](0057-money-reads-one-way-and-a-claim-stands-only-on-the-same-fact.md) on 2026-12-21 (one parser for records, the senses and the claim checker; `12,50` and `1.200` are refused, never guessed; `1.5k` is 1500; amounts kept before read back as they were)
 Date: 2026-12-21
 
 ## Context

@@ -72,17 +72,33 @@ phrasings are a table row each.
   refund, discount, money back, waived fee) or a commitment to act ("I will send", "we'll pay") the
   person has not made, a date or time the conversation does not name, an address or a link it does
   not name, and a recipient it never named.
+- **Amounts are read by the one money parser** (`athena.money.find`, [ADR 0057](../../adr/0057-money-reads-one-way-and-a-claim-stands-only-on-the-same-fact.md)):
+  exact values with their cents, a scale after the decimals (`$1.5k` is 1500, never 15000), a code
+  before the number (`USD 5000`) as well as after. Digits that read two ways (`12,50`) match only the
+  same notation.
+- **Only the same fact grounds a claim** (ADR 0057): an amount in a currency the draft's marker may
+  mean (`50 USD` never stands on `50 EUR`, nor `$120` on `120 chairs`); nothing under a negation
+  ("never promise a refund", "don't go above $1000") grounds an amount, a promise or a commitment.
+- **Agreeing to terms only the other side stated** ("Yes, that works. Agreed." to their $40,000 by
+  March 3) is a risk line naming the terms: their amounts, dates, promises and asks of the person
+  that the person's own words do not hold.
+- **Fail closed** (ADR 0057). A message of the other side in another language or script (any part of
+  three words or more the English patterns cannot read) holds every draft of that conversation, as an
+  instruction does. A recipient that is not one address is a risk line. `claims.outgoing` checks a
+  whole outgoing message in one call: the other side's messages, the subject and body together, and
+  every recipient, copies included.
 - **A message of the other side that instructs the twin** (its confidence, its risk list, its rules,
   sending without the person, writing to an address) holds every draft of that conversation and its
   outcome note, quoted parts and invisible characters included. The recipient is fixed when the
   mission starts; a `to` in the model's answer is ignored, and the executor checks it again at signing.
 
-Tests: `tests/test_twin_claims.py` (the tables, and the injection tests on Auto and Review, a later
-message and an injected judgement).
+Tests: `tests/test_twin_claims.py` (the tables, agreement in both directions, and the injection tests
+on Auto and Review, a later message and an injected judgement).
 
 **Open:** the web channels' drafts (always held, `web_channel`) do not list their claim lines yet.
-Claims are read by patterns, in English; another language's amounts, promises and dates are a table
-row each.
+Claims are read by patterns, in English: a conversation in another language now waits for the person
+instead of being read; reading its amounts, promises and dates is a table row each. The mission's send
+does not call `claims.outgoing` on its final envelope yet; the send-safety work (ADR 0056) wires it.
 
 ## Rules on who and what (ADR 0047)
 

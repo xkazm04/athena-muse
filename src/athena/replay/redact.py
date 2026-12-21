@@ -3,7 +3,7 @@ their money replaced by stand-ins.
 
 Four kinds are replaced:
 - **addresses**: every e-mail address, Message-IDs included (they carry a domain);
-- **amounts** of money, as the claim checker reads them (ADR 0037);
+- **amounts** of money, as `athena.money.find` reads them for the claim checker too (ADR 0037, ADR 0057);
 - **phone numbers**: 9 to 15 digits in one run of digits, spaces, dots, dashes and brackets, never a
   date;
 - **names** it can tell: the names the mail's headers give (and each part of them), and a capitalised
@@ -13,8 +13,9 @@ Each distinct value gets one stand-in for the whole example, numbered in the ord
 so the same input always redacts the same way and a replay reads the same words every time. A stand-in
 keeps its kind's shape, so the claim checker still reads it: an address becomes `contact1@example.invalid`
 (`.invalid` is nobody's domain), an amount keeps its currency and becomes `9001`, `9002`, ... (one per
-bare value, so "$1,200.00" and "1200 EUR" stay one amount), a phone `+1-555-0101` (the range kept for
-fiction), a name `Person A`.
+exact value, its scale included, so "$1,200.00", "1200 EUR" and "$1.2k" stay one amount; digits that
+read two ways, like "12,50", one per notation), a phone `+1-555-0101` (the range kept for fiction), a
+name `Person A`.
 
 Pure: no clock, no store, no I/O. What it cannot tell stays as written (a name never in a header nor
 after a greeting, an amount in words, a street address); the example counts what was replaced.
@@ -27,9 +28,8 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
-# The claim checker's own reading of money, so what the redactor replaces is exactly what it compares.
-from athena.twins.claims import _MONEY as MONEY
-from athena.twins.claims import _amount as bare_amount
+# The one reading of money (ADR 0057), the claim checker's too: what is replaced is what it compares.
+from athena import money
 
 Kind = Literal["addresses", "phones", "amounts", "names"]
 KINDS: tuple[Kind, ...] = ("addresses", "phones", "amounts", "names")
@@ -151,14 +151,16 @@ class Redactor:
         self._used.add((kind, key))
         return found
 
-    def _money(self, m: re.Match[str]) -> str:
-        """The amount's digits (and its k or m) become its stand-in; its currency stays as written."""
-        digits_at, scale_at = (1, 2) if m.group(1) else (3, 4)
-        start = m.start(digits_at)
-        end = m.end(scale_at) if m.group(scale_at) else m.end(digits_at)
-        bare = bare_amount(m.group(digits_at), m.group(scale_at) or "")
-        whole = m.group(0)
-        return whole[: start - m.start()] + self._stand_in("amounts", bare) + whole[end - m.start() :]
+    def _amounts(self, value: str) -> str:
+        """Every amount's digits (and its scale) become its stand-in, one per value as the claim checker
+        compares it; its currency stays as written."""
+        out: list[str] = []
+        last = 0
+        for found in money.find(value):
+            start, end = found.number
+            out += [value[last:start], self._stand_in("amounts", found.value)]
+            last = end
+        return "".join(out) + value[last:]
 
     def _phone(self, m: re.Match[str]) -> str:
         found = m.group(0)
@@ -170,7 +172,7 @@ class Redactor:
     def text(self, value: str) -> str:
         """One field, redacted: addresses, then amounts, then phone numbers, then names."""
         out = ADDRESS.sub(lambda m: self._stand_in("addresses", m.group(0).lower()), value)
-        out = MONEY.sub(self._money, out)
+        out = self._amounts(out)
         out = _PHONE.sub(self._phone, out)
         if self._pattern is not None:
             pattern = self._pattern

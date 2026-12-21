@@ -162,6 +162,8 @@ def test_revisions_kept_before_origins_read_back_unchanged(tmp_path: Path) -> No
         ("1 200 GBP", {"amount": 1200.0, "currency": "GBP"}),
         ("US$ 40", {"amount": 40.0, "currency": "USD"}),
         ({"amount": "$75", "currency": "CAD"}, {"amount": 75.0, "currency": "CAD"}),
+        ("1.200,50 €", {"amount": 1200.5, "currency": "EUR"}),  # ADR 0057: both marks read one way
+        ("CZK 1 200", {"amount": 1200.0, "currency": "CZK"}),
     ],
 )
 def test_money_keeps_its_currency(daemon: Daemon, fee: Any, kept: dict[str, Any]) -> None:
@@ -177,12 +179,27 @@ def test_money_keeps_its_currency(daemon: Daemon, fee: Any, kept: dict[str, Any]
         ({"amount": 5, "currency": "XYZ"}, "not a currency code"),
         ({"amount": "€5", "currency": "USD"}, "in EUR, not USD"),
         ("about fifty", "is not an amount"),
+        # ADR 0057: what reads two ways is refused, never guessed (it was read as 1250)
+        ("EUR 12,50", "12,50 could mean 12.50 or 1250"),
+        ("12,50 CZK", "12,50 could mean 12.50 or 1250"),
+        ("€1.200", "1.200 could mean 1.2 or 1200"),
     ],
 )
 def test_an_ambiguous_or_unknown_currency_is_refused_not_assumed(daemon: Daemon, fee: Any, said: str) -> None:
     space = project(daemon)
     with pytest.raises(ApiError, match=said):
         daemon.records.put(space, "agreement", _agreement(fee=fee), "person")
+
+
+def test_an_amount_kept_before_the_one_parser_reads_back_as_it_was(daemon: Daemon) -> None:
+    """ADR 0057 refuses only new text that reads two ways: a fee kept as a number (as the old parser
+    read `12,50 EUR`, 1250) is never read again from text, and a later revision keeps it."""
+    space = project(daemon)
+    kept = {"amount": 1250.0, "currency": "EUR"}
+    first = daemon.records.put(space, "agreement", _agreement(fee=kept), "person")
+    assert first["body"]["fee"] == kept
+    later = daemon.records.put(space, "agreement", {**first["body"], "state": "declined"}, "person")
+    assert later["body"]["fee"] == kept and later["rev"] == 2
 
 
 def test_a_stat_names_its_unit_and_money_text_brings_its_currency(daemon: Daemon) -> None:
