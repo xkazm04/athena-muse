@@ -45,6 +45,20 @@ pub fn new_shared() -> Daemon {
     Arc::new(Shared { outcome: Mutex::new(None), ready: Condvar::new(), child: Mutex::new(None) })
 }
 
+/// The data folder: `ATHENA_DATA_DIR` if set, else the app's own (`default`). An empty run
+/// (`pnpm app:empty`, ADR 0065) names a fresh folder, so it starts as a first-time person would and
+/// leaves the person's own data untouched.
+pub fn data_dir(default: PathBuf) -> PathBuf {
+    chosen_data_dir(std::env::var_os("ATHENA_DATA_DIR"), default)
+}
+
+fn chosen_data_dir(set: Option<std::ffi::OsString>, default: PathBuf) -> PathBuf {
+    match set {
+        Some(p) if !p.is_empty() => PathBuf::from(p),
+        _ => default,
+    }
+}
+
 /// Repo root: `ATHENA_REPO` if set, else three levels above this crate (never a fixed machine path).
 fn repo_root() -> PathBuf {
     if let Some(p) = std::env::var_os("ATHENA_REPO") {
@@ -205,4 +219,23 @@ pub fn stop(shared: &Shared) {
     }
     let _ = child.kill();
     let _ = child.wait();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::ffi::OsString;
+
+    #[test]
+    fn a_named_data_folder_replaces_the_apps_own() {
+        let own = PathBuf::from("own");
+        assert_eq!(chosen_data_dir(Some(OsString::from("fresh")), own.clone()), PathBuf::from("fresh"));
+    }
+
+    #[test]
+    fn without_a_name_the_apps_own_data_folder_is_used() {
+        let own = PathBuf::from("own");
+        assert_eq!(chosen_data_dir(None, own.clone()), own);
+        assert_eq!(chosen_data_dir(Some(OsString::new()), own.clone()), own);
+    }
 }

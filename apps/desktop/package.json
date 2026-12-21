@@ -5,13 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:inspect": "vite --config vite.inspect.config.mjs",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint src",
     "test": "vitest run",
     "tauri": "tauri",
-    "app": "tauri dev"
+    "app": "tauri dev",
+    "app:inspect": "node scripts/app.mjs inspect",
+    "app:empty": "node scripts/app.mjs empty",
+    "app:empty:inspect": "node scripts/app.mjs empty inspect"
   },
   "dependencies": {
     "@fontsource/outfit": "^5.1.0",
@@ -23,6 +27,7 @@
     "zustand": "^5.0.1"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.7",
     "@eslint/js": "^9.15.0",
     "@tauri-apps/cli": "^2.1.0",
     "@testing-library/react": "^16.0.1",

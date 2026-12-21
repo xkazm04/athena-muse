@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Backdrop, Seal } from "../../theme";
+import { localKey } from "../../lib/local";
 import { openExternal, toggleAthena } from "../../lib/windows";
 import { useMain } from "../store";
 import { Mark, Rail } from "../shell/Depth";
@@ -12,7 +13,7 @@ export const META_DEV_URL = "https://dev.meta.ai";
 /** A per-device convenience: the person chose to go on without a key. Storage may be blocked. */
 export function readSkipped(): boolean {
   try {
-    return localStorage.getItem(SKIP_KEY) === "1";
+    return localStorage.getItem(localKey(SKIP_KEY)) === "1";
   } catch {
     return false;
   }
@@ -20,7 +21,7 @@ export function readSkipped(): boolean {
 
 function markSkipped(): void {
   try {
-    localStorage.setItem(SKIP_KEY, "1");
+    localStorage.setItem(localKey(SKIP_KEY), "1");
   } catch {
     // without storage the first run simply shows again next time
   }

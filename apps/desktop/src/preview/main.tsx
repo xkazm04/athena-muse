@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { startDevModes } from "../lib/dev/devModes";
 import { applyTheme } from "../theme";
 import { Preview } from "./Preview";
 import { SpreadHarness } from "./SpreadHarness";
@@ -11,6 +12,7 @@ import "./preview.css";
 // window's frame (ADR 0024).
 const spread = new URLSearchParams(window.location.search).get("spread");
 applyTheme();
+startDevModes();
 if (spread === "folded") document.body.classList.add("her");
 createRoot(document.getElementById("root")!).render(
   <StrictMode>{spread === "open" || spread === "folded" || spread === "shell" ? <SpreadHarness layout={spread} /> : <Preview />}</StrictMode>,

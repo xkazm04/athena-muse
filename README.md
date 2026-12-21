@@ -110,6 +110,8 @@ Every feature ships with its tests and a decision record.
 node scripts/preflight.mjs        # toolchain: node, pnpm, uv, python, cargo
 uv sync && pnpm install           # dependencies
 pnpm -C apps/desktop app          # build and open Athena
+pnpm -C apps/desktop app:inspect  # ...with each element's source a right-click away
+pnpm -C apps/desktop app:empty    # ...on fresh data, as a first-time person (docs/features/dev-modes.md)
 ```
 
 Optional: `META_API_KEY` in the environment (or paste it on first launch), or Muse Code on PATH. With

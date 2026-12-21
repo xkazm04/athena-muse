@@ -5,6 +5,7 @@
 
 import { create } from "zustand";
 import * as api from "../../lib/api";
+import { localKey } from "../../lib/local";
 import type {
   AuthorEvent,
   Coverage,
@@ -45,7 +46,7 @@ export const DEFAULT_VIEW: StageView = "drawing";
 /** The view this device used last; storage may be blocked, so it falls back to the default. */
 export function readView(): StageView {
   try {
-    const v = localStorage.getItem(VIEW_KEY);
+    const v = localStorage.getItem(localKey(VIEW_KEY));
     return v === "drawing" || v === "orbit" ? v : DEFAULT_VIEW;
   } catch {
     return DEFAULT_VIEW;
@@ -54,7 +55,7 @@ export function readView(): StageView {
 
 export function writeView(view: StageView): void {
   try {
-    localStorage.setItem(VIEW_KEY, view);
+    localStorage.setItem(localKey(VIEW_KEY), view);
   } catch {
     // a per-device convenience: when storage is blocked the stage still works on the default
   }

@@ -18,6 +18,10 @@ uv run ruff check src tests && uv run ruff format --check src tests && uv run my
 pnpm -C apps/desktop typecheck && pnpm -C apps/desktop lint && pnpm -C apps/desktop test
 ```
 
+Dev modes ([features/dev-modes](docs/features/dev-modes.md), ADR 0065): `pnpm -C apps/desktop app:inspect`
+stamps each element with its source (`;` then `i`, right-click copies `apps/desktop/src/...:LINE`);
+`app:empty` runs on a fresh data folder and window storage, without the shell's model keys.
+
 Chores (ADR 0005):
 
 ```bash
