@@ -187,8 +187,9 @@ The vision: "Resume each with its own goals, permissions and pending decisions."
 - **Reuse** (a playbook from a delivered project, without its personal data) is not built.
 - **Deleting on close** is not built: a closed project keeps all its rows until it is erased (the
   statement says so). A paired device's app the project used stays wired until erase.
-- No window shows the delivery step's three ways on or the review at delivery. Lumen's Use stage shows
-  the rules list (its Rules drawer) ([lumen-use.md](lumen-use.md)).
+- No window shows the three ways on or the review at delivery. Lumen's Use stage marks a project
+  delivered from the dock ("It's delivered. What next?") and opens Develop, and shows the rules list
+  (its Rules drawer) ([lumen-use.md](lumen-use.md)).
 - The review covers the project's memory only: its records, files and twin's facts are not in it.
 - The rules list leaves out what is not set per project: the engine a project runs on, the sites
   her browser trusts (ADR 0014) and a record kind's card floor are not listed yet.

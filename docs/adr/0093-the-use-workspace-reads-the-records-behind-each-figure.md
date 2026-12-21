@@ -49,6 +49,10 @@ and the panel it is drawn in.
    store (`shell/turn.ts`) keeps the question and the memories left out, so "not this one" runs the
    same question with `exclude` grown by one. The lens moves to a part when she shows it, and to a
    report panel when her words name its title.
+8. **Delivery asks no signature.** "It's delivered. What next?" is a prompt on the dock, as in the
+   prototype. The daemon's phase step asks none: once delivered, everything still reads and runs, and
+   the project can grow again or be closed. So the stage sets the phase, reads the projects again, and
+   opens Develop. Closing, which cannot be undone, stays where it is signed today.
 
 ## Consequences
 

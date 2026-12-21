@@ -7,7 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import type { ReportView, SpaceSummary } from "../../lib/contract";
 import { REPORT_IDLE, useMain } from "../../main/store";
 import { t } from "../locale/t";
-import { useStageHead } from "../shell/api";
+import { useLumen, useStageHead } from "../shell/api";
 import { phaseLabel } from "../shell/Head";
 import { PanelGrid } from "../shell/Panel";
 import { Icon } from "../shell/parts";
@@ -16,6 +16,7 @@ import { focusPanel, useLayers, type HeadSpec } from "../shell/state";
 import type { PanelDef, StageProps } from "../shell/types";
 import { Arrange, Versions } from "./blueprint";
 import type { PartScope } from "./context";
+import { useUsePrompts } from "./deliver";
 import { Receipts, Rules, Sources, Waiting } from "./promises";
 import { useLensFollows, useTurnPanels } from "./turns";
 import { kindWord } from "./format";
@@ -66,7 +67,26 @@ function useShortHead(probe: RefObject<HTMLElement | null>): boolean {
 }
 
 /** The head's tools: what could not be drawn, a refresh that failed, the drawers, and arranging again. */
-function Tools({ view, chips, composing, problem, onCompose, onRetry, closed }: { view: ReportView | null; chips: ToolChip[]; composing: boolean; problem: string; onCompose: () => void; onRetry: () => void; closed: boolean }) {
+function Tools({
+  view,
+  chips,
+  composing,
+  problem,
+  refused,
+  onCompose,
+  onRetry,
+  closed,
+}: {
+  view: ReportView | null;
+  chips: ToolChip[];
+  composing: boolean;
+  problem: string;
+  /** Why the last step asked of the stage (delivery) was refused. */
+  refused: string;
+  onCompose: () => void;
+  onRetry: () => void;
+  closed: boolean;
+}) {
   const ref = useRef<HTMLSpanElement>(null);
   const short = useShortHead(ref);
   if (!view) return null;
@@ -83,6 +103,11 @@ function Tools({ view, chips, composing, problem, onCompose, onRetry, closed }: 
           <button type="button" className="lm-link" onClick={onRetry}>
             {t("panel.retry")}
           </button>
+        </span>
+      ) : null}
+      {refused ? (
+        <span className="lm-chip lm-chip--warn" role="alert" title={refused}>
+          {t("use.deliver.refused")}
         </span>
       ) : null}
       {chips.map((c) => (
@@ -123,6 +148,9 @@ export function UseStage({ project }: StageProps) {
   }, [id, composeReport]);
 
   const view = report.view;
+  const lm = useLumen();
+  const [refused, setRefused] = useState("");
+  useUsePrompts(project ?? null, lm.go, setRefused);
   const turnPanels = useTurnPanels(project, view, renderers, reload);
   useLensFollows(view, turnPanels);
 
@@ -159,10 +187,19 @@ export function UseStage({ project }: StageProps) {
             project,
             view,
             report.load,
-            <Tools view={view} chips={chips} composing={report.composing} problem={report.composeProblem || (view ? report.problem : "")} onCompose={compose} onRetry={reload} closed={closed} />,
+            <Tools
+              view={view}
+              chips={chips}
+              composing={report.composing}
+              problem={report.composeProblem || (view ? report.problem : "")}
+              refused={refused}
+              onCompose={compose}
+              onRetry={reload}
+              closed={closed}
+            />,
           )
         : null,
-    [project, view, chips, report.load, report.composing, report.composeProblem, report.problem, compose, reload, closed],
+    [project, view, chips, report.load, report.composing, report.composeProblem, report.problem, refused, compose, reload, closed],
   );
   useStageHead(head);
 

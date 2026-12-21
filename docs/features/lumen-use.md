@@ -53,6 +53,10 @@ layers.
     turn, or found for the question), who noted it, and whether it is a fact. "Not this one" asks the
     same question again without it (`exclude`).
   - **The lens follows.** It moves to the part she just showed, and to a report panel her words name.
+- **Delivery.** While the project is active, the dock offers "It's delivered. What next?". It marks
+  the project delivered (`POST /spaces/{id}/phase`, which asks no signature), reads the projects again
+  so the bar says Delivered, and opens Develop. A refusal shows as "Not delivered" in the head, with its
+  reason as the tooltip.
 - **Pointing.** Every figure, chart mark, list item and record row carries `data-ref`, so Alt+click adds
   it to the question.
 
@@ -96,6 +100,8 @@ layers.
   - a reply's part is drawn and pinned;
   - "not this one" asks again without that memory;
   - another project's turn is not drawn.
+- `src/lumen/use/deliver.test.tsx` checks that delivery opens Develop, that a refusal stays on Use,
+  and that the offer shows only while the project is active.
 - `src/lumen/shell/shell.test.tsx` walks L0, L1 and L2 and back with Escape.
 
 ## Open

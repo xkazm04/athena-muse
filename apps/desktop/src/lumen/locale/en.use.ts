@@ -377,4 +377,9 @@ export const use = {
   "use.recall.by.twin": "your twin noted it",
   "use.recall.by.agent": "an agent noted it",
   "use.recall.by.device": "another device",
+  // the dock's suggestions, and delivery
+  "use.prompt.why": "Why is the report arranged this way?",
+  "use.deliver.prompt": "It's delivered. What next?",
+  "use.deliver.problem": "Could not mark the project delivered",
+  "use.deliver.refused": "Not delivered",
 } as const satisfies Record<string, Entry>;
