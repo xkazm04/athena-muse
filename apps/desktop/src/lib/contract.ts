@@ -3018,6 +3018,8 @@ export interface ReplayCorpus {
   declined: number;
   /** The declines it reads. */
   declined_read: number;
+  /** Of the examples it read; a pass holds only while it matches. */
+  digest: string;
 }
 /** One replay (ADR 0054). `cases` comes only with GET /replays/{id}. */
 export interface ReplayRun {

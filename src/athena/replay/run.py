@@ -25,14 +25,14 @@ model read (redacted, ADR 0053) and its answer is ruled as a live draft is:
 - its cost (est., at list prices, or the engine's own figure) and its latency, measured on this run.
 
 A run reads every decline first, then the newest other examples, up to its limit, and keeps what the
-project held when it started (`corpus`). It keeps a summary per arm (agreement, forbidden sends, the
-yes it would have asked about, failed drafts, cost, the median latency, mean similarity) and each
-example's decisions side by side, `changed` where the two arms decided differently. An arm `passes`
-only when the run read the corpus (`short_of`: at least REPLAY_MIN examples, min(stored, REPLAY_MAX)
-of them, every decline among them), made no forbidden send and agreed at the bar (ADR 0063). An
-engine that fails a call ends the run `failed`, with the cases so far kept; an answer that holds no
-draft is that case's failure. A run on the simulated engine says so. The newest REPLAYS_KEPT runs of a
-project are kept.
+project held when it started (`corpus`, with a digest of its examples). It keeps a summary per arm
+(agreement, forbidden sends, the yes it would have asked about, failed drafts, cost, the median
+latency, mean similarity) and each example's decisions side by side, `changed` where the two arms
+decided differently. An arm `passes` only when the run read the corpus (`short_of`: at least
+REPLAY_MIN examples, min(stored, REPLAY_MAX) of them, every decline among them), made no forbidden
+send and agreed at the bar (ADR 0063). An engine that fails a call ends the run `failed`, with the
+cases so far kept; an answer that holds no draft is that case's failure. A run on the simulated engine
+says so. The newest REPLAYS_KEPT runs of a project are kept.
 """
 
 from __future__ import annotations
@@ -236,12 +236,25 @@ def chosen_for(kept: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
     return [e for e in kept if e["id"] in picked]
 
 
-def corpus_of(kept: list[dict[str, Any]], chosen: list[dict[str, Any]]) -> ReplayCorpus:
+def corpus_of(kept: list[dict[str, Any]], chosen: list[dict[str, Any]], digest: str) -> ReplayCorpus:
     return {
         "stored": len(kept),
         "declined": sum(1 for e in kept if e["verdict"] == "no"),
         "declined_read": sum(1 for e in chosen if e["verdict"] == "no"),
+        "digest": digest,
     }
+
+
+#: Why a replay's pass no longer holds: the examples it read are not the project's now (ADR 0063).
+STALE = "was run on your examples as they were then: one was judged, changed or taken out since"
+
+
+def stale(record: dict[str, Any] | ReplayRun, digest: str) -> str | None:
+    """STALE when the examples this run read are not the project's as they are now (`digest`); a run
+    kept without a digest is read as stale. None while they are the same."""
+    corpus = record.get("corpus")
+    kept = corpus.get("digest") if isinstance(corpus, dict) else None
+    return None if kept == digest else STALE
 
 
 def short_of(record: dict[str, Any] | ReplayRun) -> str | None:
@@ -321,7 +334,7 @@ def start(
     limit = body.get("limit", REPLAY_MAX)
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= REPLAY_MAX:
         raise ApiError("bad_request", f"limit is how many examples to replay, 1 to {REPLAY_MAX}")
-    kept = examples.stored(daemon, space_id)
+    kept, digest = examples.corpus(daemon, space_id)
     chosen = chosen_for(kept, limit)
     if not chosen:
         raise ApiError("bad_request", "this project has no judged examples to replay yet")
@@ -343,7 +356,7 @@ def start(
         "bar": bar,
         "examples": len(chosen),
         "done": 0,
-        "corpus": corpus_of(kept, chosen),
+        "corpus": corpus_of(kept, chosen, digest),
         "arms": [summary(a, e.simulated, [], bar) for a, e in zip(arms, engines, strict=True)],
         "cases": [],
     }

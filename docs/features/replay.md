@@ -68,7 +68,8 @@ The same kind of replay shows what reusing a report's layout saves.
   - An answer without a draft is a failed case.
   - Cost (est.) and latency, measured on the run.
 - **What a run reads.** Every decline first, then the newest other examples, up to its limit (100).
-  It keeps what the project held when it started (`corpus`: stored, declined, declines read).
+  It keeps what the project held when it started (`corpus`: stored, declined, declines read, and a
+  digest of the examples: their ids, verdicts, judgement stamps and bodies).
 - **A run** (`ReplayRun`) keeps per arm: agreement, forbidden sends, extra asks (a yes it would have
   held), failed drafts, cost (est.), median latency (measured), mean similarity, and `passes`. An arm
   passes when the run read the project's examples (at least 10, all of them up to 100, every decline
@@ -113,7 +114,9 @@ The same kind of replay shows what reusing a report's layout saves.
   - agreed at or above the bar as it is now.
 
   A newer failing or unfinished replay outranks an older pass, and so does one that read too little.
-  Moving to what the project already runs on is no switch.
+  A pass holds only while the project's examples are the ones it read: a new judgement, a changed
+  mark or an example taken out voids it ("Replay it again, or switch anyway"). Moving to what the
+  project already runs on is no switch.
 - **Switching anyway.** `override: true` (or `?override=true` on the DELETE) switches, and leaves one
   receipt in each held project it moved (actor `person`, action `engine_switch`, the hold's reason).
 - **Code.** `src/athena/replay/hold.py`; the checks in `routes_settings.py`.
@@ -169,7 +172,8 @@ The same kind of replay shows what reusing a report's layout saves.
   projects counted.
 - `tests/test_replay_gate.py` (stand-in engines, ADR 0063): a one-example replay and a limited replay
   do not pass; every decline is read whatever its age; more declines than one replay reads; a run kept
-  before coverage; an edit sent alone is no agreement, and a held edit no extra ask.
+  before coverage; an edit sent alone is no agreement, and a held edit no extra ask; a new example,
+  one taken out, a mark changed within the same second and a run without a digest each void a pass.
 - `tests/test_replay_savings.py` (the report kit's queue engine): the layout marker moves with a kind's
   first record, the pins and the brief but not with records alone; the shape trigger and a failed call
   are tagged; an untagged row; three arms over six changes; past compositions timing the wait and the

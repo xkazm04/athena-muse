@@ -3142,6 +3142,7 @@ class ReplayCorpus(TypedDict):
     stored: int
     declined: int  # of them, the drafts the person declined (`no`)
     declined_read: int  # the declines it reads
+    digest: str  # of the examples it read; a pass holds only while it matches
 
 
 class ReplayRun(TypedDict):

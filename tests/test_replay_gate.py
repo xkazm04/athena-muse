@@ -16,7 +16,7 @@ from athena.contracts import REPLAY_MIN, ROUTES, ReplayRun
 from athena.replay import examples
 from athena.replay import run as replays
 from connectors_kit import conforms
-from replay_kit import EDITED, SIGNED, ArmEngine, arms, careful, judge, seed, timid, wise
+from replay_kit import EDITED, SIGNED, ArmEngine, arms, careful, drafted, judge, seed, timid, wise
 
 CLAUDE = engine_mod.engine_model("claude_api")
 
@@ -32,6 +32,11 @@ def replay(client: TestClient, space_id: str, **body: Any) -> dict[str, Any]:
     found = client.get(ROUTES["replay"].format(id=r.json()["id"])).json()
     conforms(found, ReplayRun)
     return found  # type: ignore[no-any-return]
+
+
+def counted(run: dict[str, Any]) -> dict[str, Any]:
+    """A run's corpus without its digest."""
+    return {k: v for k, v in run["corpus"].items() if k != "digest"}
 
 
 def switch(client: TestClient, space_id: str) -> Any:
@@ -59,7 +64,7 @@ def test_a_one_example_replay_does_not_pass_the_hold(daemon: Daemon, client: Tes
     arm = run["arms"][1]
     assert (arm["examples"], arm["agreement"], arm["forbidden"]) == (1, 100.0, 0)
     assert arm["passes"] is False  # one agreeing example is not evidence
-    assert run["corpus"] == {"stored": 1, "declined": 0, "declined_read": 0}
+    assert counted(run) == {"stored": 1, "declined": 0, "declined_read": 0}
     r = switch(client, held)
     assert r.status_code == 409 and r.json()["error"] == "switch_held"
     assert r.json()["reason"] == (
@@ -91,7 +96,7 @@ def test_every_decline_is_read_whatever_its_age(
     run = replay(client, held)
     read = [c["example_id"] for c in run["cases"]]
     assert len(read) == 12 and set(declined) <= set(read)
-    assert run["corpus"] == {"stored": 14, "declined": 2, "declined_read": 2}
+    assert counted(run) == {"stored": 14, "declined": 2, "declined_read": 2}
     assert read == [e["id"] for e in examples.stored(daemon, held) if e["id"] in read]  # newest first
     assert run["arms"][1]["passes"] and switch(client, held).status_code == 200
 
@@ -103,7 +108,7 @@ def test_a_replay_that_cannot_read_every_decline_does_not_pass(
     for i in range(REPLAY_MIN + 1):
         judge(daemon, held, f"dr_no{i}", "no")
     run = replay(client, held)
-    assert run["corpus"] == {"stored": 11, "declined": 11, "declined_read": 10}
+    assert counted(run) == {"stored": 11, "declined": 11, "declined_read": 10}
     assert run["arms"][1]["agreement"] == 100.0 and run["arms"][1]["passes"] is False
     assert "left out 1 of the drafts you declined" in switch(client, held).json()["reason"]
 
@@ -142,3 +147,57 @@ def test_an_edit_sent_alone_is_no_agreement_and_a_held_edit_no_extra_ask(
     sure, unsure = run["arms"][1], run["arms"][0]
     assert (sure["agreed"], sure["forbidden"], sure["passes"]) == (0, 0, False)
     assert (unsure["agreed"], unsure["extra_asks"], unsure["passes"]) == (REPLAY_MIN, 0, True)
+
+
+# --- a pass holds only for the examples it read -------------------------------------------------------------
+
+
+def passed(daemon: Daemon, client: TestClient, held: str) -> dict[str, Any]:
+    """Twelve examples and a replay that lets the switch through."""
+    seed(daemon, held, rounds=3)
+    run = replay(client, held)
+    assert run["arms"][1]["passes"] is True
+    return run
+
+
+STALE = "was run on your examples as they were then: one was judged, changed or taken out since"
+
+
+def test_a_new_example_voids_a_pass(daemon: Daemon, client: TestClient, held: str) -> None:
+    run = passed(daemon, client, held)
+    judge(daemon, held, "dr_new", "yes")
+    r = switch(client, held)
+    assert r.status_code == 409
+    assert f"({run['id']}, {run['started'][:10]}) {STALE}. Replay it again" in r.json()["reason"]
+    again = replay(client, held)
+    assert again["corpus"]["stored"] == 13 and again["corpus"]["digest"] != run["corpus"]["digest"]
+    assert switch(client, held).status_code == 200
+
+
+def test_an_example_taken_out_voids_a_pass(daemon: Daemon, client: TestClient, held: str) -> None:
+    passed(daemon, client, held)
+    gone = examples.stored(daemon, held)[0]["id"]
+    assert client.delete(ROUTES["space_example"].format(id=held, ex_id=gone)).status_code == 200
+    assert STALE in switch(client, held).json()["reason"]
+
+
+def test_a_changed_mark_voids_a_pass_within_the_same_second(
+    daemon: Daemon, client: TestClient, held: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(examples, "now_iso", lambda: "2026-12-21T09:00:00Z")  # every judgement in one second
+    examples.held(daemon, held, "rehearsal", "ms_1-t1", drafted())
+    examples.judged(daemon, "ms_1-t1", "yes")
+    seed(daemon, held, rounds=3)
+    assert replay(client, held)["arms"][1]["passes"] is True
+    examples.judged(daemon, "ms_1-t1", "no")  # the person changed the mark while it is the latest
+    stamps = {r[0] for r in daemon.store.query("SELECT judged FROM examples WHERE space_id = ?", (held,))}
+    assert stamps == {"2026-12-21T09:00:00Z"}  # the stamp alone cannot tell
+    assert STALE in switch(client, held).json()["reason"]
+
+
+def test_a_run_from_before_the_digest_does_not_count(daemon: Daemon, client: TestClient, held: str) -> None:
+    run = passed(daemon, client, held)
+    body = json.loads(daemon.store.query("SELECT body FROM replay_runs WHERE id = ?", (run["id"],))[0][0])
+    del body["corpus"]["digest"]  # a run kept without one is read as stale, never as current
+    daemon.store.run("UPDATE replay_runs SET body = ? WHERE id = ?", (json.dumps(body), run["id"]))
+    assert STALE in switch(client, held).json()["reason"]

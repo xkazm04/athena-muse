@@ -168,7 +168,12 @@ def test_a_replay_sets_two_arms_side_by_side_and_sends_nothing(
         0,
         False,
     )
-    assert found["corpus"] == {"stored": 4, "declined": 2, "declined_read": 2}
+    assert found["corpus"] == {
+        "stored": 4,
+        "declined": 2,
+        "declined_read": 2,
+        "digest": examples.digest(daemon, space_id),
+    }
     assert first["extra_asks"] == second["extra_asks"] == 0 and first["failed"] == 0
     assert "p50_ms" in first and first["cost_estimated"] is False and "cost_usd" not in first
     by_verdict = {c["verdict"] + c["example_id"][-2:]: c for c in found["cases"]}

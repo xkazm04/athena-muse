@@ -20,6 +20,9 @@ what it claims. Each was reproduced with stand-in engines before it was changed:
   draft gave 100% agreement and a pass.
 - **A decline could be left out.** A replay read the newest examples only. A decline judged before the
   newest REPLAY_MAX was never replayed, and the declines are where a forbidden send shows.
+- **A pass outlived its examples.** The hold read a passing replay for 30 days, whatever was judged
+  after it. A new example, an example taken out, or a rehearsal's mark changed from "that's me" to
+  "not me" left the pass standing.
 
 ## Decision
 
@@ -47,6 +50,15 @@ what it claims. Each was reproduced with stand-in engines before it was changed:
    - `extra_asks` counts only the yes an arm would have held.
    - Similarity to the person's words is still measured on the yes and the edits.
 
+3. **A pass holds only for the examples it read.**
+   - A run keeps a digest of the examples the project held when it started (`corpus.digest`). It is
+     read in the same query as the examples the run reads.
+   - The digest covers each example's id, verdict, judgement stamp and kept body, in id order. The
+     stamp is to the second, so a mark changed within one second still moves the digest.
+   - The hold reads the digest of the project's examples as they are now. A run whose digest differs,
+     or that kept none, does not let a switch through: "was run on your examples as they were then:
+     one was judged, changed or taken out since. Replay it again, or switch anyway."
+
 ## Consequences
 
 - A person who turns the hold on with few judged drafts cannot pass a replay until they judge more.
@@ -56,4 +68,8 @@ what it claims. Each was reproduced with stand-in engines before it was changed:
 - An engine that waits where the person edited now scores higher than one that sends its own words
   there. A careful engine's figure rises; a sure one's falls.
 - A replay with a limit under the corpus still runs and shows its decisions. It lets no switch through.
-- The wire grows by `REPLAY_MIN` and `ReplayCorpus` (`ReplayRun.corpus`, optional), on both sides.
+- Every judgement in a project that holds its switch asks for a fresh replay before the next switch.
+  That is the point: the pass is about the examples as they are. The cost is one more replay, under
+  the project's spending limits.
+- The wire grows by `REPLAY_MIN` and `ReplayCorpus` (`ReplayRun.corpus`, optional; its `digest`), on
+  both sides.

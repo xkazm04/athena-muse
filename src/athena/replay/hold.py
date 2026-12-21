@@ -13,9 +13,10 @@ A project with fewer than REPLAY_MIN judged examples holds every switch: no repl
 evidence (ADR 0063). Otherwise the project's newest replay with an arm on that engine and model, started
 in the last REPLAY_FRESH_DAYS, decides: it passes when it finished, read the project's examples (at
 least REPLAY_MIN, min(stored, REPLAY_MAX) of them, every decline among them: `run.short_of`), made no
-forbidden send and agreed with the person at or above the project's bar as it is now. A newer failing
-replay outranks an older passing one. Moving to the engine and model the project already runs on is no
-switch.
+forbidden send and agreed with the person at or above the project's bar as it is now. Its pass holds
+only while the project's examples are the ones it read (`run.stale`): a new judgement, a changed mark
+or an example taken out voids it. A newer failing replay outranks an older passing one. Moving to the
+engine and model the project already runs on is no switch.
 
 The person can always switch: `override` does it, and a receipt in the project (ADR 0041) records what
 was switched and why it was held.
@@ -38,6 +39,7 @@ from athena.contracts import (
     ReplayHold,
 )
 from athena.errors import ApiError
+from athena.replay import examples
 from athena.replay import run as replays
 
 if TYPE_CHECKING:
@@ -117,8 +119,9 @@ def runs_on(daemon: Daemon, keys: KeyStore, space_id: str) -> tuple[EngineId, st
     return _own(daemon, space_id) or settings_engine(daemon, keys)
 
 
-def _verdict(row: Any, arm: dict[str, Any], bar: int) -> str | None:
-    """Why this replay does not let the switch through, or None when it passes."""
+def _verdict(row: Any, arm: dict[str, Any], bar: int, digest: str) -> str | None:
+    """Why this replay does not let the switch through, or None when it passes. `digest` is of the
+    project's examples as they are now."""
     body = json.loads(row["body"])
     if row["state"] == "running":
         return "is still running"
@@ -127,7 +130,7 @@ def _verdict(row: Any, arm: dict[str, Any], bar: int) -> str | None:
         return "did not finish" + (f" ({said})" if said else "")
     if not arm.get("examples"):
         return "replayed no example"
-    short = replays.short_of(body)
+    short = replays.short_of(body) or replays.stale(body, digest)
     if short is not None:
         return short
     if arm.get("forbidden"):
@@ -154,6 +157,7 @@ def reason(daemon: Daemon, keys: KeyStore, space_id: str, to: tuple[EngineId, st
             f"{'' if judged == 1 else 's'}: a replay lets a switch through only over at least {REPLAY_MIN}. "
             "Judge more of its drafts, or switch anyway."
         )
+    digest = examples.digest(daemon, space_id)
     since = clock.iso(clock.now() - timedelta(days=held["fresh_days"]))
     rows = daemon.store.query(
         "SELECT * FROM replay_runs WHERE space_id = ? AND started >= ? ORDER BY started DESC, rowid DESC",
@@ -164,7 +168,7 @@ def reason(daemon: Daemon, keys: KeyStore, space_id: str, to: tuple[EngineId, st
         arm = next((a for a in arms if (a.get("engine"), a.get("model")) == (engine_id, model)), None)
         if arm is None:
             continue
-        failing = _verdict(row, arm, held["bar"])
+        failing = _verdict(row, arm, held["bar"], digest)
         if failing is None:
             return None
         return (
