@@ -30,6 +30,7 @@ def install(daemon: Daemon) -> list[BaseRoute]:
     host.add_routes(peer_phone.peer_routes(host))
     host.add_routes(peer_apps.peer_routes(host, daemon))
     loopback: list[BaseRoute] = []
+    loopback.extend(peer_replicate.loopback_routes(host))
     loopback.extend(peer_remote.loopback_routes(host))
     loopback.extend(peer_apps.loopback_routes(daemon))
     peer_setup.of(daemon)  # the hello's setup_phase and the listener's setup hold

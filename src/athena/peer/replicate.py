@@ -8,6 +8,11 @@ not filed again when a peer offers it (``local``, counted as skipped, no conflic
 **core** space travels, because a project's space id is minted per device: the same id on two
 machines names two different projects.
 
+**Deletion markers** (ADR 0052) travel too: deleting or correcting a core episode or fact here writes
+a marker (id, kind, stamp, the digest of the words withdrawn, never the words), served beside the
+manifest; a paired device that holds those words moves its copy to its trash, keeps the marker so no
+later copy brings the row back, and serves it on.
+
 **Serving** (grant ``memory``, :func:`peer_routes`):
 
 ``GET /peer/brain/manifest?since=<iso>&after=<id>``
@@ -18,6 +23,10 @@ machines names two different projects.
 ``GET /peer/brain/file?id=<id>``
     ``{id, kind, created, text}`` or ``404 not_found`` - for anything that is not a core episode or
     fact, a project's memory included.
+``GET /peer/brain/marks?since=<iso>&after=<id>``
+    ``{items: [{id, kind, created, sha256, why, at, noted}], next, next_after, truncated}``: the
+    deletion markers this device holds, paged like the manifest by ``(noted, id)``. A device without
+    the route (an older one) answers 404, read as no markers.
 
 **Pulling** (:class:`Puller`). A peer is pulled when *this* device granted it ``memory`` and holds a
 sealed key for it. A ``403`` from the peer is recorded as ``not_shared``, a ``401`` (it no longer
@@ -31,6 +40,11 @@ manifest from the cursor and files each new row through :meth:`athena.memory.Mem
   retention setting: skipped, not filed (ADR 0039);
 - new: filed under the sender's id and stamp, ``by`` device with the sender's peer id, through the
   store's own insert (FTS stays honest).
+
+Markers are read after the manifest, from their own cursor (``<peer_id>#marks``), and applied before
+the rows through :meth:`athena.memory.Memory.withdraw`: ``withdrawn`` is counted, ``differs`` (the
+words here are not the words withdrawn) is a conflict kept at
+``<data>/peer/conflicts/<id>.withdrawn.<peer_id>.json``, anything else changes nothing.
 
 **The cursor** (``<data>/peer/cursors.json``, ``{peer_id: iso}``) is the newest ``created`` a pass
 saw, held back to the oldest item it could not finish, minus :data:`SKEW` (ten minutes, two PCs'
@@ -46,6 +60,7 @@ Nothing here logs a token, a body, a URL or a memory's text.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import queue
 import threading
@@ -57,7 +72,12 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
-from athena.memory import LOCAL, REPLICATED_KINDS, Memory, memory_sha
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
+from starlette.routing import BaseRoute, Route
+
+from athena.contracts import CONFLICTS_LISTED, MemoryConflict, MemoryConflicts
+from athena.memory import LOCAL, MARK_WHY, REPLICATED_KINDS, Memory, line, memory_sha
 from athena.peer.client import CALL_TIMEOUT_S, call
 from athena.peer.identity import now_iso, write_whole
 from athena.peer.listener import PeerRequest, PeerRoute, log, peer_error
@@ -71,12 +91,16 @@ __all__ = [
     "CONFLICTS_DIRNAME",
     "CURSORS_FILENAME",
     "MANIFEST_PAGE",
+    "MARKS_CURSOR",
     "MAX_PAGES",
     "PULL_EVERY_S",
     "SKEW",
     "PassResult",
     "Puller",
+    "conflicts_view",
+    "loopback_routes",
     "manifest",
+    "marks",
     "memory_view",
     "peer_routes",
 ]
@@ -88,6 +112,9 @@ MAX_PAGES = 40
 PULL_EVERY_S = 60.0
 #: How far behind the newest stamp seen the cursor is kept (clock skew between devices).
 SKEW = timedelta(minutes=10)
+#: The cursor key the markers read from one peer are kept under, beside its rows' cursor.
+MARKS_CURSOR = "#marks"
+_WITHDRAWN = "withdrawn"
 _PEER_ID_CHARS = frozenset("0123456789abcdef")
 
 
@@ -137,17 +164,46 @@ def manifest(
     }
 
 
-def manifest_route(memory: Memory, request: PeerRequest) -> Reply:
+def marks(
+    memory: Memory, since: str | None, after: str | None = None, *, limit: int | None = None
+) -> dict[str, Any]:
+    """One page of the deletion markers this device serves from ``since`` (inclusive), oldest noted first."""
+    limit = limit or MANIFEST_PAGE
+    rows = memory.marks_page(since, after, limit + 1)
+    truncated = len(rows) > limit
+    page = rows[:limit]
+    last = page[-1] if truncated and page else None
+    return {
+        "ok": True,
+        "items": page,
+        "next": last["noted"] if last is not None else None,
+        "next_after": last["id"] if last is not None else None,
+        "truncated": truncated,
+    }
+
+
+def _page_query(request: PeerRequest) -> tuple[str | None, str | None, Reply | None]:
+    """``since`` and ``after`` of a paged read, or the refusal."""
     since = request.query.get("since")
     after = request.query.get("after")
     if since is not None:
         instant = _instant(since)
         if instant is None:
-            return peer_error(400, "bad_request", "since must be an ISO 8601 stamp")
+            return None, None, peer_error(400, "bad_request", "since must be an ISO 8601 stamp")
         since = _stamp(instant)
     if after is not None and (since is None or not _is_mem_id(after)):
-        return peer_error(400, "bad_request", "after is a memory id, and needs since")
-    return 200, manifest(memory, since, after)
+        return None, None, peer_error(400, "bad_request", "after is a memory id, and needs since")
+    return since, after, None
+
+
+def marks_route(memory: Memory, request: PeerRequest) -> Reply:
+    since, after, refused = _page_query(request)
+    return refused if refused is not None else (200, marks(memory, since, after))
+
+
+def manifest_route(memory: Memory, request: PeerRequest) -> Reply:
+    since, after, refused = _page_query(request)
+    return refused if refused is not None else (200, manifest(memory, since, after))
 
 
 def file_route(memory: Memory, request: PeerRequest) -> Reply:
@@ -165,6 +221,7 @@ def peer_routes(host: PeerHost, memory: Memory) -> list[PeerRoute]:
     return [
         PeerRoute("GET", "/peer/brain/manifest", lambda r: manifest_route(memory, r), grant="memory"),
         PeerRoute("GET", "/peer/brain/file", lambda r: file_route(memory, r), grant="memory"),
+        PeerRoute("GET", "/peer/brain/marks", lambda r: marks_route(memory, r), grant="memory"),
     ]
 
 
@@ -182,6 +239,7 @@ class PassResult:
     deferred: int = 0
     refused: int = 0
     failed: int = 0
+    withdrawn: int = 0  # copies here moved to the trash by a peer's deletion marker (ADR 0052)
 
 
 @dataclass
@@ -221,6 +279,32 @@ class _Item:
         if len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest):
             return None
         return _Item(str(node_id), kind, created, digest)
+
+
+@dataclass(frozen=True)
+class _Mark:
+    id: str
+    kind: str
+    created: str
+    sha256: str
+    why: str
+    at: str
+    noted: str
+
+    @staticmethod
+    def parse(data: Any) -> _Mark | None:
+        """A deletion marker from a peer, or ``None``: the shape here; ``Memory.withdraw`` checks the rest."""
+        if not isinstance(data, dict):
+            return None
+        fields = [data.get(k) for k in ("id", "kind", "created", "sha256", "why", "at", "noted")]
+        if not all(isinstance(f, str) for f in fields) or not _is_mem_id(fields[0]):
+            return None
+        if fields[4] not in MARK_WHY or _instant(str(fields[6])) is None:
+            return None
+        return _Mark(*(str(f) for f in fields))
+
+    def row(self) -> dict[str, str]:
+        return {"id": self.id, "kind": self.kind, "created": self.created, "sha256": self.sha256}
 
 
 @dataclass
@@ -362,6 +446,8 @@ class Puller:
         with self._pass:
             work = _Pass(PassResult("ok"))
             state = self._read_manifest(work, url, token, self.cursor(peer_id))
+            if state == "ok":
+                state = self._marks(peer_id, url, token, work)
             if state != "ok":
                 return self._finish(peer_id, work, state)
             for item in sorted(work.items.values(), key=lambda i: (i.created, i.id)):
@@ -410,6 +496,68 @@ class Puller:
         if body.get("id") != item.id or body.get("kind") != item.kind or body.get("created") != item.created:
             return None
         return {"id": item.id, "kind": item.kind, "text": text, "created": item.created}
+
+    # -- deletion markers (ADR 0052) -------------------------------------------------------------
+
+    def _marks(self, peer_id: str, url: str, token: str, work: _Pass) -> str:
+        """Reads the peer's markers from their cursor and applies each, oldest noted first. A peer
+        without the route answers 404: no markers, not a failure."""
+        key = f"{peer_id}{MARKS_CURSOR}"
+        since, after = self.cursor(key), None
+        seen: dict[str, _Mark] = {}
+        newest: datetime | None = None
+        for _ in range(MAX_PAGES):
+            query = "" if since is None else f"?since={quote(since)}"
+            if after is not None:
+                query += f"&after={quote(after)}"
+            answer = call(url, "GET", f"/peer/brain/marks{query}", token=token, timeout=CALL_TIMEOUT_S)
+            if answer.status == 404:
+                return "ok"
+            if answer.status == 401:
+                return "removed_there"
+            if answer.status == 403:
+                return "not_shared"
+            if answer.status != 200:
+                return "unreachable"
+            raw = answer.body.get("items")
+            for entry in raw if isinstance(raw, list) else []:
+                mark = _Mark.parse(entry)
+                if mark is None:
+                    work.result.refused += 1
+                    continue
+                seen.setdefault(mark.id, mark)
+                noted = _instant(mark.noted)
+                if noted is not None and (newest is None or noted > newest):
+                    newest = noted
+            nxt, nxt_after = answer.body.get("next"), answer.body.get("next_after")
+            if not isinstance(nxt, str) or not isinstance(nxt_after, str):
+                break
+            since, after = nxt, nxt_after
+        for mark in sorted(seen.values(), key=lambda m: (m.noted, m.id)):
+            if self._stopping():
+                return "ok"  # the cursor stays: the next pass applies them again, harmlessly
+            self._withdraw(peer_id, mark, work)
+        if newest is not None:
+            self._set_cursor(key, _stamp(newest - SKEW))
+        return "ok"
+
+    def _withdraw(self, peer_id: str, mark: _Mark, work: _Pass) -> None:
+        result = work.result
+        try:
+            done = self.memory.withdraw({**mark.row(), "why": mark.why, "at": mark.at}, peer_id=peer_id)
+        except ValueError:
+            result.refused += 1
+            log(f"replication refused a marker for {mark.id} from {peer_id}")
+            return
+        if done == _WITHDRAWN:
+            result.withdrawn += 1
+            log(f"replication withdrew {mark.id}: {mark.why} on {peer_id}")
+        elif done == "differs":
+            target = self.conflicts_dir / f"{mark.id}.{_WITHDRAWN}.{peer_id}.json"
+            if not target.exists():
+                write_whole(target, {**mark.row(), "withdrawn": mark.why, "at": mark.at})
+                result.conflicts += 1
+                log(f"replication conflict on {mark.id} from {peer_id}: withdrawn there, other words here")
 
     def _apply(self, peer_id: str, url: str, token: str, item: _Item, work: _Pass) -> None:
         result = work.result
@@ -480,6 +628,44 @@ class Puller:
             return 0
         return sum(1 for _ in self.conflicts_dir.glob(f"*.{peer_id}.json"))
 
+    def conflicts(self) -> MemoryConflicts:
+        """Every conflict kept aside, newest first (ADR 0052): a copy a peer holds with other words,
+        or one a peer withdrew while the words here differ. Ours is shown while it is kept here."""
+        found: list[tuple[float, MemoryConflict]] = []
+        files = sorted(self.conflicts_dir.glob("mem_*.json")) if self.conflicts_dir.is_dir() else []
+        for path in files:
+            parts = path.name.split(".")
+            withdrawn = len(parts) == 4 and parts[1] == _WITHDRAWN
+            if not (len(parts) == 3 or withdrawn) or not _is_mem_id(parts[0]):
+                continue
+            try:
+                data = json.loads(path.read_text(encoding="utf-8"))
+                filed = path.stat().st_mtime
+            except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+                continue
+            if not isinstance(data, dict):
+                continue
+            kind, created = data.get("kind"), data.get("created")
+            if kind not in REPLICATED_KINDS or not isinstance(created, str):
+                continue
+            entry: MemoryConflict = {
+                "id": parts[0],
+                "peer_id": parts[-2],
+                "kind": kind,
+                "created": created,
+                "filed": _stamp(datetime.fromtimestamp(filed, UTC)),
+            }
+            if withdrawn and data.get("withdrawn") in MARK_WHY:
+                entry["withdrawn"] = data["withdrawn"]
+            elif isinstance(data.get("text"), str):
+                entry["theirs"] = line(data["text"])
+            here = self.memory.replicable(parts[0])
+            if here is not None:
+                entry["ours"] = line(here["text"])
+            found.append((filed, entry))
+        found.sort(key=lambda f: (-f[0], f[1]["id"]))
+        return {"conflicts": [e for _, e in found[:CONFLICTS_LISTED]], "total": len(found)}
+
     # -- the cursor file -----------------------------------------------------------------------
 
     def cursor(self, peer_id: str) -> str | None:
@@ -503,3 +689,21 @@ class Puller:
         # An unreadable stamp is dropped: that peer is read from the start again, which dedupe by
         # id makes harmless.
         return {str(k): str(v) for k, v in data.items() if isinstance(v, str) and _instant(v) is not None}
+
+
+# --- the window's view (loopback) ----------------------------------------------------------------
+
+
+def conflicts_view(host: PeerHost) -> MemoryConflicts:
+    """``GET /devices/memory/conflicts``: what replication kept aside on this computer, for a person."""
+    puller = _PULLERS.get(host)
+    return {"conflicts": [], "total": 0} if puller is None else puller.conflicts()
+
+
+def loopback_routes(host: PeerHost) -> list[BaseRoute]:
+    """The window's read of the conflicts, behind the daemon's bearer like every loopback route."""
+
+    async def memory_conflicts(_: Request) -> Response:
+        return JSONResponse(await asyncio.to_thread(conflicts_view, host))
+
+    return [Route("/devices/memory/conflicts", memory_conflicts, methods=["GET"])]

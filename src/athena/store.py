@@ -28,6 +28,10 @@ CREATE TABLE IF NOT EXISTS memory_trash (
   until TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS memory_trash_space ON memory_trash (space_id, until);
 CREATE TABLE IF NOT EXISTS memory_gone (id TEXT PRIMARY KEY, gone TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS memory_marks (
+  id TEXT PRIMARY KEY, kind TEXT NOT NULL, created TEXT NOT NULL, sha256 TEXT NOT NULL, why TEXT NOT NULL,
+  at TEXT NOT NULL, device TEXT, noted TEXT NOT NULL, restored TEXT);
+CREATE INDEX IF NOT EXISTS memory_marks_noted ON memory_marks (noted, id);
 CREATE TABLE IF NOT EXISTS turns (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL,
   created TEXT NOT NULL, cost_usd REAL, card_id TEXT);

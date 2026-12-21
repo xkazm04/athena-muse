@@ -76,6 +76,7 @@ ASLEEP_SHOWN_S = 86400  # a routine says what it missed while asleep for a day a
 ASLEEP_KEPT = 50  # the asleep spans kept; the oldest go
 ASLEEP_LISTED = 10  # the spans the daemon's status lists, newest first
 PENDING_MAX = 100  # items one pending list shows, most urgent first; its counts count them all
+CONFLICTS_LISTED = 200  # memory conflicts with a paired device one read lists, newest first (ADR 0052)
 
 # --- enums ----------------------------------------------------------------------------------------
 
@@ -91,6 +92,8 @@ KeyProvider = Literal["meta", "anthropic"]
 MemoryKind = Literal["episode", "fact"]
 SpacePhase = Literal["active", "delivered", "closed"]  # a project's life (projects.md): grow, close
 MemoryBy = Literal["person", "athena", "twin", "agent", "device"]  # who wrote a memory (ADR 0039)
+#: Why a paired device withdrew a core memory (ADR 0052): the person deleted it there, or changed its words.
+MarkWhy = Literal["deleted", "corrected"]
 Role = Literal["person", "athena"]
 ActionClass = Literal["auto", "gated"]
 CardState = Literal["waiting", "approved", "declined", "superseded"]
@@ -529,6 +532,28 @@ class MemoryRow(TypedDict):
     card_id: NotRequired[str]  # the signed card that wrote it
     device: NotRequired[str]  # the paired device it was received from; omitted for this computer
     edited: NotRequired[str]  # when the person last changed its words; it no longer replicates
+
+
+class MemoryConflict(TypedDict):
+    """A core memory a paired device holds otherwise (ADR 0017, ADR 0052): its copy has other words
+    under the same id (`theirs`), or it withdrew its copy while the words here differ (`withdrawn`).
+    The words here stay until the person changes them."""
+
+    id: str
+    peer_id: str
+    kind: MemoryKind
+    created: str
+    filed: str  # when this computer kept it aside
+    theirs: NotRequired[str]  # their words, on one line
+    withdrawn: NotRequired[MarkWhy]
+    ours: NotRequired[str]  # the words kept here, on one line, while they are kept as written
+
+
+class MemoryConflicts(TypedDict):
+    """GET /devices/memory/conflicts: newest first, at most CONFLICTS_LISTED; `total` counts them all."""
+
+    conflicts: list[MemoryConflict]
+    total: int
 
 
 class MemoryPage(TypedDict):
@@ -2645,6 +2670,7 @@ ROUTES = {
     "device_app": "/apps/{app_id}",
     "device_app_probe": "/apps/{app_id}/probe",
     "peer_offers": "/devices/{peer_id}/apps",
+    "memory_conflicts": "/devices/memory/conflicts",
     "space_site_check": "/spaces/{id}/sites/check",
     "space_site_sign_in": "/spaces/{id}/sites/sign_in",
     "draft_access": "/drafts/{id}/access",

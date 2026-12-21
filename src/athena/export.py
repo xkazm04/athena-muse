@@ -84,6 +84,7 @@ TABLES: dict[str, dict[str, str]] = {
 KEPT_OUT: dict[str, str] = {
     "memory_trash": "deleted memories waiting to be swept: what was deleted is not taken along",
     "memory_gone": "the ids of memories deleted for good (no words)",
+    "memory_marks": "deletion markers paired computers trade (ADR 0052): ids and digests, no words",
     "page_reads": "what her browser read on a chore's practice pages, a cache",
     "app_remotes": "a paired computer's copy of an app: pairing belongs to this computer",
     "meta": "the database's own version (the manifest carries it)",

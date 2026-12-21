@@ -1,6 +1,6 @@
 # 0017 - Devices pair over a private overlay, and Settings draws them
 
-Status: accepted; memory replication amended by [0039](0039-memory-the-person-can-correct-and-where-it-came-from.md) (the person's edits, moves and deletes are local: an edited row is not served, and a row changed here is not filed again)
+Status: accepted; memory replication amended by [0039](0039-memory-the-person-can-correct-and-where-it-came-from.md) (the person's edits, moves and deletes are local: an edited row is not served, and a row changed here is not filed again) and [0052](0052-forget-reaches-paired-devices-by-deletion-markers.md) (deletion markers travel; conflicts are listed through a route)
 Date: 2026-11-01
 
 ## Context

@@ -266,7 +266,11 @@ def test_memory_shapes_match() -> None:
     for name in ("MemorySettings", "MemorySettingsBody", "CoreRecallBody", "SpaceSummary"):
         assert _ts_interface_keys(name) == _py_keys(name), name
     assert _ts_union("MemoryBy") == set(typing.get_args(contracts.MemoryBy))
-    for cap in ("MEMORY_TEXT_MAX", "MEMORY_UNDO_S", "EPISODE_DAYS_MAX"):
+    # ADR 0052: what a paired device withdrew, and the conflicts kept aside.
+    for name in ("MemoryConflict", "MemoryConflicts"):
+        assert _ts_interface_keys(name) == _py_keys(name), name
+    assert _ts_union("MarkWhy") == set(typing.get_args(contracts.MarkWhy))
+    for cap in ("MEMORY_TEXT_MAX", "MEMORY_UNDO_S", "EPISODE_DAYS_MAX", "CONFLICTS_LISTED"):
         m = re.search(rf"export const {cap} = (\d+);", TS)
         assert m and int(m.group(1)) == getattr(contracts, cap), cap
 

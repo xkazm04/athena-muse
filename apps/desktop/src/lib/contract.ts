@@ -62,6 +62,8 @@ export const ASLEEP_KEPT = 50;
 export const ASLEEP_LISTED = 10;
 /** Items one pending list shows, most urgent first; its counts count them all. */
 export const PENDING_MAX = 100;
+/** Memory conflicts with a paired device one read lists, newest first (ADR 0052). */
+export const CONFLICTS_LISTED = 200;
 /** A memory in the person's own words (ADR 0039). */
 export const MEMORY_TEXT_MAX = 2000;
 /** A deleted memory can be restored for a day, then it is swept (ADR 0039). */
@@ -94,6 +96,8 @@ export type MemoryKind = "episode" | "fact";
 export type SpacePhase = "active" | "delivered" | "closed";
 /** Who wrote a memory (ADR 0039). */
 export type MemoryBy = "person" | "athena" | "twin" | "agent" | "device";
+/** Why a paired device withdrew a core memory (ADR 0052): the person deleted it there, or changed its words. */
+export type MarkWhy = "deleted" | "corrected";
 export type Role = "person" | "athena";
 export type ActionClass = "auto" | "gated";
 export type CardState = "waiting" | "approved" | "declined" | "superseded";
@@ -902,6 +906,31 @@ export interface MemoryRow {
   device?: string;
   /** When the person last changed its words; it no longer replicates. */
   edited?: string;
+}
+
+/**
+ * A core memory a paired device holds otherwise (ADR 0017, ADR 0052): its copy has other words under
+ * the same id (`theirs`), or it withdrew its copy while the words here differ (`withdrawn`). The words
+ * here stay until the person changes them.
+ */
+export interface MemoryConflict {
+  id: string;
+  peer_id: string;
+  kind: MemoryKind;
+  created: string;
+  /** When this computer kept it aside. */
+  filed: string;
+  /** Their words, on one line. */
+  theirs?: string;
+  withdrawn?: MarkWhy;
+  /** The words kept here, on one line, while they are kept as written. */
+  ours?: string;
+}
+
+/** GET /devices/memory/conflicts: newest first, at most CONFLICTS_LISTED; `total` counts them all. */
+export interface MemoryConflicts {
+  conflicts: MemoryConflict[];
+  total: number;
 }
 
 export interface MemoryPage {
@@ -2508,6 +2537,7 @@ export const ROUTES = {
   device_app: "/apps/{app_id}",
   device_app_probe: "/apps/{app_id}/probe",
   peer_offers: "/devices/{peer_id}/apps",
+  memory_conflicts: "/devices/memory/conflicts",
   space_site_check: "/spaces/{id}/sites/check",
   space_site_sign_in: "/spaces/{id}/sites/sign_in",
   draft_access: "/drafts/{id}/access",

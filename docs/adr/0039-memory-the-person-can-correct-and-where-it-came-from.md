@@ -1,6 +1,6 @@
 # 0039 - Memory the person can correct, and where each row came from
 
-Status: accepted
+Status: accepted; deletion markers across devices amended by [0052](0052-forget-reaches-paired-devices-by-deletion-markers.md) (a delete or a correction of a core row withdraws the copies on paired computers)
 Date: 2026-12-21
 
 ## Context
