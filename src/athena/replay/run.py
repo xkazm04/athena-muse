@@ -47,7 +47,6 @@ from athena import engine as engine_mod
 from athena.clock import mint, now_iso
 from athena.contracts import (
     AUTO_SENDS_MAX,
-    REPLAY_BAR_DEFAULT,
     REPLAY_MAX,
     TEXT_MAX,
     EngineId,
@@ -60,7 +59,7 @@ from athena.contracts import (
 from athena.drafts.author import call_measured, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
-from athena.replay import examples
+from athena.replay import examples, hold
 from athena.settings import ENGINE_IDS
 from athena.twins import claims
 from athena.twins.decide import DraftFacts, decide
@@ -277,7 +276,7 @@ def start(
             raise ApiError("bad_request", "a replay is already running in this project; wait for it to end")
         _running[space_id] = run_id
         _live.add(run_id)
-    bar = REPLAY_BAR_DEFAULT
+    bar = hold.bar_of(daemon, space_id)
     record: dict[str, Any] = {
         "id": run_id,
         "space_id": space_id,

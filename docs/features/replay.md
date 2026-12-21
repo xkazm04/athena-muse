@@ -1,9 +1,10 @@
 # Replay before switching
 
 The drafts the person judged are kept as a project's examples, redacted, so a new engine can be tried
-on them before the project moves to it, side by side with another. Decisions: [ADR 0053](../adr/0053-the-drafts-the-person-judged-are-kept-redacted-as-examples.md)
+on them before the project moves to it, side by side with another; a project can hold a switch until
+the new engine has passed. Decisions: [ADR 0053](../adr/0053-the-drafts-the-person-judged-are-kept-redacted-as-examples.md)
 (examples), [ADR 0054](../adr/0054-a-replay-sets-two-engines-side-by-side-on-the-persons-examples.md)
-(replay).
+(replay), [ADR 0055](../adr/0055-a-projects-engine-switch-waits-for-a-passing-replay.md) (the hold).
 
 ## Owner-judged examples
 
@@ -83,6 +84,24 @@ on them before the project moves to it, side by side with another. Decisions: [A
 - **Code.** `src/athena/replay/run.py` (`rule` is pure), `__main__.py`; `drafts/author.py`
   `call_measured` answers a call's cost and latency beside its text.
 
+## A hold on switching
+
+- **Opt-in per project, off by default.** `GET/POST /spaces/{id}/replay-hold` (`{on, bar?}`, answers
+  `ReplayHold`): "replay before switching", with the agreement the project asks for (50 to 100%, 80%
+  until set). A replay in the project rules at that bar.
+- **What it holds** (409 `switch_held`, with a plain reason):
+  - choosing the project's own engine or model;
+  - putting it back on the Settings choice;
+  - changing the Settings choice while it follows Settings. The reason names the first three projects
+    and counts the rest.
+- **When it lets a switch through.** The newest replay here with an arm on that engine and model,
+  started in the last 30 days, decides. It passes when it finished, replayed something, had no
+  forbidden send and agreed at or above the bar as it is now. A newer failing or unfinished replay
+  outranks an older pass. Moving to what the project already runs on is no switch.
+- **Switching anyway.** `override: true` (or `?override=true` on the DELETE) switches, and leaves one
+  receipt in each held project it moved (actor `person`, action `engine_switch`, the hold's reason).
+- **Code.** `src/athena/replay/hold.py`; the checks in `routes_settings.py`.
+
 ## Tests
 
 - `tests/test_replay_redact.py`: each kind, table by table; dates, times and the fence untouched; one
@@ -100,7 +119,12 @@ on them before the project moves to it, side by side with another. Decisions: [A
     sent; a limit; the simulated engine; an engine that stops; the spending limit on a metered arm;
   - refusals, an arm that cannot run here (no key, local-only), one at a time, a run cut off;
   - the runs kept, exported and erased; the command line; a rehearsal's example.
-- `tests/test_contract_replay.py`: the shapes, enums, caps and routes on both sides.
+- `tests/test_replay_hold.py` (stand-in engines): off by default, set and refused, an old row; no hold
+  as before; held until a passing replay, a forbidden send named, the bar as it is now, a newer failure
+  over an older pass, an old or unfinished replay, no switch to what it runs on, a model not replayed,
+  switching anyway with a receipt, back to Settings, a Settings change held per following project, many
+  projects counted.
+- `tests/test_contract_replay.py`: the shapes, enums, caps, routes and the error word on both sides.
 
 ## Open
 
@@ -108,5 +132,7 @@ on them before the project moves to it, side by side with another. Decisions: [A
 - Web-channel drafts, a twin's Notion notes and a chore draft's kept or refused cards are not examples.
 - The redactor reads patterns: a name in no header and after no greeting, an amount in words or a street
   address stays. Each example counts what was replaced.
-- No window lists the examples or shows a replay yet.
+- No window lists the examples, shows a replay or offers "switch anyway" yet.
+- A change the person did not make is not held: a new `ATHENA_ENGINE` or `ATHENA_MODEL`, or a key that
+  appears or goes.
 - A replay cannot be stopped once started.

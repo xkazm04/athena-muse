@@ -73,7 +73,13 @@ TOOL_ROUNDS_MAX = 6  # model calls per turn
 # --- enums ----------------------------------------------------------------------------------------
 
 ErrorWord = Literal[
-    "bad_request", "unknown_ref", "space_busy", "unauthorized", "engine_unavailable", "space_closed"
+    "bad_request",
+    "unknown_ref",
+    "space_busy",
+    "unauthorized",
+    "engine_unavailable",
+    "space_closed",
+    "switch_held",  # ADR 0055: the project replays before switching, and the new engine has not passed
 ]
 EngineId = Literal["muse", "muse_code", "claude_code", "claude_api", "local", "scripted"]
 # Where the model key rests (ADR 0033): the environment, the OS seal (DPAPI or the keystore), a file
@@ -578,6 +584,8 @@ class SettingsView(TypedDict):
 
 class EngineChoiceBody(TypedDict):
     engine: EngineId
+    # ADR 0055: switch even where a project that follows Settings holds it for a replay; recorded.
+    override: NotRequired[bool]
 
 
 # --- leaving with your data (docs/features/export.md) ----------------------------------------------
@@ -621,10 +629,12 @@ class ExportBundle(TypedDict):
 
 class SpaceEngineBody(TypedDict):
     """POST /spaces/{id}/engine: the project's own engine, and model (the engine's default when
-    omitted). DELETE /spaces/{id}/engine puts the project back on the Settings choice."""
+    omitted). DELETE /spaces/{id}/engine puts the project back on the Settings choice (with
+    `?override=true` over a hold, ADR 0055)."""
 
     engine: EngineId
     model: NotRequired[str]
+    override: NotRequired[bool]  # ADR 0055: switch without a passing replay; recorded as a receipt
 
 
 class KeySources(TypedDict):
@@ -2574,6 +2584,26 @@ class ReplayList(TypedDict):
     replays: list[ReplayRun]
 
 
+# --- a hold on switching (ADR 0055) ------------------------------------------------------------------
+
+REPLAY_FRESH_DAYS = 30  # how recent a passing replay must be to let a held project switch
+REPLAY_BAR_MIN = 50  # the lowest agreement, in percent, a project may ask of a replay
+
+
+class ReplayHold(TypedDict):
+    """GET/POST /spaces/{id}/replay-hold: whether the project replays before switching (off by
+    default), the agreement it asks for, and how recent the replay must be."""
+
+    on: bool
+    bar: int  # REPLAY_BAR_MIN to 100; REPLAY_BAR_DEFAULT until set
+    fresh_days: int
+
+
+class ReplayHoldBody(TypedDict):
+    on: bool
+    bar: NotRequired[int]  # kept as it was when omitted
+
+
 # --- routes ---------------------------------------------------------------------------------------
 
 ROUTES = {
@@ -2688,4 +2718,5 @@ ROUTES = {
     "space_example": "/spaces/{id}/examples/{ex_id}",
     "space_replays": "/spaces/{id}/replays",
     "replay": "/replays/{id}",
+    "space_replay_hold": "/spaces/{id}/replay-hold",
 }

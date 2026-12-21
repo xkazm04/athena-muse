@@ -5,6 +5,8 @@
 - POST /spaces/{id}/replays starts a replay on two arms (202, the run as it starts; it works in the
   background), GET lists the project's replays without their cases; GET /replays/{id} answers one with
   each example's decisions side by side.
+- GET /spaces/{id}/replay-hold answers whether the project replays before switching; POST sets it
+  (`{on, bar?}`, ADR 0055).
 """
 
 from __future__ import annotations
@@ -18,10 +20,10 @@ from starlette.routing import BaseRoute, Route
 
 from athena import routes_turn
 from athena.app import Daemon
-from athena.contracts import ROUTES, ExampleList, ReplayList
+from athena.contracts import ROUTES, ExampleList, ReplayHold, ReplayList
 from athena.errors import ApiError
 from athena.keys import KeyStore
-from athena.replay import examples
+from athena.replay import examples, hold
 from athena.replay import run as replays
 
 
@@ -64,9 +66,20 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     async def one_run(request: Request) -> Response:
         return JSONResponse(await run_in_threadpool(replays.one, daemon, str(request.path_params["id"])))
 
+    async def held(request: Request) -> Response:
+        space_id = str(request.path_params["id"])
+        if request.method == "POST":
+            body = await _body(request)
+            setting: ReplayHold = await run_in_threadpool(hold.set_setting, daemon, space_id, body)
+            daemon.events.publish({"type": "space_changed", "space_id": space_id})
+        else:
+            setting = await run_in_threadpool(hold.setting, daemon, space_id)
+        return JSONResponse(setting)
+
     return [
         Route(ROUTES["space_examples"], index, methods=["GET"]),
         Route(ROUTES["space_example"], item, methods=["GET", "DELETE"]),
         Route(ROUTES["space_replays"], runs, methods=["GET", "POST"]),
         Route(ROUTES["replay"], one_run, methods=["GET"]),
+        Route(ROUTES["space_replay_hold"], held, methods=["GET", "POST"]),
     ]

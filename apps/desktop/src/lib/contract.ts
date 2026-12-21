@@ -69,7 +69,9 @@ export type ErrorWord =
   | "space_busy"
   | "unauthorized"
   | "engine_unavailable"
-  | "space_closed";
+  | "space_closed"
+  /** ADR 0055: the project replays before switching, and the new engine has not passed. */
+  | "switch_held";
 export type EngineId = "muse" | "muse_code" | "claude_code" | "claude_api" | "local" | "scripted";
 /** Where the model key rests (ADR 0033): `sealed` is DPAPI or the OS keystore; `file` is not encrypted. */
 export type KeySource = "env" | "sealed" | "file" | "memory" | "absent";
@@ -929,6 +931,8 @@ export interface SettingsView {
 
 export interface EngineChoiceBody {
   engine: EngineId;
+  /** ADR 0055: switch even where a project that follows Settings holds it for a replay; recorded. */
+  override?: boolean;
 }
 
 // --- leaving with your data (docs/features/export.md) ----------------------------------------------
@@ -978,6 +982,8 @@ export interface ExportBundle {
 export interface SpaceEngineBody {
   engine: EngineId;
   model?: string;
+  /** ADR 0055: switch without a passing replay; recorded as a receipt. */
+  override?: boolean;
 }
 
 /** Where each provider's key rests; never the key. */
@@ -2423,6 +2429,30 @@ export interface ReplayList {
   replays: ReplayRun[];
 }
 
+// --- a hold on switching (ADR 0055) ------------------------------------------------------------------
+
+/** How recent a passing replay must be to let a held project switch. */
+export const REPLAY_FRESH_DAYS = 30;
+/** The lowest agreement, in percent, a project may ask of a replay. */
+export const REPLAY_BAR_MIN = 50;
+
+/**
+ * GET/POST /spaces/{id}/replay-hold: whether the project replays before switching (off by default),
+ * the agreement it asks for, and how recent the replay must be.
+ */
+export interface ReplayHold {
+  on: boolean;
+  /** REPLAY_BAR_MIN to 100; REPLAY_BAR_DEFAULT until set. */
+  bar: number;
+  fresh_days: number;
+}
+
+export interface ReplayHoldBody {
+  on: boolean;
+  /** Kept as it was when omitted. */
+  bar?: number;
+}
+
 export const ROUTES = {
   health: "/health",
   engine: "/engine",
@@ -2535,4 +2565,5 @@ export const ROUTES = {
   space_example: "/spaces/{id}/examples/{ex_id}",
   space_replays: "/spaces/{id}/replays",
   replay: "/replays/{id}",
+  space_replay_hold: "/spaces/{id}/replay-hold",
 } as const;

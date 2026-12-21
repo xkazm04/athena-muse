@@ -2,6 +2,10 @@
 POST /settings/engine, POST /settings/local-only, POST /settings/memory (ADR 0039),
 POST /settings/manner (ADR 0040), and GET /export (leaving with your data, export.md).
 
+A change of engine, the Settings choice or a project's own, is held (409 `switch_held`) for a project
+that replays before switching until the new engine has passed a replay there; `override` switches
+anyway and leaves a receipt in each project it moved (ADR 0055).
+
 The active project keeps its own route (`/settings/active-space`, in routes_state.py). The engine is
 built per request, so a stored choice reaches the next turn without restarting anything.
 """
@@ -23,7 +27,10 @@ from athena.contracts import ROUTES, EngineId, EngineStatus, ExportBundle, Setti
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
+from athena.replay import hold
 from athena.settings import ENGINE_IDS, ENGINE_KEY
+
+HELD_LISTED = 3  # projects named in a held Settings change; the rest are counted
 
 
 async def _body(request: Request) -> dict[str, Any]:
@@ -34,6 +41,21 @@ async def _body(request: Request) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise ApiError("bad_request", "send a JSON object")
     return cast("dict[str, Any]", data)
+
+
+def _override(raw: object) -> bool:
+    if raw is None:
+        return False
+    if not isinstance(raw, bool):
+        raise ApiError("bad_request", "send override as true or false")
+    return raw
+
+
+def _held_by(held: list[tuple[str, str]]) -> str:
+    """One plain reason for a Settings change that projects following it hold."""
+    named = " ".join(why for _, why in held[:HELD_LISTED])
+    more = len(held) - HELD_LISTED
+    return named + (f" And {more} more project(s) hold it." if more > 0 else "")
 
 
 def view(daemon: Daemon, keys: KeyStore) -> SettingsView:
@@ -75,8 +97,16 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
         return JSONResponse(view(daemon, keys))
 
     async def engine(request: Request) -> Response:
-        wanted = runnable_or_refuse((await _body(request)).get("engine"))
+        body = await _body(request)
+        wanted = runnable_or_refuse(body.get("engine"))
+        override = _override(body.get("override"))
+        to = (wanted, "")
+        held = await run_in_threadpool(hold.followers, daemon, keys, to)
+        if held and not override:  # ADR 0055: projects that follow Settings and replay before switching
+            raise ApiError("switch_held", _held_by(held))
         daemon.settings.set(ENGINE_KEY, wanted)
+        for space_id, why in held:
+            hold.overridden(daemon, space_id, to, why)
         announce()
         return JSONResponse(view(daemon, keys))
 
@@ -93,6 +123,12 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
         # A project's own engine and model, over the Settings choice (ADR 0032 as amended).
         space_id = request.path_params["id"]
         if request.method == "DELETE":
+            daemon.spaces.get(space_id)
+            override = request.query_params.get("override", "") == "true"
+            to = hold.settings_engine(daemon, keys)
+            why = await run_in_threadpool(hold.reason, daemon, keys, space_id, to)
+            if why is not None and not override:
+                raise ApiError("switch_held", why)
             summary = daemon.spaces.clear_engine(space_id)
         else:
             body = await _body(request)
@@ -101,7 +137,14 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
             model = body.get("model", "")
             if wanted == "scripted" and model:
                 raise ApiError("bad_request", "the simulated engine takes no model")
+            override = _override(body.get("override"))
+            to = (wanted, model if isinstance(model, str) else "")
+            why = await run_in_threadpool(hold.reason, daemon, keys, space_id, to)
+            if why is not None and not override:
+                raise ApiError("switch_held", why)
             summary = daemon.spaces.set_engine(space_id, wanted, model)
+        if why is not None and to is not None:  # switched over the hold: the person's own call, kept
+            hold.overridden(daemon, space_id, to, why)
         daemon.events.publish({"type": "space_changed", "space_id": space_id})
         return JSONResponse(summary)
 

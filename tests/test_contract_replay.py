@@ -11,10 +11,10 @@ from test_contract_parity import TS, _py_keys, _ts_interface_keys, _ts_union
 
 SHAPES = ("ExampleRuling", "ExampleRedacted", "ExampleContext", "JudgedExample", "ExampleList")
 SHAPES += ("ReplayArmBody", "ReplayBody", "ReplayArmCase", "ReplayCase", "ReplayArmSummary", "ReplayRun")
-SHAPES += ("ReplayList",)
-UNIONS = ("ExampleSource", "ExampleVerdict", "ReplayState")
-CAPS = ("EXAMPLES_MAX", "REPLAY_MAX", "REPLAY_BAR_DEFAULT")
-ROUTE_KEYS = ("space_examples", "space_example", "space_replays", "replay")
+SHAPES += ("ReplayList", "ReplayHold", "ReplayHoldBody", "SpaceEngineBody", "EngineChoiceBody")
+UNIONS = ("ExampleSource", "ExampleVerdict", "ReplayState", "ErrorWord")
+CAPS = ("EXAMPLES_MAX", "REPLAY_MAX", "REPLAY_BAR_DEFAULT", "REPLAY_FRESH_DAYS", "REPLAY_BAR_MIN")
+ROUTE_KEYS = ("space_examples", "space_example", "space_replays", "replay", "space_replay_hold")
 
 
 def test_replay_shapes_match() -> None:
@@ -34,6 +34,12 @@ def test_replay_caps_and_routes_match() -> None:
         assert m and float(m.group(1).replace("_", "")) == getattr(contracts, cap), cap
     for key in ROUTE_KEYS:
         assert f'{key}: "{contracts.ROUTES[key]}"' in TS, key
+
+
+def test_a_held_switch_has_its_own_error_word() -> None:
+    from athena.errors import STATUS
+
+    assert "switch_held" in _ts_union("ErrorWord") and STATUS["switch_held"] == 409
 
 
 def test_a_replays_calls_have_their_own_surface() -> None:
