@@ -2941,6 +2941,12 @@ export interface ExampleList {
   examples: JudgedExample[];
 }
 
+/** DELETE /spaces/{id}/examples/{ex_id}: the example taken out. */
+export interface ExampleDeleted {
+  id: string;
+  deleted: true;
+}
+
 // Side-by-side replay (ADR 0054).
 /** Examples one replay reads, every decline first, then the newest judgement first. */
 export const REPLAY_MAX = 100;

@@ -3103,6 +3103,13 @@ class ExampleList(TypedDict):
     examples: list[JudgedExample]
 
 
+class ExampleDeleted(TypedDict):
+    """DELETE /spaces/{id}/examples/{ex_id}: the example taken out."""
+
+    id: str
+    deleted: Literal[True]
+
+
 # --- side-by-side replay (ADR 0054) ---------------------------------------------------------------------
 
 REPLAY_MAX = 100  # examples one replay reads, every decline first, then the newest judgement first

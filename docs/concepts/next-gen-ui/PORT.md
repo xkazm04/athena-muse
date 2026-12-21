@@ -98,6 +98,14 @@ track merges into `port/integration` once its gates pass and its review is done.
 | **locale** | Arabic across the app: the catalog (a draft for a native speaker to review), the locale setting, right-to-left layout checked page by page, Arabic typography (Noto Kufi Arabic, never letter-spaced, Western digits). |
 | **parity** | A browser walk of the ported app against the prototype at 1280 × 720, 1366 × 768, 1440 × 900 and 1920 × 1080: no clipping, no overlap, no text under 12 px, keyboard paths, reduced motion. The golden paths run through buildup-engine with the measures in [FRAMEWORK.md §10](FRAMEWORK.md#10-golden-paths). |
 
+## Contract
+
+Wave 0's contract track laid this down on `port/contract`.
+
+- **Client (built routes).** Every route the daemon serves has its typed function in `api.ts`, except
+  the two streams `daemon.ts` owns and the doors her browser and the engines use
+  (`api.coverage.test.ts` names each with its reason). `chooseEngine` sends `override` (ADR 0055).
+
 ## Gates for every track
 
 ```bash

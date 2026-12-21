@@ -96,6 +96,77 @@ import {
   type TwinSetupEvent,
   type Verdict,
   type VerdictBody,
+  // the routes the Lumen port wires (docs/concepts/next-gen-ui/PORT.md)
+  type BundleAnswer,
+  type BundleExportBody,
+  type BundleImportBody,
+  type ComposeBody,
+  type ComposerDraft,
+  type ComposerDraftBody,
+  type CoreRecallBody,
+  type DaemonStatus,
+  type Envelope,
+  type ExampleDeleted,
+  type ExampleList,
+  type ExportBundle,
+  type FileList,
+  type ForgetSourceBody,
+  type ForgottenList,
+  type ForgottenRow,
+  type HostShare,
+  type HostShareBody,
+  type InviteAnswer,
+  type JudgedExample,
+  type KeepApplied,
+  type KeepBody,
+  type KeepReview,
+  type KindsBody,
+  type LayoutsExport,
+  type LocalOnlyBody,
+  type MannerBody,
+  type MembersAnswer,
+  type MemoryConflicts,
+  type MemoryMoveBody,
+  type MemorySettingsBody,
+  type MemoryText,
+  type OfferAcceptBody,
+  type OfferImportBody,
+  type OfferItem,
+  type OffersAnswer,
+  type OkAnswer,
+  type OutboxAnswer,
+  type PendingView,
+  type PeopleInviteBody,
+  type PeopleShareBody,
+  type PhaseAnswer,
+  type PhaseBody,
+  type PinPartBody,
+  type PlainLease,
+  type PlainLeaseList,
+  type ReceiptPage,
+  type RecordOrigin,
+  type RemoveAnswer,
+  type ReplayBody,
+  type ReplayHold,
+  type ReplayHoldBody,
+  type ReplayList,
+  type ReplayRun,
+  type ReportPatternList,
+  type ReportEditBody,
+  type ReportRejectionList,
+  type ReportSavings,
+  type ReportSpec,
+  type ReportVersionList,
+  type Retention,
+  type SelfView,
+  type ShareAnswer,
+  type SourceForgotten,
+  type SpaceEngineBody,
+  type SpacePhase,
+  type SpaceRules,
+  type SpendCapsBody,
+  type SpendView,
+  type TwinRuleBody,
 } from "./contract";
 import { request, streamNdjson } from "./daemon";
 import type { DeviceKind, DevicesView, Grant, JoinView, OverlayPeers, PairingWindow } from "./fleet";
@@ -143,12 +214,90 @@ export const memory = (spaceIdOrCore: string, kind?: MemoryKind, limit?: number)
   request<MemoryPage>("GET", path(ROUTES.space_memory, { id: spaceRef(spaceIdOrCore) }) + query({ kind, limit }));
 export const makeCore = (spaceId: string, memId: string) =>
   request<Pick<MemoryRow, "id" | "kind">>("POST", path(ROUTES.memory_core, { id: spaceRef(spaceId), mem_id: memId }));
+// Memory the person can correct (ADR 0039): a fact in their words, new words, the trash and back.
+export const addMemory = (spaceIdOrCore: string, text: string) =>
+  request<MemoryRow>("POST", path(ROUTES.space_memory, { id: spaceRef(spaceIdOrCore) }), { text } satisfies MemoryText);
+export const editMemory = (spaceIdOrCore: string, memId: string, text: string) =>
+  request<MemoryRow>(
+    "POST",
+    path(ROUTES.memory_item, { id: spaceRef(spaceIdOrCore), mem_id: memId }),
+    { text } satisfies MemoryText,
+  );
+/** Into the trash: restorable for a day (MEMORY_UNDO_S), then swept. */
+export const deleteMemory = (spaceIdOrCore: string, memId: string) =>
+  request<ForgottenRow>("DELETE", path(ROUTES.memory_item, { id: spaceRef(spaceIdOrCore), mem_id: memId }));
+/** A core fact back into a project. */
+export const moveMemory = (memId: string, toSpaceId: string) =>
+  request<MemoryRow>(
+    "POST",
+    path(ROUTES.memory_move, { id: CORE_ITEM, mem_id: memId }),
+    { space_id: toSpaceId } satisfies MemoryMoveBody,
+  );
+export const forgotten = async (spaceIdOrCore: string) =>
+  (await request<ForgottenList>("GET", path(ROUTES.memory_forgotten, { id: spaceRef(spaceIdOrCore) }))).rows;
+export const restoreMemory = (spaceIdOrCore: string, memId: string) =>
+  request<MemoryRow>("POST", path(ROUTES.memory_restore, { id: spaceRef(spaceIdOrCore), mem_id: memId }));
+/** Let core's facts into this project's recall, or keep them out (ADR 0038). */
+export const setCoreRecall = (spaceId: string, on: boolean) =>
+  request<SpaceSummary>("POST", path(ROUTES.space_core_recall, { id: spaceId }), { on } satisfies CoreRecallBody);
+
+// A project's life (projects.md): its phase, what it keeps, what waits, its rules, its spend and its
+// composer's draft. Core is addressed as "core" where the daemon allows it.
+export const setPhase = (id: string, phase: SpacePhase) =>
+  request<PhaseAnswer>("POST", path(ROUTES.space_phase, { id }), { phase } satisfies PhaseBody);
+export const retention = (id: string) => request<Retention>("GET", path(ROUTES.space_retention, { id }));
+/** What a delivered project would keep (ADR 0058: each item carries its `rev`). */
+export const review = (id: string) => request<KeepReview>("GET", path(ROUTES.space_review, { id: spaceRef(id) }));
+/** The person's calls; 409 `review_stale` when words changed since the review was read. */
+export const applyReview = (id: string, body: KeepBody) =>
+  request<KeepApplied>("POST", path(ROUTES.space_review, { id: spaceRef(id) }), body);
+export const pending = (id: string) => request<PendingView>("GET", path(ROUTES.space_pending, { id: spaceRef(id) }));
+export const spaceRules = (id: string) => request<SpaceRules>("GET", path(ROUTES.space_rules, { id: spaceRef(id) }));
+export const spaceSpend = (id: string) => request<SpendView>("GET", path(ROUTES.space_spend, { id }));
+/** A project's limits (ADR 0043): null clears one, an omitted one is kept. */
+export const setSpaceSpend = (id: string, body: SpendCapsBody) =>
+  request<SpendView>("POST", path(ROUTES.space_spend, { id }), body);
+/** The composer's words and selection in a project (ADR 0050). */
+export const composerDraft = (id: string) => request<ComposerDraft>("GET", path(ROUTES.space_draft, { id: spaceRef(id) }));
+export const saveComposerDraft = (id: string, body: ComposerDraftBody) =>
+  request<ComposerDraft>("POST", path(ROUTES.space_draft, { id: spaceRef(id) }), body);
+
+// Receipts (ADR 0041): newest first, a page at a time; send a page's `next` as `before`.
+export interface ReceiptQuery {
+  limit?: number;
+  before?: string;
+}
+export const receipts = (q: ReceiptQuery = {}) => request<ReceiptPage>("GET", ROUTES.receipts + query({ ...q }));
+export const spaceReceipts = (id: string, q: ReceiptQuery = {}) =>
+  request<ReceiptPage>("GET", path(ROUTES.space_receipts, { id: spaceRef(id) }) + query({ ...q }));
 
 // Settings (ADR 0012): every write answers the whole view, so the page shows what was stored.
 export const settings = () => request<SettingsView>("GET", ROUTES.settings);
 export const setLook = (body: LookBody) => request<SettingsView>("POST", ROUTES.settings_look, body);
-export const chooseEngine = (engine: EngineId) =>
-  request<SettingsView>("POST", ROUTES.settings_engine, { engine } satisfies EngineChoiceBody);
+/**
+ * `override` switches even where a project that follows Settings holds the switch for a replay
+ * (409 `switch_held`, ADR 0055); the daemon keeps a receipt in each project it moved.
+ */
+export const chooseEngine = (engine: EngineId, override?: boolean) =>
+  request<SettingsView>(
+    "POST",
+    ROUTES.settings_engine,
+    (override ? { engine, override } : { engine }) satisfies EngineChoiceBody,
+  );
+/** Local-only keeps every turn on this computer (ADR 0034); a chosen cloud engine then stops with why. */
+export const setLocalOnly = (on: boolean) =>
+  request<SettingsView>("POST", ROUTES.settings_local_only, { local_only: on } satisfies LocalOnlyBody);
+/** Athena's manner (ADR 0040): any of the four; an omitted one keeps what is stored. */
+export const setManner = (body: MannerBody) => request<SettingsView>("POST", ROUTES.settings_manner, body);
+/** How long an exchange is kept, in days; null keeps every one (ADR 0039). */
+export const setEpisodeDays = (days: number | null) =>
+  request<SettingsView>("POST", ROUTES.settings_memory, { episode_days: days } satisfies MemorySettingsBody);
+/** A project's own engine and model, over the Settings choice (ADR 0032 as amended; ADR 0055 for `override`). */
+export const setSpaceEngine = (id: string, body: SpaceEngineBody) =>
+  request<SpaceSummary>("POST", path(ROUTES.space_engine, { id }), body);
+/** Back to the Settings choice; `override` over a replay hold (ADR 0055). */
+export const clearSpaceEngine = (id: string, override?: boolean) =>
+  request<SpaceSummary>("DELETE", path(ROUTES.space_engine, { id }) + query({ override: override ? "true" : undefined }));
 
 export const activeSpace = () => request<ActiveSpace>("GET", ROUTES.active_space);
 export const setActiveSpace = (spaceId: string) =>
@@ -164,7 +313,9 @@ export const cards = async (state?: CardFilter) =>
 /** `edited` is the person's words for a twin's draft, sent only when they changed it (ADR 0009). */
 export const decide = (cardId: string, verdict: Verdict, edited?: DecisionEdit) =>
   request<Card>("POST", path(ROUTES.decision, { card_id: cardId }), edited ? { verdict, edited } : { verdict });
-export const ledger = (limit?: number) => request<LedgerPage>("GET", ROUTES.ledger + query({ limit }));
+/** Newest first; `spaceId` keeps one project's rows and totals ("core" for core's). */
+export const ledger = (limit?: number, spaceId?: string) =>
+  request<LedgerPage>("GET", ROUTES.ledger + query({ limit, space: spaceId === undefined ? undefined : spaceRef(spaceId) }));
 
 // Chores (ADR 0005): the library is read-only on the wire.
 export const chores = async () => (await request<ChoreList>("GET", ROUTES.chores)).chores;
@@ -210,6 +361,8 @@ export const siteCheck = (id: string, origin: string) =>
   request<Site>("POST", path(ROUTES.space_site_check, { id }), { origin } satisfies SiteBody);
 export const siteSignIn = (id: string, origin: string) =>
   request<SignInStarted>("POST", path(ROUTES.space_site_sign_in, { id }), { origin } satisfies SiteBody);
+/** The files her browser and her apps left in the project, newest first. */
+export const spaceFiles = async (id: string) => (await request<FileList>("GET", path(ROUTES.space_files, { id }))).files;
 
 // A project's apps by kind (ADR 0025): listed, wired (kind first), looked at now, removed; a paired
 // computer's copy is attached as another instance (ADR 0026). Changes arrive as `app` events.
@@ -245,7 +398,9 @@ export const peerOffers = async (peerId: string) =>
 // Records and the report (business Phase 1): the report answers whole, with every number computed by
 // the daemon; a verdict answers the track's new revision.
 export const spaceReport = (id: string) => request<ReportView>("GET", path(ROUTES.space_report, { id }));
-export const composeReport = (id: string) => request<ReportView>("POST", path(ROUTES.space_report_compose, { id }));
+/** Arrange the report now; a question the person names may reuse a saved layout first (ADR 0045). */
+export const composeReport = (id: string, body?: ComposeBody) =>
+  request<ReportView>("POST", path(ROUTES.space_report_compose, { id }), body);
 export const reportElsewhere = (id: string) => request<HostReport>("GET", path(ROUTES.space_report_elsewhere, { id }));
 export const setReportPins = (id: string, pinned: string[]) =>
   request<ReportView>("PUT", path(ROUTES.space_report_pins, { id }), { pinned } satisfies PinsBody);
@@ -253,6 +408,64 @@ export const trackVerdict = (recordId: string, body: TrackVerdictBody) =>
   request<RecordItem>("POST", path(ROUTES.record_verdict, { id: recordId }), body);
 export const spaceRecords = async (id: string, kind?: RecordKind) =>
   (await request<RecordList>("GET", path(ROUTES.space_records, { id }) + query({ kind }))).records;
+/** Every revision of one record, oldest first, with where each came from (ADR 0042). */
+export const recordHistory = async (recordId: string) =>
+  (await request<RecordList>("GET", path(ROUTES.record_history, { id: recordId }))).records;
+/** The record kinds a project keeps, from the catalog. */
+export const setKinds = (id: string, kinds: RecordKind[]) =>
+  request<KindsBody>("PUT", path(ROUTES.space_kinds, { id }), { kinds } satisfies KindsBody);
+/** Forget one source's revisions, and the report's parts that read only it (ADR 0045). */
+export const forgetSource = (id: string, origin: RecordOrigin) =>
+  request<SourceForgotten>("POST", path(ROUTES.space_records_forget, { id }), { origin } satisfies ForgetSourceBody);
+// The report's versions, the person's own edit, its saved patterns and refusals (ADRs 0044, 0045).
+export const reportVersions = (id: string) => request<ReportVersionList>("GET", path(ROUTES.space_report_versions, { id }));
+/** Saves an earlier version's layout as the newest one; history is never rewritten. */
+export const rollbackReport = (id: string, version: number) =>
+  request<ReportView>("POST", path(ROUTES.space_report_rollback, { id, version: String(version) }));
+/** The whole report as it should stand: it passes the door whole, or is refused with every reason. */
+export const editReport = (id: string, spec: ReportSpec) =>
+  request<ReportView>("PUT", path(ROUTES.space_report_spec, { id }), { spec } satisfies ReportEditBody);
+export const reportPatterns = (id: string) => request<ReportPatternList>("GET", path(ROUTES.space_report_patterns, { id }));
+export const reportRejections = (id: string) =>
+  request<ReportRejectionList>("GET", path(ROUTES.space_report_rejections, { id }));
+/** A part she showed in a reply (ADR 0022), pinned onto the project's report. */
+export const pinPart = (id: string, body: PinPartBody) =>
+  request<ReportView>("POST", path(ROUTES.space_report_pin_part, { id }), body);
+/** What an outside host may see of the report (ADR 0021): read, chosen, or back to the whole report. */
+export const reportShare = (id: string) => request<HostShare>("GET", path(ROUTES.space_report_share, { id }));
+export const setReportShare = (id: string, body: HostShareBody) =>
+  request<HostShare>("PUT", path(ROUTES.space_report_share, { id }), body);
+export const clearReportShare = (id: string) => request<HostShare>("DELETE", path(ROUTES.space_report_share, { id }));
+/** Three ways of keeping the layout replayed over the project's record changes (simulated). */
+export const reportSavings = (id: string) => request<ReportSavings>("GET", path(ROUTES.space_report_savings, { id }));
+/** An outside host's plain leases on a project (ADR 0021), newest first; revoking ends one at once. */
+export const spaceLeases = async (id: string) =>
+  (await request<PlainLeaseList>("GET", path(ROUTES.space_leases, { id }))).leases;
+export const revokeLease = (id: string, leaseId: string) =>
+  request<PlainLease>("DELETE", path(ROUTES.space_lease, { id, lease_id: leaseId }));
+
+// The drafts the person judged (ADR 0053) and the replays that set two engines side by side on them
+// (ADR 0054); a project may hold an engine switch until a replay passes (ADR 0055).
+export const spaceExamples = async (id: string) =>
+  (await request<ExampleList>("GET", path(ROUTES.space_examples, { id }))).examples;
+/** One example with what the model read, redacted, as a replay sends it. */
+export const spaceExample = (id: string, exId: string) =>
+  request<JudgedExample>("GET", path(ROUTES.space_example, { id, ex_id: exId }));
+export const deleteExample = (id: string, exId: string) =>
+  request<ExampleDeleted>("DELETE", path(ROUTES.space_example, { id, ex_id: exId }));
+/** Starts a replay (202); it works in the background, so read it again with `replay`. */
+export const startReplay = (id: string, body: ReplayBody) => request<ReplayRun>("POST", path(ROUTES.space_replays, { id }), body);
+export const spaceReplays = async (id: string) =>
+  (await request<ReplayList>("GET", path(ROUTES.space_replays, { id }))).replays;
+export const replay = (replayId: string) => request<ReplayRun>("GET", path(ROUTES.replay, { id: replayId }));
+export const replayHold = (id: string) => request<ReplayHold>("GET", path(ROUTES.space_replay_hold, { id }));
+export const setReplayHold = (id: string, body: ReplayHoldBody) =>
+  request<ReplayHold>("POST", path(ROUTES.space_replay_hold, { id }), body);
+
+// Leaving with your data (export.md) and the daemon's own status (ADR 0051).
+export const exportAll = () => request<ExportBundle>("GET", ROUTES.export);
+export const exportLayouts = () => request<LayoutsExport>("GET", ROUTES.export_layouts);
+export const daemonStatus = () => request<DaemonStatus>("GET", ROUTES.status);
 
 // Routines (business Phase 2): what Athena does on her own in a project. A change answers the routine;
 // Run now answers the run it recorded (it may take a minute); the runs come newest first.
@@ -313,6 +526,41 @@ export const twinPreview = (id: string) => request<TwinPreview>("GET", path(ROUT
 /** A message the person wrote, kept for a web channel's voice; answers the whole twin. */
 export const twinPaste = (id: string, body: PasteBody) =>
   request<TwinDetail>("POST", path(ROUTES.twin_paste, { id }), body);
+/** The rule on who and what for a channel, or one thread of it (ADR 0047); all sides empty removes it. */
+export const twinRules = (id: string, body: TwinRuleBody) =>
+  request<TwinDetail>("POST", path(ROUTES.twin_rules, { id }), body);
+
+// A project shared with other people (ADR 0066). A refusal of another person's message answers the
+// `Refusal` with its status, which `request` throws as a DaemonError like any other.
+export const peopleSelf = () => request<SelfView>("GET", ROUTES.people_self);
+/** Share a project ("core" is never shared); `name` is the name the people in it know you by. */
+export const shareProject = (spaceId: string, name: string) =>
+  request<ShareAnswer>("POST", path(ROUTES.people_share, { space_id: spaceId }), { name } satisfies PeopleShareBody);
+export const invitePerson = (body: PeopleInviteBody) => request<InviteAnswer>("POST", ROUTES.people_invites, body);
+/** Withdraw an invitation while it is unused. */
+export const withdrawInvite = (inviteId: string) =>
+  request<OkAnswer>("DELETE", path(ROUTES.people_invite, { invite_id: inviteId }));
+export const peopleOffers = async () => (await request<OffersAnswer>("GET", ROUTES.people_offers)).items;
+/** An invitation as it was sent to this computer, kept as an offer; nothing else happens. */
+export const importOffer = (envelope: Envelope) =>
+  request<OfferItem>("POST", ROUTES.people_offers_import, { envelope } satisfies OfferImportBody);
+export const acceptOffer = (inviteId: string, name: string) =>
+  request<OkAnswer>("POST", path(ROUTES.people_offer_accept, { invite_id: inviteId }), { name } satisfies OfferAcceptBody);
+export const declineOffer = (inviteId: string) =>
+  request<OkAnswer>("DELETE", path(ROUTES.people_offer, { invite_id: inviteId }));
+export const peopleMembers = (shareId: string) =>
+  request<MembersAnswer>("GET", path(ROUTES.people_members, { share_id: shareId }));
+/** Stop sending to them at once; the answer says what they already hold. */
+export const removeMember = (shareId: string, fp: string) =>
+  request<RemoveAnswer>("DELETE", path(ROUTES.people_member, { share_id: shareId, fp }));
+export const leaveShare = (shareId: string) =>
+  request<OkAnswer>("POST", path(ROUTES.people_leave, { share_id: shareId }));
+export const peopleOutbox = () => request<OutboxAnswer>("GET", ROUTES.people_outbox);
+/** What waits, as one bundle part (`more`: call again for the rest). */
+export const exportPeopleBundle = (body: BundleExportBody = {}) =>
+  request<BundleAnswer>("POST", ROUTES.people_bundle_export, body);
+export const importPeopleBundle = (bundleB64: string) =>
+  request<BundleAnswer>("POST", ROUTES.people_bundle_import, { bundle_b64: bundleB64 } satisfies BundleImportBody);
 
 // Connected accounts (ADR 0008): Google sign-in runs in the browser, so `connect` starts a flow to watch.
 export const connections = async () => (await request<ConnectionList>("GET", ROUTES.connectors)).connections;
@@ -347,6 +595,8 @@ export const answerPending = (
     grants: grants === null ? null : [...grants],
     expires_days: expiresDays,
   });
+/** Core memories a paired device holds otherwise (ADR 0052), newest first; `total` counts them all. */
+export const memoryConflicts = () => request<MemoryConflicts>("GET", ROUTES.memory_conflicts);
 /** Revoke a peer, at once: its next request is refused. */
 export const revokeDevice = (peerId: string) =>
   request<{ ok: boolean; revoked: string }>("DELETE", `/devices/${encodeURIComponent(peerId)}`);
