@@ -82,6 +82,13 @@ TABLES: dict[str, dict[str, str]] = {
     "examples": {},  # the drafts the person judged (ADR 0053), redacted
     "replay_runs": {},  # replays of those examples on two engines (ADR 0054): redacted drafts and figures
     "composer_drafts": {},  # what the person was writing in each project, and what they selected (ADR 0050)
+    # Who a project is shared with (ADR 0066): names, roles, dates and public keys, none of it secret.
+    # It is the person's own record of whom they shared with; on another computer it lets nobody in,
+    # since the signing key never leaves this one.
+    "people_projects": {},
+    "people_members": {
+        "reach": "another person's network address: it serves this computer's delivery and is learned again",
+    },
 }
 
 #: Tables kept out on purpose, and why.
@@ -101,6 +108,8 @@ KEPT_OUT: dict[str, str] = {
     "spend_holds": "the model calls running when the bundle was made (ADR 0062): the ledger carries each one",
     "people_outbox": "envelopes waiting to reach another person (ADR 0066): they belong to the share",
     "people_log": "every envelope of a shared project, verbatim (ADR 0066): it belongs to the share",
+    "people_invites": "open invitations to a shared project (ADR 0066): each lets someone in, so none leaves",
+    "people_offers": "invitations you were given (ADR 0066): each one lets you in, so none leaves",
 }
 #: Tables of the store's machinery, left out without a line.
 _MACHINERY = re.compile(r"^(sqlite_|memory_fts)")

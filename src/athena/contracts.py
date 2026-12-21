@@ -162,6 +162,7 @@ ActionName = Literal[
     "note_add",
     "note_list",
     "agent_grant",
+    "people_admit",
 ]
 AppEventType = Literal[
     "card_filed",
@@ -347,6 +348,9 @@ CATALOG: dict[ActionName, ActionClass] = {
     "note_add": "auto",
     "note_list": "auto",
     "agent_grant": "gated",
+    # A person joining a shared project (ADR 0066): filed by the daemon when their accept arrives, never
+    # offered to a model or an outside client as a tool. Signing it sends them the project's history.
+    "people_admit": "gated",
 }
 
 # --- chores (ADR 0005) ---------------------------------------------------------------------------

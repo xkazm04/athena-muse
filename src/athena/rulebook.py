@@ -74,6 +74,10 @@ SIGNED: dict[ActionName, tuple[str, str]] = {
         "Limits for an outside agent's calls without asking",
         "An agent works unattended only within limits you signed",
     ),
+    "people_admit": (
+        "Letting a person into a project you share",
+        "What the project holds goes to them, and nothing can take it back",
+    ),
 }
 
 LEVEL_RULES = {

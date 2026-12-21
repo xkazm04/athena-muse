@@ -36,6 +36,7 @@ from athena.store import (
     APP_TABLES,
     AUDIT_TABLES,
     ERASED_SPACE,
+    PEOPLE_TABLES,
     RECORD_TABLES,
     REPLAY_TABLES,
     SPEND_TABLES,
@@ -352,9 +353,10 @@ class Spaces:
         records and the report (business Phase 1), every twin and its parts, its apps and their
         sealed tokens (ADR 0025), the agents it connected and their notes, the receipts of what was
         done in it (ADR 0041), the drafts the person judged (ADR 0053), the composer's draft (ADR 0050),
-        then the space. Its facts' ids are kept, no words, and its model calls stay on the ledger under
-        no project (ADR 0058); once the rows are gone the log is emptied and the replication conflicts
-        kept for its memories go, so its words are in no file."""
+        the people it is shared with, its invitations, envelopes and outbox (ADR 0066), then the space.
+        Its facts' ids are kept, no words, and its model calls stay on the ledger under no project
+        (ADR 0058); once the rows are gone the log is emptied and the replication conflicts kept for its
+        memories go, so its words are in no file."""
         if space_id == "" or not self.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
         with self._busy.closing(space_id), self._store.tx() as db:
@@ -373,6 +375,13 @@ class Spaces:
                 )
             ]
             keep_gone(db, space_id, now_iso())  # ADR 0058: its facts' ids, no words, no project
+            # ADR 0066: a shared project's people go with it: every membership, open invitation, the
+            # offer that brought it here, its envelopes and its outbox. Nobody is told; nothing is sent.
+            for (share_id,) in db.execute(
+                "SELECT share_id FROM people_projects WHERE space_id = ?", (space_id,)
+            ).fetchall():
+                for table in PEOPLE_TABLES:
+                    db.execute(f"DELETE FROM {table} WHERE share_id = ?", (share_id,))
             kept = ("memory", "memory_trash", "turns", "cards", "page_reads", "drafts", "files", "sites")
             erased = (
                 *RECORD_TABLES,
@@ -382,6 +391,7 @@ class Spaces:
                 *AUDIT_TABLES,
                 *REPLAY_TABLES,
                 *SPEND_TABLES,  # ADR 0062: its calls' holds; a call still running files its row as erased
+                "people_projects",  # ADR 0066: the link to its share, once the share's rows are gone
             )
             for table in (*kept, *erased):
                 db.execute(f"DELETE FROM {table} WHERE space_id = ?", (space_id,))

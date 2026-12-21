@@ -1007,6 +1007,10 @@ def execute(daemon: Daemon, card: Card) -> str:
         from athena.peer import setup  # a machine-changing step of the setup conversation (ADR 0017)
 
         return setup.sign(daemon, card)
+    if card["action"] == "people_admit":  # a person let into a shared project (ADR 0066)
+        from athena.people import members
+
+        return members.sign(daemon, card)
     if card["action"] == "twin_send_web":
         # A twin's message on a web channel, sent through her browser (business Phase 2).
         from athena.twins import web

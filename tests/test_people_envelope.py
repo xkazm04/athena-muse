@@ -216,6 +216,6 @@ def test_the_private_key_never_leaves(tmp_path: Path, caplog: pytest.LogCaptureF
         assert held not in text
     assert not any(hasattr(keys, n) for n in ("seed", "private", "secret", "signing_key"))
     assert vars(keys).keys() <= {"public_b64", "fingerprint", "_Keys__key"}
-    assert "people" not in " ".join(TABLES)  # the key's home and the outbox are not carried
+    assert not {"people_outbox", "people_log"} & set(TABLES)  # the key's home and the outbox are not carried
     assert {"people_outbox", "people_log"} <= set(KEPT_OUT)
     assert "people_outbox" not in json.loads(dump)["data"]

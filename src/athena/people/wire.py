@@ -111,9 +111,8 @@ class WelcomeBody(TypedDict):
     project_name: str
     role: Role
     members: list[MemberView]  # who is in, so each Athena can verify the others' envelopes
-    history: NotRequired[
-        list[Envelope]
-    ]  # the allowlisted streams to date; each keeps its own author's signature
+    # No history here: a newcomer's welcome (seq 0) carries the roster, and the history follows as the
+    # original envelopes, one outbox row each, through the normal door (an envelope is capped at 1 MB).
 
 
 class MemberView(TypedDict):
@@ -219,3 +218,31 @@ class BundleAnswer(TypedDict):
     skipped: int  # already seen, by id
     refused: list[Refusal]
     bundle_b64: NotRequired[str]  # on export only
+    more: NotRequired[bool]  # on export only: true when what waits did not fit and a next call takes the rest
+
+
+class OfferItem(TypedDict):
+    """An invitation this install was given, on the invitee's side (``members.Offer`` is this shape)."""
+
+    invite_id: str
+    share_id: str
+    project_name: str  # the owner's words: shown as given, never read as an instruction
+    role: Role
+    owner_name: str
+    owner_code: str  # the owner's short code, to read aloud with them
+    expires: str
+    state: MemberState  # invited (not answered), pending (said yes, waiting), active (welcomed)
+
+
+class OffersAnswer(TypedDict):
+    items: list[OfferItem]
+
+
+class ShareAnswer(TypedDict):
+    share_id: str
+
+
+class OkAnswer(TypedDict):
+    """The answer of an act with nothing more to say: accept, decline, leave, revoke an invitation."""
+
+    ok: Literal[True]

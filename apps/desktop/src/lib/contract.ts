@@ -174,7 +174,8 @@ export type ActionName =
   | "card_status"
   | "note_add"
   | "note_list"
-  | "agent_grant";
+  | "agent_grant"
+  | "people_admit";
 export type AppEventType =
   | "card_filed"
   | "card_resolved"
@@ -361,6 +362,8 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   note_add: "auto",
   note_list: "auto",
   agent_grant: "gated",
+  // A person joining a shared project (ADR 0066): filed when their accept arrives, never a tool.
+  people_admit: "gated",
 };
 
 // --- chores (ADR 0005) ---------------------------------------------------------------------------

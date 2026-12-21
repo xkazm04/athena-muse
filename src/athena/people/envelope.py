@@ -101,6 +101,12 @@ def _shaped(env: object) -> bool:
     )
 
 
+def shaped(env: object) -> bool:
+    """Whether ``env`` has exactly the envelope's fields, each of its type. Nothing is verified: the
+    door reads ``type``, ``share_id`` and ``author_fp`` only to find the key to verify with."""
+    return _shaped(env)
+
+
 def verify(env: object, pub_b64: str) -> Refusal | None:
     """None when ``env`` is whole, small enough, and signed by ``pub_b64`` whose fingerprint is its
     author's; otherwise the refusal. Nothing of the body is read."""

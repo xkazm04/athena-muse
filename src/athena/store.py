@@ -156,6 +156,20 @@ CREATE TABLE IF NOT EXISTS people_log (
   envelope_id TEXT PRIMARY KEY, share_id TEXT NOT NULL, author_fp TEXT NOT NULL, seq INTEGER NOT NULL,
   type TEXT NOT NULL, state TEXT NOT NULL, envelope TEXT NOT NULL, received TEXT NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS people_log_stream ON people_log (share_id, author_fp, seq) WHERE seq > 0;
+CREATE TABLE IF NOT EXISTS people_projects (
+  space_id TEXT PRIMARY KEY, share_id TEXT NOT NULL UNIQUE, owner_fp TEXT NOT NULL, owner_name TEXT NOT NULL,
+  role_of_me TEXT NOT NULL, created TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS people_members (
+  share_id TEXT NOT NULL, fp TEXT NOT NULL, name TEXT NOT NULL, pub TEXT NOT NULL, role TEXT NOT NULL,
+  state TEXT NOT NULL, added TEXT NOT NULL, removed TEXT, reach TEXT, PRIMARY KEY (share_id, fp));
+CREATE TABLE IF NOT EXISTS people_invites (
+  invite_id TEXT PRIMARY KEY, share_id TEXT NOT NULL, role TEXT NOT NULL, expires TEXT NOT NULL, used TEXT,
+  created TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS people_invites_share ON people_invites (share_id);
+CREATE TABLE IF NOT EXISTS people_offers (
+  invite_id TEXT PRIMARY KEY, share_id TEXT NOT NULL, owner_fp TEXT NOT NULL, envelope TEXT NOT NULL,
+  created TEXT NOT NULL, answered TEXT, reach TEXT);
+CREATE INDEX IF NOT EXISTS people_offers_share ON people_offers (share_id);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.
@@ -213,6 +227,11 @@ SPEND_TABLES = ("spend_holds",)
 #: A project's judged examples, the raw context of drafts still waiting for a judgement (ADR 0053) and
 #: its replays (ADR 0054): erased with the space.
 REPLAY_TABLES = ("examples", "example_drafts", "replay_runs")
+
+#: A shared project's people (ADR 0066), each keyed by its `share_id`: erasing the project ends every
+#: membership, its open invitations, the offer that brought it here, its envelopes and its outbox
+#: (spaces.erase). `people_projects`, which links the share to the project, goes by `space_id`.
+PEOPLE_TABLES = ("people_members", "people_invites", "people_offers", "people_log", "people_outbox")
 
 #: Every table a twin keeps, each with `space_id`: erasing a space empties them (spaces.erase).
 TWIN_TABLES = (
