@@ -30,9 +30,9 @@ CLI_TIMEOUT_S = 300.0
 STOPPED = "You stopped her."
 #: How often a running call looks at its limit and its Stop.
 WATCH_S = 0.1
-#: Keys a child process never inherits: each would move a run off the person's plan, and neither CLI
-#: needs the other's.
-STRIPPED_KEYS = ("ANTHROPIC_API_KEY", "META_API_KEY")
+#: Keys a child process never inherits: each would move a run off the person's plan, and no CLI needs
+#: another's.
+STRIPPED_KEYS = ("ANTHROPIC_API_KEY", "META_API_KEY", "OPENAI_API_KEY")
 
 
 @dataclass(frozen=True)

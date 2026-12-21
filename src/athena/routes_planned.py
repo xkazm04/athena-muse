@@ -49,8 +49,6 @@ PLANNED: dict[str, Planned] = {
     ),
     "voice_speak": Planned(("POST",), "voice", "speaking on this computer"),
     "voice_hear": Planned(("POST",), "voice", "hearing you on this computer"),
-    "engine_candidate_probe": Planned(("POST",), "engines", "trying an engine before you choose it"),
-    "engine_models": Planned(("GET",), "engines", "the models each engine offers"),
     "spend": Planned(("GET", "POST"), "setup", "one monthly cap over every project"),
 }
 

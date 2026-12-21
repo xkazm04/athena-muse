@@ -56,7 +56,7 @@ const DECLARED: Record<EngineId, Declared> = {
     destination: "cloud",
     billing: "own_key",
     auth: "api_key",
-    capabilities: [],
+    capabilities: ["tools", "streaming", "usage"],
     hosts: ["api.openai.com"],
   },
   codex: {

@@ -199,6 +199,7 @@ import {
   type VoiceList,
   type VoiceStatus,
   // engines and the global cap (ADR 0083)
+  type CandidateProbe,
   type CandidateProbeBody,
   type EngineModels,
   type GlobalSpend,
@@ -722,9 +723,9 @@ export const installVoice = (body: VoiceInstallBody) => request<VoiceComponent>(
 export const speak = (body: SpeakBody, signal?: AbortSignal) => requestBlob("POST", ROUTES.voice_speak, body, signal);
 export const hear = (body: HearBody) => request<Heard>("POST", ROUTES.voice_hear, body);
 
-// Engines (ADR 0083): try one before choosing it, and the models each offers.
+// Engines (ADR 0083, ADR 0095): try one before choosing it, and the models each offers.
 export const probeCandidate = (engine: EngineId, body: CandidateProbeBody = {}) =>
-  request<Probe>("POST", path(ROUTES.engine_candidate_probe, { id: engine }), body);
+  request<CandidateProbe>("POST", path(ROUTES.engine_candidate_probe, { id: engine }), body);
 export const engineModels = (engine: EngineId) => request<EngineModels>("GET", path(ROUTES.engine_models, { id: engine }));
 
 // One monthly cap over every project (ADR 0083); engines on a plan or on this computer are never metered.

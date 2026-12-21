@@ -1,5 +1,6 @@
-"""Routes over the engine and the turn: /engine, /engine/key, /engine/probe, /run, and Settings'
-(routes_settings.py), which shares this module's key custody and engine announcement."""
+"""Routes over the engine and the turn: /engine, /engine/key, /engine/probe, /run, Settings'
+(routes_settings.py), which shares this module's key custody and engine announcement, and one engine
+before it is chosen (routes_engines.py)."""
 
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
 
 from athena import engine as engine_mod
-from athena import routes_settings
+from athena import routes_engines, routes_settings
 from athena.app import Daemon
 from athena.contracts import EngineId, EngineStatus, KeyProvider
 from athena.engine import EngineError
@@ -132,4 +133,5 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/engine/probe", probe, methods=["POST"]),
         Route("/run", run, methods=["POST"]),
         *routes_settings.routes(daemon, keys, announce),
+        *routes_engines.routes(daemon, keys, lambda: TRANSPORT),
     ]

@@ -36,11 +36,18 @@ and the stored choice is shown again.
   dials read from the manner, and talking and hearing at their defaults (text only, the keyboard)
   until the Lumen port's setup and voice tracks store them; `POST /settings/tone` answers 501 until
   then.
-- **OpenAI, planned ([ADR 0083](../adr/0083-openai-engines-are-planned-and-one-cap-covers-every-project.md)).**
-  The engine list names OpenAI API (`openai_api`) and Codex (`codex`) with readiness `planned` and
-  the reason; neither can be chosen, and `ATHENA_ENGINE` naming one stops the turn on that reason.
-  An OpenAI key is kept like the others (`provider: "openai"`, `OPENAI_API_KEY`). Engines that sign
-  in through their program carry `sign_in: "unknown"` until it is read. `GET /ledger?months=N`
+- **OpenAI ([ADR 0083](../adr/0083-openai-engines-are-planned-and-one-cap-covers-every-project.md),
+  [ADR 0095](../adr/0095-openai-on-the-persons-key-and-an-engine-tried-before-it-is-chosen.md)).**
+  OpenAI API (`openai_api`) is OpenAI's Chat Completions on the person's key
+  (`src/athena/engine/openai_api.py`): ready with an OpenAI key, `no_key` without, refused under
+  local-only, chosen only by the person, `gpt-6.2-sol` unless a model is named; `OPENAI_BASE_URL` may
+  name only `api.openai.com` or this computer. Codex (`codex`) is listed with readiness `planned` and
+  the reason; it cannot be chosen, and `ATHENA_ENGINE` naming it stops the turn on that reason. An
+  OpenAI key is kept like the others (`provider: "openai"`, `OPENAI_API_KEY`). Engines that sign
+  in through their program carry `sign_in` (`signed_in`, `signed_out`, `unknown`) and, when it is not
+  `signed_in`, `sign_in_reason` with the fix: Claude Code is asked `claude auth status --json` on this
+  computer (no network, no token read; kept 15 s), Codex's `codex login status` is read the same way
+  once it is built, and Muse Code reads `unknown` (`src/athena/engine/sign_in.py`, ADR 0095). `GET /ledger?months=N`
   adds each calendar month's totals. `GET /export` answers the person's data as
   one bundle with no secret in it ([Leave with your data](export.md)).
 - **Athena's manner (ADR 0040).** `src/athena/manner.py` turns the four preferences into a "How to
@@ -104,6 +111,23 @@ and the stored choice is shown again.
   `engine.for_daemon(..., space_id=...)`, over the Settings choice, `ATHENA_ENGINE` and (for the
   model) `ATHENA_MODEL`. One that cannot run stops that project's turns with the reason, worded for the
   project; no other engine takes them. Local-only holds for it too.
+- **The models an engine offers** ([ADR 0095](../adr/0095-openai-on-the-persons-key-and-an-engine-tried-before-it-is-chosen.md),
+  `src/athena/engine/models.py`). `GET /engines/{id}/models` answers `{engine, models, source,
+  reason?}`, the default first. `source: "provider"` is asked now: Anthropic's and OpenAI's
+  `GET /v1/models` on the stored key (OpenAI's kept to chat models by name), Ollama's `/api/tags` on
+  this computer, and Codex's `codex debug models` once it is built. `source: "declared"` is Athena's own
+  list (Claude Code's `sonnet`, `opus`, `haiku`; Meta's names; the priced models when a provider could
+  not be asked), with `reason` saying why: no key, local-only, an address off the manifest, a refusal,
+  a server not running. A note carries the list price where Athena has one (est.).
+- **Trying an engine before it is chosen** ([ADR 0095](../adr/0095-openai-on-the-persons-key-and-an-engine-tried-before-it-is-chosen.md),
+  `src/athena/engine/candidate.py`). `POST /engines/{id}/probe` (`{model?, key?, preview?}`) makes the
+  setup's writing test call and answers a `CandidateProbe`: `ok`, the reply's start, and `sent`, the
+  record of exactly what leaves (to whom, what signs it in, the exact text and what goes with it, its
+  size in characters and est. tokens, its cost est., what is not sent, and whether anything left).
+  `preview: true` checks every rule and sends nothing. A turn's rules hold (planned, local-only, the
+  manifest's hosts, a key, the program on PATH and not signed out, asked again now), and so do the
+  spend limits. `key` (an engine on the person's key only, checked as a kept key is) is used for this
+  call only: never stored, logged or answered. Nothing is chosen.
 - **The keys' custody** (ADR 0033 as amended, `src/athena/keys.py`). One key per provider, Meta's
   for Muse and Anthropic's for the Claude API, each sealed under its own name (`model-key.meta`,
   `model-key.anthropic`); its environment variable (`META_API_KEY`, `ANTHROPIC_API_KEY`) wins.

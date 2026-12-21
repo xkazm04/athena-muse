@@ -1,11 +1,12 @@
 # Spend limits
 
-A project may cap what Athena spends on engines billed per token on the person's own key (the Muse API and the Claude API, read from their manifests): in a calendar month and in one turn. Every model call is estimated, checked and held before it is made. Decisions: [ADR 0043](../adr/0043-spend-limits-are-checked-before-the-call.md), amended by [ADR 0062](../adr/0062-spend-survives.md).
+A project may cap what Athena spends on engines billed per token on the person's own key (the Muse API, the Claude API and OpenAI's API, read from their manifests): in a calendar month and in one turn. Every model call is estimated, checked and held before it is made. Decisions: [ADR 0043](../adr/0043-spend-limits-are-checked-before-the-call.md), amended by [ADR 0062](../adr/0062-spend-survives.md).
 
 ## How it works
 
 - **Limits.** `POST /spaces/{id}/spend` sets `{month_usd, turn_usd}` in US dollars at list prices (est.); null clears one. `GET /spaces/{id}/spend` answers the limits, this month's spend (UTC), what running calls hold, and `cost_estimated: true`. The limits are columns of the project's row; the core has none.
-- **Cache tokens.** Where the engine reports them (the Claude API), the input tokens its prompt cache served and wrote are priced at their own rates from Anthropic's list (`prices.CACHE`; a write at the one-hour rate, the higher of two). Every other input token is priced at the input rate (ADR 0062).
+- **Cache tokens.** Where the engine reports them (the Claude API, OpenAI's API), the input tokens its prompt cache served and wrote are priced at their own rates from the provider's list (`prices.CACHE`; a write at the higher of the two write rates). Every other input token is priced at the input rate (ADR 0062).
+- **OpenAI's prices** ([ADR 0095](../adr/0095-openai-on-the-persons-key-and-an-engine-tried-before-it-is-chosen.md)) are its Standard tier for the eight `gpt-6` models (read 2026-12-21), est.: past 272,000 input tokens every token of the call is at the long rate (`prices.LONG`). Its bound is `max_completion_tokens` 16000, reasoning included. A model not listed is unpriced and refused under a cap.
 - **The month.** A month's spend is read as a range of UTC stamps through the ledger's `(space_id, ts)` index: 0.12 ms a check at 300,000 rows, where a scan took 13.0 ms (measured, ADR 0062). Its last second counts in it, and the next month's first second in the next.
 - **The estimate.**
   - Input comes from the prompt's size (4 characters a token).
@@ -24,9 +25,10 @@ A project may cap what Athena spends on engines billed per token on the person's
   - A chat or design turn ends with an error carrying the reason, and the turn is kept with it.
   - A draft's step, the report's composition or a twin's line fails with the reason.
   - A routine's run ends partial with the reason as its note.
+  - An engine tried before it is chosen (`POST /engines/{id}/probe`, ADR 0095) answers `ok: false` with the reason, and nothing is sent. Its record shows the call's cost before it is made (its bound, "At most est.") and after (what it counted, est.); its row is on the ledger as surface `probe`, tag `candidate`, in no project.
 - **Code.**
   - `src/athena/spend.py`: `guess`, `refusal`, `Spend`, `Budget`.
-  - The three doors: `turn.py` (`_rounds`, `_agent`), `drafts/author.py` (`call_model`), and `routines/context.py` (`call`). Each passes the engine's answer through `Hold.watch`; the hold writes the ledger row.
+  - The doors: `turn.py` (`_rounds`, `_agent`), `drafts/author.py` (`call_model`), `routines/context.py` (`call`), and `engine/candidate.py` (`try_engine`). Each passes the engine's answer through `Hold.watch`; the hold writes the ledger row.
 
 ## Tests
 
