@@ -1,6 +1,7 @@
 """After delivery (ADR 0081): the prototype's develop step for Relay (lumen/flows/relay.js, `next`) keeps
 to the contract's shapes, a Reuse playbook made from a golden path carries its shape and nothing
-personal, and the develop default of every golden path is the one FRAMEWORK §9 derives."""
+personal, and the develop default of every golden path is the one FRAMEWORK §9 derives. ADR 0094's
+additions (the basis of the view, what is missing, the signed path, the started run) are on both sides."""
 
 from __future__ import annotations
 
@@ -10,6 +11,8 @@ from athena import contracts
 from athena.contracts import DevelopView, KeepReview, Outcome, Retention, ReusePlaybook
 from shape_kit import conforms
 from test_contract_buildup import golden, plans
+from test_contract_parity import _py_keys, _ts_interface_keys
+from test_contract_port import _ts_union_in_order
 
 AT = "2026-03-25T09:00:00Z"
 REVIEW: KeepReview = {"space_id": "spc_relay", "items": [], "facts": 5, "episodes": 12}
@@ -58,6 +61,7 @@ def relay_outcome() -> Outcome:
         ],
         "simulated": True,
         "at": AT,
+        "missing": [],
     }
 
 
@@ -106,6 +110,9 @@ def relay_develop() -> DevelopView:
         "review": REVIEW,
         "rev": 4,
         "simulated": True,
+        "basis": "buildup",
+        "missing": [],
+        "signed": {"path": "grow", "at": AT},
     }
 
 
@@ -146,3 +153,10 @@ def test_every_golden_paths_develop_default_follows_its_recurrence() -> None:
     default = {"one-off": "close", "recurring": "reuse", "ongoing": "grow"}
     for path in golden()["paths"]:
         assert path["develop"]["path"] == default[path["profile"]["recurrence"]], path["id"]
+
+
+def test_adr_0094s_additions_are_on_both_sides() -> None:
+    for name in ("OutcomeFact", "Outcome", "ReuseRun", "DevelopSigned", "DevelopView", "ReusePlaybook"):
+        assert _ts_interface_keys(name) == _py_keys(name), name
+    assert _ts_interface_keys("ReuseStarted") == _py_keys("ReuseStarted")
+    assert _ts_union_in_order("DevelopBasis") == list(typing.get_args(contracts.DevelopBasis))

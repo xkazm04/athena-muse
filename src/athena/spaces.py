@@ -35,6 +35,7 @@ from athena.store import (
     AGENT_TABLES,
     APP_TABLES,
     AUDIT_TABLES,
+    DEVELOP_TABLES,
     ERASED_SPACE,
     PEOPLE_TABLES,
     RECORD_TABLES,
@@ -391,6 +392,7 @@ class Spaces:
                 *AUDIT_TABLES,
                 *REPLAY_TABLES,
                 *SPEND_TABLES,  # ADR 0062: its calls' holds; a call still running files its row as erased
+                *DEVELOP_TABLES,  # ADR 0094: the path it signed and its outcome as it stood then
                 "people_projects",  # ADR 0066: the link to its share, once the share's rows are gone
             )
             for table in (*kept, *erased):

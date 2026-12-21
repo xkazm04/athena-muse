@@ -4050,6 +4050,9 @@ OUTCOME_FACTS_MAX = 4  # the outcome's facts, each backed by receipts or records
 
 #: A step on the grow timeline: done, the one now, the next, and later ones.
 StepState = Literal["done", "now", "next", "later"]
+#: Where the develop view's suggestion and previews come from (ADR 0094): the signed build-up's answer about
+#: after delivery (ADR 0080), or, for a project that was not built up, its own history.
+DevelopBasis = Literal["buildup", "history"]
 
 
 class OutcomeFact(TypedDict):
@@ -4060,6 +4063,7 @@ class OutcomeFact(TypedDict):
     value: str
     receipts: list[str]
     estimate: NotRequired[bool]
+    basis: NotRequired[str]  # ADR 0094: how it was counted, measured or estimated, in plain words
 
 
 class Outcome(TypedDict):
@@ -4073,6 +4077,8 @@ class Outcome(TypedDict):
     receipts: list[Receipt]
     simulated: bool
     at: str
+    #: ADR 0094: what the project lacks for a whole outcome, in plain words; [] when nothing is missing.
+    missing: list[str]
 
 
 class NextQuestion(TypedDict):
@@ -4109,6 +4115,7 @@ class ReuseRun(TypedDict):
     label: str
     value: float
     estimate: bool
+    basis: NotRequired[str]  # ADR 0094: how it was measured or estimated, in plain words
 
 
 class ReusePreview(TypedDict):
@@ -4144,6 +4151,14 @@ class DevelopSignature(TypedDict):
     checks: list[str]
 
 
+class DevelopSigned(TypedDict):
+    """ADR 0094: the path last signed for the project, when, and the playbook a reuse saved."""
+
+    path: DevelopPath
+    at: str
+    playbook: NotRequired[str]  # `rpb_...`
+
+
 class DevelopView(TypedDict):
     """GET /spaces/{id}/develop, once delivered: Athena's suggestion and why (FRAMEWORK §9, from how
     often the work recurs, unless the outcome says otherwise), why each path, a preview and signature
@@ -4160,6 +4175,9 @@ class DevelopView(TypedDict):
     review: KeepReview
     rev: int
     simulated: bool
+    basis: DevelopBasis  # ADR 0094: from the build-up's answer, or from the project's own history
+    missing: list[str]  # ADR 0094: what the previews could not say, in plain words; [] when whole
+    signed: NotRequired[DevelopSigned]  # ADR 0094: the path signed last; omitted before any
 
 
 class DevelopBody(KeepBody):
@@ -4189,6 +4207,8 @@ class ReusePlaybook(TypedDict):
     answers: list[Answer]  # without `note` or `payload`
     left_out: list[str]
     runs: int  # build-ups started from it
+    kinds: NotRequired[list[RecordKind]]  # ADR 0094: the kinds of record its workspace keeps
+    caps: NotRequired[SpendCaps]  # ADR 0094: its spending limits (est.), as the project had them
 
 
 class ReuseList(TypedDict):
@@ -4203,10 +4223,20 @@ class ReuseDeleted(TypedDict):
 
 
 class ReuseStartBody(TypedDict):
-    """POST /reuse/{id}/start: a build-up from the playbook, asking only what it leaves open. `sentence`
-    is the new request; the playbook's title when omitted."""
+    """POST /reuse/{id}/start: the next run from the playbook (ADR 0094: a new project from its shape, until
+    a build-up can ask only what it leaves open). `sentence` is the new request; the playbook's title when
+    omitted."""
 
     sentence: NotRequired[str]
+
+
+class ReuseStarted(TypedDict):
+    """ADR 0094: the answer to POST /reuse/{id}/start until build-ups are built: the new project made from
+    the playbook's shape (its name, kinds of record and limits; no access), and the playbook with this
+    run counted."""
+
+    space: SpaceSummary
+    playbook: ReusePlaybook
 
 
 class DevelopAnswer(TypedDict):

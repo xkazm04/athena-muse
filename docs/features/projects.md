@@ -178,15 +178,46 @@ The vision: "Resume each with its own goals, permissions and pending decisions."
 - **Code.** `src/athena/pending.py`: `gather` reads one project, `build` is pure over what it read and the time; `counts_all` counts every project in grouped reads. `Receipts.unknown`, `Records.open_everywhere`, `Routines.last_outcomes`, `wake.missed_now`, and `Spaces.list` (grouped memory counts and drafts). The routes are in `routes_state.py`.
 - **Tests.** `tests/test_pending.py`: every kind in order with its line and reference, settled receipts left out, the bound, an empty list, a project over the routes with its counts on the summary, core and a closed project, and a twin's automatic send that waits only while its mission keeps it pending. `tests/test_pending_outcomes.py`: the latest outcome per key in every order of `ok`, `failed` and `unknown`, another key never settling this one, and a signed send whose re-send was refused: its card is the one line while it waits, and its receipt is listed once it is declined. `tests/test_spaces_list_cost.py`: the list's SELECTs counted at 5 and at 200 busy projects (the same, at most 12), the partial indexes in the plans, and the list's counts equal to each project's view on a seeded fixture.
 
+## After delivery: the outcome, then grow, reuse or close
+
+Decisions: [ADR 0081](../adr/0081-after-delivery-an-outcome-with-receipts-and-one-signed-path.md) (the
+routes), [ADR 0094](../adr/0094-after-delivery-is-computed-from-what-the-project-holds.md) (how each is
+computed).
+
+- **The outcome** (`GET /spaces/{id}/outcome`, delivered or closed): at most four facts counted from what
+  the project holds (its report's first figure, receipts by outcome, signed and declined cards, the time
+  from start to last receipt, the ledger's calls and cost, est. when estimated), each with its `basis` and
+  the receipts behind it. `missing` says what it could not count; a scripted engine marks it `simulated`.
+- **The develop view** (`GET /spaces/{id}/develop`): the suggestion from the build-up's answer (`basis:
+  "buildup"`) or the project's history (`"history"`), unless something still waits on the person; the
+  grow timeline and what carries over; the playbook's kit, what it leaves out and the run bars (this run
+  measured, the next est.); what closing keeps, removes and revokes with the retention statement; a
+  signature per path; What I'll remember (the review above); `rev`.
+- **One signature** (`POST /spaces/{id}/develop {path, rev, drop?, core?, revs?}`): checked and applied in
+  one transaction, 409 `review_stale` when what it showed changed. Grow reopens the project; close and
+  reuse close it, remove the record copies from outside, the pages read, the twin's example drafts and
+  previews and her browser's sites, then end what ran and remove its apps; reuse first saves the
+  playbook. A receipt of the signature is kept; a closed project keeps its outcome as signed.
+- **Reuse playbooks** (`GET /reuse`, `GET`/`DELETE /reuse/{id}`, `POST /reuse/{id}/start {sentence?}`):
+  the shape (sources, panels, gates, questions, answers as values, record kinds, limits), never a record,
+  file, memory, receipt or person. Starting makes a new project from the shape (`ReuseStarted`), with no
+  access carried over. Playbooks outlive the project they came from; erase takes its `develop_state`.
+
+Code: `src/athena/develop/`. Tests: `tests/test_develop.py` (the outcome's facts and their receipts, a
+partial outcome, an estimate, the suggestion from history and from a build-up, a stale signature that
+changes nothing, grow, close keeping decisions and removing copies and access, a playbook holding
+nothing of the person, playbooks listed, started and deleted, erase), `tests/test_contract_develop.py`.
+
 ## Open
 
 - **Pending, in the windows.** No window shows the pending list or the counts yet.
 - **An `unknown` cannot be marked checked.** It stays on the list until an `ok` with its key, and a declined card's send is not looked for again on waking (ADR 0061).
 - **The list at scale.** Its cost is measured at 200 projects on an in-memory store; 500 projects with years of history, a store on disk and peak memory are not measured yet.
 - **Results in place, in the windows.** The desktop's stores keep one draft and do not apply the rule yet. A card filed or decided does not move the revision.
-- **Reuse** (a playbook from a delivered project, without its personal data) is not built.
-- **Deleting on close** is not built: a closed project keeps all its rows until it is erased (the
-  statement says so). A paired device's app the project used stays wired until erase.
+- **Deleting on close** is built for the develop signature only: closing through `POST
+  /spaces/{id}/phase` keeps all its rows until it is erased (the statement says so).
+- **A run from a playbook** is a new project from its shape until build-ups can be marked with the
+  playbook they reuse (ADR 0094).
 - No window shows the phase, the delivery step or the three ways on, nor the rules list or the
   review at delivery.
 - The review covers the project's memory only: its records, files and twin's facts are not in it.

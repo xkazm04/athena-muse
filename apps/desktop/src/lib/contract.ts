@@ -3969,6 +3969,8 @@ export type BuildUpEvent = TurnStamp &
 
 export const OUTCOME_FACTS_MAX = 4;
 export type StepState = "done" | "now" | "next" | "later";
+/** ADR 0094: from the signed build-up's answer about after delivery, or from the project's own history. */
+export type DevelopBasis = "buildup" | "history";
 
 /** A fact of what was delivered, with the receipt ids behind it (none: the records alone carry it). */
 export interface OutcomeFact {
@@ -3977,6 +3979,8 @@ export interface OutcomeFact {
   receipts: string[];
   /** shown as "est." */
   estimate?: boolean;
+  /** ADR 0094: how it was counted, measured or estimated, in plain words */
+  basis?: string;
 }
 /** GET /spaces/{id}/outcome, once delivered. */
 export interface Outcome {
@@ -3987,6 +3991,8 @@ export interface Outcome {
   receipts: Receipt[];
   simulated: boolean;
   at: string;
+  /** ADR 0094: what the project lacks for a whole outcome, in plain words; [] when nothing is missing */
+  missing: string[];
 }
 export interface NextQuestion {
   id: string;
@@ -4011,6 +4017,8 @@ export interface ReuseRun {
   label: string;
   value: number;
   estimate: boolean;
+  /** ADR 0094: how it was measured or estimated, in plain words */
+  basis?: string;
 }
 export interface ReusePreview {
   title: string;
@@ -4035,6 +4043,13 @@ export interface DevelopSignature {
   fields: SignField[];
   checks: string[];
 }
+/** ADR 0094: the path last signed for the project, when, and the playbook a reuse saved. */
+export interface DevelopSigned {
+  path: DevelopPath;
+  at: string;
+  /** `rpb_...` */
+  playbook?: string;
+}
 /** GET /spaces/{id}/develop, once delivered: the suggestion and why, a preview and signature for each
  *  path, and What I'll remember (ADR 0058). `rev` is what a signature names. */
 export interface DevelopView {
@@ -4049,6 +4064,12 @@ export interface DevelopView {
   review: KeepReview;
   rev: number;
   simulated: boolean;
+  /** ADR 0094 */
+  basis: DevelopBasis;
+  /** ADR 0094: what the previews could not say, in plain words; [] when whole */
+  missing: string[];
+  /** ADR 0094: the path signed last; omitted before any */
+  signed?: DevelopSigned;
 }
 /** POST /spaces/{id}/develop: the path and the memory calls under one signature; all or nothing
  *  (409 `review_stale`). */
@@ -4074,6 +4095,10 @@ export interface ReusePlaybook {
   answers: Answer[];
   left_out: string[];
   runs: number;
+  /** ADR 0094: the kinds of record its workspace keeps */
+  kinds?: RecordKind[];
+  /** ADR 0094: its spending limits (est.), as the project had them */
+  caps?: SpendCaps;
 }
 export interface ReuseList {
   playbooks: ReusePlaybook[];
@@ -4084,6 +4109,12 @@ export interface ReuseDeleted {
 }
 export interface ReuseStartBody {
   sentence?: string;
+}
+/** ADR 0094: the answer to starting a playbook until build-ups are built: a new project from its shape
+ *  (name, kinds of record, limits; no access) and the playbook with this run counted. */
+export interface ReuseStarted {
+  space: SpaceSummary;
+  playbook: ReusePlaybook;
 }
 export interface DevelopAnswer {
   path: DevelopPath;
