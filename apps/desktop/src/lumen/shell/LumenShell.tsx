@@ -8,7 +8,7 @@ import type { SpaceSummary } from "../../lib/contract";
 import { lumenRoute, type Route } from "../../main/route";
 import { useMain } from "../../main/store";
 import { applyLocale, setLocale, t, useLocale } from "../locale/t";
-import { resolvePrefs, useLocalPrefs } from "../prefs";
+import { persistToSettings, resolvePrefs, setPrefsPersist, useLocalPrefs } from "../prefs";
 import "../stages";
 import { DEFAULT_PALETTE } from "../theme/palette";
 import { LumenContext, type LumenFrame } from "./api";
@@ -44,6 +44,8 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   const session = useLocalPrefs((s) => s.session);
   const prefs = resolvePrefs(settings, local, session);
   const locale = useLocale();
+  // A palette or language chosen here is kept by the daemon, so both windows and the next run agree.
+  useEffect(() => setPrefsPersist(persistToSettings), []);
 
   const setup = route.view === "setup";
   const id = route.view === "lumen" ? route.id : null;

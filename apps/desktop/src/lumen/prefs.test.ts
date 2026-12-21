@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SettingsView } from "../lib/contract";
-import { DEFAULT_PREFS, fromSettings, PREF_KEYS, readLocalPrefs, resolvePrefs, setPrefsPersist, useLocalPrefs } from "./prefs";
+import { DEFAULT_PREFS, fromSettings, persistToSettings, PREF_KEYS, readLocalPrefs, resolvePrefs, setPrefsPersist, useLocalPrefs } from "./prefs";
 
 const view = (extra: Record<string, unknown>) => ({ ...extra }) as unknown as SettingsView;
 
@@ -17,9 +17,23 @@ describe("Lumen's preferences", () => {
     expect(DEFAULT_PREFS.reply).toBe("float");
   });
 
-  it("reads the settings' fields once the contract carries them, and ignores what it does not know", () => {
-    expect(fromSettings(view({ look: { palette: "pearl" }, locale: "ar", reply: "corner" }))).toEqual({ palette: "pearl", locale: "ar", reply: "corner" });
-    expect(fromSettings(view({ look: { palette: "sepia", reply: "header" }, locale: "fr" }))).toEqual({ reply: "header" });
+  it("reads the palette and the locale from the settings, and ignores what it does not know", () => {
+    expect(fromSettings(view({ look: { palette: "pearl" }, locale: { locale: "ar", dir: "rtl" } }))).toEqual({ palette: "pearl", locale: "ar" });
+    expect(fromSettings(view({ look: { palette: "sepia" }, locale: { locale: "fr", dir: "ltr" } }))).toEqual({});
+    expect(fromSettings(view({}))).toEqual({});
+  });
+
+  it("hands the palette to the look and the locale to its own route, and keeps the reply here", async () => {
+    const api = await import("../lib/api");
+    const look = vi.spyOn(api, "setLook").mockResolvedValue({} as SettingsView);
+    const loc = vi.spyOn(api, "setLocale").mockResolvedValue({} as SettingsView);
+    await persistToSettings({ palette: "dune", locale: "ar", reply: "corner" });
+    expect(look).toHaveBeenCalledWith({ palette: "dune" });
+    expect(loc).toHaveBeenCalledWith("ar");
+    await persistToSettings({ reply: "header" });
+    expect(look).toHaveBeenCalledTimes(1);
+    look.mockRestore();
+    loc.mockRestore();
   });
 
   it("puts the settings over this window's choice, and this session's choice over both", () => {

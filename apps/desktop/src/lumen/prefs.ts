@@ -1,10 +1,11 @@
 // What Lumen reads of the person's choices: the palette, the locale and where her replies appear. The
-// wire contract does not carry them yet (the contract track adds `Look.palette`, a locale setting and the
-// reply placement), so each is read through this adapter: the settings view when it carries the field,
-// else what this window kept, else the default. A choice is kept here and handed to `persist`, which the
-// Director wires to the settings routes once they exist; until then it is a no-op.
+// palette and the locale are settings (ADR 0082: `Look.palette`, `SettingsView.locale`); where her replies
+// appear is kept on this computer, as the prototype keeps it. Each is read through this adapter: the
+// settings view when it carries the field, else what this window kept, else the default. A choice is kept
+// here and handed to `persist`, which the shell wires to the settings routes (`persistToSettings`).
 
 import { create } from "zustand";
+import { setLocale as setLocaleSetting, setLook } from "../lib/api";
 import type { SettingsView } from "../lib/contract";
 import { localKey } from "../lib/local";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "./locale/t";
@@ -41,19 +42,24 @@ const VALID: { [K in keyof LumenPrefs]: (v: unknown) => v is LumenPrefs[K] } = {
 };
 
 /**
- * The fields the settings view will carry once the contract lands, read without its types: `look.palette`,
- * `locale` and `reply` (or `look.reply`). Anything missing or unknown is left out.
+ * The fields the settings view carries: `look.palette` and `locale.locale` (ADR 0082). Anything missing or
+ * unknown (an older daemon, a value this build does not know) is left out. Where her replies appear is not
+ * a setting: it stays on this computer.
  */
 export function fromSettings(view: SettingsView | null | undefined): Partial<LumenPrefs> {
   if (!view) return {};
-  const loose = view as unknown as { look?: Record<string, unknown>; locale?: unknown; reply?: unknown };
   const out: Partial<LumenPrefs> = {};
-  const palette = loose.look?.palette;
+  const palette: unknown = view.look?.palette;
   if (isPalette(palette)) out.palette = palette;
-  if (isLocale(loose.locale)) out.locale = loose.locale;
-  const reply = loose.reply ?? loose.look?.reply;
-  if (isReplyPlacement(reply)) out.reply = reply;
+  const locale: unknown = view.locale?.locale;
+  if (isLocale(locale)) out.locale = locale;
   return out;
+}
+
+/** Hands a choice to the daemon: the palette through the look, the locale through its own route. */
+export async function persistToSettings(patch: Partial<LumenPrefs>): Promise<void> {
+  if (patch.palette) await setLook({ palette: patch.palette });
+  if (patch.locale) await setLocaleSetting(patch.locale);
 }
 
 function readLocal<K extends keyof LumenPrefs>(key: K): LumenPrefs[K] | undefined {
@@ -98,7 +104,7 @@ export function resolvePrefs(
 type Persist = (patch: Partial<LumenPrefs>) => Promise<unknown> | void;
 let persist: Persist = () => undefined;
 
-/** The Director wires this to the settings routes once the contract carries the fields. */
+/** The shell wires this to `persistToSettings`; tests swap in their own. */
 export function setPrefsPersist(fn: Persist): void {
   persist = fn;
 }
