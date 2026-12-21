@@ -38,7 +38,9 @@ import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from athena import money
 from athena.connectors.addresses import one_address
+from athena.money import MoneyError
 
 _WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 _MONTHS = (
@@ -61,6 +63,8 @@ _MONTH = (
 )
 _ORD = r"(\d{1,2})(?:st|nd|rd|th)?"
 
+# Where the redactor finds amounts until it reads them through `athena.money` too; the checker no
+# longer reads this (ADR 0057).
 _MONEY = re.compile(
     r"(?:[$€£¥]\s?(\d[\d,.]*\d|\d)(\s?[km]\b)?)"
     r"|(?:\b(\d[\d,.]*\d|\d)(\s?[km]\b)?\s?(?:usd|eur|gbp|czk|kč|kc|dollars?|euros?|pounds?|bucks|crowns?)\b)",
@@ -151,21 +155,18 @@ def grounds(mine: Iterable[str], thread: Iterable[str], people: Iterable[str]) -
 
 
 def _amount(digits: str, scale: str) -> str:
-    """One amount as a bare whole number: "1,200.00" -> "1200", "2k" -> "2000"."""
-    whole = re.sub(r"[.,](\d{2})$", "", digits)  # cents
-    whole = re.sub(r"[.,]", "", whole)
-    value = int(whole) if whole.isdigit() else 0
-    scale = scale.strip().lower()
-    return str(value * (1000 if scale == "k" else 1_000_000 if scale == "m" else 1))
+    """One amount as compared, read by `athena.money` (ADR 0057): "1,200.00" -> "1200", "1.5k" ->
+    "1500"; digits that read two ways ("12,50") stay as written, so only the same notation matches."""
+    try:
+        return money.bare(money.scaled(money.number(digits), scale.strip() or None))
+    except MoneyError:
+        return "".join(digits.split()) + scale.strip().lower()
 
 
 def amounts(text: str) -> list[tuple[str, str]]:
-    """(as written, as a bare number) for every amount of money in the text."""
-    out: list[tuple[str, str]] = []
-    for m in _MONEY.finditer(text):
-        digits, scale = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
-        out.append((" ".join(m.group(0).split()), _amount(digits, scale or "")))
-    return out
+    """(as written, as compared) for every amount of money in the text, as `athena.money.find` reads
+    it: "$1.5k" is "1500"; "12,50 EUR", which reads two ways, is compared as "12,50"."""
+    return [(found.said, found.value) for found in money.find(text)]
 
 
 def _numbers(text: str) -> set[str]:

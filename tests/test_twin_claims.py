@@ -132,13 +132,28 @@ def test_a_line_names_what_it_found_and_the_recipient_must_be_in_the_conversatio
         ("$1,200.00", [("$1,200.00", "1200")]),
         ("2k EUR", [("2k EUR", "2000")]),
         ("300 dollars", [("300 dollars", "300")]),
-        ("1.5m USD", [("1.5m USD", "15000000")]),
         ("1500 Kč", [("1500 Kč", "1500")]),
         ("in 3 days", []),
+        # ADR 0057: one parser; a scale after the decimals, cents kept, two readings never guessed
+        ("1.5m USD", [("1.5m USD", "1500000")]),
+        ("$1.5k", [("$1.5k", "1500")]),
+        ("$15k", [("$15k", "15000")]),
+        ("€1,200.50", [("€1,200.50", "1200.5")]),
+        ("USD 5000", [("USD 5000", "5000")]),
+        ("1,5k EUR", [("1,5k EUR", "1,5k")]),
     ],
 )
 def test_amounts_are_read_as_bare_numbers(text: str, expected: list[tuple[str, str]]) -> None:
     assert amounts(text) == expected
+
+
+def test_a_tenfold_amount_is_not_grounded_by_the_other() -> None:
+    """`$1.5k` once read as 15000, so a draft offering a tenth of the person's figure went alone."""
+    tenfold = (("We can offer $1.5k.", "Offer them $15k"), ("We can offer $15k.", "Offer them $1.5k"))
+    for draft, said in tenfold:
+        (line,) = unsupported(draft, grounds([said], [], []))
+        assert line.startswith("It names an amount you have not given"), line
+    assert unsupported("We can offer $1.5k.", grounds(["Offer them $1,500"], [], [])) == []
 
 
 def test_dates_are_compared_as_written_any_way() -> None:

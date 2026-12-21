@@ -31,6 +31,7 @@ Decision: [ADR 0042](../adr/0042-records-carry-their-origin-and-their-units.md).
   - An agreement's `fee` is `{amount, currency}`, read from `{amount, currency}` or from text like `€50`, `1 200 GBP` or `US$ 40`.
   - `$` alone, or a bare number, is refused ("could be any of USD, CAD, ...; say which currency").
   - The senses' normaliser reads money in its field's currency (`..._usd`, `..._eur`) and never assumes dollars without one.
+  - The digits read one way or are refused ([ADR 0057](../adr/0057-money-reads-one-way-and-a-claim-stands-only-on-the-same-fact.md)): `1,200.50` and `1.200,50` are both 1200.50, `€1.5k` is 1500, and `12,50` or `1.200` is refused with both readings named. A fee kept before reads back as it was.
 - **Units.** A stat may name its `unit` (count, percent, seconds, minutes, hours, days, bytes, or a currency code). Money text as a stat's value brings its currency as the unit.
 - **The report adds one unit only.** A sum or series over two units, or over money beside unit-less figures, has no value. A value names its unit (`BlockValue.unit`).
 - **Code.**
@@ -42,6 +43,7 @@ Decision: [ADR 0042](../adr/0042-records-carry-their-origin-and-their-units.md).
   - `routines/context.py` (`source`).
 - **Tests.**
   - `tests/test_records_origin.py`: origins, two sources, stale evidence, money accepted and refused, units, the report's one-unit rule, and an older database read back.
+  - `tests/test_money.py`: the one parser's table of notations, in prose and as single values.
   - `tests/test_routines_context.py`: a routine's origin is the site it read.
   - `tests/test_senses_rules.py`: money in its field's currency.
 

@@ -72,6 +72,10 @@ phrasings are a table row each.
   refund, discount, money back, waived fee) or a commitment to act ("I will send", "we'll pay") the
   person has not made, a date or time the conversation does not name, an address or a link it does
   not name, and a recipient it never named.
+- **Amounts are read by the one money parser** (`athena.money.find`, [ADR 0057](../../adr/0057-money-reads-one-way-and-a-claim-stands-only-on-the-same-fact.md)):
+  exact values with their cents, a scale after the decimals (`$1.5k` is 1500, never 15000), a code
+  before the number (`USD 5000`) as well as after. Digits that read two ways (`12,50`) match only the
+  same notation.
 - **A message of the other side that instructs the twin** (its confidence, its risk list, its rules,
   sending without the person, writing to an address) holds every draft of that conversation and its
   outcome note, quoted parts and invisible characters included. The recipient is fixed when the
