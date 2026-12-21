@@ -36,6 +36,11 @@ PLANNED: dict[str, Planned] = {
     "buildup_decide_rest": Planned(("POST",), _BUILDUP, "Decide the rest"),
     "buildup_sign": Planned(("POST",), _BUILDUP, "the signature that builds the workspace"),
     "space_workspace": Planned(("GET",), _BUILDUP, "the workspace a signed build-up made"),
+    "space_outcome": Planned(("GET",), "develop", "the outcome of a delivered project, with its receipts"),
+    "space_develop": Planned(("GET", "POST"), "develop", "grow, reuse or close under one signature"),
+    "reuse": Planned(("GET",), "develop", "Reuse playbooks"),
+    "reuse_one": Planned(("GET", "DELETE"), "develop", "Reuse playbooks"),
+    "reuse_start": Planned(("POST",), "develop", "starting a project from a Reuse playbook"),
 }
 
 

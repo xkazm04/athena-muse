@@ -50,6 +50,26 @@ SHAPES = {
         "WorkspaceSpec",
         "BuildUpSigned",
     ),
+    "develop (ADR 0081)": (
+        "OutcomeFact",
+        "Outcome",
+        "NextQuestion",
+        "GrowStep",
+        "GrowPreview",
+        "KitLine",
+        "ReuseRun",
+        "ReusePreview",
+        "ClosePreview",
+        "SignField",
+        "DevelopSignature",
+        "DevelopView",
+        "DevelopBody",
+        "ReusePlaybook",
+        "ReuseList",
+        "ReuseDeleted",
+        "ReuseStartBody",
+        "DevelopAnswer",
+    ),
 }
 
 ENUMS = {
@@ -72,6 +92,7 @@ ENUMS = {
         "DevelopPath",
         "BuildUpState",
     ),
+    "develop (ADR 0081)": ("StepState",),
 }
 
 CAPS = {
@@ -83,6 +104,7 @@ CAPS = {
         "PART_LABEL_MAX",
         "OPTION_LABEL_MAX",
     ),
+    "develop (ADR 0081)": ("OUTCOME_FACTS_MAX",),
 }
 
 

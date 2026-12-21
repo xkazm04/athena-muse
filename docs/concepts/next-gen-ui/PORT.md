@@ -116,6 +116,11 @@ Wave 0's contract track laid this down on `port/contract`.
   Types: `BuildUp`, `BuildUpPlan`, `Profile`, `Budget`, `Question`, `QuestionOption`, `PlanPart`,
   `Blueprint`, `Picture`, `Answer`, `AccessSignature`, `WorkspaceSpec`, `BuildUpEvent`.
   `tests/test_contract_buildup.py` maps the 50 golden paths onto the plan and back.
+- **develop ([ADR 0081](../../adr/0081-after-delivery-an-outcome-with-receipts-and-one-signed-path.md)).**
+  `GET /spaces/{id}/outcome`, `GET POST /spaces/{id}/develop`, `GET /reuse`,
+  `GET DELETE /reuse/{id}`, `POST /reuse/{id}/start`. Types: `Outcome`, `OutcomeFact`,
+  `DevelopView` (grow, reuse and close previews, a signature each, the delivery review),
+  `DevelopBody`, `DevelopAnswer`, `ReusePlaybook`.
 
 ## Gates for every track
 

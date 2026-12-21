@@ -3697,6 +3697,7 @@ class BuildUp(TypedDict):
     signature: NotRequired[AccessSignature]  # once ready
     carry: list[CarryLine]
     grows: NotRequired[str]  # the project it grows, asking only what changed
+    reuses: NotRequired[str]  # the Reuse playbook it started from (ADR 0081)
     space_id: NotRequired[str]  # the project, once signed (the one it grows, when it grows one)
     engine: EngineId  # the engine that read the sentence
     simulated: bool  # scripted: a golden path replayed, labelled as simulated
@@ -3785,6 +3786,183 @@ class BuildUpSnapshot(TurnStamp):
 
 #: POST /buildups/{id}/say (NDJSON): her narration as she reads, and the build-up after each step.
 BuildUpEvent = StartEvent | TextEvent | BuildUpSnapshot | DoneEvent | ErrorEvent
+
+
+# --- after delivery: the outcome, and grow, reuse or close (ADR 0081, FRAMEWORK §9) ---------------------
+
+OUTCOME_FACTS_MAX = 4  # the outcome's facts, each backed by receipts or records
+
+#: A step on the grow timeline: done, the one now, the next, and later ones.
+StepState = Literal["done", "now", "next", "later"]
+
+
+class OutcomeFact(TypedDict):
+    """One fact of what was delivered, with what backs it: receipt ids (`rcp_...`), or none when the
+    project's records alone carry it. `estimate` marks a value Athena estimated, shown as "est."."""
+
+    label: str
+    value: str
+    receipts: list[str]
+    estimate: NotRequired[bool]
+
+
+class Outcome(TypedDict):
+    """GET /spaces/{id}/outcome, once the project is delivered: what came of it in one line and a
+    sentence, at most OUTCOME_FACTS_MAX facts, and the receipts they cite, newest first."""
+
+    space_id: str
+    headline: str
+    line: str
+    facts: list[OutcomeFact]
+    receipts: list[Receipt]
+    simulated: bool
+    at: str
+
+
+class NextQuestion(TypedDict):
+    """A question the next build-up will ask: only what changed (grow) or what the playbook leaves open
+    (reuse)."""
+
+    id: str
+    ask: str
+
+
+class GrowStep(TypedDict):
+    when: str  # plain words ("18 Mar", "Q3")
+    label: str
+    detail: NotRequired[str]
+    state: StepState
+
+
+class GrowPreview(TypedDict):
+    """Grow: the same workspace takes the next round, with what carries and what it will ask."""
+
+    timeline: list[GrowStep]
+    carry: list[str]
+    asks: list[NextQuestion]
+
+
+class KitLine(TypedDict):
+    label: str
+    detail: NotRequired[str]
+
+
+class ReuseRun(TypedDict):
+    """One run of the playbook on the preview's measure; `estimate` for a run that has not happened."""
+
+    label: str
+    value: float
+    estimate: bool
+
+
+class ReusePreview(TypedDict):
+    """Reuse: the shape kept as a playbook, without the history or anything personal."""
+
+    title: str
+    kit: list[KitLine]
+    unit: str  # what `runs` measure ("Minutes from first sentence to first forecast")
+    runs: list[ReuseRun]
+    asks: list[NextQuestion]
+    left_out: list[str]
+
+
+class ClosePreview(TypedDict):
+    """Close: what stays, what is deleted, whose access ends, and how long the rest is kept (ADR 0049)."""
+
+    keep: list[str]
+    remove: list[str]
+    revoke: list[str]  # the sources whose read access ends
+    retention: Retention
+
+
+class SignField(TypedDict):
+    label: str
+    value: str
+
+
+class DevelopSignature(TypedDict):
+    """What the one signature for a path shows: its title, the fields and what was checked."""
+
+    title: str
+    fields: list[SignField]
+    checks: list[str]
+
+
+class DevelopView(TypedDict):
+    """GET /spaces/{id}/develop, once delivered: Athena's suggestion and why (FRAMEWORK §9, from how
+    often the work recurs, unless the outcome says otherwise), why each path, a preview and signature
+    for each, and What I'll remember (the review of ADR 0058). `rev` is what a signature names."""
+
+    space_id: str
+    suggest: DevelopPath
+    because: str
+    why: dict[DevelopPath, str]
+    grow: GrowPreview
+    reuse: ReusePreview
+    close: ClosePreview
+    signatures: dict[DevelopPath, DevelopSignature]
+    review: KeepReview
+    rev: int
+    simulated: bool
+
+
+class DevelopBody(KeepBody):
+    """POST /spaces/{id}/develop: the path and the What I'll remember calls, under one signature. Either
+    all of it applies or none: a `rev` other than the view's, or a stale call, answers 409
+    `review_stale`."""
+
+    path: DevelopPath
+    rev: int
+
+
+class ReusePlaybook(TypedDict):
+    """A delivered project's shape without its personal data (ADR 0081): the parts, questions, gates,
+    locks and the answers as option values. Never its records, files, memory, receipts, notes, people
+    or history; `left_out` says what was left, in plain words."""
+
+    id: str  # `rpb_...`
+    title: str
+    made: str
+    made_from: str  # the title of the project it came from, as it was then
+    intake: IntakeMode
+    archetype: Archetype
+    parts: list[PlanPart]
+    questions: list[Question]
+    gates: list[str]
+    locks: list[str]
+    answers: list[Answer]  # without `note` or `payload`
+    left_out: list[str]
+    runs: int  # build-ups started from it
+
+
+class ReuseList(TypedDict):
+    """GET /reuse: the playbooks on this computer, newest first."""
+
+    playbooks: list[ReusePlaybook]
+
+
+class ReuseDeleted(TypedDict):
+    id: str
+    deleted: Literal[True]
+
+
+class ReuseStartBody(TypedDict):
+    """POST /reuse/{id}/start: a build-up from the playbook, asking only what it leaves open. `sentence`
+    is the new request; the playbook's title when omitted."""
+
+    sentence: NotRequired[str]
+
+
+class DevelopAnswer(TypedDict):
+    """The answer to the signature: the project after it, the memory calls applied, and what the path
+    made: the next build-up (grow), the playbook (reuse) or what closing kept and stopped (close)."""
+
+    path: DevelopPath
+    space: SpaceSummary
+    kept: KeepApplied
+    buildup: NotRequired[BuildUp]
+    playbook: NotRequired[ReusePlaybook]
+    retention: NotRequired[Retention]
 
 
 # --- routes ---------------------------------------------------------------------------------------
@@ -3946,4 +4124,10 @@ ROUTES = {
     "buildup_decide_rest": "/buildups/{id}/decide-rest",
     "buildup_sign": "/buildups/{id}/sign",
     "space_workspace": "/spaces/{id}/workspace",
+    # after delivery (ADR 0081)
+    "space_outcome": "/spaces/{id}/outcome",
+    "space_develop": "/spaces/{id}/develop",
+    "reuse": "/reuse",
+    "reuse_one": "/reuse/{id}",
+    "reuse_start": "/reuse/{id}/start",
 }

@@ -380,3 +380,22 @@ describe("the project build-up (ADR 0080)", () => {
     expect(api.isNotBuilt(new Error("x"))).toBe(false);
   });
 });
+
+describe("after delivery (ADR 0081)", () => {
+  it("builds every route", async () => {
+    expect(await called(() => api.spaceOutcome("spc_1"))).toEqual({ method: "GET", url: "/spaces/spc_1/outcome" });
+    expect(await called(() => api.spaceDevelop("spc_1"))).toEqual({ method: "GET", url: "/spaces/spc_1/develop" });
+    const body = { path: "close" as const, rev: 3, drop: ["mem_1"], revs: { mem_1: "abcd" } };
+    expect(await called(() => api.develop("spc_1", body))).toEqual({ method: "POST", url: "/spaces/spc_1/develop", body });
+    answer({ playbooks: [{ id: "rpb_1" }] });
+    expect(await api.reusePlaybooks()).toEqual([{ id: "rpb_1" }]);
+    expect(await called(() => api.reusePlaybook("rpb_1"))).toEqual({ method: "GET", url: "/reuse/rpb_1" });
+    expect(await called(() => api.deleteReusePlaybook("rpb_1"))).toEqual({ method: "DELETE", url: "/reuse/rpb_1" });
+    expect(await called(() => api.startFromPlaybook("rpb_1"))).toEqual({ method: "POST", url: "/reuse/rpb_1/start", body: {} });
+    expect(await called(() => api.startFromPlaybook("rpb_1", { sentence: "Release 1.2." }))).toEqual({
+      method: "POST",
+      url: "/reuse/rpb_1/start",
+      body: { sentence: "Release 1.2." },
+    });
+  });
+});

@@ -178,6 +178,15 @@ import {
   type BuildUpSigned,
   type NewBuildUpBody,
   type WorkspaceSpec,
+  // after delivery (ADR 0081)
+  type DevelopAnswer,
+  type DevelopBody,
+  type DevelopView,
+  type Outcome,
+  type ReuseDeleted,
+  type ReuseList,
+  type ReusePlaybook,
+  type ReuseStartBody,
 } from "./contract";
 import { DaemonError, request, streamNdjson } from "./daemon";
 import type { DeviceKind, DevicesView, Grant, JoinView, OverlayPeers, PairingWindow } from "./fleet";
@@ -665,3 +674,16 @@ export const decideTheRest = (id: string) => request<BuildUp>("POST", path(ROUTE
 export const signBuildUp = (id: string, rev: number) =>
   request<BuildUpSigned>("POST", path(ROUTES.buildup_sign, { id }), { rev } satisfies BuildUpSignBody);
 export const spaceWorkspace = (id: string) => request<WorkspaceSpec>("GET", path(ROUTES.space_workspace, { id }));
+
+// After delivery (ADR 0081): the outcome with its receipts, then grow, reuse or close under one signature.
+export const spaceOutcome = (id: string) => request<Outcome>("GET", path(ROUTES.space_outcome, { id }));
+export const spaceDevelop = (id: string) => request<DevelopView>("GET", path(ROUTES.space_develop, { id }));
+/** The path and the What I'll remember calls, all or nothing (409 `review_stale` when the view moved). */
+export const develop = (id: string, body: DevelopBody) =>
+  request<DevelopAnswer>("POST", path(ROUTES.space_develop, { id }), body);
+export const reusePlaybooks = async () => (await request<ReuseList>("GET", ROUTES.reuse)).playbooks;
+export const reusePlaybook = (id: string) => request<ReusePlaybook>("GET", path(ROUTES.reuse_one, { id }));
+export const deleteReusePlaybook = (id: string) => request<ReuseDeleted>("DELETE", path(ROUTES.reuse_one, { id }));
+/** A build-up from the playbook, asking only what it leaves open; read it with `buildUpSay`. */
+export const startFromPlaybook = (id: string, body: ReuseStartBody = {}) =>
+  request<BuildUp>("POST", path(ROUTES.reuse_start, { id }), body);

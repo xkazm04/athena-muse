@@ -3670,6 +3670,8 @@ export interface BuildUp {
   signature?: AccessSignature;
   carry: CarryLine[];
   grows?: string;
+  /** the Reuse playbook it started from (ADR 0081) */
+  reuses?: string;
   space_id?: string;
   engine: EngineId;
   /** scripted: a golden path replayed, labelled as simulated */
@@ -3735,6 +3737,135 @@ export type BuildUpEvent = TurnStamp &
     | { type: "done"; turn_id: string; waiting: boolean; cost_usd?: number }
     | { type: "error"; error: ErrorWord; reason: string }
   );
+
+// --- after delivery: the outcome, and grow, reuse or close (ADR 0081, FRAMEWORK §9) -------------------
+
+export const OUTCOME_FACTS_MAX = 4;
+export type StepState = "done" | "now" | "next" | "later";
+
+/** A fact of what was delivered, with the receipt ids behind it (none: the records alone carry it). */
+export interface OutcomeFact {
+  label: string;
+  value: string;
+  receipts: string[];
+  /** shown as "est." */
+  estimate?: boolean;
+}
+/** GET /spaces/{id}/outcome, once delivered. */
+export interface Outcome {
+  space_id: string;
+  headline: string;
+  line: string;
+  facts: OutcomeFact[];
+  receipts: Receipt[];
+  simulated: boolean;
+  at: string;
+}
+export interface NextQuestion {
+  id: string;
+  ask: string;
+}
+export interface GrowStep {
+  when: string;
+  label: string;
+  detail?: string;
+  state: StepState;
+}
+export interface GrowPreview {
+  timeline: GrowStep[];
+  carry: string[];
+  asks: NextQuestion[];
+}
+export interface KitLine {
+  label: string;
+  detail?: string;
+}
+export interface ReuseRun {
+  label: string;
+  value: number;
+  estimate: boolean;
+}
+export interface ReusePreview {
+  title: string;
+  kit: KitLine[];
+  unit: string;
+  runs: ReuseRun[];
+  asks: NextQuestion[];
+  left_out: string[];
+}
+export interface ClosePreview {
+  keep: string[];
+  remove: string[];
+  revoke: string[];
+  retention: Retention;
+}
+export interface SignField {
+  label: string;
+  value: string;
+}
+export interface DevelopSignature {
+  title: string;
+  fields: SignField[];
+  checks: string[];
+}
+/** GET /spaces/{id}/develop, once delivered: the suggestion and why, a preview and signature for each
+ *  path, and What I'll remember (ADR 0058). `rev` is what a signature names. */
+export interface DevelopView {
+  space_id: string;
+  suggest: DevelopPath;
+  because: string;
+  why: Record<DevelopPath, string>;
+  grow: GrowPreview;
+  reuse: ReusePreview;
+  close: ClosePreview;
+  signatures: Record<DevelopPath, DevelopSignature>;
+  review: KeepReview;
+  rev: number;
+  simulated: boolean;
+}
+/** POST /spaces/{id}/develop: the path and the memory calls under one signature; all or nothing
+ *  (409 `review_stale`). */
+export interface DevelopBody extends KeepBody {
+  path: DevelopPath;
+  rev: number;
+}
+/** A delivered project's shape without its personal data: never its records, files, memory, receipts,
+ *  notes, people or history. */
+export interface ReusePlaybook {
+  /** `rpb_...` */
+  id: string;
+  title: string;
+  made: string;
+  made_from: string;
+  intake: IntakeMode;
+  archetype: Archetype;
+  parts: PlanPart[];
+  questions: Question[];
+  gates: string[];
+  locks: string[];
+  /** without `note` or `payload` */
+  answers: Answer[];
+  left_out: string[];
+  runs: number;
+}
+export interface ReuseList {
+  playbooks: ReusePlaybook[];
+}
+export interface ReuseDeleted {
+  id: string;
+  deleted: true;
+}
+export interface ReuseStartBody {
+  sentence?: string;
+}
+export interface DevelopAnswer {
+  path: DevelopPath;
+  space: SpaceSummary;
+  kept: KeepApplied;
+  buildup?: BuildUp;
+  playbook?: ReusePlaybook;
+  retention?: Retention;
+}
 
 export const ROUTES = {
   health: "/health",
@@ -3893,4 +4024,10 @@ export const ROUTES = {
   buildup_decide_rest: "/buildups/{id}/decide-rest",
   buildup_sign: "/buildups/{id}/sign",
   space_workspace: "/spaces/{id}/workspace",
+  // after delivery (ADR 0081)
+  space_outcome: "/spaces/{id}/outcome",
+  space_develop: "/spaces/{id}/develop",
+  reuse: "/reuse",
+  reuse_one: "/reuse/{id}",
+  reuse_start: "/reuse/{id}/start",
 } as const;
