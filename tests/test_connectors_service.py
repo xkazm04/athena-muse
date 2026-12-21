@@ -240,7 +240,7 @@ def test_the_twins_door_does_not_open_onto_notion(tmp_path: Path) -> None:
     vault.connect_token("notion", NOTION_KEY)
     vault.set_writes("notion", True)
     result = services_for(vault)["notion"].send_for_twin(REPLY)
-    assert not result.ok and "does not send mail" in result.output
+    assert not result.ok and "does not send messages" in result.output
 
 
 def test_a_send_whose_answer_never_came_is_outcome_unknown(tmp_path: Path) -> None:

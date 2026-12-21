@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from pathlib import Path
+from typing import cast
 
 from athena.connectors.oauth import OAuthFlow
 from athena.connectors.service import Service, services_for
@@ -39,14 +40,28 @@ from athena.contracts import (
 from athena.errors import ApiError
 from athena.receipts import Receipts
 
-#: The kinds this version connects. The others the contract names are planned (ADR 0084): connecting one
-#: answers 501 with the track that builds it, and the list of connections leaves them out.
-KINDS: tuple[ConnectorKind, ...] = ("gmail", "notion")
+#: The kinds this version connects (ADR 0097: Outlook and Slack, on the person's own app). The others
+#: the contract names answer 501 with the reason, and the list of connections leaves them out (ADR 0084).
+KINDS: tuple[ConnectorKind, ...] = ("gmail", "notion", "outlook", "slack")
+#: WhatsApp has no door for a personal account (ADR 0097): a twin learns its voice from a chat the person
+#: exports and drops in (`POST /twins/{id}/import`), and the person sends its drafts themselves.
 PLANNED_KINDS: dict[ConnectorKind, str] = {
-    "slack": "Not built yet: the channels track builds Slack, on your own workspace's app",
-    "whatsapp": "Not built yet: the channels track builds WhatsApp, on your own WhatsApp Business account",
-    "outlook": "Not built yet: the channels track builds Outlook, beside Gmail, on your own Microsoft client",
+    "whatsapp": (
+        "Not built: WhatsApp offers no way in for a personal account, so there is nothing to connect. "
+        "Drop in a chat you exported instead; the twin learns your voice from it, and you send its drafts "
+        "yourself."
+    ),
 }
+#: The kinds that connect with a pasted key, and the ones that sign in on the provider's own page.
+KEY_KINDS: tuple[ConnectorKind, ...] = ("notion", "slack")
+LABELS: dict[ConnectorKind, str] = {
+    "gmail": "Gmail",
+    "notion": "Notion",
+    "outlook": "Outlook",
+    "slack": "Slack",
+}
+#: Who the person signs in with, per kind that signs in.
+SIGN_IN: dict[ConnectorKind, str] = {"gmail": "Google", "outlook": "Microsoft"}
 SECRET_MAX = 512  # a pasted key, a client id or a client secret
 
 PHASES: dict[str, ConnectState] = {
@@ -58,6 +73,7 @@ PHASES: dict[str, ConnectState] = {
 
 NO_SEAL = "This computer has no safe place to keep a sign-in, so nothing was connected."
 NO_CLIENT = "Paste the client id and the client secret of your own Google client first."
+NO_APP = "Paste the client id of your own Microsoft app registration first."
 
 
 def _offline(
@@ -122,14 +138,14 @@ class Connectors:
         if not self.vault.seal_kind:
             return NO_SEAL
         if rec.status == "needs_reauth":
-            if kind == "gmail":
-                return "Google asked you to sign in again."
+            if kind in SIGN_IN:
+                return f"{SIGN_IN[kind]} asked you to sign in again."
             return f"{label} needs to be connected again."
         if rec.status != "connected":
             return ""
         if rec.health == "broken":
-            if kind == "notion":
-                return "Notion stopped accepting the key at the last check. Paste a new one."
+            if kind in KEY_KINDS:
+                return f"{label} stopped accepting the key at the last check. Paste a new one."
             return f"{label} turned Athena away at the last check."
         if rec.attempt_detail:
             return f"The last check could not reach {label}. It is still connected."
@@ -143,29 +159,33 @@ class Connectors:
     # -- connecting ---------------------------------------------------------------------------------
 
     def connect(self, kind: ConnectorKind, body: ConnectBody) -> ConnectFlow:
-        """Gmail starts Google's sign-in in the browser and answers `waiting`; Notion checks the key
-        at once and answers `done` or `failed`. A body that cannot be used is a 400."""
+        """Gmail and Outlook start the provider's sign-in in the browser and answer `waiting`; Notion
+        and Slack check the key at once and answer `done` or `failed`. A body that cannot be used is a
+        400."""
         pasted = (body.get("client_id", ""), body.get("client_secret", ""), body.get("key", ""))
         if any(len(value) > SECRET_MAX for value in pasted):
             raise ApiError("bad_request", "That is too long to be what was asked for; check what you pasted.")
-        if kind == "notion":
-            return self._connect_key(body)
+        if kind in KEY_KINDS:
+            return self._connect_key(kind, body)
+        if kind == "outlook":
+            return self._connect_microsoft(body)
         return self._connect_google(body)
 
-    def _connect_key(self, body: ConnectBody) -> ConnectFlow:
+    def _connect_key(self, kind: ConnectorKind, body: ConnectBody) -> ConnectFlow:
+        label = LABELS[kind]
         if "client_id" in body or "client_secret" in body:
-            raise ApiError("bad_request", "Notion connects with a key: paste the key, not a Google client.")
+            raise ApiError("bad_request", f"{label} connects with a key: paste the key, not a client.")
         key = body.get("key", "").strip()
         if not key:
-            raise ApiError("bad_request", "Paste your Notion key.")
+            raise ApiError("bad_request", f"Paste your {label} key.")
         try:
-            record = self.vault.connect_token("notion", key)
+            record = self.vault.connect_token(kind, key)
         except CredentialRefused:
-            return _failed("Notion did not accept that key. Check that you copied all of it.")
+            return _failed(f"{label} did not accept that key. Check that you copied all of it.")
         except NoSeal:
             return _failed(NO_SEAL)
         except VaultError:
-            return _failed("Notion could not be reached. Check the internet connection and try again.")
+            return _failed(f"{label} could not be reached. Check the internet connection and try again.")
         return _done(record.identity)
 
     def _connect_google(self, body: ConnectBody) -> ConnectFlow:
@@ -186,24 +206,45 @@ class Connectors:
             raise ApiError("bad_request", NO_CLIENT) from None
         return self._flow_view(flow)
 
+    def _connect_microsoft(self, body: ConnectBody) -> ConnectFlow:
+        """Outlook signs in with the person's own Microsoft app registration: a public client, so the
+        client id is enough; a secret pasted beside it is kept and sent, never asked for (ADR 0097)."""
+        if "key" in body:
+            raise ApiError("bad_request", "Outlook connects by signing in with Microsoft, not with a key.")
+        client_id, secret = body.get("client_id", "").strip(), body.get("client_secret", "").strip()
+        if secret and not client_id:
+            raise ApiError("bad_request", "Paste the client id with the secret.")
+        if not client_id and not self.vault.client_kept("outlook"):
+            raise ApiError("bad_request", NO_APP)
+        try:
+            flow = self.vault.connect_oauth(
+                "outlook", client_id=client_id, client_secret=secret, reuse_client=not client_id
+            )
+        except NoSeal:
+            return _failed(NO_SEAL)
+        except VaultError:
+            raise ApiError("bad_request", NO_APP) from None
+        return self._flow_view(flow)
+
     def flow(self, kind: ConnectorKind) -> ConnectFlow:
-        """Where Google's sign-in stands. A Notion key is checked inside its connect, so it is idle."""
+        """Where a sign-in stands. A pasted key is checked inside its connect, so it is idle."""
         flow = self.vault.flows.for_connector(kind)
         return self._flow_view(flow) if flow is not None else {"state": "idle"}
 
     def _flow_view(self, flow: OAuthFlow) -> ConnectFlow:
         state = PHASES.get(flow.phase, "failed")
+        who = SIGN_IN.get(cast("ConnectorKind", flow.connector_id), "the provider")
         if state == "waiting":
             return {
                 "state": state,
-                "detail": "Finish signing in with Google in your browser.",
+                "detail": f"Finish signing in with {who} in your browser.",
                 "url": flow.authorize_url,
             }
         if state == "exchanging":
-            return {"state": state, "detail": "Google said yes. Checking the account."}
+            return {"state": state, "detail": f"{who} said yes. Checking the account."}
         if state == "done":
             return _done(self.vault.record(flow.connector_id).identity)
-        return _failed(_google_failure(flow))
+        return _failed(_sign_in_failure(flow, who))
 
     # -- the acts on a connection -------------------------------------------------------------------
 
@@ -245,29 +286,37 @@ def _failed(detail: str) -> ConnectFlow:
     return {"state": "failed", "detail": detail}
 
 
-def _google_failure(flow: OAuthFlow) -> str:
+def _sign_in_failure(flow: OAuthFlow, who: str = "Google") -> str:
     """A failed sign-in in plain words, by what failed: the exchange's own error when it raised one,
-    else the flow's own word (a refusal on Google's page, a page left unanswered, a newer sign-in)."""
+    else the flow's own word (a refusal on the provider's page, a page left unanswered, a newer
+    sign-in)."""
     error = flow.error
     if isinstance(error, CodeRefused):
+        if who == "Microsoft":
+            return (
+                "Microsoft did not accept the sign-in. Check the client id, and that the app's redirect "
+                "is http://localhost/callback for a public client, then try again."
+            )
         return "Google did not accept the sign-in. Check the client id and secret, then try again."
     if isinstance(error, CredentialRefused):
+        if who == "Microsoft":
+            return "Microsoft signed you in, but Outlook would not let Athena read your mail."
         return (
             "Google signed you in, but Gmail would not let Athena in. Check that Gmail is on in your project."
         )
     if isinstance(error, NoSeal):
         return NO_SEAL
     if isinstance(error, NoAnswer):
-        return "Google did not answer in time. Try again."
+        return f"{who} did not answer in time. Try again."
     if isinstance(error, VaultError):
-        return "Google could not be reached. Check the internet connection and try again."
+        return f"{who} could not be reached. Check the internet connection and try again."
     detail = flow.detail
     if "access_denied" in detail:
-        return "You said no on Google's page, so nothing was connected."
+        return f"You said no on {who}'s page, so nothing was connected."
     if "not answered in time" in detail:
-        return "Google's page was not answered in time. Try again."
+        return f"{who}'s page was not answered in time. Try again."
     if "newer flow" in detail:
         return "A newer sign-in took this one's place."
     if detail == "disconnected":
         return "The sign-in was stopped."
-    return "Signing in with Google did not finish. Try again."
+    return f"Signing in with {who} did not finish. Try again."

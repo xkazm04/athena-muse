@@ -42,10 +42,20 @@ reply, so the first-message split applies only to cold outreach.
 client, loopback with PKCE), Gmail and Notion are ported under `src/athena/connectors/`. Credentials
 live under the daemon's data dir, sealed by DPAPI or the keyring, probed before they are kept. Twin
 sends may go to any recipient (`send_for_twin`); every other write keeps the writes switch and the
-allow-list. Slack, WhatsApp and Outlook are named kinds, not built
-([ADR 0084](../../adr/0084-chat-channels-are-named-before-built-and-events-resume.md)): their
-connector routes answer 501 and `GET /connectors` leaves them out. A window changing a twin
-publishes `twin_changed`.
+allow-list. A window changing a twin publishes `twin_changed`.
+
+**Outlook and Slack ([ADR 0097](../../adr/0097-twin-channels-on-the-persons-own-apps-and-whatsapp-by-export.md)).**
+Each is on the person's own app, the way Gmail is on their own Google client; what each needs from
+the person is on screen as the channel's guide.
+
+| channel | what the person provides | how it connects |
+|---|---|---|
+| Outlook (email) | their own Microsoft app registration: a public client with the redirect `http://localhost/callback` | the client id, then Microsoft's page; reads and sends mail, never deletes or moves it |
+| Slack (chat) | their own Slack app in their workspace, with user scopes, installed by them | its user token, pasted once and sealed |
+
+`GET /connectors` lists Gmail, Notion, Outlook and Slack. WhatsApp has no door for a personal
+account: its connector routes answer 501 and say so. Tested against fakes of Microsoft Graph and Slack only; the run on real accounts waits for
+the owner.
 
 **The poller.** Started by the app's lifespan; it polls Gmail threads with an open mission and the
 task inbox every 5 minutes while the daemon runs. Off with `ATHENA_TWIN_POLL=0` and in tests.

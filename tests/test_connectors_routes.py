@@ -78,7 +78,7 @@ class Setup:
         assert r.status_code == 200, r.text
         conforms(r.json(), ConnectionList)
         listed: list[Connection] = r.json()["connections"]
-        assert [c["kind"] for c in listed] == ["gmail", "notion"]
+        assert [c["kind"] for c in listed] == ["gmail", "notion", "outlook", "slack"]
         for found in listed:
             conforms(found, Connection)
             assert_plain(found.get("problem", ""))
@@ -118,9 +118,13 @@ def test_nothing_is_connected_on_a_fresh_daemon_and_nothing_is_dialled(
     assert [{k: v for k, v in c.items() if k != "guide"} for c in seen] == [
         {"kind": "gmail", "status": "disconnected", "writes": False},
         {"kind": "notion", "status": "disconnected", "writes": False},
+        {"kind": "outlook", "status": "disconnected", "writes": False},
+        {"kind": "slack", "status": "disconnected", "writes": False},
     ]
-    # Until connected, each says how to connect: Gmail names the person's own Google client.
+    # Until connected, each says how to connect: Gmail names the person's own Google client, Outlook
+    # their own Microsoft app registration, Slack their own Slack app (ADR 0097).
     assert "Google client" in seen[0]["guide"] and seen[1]["guide"]
+    assert "App registrations" in seen[2]["guide"] and "User OAuth Token" in seen[3]["guide"]
     # A daemon with no data dir reaches no service: a key is refused without leaving the process.
     flow = client.post("/connectors/notion/connect", json={"key": NOTION_KEY}).json()
     assert flow["state"] == "failed" and "could not be reached" in flow["detail"]
@@ -138,19 +142,20 @@ def test_an_unknown_kind_is_a_404_on_every_route(client: TestClient) -> None:
         assert r.status_code == 404 and r.json()["error"] == "unknown_ref", key
 
 
-def test_a_planned_kind_is_a_501_naming_the_channels_track_on_every_route(client: TestClient) -> None:
-    """ADR 0084: Slack, WhatsApp and Outlook are named in the contract before they are built."""
-    for kind in ("slack", "whatsapp", "outlook"):
-        for method, key in (
-            ("POST", "connector_connect"),
-            ("GET", "connector_flow"),
-            ("POST", "connector_disconnect"),
-            ("POST", "connector_probe"),
-        ):
-            r = client.request(method, contracts.ROUTES[key].format(kind=kind), json={})
-            assert r.status_code == 501 and r.json()["error"] == "not_built", (kind, key)
-            assert r.json()["reason"].startswith("Not built yet: the channels track builds")
-    assert [c["kind"] for c in client.get("/connectors").json()["connections"]] == ["gmail", "notion"]
+def test_whatsapp_is_a_501_that_says_there_is_nothing_to_connect_on_every_route(client: TestClient) -> None:
+    """ADR 0084, ADR 0097: WhatsApp is named in the contract; a personal account has no way in, so its
+    connector routes say why and what to do instead."""
+    for method, key in (
+        ("POST", "connector_connect"),
+        ("GET", "connector_flow"),
+        ("POST", "connector_disconnect"),
+        ("POST", "connector_probe"),
+    ):
+        r = client.request(method, contracts.ROUTES[key].format(kind="whatsapp"), json={})
+        assert r.status_code == 501 and r.json()["error"] == "not_built", key
+        assert "nothing to connect" in r.json()["reason"] and "exported" in r.json()["reason"]
+    listed = [c["kind"] for c in client.get("/connectors").json()["connections"]]
+    assert listed == ["gmail", "notion", "outlook", "slack"]
 
 
 def test_the_routes_are_behind_the_token(client: TestClient) -> None:
@@ -292,7 +297,7 @@ def test_a_notion_key_notion_refuses_is_a_failed_flow(
     [
         ({}, "Paste your Notion key"),
         ({"key": "  "}, "Paste your Notion key"),
-        ({"client_id": "x"}, "not a Google"),
+        ({"client_id": "x"}, "not a client"),
     ],
 )
 def test_a_notion_body_that_cannot_be_used_is_a_400(setup: Setup, body: dict[str, str], said: str) -> None:

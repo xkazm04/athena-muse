@@ -1,8 +1,8 @@
-"""Routes over connected accounts (ADR 0008): the list, connect (Google sign-in or a Notion key),
-the sign-in flow, disconnect and probe.
+"""Routes over connected accounts (ADR 0008, ADR 0097): the list, connect (a sign-in on the person's
+own Google client or Microsoft app, or a Notion or Slack key), the sign-in flow, disconnect and probe.
 
 `GET /connectors` -> `ConnectionList`; `POST /connectors/{kind}/connect {client_id, client_secret}`
-or `{key}` -> `ConnectFlow`; `GET /connectors/{kind}/flow` -> `ConnectFlow`;
+(Outlook: `{client_id}` alone) or `{key}` -> `ConnectFlow`; `GET /connectors/{kind}/flow` -> `ConnectFlow`;
 `POST /connectors/{kind}/disconnect` and `/probe` -> `Connection`. Connecting, disconnecting and
 probing may dial a service, so they run off the event loop. Nothing here is, returns or logs a
 credential: the body's values go to the vault and nowhere else.

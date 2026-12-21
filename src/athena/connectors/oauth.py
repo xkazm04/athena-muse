@@ -110,7 +110,10 @@ class OAuthFlow:
         self.detail = "waiting for the browser"
         self._server = HTTPServer(("127.0.0.1", 0), _make_handler(self))
         self._server.timeout = 0.25
-        self.redirect_uri = f"http://127.0.0.1:{self._server.server_address[1]}/callback"
+        # Bound to 127.0.0.1 always; the redirect names the host the provider's registration takes
+        # (Microsoft's page takes `http://localhost/callback` and ignores the port, ADR 0097).
+        host = auth.redirect_host or "127.0.0.1"
+        self.redirect_uri = f"http://{host}:{self._server.server_address[1]}/callback"
         self.authorize_url = build_authorize_url(
             auth,
             client_id=client_id,

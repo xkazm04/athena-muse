@@ -10,9 +10,10 @@ on each call:
 3. **The egress check.** A write's named parameters are checked against the allow-list, values
    normalised, the offending address named; an empty allow-list refuses every write. Reads are
    never egress-checked. ADR 0008 makes one exception, and it is a separate door:
-   `Service.send_for_twin` sends Gmail to any recipient. Only the twins package calls it, and the
-   send rule (ADR 0009) is its guard. Every other write keeps the allow-list. A twin's send carries
-   an idempotency key, and `Service.find_sent` looks it up in Sent mail before a retry (ADR 0035).
+   `Service.send_for_twin` sends a twin's message (Gmail, Outlook or Slack, ADR 0097) to any
+   recipient. Only the twins package calls it, and the send rule (ADR 0009) is its guard. Every other
+   write keeps the allow-list. A twin's send carries an idempotency key, and `Service.find_sent` looks
+   it up (Sent mail, Sent Items, the conversation) before a retry (ADR 0035).
 4. **Reads are fenced and capped.** A read's text is cut to `READ_CAP` with the cut announced, then
    wrapped in the nonce fence, so a model never reads a mailbox as instructions.
 5. **Three error channels.** A provider's refusal is `ok=False` with a sanitised reason; a grant
@@ -29,12 +30,13 @@ on each call:
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping, Sequence
-from typing import Any
+from typing import Any, TypeVar
 
 from athena.connectors._fence import cut_text, wrap_untrusted
 from athena.connectors._manifest import ExecResult, check_params
 from athena.connectors.addresses import one_address, refusal_reason
-from athena.connectors.providers import gmail, notion
+from athena.connectors.providers import gmail, notion, outlook, slack
+from athena.connectors.providers.thread import Request, SubjectRefused, ThreadMessage
 from athena.connectors.spec import ConnectorSpec, ToolSpec
 from athena.connectors.vault import NeedsReauth, NoAnswer, Vault, VaultError
 from athena.contracts import ReceiptOutcome
@@ -60,7 +62,22 @@ THREAD_CAP = 12_000
 IDEMPOTENCY_KEY = "idempotency_key"
 
 Provider = Callable[[Any, str, Mapping[str, Any]], tuple[bool, str]]
-PROVIDERS: dict[str, Provider] = {"gmail": gmail.execute, "notion": notion.execute}
+PROVIDERS: dict[str, Provider] = {
+    "gmail": gmail.execute,
+    "notion": notion.execute,
+    "outlook": outlook.execute,
+    "slack": slack.execute,
+}
+#: The tool a twin's message leaves by, per service it speaks on (ADR 0097), and what a send made.
+TWIN_SEND: dict[str, str] = {"gmail": "send_mail", "outlook": "send_mail", "slack": "send_message"}
+SENT_REF: dict[str, Callable[[Any], dict[str, str]]] = {
+    "gmail": gmail.sent_ref,
+    "outlook": outlook.sent_ref,
+    "slack": slack.sent_ref,
+}
+#: Where each service keeps what was sent, in the person's words.
+SENT_PLACE: dict[str, str] = {"gmail": "Sent mail", "outlook": "Sent Items", "slack": "the conversation"}
+T = TypeVar("T")
 
 
 class ServiceError(RuntimeError):
@@ -139,65 +156,88 @@ class Service:
         return self._run(name, params, any_recipient=False)
 
     def send_for_twin(self, params: Mapping[str, Any]) -> ExecResult:
-        """ADR 0008: a twin's Gmail send may go to any recipient. The writes switch, the one-address
-        rule and everything else still hold; only the allow-list is not consulted. The twins package
-        is the one caller, after the send rule (ADR 0009) let the draft go or the person signed it.
-        `data` carries Gmail's message `id` and its `thread_id`."""
-        if self.spec.id != "gmail":
-            return ExecResult.failure("validator_failed", f"{self.spec.label} does not send mail")
-        return self._run("send_mail", params, any_recipient=True)
+        """ADR 0008, ADR 0097: a twin's message may go to any recipient. The writes switch, the
+        one-address rule and everything else still hold; only the allow-list is not consulted. The twins
+        package is the one caller, after the send rule (ADR 0009) let the draft go or the person signed
+        it. `data` carries the service's message `id` and its `thread_id` when the service names them."""
+        tool = TWIN_SEND.get(self.spec.id)
+        if tool is None:
+            return ExecResult.failure("validator_failed", f"{self.spec.label} does not send messages")
+        return self._run(tool, params, any_recipient=True)
 
-    def read_thread(self, thread_id: str) -> list[gmail.ThreadMessage]:
-        """A Gmail conversation, oldest first, for a twin. The texts are untrusted: a model reads them
-        through `fenced(gmail.render_thread(messages), "gmail", THREAD_CAP)`, never bare."""
-        if self.spec.id != "gmail":
-            raise ServiceError("unknown_ref", f"{self.spec.label} has no threads")
+    def _twin_read(self, what: str, read: Callable[[Request], tuple[int, T]]) -> T:
+        """One structured read for a twin: the service's answer, or ServiceError in plain words."""
+        if self.spec.id not in TWIN_SEND:
+            raise ServiceError("unknown_ref", f"{self.spec.label} has no {what}")
         try:
-            status, messages = gmail.fetch_thread(self._request(), thread_id)
+            status, found = read(self._request())
         except NeedsReauth as exc:
             raise ServiceError("validator_failed", str(exc)) from None
-        except VaultError as exc:
+        except VaultError as exc:  # no answer included: what is there is not known
             raise ServiceError("engine_error", str(exc)) from None
         except ValueError as exc:
             raise ServiceError("validator_failed", str(exc)) from None
         if status >= 300:
-            raise ServiceError("engine_error", f"Gmail answered {status} to the thread read")
-        return messages
-
-    def find_sent(self, key: str, to: str) -> dict[str, str] | None:
-        """The twin's send that carries this idempotency key, found in Sent mail (`{id, thread_id}`),
-        or None when it is not there (ADR 0035). Raises ServiceError when Gmail could not be asked:
-        then nothing is known, and the caller must not send again."""
-        if self.spec.id != "gmail":
-            raise ServiceError("unknown_ref", f"{self.spec.label} has no Sent mail")
-        try:
-            status, found = gmail.find_sent(self._request(), key, to)
-        except NeedsReauth as exc:
-            raise ServiceError("validator_failed", str(exc)) from None
-        except VaultError as exc:  # no answer included: whether it is there is not known
-            raise ServiceError("engine_error", str(exc)) from None
-        except ValueError as exc:
-            raise ServiceError("validator_failed", str(exc)) from None
-        if status >= 300:
-            raise ServiceError("engine_error", f"Gmail answered {status} to the Sent mail search")
+            raise ServiceError("engine_error", f"{self.spec.label} answered {status} to the {what}")
         return found
 
-    def recent_threads(self, limit: int) -> list[tuple[str, list[gmail.ThreadMessage]]]:
-        """The newest Gmail conversations, newest first, each with its messages' headers and Gmail's
-        snippet of each (untrusted: a model reads them fenced, never bare)."""
-        if self.spec.id != "gmail":
+    def read_thread(self, thread_id: str) -> list[ThreadMessage]:
+        """A conversation, oldest first, for a twin. The texts are untrusted: a model reads them
+        through `fenced(render(messages), kind, THREAD_CAP)`, never bare."""
+        fetch = {"gmail": gmail.fetch_thread, "outlook": outlook.fetch_thread}.get(self.spec.id)
+        if self.spec.id == "slack":
+            return self._twin_read("conversation read", lambda r: slack.fetch_thread(r, thread_id))
+        if fetch is None:
             raise ServiceError("unknown_ref", f"{self.spec.label} has no threads")
-        try:
-            status, threads = gmail.fetch_threads(self._request(), limit)
-        except NeedsReauth as exc:
-            raise ServiceError("validator_failed", str(exc)) from None
-        except VaultError as exc:
-            raise ServiceError("engine_error", str(exc)) from None
-        if status >= 300:
-            raise ServiceError("engine_error", f"Gmail answered {status} to the conversation list")
-        return threads
+        return self._twin_read("thread read", lambda r: fetch(r, thread_id))
 
-    def _request(self, answers: list[tuple[int, Any]] | None = None) -> gmail.Request:
+    def find_sent(
+        self, key: str, to: str, *, thread: str = "", text: str = "", since: str = ""
+    ) -> dict[str, str] | None:
+        """The twin's send that carries this idempotency key (`{id, thread_id}`), or None when it is
+        not there (ADR 0035): Gmail's Sent mail by the key, Outlook's Sent Items by the key, Slack's
+        conversation (`thread`) by the key or by the person's exact words (`text`) since `since`.
+        Raises ServiceError when the service could not be asked: then nothing is known, and the caller
+        must not send again."""
+        if self.spec.id == "gmail":
+            return self._twin_read("Sent mail search", lambda r: gmail.find_sent(r, key, to))
+        if self.spec.id == "outlook":
+            return self._twin_read("Sent Items search", lambda r: outlook.find_sent(r, key))
+        if self.spec.id == "slack":
+            me = self.vault.record("slack").account
+            return self._twin_read(
+                "conversation read",
+                lambda r: slack.find_sent(r, thread, key, me=me, text=text, since=since),
+            )
+        raise ServiceError("unknown_ref", f"{self.spec.label} has no Sent mail")
+
+    def recent_threads(self, limit: int) -> list[tuple[str, list[ThreadMessage]]]:
+        """The newest conversations, newest first, each with its messages' headers and the service's
+        snippet of each (untrusted: a model reads them fenced, never bare)."""
+        fetch = {
+            "gmail": gmail.fetch_threads,
+            "outlook": outlook.fetch_threads,
+            "slack": slack.fetch_threads,
+        }.get(self.spec.id)
+        if fetch is None:
+            raise ServiceError("unknown_ref", f"{self.spec.label} has no threads")
+        return self._twin_read("conversation list", lambda r: fetch(r, limit))
+
+    def open_direct(self, address: str) -> tuple[str, str, str]:
+        """Slack: (conversation id, member id, name) of a direct conversation with the member who has
+        this address, opened if it was not. ServiceError when no member has it or Slack refused."""
+        if self.spec.id != "slack":
+            raise ServiceError("unknown_ref", f"{self.spec.label} has no direct conversations")
+
+        def read(r: Request) -> tuple[int, tuple[str, str, str]]:
+            status, conversation, member, name = slack.open_direct(r, address)
+            if status == 404:
+                raise ServiceError("unknown_ref", f"no one in this Slack workspace has the address {address}")
+            return status, (conversation, member, name)
+
+        return self._twin_read("direct conversation", read)
+
+    def _request(self, answers: list[tuple[int, Any]] | None = None) -> Request:
         def request(method: str, url: str, json_body: Any) -> tuple[int, Any]:
             status, body = self.vault.request(self.spec.id, method, url, json_body)
             if answers is not None:
@@ -281,7 +321,7 @@ class Service:
             return ExecResult.failure("engine_error", str(exc))
         except VaultError as exc:
             return ExecResult.failure("engine_error", str(exc))
-        except gmail.SubjectRefused as exc:
+        except SubjectRefused as exc:
             return ExecResult.failure("validator_failed", str(exc))
         except ValueError as exc:  # a provider's own refusal never ends the turn
             return ExecResult.failure("engine_error", f"{self.spec.label} could not build the request: {exc}")
@@ -290,7 +330,8 @@ class Service:
                 return self._unknown(text)
             return ExecResult.failure("engine_error", text)
         if write:
-            data = gmail.sent_ref(answers[-1][1]) if name == "send_mail" and answers else {}
+            made = SENT_REF.get(self.spec.id) if name == TWIN_SEND.get(self.spec.id) else None
+            data = made(answers[-1][1]) if made is not None and answers else {}
             return ExecResult(ok=True, output=text, data=data)
         return ExecResult(ok=True, output=fenced(text, self.spec.id))
 

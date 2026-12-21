@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 
 from athena.connectors.oauth import OAuthFlow, verify_state
-from athena.connectors.providers import gmail, notion
+from athena.connectors.providers import gmail, notion, outlook, slack
 from athena.connectors.spec import SpecError, load_builtin, parse_spec
 
 GOOD: dict[str, Any] = {
@@ -37,7 +37,7 @@ GOOD: dict[str, Any] = {
 
 def test_the_builtin_specs_load_and_name_their_tools() -> None:
     specs = load_builtin()
-    assert sorted(specs) == ["gmail", "notion"]
+    assert sorted(specs) == ["gmail", "notion", "outlook", "slack"]
     assert [t.name for t in specs["gmail"].tools] == ["search_mail", "read_mail", "read_thread", "send_mail"]
     assert specs["gmail"].auth.type == "oauth" and specs["gmail"].auth.pkce
     assert specs["notion"].auth.type == "token"
@@ -58,12 +58,19 @@ def test_every_declared_tool_has_a_handler_and_every_handler_a_tool() -> None:
     specs = load_builtin()
     assert [t.name for t in specs["gmail"].tools] == list(gmail.TOOLS)
     assert [t.name for t in specs["notion"].tools] == list(notion.TOOLS)
+    assert [t.name for t in specs["outlook"].tools] == list(outlook.TOOLS)
+    assert [t.name for t in specs["slack"].tools] == list(slack.TOOLS)
 
 
 def test_reads_are_reads_and_sends_are_writes() -> None:
     specs = load_builtin()
     writes = {s.id: [t.name for t in s.tools if t.tool.is_write()] for s in specs.values()}
-    assert writes == {"gmail": ["send_mail"], "notion": ["append_to_page", "create_page"]}
+    assert writes == {
+        "gmail": ["send_mail"],
+        "notion": ["append_to_page", "create_page"],
+        "outlook": ["send_mail"],
+        "slack": ["send_message"],
+    }
 
 
 def test_a_spec_parses_and_the_probe_method_is_upper_cased() -> None:

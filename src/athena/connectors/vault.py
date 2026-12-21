@@ -69,6 +69,7 @@ __all__ = [
     "UrllibTransport",
     "Vault",
     "VaultError",
+    "enveloped",
     "redact",
 ]
 
@@ -278,7 +279,30 @@ def redact(text: str, secrets: Iterable[str]) -> str:
         if value:
             out = out.replace(value, "[redacted]")
     out = re.sub(r"(?i)bearer\s+[A-Za-z0-9._~+/=-]{8,}", "Bearer [redacted]", out)
-    return re.sub(r"\b(ya29|ntn_|sk-|secret_)[A-Za-z0-9._~+/=-]{8,}", "[redacted]", out)
+    return re.sub(r"\b(ya29|ntn_|sk-|secret_|xox[a-z]-|EwA|eyJ)[A-Za-z0-9._~+/=-]{8,}", "[redacted]", out)
+
+
+def _token_form(spec: ConnectorSpec, form: dict[str, str]) -> None:
+    """The token endpoint's form as the provider wants it (ADR 0097): a public client (Microsoft's
+    desktop registration) has no secret, and sending an empty one is refused, so none is sent; a
+    provider that asks for the scopes with the code and every renewal gets them."""
+    if not form.get("client_secret"):
+        form.pop("client_secret", None)
+    if spec.auth.token_scope and spec.auth.scopes:
+        form["scope"] = " ".join(spec.auth.scopes)
+
+
+def enveloped(spec: ConnectorSpec, status: int, body: Any) -> int:
+    """The status a provider meant (ADR 0097). Slack answers 200 to a refusal and says so in the body:
+    an error naming the credential reads as a 401, any other refusal as a 400. Anything else is as it
+    came."""
+    envelope = spec.envelope
+    if envelope is None or not 200 <= status < 300:
+        return status
+    word = envelope.refused(body)
+    if word is None:
+        return status
+    return 401 if word in envelope.auth_errors else 400
 
 
 class Vault:
@@ -553,12 +577,13 @@ class Vault:
                 lost = NeedsReauth(f"{spec.label} needs you to sign in again (it answered {status})")
                 self._mark_reauth(spec, generation, lost)
                 raise lost
-            if not oauth and status == 401 and self._generation(connector_id) == generation:
+            refused = enveloped(spec, status, decoded)
+            if not oauth and refused == 401 and self._generation(connector_id) == generation:
                 # A pasted token's 401 is the provider's word on the credential, as the probe
                 # reads it: a broken verdict with its time. The record stays connected (a person
                 # pastes a new token; nothing here can be refreshed), and the caller still gets
                 # the answer. A 403 is about the resource, not the token, and is not a verdict.
-                health.record(rec, health.classify(status, decoded, label=spec.label), _now())
+                health.record(rec, health.classify(refused, decoded, label=spec.label), _now())
                 self._save()
         return status, decoded
 
@@ -632,6 +657,7 @@ class Vault:
             "client_id": client_id,
             "client_secret": client_secret,
         }
+        _token_form(spec, form)
         try:
             status, raw, replied = self._raw(
                 spec,
@@ -728,6 +754,7 @@ class Vault:
         """Ask the provider whether it accepts ``token``. Returns the identity to show and the
         account key to compare (empty when the provider named none); raises otherwise."""
         status, body = self._ask(spec, token)
+        status = enveloped(spec, status, body)
         if status >= 300:
             raise CredentialRefused(f"{spec.label} refused the credential with {status}")
         return self._identity_of(spec, body)
@@ -737,7 +764,8 @@ class Vault:
         """The identity to show and the account key to compare, from an accepted probe's body."""
         if not isinstance(body, Mapping):
             return "", ""
-        named = body.get(spec.probe.identity_field)
+        fields = (spec.probe.identity_field, *spec.probe.identity_also)
+        named = next((body.get(f) for f in fields if f and body.get(f)), None)
         identity = str(named) if named else ""
         if not spec.probe.key_field:
             return identity, identity
@@ -745,6 +773,8 @@ class Vault:
         account = key.strip() if isinstance(key, str) else ""
         bot = body.get("bot")
         workspace = bot.get("workspace_name") if isinstance(bot, Mapping) else None
+        if spec.probe.context_field:
+            workspace = body.get(spec.probe.context_field)
         if identity and isinstance(workspace, str) and workspace.strip():
             identity = f"{identity} ({workspace.strip()})"
         return identity, account
@@ -906,6 +936,7 @@ class Vault:
             "client_secret": flow.client_secret,
             "redirect_uri": flow.redirect_uri,
         }
+        _token_form(spec, form)
         if flow.verifier:
             form["code_verifier"] = flow.verifier
         status, raw, _ = self._raw(
@@ -950,7 +981,8 @@ class Vault:
             if stale:
                 token = self._probe_token(spec, generation)
             status, body = self._ask(spec, token)
-            outcome = health.classify(status, body, label=spec.label, oauth=spec.auth.type == "oauth")
+            said = enveloped(spec, status, body)
+            outcome = health.classify(said, body, label=spec.label, oauth=spec.auth.type == "oauth")
         except NotConnected:
             return rec  # disconnected or reconnected while the probe was out: nothing to say
         except VaultError as exc:
