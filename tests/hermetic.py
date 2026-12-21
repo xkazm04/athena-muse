@@ -67,6 +67,7 @@ DAEMON_ENV = (
     "ATHENA_CHROME",
     "ATHENA_TOKEN",
     "ATHENA_EXTRA_ORIGINS",
+    "ATHENA_DATA_DIR",
 )
 
 #: Proxies and certificate stores, which httpx and urllib read from the environment. Windows treats
@@ -93,6 +94,8 @@ KEPT: dict[str, str] = {
     "ATHENA_TWIN_POLL": "conftest sets it to 0 for every test",
     "PROGRAMFILES": "the operating system's own folder, read to find an installed program",
     "LOCALAPPDATA": "the operating system's own folder, read to find an installed program",
+    "APPDATA": "the operating system's own folder, the bridge's default place of Athena's data (link_bridge)",
+    "XDG_DATA_HOME": "the same on Linux; no test starts the bridge without naming a folder",
 }
 
 #: The operating system's proxy readers in urllib, which `getproxies()` falls back on when the

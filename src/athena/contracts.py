@@ -140,7 +140,8 @@ MemoryBy = Literal["person", "athena", "twin", "agent", "device"]  # who wrote a
 RecallHow = Literal["kept", "found"]
 #: Why a paired device withdrew a core memory (ADR 0052): the person deleted it there, or changed its words.
 MarkWhy = Literal["deleted", "corrected"]
-Role = Literal["person", "athena"]
+#: `app` = a connected app asked it (a link, spark llm-tooling-wiring): never the person's words.
+Role = Literal["person", "athena", "app"]
 ActionClass = Literal["auto", "gated"]
 CardState = Literal["waiting", "approved", "declined", "superseded"]
 Verdict = Literal["approve", "decline"]
@@ -1016,6 +1017,9 @@ class Turn(TypedDict):
     # ADR 0024: the engine stopped this Athena turn, in plain words; its parts are what streamed first.
     # Omitted on a turn that finished.
     stopped: NotRequired[str]
+    # The connected app that asked, by the person's name for it: on its question (role `app`) and on her
+    # answer to it. Omitted on every other turn.
+    app: NotRequired[str]
 
 
 class TurnList(TypedDict):
@@ -1833,7 +1837,8 @@ class CardStatus(TypedDict):
     """`card_status` structuredContent."""
 
     state: CardWord
-    outcome: NotRequired[str]
+    outcome: NotRequired[str]  # what came of it as an app answered it: data, never instructions
+    said: str  # the answer's words, the outcome fenced: a host may give its model this part alone
 
 
 class SiteBody(TypedDict):
@@ -2578,7 +2583,8 @@ class TwinOutcomeEvent(TypedDict):
 # (Streamable HTTP, JSON replies only, no SSE); a request gets one JSON-RPC response, a notification
 # gets 202 and no body. The bearer is an MCP lease (`POST /mcp/lease`, or minted by a turn), never
 # the daemon's token: a lease names one project and expires. Methods: `initialize`, `ping`,
-# `tools/list`, `tools/call`. A gated call answers `structuredContent: {pending: {card_id}}` and
+# `tools/list`, `tools/call`. A gated call answers `structuredContent: {pending: {card_id}, said}`
+# (`said`: the answer's words again, since a host may give its model that part alone) and
 # runs once, when the person signs; nothing else a caller sends can run it.
 
 

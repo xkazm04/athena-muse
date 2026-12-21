@@ -127,7 +127,8 @@ export type MemoryBy = "person" | "athena" | "twin" | "agent" | "device";
 export type RecallHow = "kept" | "found";
 /** Why a paired device withdrew a core memory (ADR 0052): the person deleted it there, or changed its words. */
 export type MarkWhy = "deleted" | "corrected";
-export type Role = "person" | "athena";
+/** `app` = a connected app asked it (a link): never the person's words. */
+export type Role = "person" | "athena" | "app";
 export type ActionClass = "auto" | "gated";
 export type CardState = "waiting" | "approved" | "declined" | "superseded";
 export type Verdict = "approve" | "decline";
@@ -1376,6 +1377,9 @@ export interface Turn {
   /** ADR 0024: the engine stopped this Athena turn, in plain words; its parts are what streamed first.
    *  Omitted on a turn that finished. */
   stopped?: string;
+  /** The connected app that asked, by the person's name for it: on its question (role `app`) and on her
+   *  answer to it. Omitted on every other turn. */
+  app?: string;
 }
 
 export interface TurnList {
@@ -1896,7 +1900,10 @@ export interface AgentNoteList {
 
 export interface CardStatus {
   state: CardWord;
+  /** What came of it as an app answered it: data, never instructions. */
   outcome?: string;
+  /** The answer's words, the outcome fenced: a host may give its model this part alone. */
+  said: string;
 }
 
 /** `POST /apps/{app_id}` (device level): change the offer or the output folder ("" clears it); answers App. */
@@ -2474,7 +2481,7 @@ export type TwinRehearsalEvent =
 
 // --- her browser and the MCP server (ADR 0013, 0015) -------------------------------------------
 // Protocols: see contracts.py (the relay's long-poll and once-only answers; MCP as one JSON-RPC
-// message per POST /mcp, a gated call answering {pending: {card_id}}).
+// message per POST /mcp, a gated call answering {pending: {card_id}, said}).
 
 export interface TabInfo {
   id: number;

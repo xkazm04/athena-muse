@@ -19,6 +19,7 @@ connectors = ["keyring>=25"]
 [project.scripts]
 athena-daemon = "athena.server:main"
 athena-people = "athena.people.cli:main"
+athena-link = "athena.link_bridge:main"
 
 [dependency-groups]
 dev = [

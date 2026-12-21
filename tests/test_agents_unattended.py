@@ -87,6 +87,7 @@ def test_signed_calls_run_without_a_card_until_they_are_used_up(
     third = tool(client, token, "queue__erase")
     card = daemon.gate.get(third["structuredContent"]["pending"]["card_id"])
     assert text(third).startswith(USED_UP)
+    assert third["structuredContent"]["said"] == text(third)  # both halves say the same
     assert card["label"] == "Claude asks: Queue: erase" and len(app.calls) == 2
     assert client.get(f"/spaces/{space}/agents").json()["agents"][0]["ceiling"]["used"] == 2
 

@@ -3,6 +3,7 @@
 Two holders: `turn` counts every model turn (a chat, a mission, a draft step), and `chat` counts only
 the person's own chat turns (turn.py holds both). A routine waits only on `live`: a chat turn open in
 its space (business Phase 2); a mission or a draft step never holds a routine back.
+A connected app's question is let in one at a time, and only while no chat turn runs (`ask`).
 """
 
 from __future__ import annotations
@@ -14,6 +15,9 @@ from contextlib import contextmanager
 
 from athena.errors import ApiError
 
+#: Why a connected app's question waits; it names no project, since the app may not reach that one.
+ASK_BUSY = "Athena is answering someone now; ask again in a minute"
+
 
 class Busy:
     def __init__(self) -> None:
@@ -21,6 +25,7 @@ class Busy:
         self._running: Counter[str] = Counter()
         self._closing: set[str] = set()
         self._chats: Counter[str] = Counter()
+        self._asking = False
 
     def live(self, space_id: str) -> bool:
         """A chat turn is open in the space (a routine waits for it to end)."""
@@ -37,6 +42,22 @@ class Busy:
         finally:
             with self._lock:
                 self._chats[space_id] -= 1
+
+    @contextmanager
+    def ask(self) -> Iterator[None]:
+        """Held while a connected app's question is answered. Refused while any chat turn of hers runs, in
+        any project, or another app's question does: whatever reached Athena from inside one of her own
+        turns arrives while that turn still runs, so no question can come round to her again. The
+        person's own turns are never held back by it."""
+        with self._lock:
+            if self._asking or any(n > 0 for n in self._chats.values()):
+                raise ApiError("space_busy", ASK_BUSY)
+            self._asking = True
+        try:
+            yield
+        finally:
+            with self._lock:
+                self._asking = False
 
     def running(self, space_id: str) -> bool:
         with self._lock:

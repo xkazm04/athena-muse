@@ -5,8 +5,9 @@
 import type { Card, Turn } from "../lib/contract";
 import { settledParts, type LivePart } from "../athena/store";
 
-/** One exchange: what the person asked and the Athena turn that answered it. Either side may be
- *  missing: she can speak first (the setup conversation), and a question may have no answer kept. */
+/** One exchange: what the person asked, or a connected app did (`person.role` says which), and the
+ *  Athena turn that answered it. Either side may be missing: she can speak first (the
+ *  setup conversation), and a question may have no answer kept. */
 export interface Exchange {
   /** "p1", "p2", ...: the page's key, stable for a conversation as long as no turn is erased. */
   key: string;
@@ -33,7 +34,7 @@ export function exchangesOf(turns: readonly Turn[]): Exchange[] {
   const pairs: { person: Turn | null; reply: Turn | null }[] = [];
   for (const t of turns) {
     const open = pairs[pairs.length - 1];
-    if (t.role === "person") pairs.push({ person: t, reply: null });
+    if (t.role !== "athena") pairs.push({ person: t, reply: null });
     else if (open && open.reply === null && open.person !== null) open.reply = t;
     else pairs.push({ person: null, reply: t });
   }

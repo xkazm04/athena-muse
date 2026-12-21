@@ -1,7 +1,8 @@
 """The loopback HTTP surface: auth, CORS, the route modules, and the launch handshake.
 
-Binds 127.0.0.1 only. Every route needs `Authorization: Bearer <token>` except `GET /health` and
-`/mcp`, whose bearer is an MCP lease the route checks itself (ADR 0015);
+Binds 127.0.0.1 only. Every route needs `Authorization: Bearer <token>` except `GET /health`,
+`/mcp`, whose bearer is an MCP lease the route checks itself (ADR 0015), and `/links/mcp`, whose
+bearer is a connected app's own token, checked the same way;
 `GET /events` takes `?token=` because EventSource cannot send headers. The token and the port are
 written to `<data>/daemon.json` (owner-only) for the desktop shell to read.
 """
@@ -68,7 +69,7 @@ def app_origins(env: Mapping[str, str] = os.environ) -> tuple[str, ...]:
     return APP_ORIGINS + tuple(o for o in extra if o not in APP_ORIGINS)
 
 
-OPEN_PATHS = frozenset({"/health", routes_mcp.LEASE_PATH})
+OPEN_PATHS = frozenset({"/health", routes_mcp.LEASE_PATH, routes_links.LINK_PATH})
 QUERY_TOKEN_PATHS = frozenset({"/events", peer_devices.EVENTS_PATH})
 
 

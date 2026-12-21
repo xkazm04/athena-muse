@@ -19,6 +19,7 @@ from athena.drafts.store import Drafts
 from athena.events import Events
 from athena.gate import Gate
 from athena.ledger import Ledger
+from athena.links.store import Links
 from athena.mcp import Leases
 from athena.memory import Memory
 from athena.operations import checkers
@@ -58,6 +59,7 @@ class Daemon:
     apps: Apps  # a project's apps by kind, and this device's offered apps (ADR 0025, 0026)
     mcp: Leases  # who may call the MCP server, and for which project (ADR 0015)
     agents: Agents  # outside agents connected to a project, their limits and notes (spark agent-leases)
+    links: Links  # apps the person connected, until they revoke them (spark llm-tooling-wiring)
     receipts: Receipts  # one receipt per action run on the person's behalf (ADR 0041)
     spend: Spend  # a project's spending limits, checked and held before each model call (ADR 0043)
     peers: PeerHost | None = None  # other devices (ADR 0017); None = off (tests, --no-peer, no data dir)
@@ -113,6 +115,7 @@ class Daemon:
             apps=Apps(store, data_dir, events),
             mcp=leases,
             agents=Agents(store, leases),
+            links=Links(store, data_dir),
             receipts=receipts,
             spend=Spend(store),
             peers=_peer_host(data_dir, peer_port) if peers and data_dir is not None and not reading else None,
@@ -123,6 +126,7 @@ class Daemon:
         recover(daemon)  # a job still `running` on disk was cut off by the app closing
         daemon.spend.recover()  # ADR 0062: a call the app closed in the middle of goes on the ledger
         daemon.gate.start(checkers(daemon))  # ADR 0056: settles each action the app closed in the middle of
+        daemon.links.start(daemon)  # hears its cards decided; one declined as the app closed goes now
         finish_closes(daemon)  # ADR 0060: a close cut off before its cleanup finished is finished
         daemon.memory.sweep()  # ADR 0039: deleted memories past their undo window, old exchanges
         return daemon

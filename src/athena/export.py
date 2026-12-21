@@ -101,6 +101,8 @@ KEPT_OUT: dict[str, str] = {
     "memory_marks": "deletion markers paired computers trade (ADR 0052): ids and digests, no words",
     "page_reads": "what her browser read on a chore's practice pages, a cache",
     "app_remotes": "a paired computer's copy of an app: pairing belongs to this computer",
+    "links": "the apps connected to Athena on this computer: connect them again on the new computer",
+    "link_uses": "how often each connected app asked, to hold its limits: the conversation has its questions",
     "meta": "the database's own version (the manifest carries it)",
     "example_drafts": (
         "what a twin's draft read before the person judged it, not yet redacted: only the judged, "

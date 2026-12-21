@@ -1,7 +1,7 @@
 """One SQLite file (WAL) is the truth for spaces, memory, conversations, ledger, cards, settings, drafts,
-twins, files, sites, apps, the outside agents a project connected, the receipts of what was done and
-the drafts the person judged, the composer's draft in each project, and the spans the daemon could
-not run its checks in."""
+twins, files, sites, apps, the outside agents a project connected, the apps connected to Athena, the
+receipts of what was done and the drafts the person judged, the composer's draft in each project, and
+the spans the daemon could not run its checks in."""
 
 from __future__ import annotations
 
@@ -118,6 +118,14 @@ CREATE TABLE IF NOT EXISTS agent_notes (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, lease_id TEXT NOT NULL, label TEXT NOT NULL,
   text TEXT NOT NULL, created TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS agent_notes_space ON agent_notes (space_id);
+CREATE TABLE IF NOT EXISTS links (
+  id TEXT PRIMARY KEY, label TEXT NOT NULL, tools TEXT NOT NULL, space_ids TEXT, token_sha256 TEXT NOT NULL,
+  card_id TEXT, created TEXT NOT NULL, signed TEXT, last_used TEXT, client TEXT, revoked TEXT);
+CREATE TABLE IF NOT EXISTS link_uses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, link_id TEXT NOT NULL, space_id TEXT NOT NULL, what TEXT NOT NULL,
+  card_id TEXT, made TEXT, at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS link_uses_link ON link_uses (link_id, what, at);
+CREATE INDEX IF NOT EXISTS link_uses_card ON link_uses (card_id);
 CREATE TABLE IF NOT EXISTS receipts (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, at TEXT NOT NULL, version INTEGER NOT NULL,
   actor TEXT NOT NULL, action TEXT NOT NULL, target TEXT NOT NULL, summary TEXT NOT NULL,
@@ -215,6 +223,11 @@ APP_TABLES = ("apps", "app_remotes")
 #: the space. Only the rows are kept; a token lives in memory and ends with the daemon.
 AGENT_TABLES = ("agent_leases", "agent_notes")
 
+#: What connected apps did in a project (an ask, a routine run, a card they caused): erased with the
+#: space. The apps themselves (`links`) belong to no project; an erased one is taken off the projects
+#: each names (`athena.links.store.unname`).
+LINK_TABLES = ("link_uses",)
+
 #: The action receipts of a project (ADR 0041) and the operations they settle (ADR 0056): erased with the
 #: space, like its cards.
 AUDIT_TABLES = ("receipts", "operations")
@@ -281,6 +294,7 @@ _ADDED = (
     ("turns", "duration_ms", "INTEGER"),  # ADR 0024: how long an Athena turn took, start to stored
     ("turns", "stopped", "TEXT"),  # ADR 0024: why the engine stopped the turn, in plain words
     ("turns", "picked", "INTEGER"),  # ADR 0028: 1 on a person's turn that picked her suggestion
+    ("turns", "app", "TEXT"),  # the connected app that asked, on its question and on her answer; NULL none
     # ADR 0039: where a memory came from, NULL on a row stored before it was kept
     ("memory", "by", "TEXT"),  # person, athena, twin, agent or device
     ("memory", "turn_id", "TEXT"),  # the person's turn it came from

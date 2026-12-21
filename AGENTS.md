@@ -56,6 +56,10 @@ works; report output faithfully. Architecture: [ADR 0002](docs/adr/0002-two-wind
 The wire contract is `src/athena/contracts.py` + `apps/desktop/src/lib/contract.ts`; change both
 in one commit (the parity test fails otherwise).
 
+A connected app's words are stored under role `app`; whatever reads the person's words must read role
+`person` (ADR 0068). An MCP answer with a structured part repeats its words there as `said`, because a
+host may give its model that part alone.
+
 ## Rules
 
 - **One commit per feature.** Code, tests and the doc line together. Message `type(scope): sentence`.
