@@ -49,6 +49,8 @@ export const SPACES_MAX = 100;
 export const HUE_MAX = 359;
 export const TEXT_MAX = 8000;
 /** The shape of an action receipt (ADR 0041); a new shape is a new version. */
+/** The largest limit a project may set, in US dollars. */
+export const SPEND_CAP_MAX = 10_000;
 export const RECEIPT_VERSION = 1;
 export const RECEIPTS_PAGE_DEFAULT = 50;
 export const RECEIPTS_PAGE_MAX = 200;
@@ -871,6 +873,31 @@ export interface LedgerTotals {
 export interface LedgerPage {
   rows: LedgerRow[];
   totals: LedgerTotals;
+}
+/** A project's spending limits (ADR 0043), US dollars at list prices (est.); an absent one is no limit. */
+export interface SpendCaps {
+  /** A calendar month (UTC). */
+  month_usd?: number;
+  /** One turn of hers. */
+  turn_usd?: number;
+}
+/** POST /spaces/{id}/spend: null clears a limit, an omitted one is kept. */
+export interface SpendCapsBody {
+  month_usd?: number | null;
+  turn_usd?: number | null;
+}
+/** GET /spaces/{id}/spend: a project's limits and this month's spend against them (est.). */
+export interface SpendView {
+  space_id: string;
+  /** YYYY-MM, UTC. */
+  month: string;
+  /** Metered calls this month, at list prices. */
+  spent_usd: number;
+  /** The estimates of calls running now. */
+  held_usd: number;
+  /** Always true: every figure is an estimate. */
+  cost_estimated: boolean;
+  caps: SpendCaps;
 }
 
 /**
@@ -2013,6 +2040,7 @@ export const ROUTES = {
   ledger: "/ledger",
   receipts: "/receipts",
   space_receipts: "/spaces/{id}/receipts",
+  space_spend: "/spaces/{id}/spend",
   events: "/events",
   chores: "/chores",
   chore: "/chores/{id}",

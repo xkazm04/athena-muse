@@ -170,6 +170,17 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         limit = _limit(request, RECEIPTS_PAGE_DEFAULT, RECEIPTS_PAGE_MAX)
         return JSONResponse(daemon.receipts.page(space_id, limit, request.query_params.get("before")))
 
+    async def space_spend(request: Request) -> Response:
+        """A project's spending limits and this month's spend against them (est.); POST sets the limits."""
+        space_id = _space_arg(request.path_params["id"])
+        if request.method == "POST":
+            view = daemon.spend.set_caps(space_id, await _body(request))
+            events.publish({"type": "space_changed", "space_id": space_id})
+            return JSONResponse(view)
+        if space_id == "" or not spaces.exists(space_id):
+            raise ApiError("unknown_ref", "no such project")
+        return JSONResponse(daemon.spend.view(space_id))
+
     async def stream(_: Request) -> Response:
         async def frames() -> AsyncIterator[str]:
             yield ": ready\n\n"
@@ -209,5 +220,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/ledger", ledger, methods=["GET"]),
         Route("/receipts", receipts, methods=["GET"]),
         Route("/spaces/{id}/receipts", space_receipts, methods=["GET"]),
+        Route("/spaces/{id}/spend", space_spend, methods=["GET", "POST"]),
         Route("/events", stream, methods=["GET"]),
     ]

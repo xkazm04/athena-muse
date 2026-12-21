@@ -27,6 +27,7 @@ from athena.records.store import Records
 from athena.routines.store import Routines
 from athena.settings import Settings
 from athena.spaces import Spaces
+from athena.spend import Spend
 from athena.store import Store
 from athena.twins.store import Twins
 
@@ -55,6 +56,7 @@ class Daemon:
     mcp: Leases  # who may call the MCP server, and for which project (ADR 0015)
     agents: Agents  # outside agents connected to a project, their limits and notes (spark agent-leases)
     receipts: Receipts  # one receipt per action run on the person's behalf (ADR 0041)
+    spend: Spend  # a project's spending limits, checked and held before each model call (ADR 0043)
     peers: PeerHost | None = None  # other devices (ADR 0017); None = off (tests, --no-peer, no data dir)
     mcp_url: str | None = None  # set once the server knows its port; None = no MCP (tests, unless set)
     app_clients: AppClients = field(default_factory=AppClients)  # live app connections (ADR 0025)
@@ -94,6 +96,7 @@ class Daemon:
             mcp=leases,
             agents=Agents(store, leases),
             receipts=receipts,
+            spend=Spend(store),
             peers=_peer_host(data_dir, peer_port) if peers and data_dir is not None else None,
         )
         recover(daemon)  # a job still `running` on disk was cut off by the app closing

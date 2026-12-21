@@ -60,6 +60,7 @@ TEXT_MAX = 8000  # one person message
 MEMORY_LIMIT_DEFAULT = 50
 MEMORY_LIMIT_MAX = 200
 LEDGER_LIMIT_DEFAULT = 100
+SPEND_CAP_MAX = 10_000.0  # the largest limit a project may set, in US dollars
 RECEIPT_VERSION = 1  # the shape of an action receipt (ADR 0041); a new shape is a new version
 RECEIPTS_PAGE_DEFAULT = 50
 RECEIPTS_PAGE_MAX = 200
@@ -551,6 +552,32 @@ class LedgerTotals(TypedDict):
 class LedgerPage(TypedDict):
     rows: list[LedgerRow]
     totals: LedgerTotals
+
+
+class SpendCaps(TypedDict):
+    """A project's spending limits (ADR 0043), in US dollars at list prices (est.); an absent one is no
+    limit. `month_usd` caps a calendar month (UTC), `turn_usd` one turn of hers."""
+
+    month_usd: NotRequired[float]
+    turn_usd: NotRequired[float]
+
+
+class SpendCapsBody(TypedDict):
+    """POST /spaces/{id}/spend: the limits to set; null clears one, an omitted one is kept."""
+
+    month_usd: NotRequired[float | None]
+    turn_usd: NotRequired[float | None]
+
+
+class SpendView(TypedDict):
+    """GET /spaces/{id}/spend: a project's limits and what this month has spent against them (est.)."""
+
+    space_id: str
+    month: str  # YYYY-MM, UTC
+    spent_usd: float  # metered calls this month, at list prices
+    held_usd: float  # the estimates of calls running now
+    cost_estimated: bool  # always true: every figure is an estimate
+    caps: SpendCaps
 
 
 class Receipt(TypedDict):
@@ -2200,6 +2227,7 @@ ROUTES = {
     "ledger": "/ledger",
     "receipts": "/receipts",
     "space_receipts": "/spaces/{id}/receipts",
+    "space_spend": "/spaces/{id}/spend",
     "events": "/events",
     "chores": "/chores",
     "chore": "/chores/{id}",

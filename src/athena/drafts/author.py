@@ -38,6 +38,7 @@ from athena.engine.cli import check_stopped
 from athena.engine.prices import estimate
 from athena.engine.scripted import ScriptedEngine
 from athena.errors import ApiError
+from athena.spend import SpendRefused
 
 CHORE_ID_MAX = 80
 EXEMPLAR_ROWS = 3  # rows per table shown from the example chore
@@ -98,46 +99,52 @@ def call_model(
     surface: Surface = "design",
 ) -> str:
     """One model call with no tools, ledgered on `surface` (a draft's steps: `design`); answers the
-    text. Raises EngineError (after ledgering it) when the call fails."""
+    text. Raises EngineError (after ledgering it) when the call fails, and before calling when the
+    project's spending limits refuse it (ADR 0043: the call is a turn of its own)."""
     check_stopped()  # a Stop pressed between calls (a repair round) starts no new one
     started = time.monotonic()
     parts: list[str] = []
     usage: Usage | None = None
     try:
-        for chunk in engine.complete(messages, []):
-            if isinstance(chunk, TextDelta):
-                parts.append(chunk.text)
-            elif isinstance(chunk, Usage):
-                usage = chunk
-    except EngineError as e:
-        daemon.ledger.record(
-            surface=surface,
-            space_id=space_id,
-            engine=engine.id,
-            model=engine.model,
-            latency_ms=int((time.monotonic() - started) * 1000),
-            ok=False,
-            error=e.reason,
-        )
-        raise
-    cost = None
-    if usage is not None:
-        cost = usage.cost_usd
-        # A plan-billed engine is never priced from the list: no figure is not $0 (as a turn does).
-        if cost is None and engine.cost_estimated:
-            cost = estimate(engine.model, usage.input_tokens, usage.output_tokens)
-    daemon.ledger.record(
-        surface=surface,
-        space_id=space_id,
-        engine=engine.id,
-        model=engine.model,
-        latency_ms=int((time.monotonic() - started) * 1000),
-        ok=True,
-        input_tokens=usage.input_tokens if usage else None,
-        output_tokens=usage.output_tokens if usage else None,
-        cost_usd=cost,
-        cost_estimated=engine.cost_estimated,
-    )
+        with daemon.spend.held(engine, space_id, messages, []) as hold:
+            try:
+                for chunk in engine.complete(messages, []):
+                    if isinstance(chunk, TextDelta):
+                        parts.append(chunk.text)
+                    elif isinstance(chunk, Usage):
+                        usage = chunk
+            except EngineError as e:
+                daemon.ledger.record(
+                    surface=surface,
+                    space_id=space_id,
+                    engine=engine.id,
+                    model=engine.model,
+                    latency_ms=int((time.monotonic() - started) * 1000),
+                    ok=False,
+                    error=e.reason,
+                )
+                raise
+            cost = None
+            if usage is not None:
+                cost = usage.cost_usd
+                # A plan-billed engine is never priced from the list: no figure is not $0 (as a turn does).
+                if cost is None and engine.cost_estimated:
+                    cost = estimate(engine.model, usage.input_tokens, usage.output_tokens)
+            daemon.ledger.record(
+                surface=surface,
+                space_id=space_id,
+                engine=engine.id,
+                model=engine.model,
+                latency_ms=int((time.monotonic() - started) * 1000),
+                ok=True,
+                input_tokens=usage.input_tokens if usage else None,
+                output_tokens=usage.output_tokens if usage else None,
+                cost_usd=cost,
+                cost_estimated=engine.cost_estimated,
+            )
+            hold.ok, hold.cost_usd = True, cost
+    except SpendRefused as e:
+        raise EngineError(e.reason) from None
     # An engine that cannot be killed mid-call (the Muse API over HTTP) finishes its call after a Stop;
     # its answer is not used, so the step ends as stopped all the same.
     check_stopped()

@@ -1,0 +1,43 @@
+# Spend limits
+
+A project may cap what Athena spends on the Muse API: in a calendar month and in one turn. Every model call is estimated, checked and held before it is made. Decision: [ADR 0043](../adr/0043-spend-limits-are-checked-before-the-call.md).
+
+## How it works
+
+- **Limits.** `POST /spaces/{id}/spend` sets `{month_usd, turn_usd}` in US dollars at list prices (est.); null clears one. `GET /spaces/{id}/spend` answers the limits, this month's spend (UTC), what running calls hold, and `cost_estimated: true`. The limits are columns of the project's row; the core has none.
+- **The estimate.**
+  - Input comes from the prompt's size (4 characters a token).
+  - Output comes from the engine's `max_tokens`. The Muse API is now sent 8192, so the bound is real.
+  - The rate comes from `engine/prices.py`.
+- **The refusal.** A call is refused before anything is called when:
+  - its estimate would pass the monthly limit (with the month's metered spend and other running calls' holds);
+  - its estimate would pass the per-turn limit (with the turn's earlier calls);
+  - a limit is set and the model has no listed rate.
+
+  The reason names the amounts, marked est.
+- **Plan and local engines run free of limits.** Claude Code, Muse Code and the simulated engine are never refused and never counted.
+- **Reserve, then reconcile.** A running call holds its estimate; when it ends, its priced ledger row replaces the hold. A failed call releases its hold. A metered call that reported no usage keeps its estimate as spent.
+- **Where it shows.**
+  - A chat or design turn ends with an error carrying the reason, and the turn is kept with it.
+  - A draft's step, the report's composition or a twin's line fails with the reason.
+  - A routine's run ends partial with the reason as its note.
+- **Code.**
+  - `src/athena/spend.py`: `guess`, `refusal`, `Spend`, `Budget`.
+  - The three doors: `turn.py` (`_rounds`, `_agent`), `drafts/author.py` (`call_model`), and `routines/context.py` (`call`).
+
+## Tests
+
+- `tests/test_spend.py`:
+  - the estimate and the refusal rule;
+  - on the turn path: the monthly limit, a run under it reconciled, the per-turn limit across two rounds, the unknown rate, a plan engine, no usage and a failure, and a second call held out by a running one;
+  - on other surfaces: a routine's read and a draft's step;
+  - the Muse API's bound;
+  - the route;
+  - a database from before the limits.
+- `tests/test_contract_spend.py`: the shapes, the largest limit and the route on both sides.
+
+## Open
+
+- No window sets or shows the limits yet.
+- The spend of calls that reported no usage is held in memory only.
+- Core turns have no limit.

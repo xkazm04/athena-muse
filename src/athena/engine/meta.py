@@ -14,6 +14,7 @@ from athena.contracts import EngineId, Probe
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 
 TIMEOUT = httpx.Timeout(60.0, connect=10.0)
+MAX_TOKENS = 8192  # the most one reply may run to; a spend estimate reserves this much output
 
 
 def _http_error(status: int) -> EngineError:
@@ -42,6 +43,8 @@ class MuseEngine:
     id: EngineId = "muse"
     simulated = False
     cost_estimated = True
+    #: The most one reply may run to, sent with every call: what a spend estimate reserves (ADR 0043).
+    max_tokens = MAX_TOKENS
 
     def __init__(
         self, key: str, *, model: str, base_url: str, transport: httpx.BaseTransport | None = None
@@ -63,7 +66,12 @@ class MuseEngine:
     def complete(
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
     ) -> Iterator[TextDelta | ToolCall | Usage]:
-        body: dict[str, Any] = {"model": self.model, "messages": messages, "stream": True}
+        body: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "stream": True,
+            "max_tokens": self.max_tokens,
+        }
         if tools:
             body["tools"] = tools
         try:

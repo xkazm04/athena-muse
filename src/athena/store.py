@@ -168,6 +168,8 @@ _ADDED = (
     ("turns", "picked", "INTEGER"),  # ADR 0028: 1 on a person's turn that picked her suggestion
     ("records", "origin_kind", "TEXT"),  # ADR 0042: where a revision came from (OriginKind)
     ("records", "origin_ref", "TEXT"),  # ADR 0042: that source's identity; "" when not named
+    ("spaces", "spend_month_usd", "REAL"),  # ADR 0043: the project's monthly limit; NULL is none
+    ("spaces", "spend_turn_usd", "REAL"),  # ADR 0043: its limit for one turn; NULL is none
 )
 
 # External-content index over memory.text, kept current by triggers so a delete anywhere stays honest.
