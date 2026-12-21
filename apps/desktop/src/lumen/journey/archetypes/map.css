@@ -1,0 +1,291 @@
+/* The map archetype (archetypes/Map.tsx): sources on top, the place and the panels it becomes, then what
+   you get as a timeline. The map drawing itself is styled with the place intake (kinds/place.css). */
+
+[data-lumen] .jr-mapa {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-mapa__srcs,
+[data-lumen] .jr-mapa__out {
+  flex: none;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+}
+
+/* The heads share the blueprint's column styles but stand in this drawing's own single row. */
+[data-lumen] .jr-mapa__srcs > .jr-colh[data-at],
+[data-lumen] .jr-mapa__out > .jr-colh[data-at] {
+  grid-row: 1;
+  align-self: start;
+  padding-block-start: 7px;
+}
+
+[data-lumen] .jr-mapa__tl {
+  grid-column: 2;
+}
+
+/* The map gives way before the tiles do: each small tile keeps its label, the map takes what is left. */
+[data-lumen] .jr-mapa__grid {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(84px, 1fr);
+  grid-auto-rows: auto;
+  gap: 6px;
+}
+
+[data-lumen] .jr-mapa:not([data-narrow]) .jr-mapa__grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-rows: minmax(64px, auto);
+}
+
+[data-lumen] .jr-mapa__place {
+  position: relative;
+  grid-column: 1 / -1;
+  min-block-size: 84px;
+  padding: 0;
+  overflow: hidden;
+}
+
+[data-lumen] .jr-mapa__place .jr-gl {
+  position: absolute;
+  inset: 0;
+}
+
+[data-lumen] .jr-mapa__place[data-state="ghost"] .jr-mapa__bm {
+  opacity: 0.45;
+}
+
+[data-lumen] .jr-mapa__q {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 300 var(--lm-fs-stat) / 1 var(--lm-sans);
+  color: var(--lm-bp-key);
+}
+
+[data-lumen] .jr-mapa__pl {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding-block: 16px 8px;
+  padding-inline: 12px;
+  background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--lm-bg) 92%, transparent) 55%);
+}
+
+[data-lumen] .jr-mapa__tk {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  font-size: var(--lm-fs-ui);
+  line-height: 1.25;
+  color: var(--lm-bp-key);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .jr-mapa__tk .jr-lock,
+[data-lumen] .jr-mapa__tn .jr-lock {
+  flex: none;
+  color: var(--lm-sig-gold);
+}
+
+[data-lumen] .jr-mapa__tv {
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-bp-val);
+  white-space: nowrap;
+}
+
+[data-lumen] .jr-mapa__t {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-block-size: 52px;
+  padding-block: 6px 7px;
+  padding-inline: 12px;
+}
+
+[data-lumen] .jr-mapa__t .jr-gl {
+  inline-size: 40px;
+  block-size: 20px;
+}
+
+[data-lumen] .jr-mapa__tl {
+  position: relative;
+  margin: 0;
+  padding-block: 4px 0;
+  padding-inline: 0;
+  list-style: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+/* The line runs in the reading direction, from the first step to the last. */
+[data-lumen] .jr-mapa__tl::before {
+  content: "";
+  position: absolute;
+  inset-inline: 7px 14px;
+  inset-block-start: 10px;
+  block-size: 2px;
+  border-radius: 1px;
+  background: linear-gradient(to right, var(--lm-bp-key), var(--lm-a1));
+}
+
+[data-lumen] .jr-mapa__tl:dir(rtl)::before {
+  background: linear-gradient(to left, var(--lm-bp-key), var(--lm-a1));
+}
+
+[data-lumen] .jr-mapa__tn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-mapa__tn > i {
+  position: relative;
+  z-index: var(--lm-z-in);
+  inline-size: 14px;
+  block-size: 14px;
+  margin-block-end: 4px;
+  border-radius: 50%;
+  background: var(--lm-bg);
+  border: 2px solid var(--lm-bp-ink);
+}
+
+[data-lumen] .jr-mapa__tn[data-needs] > i {
+  border-color: var(--lm-sig-gold);
+}
+
+[data-lumen] .jr-mapa__tn b {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-inline-size: 0;
+  font-weight: 500;
+  font-size: var(--lm-fs-ui);
+  line-height: 1.25;
+  color: var(--lm-bp-val);
+}
+
+[data-lumen] .jr-mapa__tn small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-bp-key);
+}
+
+[data-lumen] .jr-mapa__tn[data-state="ghost"] {
+  opacity: 0.55;
+}
+
+[data-lumen] .jr-mapa__tn[data-state="ghost"] > i {
+  border-style: dashed;
+}
+
+[data-lumen] .jr-mapa__tn[data-fresh] > i {
+  background: var(--lm-a1);
+  box-shadow: 0 0 12px var(--lm-a1);
+}
+
+[data-lumen] .jr-mapa__tn[data-pv="add"] b {
+  color: var(--lm-bp-new);
+}
+
+[data-lumen] .jr-mapa__tn[data-pv="del"] b {
+  color: var(--lm-bad);
+  text-decoration: line-through;
+}
+
+[data-lumen] .jr-mapa__tn[data-pv="chg"] b {
+  color: var(--lm-warn);
+}
+
+/* Beside the question the small tiles keep to one line and drop their drawing, so the map keeps its room. */
+[data-lumen] .jr-mapa[data-narrow] .jr-mapa__grid {
+  grid-template-rows: minmax(48px, 1fr);
+  grid-auto-rows: minmax(34px, auto);
+}
+
+[data-lumen] .jr-mapa[data-narrow] .jr-mapa__place {
+  min-block-size: 48px;
+}
+
+[data-lumen] .jr-mapa[data-narrow] .jr-mapa__t {
+  min-block-size: 34px;
+  padding-block: 3px;
+}
+
+[data-lumen] .jr-mapa[data-narrow] .jr-mapa__t .jr-gl {
+  display: none;
+}
+
+/* Beside the question the timeline wraps into rows rather than cutting a label. */
+[data-lumen] .jr-mapa[data-narrow] .jr-mapa__tl {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  row-gap: 4px;
+}
+
+/* ... and each step is one line: its mark, its name, the lock if it waits for you. */
+[data-lumen] .jr-mapa[data-narrow] .jr-mapa__tn {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+[data-lumen] .jr-mapa[data-narrow] .jr-mapa__tn > i {
+  flex: none;
+  inline-size: 10px;
+  block-size: 10px;
+  margin-block-end: 0;
+}
+
+[data-lumen] .jr-mapa[data-narrow] .jr-mapa__tn b {
+  display: block;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .jr-mapa[data-narrow] .jr-mapa__tn b .jr-lock {
+  display: inline-block;
+  margin-inline-start: 4px;
+  vertical-align: -1px;
+}
+
+[data-lumen] .jr-mapa[data-narrow] .jr-mapa__tn small {
+  display: none;
+}
+
+[data-lumen] .jr-mapa[data-narrow] .jr-mapa__tl::before {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .jr-mapa__tn > i {
+    box-shadow: none;
+  }
+}

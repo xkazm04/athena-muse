@@ -20,9 +20,10 @@ Built 2026-12-21 (the port's wave 1, the build stage). Design: the Lumen prototy
 - **What is settled.** The answers, each changeable (changing one removes what depended on it and says
   so); a line with what the last answer put in the blueprint, and Show; the questions still to come;
   "✓ n of m".
-- **Intakes.** Interview (the center column between her picture and the blueprint), and pick and
-  calibrate, which take the panel's width for their material: candidates to pick, and examples to grade
-  on a scale.
+- **Five intakes.** Interview (the center column between her picture and the blueprint), and pick,
+  calibrate, sort and place, which take the panel's width for their material: candidates to pick,
+  examples to grade on a scale, criteria to sort into rows, and a place on a map with its floor or the
+  papers at hand.
 - **The blueprint.** Drawn as the plan's archetype: a flow, a pipeline, a matrix, a canvas or a map
   (ledger and timeline drawn simply); it redraws with each answer, and an output that needs the person
   is marked with a lock. B opens it whole beside her full picture (what you get, when it is done, what

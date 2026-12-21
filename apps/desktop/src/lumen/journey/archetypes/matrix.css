@@ -1,0 +1,291 @@
+/* The matrix archetype (archetypes/Matrix.tsx): sources above, the criteria × evidence tile, the small
+   panels beside it, what you get below. Previews mark dots and columns with data-pv like every part. */
+
+[data-lumen] .jr-mx {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-mx__line {
+  flex: none;
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+}
+
+[data-lumen] .jr-mx__line .jr-colh {
+  padding-block-start: 7px;
+}
+
+[data-lumen] .jr-mx__t {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-block: 8px;
+  padding-inline: 12px;
+  overflow: hidden;
+}
+
+[data-lumen] .jr-mx__t .jr-th {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-mx__sub {
+  margin-inline-start: auto;
+  font: var(--lm-fs-label) / 1 var(--lm-sans);
+  color: var(--lm-bp-key);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .jr-mx__tbl {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 4px 3px;
+  table-layout: fixed;
+}
+
+[data-lumen] .jr-mx__tbl thead th {
+  font: 500 var(--lm-fs-label) / 1.1 var(--lm-sans);
+  color: var(--lm-bp-key);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .jr-mx__tbl thead td {
+  inline-size: 42%;
+}
+
+[data-lumen] .jr-mx__tbl thead th[data-pv="add"] {
+  color: var(--lm-bp-new);
+}
+
+[data-lumen] .jr-mx__tbl thead th[data-pv="del"] {
+  color: var(--lm-bad);
+  text-decoration: line-through;
+}
+
+[data-lumen] .jr-mx__lk {
+  inline-size: 22px;
+}
+
+[data-lumen] .jr-mx__lk .jr-lock {
+  color: var(--lm-sig-gold);
+}
+
+[data-lumen] .jr-mx__tbl tbody th {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  font-weight: 400;
+  text-align: start;
+}
+
+[data-lumen] .jr-mx__n {
+  flex: none;
+  inline-size: 17px;
+  block-size: 17px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  color: var(--lm-on-a1);
+  background: var(--lm-a1);
+}
+
+[data-lumen] .jr-mx__n[data-b="nice"] {
+  background: transparent;
+  color: var(--lm-bp-key);
+}
+
+[data-lumen] .jr-mx__r {
+  min-inline-size: 0;
+  font-size: var(--lm-fs-ui);
+  line-height: 1.2;
+  color: var(--lm-bp-val);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .jr-mx__tbl tr[data-b="nice"] .jr-mx__r {
+  color: var(--lm-bp-ink);
+}
+
+[data-lumen] .jr-mx__tbl td {
+  text-align: center;
+}
+
+[data-lumen] .jr-mx__d {
+  display: inline-block;
+  inline-size: 11px;
+  block-size: 11px;
+  border-radius: 50%;
+  border: 1.3px solid color-mix(in oklab, var(--lm-bp-ink) 30%, transparent);
+  vertical-align: middle;
+  transition:
+    background 0.3s var(--lm-ease),
+    border-color 0.3s var(--lm-ease);
+}
+
+[data-lumen] .jr-mx__tbl td[data-on] .jr-mx__d {
+  border-color: var(--lm-bp-ink);
+  background: var(--lm-bp-ink);
+  box-shadow: 0 0 8px -1px var(--lm-bp-ink);
+}
+
+[data-lumen] .jr-mx__tbl td[data-pv="add"] .jr-mx__d {
+  border: 1.5px dashed var(--lm-bp-new);
+  background: color-mix(in oklab, var(--lm-bp-new) 35%, transparent);
+  box-shadow: none;
+}
+
+[data-lumen] .jr-mx__tbl td[data-pv="del"] .jr-mx__d {
+  border-color: var(--lm-bad);
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-lumen] .jr-mx__tbl[data-guess] .jr-mx__r,
+[data-lumen] .jr-mx__tbl[data-guess] .jr-mx__n {
+  opacity: 0.6;
+}
+
+[data-lumen] .jr-mx__tbl[data-guess] .jr-mx__d {
+  border-style: dashed;
+}
+
+[data-lumen] .jr-mx__x i {
+  display: inline-block;
+  inline-size: 9px;
+  block-size: 9px;
+  opacity: 0.75;
+  background:
+    linear-gradient(45deg, transparent 42%, color-mix(in oklab, var(--lm-sig-gold) 55%, transparent) 42% 58%, transparent 58%),
+    linear-gradient(-45deg, transparent 42%, color-mix(in oklab, var(--lm-sig-gold) 55%, transparent) 42% 58%, transparent 58%);
+}
+
+[data-lumen] .jr-mx__sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[data-lumen] .jr-mx__foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: auto;
+  font-size: var(--lm-fs-label);
+  line-height: 1.3;
+  color: var(--lm-bp-key);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+[data-lumen] .jr-mx__foot b {
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+[data-lumen] .jr-mx__foot em {
+  font-style: normal;
+  color: var(--lm-bp-val);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in oklab, var(--lm-bp-ink) 40%, transparent);
+}
+
+[data-lumen] .jr-mx__never {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--lm-sig-gold);
+}
+
+[data-lumen] .jr-mx__small {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+[data-lumen] .jr-mx__sm {
+  position: relative;
+  flex: 1 1 0;
+  min-inline-size: 90px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding-block: 5px 6px;
+  padding-inline: 6px;
+  min-block-size: 48px;
+}
+
+[data-lumen] .jr-mx__sm .jr-gl {
+  flex: none;
+  inline-size: 30px;
+  block-size: 16px;
+}
+
+[data-lumen] .jr-mx__sm b {
+  max-inline-size: 100%;
+  font-weight: 500;
+  font-size: var(--lm-fs-label);
+  line-height: 1.15;
+  color: var(--lm-bp-val);
+  text-align: center;
+}
+
+[data-lumen] .jr-mx__sm .jr-lock {
+  position: absolute;
+  inset-inline-end: 6px;
+  inset-block-start: 5px;
+  color: var(--lm-sig-gold);
+}
+
+/* Opened whole: the matrix reads larger. */
+[data-lumen] .jr-mx:not([data-narrow]) .jr-mx__r {
+  font-size: var(--lm-fs-read);
+}
+
+[data-lumen] .jr-mx:not([data-narrow]) .jr-mx__tbl {
+  border-spacing: 8px 6px;
+}
+
+[data-lumen] .jr-mx:not([data-narrow]) .jr-mx__tbl thead th {
+  font-size: var(--lm-fs-ui);
+}
+
+[data-lumen] .jr-mx:not([data-narrow]) .jr-mx__d {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .jr-mx__d {
+    transition: none;
+  }
+}
