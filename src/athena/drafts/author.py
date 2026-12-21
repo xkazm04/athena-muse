@@ -110,11 +110,13 @@ def call_model(
     space_id: str,
     messages: list[dict[str, Any]],
     surface: Surface = "design",
+    tag: str | None = None,
 ) -> str:
-    """One model call with no tools, ledgered on `surface` (a draft's steps: `design`); answers the
-    text. Raises EngineError (after ledgering it) when the call fails, and before calling when the
-    project's spending limits refuse it (ADR 0043: the call is a turn of its own)."""
-    return call_measured(daemon, engine, space_id, messages, surface).text
+    """One model call with no tools, ledgered on `surface` (a draft's steps: `design`) with `tag` when
+    given (what the call was for within its surface); answers the text. Raises EngineError (after
+    ledgering it) when the call fails, and before calling when the project's spending limits refuse it
+    (ADR 0043: the call is a turn of its own)."""
+    return call_measured(daemon, engine, space_id, messages, surface, tag).text
 
 
 def call_measured(
@@ -123,6 +125,7 @@ def call_measured(
     space_id: str,
     messages: list[dict[str, Any]],
     surface: Surface = "design",
+    tag: str | None = None,
 ) -> Called:
     """`call_model`, answering what the call cost and how long it took as well as its text."""
     check_stopped()  # a Stop pressed between calls (a repair round) starts no new one
@@ -147,6 +150,7 @@ def call_measured(
                     latency_ms=int((time.monotonic() - started) * 1000),
                     ok=False,
                     error=e.reason,
+                    tag=tag,
                 )
                 raise
             if usage is not None:
@@ -166,6 +170,7 @@ def call_measured(
                 output_tokens=usage.output_tokens if usage else None,
                 cost_usd=cost,
                 cost_estimated=engine.cost_estimated,
+                tag=tag,
             )
             hold.ok, hold.cost_usd = True, cost
     except SpendRefused as e:

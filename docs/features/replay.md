@@ -5,6 +5,7 @@ on them before the project moves to it, side by side with another; a project can
 the new engine has passed. Decisions: [ADR 0053](../adr/0053-the-drafts-the-person-judged-are-kept-redacted-as-examples.md)
 (examples), [ADR 0054](../adr/0054-a-replay-sets-two-engines-side-by-side-on-the-persons-examples.md)
 (replay), [ADR 0055](../adr/0055-a-projects-engine-switch-waits-for-a-passing-replay.md) (the hold).
+The same kind of replay shows what reusing a report's layout saves.
 
 ## Owner-judged examples
 
@@ -102,6 +103,32 @@ the new engine has passed. Decisions: [ADR 0053](../adr/0053-the-drafts-the-pers
   receipt in each held project it moved (actor `person`, action `engine_switch`, the hold's reason).
 - **Code.** `src/athena/replay/hold.py`; the checks in `routes_settings.py`.
 
+## What a reused report layout saves
+
+- **A layout marker on the ledger.** Each report composition's ledger row (surface `report`) carries
+  `tag` = `layout:<asked|shape>:<key>`: who started it (the person, or a kind gaining or losing its
+  records) and a 12-character key over what the layout depends on (the name, brief, kinds kept, kinds
+  that hold records, pins). The key does not move when only records change. `LedgerRow.tag` is new on
+  both sides; older rows have none.
+- **A savings replay.** `GET /spaces/{id}/report/savings` (`ReportSavings`), or
+  `uv run python -m athena.replay <data_dir> <space_id> --savings`, replays the project's newest 200
+  record changes, as recorded, under three arms:
+  - `every`: compose at each change;
+  - `reuse`: compose only when the layout's inputs moved (a kind gained its first record), else keep the
+    last layout and recompute its values. This is what the shape trigger does today, without its hour
+    between compositions;
+  - `fixed`: never compose; the default layout.
+- **What each figure is.** The replay is simulated: nothing is composed and no engine is called.
+  - Tokens are est.: input from the size of the prompt the composer would have been sent at that change
+    (the spend guard's estimate), output from the size of the layout it last answered.
+  - Time to a usable view is the render, measured on this run over the records as they are now. A
+    change whose view waits on a composition adds the median time of the project's past compositions,
+    measured on the ledger's tagged rows. With none timed yet, an arm that composes has no time figure.
+  - From the ledger, too: how many past compositions repeated the layout inputs of the one before (a
+    reused layout would have spared them), and their recorded tokens.
+- **Code.** `src/athena/replay/savings.py`; `report/compose.py` (`layout_key`, `prompt_for`, the tag);
+  `ledger.py` and `drafts/author.py` (`tag`).
+
 ## Tests
 
 - `tests/test_replay_redact.py`: each kind, table by table; dates, times and the fence untouched; one
@@ -124,6 +151,11 @@ the new engine has passed. Decisions: [ADR 0053](../adr/0053-the-drafts-the-pers
   over an older pass, an old or unfinished replay, no switch to what it runs on, a model not replayed,
   switching anyway with a receipt, back to Settings, a Settings change held per following project, many
   projects counted.
+- `tests/test_replay_savings.py` (the report kit's queue engine): the layout marker moves with a kind's
+  first record, the pins and the brief but not with records alone; the shape trigger and a failed call
+  are tagged; an untagged row; three arms over six changes; past compositions timing the wait and the
+  repeats they show; the window read from the state before it; no changes, no records; the route and the
+  command line.
 - `tests/test_contract_replay.py`: the shapes, enums, caps, routes and the error word on both sides.
 
 ## Open
@@ -135,4 +167,13 @@ the new engine has passed. Decisions: [ADR 0053](../adr/0053-the-drafts-the-pers
 - No window lists the examples, shows a replay or offers "switch anyway" yet.
 - A change the person did not make is not held: a new `ATHENA_ENGINE` or `ATHENA_MODEL`, or a key that
   appears or goes.
+- The savings replay estimates; it does not measure:
+  - a composition's real output tokens are known only for the compositions that ran (the ledger);
+  - its time comes from past compositions, whatever their engine;
+  - values are rendered over today's records, not those of each change;
+  - the name, brief, kinds kept and pins are taken as they are now: their history is not recorded;
+  - the shape trigger's hour between compositions is not modelled;
+  - opening the report is not recorded, so "every time" means every record change.
+- The scripted engine does not compose reports, so a savings replay calls no engine at all, simulated
+  or real.
 - A replay cannot be stopped once started.

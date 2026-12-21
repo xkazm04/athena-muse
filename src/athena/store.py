@@ -206,6 +206,7 @@ _ADDED = (
     ("spaces", "spend_turn_usd", "REAL"),  # ADR 0043: its limit for one turn; NULL is none
     ("spaces", "replay_hold", "INTEGER"),  # ADR 0055: 1 replays before switching; NULL or 0 does not
     ("spaces", "replay_bar", "INTEGER"),  # ADR 0055: the agreement it asks of a replay; NULL is the default
+    ("ledger", "tag", "TEXT"),  # what a call was for within its surface (a report's layout marker); NULL none
 )
 
 # External-content index over memory.text, kept current by triggers so a delete anywhere stays honest.

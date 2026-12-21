@@ -2,13 +2,14 @@
 
     uv run python -m athena.replay <data_dir> <space_id> --arm scripted --arm local:llama3.2 [--limit N]
     uv run python -m athena.replay <data_dir> <space_id> --examples
+    uv run python -m athena.replay <data_dir> <space_id> --savings
 
 Opens the data folder as the app does (close the app first: one writer at a time), builds both arms
 through the same factory and rules as the app (local-only, the endpoint allow-list, an engine that
 cannot run is refused), replays the newest examples and prints each arm's figures and the decisions
 that changed. The run is kept with the project's replays. Exit 0 when the replay finished with no
 forbidden send, 1 when it did not finish or any arm would have sent what it must not, 2 when it could
-not start.
+not start. `--savings` prints what a reused report layout saves (simulated, nothing is composed).
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from athena.app import Daemon
 from athena.contracts import REPLAY_MAX, ReplayRun
 from athena.errors import ApiError
 from athena.keys import KeyStore
-from athena.replay import examples
+from athena.replay import examples, savings
 from athena.replay import run as replays
 
 
@@ -70,6 +71,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--arm", action="append", default=[], help="ENGINE or ENGINE:MODEL, twice")
     parser.add_argument("--limit", type=int, default=REPLAY_MAX)
     parser.add_argument("--examples", action="store_true", help="list the project's examples and stop")
+    parser.add_argument("--savings", action="store_true", help="replay the report's layout savings and stop")
     args = parser.parse_args(argv)
     if not (args.data_dir / "athena.db").is_file():
         print(f"no athena.db in {args.data_dir}", file=sys.stderr)
@@ -81,6 +83,13 @@ def main(argv: list[str] | None = None) -> int:
                 print(
                     f"{ex['id']}  {ex['verdict']:<6} {ex['source']:<9} {ex['kind']:<13} {ex['draft'][:60]!r}"
                 )
+            return 0
+        if args.savings:
+            try:
+                print(savings.report(savings.savings(daemon, args.space_id)))
+            except ApiError as e:
+                print(e.reason, file=sys.stderr)
+                return 2
             return 0
         spawn, replays.SPAWN = replays.SPAWN, lambda fn: fn()  # one process, one replay: wait for it
         try:

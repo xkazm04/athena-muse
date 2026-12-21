@@ -7,6 +7,8 @@
   each example's decisions side by side.
 - GET /spaces/{id}/replay-hold answers whether the project replays before switching; POST sets it
   (`{on, bar?}`, ADR 0055).
+- GET /spaces/{id}/report/savings replays three ways of keeping the report's layout over the project's
+  record changes (simulated: nothing is composed).
 """
 
 from __future__ import annotations
@@ -23,7 +25,7 @@ from athena.app import Daemon
 from athena.contracts import ROUTES, ExampleList, ReplayHold, ReplayList
 from athena.errors import ApiError
 from athena.keys import KeyStore
-from athena.replay import examples, hold
+from athena.replay import examples, hold, savings
 from athena.replay import run as replays
 
 
@@ -76,10 +78,14 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             setting = await run_in_threadpool(hold.setting, daemon, space_id)
         return JSONResponse(setting)
 
+    async def saved(request: Request) -> Response:
+        return JSONResponse(await run_in_threadpool(savings.savings, daemon, str(request.path_params["id"])))
+
     return [
         Route(ROUTES["space_examples"], index, methods=["GET"]),
         Route(ROUTES["space_example"], item, methods=["GET", "DELETE"]),
         Route(ROUTES["space_replays"], runs, methods=["GET", "POST"]),
         Route(ROUTES["replay"], one_run, methods=["GET"]),
         Route(ROUTES["space_replay_hold"], held, methods=["GET", "POST"]),
+        Route(ROUTES["space_report_savings"], saved, methods=["GET"]),
     ]

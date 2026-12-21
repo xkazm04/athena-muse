@@ -757,6 +757,9 @@ class LedgerRow(TypedDict):
     latency_ms: int
     ok: bool
     error: NotRequired[str]
+    # What the call was for within its surface: a report composition's `layout:<asked|shape>:<key>`,
+    # where the key changes only with the kinds that hold records, the pins or the brief.
+    tag: NotRequired[str]
 
 
 class LedgerTotals(TypedDict):
@@ -2604,6 +2607,44 @@ class ReplayHoldBody(TypedDict):
     bar: NotRequired[int]  # kept as it was when omitted
 
 
+# --- what a reused report layout saves (docs/features/replay.md) ---------------------------------------
+
+SAVINGS_MAX = 200  # the newest record changes a savings replay reads
+
+# every: compose at each change; reuse: compose only when the layout's inputs changed; fixed: the default
+SavingsArmName = Literal["every", "reuse", "fixed"]
+
+
+class SavingsArm(TypedDict):
+    arm: SavingsArmName
+    compositions: int
+    input_tokens: int  # est. from each prompt's size
+    output_tokens: int  # est. from the size of the layout the composer last answered
+    waits: int  # changes whose view waited on a composition
+    to_view_p50_ms: NotRequired[int]  # omitted when it waits on a composition no past one has timed
+    to_view_total_ms: NotRequired[int]
+
+
+class ReportSavings(TypedDict):
+    """GET /spaces/{id}/report/savings: three ways of keeping a report's layout, replayed over the
+    project's recorded record changes. Simulated: no composition is made; tokens are est. from the
+    prompts; `render_ms` is measured on this run; `compose_ms` on the project's past compositions."""
+
+    space_id: str
+    simulated: bool
+    tokens_estimated: bool
+    changes: int
+    shapes: int  # the changes that moved the layout's inputs (a kind gained its first record)
+    first: NotRequired[str]  # when the first change replayed was recorded
+    last: NotRequired[str]
+    render_ms: int
+    compose_ms: NotRequired[int]  # median of past compositions; omitted when none was timed
+    past_compositions: int
+    past_repeats: int  # past compositions over the same layout inputs as the one before
+    past_repeat_tokens: NotRequired[int]  # their recorded tokens, in and out
+    arms: list[SavingsArm]
+
+
 # --- routes ---------------------------------------------------------------------------------------
 
 ROUTES = {
@@ -2719,4 +2760,5 @@ ROUTES = {
     "space_replays": "/spaces/{id}/replays",
     "replay": "/replays/{id}",
     "space_replay_hold": "/spaces/{id}/replay-hold",
+    "space_report_savings": "/spaces/{id}/report/savings",
 }

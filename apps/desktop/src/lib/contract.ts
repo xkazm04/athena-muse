@@ -1090,6 +1090,11 @@ export interface LedgerRow {
   latency_ms: number;
   ok: boolean;
   error?: string;
+  /**
+   * What the call was for within its surface: a report composition's `layout:<asked|shape>:<key>`,
+   * where the key changes only with the kinds that hold records, the pins or the brief.
+   */
+  tag?: string;
 }
 
 export interface LedgerTotals {
@@ -2453,6 +2458,54 @@ export interface ReplayHoldBody {
   bar?: number;
 }
 
+// --- what a reused report layout saves (docs/features/replay.md) ---------------------------------------
+
+/** The newest record changes a savings replay reads. */
+export const SAVINGS_MAX = 200;
+
+/** every: compose at each change; reuse: compose only when the layout's inputs changed; fixed: the default. */
+export type SavingsArmName = "every" | "reuse" | "fixed";
+
+export interface SavingsArm {
+  arm: SavingsArmName;
+  compositions: number;
+  /** Est. from each prompt's size. */
+  input_tokens: number;
+  /** Est. from the size of the layout the composer last answered. */
+  output_tokens: number;
+  /** Changes whose view waited on a composition. */
+  waits: number;
+  /** Omitted when it waits on a composition no past one has timed. */
+  to_view_p50_ms?: number;
+  to_view_total_ms?: number;
+}
+
+/**
+ * GET /spaces/{id}/report/savings: three ways of keeping a report's layout, replayed over the project's
+ * recorded record changes. Simulated: no composition is made; tokens are est. from the prompts;
+ * `render_ms` is measured on this run; `compose_ms` on the project's past compositions.
+ */
+export interface ReportSavings {
+  space_id: string;
+  simulated: boolean;
+  tokens_estimated: boolean;
+  changes: number;
+  /** The changes that moved the layout's inputs (a kind gained its first record). */
+  shapes: number;
+  /** When the first change replayed was recorded. */
+  first?: string;
+  last?: string;
+  render_ms: number;
+  /** Median of past compositions; omitted when none was timed. */
+  compose_ms?: number;
+  past_compositions: number;
+  /** Past compositions over the same layout inputs as the one before. */
+  past_repeats: number;
+  /** Their recorded tokens, in and out. */
+  past_repeat_tokens?: number;
+  arms: SavingsArm[];
+}
+
 export const ROUTES = {
   health: "/health",
   engine: "/engine",
@@ -2566,4 +2619,5 @@ export const ROUTES = {
   space_replays: "/spaces/{id}/replays",
   replay: "/replays/{id}",
   space_replay_hold: "/spaces/{id}/replay-hold",
+  space_report_savings: "/spaces/{id}/report/savings",
 } as const;
