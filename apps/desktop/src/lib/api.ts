@@ -187,8 +187,19 @@ import {
   type ReuseList,
   type ReusePlaybook,
   type ReuseStartBody,
+  // tone, voice, look and locale (ADR 0082)
+  type HearBody,
+  type Heard,
+  type Locale,
+  type LocaleBody,
+  type SpeakBody,
+  type ToneBody,
+  type VoiceComponent,
+  type VoiceInstallBody,
+  type VoiceList,
+  type VoiceStatus,
 } from "./contract";
-import { DaemonError, request, streamNdjson } from "./daemon";
+import { DaemonError, request, requestBlob, streamNdjson } from "./daemon";
 import type { DeviceKind, DevicesView, Grant, JoinView, OverlayPeers, PairingWindow } from "./fleet";
 
 export interface SpaceDraft {
@@ -687,3 +698,17 @@ export const deleteReusePlaybook = (id: string) => request<ReuseDeleted>("DELETE
 /** A build-up from the playbook, asking only what it leaves open; read it with `buildUpSay`. */
 export const startFromPlaybook = (id: string, body: ReuseStartBody = {}) =>
   request<BuildUp>("POST", path(ROUTES.reuse_start, { id }), body);
+
+// Look, locale and tone (ADR 0082). The palette goes through `setLook`; the locale reaches both
+// windows on the `settings` event, as the look does.
+export const setLocale = (locale: Locale) =>
+  request<SettingsView>("POST", ROUTES.settings_locale, { locale } satisfies LocaleBody);
+export const setTone = (body: ToneBody) => request<SettingsView>("POST", ROUTES.settings_tone, body);
+
+// Voice on this computer (ADR 0082): nothing downloads until the person asks, with the size stated.
+export const voiceStatus = () => request<VoiceStatus>("GET", ROUTES.voice);
+export const voices = async () => (await request<VoiceList>("GET", ROUTES.voice_voices)).voices;
+export const installVoice = (body: VoiceInstallBody) => request<VoiceComponent>("POST", ROUTES.voice_install, body);
+/** Audio (audio/wav) to play; never stored. */
+export const speak = (body: SpeakBody, signal?: AbortSignal) => requestBlob("POST", ROUTES.voice_speak, body, signal);
+export const hear = (body: HearBody) => request<Heard>("POST", ROUTES.voice_hear, body);

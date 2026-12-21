@@ -41,6 +41,14 @@ PLANNED: dict[str, Planned] = {
     "reuse": Planned(("GET",), "develop", "Reuse playbooks"),
     "reuse_one": Planned(("GET", "DELETE"), "develop", "Reuse playbooks"),
     "reuse_start": Planned(("POST",), "develop", "starting a project from a Reuse playbook"),
+    "settings_tone": Planned(("POST",), "setup", "storing how Athena writes, talks and hears"),
+    "voice": Planned(("GET",), "voice", "voice on this computer"),
+    "voice_voices": Planned(("GET",), "voice", "the voices Athena can speak in"),
+    "voice_install": Planned(
+        ("POST",), "voice", "installing a voice or a hearing model, its size stated first"
+    ),
+    "voice_speak": Planned(("POST",), "voice", "speaking on this computer"),
+    "voice_hear": Planned(("POST",), "voice", "hearing you on this computer"),
 }
 
 

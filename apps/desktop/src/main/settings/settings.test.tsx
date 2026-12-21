@@ -9,7 +9,7 @@ import { parseHash, toHash } from "../route";
 import { resetMain, useMain } from "../store";
 import type { DevicesView } from "../../lib/fleet";
 import { resetDevicesForTests } from "./devices/store";
-import { option } from "./fixtures";
+import { ENGLISH, TONE, option } from "./fixtures";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
@@ -25,7 +25,9 @@ const muse: EngineStatus = { engine: "muse", model: "muse-spark", key: "sealed",
 const emptyLedger: LedgerPage = { rows: [], totals: { calls: 0, cost_usd: 0, cost_estimated: true } };
 
 const settings = (over: Partial<SettingsView> = {}): SettingsView => ({
-  look: { theme: "auto", type_scale: "standard", motion: "system" },
+  look: { theme: "auto", type_scale: "standard", motion: "system", palette: "lumen" },
+  locale: ENGLISH,
+  tone: TONE,
   manner: { length: "brief", warmth: "plain", challenge: "sometimes", checkins: "off" },
   memory: {},
   engine: "muse",
@@ -93,7 +95,7 @@ describe("settings routes", () => {
 
 describe("the overview", () => {
   it("shows every setting with its standing, and paints the stored look at boot", async () => {
-    await open("#settings", settings({ look: { theme: "light", type_scale: "large", motion: "calm" } }));
+    await open("#settings", settings({ look: { theme: "light", type_scale: "large", motion: "calm", palette: "lumen" } }));
     expect(root().getAttribute("data-theme")).toBe("light");
     expect(root().getAttribute("data-type-scale")).toBe("large");
     expect(root().getAttribute("data-motion")).toBe("calm");
@@ -136,7 +138,7 @@ describe("the look", () => {
     await act(async () => fireEvent.click(screen.getByRole("radio", { name: /^dark/ })));
     expect(root().getAttribute("data-theme")).toBe("dark"); // before the daemon answered
     expect(api.setLook).toHaveBeenCalledWith({ theme: "dark" });
-    await act(async () => answer(settings({ look: { theme: "dark", type_scale: "standard", motion: "system" } })));
+    await act(async () => answer(settings({ look: { theme: "dark", type_scale: "standard", motion: "system", palette: "lumen" } })));
     expect(screen.getByRole("radio", { name: /^dark/ }).getAttribute("aria-checked")).toBe("true");
   });
 
@@ -151,7 +153,7 @@ describe("the look", () => {
 
   it("wears a look chosen in the other window", async () => {
     await open("#settings/look");
-    await act(async () => emit({ type: "settings", look: { theme: "dark", type_scale: "large", motion: "system" } }));
+    await act(async () => emit({ type: "settings", look: { theme: "dark", type_scale: "large", motion: "system", palette: "lumen" } }));
     expect(root().getAttribute("data-type-scale")).toBe("large");
     expect(screen.getByRole("radio", { name: /^large/ }).getAttribute("aria-checked")).toBe("true");
   });

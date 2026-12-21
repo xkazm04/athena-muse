@@ -297,6 +297,11 @@ export type ThemeChoice = "auto" | "dark" | "light";
 export type TypeScale = "standard" | "large";
 /** `calm` stills every animation, whatever the system asks. */
 export type MotionChoice = "system" | "calm";
+/** ADR 0082: the palette over the one token layer; Pearl and Dune are the UAE looks of the setup. */
+export type Palette = "lumen" | "pearl" | "dune";
+/** ADR 0082: the language of the app's own words; the direction follows from it. */
+export type Locale = "en" | "ar";
+export type TextDirection = "ltr" | "rtl";
 /** Who decided the engine turns run on. */
 export type EngineSource = "env" | "setting" | "default";
 // Athena's own manner (ADR 0040): how she speaks to the person, never a twin's voice.
@@ -1124,13 +1129,150 @@ export interface Look {
   theme: ThemeChoice;
   type_scale: TypeScale;
   motion: MotionChoice;
+  /** ADR 0082 */
+  palette: Palette;
 }
 
-/** POST /settings/look: any of the three; an omitted one keeps what is stored. */
+/** POST /settings/look: any of the four; an omitted one keeps what is stored. */
 export interface LookBody {
   theme?: ThemeChoice;
   type_scale?: TypeScale;
   motion?: MotionChoice;
+  palette?: Palette;
+}
+
+/** The language of the app's own words (ADR 0082) and its direction, derived: `rtl` for Arabic. */
+export interface LocaleView {
+  locale: Locale;
+  dir: TextDirection;
+}
+/** POST /settings/locale. */
+export interface LocaleBody {
+  locale: Locale;
+}
+
+// --- tone: how Athena writes, talks and hears (ADR 0082) ----------------------------------------------
+
+export const TONE_DIAL_MIN = 0;
+export const TONE_DIAL_MAX = 4;
+/** The prototype's pace: slow 0.8, normal 1.0, fast 1.2. */
+export const VOICE_SPEED_MIN = 0.8;
+export const VOICE_SPEED_MAX = 1.2;
+/** Characters one POST /voice/speak reads aloud. */
+export const VOICE_SPEAK_MAX = 2000;
+
+/** Text only, summaries read aloud, or talking both ways. */
+export type TalkMode = "text" | "summaries" | "talk";
+/** How much of a reply she reads aloud. */
+export type TalkDetail = "gist" | "short" | "full";
+export type TalkDelivery = "plain" | "friendly" | "warm";
+/** Whisper on this computer, the system's speech service (audio to its vendor's cloud), or the keyboard. */
+export type HearMode = "whisper" | "system" | "type";
+
+/** Four dials, each TONE_DIAL_MIN to TONE_DIAL_MAX; read from the manner until they are stored. */
+export interface WritingTone {
+  warmth: number;
+  brevity: number;
+  challenge: number;
+  initiative: number;
+}
+export interface TalkingTone {
+  mode: TalkMode;
+  /** a voice id of GET /voice/voices; omitted for none chosen */
+  voice?: string;
+  /** VOICE_SPEED_MIN to VOICE_SPEED_MAX */
+  speed: number;
+  detail: TalkDetail;
+  delivery: TalkDelivery;
+}
+export interface HearingTone {
+  mode: HearMode;
+  /** as KeyboardEvent.code names it ("ControlRight") */
+  hold_key: string;
+}
+export interface Tone {
+  writing: WritingTone;
+  talking: TalkingTone;
+  hearing: HearingTone;
+}
+export interface WritingToneBody {
+  warmth?: number;
+  brevity?: number;
+  challenge?: number;
+  initiative?: number;
+}
+export interface TalkingToneBody {
+  mode?: TalkMode;
+  voice?: string;
+  speed?: number;
+  detail?: TalkDetail;
+  delivery?: TalkDelivery;
+}
+export interface HearingToneBody {
+  mode?: HearMode;
+  hold_key?: string;
+}
+/** POST /settings/tone: any part of any of the three; an omitted one keeps what is stored. */
+export interface ToneBody {
+  writing?: WritingToneBody;
+  talking?: TalkingToneBody;
+  hearing?: HearingToneBody;
+}
+
+// --- voice on this computer (ADR 0082): nothing downloads unasked --------------------------------------
+
+export type VoiceComponentKind = "speak" | "hear";
+export type VoiceComponentState = "absent" | "installing" | "ready" | "failed";
+export type HeardFormat = "wav" | "webm" | "ogg";
+
+export interface VoiceComponent {
+  /** "kokoro", "whisper-base" */
+  id: string;
+  kind: VoiceComponentKind;
+  label: string;
+  /** what installing downloads, stated before the person asks */
+  size_bytes: number;
+  state: VoiceComponentState;
+  /** 0 to 1, while installing */
+  progress?: number;
+  reason?: string;
+}
+/** GET /voice. `system`: the system's speech service, no download, audio to its vendor's cloud. */
+export interface VoiceStatus {
+  components: VoiceComponent[];
+  speak: boolean;
+  hear: boolean;
+  system: boolean;
+}
+export interface VoiceOption {
+  id: string;
+  label: string;
+  locale: Locale;
+  component: string;
+}
+export interface VoiceList {
+  voices: VoiceOption[];
+}
+/** POST /voice/install: a size other than what would download refuses. */
+export interface VoiceInstallBody {
+  component: string;
+  size_bytes: number;
+}
+/** POST /voice/speak: audio back (audio/wav), never stored. */
+export interface SpeakBody {
+  text: string;
+  voice?: string;
+  speed?: number;
+}
+/** POST /voice/hear: one recording in, its words out; the audio is never stored. */
+export interface HearBody {
+  audio_b64: string;
+  format: HeardFormat;
+}
+export interface Heard {
+  text: string;
+  seconds: number;
+  mode: HearMode;
 }
 
 /** One engine as Settings offers it, read without calling it (a key on file, a program on PATH). */
@@ -1184,6 +1326,10 @@ export interface MemorySettingsBody {
 /** GET /settings: everything the Settings page reads in one answer. */
 export interface SettingsView {
   look: Look;
+  /** ADR 0082 */
+  locale: LocaleView;
+  /** ADR 0082: writing read from `manner` until the dials are stored */
+  tone: Tone;
   manner: Manner;
   memory: MemorySettings;
   /** The engine the next turn runs on. */
@@ -1532,6 +1678,8 @@ export interface AppEvent {
   status?: EngineStatus;
   turn_id?: string;
   look?: Look;
+  /** on `settings`, beside `look` (ADR 0082) */
+  locale?: LocaleView;
   wheel?: WheelNote;
   routine?: Routine;
   site?: Site;
@@ -4030,4 +4178,12 @@ export const ROUTES = {
   reuse: "/reuse",
   reuse_one: "/reuse/{id}",
   reuse_start: "/reuse/{id}/start",
+  // tone, voice, look and locale (ADR 0082)
+  settings_locale: "/settings/locale",
+  settings_tone: "/settings/tone",
+  voice: "/voice",
+  voice_voices: "/voice/voices",
+  voice_install: "/voice/install",
+  voice_speak: "/voice/speak",
+  voice_hear: "/voice/hear",
 } as const;

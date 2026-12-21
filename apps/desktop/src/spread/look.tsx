@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import * as api from "../lib/api";
 import type { LookBody } from "../lib/contract";
-import { applyLook, DEFAULT_LOOK, MOTION_CHOICES, THEME_CHOICES, TYPE_SCALES } from "../ui/look";
+import { applyLook, DEFAULT_LOOK, MOTION_CHOICES, PALETTES, THEME_CHOICES, TYPE_SCALES } from "../ui/look";
 
 interface Painted {
   calm: boolean;
@@ -53,6 +53,7 @@ async function choose(body: LookBody): Promise<void> {
       theme: body.theme ?? pick(root.getAttribute("data-theme"), THEME_CHOICES, DEFAULT_LOOK.theme),
       type_scale: pick(root.getAttribute("data-type-scale"), TYPE_SCALES, DEFAULT_LOOK.type_scale),
       motion: body.motion ?? pick(root.getAttribute("data-motion"), MOTION_CHOICES, DEFAULT_LOOK.motion),
+      palette: body.palette ?? pick(root.getAttribute("data-palette"), PALETTES, DEFAULT_LOOK.palette),
     });
   }
 }

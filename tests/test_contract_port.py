@@ -70,6 +70,26 @@ SHAPES = {
         "ReuseStartBody",
         "DevelopAnswer",
     ),
+    "setup, voice, shell, locale (ADR 0082)": (
+        "LocaleView",
+        "LocaleBody",
+        "WritingTone",
+        "TalkingTone",
+        "HearingTone",
+        "Tone",
+        "WritingToneBody",
+        "TalkingToneBody",
+        "HearingToneBody",
+        "ToneBody",
+        "VoiceComponent",
+        "VoiceStatus",
+        "VoiceOption",
+        "VoiceList",
+        "VoiceInstallBody",
+        "SpeakBody",
+        "HearBody",
+        "Heard",
+    ),
 }
 
 ENUMS = {
@@ -93,6 +113,18 @@ ENUMS = {
         "BuildUpState",
     ),
     "develop (ADR 0081)": ("StepState",),
+    "setup, voice, shell, locale (ADR 0082)": (
+        "Palette",
+        "Locale",
+        "TextDirection",
+        "TalkMode",
+        "TalkDetail",
+        "TalkDelivery",
+        "HearMode",
+        "VoiceComponentKind",
+        "VoiceComponentState",
+        "HeardFormat",
+    ),
 }
 
 CAPS = {
@@ -105,6 +137,13 @@ CAPS = {
         "OPTION_LABEL_MAX",
     ),
     "develop (ADR 0081)": ("OUTCOME_FACTS_MAX",),
+    "setup, voice, shell, locale (ADR 0082)": (
+        "TONE_DIAL_MIN",
+        "TONE_DIAL_MAX",
+        "VOICE_SPEED_MIN",
+        "VOICE_SPEED_MAX",
+        "VOICE_SPEAK_MAX",
+    ),
 }
 
 
@@ -129,8 +168,8 @@ def test_port_enums_match_in_order() -> None:
 def test_port_caps_match() -> None:
     for track, caps in CAPS.items():
         for cap in caps:
-            m = re.search(rf"export const {cap} = ([\d_]+);", TS)
-            assert m and int(m.group(1).replace("_", "")) == getattr(contracts, cap), (track, cap)
+            m = re.search(rf"export const {cap} = ([\d_.]+);", TS)
+            assert m and float(m.group(1).replace("_", "")) == getattr(contracts, cap), (track, cap)
 
 
 def test_built_route_answers_are_named() -> None:

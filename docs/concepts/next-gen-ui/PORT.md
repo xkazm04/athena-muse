@@ -121,6 +121,15 @@ Wave 0's contract track laid this down on `port/contract`.
   `GET DELETE /reuse/{id}`, `POST /reuse/{id}/start`. Types: `Outcome`, `OutcomeFact`,
   `DevelopView` (grow, reuse and close previews, a signature each, the delivery review),
   `DevelopBody`, `DevelopAnswer`, `ReusePlaybook`.
+- **shell, locale ([ADR 0082](../../adr/0082-tone-voice-palette-and-locale-extend-settings-compatibly.md)), built.**
+  `Look.palette` (lumen, pearl, dune) through `POST /settings/look`, painted as `data-palette`;
+  `POST /settings/locale` (en, ar), with `SettingsView.locale` and the `settings` event carrying
+  `{locale, dir}`.
+- **setup, voice ([ADR 0082](../../adr/0082-tone-voice-palette-and-locale-extend-settings-compatibly.md)).**
+  `SettingsView.tone` (writing dials read from the manner, built; talking and hearing at defaults),
+  `POST /settings/tone`; `GET /voice`, `GET /voice/voices`, `POST /voice/install`,
+  `POST /voice/speak` (audio, `requestBlob`), `POST /voice/hear`. Types: `Tone`, `ToneBody`,
+  `VoiceStatus`, `VoiceComponent`, `VoiceOption`, `SpeakBody`, `HearBody`, `Heard`.
 
 ## Gates for every track
 

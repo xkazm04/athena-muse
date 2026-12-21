@@ -13,6 +13,8 @@ from typing import Any, cast
 from athena.contracts import (
     EPISODE_DAYS_MAX,
     EngineId,
+    Locale,
+    LocaleView,
     Look,
     Manner,
     MannerChallenge,
@@ -21,6 +23,7 @@ from athena.contracts import (
     MannerWarmth,
     MemorySettings,
     MotionChoice,
+    Palette,
     ThemeChoice,
     TypeScale,
 )
@@ -34,15 +37,21 @@ LOCAL_ONLY_KEY = "local_only"
 THEME_KEY = "theme"
 TYPE_SCALE_KEY = "type_scale"
 MOTION_KEY = "motion"
+PALETTE_KEY = "palette"  # ADR 0082
+LOCALE_KEY = "locale"  # ADR 0082
 EPISODE_DAYS_KEY = "episode_days"  # ADR 0039: how long an exchange is kept; missing = for good
 
-DEFAULT_LOOK: Look = {"theme": "auto", "type_scale": "standard", "motion": "system"}
+DEFAULT_LOOK: Look = {"theme": "auto", "type_scale": "standard", "motion": "system", "palette": "lumen"}
+DEFAULT_LOCALE: Locale = "en"
+LOCALES: tuple[str, ...] = typing.get_args(Locale)
+RTL: frozenset[str] = frozenset({"ar"})  # the locales that read right to left
 
 # The look's three rows: the wire key, the stored key and the values the contract allows.
 LOOK_ROWS: dict[str, tuple[str, tuple[str, ...]]] = {
     "theme": (THEME_KEY, typing.get_args(ThemeChoice)),
     "type_scale": (TYPE_SCALE_KEY, typing.get_args(TypeScale)),
     "motion": (MOTION_KEY, typing.get_args(MotionChoice)),
+    "palette": (PALETTE_KEY, typing.get_args(Palette)),
 }
 ENGINE_IDS: tuple[str, ...] = typing.get_args(EngineId)
 
@@ -86,6 +95,7 @@ class Settings:
             "theme": cast("ThemeChoice", row("theme")),
             "type_scale": cast("TypeScale", row("type_scale")),
             "motion": cast("MotionChoice", row("motion")),
+            "palette": cast("Palette", row("palette")),
         }
 
     def set_look(self, body: dict[str, Any]) -> Look:
@@ -94,7 +104,7 @@ class Settings:
         if unknown:
             raise ApiError("bad_request", f"Settings has no look called {unknown[0]}")
         if not body:
-            raise ApiError("bad_request", "send theme, type_scale or motion")
+            raise ApiError("bad_request", "send theme, type_scale, motion or palette")
         for wire, value in body.items():
             allowed = LOOK_ROWS[wire][1]
             if value not in allowed:
@@ -103,6 +113,21 @@ class Settings:
             for wire, value in body.items():
                 self.set(LOOK_ROWS[wire][0], cast("str", value))
         return self.look()
+
+    def locale(self) -> LocaleView:
+        """The language of the app's own words and its direction (ADR 0082); unknown reads as English."""
+        value = self.get(LOCALE_KEY)
+        locale = cast("Locale", value if value in LOCALES else DEFAULT_LOCALE)
+        return {"locale": locale, "dir": "rtl" if locale in RTL else "ltr"}
+
+    def set_locale(self, body: dict[str, Any]) -> LocaleView:
+        unknown = sorted(set(body) - {"locale"})
+        if unknown:
+            raise ApiError("bad_request", f"Settings has no locale setting called {unknown[0]}")
+        if body.get("locale") not in LOCALES:
+            raise ApiError("bad_request", f"locale must be one of {', '.join(LOCALES)}")
+        self.set(LOCALE_KEY, cast("str", body["locale"]))
+        return self.locale()
 
     def manner(self) -> Manner:
         """How Athena speaks to the person (ADR 0040); each unknown or missing row reads as its

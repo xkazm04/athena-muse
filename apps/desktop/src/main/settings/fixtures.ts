@@ -1,7 +1,15 @@
 // Fixture engine options for the tests: each carries its manifest as the daemon declares it (ADR 0034).
 // Fixtures, and labelled so.
 
-import type { EngineId, EngineOption, EngineReadiness } from "../../lib/contract";
+import type { EngineId, EngineOption, EngineReadiness, LocaleView, Tone } from "../../lib/contract";
+
+/** The locale and tone GET /settings answers on a fresh install (ADR 0082). */
+export const ENGLISH: LocaleView = { locale: "en", dir: "ltr" };
+export const TONE: Tone = {
+  writing: { warmth: 1, brevity: 3, challenge: 2, initiative: 1 },
+  talking: { mode: "text", speed: 1, detail: "short", delivery: "friendly" },
+  hearing: { mode: "type", hold_key: "ControlRight" },
+};
 
 type Declared = Omit<EngineOption, "id" | "readiness" | "reason">;
 

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Connection, SettingsView } from "../../lib/contract";
 import type { DevicesView } from "../../lib/fleet";
-import { option } from "./fixtures";
+import { ENGLISH, TONE, option } from "./fixtures";
 import { ITEMS, accountsFact, dataFact, devicesFact, engineBlocked, engineFact, isItem, lookFact } from "./model";
 
 const view = (over: Partial<SettingsView> = {}): SettingsView => ({
-  look: { theme: "auto", type_scale: "standard", motion: "system" },
+  look: { theme: "auto", type_scale: "standard", motion: "system", palette: "lumen" },
+  locale: ENGLISH,
+  tone: TONE,
   manner: { length: "brief", warmth: "plain", challenge: "sometimes", checkins: "off" },
   memory: {},
   engine: "scripted",

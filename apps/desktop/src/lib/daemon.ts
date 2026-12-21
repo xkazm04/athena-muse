@@ -115,6 +115,11 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
+/** JSON in, bytes out: audio from the daemon (ADR 0082). A refusal still throws as a DaemonError. */
+export async function requestBlob(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Blob> {
+  return (await send(method, path, body, signal)).blob();
+}
+
 /**
  * Splits a byte stream into NDJSON events. Chunk boundaries fall anywhere, so the unfinished tail
  * of one chunk is held until the next one completes the line.

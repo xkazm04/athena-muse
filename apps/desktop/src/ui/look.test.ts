@@ -8,12 +8,14 @@ const sizes = (css: string) =>
   Object.fromEntries([...css.matchAll(/--fs-(\w+): (\d+)px/g)].map((m) => [m[1]!, Number(m[2])]));
 
 afterEach(() => {
-  for (const a of ["data-theme", "data-type-scale", "data-motion"]) document.documentElement.removeAttribute(a);
+  for (const a of ["data-theme", "data-type-scale", "data-motion", "data-palette"]) {
+    document.documentElement.removeAttribute(a);
+  }
 });
 
 describe("the look", () => {
   it("paints the three attributes; auto leaves the theme to the system", () => {
-    applyLook({ theme: "light", type_scale: "large", motion: "calm" });
+    applyLook({ theme: "light", type_scale: "large", motion: "calm", palette: "lumen" });
     const root = document.documentElement;
     expect(root.getAttribute("data-theme")).toBe("light");
     expect(root.getAttribute("data-type-scale")).toBe("large");
@@ -22,6 +24,13 @@ describe("the look", () => {
     applyLook(null);
     expect(root.hasAttribute("data-theme")).toBe(false);
     expect(root.getAttribute("data-motion")).toBe("system");
+  });
+
+  it("paints the palette (ADR 0082); a look without one paints Lumen", () => {
+    applyLook({ theme: "auto", type_scale: "standard", motion: "system", palette: "dune" });
+    expect(document.documentElement.getAttribute("data-palette")).toBe("dune");
+    applyLook(null);
+    expect(document.documentElement.getAttribute("data-palette")).toBe("lumen");
   });
 
   it("large text is the theme's sizes under the headings, each 2px up, and never below 12", () => {

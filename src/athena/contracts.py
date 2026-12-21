@@ -297,6 +297,11 @@ SkipReason = Literal[
 ThemeChoice = Literal["auto", "dark", "light"]  # auto follows the system
 TypeScale = Literal["standard", "large"]  # large adds 2 px to every size under the headings
 MotionChoice = Literal["system", "calm"]  # calm stills every animation, whatever the system asks
+#: ADR 0082: the palette over the one token layer; Pearl and Dune are the UAE looks of the setup.
+Palette = Literal["lumen", "pearl", "dune"]
+#: ADR 0082: the language of the app's own words; the direction follows from it.
+Locale = Literal["en", "ar"]
+TextDirection = Literal["ltr", "rtl"]
 EngineSource = Literal["env", "setting", "default"]  # who decided the engine turns run on
 # Athena's own manner (ADR 0040): how she speaks to the person, never a twin's voice.
 MannerLength = Literal["brief", "balanced", "detailed"]
@@ -761,14 +766,30 @@ class Look(TypedDict):
     theme: ThemeChoice
     type_scale: TypeScale
     motion: MotionChoice
+    palette: Palette  # ADR 0082
 
 
 class LookBody(TypedDict):
-    """POST /settings/look: any of the three; an omitted one keeps what is stored."""
+    """POST /settings/look: any of the four; an omitted one keeps what is stored."""
 
     theme: NotRequired[ThemeChoice]
     type_scale: NotRequired[TypeScale]
     motion: NotRequired[MotionChoice]
+    palette: NotRequired[Palette]
+
+
+class LocaleView(TypedDict):
+    """The language of the app's own words (ADR 0082) and the direction it reads in, derived from it:
+    `rtl` for Arabic. Her replies follow the person's words, not this."""
+
+    locale: Locale
+    dir: TextDirection
+
+
+class LocaleBody(TypedDict):
+    """POST /settings/locale."""
+
+    locale: Locale
 
 
 class EngineOption(TypedDict):
@@ -818,10 +839,155 @@ class MemorySettingsBody(TypedDict):
     episode_days: int | None
 
 
+# --- tone: how Athena writes, talks and hears (ADR 0082) --------------------------------------------
+
+TONE_DIAL_MIN = 0
+TONE_DIAL_MAX = 4
+VOICE_SPEED_MIN = 0.8  # the prototype's pace: slow 0.8, normal 1.0, fast 1.2
+VOICE_SPEED_MAX = 1.2
+VOICE_SPEAK_MAX = 2000  # characters one POST /voice/speak reads aloud
+
+#: Text only, summaries read aloud, or talking both ways.
+TalkMode = Literal["text", "summaries", "talk"]
+TalkDetail = Literal["gist", "short", "full"]  # how much of a reply she reads aloud
+TalkDelivery = Literal["plain", "friendly", "warm"]
+#: What hears the person: Whisper on this computer, the system's speech service (its audio goes to
+#: the system vendor's cloud), or the keyboard.
+HearMode = Literal["whisper", "system", "type"]
+
+
+class WritingTone(TypedDict):
+    """Four dials, each TONE_DIAL_MIN to TONE_DIAL_MAX. Until the setup track stores them, they read
+    from Athena's manner (ADR 0040) as ADR 0082 maps it."""
+
+    warmth: int
+    brevity: int
+    challenge: int
+    initiative: int
+
+
+class TalkingTone(TypedDict):
+    mode: TalkMode
+    voice: NotRequired[str]  # a voice id of GET /voice/voices; omitted for none chosen
+    speed: float  # VOICE_SPEED_MIN to VOICE_SPEED_MAX
+    detail: TalkDetail
+    delivery: TalkDelivery
+
+
+class HearingTone(TypedDict):
+    mode: HearMode
+    hold_key: str  # the hold-to-talk key, as KeyboardEvent.code names it ("ControlRight")
+
+
+class Tone(TypedDict):
+    writing: WritingTone
+    talking: TalkingTone
+    hearing: HearingTone
+
+
+class WritingToneBody(TypedDict):
+    warmth: NotRequired[int]
+    brevity: NotRequired[int]
+    challenge: NotRequired[int]
+    initiative: NotRequired[int]
+
+
+class TalkingToneBody(TypedDict):
+    mode: NotRequired[TalkMode]
+    voice: NotRequired[str]
+    speed: NotRequired[float]
+    detail: NotRequired[TalkDetail]
+    delivery: NotRequired[TalkDelivery]
+
+
+class HearingToneBody(TypedDict):
+    mode: NotRequired[HearMode]
+    hold_key: NotRequired[str]
+
+
+class ToneBody(TypedDict):
+    """POST /settings/tone: any part of any of the three; an omitted one keeps what is stored."""
+
+    writing: NotRequired[WritingToneBody]
+    talking: NotRequired[TalkingToneBody]
+    hearing: NotRequired[HearingToneBody]
+
+
+# --- voice on this computer (ADR 0082): Kokoro speaks, Whisper hears; nothing downloads unasked -----
+
+VoiceComponentKind = Literal["speak", "hear"]
+VoiceComponentState = Literal["absent", "installing", "ready", "failed"]
+HeardFormat = Literal["wav", "webm", "ogg"]
+
+
+class VoiceComponent(TypedDict):
+    """One part that has to be on this computer: the speaking voices or a hearing model."""
+
+    id: str  # "kokoro", "whisper-base"
+    kind: VoiceComponentKind
+    label: str
+    size_bytes: int  # what installing downloads, stated before the person asks
+    state: VoiceComponentState
+    progress: NotRequired[float]  # 0 to 1, while installing
+    reason: NotRequired[str]  # why it failed, in plain words
+
+
+class VoiceStatus(TypedDict):
+    """GET /voice: the components and whether each way works now. `system` is the system's speech
+    service, which needs no download but sends the audio to its vendor's cloud."""
+
+    components: list[VoiceComponent]
+    speak: bool
+    hear: bool
+    system: bool
+
+
+class VoiceOption(TypedDict):
+    id: str  # "heart", "bella", "emma", "george"
+    label: str
+    locale: Locale
+    component: str  # the component that has to be ready to use it
+
+
+class VoiceList(TypedDict):
+    voices: list[VoiceOption]
+
+
+class VoiceInstallBody(TypedDict):
+    """POST /voice/install: one component, and the size the person was shown. A size that is not
+    what would download refuses (bad_request), so nothing larger than stated is ever fetched."""
+
+    component: str
+    size_bytes: int
+
+
+class SpeakBody(TypedDict):
+    """POST /voice/speak: audio back (audio/wav), never stored. Voice and speed default to the tone's."""
+
+    text: str  # at most VOICE_SPEAK_MAX
+    voice: NotRequired[str]
+    speed: NotRequired[float]
+
+
+class HearBody(TypedDict):
+    """POST /voice/hear: one recording in, its words out; the audio is never stored."""
+
+    audio_b64: str
+    format: HeardFormat
+
+
+class Heard(TypedDict):
+    text: str
+    seconds: float
+    mode: HearMode  # what heard it
+
+
 class SettingsView(TypedDict):
     """GET /settings: everything the Settings page reads in one answer."""
 
     look: Look
+    locale: LocaleView  # ADR 0082
+    tone: Tone  # ADR 0082: writing read from `manner` until the dials are stored
     manner: Manner
     memory: MemorySettings
     engine: EngineId  # the engine the next turn runs on
@@ -1873,6 +2039,7 @@ class AppEvent(TypedDict):
     status: NotRequired[EngineStatus]
     turn_id: NotRequired[str]
     look: NotRequired[Look]
+    locale: NotRequired[LocaleView]  # on `settings`, beside `look` (ADR 0082)
     wheel: NotRequired[WheelNote]
     routine: NotRequired[Routine]
     site: NotRequired[Site]
@@ -4130,4 +4297,12 @@ ROUTES = {
     "reuse": "/reuse",
     "reuse_one": "/reuse/{id}",
     "reuse_start": "/reuse/{id}/start",
+    # tone, voice, look and locale (ADR 0082)
+    "settings_locale": "/settings/locale",
+    "settings_tone": "/settings/tone",
+    "voice": "/voice",
+    "voice_voices": "/voice/voices",
+    "voice_install": "/voice/install",
+    "voice_speak": "/voice/speak",
+    "voice_hear": "/voice/hear",
 }
