@@ -64,7 +64,30 @@ Decision: [ADR 0045](../adr/0045-a-reports-versions-are-kept-and-its-layouts-reu
   - forgetting a source, and a record the person wrote first;
   - an older database.
 
+## Uncertainty in the answer
+
+Decision: [ADR 0046](../adr/0046-uncertainty-is-drawn-into-the-answer-by-code.md).
+
+- **What it does.** Three new parts, each computed from the records:
+  - **`range`**: the lowest, median and highest reading, how many there are, and the quartiles from four readings on. A range may open a view as its answer.
+  - **`distribution`**: equal bins from the lowest reading to the highest, each with a count; 2 to 8 bins, 5 by default.
+  - **`error_cost`**: for up to three ways of being wrong, named in words, the records each one reads and their figures added up (a fee, the days a promise is late).
+- **Honest values.** No readings, or readings in two units, give no value. A way of being wrong whose records carry no figure shows how many records it read, and no cost.
+- **Vocabulary 2.** The kit's version moved to 2, so the composer is taught the new parts.
+- **Elsewhere.** `show_report` shows each as figures: lowest, median, highest; one bin per figure; one cost per way.
+- **Not yet.** Her replies drop them with a plain reason, and the default layout does not use them. The desktop's report window cannot draw them yet.
+- **Code.**
+  - `report/vocab.py`: the three entries.
+  - `report/validate.py`: their contracts.
+  - `report/compute.py`: `spread`, `binned` and `_side`.
+  - `mcp_views._figures`.
+  - `report/chat.NOT_IN_CHAT`.
+- **Tests.**
+  - `tests/test_report_uncertainty.py`: the arithmetic, values from records, no value from nothing or from two units, costs where the records carry them, the door, a range first, the host's figures and text, and the reply's refusal.
+  - `tests/test_report_question.py` was updated, because a range is now an answer too.
+
 ## Open
 
 - The desktop does not show the question, the refusals, the versions, the marks, rollback, edit or reuse yet.
+- The desktop's report draws `range`, `distribution` and `error_cost` as "This part could not be shown" until `Block.tsx` learns them; her replies and the default layout wait for that too.
 - Versions a pin saved are never pruned.

@@ -2,7 +2,8 @@
 value is read here from the latest revisions, so a figure always traces to a records query.
 
 A count of nothing is a real `count: 0`; a sum or a last reading over no records is absent (the key is
-omitted), never 0.
+omitted), never 0. So is a range, a distribution or a cost at stake (ADR 0046): uncertainty is drawn
+from the records' own figures, and none means no value.
 
 A figure carries its unit (ADR 0042): a money field's currency, or a stat's `unit`. A sum or a series
 adds or draws one unit only: figures in two units (euros and dollars, views and percent) give no value
@@ -16,11 +17,24 @@ due by the end of that day in UTC."""
 
 from __future__ import annotations
 
+import statistics
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from athena import clock
-from athena.contracts import Binding, Block, BlockValue, Card, RecordItem, SeriesPoint, StageCount
+from athena.contracts import (
+    BINS_DEFAULT,
+    BinCount,
+    Binding,
+    Block,
+    BlockValue,
+    Card,
+    RangeValue,
+    RecordItem,
+    SeriesPoint,
+    SideCost,
+    StageCount,
+)
 from athena.money import CURRENCIES
 from athena.records.store import Records
 from athena.report import vocab
@@ -167,6 +181,48 @@ def _items(records: Records, space_id: str, block: Block, now: datetime) -> list
     return items[: int(block["config"].get("limit", vocab.ITEMS_MAX))]
 
 
+def spread(figures: list[float]) -> RangeValue:
+    """The lowest, median and highest of some figures and how many (ADR 0046), with the quartiles from
+    four on (inclusive, the way a spreadsheet's QUARTILE reads them)."""
+    ordered = sorted(figures)
+    out: RangeValue = {
+        "low": ordered[0],
+        "median": statistics.median(ordered),
+        "high": ordered[-1],
+        "n": len(ordered),
+    }
+    if len(ordered) >= 4:
+        q1, _, q3 = statistics.quantiles(ordered, n=4, method="inclusive")
+        out["q1"], out["q3"] = q1, q3
+    return out
+
+
+def binned(figures: list[float], bins: int) -> list[BinCount]:
+    """Equal bins from the lowest figure to the highest, each with how many fall in it; a figure on a
+    boundary goes to the higher bin, and the highest to the last. One bin when every figure is equal."""
+    low, high = min(figures), max(figures)
+    if low == high:
+        return [{"low": low, "high": high, "count": len(figures)}]
+    width = (high - low) / bins
+    counts = [0] * bins
+    for f in figures:
+        counts[min(int((f - low) / width), bins - 1)] += 1
+    edges = [low + i * width for i in range(bins)] + [high]
+    return [{"low": edges[i], "high": edges[i + 1], "count": counts[i]} for i in range(bins)]
+
+
+def _side(records: Records, space_id: str, side: dict[str, Any], now: datetime) -> SideCost:
+    binding: Binding = side["binding"]
+    found = _numbers(records, space_id, binding, now)
+    out: SideCost = {"label": side["label"], "count": len(matching(records, space_id, binding, now))}
+    ok, unit = one_unit([u for _, _, u in found])
+    if found and ok:  # nothing at stake recorded is absent, never 0; two units are never added
+        out["cost"] = sum(v for _, v, _ in found)
+        if unit is not None:
+            out["unit"] = unit
+    return out
+
+
 def value(
     records: Records, space_id: str, block: Block, cards: list[Card], now: datetime | None = None
 ) -> BlockValue:
@@ -184,6 +240,20 @@ def value(
         out["stages"] = stages
     elif kind in ("queue", "list", "thread"):
         out["items"] = _items(records, space_id, block, at)
+    elif kind == "error_cost":
+        out["sides"] = [_side(records, space_id, side, at) for side in block["config"].get("sides", [])]
+    elif binding is not None and kind in ("range", "distribution"):
+        # ADR 0046: no readings, or readings in two units, give no value: never a spread of nothing.
+        found = _numbers(records, space_id, binding, at)
+        ok, unit = one_unit([u for _, _, u in found])
+        if found and ok:
+            readings = [v for _, v, _ in found]
+            if kind == "range":
+                out["range"] = spread(readings)
+            else:
+                out["bins"] = binned(readings, int(block["config"].get("bins", BINS_DEFAULT)))
+            if unit is not None:
+                out["unit"] = unit
     elif binding is not None and kind in ("stat", "trend"):
         agg = binding.get("agg", "series" if kind == "trend" else "count")
         if agg == "count":

@@ -38,6 +38,10 @@ NOT_IN_CHAT: dict[str, str] = {
     "queue": "a queue asks for a verdict on each track, which the project's report does",
     "cards": "what waits for a signature stands in the reply as its own card",
     "callout": "her reply is the words; a callout part only repeats them",
+    # ADR 0046: her window cannot draw these yet; the project's report and other assistants can.
+    "range": "her window cannot draw a range yet; the project's report holds it",
+    "distribution": "her window cannot draw a distribution yet; the project's report holds it",
+    "error_cost": "her window cannot draw what being wrong costs yet; the project's report holds it",
 }
 
 #: Taught before the vocabulary: when the form is right (answer-form-routing), and what it never is.

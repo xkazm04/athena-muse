@@ -61,14 +61,14 @@ def test_the_question_is_kept_in_words_and_a_figure_in_it_is_refused() -> None:
 
 
 def test_the_design_rules_ask_for_a_question_and_the_answer_first() -> None:
-    assert ANSWER_KINDS == ("stat",)
+    assert ANSWER_KINDS == ("stat", "range")  # a range opens a view too (ADR 0046)
     good = check(answer(QUEUE, CARDS), MUSIC).spec
     assert rules(good) == []
     nameless = check(spec(HEAD, QUEUE), MUSIC).spec
     assert rules(nameless) == ["It names no question in words; a view answers one question."]
     late = check(spec(QUEUE, HEAD, question=QUESTION), MUSIC).spec
     assert rules(late) == [
-        "It does not open with its answer: its first part is a queue, and a view opens with a stat."
+        "It does not open with its answer: its first part is a queue, and a view opens with a stat or range."
     ]
     assert len(rules(check(spec(QUEUE, CARDS), MUSIC).spec)) == 2
 
@@ -83,7 +83,7 @@ def test_answer_first_moves_only_the_first_answer() -> None:
 def test_the_composer_is_taught_the_rules_from_the_registry() -> None:
     docs = composer_docs(MUSIC)
     assert "One question per view" in docs and f"at most {QUESTION_MAX} characters" in docs
-    assert "Answer first: the first block is the answer to that question, a `stat`" in docs
+    assert "Answer first: the first block is the answer to that question, a `stat` or `range`" in docs
     assert '"question":' in docs
 
 
@@ -111,7 +111,7 @@ def test_a_composition_that_does_not_open_with_its_answer_is_refused_with_its_dr
     [kept] = compose.rejections(daemon, sid)["rejections"]
     assert kept["question"] == QUESTION
     assert kept["reasons"] == [
-        "It does not open with its answer: its first part is a queue, and a view opens with a stat.",
+        "It does not open with its answer: its first part is a queue, and a view opens with a stat or range.",
         "“Speed”: 'gauge' is not a part the report can show.",
     ]
 

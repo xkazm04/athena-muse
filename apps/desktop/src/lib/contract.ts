@@ -40,7 +40,13 @@ export const CHAT_BLOCKS_MAX = 3;
 export const REPORT_TITLE_MAX = 80;
 export const CALLOUT_MAX = 280;
 export const RECOMPOSE_MIN_S = 3600;
-export const VOCAB = 1;
+/** 2: range, distribution and error_cost (ADR 0046). */
+export const VOCAB = 2;
+/** Bars a distribution draws at most, and by default (ADR 0046). */
+export const BINS_MAX = 8;
+export const BINS_DEFAULT = 5;
+/** Ways of being wrong an error-cost part weighs (ADR 0046). */
+export const SIDES_MAX = 3;
 /** The one question a report answers (ADR 0044), words only. */
 export const QUESTION_MAX = 120;
 /** Refused compositions kept per project, newest first (ADR 0044). */
@@ -187,7 +193,19 @@ export type AgreementState = "proposed" | "agreed" | "declined";
 export type SunoPlan = "free" | "pro" | "premier" | "unknown";
 export type ThreadChannel = "mail_web" | "bio" | "comment";
 export type RenderState = "staged" | "running" | "rendered" | "refused" | "failed";
-export type BlockKind = "stat" | "trend" | "queue" | "pipeline" | "list" | "thread" | "cards" | "callout";
+/** ADR 0046 added range, distribution and error_cost: uncertainty drawn into the answer. */
+export type BlockKind =
+  | "stat"
+  | "trend"
+  | "queue"
+  | "pipeline"
+  | "list"
+  | "thread"
+  | "cards"
+  | "callout"
+  | "range"
+  | "distribution"
+  | "error_cost";
 export type BindingAgg = "count" | "sum" | "last" | "series";
 /** ADR 0045: how a part came to be in its version: arranged for this question, carried unchanged, or the person's edit. */
 export type BlockMade = "composed" | "reused" | "edited";
@@ -2137,15 +2155,43 @@ export interface StageCount {
   label: string;
   count: number;
 }
+/** The spread of the readings a range part reads (ADR 0046). */
+export interface RangeValue {
+  low: number;
+  median: number;
+  high: number;
+  /** Readings it was computed from. */
+  n: number;
+  /** The quartiles, once there are four readings or more. */
+  q1?: number;
+  q3?: number;
+}
+/** One bar of a distribution (the last bar includes `high`). */
+export interface BinCount {
+  low: number;
+  high: number;
+  count: number;
+}
+/** One way of being wrong in an error-cost part (ADR 0046). */
+export interface SideCost {
+  label: string;
+  count: number;
+  /** Omitted when the records carry no figure, never 0. */
+  cost?: number;
+  unit?: string;
+}
 export interface BlockValue {
   count?: number;
   value?: number;
-  /** The records' own unit of `value` or `series` (a currency code for money). */
+  /** The records' own unit of `value`, `series`, `range` or `bins` (a currency code for money). */
   unit?: string;
   series?: SeriesPoint[];
   items?: RecordItem[];
   stages?: StageCount[];
   cards?: Card[];
+  range?: RangeValue;
+  bins?: BinCount[];
+  sides?: SideCost[];
 }
 export interface ReportView {
   spec: ReportSpec;

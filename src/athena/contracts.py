@@ -49,7 +49,10 @@ CHAT_BLOCKS_MAX = 3  # report parts in one chat reply (ADR 0022)
 REPORT_TITLE_MAX = 80
 CALLOUT_MAX = 280
 RECOMPOSE_MIN_S = 3600  # a shape change recomposes at most this often
-VOCAB = 1  # the report's block vocabulary version
+VOCAB = 2  # the report's block vocabulary version (2: range, distribution, error_cost, ADR 0046)
+BINS_MAX = 8  # bars a distribution draws at most (ADR 0046)
+BINS_DEFAULT = 5
+SIDES_MAX = 3  # ways of being wrong an error-cost part weighs (ADR 0046)
 QUESTION_MAX = 120  # the one question a report answers (ADR 0044), words only
 REJECTIONS_KEPT = 20  # refused compositions kept per project, newest first (ADR 0044)
 VERSIONS_KEPT = 10  # unpinned report versions kept per project beside the pinned ones (ADR 0045)
@@ -184,7 +187,20 @@ AgreementState = Literal["proposed", "agreed", "declined"]
 SunoPlan = Literal["free", "pro", "premier", "unknown"]
 ThreadChannel = Literal["mail_web", "bio", "comment"]
 RenderState = Literal["staged", "running", "rendered", "refused", "failed"]
-BlockKind = Literal["stat", "trend", "queue", "pipeline", "list", "thread", "cards", "callout"]
+BlockKind = Literal[
+    "stat",
+    "trend",
+    "queue",
+    "pipeline",
+    "list",
+    "thread",
+    "cards",
+    "callout",
+    # ADR 0046: uncertainty drawn into the answer, every figure computed from records.
+    "range",
+    "distribution",
+    "error_cost",
+]
 BindingAgg = Literal["count", "sum", "last", "series"]
 #: ADR 0045: how a part of the report came to be in its version: arranged by the model for this question,
 #: carried unchanged from an earlier layout (a version, a saved pattern, the default), or changed by the
@@ -2308,14 +2324,45 @@ class StageCount(TypedDict):
     count: int
 
 
+class RangeValue(TypedDict):
+    """The spread of the readings a range part reads (ADR 0046): computed, never drawn by the model."""
+
+    low: float
+    median: float
+    high: float
+    n: int  # readings it was computed from
+    q1: NotRequired[float]  # the quartiles, once there are four readings or more
+    q3: NotRequired[float]
+
+
+class BinCount(TypedDict):
+    """One bar of a distribution: readings from `low` up to `high` (the last bar includes `high`)."""
+
+    low: float
+    high: float
+    count: int
+
+
+class SideCost(TypedDict):
+    """One way of being wrong in an error-cost part (ADR 0046): what the records it reads have at stake."""
+
+    label: str  # the model's words, no digits
+    count: int  # records read
+    cost: NotRequired[float]  # their figures added up; omitted when they carry none, never 0
+    unit: NotRequired[str]
+
+
 class BlockValue(TypedDict):
     count: NotRequired[int]
     value: NotRequired[float]
-    unit: NotRequired[str]  # the records' own unit of `value` or `series` (a currency code for money)
+    unit: NotRequired[str]  # the records' own unit of `value`, `series`, `range` or `bins`
     series: NotRequired[list[SeriesPoint]]
     items: NotRequired[list[RecordItem]]
     stages: NotRequired[list[StageCount]]
     cards: NotRequired[list[Card]]
+    range: NotRequired[RangeValue]  # ADR 0046
+    bins: NotRequired[list[BinCount]]  # ADR 0046, lowest first
+    sides: NotRequired[list[SideCost]]  # ADR 0046, in the part's order
 
 
 class ReportView(TypedDict):

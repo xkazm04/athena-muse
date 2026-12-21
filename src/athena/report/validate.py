@@ -8,10 +8,12 @@ import re
 from typing import Any, NamedTuple
 
 from athena.contracts import (
+    BINS_MAX,
     BLOCKS_MAX,
     CALLOUT_MAX,
     QUESTION_MAX,
     REPORT_TITLE_MAX,
+    SIDES_MAX,
     VOCAB,
     Binding,
     Block,
@@ -209,6 +211,34 @@ def _block(raw: dict[str, Any], kinds: list[RecordKind]) -> Block:
             sb.pop("field", None)
             clean.append({"label": label, "binding": sb})
         out["stages"] = clean
+    elif bk in ("range", "distribution"):
+        # ADR 0046: the spread of one numeric field, computed from records; the binding reads, never adds.
+        _only(config, bk, {"unit", "bins"} if bk == "distribution" else {"unit"})
+        assert b is not None
+        b.pop("agg", None)
+        _numeric(b)
+        if "unit" in config:
+            out["unit"] = _words(config["unit"], "unit", vocab.UNIT_MAX)
+        if "bins" in config:
+            n = config["bins"]
+            if isinstance(n, bool) or not isinstance(n, int) or not 2 <= n <= BINS_MAX:
+                raise _Drop(f"it asks for {n!r} bins; a distribution draws 2 to {BINS_MAX}")
+            out["bins"] = n
+    elif bk == "error_cost":
+        _only(config, bk, {"sides"})
+        sides = config.get("sides")
+        if not isinstance(sides, list) or not 1 <= len(sides) <= SIDES_MAX:
+            raise _Drop(f"an error-cost part weighs 1 to {SIDES_MAX} ways of being wrong")
+        weighed = []
+        for side in sides:
+            if not isinstance(side, dict):
+                raise _Drop("one of its ways of being wrong is not one")
+            label = _words(side.get("label"), "label", vocab.LABEL_MAX)
+            sb = _binding(side.get("binding"), kinds)
+            sb.pop("agg", None)
+            _numeric(sb)
+            weighed.append({"label": label, "binding": sb})
+        out["sides"] = weighed
     else:  # cards, callout
         _only(config, bk, set())
     return block

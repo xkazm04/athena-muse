@@ -139,6 +139,34 @@ def _figures(block: Block, value: BlockValue) -> list[dict[str, Any]]:
         return [{"label": s["label"], "value": s["count"]} for s in value.get("stages") or []]
     if kind == "cards":
         return [{"label": "Waiting for a signature", "value": len(value.get("cards") or [])}]
+    # ADR 0046: the uncertainty parts, every figure computed from records (their unit is the records').
+    if not unit and isinstance(value.get("unit"), str):
+        unit = {"unit": value["unit"]}
+    if kind == "range" and value.get("range"):
+        r = value["range"]
+        spread = [
+            {"label": "Lowest", "value": r["low"], **unit},
+            {"label": "Median", "value": r["median"], **unit},
+            {"label": "Highest", "value": r["high"], **unit},
+            {"label": "Readings", "value": r["n"]},
+        ]
+        if "q1" in r and "q3" in r:
+            spread += [
+                {"label": "Lower quartile", "value": r["q1"], **unit},
+                {"label": "Upper quartile", "value": r["q3"], **unit},
+            ]
+        return spread
+    if kind == "distribution":
+        after = f" {unit['unit']}" if unit else ""
+        return [
+            {"label": f"{_fig(b['low'])} to {_fig(b['high'])}{after}", "value": b["count"]}
+            for b in value.get("bins") or []
+        ]
+    if kind == "error_cost":
+        return [
+            {"label": s["label"], "value": s.get("cost"), **({"unit": s["unit"]} if "unit" in s else {})}
+            for s in value.get("sides") or []
+        ]
     return []
 
 
@@ -181,9 +209,9 @@ def project(view: ReportView, name: str, space_id: str) -> dict[str, Any]:
     return projected
 
 
-def _shown(f: dict[str, Any]) -> str:
+def _shown(f: dict[str, Any], kind: str = "") -> str:
     if f["value"] is None:
-        return "no reading yet"
+        return "nothing at stake in the records" if kind == "error_cost" else "no reading yet"
     return f"{_fig(f['value'])} {f['unit']}" if f.get("unit") else _fig(f["value"])
 
 
@@ -194,7 +222,7 @@ def part_lines(block: Block, value: BlockValue) -> list[str]:
     if block["kind"] == "stat":
         return [f"{block['title']}: {_shown(figures[0])}"]
     lines = [f"{block['title']}:"]
-    lines.extend(f"- {f['label']}: {_shown(f)}" for f in figures)
+    lines.extend(f"- {f['label']}: {_shown(f, block['kind'])}" for f in figures)
     lines.extend(f"- {r}" for r in rows)
     if not figures and not rows:
         lines.append("- nothing yet")

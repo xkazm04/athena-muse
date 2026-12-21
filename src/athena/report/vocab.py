@@ -8,10 +8,13 @@ import json
 from typing import TypedDict, cast, get_args
 
 from athena.contracts import (
+    BINS_DEFAULT,
+    BINS_MAX,
     BLOCKS_MAX,
     CALLOUT_MAX,
     QUESTION_MAX,
     REPORT_TITLE_MAX,
+    SIDES_MAX,
     VOCAB,
     BlockKind,
     RecordKind,
@@ -125,6 +128,44 @@ BLOCKS: dict[BlockKind, BlockSpec] = {
         "in words; it shows nothing without a callout.",
         "needs_binding": False,
         "config": {},
+    },
+    # ADR 0046: uncertainty drawn into the answer, every figure computed from records (report.compute).
+    "range": {
+        "kind": "range",
+        "answers": True,
+        "description": "The spread of one numeric field across the records that match: the lowest, the "
+        "median and the highest reading and how many there are, with the quartiles from four readings "
+        "on. Choose it when one figure would hide how much the readings vary; it may open a view.",
+        "needs_binding": True,
+        "config": {
+            "binding": "a numeric `field` and no `agg`; over stat records the filter names one `metric`",
+            "unit": f"optional; a word for the readings, at most {UNIT_MAX} characters, no digits",
+        },
+    },
+    "distribution": {
+        "kind": "distribution",
+        "answers": False,
+        "description": "How the readings of one numeric field fall into equal bins from the lowest to the "
+        "highest, each bin a count. Choose it to show where most readings lie and how far the rest stray.",
+        "needs_binding": True,
+        "config": {
+            "binding": "a numeric `field` and no `agg`; over stat records the filter names one `metric`",
+            "bins": f"optional; 2 to {BINS_MAX} equal bins (the default {BINS_DEFAULT})",
+            "unit": f"optional; a word for the readings, at most {UNIT_MAX} characters, no digits",
+        },
+    },
+    "error_cost": {
+        "kind": "error_cost",
+        "answers": False,
+        "description": "What being wrong would cost, where the records carry a cost: for each way of being "
+        "wrong you name, the figures at stake in the records it reads (a fee, the days a promise is "
+        "late), added up. Choose it beside an answer the owner will act on; a way whose records carry "
+        "no such figure shows nothing at stake rather than nothing lost.",
+        "needs_binding": False,
+        "config": {
+            "sides": f'1 to {SIDES_MAX} of `{{"label": <a way of being wrong, words, no digits>, '
+            '"binding": <a binding with a numeric `field`>}`; the block itself has no binding',
+        },
     },
 }
 

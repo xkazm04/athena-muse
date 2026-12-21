@@ -3,10 +3,10 @@ are removed, and the report's parts that read only that source go with them, so 
 keeps standing on what was forgotten.
 
 A part "reads only" the source when every record it reads now (the latest revision of each key it
-matches) came from that source. A pipeline loses only the stages that read only it, and goes whole when
-none is left. A part that also reads records from anyone else stays: its figures are computed again
-without the forgotten ones. The report saves a version without those parts first, so a shape change
-that follows does not recompose over them."""
+matches) came from that source. A pipeline (or an error-cost part, ADR 0046) loses only the stages
+(sides) that read only it, and goes whole when none is left. A part that also reads records from
+anyone else stays: its figures are computed again without the forgotten ones. The report saves a
+version without those parts first, so a shape change that follows does not recompose over them."""
 
 from __future__ import annotations
 
@@ -53,13 +53,14 @@ def _without(
     kept: list[Block] = []
     dropped: list[str] = []
     for block in spec["blocks"]:
-        stages = block["config"].get("stages")
-        if block["kind"] == "pipeline" and isinstance(stages, list):
-            left = [s for s in stages if not _only(daemon, space_id, s["binding"], origin)]
+        key = versions.SUBPARTS.get(block["kind"])
+        subs = block["config"].get(key) if key else None
+        if key and isinstance(subs, list):  # a pipeline's stages, an error-cost part's sides
+            left = [s for s in subs if not _only(daemon, space_id, s["binding"], origin)]
             if not left:
                 dropped.append(block["id"])
-            elif len(left) < len(stages):
-                kept.append({**block, "config": {**block["config"], "stages": left}})
+            elif len(left) < len(subs):
+                kept.append({**block, "config": {**block["config"], key: left}})
             else:
                 kept.append(block)
             continue
