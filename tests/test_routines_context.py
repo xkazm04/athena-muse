@@ -161,6 +161,18 @@ def test_put_keeps_the_finds_at_once_by_the_routine(daemon: Daemon) -> None:
     assert (ctx.kept, ctx.cards) == (4, 0)
 
 
+def test_put_names_the_site_it_last_read_as_the_records_origin(daemon: Daemon) -> None:
+    # ADR 0042: a routine's record came from the page it read, named by the site's origin
+    ctx = _ctx(daemon)
+    unread = ctx.put("creator", creator())
+    assert unread is not None and unread["origin"] == {"kind": "site", "ref": ""}
+    trust(daemon, ctx.space_id)
+    with FakeShell(daemon.relay):
+        ctx.read(PAGE)
+    found = ctx.put("track", track())
+    assert found is not None and found["origin"] == {"kind": "site", "ref": ORIGIN}
+
+
 def test_put_keeps_the_persons_verdict_on_a_new_find(daemon: Daemon) -> None:
     ctx = _ctx(daemon)
     first = ctx.put("track", track())

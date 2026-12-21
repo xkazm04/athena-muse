@@ -151,6 +151,11 @@ AccessAct = Literal["sign_in", "check", "skip", "use_moved"]
 RecordKind = Literal["creator", "track", "thread", "agreement", "file", "render", "release", "stat"]
 #: Who wrote a revision.
 RecordBy = Literal["person", "athena", "routine", "daemon"]
+#: Where a revision's facts came from (ADR 0042): a connected account, an app, a web page, one of the
+#: project's files, the person, or the model in conversation.
+OriginKind = Literal["connector", "app", "site", "file", "person", "model"]
+#: What a quantity counts when it is not money (a money quantity's unit is its ISO 4217 code).
+QuantityUnit = Literal["count", "percent", "seconds", "minutes", "hours", "days", "bytes"]
 TrackVerdict = Literal["keep", "pass", "later"]
 AgreementState = Literal["proposed", "agreed", "declined"]
 #: The creator's Suno plan: a free-plan song cannot be licensed for commercial use.
@@ -1883,12 +1888,21 @@ class ThreadBody(TypedDict):
     snippet: NotRequired[str]
 
 
+class Money(TypedDict):
+    """An amount and its currency (ADR 0042). A record never holds an amount without one: `$` alone,
+    or a bare number, is refused rather than assumed."""
+
+    amount: float
+    currency: str  # ISO 4217, upper case (USD, EUR, ...)
+
+
 class AgreementBody(TypedDict):
     creator_key: str  # the record's key
     state: AgreementState
     thread_key: str  # the evidence: the thread it was agreed in
     plan: NotRequired[SunoPlan]
     terms: NotRequired[str]
+    fee: NotRequired[Money]  # what the licence costs, with its currency
 
 
 class FileRecordBody(TypedDict):
@@ -1917,6 +1931,16 @@ class StatBody(TypedDict):
     metric: str
     value: float
     measured_at: str  # when it was read, never a claimed time; key `<metric>@<measured_at>`
+    unit: NotRequired[str]  # a QuantityUnit, or the ISO 4217 code of a money reading; omitted on older ones
+
+
+class RecordOrigin(TypedDict):
+    """Where a revision came from (ADR 0042). `ref` is the source's identity: a connector's id, an app's
+    id, a site's origin (`https://host`), a file's id; empty for the person, the model, or a source that
+    was not named. Two different named sources never revise the same record."""
+
+    kind: OriginKind
+    ref: str
 
 
 class RecordItem(TypedDict):
@@ -1928,6 +1952,7 @@ class RecordItem(TypedDict):
     body: dict[str, Any]
     by: RecordBy
     created: str
+    origin: NotRequired[RecordOrigin]  # omitted on revisions written before origins were kept
 
 
 class RecordList(TypedDict):
@@ -1991,6 +2016,7 @@ class StageCount(TypedDict):
 class BlockValue(TypedDict):
     count: NotRequired[int]
     value: NotRequired[float]
+    unit: NotRequired[str]  # the records' own unit of `value` or `series` (a currency code for money)
     series: NotRequired[list[SeriesPoint]]
     items: NotRequired[list[RecordItem]]
     stages: NotRequired[list[StageCount]]

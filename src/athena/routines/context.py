@@ -77,6 +77,7 @@ class RunContext:
     extra: dict[str, Any] = field(default_factory=dict)  # the host's own bookkeeping
     engine_of: Callable[[], Engine] | None = None  # the host's engine provider; built on first use
     unpriced: int = 0  # calls the engine gave no price for
+    source: str = ""  # the site origin it last read: what it keeps next came from there (ADR 0042)
 
     # --- the engine and the ceiling -----------------------------------------------------------------
 
@@ -147,6 +148,7 @@ class RunContext:
         origin = sites.origin_of(url)
         if not origin:
             raise Partial(f"{url[:120]} is not a web address, so it was not read.")
+        self.source = origin
         host = sites.host_of(origin)
         if not daemon.relay.connected():
             raise Skip("no_browser", "Her browser is not open.")
@@ -232,13 +234,23 @@ class RunContext:
         return found
 
     def put(self, kind: RecordKind, body: dict[str, Any], key: str | None = None) -> RecordItem | None:
-        """Keep a record through the records' own door (records.actions), by the routine: finds at
-        once with the person's track fields kept; any other kind files a card (counted in `cards`).
+        """Keep a record through the records' own door (records.actions), by the routine, from the site
+        it last read: finds at once with the person's track fields kept; any other kind files a card
+        (counted in `cards`).
         Answers the record, or None when it was refused or filed. Counts `kept` when a revision was
         appended."""
         from athena.records.actions import ROUTINE_FINDS, put_as
 
-        done = put_as(self.daemon, self.space_id, kind, body, key=key, by="routine", finds=ROUTINE_FINDS)
+        done = put_as(
+            self.daemon,
+            self.space_id,
+            kind,
+            body,
+            key=key,
+            by="routine",
+            finds=ROUTINE_FINDS,
+            origin={"kind": "site", "ref": self.source},
+        )
         if done.card is not None:
             self.cards += 1
             return None

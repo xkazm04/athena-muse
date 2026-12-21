@@ -134,6 +134,10 @@ export type AccessAct = "sign_in" | "check" | "skip" | "use_moved";
 export type RecordKind = "creator" | "track" | "thread" | "agreement" | "file" | "render" | "release" | "stat";
 /** Who wrote a revision. */
 export type RecordBy = "person" | "athena" | "routine" | "daemon";
+/** Where a revision's facts came from (ADR 0042). */
+export type OriginKind = "connector" | "app" | "site" | "file" | "person" | "model";
+/** What a quantity counts when it is not money (a money quantity's unit is its ISO 4217 code). */
+export type QuantityUnit = "count" | "percent" | "seconds" | "minutes" | "hours" | "days" | "bytes";
 export type TrackVerdict = "keep" | "pass" | "later";
 export type AgreementState = "proposed" | "agreed" | "declined";
 /** The creator's Suno plan: a free-plan song cannot be licensed for commercial use. */
@@ -1696,6 +1700,12 @@ export interface ThreadBody {
   url?: string;
   snippet?: string;
 }
+/** An amount and its currency (ADR 0042); never an amount without one. */
+export interface Money {
+  amount: number;
+  /** ISO 4217, upper case. */
+  currency: string;
+}
 export interface AgreementBody {
   /** The record's key. */
   creator_key: string;
@@ -1704,6 +1714,8 @@ export interface AgreementBody {
   thread_key: string;
   plan?: SunoPlan;
   terms?: string;
+  /** What the licence costs, with its currency. */
+  fee?: Money;
 }
 export interface FileRecordBody {
   /** The record's key; a row in this project's files. */
@@ -1730,6 +1742,13 @@ export interface StatBody {
   value: number;
   /** When it was read, never a claimed time. */
   measured_at: string;
+  /** A QuantityUnit, or the ISO 4217 code of a money reading; omitted on older ones. */
+  unit?: string;
+}
+/** Where a revision came from (ADR 0042): `ref` names the source (a connector, app, site origin or file). */
+export interface RecordOrigin {
+  kind: OriginKind;
+  ref: string;
 }
 export interface RecordItem {
   /** `rec_...`, one per revision. */
@@ -1741,6 +1760,8 @@ export interface RecordItem {
   body: { [field: string]: unknown };
   by: RecordBy;
   created: string;
+  /** Omitted on revisions written before origins were kept. */
+  origin?: RecordOrigin;
 }
 export interface RecordList {
   records: RecordItem[];
@@ -1796,6 +1817,8 @@ export interface StageCount {
 export interface BlockValue {
   count?: number;
   value?: number;
+  /** The records' own unit of `value` or `series` (a currency code for money). */
+  unit?: string;
   series?: SeriesPoint[];
   items?: RecordItem[];
   stages?: StageCount[];

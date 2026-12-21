@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from athena.browser.actions import Dispatched
-from athena.contracts import Card, RecordBy, RecordItem, RecordKind, tool_event
+from athena.contracts import Card, RecordBy, RecordItem, RecordKind, RecordOrigin, tool_event
 from athena.errors import ApiError
 from athena.records.kinds import FINDS, KINDS
 
@@ -65,9 +65,10 @@ TOOLS: dict[str, dict[str, Any]] = {
                         "description": "The record's fields. creator: name, channel_url, followed. "
                         "track: url, title, creator_key, found_at. thread: creator_key, channel "
                         "(mail_web|bio|comment), last_at. agreement: creator_key, state "
-                        "(proposed|agreed|declined), thread_key, plan. file: file_id. render: "
-                        "track_key, state. release: track_key, title, track_url, "
-                        "creator_channel_url, genre, credits. stat: metric, value, measured_at.",
+                        "(proposed|agreed|declined), thread_key, plan, fee ({amount, currency} with "
+                        "an ISO code; $ alone is refused). file: file_id. render: track_key, state. "
+                        "release: track_key, title, track_url, creator_channel_url, genre, credits. "
+                        "stat: metric, value, measured_at, unit.",
                     },
                 },
                 "required": ["kind", "body"],
@@ -218,10 +219,12 @@ def put_as(
     key: str | None = None,
     by: RecordBy = "athena",
     finds: frozenset[RecordKind] = FINDS,
+    origin: RecordOrigin | None = None,
 ) -> Put:
     """The records' one door for a put by Athena or a routine: the project must keep the kind, the
     body is validated and laid over the latest revision (the person's track fields survive), a kind
-    in `finds` is kept at once by `by`, any other files a `record_put` card the person signs."""
+    in `finds` is kept at once by `by` with its `origin` (ADR 0042), any other files a `record_put`
+    card the person signs. A second source or stale evidence is refused in plain words."""
     if kind not in KINDS:
         return Put(refused=f"There is no record kind {str(kind)[:40]!r}; the kinds are {', '.join(KINDS)}.")
     kept = daemon.records.kinds(space_id)
@@ -251,7 +254,10 @@ def put_as(
         before = daemon.records.latest(space_id, kind, key_of)
         if kind == "thread":
             cleaned = {**cleaned, "key": key_of}
-        item = daemon.records.put(space_id, kind, cleaned, by)
+        try:
+            item = daemon.records.put(space_id, kind, cleaned, by, origin)
+        except ApiError as e:
+            return Put(refused=f"Not kept: {e.reason}.")
         appended = not before or before[0]["id"] != item["id"]
         return Put(item=item, appended=appended, label=label)
     card_args: dict[str, Any] = {"kind": kind, "body": cleaned}

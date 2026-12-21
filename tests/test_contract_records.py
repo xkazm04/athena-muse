@@ -17,6 +17,8 @@ ENUMS = (
     "RenderState",
     "BlockKind",
     "BindingAgg",
+    "OriginKind",
+    "QuantityUnit",
 )
 SHAPES = (
     "CreatorBody",
@@ -27,6 +29,8 @@ SHAPES = (
     "RenderBody",
     "ReleaseBody",
     "StatBody",
+    "Money",
+    "RecordOrigin",
     "RecordItem",
     "RecordList",
     "RecordPutBody",

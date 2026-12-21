@@ -5,6 +5,11 @@ is an absent field, unknown fields are dropped, enums and types are checked, and
 be http(s). An address used as a key is normalised (lower-cased scheme and host, no trailing slash),
 so the same page found twice is one record. Whether a `file_id` is a row of the project's files is
 the store's question (it knows the project), not this module's.
+
+Money and units (ADR 0042): an amount is kept as `{amount, currency}` with an ISO 4217 code, and text
+like `€120` is read by `athena.money`; `$` alone, or a bare number, is refused rather than assumed. A
+stat may name its `unit` (a `QuantityUnit` or a currency); a stat read as money text takes its
+currency as its unit.
 """
 
 from __future__ import annotations
@@ -19,6 +24,7 @@ from urllib.parse import urlsplit, urlunsplit
 from athena.contracts import (
     TEXT_MAX,
     AgreementState,
+    QuantityUnit,
     RecordKind,
     RenderState,
     SunoPlan,
@@ -26,6 +32,7 @@ from athena.contracts import (
     TrackVerdict,
 )
 from athena.errors import ApiError
+from athena.money import CURRENCIES, MoneyError, check_currency, parse
 
 #: The kinds Athena may put on her own, as finds (the rest file a card).
 FINDS: frozenset[RecordKind] = frozenset({"creator", "track"})
@@ -35,6 +42,10 @@ KEY_MAX = 512  # a given key (a thread's), and any computed one
 LIST_MAX = 50  # items in a list field (bio links, emails, job ids, reasons)
 EMAIL_MAX = 254
 _EMAIL = re.compile(r"[^@\s<>(),;:\"\[\]]+@[^@\s<>(),;:\"\[\]]+\.[^@\s<>(),;:\"\[\].]+\Z")
+UNITS: tuple[QuantityUnit, ...] = typing.get_args(QuantityUnit)
+#: The field that says how recent a kind's evidence is: a revision older than the one kept is stale and
+#: refused (ADR 0042). A kind not here has no such field (a stat's time is in its key).
+AS_OF: dict[RecordKind, str] = {"thread": "last_at"}
 
 
 class KindSpec(TypedDict):
@@ -98,8 +109,9 @@ CATALOG: dict[RecordKind, KindSpec] = {
             "thread_key": "The thread it was agreed in (the evidence)",
             "plan": "Optional: the creator's plan: free, pro, premier or unknown",
             "terms": "Optional: the terms in plain words",
+            "fee": "Optional: what the licence costs, as amount and currency (an ISO code like USD)",
         },
-        "numeric": [],
+        "numeric": ["fee"],
     },
     "file": {
         "kind": "file",
@@ -142,6 +154,8 @@ CATALOG: dict[RecordKind, KindSpec] = {
             "metric": "What was measured, like views or subscribers",
             "value": "The number read",
             "measured_at": "When it was read (ISO 8601), never a claimed time",
+            "unit": "Optional: what it counts (count, percent, seconds, minutes, hours, days, bytes) or "
+            "the currency code of money",
         },
         "numeric": ["value"],
     },
@@ -288,6 +302,35 @@ def _emails(body: dict[str, Any], name: str) -> list[str] | None:
     return out
 
 
+def _money(body: dict[str, Any], name: str, *, required: bool) -> dict[str, Any] | None:
+    """`{amount, currency}` from an object of the two, or from text that names its currency (`€120`,
+    `120 EUR`); `$` alone or a bare number is refused, never assumed."""
+    value = body.get(name)
+    if value is None:
+        if required:
+            raise _bad(f"{name} is required")
+        return None
+    try:
+        if isinstance(value, dict):
+            amount, currency = parse(value.get("amount"), check_currency(value.get("currency")))
+        else:
+            amount, currency = parse(value, None)
+    except MoneyError as e:
+        raise _bad(f"{name}: {e}") from None
+    return {"amount": amount, "currency": currency}
+
+
+def _unit(body: dict[str, Any]) -> str | None:
+    text = _text(body, "unit", required=False)
+    if text is None:
+        return None
+    if text.lower() in UNITS:
+        return text.lower()
+    if text.upper() in CURRENCIES:
+        return text.upper()
+    raise _bad(f"unit must be one of {', '.join(UNITS)}, or a currency code like USD")
+
+
 def _put(out: dict[str, Any], name: str, value: Any) -> None:
     if value is not None:
         out[name] = value
@@ -342,6 +385,7 @@ def _agreement(b: dict[str, Any]) -> dict[str, Any]:
     }
     _put(out, "plan", _choice(b, "plan", SunoPlan, required=False))
     _put(out, "terms", _text(b, "terms", required=False))
+    _put(out, "fee", _money(b, "fee", required=False))
     return out
 
 
@@ -377,11 +421,24 @@ def _stat(b: dict[str, Any]) -> dict[str, Any]:
     metric = _text(b, "metric", required=True)
     if metric is not None and ("@" in metric or len(metric) > 80):
         raise _bad("metric is a short name without @, like views")
-    return {
+    unit = _unit(b)
+    raw = b.get("value")
+    if isinstance(raw, str):  # money as printed: its currency is its unit, and must agree with one given
+        if unit is not None and unit not in CURRENCIES:
+            raise _bad("value must be a number")
+        try:
+            value, unit = parse(raw, unit)
+        except MoneyError as e:
+            raise _bad(f"value: {e}") from None
+    else:
+        value = _number(b, "value")
+    out: dict[str, Any] = {
         "metric": metric,
-        "value": _number(b, "value"),
+        "value": value,
         "measured_at": _when(b, "measured_at", required=True),
     }
+    _put(out, "unit", unit)
+    return out
 
 
 _VALIDATORS = {
