@@ -1,0 +1,139 @@
+# Build-up - one sentence becomes a project
+
+Built 2026-12-21. Contract: [ADR 0080](../adr/0080-a-project-is-built-up-from-one-sentence-under-one-schema.md). How it asks, locks and
+prunes: [ADR 0091](../adr/0091-the-build-up-engine-asks-locks-and-prunes-by-rule.md). Daemon only: the
+desktop's build-up stage draws it. Design: `docs/concepts/next-gen-ui/` (DESIGN.md "Build-up",
+FRAMEWORK.md).
+
+## What it does
+
+The person says what they need in one sentence. Athena reads it into a profile and a plan, asks at most
+a budget of questions, each of which changes the blueprint the person sees, and builds the project on
+one read-only signature.
+
+| Route | Does |
+|---|---|
+| `POST /buildups` `{sentence, grows?}` | keeps the sentence (`reading`); `grows` names a project to grow |
+| `GET /buildups` | the build-ups not signed yet, newest first |
+| `GET` / `DELETE /buildups/{id}` | the build-up as the wire carries it; abandon one not signed |
+| `POST /buildups/{id}/say` | NDJSON (`start`, `text`, `buildup`, `done`, or `error`): with no body she reads the sentence and writes the plan (again after a stop); `{profile}` reads it again under the person's correction; `{question, text}` reads the person's own words as that answer |
+| `PUT /buildups/{id}/answers/{question}` `{values, note?, payload?}` | an answer, or a change to one; what no longer applies is pruned |
+| `POST .../answers/{question}/decide` / `.../assume` | Decide for me; Not sure yet (flagged, and shown again in the signature) |
+| `POST /buildups/{id}/decide-rest` | every open question takes her suggestion |
+| `POST /buildups/{id}/sign` `{rev}` | builds the project on the revision seen; another revision is `409 review_stale` |
+| `GET /spaces/{id}/workspace` | the workspace spec the signature built |
+
+## How a build-up runs
+
+1. **Reading.** The engine writes the plan under a strict schema (`buildup/reading.py`), with one repair
+   round. The door (`buildup/plan.py`) checks it and applies the framework's rules: the budget by formula
+   (2 to 9), the intake and archetype the evidence admits, the develop path by recurrence, the §8 locks
+   and the gates, a question that changes nothing dropped, the budget as a ceiling (Athena answers the
+   rest herself and says so), and what a connected account reads made required: read, not asked.
+2. **Asking.** Each answer carries its source (`you`, `athena`, `assumed`, `note`, `memory`). A changed
+   answer prunes the answers whose question no longer applies. Each build-up carries the blueprint
+   (sources, panels, outputs, each with its state, and their links), what the last answer changed, what
+   each option would change (`previews`), and Athena's picture: the need, what you get and when, what she
+   does and what you decide, what happens behind the scenes, and her understanding, counted from the
+   answers by source (ADR 0091 §4), not a model's score. A locked option is refused with its rule.
+3. **The signature.** Once every question that applies is answered, the build-up is `ready` and carries
+   one access signature: a read-only grant per source, the checks, the assumptions, the outputs that still
+   wait for a signature. Signing creates the project (or updates the one it grows), keeps its brief,
+   record kinds and workspace spec, makes it active (`space_changed`, `active_space`), and on a real
+   engine composes the first report; a simulated one keeps the default layout.
+4. **Growing.** A build-up that grows a project carries the earlier plan and answers; the answers that
+   still hold come back as `memory`, and only what changed is asked.
+
+A build-up is kept in the daemon's store (`buildups`, `workspaces`), erased with its project and
+included in the export.
+
+## Simulated
+
+The scripted engine replays the 50 golden paths: a sentence that tells one is answered with its plan, and
+any other with a small generic plan. Every reading it streams starts with "(Simulated)". The daemon's
+copy of the paths is `src/athena/buildup/golden.json`; `node scripts/golden_buildup.mjs` writes it from
+the concept and `--check` fails on drift.
+
+## How it was verified
+
+- `tests/test_buildup_golden.py`: each golden sentence passes the door as its golden plan unchanged (the
+  daemon's budget, intake, archetype, develop path, locks and gates agree on all 50); with the plans' own
+  locks and gates removed, the daemon's rules put back 29 of 33 locks and 49 of 80 gates, and add none
+  the paths leave open; the blueprint is `engine.js`'s for every single answer of every path; and every
+  path runs over the routes from the sentence to the workspace, answering in each of the four ways, with
+  every locked option refused with its rule, a stale signature refused and nothing built.
+- `tests/test_buildup_routes.py`: the door's rules on plans written for the case (each §8 rule, a
+  question that changes nothing, the ceiling, connected sources), pruning with `when`, own words,
+  Decide the rest, a corrected profile, an engine that stops (fail closed, then read again), signing,
+  growing, abandoning, payloads, and the first report composed on a real engine only.
+
+## Measures (FRAMEWORK §10)
+
+A scripted walk of each golden path (`python -m athena.buildup.measure`): the sentence is read, the
+person answers the outcome question, and has Athena decide the rest. "Asked" counts the questions that
+applied; "Decide for me" the ones she answered at the person's word; "Athena alone" the ones she answered
+without asking (beyond the budget, or read from a connected account); "Parts" the first sketch and the
+signed workspace. The measures that need people (answers changed after the workspace was built, time to
+the first overview, signatures declined) wait for real use.
+
+| # | Path | Asked / budget | You | Decide for me | Athena alone | Locks | Gates | Grants | Parts |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | release-date | 7 / 7 | 1 | 6 | 0 | 1 | 2 | 6 | 4 → 15 |
+| 2 | art-direction | 4 / 5 | 1 | 3 | 0 | 0 | 1 | 3 | 3 → 10 |
+| 3 | vat-expenses | 7 / 9 | 1 | 6 | 0 | 1 | 1 | 3 | 5 → 13 |
+| 4 | onsite-shortlist | 5 / 9 | 1 | 4 | 0 | 3 | 2 | 4 | 4 → 12 |
+| 5 | sell-flat | 6 / 9 | 1 | 5 | 0 | 0 | 3 | 4 | 5 → 14 |
+| 6 | bug-triage | 4 / 6 | 1 | 3 | 0 | 1 | 1 | 2 | 4 → 8 |
+| 7 | db-upgrade | 6 / 9 | 1 | 5 | 0 | 1 | 2 | 3 | 4 → 13 |
+| 8 | pr-review | 4 / 7 | 1 | 3 | 0 | 1 | 1 | 3 | 4 → 9 |
+| 9 | nightly-import | 3 / 7 | 1 | 2 | 0 | 0 | 1 | 3 | 4 → 10 |
+| 10 | newsletter-topics | 3 / 4 | 1 | 2 | 0 | 0 | 0 | 2 | 3 → 6 |
+| 11 | month-close | 6 / 7 | 1 | 5 | 0 | 1 | 2 | 4 | 6 → 14 |
+| 12 | tax-return | 6 / 8 | 1 | 5 | 0 | 1 | 1 | 4 | 4 → 13 |
+| 13 | monthly-budget | 5 / 5 | 1 | 4 | 0 | 0 | 0 | 2 | 3 → 8 |
+| 14 | mortgage-papers | 5 / 8 | 1 | 4 | 0 | 1 | 1 | 4 | 5 → 11 |
+| 15 | insurance-renewal | 4 / 6 | 1 | 3 | 0 | 0 | 1 | 3 | 5 → 12 |
+| 16 | unpaid-invoices | 5 / 7 | 1 | 4 | 0 | 1 | 1 | 3 | 3 → 11 |
+| 17 | survey-themes | 4 / 5 | 1 | 3 | 0 | 0 | 0 | 2 | 4 → 9 |
+| 18 | literature-review | 4 / 5 | 1 | 3 | 0 | 0 | 0 | 2 | 4 → 7 |
+| 19 | salon-demand | 4 / 5 | 1 | 3 | 0 | 0 | 1 | 3 | 3 → 12 |
+| 20 | manuscript-edit | 5 / 6 | 1 | 4 | 0 | 0 | 1 | 2 | 4 → 10 |
+| 21 | wedding-toast | 2 / 2 | 1 | 1 | 0 | 0 | 0 | 1 | 5 → 6 |
+| 22 | product-launch | 5 / 6 | 1 | 4 | 0 | 1 | 1 | 3 | 4 → 11 |
+| 23 | trade-fair-leads | 5 / 8 | 1 | 4 | 0 | 1 | 3 | 3 | 4 → 12 |
+| 24 | support-inbox | 6 / 7 | 1 | 5 | 0 | 2 | 2 | 2 | 4 → 11 |
+| 25 | cafe-stock | 4 / 6 | 1 | 3 | 0 | 1 | 1 | 4 | 4 → 11 |
+| 26 | staff-rota | 4 / 7 | 1 | 3 | 0 | 1 | 1 | 5 | 4 → 13 |
+| 27 | job-ad | 4 / 6 | 1 | 3 | 0 | 0 | 2 | 2 | 5 → 10 |
+| 28 | first-weeks | 4 / 7 | 1 | 3 | 0 | 0 | 1 | 3 | 5 → 12 |
+| 29 | deposit-dispute | 5 / 9 | 1 | 4 | 0 | 1 | 1 | 4 | 3 → 10 |
+| 30 | data-request | 4 / 8 | 1 | 3 | 0 | 0 | 1 | 2 | 4 → 10 |
+| 31 | launch-privacy | 5 / 8 | 1 | 4 | 0 | 2 | 2 | 3 | 3 → 11 |
+| 32 | appointments | 4 / 5 | 1 | 3 | 0 | 1 | 1 | 3 | 4 → 10 |
+| 33 | claim-appeal | 5 / 9 | 1 | 4 | 0 | 1 | 1 | 4 | 5 → 11 |
+| 34 | parent-care | 6 / 9 | 1 | 5 | 0 | 1 | 3 | 3 | 3 → 11 |
+| 35 | learn-spanish | 4 / 4 | 1 | 3 | 0 | 0 | 0 | 1 | 4 → 8 |
+| 36 | fractions-unit | 5 / 6 | 1 | 4 | 0 | 1 | 1 | 2 | 5 → 11 |
+| 37 | exam-plan | 3 / 3 | 1 | 2 | 0 | 0 | 0 | 3 | 5 → 11 |
+| 38 | kitchen-renovation | 6 / 8 | 1 | 5 | 0 | 0 | 2 | 3 | 4 → 11 |
+| 39 | new-neighbourhood | 5 / 7 | 1 | 4 | 0 | 0 | 1 | 3 | 4 → 11 |
+| 40 | boiler-repair | 4 / 5 | 1 | 3 | 0 | 1 | 1 | 3 | 3 → 9 |
+| 41 | family-trip | 6 / 7 | 1 | 5 | 0 | 2 | 1 | 2 | 6 → 12 |
+| 42 | wedding | 6 / 9 | 1 | 5 | 0 | 2 | 3 | 2 | 4 → 12 |
+| 43 | vegetable-beds | 2 / 2 | 1 | 1 | 0 | 0 | 0 | 2 | 6 → 7 |
+| 44 | half-marathon | 4 / 5 | 1 | 3 | 0 | 1 | 0 | 1 | 4 → 8 |
+| 45 | dinner-plan | 3 / 3 | 1 | 2 | 0 | 0 | 0 | 2 | 6 → 8 |
+| 46 | family-history | 5 / 6 | 1 | 4 | 0 | 0 | 0 | 2 | 5 → 9 |
+| 47 | community-grant | 5 / 7 | 1 | 4 | 0 | 0 | 2 | 3 | 5 → 10 |
+| 48 | food-drive | 4 / 6 | 1 | 3 | 0 | 1 | 2 | 3 | 8 → 11 |
+| 49 | podcast-episode | 4 / 5 | 1 | 3 | 0 | 1 | 1 | 2 | 6 → 12 |
+| 50 | product-video | 3 / 4 | 1 | 2 | 0 | 0 | 0 | 3 | 5 → 10 |
+
+50 paths: 229 questions asked against a budget of 318 (72%); none over its budget: True; 33 locked options, 56 outputs waiting for a signature.
+
+## Open
+
+- The lock and gate lexicon is English; a plan in Arabic is locked only by what the model writes.
+- Registered answer kinds (sort, pick, place, calibrate...) keep their payload as given; their values
+  are still option values.
+- Notion, Slack, WhatsApp and Outlook sources are read, not asked, only once their connectors are built.

@@ -1,0 +1,75 @@
+"""The scripted engine's answers in a build-up (ADR 0091): a golden path replayed, deterministic and
+labelled simulated. The engine recognises the two calls by their headings (reading.py), as it does a
+twin's; whatever it answers still passes the same door as a model's plan."""
+
+from __future__ import annotations
+
+import json
+import re
+from typing import Any
+
+from athena.buildup import golden
+from athena.buildup.reading import GOLDEN_LINE, KEEP_KEY, PLAN_HEADING, WORDS_HEADING
+
+_OPTION = re.compile(r"^- ([a-z][a-z0-9_-]*): (.+?)( \[locked: .*\])?$", re.M)
+_KIND = re.compile(r"^Kind: (\w+)", re.M)
+_SUGGESTED = re.compile(r"^Suggested: (.*)$", re.M)
+_WORD = re.compile(r"[a-z0-9]+")
+
+
+def _words(text: str) -> set[str]:
+    return {w for w in _WORD.findall(text.casefold()) if len(w) > 2}
+
+
+def plan(system: str, sentence: str) -> dict[str, Any]:
+    """The golden path the sentence tells (or, growing a replayed project, its earlier path), else the
+    generic plan; a grown replay keeps every earlier answer but the outcome's: a new round, a new goal."""
+    grows = next(
+        (line[len(GOLDEN_LINE) :].strip() for line in system.splitlines() if line.startswith(GOLDEN_LINE)), ""
+    )
+    path = golden.by_id(grows) if grows else golden.find(sentence)
+    if path is None:
+        out = golden.generic(sentence)
+        out["reading"] = (
+            "(Simulated) No golden path tells this one, so I keep it small: what you get, where I read, "
+            "and what happens after."
+        )
+        return out
+    out = golden.draft(path)
+    out["reading"] = f"(Simulated) This is golden path {path['n']}, told for {path['persona']}."
+    if grows:
+        out[KEEP_KEY] = [q["id"] for q in out["questions"] if q["module"] != "outcome"]
+        out["request"] = " ".join(sentence.split())[:600] or out["request"]
+    return out
+
+
+def words(system: str, said: str) -> dict[str, Any]:
+    """The option whose label shares most words with what the person said (several, for multi), else the
+    suggestion."""
+    kind = m.group(1) if (m := _KIND.search(system)) else "choice"
+    suggest = [v.strip() for v in m.group(1).split(",")] if (m := _SUGGESTED.search(system)) else []
+    heard = _words(said)
+    scored = [
+        (len(heard & _words(label)), value, label)
+        for value, label, locked in _OPTION.findall(system)
+        if not locked
+    ]
+    hits = [s for s in scored if s[0] > 0]
+    if not hits:
+        values = suggest
+    elif kind in ("multi", "sort"):
+        values = [v for _, v, _ in hits]
+    else:
+        values = [max(hits, key=lambda s: s[0])[1]]
+    labels = {v: label for _, v, label in scored}
+    shown = ", ".join(labels.get(v, v) for v in values)
+    return {"values": values, "line": f"(Simulated) I read that as: {shown}."}
+
+
+def answer(system: str, user: str) -> str | None:
+    """The JSON a build-up call is answered with, or None when the call is not a build-up's."""
+    if PLAN_HEADING in system:
+        return json.dumps(plan(system, user), ensure_ascii=False)
+    if WORDS_HEADING in system:
+        return json.dumps(words(system, user), ensure_ascii=False)
+    return None

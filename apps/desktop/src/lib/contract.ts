@@ -4007,7 +4007,7 @@ export interface BuildUpPlan {
   budget: Budget;
   intake: IntakeMode;
   archetype: Archetype;
-  /** in module order; at most `budget.ceiling` */
+  /** in module order; at most `budget.ceiling` are asked, Athena answers any beyond it (ADR 0091) */
   questions: Question[];
   parts: PlanPart[];
   gates: string[];
@@ -4092,6 +4092,8 @@ export interface BuildUp {
   picture?: Picture;
   last?: BuildUpChange;
   signature?: AccessSignature;
+  /** ADR 0091: per question that applies, by option value, what choosing (toggling) it would change */
+  previews?: Record<string, Record<string, BuildUpChange>>;
   carry: CarryLine[];
   grows?: string;
   /** the Reuse playbook it started from (ADR 0081) */
@@ -4116,10 +4118,12 @@ export interface NewBuildUpBody {
   sentence: string;
   grows?: string;
 }
-/** POST /buildups/{id}/say: nothing reads the sentence; `question` and `text` read own words. */
+/** POST /buildups/{id}/say: nothing reads the sentence; `question` and `text` read own words;
+ *  `profile` corrects how she read the request, and she writes the plan again under it (ADR 0091). */
 export interface BuildUpSayBody {
   question?: string;
   text?: string;
+  profile?: Profile;
 }
 /** PUT /buildups/{id}/answers/{question}: an answer or a change to one; answers that no longer apply
  *  are pruned. */

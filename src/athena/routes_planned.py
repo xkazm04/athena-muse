@@ -24,18 +24,7 @@ class Planned(NamedTuple):
     what: str  # what it will do, in plain words, after "builds"
 
 
-_BUILDUP = "buildup-engine"
-
 PLANNED: dict[str, Planned] = {
-    "buildups": Planned(("GET", "POST"), _BUILDUP, "a project from one sentence"),
-    "buildup": Planned(("GET", "DELETE"), _BUILDUP, "a project from one sentence"),
-    "buildup_say": Planned(("POST",), _BUILDUP, "Athena reading the sentence and your own words"),
-    "buildup_answer": Planned(("PUT",), _BUILDUP, "answering and changing an answer"),
-    "buildup_decide": Planned(("POST",), _BUILDUP, "Decide for me"),
-    "buildup_assume": Planned(("POST",), _BUILDUP, "Not sure yet"),
-    "buildup_decide_rest": Planned(("POST",), _BUILDUP, "Decide the rest"),
-    "buildup_sign": Planned(("POST",), _BUILDUP, "the signature that builds the workspace"),
-    "space_workspace": Planned(("GET",), _BUILDUP, "the workspace a signed build-up made"),
     "space_outcome": Planned(("GET",), "develop", "the outcome of a delivered project, with its receipts"),
     "space_develop": Planned(("GET", "POST"), "develop", "grow, reuse or close under one signature"),
     "reuse": Planned(("GET",), "develop", "Reuse playbooks"),

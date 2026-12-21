@@ -36,6 +36,7 @@ from athena.agents import routes as routes_agents
 from athena.app import Daemon
 from athena.apps import routes as routes_apps
 from athena.browser import routes as routes_browser
+from athena.buildup import routes as routes_buildup
 from athena.chores import routes_chores
 from athena.connectors import routes as routes_connectors
 from athena.contracts import VERSION
@@ -123,6 +124,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_people.routes(daemon),  # ADR 0066: a project shared with other people
         *routes_links.routes(daemon),  # connected apps (spark llm-tooling-wiring)
         *routes_voice.routes(daemon),  # hearing the person, reading her words out
+        *routes_buildup.routes(daemon),  # ADR 0080, 0091: a project from one sentence
         *peer_wiring.install(daemon),
         *routes_planned.routes(),  # ADR 0080: last, so a built route always matches first
     ]

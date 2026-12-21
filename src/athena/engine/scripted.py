@@ -525,6 +525,13 @@ def _twin_json(system: str, user: str) -> str | None:
     return json.dumps(answer) if answer is not None else None
 
 
+def _buildup_json(system: str, user: str) -> str | None:
+    """A build-up's JSON call (ADR 0091): a golden path replayed, or the person's words read."""
+    from athena.buildup.scripted import answer  # imported here: the build-up reads through this engine
+
+    return answer(system, user)
+
+
 class ScriptedEngine:
     id: EngineId = "scripted"
     model = "scripted"
@@ -550,8 +557,9 @@ class ScriptedEngine:
                 yield from calls
             yield Usage(input_tokens=prompt, output_tokens=0)
             return
-        answer = None if offered else _twin_json(system, self._last_person(messages))
-        if answer is not None:  # a twin's JSON call: the slips' learning, the rehearsal's parts
+        person = self._last_person(messages)
+        answer = None if offered else (_twin_json(system, person) or _buildup_json(system, person))
+        if answer is not None:  # a twin's or a build-up's JSON call: the slips, the rehearsal, the plan
             yield TextDelta(answer)
             yield Usage(input_tokens=prompt, output_tokens=_words(answer))
             return

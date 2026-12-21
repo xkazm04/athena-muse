@@ -3998,7 +3998,9 @@ class BuildUpPlan(TypedDict):
     budget: Budget
     intake: IntakeMode
     archetype: Archetype
-    questions: list[Question]  # in the framework's module order; at most `budget.ceiling`
+    # in the framework's module order; at most `budget.ceiling` are asked, any beyond it Athena answers
+    # herself (source `athena`, ADR 0091)
+    questions: list[Question]
     parts: list[PlanPart]  # sources, tiles and outputs, each role in its own order
     gates: list[str]  # what always waits for a signature, in plain words
     locks: list[str]  # every rule a locked option names
@@ -4108,6 +4110,10 @@ class BuildUp(TypedDict):
     picture: NotRequired[Picture]  # omitted while reading
     last: NotRequired[BuildUpChange]  # omitted before the first answer
     signature: NotRequired[AccessSignature]  # once ready
+    # ADR 0091: for each question that applies, by option value, what choosing it (toggling it, for
+    # multi) would add, drop and change, and the answers it would prune; omitted while reading and once
+    # signed. The same computation as the blueprint's, so a hover shows what an answer will do.
+    previews: NotRequired[dict[str, dict[str, BuildUpChange]]]
     carry: list[CarryLine]
     grows: NotRequired[str]  # the project it grows, asking only what changed
     reuses: NotRequired[str]  # the Reuse playbook it started from (ADR 0081)
@@ -4140,10 +4146,13 @@ class NewBuildUpBody(TypedDict):
 class BuildUpSayBody(TypedDict):
     """POST /buildups/{id}/say (NDJSON, BuildUpEvent): with nothing, Athena reads the sentence and writes
     the plan (again, after `stopped`); with `question` and `text`, she reads the person's own words as
-    the answer to that question (source `note`)."""
+    the answer to that question (source `note`); with `profile`, the person's correction of how she read
+    the request ("How I read your request"), she writes the plan again under it, keeping the answers
+    that still fit (ADR 0091)."""
 
     question: NotRequired[str]
     text: NotRequired[str]
+    profile: NotRequired[Profile]
 
 
 class AnswerBody(TypedDict):
