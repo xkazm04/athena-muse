@@ -1,0 +1,246 @@
+// Words and figures for the workspace. Nothing here computes a figure: every number is the daemon's, and
+// this only says it in the reader's language (Western digits in Arabic, ADR 0087), with its unit and,
+// for money, its currency. A record's own words (a title, a name) are data and shown as they are.
+
+import type { Binding, BlockValue, RecordBy, RecordItem, RecordKind, RecordOrigin } from "../../lib/contract";
+import { getLocale, t, type MessageKey } from "../locale/t";
+
+const CURRENCY = /^[A-Z]{3}$/;
+
+/** The reader's number format: Western digits in every locale (DESIGN.md). */
+function nf(opts?: Intl.NumberFormatOptions): Intl.NumberFormat {
+  const locale = getLocale();
+  return new Intl.NumberFormat(locale === "ar" ? "ar-u-nu-latn" : locale, opts);
+}
+
+const dtf = (opts: Intl.DateTimeFormatOptions) => {
+  const locale = getLocale();
+  return new Intl.DateTimeFormat(locale === "ar" ? "ar-u-nu-latn" : locale, opts);
+};
+
+/** A plain number, at most two decimals. */
+export function num(n: number): string {
+  return nf({ maximumFractionDigits: Math.abs(n) >= 100 ? 0 : 2 }).format(n);
+}
+
+/** A compact number for a chart's axis (1.2K). */
+export function compact(n: number): string {
+  return nf({ notation: "compact", maximumFractionDigits: 1 }).format(n);
+}
+
+export const isCurrency = (unit: string | undefined): unit is string => !!unit && CURRENCY.test(unit);
+
+const UNIT_WORDS: Record<string, MessageKey> = {
+  percent: "use.unit.percent",
+  seconds: "use.unit.seconds",
+  minutes: "use.unit.minutes",
+  hours: "use.unit.hours",
+  days: "use.unit.days",
+  bytes: "use.unit.bytes",
+};
+
+/**
+ * One figure with its unit: money in its currency, a quantity in its own words, a count bare. `word` is
+ * the part's own word (a stat's `unit`, "views"), said only where the records name no unit (ADR 0060).
+ */
+export function figure(n: number, unit?: string, word?: string): string {
+  if (isCurrency(unit)) {
+    try {
+      return nf({ style: "currency", currency: unit, maximumFractionDigits: Math.abs(n) >= 1000 ? 0 : 2 }).format(n);
+    } catch {
+      return t("use.unit.code", { v: num(n), code: unit });
+    }
+  }
+  if (unit && unit !== "count" && UNIT_WORDS[unit]) return t(UNIT_WORDS[unit]!, { n, v: num(n) });
+  if (unit && unit !== "count") return t("use.unit.word", { v: num(n), word: unit });
+  if (word) return t("use.unit.word", { v: num(n), word });
+  return num(n);
+}
+
+/** The figure a stat part shows, or null when its value has none (a sum or a reading of nothing). */
+export function statFigure(value: BlockValue | undefined, word?: string): string | null {
+  if (!value) return null;
+  if (typeof value.value === "number") return figure(value.value, value.unit, word);
+  if (typeof value.count === "number") return figure(value.count, undefined, word);
+  return null;
+}
+
+/** A day in the reader's locale: "21 Dec". */
+export function day(iso: string | undefined): string {
+  const d = iso ? new Date(iso) : null;
+  if (!d || Number.isNaN(d.getTime())) return "";
+  return dtf({ day: "numeric", month: "short" }).format(d);
+}
+
+/** A day and a time: "21 Dec, 14:02". */
+export function when(iso: string | undefined): string {
+  const d = iso ? new Date(iso) : null;
+  if (!d || Number.isNaN(d.getTime())) return "";
+  return dtf({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
+}
+
+const KIND_WORDS: Record<RecordKind, MessageKey> = {
+  creator: "use.kinds.creator",
+  track: "use.kinds.track",
+  thread: "use.kinds.thread",
+  agreement: "use.kinds.agreement",
+  file: "use.kinds.file",
+  render: "use.kinds.render",
+  release: "use.kinds.release",
+  stat: "use.kinds.stat",
+  request: "use.kinds.request",
+  commitment: "use.kinds.commitment",
+};
+
+/** A record kind as a noun for `n` of it: "track", "tracks". */
+export const kindWord = (kind: RecordKind, n = 2) => t(KIND_WORDS[kind], { n });
+
+/** A record kind counted: "1 track", "3 tracks". */
+export const kindCount = (kind: RecordKind, n: number) => t("use.count", { n, what: kindWord(kind, n) });
+
+const NAME_FIELDS = ["title", "name", "subject", "what", "label", "summary"];
+
+/** A record as a line of words: its title or name, else what the kind says about it, else its key. */
+export function recordName(r: RecordItem): string {
+  for (const k of NAME_FIELDS) {
+    const v = r.body[k];
+    if (typeof v === "string" && v.trim()) return v.trim();
+  }
+  const b = r.body;
+  if (r.kind === "stat" && typeof b.metric === "string") return t("use.record.stat", { metric: b.metric, when: day(str(b.measured_at) ?? r.created) });
+  if (r.kind === "agreement" && typeof b.creator_key === "string") return t("use.record.agreement", { who: handle(b.creator_key) });
+  if (r.kind === "file" && typeof b.track_key === "string") return t("use.record.file", { track: handle(b.track_key) });
+  if (r.kind === "render" && typeof b.track_key === "string") return t("use.record.render", { track: handle(b.track_key) });
+  return handle(r.key);
+}
+
+const str = (v: unknown): string | undefined => (typeof v === "string" && v ? v : undefined);
+
+/** An address as its handle ("@lumen-tide") or its host and path; anything else as it is. */
+export function handle(key: string): string {
+  try {
+    const u = new URL(key);
+    const at = u.pathname.split("/").find((p) => p.startsWith("@"));
+    if (at) return at;
+    const v = u.searchParams.get("v");
+    const rest = u.pathname.replace(/\/+$/, "");
+    return `${u.hostname.replace(/^www\./, "")}${rest}${v ? `?v=${v}` : ""}`;
+  } catch {
+    return key;
+  }
+}
+
+const FIELD_WORDS: Record<string, MessageKey> = {
+  title: "use.field.title",
+  name: "use.field.name",
+  genre: "use.field.genre",
+  verdict: "use.field.verdict",
+  creator_key: "use.field.creator",
+  found_at: "use.field.found",
+  note: "use.field.note",
+  url: "use.field.url",
+  channel_url: "use.field.channel",
+  followed: "use.field.followed",
+  state: "use.field.state",
+  plan: "use.field.plan",
+  terms: "use.field.terms",
+  fee: "use.field.fee",
+  metric: "use.field.metric",
+  value: "use.field.value",
+  unit: "use.field.unit",
+  measured_at: "use.field.measured",
+  last_at: "use.field.last",
+  subject: "use.field.subject",
+  snippet: "use.field.snippet",
+  channel: "use.field.where",
+  track_key: "use.field.track",
+  thread_key: "use.field.thread",
+  file_id: "use.field.file",
+  credits: "use.field.credits",
+  asked_by: "use.field.askedBy",
+  what: "use.field.what",
+  received_at: "use.field.received",
+  status: "use.field.status",
+  due: "use.field.due",
+  promised_by: "use.field.promisedBy",
+  promised_to: "use.field.promisedTo",
+  made_at: "use.field.made",
+  source: "use.field.source",
+  overdue: "use.field.overdue",
+  days_overdue: "use.field.daysOverdue",
+};
+
+/** A body field's name in words; a field the catalog does not name is shown as it is (data). */
+export const fieldWord = (field: string): string => (FIELD_WORDS[field] ? t(FIELD_WORDS[field]!) : field);
+
+/** One field of a body in words: money in its currency, a reading in its unit, times as days. */
+export function fieldValue(r: RecordItem, field: string): string {
+  const v = r.body[field];
+  if (v === undefined || v === null || v === "") return t("use.blank");
+  if (typeof v === "boolean") return v ? t("use.yes") : t("use.no");
+  if (typeof v === "number") return field === "value" ? figure(v, str(r.body.unit)) : num(v);
+  if (typeof v === "object" && !Array.isArray(v)) {
+    const m = v as { amount?: unknown; currency?: unknown };
+    if (typeof m.amount === "number" && typeof m.currency === "string") return figure(m.amount, m.currency);
+    return JSON.stringify(v);
+  }
+  if (Array.isArray(v)) return v.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(", ");
+  const s = String(v);
+  if ((field.endsWith("_at") || field === "due") && !Number.isNaN(new Date(s).getTime())) return s.length > 10 ? when(s) : day(s);
+  if (field.endsWith("_key") || field.endsWith("_url") || field === "url") return handle(s);
+  return s;
+}
+
+const BY_WORDS: Record<RecordBy, MessageKey> = {
+  person: "use.by.person",
+  athena: "use.by.athena",
+  routine: "use.by.routine",
+  daemon: "use.by.daemon",
+  member: "use.by.member",
+};
+export const byWords = (by: RecordBy) => t(BY_WORDS[by]);
+
+const ORIGIN_WORDS: Record<RecordOrigin["kind"], MessageKey> = {
+  connector: "use.origin.connector",
+  app: "use.origin.app",
+  site: "use.origin.site",
+  file: "use.origin.file",
+  person: "use.origin.person",
+  model: "use.origin.model",
+  member: "use.origin.member",
+};
+
+/** Where a revision came from, in words: "the site youtube.example", "you". */
+export function originWords(origin: RecordOrigin | undefined): string {
+  if (!origin) return t("use.origin.unknown");
+  return t(ORIGIN_WORDS[origin.kind], { ref: origin.ref ? handle(origin.ref) : "" }).trim();
+}
+
+/** A filter's condition in words: "verdict: none yet", "followed: yes", "metric: views". */
+function condition(field: string, want: string | boolean | null): string {
+  const value = want === null ? t("use.cond.absent") : typeof want === "boolean" ? (want ? t("use.yes") : t("use.no")) : want;
+  return t("use.cond", { field: fieldWord(field), value });
+}
+
+const AGG_WORDS: Record<NonNullable<Binding["agg"]>, MessageKey> = {
+  count: "use.agg.count",
+  sum: "use.agg.sum",
+  last: "use.agg.last",
+  series: "use.agg.series",
+};
+
+/** What a binding reads, in words: "tracks · verdict: none yet", "stats · metric: views · last value". */
+export function bindingWords(b: Binding | undefined): string | undefined {
+  if (!b) return undefined;
+  const parts = [kindWord(b.kind)];
+  for (const [f, v] of Object.entries(b.filter ?? {})) parts.push(condition(f, v));
+  if (b.agg && b.agg !== "count") parts.push(t(AGG_WORDS[b.agg], { field: b.field ? fieldWord(b.field) : "" }));
+  else if (!b.agg && b.field) parts.push(fieldWord(b.field));
+  return parts.join(" · ");
+}
+
+/** A part's own word for its figure (a stat's or trend's `unit`), when it names one. */
+export function wordOf(config: { [key: string]: unknown } | undefined): string | undefined {
+  const v = config?.unit;
+  return typeof v === "string" && v.trim() ? v.trim() : undefined;
+}

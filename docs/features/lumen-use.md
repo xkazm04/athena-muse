@@ -1,0 +1,66 @@
+# Lumen's Use workspace - a project's report, live, in layers
+
+Built 2026-12-21 (the port's wave 1, the use track). Design: `docs/concepts/next-gen-ui/DESIGN.md`
+("2 Use", "Layers of detail", "The shared bar"). Decision: ADR 0093. The shell around it: [Lumen](lumen.md).
+
+## What it does
+
+A project's Use stage (`#p/<id>/use`) draws its report from the daemon, each part a panel in three
+layers.
+
+- **L0, the overview.** One figure or graphic and one line of words:
+  - a stat's figure with its unit (money in its currency);
+  - a trend's latest reading over its line;
+  - the items of a queue, a list or threads;
+  - a pipeline's stages as bars;
+  - the cards that wait on the person;
+  - the report's note;
+  - a range's median over its spread (lowest, middle half, highest);
+  - a distribution's bins;
+  - what being wrong costs, side by side.
+
+  A line that would be cut steps aside whole, its words kept as the tooltip. A list shows the items
+  that fit and counts the rest.
+- **L1, a panel and its column.** The panel takes the stage. A trend and a distribution gain their axes.
+  The column explains the figure and shows all of its data: a lead, the stats, then the records behind
+  the figure, newest first, each with its own figure. A pipeline's column and an error cost's column
+  read one stage or side at a time. A queue's tracks take a verdict there (keep, later, pass). Resting on
+  a record ties it to the figure with a thread of light.
+- **L2, one record.** Every field as it stands now, with money in its currency and readings in their
+  unit. Also who wrote it, where its facts came from, and every revision before it with what changed.
+- **States.** Reading (dashed outlines), refused (with Try again), empty (in the part's own words) and
+  partly shown (a part without figures while the rest of the report stands).
+- **Pointing.** Every figure, chart mark, list item and record row carries `data-ref`, so Alt+click adds
+  it to the question.
+
+## How it works
+
+- `src/lumen/use/register.ts` registers the stage and a renderer for every kind (`registerBlock`). It is
+  called from `src/lumen/stages.tsx`.
+- `parts.tsx` holds the renderers and `stateOf`. `charts.tsx` draws the charts in SVG at the measured
+  size. `fit.tsx` holds the fit rules. `records.tsx` holds the records behind a figure and the record
+  card. `format.ts` says figures, units, currencies and fields through `t()`.
+- `POST /spaces/{id}/report/evidence` (`src/athena/report/evidence.py`) answers the records a binding
+  reads now, with the same matching as the figure, newest first, at most 60, with a total.
+
+## Verified
+
+- `tests/test_report_evidence.py` checks the following:
+  - a count lists what it counts;
+  - readings come newest first with their figures and units;
+  - money keeps its currency;
+  - an overdue request carries its days;
+  - the cap with its total;
+  - refusals come in plain words.
+- `src/lumen/use/use.test.tsx` checks the following:
+  - every kind is drawn on real values;
+  - a part's state comes from its value;
+  - the column reads the evidence and retries on a refusal;
+  - a record shows its revisions, origin and currency;
+  - Arabic keeps Western digits.
+- `src/lumen/shell/shell.test.tsx` walks L0, L1 and L2 and back with Escape.
+
+## Open
+
+- The older report page (`Block.tsx`) still draws `range`, `distribution` and `error_cost` as "could not
+  be shown".

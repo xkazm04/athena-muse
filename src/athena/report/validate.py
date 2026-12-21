@@ -309,6 +309,18 @@ def check(raw: Any, kinds: list[RecordKind], name: str = "") -> Checked:
     return Checked(spec, reasons, False, None)
 
 
+def binding(raw: Any, kinds: list[RecordKind]) -> Binding:
+    """One binding through the same door a part's binding passes (ADR 0093: the records behind a figure),
+    a named field a figure the kind keeps; or ApiError with the reason in plain words."""
+    try:
+        out = _binding(raw, kinds)
+        if out.get("field") is not None:
+            _numeric(out)
+    except _Drop as e:
+        raise ApiError("bad_request", f"that figure's records cannot be read: {e}") from None
+    return out
+
+
 def asked(raw: Any) -> str:
     """A question the person names (ADR 0045), in words, or ApiError in plain words."""
     if not isinstance(raw, str) or not raw.strip():

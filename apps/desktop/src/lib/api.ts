@@ -101,6 +101,9 @@ import {
   type BundleExportBody,
   type BundleImportBody,
   type ComposeBody,
+  type Binding,
+  type Evidence,
+  type EvidenceBody,
   type ComposerDraft,
   type ComposerDraftBody,
   type CoreRecallBody,
@@ -466,6 +469,9 @@ export const rollbackReport = (id: string, version: number) =>
 export const editReport = (id: string, spec: ReportSpec) =>
   request<ReportView>("PUT", path(ROUTES.space_report_spec, { id }), { spec } satisfies ReportEditBody);
 export const reportPatterns = (id: string) => request<ReportPatternList>("GET", path(ROUTES.space_report_patterns, { id }));
+/** The records behind a figure (ADR 0093): what a part's, a stage's or a side's binding reads now. */
+export const reportEvidence = (id: string, binding: Binding) =>
+  request<Evidence>("POST", path(ROUTES.space_report_evidence, { id }), { binding } satisfies EvidenceBody);
 export const reportRejections = (id: string) =>
   request<ReportRejectionList>("GET", path(ROUTES.space_report_rejections, { id }));
 /** A part she showed in a reply (ADR 0022), pinned onto the project's report. */

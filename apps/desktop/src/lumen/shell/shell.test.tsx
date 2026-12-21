@@ -94,6 +94,8 @@ beforeEach(() => {
   resetTurn();
   vi.mocked(api.spaceReport).mockResolvedValue(FIXTURE);
   vi.mocked(api.spaceRecords).mockResolvedValue([track("rec_1", "Night drive"), track("rec_2", "Rain on tin")]);
+  vi.mocked(api.reportEvidence).mockResolvedValue({ items: [{ record: track("rec_1", "Night drive") }, { record: track("rec_2", "Rain on tin") }], total: 2, region_rev: 1 });
+  vi.mocked(api.recordHistory).mockImplementation(async (id) => [track(id, id === "rec_1" ? "Night drive" : "Rain on tin")]);
   vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));
   vi.mocked(api.cards).mockResolvedValue([]);
 });
@@ -179,7 +181,7 @@ describe("Lumen in the booted app", () => {
     expect(within(crumbs).getByRole("button", { name: "Overview" })).toBeTruthy();
     const column = screen.getByRole("complementary", { name: "About Tracks waiting for you" });
     const row = await within(column).findByRole("button", { name: /Night drive/ });
-    expect(api.spaceRecords).toHaveBeenCalledWith("spc_a", "track");
+    expect(api.reportEvidence).toHaveBeenCalledWith("spc_a", expect.objectContaining({ kind: "track" }));
 
     await act(async () => void fireEvent.click(row));
     const record = screen.getByRole("region", { name: "Night drive" });

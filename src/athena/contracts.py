@@ -79,6 +79,7 @@ VOCAB = 2  # the report's block vocabulary version (2: range, distribution, erro
 BINS_MAX = 8  # bars a distribution draws at most (ADR 0046)
 BINS_DEFAULT = 5
 SIDES_MAX = 3  # ways of being wrong an error-cost part weighs (ADR 0046)
+EVIDENCE_MAX = 60  # records one answer about a figure lists; its total counts them all (ADR 0093)
 QUESTION_MAX = 120  # the one question a report answers (ADR 0044), words only
 REJECTIONS_KEPT = 20  # refused compositions kept per project, newest first (ADR 0044)
 VERSIONS_KEPT = 10  # unpinned report versions kept per project beside the pinned ones (ADR 0045)
@@ -3143,6 +3144,31 @@ class SourceForgotten(TypedDict):
     version: NotRequired[int]  # the report version saved without them, when one was
 
 
+class EvidenceBody(TypedDict):
+    """`POST .../report/evidence` (ADR 0093): the binding of a report part, of one of its stages or sides,
+    or of a part she showed in a reply."""
+
+    binding: Binding
+
+
+class EvidenceItem(TypedDict):
+    """One record a figure reads, and what it gives the figure when the binding names a field."""
+
+    record: RecordItem
+    figure: NotRequired[float]  # its figure in that field; omitted when it holds none
+    unit: NotRequired[str]  # the figure's own unit (a currency code for money)
+    computed: NotRequired[dict[str, Any]]  # read-time fields (`overdue`, `days_overdue`)
+
+
+class Evidence(TypedDict):
+    """The records behind a figure (ADR 0093): the latest revision of each key the binding matches now,
+    newest reading first, at most EVIDENCE_MAX; `total` counts them all."""
+
+    items: list[EvidenceItem]
+    total: int
+    region_rev: int
+
+
 class ReportRejection(TypedDict):
     """A composition the door refused whole (ADR 0044): not a report, nothing showable, no question, or
     not answer-first. Kept so the person and the next composition can read why; the last good report
@@ -4339,6 +4365,7 @@ ROUTES = {
     "space_report_rollback": "/spaces/{id}/report/versions/{version}/rollback",
     "space_report_spec": "/spaces/{id}/report/spec",
     "space_report_patterns": "/spaces/{id}/report/patterns",
+    "space_report_evidence": "/spaces/{id}/report/evidence",
     "space_records_forget": "/spaces/{id}/records/forget",
     "space_report_pin_part": "/spaces/{id}/report/pin-part",
     "space_report_share": "/spaces/{id}/report/share",

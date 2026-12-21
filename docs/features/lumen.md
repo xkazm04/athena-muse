@@ -20,10 +20,9 @@ A project opens in Lumen, from the projects list or the bar's Lumen button, at `
   the breadcrumb "Overview › Name" and a column beside it; L2 a record in that column. Escape steps back
   one layer. Every panel reserves a dashed outline before its data arrives, and says reading, empty,
   refused (with Try again) or partly shown.
-- **Use, live.** The project's report from the daemon, each part a panel: its kind and figure, labelled
-  as a placeholder until the workspace draws it; at L1 what it binds, how it came to be and its records,
-  each opening at L2. An empty report offers "Ask Athena to arrange it"; a project that keeps no records
-  says so.
+- **Use, live.** The project's report from the daemon, each part a panel in three layers, drawn by the
+  Use workspace ([lumen-use.md](lumen-use.md)). An empty report offers "Ask Athena to arrange it"; a
+  project that keeps no records says so.
 - **Build-up, Develop and the setup** are drawn as planned stages: what each will be, why it is not here
   yet, and where its work is done today.
 - **The dock.** The question box (`/` focuses it) streams her turn from `/run` with the project's id;
