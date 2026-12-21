@@ -374,7 +374,8 @@ def test_answering_a_conversation_they_started_is_a_reply_not_first_contact(
     # Gmail first messages wait (Assist); replies may go alone (Auto at 80). A thread the other side
     # opened is answered as a reply, even though the twin has not written in it yet.
     twin_id = live_twin(world, engine)
-    world.threads[THREAD] = [theirs("m1", ASKED)]
+    # the draft says "Friday": the conversation they started must say it too, or the claim waits (ADR 0037)
+    world.threads[THREAD] = [theirs("m1", f"Could you feature my track on Friday? {ASKED}")]
     mission = start(world, twin_id)
     turn = mission["turns"][-1]
     assert turn["kind"] == "reply" and turn["decision"] == "sent_alone"

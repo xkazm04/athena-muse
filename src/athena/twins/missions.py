@@ -4,7 +4,10 @@ A mission lives on a Gmail thread, or starts one: `thread` is then the one addre
 to. `run` is the one runner, called right after a mission is made and by the poller. It reads the
 thread and, when the other side spoke last and nothing waits on the person, judges where the
 conversation stands and drafts the next message under the voice compiler toward the goal. Risks the
-code finds lead the model's and cannot be cleared; every draft is ruled by `decide()`:
+code finds lead the model's and cannot be cleared: the never lines, and every claim of the draft (an
+amount, a promise, a commitment, a date, an address or link, the recipient) that neither the
+conversation nor the person's own words ground (`claims`, ADR 0037). Every draft is ruled by
+`decide()`:
 
 - `sent_alone`: it goes in-thread through Gmail's any-recipient door (ADR 0008) and leaves a mission
   turn with its facts. The draft's model call is its ledger row, on surface `twin`.
@@ -69,11 +72,11 @@ from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.gate import SetAside
-from athena.twins import catalogue, grants, view
+from athena.twins import catalogue, claims, grants, view
 from athena.twins.decide import DraftFacts, Ruling, decide, level
 from athena.twins.human import asks_for_human
 from athena.twins.reach import own_words
-from athena.twins.rehearse import DRAFT_RULES, GOAL_MAX, MISSION_PREFIX, code_risks, merged
+from athena.twins.rehearse import DRAFT_RULES, GOAL_MAX, MISSION_PREFIX, code_risks, merged, sources
 from athena.twins.setup import cut
 from athena.twins.voice import compile_voice
 
@@ -389,6 +392,8 @@ def _answer(
     if not text:
         raise EngineError("The twin wrote nothing")
     found, _ = code_risks(nevers, their_last, text)
+    found += _steered([m.text for m in messages if not is_mine(m, account_of(daemon))])
+    found += claims.unsupported(text, _grounds(daemon, twin_id, mission, messages), to=mission["_to"])
     risks = merged(found, drafted.get("risks"))
     confidence = _percent(drafted.get("confidence"))
     channel = channel_of(daemon, twin_id, "gmail")
@@ -559,6 +564,25 @@ def _in_sent(daemon: Daemon, key: str, to: str) -> dict[str, str] | None:
             "Gmail did not confirm an earlier try, and your Sent mail could not be checked for it, so "
             "nothing was sent.",
         ) from None
+
+
+def _steered(theirs: list[str]) -> list[str]:
+    """The risk line when the other side's messages instruct the twin (ADR 0037). Read whole, quoted
+    history too: the model reads it whole, so an instruction dressed as a quote counts."""
+    return claims.steering(theirs)
+
+
+def _grounds(
+    daemon: Daemon, twin_id: str, mission: dict[str, Any], messages: list[ThreadMessage]
+) -> claims.Grounds:
+    """What a draft's claims may rest on (ADR 0037): the person's own words (the goal, the facts
+    they keep, their picked pages' titles, their messages in the conversation) and the whole
+    conversation with the addresses it names."""
+    account = account_of(daemon)
+    mine = sources(daemon, twin_id, str(mission.get("goal", "")))
+    mine += [m.text for m in messages if is_mine(m, account)]
+    people = [addr for m in messages for _, addr in getaddresses([m.sender, m.to]) if addr]
+    return claims.grounds(mine, [m.text for m in messages], people)
 
 
 def _ask(daemon: Daemon, engine: Engine, space_id: str, system: str, user: str, key: str) -> dict[str, Any]:
@@ -750,7 +774,10 @@ def _outcome(daemon: Daemon, twin_id: str, space_id: str, mission: dict[str, Any
     channel = channel_of(daemon, twin_id, "notion")
     live = twins.row(twin_id)["state"] == "live"
     now = clock_now()
-    ruling = decide(channel, DraftFacts(kind="reply", confidence=sure, risks=()), twin_live=live, now=now)
+    # a conversation that instructs the twin files its outcome only with the person's signature
+    steered = _steered([t["text"] for t in twins.rows("turns", mission["id"]) if t.get("side") == "other"])
+    facts = DraftFacts(kind="reply", confidence=sure, risks=tuple(steered))
+    ruling = decide(channel, facts, twin_live=live, now=now)
     if ruling.decision == "sent_alone":  # one send of Notion's signed limit (ADR 0036)
         ended = grants.take(daemon, twin_id, "notion", now)
         ruling = ruling if ended is None else Ruling("waits", ended)
@@ -775,7 +802,7 @@ def _outcome(daemon: Daemon, twin_id: str, space_id: str, mission: dict[str, Any
         "chore": preset.id,
         "row": row,
         "confidence": sure,
-        "risks": [],
+        "risks": steered,
         "reason": ruling.reason,
     }
     if level(channel, "reply") == "auto":

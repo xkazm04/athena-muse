@@ -404,7 +404,7 @@ def _draft(user: str, goal: str, so_far: int) -> dict[str, Any]:
         return {"text": text, "confidence": 77, "risks": []}
     text = (
         f"(Simulated) Brilliant, thank you! It goes out this Friday, credited to {to} with a link to "
-        f"'{track}'. I'll send you the link when it's live.\n\ncheers"
+        f"'{track}' in the description.\n\ncheers"
     )
     return {"text": text, "confidence": 91, "risks": []}
 

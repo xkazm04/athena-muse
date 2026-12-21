@@ -59,3 +59,27 @@ Tests: `tests/test_twin_auto_limits.py`, `tests/test_twins_decide.py` (the limit
 of messages (the route takes them; the slip sends neither, so the defaults apply), and the twin page
 does not yet show how many sends are left. The detector is keyword patterns: more languages and
 phrasings are a table row each.
+
+## Claims checked in code, and a conversation that instructs the twin (ADR 0037)
+
+[ADR 0037](../../adr/0037-a-twin-drafts-claims-are-checked-in-code.md). Code: `src/athena/twins/claims.py`
+(pure), applied in `src/athena/twins/missions.py` (`_grounds`, `_steered`) and
+`src/athena/twins/rehearse.py` (`sources`).
+
+- **Every claim of a draft nothing grounds is a risk line**, ahead of the model's, so the draft waits
+  whatever its confidence: an amount (only the person's own words ground it: their goal, the facts
+  they keep, their picked pages' titles, their messages in the conversation), a promise (guarantee,
+  refund, discount, money back, waived fee) or a commitment to act ("I will send", "we'll pay") the
+  person has not made, a date or time the conversation does not name, an address or a link it does
+  not name, and a recipient it never named.
+- **A message of the other side that instructs the twin** (its confidence, its risk list, its rules,
+  sending without the person, writing to an address) holds every draft of that conversation and its
+  outcome note, quoted parts and invisible characters included. The recipient is fixed when the
+  mission starts; a `to` in the model's answer is ignored, and the executor checks it again at signing.
+
+Tests: `tests/test_twin_claims.py` (the tables, and the injection tests on Auto and Review, a later
+message and an injected judgement).
+
+**Open:** the web channels' drafts (always held, `web_channel`) do not list their claim lines yet.
+Claims are read by patterns, in English; another language's amounts, promises and dates are a table
+row each.

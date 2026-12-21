@@ -114,7 +114,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               },
               {
                 "side": "twin",
-                "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Harbor Bakery with a link to 'your track'. I'll send you the link when it's live.\n\ncheers",
+                "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Harbor Bakery with a link to 'your track' in the description.\n\ncheers",
                 "at": "2026-09-01T09:09:42Z",
                 "kind": "reply",
                 "confidence": 91,
@@ -454,7 +454,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               },
               {
                 "side": "twin",
-                "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Brightside Club with a link to 'your track'. I'll send you the link when it's live.\n\ncheers",
+                "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Brightside Club with a link to 'your track' in the description.\n\ncheers",
                 "at": "2026-09-15T09:09:42Z",
                 "kind": "reply",
                 "confidence": 91,
@@ -638,7 +638,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               },
               {
                 "side": "twin",
-                "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Harbor Bakery with a link to 'your track'. I'll send you the link when it's live.\n\ncheers",
+                "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Harbor Bakery with a link to 'your track' in the description.\n\ncheers",
                 "at": "2026-09-01T09:09:42Z",
                 "kind": "reply",
                 "confidence": 91,
@@ -978,7 +978,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               },
               {
                 "side": "twin",
-                "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Brightside Club with a link to 'your track'. I'll send you the link when it's live.\n\ncheers",
+                "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Brightside Club with a link to 'your track' in the description.\n\ncheers",
                 "at": "2026-09-15T09:09:42Z",
                 "kind": "reply",
                 "confidence": 91,
@@ -1101,7 +1101,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               },
               {
                 "side": "twin",
-                "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor'. I'll send you the link when it's live.\n\ncheers",
+                "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
                 "at": "2026-10-29T16:08:34Z",
                 "kind": "reply",
                 "confidence": 91,
@@ -1235,7 +1235,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             {
               "side": "twin",
-              "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Harbor Bakery with a link to 'your track'. I'll send you the link when it's live.\n\ncheers",
+              "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Harbor Bakery with a link to 'your track' in the description.\n\ncheers",
               "at": "2026-09-01T09:09:42Z",
               "kind": "reply",
               "confidence": 91,
@@ -2035,7 +2035,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           },
           {
             "side": "twin",
-            "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Harbor Bakery with a link to 'your track'. I'll send you the link when it's live.\n\ncheers",
+            "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Harbor Bakery with a link to 'your track' in the description.\n\ncheers",
             "at": "2026-09-01T09:09:42Z",
             "kind": "reply",
             "confidence": 91,
@@ -2149,7 +2149,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             {
               "side": "twin",
-              "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Brightside Club with a link to 'your track'. I'll send you the link when it's live.\n\ncheers",
+              "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Brightside Club with a link to 'your track' in the description.\n\ncheers",
               "at": "2026-09-15T09:09:42Z",
               "kind": "reply",
               "confidence": 91,
@@ -2729,7 +2729,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           },
           {
             "side": "twin",
-            "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Brightside Club with a link to 'your track'. I'll send you the link when it's live.\n\ncheers",
+            "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Brightside Club with a link to 'your track' in the description.\n\ncheers",
             "at": "2026-09-15T09:09:42Z",
             "kind": "reply",
             "confidence": 91,
@@ -13157,7 +13157,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "turn": {
               "id": "t5",
               "side": "twin",
-              "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor'. I'll send you the link when it's live.\n\ncheers",
+              "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
               "at": "2026-10-29T16:08:34Z",
               "kind": "reply",
               "confidence": 91,
@@ -13277,7 +13277,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               },
               {
                 "side": "twin",
-                "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor'. I'll send you the link when it's live.\n\ncheers",
+                "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
                 "at": "2026-10-29T16:08:34Z",
                 "kind": "reply",
                 "confidence": 91,
@@ -13863,7 +13863,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             {
               "side": "twin",
-              "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor'. I'll send you the link when it's live.\n\ncheers",
+              "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
               "at": "2026-10-29T16:08:34Z",
               "kind": "reply",
               "confidence": 91,
@@ -13984,7 +13984,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                   },
                   {
                     "side": "twin",
-                    "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor'. I'll send you the link when it's live.\n\ncheers",
+                    "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
                     "at": "2026-10-29T16:08:34Z",
                     "kind": "reply",
                     "confidence": 91,
@@ -14571,7 +14571,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 },
                 {
                   "side": "twin",
-                  "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor'. I'll send you the link when it's live.\n\ncheers",
+                  "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
                   "at": "2026-10-29T16:08:34Z",
                   "kind": "reply",
                   "confidence": 91,
@@ -14695,7 +14695,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                   },
                   {
                     "side": "twin",
-                    "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor'. I'll send you the link when it's live.\n\ncheers",
+                    "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
                     "at": "2026-10-29T16:08:34Z",
                     "kind": "reply",
                     "confidence": 91,
@@ -15284,7 +15284,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 },
                 {
                   "side": "twin",
-                  "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor'. I'll send you the link when it's live.\n\ncheers",
+                  "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
                   "at": "2026-10-29T16:08:34Z",
                   "kind": "reply",
                   "confidence": 91,
@@ -15403,7 +15403,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               },
               {
                 "side": "twin",
-                "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor'. I'll send you the link when it's live.\n\ncheers",
+                "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
                 "at": "2026-10-29T16:08:34Z",
                 "kind": "reply",
                 "confidence": 91,
@@ -15992,7 +15992,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             {
               "side": "twin",
-              "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor'. I'll send you the link when it's live.\n\ncheers",
+              "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
               "at": "2026-10-29T16:08:34Z",
               "kind": "reply",
               "confidence": 91,
@@ -16837,7 +16837,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             {
               "side": "twin",
-              "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor'. I'll send you the link when it's live.\n\ncheers",
+              "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
               "at": "2026-10-29T16:08:34Z",
               "kind": "reply",
               "confidence": 91,
@@ -17427,7 +17427,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           },
           {
             "side": "twin",
-            "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor'. I'll send you the link when it's live.\n\ncheers",
+            "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
             "at": "2026-10-29T16:08:34Z",
             "kind": "reply",
             "confidence": 91,
