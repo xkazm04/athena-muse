@@ -10,6 +10,11 @@ Money and units (ADR 0042): an amount is kept as `{amount, currency}` with an IS
 like `€120` is read by `athena.money`; `$` alone, or a bare number, is refused rather than assumed. A
 stat may name its `unit` (a `QuantityUnit` or a currency); a stat read as money text takes its
 currency as its unit.
+
+Times (ADR 0061): a record keeps a time as it was written, and it is compared as the instant it names
+(`instant`): `10:00+02:00` is earlier than `09:30Z`. A time is kept only inside the range the code
+computes in, EARLIEST to LATEST in UTC: a due date is read up to a day later (a date alone is due by
+the end of its day), and a calendar that ends in year 9999 has no day after 9999-12-31.
 """
 
 from __future__ import annotations
@@ -17,7 +22,7 @@ from __future__ import annotations
 import math
 import re
 import typing
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any, NotRequired, TypedDict
 from urllib.parse import urlsplit, urlunsplit
 
@@ -51,6 +56,24 @@ AS_OF: dict[RecordKind, str] = {"thread": "last_at"}
 #: Kinds keyed by the short name their writer gives (`body["key"]`), as a conversation is; each has a
 #: fallback in `key_of` when none is given.
 NAMED_KEY: frozenset[RecordKind] = frozenset({"thread", "request", "commitment"})
+#: The instants a record's time may name (ADR 0061), in UTC: a day inside each end of the calendar the
+#: code computes in, so a day added to a due date, or a zone read in UTC, never leaves it.
+EARLIEST = datetime(1, 1, 2, tzinfo=UTC)
+LATEST = datetime(9999, 12, 30, 23, 59, 59, 999999, tzinfo=UTC)
+
+
+def instant(text: str) -> datetime | None:
+    """An ISO 8601 time as the instant it names, in UTC: one without a zone is read as UTC, a date alone
+    as the start of its day. None when it is not a time, or names one outside EARLIEST to LATEST."""
+    try:
+        when = datetime.fromisoformat(text.strip())
+    except (AttributeError, TypeError, ValueError):
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=UTC)
+    if not EARLIEST <= when <= LATEST:  # compared before it is moved to UTC, which could overflow
+        return None
+    return when.astimezone(UTC)
 
 
 class KindSpec(TypedDict):
@@ -282,6 +305,10 @@ def _when(body: dict[str, Any], name: str, *, required: bool) -> str | None:
         datetime.fromisoformat(text)
     except ValueError:
         raise _bad(f"{name} must be a date and time like 2026-11-01T12:00:00Z") from None
+    if instant(text) is None:  # ADR 0061: a time the code cannot count from or to
+        raise _bad(
+            f"{name} must be a date from {EARLIEST.date().isoformat()} to {LATEST.date().isoformat()} (UTC)"
+        )
     return text
 
 

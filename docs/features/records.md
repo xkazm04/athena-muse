@@ -70,6 +70,7 @@ Keys and writing:
   - a block may add `days_overdue`, in days (`BlockValue.unit` is `days`);
   - a list cannot show them, and they never enter a body.
 - `value(..., now)` takes the time. Without one it reads `clock.now()`.
+- **Times are instants** ([ADR 0061](../adr/0061-complete-records-and-fast-lists.md)). A record's times are compared as the instant they name (`records.kinds.instant`): `10:00+02:00` comes before `09:30Z` in a last reading, a series, the conversations and pending's overdue items. A time is kept only from 0001-01-02 to 9999-12-30 (UTC), where the overdue arithmetic cannot overflow: `9999-12-31` is refused in words, and one kept before reads as no due date. `tests/test_records_instants.py` covers the order everywhere, the edges of the range, the refusals and a due date kept before the rule.
 - The default layout of a project keeping either kind counts those overdue ("Requests overdue", "Promises overdue") beside the plain count.
 
 **Tests:** `tests/test_records_requests.py` covers the rule at the edges, the keys, the refusals, a signed promise, the report's counts and days at two times, the validator's rules for computed fields, and the default layout.

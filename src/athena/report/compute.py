@@ -13,12 +13,15 @@ The value then names its unit (`unit`); a last reading names its own.
 Requests and promises are overdue by computation, never by a kept field: `overdue` and `days_overdue`
 are pure functions of a body and the time passed in, and a block reads them as if they were fields
 (`{"overdue": true}` as a filter, `days_overdue` as a figure in days). A due date without a time is
-due by the end of that day in UTC."""
+due by the end of that day in UTC.
+
+Readings, conversations and rows are put in order by the instant their time names, never by its text
+(ADR 0061): `10:00+02:00` is earlier than `09:30Z`."""
 
 from __future__ import annotations
 
 import statistics
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from athena import clock
@@ -36,6 +39,7 @@ from athena.contracts import (
     StageCount,
 )
 from athena.money import CURRENCIES
+from athena.records.kinds import EARLIEST, instant
 from athena.records.store import Records
 from athena.report import vocab
 
@@ -45,14 +49,14 @@ OPEN = "open"
 
 def due_by(due: str) -> datetime | None:
     """The instant `due` passes: a date and time as given (UTC when it names no zone), a bare date at
-    the end of that day in UTC. None when it is not a time."""
-    try:
-        when = datetime.fromisoformat(due.strip())
-    except ValueError:
+    the end of that day in UTC. None when it is not a time, or not one inside the range the code
+    computes in (ADR 0061: a due date kept before that rule is read as none, never an overflow)."""
+    when = instant(due)
+    if when is None:
         return None
     if "T" not in due and " " not in due.strip():  # a date alone: due by the day's end
-        return when.replace(tzinfo=UTC) + timedelta(days=1)
-    return when if when.tzinfo is not None else when.replace(tzinfo=UTC)
+        return when + timedelta(days=1)
+    return when
 
 
 def overdue(body: dict[str, Any], now: datetime) -> bool:
@@ -111,6 +115,12 @@ def _when(item: RecordItem) -> str:
     return measured if isinstance(measured, str) and measured else item["created"]
 
 
+def _instant_of(text: Any, item: RecordItem) -> datetime:
+    """`text` as the instant it names, to put records in order (ADR 0061: `10:00+02:00` is earlier than
+    `09:30Z`); when it names none, the instant the revision was written."""
+    return (isinstance(text, str) and instant(text)) or instant(item["created"]) or EARLIEST
+
+
 def _number(raw: Any) -> float | None:
     if isinstance(raw, bool) or not isinstance(raw, int | float):
         return None
@@ -164,9 +174,9 @@ def _numbers(
     for item in matching(records, space_id, binding, now):
         found = figure(item, field, now)
         if found is not None:
-            out.append((_when(item), found[0], found[1]))
-    out.sort(key=lambda p: p[0])
-    return out
+            out.append((_instant_of(_when(item), item), _when(item), found[0], found[1]))
+    out.sort(key=lambda p: p[0])  # by the instant, never the text
+    return [(when, v, unit) for _, when, v, unit in out]
 
 
 def _items(records: Records, space_id: str, block: Block, now: datetime) -> list[RecordItem]:
@@ -175,9 +185,9 @@ def _items(records: Records, space_id: str, block: Block, now: datetime) -> list
         return []
     items = matching(records, space_id, binding, now)
     if block["kind"] == "thread":
-        items.sort(key=lambda i: str(i["body"].get("last_at") or i["created"]), reverse=True)
+        items.sort(key=lambda i: _instant_of(i["body"].get("last_at"), i), reverse=True)
     else:
-        items.sort(key=lambda i: i["created"], reverse=True)
+        items.sort(key=lambda i: _instant_of(i["created"], i), reverse=True)
     return items[: int(block["config"].get("limit", vocab.ITEMS_MAX))]
 
 

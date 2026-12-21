@@ -30,7 +30,6 @@ import typing
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from datetime import UTC, datetime
 from typing import Any
 
 from athena import regions
@@ -54,6 +53,7 @@ from athena.records.kinds import (
     KINDS,
     NAMED_KEY,
     check_kind,
+    instant,
     key_of,
     no_such_kind,
     normalise_ref,
@@ -297,7 +297,9 @@ class Records:
         field = AS_OF.get(kind)
         if field is not None:
             new, kept = body.get(field), latest.get(field)
-            if isinstance(new, str) and isinstance(kept, str) and _instant(new) < _instant(kept):
+            new_at = instant(new) if isinstance(new, str) else None
+            kept_at = instant(kept) if isinstance(kept, str) else None
+            if new_at is not None and kept_at is not None and new_at < kept_at:  # instants (ADR 0061)
                 raise ApiError(
                     "bad_request",
                     f"this {kind} is older ({field} {new}) than the one kept ({kept}), so nothing changed",
@@ -454,12 +456,6 @@ class Records:
     def erase(self, space_id: str) -> int:
         """Removes every record of the project; answers how many rows went (spaces.erase does this too)."""
         return self._store.run("DELETE FROM records WHERE space_id = ?", (space_id,))
-
-
-def _instant(text: str) -> datetime:
-    """An ISO time as an instant to compare; one without a zone is read as UTC."""
-    when = datetime.fromisoformat(text.replace("Z", "+00:00"))
-    return when if when.tzinfo is not None else when.replace(tzinfo=UTC)
 
 
 def may_render(records: Records, space_id: str, track_key: str) -> MayRender:

@@ -16,9 +16,9 @@ the rules are tested without a daemon. Each item is one plain line and a referen
 - **routine_failing**: an open project's routine, on, whose last run failed.
 - **routine_missed**: a routine that missed runs while the daemon was asleep (ADR 0051), for a day.
 
-Items come in that order of kinds (what waits on a signature first), oldest first within a kind, at
-most PENDING_MAX; the counts count them all. A line names a recipient, a page or a title, never a
-message's body.
+Items come in that order of kinds (what waits on a signature first), oldest first within a kind (by
+the instant, ADR 0061), at most PENDING_MAX; the counts count them all. A line names a recipient, a
+page or a title, never a message's body.
 """
 
 from __future__ import annotations
@@ -41,7 +41,8 @@ from athena.contracts import (
 )
 from athena.gate import target_of
 from athena.receipts import cut
-from athena.report.compute import days_overdue, overdue
+from athena.records.kinds import EARLIEST, instant
+from athena.report.compute import days_overdue, due_by, overdue
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -58,6 +59,7 @@ ORDER: tuple[PendingKind, ...] = (
     "routine_missed",
 )
 TWIN_CARDS = ("twin_send", "twin_send_web", "twin_note")
+OVERDUE: tuple[PendingKind, ...] = ("overdue_commitment", "overdue_request")
 LINE_MAX = 240
 TITLE_MAX = 80
 
@@ -192,6 +194,14 @@ def _routines(routine: Routine) -> list[PendingItem]:
     return out
 
 
+def _since(item: PendingItem) -> datetime:
+    """When an item began, as an instant (ADR 0061): a request or a promise from its due time, anything
+    else from its stamp. `10:00+02:00` comes before `09:30Z`."""
+    since = item.get("since", "")
+    when = due_by(since) if item["kind"] in OVERDUE else instant(since)
+    return when or EARLIEST
+
+
 def build(inputs: Inputs, now: datetime) -> PendingView:
     """What waits on the person in one project at `now`. Pure."""
     items: list[PendingItem] = [_card(c) for c in inputs.cards]
@@ -211,7 +221,7 @@ def build(inputs: Inputs, now: datetime) -> PendingView:
     for routine in inputs.routines:
         items.extend(_routines(routine))
     rank = {kind: n for n, kind in enumerate(ORDER)}
-    items.sort(key=lambda i: (rank[i["kind"]], i.get("since", "")))
+    items.sort(key=lambda i: (rank[i["kind"]], _since(i)))
     return {
         "space_id": inputs.space_id,
         "items": items[:PENDING_MAX],
