@@ -3684,6 +3684,7 @@ class UsageKey(TypedDict):
     budget_usd: NotRequired[float]  # omitted when none is set
     used_pct: NotRequired[float]  # of the budget; may pass 100
     forecast_usd: NotRequired[float]  # est. at the month's end; omitted too early to say
+    unpriced_calls: NotRequired[int]  # calls this month whose cost is unknown: `spent_usd` lacks them
     real: UsageRealCost
 
 

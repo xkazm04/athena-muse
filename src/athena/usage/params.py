@@ -97,6 +97,16 @@ CATALOGUE: tuple[Param, ...] = (
         "pace_band_pct", "How far from an even pace still counts as on pace", "number", 10.0, 1, 50, "percent"
     ),
     Param("poll_min", "Look at the plans this often", "number", 15.0, 5, 240, "minutes"),
+    Param("cost_min", "Ask a provider what was spent this often", "number", 60.0, 15, 1440, "minutes"),
+    Param(
+        "forecast_after_days",
+        "Forecast a month's spend only after this many days of it",
+        "number",
+        3.0,
+        1,
+        14,
+        "days",
+    ),
     Param("history_days", "Keep the readings this long", "number", 90.0, 7, 730, "days"),
     Param(
         "watch.claude_code",

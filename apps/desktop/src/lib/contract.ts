@@ -3769,6 +3769,8 @@ export interface UsageKey {
   used_pct?: number;
   /** est. at the month's end; omitted too early to say */
   forecast_usd?: number;
+  /** calls this month whose cost is unknown: `spent_usd` lacks them */
+  unpriced_calls?: number;
   real: UsageRealCost;
 }
 /** Why routines marked able to wait are held now. */
