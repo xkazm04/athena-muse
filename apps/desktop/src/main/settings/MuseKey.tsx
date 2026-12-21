@@ -10,6 +10,7 @@ const SOURCE: Record<EngineStatus["key"], string> = {
   file: "The key is saved on this computer in a plain file, not sealed.",
   memory: "The key is kept only while Athena runs.",
   absent: "No key yet.",
+  locked: "The key's seal on this computer could not be read: unlock it, then check again.",
 };
 
 export function MuseKey() {

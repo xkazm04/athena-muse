@@ -78,7 +78,8 @@ def said(text: str, **kw: Any) -> list[dict[str, Any]]:
 def engine(
     handler: Callable[[httpx.Request], httpx.Response], model: str = "claude-sonnet-5-5"
 ) -> ClaudeApiEngine:
-    return ClaudeApiEngine(KEY, model=model, transport=httpx.MockTransport(handler))
+    # A retry waits for nothing here: the waits themselves are checked in the hardening tests.
+    return ClaudeApiEngine(KEY, model=model, transport=httpx.MockTransport(handler), wait=lambda _s: None)
 
 
 TOOLS = [
@@ -293,7 +294,10 @@ def test_a_reply_cut_short_runs_none_of_its_tool_calls() -> None:
         *end("max_tokens"),
     ]
     chunks = list(engine(lambda _r: sse(*events)).complete([{"role": "user", "content": "hi"}], TOOLS))
-    assert chunks == [Usage(10, 7)]
+    assert not [c for c in chunks if isinstance(c, ToolCall)] and chunks[-1] == Usage(10, 7)
+    # ADR 0059: it says it was cut off, rather than end as if it had finished.
+    note = chunks[0]
+    assert isinstance(note, TextDelta) and "cut off" in note.text and "not run" in note.text
 
 
 def test_an_error_in_the_stream_or_a_stream_cut_off_is_said_plainly() -> None:

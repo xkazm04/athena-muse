@@ -40,7 +40,9 @@ and the stored choice is shown again.
   but never picked for the person. A chosen engine that cannot run stops every surface's turn with
   the reason (which engine, why, and that Settings is where to choose another); no other provider
   takes it. `GET /settings` and `GET /engine` still answer, with the reason as `blocked`, and the
-  Engine tile shows it. The Meta key section lives on the Engine level only. `engine.options(keys)` says, without calling anything, whether each engine
+  Engine tile shows it. A stored engine id this version does not know (a downgrade, a hand edit) is
+  kept and stops the turn the same way, in Settings and for a project; it is never read as nothing
+  chosen ([ADR 0059](../adr/0059-engines-fail-closed.md)). The Meta key section lives on the Engine level only. `engine.options(keys)` says, without calling anything, whether each engine
   can run: a key on file, a program on PATH. The engine is built per request, so a choice reaches
   the next turn with no restart; choosing announces the `engine` event so both windows' lamps follow. The bar's lamp names the engine (Claude Code, Muse Code, Muse) with the model in its title, or says Simulated.
 - **Manifests** (ADR 0034, `src/athena/engine/manifest.py`). Each engine declares one frozen,
@@ -54,7 +56,10 @@ and the stored choice is shown again.
   through an OpenAI-compatible endpoint: Ollama's `http://127.0.0.1:11434/v1` unless
   `ATHENA_LOCAL_URL` says otherwise (any address off this computer is refused), the model from
   `ATHENA_LOCAL_MODEL` (default `llama3.2`). No key, no bill: its ledger rows are unpriced. Its errors
-  say "the local model" (a model not pulled, a server not running). **Local-only**
+  say "the local model" (a model not pulled, a server not running). It is called directly: proxy
+  variables in the environment are not read for an address on this computer, no engine follows a
+  redirect, and the local engine checks its destination on every call and every request
+  ([ADR 0059](../adr/0059-engines-fail-closed.md)). **Local-only**
   (`POST /settings/local-only`, `local_only` in the view) refuses every engine whose manifest sends
   the words off this computer, on every surface, with the reason; Settings shows those engines as
   `refused`. It never switches the choice: a chosen Muse stops until local-only is off or the local
@@ -67,6 +72,13 @@ and the stored choice is shown again.
   results `tool_result` blocks, a function's parameters its `input_schema`. Within one turn's tool
   loop the engine sends each reply back as the API wrote it, thinking blocks and signatures included.
   A refusal stops the turn in plain words; Athena asks for no server-side fallback to another model.
+  Fail-closed details (ADR 0059):
+  - usage the API did not report stays unknown, so the spend estimate stands;
+  - a 429, 529 or 5xx before any words is tried again at most twice, on the same model, after the
+    wait the API asks for (at most 20 s);
+  - a reply cut at its length limit ends with a line that says so;
+  - one HTTP client serves the engine.
+
   The probe reads the model's card (`GET /v1/models/{model}`) and spends no token. Its manifest's one
   host is `api.anthropic.com`, so `ANTHROPIC_BASE_URL` pointing elsewhere is refused. Calls are priced
   in `engine/prices.py` as estimates (est.). An Anthropic key never makes it the engine on its own:
@@ -87,8 +99,12 @@ and the stored choice is shown again.
   extra, else the owner-only file seal (said as `file`), memory with no data dir. `META_API_KEY`
   wins. A `meta-key.json` from before is moved into the seal and deleted the first time the daemon
   opens; if the seal cannot take it the file stays and the key keeps working. `GET /engine` says
-  where it rests: `env`, `sealed`, `file`, `memory` or `absent`. With no seal, a save is refused
-  rather than written in plain text.
+  where it rests: `env`, `sealed`, `file`, `memory`, `locked` or `absent`. With no seal, a save is
+  refused rather than written in plain text. A seal that cannot be read now (a locked keystore) says
+  `locked`, never `absent`: the engine that needs the key stops with the reason, and with nothing
+  chosen the turn stops rather than answer simulated. The move from the plain file is monotonic (a
+  sealed key always wins), and a delete that leaves the key behind says so
+  ([ADR 0059](../adr/0059-engines-fail-closed.md)).
 - **Draft jobs (ADR 0020).** When a draft's background job (writing, the preview, the test run) ends while the app is not in focus, Athena shows one system notification (the Tauri notification plugin; permission is asked at the first such moment, never at start). In the app, a Project with an open draft carries a badge - Writing / Preparing cards / Testing, Ready to check, or Needs you - that opens the stage.
 - **Look.** `ui/look.ts` paints `data-theme` (through the theme's `applyTheme`), `data-type-scale`
   and `data-motion` on the document; `ui/look.css` holds the large-text sizes and the calm rule. The
@@ -117,6 +133,11 @@ and the stored choice is shown again.
   engine in Settings, stopping a chosen Muse on the turn, the probe and the report's compose with one
   reason and nothing sent, a pin and the default held too, the event and bad bodies, and the row
   surviving a reopen.
+- `tests/test_engine_local_transport.py` (ADR 0059, two real loopback servers, nothing leaves the
+  computer): with a proxy named for every scheme and no bypass, the local engine and a Muse stand-in
+  on loopback reach the model and the proxy sees nothing; a redirect stops the call and the probe
+  with where it pointed; an off-device local address is refused on the call and the probe with
+  nothing sent.
 - `tests/test_engine_claude_api.py` (30 cases, mock transport only, the real API is never called):
   the request (endpoint, `x-api-key` and version headers, system, messages, tools, no forced tool
   choice or sampling fields), a history opening on Athena's line, text and usage (cached input
@@ -127,6 +148,21 @@ and the stored choice is shown again.
   environment variable, the key route's `provider` and Settings' `keys`, an Anthropic key alone never
   choosing Claude, a choice without a key stopping, the default model and `ATHENA_MODEL`, an address
   off the manifest and local-only refused, and a turn through the daemon priced as an estimate.
+- `tests/test_engine_claude_api_hardening.py` (25 cases, mock transport only, ADR 0059):
+  - absent usage: a stream or an answer without usage yields none, and a start-only count is not
+    taken for the reply's; a turn through the daemon leaves its ledger row unpriced and its estimate
+    spent;
+  - retries: 429, 500, 502, 503 and 529 are tried again on the same model, at most twice, after the
+    wait asked for (`retry-after-ms` before `retry-after`). There is none when the wait is too long,
+    when the API says not to, for a 400, 401, 402, 404 or 413, or for an error mid-stream;
+  - a cut at `max_tokens` says so and runs no tool call;
+  - one client across three calls and a probe;
+  - the kept replies bounded, with a live tool loop longer than the bound keeping every reply it
+    sends back.
+- `tests/test_engine_unknown_choice.py` (ADR 0059): an unknown stored engine raises in `decide` and
+  the build, with a pin and a Meta key present, and is shown as `blocked`; in Settings it stops the
+  turn and the probe with nothing sent, Settings and `/engine` still answer, and the row is kept; for
+  a project it stops that project while the core runs on Settings.
 - `tests/test_engine_per_project.py` (16 cases): a project from before the columns following
   Settings, the route setting and clearing a project's engine and model, its refusals in plain words
   (bad engine, bad model, the simulated engine with a model, an engine that cannot run, an unknown
@@ -138,6 +174,12 @@ and the stored choice is shown again.
   no plaintext on Windows), a plain file moved in once, a failed move keeping the file and saying so,
   no seal refusing a save, delete destroying the sealed value and any plain file, the file seal
   labelled `file`, `repr` masking, and the daemon's route sealing.
+- `tests/test_keys_locked.py` (ADR 0059): a locked seal reads `locked` for both providers; with
+  nothing chosen it stops the turn with the seal's reason (through the daemon: 503 and nothing
+  sent); a chosen Muse or Claude API names the seal, not a missing key; the environment's key still
+  wins; a newer sealed key survives an old file that could not be deleted; the file goes once the
+  seal holds its key, stays beside a different one and behind a locked seal; a delete that leaves
+  the file or cannot confirm the seal says so.
 - Desktop: `main/settings/model.test.ts` (the facts), `main/settings/settings.test.tsx` (the
   overview, a refused read, the welcome, an unknown item, the look painted before the write and
   settling back on refusal, a look from the other window, engine options, choice, refusal and the
@@ -152,8 +194,8 @@ and the stored choice is shown again.
   are there), and `GET /engine` and the bar's lamp show the Settings choice, not the open project's.
 
 - The desktop has no field for the Anthropic key yet: the route and `api.saveKey(key, "anthropic")`
-  are there. The Claude API engine sends no prompt-cache marks, sets no effort (the model's default)
-  and does not retry an overloaded or rate-limited call; each could lower cost or latency.
+  are there. The Claude API engine sends no prompt-cache marks and sets no effort (the model's
+  default); either could lower cost or latency.
 
 - The local model's address and model come from the environment (`ATHENA_LOCAL_URL`,
   `ATHENA_LOCAL_MODEL`); there is no Settings control for them yet, and the desktop has no switch

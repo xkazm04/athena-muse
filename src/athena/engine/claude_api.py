@@ -17,6 +17,16 @@ may be left out from the front of a history, never from the middle.
 A refusal (`stop_reason: "refusal"`) stops the turn in plain words. Athena does not ask the API to
 re-run a refused request on another model (server-side fallbacks): that would switch the model behind
 the person's back (ADR 0032) and price the call wrongly.
+
+Failing closed (ADR 0059):
+- usage the API did not report is unknown (no Usage), never zero, so the spend estimate stands;
+- a call the API turned away before answering (429, 529, 5xx) is tried again at most RETRIES times,
+  on the same model, after the wait the API asks for (`retry-after-ms`, `retry-after`) or a short
+  backoff; never when it says `x-should-retry: false`, never once words have streamed, and never on
+  another model;
+- a reply cut at its length limit ends with a line that says so, and runs none of its tool calls;
+- one HTTP client serves the engine, and the replies kept for their thinking are pruned to the live
+  tool loop's and at most SAID_MAX others.
 """
 
 from __future__ import annotations
@@ -24,7 +34,10 @@ from __future__ import annotations
 import copy
 import json
 import time
-from collections.abc import Iterator
+import weakref
+from collections.abc import Callable, Iterator
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 import httpx
@@ -32,7 +45,7 @@ import httpx
 from athena.clock import mint
 from athena.contracts import EngineId, Probe
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
-from athena.engine.meta import _http_error
+from athena.engine.meta import _http_error, http_client, redirected
 
 DEFAULT_BASE_URL = "https://api.anthropic.com"
 DEFAULT_MODEL = "claude-sonnet-5-5"
@@ -43,6 +56,14 @@ MAX_TOKENS = 16000
 TIMEOUT = httpx.Timeout(120.0, connect=10.0)
 #: Stop reasons that cut the reply short: a tool call in it may be cut too, so none is run.
 CUT_SHORT = ("max_tokens", "model_context_window_exceeded")
+#: How many more times a call the API turned away before answering is tried, on the same model.
+RETRIES = 2
+#: The wait before each retry when the API names none, in seconds.
+BACKOFF = (1.0, 2.0)
+#: The longest wait a turn is held for; when the API asks for longer, the turn stops and says so.
+WAIT_MAX = 20.0
+#: Replies kept for their thinking beyond the live tool loop's (a bench or a replay reuses an engine).
+SAID_MAX = 32
 REFUSED = (
     "Claude declined to go on with this, so the turn stopped; "
     "Athena does not hand a refused turn to another model"
@@ -93,6 +114,42 @@ def _input_tokens(usage: dict[str, Any]) -> int:
     )
 
 
+def _retriable(status: int) -> bool:
+    """Turned away before any answer: rate limited, overloaded, or a server error."""
+    return status in (429, 529) or 500 <= status < 600
+
+
+def _retry_after(headers: httpx.Headers) -> float | None:
+    """The wait the API asks for, in seconds: `retry-after-ms`, else `retry-after` (seconds or an HTTP
+    date); None when it names none Athena can read."""
+    try:
+        if headers.get("retry-after-ms"):
+            return max(0.0, float(headers["retry-after-ms"]) / 1000)
+    except ValueError:
+        pass
+    raw = headers.get("retry-after", "").strip()
+    if not raw:
+        return None
+    try:
+        return max(0.0, float(raw))
+    except ValueError:
+        pass
+    try:
+        when = parsedate_to_datetime(raw)
+    except (TypeError, ValueError):
+        return None
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=UTC)
+    return max(0.0, (when - datetime.now(UTC)).total_seconds())
+
+
+def _known_usage(usage: Any) -> Usage | None:
+    """The usage of an unstreamed reply, when it says both counts; None (unknown) otherwise."""
+    if not isinstance(usage, dict) or usage.get("input_tokens") is None or usage.get("output_tokens") is None:
+        return None
+    return Usage(_input_tokens(usage), int(usage["output_tokens"]))
+
+
 def _events(resp: httpx.Response) -> Iterator[tuple[str, dict[str, Any]]]:
     """The server-sent events of a stream, as (type, payload)."""
     event = ""
@@ -126,19 +183,35 @@ class ClaudeApiEngine:
         model: str = DEFAULT_MODEL,
         base_url: str = DEFAULT_BASE_URL,
         transport: httpx.BaseTransport | None = None,
+        wait: Callable[[float], None] = time.sleep,
     ) -> None:
+        """`wait` sleeps before a retry (tests pass one that records instead)."""
         self._key = key
         self.model = model
         self._base = base_url.rstrip("/")
         self._transport = transport
-        #: Each reply that called tools, as the API sent it (thinking included), by its calls' ids.
+        self._wait = wait
+        self._http: httpx.Client | None = None
+        #: Each reply that called tools, as the API sent it (thinking included), by its calls' ids,
+        #: oldest first.
         self._said: dict[tuple[str, ...], list[dict[str, Any]]] = {}
+        #: The kept replies the latest request sent back: its tool loop's, never pruned.
+        self._live: set[tuple[str, ...]] = set()
 
     def __repr__(self) -> str:
         return f"ClaudeApiEngine(model={self.model!r}, key=***)"
 
     def _client(self) -> httpx.Client:
-        return httpx.Client(timeout=TIMEOUT, transport=self._transport)
+        """The engine's one client, made on first use and closed with the engine (or `close`)."""
+        if self._http is None:
+            self._http = http_client(self._base, timeout=TIMEOUT, transport=self._transport)
+            weakref.finalize(self, self._http.close)
+        return self._http
+
+    def close(self) -> None:
+        if self._http is not None:
+            self._http.close()
+            self._http = None
 
     def _headers(self) -> dict[str, str]:
         return {
@@ -157,6 +230,38 @@ class ClaudeApiEngine:
         if status == 529:
             return EngineError("Anthropic is overloaded; try again in a minute")
         return _http_error(status, "Anthropic")
+
+    def _pause(self, resp: httpx.Response, attempt: int) -> float:
+        """How long to wait before trying a call the API turned away again, on the same model; or
+        raises the reason it is not tried again: a status no retry helps, the API saying not to, the
+        retries spent, or a wait longer than a turn is held for (ADR 0059)."""
+        status = resp.status_code
+        error = self._error(status)
+        if not _retriable(status) or resp.headers.get("x-should-retry", "").strip().lower() == "false":
+            raise error
+        if attempt >= RETRIES:
+            raise EngineError(
+                f"{error.reason} (tried {attempt + 1} times on {self.model}; Athena does not hand the "
+                "turn to another model)"
+            )
+        asked = _retry_after(resp.headers)
+        if asked is not None and asked > WAIT_MAX:
+            raise EngineError(
+                f"Anthropic turned the call away ({status}) and asks Athena to wait {asked:g} seconds, "
+                "longer than she holds a turn; try again then. Athena does not hand the turn to another "
+                "model"
+            )
+        return asked if asked is not None else BACKOFF[min(attempt, len(BACKOFF) - 1)]
+
+    def _cut_note(self, stop: str, began_a_call: bool) -> str:
+        """The line a reply cut short ends with, so the person knows it did not finish."""
+        why = (
+            f"Claude reached this reply's length limit ({self.max_tokens} tokens)"
+            if stop == "max_tokens"
+            else "the conversation filled the model's context window"
+        )
+        step = "; the tool call it had begun was not run" if began_a_call else ""
+        return f"\n\n(This reply was cut off: {why} before it finished{step}.)"
 
     def _stream_error(self, error: Any) -> EngineError:
         kind = str(error.get("type") or "") if isinstance(error, dict) else ""
@@ -181,6 +286,7 @@ class ClaudeApiEngine:
     def _translate(self, messages: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any]]]:
         system: list[str] = []
         out: list[dict[str, Any]] = []
+        live: set[tuple[str, ...]] = set()
 
         def add(role: str, blocks: list[dict[str, Any]]) -> None:
             if not blocks:
@@ -204,19 +310,22 @@ class ClaudeApiEngine:
                     result["content"] = text
                 add("user", [result])
             elif role == "assistant":
-                add("assistant", self._assistant(m))
+                add("assistant", self._assistant(m, live))
             else:
                 text = _text_of(m.get("content"))
                 if text.strip():
                     add("user", [{"type": "text", "text": text}])
         while out and out[0]["role"] == "assistant":  # a history window that opens on Athena's line
             out.pop(0)
+        self._live = {key for key in live if key in self._said}
         return "\n\n".join(system), out
 
-    def _assistant(self, m: dict[str, Any]) -> list[dict[str, Any]]:
+    def _assistant(self, m: dict[str, Any], live: set[tuple[str, ...]]) -> list[dict[str, Any]]:
         calls = [c for c in m.get("tool_calls") or [] if isinstance(c, dict)]
         if calls:
-            kept = self._said.get(tuple(str(c.get("id") or "") for c in calls))
+            key = tuple(str(c.get("id") or "") for c in calls)
+            live.add(key)
+            kept = self._said.get(key)
             if kept is not None:  # the reply as the API sent it, thinking and all
                 return copy.deepcopy(kept)
         blocks: list[dict[str, Any]] = []
@@ -243,32 +352,39 @@ class ClaudeApiEngine:
         body = self.request(messages, tools)
         body["stream"] = True
         url = f"{self._base}/v1/messages"
+        client = self._client()
         try:
-            with (
-                self._client() as client,
-                client.stream("POST", url, json=body, headers=self._headers()) as resp,
-            ):
-                if resp.status_code >= 400:
-                    resp.read()
-                    raise self._error(resp.status_code)
-                if "application/json" in resp.headers.get("content-type", ""):
-                    yield from self._whole(json.loads(resp.read()))  # an answer that was not streamed
-                else:
-                    yield from self._stream(resp)
+            for attempt in range(RETRIES + 1):
+                with client.stream("POST", url, json=body, headers=self._headers()) as resp:
+                    if resp.status_code >= 400:  # turned away before a word: nothing has been shown
+                        resp.read()
+                        pause = self._pause(resp, attempt)
+                    else:
+                        if resp.is_redirect:
+                            raise redirected(resp, "Anthropic")
+                        if "application/json" in resp.headers.get("content-type", ""):
+                            yield from self._whole(json.loads(resp.read()))  # an answer not streamed
+                        else:
+                            yield from self._stream(resp)
+                        return
+                self._wait(pause)  # the same body, the same model
         except httpx.HTTPError as e:
             raise EngineError("Could not reach Anthropic") from e
 
     def _stream(self, resp: httpx.Response) -> Iterator[TextDelta | ToolCall | Usage]:
         blocks: dict[int, dict[str, Any]] = {}
         partial: dict[int, list[str]] = {}
-        input_tokens = output_tokens = 0
+        # Unknown until the API says (ADR 0059); the start's output count is a placeholder, the final
+        # one comes with `message_delta`.
+        input_tokens: int | None = None
+        output_tokens: int | None = None
         stop = ""
         finished = False
         for kind, data in _events(resp):
             if kind == "message_start":
                 usage = (data.get("message") or {}).get("usage") or {}
-                input_tokens = _input_tokens(usage)
-                output_tokens = int(usage.get("output_tokens") or 0)
+                if usage.get("input_tokens") is not None:
+                    input_tokens = _input_tokens(usage)
             elif kind == "content_block_start":
                 blocks[int(data.get("index") or 0)] = dict(data.get("content_block") or {})
             elif kind == "content_block_delta":
@@ -299,7 +415,7 @@ class ClaudeApiEngine:
                 if usage.get("output_tokens") is not None:
                     output_tokens = int(usage["output_tokens"])
                 if usage.get("input_tokens") is not None:
-                    input_tokens = max(input_tokens, _input_tokens(usage))
+                    input_tokens = max(input_tokens or 0, _input_tokens(usage))
             elif kind == "message_stop":
                 finished = True
                 break
@@ -307,7 +423,8 @@ class ClaudeApiEngine:
                 raise self._stream_error(data.get("error"))
         if not finished:
             raise EngineError("Anthropic's answer was cut off before it finished")
-        yield from self._close([blocks[i] for i in sorted(blocks)], stop, Usage(input_tokens, output_tokens))
+        known = None if input_tokens is None or output_tokens is None else Usage(input_tokens, output_tokens)
+        yield from self._close([blocks[i] for i in sorted(blocks)], stop, known)
 
     def _whole(self, data: Any) -> Iterator[TextDelta | ToolCall | Usage]:
         if not isinstance(data, dict) or not isinstance(data.get("content"), list):
@@ -316,39 +433,50 @@ class ClaudeApiEngine:
         for block in blocks:
             if block.get("type") == "text" and block.get("text"):
                 yield TextDelta(str(block["text"]))
-        usage: dict[str, Any] = data["usage"] if isinstance(data.get("usage"), dict) else {}
-        yield from self._close(
-            blocks,
-            str(data.get("stop_reason") or ""),
-            Usage(_input_tokens(usage), int(usage.get("output_tokens") or 0)),
-        )
+        yield from self._close(blocks, str(data.get("stop_reason") or ""), _known_usage(data.get("usage")))
 
     def _close(
-        self, blocks: list[dict[str, Any]], stop: str, usage: Usage
+        self, blocks: list[dict[str, Any]], stop: str, usage: Usage | None
     ) -> Iterator[TextDelta | ToolCall | Usage]:
-        """After the text: the refusal, or the tool calls (kept with the reply for its replay), then usage."""
+        """After the text: the refusal; the tool calls (kept with the reply for its replay), or the line
+        that says the reply was cut short; then the usage, when the API said it."""
         if stop == "refusal":
             raise EngineError(REFUSED)
         kept = [b for b in blocks if not (b.get("type") == "text" and not b.get("text"))]
         calls = [b for b in kept if b.get("type") == "tool_use"]
-        if calls and stop not in CUT_SHORT:
+        if stop in CUT_SHORT:
+            yield TextDelta(self._cut_note(stop, bool(calls)))
+        elif calls:
             for call in calls:
                 call["input"] = _args(call.get("input"))
                 call.setdefault("id", mint("toolu_"))
-            self._said[tuple(str(c["id"]) for c in calls)] = copy.deepcopy(kept)
+            key = tuple(str(c["id"]) for c in calls)
+            self._said[key] = copy.deepcopy(kept)
+            self._live.add(key)  # the loop's newest reply: the next request sends it back
+            self._prune()
             for call in calls:
                 yield ToolCall(str(call["id"]), str(call.get("name") or ""), dict(call["input"]))
-        yield usage
+        if usage is not None:
+            yield usage
+
+    def _prune(self) -> None:
+        """Drops the oldest kept replies past SAID_MAX, never one the latest request sent back."""
+        for key in list(self._said):
+            if len(self._said) <= SAID_MAX:
+                return
+            if key not in self._live:
+                del self._said[key]
 
     def probe(self) -> Probe:
         """Reads the model's card (`GET /v1/models/{model}`): the key and the model, checked without
         spending a token."""
         started = time.monotonic()
         try:
-            with self._client() as client:
-                resp = client.get(f"{self._base}/v1/models/{self.model}", headers=self._headers())
+            resp = self._client().get(f"{self._base}/v1/models/{self.model}", headers=self._headers())
             if resp.status_code >= 400:
                 raise self._error(resp.status_code)
+            if resp.is_redirect:
+                raise redirected(resp, "Anthropic")
         except httpx.HTTPError:
             return {"ok": False, "error": "Could not reach Anthropic"}
         except EngineError as e:

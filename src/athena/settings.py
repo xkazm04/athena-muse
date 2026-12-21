@@ -2,6 +2,7 @@
 
 One key/value row each in the `settings` table. A row that is missing or holds a value the contract
 does not know reads as its default, so an old or hand-edited database never fails a window's start.
+The engine row is the exception: an unknown engine is kept and stops the turn (ADR 0059).
 """
 
 from __future__ import annotations
@@ -166,9 +167,10 @@ class Settings:
         return self.memory()
 
     def engine_choice(self) -> str:
-        """The engine chosen in Settings, or "" when none was (or the row is not an engine)."""
-        value = self.get(ENGINE_KEY)
-        return value if value in ENGINE_IDS else ""
+        """The engine chosen in Settings as stored, or "" when none was. Unlike the look's rows, a value
+        this version does not know is answered as it is, not as the default: the engine module stops
+        the turn on it with the reason (ADR 0059), so a downgrade never hands it to another provider."""
+        return self.get(ENGINE_KEY)
 
     def local_only(self) -> bool:
         """Local-only (ADR 0034): on keeps every turn on this computer. Off when the row is missing

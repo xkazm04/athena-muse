@@ -1,6 +1,6 @@
 # 0034 - Every engine declares a manifest, and calls only its hosts
 
-Status: accepted
+Status: accepted; decision 3 amended by [0059](0059-engines-fail-closed.md) on 2026-12-21 (an address on this computer is called directly, never through an environment proxy, no redirect is followed, and the local engine checks its destination on every call)
 Date: 2026-12-21
 
 ## Context
@@ -30,6 +30,9 @@ for routing to filter on privacy and capability before anything is sent.
    never resolved. Off the list, building the engine raises an `EngineError` naming the setting, the
    host and the allowed ones, so every surface stops with `engine_unavailable` before the key or a
    word leaves. A CLI engine has no hosts: Athena calls a program, which dials its own provider.
+   Since [ADR 0059](0059-engines-fail-closed.md) (2026-12-21) the check also holds on the wire: an
+   address on this computer is called with no environment proxy, no engine follows a redirect, and
+   the local engine checks its destination before every call and every request.
 4. **Settings shows the declaration.** Each `EngineOption` carries `provider`, `version`,
    `destination`, `billing`, `auth`, `capabilities` (in the contract's fixed order) and `hosts`.
 

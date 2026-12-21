@@ -109,8 +109,11 @@ export type ErrorWord =
   /** ADR 0055: the project replays before switching, and the new engine has not passed. */
   | "switch_held";
 export type EngineId = "muse" | "muse_code" | "claude_code" | "claude_api" | "local" | "scripted";
-/** Where the model key rests (ADR 0033): `sealed` is DPAPI or the OS keystore; `file` is not encrypted. */
-export type KeySource = "env" | "sealed" | "file" | "memory" | "absent";
+/**
+ * Where the model key rests (ADR 0033): `sealed` is DPAPI or the OS keystore; `file` is not encrypted.
+ * `locked` (ADR 0059): a seal that cannot be read now; a key may rest there, so it is not `absent`.
+ */
+export type KeySource = "env" | "sealed" | "file" | "memory" | "absent" | "locked";
 /** Whose key (ADR 0033 as amended): Meta's for Muse, Anthropic's for the Claude API. */
 export type KeyProvider = "meta" | "anthropic";
 export type MemoryKind = "episode" | "fact";

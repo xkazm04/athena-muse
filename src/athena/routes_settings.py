@@ -61,9 +61,12 @@ def _held_by(held: list[tuple[str, str]]) -> str:
 def view(daemon: Daemon, keys: KeyStore) -> SettingsView:
     stored = daemon.settings.engine_choice()
     local_only = daemon.settings.local_only()
+    engine_id: EngineId
     try:
         engine_id, source = engine_mod.decide(keys, stored)
         blocked = engine_mod.blocked(keys, stored, local_only=local_only)
+    except engine_mod.UnknownEngine as e:  # shown, so the person can choose again here (ADR 0059)
+        engine_id, source, blocked = "scripted", "setting", e.reason
     except EngineError as e:  # a bad ATHENA_ENGINE: say how to fix it
         raise ApiError("engine_unavailable", e.reason) from e
     out: SettingsView = {
@@ -76,8 +79,9 @@ def view(daemon: Daemon, keys: KeyStore) -> SettingsView:
         "keys": keys.sources(),
         "engines": engine_mod.options(keys, local_only=local_only),
     }
-    if stored:
-        out["choice"] = cast("EngineId", stored)
+    chosen = engine_mod.known(stored)
+    if chosen is not None:  # an unknown stored id is no engine of the contract's; `blocked` names it
+        out["choice"] = chosen
     if blocked is not None:  # shown, not raised: Settings is where the person fixes it (ADR 0032)
         out["blocked"] = blocked
     if daemon.data_dir is not None:
