@@ -4456,6 +4456,8 @@ export const ROUTES = {
   connector_disconnect: "/connectors/{kind}/disconnect",
   connector_probe: "/connectors/{kind}/probe",
   space_files: "/spaces/{id}/files",
+  /** One file's bytes as kept, with its media type, for a picture a build-up's material names (ADR 0098). */
+  space_file: "/spaces/{id}/files/{file_id}",
   space_sites: "/spaces/{id}/sites",
   space_apps: "/spaces/{id}/apps",
   space_app: "/spaces/{id}/apps/{app_id}",

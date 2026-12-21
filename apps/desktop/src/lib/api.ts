@@ -419,6 +419,9 @@ export const siteSignIn = (id: string, origin: string) =>
   request<SignInStarted>("POST", path(ROUTES.space_site_sign_in, { id }), { origin } satisfies SiteBody);
 /** The files her browser and her apps left in the project, newest first. */
 export const spaceFiles = async (id: string) => (await request<FileList>("GET", path(ROUTES.space_files, { id }))).files;
+/** One of the project's files, its bytes as kept (ADR 0098): a picture a build-up's material names. */
+export const spaceFile = (id: string, fileId: string, signal?: AbortSignal) =>
+  requestBlob("GET", path(ROUTES.space_file, { id, file_id: fileId }), undefined, signal);
 
 // A project's apps by kind (ADR 0025): listed, wired (kind first), looked at now, removed; a paired
 // computer's copy is attached as another instance (ADR 0026). Changes arrive as `app` events.

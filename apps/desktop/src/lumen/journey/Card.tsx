@@ -8,6 +8,7 @@ import type { BuildUp, KindPayload, Question, QuestionOption } from "../../lib/c
 import { t } from "../locale/t";
 import { motionStilled } from "../../ui/look";
 import { Lock, useKindKeys } from "./parts";
+import { usePictures } from "./files";
 import { useKind } from "./registry";
 import { answerTo, optionOf, sameValues, toggled, withRequired } from "./rules";
 import { say } from "../shell/words";
@@ -87,6 +88,7 @@ function Option({
 export function QuestionCard(props: CardProps) {
   const { b, q, index, total, reopened, busy, preview, answer, noteOpen, setNoteOpen, ownWords } = props;
   const kind = useKind(["choice", "multi", "scale", "assume"].includes(q.kind) ? null : q);
+  const drawn = usePictures(b, q); // the project's own pictures its material names
   const current = answerTo(b, q.id);
   const suggest = q.suggest;
   const first = suggest[0] ? optionOf(q, suggest[0]) : undefined;
@@ -157,7 +159,7 @@ export function QuestionCard(props: CardProps) {
     body = (
       <div className="jr-kbody" data-kind={q.kind}>
         <K
-          q={q}
+          q={drawn}
           buildup={b}
           plan={b.plan!}
           value={current?.values}

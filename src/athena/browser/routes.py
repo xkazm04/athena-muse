@@ -1,5 +1,5 @@
-"""Routes of her browser (ADR 0013): the shell's relay, the wheel's note, a project's files, and its
-sites (ADR 0014: listed, looked at, signed in to again; never added here).
+"""Routes of her browser (ADR 0013): the shell's relay, the wheel's note, a project's files (listed, and one
+file's bytes, ADR 0098), and its sites (ADR 0014: listed, looked at, signed in to again; never added here).
 
 The protocol is in contracts.py: `GET /browser/next` is a long-poll the shell repeats, each call is
 answered once with `POST /browser/done`, and a late or unknown answer is `accepted: false`.
@@ -68,6 +68,19 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             raise ApiError("unknown_ref", "no such project")
         return JSONResponse({"files": daemon.files.list(space_id)})
 
+    async def file(request: Request) -> Response:
+        """One file's bytes as kept, with its media type (ADR 0098). The path is the store's, found by
+        the file's id in this project, never one the caller names; a file whose bytes are gone (erased,
+        or a row without its folder) is `unknown_ref`."""
+        space_id = _space(request)
+        item = daemon.files.get(space_id, str(request.path_params["file_id"]))
+        where = daemon.files.path(item)
+        if not where.is_file():
+            raise ApiError("unknown_ref", "that file's bytes are not on this computer")
+        data = await run_in_threadpool(where.read_bytes)
+        headers = {"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store"}
+        return Response(data, media_type=item["mime"] or "application/octet-stream", headers=headers)
+
     def _space(request: Request) -> str:
         space_id = str(request.path_params["id"])
         if not space_id or not daemon.spaces.exists(space_id):
@@ -106,6 +119,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/browser/done", done, methods=["POST"]),
         Route("/browser/note", note, methods=["POST"]),
         Route("/spaces/{id}/files", files, methods=["GET"]),
+        Route("/spaces/{id}/files/{file_id}", file, methods=["GET"]),
         Route("/spaces/{id}/sites", site_list, methods=["GET"]),
         Route("/spaces/{id}/sites/check", site_check, methods=["POST"]),
         Route("/spaces/{id}/sites/sign_in", site_sign_in, methods=["POST"]),
