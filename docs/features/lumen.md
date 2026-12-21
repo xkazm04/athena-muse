@@ -25,8 +25,8 @@ A project opens in Lumen, from the projects list or the bar's Lumen button, at `
   project that keeps no records says so.
 - **The build-up** is built: one sentence becomes a project, question by question, beside a blueprint
   that redraws ([the build-up](build-up.md), ADR 0092).
-- **The setup** is drawn as a planned stage: what it will be, why it is not here yet, and where its work is
-  done today.
+- **Develop** is built: the outcome from what a project holds, then grow, reuse or close under one
+  signature ([projects](projects.md), ADR 0094). **The setup** is its own stage: [the setup](lumen-setup.md).
 - **The dock.** The question box (`/` focuses it) streams her turn from `/run` with the project's id;
   suggestions above it, whole chips only; Alt and click on the stage adds a thing to the question.
 - **Her replies,** in one of three places behind the Replies chip: Floating (default) beside what she

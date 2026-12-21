@@ -1,37 +1,20 @@
-// Who draws each stage. The shell's stand-ins are registered here; a wave 1 track replaces its line with
-// its own owner (setup, buildup-stage, use, develop), and the use track registers its block renderers
-// beside it. See shell/README.md.
+// Who draws each stage: each stage's owner registers it here (setup, build-up, use with its block
+// renderers, develop). See shell/README.md.
 
 import { DevelopStage } from "./develop/DevelopStage";
 import { registerBuildStage } from "./journey/register";
-import { PlannedStage } from "./shell/PlannedStage";
 import { registerStage } from "./shell/registry";
-import type { StageProps, StageStep } from "./shell/types";
-import { t } from "./locale/t";
+import { SetupStage, setupSteps } from "./setup/SetupStage";
 import { registerUse } from "./use/register";
 
 /** The setup's own steps, in its order (DESIGN.md "First run"). */
 export const SETUP_STEPS = ["engine", "tone", "twin", "ready"] as const;
 
-const setupSteps = (): StageStep[] => [
-  { id: "engine", label: t("setup.engine"), sub: t("setup.required") },
-  { id: "tone", label: t("setup.tone"), sub: t("setup.optional") },
-  { id: "twin", label: t("setup.twin"), sub: t("setup.optional") },
-  { id: "ready", label: t("setup.ready"), sub: t("setup.summary") },
-];
-
 export function registerShellStages(): void {
   registerUse();
   registerBuildStage();
   registerStage({ key: "develop", Component: DevelopStage, blueprint: "none" });
-  registerStage({
-    key: "setup",
-    Component: (p: StageProps) => <PlannedStage {...p} stage="setup" />,
-    steps: setupSteps,
-    palette: true,
-    blueprint: "key",
-    planned: true,
-  });
+  registerStage({ key: "setup", Component: SetupStage, steps: setupSteps, palette: true, blueprint: "key" });
 }
 
 registerShellStages();

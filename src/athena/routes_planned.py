@@ -24,10 +24,7 @@ class Planned(NamedTuple):
     what: str  # what it will do, in plain words, after "builds"
 
 
-PLANNED: dict[str, Planned] = {
-    "settings_tone": Planned(("POST",), "setup", "storing how Athena writes, talks and hears"),
-    "spend": Planned(("GET", "POST"), "setup", "one monthly cap over every project"),
-}
+PLANNED: dict[str, Planned] = {}
 
 
 def reason(key: str) -> str:

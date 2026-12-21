@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import typing
 from collections.abc import Callable
-from typing import Any, TypedDict, cast
+from contextlib import AbstractContextManager
+from typing import TYPE_CHECKING, Any, TypedDict, cast
 
 from athena.contracts import (
     EPISODE_DAYS_MAX,
@@ -33,6 +34,9 @@ from athena.errors import ApiError
 from athena.manner import DEFAULT_MANNER
 from athena.store import Store
 from athena.voice import manifest as voice_manifest
+
+if TYPE_CHECKING:
+    import sqlite3
 
 ACTIVE_SPACE_KEY = "active_space_id"
 ENGINE_KEY = "engine"
@@ -93,6 +97,11 @@ class Settings:
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             (key, value),
         )
+
+    def tx(self) -> AbstractContextManager[sqlite3.Connection]:
+        """One transaction over several rows (the tone writes its dials and the manner together); `set`
+        and the other writers called inside it join it."""
+        return self._store.tx()
 
     def active_space(self) -> str:
         """`active_space_id`; "" (core) when unset. The caller checks the space still exists."""

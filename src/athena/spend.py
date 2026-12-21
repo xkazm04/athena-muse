@@ -1,5 +1,6 @@
 """Spend limits before the call (ADR 0043, amended by ADR 0062): a project may cap what Athena spends in
-a month and in one turn, and every model call is estimated, checked and reserved before it is made.
+a month and in one turn, the person may cap a month over every project (ADR 0083, 5; ADR 0090, 4), and
+every model call is estimated, checked and reserved before it is made.
 
 The rules, each a pure function here:
 
@@ -15,9 +16,15 @@ The rules, each a pure function here:
    refused and never counted against a cap: its calls are not money per call.
 3. **A refusal** (`refusal`) comes in plain words, before the call. It is given when:
    - the next call, at its estimate, would pass the project's monthly cap (this calendar month in
-     UTC: the metered calls on the ledger, plus calls still running), or would pass the per-turn cap;
-   - a cap is set and the model's rate is unknown, because a call that cannot be priced cannot be held
-     to a limit.
+     UTC: the project's metered calls on the ledger, plus its calls still running);
+   - it would pass the monthly cap over every project (the same month: every metered call on the
+     ledger, the core's and the erased projects' too, plus every call still running). When it would
+     pass both monthly caps, the reason names the one with less room left;
+   - it would pass the per-turn cap;
+   - a cap of the project's or the one over every project is set and the model's rate is unknown,
+     because a call that cannot be priced cannot be held to a limit.
+
+   A call passes every cap or none: they are read and its hold written in one transaction (rule 4).
 4. **Reserve, then record.** A call's estimate is held while it runs, so two calls at once cannot
    both pass the last of a cap. The hold is a row (`spend_holds`), checked and written in one
    transaction, so a restart neither loses it nor counts it twice (ADR 0062). Leaving the hold writes
@@ -35,8 +42,9 @@ The rules, each a pure function here:
    call is a turn of its own: a draft's step, the report's composition, a twin's line, a routine's
    read.
 
-The caps are the project's (`spaces.spend_month_usd`, `spaces.spend_turn_usd`; absent means no cap).
-The core has none.
+The caps are the project's (`spaces.spend_month_usd`, `spaces.spend_turn_usd`; absent means no cap),
+and one over every project, the core included (the `settings` row `GLOBAL_CAP_KEY`; absent means none).
+The core has no cap of its own.
 """
 
 from __future__ import annotations
@@ -44,6 +52,7 @@ from __future__ import annotations
 import json
 import math
 import time
+import typing
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -52,7 +61,17 @@ from typing import TYPE_CHECKING, Any, TypeVar
 
 from athena import clock
 from athena.clock import mint, parse_iso
-from athena.contracts import SPEND_CAP_MAX, EngineId, LedgerRow, SpendCaps, SpendView, Surface
+from athena.contracts import (
+    SPEND_CAP_MAX,
+    EngineBilling,
+    EngineId,
+    GlobalSpend,
+    LedgerRow,
+    SpendCaps,
+    SpendView,
+    Surface,
+    UnmeteredEngine,
+)
 from athena.engine import EngineError, Usage
 from athena.engine.manifest import MANIFESTS
 from athena.engine.prices import estimate
@@ -69,10 +88,21 @@ if TYPE_CHECKING:
 #: Engines paid per token on the person's own key, read from their manifests (ADR 0034); every other
 #: engine is on the person's plan or on this computer.
 METERED: frozenset[EngineId] = frozenset(i for i, m in MANIFESTS.items() if m.billing == "own_key")
+#: Why an engine that is not metered is never held to a cap, by how its manifest bills (ADR 0083, 5).
+UNMETERED_WHY: dict[EngineBilling, str] = {
+    "plan": "It runs on your plan with the provider, not paid per call: it is never metered and never "
+    "refused by a spending limit.",
+    "none": "It runs on this computer and nothing is billed: it is never metered and never refused by a "
+    "spending limit.",
+}
+#: The `settings` row that holds the monthly cap over every project, in US dollars (ADR 0090, 4).
+GLOBAL_CAP_KEY = "spend_month_usd"
 CHARS_PER_TOKEN = 4
 #: The reply an estimate reserves for when the engine names no `max_tokens`.
 OUTPUT_TOKENS = 8192
 _EPS = 1e-9
+#: Every engine in the contract's order, for GET /spend's lists.
+ENGINE_ORDER: tuple[EngineId, ...] = typing.get_args(EngineId)
 _CAPS = {"month_usd": "spend_month_usd", "turn_usd": "spend_turn_usd"}
 #: The error on the row of a call whose reader went away before it finished (a window closed, a turn
 #: stopped). Its estimate is counted when it had reached the provider (ADR 0062).
@@ -134,22 +164,49 @@ def guess(engine: Engine, messages: list[dict[str, Any]], tools: list[dict[str, 
     return Guess(engine.model, inp, output, cost, metered)
 
 
-def refusal(caps: SpendCaps, guessed: Guess, *, month_spent: float, turn_spent: float) -> str | None:
-    """Why the call may not be made, in plain words, or None when it may. Pure."""
-    if not guessed.metered or not caps:
+def refusal(
+    caps: SpendCaps,
+    guessed: Guess,
+    *,
+    month_spent: float,
+    turn_spent: float,
+    every_cap: float | None = None,
+    every_spent: float = 0.0,
+) -> str | None:
+    """Why the call may not be made, in plain words, or None when it may. Pure. `month_spent` is what
+    the project spent and holds this month, `every_cap` the monthly cap over every project (None for
+    none) and `every_spent` what every project spent and holds this month."""
+    if not guessed.metered or (not caps and every_cap is None):
         return None
     cost = guessed.cost_usd
     if cost is None:
+        limit = "this project has a spending limit" if caps else "there is a monthly limit over every project"
         return (
-            f"Athena does not know what {guessed.model} costs, and this project has a spending limit, "
+            f"Athena does not know what {guessed.model} costs, and {limit}, "
             "so she did not call it. Choose a model with a listed price, or clear the limit."
         )
+    passed: list[tuple[float, str]] = []  # (the room left, the reason), the project's first
     month = caps.get("month_usd")
     if month is not None and month_spent + cost > month + _EPS:
-        return (
-            f"The next call would cost up to {money(cost)} (est.) and pass this project's monthly limit "
-            f"of {money(month)}: {money(month_spent)} is spent this month (est.). Nothing was called."
+        passed.append(
+            (
+                month - month_spent,
+                f"The next call would cost up to {money(cost)} (est.) and pass this project's monthly "
+                f"limit of {money(month)}: {money(month_spent)} is spent this month (est.). Nothing was "
+                "called.",
+            )
         )
+    if every_cap is not None and every_spent + cost > every_cap + _EPS:
+        passed.append(
+            (
+                every_cap - every_spent,
+                f"The next call would cost up to {money(cost)} (est.) and pass the monthly limit over "
+                f"every project of {money(every_cap)}: {money(every_spent)} is spent this month across "
+                "every project (est.). Nothing was called.",
+            )
+        )
+    if passed:  # both: the one with less room left; a tie names the project's
+        return min(passed, key=lambda p: p[0])[1]
     turn = caps.get("turn_usd")
     if turn is not None and turn_spent + cost > turn + _EPS:
         spent = f": this turn has spent {money(turn_spent)} (est.)" if turn_spent else ""
@@ -266,12 +323,7 @@ class Spend:
                 "bad_request", "send month_usd or turn_usd (a number of dollars, or null to clear)"
             )
         for wire, value in body.items():
-            if value is None:
-                continue
-            if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
-                raise ApiError("bad_request", f"{wire} is a number of dollars, or null to clear it")
-            if not 0 < value <= SPEND_CAP_MAX:
-                raise ApiError("bad_request", f"{wire} is more than $0 and at most {money(SPEND_CAP_MAX)}")
+            _check_cap(wire, value)
         with self._store.tx() as db:
             for wire, value in body.items():
                 db.execute(
@@ -279,6 +331,83 @@ class Spend:
                     (None if value is None else round(float(value), 6), space_id),
                 )
         return self.view(space_id)
+
+    # --- the cap over every project (ADR 0083, 5) ---------------------------------------------------
+
+    def global_cap(self) -> float | None:
+        """The monthly cap over every project in US dollars, or None for none. A row that does not read
+        as a number above $0 and at most SPEND_CAP_MAX reads as none, as Settings reads a row it does not
+        know (GET /spend then shows no cap, so nothing refuses on a limit the person cannot see)."""
+        rows = self._store.query("SELECT value FROM settings WHERE key = ?", (GLOBAL_CAP_KEY,))
+        if not rows:
+            return None
+        try:
+            cap = float(rows[0]["value"])
+        except ValueError:
+            return None
+        return cap if math.isfinite(cap) and 0 < cap <= SPEND_CAP_MAX else None
+
+    def set_global(self, body: dict[str, Any]) -> GlobalSpend:
+        """POST /spend: `{month_usd}`, a number of US dollars, or null to clear the cap."""
+        unknown = sorted(set(body) - {"month_usd"})
+        if unknown:
+            raise ApiError(
+                "bad_request",
+                f"the limit over every project has no setting called {unknown[0]}; send month_usd",
+            )
+        if not body:
+            raise ApiError("bad_request", "send month_usd (a number of dollars, or null to clear)")
+        value = body["month_usd"]
+        _check_cap("month_usd", value)
+        if value is None:
+            self._store.run("DELETE FROM settings WHERE key = ?", (GLOBAL_CAP_KEY,))
+        else:
+            self._store.run(
+                "INSERT INTO settings(key, value) VALUES (?, ?) "
+                "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                (GLOBAL_CAP_KEY, repr(round(float(value), 6))),
+            )
+        return self.global_view()
+
+    def spent_everywhere(self, month: str) -> float:
+        """Every project's metered spend in `month` (est.): the core's and the erased projects' rows too.
+        Read one project at a time through the ledger's `(space_id, ts)` index: the projects are walked
+        on the index (each the least id after the last), then each one's month is a range on it."""
+        metered = tuple(METERED)
+        rows = self._store.query(
+            "WITH RECURSIVE ids(id) AS (SELECT MIN(space_id) FROM ledger UNION ALL"
+            " SELECT (SELECT MIN(space_id) FROM ledger WHERE space_id > ids.id) FROM ids"
+            " WHERE ids.id IS NOT NULL)"
+            " SELECT COALESCE(SUM(l.cost_usd), 0) AS s FROM ids JOIN ledger AS l ON l.space_id = ids.id"
+            f" WHERE l.ts >= ? AND l.ts < ? AND l.engine IN ({','.join('?' * len(metered))})",
+            (*month_range(month), *metered),
+        )
+        return float(rows[0]["s"])
+
+    def holding_everywhere(self) -> float:
+        """What every call running now holds (est.), in any project."""
+        rows = self._store.query("SELECT COALESCE(SUM(usd), 0) AS s FROM spend_holds")
+        return float(rows[0]["s"])
+
+    def global_view(self, now: datetime | None = None) -> GlobalSpend:
+        """GET /spend: this calendar month (UTC) over every project, the cap, and which engines it holds."""
+        month = month_of(now or clock.now())
+        out: GlobalSpend = {
+            "month": month,
+            "spent_usd": round(self.spent_everywhere(month), 6),
+            "held_usd": round(self.holding_everywhere(), 6),
+            "cost_estimated": True,
+            "metered": [e for e in ENGINE_ORDER if e in METERED],
+            "unmetered": [
+                UnmeteredEngine(engine=e, why=UNMETERED_WHY[MANIFESTS[e].billing])
+                for e in ENGINE_ORDER
+                if e not in METERED
+            ],
+        }
+        cap = self.global_cap()
+        if cap is not None:
+            out["month_usd"] = cap
+        return out
 
     # --- what is spent ------------------------------------------------------------------------------
 
@@ -329,7 +458,8 @@ class Spend:
         surface: Surface,
         tag: str | None = None,
     ) -> Iterator[Hold]:
-        """Checks the call against the project's caps and holds its estimate while it runs, or raises
+        """Checks the call against the project's caps and the one over every project and holds its
+        estimate while it runs, or raises
         SpendRefused before anything is called. Leaving the block writes the call's ledger row on
         `surface` (with `tag`, what it was for) and releases the hold, together (the module's rules)."""
         guessed = guess(engine, messages, tools)
@@ -338,10 +468,11 @@ class Spend:
         hold_id = mint("hold_") if amount else None
         if guessed.metered:
             # The check and the hold are one transaction, so two calls at once (from this process or
-            # another on the same file) cannot both take the last of a limit. Nothing is held open
-            # across the call itself.
+            # another on the same file) cannot both take the last of a limit, the project's or the one
+            # over every project. Nothing is held open across the call itself.
             with self._store.tx() as db:
                 caps = self.caps(space_id)
+                every = self.global_cap()
                 reason = refusal(
                     caps,
                     guessed,
@@ -349,6 +480,10 @@ class Spend:
                         self.spent(space_id, month) + self.holding(space_id) if "month_usd" in caps else 0.0
                     ),
                     turn_spent=turn.spent_usd if turn is not None else 0.0,
+                    every_cap=every,
+                    every_spent=(
+                        self.spent_everywhere(month) + self.holding_everywhere() if every is not None else 0.0
+                    ),
                 )
                 if reason is not None:
                     raise SpendRefused(reason)
@@ -473,6 +608,17 @@ class Spend:
                 )
                 db.execute("DELETE FROM spend_holds WHERE id = ?", (r["id"],))
         return len(left)
+
+
+def _check_cap(wire: str, value: object) -> None:
+    """A cap as the wire sends it: a finite number of dollars above $0 and at most SPEND_CAP_MAX, or
+    None (null) to clear it. A bool is not a number here."""
+    if value is None:
+        return
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+        raise ApiError("bad_request", f"{wire} is a number of dollars, or null to clear it")
+    if not 0 < value <= SPEND_CAP_MAX:
+        raise ApiError("bad_request", f"{wire} is more than $0 and at most {money(SPEND_CAP_MAX)}")
 
 
 def _cost(hold: Hold) -> float | None:

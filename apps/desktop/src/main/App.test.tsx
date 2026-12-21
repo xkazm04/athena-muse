@@ -6,7 +6,7 @@ import * as daemon from "../lib/daemon";
 import { DaemonError } from "../lib/daemon";
 import { money } from "./athena/CostsPage";
 import { App } from "./App";
-import { SKIP_KEY } from "./onboarding/FirstRun";
+import { SKIP_KEY } from "./firstRun";
 import { parseHash, toHash } from "./route";
 import { resetHer } from "../athena/store";
 import { resetMain, useMain } from "./store";
@@ -78,10 +78,10 @@ describe("boot", () => {
     expect(screen.getByRole("button", { name: "Talk to Athena" })).toBeTruthy();
   });
 
-  it("starts the first run when there is no key and the person has not skipped it", async () => {
+  it("opens the setup at its engine step when there is no key and the person has not skipped it", async () => {
     daemonAnswers(noKey);
     await boot();
-    expect(screen.getByRole("button", { name: "Connect Muse" })).toBeTruthy();
+    expect(window.location.hash).toBe("#setup/engine");
   });
 
   it("goes straight to the shell after a skip, and labels the simulated engine", async () => {
@@ -89,7 +89,7 @@ describe("boot", () => {
     daemonAnswers(noKey);
     await boot();
     expect(screen.getByText("Simulated")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Connect Muse" })).toBeNull();
+    expect(window.location.hash).not.toContain("setup");
   });
 });
 

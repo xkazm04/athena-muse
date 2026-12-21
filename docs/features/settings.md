@@ -29,13 +29,28 @@ and the stored choice is shown again.
   the three, all or none), `POST /settings/engine` (one engine), `POST /settings/memory` (how long
   exchanges are kept, [Memory](memory.md), ADR 0039), `POST /settings/manner` (any of the four, all
   or none, ADR 0040). Each write answers the whole view.
-- **Palette, locale and tone (daemon only, [ADR 0082](../adr/0082-tone-voice-palette-and-locale-extend-settings-compatibly.md)).**
+- **Palette and locale (daemon only, [ADR 0082](../adr/0082-tone-voice-palette-and-locale-extend-settings-compatibly.md)).**
   The look has a fourth row, `palette` (lumen, pearl, dune; lumen by default), painted as
   `data-palette`. `POST /settings/locale` stores `en` or `ar`; the view and the `settings` event
-  carry `{locale, dir}`, with `rtl` for Arabic. `GET /settings` answers `tone`: the four writing
-  dials read from the manner, and talking and hearing at their defaults (text only, the keyboard)
-  until the Lumen port's setup and voice tracks store them; `POST /settings/tone` answers 501 until
-  then.
+  carry `{locale, dir}`, with `rtl` for Arabic.
+- **The tone ([ADR 0090](../adr/0090-the-first-run-is-the-lumen-setup.md), 2 and 3; `src/athena/tone.py`).**
+  `POST /settings/tone` takes any of `writing`, `talking` and `hearing`, all or none, and answers the
+  whole view; an unknown part or setting, an empty body or part, or one bad value refuses the whole
+  body and nothing is written. No event is published: the `settings` event carries the look and the
+  locale only.
+  - Writing is four dials of 0 to 4, rows `tone_warmth`, `tone_brevity`, `tone_challenge` and
+    `tone_initiative`. Storing dials stores all four, those not named as they read now. In the same
+    transaction it writes the manner they map to, so her instructions and `POST /settings/manner` keep
+    working.
+  - `GET /settings` answers the stored dials only while the manner still maps from them. Before any
+    are stored, or once the manner was changed on its own, they read from the manner.
+  - Talking and hearing are rows `tone_talk_mode`, `tone_talk_voice`, `tone_talk_speed`,
+    `tone_talk_detail`, `tone_talk_delivery`, `tone_hear_mode` and `tone_hold_key`. A missing or
+    unknown row reads as the default: text only, the keyboard, `ControlRight`.
+  - Only `tone.voice_of` and `tone.set_voice` read or write them; at the voice feature's merge those
+    two point at its choice, mapped as their docstrings say.
+  - A voice is a short id (null or "" clears it), the speed 0.8 to 1.2, and the hold key as
+    `KeyboardEvent.code` names it.
 - **OpenAI ([ADR 0083](../adr/0083-openai-engines-are-planned-and-one-cap-covers-every-project.md),
   [ADR 0095](../adr/0095-openai-on-the-persons-key-and-an-engine-tried-before-it-is-chosen.md)).**
   OpenAI API (`openai_api`) is OpenAI's Chat Completions on the person's key
@@ -163,6 +178,13 @@ and the stored choice is shown again.
 
 ## Verified
 
+- `tests/test_settings_tone.py` (ADR 0090), the tone:
+  - the defaults before anything is stored;
+  - the dials stored, the manner they write and her instructions reading it;
+  - a later manner winning, partial bodies, and stored dials that do not read;
+  - talking and hearing stored, read back, cleared and read as defaults;
+  - every refusal leaving nothing written;
+  - the seam called directly, no other module naming its rows, and a reopen.
 - `tests/test_settings.py` (18 cases, through the real app): defaults, a look written and heard as
   an event, partial writes, every bad look refused whole, unknown stored rows read as defaults,
   engine readiness per engine, a choice moving `/engine` and the next build, refusals (no key, not

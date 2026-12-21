@@ -15,6 +15,7 @@ import { OfferedApps } from "./devices/OfferedApps";
 import { useDevices } from "./devices/store";
 import { MuseKey } from "./MuseKey";
 import { reasonOf, useMain } from "../store";
+import { useWalk } from "../../lumen/setup/walk";
 import {
   ENGINE_HINT,
   ENGINE_LABEL,
@@ -125,7 +126,14 @@ function Badge({ fact }: { fact: Fact }) {
 }
 
 function Overview({ facts }: { facts: Record<Item, Fact> }) {
-  const setWelcome = useMain((s) => s.setWelcome);
+  const navigate = useMain((s) => s.navigate);
+  // The welcome is the Lumen setup's greeting (ADR 0090): it opens again; nothing already set changes.
+  const welcome = () => {
+    useWalk.getState().set((w) => {
+      w.seen = false;
+    });
+    navigate({ view: "setup", step: "engine" });
+  };
   return (
     <>
       <header className="m-settings__head">
@@ -149,7 +157,7 @@ function Overview({ facts }: { facts: Record<Item, Fact> }) {
         <section aria-labelledby="st-welcome">
           <h2 id="st-welcome">The welcome</h2>
           <p>Read the first run again. Nothing already set is changed.</p>
-          <button type="button" className="btn btn-quiet" onClick={() => setWelcome(true)}>
+          <button type="button" className="btn btn-quiet" onClick={welcome}>
             Show the welcome again
           </button>
         </section>

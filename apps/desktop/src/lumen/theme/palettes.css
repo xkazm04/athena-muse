@@ -111,6 +111,37 @@
   --lm-sig-warn-wash: rgba(255, 200, 87, 0.08);
   --lm-sig-bad: #ff8a96;
   --lm-sig-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 240, 210, 0.07);
+
+  /* the setup (setup/setup.css): its blueprint, the question panel, and the looks' ornaments */
+  --lm-su-sky: radial-gradient(120% 90% at 70% 40%, rgba(14, 30, 62, 0.9), rgba(4, 9, 20, 0.96));
+  --lm-su-l: #a9e4ff; /* the blueprint's lines, mixed thinner as they recede */
+  --lm-su-w: #f3dfb8; /* warm: a preview, a guess, a lock */
+  --lm-su-warm: #f3dfb8;
+  --lm-su-live: #86e3cf;
+  --lm-su-glow: rgba(120, 170, 255, 0.12);
+  --lm-su-node: rgba(6, 15, 32, 0.92);
+  --lm-su-node-solid: #060f20;
+  --lm-su-node-ink: #e6f4ff;
+  --lm-su-ghost: rgba(36, 28, 12, 0.82);
+  --lm-su-land: rgba(40, 70, 120, 0.95);
+  --lm-su-panel: linear-gradient(180deg, rgba(20, 26, 48, 0.9), rgba(10, 14, 28, 0.94));
+  --lm-su-panel-line: rgba(255, 255, 255, 0.1);
+  --lm-su-panel-top: rgba(255, 255, 255, 0.1);
+  --lm-su-panel-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --lm-su-surface: rgba(255, 255, 255, 0.025);
+  --lm-su-patch: #141c36;
+  --lm-su-input: rgba(0, 0, 0, 0.3);
+  --lm-su-bubble: rgba(255, 255, 255, 0.05);
+  --lm-su-col: rgba(6, 15, 32, 0.6);
+  --lm-su-chat: #86e3cf;
+  --lm-su-mail: #9db9ff;
+  --lm-su-hi: #ffffff;
+  --lm-su-greet: #5be7ff;
+  --lm-su-lattice: transparent;
+  --lm-su-dune1: transparent;
+  --lm-su-dune2: transparent;
+  --lm-su-dune3: transparent;
+  --lm-su-brand-light: #e6f4ff; /* marks drawn light on the dark stage (OpenAI, Slack) */
 }
 
 /* The Look chip's pictures of each palette: the same in all three, so each shows itself. */
@@ -211,6 +242,33 @@
   --lm-sigcard-label: #776d5c;
   --lm-sigcard-pulse: rgba(160, 100, 20, 0.16);
   --lm-sigcard-empty: 0.92;
+
+  --lm-su-sky: radial-gradient(120% 90% at 70% 25%, #fffdf8, #f1e8d8);
+  --lm-su-l: #785c30;
+  --lm-su-w: #a06414;
+  --lm-su-warm: #8a5a14;
+  --lm-su-live: #0f6b62;
+  --lm-su-glow: rgba(214, 170, 90, 0.18);
+  --lm-su-node: rgba(255, 253, 248, 0.96);
+  --lm-su-node-solid: #fffdf8;
+  --lm-su-node-ink: #1c2523;
+  --lm-su-ghost: rgba(255, 245, 226, 0.96);
+  --lm-su-land: rgba(255, 240, 210, 0.98);
+  --lm-su-panel: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(252, 249, 243, 0.96));
+  --lm-su-panel-line: rgba(28, 37, 35, 0.09);
+  --lm-su-panel-top: rgba(164, 124, 60, 0.55);
+  --lm-su-panel-shadow: 0 40px 90px -36px rgba(80, 60, 25, 0.38), 0 2px 6px -2px rgba(80, 60, 25, 0.08);
+  --lm-su-surface: rgba(255, 255, 255, 0.9);
+  --lm-su-patch: #fdfbf7;
+  --lm-su-input: #ffffff;
+  --lm-su-bubble: rgba(28, 37, 35, 0.05);
+  --lm-su-col: rgba(255, 255, 255, 0.75);
+  --lm-su-chat: #0f7a6c;
+  --lm-su-mail: #8c5f1c;
+  --lm-su-hi: #1c2523;
+  --lm-su-greet: #0f5a53;
+  --lm-su-lattice: rgba(164, 124, 60, 0.2);
+  --lm-su-brand-light: #1c2523;
 }
 
 [data-lumen][data-palette="pearl"] [data-hue] {
@@ -272,6 +330,36 @@
   --lm-heading: var(--lm-serif);
   --lm-heading-weight: 400;
   --lm-heading-tracking: 0;
+
+  --lm-su-sky: linear-gradient(180deg, transparent 58%, rgba(232, 150, 80, 0.07)), radial-gradient(120% 90% at 70% 30%, rgba(46, 31, 18, 0.93), rgba(10, 7, 5, 0.97));
+  --lm-su-l: #e8c07a;
+  --lm-su-w: #f3dfb8;
+  --lm-su-warm: #f3dfb8;
+  --lm-su-live: #7fd3c0;
+  --lm-su-glow: rgba(232, 170, 90, 0.13);
+  --lm-su-node: rgba(22, 15, 10, 0.93);
+  --lm-su-node-solid: #16100b;
+  --lm-su-node-ink: #f7efe1;
+  --lm-su-ghost: rgba(42, 30, 14, 0.86);
+  --lm-su-land: rgba(70, 48, 22, 0.95);
+  --lm-su-panel: linear-gradient(180deg, rgba(40, 29, 19, 0.93), rgba(18, 13, 9, 0.95));
+  --lm-su-panel-line: rgba(232, 192, 122, 0.14);
+  --lm-su-panel-top: rgba(232, 192, 122, 0.5);
+  --lm-su-panel-shadow: 0 40px 90px -30px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 232, 196, 0.06);
+  --lm-su-surface: rgba(255, 232, 196, 0.028);
+  --lm-su-patch: #251b12;
+  --lm-su-input: rgba(0, 0, 0, 0.3);
+  --lm-su-bubble: rgba(255, 232, 196, 0.06);
+  --lm-su-col: rgba(22, 15, 10, 0.6);
+  --lm-su-chat: #7fd3c0;
+  --lm-su-mail: #e8c07a;
+  --lm-su-hi: #fff4dc;
+  --lm-su-greet: #e8c07a;
+  --lm-su-lattice: rgba(232, 192, 122, 0.11);
+  --lm-su-dune1: rgba(232, 192, 122, 0.035);
+  --lm-su-dune2: rgba(232, 192, 122, 0.05);
+  --lm-su-dune3: rgba(240, 168, 104, 0.065);
+  --lm-su-brand-light: #f7efe1;
 }
 
 [data-lumen][data-palette="dune"] [data-hue] {
