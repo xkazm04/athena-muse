@@ -1,0 +1,888 @@
+/* The pick intake (kinds/pick.tsx): the candidates take the stage; the question, the read so far and the
+   suggestion sit in a column beside them. On a narrow card everything stacks, the candidates first. */
+
+[data-lumen] .jr-qcard[data-kind="pick"] {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(13.5rem, 31%) minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto minmax(0, 1fr);
+  column-gap: 22px;
+  row-gap: 10px;
+  align-content: start;
+}
+
+[data-lumen] .jr-qcard[data-kind="pick"] > * {
+  grid-column: 1;
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-qcard[data-kind="pick"] > .jr-kbody {
+  display: contents;
+}
+
+[data-lumen] .jr-qcard[data-kind="pick"] .jr-pk-stage {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  position: relative;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+@container (inline-size < 720px) {
+  [data-lumen] .jr-qcard[data-kind="pick"] > *,
+  [data-lumen] .jr-qcard[data-kind="pick"] .jr-pk-stage,
+  [data-lumen] .jr-qcard[data-kind="pick"] .jr-pk-side {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+}
+
+/* ---------- the side column: the read so far, and the button that gives it ---------- */
+
+[data-lumen] .jr-pk-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-pk-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 12px;
+  border-radius: var(--lm-r-md);
+  background: color-mix(in oklab, var(--lm-a1) 6%, transparent);
+  border: 1px solid color-mix(in oklab, var(--lm-a1) 24%, transparent);
+}
+
+[data-lumen] .jr-pk-sum h6 {
+  margin: 0;
+  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
+  letter-spacing: var(--lm-track-label);
+  text-transform: uppercase;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-pk-sl {
+  display: grid;
+  gap: 3px;
+}
+
+[data-lumen] .jr-pk-sl p {
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.4;
+  color: var(--lm-ink2);
+  text-wrap: pretty;
+}
+
+[data-lumen] .jr-pk-sl b {
+  font-weight: 500;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-pk-sum .jr-go {
+  margin-block-start: 4px;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- a candidate's face: its picture, or a drawn plate ---------- */
+
+[data-lumen] .jr-face {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+}
+
+[data-lumen] .jr-plate {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+[data-lumen] .jr-plate svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+[data-lumen] .jr-plate__sky {
+  fill: color-mix(in oklab, var(--lm-a2) 22%, var(--lm-bg2));
+}
+
+[data-lumen] .jr-plate__fig {
+  fill: color-mix(in oklab, var(--lm-a1) 30%, var(--lm-bg));
+}
+
+[data-lumen] .jr-plate__crown {
+  fill: none;
+  stroke: color-mix(in oklab, var(--lm-a1) 55%, transparent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+[data-lumen] .jr-plate__eye {
+  fill: var(--lm-a1);
+}
+
+[data-lumen] .jr-plate > b {
+  position: relative;
+  font: 600 var(--lm-fs-stat) / 1 var(--lm-sans);
+  color: color-mix(in oklab, var(--lm-ink) 55%, transparent);
+}
+
+/* ---------- react: the candidates, big ---------- */
+
+[data-lumen] .jr-pk-cands {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  align-content: start;
+  gap: 14px;
+}
+
+[data-lumen] .jr-pk-cand {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-pk-img {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  max-block-size: 22rem;
+  border-radius: var(--lm-r-md);
+  overflow: hidden;
+  background: var(--lm-bg2);
+  box-shadow:
+    0 0 0 1px var(--lm-line2),
+    var(--lm-shadow-panel);
+  transition:
+    box-shadow 0.4s var(--lm-ease),
+    filter 0.4s var(--lm-ease);
+}
+
+[data-lumen] .jr-pk-img figcaption {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 26px 11px 9px;
+  background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--lm-bg) 88%, transparent));
+  pointer-events: none;
+}
+
+[data-lumen] .jr-pk-img figcaption b {
+  font: 500 var(--lm-fs-read) / 1.2 var(--lm-sans);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-pk-img figcaption small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-pk-key {
+  position: absolute;
+  inset-inline-start: 9px;
+  inset-block-start: 9px;
+  inline-size: 22px;
+  block-size: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--lm-r-xs);
+  font: 600 var(--lm-fs-label) / 1 var(--lm-mono);
+  color: var(--lm-ink);
+  background: color-mix(in oklab, var(--lm-bg) 62%, transparent);
+  border: 1px solid var(--lm-line2);
+}
+
+[data-lumen] .jr-pk-badge {
+  position: absolute;
+  inset-inline-end: 9px;
+  inset-block-start: 9px;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-sans);
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--lm-bg) 74%, transparent);
+  color: var(--lm-ink);
+  border: 1px solid var(--lm-line2);
+  transition:
+    background 0.35s var(--lm-ease),
+    color 0.35s var(--lm-ease);
+}
+
+[data-lumen] .jr-pk-badge:empty {
+  display: none;
+}
+
+[data-lumen] .jr-pk-cand[data-r="keep"] .jr-pk-img {
+  box-shadow:
+    0 0 0 2px var(--lm-a1),
+    0 0 44px -8px color-mix(in oklab, var(--lm-a1) 60%, transparent);
+}
+
+[data-lumen] .jr-pk-cand[data-r="keep"] .jr-pk-badge {
+  background: var(--lm-a1);
+  color: var(--lm-on-a1);
+  border-color: transparent;
+}
+
+[data-lumen] .jr-pk-cand[data-r="borrow"] .jr-pk-badge {
+  color: var(--lm-a1);
+  border-color: color-mix(in oklab, var(--lm-a1) 50%, transparent);
+}
+
+[data-lumen] .jr-pk-cand[data-r="elsewhere"] .jr-pk-img {
+  filter: saturate(0.45) brightness(0.72);
+}
+
+[data-lumen] .jr-pk-cand[data-r="elsewhere"] .jr-pk-badge {
+  color: var(--lm-a2);
+  border-color: color-mix(in oklab, var(--lm-a2) 45%, transparent);
+}
+
+/* a dot on the frame says "this works" */
+[data-lumen] .jr-pk-spot {
+  position: absolute;
+  z-index: var(--lm-z-in);
+  inline-size: 24px;
+  block-size: 24px;
+  margin-block-start: -12px;
+  margin-inline-start: -12px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+[data-lumen] .jr-pk-spot i {
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in oklab, var(--lm-ink) 85%, transparent);
+  background: color-mix(in oklab, var(--lm-bg) 35%, transparent);
+  transition:
+    transform 0.25s var(--lm-spring),
+    background 0.25s var(--lm-ease);
+}
+
+[data-lumen] .jr-pk-spot span {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-start: calc(100% + 2px);
+  translate: -50% 0;
+  white-space: nowrap;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-sans);
+  padding: 4px 7px;
+  border-radius: var(--lm-r-xs);
+  background: color-mix(in oklab, var(--lm-bg) 84%, transparent);
+  color: var(--lm-ink);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s var(--lm-ease);
+}
+
+[data-lumen] .jr-pk-spot:hover span,
+[data-lumen] .jr-pk-spot:focus-visible span,
+[data-lumen] .jr-pk-spot[aria-pressed="true"] span {
+  opacity: 1;
+}
+
+[data-lumen] .jr-pk-spot:hover i {
+  transform: scale(1.2);
+}
+
+[data-lumen] .jr-pk-spot[aria-pressed="true"] i {
+  background: var(--lm-a1);
+  border-color: var(--lm-ink);
+  box-shadow: 0 0 16px var(--lm-a1);
+}
+
+[data-lumen] .jr-pk-spot[aria-pressed="true"] span {
+  color: var(--lm-on-a1);
+  background: var(--lm-a1);
+}
+
+[data-lumen] .jr-pk-seg {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-wash);
+  border: 1px solid var(--lm-line);
+}
+
+[data-lumen] .jr-pk-seg button {
+  position: relative;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  block-size: 30px;
+  padding-inline: 4px;
+  border-radius: var(--lm-r-xs);
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition:
+    background 0.2s var(--lm-ease),
+    color 0.2s var(--lm-ease);
+}
+
+[data-lumen] .jr-pk-seg button:hover {
+  color: var(--lm-ink);
+  background: var(--lm-hover);
+}
+
+[data-lumen] .jr-pk-seg button[data-rec]::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 4px;
+  inset-block-start: 4px;
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: var(--lm-a1);
+  opacity: 0.75;
+}
+
+[data-lumen] .jr-pk-seg button[aria-checked="true"] {
+  background: var(--lm-a1);
+  color: var(--lm-on-a1);
+  font-weight: 500;
+}
+
+[data-lumen] .jr-pk-seg button[aria-checked="true"]::after {
+  background: var(--lm-on-a1);
+  opacity: 0.5;
+}
+
+/* ---------- lens: the lens is held over the frame as you hover it ---------- */
+
+[data-lumen] .jr-pk-lens {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(10rem, 40%) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+[data-lumen] .jr-pk-frame {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  max-block-size: 24rem;
+  border-radius: var(--lm-r-md);
+  overflow: hidden;
+  background: var(--lm-bg2);
+  box-shadow:
+    0 0 0 1px var(--lm-line2),
+    var(--lm-shadow-panel);
+}
+
+[data-lumen] .jr-pk-over {
+  position: absolute;
+  inset: 0;
+}
+
+[data-lumen] .jr-pk-layer {
+  position: absolute;
+  inset: 0;
+  animation: lm-pk-wipe 0.55s var(--lm-ease) both;
+}
+
+[data-lumen] .jr-pk-layer[data-still] {
+  animation: none;
+}
+
+[data-lumen] .jr-pk-layer[data-outline] {
+  background: color-mix(in oklab, var(--lm-bg) 55%, transparent);
+  backdrop-filter: grayscale(1) contrast(2.2) brightness(0.55);
+}
+
+@keyframes lm-pk-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+[data-lumen] .jr-pk-guide {
+  position: absolute;
+  inset-inline: 0;
+  border-block-start: 1px dashed color-mix(in oklab, var(--lm-ink) 70%, transparent);
+}
+
+[data-lumen] .jr-pk-ring {
+  position: absolute;
+  translate: -14px -50%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+[data-lumen] .jr-pk-ring i {
+  flex: none;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--lm-a1);
+  box-shadow: 0 0 14px color-mix(in oklab, var(--lm-a1) 60%, transparent);
+}
+
+[data-lumen] .jr-pk-ring b,
+[data-lumen] .jr-pk-hot,
+[data-lumen] .jr-pk-note {
+  font: 500 var(--lm-fs-label) / 1.2 var(--lm-sans);
+  padding: 4px 8px;
+  border-radius: var(--lm-r-xs);
+  background: color-mix(in oklab, var(--lm-bg) 84%, transparent);
+  color: var(--lm-ink);
+  white-space: nowrap;
+}
+
+[data-lumen] .jr-pk-hot {
+  position: absolute;
+  translate: -50% -50%;
+}
+
+[data-lumen] .jr-pk-note {
+  position: absolute;
+  inset-inline: 10px;
+  inset-block-end: 10px;
+  white-space: normal;
+}
+
+[data-lumen] .jr-pk-heat {
+  position: absolute;
+  inset: 0;
+}
+
+[data-lumen] .jr-pk-heat i {
+  position: absolute;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    color-mix(in oklab, var(--lm-warn) 75%, transparent),
+    color-mix(in oklab, var(--lm-bad) 35%, transparent) 45%,
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+}
+
+/* A picture is not mirrored, so the frames that carry marks are laid out left to right in every locale
+   (dir="ltr" on .jr-pk-img and .jr-pk-frame); the slider below is, so its centred stops shift the
+   other way under a right-to-left locale. */
+[data-lumen] .jr-pk-stop:dir(rtl) {
+  translate: 50% 0;
+}
+
+[data-lumen] .jr-pk-dots {
+  position: absolute;
+  inset-inline: 12px;
+  inset-block-end: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+[data-lumen] .jr-pk-dots i {
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 50%;
+  background: var(--lm-a1);
+  box-shadow: 0 0 6px color-mix(in oklab, var(--lm-a1) 60%, transparent);
+}
+
+[data-lumen] .jr-pk-tag {
+  position: absolute;
+  inset-inline-start: 9px;
+  inset-block-start: 9px;
+  z-index: var(--lm-z-in);
+  max-inline-size: calc(100% - 18px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-sans);
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--lm-a1);
+  color: var(--lm-on-a1);
+}
+
+[data-lumen] .jr-pk-lts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  align-content: start;
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-pk-lt {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  text-align: start;
+  padding: 10px 12px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line);
+  background: var(--lm-wash);
+  transition:
+    border-color 0.2s var(--lm-ease),
+    background 0.2s var(--lm-ease);
+}
+
+[data-lumen] .jr-pk-lt[data-rec]::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 8px;
+  inset-block-start: 8px;
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: var(--lm-a1);
+  opacity: 0.8;
+}
+
+[data-lumen] .jr-pk-lt:hover,
+[data-lumen] .jr-pk-lt[data-on] {
+  border-color: color-mix(in oklab, var(--lm-a1) 45%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 6%, transparent);
+}
+
+[data-lumen] .jr-pk-ck {
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: var(--lm-r-xs);
+  border: 1px solid var(--lm-line2);
+  display: grid;
+  place-items: center;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-pk-lt[aria-pressed="true"] .jr-pk-ck {
+  background: var(--lm-a1);
+  border-color: transparent;
+  color: var(--lm-on-a1);
+}
+
+[data-lumen] .jr-pk-ll {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-pk-ll b {
+  font-weight: 500;
+  font-size: var(--lm-fs-read);
+  line-height: 1.25;
+}
+
+[data-lumen] .jr-pk-ll small {
+  font-size: var(--lm-fs-label);
+  line-height: 1.35;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-pk-ll em {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  font-style: normal;
+  font-size: var(--lm-fs-label);
+  line-height: 1.35;
+  color: var(--lm-sig-gold);
+}
+
+[data-lumen] .jr-pk-need {
+  margin-inline-start: 7px;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-sans);
+  font-style: normal;
+  color: var(--lm-a1);
+}
+
+@container (inline-size < 560px) {
+  [data-lumen] .jr-pk-lts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  [data-lumen] .jr-pk-ll small {
+    display: none;
+  }
+}
+
+/* ---------- size: a slider that shrinks every candidate ---------- */
+
+[data-lumen] .jr-pk-size {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+[data-lumen] .jr-pk-boxes {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+  gap: 18px;
+}
+
+[data-lumen] .jr-pk-box {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-pk-shot {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  max-block-size: 18rem;
+  border-radius: var(--lm-r-sm);
+  overflow: hidden;
+  background: var(--lm-bg2);
+  box-shadow: 0 0 0 1px var(--lm-line2);
+}
+
+[data-lumen] .jr-pk-px {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  image-rendering: pixelated;
+}
+
+[data-lumen] .jr-pk-real {
+  position: absolute;
+  inset-inline-end: 8px;
+  inset-block-end: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--lm-r-xs);
+  background: color-mix(in oklab, var(--lm-bg) 82%, transparent);
+  border: 1px solid var(--lm-line2);
+}
+
+[data-lumen] .jr-pk-realf {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 3px;
+}
+
+[data-lumen] .jr-pk-realf img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* the true size carries no words: its plate shows only the drawing */
+[data-lumen] .jr-pk-realf .jr-plate > b {
+  display: none;
+}
+
+[data-lumen] .jr-pk-real small {
+  font: var(--lm-fs-label) / 1 var(--lm-sans);
+  color: var(--lm-ink2);
+  white-space: nowrap;
+}
+
+[data-lumen] .jr-pk-box figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-pk-box figcaption b {
+  font-weight: 500;
+  font-size: var(--lm-fs-read);
+}
+
+[data-lumen] .jr-pk-vd {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: var(--lm-fs-ui);
+  line-height: 1.35;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-pk-mk {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 600 var(--lm-fs-label) / 1 var(--lm-sans);
+  font-style: normal;
+}
+
+[data-lumen] .jr-pk-mk[data-st="pass"] {
+  color: var(--lm-good);
+  background: color-mix(in oklab, var(--lm-good) 14%, transparent);
+}
+
+[data-lumen] .jr-pk-mk[data-st="warn"] {
+  color: var(--lm-warn);
+  background: color-mix(in oklab, var(--lm-warn) 14%, transparent);
+}
+
+[data-lumen] .jr-pk-mk[data-st="fail"] {
+  color: var(--lm-bad);
+  background: color-mix(in oklab, var(--lm-bad) 14%, transparent);
+}
+
+[data-lumen] .jr-pk-slider {
+  position: relative;
+  flex: none;
+  block-size: 64px;
+  margin-inline: 34px;
+}
+
+[data-lumen] .jr-pk-track {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 4px;
+  block-size: 22px;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+}
+
+[data-lumen] .jr-pk-track::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 9px;
+  block-size: 4px;
+  border-radius: 2px;
+  background: var(--lm-line2);
+}
+
+[data-lumen] .jr-pk-fill {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 9px;
+  block-size: 4px;
+  inline-size: var(--at, 0%);
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--lm-a2), var(--lm-a1));
+  transition: inline-size 0.35s var(--lm-ease);
+}
+
+[data-lumen] .jr-pk-fill:dir(rtl) {
+  background: linear-gradient(to left, var(--lm-a2), var(--lm-a1));
+}
+
+[data-lumen] .jr-pk-thumb {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: var(--at, 0%);
+  inline-size: 22px;
+  block-size: 22px;
+  margin-inline-start: -11px;
+  border-radius: 50%;
+  background: var(--lm-a1);
+  border: 2px solid var(--lm-ink);
+  box-shadow: 0 0 18px var(--lm-a1);
+  transition: inset-inline-start 0.35s var(--lm-ease);
+}
+
+[data-lumen] .jr-pk-slider[data-ghost] .jr-pk-thumb {
+  background: transparent;
+  border-color: var(--lm-a1);
+  box-shadow: none;
+}
+
+[data-lumen] .jr-pk-track:focus-visible .jr-pk-thumb {
+  outline: 2px solid var(--lm-a1);
+  outline-offset: 3px;
+}
+
+[data-lumen] .jr-pk-stops {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 30px;
+  block-size: 34px;
+}
+
+[data-lumen] .jr-pk-stop {
+  position: absolute;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+
+[data-lumen] .jr-pk-stop b {
+  font: 500 var(--lm-fs-ui) / 1.1 var(--lm-sans);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-pk-stop small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .jr-pk-stop[data-rec] b::after {
+  content: "";
+  display: inline-block;
+  inline-size: 5px;
+  block-size: 5px;
+  margin-inline-start: 5px;
+  vertical-align: 3px;
+  border-radius: 50%;
+  background: var(--lm-a1);
+}
+
+[data-lumen] .jr-pk-stop[aria-checked="true"] b,
+[data-lumen] .jr-pk-stop:hover b {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-pk-stop[aria-checked="true"] small {
+  color: var(--lm-ink2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .jr-pk-layer,
+  [data-lumen] .jr-pk-img,
+  [data-lumen] .jr-pk-spot i,
+  [data-lumen] .jr-pk-fill,
+  [data-lumen] .jr-pk-thumb,
+  [data-lumen] .jr-pk-badge,
+  [data-lumen] .jr-pk-seg button,
+  [data-lumen] .jr-pk-lt {
+    animation: none;
+    transition: none;
+  }
+}

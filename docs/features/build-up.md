@@ -1,0 +1,60 @@
+# The build-up - one sentence becomes a project, question by question
+
+Built 2026-12-21 (the port's wave 1, the build stage). Design: the Lumen prototype in
+`docs/concepts/next-gen-ui/` ("key to master"). Decisions: ADR 0080 (the build-up and its schema), ADR
+0092 (how Lumen draws it).
+
+## What it does
+
+- **Start.** `#start` asks "Tell me in one sentence what you need." Enter reads it: Athena says what she
+  understood and how many questions decide what she builds, and a first sketch of the blueprint appears
+  with question marks where the answers go. `#build/<id>` resumes; `#p/<id>/build` opens a project's own
+  build-up, or offers to grow the project with one.
+- **The question card.** One question at a time, with why she asks it and what she suggests and why.
+  Kinds: a choice, a choice of several with the options that are needed kept, a scale, and an
+  assumption ("Not quite" opens the alternatives). A locked option shows its rule. Hovering or focusing
+  an option previews its effect: the parts it adds come in dashed, the parts it drops are struck, and
+  her picture says what it would mean. Digits pick, Enter confirms.
+- **The ways out.** Decide for me, Not sure yet (she assumes and says so), In my own words, and Decide
+  the rest.
+- **What is settled.** The answers, each changeable (changing one removes what depended on it and says
+  so); a line with what the last answer put in the blueprint, and Show; the questions still to come;
+  "✓ n of m".
+- **Five intakes.** Interview (the center column between her picture and the blueprint), and pick,
+  calibrate, sort and place, which take the panel's width for their material: candidates to pick,
+  examples to grade on a scale, criteria to sort into rows, and a place on a map with its floor or the
+  papers at hand.
+- **The blueprint.** Drawn as the plan's archetype: a flow, a pipeline, a matrix, a canvas or a map
+  (ledger and timeline drawn simply); it redraws with each answer, and an output that needs the person
+  is marked with a lock. B opens it whole beside her full picture (what you get, when it is done, what
+  she does and what you decide, what stays behind the scenes, and how she read your request, each
+  dimension correctable); a pill, Enter or Escape returns to the question.
+- **One signature.** When the plan is ready she summarises it and the trusted frame holds one item:
+  read-only access to the chosen sources, what was checked, the steps that wait for the person, and
+  what she assumed. Holding signs it; the tiles glide into the panels of Use.
+- **States.** Reading; refused, with Try again; an engine that cannot run, with its reason and the way to
+  Settings; planned, while the daemon's routes are not built.
+
+## How it works
+
+- `apps/desktop/src/lumen/journey/`: the stage (`Stage.tsx`), the session against the daemon
+  (`session.ts`), the card and its kinds (`Card.tsx`, `kinds/`), the answers and ways out (`Ask.tsx`,
+  `Answers.tsx`), the blueprint and its archetypes (`Blueprint.tsx`, `archetypes/`), her picture
+  (`Picture.tsx`), the signature (`sign.ts`), the registry of kinds, intakes and archetypes
+  (`registry.ts`, `register.tsx`), and the plan's rules for previews the daemon did not send
+  (`rules.ts`).
+- The words are in `src/lumen/locale/en.journey.ts`.
+- `journey/testing/`: the prototype's five paths, a fake engine and its wiring, for tests and the
+  browser walk only.
+
+## Verified
+
+- `journey/journey.test.tsx`: starting from a sentence; hover previews, the daemon's own preview used
+  when sent; answering, changing, reopening; a multi with needed options; decide, assume, decide the
+  rest; the signature, signing and the stale revision; the whole blueprint with B, Enter and Escape; a
+  profile correction sent as `say {profile}`; digit keys; planned (501), engine stopped (503),
+  unreachable and refused answers.
+- `journey/kinds/*.test.tsx`: each intake's kind answers with values and payload, by mouse and by keys.
+- A browser walk of all five paths, start to signature, at 1280 × 720, 1366 × 768, 1440 × 900 and
+  1920 × 1080, against a real daemon on loopback for the project the signature creates: no text under
+  12 px, nothing clipped or overlapping, no console errors, no request beyond loopback.

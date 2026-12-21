@@ -1,0 +1,123 @@
+/* The pipeline archetype (archetypes/Pipeline.tsx): sources on one line, then the stages as rows joined by
+   a flowing connector, then what you get. The parts keep the blueprint's own looks (journey.css); this
+   sheet places them. */
+
+[data-lumen] .jr-pp {
+  position: relative;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 8px 10px;
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-pp > .jr-pp-h {
+  grid-column: 1;
+  align-self: center;
+  justify-self: center;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  white-space: nowrap;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: var(--lm-track-label);
+  text-transform: uppercase;
+  color: var(--lm-bp-key);
+}
+
+[data-lumen] .jr-pp > .jr-pp-h:dir(rtl) {
+  rotate: none;
+}
+
+[data-lumen] .jr-pp-src,
+[data-lumen] .jr-pp-rows,
+[data-lumen] .jr-pp-outs {
+  grid-column: 2;
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-pp-src,
+[data-lumen] .jr-pp-outs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+[data-lumen] .jr-pp-rows {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-pp-stage {
+  display: flex;
+  flex-direction: column;
+}
+
+[data-lumen] .jr-pp-row {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .jr-pp-row > li {
+  display: flex;
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-pp-row > li > * {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* the connector: dashes that run down toward the next stage, and an arrowhead */
+[data-lumen] .jr-pp-flow {
+  position: relative;
+  display: block;
+  flex: none;
+  block-size: 14px;
+}
+
+[data-lumen] .jr-pp-flow::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block: 1px 3px;
+  inline-size: 2px;
+  margin-inline-start: -1px;
+  background: repeating-linear-gradient(180deg, var(--lm-bp-line) 0 3px, transparent 3px 7px);
+  animation: lm-pp-flow 0.9s linear infinite;
+}
+
+[data-lumen] .jr-pp-flow::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-end: 0;
+  margin-inline-start: -4px;
+  border-inline: 4px solid transparent;
+  border-block-start: 5px solid var(--lm-bp-line);
+}
+
+[data-lumen] .jr-pp-flow[data-still]::before {
+  animation: none;
+}
+
+@keyframes lm-pp-flow {
+  to {
+    background-position: 0 7px;
+  }
+}
+
+/* beside the question the sources and outputs keep one line each */
+[data-lumen] .jr-pp[data-narrow] .jr-pp-src small,
+[data-lumen] .jr-pp[data-narrow] .jr-pp-outs small {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .jr-pp-flow::before {
+    animation: none;
+  }
+}

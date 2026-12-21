@@ -1,0 +1,658 @@
+/* The place intake (kinds/place.tsx): the map and the building (pin), the papers to tick, and the map
+   drawing the map archetype shares. SVG text keeps its size on screen through --u (viewBox units per
+   pixel, set by the component): type is set in tokens, then scaled by --u around its own centre. */
+
+[data-lumen] .jr-place {
+  display: grid;
+  gap: 12px 14px;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-place h5 {
+  margin: 0;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lm-ink3);
+}
+
+/* ---------- pin: the map beside the building ---------- */
+
+[data-lumen] .jr-place--pin {
+  grid-template-columns: minmax(0, 1fr) minmax(190px, 230px);
+  grid-template-rows: minmax(220px, 1fr) auto;
+}
+
+[data-lumen] .jr-place__map {
+  position: relative;
+  min-block-size: 0;
+  border-radius: var(--lm-r-md);
+  overflow: hidden;
+  background: var(--lm-bp-bg);
+  box-shadow: inset 0 0 0 1px var(--lm-line);
+}
+
+[data-lumen] .jr-place__map:focus-visible {
+  outline: 2px solid var(--lm-a1);
+  outline-offset: 2px;
+}
+
+[data-lumen] .jr-place__geo,
+[data-lumen] .jr-mapa__bm {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+[data-lumen] .jr-place__geo {
+  cursor: crosshair;
+}
+
+[data-lumen] .jr-place__geo .pk,
+[data-lumen] .jr-mapa__bm .pk {
+  fill: color-mix(in oklab, var(--lm-good) 11%, transparent);
+}
+
+[data-lumen] .jr-place__geo .bd,
+[data-lumen] .jr-mapa__bm .bd {
+  fill: color-mix(in oklab, var(--lm-ink) 4%, transparent);
+  stroke: color-mix(in oklab, var(--lm-ink) 8%, transparent);
+  stroke-width: calc(1px * var(--u, 1));
+}
+
+[data-lumen] .jr-place__geo .rd,
+[data-lumen] .jr-mapa__bm .rd {
+  fill: none;
+  stroke: color-mix(in oklab, var(--lm-bp-ink) 22%, transparent);
+  stroke-width: calc(4.5px * var(--u, 1));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-lumen] .jr-place__geo .av,
+[data-lumen] .jr-mapa__bm .av {
+  fill: none;
+  stroke: color-mix(in oklab, var(--lm-a1) 32%, transparent);
+  stroke-width: calc(9px * var(--u, 1));
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-lumen] .jr-place__geo .rg,
+[data-lumen] .jr-mapa__bm .rg {
+  fill: none;
+  stroke: color-mix(in oklab, var(--lm-a1) 35%, transparent);
+  stroke-width: calc(1.4px * var(--u, 1));
+  stroke-dasharray: calc(5px * var(--u, 1)) calc(7px * var(--u, 1));
+}
+
+[data-lumen] .jr-place__geo .dt,
+[data-lumen] .jr-mapa__bm .dt {
+  r: calc(4px * var(--u, 1));
+  fill: color-mix(in oklab, var(--lm-a1) 55%, transparent);
+}
+
+[data-lumen] .jr-place__geo .lb,
+[data-lumen] .jr-mapa__bm .lb {
+  font: 500 var(--lm-fs-label) / 1 var(--lm-sans);
+  fill: color-mix(in oklab, var(--lm-ink) 65%, transparent);
+  paint-order: stroke;
+  stroke: var(--lm-bg);
+  stroke-width: 3px;
+  letter-spacing: 0.02em;
+  transform: scale(var(--u, 1));
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+[data-lumen] .jr-place__geo .lb.st,
+[data-lumen] .jr-mapa__bm .lb.st {
+  font-style: italic;
+  font-weight: 400;
+}
+
+[data-lumen] .jr-place__geo .fp,
+[data-lumen] .jr-mapa__bm .fp {
+  fill: color-mix(in oklab, var(--lm-a1) 32%, transparent);
+  stroke: var(--lm-a1);
+  stroke-width: calc(1.5px * var(--u, 1));
+}
+
+[data-lumen] .jr-place__geo .pn,
+[data-lumen] .jr-mapa__bm .pn {
+  pointer-events: none;
+}
+
+[data-lumen] .jr-place__geo .pn__s,
+[data-lumen] .jr-mapa__bm .pn__s {
+  transform: scale(var(--u, 1));
+}
+
+[data-lumen] .jr-place__geo .pd,
+[data-lumen] .jr-mapa__bm .pd {
+  fill: var(--lm-bp-strong);
+  stroke: var(--lm-a1);
+  stroke-width: 3;
+  filter: drop-shadow(0 0 10px var(--lm-a1));
+}
+
+[data-lumen] .jr-place__geo .p1,
+[data-lumen] .jr-place__geo .p2 {
+  fill: none;
+  stroke: var(--lm-a1);
+  stroke-width: 1.2;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lm-place-ring 2.6s ease-out infinite;
+}
+
+[data-lumen] .jr-place__geo .p2 {
+  animation-delay: -1.3s;
+}
+
+[data-lumen] .jr-mapa__bm .p1,
+[data-lumen] .jr-mapa__bm .p2 {
+  display: none;
+}
+
+@keyframes lm-place-ring {
+  from {
+    opacity: 0.9;
+    scale: 0.4;
+  }
+  to {
+    opacity: 0;
+    scale: 1.4;
+  }
+}
+
+[data-lumen] .jr-place__cap {
+  position: absolute;
+  inset-inline-start: 10px;
+  inset-block-end: 10px;
+  max-inline-size: min(360px, calc(100% - 20px));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-block: 8px;
+  padding-inline: 11px;
+  border-radius: var(--lm-r-sm);
+  background: color-mix(in oklab, var(--lm-bg) 85%, transparent);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+[data-lumen] .jr-place__cap b {
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-place__cap span {
+  font-size: var(--lm-fs-meta);
+  line-height: 1.35;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-place__credit,
+[data-lumen] .jr-place__hint {
+  position: absolute;
+  inset-inline-end: 9px;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink4);
+  pointer-events: none;
+}
+
+[data-lumen] .jr-place__credit {
+  inset-block-end: 7px;
+}
+
+[data-lumen] .jr-place__hint {
+  inset-block-start: 7px;
+  padding-block: 2px;
+  padding-inline: 6px;
+  border-radius: var(--lm-r-xs);
+  background: color-mix(in oklab, var(--lm-bg) 75%, transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+[data-lumen] .jr-place__map:focus-visible .jr-place__hint {
+  opacity: 1;
+}
+
+[data-lumen] .jr-place__bld {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-place__house {
+  flex: 1;
+  min-block-size: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 22px;
+  gap: 6px;
+}
+
+[data-lumen] .jr-place__floors {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-block-size: 0;
+  padding-block: 6px 0;
+  padding-inline: 6px;
+  border-start-start-radius: var(--lm-r-md);
+  border-start-end-radius: var(--lm-r-md);
+  border-end-start-radius: var(--lm-r-xs);
+  border-end-end-radius: var(--lm-r-xs);
+  background: var(--lm-glass);
+  border: 1px solid var(--lm-line);
+}
+
+[data-lumen] .jr-place__fl {
+  flex: 1;
+  min-block-size: 22px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-inline: 9px;
+  border-radius: var(--lm-r-xs);
+  border: 1px solid transparent;
+  background: var(--lm-wash);
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink3);
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    color 0.2s;
+}
+
+[data-lumen] .jr-place__fl b {
+  min-inline-size: 52px;
+  font-weight: 500;
+  text-align: start;
+}
+
+[data-lumen] .jr-place__fl:hover {
+  border-color: var(--lm-line3);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-place__fl[aria-checked="true"] {
+  border-color: color-mix(in oklab, var(--lm-a1) 55%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 12%, transparent);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-place__win {
+  display: flex;
+  gap: 5px;
+}
+
+[data-lumen] .jr-place__win i {
+  inline-size: 9px;
+  block-size: 11px;
+  border-radius: 2px;
+  background: var(--lm-raised);
+}
+
+[data-lumen] .jr-place__fl[aria-checked="true"] .jr-place__win i {
+  background: var(--lm-a1);
+  box-shadow: 0 0 8px var(--lm-a1);
+}
+
+[data-lumen] .jr-place__you {
+  margin-inline-start: auto;
+  padding-block: 2px;
+  padding-inline: 7px;
+  border-radius: var(--lm-r-xs);
+  font-size: var(--lm-fs-label);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--lm-on-a1);
+  background: var(--lm-a1);
+}
+
+[data-lumen] .jr-place__gf {
+  flex: none;
+  padding-block: 5px;
+  padding-inline: 9px;
+  border-block-start: 2px solid var(--lm-ink4);
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .jr-place__shaft {
+  position: relative;
+  border-radius: var(--lm-r-xs);
+  border: 1px dashed var(--lm-line2);
+  opacity: 0.25;
+  transition: opacity 0.3s;
+}
+
+[data-lumen] .jr-place__bld[data-lift] .jr-place__shaft {
+  opacity: 1;
+}
+
+/* The car stands at the chosen floor: --f and --n come from the component. */
+[data-lumen] .jr-place__shaft i {
+  position: absolute;
+  inset-inline: 3px;
+  inset-block-start: calc(6px + (var(--n, 6) - var(--f, 3)) * (100% - 30px) / var(--n, 6));
+  block-size: calc((100% - 30px) / var(--n, 6) - 6px);
+  border-radius: var(--lm-r-xs);
+  background: var(--lm-a1);
+  box-shadow: 0 0 10px var(--lm-a1);
+  transition: inset-block-start 0.45s var(--lm-spring);
+}
+
+[data-lumen] .jr-place__bld:not([data-lift]) .jr-place__shaft i {
+  display: none;
+}
+
+[data-lumen] .jr-place__lift {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 2px;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink2);
+  text-align: start;
+}
+
+[data-lumen] .jr-place__toggle {
+  position: relative;
+  flex: none;
+  inline-size: 30px;
+  block-size: 18px;
+  border-radius: 9px;
+  background: var(--lm-raised);
+  border: 1px solid var(--lm-line2);
+  transition: background 0.2s;
+}
+
+[data-lumen] .jr-place__toggle::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  background: var(--lm-ink3);
+  transition:
+    inset-inline-start 0.2s var(--lm-ease),
+    background 0.2s;
+}
+
+[data-lumen] .jr-place__lift[aria-checked="true"] .jr-place__toggle {
+  background: color-mix(in oklab, var(--lm-a1) 35%, transparent);
+  border-color: var(--lm-a1);
+}
+
+[data-lumen] .jr-place__lift[aria-checked="true"] .jr-place__toggle::after {
+  inset-inline-start: 14px;
+  background: var(--lm-a1);
+}
+
+[data-lumen] .jr-place__foot {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-block: 10px;
+  padding-inline: 14px;
+  border-radius: var(--lm-r-md);
+  background: var(--lm-wash);
+  border: 1px solid var(--lm-line);
+}
+
+[data-lumen] .jr-place__cons {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+[data-lumen] .jr-place__cons b {
+  font: 500 var(--lm-fs-lead) / 1.2 var(--lm-sans);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-place__cons span {
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-place--pin[data-corrected] .jr-place__cons b {
+  color: var(--lm-a1);
+}
+
+[data-lumen] .jr-place__reset {
+  flex: none;
+  block-size: 30px;
+  padding-inline: 10px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid transparent;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-place__reset:hover {
+  color: var(--lm-ink);
+  border-color: var(--lm-line2);
+}
+
+[data-lumen] .jr-place__go {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* ---------- papers ---------- */
+
+[data-lumen] .jr-place--papers {
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 250px);
+}
+
+[data-lumen] .jr-place__papers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  grid-auto-rows: minmax(0, auto);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+[data-lumen] .jr-place__papers > li {
+  display: flex;
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-place__paper {
+  flex: 1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  align-content: start;
+  gap: 6px 9px;
+  padding-block: 10px;
+  padding-inline: 11px;
+  border-radius: var(--lm-r-md);
+  border: 1px solid var(--lm-line);
+  background: var(--lm-wash);
+  color: var(--lm-ink);
+  text-align: start;
+  min-inline-size: 0;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+
+[data-lumen] .jr-place__paper:hover {
+  border-color: var(--lm-line3);
+}
+
+[data-lumen] .jr-place__paper[data-st="miss"] {
+  border-color: color-mix(in oklab, var(--lm-a1) 30%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 5%, transparent);
+}
+
+[data-lumen] .jr-place__paper[data-locked] {
+  border-style: dashed;
+  border-color: color-mix(in oklab, var(--lm-sig-gold) 28%, transparent);
+  color: var(--lm-sig-gold);
+}
+
+[data-lumen] .jr-place__pk {
+  flex: none;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: var(--lm-r-xs);
+  border: 1px solid var(--lm-line2);
+  display: grid;
+  place-items: center;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-place__paper[data-st="have"] .jr-place__pk {
+  color: var(--lm-on-a1);
+  background: var(--lm-a1);
+  border-color: transparent;
+}
+
+[data-lumen] .jr-place__pt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-place__pt b {
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+  line-height: 1.25;
+}
+
+[data-lumen] .jr-place__pt small {
+  font-size: var(--lm-fs-meta);
+  line-height: 1.35;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-place__padd {
+  grid-column: 1 / -1;
+  align-self: end;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding-block-start: 7px;
+  border-block-start: 1px solid var(--lm-line);
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-place__padd small {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-place__padd .jr-lock {
+  color: var(--lm-sig-gold);
+}
+
+[data-lumen] .jr-place__ps {
+  padding-block: 4px;
+  padding-inline: 6px;
+  border-radius: var(--lm-r-xs);
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+[data-lumen] .jr-place__paper[data-st="have"] .jr-place__ps {
+  color: var(--lm-good);
+  background: color-mix(in oklab, var(--lm-good) 10%, transparent);
+}
+
+[data-lumen] .jr-place__paper[data-st="miss"] .jr-place__ps {
+  color: var(--lm-warn);
+  background: color-mix(in oklab, var(--lm-warn) 10%, transparent);
+}
+
+[data-lumen] .jr-place__req {
+  color: var(--lm-a1);
+}
+
+[data-lumen] .jr-place__sum {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding-block: 10px;
+  padding-inline: 14px;
+  border-radius: var(--lm-r-md);
+  background: var(--lm-bp-bg);
+  border: 1px solid var(--lm-bp-line);
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-place__sum small {
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-bp-key);
+}
+
+[data-lumen] .jr-place__sum b {
+  font: 400 var(--lm-fs-stat) / 1.1 var(--lm-sans);
+  letter-spacing: -0.03em;
+  color: var(--lm-bp-val);
+}
+
+[data-lumen] .jr-place__sum span {
+  font-size: var(--lm-fs-ui);
+  line-height: 1.4;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-place__sum .jr-place__go {
+  align-self: flex-start;
+  margin-block-start: 6px;
+}
+
+/* A narrow panel stacks the building under the map and the summary under the papers. */
+@container (max-width: 560px) {
+  [data-lumen] .jr-place--pin,
+  [data-lumen] .jr-place--papers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .jr-place__geo .p1,
+  [data-lumen] .jr-place__geo .p2 {
+    animation: none;
+    opacity: 0;
+  }
+
+  [data-lumen] .jr-place__fl,
+  [data-lumen] .jr-place__shaft,
+  [data-lumen] .jr-place__shaft i,
+  [data-lumen] .jr-place__toggle,
+  [data-lumen] .jr-place__toggle::after,
+  [data-lumen] .jr-place__hint,
+  [data-lumen] .jr-place__paper {
+    transition: none;
+  }
+}

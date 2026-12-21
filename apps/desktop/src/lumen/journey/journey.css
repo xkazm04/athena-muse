@@ -1,0 +1,2388 @@
+/* The build-up (ADR 0092): the center layout, the question card, the blueprint and Athena's picture.
+   Classes use the jr- prefix; the prototype's journey.css is the reference. Sizes are logical, type comes
+   from the scale (12 px floor), colours from the palette's tokens. */
+
+[data-lumen] .jr-stage {
+  container: jr / inline-size;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  gap: var(--lm-gap);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+[data-lumen] .jr-stage h6 {
+  margin: 0 0 7px;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[data-lumen] .jr-narrowonly {
+  display: none;
+}
+
+[data-lumen] .jr-sp {
+  flex: 1;
+}
+
+[data-lumen] .jr-muted {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- the layouts ---------- */
+
+/* An interview: the question mid-stage, what she understands in the wing before it, the blueprint in the
+   wing after it, all on one backdrop drawn like the blueprint. */
+[data-lumen] .jr-stage[data-layout="interview"] {
+  grid-template-columns: minmax(0, 1fr) min(640px, 52%) minmax(0, 1fr);
+  column-gap: 16px;
+}
+
+[data-lumen] .jr-backdrop {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  border-radius: var(--lm-r);
+  border: 1px solid color-mix(in oklab, var(--lm-bp-line) 45%, transparent);
+  background:
+    linear-gradient(var(--lm-bp-grid) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, var(--lm-bp-grid) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--lm-bp-bg);
+  pointer-events: none;
+}
+
+[data-lumen] .jr-stage[data-layout="interview"] > .jr-left {
+  grid-column: 1;
+  grid-row: 1;
+  padding-block: 14px;
+  padding-inline-start: 14px;
+}
+
+[data-lumen] .jr-stage[data-layout="interview"] > .jr-ask {
+  grid-column: 2;
+  grid-row: 1;
+  margin-block: 10px;
+}
+
+[data-lumen] .jr-stage[data-layout="interview"] > .jr-bp {
+  grid-column: 3;
+  grid-row: 1;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+}
+
+/* A wide intake: its panel takes the stage, the blueprint keeps a wing after it. */
+[data-lumen] .jr-stage[data-layout="wide"] {
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 30%, 430px);
+}
+
+/* The blueprint whole (L1): the stage is the blueprint's, beside Athena's full picture; a pill leads back. */
+[data-lumen] .jr-stage[data-layout="whole"] {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) 44px;
+  row-gap: 8px;
+}
+
+[data-lumen] .jr-stage[data-layout="loading"] {
+  grid-template-columns: min(640px, 60%) minmax(0, 1fr);
+}
+
+/* ---------- the panels ---------- */
+
+[data-lumen] .jr-ask,
+[data-lumen] .jr-bp {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  border-radius: var(--lm-r);
+  border: 1px solid var(--lm-line);
+  background: var(--lm-glass);
+  box-shadow: var(--lm-shadow-panel);
+}
+
+[data-lumen] .jr-ask {
+  z-index: var(--lm-z-in);
+  border-color: var(--lm-line2);
+  background: linear-gradient(180deg, color-mix(in oklab, var(--lm-bg2) 92%, transparent), color-mix(in oklab, var(--lm-bg) 95%, transparent));
+  box-shadow: var(--lm-shadow-focus);
+}
+
+[data-lumen] .jr-ask[data-state="loading"],
+[data-lumen] .jr-bp[data-state="loading"] {
+  align-items: center;
+  justify-content: center;
+}
+
+[data-lumen] .jr-bp[data-state="loading"] {
+  border-style: dashed;
+  border-color: var(--lm-pending-line);
+  background: none;
+  box-shadow: none;
+}
+
+[data-lumen] .jr-ph {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 40px;
+  min-inline-size: 0;
+  padding-block: 12px 4px;
+  padding-inline: 18px 12px;
+}
+
+[data-lumen] .jr-pt {
+  flex: none;
+  font: 500 var(--lm-fs-ui) / 1.2 var(--lm-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-bp .jr-pt {
+  color: var(--lm-bp-ink);
+}
+
+[data-lumen] .jr-ps {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--lm-fs-meta);
+  white-space: nowrap;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-count {
+  flex: none;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+  white-space: nowrap;
+}
+
+[data-lumen] .jr-seedh {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink2);
+  quotes: "“" "”";
+}
+
+[data-lumen] .jr-tag {
+  flex: none;
+  padding: 3px 7px;
+  border-radius: var(--lm-r-xs);
+  border: 1px solid color-mix(in oklab, var(--lm-warn) 45%, transparent);
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lm-warn);
+  white-space: nowrap;
+}
+
+[data-lumen] .jr-bpbtn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 28px;
+  padding-inline: 8px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--lm-line2);
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+  white-space: nowrap;
+  transition:
+    color 0.2s,
+    border-color 0.2s;
+}
+
+[data-lumen] .jr-bpbtn svg {
+  inline-size: 14px;
+  block-size: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+}
+
+[data-lumen] .jr-bpbtn:hover,
+[data-lumen] .jr-bpbtn:focus-visible {
+  color: var(--lm-ink);
+  border-color: color-mix(in oklab, var(--lm-a1) 50%, transparent);
+}
+
+/* ---------- the panel that asks ---------- */
+
+[data-lumen] .jr-askb {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block: 4px 8px;
+  padding-inline: 16px;
+}
+
+[data-lumen] .jr-voice {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+[data-lumen] .jr-voice:has(> *) {
+  padding-block-end: 8px;
+  border-block-end: 1px solid var(--lm-line);
+}
+
+[data-lumen] .jr-landed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-landed > span:nth-child(2) {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .jr-landed b {
+  font-weight: 500;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-landed__ok {
+  color: var(--lm-good);
+}
+
+[data-lumen] .jr-show {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: var(--lm-r-xs);
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-a1);
+}
+
+[data-lumen] .jr-show:hover,
+[data-lumen] .jr-show:focus-visible {
+  background: color-mix(in oklab, var(--lm-a1) 10%, transparent);
+}
+
+[data-lumen] .jr-pruned {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+/* The card scrolls inside the panel; the foot (the ways out) stays in view. */
+[data-lumen] .jr-cardwrap {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-block-end: 6px;
+}
+
+[data-lumen] .jr-askf {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  min-block-size: 46px;
+  padding-block: 8px 10px;
+  padding-inline: 16px;
+  border-block-start: 1px solid var(--lm-line);
+}
+
+[data-lumen] .jr-ways {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+[data-lumen] .jr-mini {
+  block-size: 30px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-wash);
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink2);
+  white-space: nowrap;
+  transition:
+    border-color 0.2s,
+    color 0.2s;
+}
+
+[data-lumen] .jr-mini:hover:not(:disabled),
+[data-lumen] .jr-mini:focus-visible {
+  color: var(--lm-ink);
+  border-color: color-mix(in oklab, var(--lm-a1) 50%, transparent);
+}
+
+[data-lumen] .jr-mini:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+[data-lumen] .jr-then {
+  flex: 1 1 200px;
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  column-gap: 6px;
+  block-size: 18px;
+  overflow: hidden;
+  font-size: var(--lm-fs-meta);
+  line-height: 18px;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-then > span {
+  flex: none;
+  margin-inline-end: 4px;
+  font: 500 var(--lm-fs-label) / 18px var(--lm-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .jr-then i {
+  flex: none;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+[data-lumen] .jr-then i + i::before {
+  content: "·";
+  margin-inline-end: 6px;
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .jr-then i[data-out] {
+  visibility: hidden;
+}
+
+/* ---------- the question card ---------- */
+
+[data-lumen] .jr-qcard {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--lm-r-md);
+  border: 1px solid var(--lm-line2);
+  background: linear-gradient(180deg, var(--lm-raised), var(--lm-wash));
+  animation: lm-jr-enter 0.55s var(--lm-ease) both;
+}
+
+[data-lumen] .jr-qcard[aria-busy="true"] {
+  opacity: 0.7;
+}
+
+@keyframes lm-jr-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+[data-lumen] .jr-qhead {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+[data-lumen] .jr-qn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--lm-a1);
+}
+
+[data-lumen] .jr-qn i {
+  inline-size: 3px;
+  block-size: 3px;
+  border-radius: 50%;
+  background: var(--lm-ink4);
+}
+
+[data-lumen] .jr-qn span + i + span {
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-qcard h3 {
+  margin: 0;
+  font: 500 var(--fs-answer-folded) / 1.22 var(--lm-sans);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-why {
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-why b {
+  font-weight: 500;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-because {
+  margin: 0;
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid color-mix(in oklab, var(--lm-a1) 45%, transparent);
+  font-size: var(--lm-fs-ui);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-because b {
+  font-weight: 500;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-opts {
+  display: grid;
+  gap: 6px;
+}
+
+/* The plan's summary keeps its action in view: only its steps scroll when the panel is short. */
+[data-lumen] .jr-cardwrap:has(> .jr-ready) {
+  overflow: hidden;
+}
+
+[data-lumen] .jr-ready {
+  flex: 0 1 auto;
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-ready > * {
+  flex: none;
+}
+
+[data-lumen] .jr-ready > .jr-steps {
+  flex: 0 1 auto;
+  min-block-size: 56px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+/* A long list of choices scrolls between the question and its confirm, which stays in view: the card
+   keeps to the panel's height and only the list scrolls, fading at its foot. */
+[data-lumen] .jr-cardwrap:has(> .jr-qcard[data-kind="multi"]) {
+  overflow: hidden;
+}
+
+[data-lumen] .jr-qcard[data-kind="multi"] {
+  flex: 0 1 auto;
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-opts[data-multi] {
+  flex: 0 1 auto;
+  min-block-size: 64px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-block-end: 14px;
+  mask-image: linear-gradient(180deg, var(--lm-mask) calc(100% - 18px), transparent);
+}
+
+[data-lumen] .jr-opts[data-multi] > .jr-opt {
+  flex: none;
+}
+
+/* Four or more plain options beside a wide intake stand two abreast. */
+[data-lumen] .jr-stage[data-layout="wide"] .jr-opts:is([data-n="4"], [data-n="5"], [data-n="6"]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+[data-lumen] .jr-opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  inline-size: 100%;
+  padding-block: 8px;
+  padding-inline: 12px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line);
+  background: var(--lm-wash);
+  text-align: start;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+
+[data-lumen] .jr-opt:hover:not(:disabled):not([aria-disabled="true"]),
+[data-lumen] .jr-opt:focus-visible {
+  border-color: color-mix(in oklab, var(--lm-a1) 50%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 7%, transparent);
+}
+
+[data-lumen] .jr-opt[data-on] {
+  border-color: color-mix(in oklab, var(--lm-a1) 45%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 6%, transparent);
+}
+
+[data-lumen] .jr-opt[data-locked] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+[data-lumen] .jr-opt:disabled {
+  opacity: 0.55;
+}
+
+[data-lumen] .jr-key {
+  flex: none;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: var(--lm-r-xs);
+  border: 1px solid var(--lm-line2);
+  display: grid;
+  place-items: center;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-opt[data-on] .jr-key {
+  border-color: transparent;
+  background: var(--lm-a1);
+  color: var(--lm-on-a1);
+}
+
+[data-lumen] .jr-ol {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+[data-lumen] .jr-ol b {
+  font-weight: 500;
+  font-size: var(--lm-fs-read);
+  line-height: 1.3;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-ol small {
+  font-size: var(--lm-fs-meta);
+  line-height: 1.35;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-opt[data-locked] .jr-ol small {
+  color: var(--lm-sig-gold);
+}
+
+[data-lumen] .jr-rec {
+  flex: none;
+  padding: 4px 6px;
+  border-radius: var(--lm-r-xs);
+  border: 1px solid color-mix(in oklab, var(--lm-a1) 40%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 8%, transparent);
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--lm-a1);
+}
+
+[data-lumen] .jr-lock {
+  flex: none;
+  display: inline-flex;
+  color: var(--lm-sig-gold);
+}
+
+[data-lumen] .jr-lock svg {
+  inline-size: 14px;
+  block-size: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+}
+
+[data-lumen] .jr-go,
+[data-lumen] .jr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  block-size: 36px;
+  padding-inline: 16px;
+  border-radius: 999px;
+  font-size: var(--lm-fs-body);
+  white-space: nowrap;
+  transition:
+    filter 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+
+[data-lumen] .jr-go {
+  justify-self: start;
+  align-self: flex-start;
+  background: var(--lm-primary-bg);
+  color: var(--lm-primary-ink);
+  font-weight: 500;
+}
+
+[data-lumen] .jr-go:hover:not(:disabled),
+[data-lumen] .jr-go:focus-visible {
+  filter: brightness(1.08);
+}
+
+[data-lumen] .jr-btn {
+  border: 1px solid var(--lm-line2);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-btn:hover:not(:disabled),
+[data-lumen] .jr-btn:focus-visible {
+  color: var(--lm-ink);
+  border-color: color-mix(in oklab, var(--lm-a1) 50%, transparent);
+}
+
+[data-lumen] .jr-go:disabled,
+[data-lumen] .jr-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+[data-lumen] .jr-gobar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+[data-lumen] .jr-gobar span {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .jr-yn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+[data-lumen] .jr-scale {
+  display: grid;
+  gap: 8px;
+}
+
+[data-lumen] .jr-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-stops {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding-block: 6px;
+}
+
+[data-lumen] .jr-stops::before {
+  content: "";
+  position: absolute;
+  inset-inline: 12px;
+  inset-block-start: 16px;
+  block-size: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--lm-a2), var(--lm-a1));
+}
+
+[data-lumen] .jr-stop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  inline-size: 76px;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+  text-align: center;
+}
+
+[data-lumen] .jr-stop i {
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--lm-ink4);
+  background: var(--lm-bg2);
+  transition:
+    transform 0.25s var(--lm-spring),
+    background 0.25s;
+}
+
+[data-lumen] .jr-stop[data-rec] i {
+  border-color: color-mix(in oklab, var(--lm-a1) 60%, transparent);
+}
+
+[data-lumen] .jr-stop[aria-checked="true"] {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-stop[aria-checked="true"] i {
+  border-color: var(--lm-bp-strong);
+  background: var(--lm-a1);
+  transform: scale(1.15);
+  box-shadow: 0 0 16px var(--lm-a1);
+}
+
+[data-lumen] .jr-stopd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding-block: 10px;
+  padding-inline: 12px;
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-wash);
+  font-size: var(--lm-fs-body);
+}
+
+[data-lumen] .jr-stopd b {
+  font-weight: 500;
+}
+
+[data-lumen] .jr-stopd span:not(.jr-rec) {
+  flex-basis: 100%;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-assume p {
+  margin-block: 0 10px;
+  padding-block: 13px;
+  padding-inline: 15px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid color-mix(in oklab, var(--lm-a1) 22%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 7%, transparent);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-note {
+  display: flex;
+  gap: 6px;
+}
+
+[data-lumen] .jr-note input {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 36px;
+  padding-inline: 12px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-field);
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink);
+  outline: 0;
+}
+
+[data-lumen] .jr-note input:focus {
+  border-color: color-mix(in oklab, var(--lm-a1) 50%, transparent);
+}
+
+[data-lumen] .jr-failed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 8px;
+  padding-inline: 12px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid color-mix(in oklab, var(--lm-bad) 45%, transparent);
+  background: color-mix(in oklab, var(--lm-bad) 8%, transparent);
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-failed[data-planned] {
+  border-color: color-mix(in oklab, var(--lm-warn) 45%, transparent);
+  background: color-mix(in oklab, var(--lm-warn) 8%, transparent);
+}
+
+[data-lumen] .jr-failed > span:not(.jr-tag) {
+  flex: 1;
+}
+
+/* A registered kind takes the room it needs. */
+[data-lumen] .jr-kbody {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-ready h3 {
+  font-size: var(--fs-lg);
+}
+
+[data-lumen] .jr-steps {
+  margin-block: 2px 4px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  counter-reset: jr-s;
+}
+
+[data-lumen] .jr-steps li {
+  position: relative;
+  padding-inline-start: 30px;
+  font-size: var(--lm-fs-body);
+  line-height: 1.45;
+  color: var(--lm-ink2);
+  counter-increment: jr-s;
+}
+
+[data-lumen] .jr-steps li::before {
+  content: counter(jr-s);
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 1px;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--lm-line2);
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-steps b {
+  display: block;
+  margin-block-end: 1px;
+  font: 500 var(--lm-fs-label) / 1.4 var(--lm-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lm-a1);
+}
+
+[data-lumen] .jr-steps span {
+  display: block;
+}
+
+[data-lumen] .jr-carry {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-carry li::before {
+  content: "“";
+  color: var(--lm-ink4);
+}
+
+/* ---------- the answers ---------- */
+
+[data-lumen] .jr-decs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-dec__b {
+  display: grid;
+  grid-template-columns: minmax(70px, 96px) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+  min-block-size: 28px;
+  padding-block: 2px;
+  padding-inline: 10px 4px;
+  border-radius: var(--lm-r-xs);
+  background: var(--lm-wash);
+  font-size: var(--lm-fs-ui);
+  text-align: start;
+}
+
+[data-lumen] .jr-dec__b:hover,
+[data-lumen] .jr-dec__b:focus-visible {
+  background: var(--lm-hover);
+}
+
+[data-lumen] .jr-dec[data-on] .jr-dec__b {
+  background: color-mix(in oklab, var(--lm-a1) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--lm-a1) 30%, transparent);
+}
+
+[data-lumen] .jr-dec__k {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-dec__v {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-dec__v i {
+  margin-inline-end: 4px;
+  font-style: normal;
+  color: var(--lm-good);
+}
+
+[data-lumen] .jr-dec[data-how="assumed"] .jr-dec__v i {
+  color: var(--lm-warn);
+}
+
+[data-lumen] .jr-dec__how {
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--lm-a1);
+}
+
+[data-lumen] .jr-dec[data-how="assumed"] .jr-dec__how {
+  color: var(--lm-warn);
+}
+
+[data-lumen] .jr-dec__c {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 4px;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .jr-left .jr-dec__b {
+  grid-template-columns: minmax(60px, 84px) minmax(48px, 1fr) auto auto;
+}
+
+[data-lumen] .jr-left .jr-dec__cw {
+  display: none;
+}
+
+[data-lumen] .jr-left .jr-dec__how {
+  font: 400 var(--lm-fs-label) / 1 var(--lm-sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+[data-lumen] .jr-dec__b:hover .jr-dec__c {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-more button {
+  inline-size: 100%;
+  block-size: 26px;
+  padding-inline: 10px;
+  border-radius: var(--lm-r-xs);
+  border: 1px dashed var(--lm-line);
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+  text-align: start;
+}
+
+[data-lumen] .jr-more button:hover {
+  color: var(--lm-ink);
+  border-color: var(--lm-line3);
+}
+
+[data-lumen] .jr-none {
+  padding-block: 8px;
+  padding-inline: 10px;
+  border-radius: var(--lm-r-xs);
+  border: 1px dashed var(--lm-line);
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+  list-style: none;
+}
+
+/* Beside a wide intake the answers read as a row of chips. */
+[data-lumen] .jr-decs[data-compact] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  flex: none;
+}
+
+[data-lumen] .jr-decs[data-compact] .jr-dec {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+[data-lumen] .jr-decs[data-compact] .jr-dec__b {
+  display: inline-flex;
+  gap: 6px;
+  min-block-size: 28px;
+  max-inline-size: 340px;
+  padding-inline: 11px 6px;
+  border-radius: 999px;
+}
+
+[data-lumen] .jr-decs[data-compact] .jr-dec__k::after {
+  content: ":";
+}
+
+[data-lumen] .jr-decs[data-compact] .jr-dec__cw,
+[data-lumen] .jr-decs[data-compact] .jr-dec__how {
+  display: none;
+}
+
+[data-lumen] .jr-decs[data-compact] .jr-more button {
+  inline-size: auto;
+  block-size: 28px;
+  padding-inline: 12px;
+  border-radius: 999px;
+}
+
+/* ---------- the left wing: what she understands, then what you said ---------- */
+
+[data-lumen] .jr-left {
+  position: relative;
+  min-block-size: 0;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+[data-lumen] .jr-said {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px;
+  border-radius: var(--lm-r-md);
+  border: 1px solid var(--lm-line);
+  background: color-mix(in oklab, var(--lm-bg) 55%, transparent);
+}
+
+[data-lumen] .jr-said h6 {
+  margin-block: 2px 0;
+}
+
+[data-lumen] .jr-said .jr-decs {
+  flex: 1 1 auto;
+  overflow: auto;
+}
+
+[data-lumen] .jr-seed {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-block: 8px;
+  padding-inline: 12px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line);
+  background: var(--lm-wash);
+}
+
+[data-lumen] .jr-seed q {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: var(--lm-fs-body);
+  line-height: 1.4;
+  color: var(--lm-ink);
+  quotes: "“" "”";
+}
+
+[data-lumen] .jr-seed small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink4);
+}
+
+/* ---------- what she understands (L0) ---------- */
+
+[data-lumen] .jr-under {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-block: 12px;
+  padding-inline: 10px 14px;
+  border-radius: var(--lm-r-md);
+  border: 1px solid var(--lm-line);
+  background: var(--lm-wash);
+  transition: border-color 0.3s;
+}
+
+[data-lumen] .jr-under[data-previewing] {
+  border-color: color-mix(in oklab, var(--lm-a1) 35%, transparent);
+}
+
+[data-lumen] .jr-under__top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-under__t {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+[data-lumen] .jr-under__t small {
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-needl {
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: var(--lm-fs-body);
+  line-height: 1.4;
+  color: var(--lm-ink);
+  text-wrap: pretty;
+}
+
+[data-lumen] .jr-ring {
+  position: relative;
+  flex: none;
+  inline-size: 56px;
+  block-size: 56px;
+  display: grid;
+  place-items: center;
+}
+
+[data-lumen] .jr-ring svg {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  fill: none;
+  stroke-width: 4;
+}
+
+[data-lumen] .jr-ring__t {
+  stroke: var(--lm-ink5);
+}
+
+[data-lumen] .jr-ring__v {
+  stroke: var(--lm-a1);
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.8s var(--lm-ease);
+}
+
+[data-lumen] .jr-ring b {
+  position: relative;
+  font: 400 var(--fs-md) / 1 var(--lm-sans);
+  letter-spacing: -0.03em;
+}
+
+[data-lumen] .jr-ring b small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-facets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+[data-lumen] .jr-facet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 26px;
+  padding-inline: 10px;
+  border-radius: 999px;
+  border: 1px solid var(--lm-line);
+  background: var(--lm-wash);
+  font-size: var(--lm-fs-meta);
+  white-space: nowrap;
+  color: var(--lm-ink3);
+  transition:
+    border-color 0.25s,
+    color 0.25s;
+}
+
+[data-lumen] .jr-facet b {
+  font-weight: 500;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-facet i {
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  font-style: normal;
+  color: var(--lm-a1);
+}
+
+[data-lumen] .jr-facet[data-ch] {
+  border-color: color-mix(in oklab, var(--lm-a1) 50%, transparent);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-facet:hover,
+[data-lumen] .jr-facet:focus-visible {
+  border-color: var(--lm-line3);
+  color: var(--lm-ink);
+}
+
+/* ---------- the blueprint ---------- */
+
+[data-lumen] .jr-bp {
+  border-color: color-mix(in oklab, var(--lm-bp-line) 45%, transparent);
+  background: var(--lm-bp-bg);
+}
+
+[data-lumen] .jr-bp[data-previewing] {
+  border-color: color-mix(in oklab, var(--lm-a1) 35%, transparent);
+}
+
+[data-lumen] .jr-bp .lm-crumbs {
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-legend {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+[data-lumen] .jr-legend i {
+  inline-size: 12px;
+  block-size: 0;
+  border-block-start: 1.5px dashed var(--lm-a1);
+}
+
+[data-lumen] .jr-legend i[data-k="del"] {
+  border-color: var(--lm-bad);
+}
+
+[data-lumen] .jr-legend i[data-k="gate"] {
+  inline-size: 8px;
+  block-size: 8px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--lm-sig-gold);
+}
+
+[data-lumen] .jr-bpbody {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+  gap: 16px;
+}
+
+[data-lumen] .jr-bpdraw {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-block: 4px 10px;
+  padding-inline: 14px;
+}
+
+[data-lumen] .jr-bp[data-whole] .jr-bpdraw {
+  background:
+    linear-gradient(var(--lm-bp-grid) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, var(--lm-bp-grid) 1px, transparent 1px) 0 0 / 24px 24px;
+}
+
+[data-lumen] .jr-arch {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-bpfoot {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  block-size: 27px;
+  overflow: hidden;
+  padding-block-start: 8px;
+  border-block-start: 1px dashed color-mix(in oklab, var(--lm-bp-line) 40%, transparent);
+  font-size: var(--lm-fs-label);
+  line-height: 18px;
+  color: var(--lm-bp-key);
+}
+
+[data-lumen] .jr-bpfoot > span {
+  flex: none;
+  white-space: nowrap;
+}
+
+[data-lumen] .jr-bpfoot b {
+  font-weight: 500;
+  color: var(--lm-bp-val);
+}
+
+[data-lumen] .jr-bpfoot .jr-muted {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-bp-key);
+}
+
+[data-lumen] .jr-bpcol {
+  flex: none;
+  inline-size: clamp(300px, 30%, 400px);
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-block: 6px 14px;
+  padding-inline: 4px 16px;
+}
+
+/* The flow: sources, the workspace, what you get, each with its heading along the edge. */
+[data-lumen] .jr-flow {
+  position: relative;
+  block-size: 100%;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  column-gap: 12px;
+  row-gap: 28px;
+}
+
+[data-lumen] .jr-flow[data-narrow] {
+  row-gap: 20px;
+  grid-template-columns: 14px minmax(0, 1fr);
+}
+
+[data-lumen] .jr-colh {
+  grid-column: 1;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  align-self: center;
+  justify-self: center;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--lm-bp-key);
+}
+
+[data-lumen] .jr-colh[data-at="in"] {
+  grid-row: 1;
+}
+
+[data-lumen] .jr-colh[data-at="ws"] {
+  grid-row: 2;
+}
+
+[data-lumen] .jr-colh[data-at="out"] {
+  grid-row: 3;
+}
+
+[data-lumen] .jr-ins,
+[data-lumen] .jr-outs {
+  position: relative;
+  z-index: var(--lm-z-in);
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: 8px 10px;
+  min-block-size: 40px;
+}
+
+[data-lumen] .jr-ins {
+  grid-row: 1;
+}
+
+[data-lumen] .jr-outs {
+  grid-row: 3;
+}
+
+[data-lumen] .jr-flow[data-narrow] .jr-ins,
+[data-lumen] .jr-flow[data-narrow] .jr-outs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 8px;
+}
+
+[data-lumen] .jr-ins .jr-none {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-bp-key);
+}
+
+[data-lumen] .jr-src,
+[data-lumen] .jr-out {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-inline-size: 0;
+  max-inline-size: 220px;
+  padding-block: 7px;
+  padding-inline: 10px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid color-mix(in oklab, var(--lm-bp-line) 85%, transparent);
+  background: color-mix(in oklab, var(--lm-bg) 85%, transparent);
+  color: var(--lm-bp-val);
+  transition:
+    border-color 0.3s,
+    opacity 0.3s;
+}
+
+[data-lumen] .jr-flow[data-narrow] :is(.jr-src, .jr-out) {
+  max-inline-size: none;
+  padding-block: 6px;
+  padding-inline: 9px;
+}
+
+[data-lumen] .jr-out {
+  justify-content: space-between;
+}
+
+[data-lumen] .jr-src > span,
+[data-lumen] .jr-out > span {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-src b,
+[data-lumen] .jr-out b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  font-size: var(--lm-fs-meta);
+}
+
+[data-lumen] .jr-src small,
+[data-lumen] .jr-out small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-bp-key);
+}
+
+[data-lumen] .jr-flow[data-narrow] :is(.jr-src, .jr-out) small {
+  display: none;
+}
+
+[data-lumen] .jr-sm {
+  flex: none;
+  inline-size: 20px;
+  block-size: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--lm-r-xs);
+  background: color-mix(in oklab, var(--lm-bp-ink) 10%, transparent);
+  font-style: normal;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-bp-ink);
+}
+
+[data-lumen] .jr-out[data-needs] {
+  border-color: color-mix(in oklab, var(--lm-sig-gold) 50%, transparent);
+  background: color-mix(in oklab, var(--lm-sig-gold) 8%, var(--lm-bg));
+  color: var(--lm-sig-gold);
+}
+
+[data-lumen] .jr-tiles {
+  position: relative;
+  z-index: var(--lm-z-in);
+  grid-column: 2;
+  grid-row: 2;
+  display: grid;
+  grid-auto-flow: dense;
+  align-content: center;
+  gap: 10px;
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+  min-block-size: 54px;
+  overflow: hidden;
+  padding-block: 9px;
+  padding-inline: 12px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-bp-line);
+  background: color-mix(in oklab, var(--lm-bg) 88%, transparent);
+  color: var(--lm-bp-ink);
+}
+
+[data-lumen] .jr-th {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lm-bp-val);
+}
+
+[data-lumen] .jr-th b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+[data-lumen] .jr-gl {
+  position: relative;
+  flex: 1;
+  min-block-size: 18px;
+}
+
+[data-lumen] .jr-g {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 4px;
+  inline-size: 100%;
+  block-size: calc(100% - 8px);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+  opacity: 0.85;
+}
+
+[data-lumen] .jr-tile small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-bp-key);
+}
+
+[data-lumen] .jr-flow[data-narrow] .jr-tile small {
+  display: none;
+}
+
+/* A flow's rows share the height: a tile keeps to its row, its drawing giving way before its name. */
+[data-lumen] .jr-tiles > .jr-tile {
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-tiles > .jr-tile .jr-gl {
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-flow[data-narrow] .jr-tiles > .jr-tile {
+  padding-block: 7px;
+}
+
+/* The first sketch: what she guesses from the sentence alone, dashed, a question mark for its drawing. */
+[data-lumen] [data-part][data-state="ghost"]:not([data-pv]) {
+  border-style: dashed;
+  border-color: color-mix(in oklab, var(--lm-bp-line) 70%, transparent);
+  background: color-mix(in oklab, var(--lm-bg) 45%, transparent);
+  color: var(--lm-bp-key);
+}
+
+[data-lumen] [data-part][data-state="assumed"] {
+  border-color: color-mix(in oklab, var(--lm-warn) 55%, transparent);
+}
+
+/* What just arrived glows once and draws its glyph. */
+[data-lumen] [data-part][data-fresh] {
+  animation: lm-jr-tile 0.8s var(--lm-ease) both;
+}
+
+[data-lumen] [data-part][data-fresh]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 1px var(--lm-a1),
+    0 0 40px -6px var(--lm-a1);
+  animation: lm-jr-glow 1.6s var(--lm-ease) forwards;
+}
+
+[data-lumen] [data-part][data-fresh] .jr-g [pathLength] {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: lm-jr-draw 1.3s var(--lm-ease) 0.1s forwards;
+}
+
+@keyframes lm-jr-tile {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+    filter: blur(4px);
+  }
+}
+
+@keyframes lm-jr-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes lm-jr-glow {
+  to {
+    opacity: 0;
+  }
+}
+
+[data-lumen] [data-part][data-gone] {
+  pointer-events: none;
+  animation: lm-jr-gone 0.5s var(--lm-ease) forwards;
+}
+
+@keyframes lm-jr-gone {
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+    filter: blur(6px);
+  }
+}
+
+/* A preview: what an option adds comes in dashed, what it drops stays struck through, what it changes. */
+[data-lumen] [data-part][data-pv="add"] {
+  border-style: dashed;
+  border-color: var(--lm-a1);
+  color: var(--lm-a1);
+  box-shadow: 0 0 30px -10px var(--lm-a1);
+}
+
+[data-lumen] .jr-tile[data-pv="add"]::before,
+[data-lumen] :is(.jr-src, .jr-out)[data-pv="add"]::before {
+  content: "+";
+  position: absolute;
+  inset-inline-end: 6px;
+  inset-block-start: 4px;
+  font: 600 var(--lm-fs-ui) / 1 var(--lm-mono);
+  color: var(--lm-a1);
+}
+
+[data-lumen] [data-part][data-pv="del"] {
+  border-style: dashed;
+  border-color: color-mix(in oklab, var(--lm-bad) 65%, transparent);
+  opacity: 0.5;
+}
+
+[data-lumen] [data-part][data-pv="del"] b {
+  text-decoration: line-through;
+  text-decoration-color: var(--lm-bad);
+}
+
+[data-lumen] [data-part][data-pv="chg"] {
+  border-color: var(--lm-warn);
+}
+
+[data-lumen] .jr-tile[data-gate],
+[data-lumen] .jr-tile[data-state="needs_signature"] {
+  border-color: color-mix(in oklab, var(--lm-sig-gold) 50%, transparent);
+}
+
+[data-lumen] .jr-links {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+[data-lumen] .jr-links path {
+  fill: none;
+  stroke: color-mix(in oklab, var(--lm-bp-line) 90%, transparent);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+
+[data-lumen] .jr-links circle {
+  fill: var(--lm-bp-ink);
+}
+
+[data-lumen] .jr-links g[data-state="ghost"] path {
+  stroke-dasharray: 4 5;
+  opacity: 0.6;
+}
+
+/* The two simple archetypes: a ledger's rows and a timeline's milestones. */
+[data-lumen] .jr-ledger,
+[data-lumen] .jr-timeline {
+  position: relative;
+  z-index: var(--lm-z-in);
+  grid-column: 2;
+  grid-row: 2;
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .jr-lrow {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding-block: 7px;
+  padding-inline: 10px;
+  border-radius: var(--lm-r-xs);
+  border: 1px solid color-mix(in oklab, var(--lm-bp-line) 70%, transparent);
+  background: color-mix(in oklab, var(--lm-bg) 85%, transparent);
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-bp-val);
+}
+
+[data-lumen] .jr-lrow i {
+  grid-column: 1 / -1;
+  block-size: 3px;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--lm-bp-ink) 45%, transparent);
+}
+
+[data-lumen] .jr-lrow small {
+  grid-column: 1 / -1;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-bp-key);
+}
+
+[data-lumen] .jr-timeline {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: stretch;
+}
+
+[data-lumen] .jr-mile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: var(--lm-r-xs);
+  border: 1px solid color-mix(in oklab, var(--lm-bp-line) 70%, transparent);
+  background: color-mix(in oklab, var(--lm-bg) 85%, transparent);
+  font-size: var(--lm-fs-label);
+  color: var(--lm-bp-val);
+}
+
+[data-lumen] .jr-mile > i {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+  background: var(--lm-bp-ink);
+}
+
+[data-lumen] .jr-mile .jr-gl {
+  min-block-size: 28px;
+}
+
+/* ---------- Athena's picture (L1) ---------- */
+
+[data-lumen] .jr-picl {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+[data-lumen] .jr-picl h5 {
+  margin: 0;
+  font: 500 var(--lm-fs-ui) / 1.2 var(--lm-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-picl section {
+  scroll-margin-block-start: 8px;
+}
+
+[data-lumen] .jr-meter {
+  flex: none;
+  display: grid;
+  gap: 6px;
+  padding-block: 9px;
+  padding-inline: 12px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line);
+  background: var(--lm-wash);
+}
+
+[data-lumen] .jr-meter__t {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-meter__t b {
+  font: 300 var(--lm-fs-stat) / 1 var(--lm-sans);
+  letter-spacing: -0.04em;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-meter small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-bar {
+  block-size: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--lm-ink5);
+}
+
+[data-lumen] .jr-bar i {
+  display: block;
+  block-size: 100%;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--lm-a2), var(--lm-a1));
+  transition: inline-size 0.8s var(--lm-ease);
+}
+
+[data-lumen] .jr-need {
+  margin: 0;
+  font-size: var(--lm-fs-lead);
+  line-height: 1.42;
+  color: var(--lm-ink);
+  text-wrap: pretty;
+}
+
+[data-lumen] .jr-when {
+  margin-block: 6px 0;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-dl {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  font-size: var(--lm-fs-body);
+  line-height: 1.4;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-dl li {
+  position: relative;
+  padding-inline-start: 13px;
+}
+
+[data-lumen] .jr-dl li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 8px;
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: var(--lm-ink4);
+}
+
+[data-lumen] .jr-done li::before {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 1px;
+  border: 1px solid var(--lm-ink3);
+  background: none;
+}
+
+[data-lumen] .jr-dl [data-st="add"] {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-dl [data-st="add"]::before {
+  background: var(--lm-a1);
+}
+
+[data-lumen] .jr-dl [data-st="del"] {
+  color: var(--lm-ink4);
+  text-decoration: line-through;
+  text-decoration-color: var(--lm-bad);
+}
+
+[data-lumen] .jr-dl [data-st="chg"] {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-dl b {
+  font-weight: 500;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+[data-lumen] .jr-pic__pv {
+  padding: 10px 12px;
+  border-radius: var(--lm-r-sm);
+  border: 1px dashed color-mix(in oklab, var(--lm-a1) 45%, transparent);
+}
+
+[data-lumen] .jr-pic__pv p {
+  margin-block: 0 6px;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-profile dl {
+  margin-block: 8px;
+  display: grid;
+  gap: 4px;
+}
+
+[data-lumen] .jr-dim {
+  display: grid;
+  grid-template-columns: minmax(90px, 40%) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px 10px;
+  font-size: var(--lm-fs-ui);
+}
+
+[data-lumen] .jr-dim dt {
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-dim dd {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-inline-size: 0;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-dim .jr-mini {
+  block-size: 24px;
+  padding-inline: 9px;
+}
+
+[data-lumen] .jr-dim__opts {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding-block-end: 4px;
+}
+
+[data-lumen] .jr-dim__opts button {
+  block-size: 26px;
+  padding-inline: 10px;
+  border-radius: 999px;
+  border: 1px solid var(--lm-line2);
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-dim__opts button[aria-checked="true"] {
+  border-color: var(--lm-a1);
+  color: var(--lm-a1);
+}
+
+[data-lumen] .jr-dim__opts button:hover:not(:disabled) {
+  border-color: color-mix(in oklab, var(--lm-a1) 50%, transparent);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-budget {
+  margin-block: 4px;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-budget b {
+  font-weight: 500;
+  color: var(--lm-ink2);
+}
+
+/* ---------- the whole blueprint and the way back ---------- */
+
+[data-lumen] .jr-stage[data-layout="whole"] > .jr-bp {
+  grid-row: 1;
+}
+
+[data-lumen] .jr-pill {
+  grid-row: 2;
+  justify-self: center;
+  align-self: start;
+  z-index: var(--lm-z-focus);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-inline-size: min(720px, 80%);
+  block-size: 40px;
+  padding-inline: 14px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in oklab, var(--lm-a1) 45%, transparent);
+  background: var(--lm-pop);
+  box-shadow: var(--lm-shadow-pop);
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink);
+  animation: lm-jr-pill 0.45s var(--lm-ease) both;
+}
+
+[data-lumen] .jr-pill:hover,
+[data-lumen] .jr-pill:focus-visible {
+  border-color: var(--lm-a1);
+}
+
+[data-lumen] .jr-pill > span:first-child {
+  color: var(--lm-a1);
+}
+
+[data-lumen] .jr-pill__t {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .jr-pill kbd {
+  padding: 4px 6px;
+  border-radius: var(--lm-r-xs);
+  border: 1px solid var(--lm-line3);
+  border-block-end-width: 2px;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  color: var(--lm-ink2);
+}
+
+@keyframes lm-jr-pill {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+/* ---------- the sentence, loading, planned, problems ---------- */
+
+[data-lumen] .jr-start {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 16px;
+}
+
+[data-lumen] .jr-startf {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  inline-size: min(760px, 100%);
+}
+
+[data-lumen] .jr-hello {
+  font: 300 var(--fs-xl) / 1.15 var(--lm-sans);
+  letter-spacing: -0.03em;
+  color: var(--lm-ink);
+  text-align: center;
+}
+
+[data-lumen] .jr-box {
+  inline-size: 100%;
+  padding-block: 14px;
+  padding-inline: 22px;
+  border-radius: 22px;
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-field);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--lm-a1) 18%, transparent),
+    var(--lm-shadow-field);
+}
+
+[data-lumen] .jr-box textarea {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 56px;
+  resize: none;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: 400 var(--fs-lg) / 1.4 var(--lm-sans);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-box:focus-within {
+  border-color: color-mix(in oklab, var(--lm-a1) 50%, transparent);
+}
+
+[data-lumen] .jr-hint {
+  margin: 0;
+  max-inline-size: 60ch;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink3);
+  text-align: center;
+}
+
+[data-lumen] .jr-planned,
+[data-lumen] .jr-problem {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  inline-size: 100%;
+  padding: 14px 16px;
+  border-radius: var(--lm-r-md);
+  border: 1px dashed var(--lm-pending-line);
+  background: var(--lm-wash);
+}
+
+[data-lumen] .jr-problem {
+  border-style: solid;
+  border-color: color-mix(in oklab, var(--lm-bad) 45%, transparent);
+}
+
+[data-lumen] .jr-planned p,
+[data-lumen] .jr-problem p {
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.45;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-reading {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 14px;
+}
+
+[data-lumen] .jr-reading q {
+  font-size: var(--lm-fs-lead);
+  line-height: 1.4;
+  color: var(--lm-ink);
+  quotes: "“" "”";
+}
+
+[data-lumen] .jr-wait {
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink3);
+  animation: lm-jr-breathe 1.6s var(--lm-ease) infinite alternate;
+}
+
+@keyframes lm-jr-breathe {
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* The tiles leaving the blueprint to become panels (sign.ts places them by measure). */
+[data-lumen] .jr-morph {
+  position: fixed;
+  inset: 0;
+  z-index: var(--lm-z-focus);
+  pointer-events: none;
+}
+
+[data-lumen] .jr-morph__t {
+  position: fixed;
+  display: flex;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: var(--lm-r);
+  border: 1px dashed color-mix(in oklab, var(--lm-a1) 70%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 6%, transparent);
+  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--lm-ink2);
+}
+
+/* ---------- narrower stages ---------- */
+
+/* Under about 1460 px of window the question gives the wings room, and they draw tighter. */
+@container jr (inline-size < 1380px) {
+  [data-lumen] .jr-stage[data-layout="interview"] {
+    grid-template-columns: minmax(0, 1fr) min(580px, 48%) minmax(0, 1fr);
+    column-gap: 12px;
+  }
+
+  [data-lumen] .jr-qcard h3 {
+    font-size: var(--fs-lg);
+  }
+
+  [data-lumen] .jr-dec__b {
+    grid-template-columns: minmax(60px, 80px) minmax(0, 1fr) auto auto;
+  }
+
+  [data-lumen] .jr-left .jr-dec__how {
+    display: none;
+  }
+
+  [data-lumen] .jr-ring {
+    inline-size: 46px;
+    block-size: 46px;
+  }
+
+  [data-lumen] .jr-bpcol {
+    inline-size: clamp(260px, 32%, 340px);
+  }
+}
+
+/* The narrowest window (960): the understanding wing folds away; the answers ride with the question and
+   the understanding with the blueprint. */
+@container jr (inline-size < 1100px) {
+  [data-lumen] .jr-stage[data-layout="interview"] {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 34%);
+  }
+
+  [data-lumen] .jr-stage[data-layout="interview"] > .jr-left {
+    display: none;
+  }
+
+  [data-lumen] .jr-stage[data-layout="interview"] .jr-narrowonly {
+    display: block;
+  }
+
+  [data-lumen] .jr-stage[data-layout="interview"] > .jr-ask {
+    grid-column: 1;
+  }
+
+  [data-lumen] .jr-stage[data-layout="interview"] > .jr-bp {
+    grid-column: 2;
+  }
+
+  [data-lumen] .jr-stage[data-layout="wide"] {
+    grid-template-columns: minmax(0, 1fr) minmax(240px, 30%);
+  }
+
+  [data-lumen] .jr-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* A short window: the understanding beside the blueprint keeps its ring and its line, and gives the
+   drawing the room its facets took (they are all in the whole view, B). */
+@media (max-height: 820px) {
+  [data-lumen] .jr-flow[data-narrow] {
+    row-gap: 14px;
+  }
+
+  [data-lumen] .jr-bpdraw > .jr-under {
+    gap: 0;
+    padding-block: 8px;
+  }
+
+  [data-lumen] .jr-bpdraw > .jr-under .jr-facets,
+  [data-lumen] .jr-bpdraw > .jr-under .jr-under__t small {
+    display: none;
+  }
+
+  [data-lumen] .jr-bpdraw > .jr-under .jr-ring {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+
+  [data-lumen] .jr-bpdraw > .jr-under .jr-needl {
+    -webkit-line-clamp: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .jr-qcard,
+  [data-lumen] .jr-pill,
+  [data-lumen] .jr-wait,
+  [data-lumen] [data-part][data-fresh],
+  [data-lumen] [data-part][data-fresh]::after,
+  [data-lumen] [data-part][data-gone] {
+    animation: none;
+  }
+
+  [data-lumen] [data-part][data-fresh] .jr-g [pathLength] {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+
+  [data-lumen] .jr-ring__v,
+  [data-lumen] .jr-bar i,
+  [data-lumen] .jr-opt,
+  [data-lumen] .jr-stop i {
+    transition: none;
+  }
+}
