@@ -10,8 +10,11 @@ code finds lead the model's and cannot be cleared; every draft is ruled by `deci
   turn with its facts. The draft's model call is its ledger row, on surface `twin`.
 - `waits`: it becomes a `twin_send` signature card the person may edit, and the turn points at it.
 
-The judgement is the engine's, overruled by the code: a money ask a never line forbids hands the
-conversation back (its draft still waits as a card). A resolved mission runs the picked outcome
+The judgement is the engine's, overruled by the code: a request for a human hands the conversation
+back before anything is drafted, and a money ask a never line forbids hands it back too (its draft
+still waits as a card). A message sent alone spends one send of the channel's signed limit and
+carries a fixed line saying the person's assistant sent it (ADR 0036); a signed one is the person's
+own and carries none. A resolved mission runs the picked outcome
 presets: filing the outcome to Notion is a `twin_note`, itself ruled by `decide()` on the Notion
 channel. `sign` is the executor for both cards and `declined` takes a declined one back. The beats
 of a mission's script are counted by the code from its turns, never by a model.
@@ -44,6 +47,7 @@ from typing import Any, Literal, NoReturn, cast
 
 from athena.app import Daemon
 from athena.clock import mint, now_iso
+from athena.clock import now as clock_now
 from athena.connectors.addresses import one_address
 from athena.connectors.providers import gmail
 from athena.connectors.providers.gmail import ThreadMessage
@@ -65,8 +69,9 @@ from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.gate import SetAside
-from athena.twins import catalogue, view
+from athena.twins import catalogue, grants, view
 from athena.twins.decide import DraftFacts, Ruling, decide, level
+from athena.twins.human import asks_for_human
 from athena.twins.reach import own_words
 from athena.twins.rehearse import DRAFT_RULES, GOAL_MAX, MISSION_PREFIX, code_risks, merged
 from athena.twins.setup import cut
@@ -78,6 +83,7 @@ DRAFT_PREFIX = "dr_"
 SUBJECT_MAX = 200
 NOTE_MAX = 4000  # one Notion note, as the practice page's lines are cut
 OUTCOME_PRESET = "file-outcome"
+NOTE_UNCONFIRMED = "Notion did not confirm it; check the page before you sign again."
 TWIN_ACTIONS = ("twin_send", "twin_note")
 _MESSAGE_ID = re.compile(r"<[^<>\s]{1,996}>")  # what Gmail takes in In-Reply-To
 _RE = re.compile(r"^\s*re\s*:", re.I)
@@ -96,6 +102,10 @@ SUBJECT_RULE = (
     "voice, to the JSON."
 )
 MONEY_NOTE = "{who} asked for money. It must never promise money, so it handed this back to you."
+HUMAN_NOTE = "{who} {why}, so it handed this back to you and wrote nothing. Answer them yourself."
+#: The fixed line on every message sent alone (ADR 0036): the person's assistant sent it, for them.
+DISCLOSURE = "Sent by my assistant on my behalf. If you would rather hear from me directly, just say so."
+_DISCLOSED = f"\n\n-- \n{DISCLOSURE}"
 PAUSED_SIGN = "The twin is paused, so nothing was sent. Resume it, then sign again."
 UNCONFIRMED_SIGN = (
     "Gmail did not confirm the send; it may have gone. Sign again when you like: Athena looks for it "
@@ -341,6 +351,14 @@ def _answer(
     state: MissionState = "open"
     note = ""
     sure = 0
+    asked_human = asks_for_human(their_last) if last is not None else None
+    if last is not None and asked_human:  # honored in code, before anything is drafted (ADR 0036)
+        mission.update(
+            state="handed_back",
+            note=HUMAN_NOTE.format(who=mission["with"], why=asked_human),
+            _answered=last.id,
+        )
+        return _settled(daemon, twin_id, space_id, mission, True)
     _, asked_money = code_risks(nevers, their_last, "")
     if last is not None and not asked_money:
         judged = _ask(
@@ -375,7 +393,13 @@ def _answer(
     confidence = _percent(drafted.get("confidence"))
     channel = channel_of(daemon, twin_id, "gmail")
     live = twins.row(twin_id)["state"] == "live"
-    ruling = decide(channel, DraftFacts(kind=kind, confidence=confidence, risks=tuple(risks)), twin_live=live)
+    now = clock_now()
+    facts = DraftFacts(kind=kind, confidence=confidence, risks=tuple(risks))
+    ruling = decide(channel, facts, twin_live=live, now=now)
+    if ruling.decision == "sent_alone":  # one send of the signed limit, checked again as it is spent
+        ended = grants.take(daemon, twin_id, "gmail", now)
+        ruling = ruling if ended is None else Ruling("waits", ended)
+        text = disclosed(text) if ended is None else text
     if new_thread and not mission.get("_subject"):
         mission["_subject"] = _one_line(str(drafted.get("subject") or "")) or mission["title"]
     turn: MissionTurn = {
@@ -402,6 +426,7 @@ def _answer(
             daemon, mission, _send_params(mission, text, last.message_id if last else "", key)
         )
         if got == "refused":
+            grants.give_back(daemon, twin_id, "gmail", channel["grant"]["granted"])
             mission.update(state="handed_back", note=_refused_note(problem))
             return _settled(daemon, twin_id, space_id, mission, True)
         if got == "unknown":  # it may have gone: nothing more happens here until Sent mail says
@@ -480,10 +505,12 @@ def _reconcile(
         mission["note"] = "Its last message was not sent, and the conversation moved on; it writes again."
         return None
     kind = turn.get("kind", "reply")
+    channel = grants.unspent(channel_of(daemon, twin_id, "gmail"))  # its first try spent its send
     ruling = decide(
-        channel_of(daemon, twin_id, "gmail"),
+        channel,
         DraftFacts(kind=kind, confidence=turn.get("confidence", 0), risks=tuple(turn.get("risks", []))),
         twin_live=daemon.twins.row(twin_id)["state"] == "live",
+        now=clock_now(),
     )
     last = messages[-1] if messages else None
     if ruling.decision == "waits":
@@ -505,6 +532,8 @@ def _reconcile(
         return _noted(daemon, twin_id, space_id, mission, UNCONFIRMED_NOTE)
     mission.pop("_pending")
     if got == "refused":
+        if "grant" in channel:
+            grants.give_back(daemon, twin_id, "gmail", channel["grant"]["granted"])
         mission.update(state="handed_back", note=_refused_note(problem))
         return _settled(daemon, twin_id, space_id, mission, True)
     daemon.twins.save("turns", mission["id"], space_id, turn["id"], dict(turn))
@@ -568,6 +597,14 @@ def _subject(mission: dict[str, Any]) -> str:
     if mission.get("thread") and not _RE.match(subject):
         subject = f"Re: {subject}"
     return subject[:SUBJECT_MAX]
+
+
+def disclosed(text: str) -> str:
+    """A message sent alone, with the fixed line that says the person's assistant sent it on their
+    behalf (ADR 0036). Once only, and within one message's length."""
+    if text.rstrip().endswith(DISCLOSURE):
+        return text
+    return cut_text(text)[: TEXT_MAX - len(_DISCLOSED)].rstrip() + _DISCLOSED
 
 
 def digest(text: str) -> str:
@@ -712,13 +749,19 @@ def _outcome(daemon: Daemon, twin_id: str, space_id: str, mission: dict[str, Any
     filed = {"chore": preset.id, "where": f"Notion: {page['title']}", "row": row}
     channel = channel_of(daemon, twin_id, "notion")
     live = twins.row(twin_id)["state"] == "live"
-    ruling = decide(channel, DraftFacts(kind="reply", confidence=sure, risks=()), twin_live=live)
+    now = clock_now()
+    ruling = decide(channel, DraftFacts(kind="reply", confidence=sure, risks=()), twin_live=live, now=now)
+    if ruling.decision == "sent_alone":  # one send of Notion's signed limit (ADR 0036)
+        ended = grants.take(daemon, twin_id, "notion", now)
+        ruling = ruling if ended is None else Ruling("waits", ended)
     if ruling.decision == "sent_alone":
         problem = write_note(daemon, page["id"], text)
         if not problem:
             mission["filed"] = filed
             mission["note"] += f" Filed to {filed['where']}."
             return
+        if problem != NOTE_UNCONFIRMED:  # it did not go: its send is given back
+            grants.give_back(daemon, twin_id, "notion", channel["grant"]["granted"])
         mission["note"] += f" It could not file the outcome: {problem}"
         return
     args: dict[str, Any] = {
@@ -756,7 +799,7 @@ def write_note(daemon: Daemon, page_id: str, text: str) -> str:
     if not result.ok:
         log.info("a twin note did not go (%s)", result.error)
         if result.error == "outcome_unknown":
-            return "Notion did not confirm it; check the page before you sign again."
+            return NOTE_UNCONFIRMED
         return f"Notion would not take it ({result.output})."
     return ""
 

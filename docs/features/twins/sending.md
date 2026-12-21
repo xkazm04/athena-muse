@@ -31,3 +31,31 @@ rewriting the Message-ID).
 
 **Open:** whether Gmail keeps a Message-ID a client sets is unverified; the key header covers either
 way, but the real-account run should note which one found it.
+
+## Limited automatic replies, disclosed (ADR 0036)
+
+[ADR 0036](../../adr/0036-auto-is-a-signed-disclosed-limit.md). Code: `src/athena/twins/grants.py`,
+`src/athena/twins/decide.py` (`grant_ended`), `src/athena/twins/human.py`,
+`src/athena/twins/missions.py` (`disclosed`, the human hand-back), `src/athena/twins/voice.py`.
+
+- **Auto is a signed limit.** Choosing Auto signs `grant {granted, until, sends, left}` on the
+  channel: `hours` 1..168 (24 when omitted) and `sends` 1..50 (10 when omitted). Choosing it again
+  signs a new one. `decide` (pure, `now` passed in) holds a draft with `auto_expired` or
+  `auto_used_up` once it ends.
+- **Every message sent alone spends one**, taken under a lock as it goes; a refused send gives it
+  back, an unknown one keeps it spent and its retry is not charged again. Notion notes written alone
+  spend Notion's limit; the rehearsal spends nothing.
+- **Open-ended Auto is off.** A channel stored with Auto and no limit reads as Review until Auto is
+  set again.
+- **Disclosed.** A Gmail message sent alone ends with "-- " and "Sent by my assistant on my behalf. If
+  you would rather hear from me directly, just say so." A signed message carries none.
+- **A request for a human** (English, German, French, Spanish, Czech: "talk to a person", "is this a
+  bot", "are you real", ...) hands the conversation back before anything is drafted.
+- **The voice never denies being an assistant** when asked.
+
+Tests: `tests/test_twin_auto_limits.py`, `tests/test_twins_decide.py` (the limit in the table).
+
+**Open:** the autonomy slip on the desktop does not yet let the person pick the hours and the number
+of messages (the route takes them; the slip sends neither, so the defaults apply), and the twin page
+does not yet show how many sends are left. The detector is keyword patterns: more languages and
+phrasings are a table row each.

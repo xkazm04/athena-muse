@@ -26,12 +26,13 @@ from typing import Any
 
 from athena.app import Daemon
 from athena.clock import mint, now_iso
+from athena.clock import now as clock_now
 from athena.connectors.addresses import one_address
 from athena.contracts import DETAIL_MAX, LABEL_MAX
 from athena.errors import ApiError
-from athena.twins import missions
+from athena.twins import grants, missions
 from athena.twins.catalogue import INBOX
-from athena.twins.decide import DraftFacts, decide, level
+from athena.twins.decide import DraftFacts, Ruling, decide, level
 from athena.twins.reach import Unreachable, page_lines
 from athena.twins.setup import cut
 from athena.twins.threads import Recent, plain_subject, recent
@@ -161,11 +162,17 @@ def _mark(daemon: Daemon, twin_id: str, space_id: str, report: dict[str, Any], l
     where = f"Notion: {report.get('title') or 'its inbox page'}"
     text = missions.cut_note(f"{TAKEN} {cut(line, DETAIL_MAX)} (a mission started {now_iso()[:10]})")
     live = daemon.twins.row(twin_id)["state"] == "live"
-    ruling = decide(channel, DraftFacts(kind="reply", confidence=100, risks=()), twin_live=live)
+    now = clock_now()
+    ruling = decide(channel, DraftFacts(kind="reply", confidence=100, risks=()), twin_live=live, now=now)
+    if ruling.decision == "sent_alone":  # one send of Notion's signed limit (ADR 0036)
+        ended = grants.take(daemon, twin_id, "notion", now)
+        ruling = ruling if ended is None else Ruling("waits", ended)
     if ruling.decision == "sent_alone":
         problem = missions.write_note(daemon, str(report["page"]), text)
         if problem:
             log.info("a taken note for %s did not go", mid)
+            if "grant" in channel and problem != missions.NOTE_UNCONFIRMED:
+                grants.give_back(daemon, twin_id, "notion", channel["grant"]["granted"])
         return
     args: dict[str, Any] = {
         "twin_id": twin_id,

@@ -120,10 +120,12 @@ export const WAIT: Record<WaitReason, string> = {
   risk: "Held by its risk list",
   paused: "Paused: it sends nothing",
   web_channel: "Sent through her browser: always yours to sign",
+  auto_expired: "Its time to send alone is over: set Auto again",
+  auto_used_up: "It sent as many alone as you allowed: set Auto again",
 };
 
 export const RULE =
-  "It sends alone only when the channel is on Auto, it is at least as sure as the bar, and its risk list is empty. Anything else waits for you. A paused channel never sends.";
+  "It sends alone only when the channel is on Auto within the time and the number of messages you signed, it is at least as sure as the bar, and its risk list is empty. Anything else waits for you. A paused channel never sends.";
 
 export const TWINS_WORDS = {
   invented: "Invented example",

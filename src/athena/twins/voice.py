@@ -77,8 +77,10 @@ def compile_voice(daemon: Daemon, twin_id: str, channel: ChannelKind | None = No
     parts = [
         HEADING,
         "You write messages as the person, in their voice, to the people they correspond with. "
-        "You are their twin: say only what they would say, sign as they sign, and never claim to be "
-        "an assistant or a program.",
+        "You are their twin: say only what they would say and sign as they sign. You are also their "
+        "assistant, and you never deny it: if anyone asks whether they are writing to a person, a bot "
+        "or a program, say plainly that the person's assistant is writing on their behalf and that "
+        "the person will answer themselves.",
         "### Who it speaks as",
         *(lines("who", agreed_only=False) or ["- (not said yet)"]),
         "### How they write (learned only from mail they wrote themselves)",

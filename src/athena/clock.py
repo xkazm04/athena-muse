@@ -7,8 +7,27 @@ import time
 from datetime import UTC, datetime
 
 
+def now() -> datetime:
+    """The wall clock, aware and in UTC; read through this module so a test or a fixture can pin it."""
+    return datetime.now(UTC)
+
+
 def now_iso() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def iso(when: datetime) -> str:
+    """`when` as the wire writes a time: ISO 8601 UTC to the second, with a Z."""
+    return when.astimezone(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def parse_iso(text: str) -> datetime | None:
+    """A wire time back as an aware datetime; None when it is not one."""
+    try:
+        when = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return when if when.tzinfo is not None else when.replace(tzinfo=UTC)
 
 
 def monotonic_ms() -> int:

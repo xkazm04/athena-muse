@@ -97,7 +97,9 @@ def test_a_reply_goes_alone_on_auto_sure_and_clear_then_the_yes_files_the_outcom
     )
     assert "reason" not in alone and "draft" not in alone
     (sent,) = world.sent
-    assert sent["thread"] == THREAD and THEM in sent["to"] and sent["text"] == REPLY
+    # sent alone, it says so: the fixed line names the person's assistant (ADR 0036)
+    assert sent["thread"] == THREAD and THEM in sent["to"] and sent["text"] == missions.disclosed(REPLY)
+    assert sent["text"].endswith(f"-- \n{missions.DISCLOSURE}") and alone["text"] == sent["text"]
     assert sent["in_reply_to"] == "<m2@mail.example>" and sent["subject"] == "Re: Feature on Friday?"
     assert waiting(world) == []
     rows = daemon.ledger.page(500)["rows"][: len(daemon.ledger.page(500)["rows"]) - rows_before]

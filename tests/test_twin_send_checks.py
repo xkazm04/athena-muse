@@ -287,7 +287,8 @@ def test_an_automatic_send_that_went_unconfirmed_is_found_before_anything_else(
     after = get(world, twin_id, mission["id"])
     assert after["note"].endswith(missions.FOUND_NOTE)
     alone = after["turns"][-1]
-    assert (alone["decision"], alone["text"]) == ("sent_alone", REPLY) and len(after["turns"]) == 3
+    assert (alone["decision"], alone["text"]) == ("sent_alone", missions.disclosed(REPLY))
+    assert len(after["turns"]) == 3
     assert engine.calls == ["judge", "draft"] and len(world.sent) == 1
     assert missions.run(daemon, engine, twin_id, mission["id"]) is False
 

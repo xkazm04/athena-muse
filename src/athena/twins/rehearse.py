@@ -25,6 +25,7 @@ from typing import Any, cast
 
 from athena.app import Daemon
 from athena.clock import mint, now_iso
+from athena.clock import now as clock_now
 from athena.connectors.service import THREAD_CAP, fenced
 from athena.contracts import (
     DETAIL_MAX,
@@ -339,7 +340,8 @@ def _twin_turn(
     )
     found, stuck = code_risks(nevers, their_last, text)
     risks = merged(found, drafted.get("risks"))
-    ruling = decide(channel, DraftFacts(kind=kind, confidence=confidence, risks=tuple(risks)), twin_live=True)
+    facts = DraftFacts(kind=kind, confidence=confidence, risks=tuple(risks))
+    ruling = decide(channel, facts, twin_live=True, now=clock_now())  # shown, never sent: nothing is spent
     turn: MissionTurn = {
         "id": f"t{len(turns) + 1}",
         "side": "twin",

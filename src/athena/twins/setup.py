@@ -402,7 +402,9 @@ class TwinDesign(SketchDesign):
             if ch["id"] in WEB_LABELS:
                 lines.append(f"- {WEB_LABELS[ch['id']]}: every message waits for the person's signature")
             else:
-                lines.append(f"- {LABELS[ch['id']]} may send alone: {ch['autonomy']}, bar {ch['bar']}")
+                grant = ch.get("grant") if isinstance(ch.get("grant"), dict) else None
+                limit = f", up to {grant['sends']} messages until {grant['until']}" if grant else ""
+                lines.append(f"- {LABELS[ch['id']]} may send alone: {ch['autonomy']}, bar {ch['bar']}{limit}")
         kept = sum(r.get("keep") is True for r in twins.rows("memory", self.twin_id))
         lines.append(f"- Facts about the person it keeps: {kept}")
         return "\n".join(lines)

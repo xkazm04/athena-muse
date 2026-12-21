@@ -13,8 +13,10 @@ Each one is the person's own act, so the pieces it makes are ink, and each answe
 - **Chores.** The catalogue (`catalogue.py`); a preset whose tool is not connected cannot be picked.
   The task inbox reads one Notion page the twin may read (a picked page), chosen here; what it has
   taken from that page is kept with it.
-- **Autonomy.** Per channel: the level, the bar and an optional split by kind of message. A web
-  channel (business mail, bio links, comments) is fixed: every message waits for a signature.
+- **Autonomy.** Per channel: the level, the bar and an optional split by kind of message. Auto is a
+  signed limit (ADR 0036): choosing it signs how many hours it holds and how many messages it may
+  send alone (bounded, with defaults), and choosing it again signs a new one. A web channel
+  (business mail, bio links, comments) is fixed: every message waits for a signature.
 - **Pasted messages.** For a web channel the person pastes messages they wrote (`twins.web.paste`);
   they sit on the samples slip beside the sent mail and are kept when the mail is listed again.
 - **Memory.** The person keeps or drops each fact. A fact that promises money or names another
@@ -30,6 +32,7 @@ from datetime import date
 from typing import Any, cast
 
 from athena.app import Daemon
+from athena.clock import now as clock_now
 from athena.connectors.service import fenced
 from athena.contracts import (
     BAR_MAX,
@@ -46,7 +49,7 @@ from athena.contracts import (
 from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
-from athena.twins import catalogue, reach, style
+from athena.twins import catalogue, grants, reach, style
 from athena.twins.reach import Unreachable
 from athena.twins.setup import LABELS, WEB_LABELS, cut, not_busy, own_pieces, sync
 
@@ -435,12 +438,14 @@ def _inbox_page(daemon: Daemon, twin_id: str, page_id: str, row: dict[str, Any])
 # --- autonomy -----------------------------------------------------------------------------------------
 
 
-def _level_detail(level: str, bar: int) -> str:
+def _level_detail(level: str, bar: int, limit: tuple[int, int] | None = None) -> str:
     if level == "review":
         return "you write; it only suggests"
     if level == "assist":
         return "you sign it"
-    return f"at {bar} or more, empty risk list"
+    hours, sends = limit or (0, 0)
+    within = f"; up to {sends} messages in {hours} hours, then it asks you again" if limit else ""
+    return f"at {bar} or more, empty risk list{within}"
 
 
 def set_autonomy(daemon: Daemon, twin_id: str, body: dict[str, Any]) -> None:
@@ -466,12 +471,18 @@ def set_autonomy(daemon: Daemon, twin_id: str, body: dict[str, Any]) -> None:
         or not all(v in LEVELS for v in split.values())
     ):
         raise ApiError("bad_request", "a split names a level for first_message and for reply")
-    stored = {k: v for k, v in row.items() if k not in ("id", "split")}
+    stored = {k: v for k, v in row.items() if k not in ("id", "split", "grant")}
     stored.update(autonomy=level, bar=bar)
     if split is not None:
         stored["split"] = cast(
             "AutonomySplit", {"first_message": split["first_message"], "reply": split["reply"]}
         )
+    limit: tuple[int, int] | None = None
+    if grants.has_auto(stored):  # Auto is signed with its limit, a new one each time (ADR 0036)
+        limit = grants.limits(body)
+        stored["grant"] = grants.made(clock_now(), *limit)
+    elif "hours" in body or "sends" in body:
+        raise ApiError("bad_request", "a time and a number of messages go with Auto only")
     daemon.twins.save("channels", twin_id, space_id, channel, stored)
     label = LABELS[channel]
     if split is None:
@@ -479,7 +490,7 @@ def set_autonomy(daemon: Daemon, twin_id: str, body: dict[str, Any]) -> None:
             {
                 "id": f"a-{channel}",
                 "label": f"{label}: {LEVEL_WORDS[level]}",
-                "detail": _level_detail(level, bar),
+                "detail": _level_detail(level, bar, limit),
             }
         ]
     else:
@@ -487,7 +498,7 @@ def set_autonomy(daemon: Daemon, twin_id: str, body: dict[str, Any]) -> None:
             {
                 "id": f"a-{channel}-{part}",
                 "label": f"{label}, {words}: {LEVEL_WORDS[split[part]]}",
-                "detail": _level_detail(split[part], bar),
+                "detail": _level_detail(split[part], bar, limit),
             }
             for part, words in (("first_message", "first message"), ("reply", "replies"))
         ]
