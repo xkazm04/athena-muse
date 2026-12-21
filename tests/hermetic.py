@@ -220,6 +220,14 @@ def _pair(family: int, type: int, proto: int) -> tuple[socket.socket, socket.soc
     return ssock, csock
 
 
+def use_loopback_pair() -> None:
+    """Put :func:`socketpair` in place of the standard library's, where the platform has no native
+    one. Idempotent; a script that drives the daemon through a test client calls it too (the twin
+    fixture gate), since it has no conftest."""
+    if _STDLIB_PAIR is not None and socket.socketpair is _STDLIB_PAIR:
+        socket.socketpair = socketpair
+
+
 def scrub() -> None:
     """Clear the inherited variables and the system proxy setting for the rest of the process."""
     for name in CLEARED:
@@ -258,6 +266,5 @@ def install(guard: Guard = GUARD) -> None:
     socket.getaddrinfo = getaddrinfo
     socket.socket.connect = connect  # type: ignore[method-assign]
     socket.socket.connect_ex = connect_ex  # type: ignore[method-assign]
-    if _STDLIB_PAIR is not None and socket.socketpair is _STDLIB_PAIR:
-        socket.socketpair = socketpair
+    use_loopback_pair()
     guard.installed = True

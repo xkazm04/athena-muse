@@ -43,6 +43,10 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tests"))  # the fake Gmail and Notion of the twin tests
 
+import hermetic  # noqa: E402
+
+hermetic.use_loopback_pair()  # a test client's loop must not wait forever on a held port (H2)
+
 from starlette.testclient import TestClient  # noqa: E402
 
 import athena.clock  # noqa: E402

@@ -212,3 +212,17 @@ def test_only_a_held_address_makes_the_pair_again_a_few_times(monkeypatch: pytes
     with pytest.raises(OSError):
         hermetic.socketpair()
     assert len(calls) == 1  # any other failure is reported as it is
+
+
+@pytest.mark.skipif(socket.socketpair is not hermetic.socketpair, reason="the platform's own socketpair")
+def test_the_twin_fixture_gate_uses_the_loopback_pair() -> None:
+    """`scripts/twin_fixture.py --check` drives the daemon through a test client and has no conftest;
+    it hung in the standard library's accept() on 21 Dec."""
+    probe = (
+        "import runpy, socket; runpy.run_path('scripts/twin_fixture.py', run_name='probe'); "
+        "import hermetic; print(socket.socketpair is hermetic.socketpair)"
+    )
+    run = subprocess.run(
+        [sys.executable, "-c", probe], cwd=ROOT, capture_output=True, text=True, timeout=120, check=False
+    )
+    assert run.stdout.strip().splitlines()[-1:] == ["True"], run.stderr[-2000:]
