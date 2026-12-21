@@ -78,6 +78,14 @@ SIGNED: dict[ActionName, tuple[str, str]] = {
         "Letting a person into a project you share",
         "What the project holds goes to them, and nothing can take it back",
     ),
+    "link_grant": (
+        "Letting an app on this computer reach Athena",
+        "It stays connected until you revoke it, so you choose what it may do",
+    ),
+    "project_start": (
+        "Starting a project a connected app asked for",
+        "An app can ask; only you start a project",
+    ),
 }
 
 LEVEL_RULES = {

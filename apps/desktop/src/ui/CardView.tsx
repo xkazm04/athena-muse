@@ -62,6 +62,9 @@ export const ACTION_WORDS: Record<Card["action"], string> = {
   agent_grant: "Let an agent run calls without asking",
   // A person joining a shared project (ADR 0066): its label names them, the role and the code.
   people_admit: "Let a person into this project",
+  // Connected apps: the label names the app and what it may do, or the project it asked for.
+  link_grant: "Let an app reach Athena",
+  project_start: "Start a project",
 };
 
 /** A twin's draft (ADR 0009) carries its text, which the person may rewrite before signing. */

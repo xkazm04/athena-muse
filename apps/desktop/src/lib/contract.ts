@@ -175,7 +175,9 @@ export type ActionName =
   | "note_add"
   | "note_list"
   | "agent_grant"
-  | "people_admit";
+  | "people_admit"
+  | "link_grant"
+  | "project_start";
 export type AppEventType =
   | "card_filed"
   | "card_resolved"
@@ -191,7 +193,10 @@ export type AppEventType =
   | "draft_job"
   | "app"
   | "records_changed"
-  | "woke";
+  | "woke"
+  | "voice"
+  | "voice_session"
+  | "links";
 /**
  * What waits on the person in a project when they come back to it (vision 3.4): a card to sign, a twin's
  * draft held for a signature, an action that may have happened, a request or promise past due, a routine
@@ -364,6 +369,9 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   agent_grant: "gated",
   // A person joining a shared project (ADR 0066): filed when their accept arrives, never a tool.
   people_admit: "gated",
+  // Connected apps (spark llm-tooling-wiring): filed by the daemon, never tools.
+  link_grant: "gated",
+  project_start: "gated",
 };
 
 // --- chores (ADR 0005) ---------------------------------------------------------------------------
@@ -1544,6 +1552,196 @@ export interface AppEvent {
   region_rev?: number;
   /** woke: the span the daemon could not run its checks in (ADR 0051). */
   asleep?: AsleepSpan;
+  /** voice: a side's engine, state or download changed. */
+  voice?: VoiceStatus;
+  /** voice_session: one session's moment (see VoiceNote). */
+  session?: VoiceNote;
+}
+
+// --- voice (spark llm-tooling-wiring) --------------------------------------------------------------
+// Athena writes every word; a voice only hears the person and reads her words out. Hearing and speaking
+// are chosen apart. An absent value is an omitted key, never null.
+/** `chatgpt` = the person's ChatGPT plan, through the Codex program: the audio goes to OpenAI. Refused under local-only. Athena never moves a side from `on_device` to `chatgpt` by herself. */
+export type VoiceEngine = "off" | "on_device" | "chatgpt";
+/** Read from the files or the program itself, never from a stored flag. `absent` = not downloaded (or the Codex program is not installed), `broken` = there but it failed its check, `refused` = local-only is on. */
+export type VoiceState = "off" | "absent" | "installing" | "ready" | "broken" | "refused";
+export type VoiceDirection = "hear" | "speak";
+export type VoiceMoment = "heard" | "said" | "ended";
+/** characters one `say` may hold */
+export const VOICE_SAY_MAX = 1200;
+/** seconds of speech one `hear` may hold */
+export const VOICE_HEAR_MAX_S = 60;
+
+export interface VoiceSide {
+  engine: VoiceEngine;
+  state: VoiceState;
+  /** plain words: why it is not ready, and the fix */
+  reason?: string;
+  /** on_device: what the download is, before and while it runs */
+  size_mb?: number;
+  /** installing: whole percent */
+  progress?: number;
+}
+
+export interface VoiceName {
+  id: string;
+  label: string;
+}
+
+/**
+ * GET /voice, and the answer of POST /settings/voice and of POST and DELETE /voice/install.
+ */
+export interface VoiceStatus {
+  hear: VoiceSide;
+  speak: VoiceSide;
+  /** the chosen voice's id for the speaking engine; "" while speaking is off */
+  voice: string;
+  /** the speaking engine's voices; [] while speaking is off */
+  voices: VoiceName[];
+  /** percent of normal speed, 80 to 120; on-device only */
+  rate: number;
+}
+
+/**
+ * POST /settings/voice: any of them; an omitted one keeps what is stored.
+ */
+export interface VoiceBody {
+  hear?: VoiceEngine;
+  speak?: VoiceEngine;
+  voice?: string;
+  rate?: number;
+}
+
+/**
+ * POST /voice/install starts the on-device download of one side. DELETE with `?side=` cancels a
+ * running one, else removes the files.
+ */
+export interface VoiceInstallBody {
+  side: VoiceDirection;
+}
+
+/**
+ * POST /voice/hear (body: a 16 kHz mono 16-bit WAV, at most VOICE_HEAR_MAX_S; on-device hearing
+ * only). `heard: false` with `text: ""` = nobody spoke. An engine that failed is an error, never this.
+ */
+export interface VoiceHeard {
+  text: string;
+  heard: boolean;
+}
+
+/**
+ * POST /voice/say answers a WAV (on-device speaking only); POST /voice/session/{id}/say queues a line
+ * in a `speak` session and answers VoiceQueued.
+ */
+export interface VoiceSayBody {
+  text: string;
+}
+
+/**
+ * POST /voice/session, for the `chatgpt` engine. `sdp` is the window's WebRTC offer. A `hear`
+ * session listens for one utterance; a `speak` session reads the lines it is given, in order, and its
+ * offer must carry a silent track.
+ */
+export interface VoiceSessionNew {
+  side: VoiceDirection;
+  sdp: string;
+}
+
+export interface VoiceSession {
+  session_id: string;
+  /** the answer for the window's RTCPeerConnection */
+  sdp: string;
+}
+
+export interface VoiceQueued {
+  say_id: string;
+}
+
+/**
+ * DELETE /voice/session/{id}. Ending one that has ended answers the same.
+ */
+export interface VoiceSessionEnded {
+  session_id: string;
+  /** always true */
+  ended: boolean;
+}
+
+/**
+ * A session's moment, on `/events` as `voice_session`. Protocol. `hear`: at most one `heard`, then
+ * `ended`: the daemon ends the session at `heard`, so the engine's own reply is never spoken (the window
+ * also never plays a `hear` session's audio). `speak`: one `said` per queued line, in order; `ended`
+ * after the window's DELETE or a failure. `said.exact: false` = the voice did not say her words as
+ * written: the window stops the audio and marks the line. Nothing follows `ended`.
+ */
+export interface VoiceNote {
+  session_id: string;
+  what: VoiceMoment;
+  /** heard: the person's words */
+  text?: string;
+  /** said */
+  say_id?: string;
+  /** said */
+  exact?: boolean;
+  /** ended by a failure: plain words */
+  reason?: string;
+}
+
+// --- connected apps (spark llm-tooling-wiring) -----------------------------------------------------
+// A link lets a desktop app (Claude Desktop, ChatGPT) reach Athena until the person revokes it. It is not
+// an agent lease (ADR 0027): it can never hold unattended calls, and it does nothing until its card is
+// signed. An absent value is an omitted key, never null.
+/** The closed list a link may be given, each by name. */
+export type LinkTool =
+  | "projects_list"
+  | "cards_waiting"
+  | "routines_list"
+  | "show_report"
+  | "ask_athena"
+  | "routine_run"
+  | "project_propose"
+  | "card_status";
+export type LinkState = "waiting" | "active" | "revoked";
+export const LINKS_MAX = 8;
+export const LINK_LABEL_MAX = 40;
+
+/**
+ * POST /links. `tools` names at least one. `space_ids` names the projects it reaches; omitted = every
+ * project, now and later. Files the `link_grant` card; the link is `waiting` until it is signed.
+ */
+export interface LinkNew {
+  label: string;
+  tools: LinkTool[];
+  space_ids?: string[];
+}
+
+export interface Link {
+  id: string;
+  label: string;
+  state: LinkState;
+  tools: LinkTool[];
+  created: string;
+  /** absent = every project */
+  space_ids?: string[];
+  /** its grant card, while waiting */
+  card_id?: string;
+  last_used?: string;
+  /** the MCP clientInfo name the app announced; never shown as the label */
+  client?: string;
+  revoked?: string;
+}
+
+export interface LinkList {
+  links: Link[];
+}
+
+/**
+ * GET /links/{id}/config. It holds no secret, so it can be shown again.
+ */
+export interface LinkConfig {
+  /** the JSON for claude_desktop_config.json */
+  claude_desktop: string;
+  /** the TOML for the Codex config file that ChatGPT's desktop app shares */
+  chatgpt: string;
 }
 
 /**
@@ -3496,4 +3694,16 @@ export const ROUTES = {
   people_outbox: "/people/outbox",
   people_bundle_export: "/people/bundles/export",
   people_bundle_import: "/people/bundles/import",
+  links: "/links",
+  link: "/links/{id}",
+  link_config: "/links/{id}/config",
+  link_mcp: "/links/mcp",
+  voice: "/voice",
+  settings_voice: "/settings/voice",
+  voice_install: "/voice/install",
+  voice_hear: "/voice/hear",
+  voice_say: "/voice/say",
+  voice_session: "/voice/session",
+  voice_session_item: "/voice/session/{id}",
+  voice_session_say: "/voice/session/{id}/say",
 } as const;

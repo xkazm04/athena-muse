@@ -189,6 +189,8 @@ ActionName = Literal[
     "note_list",
     "agent_grant",
     "people_admit",
+    "link_grant",
+    "project_start",
 ]
 AppEventType = Literal[
     "card_filed",
@@ -206,6 +208,9 @@ AppEventType = Literal[
     "app",
     "records_changed",
     "woke",
+    "voice",
+    "voice_session",
+    "links",
 ]
 #: What waits on the person in a project when they come back to it (vision 3.4): a card to sign, a twin's
 #: draft held for a signature, an action that may have happened, a request or promise past due, a
@@ -378,6 +383,10 @@ CATALOG: dict[ActionName, ActionClass] = {
     # A person joining a shared project (ADR 0066): filed by the daemon when their accept arrives, never
     # offered to a model or an outside client as a tool. Signing it sends them the project's history.
     "people_admit": "gated",
+    # Connected apps (spark llm-tooling-wiring), both filed by the daemon and never offered as tools:
+    # letting an app reach her until revoked, and a project such an app asked for (it connects nothing).
+    "link_grant": "gated",
+    "project_start": "gated",
 }
 
 # --- chores (ADR 0005) ---------------------------------------------------------------------------
@@ -1848,6 +1857,168 @@ class WheelNote(TypedDict):
     state: WheelState
 
 
+# --- voice (spark llm-tooling-wiring) --------------------------------------------------------------
+# Athena writes every word; a voice only hears the person and reads her words out. Hearing and speaking
+# are chosen apart. An absent value is an omitted key, never null.
+#: `chatgpt` = the person's ChatGPT plan, through the Codex program: the audio goes to OpenAI. Refused
+#: under local-only. Athena never moves a side from `on_device` to `chatgpt` by herself.
+VoiceEngine = Literal["off", "on_device", "chatgpt"]
+#: Read from the files or the program itself, never from a stored flag. `absent` = not downloaded (or the
+#: Codex program is not installed), `broken` = there but it failed its check, `refused` = local-only is on.
+VoiceState = Literal["off", "absent", "installing", "ready", "broken", "refused"]
+VoiceDirection = Literal["hear", "speak"]
+VoiceMoment = Literal["heard", "said", "ended"]
+VOICE_SAY_MAX = 1200  # characters one `say` may hold
+VOICE_HEAR_MAX_S = 60  # seconds of speech one `hear` may hold
+
+
+class VoiceSide(TypedDict):
+    engine: VoiceEngine
+    state: VoiceState
+    reason: NotRequired[str]  # plain words: why it is not ready, and the fix
+    size_mb: NotRequired[int]  # on_device: what the download is, before and while it runs
+    progress: NotRequired[int]  # installing: whole percent
+
+
+class VoiceName(TypedDict):
+    id: str
+    label: str
+
+
+class VoiceStatus(TypedDict):
+    """GET /voice, and the answer of POST /settings/voice and of POST and DELETE /voice/install."""
+
+    hear: VoiceSide
+    speak: VoiceSide
+    voice: str  # the chosen voice's id for the speaking engine; "" while speaking is off
+    voices: list[VoiceName]  # the speaking engine's voices; [] while speaking is off
+    rate: int  # percent of normal speed, 80 to 120; on-device only
+
+
+class VoiceBody(TypedDict):
+    """POST /settings/voice: any of them; an omitted one keeps what is stored."""
+
+    hear: NotRequired[VoiceEngine]
+    speak: NotRequired[VoiceEngine]
+    voice: NotRequired[str]
+    rate: NotRequired[int]
+
+
+class VoiceInstallBody(TypedDict):
+    """POST /voice/install starts the on-device download of one side. DELETE with `?side=` cancels a
+    running one, else removes the files."""
+
+    side: VoiceDirection
+
+
+class VoiceHeard(TypedDict):
+    """POST /voice/hear (body: a 16 kHz mono 16-bit WAV, at most VOICE_HEAR_MAX_S; on-device hearing
+    only). `heard: false` with `text: ""` = nobody spoke. An engine that failed is an error, never this."""
+
+    text: str
+    heard: bool
+
+
+class VoiceSayBody(TypedDict):
+    """POST /voice/say answers a WAV (on-device speaking only); POST /voice/session/{id}/say queues a line
+    in a `speak` session and answers VoiceQueued."""
+
+    text: str
+
+
+class VoiceSessionNew(TypedDict):
+    """POST /voice/session, for the `chatgpt` engine. `sdp` is the window's WebRTC offer. A `hear`
+    session listens for one utterance; a `speak` session reads the lines it is given, in order, and its
+    offer must carry a silent track."""
+
+    side: VoiceDirection
+    sdp: str
+
+
+class VoiceSession(TypedDict):
+    session_id: str
+    sdp: str  # the answer for the window's RTCPeerConnection
+
+
+class VoiceQueued(TypedDict):
+    say_id: str
+
+
+class VoiceSessionEnded(TypedDict):
+    """DELETE /voice/session/{id}. Ending one that has ended answers the same."""
+
+    session_id: str
+    ended: bool  # always true
+
+
+class VoiceNote(TypedDict):
+    """A session's moment, on `/events` as `voice_session`. Protocol. `hear`: at most one `heard`, then
+    `ended`: the daemon ends the session at `heard`, so the engine's own reply is never spoken (the window
+    also never plays a `hear` session's audio). `speak`: one `said` per queued line, in order; `ended`
+    after the window's DELETE or a failure. `said.exact: false` = the voice did not say her words as
+    written: the window stops the audio and marks the line. Nothing follows `ended`."""
+
+    session_id: str
+    what: VoiceMoment
+    text: NotRequired[str]  # heard: the person's words
+    say_id: NotRequired[str]  # said
+    exact: NotRequired[bool]  # said
+    reason: NotRequired[str]  # ended by a failure: plain words
+
+
+# --- connected apps (spark llm-tooling-wiring) -----------------------------------------------------
+# A link lets a desktop app (Claude Desktop, ChatGPT) reach Athena until the person revokes it. It is not
+# an agent lease (ADR 0027): it can never hold unattended calls, and it does nothing until its card is
+# signed. An absent value is an omitted key, never null.
+#: The closed list a link may be given, each by name.
+LinkTool = Literal[
+    "projects_list",
+    "cards_waiting",
+    "routines_list",
+    "show_report",
+    "ask_athena",
+    "routine_run",
+    "project_propose",
+    "card_status",
+]
+LinkState = Literal["waiting", "active", "revoked"]
+LINKS_MAX = 8
+LINK_LABEL_MAX = 40
+
+
+class LinkNew(TypedDict):
+    """POST /links. `tools` names at least one. `space_ids` names the projects it reaches; omitted = every
+    project, now and later. Files the `link_grant` card; the link is `waiting` until it is signed."""
+
+    label: str
+    tools: list[LinkTool]
+    space_ids: NotRequired[list[str]]
+
+
+class Link(TypedDict):
+    id: str
+    label: str
+    state: LinkState
+    tools: list[LinkTool]
+    created: str
+    space_ids: NotRequired[list[str]]  # absent = every project
+    card_id: NotRequired[str]  # its grant card, while waiting
+    last_used: NotRequired[str]
+    client: NotRequired[str]  # the MCP clientInfo name the app announced; never shown as the label
+    revoked: NotRequired[str]
+
+
+class LinkList(TypedDict):
+    links: list[Link]
+
+
+class LinkConfig(TypedDict):
+    """GET /links/{id}/config. It holds no secret, so it can be shown again."""
+
+    claude_desktop: str  # the JSON for claude_desktop_config.json
+    chatgpt: str  # the TOML for the Codex config file that ChatGPT's desktop app shares
+
+
 class AppEvent(TypedDict):
     """One SSE message on `/events`. Payload keys by type:
     card_filed / card_resolved: `card`; space_changed: `space_id` (and `erased: true` on erase);
@@ -1863,6 +2034,8 @@ class AppEvent(TypedDict):
     revisions of a source the person forgot were removed, ADR 0045).
     ADR 0050: `records_changed` and `report` also carry `region` and `region_rev`, the project's revision
     after the change; a window refuses one older than the revision it drew last (`regions.late`).
+    voice: `voice` (a side's engine, state or download changed); voice_session: `session` (see VoiceNote);
+    links: nothing more (a connected app was added, signed, used for the first time or revoked: read again).
     """
 
     type: AppEventType
@@ -1882,6 +2055,8 @@ class AppEvent(TypedDict):
     region: NotRequired[Region]
     region_rev: NotRequired[int]
     asleep: NotRequired[AsleepSpan]
+    voice: NotRequired[VoiceStatus]
+    session: NotRequired[VoiceNote]
 
 
 # --- twins (ADR 0008-0010) ------------------------------------------------------------------------
@@ -3479,4 +3654,16 @@ ROUTES = {
     "people_outbox": "/people/outbox",
     "people_bundle_export": "/people/bundles/export",
     "people_bundle_import": "/people/bundles/import",
+    "links": "/links",
+    "link": "/links/{id}",
+    "link_config": "/links/{id}/config",
+    "link_mcp": "/links/mcp",
+    "voice": "/voice",
+    "settings_voice": "/settings/voice",
+    "voice_install": "/voice/install",
+    "voice_hear": "/voice/hear",
+    "voice_say": "/voice/say",
+    "voice_session": "/voice/session",
+    "voice_session_item": "/voice/session/{id}",
+    "voice_session_say": "/voice/session/{id}/say",
 }
