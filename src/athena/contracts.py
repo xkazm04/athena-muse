@@ -796,6 +796,30 @@ class SpendView(TypedDict):
     caps: SpendCaps
 
 
+#: Where a rule of a project comes from (GET /spaces/{id}/rules): the phase, the action catalogue's
+#: signatures, the twin, an outside agent, the spending limits, local-only, core's memory.
+RuleSource = Literal["phase", "catalog", "twin", "agent", "spend", "local_only", "core_recall"]
+
+
+class SpaceRule(TypedDict):
+    """One rule that holds in a project, generated from the daemon's state, never written by a model:
+    what it covers, the rule, why it holds (plain words each) and where it comes from. `ref` names it
+    within its source (the action, the channel, the lease, the setting)."""
+
+    source: RuleSource
+    covers: str
+    rule: str
+    reason: str
+    ref: NotRequired[str]
+
+
+class SpaceRules(TypedDict):
+    """GET /spaces/{id}/rules: every rule that holds there, in the order of their sources."""
+
+    space_id: str
+    rules: list[SpaceRule]
+
+
 class Receipt(TypedDict):
     """One action run on the person's behalf (ADR 0041), written once when it ran or failed to. `actor`
     is `person` (a signed card), `twin`, `routine`, `athena` or `agent:<label>` (the name the person gave
@@ -2493,6 +2517,7 @@ ROUTES = {
     "receipts": "/receipts",
     "space_receipts": "/spaces/{id}/receipts",
     "space_spend": "/spaces/{id}/spend",
+    "space_rules": "/spaces/{id}/rules",
     "events": "/events",
     "chores": "/chores",
     "chore": "/chores/{id}",

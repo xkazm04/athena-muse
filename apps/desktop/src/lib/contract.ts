@@ -1130,6 +1130,31 @@ export interface SpendView {
 }
 
 /**
+ * Where a rule of a project comes from (GET /spaces/{id}/rules): the phase, the action catalogue's
+ * signatures, the twin, an outside agent, the spending limits, local-only, core's memory.
+ */
+export type RuleSource = "phase" | "catalog" | "twin" | "agent" | "spend" | "local_only" | "core_recall";
+
+/**
+ * One rule that holds in a project, generated from the daemon's state, never written by a model: what
+ * it covers, the rule, why it holds (plain words each) and where it comes from. `ref` names it within
+ * its source (the action, the channel, the lease, the setting).
+ */
+export interface SpaceRule {
+  source: RuleSource;
+  covers: string;
+  rule: string;
+  reason: string;
+  ref?: string;
+}
+
+/** GET /spaces/{id}/rules: every rule that holds there, in the order of their sources. */
+export interface SpaceRules {
+  space_id: string;
+  rules: SpaceRule[];
+}
+
+/**
  * One action run on the person's behalf (ADR 0041), written once when it ran or failed to. `actor` is
  * `person` (a signed card), `twin`, `routine`, `athena` or `agent:<label>`. `target` and `summary` never
  * hold a message body. `key` is the idempotency key: the caller's, else the card's id, else minted.
@@ -2330,6 +2355,7 @@ export const ROUTES = {
   receipts: "/receipts",
   space_receipts: "/spaces/{id}/receipts",
   space_spend: "/spaces/{id}/spend",
+  space_rules: "/spaces/{id}/rules",
   events: "/events",
   chores: "/chores",
   chore: "/chores/{id}",

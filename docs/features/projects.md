@@ -55,9 +55,33 @@ turn, a closed one refuses turns (also over `/run`), signed cards (and still dec
 twin's mission and send, routine ticks (writing nothing) and Run now, agents and outside leases,
 and closing revokes a live agent's and an outside host's token.
 
+## The rules that hold, shown before they bite
+
+`GET /spaces/{id}/rules` (`core` for core) answers `SpaceRules`: one generated list of every rule that
+holds in the project, each a `SpaceRule {source, covers, rule, reason, ref?}` in plain words. Code:
+`src/athena/rulebook.py`: `gather` reads the daemon's state into a snapshot, `build` (pure) turns it
+into rules. Nothing is invented: a source with nothing set adds nothing. The sources, in order:
+
+| `source` | What it lists | Read from |
+|---|---|---|
+| `phase` | delivered or closed, and what that means | the project's phase |
+| `catalog` | every action that waits for a signature, with why | `CATALOG` (gated) |
+| `twin` | the twin paused or being set up; each channel's level (each side of a split), its bar and signed limit; its rules on who and what (ADR 0047); its never lines | the twin's channels and sketch |
+| `agent` | each agent connected or waiting: when its access ends, its limits without asking (signed or not), its file cap | the agent leases |
+| `spend` | the monthly and per-turn limits (est.) | ADR 0043 caps |
+| `local_only` | only engines on this computer run | Settings (ADR 0034) |
+| `core_recall` | whether core's facts come in; core sees only its own memory | ADR 0038 |
+
+Tests: `tests/test_space_rules.py` (every signature has its words; a project with nothing set lists
+the signatures and its memory rule only; each source appears when set and goes when cleared; the
+twin's levels, limit, rules and never lines; an agent's time and its limits before and after they
+are signed).
+
 ## Open
 
 - **Reuse** (a playbook from a delivered project, without its personal data) is not built.
 - **Deleting copies on close, with the retention stated** is not built: a closed project keeps all
   its rows until it is erased.
-- No window shows the phase, the delivery step or the three ways on.
+- No window shows the phase, the delivery step or the three ways on, nor the rules list.
+- The rules list leaves out what is not set per project: the engine a project runs on, the sites
+  her browser trusts (ADR 0014) and a record kind's card floor are not listed yet.

@@ -1,4 +1,5 @@
-"""Routes over the daemon's state: spaces, memory, settings, conversation, cards, ledger, receipts, events.
+"""Routes over the daemon's state: spaces, memory, settings, conversation, cards, ledger, receipts, events,
+and the rules that hold in a project.
 
 Errors are raised as ApiError; server.py turns them into the `{error, reason}` body.
 """
@@ -15,6 +16,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
 
+from athena import rulebook
 from athena.app import Daemon
 from athena.contracts import (
     CORE,
@@ -24,6 +26,7 @@ from athena.contracts import (
     MEMORY_LIMIT_MAX,
     RECEIPTS_PAGE_DEFAULT,
     RECEIPTS_PAGE_MAX,
+    ROUTES,
     MemoryKind,
     Verdict,
 )
@@ -147,6 +150,11 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             daemon.agents.close_space(space_id)
         events.publish({"type": "space_changed", "space_id": space_id})
         return JSONResponse(summary)
+
+    async def space_rules(request: Request) -> Response:
+        """Every rule that holds in the project, generated from the daemon's state (rulebook.py)."""
+        space_id = _space_arg(request.path_params["id"])
+        return JSONResponse(await run_in_threadpool(rulebook.rules, daemon, space_id))
 
     async def core_recall(request: Request) -> Response:
         """ADR 0038: whether core's facts reach this project's recall."""
@@ -273,6 +281,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/spaces/{id}/forgotten/{mem_id}/restore", memory_restore, methods=["POST"]),
         Route("/spaces/{id}/core-recall", core_recall, methods=["POST"]),
         Route("/spaces/{id}/phase", space_phase, methods=["POST"]),
+        Route(ROUTES["space_rules"], space_rules, methods=["GET"]),
         Route("/settings/active-space", active_space, methods=["GET", "POST"]),
         Route("/conversation", conversation, methods=["GET"]),
         Route("/cards", cards, methods=["GET"]),
