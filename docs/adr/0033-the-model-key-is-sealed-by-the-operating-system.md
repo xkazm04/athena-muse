@@ -1,6 +1,6 @@
 # 0033 - The model key is sealed by the operating system
 
-Status: accepted
+Status: accepted; decisions 2 and 3 amended by [0059](0059-engines-fail-closed.md) on 2026-12-21 (a seal that cannot be read is `locked`, not absent, and the move from the plain file is monotonic)
 Date: 2026-12-21
 
 ## Context
@@ -23,9 +23,13 @@ the operating system vault, out of logs and exports.
 2. **The old file is moved in once.** Opening a store with a `meta-key.json` seals its key, reads the
    sealed value back, and only when it is equal deletes the file. Every later open finds nothing to
    move. When the seal is missing or refuses, the file stays where it was, the key keeps working,
-   and the store's `notice` (logged as words, never the key) says why.
+   and the store's `notice` (logged as words, never the key) says why. Since
+   [ADR 0059](0059-engines-fail-closed.md) (2026-12-21) the move is monotonic: the file is sealed
+   only into an empty seal, deleted only once the seal holds its key, kept beside a different sealed
+   key, and left alone behind a seal that cannot be read.
 3. **Where it rests is said honestly.** `KeySource` grows from `env | file | absent` to
-   `env | sealed | file | memory | absent`: `sealed` is DPAPI or the keystore; `file` is anything not
+   `env | sealed | file | memory | absent` (and `locked`, a seal that cannot be read now, since
+   [ADR 0059](0059-engines-fail-closed.md)): `sealed` is DPAPI or the keystore; `file` is anything not
    encrypted (the owner-only file seal, or a plain file the seal could not take); `memory` is a daemon
    with no data dir. `GET /engine` answers it as `EngineStatus.key`.
 4. **No new plaintext.** With no seal at all, or a seal that refuses, `POST /engine/key` is refused

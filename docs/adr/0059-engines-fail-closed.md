@@ -1,6 +1,6 @@
 # 0059 - Engines fail closed
 
-Status: accepted; amends [0032](0032-a-chosen-engine-that-cannot-run-stops-and-asks.md) (an unknown stored engine is no longer read as no choice) and [0034](0034-every-engine-declares-a-manifest-and-calls-only-its-hosts.md) (an engine on this computer is called directly, and the local engine checks its destination on every call)
+Status: accepted; amends [0032](0032-a-chosen-engine-that-cannot-run-stops-and-asks.md) (an unknown stored engine is no longer read as no choice) and [0034](0034-every-engine-declares-a-manifest-and-calls-only-its-hosts.md) (an engine on this computer is called directly, and the local engine checks its destination on every call) and [0033](0033-the-model-key-is-sealed-by-the-operating-system.md) (a seal that cannot be read is `locked`, not absent; the move from the plain file is monotonic)
 Date: 2026-12-21
 
 ## Context
@@ -21,6 +21,15 @@ and then runs something the person did not choose:
   loopback stand-in, its key in a plain-http header. Reproduced with two loopback servers: the proxy
   received both. A redirect answer read as an empty reply, and an engine built around
   `build_engine`'s check called any address it was given.
+- **A seal that cannot be read read as "no key".** `KeyStore` answered `None` when the keystore
+  raised `SealUnavailable` (locked). With nothing chosen, the default then fell to `scripted`, so the
+  person got simulated answers instead of their engine. Reproduced with a locked seal: `/run` answered
+  200, simulated.
+- **The move from the old plain file was not monotonic.** When `meta-key.json` could not be deleted
+  after its move into the seal, the next start sealed it again, over any key saved since. A save and
+  a delete swallowed a failed unlink and cleared the notice. Reproduced: a newer sealed key was
+  overwritten by the old file, and in a keystore shared by two data folders one folder's file
+  overwrote the other's key.
 
 ## Decision
 
@@ -47,6 +56,21 @@ and then runs something the person did not choose:
 
    The local engine checks its address against its manifest before every call and its probe, and a
    request hook refuses any request whose host is not this computer before it is sent.
+4. **A seal that cannot be read is `locked`, not "no key".** `KeyStore.locked(provider)` says why a
+   saved key cannot be read now (the seal raised `SealUnavailable`). Unless the environment's key
+   wins:
+   - `source()` answers `locked`, a new `KeySource` value on the wire (both contract files);
+   - `get()` answers nothing, not the old plain file, since a newer key may rest in the seal;
+   - a keyed engine (Muse, the Claude API) stops with the reason ("the Meta key's seal could not be
+     read (...). Unlock it and try again, or set META_API_KEY"), and Settings offers it as `no_key`
+     with that reason;
+   - with nothing chosen, the default is Muse while the Meta key's seal is locked, so the turn stops
+     with `engine_unavailable`. It never answers simulated in place of the person's engine.
+5. **The move from the plain file is monotonic.** It seals the file's key only into an empty seal,
+   and deletes the file only once the seal holds that key. Beside a different sealed key the file is
+   kept and said in `notice`, and the sealed key is used; behind a locked seal nothing is touched.
+   A save keeps the notice when the old file will not go, and a delete that cannot confirm the
+   sealed copy is gone, or cannot delete the file, raises `engine_unavailable` saying what is left.
 
 ## Consequences
 
@@ -54,6 +78,12 @@ and then runs something the person did not choose:
   choose again. It never moves their words to another provider.
 - A local model behind a proxy that the person set up on purpose is not reached through it. Such a
   setup needs an address on this computer that serves the model itself.
+- A person with a locked keystore and nothing chosen sees "unlock it" instead of simulated replies;
+  choosing Simulated in Settings still runs simulated, labelled.
+- An old `meta-key.json` beside a different sealed key stays on disk, in plain text, until the person
+  deletes it; the notice in the daemon's log names the file. Losing a key is worse than keeping one.
+- DPAPI and the file seal still read an undecryptable file as no value (`connectors/seal.py`, shared
+  with the connectors); only a seal that raises reads as `locked`.
 - The bar's lamp and the surface line name "Simulated" for an unknown Settings engine; Settings'
   Engine tile shows the reason. A window that shows `blocked` beside the lamp is open work.
 - The switch hold of [ADR 0055](0055-a-projects-engine-switch-waits-for-a-passing-replay.md) still

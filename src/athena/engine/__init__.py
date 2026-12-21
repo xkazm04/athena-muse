@@ -17,7 +17,7 @@ from athena.contracts import (
     KeyProvider,
     Probe,
 )
-from athena.keys import KeyStore
+from athena.keys import ENV_NAMES, KeyStore
 
 if TYPE_CHECKING:
     import httpx
@@ -115,6 +115,8 @@ LACKS: dict[EngineId, tuple[str, str]] = {
     "claude_code": ("the `claude` program is not on PATH", "Install Claude Code"),
     "claude_api": ("there is no Anthropic key", "Add the Anthropic key in Settings"),
 }
+#: Whose key, in the words a reason uses.
+PROVIDER_NAMES: dict[KeyProvider, str] = {"meta": "Meta", "anthropic": "Anthropic"}
 DEFAULT_MODELS: dict[EngineId, str] = {
     "muse": DEFAULT_MODEL,
     "muse_code": DEFAULT_MODEL,
@@ -195,11 +197,29 @@ def runnable(engine_id: EngineId, keys: KeyStore) -> bool:
     return True
 
 
+def key_locked(engine_id: EngineId, keys: KeyStore) -> str | None:
+    """Why a keyed engine cannot run because its key's seal cannot be read now (a locked keystore), in
+    plain words; None otherwise. Not "there is no key": one may rest there (ADR 0059)."""
+    if engine_id not in KEYED:
+        return None
+    provider = KEYED[engine_id]
+    why = keys.locked(provider)
+    if not why:
+        return None
+    return (
+        f"{LABELS[engine_id]} cannot run: the {PROVIDER_NAMES[provider]} key's seal could not be read "
+        f"({why}). Unlock it and try again, or set {ENV_NAMES[provider]}; Athena does not switch "
+        "engines on her own"
+    )
+
+
 def default_engine(keys: KeyStore) -> EngineId:
     """The engine with nothing chosen and nothing pinned: Muse with a key, else simulated. A CLI on
     PATH, or an Anthropic key (one exported for other tools, say), is offered in Settings as ready,
-    but only the person picks it (ADR 0032): nothing spends on a key Athena was not told to use."""
-    return "muse" if runnable("muse", keys) else "scripted"
+    but only the person picks it (ADR 0032): nothing spends on a key Athena was not told to use. A
+    Meta key's seal that cannot be read is not "no key": Muse, which then stops with why (ADR 0059),
+    never a simulated answer in place of the person's engine."""
+    return "muse" if runnable("muse", keys) or key_locked("muse", keys) else "scripted"
 
 
 def chosen_blocked(engine_id: EngineId, *, project: bool = False) -> str:
@@ -270,6 +290,9 @@ def _reason(
     refused = _refusal(engine_id, local_only=local_only)
     if refused is not None:
         return refused
+    locked = key_locked(engine_id, keys)
+    if locked is not None:
+        return locked
     if runnable(engine_id, keys):
         return None
     if from_setting:
@@ -299,6 +322,9 @@ def _readiness(engine_id: EngineId, keys: KeyStore, local_only: bool) -> tuple[E
     refused = _refusal(engine_id, local_only=local_only)
     if refused is not None:
         return "refused", refused
+    locked = key_locked(engine_id, keys)
+    if locked is not None:  # it cannot be picked now; the reason says it is the seal, not the key
+        return "no_key", locked
     if runnable(engine_id, keys):
         return "ready", None
     if engine_id in KEYED:

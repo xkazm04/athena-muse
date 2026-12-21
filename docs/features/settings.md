@@ -92,8 +92,12 @@ and the stored choice is shown again.
   extra, else the owner-only file seal (said as `file`), memory with no data dir. `META_API_KEY`
   wins. A `meta-key.json` from before is moved into the seal and deleted the first time the daemon
   opens; if the seal cannot take it the file stays and the key keeps working. `GET /engine` says
-  where it rests: `env`, `sealed`, `file`, `memory` or `absent`. With no seal, a save is refused
-  rather than written in plain text.
+  where it rests: `env`, `sealed`, `file`, `memory`, `locked` or `absent`. With no seal, a save is
+  refused rather than written in plain text. A seal that cannot be read now (a locked keystore) says
+  `locked`, never `absent`: the engine that needs the key stops with the reason, and with nothing
+  chosen the turn stops rather than answer simulated. The move from the plain file is monotonic (a
+  sealed key always wins), and a delete that leaves the key behind says so
+  ([ADR 0059](../adr/0059-engines-fail-closed.md)).
 - **Draft jobs (ADR 0020).** When a draft's background job (writing, the preview, the test run) ends while the app is not in focus, Athena shows one system notification (the Tauri notification plugin; permission is asked at the first such moment, never at start). In the app, a Project with an open draft carries a badge - Writing / Preparing cards / Testing, Ready to check, or Needs you - that opens the stage.
 - **Look.** `ui/look.ts` paints `data-theme` (through the theme's `applyTheme`), `data-type-scale`
   and `data-motion` on the document; `ui/look.css` holds the large-text sizes and the calm rule. The
@@ -152,6 +156,12 @@ and the stored choice is shown again.
   no plaintext on Windows), a plain file moved in once, a failed move keeping the file and saying so,
   no seal refusing a save, delete destroying the sealed value and any plain file, the file seal
   labelled `file`, `repr` masking, and the daemon's route sealing.
+- `tests/test_keys_locked.py` (ADR 0059): a locked seal reads `locked` for both providers; with
+  nothing chosen it stops the turn with the seal's reason (through the daemon: 503 and nothing
+  sent); a chosen Muse or Claude API names the seal, not a missing key; the environment's key still
+  wins; a newer sealed key survives an old file that could not be deleted; the file goes once the
+  seal holds its key, stays beside a different one and behind a locked seal; a delete that leaves
+  the file or cannot confirm the seal says so.
 - Desktop: `main/settings/model.test.ts` (the facts), `main/settings/settings.test.tsx` (the
   overview, a refused read, the welcome, an unknown item, the look painted before the write and
   settling back on refusal, a look from the other window, engine options, choice, refusal and the

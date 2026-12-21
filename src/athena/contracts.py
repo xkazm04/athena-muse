@@ -102,7 +102,8 @@ ErrorWord = Literal[
 EngineId = Literal["muse", "muse_code", "claude_code", "claude_api", "local", "scripted"]
 # Where the model key rests (ADR 0033): the environment, the OS seal (DPAPI or the keystore), a file
 # (the owner-only file seal, or a plain file the seal could not take), the process only, or nowhere.
-KeySource = Literal["env", "sealed", "file", "memory", "absent"]
+# `locked` (ADR 0059): a seal that cannot be read now; a key may rest there, so it is not `absent`.
+KeySource = Literal["env", "sealed", "file", "memory", "absent", "locked"]
 # Whose key (ADR 0033 as amended): Meta's for Muse, Anthropic's for the Claude API.
 KeyProvider = Literal["meta", "anthropic"]
 MemoryKind = Literal["episode", "fact"]
