@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import io
 import json
-from collections.abc import Iterator
+import threading
+from collections import Counter
+from collections.abc import Iterable, Iterator
 from http.client import HTTPConnection
 from pathlib import Path
 from typing import Any
@@ -14,7 +16,9 @@ from typing import Any
 import pytest
 from starlette.testclient import TestClient
 
+from athena import engine as engine_mod
 from athena.app import Daemon
+from athena.keys import KeyStore
 from athena.peer import remote
 from athena.peer.listener import PeerHost, build_peer_handler
 from athena.peer.overlay import Overlay
@@ -50,10 +54,21 @@ def host(root: Path) -> PeerHost:
     return PeerHost(root, port=0, probe=lambda: up, seal=MemorySeal(), admit_loopback=True)  # type: ignore[arg-type]
 
 
+def kind(thread: threading.Thread) -> str:
+    """A thread's name without its number: `Thread-7 (process_request_thread)` is a request handler."""
+    name = thread.name
+    return name[name.index("(") + 1 : -1] if name.endswith(")") and "(" in name else name
+
+
 class Rig:
-    """The receiving daemon (A, with a listener) and the asking PC's daemon (B, with a key for A)."""
+    """The receiving daemon (A, with a listener) and the asking PC's daemon (B, with a key for A).
+
+    Its teardown is deterministic: a remote turn's worker has finished before the stores it writes
+    close, and no thread the rig started outlives it. A failure here says what it needs to be read
+    (:meth:`state`), and nothing a message said."""
 
     def __init__(self, root: Path) -> None:
+        self.before = set(threading.enumerate())
         self.a = Daemon.open(None)
         self.b = Daemon.open(None)
         self.host_a = host(root / "a")
@@ -75,35 +90,51 @@ class Rig:
         self.client_a = TestClient(create_app(self.a, TOKEN), headers=H)
         self.client_b = TestClient(create_app(self.b, TOKEN), headers=H)
 
-    def get(self, path: str, token: str | None = "tok") -> tuple[int, str]:
+    def state(self, seen: Iterable[str] = ()) -> str:
+        """The engine A chose and who chose it, the listener, the threads the rig started, and the
+        event types ``seen``: what a failure needs, without a word of any message."""
+        engine, source = engine_mod.decide(KeyStore(self.a.data_dir), self.a.settings.engine_choice())
+        threads = dict(Counter(kind(t) for t in threading.enumerate() if t not in self.before))
+        listener = self.host_a.bound
+        return f"engine {engine} ({source}), listener {listener}, threads {threads}, events {list(seen)}"
+
+    def _exchange(
+        self, method: str, path: str, body: str | None, headers: dict[str, str]
+    ) -> tuple[int, bytes]:
         connection = HTTPConnection("127.0.0.1", self.port, timeout=10)
         try:
-            headers = {"Authorization": f"Bearer {token}"} if token else {}
-            connection.request("GET", path, headers=headers)
+            connection.request(method, path, body=body, headers=headers)
             answer = connection.getresponse()
-            return answer.status, answer.read().decode("utf-8")
+            return answer.status, answer.read()
+        except OSError as exc:  # a reset or a timeout names the moment, not only the exception
+            raise AssertionError(f"{method} {path}: {type(exc).__name__}; {self.state()}") from exc
         finally:
             connection.close()
+
+    def get(self, path: str, token: str | None = "tok") -> tuple[int, str]:
+        headers = {"Authorization": f"Bearer {token}"} if token else {}
+        status, raw = self._exchange("GET", path, None, headers)
+        return status, raw.decode("utf-8")
 
     def post(self, path: str, body: dict[str, Any], token: str = "tok") -> tuple[int, dict[str, Any]]:
-        connection = HTTPConnection("127.0.0.1", self.port, timeout=10)
-        try:
-            connection.request(
-                "POST",
-                path,
-                body=json.dumps(body),
-                headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
-            )
-            answer = connection.getresponse()
-            return answer.status, json.loads(answer.read() or b"{}")
-        finally:
-            connection.close()
+        headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+        status, raw = self._exchange("POST", path, json.dumps(body), headers)
+        return status, json.loads(raw or b"{}")
 
     def close(self) -> None:
+        workers = [t for t in threading.enumerate() if t.name == "peer-remote" and t not in self.before]
+        for worker in workers:  # a remote turn finishes before the stores it writes close
+            worker.join(timeout=10)
+        unfinished = [t.name for t in workers if t.is_alive()]
         self.host_a.close()
         self.host_b.close()
         self.a.store.close()
         self.b.store.close()
+        left = [t for t in threading.enumerate() if t not in self.before]
+        for thread in left:
+            thread.join(timeout=5)
+        outlived = sorted(kind(t) for t in left if t.is_alive())
+        assert (unfinished, outlived) == ([], []), f"threads still running after the rig closed: {outlived}"
 
 
 @pytest.fixture
@@ -190,7 +221,10 @@ def test_no_engine_is_a_503_and_leaves_nothing_behind(rig: Rig, monkeypatch: pyt
 def test_a_waiting_card_is_listed_and_answered_through_the_gate(rig: Rig) -> None:
     space = rig.a.spaces.create({"name": "Tea"})["id"]
     run = rig.client_a.post("/run", json={"text": "brief: grow better tea", "space_id": space})
-    card = next(e["card"] for e in map(json.loads, run.text.splitlines()) if e["type"] == "card")
+    events = [json.loads(line) for line in run.text.splitlines()]
+    cards = [e["card"] for e in events if e["type"] == "card"]
+    assert len(cards) == 1, rig.state(e["type"] for e in events)  # the simulated engine files one
+    card = cards[0]
 
     status, body = rig.get("/peer/decisions")
     pending = json.loads(body)["pending"]
