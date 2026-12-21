@@ -23,6 +23,7 @@ from athena.mcp import Leases
 from athena.memory import Memory
 from athena.operations import checkers
 from athena.peer.listener import PeerHost
+from athena.people import streams
 from athena.receipts import Receipts
 from athena.records.store import Records
 from athena.retention import finish_closes
@@ -118,6 +119,7 @@ class Daemon:
         )
         if reading:
             return daemon
+        streams.attach(daemon)  # ADR 0066: a shared project's writes go to the people it is shared with
         recover(daemon)  # a job still `running` on disk was cut off by the app closing
         daemon.spend.recover()  # ADR 0062: a call the app closed in the middle of goes on the ledger
         daemon.gate.start(checkers(daemon))  # ADR 0056: settles each action the app closed in the middle of

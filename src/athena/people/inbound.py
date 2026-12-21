@@ -32,6 +32,11 @@ each envelope on its own through this door. While pending, the history of someon
 gone is taken too (the owner applied it while they were in); the owner's roster welcome, which comes
 after the history, makes this side ``active`` and ends that.
 
+A handler may refuse what an envelope asks when it comes to apply it (a record its kind's rules refuse
+here, a file whose bytes are not what it says): the envelope is then logged ``refused`` in its place,
+holding its seq, passed on like any refusal, and the door answers ``not_allowed`` with the handler's
+detail. Nothing of it is applied.
+
 An envelope held for a gap was checked when it arrived. When the gap fills, it is checked again: one
 whose author left or was removed since is logged ``set_aside``, and one the project no longer takes
 (closed since) ``refused`` and passed on; neither is applied. Two envelopes take
@@ -49,7 +54,7 @@ from typing import TYPE_CHECKING, Any, Literal, cast
 
 from athena import admission
 from athena.errors import ApiError
-from athena.people import envelope, log, members
+from athena.people import apply, envelope, log, members, streams
 from athena.people.envelope import refuse
 from athena.people.keys import Keys
 from athena.people.wire import OWNER_ONLY, Envelope, EnvelopeType, MemberView, Refusal, Role
@@ -88,7 +93,9 @@ class Scope:
     author_role: Role | Literal["owner"]
 
 
-Apply = Callable[[Store, Ctx, Envelope, Scope], None]
+#: What a handler does with an envelope that passed the door: None once it took effect, or the refusal of
+#: what it asks when it cannot take effect here (``_apply`` logs it ``refused`` and passes it on).
+Apply = Callable[[Store, Ctx, Envelope, Scope], "Refusal | None"]
 
 
 def _any_body(_body: dict[str, Any]) -> bool:
@@ -108,8 +115,11 @@ class Handler:
 class ReceiveResult:
     status: Literal["accepted", "held", "skipped"]
     applied: list[str] = field(default_factory=list)  # envelope ids applied now, in order
-    # released from a hold and not applied: their author left or was removed, or the project closed
+    # released from a hold and not applied: their author left or was removed, the project closed, or
+    # their handler refused what they ask
     set_aside: list[str] = field(default_factory=list)
+    # the arriving envelope's own handler refused what it asks (``receive`` answers this refusal)
+    refusal: Refusal | None = None
 
 
 @dataclass(frozen=True)
@@ -326,7 +336,15 @@ def _apply(
                     members.forward(store, item, item["author_fp"])
                 done.set_aside.append(item["id"])
                 continue
-        HANDLERS[item["type"]].apply(store, ctx, item, scope)
+        refused = HANDLERS[item["type"]].apply(store, ctx, item, scope)
+        if refused is not None:  # what it asks cannot take effect here: refused in its place, seq held
+            log.settle(store, item["id"], "refused")
+            members.forward(store, item, item["author_fp"])
+            if item["id"] == arriving:
+                done.refusal = refused
+            else:
+                done.set_aside.append(item["id"])
+            continue
         done.applied.append(item["id"])
 
 
@@ -349,7 +367,7 @@ def _take(store: Store, ctx: Ctx, e: Envelope, scope: Scope) -> Refusal | Receiv
         return ReceiveResult("held")
     done = ReceiveResult("accepted")
     _apply(store, ctx, admitted.ready, scope, done, e["id"])
-    return done
+    return done.refusal if done.refusal is not None else done
 
 
 def _welcome(store: Store, ctx: Ctx, e: Envelope, scope: Scope, key: _Key) -> Refusal | ReceiveResult:
@@ -409,12 +427,14 @@ def _on_leave(store: Store, ctx: Ctx, env: Envelope, scope: Scope) -> None:
     members.forward(store, env, scope.author_fp)
 
 
-#: One handler per envelope type taken here. Membership is registered here; the streams (record, file,
-#: report, request_note) are registered by ``people/streams.py``. A type with none is refused.
+#: One handler per envelope type taken here: membership's above, and one per row of ``streams.STREAMS``
+#: (record, file, report, request_note), whose handlers are ``people/apply.py``'s. A type with none is
+#: refused.
 HANDLERS: dict[EnvelopeType, Handler] = {
     "invite": Handler(_on_invite, members.invite_body_ok),
     "accept": Handler(_on_accept, members.accept_body_ok),
     "welcome": Handler(_on_welcome, members.welcome_body_ok),
     "remove": Handler(_on_remove, members.remove_body_ok),
     "leave": Handler(_on_leave, members.leave_body_ok),
+    **{row.type: Handler(*apply.HANDLERS[row.type]) for row in streams.STREAMS},
 }

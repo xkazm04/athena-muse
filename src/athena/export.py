@@ -89,6 +89,9 @@ TABLES: dict[str, dict[str, str]] = {
     "people_members": {
         "reach": "another person's network address: it serves this computer's delivery and is learned again",
     },
+    # The report versions a shared project's owner sent (ADR 0066): what the person was shown, read-only,
+    # like the records the people they share with sent, which `records` carries.
+    "people_reports": {},
 }
 
 #: Tables kept out on purpose, and why.

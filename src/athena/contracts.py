@@ -214,15 +214,16 @@ AccessAct = Literal["sign_in", "check", "skip", "use_moved"]
 RecordKind = Literal[
     "creator", "track", "thread", "agreement", "file", "render", "release", "stat", "request", "commitment"
 ]
-#: Who wrote a revision.
-RecordBy = Literal["person", "athena", "routine", "daemon"]
+#: Who wrote a revision. `member`: a person the project is shared with (ADR 0066), as their Athena sent it.
+RecordBy = Literal["person", "athena", "routine", "daemon", "member"]
 #: Where a request stands: waiting on someone, answered, or turned down.
 RequestStatus = Literal["open", "done", "declined"]
 #: Where a promise stands: still owed, kept, or released by the one it was made to.
 CommitmentStatus = Literal["open", "kept", "released"]
 #: Where a revision's facts came from (ADR 0042): a connected account, an app, a web page, one of the
-#: project's files, the person, or the model in conversation.
-OriginKind = Literal["connector", "app", "site", "file", "person", "model"]
+#: project's files, the person, the model in conversation, or a person the project is shared with (ADR 0066,
+#: by their key's fingerprint).
+OriginKind = Literal["connector", "app", "site", "file", "person", "model", "member"]
 #: What a quantity counts when it is not money (a money quantity's unit is its ISO 4217 code).
 QuantityUnit = Literal["count", "percent", "seconds", "minutes", "hours", "days", "bytes"]
 TrackVerdict = Literal["keep", "pass", "later"]
@@ -2600,6 +2601,8 @@ class RecordItem(TypedDict):
     by: RecordBy
     created: str
     origin: NotRequired[RecordOrigin]  # omitted on revisions written before origins were kept
+    # ADR 0066: on a member's record whose author was removed from the project or left; the rows stay
+    removed: NotRequired[bool]
 
 
 class RecordList(TypedDict):

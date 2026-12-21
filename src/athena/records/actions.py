@@ -13,6 +13,7 @@ import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from athena import taint
 from athena.browser.actions import Dispatched
 from athena.contracts import Card, RecordBy, RecordItem, RecordKind, RecordOrigin, tool_event
 from athena.errors import ApiError
@@ -116,7 +117,23 @@ def _list(daemon: Daemon, space_id: str, args: dict[str, Any]) -> Dispatched:
     return Dispatched(
         _fence("\n".join(lines) or f"No {what} yet."),
         [tool_event("record_list", LOOKED.get(kind, LOOKED_ALL) if kind else LOOKED_ALL)],
+        read=_whose(daemon, space_id, found[:LIST_SHOWN]),
     )
+
+
+def _whose(daemon: Daemon, space_id: str, shown: list[RecordItem]) -> str | None:
+    """Whose words a list carries when people the project is shared with wrote some of it (ADR 0066):
+    each by name, after this project's own records when it shows those too. None when none of it is
+    theirs (the door's own source then stands). Decided by each record's origin, never its words."""
+    theirs = [r["origin"]["ref"] for r in shown if r.get("origin", {}).get("kind") == "member"]
+    if not theirs:
+        return None
+    known = daemon.records.authors(space_id)
+    names = list(dict.fromkeys(known.get(fp, ("a person it is shared with", False))[0] for fp in theirs))
+    sources = [taint.MEMBER.format(taint.said(names))]
+    if len(theirs) < len(shown):
+        sources.insert(0, taint.RECORDS)
+    return taint.said(sources)
 
 
 #: The tool line of a look at one kind, in the person's words (ADR 0024: no record kinds on screen).

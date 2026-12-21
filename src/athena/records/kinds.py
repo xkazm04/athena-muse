@@ -575,12 +575,16 @@ def validate(kind: RecordKind, body: dict[str, Any]) -> dict[str, Any]:
         raise _bad(f"a {kind} record: {e.reason}") from None
 
 
-def key_of(kind: RecordKind, body: dict[str, Any]) -> str:
+def key_of(kind: RecordKind, body: dict[str, Any], qualifier: str = "") -> str:
     """The record's key under its kind's rule (track: url, stat: `<metric>@<measured_at>`, ...).
 
     `body` is a cleaned body; a NAMED_KEY kind's key is not one of its fields and comes in
     `body["key"]` (record_put carries it), else: a thread's address when it has one, a request's
-    `<asked_by>@<received_at>`, a commitment's `<promised_by>@<made_at>`."""
+    `<asked_by>@<received_at>`, a commitment's `<promised_by>@<made_at>`.
+
+    `qualifier`: another person's records are keyed `<qualifier>:<key>`, the qualifier being the first
+    eight characters of their key's fingerprint (ADR 0066), so the same key from two people is two
+    records, whatever the kind's rule; the body is never changed for it."""
     given = body.get("key") if kind in NAMED_KEY else None
     if isinstance(given, str) and given.strip() and kind != "thread":
         key = normalise_ref(given)
@@ -612,4 +616,4 @@ def key_of(kind: RecordKind, body: dict[str, Any]) -> str:
         raise _bad(f"there is no record kind {kind!r}")
     if len(key) > KEY_MAX:
         raise _bad(f"a record's key is at most {KEY_MAX} characters")
-    return key
+    return f"{qualifier}:{key}" if qualifier else key

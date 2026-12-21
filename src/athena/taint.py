@@ -38,6 +38,9 @@ BROWSER = "her browser"  # her tabs, the project's downloaded files, a browser c
 APP = "an answer from {}"  # one of the project's apps, by the name it was added under
 APP_FILE = "a file an app made"  # `app_fetch`: the file's name and id
 RECORDS = "this project's records"  # `record_list`, `record_put` and the report parts in a reply
+#: A record a person the project is shared with wrote (ADR 0066), by their name, when `record_list` shows
+#: one: the records' door, which knows each record's origin, names whose words they are.
+MEMBER = "words from {}"
 PORTAL = "the page of {}"  # a chore's portal, by its app's name
 TOOL = "a tool's answer"  # any other door: it taints all the same (fail closed)
 #: Who asked, when no running turn of hers did: what it read is out of Athena's sight (ADR 0064).

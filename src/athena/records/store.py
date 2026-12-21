@@ -15,6 +15,11 @@ by who wrote it. Two rules keep one record one fact:
 - **No stale evidence.** A kind with an as-of field (a thread's `last_at`) refuses a revision older
   than the latest, except from the person.
 
+A person the project is shared with (ADR 0066) is a named source, never the person: their revision is
+written `by` member with origin `member` and their key's fingerprint as its ref, keyed `<fp8>:<key>`
+(`key_of`), and both rules apply to it. A record list marks one whose author was removed or left
+(`removed`); their rows stay.
+
 Every appended revision is told to the windows as `records_changed` (`space_id`, the `kinds` written,
 how many `revisions`): at once for a single put, once per project at the end of a batch (`batch()`,
 around a routine's run) however many it appended. A put that appends nothing tells nothing. Each telling
@@ -70,16 +75,18 @@ _BATCH: ContextVar[tuple[Records, dict[str, dict[RecordKind, int]]] | None] = Co
 )
 
 RECORD_PREFIX = "rec_"
-_BY: tuple[RecordBy, ...] = ("person", "athena", "routine", "daemon")
-#: The sources that report facts, as against the person and the model who decide or write them.
-NAMED: frozenset[OriginKind] = frozenset({"connector", "app", "site", "file"})
+_BY: tuple[RecordBy, ...] = ("person", "athena", "routine", "daemon", "member")
+#: The sources that report facts, as against the person and the model who decide or write them. A
+#: member (ADR 0066) is one: another person's Athena, named by their key's fingerprint.
+NAMED: frozenset[OriginKind] = frozenset({"connector", "app", "site", "file", "member"})
 #: The origin a revision has when its writer names none: what each writer is.
 DEFAULT_ORIGIN: dict[RecordBy, OriginKind] = {"person": "person", "athena": "model", "routine": "site"}
 ORIGIN_REF_MAX = 300
 
 
 def origin_for(by: RecordBy, origin: RecordOrigin | None) -> RecordOrigin:
-    """The revision's origin: the one given, checked, or the writer's own. The daemon names its source."""
+    """The revision's origin: the one given, checked, or the writer's own. The daemon names its source,
+    and a member's revision names the member (ADR 0066)."""
     if origin is None:
         if by not in DEFAULT_ORIGIN:
             raise ApiError("bad_request", "a record the daemon writes names where it came from")
@@ -87,6 +94,8 @@ def origin_for(by: RecordBy, origin: RecordOrigin | None) -> RecordOrigin:
     kinds: tuple[OriginKind, ...] = typing.get_args(OriginKind)
     if not isinstance(origin, dict) or origin.get("kind") not in kinds:
         raise ApiError("bad_request", f"a record's origin is one of {', '.join(kinds)}")
+    if by == "member" and origin["kind"] != "member":
+        raise ApiError("bad_request", "a member's record names the member it came from")
     ref = origin.get("ref", "")
     if not isinstance(ref, str) or len(ref) > ORIGIN_REF_MAX:
         raise ApiError(
@@ -96,7 +105,9 @@ def origin_for(by: RecordBy, origin: RecordOrigin | None) -> RecordOrigin:
 
 
 def _said(origin: RecordOrigin) -> str:
-    """An origin in the person's words."""
+    """An origin in the person's words. A member is not named by their key's fingerprint."""
+    if origin["kind"] == "member":
+        return "a person the project is shared with"
     words = {"connector": "the connected account", "app": "the app", "site": "the site", "file": "the file"}
     return f"{words.get(origin['kind'], origin['kind'])} {origin['ref']}".strip()
 
@@ -127,6 +138,9 @@ class Records:
         #: Called after a put changes how many keys a kind has: (space_id, kind, before, after). The
         #: report's shape trigger hangs here (set by athena.report.routes); a verdict never changes a count.
         self.on_change: Callable[[str, RecordKind, int, int], None] | None = None
+        #: Called with each revision once it is appended and committed, whoever wrote it. Sending a shared
+        #: project's revisions to the people it is shared with hangs here (set by athena.people.streams).
+        self.on_revision: Callable[[RecordItem], None] | None = None
 
     # --- telling the windows -------------------------------------------------------------------------
 
@@ -183,15 +197,18 @@ class Records:
             self._store.query("SELECT 1 FROM files WHERE id = ? AND space_id = ?", (file_id, space_id))
         )
 
-    def prepare(self, space_id: str, kind: RecordKind, body: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    def prepare(
+        self, space_id: str, kind: RecordKind, body: dict[str, Any], *, qualifier: str = ""
+    ) -> tuple[str, dict[str, Any]]:
         """(key, cleaned body), or ApiError in plain words: the kind's validator, its key rule, and
         that every file id it names is one of this project's files. A NAMED_KEY kind's key (a
-        thread's, a request's, a promise's) comes in `body["key"]`."""
+        thread's, a request's, a promise's) comes in `body["key"]`. `qualifier`: a member's records
+        are keyed under it (`key_of`)."""
         self._space(space_id)
         kind = check_kind(kind)
         cleaned = validate(kind, body)
         given = body.get("key") if kind in NAMED_KEY and isinstance(body, dict) else None
-        key = key_of(kind, {**cleaned, "key": given} if given is not None else cleaned)
+        key = key_of(kind, {**cleaned, "key": given} if given is not None else cleaned, qualifier)
         for field in ("file_id", "output_file_id"):
             file_id = cleaned.get(field)
             if file_id is not None and not self._file_row(space_id, str(file_id)):
@@ -207,14 +224,17 @@ class Records:
         body: dict[str, Any],
         by: RecordBy,
         origin: RecordOrigin | None = None,
+        *,
+        qualifier: str = "",
     ) -> RecordItem:
         """Validate, then append a revision (rev+1 of its key, or 1) with its origin (`origin_for`). An
         unchanged body appends nothing and answers the latest revision. A second named source, or
-        stale evidence, is refused in plain words (see the module's rules)."""
+        stale evidence, is refused in plain words (see the module's rules). `qualifier`: a member's
+        records are keyed under it (ADR 0066)."""
         if by not in _BY:
             raise ApiError("bad_request", f"by must be one of {', '.join(_BY)}")
         source = origin_for(by, origin)
-        key, cleaned = self.prepare(space_id, kind, body)
+        key, cleaned = self.prepare(space_id, kind, body, qualifier=qualifier)
         return self._append(space_id, kind, key, cleaned, by, source)
 
     def _append(
@@ -260,7 +280,13 @@ class Records:
                 self.on_change(space_id, kind, before, after)
             except Exception:  # the report's trigger never fails a put
                 log.exception("records.on_change failed for %s %s", space_id, kind)
-        return self.get(record_id)
+        item = self.get(record_id)
+        if self.on_revision is not None:
+            try:
+                self.on_revision(item)
+            except Exception:  # sending it on never fails the put: it is kept here either way
+                log.exception("records.on_revision failed for %s %s", space_id, kind)
+        return item
 
     @staticmethod
     def _admit(
@@ -329,7 +355,7 @@ class Records:
     ) -> list[RecordItem]:
         """The latest revision of every key (newest first), at most RECORDS_PAGE_MAX: one page, what a
         list on the wire answers."""
-        return self._latest(space_id, kind, key, RECORDS_PAGE_MAX)
+        return self._stamped(space_id, self._latest(space_id, kind, key, RECORDS_PAGE_MAX))
 
     def every(
         self, space_id: str, kind: RecordKind | None = None, key: str | None = None
@@ -388,7 +414,34 @@ class Records:
             "SELECT * FROM records WHERE space_id = ? AND kind = ? AND key = ? ORDER BY rev ASC",
             (record["space_id"], record["kind"], record["key"]),
         )
+        return self._stamped(record["space_id"], [_item(r) for r in rows])
+
+    def revisions(self, space_id: str) -> list[RecordItem]:
+        """Every revision of the project, in the order written: what a project shared after it held
+        records sends first (ADR 0066). Never a wire answer."""
+        rows = self._store.query("SELECT * FROM records WHERE space_id = ? ORDER BY rowid", (space_id,))
         return [_item(r) for r in rows]
+
+    def authors(self, space_id: str) -> dict[str, tuple[str, bool]]:
+        """The people this project is shared with who may have written in it (ADR 0066), by their key's
+        fingerprint (a member's origin ref): their name and whether they were removed or left."""
+        rows = self._store.query(
+            "SELECT m.fp, m.name, m.state FROM people_members m JOIN people_projects p "
+            "ON p.share_id = m.share_id WHERE p.space_id = ?",
+            (space_id,),
+        )
+        return {str(r["fp"]): (str(r["name"]), r["state"] in ("removed", "left")) for r in rows}
+
+    def _stamped(self, space_id: str, items: list[RecordItem]) -> list[RecordItem]:
+        """A member's record marked `removed` once its author was removed or left: the rows stay."""
+        theirs = [i for i in items if i.get("origin", {}).get("kind") == "member"]
+        if not theirs:
+            return items
+        known = self.authors(space_id)
+        for item in theirs:
+            if known.get(item["origin"]["ref"], ("", False))[1]:
+                item["removed"] = True
+        return items
 
     @staticmethod
     def _count(db: sqlite3.Connection, space_id: str, kind: RecordKind) -> int:

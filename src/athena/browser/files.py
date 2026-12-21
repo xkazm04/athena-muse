@@ -9,8 +9,10 @@ file. Erasing a project removes its rows and its folder. Phase 1's records adopt
 from __future__ import annotations
 
 import hashlib
+import logging
 import mimetypes
 import shutil
+from collections.abc import Callable
 from pathlib import Path
 
 from athena.clock import mint, now_iso
@@ -19,6 +21,8 @@ from athena.errors import ApiError
 from athena.store import Store
 
 NAME_MAX = 120
+
+log = logging.getLogger(__name__)
 
 
 def space_dir(data_dir: Path | None, space_id: str) -> Path | None:
@@ -50,6 +54,9 @@ class Files:
     def __init__(self, store: Store, data_dir: Path | None) -> None:
         self._store = store
         self._data_dir = data_dir
+        #: Called with each file kept anew (not the same bytes again), once its row is written. Sending a
+        #: shared project's files to the people it is shared with hangs here (athena.people.streams).
+        self.on_ingest: Callable[[FileItem], None] | None = None
 
     def incoming(self, space_id: str) -> Path:
         """Where her browser puts a download before it is kept."""
@@ -60,9 +67,10 @@ class Files:
         path.mkdir(parents=True, exist_ok=True)
         return path
 
-    def ingest(self, space_id: str, source: Path, name: str, origin: str) -> FileItem:
+    def ingest(self, space_id: str, source: Path, name: str, origin: str, *, tell: bool = True) -> FileItem:
         """Hash `source`, move it to its place, and keep one row for it (an existing one when the
-        same bytes are already kept)."""
+        same bytes are already kept). A new row is told to `on_ingest` unless `tell` is off: a file
+        another person sent (ADR 0066) is not sent on as this side's own."""
         root = space_dir(self._data_dir, space_id)
         if root is None:
             raise ApiError("bad_request", "files need a project and a data folder")
@@ -90,7 +98,13 @@ class Files:
             "VALUES (?,?,?,?,?,?,?,?)",
             (file_id, space_id, clean, mime, size, sha, origin, now_iso()),
         )
-        return self.get(space_id, file_id)
+        item = self.get(space_id, file_id)
+        if tell and self.on_ingest is not None:
+            try:
+                self.on_ingest(item)
+            except Exception:  # sending it on never fails keeping it
+                log.exception("files.on_ingest failed for %s", file_id)
+        return item
 
     def get(self, space_id: str, file_id: str) -> FileItem:
         rows = self._store.query("SELECT * FROM files WHERE id = ? AND space_id = ?", (file_id, space_id))
