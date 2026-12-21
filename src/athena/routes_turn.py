@@ -46,7 +46,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
     def current() -> EngineStatus:
         try:
-            return engine_mod.status(keys, daemon.settings.engine_choice())
+            return engine_mod.daemon_status(daemon, keys)
         except EngineError as e:  # a bad ATHENA_ENGINE: say how to fix it
             raise ApiError("engine_unavailable", e.reason) from e
 
@@ -76,9 +76,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         except EngineError:
             engine_id = None
         try:
-            engine = engine_mod.build_engine(
-                keys, stored=daemon.settings.engine_choice(), transport=TRANSPORT
-            )
+            engine = engine_mod.for_daemon(daemon, keys, transport=TRANSPORT)
             result = await run_in_threadpool(engine.probe)  # a CLI engine's probe takes seconds
             model = result.get("model", engine.model)
         except EngineError as e:
@@ -105,9 +103,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         if not isinstance(text, str) or not isinstance(space_id, str):
             raise ApiError("bad_request", "send text and space_id as strings")
         try:
-            engine = engine_mod.build_engine(
-                keys, stored=daemon.settings.engine_choice(), transport=TRANSPORT
-            )
+            engine = engine_mod.for_daemon(daemon, keys, transport=TRANSPORT)
         except EngineError as e:
             raise ApiError("engine_unavailable", e.reason) from e
         events = run_turn(daemon, engine, text, space_id)  # raises the 4xx before any streaming

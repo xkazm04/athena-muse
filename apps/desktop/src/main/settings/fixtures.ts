@@ -33,6 +33,15 @@ const DECLARED: Record<EngineId, Declared> = {
     capabilities: ["tools", "usage", "cancellation"],
     hosts: [],
   },
+  local: {
+    provider: "a model on this computer",
+    version: 1,
+    destination: "device",
+    billing: "none",
+    auth: "none",
+    capabilities: ["tools", "streaming", "usage"],
+    hosts: [],
+  },
   scripted: {
     provider: "Athena, simulated",
     version: 1,

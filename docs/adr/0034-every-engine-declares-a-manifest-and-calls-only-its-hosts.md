@@ -41,3 +41,26 @@ for routing to filter on privacy and capability before anything is sent.
   `META_BASE_URL` outside the engine seam and is not yet held to the list.
 - The contract grows by four unions (`EngineDestination`, `EngineBilling`, `EngineAuth`,
   `EngineCapability`) and seven keys on `EngineOption`; the desktop shows none of them yet.
+
+## Amendment (2026-12-21): a local engine, and local-only
+
+The manifests' first use as a filter, as the concept asks ("start with an on-device model in
+local-only mode"):
+
+- **`local`**, a model on this computer behind an OpenAI-compatible endpoint: Ollama's `/v1` at
+  `http://127.0.0.1:11434/v1` unless `ATHENA_LOCAL_URL` says otherwise, the model from
+  `ATHENA_LOCAL_MODEL` (default `llama3.2`; `ATHENA_MODEL` still overrides every real engine). It is
+  Muse's Chat Completions client with its own words ("the local model", "pull it first", "is Ollama
+  running?"), no key and no bill: its calls are unpriced. Its manifest's destination is `device`, so
+  an address off this computer is refused like any other off-list host, and its option reads
+  `refused` with the reason.
+- **Local-only**, a Settings row (`POST /settings/local-only`, `SettingsView.local_only`). While on,
+  any engine whose manifest destination is `cloud` is refused where it is built, on every surface,
+  with one reason: local-only is on, which engine, where its words would go, and what to change. It
+  never moves the choice: a chosen cloud engine stops (ADR 0032), and with nothing chosen and a key
+  stored the default Muse stops too rather than handing the turn to the local model. Settings offers
+  the cloud engines as `refused` and will not take one.
+- **One door for the daemon's surfaces.** `engine.for_daemon(daemon, keys)` reads the choice and
+  local-only from the daemon's rows; the turn, the probe, drafts, the report, routines (both hosts),
+  twins and the peer and setup turns build through it, so the rule cannot be skipped by one of them.
+- `EngineId` gains `local`; `EngineReadiness` gains `refused` (a rule says no, whatever is installed).

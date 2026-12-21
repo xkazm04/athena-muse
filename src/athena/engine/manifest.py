@@ -83,6 +83,15 @@ MANIFESTS: dict[EngineId, Manifest] = {
             capabilities=frozenset({"tools", "usage", "cancellation"}),
         ),
         Manifest(
+            id="local",
+            version=1,
+            provider="a model on this computer",
+            destination="device",
+            billing="none",
+            auth="none",
+            capabilities=frozenset({"tools", "streaming", "usage"}),
+        ),
+        Manifest(
             id="scripted",
             version=1,
             provider="Athena, simulated",
@@ -126,8 +135,8 @@ def endpoint_refusal(m: Manifest, url: str, setting: str) -> str | None:
         return None
     if m.destination == "device":
         return (
-            f"{setting} points at {host}, which is not this computer; the {m.provider} engine only "
-            "ever calls this computer, so Athena will not send your words there"
+            f"{setting} points at {host}, which is not this computer; an engine that runs on this "
+            "computer is only ever called here, so Athena will not send your words there"
         )
     if host not in m.hosts:
         allowed = ", ".join(m.hosts) or "no address"

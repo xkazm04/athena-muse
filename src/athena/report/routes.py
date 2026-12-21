@@ -37,9 +37,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     def engine() -> Engine:
         try:
             # The turn routes' transport, read per call so tests can inject a mock one (as drafts do).
-            return engine_mod.build_engine(
-                keys, stored=daemon.settings.engine_choice(), transport=routes_turn.TRANSPORT
-            )
+            return engine_mod.for_daemon(daemon, keys, transport=routes_turn.TRANSPORT)
         except EngineError as e:
             raise ApiError("engine_unavailable", e.reason) from e
 

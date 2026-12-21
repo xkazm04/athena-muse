@@ -8,6 +8,7 @@ const view = (over: Partial<SettingsView> = {}): SettingsView => ({
   look: { theme: "auto", type_scale: "standard", motion: "system" },
   engine: "scripted",
   source: "default",
+  local_only: false,
   engines: [
     option("muse", "no_key", "There is no Meta key: add one in Settings or set META_API_KEY"),
     option("muse_code", "not_installed", "Muse Code is not installed: put `muse` on PATH"),
@@ -62,6 +63,13 @@ describe("the engine fact", () => {
     expect(engineBlocked(view(), "muse")).toMatch(/no Meta key/);
     expect(engineBlocked(view(), "scripted")).toBeUndefined();
     expect(engineBlocked(view(), "claude_code")).toBeUndefined();
+  });
+
+  it("blocks an engine a rule refuses, with the daemon's reason (local-only, ADR 0034)", () => {
+    const reason = "Local-only is on, and Claude Code sends your words off this computer";
+    const local = view({ local_only: true, engines: [option("claude_code", "refused", reason), option("local", "ready")] });
+    expect(engineBlocked(local, "claude_code")).toBe(reason);
+    expect(engineBlocked(local, "local")).toBeUndefined();
   });
 });
 

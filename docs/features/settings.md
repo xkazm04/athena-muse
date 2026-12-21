@@ -9,7 +9,7 @@ a glyph with a standing word and one line.
 
 | Tile | Standing | Level (`#settings/<item>`) |
 |---|---|---|
-| Engine | set / not yet / needs you / checking | Choose which engine runs her turns (Muse, Muse Code, Claude Code, Simulated). An engine that cannot run here is shown with the reason and cannot be picked. The Muse key section (add, replace, remove, check) sits below. |
+| Engine | set / not yet / needs you / checking | Choose which engine runs her turns (Muse, Muse Code, Claude Code, the local model, Simulated). An engine that cannot run here is shown with the reason and cannot be picked. The Muse key section (add, replace, remove, check) sits below. |
 | Look | the theme | Theme (auto, dark, light), text size (standard, large), motion (system, calm). Both windows change at once. |
 | Accounts | set / not yet / needs you | Gmail and Notion as connected for Twins, read-only, with a link to Twins where they are connected. |
 | Data | local | The folder this computer's Athena keeps everything in, and what is in it. |
@@ -42,6 +42,16 @@ and the stored choice is shown again.
   `GET /settings` carries it. An HTTP engine is built only for an address on its list (https), or on
   this computer: `META_BASE_URL` pointing anywhere else stops the turn with the host named, before the
   key or a word leaves.
+- **The local model and local-only** (ADR 0034 as amended). `local` runs a model on this computer
+  through an OpenAI-compatible endpoint: Ollama's `http://127.0.0.1:11434/v1` unless
+  `ATHENA_LOCAL_URL` says otherwise (any address off this computer is refused), the model from
+  `ATHENA_LOCAL_MODEL` (default `llama3.2`). No key, no bill: its ledger rows are unpriced. Its errors
+  say "the local model" (a model not pulled, a server not running). **Local-only**
+  (`POST /settings/local-only`, `local_only` in the view) refuses every engine whose manifest sends
+  the words off this computer, on every surface, with the reason; Settings shows those engines as
+  `refused`. It never switches the choice: a chosen Muse stops until local-only is off or the local
+  model is chosen. Every daemon surface builds its engine through `engine.for_daemon`, which reads
+  the choice and local-only from the rows.
 - **The key's custody** (ADR 0033, `src/athena/keys.py`). A saved Meta key is sealed by the operating
   system, as the account tokens are: DPAPI on Windows, the keystore elsewhere with the `connectors`
   extra, else the owner-only file seal (said as `file`), memory with no data dir. `META_API_KEY`
@@ -71,6 +81,12 @@ and the stored choice is shown again.
   showing them in the contract's order, the Muse allow-list (its host over https, loopback, look-alike
   hosts, plain http, non-URLs), loopback read never resolved, a refused base URL never sending, and a
   turn stopping on it in plain words.
+- `tests/test_engine_local.py`: the local engine streaming text, tool calls and usage with no key on
+  loopback, its errors in its own words, the model and address from the environment, an off-device
+  address refused, a turn on it through the daemon (unpriced row), local-only refusing every cloud
+  engine in Settings, stopping a chosen Muse on the turn, the probe and the report's compose with one
+  reason and nothing sent, a pin and the default held too, the event and bad bodies, and the row
+  surviving a reopen.
 - `tests/test_keys.py`: the platform seal round-trips and survives a reopen (DPAPI ciphertext holds
   no plaintext on Windows), a plain file moved in once, a failed move keeping the file and saying so,
   no seal refusing a save, delete destroying the sealed value and any plain file, the file seal
@@ -84,6 +100,10 @@ and the stored choice is shown again.
 - Not yet seen in a running Tauri window; the gates above are the evidence.
 
 ## Limits
+
+- The local model's address and model come from the environment (`ATHENA_LOCAL_URL`,
+  `ATHENA_LOCAL_MODEL`); there is no Settings control for them yet, and the desktop has no switch
+  for local-only (the route and the view field are there).
 
 - The chores' senses reader (`--reader meta`) builds its own client from `META_BASE_URL` and is not
   yet held to the Muse manifest's hosts.

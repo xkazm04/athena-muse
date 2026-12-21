@@ -79,6 +79,7 @@ export const ENGINE_WORD: Record<EngineId, string> = {
   muse: "Muse",
   muse_code: "Muse Code",
   claude_code: "Claude Code",
+  local: "Local model",
   scripted: "Scripted",
 };
 

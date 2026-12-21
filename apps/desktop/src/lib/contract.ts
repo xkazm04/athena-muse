@@ -50,7 +50,7 @@ export const HUE_MAX = 359;
 export const TEXT_MAX = 8000;
 
 export type ErrorWord = "bad_request" | "unknown_ref" | "space_busy" | "unauthorized" | "engine_unavailable";
-export type EngineId = "muse" | "muse_code" | "claude_code" | "scripted";
+export type EngineId = "muse" | "muse_code" | "claude_code" | "local" | "scripted";
 /** Where the model key rests (ADR 0033): `sealed` is DPAPI or the OS keystore; `file` is not encrypted. */
 export type KeySource = "env" | "sealed" | "file" | "memory" | "absent";
 export type MemoryKind = "episode" | "fact";
@@ -159,7 +159,8 @@ export type TypeScale = "standard" | "large";
 export type MotionChoice = "system" | "calm";
 /** Who decided the engine turns run on. */
 export type EngineSource = "env" | "setting" | "default";
-export type EngineReadiness = "ready" | "no_key" | "not_installed" | "simulated";
+/** `refused`: a rule says no here (local-only, or an address off its manifest), with the reason (ADR 0034). */
+export type EngineReadiness = "ready" | "no_key" | "not_installed" | "refused" | "simulated";
 /** An engine's manifest (ADR 0034): where the words go, who pays, how it signs in, what its adapter does. */
 export type EngineDestination = "device" | "cloud";
 export type EngineBilling = "own_key" | "plan" | "none";
@@ -759,6 +760,8 @@ export interface SettingsView {
   choice?: EngineId;
   /** Why `engine` cannot run here: the next turn stops on these words (ADR 0032). Omitted when it can. */
   blocked?: string;
+  /** While on, no engine whose words leave this computer is built, on any surface (ADR 0034). */
+  local_only: boolean;
   engines: EngineOption[];
   /** Where this daemon keeps its files; omitted when nothing is on disk. */
   data_dir?: string;
@@ -766,6 +769,11 @@ export interface SettingsView {
 
 export interface EngineChoiceBody {
   engine: EngineId;
+}
+
+/** POST /settings/local-only: on keeps every turn on this computer (ADR 0034). */
+export interface LocalOnlyBody {
+  local_only: boolean;
 }
 
 export interface Card {
@@ -1917,6 +1925,7 @@ export const ROUTES = {
   settings: "/settings",
   settings_look: "/settings/look",
   settings_engine: "/settings/engine",
+  settings_local_only: "/settings/local-only",
   conversation: "/conversation",
   run: "/run",
   cards: "/cards",

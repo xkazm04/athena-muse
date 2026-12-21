@@ -65,6 +65,7 @@ export const ENGINE_LABEL: Record<EngineId, string> = {
   muse: "Muse",
   muse_code: "Muse Code",
   claude_code: "Claude Code",
+  local: "Local model",
   scripted: "Simulated",
 };
 
@@ -72,6 +73,7 @@ export const ENGINE_HINT: Record<EngineId, string> = {
   muse: "Meta's API, on your key. Every call is metered in the ledger.",
   muse_code: "Muse Code on your own plan, through the `muse` program.",
   claude_code: "Claude Code on your own plan, through the `claude` program.",
+  local: "A model on this computer (Ollama by default). Nothing leaves this computer, and nothing is billed.",
   scripted: "No model at all: replies are simulated and labelled as such.",
 };
 
@@ -104,7 +106,9 @@ export function optionOf(view: SettingsView, id: EngineId): EngineOption | undef
 /** Why an engine cannot be picked here, shown on the control; `undefined` when it can. */
 export function engineBlocked(view: SettingsView, id: EngineId): string | undefined {
   const option = optionOf(view, id);
-  if (option && (option.readiness === "no_key" || option.readiness === "not_installed")) return option.reason;
+  if (option && (option.readiness === "no_key" || option.readiness === "not_installed" || option.readiness === "refused")) {
+    return option.reason;
+  }
   return undefined;
 }
 

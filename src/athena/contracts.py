@@ -65,7 +65,7 @@ TOOL_ROUNDS_MAX = 6  # model calls per turn
 # --- enums ----------------------------------------------------------------------------------------
 
 ErrorWord = Literal["bad_request", "unknown_ref", "space_busy", "unauthorized", "engine_unavailable"]
-EngineId = Literal["muse", "muse_code", "claude_code", "scripted"]
+EngineId = Literal["muse", "muse_code", "claude_code", "local", "scripted"]
 # Where the model key rests (ADR 0033): the environment, the OS seal (DPAPI or the keystore), a file
 # (the owner-only file seal, or a plain file the seal could not take), the process only, or nowhere.
 KeySource = Literal["env", "sealed", "file", "memory", "absent"]
@@ -170,7 +170,8 @@ ThemeChoice = Literal["auto", "dark", "light"]  # auto follows the system
 TypeScale = Literal["standard", "large"]  # large adds 2 px to every size under the headings
 MotionChoice = Literal["system", "calm"]  # calm stills every animation, whatever the system asks
 EngineSource = Literal["env", "setting", "default"]  # who decided the engine turns run on
-EngineReadiness = Literal["ready", "no_key", "not_installed", "simulated"]
+# `refused`: a rule says no here (local-only, or an address off its manifest), with the reason (ADR 0034).
+EngineReadiness = Literal["ready", "no_key", "not_installed", "refused", "simulated"]
 # An engine's manifest (ADR 0034): where the words go, who pays, how it signs in, what its adapter does.
 EngineDestination = Literal["device", "cloud"]
 EngineBilling = Literal["own_key", "plan", "none"]  # the person's key, their CLI plan, or nothing
@@ -435,12 +436,20 @@ class SettingsView(TypedDict):
     #: Why `engine` cannot run here: the next turn stops on these words, no other engine takes it
     #: (ADR 0032). Omitted when it can run.
     blocked: NotRequired[str]
+    #: While on, no engine whose words leave this computer is built, on any surface (ADR 0034).
+    local_only: bool
     engines: list[EngineOption]
     data_dir: NotRequired[str]  # where this daemon keeps its files; omitted when nothing is on disk
 
 
 class EngineChoiceBody(TypedDict):
     engine: EngineId
+
+
+class LocalOnlyBody(TypedDict):
+    """POST /settings/local-only: on keeps every turn on this computer (ADR 0034)."""
+
+    local_only: bool
 
 
 class Card(TypedDict):
@@ -2113,6 +2122,7 @@ ROUTES = {
     "settings": "/settings",
     "settings_look": "/settings/look",
     "settings_engine": "/settings/engine",
+    "settings_local_only": "/settings/local-only",
     "conversation": "/conversation",
     "run": "/run",
     "cards": "/cards",

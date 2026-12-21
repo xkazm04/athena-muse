@@ -22,7 +22,7 @@ Chores (ADR 0005):
 
 ```bash
 uv run python -m athena.senses build|prove|render|status <id> [--reader fixture|muse_code|meta]
-uv run python -m athena.bench <id> [--engine claude_code|muse_code|muse|scripted] [--model M] [--no-write]
+uv run python -m athena.bench <id> [--engine claude_code|muse_code|muse|local|scripted] [--model M] [--no-write]
 ```
 
 `senses build` writes `senses/sensed.json` (fixture builds are byte-identical), `prove` writes
@@ -30,7 +30,9 @@ uv run python -m athena.bench <id> [--engine claude_code|muse_code|muse|scripted
 Settings picks Athena's engine in the app, and a chosen engine that cannot run stops the turn with
 the reason: Athena never switches provider on her own. With nothing chosen there, `ATHENA_ENGINE`
 pins it; with neither, Muse when a key is stored, else simulated. An installed CLI wrapper is offered
-in Settings, never picked for the person (ADR 0006, ADR 0012, ADR 0032). Claude Code in
+in Settings, never picked for the person (ADR 0006, ADR 0012, ADR 0032). `local` is a model on this
+computer (Ollama's `/v1` by default); local-only in Settings refuses every engine whose words leave
+the computer (ADR 0034). Claude Code in
 development, Muse Code before a submission, the Muse API for the submission itself.
 
 The gates are declared in `.ai/manifest.yaml` `capabilities`. Run them before claiming anything

@@ -1,4 +1,5 @@
-"""Routes over Settings (ADR 0012, ADR 0032): GET /settings, POST /settings/look, POST /settings/engine.
+"""Routes over Settings (ADR 0012, ADR 0032, ADR 0034): GET /settings, POST /settings/look,
+POST /settings/engine, POST /settings/local-only.
 
 The active project keeps its own route (`/settings/active-space`, in routes_state.py). The engine is
 built per request, so a stored choice reaches the next turn without restarting anything.
@@ -15,7 +16,7 @@ from starlette.routing import BaseRoute, Route
 
 from athena import engine as engine_mod
 from athena.app import Daemon
-from athena.contracts import EngineId, EngineStatus, SettingsView
+from athena.contracts import ROUTES, EngineId, EngineStatus, SettingsView
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
@@ -34,16 +35,18 @@ async def _body(request: Request) -> dict[str, Any]:
 
 def view(daemon: Daemon, keys: KeyStore) -> SettingsView:
     stored = daemon.settings.engine_choice()
+    local_only = daemon.settings.local_only()
     try:
         engine_id, source = engine_mod.decide(keys, stored)
-        blocked = engine_mod.blocked(keys, stored)
+        blocked = engine_mod.blocked(keys, stored, local_only=local_only)
     except EngineError as e:  # a bad ATHENA_ENGINE: say how to fix it
         raise ApiError("engine_unavailable", e.reason) from e
     out: SettingsView = {
         "look": daemon.settings.look(),
         "engine": engine_id,
         "source": source,
-        "engines": engine_mod.options(keys),
+        "local_only": local_only,
+        "engines": engine_mod.options(keys, local_only=local_only),
     }
     if stored:
         out["choice"] = cast("EngineId", stored)
@@ -69,15 +72,26 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
         wanted = (await _body(request)).get("engine")
         if wanted not in ENGINE_IDS:
             raise ApiError("bad_request", f"engine must be one of {', '.join(ENGINE_IDS)}")
-        option = next(o for o in engine_mod.options(keys) if o["id"] == wanted)
-        if option["readiness"] in ("no_key", "not_installed"):
+        offered = engine_mod.options(keys, local_only=daemon.settings.local_only())
+        option = next(o for o in offered if o["id"] == wanted)
+        if option["readiness"] in ("no_key", "not_installed", "refused"):
             raise ApiError("engine_unavailable", option.get("reason", "that engine cannot run here"))
         daemon.settings.set(ENGINE_KEY, cast("str", wanted))
         announce()
         return JSONResponse(view(daemon, keys))
 
+    async def local_only(request: Request) -> Response:
+        # Turning it on never moves the choice: a chosen cloud engine stops with the reason (ADR 0034).
+        on = (await _body(request)).get("local_only")
+        if not isinstance(on, bool):
+            raise ApiError("bad_request", "send local_only as true or false")
+        daemon.settings.set_local_only(on)
+        announce()
+        return JSONResponse(view(daemon, keys))
+
     return [
-        Route("/settings", settings, methods=["GET"]),
-        Route("/settings/look", look, methods=["POST"]),
-        Route("/settings/engine", engine, methods=["POST"]),
+        Route(ROUTES["settings"], settings, methods=["GET"]),
+        Route(ROUTES["settings_look"], look, methods=["POST"]),
+        Route(ROUTES["settings_engine"], engine, methods=["POST"]),
+        Route(ROUTES["settings_local_only"], local_only, methods=["POST"]),
     ]

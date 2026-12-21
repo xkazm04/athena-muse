@@ -28,6 +28,7 @@ const settings = (over: Partial<SettingsView> = {}): SettingsView => ({
   look: { theme: "auto", type_scale: "standard", motion: "system" },
   engine: "muse",
   source: "default",
+  local_only: false,
   engines: [
     option("muse", "ready"),
     option("muse_code", "not_installed", "Muse Code is not installed: put `muse` on PATH"),

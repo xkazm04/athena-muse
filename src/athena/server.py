@@ -141,9 +141,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             keys = KeyStore(daemon.data_dir)
 
             def engine() -> Engine:
-                return engine_mod.build_engine(
-                    keys, stored=daemon.settings.engine_choice(), transport=routes_turn.TRANSPORT
-                )
+                return engine_mod.for_daemon(daemon, keys, transport=routes_turn.TRANSPORT)
 
             running = Host(daemon, engine, tick_s=min(TICK_S, seconds))
             running.start()
