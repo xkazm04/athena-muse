@@ -76,6 +76,7 @@ TABLES: dict[str, dict[str, str]] = {
     "agent_leases": {},
     "agent_notes": {},
     "ledger": {},
+    "receipts": {},  # what was done for the person (ADR 0041): targets and summaries, never a body
 }
 
 #: Tables kept out on purpose, and why.

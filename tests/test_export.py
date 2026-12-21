@@ -237,3 +237,24 @@ def test_the_cli_writes_a_new_file_and_never_overwrites(
     assert export.main([str(tmp_path / "out"), str(tmp_path / "other.json")]) == 2  # no database there
     assert export.main([]) == 2
     assert "usage" in capsys.readouterr().err
+
+
+def test_the_bundle_carries_the_receipts_of_what_was_done(home: tuple[Daemon, str, dict[str, str]]) -> None:
+    """The audit is the person's too (ADR 0041): its receipts travel, with their keys and outcomes."""
+    daemon, space, _ = home
+    daemon.receipts.write(
+        space_id=space,
+        actor="twin",
+        action="gmail.send_mail",
+        target="sam@example.com",
+        summary="Gmail: send mail (Launch)",
+        outcome="ok",
+        key="tw0123",
+    )
+    assert daemon.data_dir is not None
+    made = export.from_folder(daemon.data_dir)
+    carried = [r for r in made["data"]["receipts"] if r["action"] == "gmail.send_mail"]
+    assert [(r["space_id"], r["target"], r["idem_key"], r["outcome"]) for r in carried] == [
+        (space, "sam@example.com", "tw0123", "ok")
+    ]
+    assert all(left["what"] != "receipts" for left in made["manifest"]["left_out"])

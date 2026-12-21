@@ -27,7 +27,7 @@ The bundle is `{manifest, settings, data}` (`ExportBundle`, schema `EXPORT_SCHEM
   text, with provenance), conversations (`turns`), `cards`, `records`, `reports` and
   `report_pins` (the report layouts), `routines` and their runs, the twins and all their parts
   (sketches, dials, examples, samples, missions...), `drafts`, `files` (names and hashes), `sites`,
-  `apps`, the agents a project connected and their notes, and the `ledger`.
+  `apps`, the agents a project connected and their notes, the `ledger`, and the `receipts` of what was done for the person (ADR 0041: targets and summaries, never a body).
 
 ## What never goes in
 
