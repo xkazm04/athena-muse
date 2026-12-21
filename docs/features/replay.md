@@ -147,11 +147,13 @@ The same kind of replay shows what reusing a report's layout saves.
 - **A layout marker on the ledger.** Each report composition's ledger row (surface `report`) carries
   `tag` = `layout:<asked|shape>:<key>`: who started it (the person, or a kind gaining or losing its
   records) and a 12-character key over what the layout depends on (the name, brief, kinds kept, kinds
-  that hold records, pins). The key does not move when only records change. `LedgerRow.tag` is new on
+  that hold records, pins, and the question the person asked when they asked one, ADR 0063). The key
+  does not move when only records change; a composition without a question keys as it did before. `LedgerRow.tag` is new on
   both sides; older rows have none.
 - **A savings replay.** `GET /spaces/{id}/report/savings` (`ReportSavings`), or
   `uv run python -m athena.replay <data_dir> <space_id> --savings`, replays the project's newest 200
-  record changes, as recorded, under three arms:
+  record changes, as recorded, under three arms. It reads no more of the history than those 200 and
+  the counts before them (ADR 0063):
   - `every`: compose at each change;
   - `reuse`: compose only when the layout's inputs moved (a kind gained its first record), else keep the
     last layout and recompute its values. This is what the shape trigger does today, without its hour
@@ -164,7 +166,8 @@ The same kind of replay shows what reusing a report's layout saves.
     change whose view waits on a composition adds the median time of the project's past compositions,
     measured on the ledger's tagged rows. With none timed yet, an arm that composes has no time figure.
   - From the ledger, too: how many past compositions repeated the layout inputs of the one before (a
-    reused layout would have spared them), and their recorded tokens.
+    reused layout would have spared them), and their recorded tokens. A composition for another
+    question is no repeat.
 - **Code.** `src/athena/replay/savings.py`; `report/compose.py` (`layout_key`, `prompt_for`, the tag);
   `ledger.py` and `drafts/author.py` (`tag`).
 
@@ -208,7 +211,9 @@ The same kind of replay shows what reusing a report's layout saves.
   first record, the pins and the brief but not with records alone; the shape trigger and a failed call
   are tagged; an untagged row; three arms over six changes; past compositions timing the wait and the
   repeats they show; the window read from the state before it; no changes, no records; the route and the
-  command line.
+  command line; the question in the marker, the same question asked again the only repeat, a marker
+  without one kept as before; the window read with no query answering more than it, equal to the whole
+  history's for every size from 1 to 11 (ADR 0063).
 - `tests/test_replay_readonly.py` (ADR 0063): `--examples` and `--savings` change no byte of a closed
   app's folder, a draft job left running not stopped, and the app's own start still stopping it; beside
   an open app they read its log and change neither the file nor the log; a store opened to read refuses
@@ -232,7 +237,9 @@ The same kind of replay shows what reusing a report's layout saves.
   - values are rendered over today's records, not those of each change;
   - the name, brief, kinds kept and pins are taken as they are now: their history is not recorded;
   - the shape trigger's hour between compositions is not modelled;
-  - opening the report is not recorded, so "every time" means every record change.
+  - opening the report is not recorded, so "every time" means every record change;
+  - a layout the person edited or rolled back between two compositions is not on the ledger: the
+    composition after it, over the same inputs and question, counts as a repeat.
 - The scripted engine does not compose reports, so a savings replay calls no engine at all, simulated
   or real.
 - A replay cannot be stopped once started.

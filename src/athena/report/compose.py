@@ -109,12 +109,22 @@ def pins_of(daemon: Daemon, space_id: str) -> list[str]:
 
 
 def layout_key(
-    name: str, brief: str, kinds: list[RecordKind], counts: dict[str, int], pins: list[str]
+    name: str,
+    brief: str,
+    kinds: list[RecordKind],
+    counts: dict[str, int],
+    pins: list[str],
+    question: str | None = None,
 ) -> str:
     """What a composition's layout depends on, hashed short: the name, the brief, the kinds kept, the
-    kinds that hold records and the pins. The number of records is left out on purpose."""
+    kinds that hold records, the pins, and the question the person asked when they asked one (ADR 0063:
+    a new question is a new layout, not a repeat). The number of records is left out on purpose. A
+    composition without a question keys as it did before questions were keyed."""
     held = sorted(k for k in kinds if counts.get(k, 0) > 0)
-    raw = json.dumps([name, brief, sorted(kinds), held, sorted(pins)], ensure_ascii=False)
+    inputs: list[object] = [name, brief, sorted(kinds), held, sorted(pins)]
+    if question is not None:
+        inputs.append(question)
+    raw = json.dumps(inputs, ensure_ascii=False)
     return hashlib.sha256(raw.encode()).hexdigest()[:12]
 
 
@@ -274,7 +284,8 @@ def compose(
     space = daemon.spaces.get(space_id)
     name = space["name"]
     messages = _prompt(daemon, space_id, kinds, question)
-    key = layout_key(name, space["brief"], kinds, _counts(daemon, space_id, kinds), _pins(daemon, space_id))
+    counts, pins = _counts(daemon, space_id, kinds), _pins(daemon, space_id)
+    key = layout_key(name, space["brief"], kinds, counts, pins, question)
     try:
         answer = call_model(daemon, engine, space_id, messages, "report", f"layout:{trigger}:{key}")
     except EngineError as e:

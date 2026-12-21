@@ -44,6 +44,11 @@ what it claims. Each was reproduced with stand-in engines before it was changed:
   finished closes, swept memory and marked every agent lease revoked. Beside a running app, that
   stopped its jobs and ended its leases in the file. Reproduced: a running job stopped and the file's
   bytes changed by `--examples` on a closed app's folder.
+- **The savings replay could not tell a new question from a repeat.** A report's layout marker keyed the
+  name, brief, kinds and pins, not the question the person asked. Two compositions for two different
+  questions over the same inputs counted as a repeat a reused layout would have spared. Reproduced:
+  three questions over one set of inputs, three repeats. The replay also read every revision the
+  project ever recorded to keep its newest 200.
 - **A first message's subject was not read.** The live send reads the whole envelope last (ADR 0056,
   ADR 0057), subject and words together. The replay read the words only, so an amount nothing grounds
   in the subject of a first message went alone in a replay and would have waited live.
@@ -150,6 +155,13 @@ what it claims. Each was reproduced with stand-in engines before it was changed:
       "could not read the data folder" and exits 2. Running a replay still opens the folder as the app
       does: close the app first.
 
+11. **The question is part of the layout marker, and the savings replay reads only its window.**
+    - `compose.layout_key` takes the question the person asked, when they asked one. A composition
+      without a question keys exactly as before, so the markers already on the ledger still match.
+    - The savings replay reads the newest `SAVINGS_MAX` revisions of the kinds the project keeps. It also
+      reads each kind's count of keys before them, counted by the database, and which of the window's
+      keys it had seen. No query answers more rows than the window or the kinds kept.
+
 ## Consequences
 
 - A person who turns the hold on with few judged drafts cannot pass a replay until they judge more.
@@ -171,6 +183,8 @@ what it claims. Each was reproduced with stand-in engines before it was changed:
 - A read of a closed app's folder trusts the file not to change while it reads. If the app opens it and
   copies its log into the file during that read, the read may list wrong rows or stop on a damaged-file
   error. The folder is not harmed: the read writes nothing.
+- The database still walks the project's records to count the keys before the window; Python holds
+  at most the window. No index was added for it.
 - [ADR 0059](0059-engines-fail-closed.md)'s last consequence (the hold reads an unknown project engine
   as following Settings) is closed by §9.
 - The wire grows on both sides by:

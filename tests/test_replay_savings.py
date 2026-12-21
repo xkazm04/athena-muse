@@ -6,16 +6,18 @@ ledger. No engine runs here but the report kit's queue."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
-from athena.contracts import ROUTES, ReportSavings
+from athena.contracts import ROUTES, RecordKind, ReportSavings
 from athena.errors import ApiError
 from athena.replay import __main__ as cli
 from athena.replay import savings
@@ -207,3 +209,95 @@ def test_the_route_answers_the_replay(daemon: Daemon, client: TestClient) -> Non
     found = client.get(ROUTES["space_report_savings"].format(id=sid)).json()
     conforms(found, ReportSavings)
     assert [a["compositions"] for a in found["arms"]] == [6, 2, 0]
+
+
+# --- the question, and a read no longer than the window (ADR 0063) ---------------------------------------
+
+
+def asked(daemon: Daemon, sid: str, question: str) -> None:
+    compose.compose(daemon, Fake([json.dumps(answer(QUEUE, CARDS))]), sid, question)
+
+
+def test_the_question_the_person_asks_is_part_of_the_layout_marker(daemon: Daemon) -> None:
+    sid = project(daemon)
+    track(daemon, sid, 1)
+    composed(daemon, sid)
+    asked(daemon, sid, "Which tracks wait longest?")
+    asked(daemon, sid, "Which tracks wait longest?")  # the same question again over the same inputs
+    asked(daemon, sid, "What did views do this week?")
+    composed(daemon, sid)
+    keys = [m.group(2) for m in map(LAYOUT.fullmatch, tags(daemon, sid)) if m]
+    assert len(keys) == 5 and keys[0] == keys[4] and keys[1] == keys[2]
+    assert len({keys[0], keys[1], keys[3]}) == 3
+    found = savings.savings(daemon, sid)
+    assert (found["past_compositions"], found["past_repeats"]) == (5, 1)  # only the question asked again
+
+
+def test_a_marker_without_a_question_is_the_one_kept_before(daemon: Daemon) -> None:
+    raw = json.dumps(["Night", "A brief", ["stat", "track"], ["track"], ["q"]], ensure_ascii=False)
+    kept = hashlib.sha256(raw.encode()).hexdigest()[:12]  # the markers already on the ledger
+    assert compose.layout_key("Night", "A brief", ["track", "stat"], {"track": 2}, ["q"]) == kept
+    asked_key = compose.layout_key(
+        "Night", "A brief", ["track", "stat"], {"track": 2}, ["q"], question="Why?"
+    )
+    assert asked_key != kept and len(asked_key) == 12
+
+
+def _every_change(
+    daemon: Daemon, sid: str, kinds: list[RecordKind], limit: int
+) -> tuple[dict[str, int], list[tuple[str, dict[str, int]]]]:
+    """The window as it was read before ADR 0063: the project's whole history, then its newest `limit`."""
+    rows = daemon.store.query(
+        "SELECT kind, key, created FROM records WHERE space_id = ? ORDER BY created, rowid", (sid,)
+    )
+    seen: dict[str, set[str]] = {k: set() for k in kinds}
+    states: list[tuple[str, dict[str, int]]] = []
+    for row in rows:
+        if row["kind"] in seen:
+            seen[row["kind"]].add(row["key"])
+            states.append((row["created"], {k: len(v) for k, v in seen.items()}))
+    window = states[-limit:]
+    cut = len(states) - len(window)
+    return (states[cut - 1][1] if cut > 0 else dict.fromkeys(kinds, 0)), window
+
+
+def test_the_replay_reads_no_more_of_the_history_than_its_window(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sid = history(daemon)
+    for i in range(1, 4):  # tracks 1 to 3 revised on 10 October: keys the window saw before it began
+        url = f"https://example.test/song/{i}"
+        body = {
+            "url": url,
+            "title": f"Song {i}, again",
+            "creator_key": "c1",
+            "found_at": "2026-10-01T00:00:00Z",
+        }
+        put(daemon, sid, "track", url, body, f"2026-10-10T0{i}:00:00Z")
+    put(daemon, sid, "note", "n1", {"text": "a kind the project does not keep"}, "2026-10-10T04:00:00Z")
+    kinds = compose.kinds_of(daemon, sid)
+    returned: list[int] = []
+    query = daemon.store.query
+
+    def counted(sql: str, params: tuple[Any, ...] = ()) -> list[Any]:
+        rows = query(sql, params)
+        returned.append(len(rows))
+        return rows
+
+    for limit in range(1, 12):
+        monkeypatch.setattr(savings, "SAVINGS_MAX", limit)
+        returned.clear()
+        monkeypatch.setattr(daemon.store, "query", counted)
+        found = savings._changes(daemon, sid, kinds)
+        monkeypatch.setattr(daemon.store, "query", query)
+        assert found == _every_change(daemon, sid, kinds, limit), limit
+        assert max(returned) <= max(limit, len(kinds)), (limit, returned)  # never the whole history
+
+    monkeypatch.setattr(savings, "SAVINGS_MAX", 4)
+    found = savings.savings(daemon, sid)
+    assert (found["changes"], found["shapes"], found["first"], found["last"]) == (
+        4,
+        0,
+        "2026-10-09T00:00:00Z",
+        "2026-10-10T03:00:00Z",
+    )
