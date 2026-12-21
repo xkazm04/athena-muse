@@ -13,7 +13,7 @@ import { motionStilled } from "../../ui/look";
 import { t } from "../locale/t";
 import { useAskHandler, useKeyHandler, useLumen, usePrompts, useStageHead } from "../shell/api";
 import { phaseLabel } from "../shell/Head";
-import { closeSheet, focusPanel, unfocus, useLayers } from "../shell/state";
+import { closeSheet, focusPanel, unfocus, useLayers, type HeadSpec } from "../shell/state";
 import type { Prompt, StageProps } from "../shell/types";
 import { say } from "../shell/words";
 import { Answers, answerWords } from "./Answers";
@@ -152,24 +152,35 @@ function Problem({ reason, retry, settings }: { reason: string; retry?: () => vo
 function ProjectBuild({ project }: { project: SpaceSummary }) {
   const [found, setFound] = useState<{ id: string | null; problem?: string; planned?: string } | null>(null);
   const [grow, setGrow] = useState(false);
+  // Whatever the call does, even throw before it answers, ends in a state on screen; a project left
+  // while it reads keeps its answer out.
   const read = useCallback(() => {
+    let live = true;
     setFound(null);
-    api.buildUps().then(
-      (list) => {
-        const mine = list.filter((b) => b.space_id === project.id || b.grows === project.id).sort((a, b) => b.updated.localeCompare(a.updated));
-        setFound({ id: mine[0]?.id ?? null });
-      },
-      (e) => setFound(api.isNotBuilt(e) ? { id: null, planned: e.reason } : { id: null, problem: reasonOf(e, t("journey.unreachable")) }),
-    );
+    Promise.resolve()
+      .then(() => api.buildUps())
+      .then(
+        (list) => {
+          if (!live) return;
+          const mine = (list ?? []).filter((b) => b.space_id === project.id || b.grows === project.id).sort((a, b) => b.updated.localeCompare(a.updated));
+          setFound({ id: mine[0]?.id ?? null });
+        },
+        (e: unknown) => {
+          if (live) setFound(api.isNotBuilt(e) ? { id: null, planned: e.reason } : { id: null, problem: reasonOf(e, t("journey.unreachable")) });
+        },
+      );
+    return () => {
+      live = false;
+    };
   }, [project.id]);
   useEffect(read, [read]);
   const head = useMemo(() => ({ kicker: [project.name, phaseLabel("build")], title: project.brief || project.name }), [project]);
-  useStageHead(grow || found?.id ? null : head);
   if (grow) return <Start grows={project} />;
-  if (!found) return <Waiting words={t("journey.reading")} />;
-  if (found.id) return <Session id={found.id} project={project} />;
+  if (found?.id) return <Session id={found.id} project={project} />;
+  if (!found) return <Waiting words={t("journey.reading")} head={head} />;
   return (
     <div className="jr-start">
+      <Head spec={head} />
       <div className="jr-startf">
         {found.planned ? <Planned reason={found.planned} /> : found.problem ? <Problem reason={found.problem} retry={read} /> : <p className="jr-hint">{t("journey.project.none")}</p>}
         <div className="jr-yn">
@@ -182,9 +193,19 @@ function ProjectBuild({ project }: { project: SpaceSummary }) {
   );
 }
 
-function Waiting({ words }: { words: string }) {
+/**
+ * The stage's head while this branch owns it. A parent passing null would run its effect after its
+ * child's and take the head back, so the branch that owns the head renders this and the others do not.
+ */
+function Head({ spec }: { spec: HeadSpec }) {
+  useStageHead(spec);
+  return null;
+}
+
+function Waiting({ words, head }: { words: string; head?: HeadSpec }) {
   return (
     <div className="jr-stage" data-layout="loading">
+      {head ? <Head spec={head} /> : null}
       <section className="jr-ask" data-state="loading" aria-busy="true">
         <span className="jr-wait" role="status">
           {words}
@@ -204,7 +225,6 @@ function Session({ id, project }: { id: string; project?: SpaceSummary }) {
   }, [id]);
   const head = useMemo(() => ({ kicker: [project?.name ?? t("journey.newProject"), phaseLabel("build")], title: project?.name ?? t("journey.newProject") }), [project]);
   const b = s.buildup && s.buildup.id === id ? s.buildup : null;
-  useStageHead(b ? null : head);
   const navigate = useMain((x) => x.navigate);
   // A signed build-up opened by its own address shows where its project keeps it.
   const done = !project && b?.state === "signed" && b.space_id ? b.space_id : null;
@@ -214,6 +234,7 @@ function Session({ id, project }: { id: string; project?: SpaceSummary }) {
   if (s.status === "planned") {
     return (
       <div className="jr-start">
+        <Head spec={head} />
         <div className="jr-startf">
           <Planned reason={s.planned} />
         </div>
@@ -223,13 +244,14 @@ function Session({ id, project }: { id: string; project?: SpaceSummary }) {
   if (s.status === "problem") {
     return (
       <div className="jr-start">
+        <Head spec={head} />
         <div className="jr-startf">
           <Problem reason={s.problem} retry={() => void openBuildUp(id)} />
         </div>
       </div>
     );
   }
-  if (!b) return <Waiting words={t("journey.reading")} />;
+  if (!b) return <Waiting words={t("journey.reading")} head={head} />;
   return <Journey b={b} project={project} />;
 }
 

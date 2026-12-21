@@ -249,6 +249,23 @@ describe("the build-up", () => {
     expect(screen.queryByRole("radiogroup", { name: "Stakes" })).toBeNull();
   });
 
+  it("opens a project's build-up at #p/<id>/build, or offers to grow a project that has none", async () => {
+    const fake = wireEngine();
+    await open("#p/spc_a/build");
+    expect(await screen.findByText(/This project has no build-up on record/)).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Grow it with a new build-up" }));
+    });
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Grow Music channel");
+    const box = screen.getByRole("textbox", { name: "What should this project do next? One sentence." });
+    fireEvent.change(box, { target: { value: RELAY } });
+    await act(async () => {
+      fireEvent.keyDown(box, { key: "Enter" });
+    });
+    expect(vi.mocked(api.startBuildUp).mock.calls[0]![0]).toMatchObject({ grows: "spc_a" });
+    expect(fake.list().map((b) => b.grows)).toEqual(["spc_a"]);
+  });
+
   it("answers by digit keys", async () => {
     wireEngine();
     await started();
