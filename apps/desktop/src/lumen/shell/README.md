@@ -21,8 +21,8 @@ project's build-up, its Use workspace or Develop. The design is the prototype in
 | `shell/state.ts` | Layers, the sheet, pointing, popovers (zustand stores). |
 | `shell/turn.ts` | `runTurn(text, spaceId)`: a question streamed from `/run` into her voice; `useTurn` keeps the blocks and memories a turn showed. |
 | `shell/parts.tsx` | `Seal`, `Icon`, `HoldButton`. |
-| `src/lumen/locale/` | `t(key, vars)`, the English catalog `en.ts`, `applyLocale`. |
-| `src/lumen/prefs.ts` | Palette, locale and reply placement, read through an adapter until the contract carries them. |
+| `src/lumen/locale/` | `t(key, vars)`, `applyLocale`, and the English catalog: `en.ts` joins `en.shell.ts` with one file per track (`en.setup.ts`, `en.journey.ts`, `en.use.ts`, `en.develop.ts`, `en.voice.ts`). |
+| `src/lumen/prefs.ts` | Palette and locale (settings, ADR 0082) and reply placement (kept on this computer). |
 | `src/lumen/theme/` | Tokens, the three palettes, the fonts. |
 
 ## A stage
@@ -117,7 +117,7 @@ registerBlock("stat", { body: (block, value) => <Stat value={value}/>, more: (bl
 
 ## Words, palettes, styles
 
-- Every shown word goes through `t()`; add keys to `locale/en.ts`. `gates/literals.test.ts` fails on
+- Every shown word goes through `t()`; add keys to your track's own file (`locale/en.<track>.ts`, keys prefixed with the track's name). A key may live in one file only (`locale/catalog.test.ts`); to take over a shell key, move it out of `en.shell.ts`. `gates/literals.test.ts` fails on
   English typed into JSX under `src/lumen/`.
 - Style under `[data-lumen]` with logical properties only, type through `--lm-fs-*` (12 px floor),
   colours through `--lm-*` tokens (literals only in `theme/palettes.css`), `z-index` through
@@ -125,8 +125,8 @@ registerBlock("stat", { body: (block, value) => <Stat value={value}/>, more: (bl
   holds every sheet under `src/lumen/` to this.
 - `[data-palette]` on the frame is `lumen`, `pearl` or `dune`; the sheet keeps its own dark in all three.
 
-## Waiting on the contract
+## Palette and locale
 
-`prefs.ts` reads `look.palette`, `locale` and `reply` from the settings view once the contract carries
-them, and keeps each choice in this window's storage until then. `setPrefsPersist(fn)` is where the
-settings routes are wired in; it is a no-op today.
+`prefs.ts` reads `look.palette` and `locale.locale` from the settings view (ADR 0082) and hands a choice
+to `persistToSettings`, which the shell wires with `setPrefsPersist`. Where her replies appear stays on this
+computer, as in the prototype.
