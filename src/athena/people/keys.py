@@ -3,7 +3,10 @@
 The seed is sealed through :mod:`athena.connectors.seal` (DPAPI on Windows) under
 ``<data_dir>/people/sealed``; with no data directory it is kept in the process only. It is never in
 the database, an export, a log line or a return value: ``Keys`` exposes the public key, the
-fingerprint, the short code and ``sign``, and nothing that reads the seed back.
+fingerprint, the short code, ``sign`` and ``unseal``, and nothing that reads the seed back.
+
+The same key opens what others seal for this install (ADR 0070): a parcel is a libsodium sealed box to
+the Curve25519 form of its receiver's signing key, so no second key has to be exchanged or read aloud.
 """
 
 from __future__ import annotations
@@ -12,7 +15,8 @@ import base64
 import hashlib
 from pathlib import Path
 
-from nacl.signing import SigningKey
+from nacl.public import SealedBox
+from nacl.signing import SigningKey, VerifyKey
 
 from athena.connectors.seal import MemorySeal, SealPort, select_seal
 from athena.people.wire import FINGERPRINT_CODE_GROUPS
@@ -32,6 +36,11 @@ def unb64(text: str) -> bytes:
 def fingerprint_of(public_b64: str) -> str:
     """Hex SHA-256 of the raw public key."""
     return hashlib.sha256(unb64(public_b64)).hexdigest()
+
+
+def seal_for(public_b64: str, data: bytes) -> bytes:
+    """``data`` sealed so only the holder of ``public_b64``'s signing key can read it."""
+    return SealedBox(VerifyKey(unb64(public_b64)).to_curve25519_public_key()).encrypt(data)
 
 
 def code_of(fp: str) -> str:
@@ -57,6 +66,11 @@ class Keys:
     def sign(self, data: bytes) -> str:
         """Ed25519 signature over ``data``, base64url without padding."""
         return b64(self.__key.sign(data).signature)
+
+    def unseal(self, sealed: bytes) -> bytes:
+        """What was sealed for this install; ``CryptoError`` when it was sealed for someone else or
+        altered."""
+        return SealedBox(self.__key.to_curve25519_private_key()).decrypt(sealed)
 
     def __repr__(self) -> str:
         return f"Keys(fp={self.fingerprint[:8]})"

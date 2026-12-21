@@ -1,8 +1,9 @@
 """The records table and its API: append-only revisions of a project's records, and the rights rule.
 
 A put validates the body under its kind, computes the key, and appends revision rev+1 of that key
-(1 for a new key). A body equal to the latest one appends nothing. Nothing here edits or deletes a
-row, except erasing a whole project and forgetting one source (ADR 0045).
+(1 for a new key). A body equal to the latest one appends nothing. Nothing here edits a row; rows are
+deleted when a whole project is erased, one source is forgotten (ADR 0045) or the person removes a
+record (`remove`, ADR 0070), which goes from every copy when the project is shared.
 
 Every revision carries its origin (ADR 0042): the kind of source and its identity (a connector, an
 app, a site's origin, a file), given by the writer or, when it names none, the person's or the model's
@@ -16,9 +17,10 @@ by who wrote it. Two rules keep one record one fact:
   than the latest, except from the person.
 
 A person the project is shared with (ADR 0066) is a named source, never the person: their revision is
-written `by` member with origin `member` and their key's fingerprint as its ref, keyed `<fp8>:<key>`
-(`key_of`), and both rules apply to it. A record list marks one whose author was removed or left
-(`removed`); their rows stay.
+written `by` member with origin `member` and their key's fingerprint as its ref, and a record of theirs
+is keyed `<fp8>:<key>` (`key_of`). Which revision of a shared record stands is the people protocol's
+merge rule (`people/items.py`), decided before it comes here (`merged`), so the two rules above are not
+asked of it. A record list marks one whose author was removed or left (`removed`); their rows stay.
 
 Every appended revision is told to the windows as `records_changed` (`space_id`, the `kinds` written,
 how many `revisions`): at once for a single put, once per project at the end of a batch (`batch()`,
@@ -35,7 +37,7 @@ import typing
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
-from typing import Any
+from typing import Any, cast
 
 from athena import regions
 from athena.clock import mint, now_iso
@@ -138,9 +140,11 @@ class Records:
         #: Called after a put changes how many keys a kind has: (space_id, kind, before, after). The
         #: report's shape trigger hangs here (set by athena.report.routes); a verdict never changes a count.
         self.on_change: Callable[[str, RecordKind, int, int], None] | None = None
-        #: Called with each revision once it is appended and committed, whoever wrote it. Sending a shared
-        #: project's revisions to the people it is shared with hangs here (set by athena.people.streams).
-        self.on_revision: Callable[[RecordItem], None] | None = None
+        #: Called inside the transaction that removed every revision of a record: (space_id, kind, key).
+        #: A shared project's removal is written with it, so none is ever lost between the two.
+        self.on_removed: Callable[[str, RecordKind, str], None] | None = None
+        #: Called inside the transaction that forgot a source: (space_id, the source).
+        self.on_forgotten: Callable[[str, RecordOrigin], None] | None = None
 
     # --- telling the windows -------------------------------------------------------------------------
 
@@ -209,8 +213,15 @@ class Records:
         cleaned = validate(kind, body)
         given = body.get("key") if kind in NAMED_KEY and isinstance(body, dict) else None
         key = key_of(kind, {**cleaned, "key": given} if given is not None else cleaned, qualifier)
-        for field in ("file_id", "output_file_id"):
-            file_id = cleaned.get(field)
+        if "files" in cleaned:  # a file it named before that was removed since is no reason to refuse it
+            gone = [f for f in cleaned["files"] if not self._file_row(space_id, f)]
+            before = self.latest(space_id, kind, key)[:1] if gone else []
+            dropped = {f for f in gone if before and f in before[0]["body"].get("files", ())}
+            cleaned["files"] = [f for f in cleaned["files"] if f not in dropped]
+            if not cleaned["files"]:
+                del cleaned["files"]
+        named = [cleaned.get("file_id"), cleaned.get("output_file_id"), *cleaned.get("files", [])]
+        for file_id in named:
             if file_id is not None and not self._file_row(space_id, str(file_id)):
                 raise ApiError(
                     "bad_request", f"a {kind} record: {file_id} is not one of this project's files"
@@ -226,16 +237,18 @@ class Records:
         origin: RecordOrigin | None = None,
         *,
         qualifier: str = "",
+        merged: bool = False,
     ) -> RecordItem:
         """Validate, then append a revision (rev+1 of its key, or 1) with its origin (`origin_for`). An
         unchanged body appends nothing and answers the latest revision. A second named source, or
         stale evidence, is refused in plain words (see the module's rules). `qualifier`: a member's
-        records are keyed under it (ADR 0066)."""
+        records are keyed under it (ADR 0066). `merged`: the revision came through a shared project's
+        door, which already decided that it stands; it is not sent on as this side's own."""
         if by not in _BY:
             raise ApiError("bad_request", f"by must be one of {', '.join(_BY)}")
         source = origin_for(by, origin)
         key, cleaned = self.prepare(space_id, kind, body, qualifier=qualifier)
-        return self._append(space_id, kind, key, cleaned, by, source)
+        return self._append(space_id, kind, key, cleaned, by, source, merged=merged)
 
     def _append(
         self,
@@ -245,6 +258,8 @@ class Records:
         body: dict[str, Any],
         by: RecordBy,
         origin: RecordOrigin,
+        *,
+        merged: bool = False,
     ) -> RecordItem:
         record_id = mint(RECORD_PREFIX)
         with self._store.tx() as db:
@@ -254,12 +269,13 @@ class Records:
             ).fetchone()
             if latest is not None and json.loads(latest["body"]) == body:
                 return _item(latest)
-            if latest is not None:
+            if latest is not None and not merged:
                 self._admit(db, space_id, kind, key, body, json.loads(latest["body"]), origin)
-            before = self._count(db, space_id, kind)
+            # only a new key changes how many there are, and counting them reads every one
+            before = self._count(db, space_id, kind) if latest is None else 0
             db.execute(
                 "INSERT INTO records(id, space_id, kind, key, rev, body, by, created, origin_kind,"
-                " origin_ref) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                " origin_ref, shared) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     record_id,
                     space_id,
@@ -271,22 +287,16 @@ class Records:
                     now_iso(),
                     origin["kind"],
                     origin["ref"],
+                    1 if merged else None,
                 ),
             )
-            after = self._count(db, space_id, kind)
         self._appended(space_id, kind)
-        if after != before and self.on_change is not None:
+        if latest is None and self.on_change is not None:
             try:
-                self.on_change(space_id, kind, before, after)
+                self.on_change(space_id, kind, before, before + 1)
             except Exception:  # the report's trigger never fails a put
                 log.exception("records.on_change failed for %s %s", space_id, kind)
-        item = self.get(record_id)
-        if self.on_revision is not None:
-            try:
-                self.on_revision(item)
-            except Exception:  # sending it on never fails the put: it is kept here either way
-                log.exception("records.on_revision failed for %s %s", space_id, kind)
-        return item
+        return self.get(record_id)
 
     @staticmethod
     def _admit(
@@ -416,11 +426,19 @@ class Records:
         )
         return self._stamped(record["space_id"], [_item(r) for r in rows])
 
-    def revisions(self, space_id: str) -> list[RecordItem]:
-        """Every revision of the project, in the order written: what a project shared after it held
-        records sends first (ADR 0066). Never a wire answer."""
-        rows = self._store.query("SELECT * FROM records WHERE space_id = ? ORDER BY rowid", (space_id,))
+    def unshared(self, space_id: str, limit: int) -> list[RecordItem]:
+        """The revisions a shared project has not considered sending yet, in the order written (ADR 0070).
+        The mark is on the row itself, so a write is never missed: not by a crash after it, not by a
+        project shared later, not while this side was out of the project."""
+        rows = self._store.query(
+            "SELECT * FROM records WHERE space_id = ? AND shared IS NULL ORDER BY rowid LIMIT ?",
+            (space_id, limit),
+        )
         return [_item(r) for r in rows]
+
+    def considered(self, record_ids: list[str]) -> None:
+        with self._store.tx() as db:
+            db.executemany("UPDATE records SET shared = 1 WHERE id = ?", [(i,) for i in record_ids])
 
     def authors(self, space_id: str) -> dict[str, tuple[str, bool]]:
         """The people this project is shared with who may have written in it (ADR 0066), by their key's
@@ -488,7 +506,9 @@ class Records:
         return {"kinds": kinds}
 
     def forget_source(self, space_id: str, origin: RecordOrigin) -> int:
-        """Removes every revision that came from one source (ADR 0045), at the person's word. A key whose
+        """Removes every revision that came from one source (ADR 0045), at the person's word. In a shared
+        project what this side had sent of it goes from everyone's copy (ADR 0070); forgetting a person's
+        words is this copy's alone, since they are theirs to remove from the others. A key whose
         revisions all came from it goes; a key another writer revised before keeps that revision as its
         latest. The windows hear it once (`records_changed`, the revisions removed), and the report's
         trigger hears each kind whose count changed. Answers how many revisions went."""
@@ -500,8 +520,22 @@ class Records:
                 r[0] for r in db.execute(f"SELECT DISTINCT kind FROM records WHERE {where}", params)
             ]
             before = {k: self._count(db, space_id, k) for k in kinds}
+            keys = [
+                (cast(RecordKind, r[0]), str(r[1]))
+                for r in db.execute(f"SELECT DISTINCT kind, key FROM records WHERE {where}", params)
+            ]
             gone = db.execute(f"DELETE FROM records WHERE {where}", params).rowcount
             after = {k: self._count(db, space_id, k) for k in kinds}
+            for kind, key in keys if origin["kind"] != "member" else ():
+                left = db.execute(
+                    "UPDATE records SET shared = NULL WHERE rowid = (SELECT rowid FROM records WHERE "
+                    "space_id = ? AND kind = ? AND key = ? ORDER BY rev DESC LIMIT 1) AND by != 'member'",
+                    (space_id, kind, key),
+                ).rowcount  # an earlier revision stands again: a shared project says so
+                if not left and self.on_removed is not None:
+                    self.on_removed(space_id, kind, key)
+            if self.on_forgotten is not None:
+                self.on_forgotten(space_id, origin)
         if gone:
             rev = regions.bump(self._store, space_id)  # ADR 0050: a removal moves the project on too
             if self._events is not None:
@@ -522,6 +556,34 @@ class Records:
                 except Exception:  # the report's trigger never fails the person's act
                     log.exception("records.on_change failed for %s %s", space_id, kind)
         return gone
+
+    def remove(self, record_id: str) -> RecordItem:
+        """Removes a record at the person's word, every revision of it, and answers the one it stood as.
+        In a shared project it goes from everyone's copy (ADR 0070): that is written in the same
+        transaction."""
+        item = self.get(record_id)
+        self.drop(item["space_id"], item["kind"], item["key"], tell=True)
+        return item
+
+    def drop(self, space_id: str, kind: RecordKind, key: str, *, tell: bool = False) -> bool:
+        """Every revision of one record, gone; the windows hear it as a change. `tell`: it was removed
+        here, so `on_removed` hears it (a removal that came from another person's copy does not)."""
+        with self._store.tx() as db:
+            before = self._count(db, space_id, kind)
+            gone = db.execute(
+                "DELETE FROM records WHERE space_id = ? AND kind = ? AND key = ?", (space_id, kind, key)
+            ).rowcount
+            if gone and tell and self.on_removed is not None:
+                self.on_removed(space_id, kind, key)
+        if not gone:
+            return False
+        self._appended(space_id, kind)
+        if self.on_change is not None:
+            try:
+                self.on_change(space_id, kind, before, before - 1)
+            except Exception:  # the report's trigger never fails the person's act
+                log.exception("records.on_change failed for %s %s", space_id, kind)
+        return True
 
     def erase(self, space_id: str) -> int:
         """Removes every record of the project; answers how many rows went (spaces.erase does this too)."""

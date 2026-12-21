@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import warnings
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import pytest
 from starlette.testclient import TestClient
@@ -16,6 +17,7 @@ hermetic.install()
 
 from athena.app import Daemon  # noqa: E402
 from athena.server import create_app  # noqa: E402
+from people_kit import Side  # noqa: E402
 
 TOKEN = "t"
 
@@ -30,6 +32,21 @@ def daemon() -> Iterator[Daemon]:
 @pytest.fixture
 def client(daemon: Daemon) -> TestClient:
     return TestClient(create_app(daemon, token=TOKEN), headers={"Authorization": f"Bearer {TOKEN}"})
+
+
+@pytest.fixture
+def people(tmp_path: Path) -> Iterator[Callable[..., list[Side]]]:
+    """Makes people who may share a project, each a whole Athena over its own folder."""
+    made: list[Side] = []
+
+    def make(*names: str) -> list[Side]:
+        fresh = [Side(n, tmp_path) for n in names]
+        made.extend(fresh)
+        return fresh
+
+    yield make
+    for side in made:
+        side.close()
 
 
 @pytest.fixture(autouse=True)

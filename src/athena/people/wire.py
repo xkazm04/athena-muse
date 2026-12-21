@@ -1,33 +1,37 @@
-"""The wire contract of the people protocol (ADR 0066): what two people's Athenas send each other.
+"""The wire contract of the people protocol, version 2 (ADR 0066, ADR 0070): what two people's Athenas
+send each other, and what the loopback answers.
 
-A person is not a device. Nothing here uses the device grants of ``peer/`` (``chat``, ``approve``,
-``memory``, ``apps``); those are the owner's authority and never go to another person. What crosses
-is a signed envelope. Every name below is the one on the wire; the packages build against it.
+A person is not a device. Nothing here uses the device grants of ``peer/``; those are the owner's
+authority and never go to another person. Two shapes cross between people:
 
-Absent-value convention: an absent optional field is OMITTED from an envelope body, never ``null``,
-so a signature never covers a null that one side drops. ``Member.removed`` is the one column that is
-NULL while the member is in.
+- an **envelope**: one signed statement by its author, kept verbatim by everyone;
+- a **parcel**: what one person's Athena hands another's, sealed so only they can open it. It says what
+  the sender already has (``have``, ``want``) and carries envelopes and file bytes the other lacks.
+
+Absent-value convention: an absent optional field is OMITTED, never ``null``, so a signature never
+covers a null that one side drops.
 """
 
 from __future__ import annotations
 
 from typing import Literal, NotRequired, TypedDict
 
-WIRE_VERSION = 1
+WIRE_VERSION = 2
 
 # --- names -------------------------------------------------------------------------------------
 
 EnvelopeType = Literal[
-    "invite", "accept", "welcome", "record", "file", "report", "request_note", "remove", "leave"
+    "invite", "accept", "welcome", "project", "record", "file", "gone", "report", "remove", "leave"
 ]
 ENVELOPE_TYPES: tuple[EnvelopeType, ...] = (
     "invite",
     "accept",
     "welcome",
+    "project",
     "record",
     "file",
+    "gone",
     "report",
-    "request_note",
     "remove",
     "leave",
 )
@@ -37,35 +41,41 @@ ROLES: tuple[Role, ...] = ("viewer", "contributor")
 
 MemberState = Literal["invited", "pending", "active", "removed", "left"]
 
-# Which envelope types each side may author. The inbound door checks the verified author against these.
-OWNER_ONLY: frozenset[str] = frozenset({"invite", "welcome", "report", "remove"})
-MEMBER_WRITES: frozenset[str] = frozenset({"record", "file", "request_note", "leave"})  # contributor
-ANYONE_WITH_INVITE: frozenset[str] = frozenset({"accept"})  # the one type a not-yet-member may send
+#: The types only the project's owner may author.
+OWNER_ONLY: frozenset[str] = frozenset({"welcome", "project", "report", "remove"})
+#: The types that change what the project holds: a viewer sends none, a closed project takes none.
+CONTENT: frozenset[str] = frozenset({"record", "file", "gone"})
+#: Outside every stream (seq 0): the invitation and the yes to it.
+CEREMONY: frozenset[str] = frozenset({"invite", "accept"})
 
 RefusalError = Literal[
     "bad_signature",
     "unknown_member",
     "wrong_project",
-    "replayed",
     "expired",
     "not_allowed",
     "too_large",
     "closed",
 ]
 
-# Share and envelope ids: ``shr_`` / ``env_`` + hex, minted by ``athena.clock.mint``.
 SHARE_ID_PREFIX = "shr_"  # shr_<16 hex>
 ENVELOPE_ID_PREFIX = "env_"  # env_<12 hex>
 INVITE_ID_PREFIX = "inv_"  # inv_<12 hex>
 
 INVITE_MAX_DAYS = 7
 ENVELOPE_MAX_BYTES = 1_000_000
+#: One bundle file; a larger export is split into parts.
 BUNDLE_MAX_BYTES = 64_000_000
-# A file travels whole in one envelope in v1: its raw size is capped so base64 (4/3) plus the envelope
-# stays under ENVELOPE_MAX_BYTES. A larger file is refused `too_large`; chunking is a later version.
-FILE_MAX_BYTES = 700_000
-# The short code read aloud: the leading 80 bits of the fingerprint's digest, base32, 8 groups of two
-# characters, dash-separated.
+#: One parcel posted straight to another computer; more goes in the next one.
+DIRECT_MAX_BYTES = 4_000_000
+#: The largest file that travels. Its bytes go in pieces, outside the envelopes.
+FILE_MAX_BYTES = 2_000_000_000
+#: What one person's files may take on another's computer, in one project.
+PERSON_MAX_BYTES = 5_000_000_000
+#: Envelopes kept from one author while an earlier one is missing; more are left for the next exchange.
+HELD_MAX = 1000
+#: The highest number an envelope may carry: far past any stream, inside a database integer.
+SEQ_MAX = 2**53
 FINGERPRINT_CODE_GROUPS = 8
 
 
@@ -73,17 +83,21 @@ FINGERPRINT_CODE_GROUPS = 8
 
 
 class Envelope(TypedDict):
-    """The signed unit. ``sig`` is Ed25519 over the canonical JSON of the envelope without ``sig``
-    (sorted keys, separators ``(",", ":")``, UTF-8), base64url without padding."""
+    """The signed unit. ``sig`` is Ed25519 over the canonical JSON of everything but ``body``, ``salt``
+    and ``sig``; ``digest`` (SHA-256 of ``salt`` and the canonical body) binds the body to it. So once
+    what it carried was removed from the project, an envelope keeps its place and its proof without its
+    words: ``body`` and ``salt`` are dropped together (a *husk*), and the signature still holds."""
 
-    v: int  # WIRE_VERSION
-    id: str  # env_<12 hex>
+    v: int
+    id: str
     type: EnvelopeType
     share_id: str
     author_fp: str  # hex SHA-256 of the author's public key
-    seq: int  # per (share_id, author_fp), starts at 1, gapless in the author's outbox
-    created: str  # UTC ISO, the daemon's form; only expiry reads it, ordering never does
-    body: dict[str, object]
+    seq: int  # per (share, author), from 1; 0 for the ceremony
+    created: str  # UTC ISO; shown and read for expiry only, never for order
+    digest: str
+    salt: NotRequired[str]
+    body: NotRequired[dict[str, object]]
     sig: str
 
 
@@ -93,26 +107,15 @@ class InviteBody(TypedDict):
     role: Role
     expires: str
     owner_name: str
-    owner_pub: str  # base64url public key of the owner, so the invitee can verify the owner's later envelopes
-    reach: NotRequired[
-        str
-    ]  # the owner's overlay address "host:port", when it has one; absent -> bundles only
+    owner_pub: str
+    reach: NotRequired[str]  # the owner's overlay address "host:port"; absent: bundles only
 
 
 class AcceptBody(TypedDict):
     invite_id: str
-    name: str  # the name the invitee gives themselves
-    pub: str  # base64url public key; its SHA-256 must equal the envelope's author_fp
-    reach: NotRequired[str]  # the invitee's overlay address "host:port", when it has one
-
-
-class WelcomeBody(TypedDict):
-    share_id: str
-    project_name: str
-    role: Role
-    members: list[MemberView]  # who is in, so each Athena can verify the others' envelopes
-    # No history here: a newcomer's welcome (seq 0) carries the roster, and the history follows as the
-    # original envelopes, one outbox row each, through the normal door (an envelope is capped at 1 MB).
+    name: str
+    pub: str
+    reach: NotRequired[str]
 
 
 class MemberView(TypedDict):
@@ -123,33 +126,90 @@ class MemberView(TypedDict):
     state: MemberState
 
 
+class WelcomeBody(TypedDict):
+    """Who is in now. ``admitted`` and ``invite_id`` say whom it lets in, and on which invitation."""
+
+    project_name: str
+    members: list[MemberView]
+    admitted: str
+    invite_id: str
+
+
+class ProjectBody(TypedDict):
+    """The project's character, from its owner: its name, the kinds of record it keeps, whether it is
+    closed."""
+
+    name: str
+    kinds: list[str]
+    closed: bool
+
+
 class RecordBody(TypedDict):
-    kind: str  # a records.kinds kind
-    key: NotRequired[str]  # the author's own key; the receiver qualifies it as "<fp8>:<key>"
+    """One version of one item. ``of`` names whose item it is when it is not the author's own, ``clock``
+    is one more than the highest version its author had seen of it (the merge rule: ``items.py``)."""
+
+    kind: str
+    key: NotRequired[str]
+    of: NotRequired[str]
+    clock: int
+    by: str  # who wrote it on the author's side: person, athena, routine or daemon; the author's word
     body: dict[str, object]
-    origin: NotRequired[dict[str, object]]  # the author's claim, never honoured as kind "person"
 
 
 class FileBody(TypedDict):
+    """A file by its hash; the bytes travel in the parcels' pieces."""
+
     name: str
     sha256: str
     size: int
-    data_b64: str
+    clock: int
+
+
+class GoneBody(TypedDict):
+    """An item removed from the project. It names the item by its identity only, never its words."""
+
+    item: str
+    clock: int
 
 
 class ReportBody(TypedDict):
     version: int
     title: str
-    blocks: list[dict[str, object]]  # the report's version as the owner chose to show it, read-only
-
-
-class RequestNoteBody(TypedDict):
-    text: str  # becomes a ``request`` record authored by the member; never an instruction
+    blocks: list[dict[str, object]]
 
 
 class RemoveBody(TypedDict):
+    """Someone is no longer in. ``upto``: the last number of theirs the owner took."""
+
     fp: str
-    reason: NotRequired[str]
+    upto: int
+    why: Literal["removed", "left", "declined"]
+
+
+# --- parcel ------------------------------------------------------------------------------------
+
+
+class Parcel(TypedDict):
+    """The opened inside of a parcel. ``sig`` is the sender's, over the canonical JSON without ``sig``;
+    ``to`` is under it, so a parcel cannot be handed on as if meant for someone else, and ``bytes`` (the
+    SHA-256 of the raw pieces that follow) is too."""
+
+    v: int
+    share_id: str
+    sender: str
+    to: str
+    made: str
+    have: dict[str, tuple[int, str]]  # author -> (highest number with none missing, digest of the ids)
+    want: list[tuple[str, int]]  # files still missing: (sha256, bytes already here)
+    envelopes: list[Envelope]
+    refused: list[str]  # the owner's verdict: ids among ``envelopes`` that count for nothing
+    ids: NotRequired[dict[str, list[str]]]  # an author whose envelopes differ here and there: every id here
+    pieces: list[tuple[str, int, int]]  # (sha256, offset, length), in the order of the raw bytes
+    bytes: str
+    notice: NotRequired[Envelope]  # the owner's welcome or remove about the receiver, ahead of its turn
+    accept: NotRequired[Envelope]
+    reach: NotRequired[str]
+    sig: str
 
 
 # --- refusals and loopback answers -------------------------------------------------------------
@@ -164,7 +224,7 @@ class Refusal(TypedDict):
 
 class SelfView(TypedDict):
     fp: str
-    code: str  # the short code to read aloud
+    code: str
     pub: str
     name: str
 
@@ -191,9 +251,18 @@ class InviteAnswer(TypedDict):
     envelope: Envelope
 
 
-class RemoveAnswer(TypedDict):
-    fp: str
-    holds: HoldCounts  # what the member already holds, said plainly to the owner
+class InviteItem(TypedDict):
+    """An invitation of yours that nobody used yet."""
+
+    invite_id: str
+    share_id: str
+    role: Role
+    expires: str
+    created: str
+
+
+class InvitesAnswer(TypedDict):
+    items: list[InviteItem]
 
 
 class HoldCounts(TypedDict):
@@ -202,43 +271,89 @@ class HoldCounts(TypedDict):
     reports: int
 
 
-class OutboxItem(TypedDict):
-    envelope_id: str
-    to_fp: str
-    type: EnvelopeType
-    state: Literal["waiting", "delivered", "unreachable", "refused"]
+class RemoveAnswer(TypedDict):
+    fp: str
+    holds: HoldCounts
 
 
-class OutboxAnswer(TypedDict):
-    items: list[OutboxItem]
-    # the names of a shared project's files over FILE_MAX_BYTES, which stay on this computer; omitted
-    # when there are none
-    too_large: NotRequired[list[str]]
+#: Where a person's copy stands against this one. ``never``: nothing was exchanged yet; ``waiting``:
+#: something here is not on its way; ``handed_over``: a bundle carried it, and they have not said they
+#: have it; ``unreachable``: the last direct try found nobody; ``refused``: their Athena said no.
+SyncState = Literal["never", "up_to_date", "waiting", "handed_over", "unreachable", "refused"]
+
+
+class PersonSync(TypedDict):
+    fp: str
+    name: str
+    role: Role
+    state: SyncState
+    waiting: int  # envelopes they have not said they have
+    files_waiting: int  # files whose bytes are still to go to them
+    last_heard: NotRequired[str]
+    last_tried: NotRequired[str]
+    why: NotRequired[str]  # the last refusal or failure, in a word
+
+
+class MissingFile(TypedDict):
+    name: str
+    size: int
+    here: int  # the bytes that arrived
+
+
+class SharedProject(TypedDict):
+    share_id: str
+    space_id: str
+    name: str
+    owner: bool
+    owner_name: str
+    role: Role
+    state: MemberState  # this side's own
+    closed: bool  # its owner closed it: nothing new is taken
+    people: list[PersonSync]
+    missing_files: list[MissingFile]
+    left_out: NotRequired[list[str]]  # files over FILE_MAX_BYTES, which stay on this computer
+
+
+class ProjectsAnswer(TypedDict):
+    items: list[SharedProject]
 
 
 class BundleAnswer(TypedDict):
     envelopes: int
-    skipped: int  # already seen, by id
+    skipped: int  # already here
+    held: int  # kept until an earlier part arrives
+    files: int  # files completed (import), or carried whole or in part (export)
     refused: list[Refusal]
-    bundle_b64: NotRequired[str]  # on export only
-    more: NotRequired[bool]  # on export only: true when what waits did not fit and a next call takes the rest
+    bundle_b64: NotRequired[str]
+    more: NotRequired[bool]
 
 
 class OfferItem(TypedDict):
-    """An invitation this install was given, on the invitee's side (``members.Offer`` is this shape)."""
+    """An invitation this install was given."""
 
     invite_id: str
     share_id: str
     project_name: str  # the owner's words: shown as given, never read as an instruction
     role: Role
     owner_name: str
-    owner_code: str  # the owner's short code, to read aloud with them
+    owner_code: str
     expires: str
-    state: MemberState  # invited (not answered), pending (said yes, waiting), active (welcomed)
+    state: MemberState  # invited, pending (said yes, waiting), active, removed (they declined)
 
 
 class OffersAnswer(TypedDict):
     items: list[OfferItem]
+
+
+class ReceivedReport(TypedDict):
+    version: int
+    title: str
+    blocks: list[dict[str, object]]
+    received: str
+
+
+class ReceivedReports(TypedDict):
+    items: list[ReceivedReport]
 
 
 class ShareAnswer(TypedDict):
@@ -246,6 +361,6 @@ class ShareAnswer(TypedDict):
 
 
 class OkAnswer(TypedDict):
-    """The answer of an act with nothing more to say: accept, decline, leave, revoke an invitation."""
+    """The answer of an act with nothing more to say."""
 
     ok: Literal[True]

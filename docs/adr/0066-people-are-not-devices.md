@@ -1,6 +1,6 @@
 # 0066 - People are not devices: a shared project crosses as signed envelopes, never as authority
 
-Status: accepted
+Status: accepted; points 3, 4 and 6 amended by [0070](0070-two-copies-say-what-they-have.md) (no outbox, sealed parcels, a rewind is healed)
 Date: 2026-12-21
 
 ## Context

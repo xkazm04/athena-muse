@@ -1,15 +1,17 @@
-"""The records routes: space_records, record_history, record_verdict, space_kinds."""
+"""The records routes: space_records (read, and the person's own put), record (its removal),
+record_history, record_verdict, space_kinds."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any, cast
 
+from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
-from athena import regions
-from athena.contracts import ROUTES, KindsBody, RecordList, TrackVerdictBody
+from athena import admission, regions
+from athena.contracts import ROUTES, KindsBody, RecordItem, RecordList, TrackVerdictBody
 from athena.errors import ApiError
 from athena.records.kinds import check_kind
 
@@ -43,6 +45,35 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         listed: RecordList = {"records": daemon.records.latest(space_id, kind, key), "region_rev": rev}
         return JSONResponse(listed)
 
+    async def record_put(request: Request) -> Response:
+        space_id = _space(request)
+        data = await _body(request)
+        kind = check_kind(data.get("kind"))
+        fields, key = data.get("body"), data.get("key")
+        if not isinstance(fields, dict) or not (key is None or isinstance(key, str)):
+            raise ApiError("bad_request", "send kind, body and, for a kind keyed by name, key")
+
+        def run() -> RecordItem:
+            admission.admit(daemon, space_id, "nothing is added to it")
+            item = daemon.records.put(
+                space_id, kind, {**fields, "key": key} if key is not None else fields, "person"
+            )
+            kept = daemon.records.kinds(space_id)
+            if kind not in kept:  # the person's own record is their choice of its kind too
+                daemon.records.set_kinds(space_id, {"kinds": [*kept, kind]})
+            return item
+
+        return JSONResponse(await run_in_threadpool(run))
+
+    async def record_remove(request: Request) -> Response:
+        record_id = str(request.path_params["id"])
+
+        def run() -> RecordItem:
+            admission.admit(daemon, daemon.records.get(record_id)["space_id"], "nothing is removed from it")
+            return daemon.records.remove(record_id)
+
+        return JSONResponse(await run_in_threadpool(run))
+
     async def record_history(request: Request) -> Response:
         listed: RecordList = {"records": daemon.records.history(str(request.path_params["id"]))}
         return JSONResponse(listed)
@@ -62,6 +93,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
 
     return [
         Route(ROUTES["space_records"], space_records, methods=["GET"]),
+        Route(ROUTES["space_records"], record_put, methods=["POST"]),
+        Route(ROUTES["record"], record_remove, methods=["DELETE"]),
         Route(ROUTES["record_history"], record_history, methods=["GET"]),
         Route(ROUTES["record_verdict"], record_verdict, methods=["POST"]),
         Route(ROUTES["space_kinds"], space_kinds, methods=["PUT"]),

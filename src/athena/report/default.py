@@ -29,6 +29,9 @@ _COUNT_TITLES: dict[RecordKind, str] = {
     "stat": "Readings",
     "request": "Requests",
     "commitment": "Promises",
+    "event": "Events",
+    "rsvp": "Answers to events",
+    "note": "Notes",
 }
 
 #: The question the default layout answers (ADR 0044).

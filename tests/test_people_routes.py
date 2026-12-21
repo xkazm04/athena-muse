@@ -26,9 +26,8 @@ from athena.contracts import Card
 from athena.peer.client import call
 from athena.peer.listener import PeerHost, PeerRequest
 from athena.peer.overlay import Overlay
-from athena.people import bundle, cli, delivery, envelope, log, members, outbox
-from athena.people.keys import Keys, b64, unb64
-from athena.people.wire import ENVELOPE_MAX_BYTES, Envelope
+from athena.people import cli, delivery, envelope, inbound, members, parcel, roster, streams, sync
+from athena.people.keys import Keys, b64, seal_for, unb64
 from athena.server import create_app, write_handshake
 from records_kit import creator
 from test_contract_parity import _py_keys
@@ -93,7 +92,7 @@ class Person:
 
     @property
     def keys(self) -> Keys:
-        return members.keys_for(self.daemon)
+        return roster.keys_for(self.daemon)
 
     @property
     def fp(self) -> str:
@@ -116,7 +115,7 @@ class Person:
         return [c for c in self.daemon.gate.list("waiting") if c["action"] == "people_admit"]
 
     def space_of(self, share: str) -> str:
-        found = members.project(self.store, share)
+        found = roster.project(self.store, share)
         assert found is not None
         return str(found["space_id"])
 
@@ -129,9 +128,11 @@ class Person:
             out.add((str(r["body"]["name"]), origin["ref"] if origin.get("kind") == "member" else "here"))
         return out
 
-    def outbox_states(self, to: str | None = None) -> list[str]:
-        items = typed("OutboxAnswer", self.get("/people/outbox"))["items"]
-        return [typed("OutboxItem", i)["state"] for i in items if to is None or i["to_fp"] == to]
+    def standing(self, share: str) -> dict[str, dict[str, Any]]:
+        """How each person's copy of a shared project stands, by name, as the status route says it."""
+        items = typed("ProjectsAnswer", self.get("/people/projects"))["items"]
+        found = [typed("SharedProject", i) for i in items if i["share_id"] == share]
+        return {p["name"]: typed("PersonSync", p) for f in found for p in f["people"]}
 
     def close(self) -> None:
         self.client.__exit__(None, None, None)
@@ -164,6 +165,7 @@ def carry(src: Person, dst: Person, *, to: str | None = None) -> tuple[Any, Any]
 def shared(owner: Person, *names: str) -> tuple[str, str]:
     """A project of the owner's holding a creator per name, shared; answers (space, share)."""
     space = owner.daemon.spaces.create({"name": "Album"})["id"]
+    owner.daemon.records.set_kinds(space, {"kinds": ["creator"]})
     for name in names:
         owner.daemon.records.put(
             space, "creator", creator(name, f"https://youtube.example/@{name}"), "person"
@@ -182,44 +184,17 @@ def join_by_bundles(owner: Person, guest: Person, share: str) -> None:
     [card] = owner.cards()
     owner.post(f"/decisions/{card['id']}", {"verdict": "approve"})
     carry(owner, guest)
-    assert members.my_state(guest.store, share, guest.fp) == "active"
+    assert roster.my_state(guest.store, share, guest.fp) == "active"
 
 
-SMALL = 3000  # a bundle file's bound when a test splits one
+def knock(at: Person, body: dict[str, Any]) -> Any:
+    return call(f"http://127.0.0.1:{at.port}", "POST", delivery.INBOX_PATH, body, max_answer=8_000_000)
 
 
-def parts(src: Person, monkeypatch: pytest.MonkeyPatch, to: str, *, again: bool = False) -> list[Any]:
-    """Every part of what waits for ``to`` (with ``again``, of what was handed over too), each bundle
-    file held to SMALL bytes: one call after another while the answer says more waits."""
-    monkeypatch.setattr(outbox, "BUNDLE_MAX_BYTES", SMALL)
-    try:
-        got: list[Any] = []
-        while not got or got[-1]["more"]:
-            assert len(got) < 50, got
-            body: dict[str, Any] = {"to_fp": to, "again": again}
-            got.append(typed("BundleAnswer", src.post("/people/bundles/export", body)))
-            assert got[-1]["envelopes"] > 0 and len(unb64(got[-1]["bundle_b64"])) <= SMALL
-    finally:
-        monkeypatch.undo()
-    return got
+# --- 1: over the overlay ----------------------------------------------------------------------------
 
 
-def late_record(member: Person, share: str, name: str = "Late") -> Envelope:
-    """A record signed by ``member``, in its stream's next place, made by hand (its own writes no longer
-    leave its copy once it is out)."""
-    body: dict[str, object] = {
-        "kind": "creator",
-        "key": f"https://youtube.example/@{name}",
-        "body": creator(name, f"https://youtube.example/@{name}"),
-    }
-    seq = log.next_seq(member.store, share, member.fp)
-    return envelope.make(member.keys, type="record", share_id=share, seq=seq, body=body)
-
-
-# --- 1: over the overlay ---------------------------------------------------------------------------------
-
-
-def test_two_people_share_a_project_over_the_overlay_and_a_removed_member_is_refused(
+def test_two_people_share_a_project_over_the_overlay_and_a_removed_member_is_told_and_heard_no_more(
     people: Callable[..., Person],
 ) -> None:
     olga, ada = people("olga"), people("ada")
@@ -230,6 +205,8 @@ def test_two_people_share_a_project_over_the_overlay_and_a_removed_member_is_ref
 
     made = typed("InviteAnswer", olga.post("/people/invites", {"share_id": share, "role": "contributor"}))
     assert made["envelope"]["body"]["reach"] == f"127.0.0.1:{olga.port}"
+    [open_one] = typed("InvitesAnswer", olga.get("/people/invites"))["items"]
+    assert typed("InviteItem", open_one)["invite_id"] == made["invite_id"]
     until(lambda: olga.host is not None and olga.host.bound)  # an invitation out: she listens
     offer = typed("OfferItem", ada.post("/people/offers/import", {"envelope": made["envelope"]}))
     assert offer["state"] == "invited" and offer["owner_code"] == olga.get("/people/self")["code"]
@@ -240,135 +217,135 @@ def test_two_people_share_a_project_over_the_overlay_and_a_removed_member_is_ref
     [card] = until(olga.cards)
     me = typed("SelfView", ada.get("/people/self"))
     assert me["code"] in card["label"] and "Ada" in card["label"] and me["name"] == ""
-    assert ada.outbox_states() == ["delivered"]
-    until(lambda: ada.host is not None and ada.host.bound)  # a yes waiting for its welcome: she listens
+    assert olga.get("/people/invites")["items"] == []
+    until(lambda: ada.host is not None and ada.host.bound)  # a yes waiting for its answer: she listens
     olga.post(f"/decisions/{card['id']}", {"verdict": "approve"})
 
     # The welcome and the history reach Ada over the overlay: her own copy, Olga's record in it.
-    until(lambda: members.my_state(ada.store, share, ada.fp) == "active")
+    until(lambda: roster.my_state(ada.store, share, ada.fp) == "active")
     ada_space = ada.space_of(share)
     until(lambda: ("Lumen", olga.fp) in ada.creators(ada_space))
     assert typed("SelfView", ada.get("/people/self"))["name"] == "Ada"
 
-    # Records both ways, each as its author signed it.
-    ada.daemon.records.put(
-        ada_space, "creator", creator("Ada's find", "https://youtube.example/@ada"), "person"
-    )
-    until(lambda: ("Ada's find", ada.fp) in olga.creators(space))
-    olga.daemon.records.put(space, "creator", creator("Second", "https://youtube.example/@two"), "person")
-    until(lambda: ("Second", olga.fp) in ada.creators(ada_space))
-    until(lambda: set(olga.outbox_states()) == {"delivered"} and set(ada.outbox_states()) == {"delivered"})
+    # An event, an answer, a file and a request, each through the person's own routes.
+    dinner = {"title": "Dinner", "starts_at": "2027-05-01", "status": "planned"}
+    olga.post(f"/spaces/{space}/records", {"kind": "event", "body": dinner, "key": "dinner"})
+    seen = until(lambda: ada.get(f"/spaces/{ada_space}/records?kind=event")["records"])
+    answer = {"event_key": seen[0]["key"], "answer": "yes"}
+    ada.post(f"/spaces/{ada_space}/records", {"kind": "rsvp", "body": answer})
+    ada.post(f"/people/projects/{share}/requests", {"text": "Shall I bring a cake?"})
+    staged = ada.daemon.files.incoming(ada_space) / "cake.txt"
+    staged.write_bytes(b"flour, eggs" * 1000)
+    ada.daemon.files.ingest(ada_space, staged, "cake.txt", "made here")
+    until(lambda: olga.get(f"/spaces/{space}/records?kind=rsvp")["records"])
+    [asked] = until(lambda: olga.get(f"/spaces/{space}/records?kind=request")["records"])
+    assert asked["by"] == "member" and asked["body"]["what"] == "Shall I bring a cake?"
+    [cake] = until(lambda: olga.daemon.files.list(space))
+    assert olga.daemon.files.path(cake).read_bytes() == b"flour, eggs" * 1000
+    until(lambda: olga.standing(share)["Ada"]["state"] == "up_to_date")
+    until(lambda: ada.standing(share)["Olga"]["state"] == "up_to_date")
+    assert "last_heard" in olga.standing(share)["Ada"]
+
+    # Ada takes the event off, and the file: both go from Olga's copy.
+    ada.delete(f"/records/{seen[0]['id']}")
+    ada.delete(f"/spaces/{ada_space}/files/{ada.daemon.files.list(ada_space)[0]['id']}")
+    until(lambda: not olga.get(f"/spaces/{space}/records?kind=event")["records"])
+    until(lambda: not olga.daemon.files.list(space))
+
     listed = typed("MembersAnswer", olga.get(f"/people/projects/{share}/members"))
     assert {(typed("MemberItem", m)["name"], m["state"]) for m in listed["members"]} == {
         ("Olga", "active"),
         ("Ada", "active"),
     }
+    assert typed("ReceivedReports", ada.get(f"/people/projects/{share}/reports")) == {"items": []}
 
     # Olga removes Ada and is told, in counts, what Ada already holds; the removal reaches Ada.
-    holds = olga.store.query(
-        "SELECT COUNT(*) AS n FROM people_outbox WHERE to_fp = ? AND type = 'record' AND state = 'delivered'",
-        (ada.fp,),
-    )[0]["n"]
     removed = typed("RemoveAnswer", olga.delete(f"/people/projects/{share}/members/{ada.fp}"))
-    assert removed["holds"] == {"records": holds, "files": 0, "reports": 0} and holds >= 2
-    until(lambda: members.my_state(ada.store, share, ada.fp) == "removed")
+    assert removed["holds"] == {"records": 1, "files": 0, "reports": 0}
+    until(lambda: roster.my_state(ada.store, share, ada.fp) == "removed")
     ada.daemon.records.put(ada_space, "creator", creator("Stays", "https://youtube.example/@s"), "person")
-    assert outbox.pending(ada.store) == []  # her own writes stay in her copy now
-
-    # A later envelope from Ada is refused at Olga's door, and nothing of it lands.
-    olga.post("/people/invites", {"share_id": share, "role": "viewer", "days": 1})  # Olga listens again
-    until(lambda: olga.host is not None and olga.host.bound)
-    late = late_record(ada, share)
-    got = call(f"http://127.0.0.1:{olga.port}", "POST", delivery.INBOX_PATH, dict(late))
-    assert got.status == 403 and typed("Refusal", got.body)["error"] == "unknown_member"
-    assert "Late" not in {name for name, _ in olga.creators(space)}
-    assert not olga.store.query("SELECT 1 FROM people_log WHERE envelope_id = ?", (late["id"],))
+    time.sleep(0.3)
+    assert "Stays" not in {name for name, _ in olga.creators(space)}
+    assert [p["state"] for p in ada.get("/people/projects")["items"]] == ["removed"]
 
 
-# --- 2: by bundle files only ------------------------------------------------------------------------------
+# --- 2: by bundle files only --------------------------------------------------------------------------
 
 
 def test_the_same_flow_by_bundle_files_only_across_two_data_folders(
     people: Callable[..., Person], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     olga, ada = people("olga", overlay=False), people("ada", overlay=False)
-    names = [f"c{i}" for i in range(6)]
+    names = [f"c{i}" for i in range(30)]
     space, share = shared(olga, *names)
     made = olga.post("/people/invites", {"share_id": share, "role": "contributor", "days": 2})
     assert "reach" not in made["envelope"]["body"]  # no overlay: bundles only
-
-    # The invitation travels as a bundle file too; reading it keeps an offer and does nothing else.
-    file = olga.root / "invite.bundle"
-    file.write_bytes(bundle.export([made["envelope"]]))
-    got = typed("BundleAnswer", ada.post("/people/bundles/import", {"bundle_b64": b64(file.read_bytes())}))
-    assert (got["envelopes"], got["skipped"], got["refused"]) == (1, 0, [])
+    ada.post("/people/offers/import", {"envelope": made["envelope"]})
     [offer] = typed("OffersAnswer", ada.get("/people/offers"))["items"]
     assert typed("OfferItem", offer)["state"] == "invited" and offer["project_name"] == "Album"
     assert ada.daemon.spaces.list() == []
     ada.post(f"/people/offers/{made['invite_id']}/accept", {"name": "Ada"})
-    assert ada.outbox_states() == ["waiting"]  # never tried: it waits for a bundle, not unreachable
     carry(ada, olga)
     [card] = olga.cards()
     olga.post(f"/decisions/{card['id']}", {"verdict": "approve"})
+    assert olga.standing(share)["Ada"]["state"] == "waiting"
 
-    # The history is larger than one bundle file here: it is split, and each call takes the next part.
-    welcome = parts(olga, monkeypatch, ada.fp)
-    assert len(welcome) >= 2 and welcome[-1]["more"] is False
-    assert sum(p["envelopes"] for p in welcome) == len(names) + 2  # her welcome, the history, the roster
+    # The history is larger than one bundle file here: each call takes the next part.
+    monkeypatch.setattr(sync.export, "__kwdefaults__", {"reach": None, "limit": 9000})
+    welcome: list[Any] = []
+    while not welcome or welcome[-1]["more"]:
+        welcome.append(typed("BundleAnswer", olga.post("/people/bundles/export", {"to_fp": ada.fp})))
+        assert len(welcome) < 20 and len(unb64(welcome[-1]["bundle_b64"])) <= 9000
+    monkeypatch.undo()
+    assert len(welcome) >= 2 and olga.standing(share)["Ada"]["state"] == "handed_over"
     for part in welcome:  # read in order, each as its own file
         got = typed("BundleAnswer", ada.post("/people/bundles/import", {"bundle_b64": part["bundle_b64"]}))
         assert got["refused"] == []
-    assert members.my_state(ada.store, share, ada.fp) == "active"
+    assert roster.my_state(ada.store, share, ada.fp) == "active"
     ada_space = ada.space_of(share)
     assert {name for name, _ in ada.creators(ada_space)} == set(names)
     nothing = typed("BundleAnswer", olga.post("/people/bundles/export", {"to_fp": ada.fp}))
-    assert nothing["envelopes"] == 0 and nothing["more"] is False  # nothing waits now
+    assert "bundle_b64" not in nothing and nothing["envelopes"] == 0
 
     # Records both ways; a file read twice adds nothing.
     ada.daemon.records.put(
         ada_space, "creator", creator("Ada's find", "https://youtube.example/@ada"), "person"
     )
     sent, got = carry(ada, olga)
-    assert sent["envelopes"] == 1 and got["skipped"] == 0
+    assert sent["envelopes"] == got["envelopes"] == 1 and got["skipped"] == 0
     assert ("Ada's find", ada.fp) in olga.creators(space)
     twice = olga.post("/people/bundles/import", {"bundle_b64": sent["bundle_b64"]})
-    assert (twice["envelopes"], twice["skipped"], twice["refused"]) == (1, 1, [])
-    olga.daemon.records.put(space, "creator", creator("Second", "https://youtube.example/@two"), "person")
-    carry(olga, ada)
-    assert ("Second", olga.fp) in ada.creators(ada_space)
+    assert (twice["envelopes"], twice["skipped"], twice["refused"]) == (0, 1, [])
+    assert olga.standing(share)["Ada"]["state"] == "up_to_date"  # her bundle said what she has
 
-    # A lost bundle is made again, in parts like the first: what was handed over goes again (a second
-    # call with `again` takes the next part, not the first again), and the far side skips it all.
-    handed = olga.store.query(
-        "SELECT COUNT(*) AS n FROM people_outbox WHERE to_fp = ? AND state = 'delivered'", (ada.fp,)
-    )[0]["n"]
-    lost = parts(olga, monkeypatch, ada.fp, again=True)
-    assert len(lost) > 1 and sum(p["envelopes"] for p in lost) == handed
-    for part in lost:
-        got = ada.post("/people/bundles/import", {"bundle_b64": part["bundle_b64"]})
-        assert got["skipped"] == part["envelopes"] and got["refused"] == []
+    # A lost bundle is made again, from what she last said she has.
+    olga.daemon.records.put(space, "creator", creator("Second", "https://youtube.example/@two"), "person")
+    assert olga.post("/people/bundles/export")["envelopes"] == 1
+    lost = olga.post("/people/bundles/export", {"to_fp": ada.fp, "again": True})
+    assert lost["envelopes"] == 2  # the record, and the word that lets her in
+    ada.post("/people/bundles/import", {"bundle_b64": lost["bundle_b64"]})
+    assert ("Second", olga.fp) in ada.creators(ada_space)
 
     # Removal: the counts of what Ada holds, every record handed over in a bundle among them.
     removed = typed("RemoveAnswer", olga.delete(f"/people/projects/{share}/members/{ada.fp}"))
     assert removed["holds"]["records"] == len(names) + 1
+    ada.daemon.records.put(ada_space, "creator", creator("Late", "https://youtube.example/@l"), "person")
+    _, late = carry(ada, olga)
+    assert late["envelopes"] == 0 and "Late" not in {name for name, _ in olga.creators(space)}
     carry(olga, ada)
-    assert members.my_state(ada.store, share, ada.fp) == "removed"
-    lost = olga.post("/people/bundles/export", {"to_fp": ada.fp, "again": True})
-    assert [e["type"] for e in bundle.import_(unb64(lost["bundle_b64"]))] == ["remove"]  # nothing else
+    assert roster.my_state(ada.store, share, ada.fp) == "removed"
+    assert "bundle_b64" not in olga.post("/people/bundles/export", {})
 
-    # A later envelope from Ada, in a bundle, is refused and listed; nothing of it lands.
-    late = late_record(ada, share)
-    got = typed(
-        "BundleAnswer", olga.post("/people/bundles/import", {"bundle_b64": b64(bundle.export([late]))})
-    )
-    assert [typed("Refusal", r)["error"] for r in got["refused"]] == ["unknown_member"]
-    assert "Late" not in {name for name, _ in olga.creators(space)}
+    # What is not a bundle, or not for this computer, is said in words.
+    for raw, words in ((b"zip", "not a bundle"), (parcel.bundle([b"x" * 80]), "Nothing in this bundle")):
+        answer = ada.client.post("/people/bundles/import", json={"bundle_b64": b64(raw)})
+        assert answer.status_code == 400 and words in answer.text
 
 
-# --- 3: the inbox -------------------------------------------------------------------------------------------
+# --- 3: the inbox -------------------------------------------------------------------------------------
 
 
-def test_the_inbox_needs_no_device_token_or_grant_only_a_members_signature(
+def test_the_inbox_needs_no_device_token_or_grant_only_a_parcel_someone_in_can_have_made(
     people: Callable[..., Person],
 ) -> None:
     olga, ada = people("olga"), people("ada", overlay=False)
@@ -378,48 +355,50 @@ def test_the_inbox_needs_no_device_token_or_grant_only_a_members_signature(
     olga.post("/people/invites", {"share_id": share, "role": "viewer"})  # an invitation out: she listens
     until(lambda: olga.host is not None and olga.host.bound)
     assert olga.host.registry.rows() == []  # no device paired, so no device token or grant exists
-    inbox = f"http://127.0.0.1:{olga.port}"
+
+    def going() -> bytes:
+        streams.publish_all(ada.daemon)
+        made = sync.compose(ada.daemon, share, olga.fp, 1_000_000, straight=True)
+        assert made is not None
+        return made.sealed
 
     ada.daemon.records.put(
         ada.space_of(share), "creator", creator("Ada", "https://youtube.example/@a"), "person"
     )
-    [(_, env)] = outbox.pending(ada.store)
-    got = call(inbox, "POST", delivery.INBOX_PATH, dict(env))
-    assert got.status == 200 and typed("InboxAnswer", got.body) == {"ok": True, "result": "accepted"}
+    got = knock(olga, {"parcel": b64(going())})
+    assert got.status == 200 and typed("InboxAnswer", got.body)["ok"] is True
     assert ("Ada", ada.fp) in olga.creators(space)
-    again = call(inbox, "POST", delivery.INBOX_PATH, dict(env))
-    assert again.status == 200 and again.body["result"] == "skipped"
+    back = inbound.receive(ada.daemon, unb64(got.body["parcel"]))  # and her answer came with it
+    assert isinstance(back, inbound.Received)
+    assert ada.standing(share)["Olga"]["state"] == "up_to_date"
 
-    forged: dict[str, Any] = {**late_record(ada, share, "Forged")}
-    forged["body"] = {**forged["body"], "key": "https://youtube.example/@other"}  # changed after signing
-    unsigned = {k: v for k, v in late_record(ada, share, "Unsigned").items() if k != "sig"}
-    stranger = envelope.make(Keys(b"\x01" * 32), type="record", share_id=share, seq=1, body=env["body"])
-    for sent, status, error in (
-        (forged, 400, "bad_signature"),
-        (unsigned, 400, "bad_signature"),
-        (dict(stranger), 403, "unknown_member"),
+    stranger = Keys(b"\x01" * 32)
+    parts: dict[str, Any] = {"have": {}, "want": [], "envelopes": [], "refused": [], "pieces": []}
+    from_stranger = parcel.seal(stranger, olga.fp, olga.keys.public_b64, share, **parts, extra={})
+    in_her_name = parcel.unseal(olga.keys, going())
+    assert in_her_name is not None
+    forged = envelope.canonical({**in_her_name[0], "sig": stranger.sign(b"x")})
+    again = seal_for(olga.keys.public_b64, b"AP2\n" + len(forged).to_bytes(4, "big") + forged)
+    for body, status, error in (
+        ({"parcel": b64(from_stranger)}, 403, "unknown_member"),
+        ({"parcel": b64(again)}, 400, "bad_signature"),
+        ({"parcel": b64(b"x" * 200)}, 403, "unknown_member"),
+        ({"parcel": 7}, 400, "bad_signature"),
+        ({}, 400, "bad_signature"),
     ):
-        got = call(inbox, "POST", delivery.INBOX_PATH, sent)
+        got = knock(olga, body)
         assert (got.status, typed("Refusal", got.body)["error"]) == (status, error), got
-    assert {name for name, _ in olga.creators(space)} == {"Ada"}
 
-    # An invitation is read in the app, never pushed into one: refused, and no offer is kept.
-    pushed = typed("InviteAnswer", olga.post("/people/invites", {"share_id": share, "role": "viewer"}))
-    got = call(inbox, "POST", delivery.INBOX_PATH, dict(pushed["envelope"]))
-    assert (got.status, got.body["error"]) == (403, "unknown_member")
-    assert members.offers(olga.store) == []
-
-    # A body over the envelope's bound is read (bounded) before the answer, so the answer reaches
-    # the caller: too large.
-    big = json.dumps({"pad": "x" * (ENVELOPE_MAX_BYTES + 10_000)}).encode("utf-8")
-    got = call(inbox, "POST", delivery.INBOX_PATH, raw=big, timeout=30)
+    # A body over the bound is read (bounded) before the answer, so the answer reaches the caller.
+    big = json.dumps({"parcel": "x" * (delivery.BODY_MAX_BYTES + 10_000)}).encode("utf-8")
+    got = call(f"http://127.0.0.1:{olga.port}", "POST", delivery.INBOX_PATH, raw=big, timeout=30)
     assert got.status == 413 and got.body == envelope.refuse("too_large")
 
 
-# --- 5: could not reach, told apart from refused ------------------------------------------------------------
+# --- 5: could not reach, told apart from refused --------------------------------------------------------
 
 
-def test_the_outbox_tells_could_not_reach_from_refused(people: Callable[..., Person]) -> None:
+def test_the_status_tells_could_not_reach_from_refused(people: Callable[..., Person]) -> None:
     olga, ada = people("olga"), people("ada")
     assert ada.host is not None
     ada.host.beacon = True  # her listener is up, though she shares nothing with anyone
@@ -437,16 +416,11 @@ def test_the_outbox_tells_could_not_reach_from_refused(people: Callable[..., Per
         )
     olga.daemon.records.put(space, "creator", creator("Lumen", "https://youtube.example/@l"), "person")
 
-    until(lambda: set(olga.outbox_states()) == {"unreachable", "refused"})
-    assert olga.outbox_states(nobody.fingerprint) == ["unreachable"]
-    assert olga.outbox_states(ada.fp) == ["refused"]
-    kept = olga.store.query("SELECT to_fp, state, error FROM people_outbox ORDER BY to_fp")
-    errors = {r["to_fp"]: (r["state"], r["error"]) for r in kept}
-    assert errors[ada.fp] == ("refused", "unknown_member")  # her door's own word: she shares nothing
-    assert errors[nobody.fingerprint][0] == "waiting"  # still to be sent; tried again, or by bundle
-    out = olga.post("/people/bundles/export", {})
-    assert out["envelopes"] == 1  # the unreachable one travels in a bundle; the refused one does not
-    assert set(olga.outbox_states()) == {"delivered", "refused"}
+    until(lambda: olga.standing(share)["Xu"]["state"] == "unreachable")
+    until(lambda: olga.standing(share)["Ada"]["state"] == "refused")
+    assert olga.standing(share)["Ada"]["why"] == "unknown_member"  # her door's own word
+    out = olga.post("/people/bundles/export", {"to_fp": nobody.fingerprint})
+    assert out["envelopes"] >= 1  # who cannot be reached is still given a bundle
 
 
 # --- 6: the command line -----------------------------------------------------------------------------------
@@ -469,36 +443,60 @@ def test_the_command_line_runs_self_export_and_import_against_the_routes(
     code, said = run(olga, "share", space, "--name", "Olga")
     share = said.strip()
     assert code == 0 and share.startswith("shr_")
-    invitation = tmp_path / "invite.bundle"
-    code, said = run(olga, "invite", share, "--role", "viewer", "--days", "2", "--out", str(invitation))
+    invitation = tmp_path / "invite.txt"
+    code, said = run(olga, "invite", share, "--days", "2", "--out", str(invitation))
     assert code == 0 and invitation.is_file()
+    assert "inv_" in run(olga, "invites")[1]
     code, said = run(ada, "import", str(invitation))
-    [offer] = members.offers(ada.store)
+    [offer] = members.offers(ada.store, ada.fp)
     assert code == 0 and offer["invite_id"] in said and olga.keys.code in said
     code, said = run(ada, "accept", offer["invite_id"], "--name", "Ada")
     assert code == 0
-    yes = tmp_path / "yes.bundle"
+    yes, welcome, news = (tmp_path / f"{n}.bundle" for n in ("yes", "welcome", "news"))
     code, said = run(ada, "export", "--out", str(yes))
-    assert code == 0 and "1 written" in said
-    code, said = run(olga, "import", str(yes))
-    assert code == 0 and "1 read" in said
+    assert code == 0 and str(yes) in said
+    assert run(olga, "import", str(yes))[0] == 0
     [card] = olga.cards()
     olga.post(f"/decisions/{card['id']}", {"verdict": "approve"})
-    welcome = tmp_path / "welcome.bundle"
+    assert run(olga, "event", space, "Dinner", "2027-05-01", "--place", "The boathouse")[0] == 0
     assert run(olga, "export", "--to", ada.fp, "--out", str(welcome))[0] == 0
-    assert run(ada, "import", str(welcome))[0] == 0
-    assert members.my_state(ada.store, share, ada.fp) == "active"
-    code, said = run(olga, "outbox")
-    assert code == 0 and "delivered" in said
+    code, said = run(ada, "import", str(welcome))
+    assert code == 0 and "0 refused" in said
+    assert roster.my_state(ada.store, share, ada.fp) == "active"
+
+    here = ada.space_of(share)
+    code, said = run(ada, "list", here, "--kind", "event")
+    assert code == 0 and "The boathouse" in said
+    key = said.split("[", 1)[1].split("]")[0]
+    assert run(ada, "rsvp", here, key, "yes")[0] == 0
+    assert run(ada, "note", here, "Cake", "I bring one")[0] == 0
+    assert run(ada, "ask", share, "Is there a fridge?")[0] == 0
+    code, said = run(ada, "status")
+    assert code == 0 and "Album (Olga's, you are active)" in said and "Olga (contributor)" in said
+    assert run(ada, "export", "--out", str(news))[0] == 0 and run(olga, "import", str(news))[0] == 0
+    code, said = run(olga, "list", space)
+    for words in ("answer: yes", "I bring one", "Is there a fridge?"):
+        assert words in said
+    dinner = next(line for line in said.splitlines() if " event " in line).split()[0]
+    assert run(olga, "delete", dinner)[0] == 0
+    assert "up to date" not in run(olga, "status")[1]
+    assert run(olga, "export", "--out", str(news))[0] == 0 and run(ada, "import", str(news))[0] == 0
+    assert run(ada, "list", here, "--kind", "event")[1].strip() == "No records."
     code, said = run(olga, "export", "--out", str(tmp_path / "none.bundle"))
-    assert code == 0 and "Nothing waits" in said
+    assert code == 0 and "Nothing waits" in said and not (tmp_path / "none.bundle").exists()
+    assert "No reports" in run(ada, "reports", share)[1]
+    assert ada.fp in run(olga, "members", share)[1]
+    assert run(ada, "leave", share)[0] == 0
 
     # A refusal is said in the daemon's words, with exit 1; a forged file is refused, not read.
     forged = json.loads(invitation.read_text(encoding="utf-8"))
-    forged["envelopes"][0]["body"]["project_name"] = "Something else"
+    forged["body"]["project_name"] = "Something else"
     invitation.write_text(json.dumps(forged), encoding="utf-8")
     code, said = run(ada, "import", str(invitation))
     assert code == 1 and envelope.REASONS["bad_signature"] in said
+    invitation.write_bytes(b"a letter")
+    code, said = run(ada, "import", str(invitation))
+    assert code == 1 and "not a bundle or an invitation" in said
 
 
 def test_the_command_line_finds_the_daemon_by_its_handshake_and_never_prints_the_token(
@@ -539,9 +537,8 @@ def test_nothing_shared_keeps_the_listener_down_and_mints_no_key(tmp_path: Path)
         create_app(daemon, TOKEN)
         assert delivery.deliverer_of(daemon) is not None
         assert daemon.peers.wanted() is False
-        stranger = envelope.make(Keys(b"\x03" * 32), type="record", share_id="shr_0", seq=1, body={})
-        knock = PeerRequest("POST", delivery.INBOX_PATH, body=dict(stranger), client="127.0.0.1")
-        assert delivery.inbox(daemon, knock) == (403, envelope.refuse("unknown_member"))
+        request = PeerRequest("POST", delivery.INBOX_PATH, body={"parcel": "AAAA"}, client="127.0.0.1")
+        assert delivery.inbox(daemon, request) == (403, envelope.refuse("unknown_member"))
         assert not (tmp_path / "d" / "people").exists()  # nobody asked for the key
     finally:
         daemon.store.close()

@@ -50,16 +50,16 @@ TOOLS: dict[str, dict[str, Any]] = {
             "name": "record_put",
             "description": "Keep a record in this project: a new one, or a new revision of one with the "
             "same key. A creator or a track you found is kept at once; any other kind (thread, "
-            "agreement, file, render, release, stat, request, commitment) needs the person's "
-            "signature. Only the kinds this project keeps are accepted.",
+            "agreement, file, render, release, stat, request, commitment, event, rsvp, note) needs the "
+            "person's signature. Only the kinds this project keeps are accepted.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "kind": {"type": "string", "enum": list(KINDS), "description": "The record's kind"},
                     "key": {
                         "type": "string",
-                        "description": "Only for a thread, a request or a commitment: a short name "
-                        "for it (other kinds are keyed by their own fields)",
+                        "description": "Only for a thread, a request, a commitment, an event or a note: a "
+                        "short name for it (other kinds are keyed by their own fields)",
                     },
                     "body": {
                         "type": "object",
@@ -71,7 +71,10 @@ TOOLS: dict[str, dict[str, Any]] = {
                         "release: track_key, title, track_url, creator_channel_url, genre, credits. "
                         "stat: metric, value, measured_at, unit. request: asked_by, what, "
                         "received_at, status (open|done|declined), due. commitment: promised_by, "
-                        "promised_to, what, made_at, status (open|kept|released), source, due.",
+                        "promised_to, what, made_at, status (open|kept|released), source, due. event: title, "
+                        "starts_at, ends_at, status (planned|confirmed|cancelled), place, note, files. "
+                        "rsvp: event_key (the event's key), answer (yes|no|maybe), note: the person's own "
+                        "answer, never someone else's. note: title, text, tags, url, files.",
                     },
                 },
                 "required": ["kind", "body"],
@@ -148,6 +151,9 @@ LOOKED: dict[str, str] = {
     "stat": "Looked through the channel's readings",
     "request": "Looked through what people asked for",
     "commitment": "Looked through the promises",
+    "event": "Looked through the calendar",
+    "rsvp": "Looked through who is coming",
+    "note": "Looked through the notes",
 }
 LOOKED_ALL = "Looked through what the project keeps"
 
@@ -197,6 +203,14 @@ def label_of(daemon: Daemon, space_id: str, kind: RecordKind, key: str, body: di
         due = f", due {body['due']}" if body.get("due") else ""
         who = f"{body['promised_by']} to {body['promised_to']}"
         what = f"promise by {who}: {body['what']} ({body['status']}{due})"
+    elif kind == "event":
+        place = f", {body['place']}" if body.get("place") else ""
+        what = f"event {body['title']} on {body['starts_at']}{place} ({body['status']})"
+    elif kind == "rsvp":
+        event = _name_of(daemon, space_id, "event", body["event_key"], "title")
+        what = f"your answer to {event}: {body['answer']}"
+    elif kind == "note":
+        what = f"note {body['title']}"
     else:
         what = f"{body['metric']} {body['value']:g} at {body['measured_at']}"
     return _short(f"Keep: {what}", LABEL_MAX)

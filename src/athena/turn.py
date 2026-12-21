@@ -59,6 +59,7 @@ from athena.contracts import (
 from athena.engine import Engine, EngineError, McpAccess, TextDelta, ToolCall
 from athena.errors import ApiError
 from athena.memory import Source
+from athena.people import roster
 from athena.records import actions as records
 from athena.report import chat as report_parts
 from athena.spaces import normalise_origin
@@ -294,6 +295,8 @@ def _frame(
     if space_id != "":
         space = daemon.spaces.get(space_id)
         parts.append(f"## Project: {space['name']}")
+        if shared := roster.about(daemon, space_id):  # ADR 0070: who else keeps this project
+            parts.append(shared)
         if space["brief"]:
             parts.append(space["brief"])
         if space["apps"]:

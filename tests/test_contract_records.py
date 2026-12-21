@@ -22,6 +22,8 @@ ENUMS = (
     "BlockMade",
     "ReportSaved",
     "PatternFit",
+    "EventStatus",
+    "RsvpAnswer",
 )
 SHAPES = (
     "CreatorBody",
@@ -32,6 +34,9 @@ SHAPES = (
     "RenderBody",
     "ReleaseBody",
     "StatBody",
+    "EventBody",
+    "RsvpBody",
+    "NoteBody",
     "Money",
     "RecordOrigin",
     "RecordItem",

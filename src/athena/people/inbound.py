@@ -1,440 +1,453 @@
-"""The one door for envelopes from other people (ADR 0066).
+"""The one door for what other people's Athenas send (ADR 0066, ADR 0070).
 
-In this order: shape and size, the author's key, the signature, authority, ``log.admit``, then each
-envelope the log says is ready is applied, in order, by its type's handler in ``HANDLERS``. An
-envelope already logged is skipped once its signature holds, so a bundle carried twice changes
-nothing.
+``receive`` takes a sealed parcel, however it came. In this order: it opens with this install's key; it
+is proven to be from who it says, by the key the roster, the yes it carries or the invitation this
+install answered gives; what the sender may say follows from who they are here, never from the parcel.
 
-Which key: an ``invite`` is verified with its body's ``owner_pub`` and an ``accept`` with its body's
-``pub`` (each must hash to the author's fingerprint); a newcomer's welcome with the ``owner_pub`` of the
-invitation this install said yes to; everything else with its author's key from the roster. An author
-not on the roster is ``unknown_member``.
+- **On the owner's side** a yes is taken from anyone who holds an invitation; everything else only from
+  someone who is in. Each envelope is judged by its author's role now, and the verdict goes to every
+  other copy with it.
+- **On a member's side** only the owner is heard, and the owner's verdict stands: a copy that judged for
+  itself would judge by a roster that has moved on since, and drift.
 
-Authority comes from the verified author and the stored roster, never from the payload: a body that
-names another share, or any space, is ``wrong_project``. Only the owner sends ``OWNER_ONLY`` types; a
-viewer adds nothing; someone removed, gone or not yet let in is ``unknown_member``; a type with no
-handler is ``not_allowed``. A closed project takes no new contribution and no new person (``closed``,
-ADR 0060), but still hears who left or was removed.
+An envelope takes effect in its author's order, once, and in the same transaction as its place in the
+log: a crash between two leaves both undone. They are taken in batches, since one transaction each costs
+more than all the rest. When something unexpected breaks a batch it is taken again one by one, so what
+is wrong with one envelope never costs another. A fault of this computer (a full disk, a locked file)
+stops the parcel instead: nothing after it is placed, so it is all sent again.
 
-What is logged: a malformed envelope, one from someone not on the roster or not in any more, and a bad
-signature never are, so they take no seq. One signed by someone on the roster and refused for what it
-asks (``not_allowed``, ``closed``) is logged ``refused``: it holds its seq, so the author's later
-envelopes are not held behind it, and it is never applied. The owner passes it on unchanged, and it
-goes to newcomers in the history, so no stream has a gap anywhere; each door judges it again against
-its own roster and logs it ``refused`` when it refuses it.
-
-Seq: an invite, an accept and a newcomer's welcome are 0, outside the author's stream; everything
-else, the roster welcome included, is 1 or more.
-
-A newcomer's welcome is not held back: verified with the offer's key, its roster is taken and its
-project made and linked, and this side counts itself ``pending`` while the history arrives behind it,
-each envelope on its own through this door. While pending, the history of someone since removed or
-gone is taken too (the owner applied it while they were in); the owner's roster welcome, which comes
-after the history, makes this side ``active`` and ends that.
-
-A handler may refuse what an envelope asks when it comes to apply it (a record its kind's rules refuse
-here, a file whose bytes are not what it says): the envelope is then logged ``refused`` in its place,
-holding its seq, passed on like any refusal, and the door answers ``not_allowed`` with the handler's
-detail. Nothing of it is applied.
-
-An envelope held for a gap was checked when it arrived. When the gap fills, it is checked again: one
-whose author left or was removed since is logged ``set_aside``, and one the project no longer takes
-(closed since) ``refused`` and passed on; neither is applied. Two envelopes take
-effect even while they wait behind a gap, since nothing after them in that stream can depend on them:
-a member's ``leave`` (what they wrote before it still counts when it arrives), and the owner's
-``remove`` naming this side (the owner stopped sending, so the gap before it never fills).
+One this side cannot prove, or whose author it does not know, is not placed: it is no one's word.
 """
 
 from __future__ import annotations
 
+import sqlite3
 import threading
-from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Any, cast
 
-from athena import admission
 from athena.errors import ApiError
-from athena.people import apply, envelope, log, members, streams
-from athena.people.envelope import refuse
-from athena.people.keys import Keys
-from athena.people.wire import OWNER_ONLY, Envelope, EnvelopeType, MemberView, Refusal, Role
-from athena.store import Store
+from athena.people import apply, blobs, envelope, links, log, members, parcel, roster, streams, write
+from athena.people.envelope import BROKEN, MALFORMED, refuse
+from athena.people.wire import CEREMONY, CONTENT, OWNER_ONLY, Envelope, Parcel, Refusal
 
 if TYPE_CHECKING:
-    import sqlite3
-
     from athena.app import Daemon
 
-MALFORMED = "malformed"
-#: What a viewer may not send: anything that adds to the project.
-CONTENT: frozenset[str] = frozenset({"record", "file", "request_note"})
-#: What a closed project no longer takes: new contributions, and a new person.
-CLOSED_REFUSES: frozenset[str] = frozenset({"record", "file", "report", "request_note", "accept"})
-#: Refusals of a roster member's signed envelope for what it asks: logged, holding the seq.
-HOLDS_SEQ: frozenset[str] = frozenset({"not_allowed", "closed"})
-_CEREMONY = ("invite", "accept")
-
-
-@dataclass(frozen=True)
-class Ctx:
-    """What the door works with: the daemon (gate, spaces, admission) and this install's key."""
-
-    daemon: Daemon
-    keys: Keys
-
-
-@dataclass(frozen=True)
-class Scope:
-    """Where a verified envelope lands, derived from its author and the roster, never from its body."""
-
-    share_id: str
-    space_id: str
-    author_fp: str
-    author_role: Role | Literal["owner"]
-
-
-#: What a handler does with an envelope that passed the door: None once it took effect, or the refusal of
-#: what it asks when it cannot take effect here (``_apply`` logs it ``refused`` and passes it on).
-Apply = Callable[[Store, Ctx, Envelope, Scope], "Refusal | None"]
-
-
-def _any_body(_body: dict[str, Any]) -> bool:
-    return True
-
-
-@dataclass(frozen=True)
-class Handler:
-    """What one envelope type does once it passed the door. ``body_ok`` is checked before the log
-    takes it, so a malformed body is refused, not logged."""
-
-    apply: Apply
-    body_ok: Callable[[dict[str, Any]], bool] = _any_body
+BATCH = 100
+_DISK = threading.Lock()  # one parcel's pieces at a time: two would interleave in one file
 
 
 @dataclass
-class ReceiveResult:
-    status: Literal["accepted", "held", "skipped"]
-    applied: list[str] = field(default_factory=list)  # envelope ids applied now, in order
-    # released from a hold and not applied: their author left or was removed, the project closed, or
-    # their handler refused what they ask
-    set_aside: list[str] = field(default_factory=list)
-    # the arriving envelope's own handler refused what it asks (``receive`` answers this refusal)
-    refusal: Refusal | None = None
+class Received:
+    """What a parcel did."""
+
+    share_id: str = ""
+    sender: str = ""
+    placed: int = 0
+    skipped: int = 0
+    held: int = 0
+    files: int = 0  # completed
+    grew: bool = False  # bytes of a file arrived
+    refused: list[Refusal] = field(default_factory=list)
 
 
-@dataclass(frozen=True)
-class _Key:
-    pub: str
-    project: sqlite3.Row | None
-    author: sqlite3.Row | None = None
-    offer: sqlite3.Row | None = None
+def receive(daemon: Daemon, sealed: bytes) -> Received | Refusal | None:
+    """One sealed parcel through the door. None when it was not sealed for this install."""
+    keys = roster.keys_for(daemon)
+    opened = parcel.unseal(keys, sealed)
+    if opened is None:
+        return None
+    p, raw = opened
+    store, share_id, sender = daemon.store, p["share_id"], p["sender"]
+    row = roster.project(store, share_id)
+    pub = _pub(daemon, p, row)
+    if not isinstance(pub, str):
+        return pub
+    if not parcel.proven(p, raw, pub):
+        return refuse("bad_signature")
+    links.heard(store, share_id, sender)
+    done = Received(share_id, sender)
+    if row is not None and roster.owns(row):
+        refusal = _from_member(daemon, p, raw, row, done)
+    else:
+        refusal = _from_owner(daemon, p, raw, row, pub, done)
+    if refusal is not None:
+        return refusal
+    if done.placed or done.files:
+        links.nudge(store)
+    return done
 
 
-_DOOR = threading.RLock()
-
-
-def receive(store: Store, ctx: Ctx, env: object) -> Refusal | ReceiveResult:
-    """One envelope through the door: refused with a reason, or taken (applied, held or skipped)."""
-    with _DOOR:
-        if not envelope.shaped(env):
-            return refuse("bad_signature", MALFORMED)
-        e = cast(Envelope, env)
-        if (big := envelope.check_size(e)) is not None:
-            return big
-        if not _seq_fits(e):
-            return refuse("bad_signature", MALFORMED)
-        key = _key(store, e)
-        if not isinstance(key, _Key):
-            return key
-        if (bad := envelope.verify(e, key.pub)) is not None:
-            return bad
-        if store.query("SELECT 1 FROM people_log WHERE envelope_id = ?", (e["id"],)):
-            return ReceiveResult("skipped")
-        if (wrong := _payload(e)) is not None:
-            return wrong
-        if e["type"] == "invite" and key.project is None:  # an invitation for a project not here yet
-            kept = members.keep_offer(store, e)
-            return cast(Refusal, kept) if "error" in kept else ReceiveResult("accepted")
-        scope = _authority(store, ctx, e, key)
-        if not isinstance(scope, Scope):
-            if scope["error"] in HOLDS_SEQ and e["seq"] >= 1 and key.project is not None:
-                return _hold_seq(store, ctx, e, key, scope)
-            return scope
-        if e["type"] == "welcome" and e["seq"] == 0:
-            return _welcome(store, ctx, e, scope, key)
-        return _take(store, ctx, e, scope)
-
-
-def _seq_fits(e: Envelope) -> bool:
-    seq, kind = e["seq"], e["type"]
-    if kind in _CEREMONY:
-        return seq == 0
-    if kind == "welcome":
-        return seq >= 0
-    return seq >= 1
-
-
-def _key(store: Store, e: Envelope) -> _Key | Refusal:
-    kind, body = e["type"], e["body"]
-    found = members.project(store, e["share_id"])
-    author = members.member(store, e["share_id"], e["author_fp"]) if found is not None else None
-    if kind == "invite":
-        if not members.invite_body_ok(body):
-            return refuse("bad_signature", MALFORMED)
-        return _Key(str(body["owner_pub"]), found, author)
-    if kind == "accept":
-        if not members.accept_body_ok(body):
-            return refuse("bad_signature", MALFORMED)
-        return _Key(str(body["pub"]), found, author)
-    if kind == "welcome" and e["seq"] == 0 and found is None:
-        offer = members.offer_row(store, e["share_id"], e["author_fp"])
-        if offer is None:
-            return refuse("wrong_project")
-        return _Key(members.offer_pub(offer), None, offer=offer)
-    if found is None:
+def _pub(daemon: Daemon, p: Parcel, row: sqlite3.Row | None) -> str | Refusal:
+    """The key this parcel must be signed with."""
+    share_id, sender = p["share_id"], p["sender"]
+    if row is not None:
+        known = roster.member(daemon.store, share_id, sender)
+        if known is not None:
+            return str(known["pub"])
+        yes = p.get("accept")
+        if yes is None:
+            return refuse("unknown_member")
+        return str(yes["body"]["pub"]) if _yes_ok(p, yes) else refuse("bad_signature", MALFORMED)
+    offer = members.answered_offer(daemon.store, share_id)
+    if offer is None:
         return refuse("wrong_project")
-    if author is None:
-        return refuse("unknown_member")
-    return _Key(str(author["pub"]), found, author)
-
-
-def _payload(e: Envelope) -> Refusal | None:
-    """A body never says where it lands: one naming another share, or any space, is refused."""
-    body = e["body"]
-    if "space_id" in body or body.get("share_id", e["share_id"]) != e["share_id"]:
-        return refuse("wrong_project")
-    return None
-
-
-def _closed(ctx: Ctx, space_id: str) -> Refusal | None:
-    """Whether this side's copy of the project is closed (ADR 0060). Open item for the feature doc:
-    members are not told yet that a project closed. Only the owner's copy closes, so a contributor's
-    write after the close is refused there but still lands on the other members' copies when the owner
-    passes it on (a newcomer is safe: a closed project lets nobody in, and it never reopens)."""
-    try:
-        admission.admit(ctx.daemon, space_id, "it takes nothing new from the people it is shared with")
-    except ApiError as e:
-        return refuse("closed") if e.error == "space_closed" else refuse("wrong_project")
-    return None
-
-
-def _may_write(store: Store, ctx: Ctx, share_id: str, env: Envelope) -> bool:
-    """Whether the author still speaks in this share: the owner, someone in, and someone who left for
-    what they wrote before their leave. While this side is pending, the history of anyone named on the
-    roster is taken."""
-    found = members.project(store, share_id)
-    if found is not None and found["owner_fp"] == env["author_fp"]:
-        return True
-    author = members.member(store, share_id, env["author_fp"])
-    if author is None or author["state"] in ("pending", "invited"):
-        return False
-    if author["state"] == "active" or members.my_state(store, share_id, ctx.keys.fingerprint) == "pending":
-        return True
-    return author["state"] == "left" and bool(
-        store.query(
-            "SELECT 1 FROM people_log WHERE share_id = ? AND author_fp = ? AND type = 'leave' AND seq >= ?",
-            (share_id, env["author_fp"], env["seq"]),
-        )
+    return (
+        str(members.invitation(offer)["owner_pub"])
+        if offer["owner_fp"] == sender
+        else refuse("unknown_member")
     )
 
 
-def _scope(e: Envelope, project: sqlite3.Row, author: sqlite3.Row) -> Scope:
-    owner = e["author_fp"] == project["owner_fp"]
-    role = cast(Role, author["role"])
-    return Scope(e["share_id"], str(project["space_id"]), e["author_fp"], "owner" if owner else role)
+def _yes_ok(p: Parcel, yes: object) -> bool:
+    """Whether the yes in this parcel is its sender's, to this project, and whole."""
+    if not envelope.shaped(yes):
+        return False
+    e = cast(Envelope, yes)
+    return (
+        e["type"] == "accept"
+        and e["author_fp"] == p["sender"]
+        and e["share_id"] == p["share_id"]
+        and members.accept_ok(e)
+        and envelope.check(e, str(e["body"]["pub"])) is None
+    )
 
 
-def _authority(store: Store, ctx: Ctx, e: Envelope, key: _Key) -> Scope | Refusal:
-    kind = e["type"]
-    if kind == "accept":
-        return _accept(store, ctx, e, key)
-    if key.project is None:  # a newcomer's welcome: the offer said whose it may be
-        assert key.offer is not None
-        if key.offer["answered"] is None:
-            return refuse("not_allowed", "not answered here")
-        if not members.welcome_body_ok(e["body"]):
+# --- the two sides ------------------------------------------------------------------------------------------
+
+
+def _from_member(daemon: Daemon, p: Parcel, raw: bytes, row: sqlite3.Row, done: Received) -> Refusal | None:
+    store, keys = daemon.store, roster.keys_for(daemon)
+    share_id, sender = p["share_id"], p["sender"]
+    yes = p.get("accept")
+    if yes is not None:
+        if not _yes_ok(p, yes):
             return refuse("bad_signature", MALFORMED)
-        return Scope(e["share_id"], "", e["author_fp"], "owner")
-    project, author = key.project, key.author
-    if author is None:  # an invitation from someone not on the roster
-        return refuse("unknown_member")
-    owner = e["author_fp"] == project["owner_fp"]
-    if not _may_write(store, ctx, e["share_id"], e):
-        return refuse("unknown_member")
-    if kind in OWNER_ONLY and not owner:
-        return refuse("not_allowed")
-    if kind in CONTENT and not owner and author["role"] != "contributor":
-        return refuse("not_allowed")
-    handler = HANDLERS.get(kind)
-    if handler is None:
-        return refuse("not_allowed", "not taken here")
-    if not handler.body_ok(e["body"]):
-        return refuse("bad_signature", MALFORMED)
-    if kind in CLOSED_REFUSES and (shut := _closed(ctx, str(project["space_id"]))) is not None:
-        return shut
-    return _scope(e, project, author)
-
-
-def _accept(store: Store, ctx: Ctx, e: Envelope, key: _Key) -> Scope | Refusal:
-    """An accept must answer an invitation this install issued for this share, unused and unexpired,
-    and it comes to the owner only."""
-    project = key.project
-    if project is None:
-        return refuse("wrong_project")
-    if project["role_of_me"] != members.OWNER or project["owner_fp"] != ctx.keys.fingerprint:
-        return refuse("not_allowed", "only the owner lets people in")
-    issued = members.issued_invite(store, str(e["body"]["invite_id"]))
-    if issued is None or issued["share_id"] != e["share_id"]:
-        return refuse("unknown_member", "no such invitation")
-    if issued["used"] is not None:
-        return refuse("expired", "already used")
-    if members.expired(str(issued["expires"])):
-        return refuse("expired")
-    held = key.author
-    if e["author_fp"] == project["owner_fp"] or (held is not None and held["state"] in ("active", "pending")):
-        return refuse("not_allowed", "already in")
-    space_id = str(project["space_id"])
-    if (shut := _closed(ctx, space_id)) is not None:
-        return shut
-    return Scope(e["share_id"], space_id, e["author_fp"], cast(Role, issued["role"]))
-
-
-def _hold_seq(store: Store, ctx: Ctx, e: Envelope, key: _Key, refusal: Refusal) -> Refusal:
-    """A roster member's signed envelope refused for what it asks: logged ``refused`` in its place,
-    and whatever was held behind it is applied now."""
-    assert key.project is not None and key.author is not None
-    admitted = log.admit(store, e, refused=True)
-    if admitted.status == "replayed":
-        return refuse("replayed")
-    if admitted.status == "accepted":  # logged now: passed on (on the owner's side), unchanged
-        members.forward(store, e, e["author_fp"])
-    _apply(store, ctx, admitted.ready, _scope(e, key.project, key.author), ReceiveResult("accepted"), "")
-    return refusal
-
-
-def _released(store: Store, ctx: Ctx, env: Envelope, scope: Scope) -> Literal["set_aside", "refused"] | None:
-    """A held envelope checked again in its turn: its author gone since, or the project closed since."""
-    if not _may_write(store, ctx, scope.share_id, env):
-        return "set_aside"
-    if env["type"] in CLOSED_REFUSES and _closed(ctx, scope.space_id) is not None:
-        return "refused"
+        was = roster.member(store, share_id, sender)
+        if (no := members.on_accept(daemon, keys, yes)) is not None:
+            return no
+        if was is None or was["invite_id"] != yes["body"]["invite_id"]:
+            done.placed += 1  # a yes not heard before: something new came
+    if roster.my_state(store, share_id, sender) == "active":
+        _reached(daemon, p)
+        _take(daemon, p, raw, row, done)
+    _heard_have(daemon, p, row)
     return None
 
 
-def _apply(
-    store: Store, ctx: Ctx, ready: list[Envelope], scope: Scope, done: ReceiveResult, arriving: str
-) -> None:
-    """Apply what the log released, in order; each one a hold released is checked again first, and one
-    that took effect when it arrived (``_ends_now``) is not applied twice."""
-    for item in ready:
-        if item["id"] != arriving:
-            if _ends_now(ctx, item):
-                continue
-            if (verdict := _released(store, ctx, item, scope)) is not None:
-                log.settle(store, item["id"], verdict)
-                if verdict == "refused":
-                    members.forward(store, item, item["author_fp"])
-                done.set_aside.append(item["id"])
-                continue
-        refused = HANDLERS[item["type"]].apply(store, ctx, item, scope)
-        if refused is not None:  # what it asks cannot take effect here: refused in its place, seq held
-            log.settle(store, item["id"], "refused")
-            members.forward(store, item, item["author_fp"])
-            if item["id"] == arriving:
-                done.refusal = refused
-            else:
-                done.set_aside.append(item["id"])
-            continue
-        done.applied.append(item["id"])
+def _from_owner(
+    daemon: Daemon, p: Parcel, raw: bytes, row: sqlite3.Row | None, pub: str, done: Received
+) -> Refusal | None:
+    store, keys = daemon.store, roster.keys_for(daemon)
+    share_id, me = p["share_id"], keys.fingerprint
+    if row is not None and p["sender"] != row["owner_fp"]:
+        return refuse("not_allowed", "only the owner passes a project on")
+    notice = p.get("notice")
+    if notice is not None:
+        if (
+            not envelope.shaped(notice)
+            or notice["share_id"] != share_id
+            or notice["author_fp"] != p["sender"]
+            or envelope.check(notice, pub) is not None
+            or envelope.is_husk(notice)
+        ):
+            return refuse("bad_signature", MALFORMED)
+        row = _notice(daemon, notice, row, pub)
+    if row is None:
+        return None
+    if roster.my_state(store, share_id, me) == "active":
+        _reached(daemon, p)
+        _take(daemon, p, raw, row, done)
+    _heard_have(daemon, p, row)
+    return None
 
 
-def _ends_now(ctx: Ctx, e: Envelope) -> bool:
-    """A leave, or the owner's removal of this side: each takes effect while it waits behind a gap."""
-    return e["type"] == "leave" or (e["type"] == "remove" and e["body"].get("fp") == ctx.keys.fingerprint)
+def _reached(daemon: Daemon, p: Parcel) -> None:
+    if "reach" in p:
+        daemon.store.run(
+            "UPDATE people_members SET reach = ? WHERE share_id = ? AND fp = ? AND reach IS NOT ?",
+            (p["reach"], p["share_id"], p["sender"], p["reach"]),
+        )
 
 
-def _take(store: Store, ctx: Ctx, e: Envelope, scope: Scope) -> Refusal | ReceiveResult:
-    """Log a checked envelope and apply what is ready now."""
-    admitted = log.admit(store, e)
-    if admitted.status == "skipped":
-        return ReceiveResult("skipped")
-    if admitted.status == "replayed":
-        return refuse("replayed")
-    if not admitted.ready:
-        if _ends_now(ctx, e):
-            HANDLERS[e["type"]].apply(store, ctx, e, scope)
-            return ReceiveResult("held", applied=[e["id"]])
-        return ReceiveResult("held")
-    done = ReceiveResult("accepted")
-    _apply(store, ctx, admitted.ready, scope, done, e["id"])
-    return done.refusal if done.refusal is not None else done
+def _heard_have(daemon: Daemon, p: Parcel, row: sqlite3.Row) -> None:
+    """What the sender has now, asked after this parcel took effect, so both digests speak of the same."""
+    store, share_id, sender = daemon.store, p["share_id"], p["sender"]
+    have = {author: (int(v[0]), str(v[1])) for author, v in p["have"].items()}
+    with store.tx():
+        links.says(store, share_id, sender, have)
+        links.compared(store, share_id, sender, p.get("ids", {}))
+        if roster.my_state(store, share_id, sender) == "active":
+            links.wanted(store, share_id, str(row["space_id"]), sender, [(w[0], w[1]) for w in p["want"]])
+        said = links.link(store, share_id, sender).notice
+        mine = have.get(roster.keys_for(daemon).fingerprint)
+        # someone who still brings their yes has not heard the answer, whatever numbers they hold
+        if said is not None and "accept" not in p and mine is not None and mine[0] >= said["seq"]:
+            links.told(store, share_id, sender)
 
 
-def _welcome(store: Store, ctx: Ctx, e: Envelope, scope: Scope, key: _Key) -> Refusal | ReceiveResult:
-    """A newcomer's welcome: the roster taken, the project made and linked, and this side pending until
-    the history behind it has arrived and the owner's roster welcome says it is in. One for a project
-    already linked here is logged and changes nothing."""
-    me = ctx.keys.fingerprint
-    body = e["body"]
-    people = {m["fp"]: m for m in cast(list[MemberView], body["members"])}
-    mine = people.get(me)
-    if mine is None or mine["state"] != "active":
-        return refuse("not_allowed", "not for this install")
-    owner = people.get(e["author_fp"])
-    if owner is None or owner["state"] != "active":
-        return refuse("bad_signature", MALFORMED)
-    share_id = e["share_id"]
-    space_id = scope.space_id
-    if key.project is None:
-        assert key.offer is not None
+def _notice(daemon: Daemon, notice: Envelope, row: sqlite3.Row | None, pub: str) -> sqlite3.Row | None:
+    """The owner's word about this very install, ahead of its turn: in, or out. It is not logged; the
+    same envelope comes in its place in the owner's stream."""
+    store, keys = daemon.store, roster.keys_for(daemon)
+    share_id, me, body = notice["share_id"], keys.fingerprint, cast(dict[str, Any], notice["body"])
+    if notice["type"] == "remove" and apply.remove_ok(body) and body["fp"] == me:
+        with store.tx() as db:
+            if row is not None:
+                roster.on_remove(store, share_id, me, body, notice["seq"])
+            if body["why"] == "declined":
+                db.execute(
+                    "UPDATE people_offers SET declined = ? WHERE share_id = ? AND answered IS NOT NULL "
+                    "AND declined IS NULL",
+                    (notice["created"], share_id),
+                )
+                links.answered(store, share_id)
+        return row
+    if notice["type"] != "welcome" or not apply.welcome_ok(body) or body["admitted"] != me:
+        return row
+    offers = store.query(
+        "SELECT * FROM people_offers WHERE share_id = ? AND invite_id = ? AND answered IS NOT NULL",
+        (share_id, body["invite_id"]),
+    )
+    mine = next((m for m in body["members"] if m["fp"] == me), None)
+    if not offers or mine is None:
+        return row
+    with store.tx() as db:
+        if row is None:
+            space_id = daemon.spaces.create({"name": body["project_name"]})["id"]
+            offer = members.invitation(offers[0])
+            roster.link(
+                store, space_id, share_id, notice["author_fp"], str(offer["owner_name"]), mine["role"]
+            )
+            db.execute(
+                "INSERT INTO people_members (share_id, fp, name, pub, role, state, added, invite_id) "
+                "VALUES (?, ?, ?, ?, ?, 'pending', ?, ?)",
+                (
+                    share_id,
+                    me,
+                    mine["name"],
+                    keys.public_b64,
+                    mine["role"],
+                    notice["created"],
+                    body["invite_id"],
+                ),
+            )
+            db.execute(
+                "INSERT INTO people_members (share_id, fp, name, pub, role, state, added, reach) "
+                "VALUES (?, ?, ?, ?, 'contributor', 'active', ?, ?)",
+                (
+                    share_id,
+                    notice["author_fp"],
+                    offer["owner_name"],
+                    pub,
+                    notice["created"],
+                    offer.get("reach"),
+                ),
+            )
+            row = roster.project(store, share_id)
+        db.execute("UPDATE people_offers SET declined = NULL WHERE invite_id = ?", (body["invite_id"],))
+        apply.on_welcome(_copy(daemon, cast(sqlite3.Row, row)), notice)
+    return roster.project(store, share_id)
+
+
+def _copy(daemon: Daemon, row: sqlite3.Row) -> apply.Copy:
+    return apply.Copy(
+        daemon,
+        roster.keys_for(daemon),
+        str(row["share_id"]),
+        str(row["space_id"]),
+        str(row["owner_fp"]),
+        roster.owns(row),
+    )
+
+
+# --- what a parcel carries ----------------------------------------------------------------------------------
+
+
+def _take(daemon: Daemon, p: Parcel, raw: bytes, row: sqlite3.Row, done: Received) -> None:
+    copy = _copy(daemon, row)
+    with _DISK:
         try:
-            space_id = ctx.daemon.spaces.create({"name": body["project_name"]})["id"]
-        except ApiError as refused:
-            return refuse("not_allowed", refused.reason)
-        owner_name = str(members.invitation(key.offer)["owner_name"])
-        members.link(store, space_id, share_id, e["author_fp"], owner_name, mine["role"])
-        members.take_roster(store, share_id, list(people.values()), me, owner_reach=key.offer["reach"])
-        members.set_my_state(store, share_id, me, "pending")
-    return _take(store, ctx, e, Scope(share_id, space_id, e["author_fp"], "owner"))
+            with daemon.records.batch():
+                _pieces(copy, p, raw, done)
+                refused = set() if copy.owns else set(p["refused"])
+                for start in range(0, len(p["envelopes"]), BATCH):
+                    _batch(copy, p["envelopes"][start : start + BATCH], refused, done)
+                _whole(copy)
+        finally:
+            _tidy(copy, p)
+    done.files = len(copy.arrived)
 
 
-# --- the membership handlers ----------------------------------------------------------------------
+def _pieces(copy: apply.Copy, p: Parcel, raw: bytes, done: Received) -> None:
+    """The bytes this parcel carries, beside the project's downloads, before anything of it is applied:
+    writing and hashing them holds no one up."""
+    files, space_id = copy.daemon.files, copy.space_id
+    sizes = {sha: size for sha, (size, _) in links.wants(copy.daemon.store, copy.share_id).items()}
+    # bytes that were whole when this computer stopped before taking them in
+    touched = {sha for sha, size in sizes.items() if blobs.here(files, space_id, sha) >= size}
+    for env in p["envelopes"]:
+        body = env.get("body") if isinstance(env, dict) and env.get("type") == "file" else None
+        sha, size = (body.get("sha256"), body.get("size")) if isinstance(body, dict) else (None, None)
+        if isinstance(sha, str) and isinstance(size, int):
+            sizes.setdefault(sha, size)
+    at = 0
+    touched |= {sha for sha, size in sizes.items() if size == 0 and parcel.hex_ok(sha, 64)}
+    for sha, offset, length in p["pieces"]:
+        if sha in sizes:
+            done.grew = (
+                blobs.add(files, space_id, sha, sizes[sha], offset, raw[at : at + length]) or done.grew
+            )
+            touched.add(sha)
+        at += length
+    for sha in touched:
+        if (path := blobs.whole(files, space_id, sha, sizes[sha])) is not None:
+            copy.ready[sha] = path
 
 
-def _on_invite(store: Store, ctx: Ctx, env: Envelope, scope: Scope) -> None:
-    """The owner's invitation for a project already here: logged, nothing more."""
+def _whole(copy: apply.Copy) -> None:
+    """Take in the files this parcel completed that this copy knew of before, then what names them."""
+    store = copy.daemon.store
+    with store.tx():
+        for sha, (_, name) in links.wants(store, copy.share_id).items():
+            if sha in copy.ready:
+                held = store.query(
+                    "SELECT author_fp FROM people_wants WHERE share_id = ? AND sha256 = ?",
+                    (copy.share_id, sha),
+                )
+                apply.keep_file(copy, sha, name, str(held[0]["author_fp"]))
+        write.fill(copy.daemon, copy.me, copy.share_id, copy.space_id, copy.arrived)
 
 
-def _on_accept(store: Store, ctx: Ctx, env: Envelope, scope: Scope) -> None:
-    members.on_accept(store, ctx.daemon, env, scope.space_id)
+def _tidy(copy: apply.Copy, p: Parcel) -> None:
+    """Delete what a removal left, and bytes that came for no file of this project."""
+    store = copy.daemon.store
+    for path in copy.unlink:  # unless the same parcel brought it back
+        if not store.query(
+            "SELECT 1 FROM files WHERE space_id = ? AND sha256 = ?", (copy.space_id, path.name)
+        ):
+            path.unlink(missing_ok=True)
+    wanted = links.wants(store, copy.share_id)
+    for sha in {piece[0] for piece in p["pieces"]} - set(wanted):
+        blobs.drop(copy.daemon.files, copy.space_id, sha)
 
 
-def _on_welcome(store: Store, ctx: Ctx, env: Envelope, scope: Scope) -> None:
-    """A roster welcome from the owner's stream. A newcomer's welcome (seq 0) took its roster already."""
-    if env["seq"] == 0:
+def _batch(copy: apply.Copy, envelopes: list[Envelope], refused: set[str], done: Received) -> None:
+    before = (done.placed, done.skipped, done.held, len(done.refused))
+    arrived, unlink = set(copy.arrived), len(copy.unlink)
+
+    def undo() -> None:
+        done.placed, done.skipped, done.held = before[:3]
+        del done.refused[before[3] :]
+        copy.arrived = set(arrived)
+        del copy.unlink[unlink:]
+
+    try:
+        with copy.daemon.store.tx():
+            # what the person wrote here meanwhile goes first, so its version is the one they saw
+            streams.publish(copy.daemon, copy.space_id)
+            for env in envelopes:
+                _one(copy, env, refused, done)
+    except (OSError, sqlite3.Error):
+        undo()
+        raise
+    except Exception:
+        undo()
+        for env in envelopes:
+            _alone(copy, env, refused, done)
+
+
+def _alone(copy: apply.Copy, env: Envelope, refused: set[str], done: Received) -> None:
+    """One envelope in its own transaction. One that breaks its handler is undone, then placed as
+    refused, so it is never asked for again and never in the way of the next."""
+    broken = set(refused)
+    while True:
+        before = (done.placed, done.skipped, done.held, len(done.refused))
+        try:
+            with copy.daemon.store.tx():
+                _one(copy, env, broken, done)
+            return
+        except (OSError, sqlite3.Error):
+            raise
+        except _Broken as e:
+            done.placed, done.skipped, done.held = before[:3]
+            del done.refused[before[3] :]
+            broken.add(e.envelope_id)
+
+
+def _one(copy: apply.Copy, env: Envelope, refused: set[str], done: Received) -> None:
+    """Place one envelope, and every one that waited for it."""
+    store = copy.daemon.store
+    if not envelope.shaped(env):
+        done.refused.append(refuse("bad_signature", MALFORMED))
         return
-    people = cast(list[MemberView], env["body"]["members"])
-    members.take_roster(store, scope.share_id, people, ctx.keys.fingerprint)
+    if log.placed(store, env["id"]):
+        done.skipped += 1
+        return
+    if env["share_id"] != copy.share_id:
+        done.refused.append(refuse("wrong_project"))
+        return
+    author = roster.member(store, copy.share_id, env["author_fp"])
+    if author is None:
+        done.refused.append(refuse("unknown_member"))
+        return
+    if env["type"] in CEREMONY:
+        done.refused.append(refuse("not_allowed"))
+        return
+    if (bad := envelope.check(env, str(author["pub"]))) is not None:
+        done.refused.append(bad)
+        return
+    if env["seq"] > log.head(store, copy.share_id, env["author_fp"]).top + 1:
+        if log.hold(store, env, refused=env["id"] in refused):
+            done.held += 1
+        return
+    _settle(copy, env, env["id"] in refused, done)
+    while (waited := log.released(store, copy.share_id, env["author_fp"])) is not None:
+        _settle(copy, waited[0], waited[1] or waited[0]["id"] in refused, done)
 
 
-def _on_remove(store: Store, ctx: Ctx, env: Envelope, scope: Scope) -> None:
-    members.on_remove(store, scope.share_id, str(env["body"]["fp"]), ctx.keys.fingerprint)
+def _settle(copy: apply.Copy, env: Envelope, refused: bool, done: Received) -> None:
+    store = copy.daemon.store
+    no = _judge(copy, env, refused)
+    kept = apply.Kept()
+    if no is None and not envelope.is_husk(env):
+        try:
+            kept = apply.HANDLERS[env["type"]](copy, env)
+        except write.Refused as e:
+            no = refuse("not_allowed", str(e))
+        except (*BROKEN, AttributeError, ApiError) as e:  # it may have written something: undo it all
+            raise _Broken(env["id"]) from e
+    if no is not None:
+        done.refused.append(no)
+        log.place(store, envelope.husk(env), "refused")
+    else:
+        log.place(store, env if kept.words else envelope.husk(env), "applied", kept.item)
+        if env["type"] == "leave" and copy.owns:
+            members.on_leave(store, copy.keys, copy.share_id, env["author_fp"])
+        if env["type"] == "welcome" and copy.owns:
+            members.on_returned(store, copy.keys, copy.share_id, env["body"])
+    done.placed += 1
 
 
-def _on_leave(store: Store, ctx: Ctx, env: Envelope, scope: Scope) -> None:
-    """A member left: stamped left; the owner stops sending to them and passes the leave on."""
-    members.on_leave(store, scope.share_id, scope.author_fp)
-    members.forward(store, env, scope.author_fp)
+class _Broken(Exception):
+    """An envelope whose content broke its handler."""
+
+    def __init__(self, envelope_id: str) -> None:
+        super().__init__(envelope_id)
+        self.envelope_id = envelope_id
 
 
-#: One handler per envelope type taken here: membership's above, and one per row of ``streams.STREAMS``
-#: (record, file, report, request_note), whose handlers are ``people/apply.py``'s. A type with none is
-#: refused.
-HANDLERS: dict[EnvelopeType, Handler] = {
-    "invite": Handler(_on_invite, members.invite_body_ok),
-    "accept": Handler(_on_accept, members.accept_body_ok),
-    "welcome": Handler(_on_welcome, members.welcome_body_ok),
-    "remove": Handler(_on_remove, members.remove_body_ok),
-    "leave": Handler(_on_leave, members.leave_body_ok),
-    **{row.type: Handler(*apply.HANDLERS[row.type]) for row in streams.STREAMS},
-}
+def _judge(copy: apply.Copy, env: Envelope, refused: bool) -> Refusal | None:
+    """Whether the author may say this. The owner decides, and everyone else follows the owner."""
+    author, kind = env["author_fp"], env["type"]
+    if refused:
+        return refuse("not_allowed")
+    if kind in OWNER_ONLY and author != copy.owner_fp:
+        return refuse("not_allowed")
+    if not copy.owns or author == copy.me or kind not in CONTENT:
+        return None
+    who = roster.member(copy.daemon.store, copy.share_id, author)
+    if who is None or who["role"] != "contributor":
+        return refuse("not_allowed")
+    return refuse("closed") if copy.daemon.spaces.phase(copy.space_id) == "closed" else None

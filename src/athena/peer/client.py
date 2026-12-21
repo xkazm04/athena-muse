@@ -62,10 +62,11 @@ def call(
     token: str | None = None,
     timeout: float = CALL_TIMEOUT_S,
     raw: bytes | None = None,
+    max_answer: int = MAX_ANSWER_BYTES,
 ) -> CallResult:
     """One request to a peer listener at ``base_url`` (``http://host:port``). ``raw`` is a JSON body
-    already encoded, sent as it is (a person's signed envelope, whose size is counted in its own
-    compact form); ``body`` is ignored then."""
+    already encoded, sent as it is (a parcel for another person, ADR 0070); ``body`` is ignored then.
+    ``max_answer``: the most this call reads back."""
     parts = urlsplit(base_url)
     if parts.scheme != "http" or not parts.hostname:
         return CallResult(0, {}, "not an http peer url")
@@ -83,12 +84,12 @@ def call(
     try:
         connection.request(method, path, body=payload, headers=headers)
         reply = connection.getresponse()
-        raw = reply.read(MAX_ANSWER_BYTES + 1)
+        raw = reply.read(max_answer + 1)
     except (OSError, ValueError) as exc:
         return CallResult(0, {}, type(exc).__name__)
     finally:
         connection.close()
-    if len(raw) > MAX_ANSWER_BYTES:
+    if len(raw) > max_answer:
         return CallResult(reply.status, {}, "answer too large")
     try:
         decoded = json.loads(raw) if raw else {}

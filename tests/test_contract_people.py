@@ -10,7 +10,7 @@ from athena import contracts
 from athena.people import wire
 from test_contract_parity import TS, _py_keys, _ts_interface_keys, _ts_union
 
-ENUMS = ("EnvelopeType", "PeopleRole", "MemberState", "RefusalError", "OutboxState", "ReceiveStatus")
+ENUMS = ("EnvelopeType", "PeopleRole", "MemberState", "RefusalError", "SyncState")
 ANSWERS = (
     "Envelope",
     "Refusal",
@@ -24,8 +24,14 @@ ANSWERS = (
     "MembersAnswer",
     "HoldCounts",
     "RemoveAnswer",
-    "OutboxItem",
-    "OutboxAnswer",
+    "InviteItem",
+    "InvitesAnswer",
+    "PersonSync",
+    "MissingFile",
+    "SharedProject",
+    "ProjectsAnswer",
+    "ReceivedReport",
+    "ReceivedReports",
     "BundleAnswer",
     "InboxAnswer",
 )
@@ -36,6 +42,8 @@ BODIES = (
     "OfferAcceptBody",
     "BundleExportBody",
     "BundleImportBody",
+    "PeopleRequestBody",
+    "ParcelBody",
 )
 CAPS = ("INVITE_MAX_DAYS", "ENVELOPE_MAX_BYTES", "BUNDLE_MAX_BYTES", "FILE_MAX_BYTES")
 
@@ -52,7 +60,10 @@ ANSWERED: dict[tuple[str, str], str] = {
     ("GET", "people_members"): "MembersAnswer",
     ("DELETE", "people_member"): "RemoveAnswer",
     ("POST", "people_leave"): "OkAnswer",
-    ("GET", "people_outbox"): "OutboxAnswer",
+    ("GET", "people_projects"): "ProjectsAnswer",
+    ("GET", "people_invites"): "InvitesAnswer",
+    ("GET", "people_reports"): "ReceivedReports",
+    ("POST", "people_requests"): "RecordItem",
     ("POST", "people_bundle_export"): "BundleAnswer",
     ("POST", "people_bundle_import"): "BundleAnswer",
 }
@@ -61,10 +72,10 @@ ANSWERED: dict[tuple[str, str], str] = {
 def test_people_enums_match() -> None:
     for name in ENUMS:
         assert _ts_union(name) == set(typing.get_args(getattr(contracts, name))), name
-    # the outbox item's state is the outbox's states, on both sides
-    state = typing.get_type_hints(wire.OutboxItem)["state"]
-    assert set(typing.get_args(state)) == set(typing.get_args(contracts.OutboxState))
-    assert "state: OutboxState;" in TS
+    # a person's standing is the declared one, on both sides
+    state = typing.get_type_hints(wire.PersonSync)["state"]
+    assert set(typing.get_args(state)) == set(typing.get_args(contracts.SyncState))
+    assert "state: SyncState;" in TS
 
 
 def test_people_shapes_match() -> None:

@@ -14,9 +14,10 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
+from athena import admission
 from athena.app import Daemon
 from athena.browser import sites
-from athena.contracts import SignInStarted, WheelNote
+from athena.contracts import ROUTES, FileItem, SignInStarted, WheelNote
 from athena.errors import ApiError
 
 
@@ -68,6 +69,15 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             raise ApiError("unknown_ref", "no such project")
         return JSONResponse({"files": daemon.files.list(space_id)})
 
+    async def file_remove(request: Request) -> Response:
+        space_id, file_id = _space(request), str(request.path_params["file_id"])
+
+        def run() -> FileItem:
+            admission.admit(daemon, space_id, "nothing is removed from it")
+            return daemon.files.remove(space_id, file_id)
+
+        return JSONResponse(await run_in_threadpool(run))
+
     def _space(request: Request) -> str:
         space_id = str(request.path_params["id"])
         if not space_id or not daemon.spaces.exists(space_id):
@@ -106,6 +116,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/browser/done", done, methods=["POST"]),
         Route("/browser/note", note, methods=["POST"]),
         Route("/spaces/{id}/files", files, methods=["GET"]),
+        Route(ROUTES["space_file"], file_remove, methods=["DELETE"]),
         Route("/spaces/{id}/sites", site_list, methods=["GET"]),
         Route("/spaces/{id}/sites/check", site_check, methods=["POST"]),
         Route("/spaces/{id}/sites/sign_in", site_sign_in, methods=["POST"]),

@@ -75,6 +75,18 @@ Keys and writing:
 
 **Tests:** `tests/test_records_requests.py` covers the rule at the edges, the keys, the refusals, a signed promise, the report's counts and days at two times, the validator's rules for computed fields, and the default layout.
 
+## A calendar and notes
+
+Decision: [ADR 0070](../adr/0070-two-copies-say-what-they-have.md). Any project may keep three more kinds:
+
+- **`event`**: something that happens. It holds `title`, `starts_at`, `status` (planned, confirmed or cancelled), and optionally `ends_at`, `place`, `note` and `files`.
+- **`rsvp`**: one person's answer to one event: `event_key`, `answer` (yes, no or maybe), and optionally `note`. In a shared project each person has their own.
+- **`note`**: words kept for the project: `title`, `text`, and optionally `tags`, `url` and `files`.
+
+**The person writes records themselves.** `POST /spaces/{id}/records` puts one, and `DELETE /records/{id}` removes one with every revision of it. In a shared project a removal goes from everyone's copy ([People](people.md)). A signed card still keeps what Athena proposes.
+
+**Tests:** `tests/test_records_kinds.py` (each kind's rules), `tests/test_contract_records.py` (both sides of the wire), `tests/test_people_streams.py` (shared).
+
 ## Every record, not the first page
 
 Decision: [ADR 0061](../adr/0061-complete-records-and-fast-lists.md).

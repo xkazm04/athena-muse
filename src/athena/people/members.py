@@ -1,36 +1,25 @@
-"""Who is in a shared project (ADR 0066): share, invite, accept, admit, remove, leave.
-
-The owner holds the roster and is the delivery hub: a member sends only to the owner, and the owner
-passes each member's envelope on, unchanged and still signed by its author, to the other members
-(``forward``). Authority over a stream stays with its author; authority over who is in stays with the
-owner, whose ``welcome`` both lets a newcomer in and tells everyone else who is in now.
+"""How someone comes into a shared project and goes out of it (ADR 0066, ADR 0070): share, invite, accept,
+admit, remove, leave. Who is in, and what an owner's envelope does to that, is ``roster.py``.
 
 The invitation is a ceremony in four steps, and each side says yes once. The owner ``invite``s (a
 single-use, signed invitation with an expiry); the invitee ``import_offer``s it, which stores it and
 does nothing else; the invitee's ``accept_offer`` sends their key and name to the owner; the owner's
 door files a ``people_admit`` card naming the person, the role, the project and the short code to read
-aloud, and only the signed card (``admit_member``) sends anything to them. Nothing exists on the
-invitee's side until the welcome arrives (``inbound``).
+aloud, and only the signed card (``admit_member``) lets anything of the project go to them.
 
-Seq 0 marks an envelope outside the author's stream (``log``): the invite, the accept, and the
-newcomer's welcome, which carries the roster only. Each newcomer's welcome is theirs alone, so it
-never enters the stream the other members follow. Behind it the history goes to the newcomer as the
-original envelopes, one outbox row each, in (author, seq) order, each still signed by its author; then
-the roster welcome, a stream envelope, goes to every member, the newcomer included.
+Someone who left or was removed comes back the same way, over the copy they kept: what they wrote in it
+meanwhile goes out once they are in again, and they are sent what they missed. The same steps mend a
+project whose two sides disagree on who is in, which a computer put back from a backup can cause: a new
+invitation always starts over, and someone the owner already counts in is answered without a card.
 
-Each verb of a membership's life is here: create (``share``, ``invite``), read (``members``,
-``offer``), delete (``remove_member``, ``leave``, ``revoke_invite``, ``decline_offer``). Update is not
-in v1: a role is fixed by the invitation; to change it, remove the person and invite them again.
+A role is fixed by the invitation: to change it, invite the person again after removing them.
 """
 
 from __future__ import annotations
 
-import binascii
 import json
 import secrets
 import sqlite3
-import threading
-import weakref
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
 
@@ -38,8 +27,10 @@ from athena import clock
 from athena.contracts import NAME_MAX
 from athena.errors import ApiError
 from athena.gate import SetAside
-from athena.people import envelope, log, outbox
-from athena.people.keys import Keys, code_of, fingerprint_of, load_or_mint
+from athena.people import envelope, links, log, roster
+from athena.people.items import QUALIFIER
+from athena.people.keys import Keys, code_of
+from athena.people.roster import GONE, OWNER, clean_name, name_ok, pub_matches, reach_ok
 from athena.people.wire import (
     INVITE_ID_PREFIX,
     INVITE_MAX_DAYS,
@@ -48,10 +39,10 @@ from athena.people.wire import (
     Envelope,
     HoldCounts,
     InviteAnswer,
+    InviteItem,
     MemberItem,
     MembersAnswer,
     MemberState,
-    MemberView,
     OfferItem,
     Refusal,
     RemoveAnswer,
@@ -63,105 +54,13 @@ if TYPE_CHECKING:
     from athena.app import Daemon
     from athena.contracts import Card
 
-OWNER = "owner"  # people_projects.role_of_me on the owner's side; a member's is their Role
 #: What a person may do as each role, in the words of the card that lets them in.
 ROLE_WORDS: dict[str, str] = {
     "viewer": "viewer, who sees its records, files and reports",
-    "contributor": "contributor, who also adds records and files",
+    "contributor": "contributor, who also adds, changes and removes records and files",
 }
-REACH_MAX = 255  # an overlay address "host:port", stored as given
-_GONE = ("removed", "left")
-
-
-#: An invitation this install was given, on the invitee's side.
-Offer = OfferItem
-
-
-# --- the install's key ----------------------------------------------------------------------------
-
-_KEYS: weakref.WeakKeyDictionary[Store, Keys] = weakref.WeakKeyDictionary()
-_KEYS_LOCK = threading.Lock()
-
-
-def keys_for(daemon: Daemon) -> Keys:
-    """The install's signing key, unsealed or minted on first use and then held for the daemon's life
-    (with no data folder it lives in the process only, one per daemon)."""
-    with _KEYS_LOCK:
-        held = _KEYS.get(daemon.store)
-        if held is None:
-            held = _KEYS[daemon.store] = load_or_mint(daemon.data_dir)
-        return held
-
-
-# --- reading the tables ---------------------------------------------------------------------------
-
-
-def project(store: Store, share_id: str) -> sqlite3.Row | None:
-    rows = store.query("SELECT * FROM people_projects WHERE share_id = ?", (share_id,))
-    return rows[0] if rows else None
-
-
-def project_of_space(store: Store, space_id: str) -> sqlite3.Row | None:
-    rows = store.query("SELECT * FROM people_projects WHERE space_id = ?", (space_id,))
-    return rows[0] if rows else None
-
-
-def member(store: Store, share_id: str, fp: str) -> sqlite3.Row | None:
-    rows = store.query("SELECT * FROM people_members WHERE share_id = ? AND fp = ?", (share_id, fp))
-    return rows[0] if rows else None
-
-
-def issued_invite(store: Store, invite_id: str) -> sqlite3.Row | None:
-    rows = store.query("SELECT * FROM people_invites WHERE invite_id = ?", (invite_id,))
-    return rows[0] if rows else None
-
-
-def offer_row(store: Store, share_id: str, owner_fp: str) -> sqlite3.Row | None:
-    """The newest offer of this share from this owner, answered or not."""
-    rows = store.query(
-        "SELECT * FROM people_offers WHERE share_id = ? AND owner_fp = ? "
-        "ORDER BY answered IS NULL, created DESC",
-        (share_id, owner_fp),
-    )
-    return rows[0] if rows else None
-
-
-def offer_pub(row: sqlite3.Row) -> str:
-    """The owner's public key, from the signed invitation the offer keeps."""
-    return str(json.loads(row["envelope"])["body"]["owner_pub"])
-
-
-def invitation(row: sqlite3.Row) -> dict[str, Any]:
-    """The body of the signed invitation an offer keeps."""
-    return cast(dict[str, Any], json.loads(row["envelope"])["body"])
-
-
-def my_state(store: Store, share_id: str, me: str) -> str | None:
-    """This side's own state in the share: active, pending while a welcome's history arrives, removed
-    or left; None when it holds no copy."""
-    found = member(store, share_id, me)
-    return str(found["state"]) if found is not None else None
-
-
-def set_my_state(store: Store, share_id: str, me: str, state: str) -> None:
-    store.run(
-        "UPDATE people_members SET state = ?, removed = NULL WHERE share_id = ? AND fp = ?",
-        (state, share_id, me),
-    )
-
-
-def ensure_member(store: Store, keys: Keys, share_id: str) -> sqlite3.Row:
-    """The share's row when this side may still write in it; ApiError otherwise. Every write this side
-    makes in a shared project passes here first (a removed or departed member's writes stay home)."""
-    row = project(store, share_id)
-    if row is None:
-        raise ApiError("unknown_ref", "no such shared project")
-    state = my_state(store, share_id, keys.fingerprint)
-    if state == "pending":
-        raise ApiError("bad_request", "Your copy of this project is still arriving; try again shortly.")
-    if state != "active":
-        raise ApiError("bad_request", "You are no longer in this project.")
-    return row
+BAD_NAME = f"Your name is 1 to {NAME_MAX} characters on one line."
+BAD_REACH = "reach is an address like host:port"
 
 
 def expired(when: str) -> bool:
@@ -169,182 +68,59 @@ def expired(when: str) -> bool:
     return found is None or found <= clock.now()
 
 
-def _space(store: Store, space_id: str) -> sqlite3.Row | None:
-    rows = store.query("SELECT name, phase FROM spaces WHERE id = ?", (space_id,))
-    return rows[0] if rows else None
-
-
-def _project_name(store: Store, space_id: str) -> str:
-    found = _space(store, space_id)
-    return str(found["name"]) if found is not None else ""
-
-
-def _owned(store: Store, keys: Keys, share_id: str) -> sqlite3.Row:
-    """The share's row when this install owns it; ApiError otherwise."""
-    row = project(store, share_id)
-    if row is None:
-        raise ApiError("unknown_ref", "no such shared project")
-    if row["role_of_me"] != OWNER or row["owner_fp"] != keys.fingerprint:
-        raise ApiError("bad_request", "Only the project's owner can do that.")
-    return row
+def _space_name(store: Store, space_id: str) -> str:
+    rows = store.query("SELECT name FROM spaces WHERE id = ?", (space_id,))
+    return str(rows[0]["name"]) if rows else ""
 
 
 def _ensure_open(store: Store, space_id: str, doing: str) -> None:
-    found = _space(store, space_id)
-    if found is None:
+    rows = store.query("SELECT phase FROM spaces WHERE id = ?", (space_id,))
+    if not rows:
         raise ApiError("unknown_ref", "that project is not there")
-    if found["phase"] == "closed":
+    if rows[0]["phase"] == "closed":
         raise ApiError(
             "space_closed", f"This project is closed, so {doing}. A closed project can only be erased."
         )
 
 
-def _item(row: sqlite3.Row) -> MemberItem:
-    out = MemberItem(
-        fp=str(row["fp"]),
-        name=str(row["name"]),
-        role=cast(Role, row["role"]),
-        state=cast(MemberState, row["state"]),
-        added=str(row["added"]),
-    )
-    if row["removed"] is not None:
-        out["removed"] = str(row["removed"])
-    return out
-
-
-def roster(store: Store, share_id: str) -> list[MemberView]:
-    """Who a welcome names: everyone in, and anyone gone whose envelopes are in the history (a
-    newcomer verifies those with the key given here). Nobody still waiting to be let in."""
-    rows = store.query(
-        "SELECT fp, name, pub, role, state FROM people_members WHERE share_id = ? AND (state = 'active' "
-        "OR (state IN ('removed', 'left') AND fp IN (SELECT author_fp FROM people_log "
-        "WHERE share_id = ? AND seq > 0 AND state = 'applied'))) ORDER BY rowid",
-        (share_id, share_id),
-    )
-    return [
-        MemberView(
-            fp=str(r["fp"]),
-            name=str(r["name"]),
-            pub=str(r["pub"]),
-            role=cast(Role, r["role"]),
-            state=cast(MemberState, r["state"]),
-        )
-        for r in rows
-    ]
-
-
-def _active_members(store: Store, share_id: str, *, besides: tuple[str, ...]) -> list[str]:
-    marks = ",".join("?" * len(besides))
-    rows = store.query(
-        f"SELECT fp FROM people_members WHERE share_id = ? AND state = 'active' AND fp NOT IN ({marks}) "
-        "ORDER BY rowid",
-        (share_id, *besides),
-    )
-    return [str(r["fp"]) for r in rows]
-
-
-# --- bodies as they may travel --------------------------------------------------------------------
-
-
-def clean_name(raw: object) -> str | None:
-    """A person's or a project's name as it may travel: 1 to NAME_MAX characters on one line, nothing
-    unprintable. These are another person's words; a name is kept short so it cannot carry more."""
-    if not isinstance(raw, str):
-        return None
-    text = raw.strip()
-    if not text or len(text) > NAME_MAX or not text.isprintable():
-        return None
-    return text
-
-
-def _name_ok(raw: object) -> bool:
-    return clean_name(raw) == raw
-
-
-def _reach_ok(raw: object) -> bool:
-    return isinstance(raw, str) and 0 < len(raw) <= REACH_MAX and not any(c.isspace() for c in raw)
-
-
-def _pub_matches(fp: object, pub: object) -> bool:
-    if not isinstance(fp, str) or not isinstance(pub, str) or len(pub) > 100:
-        return False
-    try:
-        return fingerprint_of(pub) == fp
-    except (ValueError, binascii.Error):
-        return False
+# --- shapes -----------------------------------------------------------------------------------------
 
 
 def _keys_ok(body: dict[str, Any], required: set[str], optional: set[str]) -> bool:
     return required <= set(body) <= required | optional
 
 
-def invite_body_ok(body: dict[str, Any]) -> bool:
+def _invite_id_ok(raw: object) -> bool:
+    return isinstance(raw, str) and raw.startswith(INVITE_ID_PREFIX) and len(raw) <= 40
+
+
+def invite_ok(body: dict[str, Any]) -> bool:
     return (
         _keys_ok(body, {"invite_id", "project_name", "role", "expires", "owner_name", "owner_pub"}, {"reach"})
-        and isinstance(body["invite_id"], str)
-        and body["invite_id"].startswith(INVITE_ID_PREFIX)
-        and len(body["invite_id"]) <= 40
-        and _name_ok(body["project_name"])
+        and _invite_id_ok(body["invite_id"])
+        and name_ok(body["project_name"])
         and body["role"] in ROLES
         and isinstance(body["expires"], str)
         and clock.parse_iso(body["expires"]) is not None
-        and _name_ok(body["owner_name"])
+        and name_ok(body["owner_name"])
         and isinstance(body["owner_pub"], str)
         and len(body["owner_pub"]) <= 100
-        and ("reach" not in body or _reach_ok(body["reach"]))
+        and ("reach" not in body or reach_ok(body["reach"]))
     )
 
 
-def accept_body_ok(body: dict[str, Any]) -> bool:
+def accept_ok(env: Envelope) -> bool:
+    body = env["body"]
     return (
         _keys_ok(body, {"invite_id", "name", "pub"}, {"reach"})
-        and isinstance(body["invite_id"], str)
-        and len(body["invite_id"]) <= 40
-        and _name_ok(body["name"])
-        and isinstance(body["pub"], str)
-        and len(body["pub"]) <= 100
-        and ("reach" not in body or _reach_ok(body["reach"]))
+        and _invite_id_ok(body["invite_id"])
+        and name_ok(body["name"])
+        and pub_matches(env["author_fp"], body["pub"])
+        and ("reach" not in body or reach_ok(body["reach"]))
     )
 
 
-def member_view_ok(raw: object) -> bool:
-    if not isinstance(raw, dict) or set(raw) != {"fp", "name", "pub", "role", "state"}:
-        return False
-    return (
-        _pub_matches(raw["fp"], raw["pub"])
-        and _name_ok(raw["name"])
-        and raw["role"] in ROLES
-        and raw["state"] in ("active", *_GONE)
-    )
-
-
-def welcome_body_ok(body: dict[str, Any]) -> bool:
-    """A welcome's shape: the roster only. The history travels as its own envelopes."""
-    return (
-        _keys_ok(body, {"share_id", "project_name", "role", "members"}, set())
-        and isinstance(body["share_id"], str)
-        and _name_ok(body["project_name"])
-        and body["role"] in ROLES
-        and isinstance(body["members"], list)
-        and all(member_view_ok(m) for m in body["members"])
-        and len({m["fp"] for m in body["members"]}) == len(body["members"])
-    )
-
-
-def remove_body_ok(body: dict[str, Any]) -> bool:
-    return (
-        _keys_ok(body, {"fp"}, {"reason"})
-        and isinstance(body["fp"], str)
-        and len(body["fp"]) == 64
-        and ("reason" not in body or (isinstance(body["reason"], str) and len(body["reason"]) <= 500))
-    )
-
-
-def leave_body_ok(body: dict[str, Any]) -> bool:
-    return body == {}
-
-
-# --- the owner's side ----------------------------------------------------------------------------
+# --- the owner's side -------------------------------------------------------------------------------
 
 
 def share(store: Store, keys: Keys, space_id: str, my_name: str, reach: str | None = None) -> str:
@@ -353,31 +129,24 @@ def share(store: Store, keys: Keys, space_id: str, my_name: str, reach: str | No
     from a role."""
     name = clean_name(my_name)
     if name is None:
-        raise ApiError("bad_request", f"Your name is 1 to {NAME_MAX} characters on one line.")
-    if reach is not None and not _reach_ok(reach):
-        raise ApiError("bad_request", "reach is an address like host:port")
+        raise ApiError("bad_request", BAD_NAME)
+    if reach is not None and not reach_ok(reach):
+        raise ApiError("bad_request", BAD_REACH)
     if not space_id:
         raise ApiError("bad_request", "Core is yours alone; share a project instead.")
     _ensure_open(store, space_id, "it cannot be shared")
     with store.tx() as db:
-        held = db.execute(
-            "SELECT share_id, role_of_me FROM people_projects WHERE space_id = ?", (space_id,)
-        ).fetchone()
+        held = roster.project_of_space(store, space_id)
         if held is not None:
-            if held["role_of_me"] != OWNER:
+            if not roster.owns(held):
                 raise ApiError("bad_request", "This project was shared with you; only its owner shares it.")
             return str(held["share_id"])
         share_id = SHARE_ID_PREFIX + secrets.token_hex(8)
-        now = clock.now_iso()
+        roster.link(store, space_id, share_id, keys.fingerprint, name, OWNER)
         db.execute(
-            "INSERT INTO people_projects (space_id, share_id, owner_fp, owner_name, role_of_me, created) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (space_id, share_id, keys.fingerprint, name, OWNER, now),
-        )
-        db.execute(
-            "INSERT INTO people_members (share_id, fp, name, pub, role, state, added, removed, reach) "
-            "VALUES (?, ?, ?, ?, 'contributor', 'active', ?, NULL, ?)",
-            (share_id, keys.fingerprint, name, keys.public_b64, now, reach),
+            "INSERT INTO people_members (share_id, fp, name, pub, role, state, added, reach) "
+            "VALUES (?, ?, ?, ?, 'contributor', 'active', ?, ?)",
+            (share_id, keys.fingerprint, name, keys.public_b64, clock.now_iso(), reach),
         )
     return share_id
 
@@ -387,20 +156,20 @@ def invite(
 ) -> InviteAnswer:
     """A single-use invitation, signed, for ``days`` (1 to INVITE_MAX_DAYS). It travels by any channel
     as it is; it names no one, so whoever brings it back is shown on the card before anything leaves."""
-    row = _owned(store, keys, share_id)
+    row = roster.ensure_owned(store, keys, share_id)
     if role not in ROLES:
         raise ApiError("bad_request", "role must be viewer or contributor")
     if not isinstance(days, int) or isinstance(days, bool) or not 1 <= days <= INVITE_MAX_DAYS:
         raise ApiError("bad_request", f"An invitation lasts 1 to {INVITE_MAX_DAYS} days.")
-    if reach is not None and not _reach_ok(reach):
-        raise ApiError("bad_request", "reach is an address like host:port")
+    if reach is not None and not reach_ok(reach):
+        raise ApiError("bad_request", BAD_REACH)
     space_id = str(row["space_id"])
     _ensure_open(store, space_id, "nobody new is invited to it")
     invite_id = clock.mint(INVITE_ID_PREFIX)
     expires = clock.iso(clock.now() + timedelta(days=days))
     body: dict[str, object] = {
         "invite_id": invite_id,
-        "project_name": _project_name(store, space_id),
+        "project_name": _space_name(store, space_id),
         "role": role,
         "expires": expires,
         "owner_name": str(row["owner_name"]),
@@ -410,96 +179,149 @@ def invite(
         body["reach"] = reach
     env = envelope.make(keys, type="invite", share_id=share_id, seq=0, body=body)
     store.run(
-        "INSERT INTO people_invites (invite_id, share_id, role, expires, used, created) "
-        "VALUES (?, ?, ?, ?, NULL, ?)",
-        (invite_id, share_id, role, expires, clock.now_iso()),
+        "INSERT INTO people_invites (invite_id, share_id, role, expires, created, reach) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (invite_id, share_id, role, expires, clock.now_iso(), reach),
     )
     return InviteAnswer(invite_id=invite_id, share_id=share_id, expires=expires, envelope=env)
 
 
+def invites(store: Store) -> list[InviteItem]:
+    """The invitations of yours nobody used, that still could be, newest first."""
+    rows = store.query(
+        "SELECT * FROM people_invites WHERE used IS NULL AND expires > ? ORDER BY rowid DESC",
+        (clock.now_iso(),),
+    )
+    return [
+        InviteItem(
+            invite_id=str(r["invite_id"]),
+            share_id=str(r["share_id"]),
+            role=cast(Role, r["role"]),
+            expires=str(r["expires"]),
+            created=str(r["created"]),
+        )
+        for r in rows
+    ]
+
+
+def _issued(store: Store, invite_id: str) -> sqlite3.Row | None:
+    rows = store.query("SELECT * FROM people_invites WHERE invite_id = ?", (invite_id,))
+    return rows[0] if rows else None
+
+
 def revoke_invite(store: Store, keys: Keys, invite_id: str) -> None:
-    """An unused invitation can no longer be used; an accept that brings it back has run out."""
-    row = issued_invite(store, invite_id)
+    """An unused invitation can no longer be used; a yes that brings it back has run out."""
+    row = _issued(store, invite_id)
     if row is None:
         raise ApiError("unknown_ref", "no such invitation")
-    _owned(store, keys, str(row["share_id"]))
+    roster.ensure_owned(store, keys, str(row["share_id"]))
     if row["used"] is not None:
         raise ApiError("bad_request", "This invitation was already used or withdrawn.")
-    store.run(
-        "UPDATE people_invites SET used = ? WHERE invite_id = ? AND used IS NULL",
-        (clock.now_iso(), invite_id),
-    )
+    store.run("UPDATE people_invites SET used = ? WHERE invite_id = ?", (clock.now_iso(), invite_id))
 
 
-def on_accept(store: Store, daemon: Daemon, env: Envelope, space_id: str) -> Card | None:
-    """An accept that passed the door: the invitation is used, the person waits as ``pending``, and a
-    ``people_admit`` card asks the owner. Nothing is sent to them until the card is signed."""
-    body = env["body"]
-    fp = env["author_fp"]
+def on_accept(daemon: Daemon, keys: Keys, env: Envelope) -> Refusal | None:
+    """A yes that came to this door, proven to be its author's: the invitation is used, the person waits
+    as ``pending``, and a ``people_admit`` card asks the owner. Nothing goes to them until it is signed.
+    The same yes again (each parcel of theirs carries it until they are answered) changes nothing."""
+    store = daemon.store
+    share_id, fp, body = env["share_id"], env["author_fp"], env["body"]
+    row = roster.project(store, share_id)
+    if row is None:
+        return envelope.refuse("wrong_project")
+    if not roster.owns(row):
+        return envelope.refuse("not_allowed", "only the owner lets people in")
+    invite_id = str(body["invite_id"])
+    held = roster.member(store, share_id, fp)
+    if held is not None and held["invite_id"] == invite_id:
+        if held["state"] == "active":  # they still ask, so they have not heard they are in
+            store.run("UPDATE people_links SET notice_out = 0 WHERE share_id = ? AND fp = ?", (share_id, fp))
+        return None
+    issued = _issued(store, invite_id)
+    if issued is None or issued["share_id"] != share_id:
+        return envelope.refuse("unknown_member", "no such invitation")
+    if issued["used"] is not None:
+        return envelope.refuse("expired", "already used")
+    if expired(str(issued["expires"])):
+        return envelope.refuse("expired")
+    if fp == keys.fingerprint:
+        return envelope.refuse("not_allowed", "already in")
+    # Records of theirs are keyed by the first characters of their fingerprint, so no two people here may
+    # share them: a key ground out to match someone else's would write over that person's records.
+    if any(
+        str(m["fp"])[:QUALIFIER] == fp[:QUALIFIER] and m["fp"] != fp for m in roster.everyone(store, share_id)
+    ):
+        return envelope.refuse("not_allowed", "their key is too like another member's")
+    space_id = str(row["space_id"])
+    if daemon.spaces.phase(space_id) == "closed":
+        return envelope.refuse("closed")
+    now = clock.now_iso()
+    if held is not None and held["state"] in ("active", "pending"):
+        # The person the owner knows, on another invitation: their role stays the one on the owner's card.
+        with store.tx() as db:
+            db.execute("UPDATE people_invites SET used = ? WHERE invite_id = ?", (now, invite_id))
+            db.execute(
+                "UPDATE people_members SET invite_id = ? WHERE share_id = ? AND fp = ?",
+                (invite_id, share_id, fp),
+            )
+            if held["state"] == "active":
+                _welcome(store, keys, row, fp, invite_id)
+        return None
+    role = str(issued["role"])
     with store.tx() as db:
-        found = db.execute(
-            "SELECT role FROM people_invites WHERE invite_id = ? AND share_id = ? AND used IS NULL",
-            (body["invite_id"], env["share_id"]),
-        ).fetchone()
-        if found is None:  # another accept used it first
-            return None
-        now = clock.now_iso()
-        db.execute("UPDATE people_invites SET used = ? WHERE invite_id = ?", (now, body["invite_id"]))
-        db.execute(
-            "INSERT INTO people_members (share_id, fp, name, pub, role, state, added, removed, reach) "
-            "VALUES (?, ?, ?, ?, ?, 'pending', ?, NULL, ?) ON CONFLICT (share_id, fp) DO UPDATE SET "
-            "name = excluded.name, pub = excluded.pub, role = excluded.role, state = 'pending', "
-            "added = excluded.added, removed = NULL, reach = excluded.reach",
-            (env["share_id"], fp, body["name"], body["pub"], found["role"], now, body.get("reach")),
+        db.execute("UPDATE people_invites SET used = ? WHERE invite_id = ?", (now, invite_id))
+        db.execute(  # what they were told before is over: it must not answer this yes
+            "UPDATE people_links SET notice = NULL WHERE share_id = ? AND fp = ?", (share_id, fp)
         )
-    role = str(found["role"])
+        db.execute(
+            "INSERT INTO people_members (share_id, fp, name, pub, role, state, added, reach, invite_id) "
+            "VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?) ON CONFLICT (share_id, fp) DO UPDATE SET "
+            "name = excluded.name, pub = excluded.pub, role = excluded.role, state = 'pending', "
+            "added = excluded.added, removed = NULL, reach = excluded.reach, invite_id = excluded.invite_id",
+            (share_id, fp, body["name"], body["pub"], role, now, body.get("reach"), invite_id),
+        )
     code = code_of(fp)
     label = (
-        f"Let {body['name']} into {_project_name(store, space_id)} as a {ROLE_WORDS[role]}? "
+        f"Let {body['name']} into {_space_name(store, space_id)} as a {ROLE_WORDS[role]}? "
         f"First read this code with them and check they see the same: {code}"
     )
-    args = {"share_id": env["share_id"], "fp": fp, "name": body["name"], "role": role, "code": code}
-    return daemon.gate.file(space_id, "people_admit", args, label)
+    args = {"share_id": share_id, "fp": fp, "name": body["name"], "role": role, "code": code}
+    daemon.gate.file(space_id, "people_admit", args, label)
+    return None
 
 
 def admit_member(store: Store, keys: Keys, share_id: str, fp: str) -> MemberItem:
-    """Let a waiting person in (the signed ``people_admit`` card): their welcome with the roster goes
-    to them, then every envelope of the history as it is, one row each in (author, seq) order, then the
-    roster welcome to everyone in, them included. Someone already in is answered as they are and sent
-    nothing again."""
-    row = _owned(store, keys, share_id)
-    space_id = str(row["space_id"])
-    found = member(store, share_id, fp)
+    """Let a waiting person in (the signed ``people_admit`` card): the owner's stream says so to everyone,
+    and the person is sent that welcome ahead of its turn, then the project's whole history. Someone
+    already in is answered as they are."""
+    row = roster.ensure_owned(store, keys, share_id)
+    found = roster.member(store, share_id, fp)
     if found is None or found["state"] not in ("pending", "active"):
         raise ApiError("bad_request", "That person is no longer waiting to join.")
     if found["state"] == "active":
-        return _item(found)
+        return roster.item(found)
+    space_id = str(row["space_id"])
     _ensure_open(store, space_id, "nobody new is let in")
-    role = str(found["role"])
-    name = _project_name(store, space_id)
     with store.tx() as db:
         db.execute(
-            "UPDATE people_members SET state = 'active', added = ? WHERE share_id = ? AND fp = ?",
-            (clock.now_iso(), share_id, fp),
+            "UPDATE people_members SET state = 'active', added = ?, rank = ? WHERE share_id = ? AND fp = ?",
+            (clock.now_iso(), log.head(store, share_id, keys.fingerprint).top + 1, share_id, fp),
         )
-        body: dict[str, object] = {
-            "share_id": share_id,
-            "project_name": name,
-            "role": role,
-            "members": cast(list[object], roster(store, share_id)),
-        }
-        theirs = envelope.make(keys, type="welcome", share_id=share_id, seq=0, body=body)
-        outbox.enqueue(store, theirs, fp)
-        for past in log.history(store, share_id):  # (author, seq) order, each as its author signed it
-            outbox.enqueue(store, past, fp)
-        seq = log.next_seq(store, share_id, keys.fingerprint)
-        everyone = envelope.make(keys, type="welcome", share_id=share_id, seq=seq, body=body)
-        log.record_own(store, everyone)
-        for other in _active_members(store, share_id, besides=(keys.fingerprint,)):
-            outbox.enqueue(store, everyone, other)
-    admitted = member(store, share_id, fp)
+        _welcome(store, keys, row, fp, str(found["invite_id"]))
+    admitted = roster.member(store, share_id, fp)
     assert admitted is not None
-    return _item(admitted)
+    return roster.item(admitted)
+
+
+def _welcome(store: Store, keys: Keys, row: sqlite3.Row, fp: str, invite_id: str) -> None:
+    share_id = str(row["share_id"])
+    body: dict[str, object] = {
+        "project_name": _space_name(store, str(row["space_id"])),
+        "members": cast(list[object], roster.view(store, share_id)),
+        "admitted": fp,
+        "invite_id": invite_id,
+    }
+    links.tell(store, share_id, fp, log.write(store, keys, share_id, "welcome", body))
 
 
 def sign(daemon: Daemon, card: Card) -> str:
@@ -507,60 +329,68 @@ def sign(daemon: Daemon, card: Card) -> str:
     erased) sets the card aside: nobody is let in."""
     args = card["args"]
     share_id, fp = str(args.get("share_id", "")), str(args.get("fp", ""))
-    found = member(daemon.store, share_id, fp)
+    found = roster.member(daemon.store, share_id, fp)
     if found is None or found["state"] not in ("pending", "active"):
         raise SetAside("That person is no longer waiting to join, so nobody was let in.")
-    item = admit_member(daemon.store, keys_for(daemon), share_id, fp)
+    item = admit_member(daemon.store, roster.keys_for(daemon), share_id, fp)
+    links.nudge(daemon.store)
     return f"{item['name']} is in the project as a {item['role']}. What it holds is on its way to them."
 
 
+def on_declined(daemon: Daemon, card: Card) -> None:
+    """The owner said no on the card: the person is no longer waiting, and is told."""
+    share_id, fp = str(card["args"].get("share_id", "")), str(card["args"].get("fp", ""))
+    found = roster.member(daemon.store, share_id, fp)
+    if found is not None and found["state"] == "pending":
+        _end(daemon.store, roster.keys_for(daemon), share_id, fp, "declined")
+        links.nudge(daemon.store)
+
+
+def _end(store: Store, keys: Keys, share_id: str, fp: str, why: str) -> None:
+    """The owner's stream says someone is no longer in, and they are told it ahead of its turn."""
+    with store.tx():
+        body: dict[str, object] = {"fp": fp, "upto": log.head(store, share_id, fp).top, "why": why}
+        env = log.write(store, keys, share_id, "remove", body)
+        roster.on_remove(store, share_id, keys.fingerprint, body, env["seq"])
+        links.stop(store, share_id, fp)
+        if why != "left":
+            links.tell(store, share_id, fp, env)
+
+
+def on_returned(store: Store, keys: Keys, share_id: str, body: dict[str, Any]) -> None:
+    """The owner's own welcome came back to an owner put back from a backup, and names someone as in whom
+    the owner has out: say again that they are out, so the later word stands in every copy too."""
+    for m in body["members"]:
+        found = roster.member(store, share_id, m["fp"])
+        if m["state"] == "active" and found is not None and found["state"] in GONE:
+            _end(store, keys, share_id, m["fp"], "left" if found["state"] == "left" else "removed")
+
+
 def remove_member(store: Store, keys: Keys, share_id: str, fp: str) -> RemoveAnswer:
-    """Stop sending to them at once (their waiting envelopes are dropped), stamp them removed, tell
-    everyone still in and them, and say what they already hold, which removal cannot take back. Their
-    own rows stay, stamped removed. Someone still waiting to be let in was told nothing yet, and is
-    told nothing now."""
-    _owned(store, keys, share_id)
+    """Stop sending to them at once, tell everyone still in and them, and say what they already hold,
+    which removal cannot take back. Their own rows stay, stamped removed. Someone still waiting to be let
+    in is declined."""
+    roster.ensure_owned(store, keys, share_id)
     if fp == keys.fingerprint:
         raise ApiError("bad_request", "You own this project; erase it instead of removing yourself.")
-    found = member(store, share_id, fp)
+    found = roster.member(store, share_id, fp)
     if found is None:
         raise ApiError("unknown_ref", "no such member")
-    holds = _holds(store, share_id, fp)
-    if found["state"] in _GONE:
-        return RemoveAnswer(fp=fp, holds=holds)
-    with store.tx() as db:
-        db.execute(
-            "UPDATE people_members SET state = 'removed', removed = ? WHERE share_id = ? AND fp = ?",
-            (clock.now_iso(), share_id, fp),
-        )
-        _stop_sending(db, share_id, fp)
-        if found["state"] == "active":  # a pending one was never on anyone's roster
-            env = envelope.make(
-                keys,
-                type="remove",
-                share_id=share_id,
-                seq=log.next_seq(store, share_id, keys.fingerprint),
-                body={"fp": fp},
-            )
-            log.record_own(store, env)
-            for other in [*_active_members(store, share_id, besides=(keys.fingerprint,)), fp]:
-                outbox.enqueue(store, env, other)  # after the drop above, so theirs stays
-    return RemoveAnswer(fp=fp, holds=holds)
-
-
-def _stop_sending(db: sqlite3.Connection, share_id: str, fp: str) -> None:
-    db.execute(
-        "DELETE FROM people_outbox WHERE share_id = ? AND to_fp = ? AND state IN ('waiting', 'unreachable')",
-        (share_id, fp),
-    )
+    if found["state"] not in GONE:
+        _end(store, keys, share_id, fp, "declined" if found["state"] == "pending" else "removed")
+        links.nudge(store)
+    return RemoveAnswer(fp=fp, holds=_holds(store, share_id, fp))
 
 
 def _holds(store: Store, share_id: str, fp: str) -> HoldCounts:
-    """What reached them: every record, file and report delivered to them, their history included."""
+    """What reached them, or was handed over to: the records, files and reports others wrote, still in
+    the project, that a bundle or a direct delivery carried to them."""
     rows = store.query(
-        "SELECT type, COUNT(*) AS n FROM people_outbox "
-        "WHERE share_id = ? AND to_fp = ? AND state = 'delivered' GROUP BY type",
-        (share_id, fp),
+        "SELECT l.type, COUNT(DISTINCT COALESCE(l.item, l.envelope_id)) AS n FROM people_log l "
+        "JOIN people_seen s ON s.share_id = l.share_id AND s.peer_fp = ? AND s.author_fp = l.author_fp "
+        "WHERE l.share_id = ? AND l.author_fp != ? AND l.state = 'applied' AND l.seq <= s.sent "
+        "AND json_extract(l.envelope, '$.salt') IS NOT NULL GROUP BY l.type",
+        (fp, share_id, fp),
     )
     counts = {str(r["type"]): int(r["n"]) for r in rows}
     return HoldCounts(
@@ -568,74 +398,81 @@ def _holds(store: Store, share_id: str, fp: str) -> HoldCounts:
     )
 
 
-def forward(store: Store, env: Envelope, except_fp: str) -> int:
-    """The owner passes a member's envelope on, unchanged (its author's signature intact), to every
-    other member who is in. Answers how many it was filed for; nothing on a member's side."""
-    row = project(store, env["share_id"])
-    if row is None or row["role_of_me"] != OWNER:
-        return 0
-    others = _active_members(store, env["share_id"], besides=(str(row["owner_fp"]), except_fp))
-    for fp in others:
-        outbox.enqueue(store, env, fp)
-    return len(others)
+def on_leave(store: Store, keys: Keys, share_id: str, fp: str) -> None:
+    """A member's leave: the owner's own stream says it, so every copy hears it from one place. Nothing
+    on a member's side, which waits for that word."""
+    row = roster.project(store, share_id)
+    found = roster.member(store, share_id, fp)
+    if row is not None and roster.owns(row) and found is not None and found["state"] == "active":
+        _end(store, keys, share_id, fp, "left")
 
 
 def members(store: Store, share_id: str) -> MembersAnswer:
-    row = project(store, share_id)
+    row = roster.project(store, share_id)
     if row is None:
         raise ApiError("unknown_ref", "no such shared project")
-    rows = store.query("SELECT * FROM people_members WHERE share_id = ? ORDER BY rowid", (share_id,))
     return MembersAnswer(
-        share_id=share_id, owner=row["role_of_me"] == OWNER, members=[_item(r) for r in rows]
+        share_id=share_id,
+        owner=roster.owns(row),
+        members=[roster.item(r) for r in roster.everyone(store, share_id)],
     )
 
 
-# --- the invitee's side --------------------------------------------------------------------------
+# --- the invitee's side -----------------------------------------------------------------------------
 
 
-def import_offer(store: Store, env: object) -> Offer | Refusal:
-    """Keep an invitation, verified by the key it names, as an offer; nothing else happens."""
-    if not envelope.shaped(env):
-        return envelope.refuse("bad_signature", "malformed")
+def import_offer(store: Store, me: str, env: object) -> OfferItem | Refusal:
+    """Keep an invitation, proven by the key it names, as an offer; nothing else happens."""
+    if not envelope.shaped(env) or cast(Envelope, env)["type"] != "invite":
+        return envelope.refuse("bad_signature", envelope.MALFORMED)
     e = cast(Envelope, env)
-    if e["type"] != "invite" or e["seq"] != 0 or not invite_body_ok(e["body"]):
-        return envelope.refuse("bad_signature", "malformed")
-    bad = envelope.verify(e, str(e["body"]["owner_pub"]))
-    return bad if bad is not None else keep_offer(store, e)
-
-
-def keep_offer(store: Store, env: Envelope) -> Offer | Refusal:
-    """A verified invitation kept as an offer; the same invitation again changes nothing."""
-    body = env["body"]
-    if expired(str(body["expires"])):
+    if not invite_ok(e["body"]):
+        return envelope.refuse("bad_signature", envelope.MALFORMED)
+    if (bad := envelope.check(e, str(e["body"]["owner_pub"]))) is not None:
+        return bad
+    if expired(str(e["body"]["expires"])):
         return envelope.refuse("expired")
-    if project(store, env["share_id"]) is not None:
-        return envelope.refuse("not_allowed", "already in this project")
+    if e["author_fp"] == me:
+        return envelope.refuse("not_allowed", "this invitation is your own")
     store.run(
-        "INSERT OR IGNORE INTO people_offers "
-        "(invite_id, share_id, owner_fp, envelope, created, answered, reach) VALUES (?, ?, ?, ?, ?, NULL, ?)",
-        (
-            body["invite_id"],
-            env["share_id"],
-            env["author_fp"],
-            json.dumps(env, separators=(",", ":"), ensure_ascii=False),
-            clock.now_iso(),
-            body.get("reach"),
-        ),
+        "INSERT OR IGNORE INTO people_offers (invite_id, share_id, owner_fp, envelope, created) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (e["body"]["invite_id"], e["share_id"], e["author_fp"], envelope.dump(e), clock.now_iso()),
     )
-    return offer(store, str(body["invite_id"]))
+    return _offer(store, me, _offer_row(store, str(e["body"]["invite_id"])))
 
 
-def offer(store: Store, invite_id: str) -> Offer:
+def _offer_row(store: Store, invite_id: str) -> sqlite3.Row:
     rows = store.query("SELECT * FROM people_offers WHERE invite_id = ?", (invite_id,))
     if not rows:
         raise ApiError("unknown_ref", "no such invitation")
-    row = rows[0]
-    body = json.loads(row["envelope"])["body"]
+    return rows[0]
+
+
+def invitation(row: sqlite3.Row) -> dict[str, Any]:
+    """The body of the signed invitation an offer keeps."""
+    return cast(dict[str, Any], json.loads(row["envelope"])["body"])
+
+
+def answered_offer(store: Store, share_id: str) -> sqlite3.Row | None:
+    """The invitation to this project this side last said yes to, still waiting or welcomed."""
+    rows = store.query(
+        "SELECT * FROM people_offers WHERE share_id = ? AND answered IS NOT NULL AND declined IS NULL "
+        "ORDER BY answered DESC, rowid DESC LIMIT 1",
+        (share_id,),
+    )
+    return rows[0] if rows else None
+
+
+def _offer(store: Store, me: str, row: sqlite3.Row) -> OfferItem:
+    body = invitation(row)
     state: MemberState = "invited"
-    if row["answered"] is not None:
-        state = "active" if project(store, str(row["share_id"])) is not None else "pending"
-    return Offer(
+    if row["declined"] is not None:
+        state = "removed"
+    elif row["answered"] is not None:
+        held = roster.my_state(store, str(row["share_id"]), me)
+        state = cast(MemberState, held) if held is not None else "pending"
+    return OfferItem(
         invite_id=str(row["invite_id"]),
         share_id=str(row["share_id"]),
         project_name=str(body["project_name"]),
@@ -647,155 +484,70 @@ def offer(store: Store, invite_id: str) -> Offer:
     )
 
 
-def offers(store: Store) -> list[Offer]:
+def offers(store: Store, me: str) -> list[OfferItem]:
     """Every invitation this install was given and still keeps, newest first."""
-    rows = store.query("SELECT invite_id FROM people_offers ORDER BY created DESC, rowid DESC")
-    return [offer(store, str(r["invite_id"])) for r in rows]
+    rows = store.query("SELECT * FROM people_offers ORDER BY created DESC, rowid DESC")
+    return [_offer(store, me, r) for r in rows]
 
 
 def accept_offer(store: Store, keys: Keys, invite_id: str, name: str, reach: str | None = None) -> Envelope:
-    """Say yes: the accept, carrying this install's key and the name chosen, waits for the owner. The
-    project appears here only once the owner signs and the welcome arrives."""
+    """Say yes: the accept, carrying this install's key and the name chosen, goes to the owner with every
+    parcel until they answer. A new project appears here only once the owner signs."""
     who = clean_name(name)
     if who is None:
-        raise ApiError("bad_request", f"Your name is 1 to {NAME_MAX} characters on one line.")
-    if reach is not None and not _reach_ok(reach):
-        raise ApiError("bad_request", "reach is an address like host:port")
-    rows = store.query("SELECT * FROM people_offers WHERE invite_id = ?", (invite_id,))
-    if not rows:
-        raise ApiError("unknown_ref", "no such invitation")
-    row = rows[0]
+        raise ApiError("bad_request", BAD_NAME)
+    if reach is not None and not reach_ok(reach):
+        raise ApiError("bad_request", BAD_REACH)
+    row = _offer_row(store, invite_id)
+    share_id, me = str(row["share_id"]), keys.fingerprint
     if row["answered"] is not None:
         raise ApiError("bad_request", "You already said yes to this invitation.")
-    if expired(str(json.loads(row["envelope"])["body"]["expires"])):
+    if expired(str(invitation(row)["expires"])):
         raise ApiError("bad_request", envelope.REASONS["expired"])
-    if row["owner_fp"] == keys.fingerprint:
-        raise ApiError("bad_request", "This invitation is your own.")
     body: dict[str, object] = {"invite_id": invite_id, "name": who, "pub": keys.public_b64}
     if reach is not None:
         body["reach"] = reach
-    env = envelope.make(keys, type="accept", share_id=str(row["share_id"]), seq=0, body=body)
+    env = envelope.make(keys, type="accept", share_id=share_id, seq=0, body=body)
     with store.tx() as db:
+        db.execute("UPDATE people_offers SET answered = ? WHERE invite_id = ?", (clock.now_iso(), invite_id))
         db.execute(
-            "UPDATE people_offers SET answered = ? WHERE invite_id = ? AND answered IS NULL",
-            (clock.now_iso(), invite_id),
+            "UPDATE people_members SET state = 'pending', invite_id = ? WHERE share_id = ? AND fp = ?",
+            (invite_id, share_id, me),
         )
-        outbox.enqueue(store, env, str(row["owner_fp"]))
+        links.answer(store, share_id, str(row["owner_fp"]), env)
+    links.nudge(store)
     return env
 
 
-def decline_offer(store: Store, invite_id: str) -> None:
-    """Forget an invitation. Said before the welcome, it also takes back a yes not yet delivered."""
-    rows = store.query("SELECT share_id FROM people_offers WHERE invite_id = ?", (invite_id,))
-    if not rows:
-        raise ApiError("unknown_ref", "no such invitation")
-    share_id = str(rows[0]["share_id"])
+def decline_offer(store: Store, me: str, invite_id: str) -> None:
+    """Forget an invitation. Said before the welcome, it also takes back a yes not yet carried."""
+    row = _offer_row(store, invite_id)
+    share_id = str(row["share_id"])
     with store.tx() as db:
         db.execute("DELETE FROM people_offers WHERE invite_id = ?", (invite_id,))
-        if project(store, share_id) is None:
+        if row["answered"] is not None and roster.my_state(store, share_id, me) in (None, "pending"):
+            db.execute("UPDATE people_links SET accept = NULL WHERE share_id = ?", (share_id,))
             db.execute(
-                "DELETE FROM people_outbox WHERE share_id = ? AND type = 'accept' AND state = 'waiting'",
-                (share_id,),
+                "UPDATE people_members SET state = 'left' WHERE share_id = ? AND fp = ? "
+                "AND state = 'pending'",
+                (share_id, me),
             )
 
 
 def leave(store: Store, keys: Keys, share_id: str) -> Envelope:
     """A member leaves: the owner is told, and this side stops counting itself in. What was received
     stays here; the owner, who cannot leave, erases the project instead."""
-    row = project(store, share_id)
+    row = roster.project(store, share_id)
     if row is None:
         raise ApiError("unknown_ref", "no such shared project")
-    if row["role_of_me"] == OWNER:
+    if roster.owns(row):
         raise ApiError("bad_request", "You own this project, so you cannot leave it; erase it instead.")
-    ensure_member(store, keys, share_id)
+    roster.ensure_in(store, keys, share_id)
     with store.tx() as db:
-        env = envelope.make(
-            keys,
-            type="leave",
-            share_id=share_id,
-            seq=log.next_seq(store, share_id, keys.fingerprint),
-            body={},
-        )
-        log.record_own(store, env)
-        outbox.enqueue(store, env, str(row["owner_fp"]))
+        env = log.write(store, keys, share_id, "leave", {})
         db.execute(
             "UPDATE people_members SET state = 'left', removed = ? WHERE share_id = ? AND fp = ?",
             (clock.now_iso(), share_id, keys.fingerprint),
         )
+    links.nudge(store)
     return env
-
-
-# --- what a membership envelope does once it passed the door ---------------------------------------
-
-
-def take_roster(
-    store: Store, share_id: str, people: list[MemberView], me: str, owner_reach: str | None = None
-) -> None:
-    """The roster from an owner's welcome, over what this side knew: each person named is updated, and
-    this side's own role follows its entry. Nobody is dropped (an earlier name may sign the history).
-    The owner's own roster never changes this way: a welcome coming back to its author is ignored."""
-    now = clock.now_iso()
-    with store.tx() as db:
-        mine = db.execute("SELECT role_of_me FROM people_projects WHERE share_id = ?", (share_id,)).fetchone()
-        if mine is not None and mine["role_of_me"] == OWNER:  # the owner's roster is the owner's own
-            return
-        for m in people:
-            gone = m["state"] in _GONE
-            db.execute(
-                "INSERT INTO people_members (share_id, fp, name, pub, role, state, added, removed, reach) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL) ON CONFLICT (share_id, fp) DO UPDATE SET "
-                "name = excluded.name, pub = excluded.pub, role = excluded.role, state = excluded.state, "
-                "removed = CASE WHEN excluded.state IN ('removed', 'left') "
-                "THEN COALESCE(people_members.removed, excluded.removed) ELSE NULL END",
-                (share_id, m["fp"], m["name"], m["pub"], m["role"], m["state"], now, now if gone else None),
-            )
-            if m["fp"] == me:
-                db.execute(
-                    "UPDATE people_projects SET role_of_me = ? WHERE share_id = ? AND role_of_me != ?",
-                    (m["role"], share_id, OWNER),
-                )
-        if owner_reach is not None:
-            db.execute(
-                "UPDATE people_members SET reach = ? WHERE share_id = ? AND fp = "
-                "(SELECT owner_fp FROM people_projects WHERE share_id = ?)",
-                (owner_reach, share_id, share_id),
-            )
-
-
-def link(store: Store, space_id: str, share_id: str, owner_fp: str, owner_name: str, role: str) -> None:
-    """The newcomer's project, made for the share the welcome let them into."""
-    store.run(
-        "INSERT INTO people_projects (space_id, share_id, owner_fp, owner_name, role_of_me, created) "
-        "VALUES (?, ?, ?, ?, ?, ?)",
-        (space_id, share_id, owner_fp, owner_name, role, clock.now_iso()),
-    )
-
-
-def on_remove(store: Store, share_id: str, fp: str, me: str) -> None:
-    """The owner removed someone: they are stamped removed here too. When it is this side, its own
-    entry is stamped removed (``people_members.state``; ``role_of_me`` keeps the role it had), what it
-    holds stays, what it had waiting to send there is dropped, and ``ensure_member`` refuses its writes
-    from now on. A removal this side already came back from (it is pending, let in again) changes
-    nothing."""
-    now = clock.now_iso()
-    with store.tx() as db:
-        if fp == me:
-            if my_state(store, share_id, me) != "active":
-                return
-            db.execute("DELETE FROM people_outbox WHERE share_id = ?", (share_id,))
-        db.execute(
-            "UPDATE people_members SET state = 'removed', removed = COALESCE(removed, ?) WHERE share_id = ? "
-            "AND fp = ? AND fp != (SELECT owner_fp FROM people_projects WHERE share_id = ?)",
-            (now, share_id, fp, share_id),
-        )
-
-
-def on_leave(store: Store, share_id: str, fp: str) -> None:
-    """A member left: stamped left, and on the owner's side nothing more is sent to them."""
-    with store.tx() as db:
-        db.execute(
-            "UPDATE people_members SET state = 'left', removed = COALESCE(removed, ?) "
-            "WHERE share_id = ? AND fp = ?",
-            (clock.now_iso(), share_id, fp),
-        )
-        _stop_sending(db, share_id, fp)

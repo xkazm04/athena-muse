@@ -23,20 +23,27 @@ from athena.people.wire import Envelope as Envelope
 from athena.people.wire import EnvelopeType as EnvelopeType
 from athena.people.wire import HoldCounts as HoldCounts
 from athena.people.wire import InviteAnswer as InviteAnswer
+from athena.people.wire import InviteItem as InviteItem
+from athena.people.wire import InvitesAnswer as InvitesAnswer
 from athena.people.wire import MemberItem as MemberItem
 from athena.people.wire import MembersAnswer as MembersAnswer
 from athena.people.wire import MemberState as MemberState
+from athena.people.wire import MissingFile as MissingFile
 from athena.people.wire import OfferItem as OfferItem
 from athena.people.wire import OffersAnswer as OffersAnswer
 from athena.people.wire import OkAnswer as OkAnswer
-from athena.people.wire import OutboxAnswer as OutboxAnswer
-from athena.people.wire import OutboxItem as OutboxItem
+from athena.people.wire import PersonSync as PersonSync
+from athena.people.wire import ProjectsAnswer as ProjectsAnswer
+from athena.people.wire import ReceivedReport as ReceivedReport
+from athena.people.wire import ReceivedReports as ReceivedReports
 from athena.people.wire import Refusal as Refusal
 from athena.people.wire import RefusalError as RefusalError
 from athena.people.wire import RemoveAnswer as RemoveAnswer
 from athena.people.wire import Role as PeopleRole
 from athena.people.wire import SelfView as SelfView
 from athena.people.wire import ShareAnswer as ShareAnswer
+from athena.people.wire import SharedProject as SharedProject
+from athena.people.wire import SyncState as SyncState
 
 VERSION = "0.1.0"
 
@@ -244,7 +251,19 @@ AccessAct = Literal["sign_in", "check", "skip", "use_moved"]
 
 # Records and the report (business Phase 1). Kinds are a catalog in code; a project picks from it.
 RecordKind = Literal[
-    "creator", "track", "thread", "agreement", "file", "render", "release", "stat", "request", "commitment"
+    "creator",
+    "track",
+    "thread",
+    "agreement",
+    "file",
+    "render",
+    "release",
+    "stat",
+    "request",
+    "commitment",
+    "event",
+    "rsvp",
+    "note",
 ]
 #: Who wrote a revision. `member`: a person the project is shared with (ADR 0066), as their Athena sent it.
 RecordBy = Literal["person", "athena", "routine", "daemon", "member"]
@@ -252,6 +271,10 @@ RecordBy = Literal["person", "athena", "routine", "daemon", "member"]
 RequestStatus = Literal["open", "done", "declined"]
 #: Where a promise stands: still owed, kept, or released by the one it was made to.
 CommitmentStatus = Literal["open", "kept", "released"]
+#: Where an event stands: thought of, settled, or called off.
+EventStatus = Literal["planned", "confirmed", "cancelled"]
+#: One person's answer to an event.
+RsvpAnswer = Literal["yes", "no", "maybe"]
 #: Where a revision's facts came from (ADR 0042): a connected account, an app, a web page, one of the
 #: project's files, the person, the model in conversation, or a person the project is shared with (ADR 0066,
 #: by their key's fingerprint).
@@ -2800,6 +2823,36 @@ class CommitmentBody(TypedDict):
     note: NotRequired[str]
 
 
+class EventBody(TypedDict):
+    """Something on the project's calendar. Keyed by the key it was given, else `<title>@<starts_at>`."""
+
+    title: str
+    starts_at: str  # a date, or a date and time (ISO 8601)
+    status: EventStatus
+    ends_at: NotRequired[str]
+    place: NotRequired[str]
+    note: NotRequired[str]
+    files: NotRequired[list[str]]  # `fil_...` of this project
+
+
+class RsvpBody(TypedDict):
+    """One person's answer to an event."""
+
+    event_key: str  # the record's key
+    answer: RsvpAnswer
+    note: NotRequired[str]
+
+
+class NoteBody(TypedDict):
+    """Something written down for the project. Keyed by the key it was given, else its title."""
+
+    title: str
+    text: str
+    tags: NotRequired[list[str]]
+    url: NotRequired[str]
+    files: NotRequired[list[str]]  # `fil_...` of this project
+
+
 class RecordOrigin(TypedDict):
     """Where a revision came from (ADR 0042). `ref` is the source's identity: a connector's id, an app's
     id, a site's origin (`https://host`), a file's id; empty for the person, the model, or a source that
@@ -2831,8 +2884,11 @@ class RecordList(TypedDict):
 
 
 class RecordPutBody(TypedDict):
+    """POST /spaces/{id}/records: a record in the person's own hand. `key`: for a kind keyed by name."""
+
     kind: RecordKind
     body: dict[str, Any]
+    key: NotRequired[str]
 
 
 class TrackVerdictBody(TypedDict):
@@ -3466,13 +3522,6 @@ class ReportSavings(TypedDict):
 # another person answers the `Refusal` (`{ok: false, error, reason, detail?}`, `error` a RefusalError)
 # with its status (`people.envelope.STATUS`); every other failure is the daemon's `{error, reason}`.
 
-#: Where an envelope filed for another person stands. `unreachable`: still waiting, the last try over
-#: the overlay found nobody (a bundle carries it all the same); `refused`: their Athena said no.
-OutboxState = Literal["waiting", "delivered", "unreachable", "refused"]
-#: What the far side's door did with an envelope delivered over the overlay: applied it (and what it
-#: released), held it for a gap in its author's numbering, or skipped it as already there.
-ReceiveStatus = Literal["accepted", "held", "skipped"]
-
 
 class PeopleShareBody(TypedDict):
     """POST /people/projects/{space_id}/share: the name the people it is shared with know you by."""
@@ -3501,8 +3550,8 @@ class OfferAcceptBody(TypedDict):
 
 
 class BundleExportBody(TypedDict):
-    """POST /people/bundles/export: what waits, for one person (`to_fp`) or everyone; `again` takes
-    what was delivered too, for a bundle that was lost (the far side skips what it has, by id)."""
+    """POST /people/bundles/export: what waits, for one person (`to_fp`) or everyone; `again` starts from
+    what they last said they have, for a bundle that was lost (the far side skips what it has, by id)."""
 
     to_fp: NotRequired[str]
     again: NotRequired[bool]
@@ -3514,12 +3563,24 @@ class BundleImportBody(TypedDict):
     bundle_b64: str
 
 
+class PeopleRequestBody(TypedDict):
+    """POST /people/projects/{share_id}/requests: a request to the people it is shared with, in the
+    person's own hand. It answers the `request` record it made."""
+
+    text: str
+
+
+class ParcelBody(TypedDict):
+    """POST /people/inbox on the peer listener, between two Athenas: one sealed parcel, base64url."""
+
+    parcel: str
+
+
 class InboxAnswer(TypedDict):
-    """POST /people/inbox on the peer listener: another person's Athena delivered an envelope over the
-    overlay and the door took it. A refusal answers the `Refusal` instead."""
+    """Its answer: what this side has for the sender, sealed for them. A refusal answers the `Refusal`."""
 
     ok: Literal[True]
-    result: ReceiveStatus
+    parcel: NotRequired[str]
 
 
 # --- routes ---------------------------------------------------------------------------------------
@@ -3605,6 +3666,7 @@ ROUTES = {
     "connector_disconnect": "/connectors/{kind}/disconnect",
     "connector_probe": "/connectors/{kind}/probe",
     "space_files": "/spaces/{id}/files",
+    "space_file": "/spaces/{id}/files/{file_id}",
     "space_sites": "/spaces/{id}/sites",
     "space_apps": "/spaces/{id}/apps",
     "space_app": "/spaces/{id}/apps/{app_id}",
@@ -3628,6 +3690,7 @@ ROUTES = {
     "mcp": "/mcp",
     "mcp_lease": "/mcp/lease",
     "space_records": "/spaces/{id}/records",
+    "record": "/records/{id}",
     "record_history": "/records/{id}/history",
     "record_verdict": "/records/{id}/verdict",
     "space_kinds": "/spaces/{id}/kinds",
@@ -3658,7 +3721,10 @@ ROUTES = {
     "space_replay_hold": "/spaces/{id}/replay-hold",
     "space_report_savings": "/spaces/{id}/report/savings",
     "people_self": "/people/self",
+    "people_projects": "/people/projects",
     "people_share": "/people/projects/{space_id}/share",
+    "people_requests": "/people/projects/{share_id}/requests",
+    "people_reports": "/people/projects/{share_id}/reports",
     "people_invites": "/people/invites",
     "people_invite": "/people/invites/{invite_id}",
     "people_offers": "/people/offers",
@@ -3668,7 +3734,6 @@ ROUTES = {
     "people_members": "/people/projects/{share_id}/members",
     "people_member": "/people/projects/{share_id}/members/{fp}",
     "people_leave": "/people/projects/{share_id}/leave",
-    "people_outbox": "/people/outbox",
     "people_bundle_export": "/people/bundles/export",
     "people_bundle_import": "/people/bundles/import",
     "links": "/links",

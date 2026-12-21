@@ -70,6 +70,20 @@ CASES: dict[RecordKind, tuple[dict[str, Any], str, tuple[str, Any]]] = {
         "source",
         ("due", "next week"),
     ),
+    "event": (
+        {
+            "title": "Dinner",
+            "starts_at": "2027-05-01T18:00:00Z",
+            "ends_at": "2027-05-01T22:00:00Z",
+            "status": "planned",
+            "place": "The boathouse",
+            "files": ["fil_0a1b2c3d4e5f"],
+        },
+        "title",
+        ("starts_at", "in May"),
+    ),
+    "rsvp": ({"event_key": "dinner", "answer": "yes"}, "event_key", ("answer", "perhaps")),
+    "note": ({"title": "Food", "text": "Bo brings salad", "tags": ["menu"]}, "text", ("url", "ftp://x")),
 }
 
 

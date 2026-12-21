@@ -242,13 +242,20 @@ export type RecordKind =
   | "release"
   | "stat"
   | "request"
-  | "commitment";
+  | "commitment"
+  | "event"
+  | "rsvp"
+  | "note";
 /** Who wrote a revision. `member`: a person the project is shared with (ADR 0066), as their Athena sent it. */
 export type RecordBy = "person" | "athena" | "routine" | "daemon" | "member";
 /** Where a request stands: waiting on someone, answered, or turned down. */
 export type RequestStatus = "open" | "done" | "declined";
 /** Where a promise stands: still owed, kept, or released by the one it was made to. */
 export type CommitmentStatus = "open" | "kept" | "released";
+/** Where an event stands: thought of, settled, or called off. */
+export type EventStatus = "planned" | "confirmed" | "cancelled";
+/** One person's answer to an event. */
+export type RsvpAnswer = "yes" | "no" | "maybe";
 /** Where a revision's facts came from (ADR 0042); `member`: a person the project is shared with (ADR 0066). */
 export type OriginKind = "connector" | "app" | "site" | "file" | "person" | "model" | "member";
 /** What a quantity counts when it is not money (a money quantity's unit is its ISO 4217 code). */
@@ -2709,9 +2716,38 @@ export interface RecordList {
   /** The project's revision the list was read at (ADR 0050); omitted on a record's history. */
   region_rev?: number;
 }
+/** POST /spaces/{id}/records: a record in the person's own hand. */
 export interface RecordPutBody {
   kind: RecordKind;
   body: { [field: string]: unknown };
+  /** For a kind keyed by name (a request, a promise, an event, a note). */
+  key?: string;
+}
+/** Something on the project's calendar. Keyed by the key it was given, else `<title>@<starts_at>`. */
+export interface EventBody {
+  title: string;
+  starts_at: string;
+  status: EventStatus;
+  ends_at?: string;
+  place?: string;
+  note?: string;
+  /** `fil_...` of this project. */
+  files?: string[];
+}
+/** One person's answer to an event; each person has one answer to each event. */
+export interface RsvpBody {
+  event_key: string;
+  answer: RsvpAnswer;
+  note?: string;
+}
+/** Something written down for the project. Keyed by the key it was given, else its title. */
+export interface NoteBody {
+  title: string;
+  text: string;
+  tags?: string[];
+  url?: string;
+  /** `fil_...` of this project. */
+  files?: string[];
 }
 export interface TrackVerdictBody {
   verdict: TrackVerdict;
@@ -3374,17 +3410,18 @@ export const INVITE_MAX_DAYS = 7;
 export const ENVELOPE_MAX_BYTES = 1_000_000;
 /** The largest bundle file, in bytes; a larger export is split into parts (`more`). */
 export const BUNDLE_MAX_BYTES = 64_000_000;
-/** The largest file that travels, in bytes; a larger one stays on this computer (`too_large`). */
-export const FILE_MAX_BYTES = 700_000;
+/** The largest file that travels, in bytes; a larger one stays on this computer (`left_out`). */
+export const FILE_MAX_BYTES = 2_000_000_000;
 
 export type EnvelopeType =
   | "invite"
   | "accept"
   | "welcome"
+  | "project"
   | "record"
   | "file"
+  | "gone"
   | "report"
-  | "request_note"
   | "remove"
   | "leave";
 /** What a person may do in a shared project. */
@@ -3394,20 +3431,18 @@ export type RefusalError =
   | "bad_signature"
   | "unknown_member"
   | "wrong_project"
-  | "replayed"
   | "expired"
   | "not_allowed"
   | "too_large"
   | "closed";
 /**
- * Where an envelope filed for another person stands. `unreachable`: still waiting, the last try over
- * the overlay found nobody (a bundle carries it all the same); `refused`: their Athena said no.
+ * Where a person's copy stands against this one. `never`: nothing was exchanged yet; `waiting`:
+ * something here is not on its way; `handed_over`: a bundle carried it and they have not said they have
+ * it; `unreachable`: the last direct try found nobody; `refused`: their Athena said no.
  */
-export type OutboxState = "waiting" | "delivered" | "unreachable" | "refused";
-/** What the far side's door did with an envelope delivered over the overlay. */
-export type ReceiveStatus = "accepted" | "held" | "skipped";
+export type SyncState = "never" | "up_to_date" | "waiting" | "handed_over" | "unreachable" | "refused";
 
-/** The signed unit; `sig` is Ed25519 over the canonical JSON of the rest. */
+/** The signed unit. `body` and `salt` are gone once what they said was removed from the project. */
 export interface Envelope {
   v: number;
   id: string;
@@ -3416,7 +3451,9 @@ export interface Envelope {
   author_fp: string;
   seq: number;
   created: string;
-  body: Record<string, unknown>;
+  digest: string;
+  salt?: string;
+  body?: Record<string, unknown>;
   sig: string;
 }
 
@@ -3503,18 +3540,77 @@ export interface RemoveAnswer {
   holds: HoldCounts;
 }
 
-export interface OutboxItem {
-  envelope_id: string;
-  to_fp: string;
-  type: EnvelopeType;
-  state: OutboxState;
+/** An invitation of yours that nobody used yet. */
+export interface InviteItem {
+  invite_id: string;
+  share_id: string;
+  role: PeopleRole;
+  expires: string;
+  created: string;
 }
 
-/** GET /people/outbox. */
-export interface OutboxAnswer {
-  items: OutboxItem[];
-  /** The names of a shared project's files that stay here, each too large to travel. */
-  too_large?: string[];
+/** GET /people/invites. */
+export interface InvitesAnswer {
+  items: InviteItem[];
+}
+
+/** How one person's copy stands. */
+export interface PersonSync {
+  fp: string;
+  name: string;
+  role: PeopleRole;
+  state: SyncState;
+  /** Messages they have not said they have. */
+  waiting: number;
+  /** Files with bytes still to go to them. */
+  files_waiting: number;
+  last_heard?: string;
+  last_tried?: string;
+  /** The last refusal or failure, in a word. */
+  why?: string;
+}
+
+/** A file this copy knows of and does not have whole yet. */
+export interface MissingFile {
+  name: string;
+  size: number;
+  /** The bytes that arrived. */
+  here: number;
+}
+
+export interface SharedProject {
+  share_id: string;
+  space_id: string;
+  name: string;
+  owner: boolean;
+  owner_name: string;
+  role: PeopleRole;
+  /** This computer's own standing in it. */
+  state: MemberState;
+  /** Its owner closed it: nothing new is taken. */
+  closed: boolean;
+  people: PersonSync[];
+  missing_files: MissingFile[];
+  /** The names of its files that stay here, each over FILE_MAX_BYTES. */
+  left_out?: string[];
+}
+
+/** GET /people/projects. */
+export interface ProjectsAnswer {
+  items: SharedProject[];
+}
+
+/** A version of the owner's report this computer was sent; read only. */
+export interface ReceivedReport {
+  version: number;
+  title: string;
+  blocks: Record<string, unknown>[];
+  received: string;
+}
+
+/** GET /people/projects/{share_id}/reports, newest first. */
+export interface ReceivedReports {
+  items: ReceivedReport[];
 }
 
 /** POST /people/bundles/export and /people/bundles/import. */
@@ -3522,6 +3618,10 @@ export interface BundleAnswer {
   envelopes: number;
   /** Already here, by id (import). */
   skipped: number;
+  /** Kept until an earlier part arrives (import). */
+  held: number;
+  /** Files that came whole (import), or that this bundle carries bytes of (export). */
+  files: number;
   refused: Refusal[];
   /** Export only: the bundle file's bytes, base64url. */
   bundle_b64?: string;
@@ -3561,10 +3661,19 @@ export interface BundleImportBody {
   bundle_b64: string;
 }
 
+/** POST /people/projects/{share_id}/requests; it answers the `request` record it made. */
+export interface PeopleRequestBody {
+  text: string;
+}
+
 /** POST /people/inbox on the peer listener (between two Athenas, over the overlay). */
+export interface ParcelBody {
+  parcel: string;
+}
+
 export interface InboxAnswer {
   ok: true;
-  result: ReceiveStatus;
+  parcel?: string;
 }
 
 export const ROUTES = {
@@ -3648,6 +3757,7 @@ export const ROUTES = {
   connector_disconnect: "/connectors/{kind}/disconnect",
   connector_probe: "/connectors/{kind}/probe",
   space_files: "/spaces/{id}/files",
+  space_file: "/spaces/{id}/files/{file_id}",
   space_sites: "/spaces/{id}/sites",
   space_apps: "/spaces/{id}/apps",
   space_app: "/spaces/{id}/apps/{app_id}",
@@ -3671,6 +3781,7 @@ export const ROUTES = {
   mcp: "/mcp",
   mcp_lease: "/mcp/lease",
   space_records: "/spaces/{id}/records",
+  record: "/records/{id}",
   record_history: "/records/{id}/history",
   record_verdict: "/records/{id}/verdict",
   space_kinds: "/spaces/{id}/kinds",
@@ -3701,7 +3812,10 @@ export const ROUTES = {
   space_replay_hold: "/spaces/{id}/replay-hold",
   space_report_savings: "/spaces/{id}/report/savings",
   people_self: "/people/self",
+  people_projects: "/people/projects",
   people_share: "/people/projects/{space_id}/share",
+  people_requests: "/people/projects/{share_id}/requests",
+  people_reports: "/people/projects/{share_id}/reports",
   people_invites: "/people/invites",
   people_invite: "/people/invites/{invite_id}",
   people_offers: "/people/offers",
@@ -3711,7 +3825,6 @@ export const ROUTES = {
   people_members: "/people/projects/{share_id}/members",
   people_member: "/people/projects/{share_id}/members/{fp}",
   people_leave: "/people/projects/{share_id}/leave",
-  people_outbox: "/people/outbox",
   people_bundle_export: "/people/bundles/export",
   people_bundle_import: "/people/bundles/import",
   links: "/links",
