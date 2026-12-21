@@ -2,7 +2,7 @@
 
 A put validates the body under its kind, computes the key, and appends revision rev+1 of that key
 (1 for a new key). A body equal to the latest one appends nothing. Nothing here edits or deletes a
-row, except erasing a whole project.
+row, except erasing a whole project and forgetting one source (ADR 0045).
 
 Every revision carries its origin (ADR 0042): the kind of source and its identity (a connector, an
 app, a site's origin, a file), given by the writer or, when it names none, the person's or the model's
@@ -393,6 +393,33 @@ class Records:
         if self._events is not None:
             self._events.publish({"type": "space_changed", "space_id": space_id})
         return {"kinds": kinds}
+
+    def forget_source(self, space_id: str, origin: RecordOrigin) -> int:
+        """Removes every revision that came from one source (ADR 0045), at the person's word. A key whose
+        revisions all came from it goes; a key another writer revised before keeps that revision as its
+        latest. The windows hear it once (`records_changed`, the revisions removed), and the report's
+        trigger hears each kind whose count changed. Answers how many revisions went."""
+        self._space(space_id)
+        where = "space_id = ? AND origin_kind = ? AND origin_ref = ?"
+        params = (space_id, origin["kind"], origin["ref"])
+        with self._store.tx() as db:
+            kinds: list[RecordKind] = [
+                r[0] for r in db.execute(f"SELECT DISTINCT kind FROM records WHERE {where}", params)
+            ]
+            before = {k: self._count(db, space_id, k) for k in kinds}
+            gone = db.execute(f"DELETE FROM records WHERE {where}", params).rowcount
+            after = {k: self._count(db, space_id, k) for k in kinds}
+        if gone and self._events is not None:
+            self._events.publish(
+                {"type": "records_changed", "space_id": space_id, "kinds": sorted(kinds), "revisions": gone}
+            )
+        for kind in kinds:
+            if after[kind] != before[kind] and self.on_change is not None:
+                try:
+                    self.on_change(space_id, kind, before[kind], after[kind])
+                except Exception:  # the report's trigger never fails the person's act
+                    log.exception("records.on_change failed for %s %s", space_id, kind)
+        return gone
 
     def erase(self, space_id: str) -> int:
         """Removes every record of the project; answers how many rows went (spaces.erase does this too)."""

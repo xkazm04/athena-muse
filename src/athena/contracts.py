@@ -52,6 +52,7 @@ RECOMPOSE_MIN_S = 3600  # a shape change recomposes at most this often
 VOCAB = 1  # the report's block vocabulary version
 QUESTION_MAX = 120  # the one question a report answers (ADR 0044), words only
 REJECTIONS_KEPT = 20  # refused compositions kept per project, newest first (ADR 0044)
+VERSIONS_KEPT = 10  # unpinned report versions kept per project beside the pinned ones (ADR 0045)
 CADENCE_MIN_S = 900  # a routine runs at most every 15 minutes
 ROUTINE_CEILING_CENTS = 25  # a run's default spend ceiling, in US cents (est.)
 RUNS_KEPT = 50  # runs kept per routine
@@ -185,6 +186,14 @@ ThreadChannel = Literal["mail_web", "bio", "comment"]
 RenderState = Literal["staged", "running", "rendered", "refused", "failed"]
 BlockKind = Literal["stat", "trend", "queue", "pipeline", "list", "thread", "cards", "callout"]
 BindingAgg = Literal["count", "sum", "last", "series"]
+#: ADR 0045: how a part of the report came to be in its version: arranged by the model for this question,
+#: carried unchanged from an earlier layout (a version, a saved pattern, the default), or changed by the
+#: person's own edit.
+BlockMade = Literal["composed", "reused", "edited"]
+#: ADR 0045: why a version of the report was saved.
+ReportSaved = Literal["composed", "reused", "pinned", "edited", "rollback", "forgot"]
+#: ADR 0045: how a saved pattern fits a project: it binds exactly the kinds kept, or a part of them.
+PatternFit = Literal["exact", "compatible"]
 
 # Routines (business Phase 2): the daemon's only background host.
 RoutineKind = Literal["watch", "inbox", "stats", "outreach", "twin"]
@@ -1520,7 +1529,8 @@ class AppEvent(TypedDict):
     routine: `space_id`, `routine` (a routine ran, skipped or changed);
     draft_job: `space_id`, `draft_id`, `job` (a draft's job started or ended);
     records_changed: `space_id`, `kinds`, `revisions` (revisions were appended to that project's records:
-    once per put, or once per project at the end of a batch such as a routine's run).
+    once per put, or once per project at the end of a batch such as a routine's run; or, once, the
+    revisions of a source the person forgot were removed, ADR 0045).
     """
 
     type: AppEventType
@@ -2317,10 +2327,83 @@ class ReportView(TypedDict):
     values: dict[str, BlockValue]  # by block id, computed from records, never from the model
     pinned: list[str]  # block ids
     composed_at: NotRequired[str]
+    version: NotRequired[int]  # ADR 0045: the stored version shown; omitted on the default layout
+    made: NotRequired[dict[str, BlockMade]]  # ADR 0045: by block id, how each part came to be there
 
 
 class PinsBody(TypedDict):
     pinned: list[str]
+
+
+class ReportReuse(TypedDict):
+    """Where a reused layout came from (ADR 0045): a version of this project or of one the person named."""
+
+    space_id: str
+    version: int
+    fit: PatternFit
+
+
+class ReportVersion(TypedDict):
+    """One saved version of a project's report (ADR 0045), newest first in a list."""
+
+    version: int
+    saved_at: str
+    by: RecordBy  # athena (composed), person (pin, edit, rollback, forgetting a source) or daemon (reuse)
+    saved: ReportSaved
+    title: str
+    blocks: int
+    kinds: list[RecordKind]  # the record kinds its parts bind, sorted
+    pinned: bool  # saved on a pin: never pruned
+    current: bool
+    question: NotRequired[str]
+    reused: NotRequired[ReportReuse]  # a reused or rolled-back version: the layout it came from
+
+
+class ReportVersionList(TypedDict):
+    versions: list[ReportVersion]  # newest first
+
+
+class ReportEditBody(TypedDict):
+    """The person's own edit (ADR 0045): the whole report as it should stand. It passes the door and the
+    design rules whole, or is refused with every reason."""
+
+    spec: ReportSpec
+
+
+class ComposeBody(TypedDict):
+    """`POST .../report/compose`, all optional (ADR 0045). A question the person names is the report's
+    question; a saved layout that answers it is reused before any model is asked. `reuse_from` names
+    another project whose patterns the person asks for."""
+
+    question: NotRequired[str]
+    reuse_from: NotRequired[str]
+
+
+class ReportPattern(TypedDict):
+    """An empty pattern (ADR 0045): a layout with no values, its project's title, its callout or any
+    filter that names a record's own words; given only on request."""
+
+    question: str
+    kinds: list[RecordKind]
+    vocab: int
+    version: int
+    spec: ReportSpec
+
+
+class ReportPatternList(TypedDict):
+    patterns: list[ReportPattern]  # newest first, one per question and kind set
+
+
+class ForgetSourceBody(TypedDict):
+    origin: RecordOrigin
+
+
+class SourceForgotten(TypedDict):
+    """What forgetting a source took (ADR 0045): its revisions, and the report's parts that read only it."""
+
+    revisions: int
+    dropped: list[str]  # block ids taken off the report
+    version: NotRequired[int]  # the report version saved without them, when one was
 
 
 class ReportRejection(TypedDict):
@@ -2553,6 +2636,11 @@ ROUTES = {
     "space_report_pins": "/spaces/{id}/report/pins",
     "space_report_elsewhere": "/spaces/{id}/report/elsewhere",
     "space_report_rejections": "/spaces/{id}/report/rejections",
+    "space_report_versions": "/spaces/{id}/report/versions",
+    "space_report_rollback": "/spaces/{id}/report/versions/{version}/rollback",
+    "space_report_spec": "/spaces/{id}/report/spec",
+    "space_report_patterns": "/spaces/{id}/report/patterns",
+    "space_records_forget": "/spaces/{id}/records/forget",
     "space_routines": "/spaces/{id}/routines",
     "routine": "/routines/{id}",
     "routine_run": "/routines/{id}/run",

@@ -45,6 +45,8 @@ export const VOCAB = 1;
 export const QUESTION_MAX = 120;
 /** Refused compositions kept per project, newest first (ADR 0044). */
 export const REJECTIONS_KEPT = 20;
+/** Unpinned report versions kept per project beside the pinned ones (ADR 0045). */
+export const VERSIONS_KEPT = 10;
 export const CADENCE_MIN_S = 900;
 export const ROUTINE_CEILING_CENTS = 25;
 export const RUNS_KEPT = 50;
@@ -187,6 +189,12 @@ export type ThreadChannel = "mail_web" | "bio" | "comment";
 export type RenderState = "staged" | "running" | "rendered" | "refused" | "failed";
 export type BlockKind = "stat" | "trend" | "queue" | "pipeline" | "list" | "thread" | "cards" | "callout";
 export type BindingAgg = "count" | "sum" | "last" | "series";
+/** ADR 0045: how a part came to be in its version: arranged for this question, carried unchanged, or the person's edit. */
+export type BlockMade = "composed" | "reused" | "edited";
+/** ADR 0045: why a version of the report was saved. */
+export type ReportSaved = "composed" | "reused" | "pinned" | "edited" | "rollback" | "forgot";
+/** ADR 0045: how a saved pattern fits a project: it binds exactly the kinds kept, or a part of them. */
+export type PatternFit = "exact" | "compatible";
 
 // Routines (business Phase 2): the daemon's only background host.
 export type RoutineKind = "watch" | "inbox" | "stats" | "outreach" | "twin";
@@ -1186,7 +1194,8 @@ export interface AppEvent {
   site?: Site;
   draft_id?: string;
   job?: DraftJob;
-  /** records_changed: the kinds written and how many revisions were appended, once per put or batch. */
+  /** records_changed: the kinds written and how many revisions were appended, once per put or batch; or
+   *  how many a forgotten source's removal took (ADR 0045). */
   kinds?: RecordKind[];
   revisions?: number;
 }
@@ -2149,9 +2158,70 @@ export interface ReportView {
   values: { [blockId: string]: BlockValue };
   pinned: string[];
   composed_at?: string;
+  /** ADR 0045: the stored version shown; omitted on the default layout. */
+  version?: number;
+  /** ADR 0045: by block id, how each part came to be there. */
+  made?: { [blockId: string]: BlockMade };
 }
 export interface PinsBody {
   pinned: string[];
+}
+/** Where a reused layout came from (ADR 0045). */
+export interface ReportReuse {
+  space_id: string;
+  version: number;
+  fit: PatternFit;
+}
+/** One saved version of a project's report (ADR 0045), newest first in a list. */
+export interface ReportVersion {
+  version: number;
+  saved_at: string;
+  by: RecordBy;
+  saved: ReportSaved;
+  title: string;
+  blocks: number;
+  /** The record kinds its parts bind, sorted. */
+  kinds: RecordKind[];
+  /** Saved on a pin: never pruned. */
+  pinned: boolean;
+  current: boolean;
+  question?: string;
+  reused?: ReportReuse;
+}
+export interface ReportVersionList {
+  /** Newest first. */
+  versions: ReportVersion[];
+}
+/** The person's own edit (ADR 0045): the whole report as it should stand, passed whole or refused. */
+export interface ReportEditBody {
+  spec: ReportSpec;
+}
+/** `POST .../report/compose`, all optional (ADR 0045). */
+export interface ComposeBody {
+  question?: string;
+  reuse_from?: string;
+}
+/** An empty pattern (ADR 0045): a layout with no values, given only on request. */
+export interface ReportPattern {
+  question: string;
+  kinds: RecordKind[];
+  vocab: number;
+  version: number;
+  spec: ReportSpec;
+}
+export interface ReportPatternList {
+  /** Newest first, one per question and kind set. */
+  patterns: ReportPattern[];
+}
+export interface ForgetSourceBody {
+  origin: RecordOrigin;
+}
+/** What forgetting a source took (ADR 0045). */
+export interface SourceForgotten {
+  revisions: number;
+  /** Block ids taken off the report. */
+  dropped: string[];
+  version?: number;
 }
 /**
  * A composition the door refused whole (ADR 0044): not a report, nothing showable, no question, or not
@@ -2389,6 +2459,11 @@ export const ROUTES = {
   space_report_pins: "/spaces/{id}/report/pins",
   space_report_elsewhere: "/spaces/{id}/report/elsewhere",
   space_report_rejections: "/spaces/{id}/report/rejections",
+  space_report_versions: "/spaces/{id}/report/versions",
+  space_report_rollback: "/spaces/{id}/report/versions/{version}/rollback",
+  space_report_spec: "/spaces/{id}/report/spec",
+  space_report_patterns: "/spaces/{id}/report/patterns",
+  space_records_forget: "/spaces/{id}/records/forget",
   space_routines: "/spaces/{id}/routines",
   routine: "/routines/{id}",
   routine_run: "/routines/{id}/run",

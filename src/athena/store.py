@@ -192,6 +192,15 @@ _ADDED = (
     ("records", "origin_ref", "TEXT"),  # ADR 0042: that source's identity; "" when not named
     ("spaces", "spend_month_usd", "REAL"),  # ADR 0043: the project's monthly limit; NULL is none
     ("spaces", "spend_turn_usd", "REAL"),  # ADR 0043: its limit for one turn; NULL is none
+    # ADR 0045: a report version's question and bound kinds (the layout catalogue's key), how each part
+    # came to be there, why it was saved, whether a pin saved it, and the layout it reused; NULL on a
+    # version saved before (a composition, every part composed).
+    ("reports", "question", "TEXT"),
+    ("reports", "kinds", "TEXT"),
+    ("reports", "made", "TEXT"),
+    ("reports", "saved", "TEXT"),
+    ("reports", "pinned", "INTEGER"),
+    ("reports", "reused", "TEXT"),
 )
 
 # External-content index over memory.text, kept current by triggers so a delete anywhere stays honest.

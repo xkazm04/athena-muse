@@ -19,6 +19,7 @@ from athena.contracts import (
     RecordKind,
     ReportSpec,
 )
+from athena.errors import ApiError
 from athena.report import vocab
 from athena.report.default import default_spec
 
@@ -276,6 +277,15 @@ def check(raw: Any, kinds: list[RecordKind], name: str = "") -> Checked:
     if not spec["blocks"]:
         return Checked(default_spec(name, kinds), reasons, True, None)
     return Checked(spec, reasons, False, None)
+
+
+def asked(raw: Any) -> str:
+    """A question the person names (ADR 0045), in words, or ApiError in plain words."""
+    if not isinstance(raw, str) or not raw.strip():
+        raise ApiError("bad_request", "send the question in words")
+    if _DIGIT.search(raw):
+        raise ApiError("bad_request", f"a report's question holds words only ({NUMBER})")
+    return _cut(raw, QUESTION_MAX)
 
 
 def rules(spec: ReportSpec) -> list[str]:

@@ -27,6 +27,44 @@ Decision: [ADR 0044](../adr/0044-a-view-answers-one-question-and-opens-with-its-
   - `tests/test_report_question.py`: the question in the door, the rules, every refusal kept and capped, the next composition told, an old report read, the question elsewhere, the route, the export and the erase.
   - `tests/test_report_compose.py` and `tests/test_report_validate.py` were updated, because compositions must now keep the rules and the default layout opens with its count.
 
+## Versions, rollback, reuse and forgetting a source
+
+Decision: [ADR 0045](../adr/0045-a-reports-versions-are-kept-and-its-layouts-reused-on-request.md).
+
+- **Versions.** Every change to the report saves a new version and says why: composed, reused, pinned, edited, rolled back, or a source forgotten. `GET /spaces/{id}/report/versions` lists them, newest first. Each version carries its question, the kinds it binds, how many parts it has and whether a pin saved it.
+- **Pins and edits.** Pinning a part saves a version that is never pruned. The default layout is made again from the kinds, so a pin on it saves none. `PUT /spaces/{id}/report/spec` is the person's own edit. It is kept whole, or refused with every reason; it keeps the report's question when it names none.
+- **Rollback.** `POST /spaces/{id}/report/versions/{n}/rollback` saves version n again as the newest. History is never rewritten.
+- **Pruning.** The newest 10 unpinned versions are kept, so the rollback point is always there.
+- **What each part is.** `ReportView.made` marks each part:
+  - `composed`: Athena arranged it for this question;
+  - `reused`: it came unchanged from before, a saved layout or the default;
+  - `edited`: the person changed it.
+- **Reuse.** `POST /spaces/{id}/report/compose` takes `{question?, reuse_from?}`.
+  - When the person names a question, a saved layout that answers it is used first, with no model call: an exact fit binds every kind the project keeps, a compatible one a part of them.
+  - Another project's layouts are looked at only when the person names that project (`reuse_from`), and only as empty patterns: no title, no callout, no part whose filter names a record's own words.
+  - When nothing fits, Athena composes with the person's question.
+- **Empty patterns.** `GET /spaces/{id}/report/patterns` gives the project's layouts with no values, one per question and kind set, only on request.
+- **Forgetting a source.** `POST /spaces/{id}/records/forget` with `{origin: {kind, ref}}` removes what that source wrote.
+  - A record the person wrote first keeps the person's revision.
+  - The report's parts that read only that source are taken off, with their pins, and a version is saved.
+  - The windows hear `records_changed` once.
+- **Code.**
+  - `report/versions.py`: save, prune, marks, the catalogue key, the list.
+  - `report/patterns.py`: empty patterns, lookup and reuse.
+  - `report/forget.py`, and `Records.forget_source` in `records/store.py`.
+  - `report/compose.py`: rollback, edit, and pins that save.
+  - The new `reports` columns are in `_ADDED`; older versions read as compositions.
+- **Tests.** `tests/test_report_versions.py` covers:
+  - marks, and pins that save or do not;
+  - pruning and the versions route;
+  - rollback, and edits kept or refused;
+  - reuse in the project, exact over compatible, from another project only on request and only empty;
+  - a person's question with a figure, and a question passed to the model;
+  - patterns with no record words;
+  - forgetting a source, and a record the person wrote first;
+  - an older database.
+
 ## Open
 
-- The desktop does not show the question or the refusals yet.
+- The desktop does not show the question, the refusals, the versions, the marks, rollback, edit or reuse yet.
+- Versions a pin saved are never pruned.
