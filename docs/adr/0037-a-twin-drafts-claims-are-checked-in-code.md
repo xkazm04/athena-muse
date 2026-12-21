@@ -1,6 +1,6 @@
 # 0037 - A twin draft's claims are checked in code
 
-Status: accepted; §2 amended by [0057](0057-money-reads-one-way-and-a-claim-stands-only-on-the-same-fact.md) on 2026-12-21 (a claim stands only on the same fact: money in the same currency, never a bare number; nothing the person forbids grounds a claim; agreeing to terms only the other side stated is a risk line), and §4 the same day (a message in words the English patterns cannot read holds the draft like an instruction; a recipient that is not one address is a risk line)
+Status: accepted; §2 amended by [0057](0057-money-reads-one-way-and-a-claim-stands-only-on-the-same-fact.md) on 2026-12-21 (a claim stands only on the same fact: money in the same currency, never a bare number; nothing the person forbids grounds a claim; agreeing to terms only the other side stated is a risk line), and §4 the same day (a message in words the English patterns cannot read holds the draft like an instruction; a recipient that is not one address is a risk line); §3 the same day by [0056](0056-an-action-is-recorded-before-it-is-dispatched.md) (the person's messages count above what they quote, and a message a twin sent, which carries a send's key, never counts as the person's words)
 Date: 2026-12-21
 
 ## Context
@@ -24,7 +24,8 @@ The product vision (personal agent, section 04) asks that claims rest on the per
    - **An address or a link** stands on the conversation, the person's words, or the site of someone in the conversation.
    - **The recipient** must be someone the conversation already names. First contact is exempt: the person named that address when starting the mission.
 3. **The person's own words** are:
-   - their messages in the conversation;
+   - their messages in the conversation, above what they quote, and never one a twin sent (it
+     carries a send's key): a claim the model made once does not ground its next one;
    - the mission's goal;
    - the facts they keep;
    - the titles of the pages they picked.

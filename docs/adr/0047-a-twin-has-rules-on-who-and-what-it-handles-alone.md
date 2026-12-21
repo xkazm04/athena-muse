@@ -1,6 +1,8 @@
 # 0047 - A twin has rules on who and what it handles alone
 
-Status: accepted
+Status: accepted; amended 2026-12-21 by [ADR 0056](0056-an-action-is-recorded-before-it-is-dispatched.md): a send
+whose outcome is unknown and that Sent mail does not show is never retried alone, so no rule rules a
+retry; it waits as a card (§7).
 Date: 2026-12-21
 
 ## Context
@@ -49,7 +51,7 @@ checked in decide.py", and for a pause on a new recipient or a sensitive topic.
 7. **Only sending alone is ruled.** A draft the person signs is theirs. The rehearsal reads the
    topics but no recipient (its other side is played). A send retried after an unknown outcome
    ([ADR 0035](0035-a-twin-send-is-checked-again-at-send-time.md)) is ruled by the rules as they
-   are then.
+   are then. *Amended by ADR 0056:* it is never retried alone; it waits as a card the person signs.
 
 This amends ADR 0009's order (rules come between the limit and the risk list).
 

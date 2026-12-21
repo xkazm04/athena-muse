@@ -21,6 +21,7 @@ from athena.gate import Gate
 from athena.ledger import Ledger
 from athena.mcp import Leases
 from athena.memory import Memory
+from athena.operations import checkers
 from athena.peer.listener import PeerHost
 from athena.receipts import Receipts
 from athena.records.store import Records
@@ -101,6 +102,7 @@ class Daemon:
             peers=_peer_host(data_dir, peer_port) if peers and data_dir is not None else None,
         )
         recover(daemon)  # a job still `running` on disk was cut off by the app closing
+        daemon.gate.start(checkers(daemon))  # ADR 0056: settles each action the app closed in the middle of
         finish_closes(daemon)  # ADR 0060: a close cut off before its cleanup finished is finished
         daemon.memory.sweep()  # ADR 0039: deleted memories past their undo window, old exchanges
         return daemon

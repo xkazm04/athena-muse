@@ -1,6 +1,6 @@
 # Audit - one receipt for every action run for the person
 
-Built 2026-12-21. Decision: [ADR 0041](../adr/0041-every-action-run-for-the-person-keeps-one-receipt.md). Builds on the gate (ADR 0004), twins' sends (ADR 0009) and [Agents](agents.md) (ADR 0027).
+Built 2026-12-21. Decisions: [ADR 0041](../adr/0041-every-action-run-for-the-person-keeps-one-receipt.md), [ADR 0056](../adr/0056-an-action-is-recorded-before-it-is-dispatched.md) (operations). Builds on the gate (ADR 0004), twins' sends (ADR 0009) and [Agents](agents.md) (ADR 0027).
 
 ## What it does
 
@@ -12,11 +12,21 @@ Everything Athena, a twin, a routine or an outside agent did on the person's beh
 - what came of it: `ok`, `failed` with the problem, or `unknown` when it was sent and no answer came;
 - the card or signed limits behind it, the agent's lease, and one idempotency key.
 
+A signed card's run is also one **operation** (ADR 0056), written with the signature and ended with
+its receipt and the card's end in one transaction, so no card ends approved without its receipt. An
+app that closed in the middle of a run is settled at the next start: approved when the action's
+checker finds it happened (a twin's send, a record, a forget), back to the person when it did not, and
+back marked `interrupted` with an `unknown` receipt when it may have. Nothing runs again on its own.
+A card settled without a run (a signed send found in Sent mail on waking) writes an `ok` receipt with
+the send's key in the same transaction, so the `unknown` one it settles leaves the pending list.
+
 Reads, declined cards and local bookkeeping (memory, notes, files brought in) keep none. Receipts are erased with their project. An agent's lease row is kept after it ends, so a receipt still names the agent.
 
 ## How it works
 
-- `src/athena/receipts.py`: the table, the `ACTING` context, `action` (one receipt when a block ends), `acting` (who acts, for the writes inside), `outbound` and `note` (what a door reports), `page` and `by_key`.
+- `src/athena/receipts.py`: the table, the `ACTING` context, `action` (one receipt when a block ends), `collect` and `of` (one receipt the caller keeps in its own transaction), `acting` (who acts, for the writes inside), `outbound` and `note` (what a door reports), `page` and `by_key`.
+- `src/athena/operations.py`: the operations table (ADR 0056), `begin`, `end` and `unsettled`, and the
+  checkers; `Gate.start` settles what a closed app left open, from `Daemon.open`.
 - **Choke points:**
   - `gate.py` wraps every executor run in one `person` action.
   - `connectors/service.py` keeps a receipt for every write, refused or sent. It takes the caller's `idempotency_key` off the params.
@@ -33,10 +43,22 @@ Reads, declined cards and local bookkeeping (memory, notes, files brought in) ke
   - A signed card writes one receipt and a declined one none.
   - A failing run is `failed`, and signing again writes another receipt with the same key.
   - A twin's automatic send is one `twin` receipt in its project, without the body. The rehearsal's practice lines are the twin's too.
-  - A signed twin send is one `person` receipt, not two, through `unknown` (503), `failed` (400) and `ok`.
+  - A signed twin send is one `person` receipt, not two, through `unknown` (503), a look that finds
+    nothing in Sent mail (`unknown`: it still may have gone), `failed` (400) and `ok`.
   - The caller's idempotency key is kept and never sent. A refused write is `failed` and a read writes none.
   - An agent's unattended call is its own receipt, and a used-up call waits for the person's signature.
   - The audit pages newest first across projects and for one. Erasing a project takes its receipts.
+- `tests/test_operations.py`: the signature and its operation commit together; a receipt that cannot be
+  kept leaves the operation open and never an approved card without a receipt; a failed run ends
+  `refused` and a new signature tries again; a decline authorizes nothing.
+- `tests/test_send_crash.py` (with `tests/crash_kit.py`, which kills the process at a named point and
+  reopens the daemon on the same data): a run cut off after the signature goes back marked interrupted
+  and never runs on its own; a forget or a record cut off before its receipt is found done; one cut off
+  before it ran goes back as it was; a `BaseException` while the app lives settles the same way; a
+  signed send cut off after the signature, after Gmail took it or before its receipt goes exactly once;
+  a run that broke after Gmail took the message keeps it pending and is found, not sent again.
+- `tests/test_send_settled.py`: a signed send found on waking ends approved with an `ok` receipt of
+  its key and leaves the pending list.
 
 ## Open
 

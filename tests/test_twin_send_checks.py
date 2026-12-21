@@ -244,7 +244,7 @@ def test_a_found_send_says_when_the_words_that_went_are_not_the_ones_signed_last
     assert [s["text"] for s in world.sent] == [REPLY]
 
 
-def test_a_signed_send_that_did_not_go_is_sent_once_with_the_same_key(
+def test_a_signed_send_that_did_not_go_is_sent_once_with_the_same_key_when_the_person_asks_again(
     world: MissionWorld, engine: MissionEngine, daemon: Daemon
 ) -> None:
     _, _, card = held(world, engine)
@@ -252,7 +252,9 @@ def test_a_signed_send_that_did_not_go_is_sent_once_with_the_same_key(
     sign(world, card["id"], status=400)
     assert world.sent == []
     world.send_status = 200
-    assert sign(world, card["id"])["outcome"] == f"Sent to {THEM}."
+    assert sign(world, card["id"], status=400)["reason"] == missions.NOT_FOUND_SIGN  # it only looks
+    assert world.sent == []
+    assert sign(world, card["id"])["outcome"] == f"Sent to {THEM}."  # the person asked again
     (sent,) = world.sent
     assert sent["key"] == card["args"]["idempotency_key"]
 
@@ -293,7 +295,7 @@ def test_an_automatic_send_that_went_unconfirmed_is_found_before_anything_else(
     assert missions.run(daemon, engine, twin_id, mission["id"]) is False
 
 
-def test_an_automatic_send_that_did_not_go_is_tried_again_with_the_same_key(
+def test_an_automatic_send_that_did_not_go_waits_for_the_person_with_the_same_key(
     world: MissionWorld, engine: MissionEngine, daemon: Daemon
 ) -> None:
     twin_id = live_twin(world, engine)
@@ -304,10 +306,14 @@ def test_an_automatic_send_that_did_not_go_is_tried_again_with_the_same_key(
     assert world.sent == []
     world.send_status = 200
     assert missions.run(daemon, engine, twin_id, mission["id"]) is True
+    assert world.sent == []  # not in Sent mail is not proof it did not go (ADR 0056)
+    (card,) = waiting(world)
+    assert card["args"]["resend"] is True and card["args"]["idempotency_key"] == key
+    assert get(world, twin_id, mission["id"])["turns"][-1]["decision"] == "waits"
+    sign(world, card["id"])  # it looks first, then sends what the person asked to send again
     (sent,) = world.sent
     assert sent["key"] == key and sent["in_reply_to"] == "<m2@mail.example>"
     assert engine.calls == ["judge", "draft"]  # the same message, not a new draft
-    assert get(world, twin_id, mission["id"])["turns"][-1]["decision"] == "sent_alone"
 
 
 def test_an_unconfirmed_automatic_send_is_dropped_when_they_wrote_again(
@@ -325,7 +331,7 @@ def test_an_unconfirmed_automatic_send_is_dropped_when_they_wrote_again(
     assert engine.calls == ["judge", "draft", "judge", "draft"]
 
 
-def test_an_unconfirmed_automatic_send_is_ruled_again_and_waits_when_the_twin_is_paused(
+def test_an_unconfirmed_automatic_send_waits_and_a_paused_twin_sends_it_only_once_live(
     world: MissionWorld, engine: MissionEngine, daemon: Daemon
 ) -> None:
     twin_id = live_twin(world, engine)
@@ -338,8 +344,10 @@ def test_an_unconfirmed_automatic_send_is_ruled_again_and_waits_when_the_twin_is
     assert missions.run(daemon, engine, twin_id, mission["id"]) is True
     assert world.sent == []
     (card,) = waiting(world)
-    assert card["args"]["reason"] == "paused" and card["args"]["pending"]["key"] == key
+    assert card["args"]["reason"] == "risk" and missions.MAY_HAVE_GONE in card["args"]["risks"]
+    assert card["args"]["pending"]["key"] == key
     assert card["args"]["idempotency_key"] == key and card["args"]["answers"] == ASKED
+    assert sign(world, card["id"], status=400)["reason"] == missions.PAUSED_SIGN
     world.post(twin_id, "twin_golive")
     sign(world, card["id"])
     (sent,) = world.sent

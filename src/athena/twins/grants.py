@@ -3,14 +3,15 @@ messages, both set by the person when they choose Auto.
 
 The limit lives on the channel's row as `grant` (`AutoGrant`). `made` builds one from the person's
 hours and sends (pure); `in_force` says whether a stored row's Auto stands at all: a row stored with
-Auto before limits existed has none, and reads as Review until the person sets Auto again. `take`
-spends one send at the moment a message goes alone, checked again under a lock so two missions can
-never both spend the last one; `give_back` returns it when Gmail or Notion refused the message.
+Auto before limits existed has none, and reads as Review until the person sets Auto again. `reserve`
+spends one send at the moment a message goes alone and answers which limit it was spent from (its
+`granted`, the limit's id), read and written in one transaction so two missions can never both spend
+the last one, and so a caller can record the send in that same transaction (ADR 0056); `give_back`
+returns it to that limit only when Gmail or Notion refused the message.
 """
 
 from __future__ import annotations
 
-import threading
 from datetime import datetime, timedelta
 from typing import Any, cast
 
@@ -23,13 +24,10 @@ from athena.contracts import (
     AUTO_SENDS_MAX,
     AutoGrant,
     ChannelKind,
-    TwinChannel,
     WaitReason,
 )
 from athena.errors import ApiError
 from athena.twins.decide import grant_ended
-
-_GUARD = threading.Lock()  # one spender at a time, across every twin and channel
 
 
 def limits(body: dict[str, Any]) -> tuple[int, int]:
@@ -69,34 +67,30 @@ def stored(row: dict[str, Any]) -> AutoGrant | None:
     return cast("AutoGrant", {k: grant[k] for k in ("granted", "until", "sends", "left")})
 
 
-def unspent(channel: TwinChannel) -> TwinChannel:
-    """The channel as it was before one send was spent: what a retry of the same message is ruled on,
-    since its first try already spent its send. Pure; a channel without a limit is as it is."""
-    grant = channel.get("grant")
-    if grant is None:
-        return channel
-    back = cast("AutoGrant", {**grant, "left": min(grant["sends"], grant["left"] + 1)})
-    return cast("TwinChannel", {**channel, "grant": back})
-
-
-def take(daemon: Daemon, twin_id: str, kind: ChannelKind, now: datetime) -> WaitReason | None:
-    """Spends one send of the channel's limit for a message about to go alone; None when spent, else
-    why the limit no longer holds (the message must wait instead). Read and written under one lock."""
-    with _GUARD:
+def reserve(daemon: Daemon, twin_id: str, kind: ChannelKind, now: datetime) -> tuple[WaitReason | None, str]:
+    """Spends one send of the channel's limit for a message about to go alone: (None, the limit's id)
+    when spent, else (why the limit no longer holds, ""): the message must wait instead. Read and
+    written in one transaction, joined to the caller's when there is one."""
+    with daemon.store.tx():
         row = daemon.twins.one("channels", twin_id, kind)
         grant = stored(row) if row is not None else None
         ended = grant_ended(grant, now)
         if ended is not None or row is None or grant is None:
-            return ended or "auto_expired"
+            return ended or "auto_expired", ""
         grant["left"] -= 1
         _save(daemon, twin_id, kind, row, grant)
-        return None
+        return None, grant["granted"]
+
+
+def take(daemon: Daemon, twin_id: str, kind: ChannelKind, now: datetime) -> WaitReason | None:
+    """`reserve`, when the caller needs only whether it was spent."""
+    return reserve(daemon, twin_id, kind, now)[0]
 
 
 def give_back(daemon: Daemon, twin_id: str, kind: ChannelKind, granted: str) -> None:
     """Returns one send the service refused (nothing went), to the same limit only: a limit set
     again since is a new one and is left as it is."""
-    with _GUARD:
+    with daemon.store.tx():
         row = daemon.twins.one("channels", twin_id, kind)
         grant = stored(row) if row is not None else None
         if row is None or grant is None or grant["granted"] != granted or grant["left"] >= grant["sends"]:

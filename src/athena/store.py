@@ -118,6 +118,12 @@ CREATE TABLE IF NOT EXISTS receipts (
   idem_key TEXT NOT NULL, outcome TEXT NOT NULL, reason TEXT, card_id TEXT, lease_id TEXT);
 CREATE INDEX IF NOT EXISTS receipts_space ON receipts (space_id);
 CREATE INDEX IF NOT EXISTS receipts_key ON receipts (idem_key);
+CREATE TABLE IF NOT EXISTS operations (
+  key TEXT PRIMARY KEY, space_id TEXT NOT NULL, action TEXT NOT NULL, actor TEXT NOT NULL, card_id TEXT,
+  grant_id TEXT, digest TEXT NOT NULL, state TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL,
+  updated TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS operations_state ON operations (state);
+CREATE INDEX IF NOT EXISTS operations_space ON operations (space_id);
 CREATE TABLE IF NOT EXISTS examples (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, ref TEXT NOT NULL UNIQUE, source TEXT NOT NULL,
   verdict TEXT NOT NULL, created TEXT NOT NULL, judged TEXT NOT NULL, body TEXT NOT NULL);
@@ -176,8 +182,9 @@ APP_TABLES = ("apps", "app_remotes")
 #: the space. Only the rows are kept; a token lives in memory and ends with the daemon.
 AGENT_TABLES = ("agent_leases", "agent_notes")
 
-#: The action receipts of a project (ADR 0041): erased with the space, like its cards.
-AUDIT_TABLES = ("receipts",)
+#: The action receipts of a project (ADR 0041) and the operations they settle (ADR 0056): erased with the
+#: space, like its cards.
+AUDIT_TABLES = ("receipts", "operations")
 
 #: The space a `ledger` row is filed under once its project is erased (ADR 0058): each model call stays,
 #: so what was spent stays true, under no project and without its tag or error. Never a project's id.

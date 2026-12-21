@@ -308,9 +308,11 @@ def test_a_missions_reply_goes_alone_only_within_its_rules(
     assert card["args"]["reason"] == reason
 
 
-def test_a_retried_send_is_ruled_by_the_rules_set_since(world: MissionWorld, engine: MissionEngine) -> None:
-    """A send whose answer never came is ruled again before it is tried again: a rule set meanwhile
-    holds it as a card carrying the same key."""
+def test_a_retried_send_waits_for_the_person_whatever_the_rules_set_since(
+    world: MissionWorld, engine: MissionEngine
+) -> None:
+    """A send whose answer never came and that Sent mail does not show is never tried again alone
+    (ADR 0056): with a rule set meanwhile or not, it waits as a card carrying the same key."""
     twin_id = live_twin(world, engine)
     asked_thread(world)
     world.lost = True  # it goes, and nobody hears
@@ -324,4 +326,4 @@ def test_a_retried_send_is_ruled_by_the_rules_set_since(world: MissionWorld, eng
     assert missions.run(world.daemon, engine, twin_id, mission["id"]) is True
     assert not world.sent
     (card,) = waiting(world)
-    assert card["args"]["reason"] == "your_topic"
+    assert card["args"]["reason"] == "risk" and missions.MAY_HAVE_GONE in card["args"]["risks"]

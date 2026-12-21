@@ -1,6 +1,6 @@
 # 0041 - Every action run for the person keeps one receipt
 
-Status: accepted
+Status: accepted; amended 2026-12-21 by [0056](0056-an-action-is-recorded-before-it-is-dispatched.md) (a signed run's receipt commits in one transaction with its operation's end and the card's end; one that cannot be written fails that transaction instead of being dropped; a run the app closed in the middle of gets its receipt at the next start: `ok` when its action's checker finds it happened, `failed` when it did not, else `unknown`)
 Date: 2026-12-21
 
 ## Context

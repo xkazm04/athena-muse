@@ -22,9 +22,37 @@ replay), `src/athena/connectors/providers/gmail.py` (`find_sent`, the key header
 - **An unknown outcome is reconciled first.** The key rides in the message's `Message-ID`
   (`<key@athena.invalid>`) and in `X-Athena-Key`. The next try, signed or automatic, looks for it in
   the thread, then in Sent mail (`rfc822msgid:`, then the key header of recent mail to the same
-  address). Found: recorded as sent, never sent again. Not found: sent with the same key (an
-  automatic one is ruled by `decide` again first, and waits as a card when it must). Sent mail that
-  cannot be asked sends nothing.
+  address, page by page up to 100). Found: recorded as sent, never sent again. Sent mail that cannot
+  be asked sends nothing.
+- **Not found is not proof** (ADR 0056, amending ADR 0035). Gmail can show a send late, so an uncertain
+  send never goes again by itself. A signed one says "It is not in your Sent mail yet ... Sign once
+  more only if you want it sent again", is marked `resend` and relabelled "Send again to ...? Its
+  first try may have gone"; the next signature looks first again, then sends once more with the same
+  key. An automatic one is held as that card (reason `risk`, with the line "Its first try may have
+  gone"), so a retry never spends a limit signed since (`tests/test_send_uncertain.py`). Its text is
+  the twin's words without the line that says an assistant sent it: what the person signs is theirs
+  (ADR 0036), while `pending` keeps the words as they went (`tests/test_send_settled.py`).
+- **Found later, settled with a receipt.** A send found on waking or at the mission's next check
+  writes an `ok` receipt with its key, so the pending list stops saying it may have gone.
+
+- **Recorded before it goes** (ADR 0056). A signed send is its own operation, keyed by its idempotency
+  key, written before the message is handed to Gmail and confirmed with what the mission records. A run
+  that broke or an app that closed after the hand-over keeps the key `pending` and says it may have gone,
+  never "nothing changed"; the next start settles the card (`tests/test_send_crash.py`).
+- **An automatic send is recorded with the send it spends** (ADR 0056). One transaction spends one
+  send of the limit, keeps the send `_pending` on the mission with the limit's id, and records the
+  operation as dispatching; only then is it handed to Gmail. Its receipt, the operation's end, its
+  turn and the mission (with the thread Gmail gave a first message) commit together after. A process
+  that dies anywhere leaves exactly one message in Gmail and one send spent
+  (`tests/test_send_auto.py`).
+- **The conversation is read again right before an automatic send.** A message that came while it
+  drafted (a reply, a request for a person, a new participant) sends nothing and spends nothing; the
+  next check answers the conversation as it is. Then the whole message, the subject the model chose (a
+  first message's; a reply's is the conversation's) and its words together, is read once more (the
+  never lines, the other side's instructions, claims nothing grounds) in one function,
+  `_envelope_risks`; any line holds it as a card.
+- **A twin paused while a signature waited** for its conversation sends nothing: the state is read
+  again once the signature holds the conversation.
 
 Tests: `tests/test_twin_send_checks.py` (every case above, on the fake Gmail, including Gmail
 rewriting the Message-ID).
@@ -42,8 +70,9 @@ way, but the real-account run should note which one found it.
   channel: `hours` 1..168 (24 when omitted) and `sends` 1..50 (10 when omitted). Choosing it again
   signs a new one. `decide` (pure, `now` passed in) holds a draft with `auto_expired` or
   `auto_used_up` once it ends.
-- **Every message sent alone spends one**, taken under a lock as it goes; a refused send gives it
-  back, an unknown one keeps it spent and its retry is not charged again. Notion notes written alone
+- **Every message sent alone spends one**, taken in the transaction that records the send (ADR 0056);
+  a refused send gives it back to the limit it was spent from, never to one signed since; an unknown
+  one keeps it spent and its retry is not charged again, to that limit or a new one. Notion notes written alone
   spend Notion's limit; the rehearsal spends nothing.
 - **Open-ended Auto is off.** A channel stored with Auto and no limit reads as Review until Auto is
   set again.
@@ -53,7 +82,8 @@ way, but the real-account run should note which one found it.
   bot", "are you real", ...) hands the conversation back before anything is drafted.
 - **The voice never denies being an assistant** when asked.
 
-Tests: `tests/test_twin_auto_limits.py`, `tests/test_twins_decide.py` (the limit in the table).
+Tests: `tests/test_twin_auto_limits.py`, `tests/test_twins_decide.py` (the limit in the table),
+`tests/test_send_auto.py` (the limit spent with the send, given back to its own limit).
 
 **Open:** the autonomy slip on the desktop does not yet let the person pick the hours and the number
 of messages (the route takes them; the slip sends neither, so the defaults apply), and the twin page
@@ -68,7 +98,8 @@ phrasings are a table row each.
 
 - **Every claim of a draft nothing grounds is a risk line**, ahead of the model's, so the draft waits
   whatever its confidence: an amount (only the person's own words ground it: their goal, the facts
-  they keep, their picked pages' titles, their messages in the conversation), a promise (guarantee,
+  they keep, their picked pages' titles, their messages in the conversation above what they quote,
+  never a message a twin sent), a promise (guarantee,
   refund, discount, money back, waived fee) or a commitment to act ("I will send", "we'll pay") the
   person has not made, a date or time the conversation does not name, an address or a link it does
   not name, and a recipient it never named.
@@ -93,7 +124,8 @@ phrasings are a table row each.
   mission starts; a `to` in the model's answer is ignored, and the executor checks it again at signing.
 
 Tests: `tests/test_twin_claims.py` (the tables, agreement in both directions, and the injection tests
-on Auto and Review, a later message and an injected judgement).
+on Auto and Review, a later message and an injected judgement), `tests/test_claims_ground.py` (a twin's
+earlier message and quoted history ground nothing).
 
 **Open:** the web channels' drafts (always held, `web_channel`) do not list their claim lines yet.
 Claims are read by patterns, in English: a conversation in another language now waits for the person
@@ -117,10 +149,11 @@ does not call `claims.outgoing` on its final envelope yet; the send-safety work 
   aside) is a word of the draft or of their message, in any order, as it is or with s, es, d, ed,
   ing. An address matches exactly; a domain matches exactly (a subdomain is another domain).
 - **Only sending alone is ruled.** A signed draft is the person's. The rehearsal reads the topics,
-  never a recipient. A retried send is ruled by the rules as they are then.
+  never a recipient. A send whose outcome is unknown is never retried alone, so no rule rules it: it
+  waits as a card (ADR 0056).
 
 Tests: `tests/test_twin_rules.py` (the tables, the route, a mission's reply held or sent by each kind
-of rule, a retried send held by a rule set since).
+of rule, a retried send waiting for the person whatever the rules).
 
 **Open:** no window sets the rules yet (the twin page shows the three reasons). Notion notes and the
 web channels have none: Notion writes to the person's own pages, a web channel's message always

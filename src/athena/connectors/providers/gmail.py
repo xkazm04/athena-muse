@@ -64,9 +64,11 @@ _KEY = re.compile(r"[0-9A-Za-z][0-9A-Za-z._-]{7,63}")
 KEY_HEADER = "X-Athena-Key"
 #: The right side of a key's Message-ID: the reserved `.invalid` name, so it is no one's domain.
 KEY_DOMAIN = "athena.invalid"
-#: How far back and how many sent mails to one address `find_sent` reads the key header of.
+#: How far back, and how many sent mails to one address at most, `find_sent` reads the key header of,
+#: page by page (`SENT_PAGE` a page).
 SENT_DAYS = 7
-SENT_LOOKS = 10
+SENT_PAGE = 25
+SENT_LOOKS = 100
 
 #: `(method, url, json_body) -> (status, decoded body)`. The vault's door.
 Request = Callable[[str, str, Any], tuple[int, Any]]
@@ -306,7 +308,9 @@ def find_sent(request: Request, key: str, to: str) -> tuple[int, dict[str, str] 
     """Gmail's status and the sent message that carries this idempotency key, as `sent_ref` gives it
     (None when it is not in Sent mail). First by its Message-ID (`rfc822msgid:`); then, in case Gmail
     gave the message its own Message-ID, by the key header of the newest mail sent to `to` in the
-    last `SENT_DAYS` days. A status of 300 or more means the search itself failed: nothing is known."""
+    last `SENT_DAYS` days, page by page up to `SENT_LOOKS` mails. A status of 300 or more means the
+    search itself failed: nothing is known. None is not proof that it did not go (ADR 0056): Gmail can
+    show a send late."""
     mid = key_message_id(key)
     address = _checked(to)
     query = _q(f"in:sent rfc822msgid:{mid}")
@@ -317,20 +321,28 @@ def find_sent(request: Request, key: str, to: str) -> tuple[int, dict[str, str] 
     if hits:
         return status, hits[0]
     query = _q(f"in:sent to:{address} newer_than:{SENT_DAYS}d")
-    status, body = request("GET", f"{API}/messages?q={query}&maxResults={SENT_LOOKS}", None)
-    if status >= 300:
-        return status, None
-    for hit in _listed(body)[:SENT_LOOKS]:
-        safe = _q(gmail_id(hit["id"], "message"))
-        got, detail = request(
-            "GET", f"{API}/messages/{safe}?format=metadata&metadataHeaders={KEY_HEADER}", None
-        )
-        if got >= 300:
-            return got, None  # one read failed: whether it went is not known
-        detail = detail if isinstance(detail, Mapping) else {}
-        if _headers_of(detail.get("payload")).get(KEY_HEADER.lower(), "").strip() == key:
-            found = {"id": hit["id"], "thread_id": str(detail.get("threadId") or hit.get("thread_id") or "")}
-            return status, {k: v for k, v in found.items() if v}
+    token, looked = "", 0
+    for _ in range(-(-SENT_LOOKS // SENT_PAGE)):  # page by page, never past SENT_LOOKS reads
+        page = f"&pageToken={_q(token)}" if token else ""
+        status, body = request("GET", f"{API}/messages?q={query}&maxResults={SENT_PAGE}{page}", None)
+        if status >= 300:
+            return status, None
+        for hit in _listed(body)[: SENT_LOOKS - looked]:
+            looked += 1
+            safe = _q(gmail_id(hit["id"], "message"))
+            got, detail = request(
+                "GET", f"{API}/messages/{safe}?format=metadata&metadataHeaders={KEY_HEADER}", None
+            )
+            if got >= 300:
+                return got, None  # one read failed: whether it went is not known
+            detail = detail if isinstance(detail, Mapping) else {}
+            if _headers_of(detail.get("payload")).get(KEY_HEADER.lower(), "").strip() == key:
+                thread = str(detail.get("threadId") or hit.get("thread_id") or "")
+                found = {"id": hit["id"], "thread_id": thread}
+                return status, {k: v for k, v in found.items() if v}
+        token = str(body.get("nextPageToken") or "") if isinstance(body, Mapping) else ""
+        if not token or looked >= SENT_LOOKS:
+            break
     return status, None
 
 
