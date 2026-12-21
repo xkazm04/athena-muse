@@ -45,7 +45,6 @@ const view = {
 
 // what the daemon's router answers for a route this build does not have
 const notFound = () => new DaemonError(404, "bad_request", "Not Found");
-const planned = (what: string) => new DaemonError(501, "not_built", `Not built yet: ${what} arrives with the channels track.`);
 const status: VoiceStatus = {
   hear: { engine: "off", state: "off" },
   speak: { engine: "on_device", state: "absent", size_mb: 357 },
@@ -85,7 +84,7 @@ beforeEach(() => {
   setWalk(() => undefined);
   useRun.setState({ phase: null, forced: null, review: false, last: null, busy: false, problem: "" });
   useVoice.setState({ status: null, why: "", loaded: false });
-  useSetupData.setState({ spend: null, spendProblem: "", connections: null, planned: {}, twin: null, twinProblem: "", loaded: false });
+  useSetupData.setState({ spend: null, spendProblem: "", connections: null, twin: null, twinProblem: "", loaded: false });
   vi.mocked(api.isNotBuilt).mockImplementation((e: unknown): e is DaemonError => e instanceof DaemonError && e.error === "not_built");
   vi.mocked(api.cards).mockResolvedValue([]);
   vi.mocked(api.setTone).mockImplementation(async () => view);
@@ -185,15 +184,12 @@ describe("the setup", () => {
 
 describe("the twin's channels (ADR 0097, through channels.ts)", () => {
   const twin = (samples: Sample[]): TwinDetail => ({ id: "tw_1", samples, pieces: [] }) as unknown as TwinDetail;
-  const sample = (id: string, channel?: string): Sample => ({ id, to: "", subject: "", date: "2026-12-20T10:00:00Z", words: 9, excerpt: `message ${id}`, suggest: true, picked: false, ...(channel ? { channel } : {}) }) as Sample;
+  const sample = (id: string, channel?: Sample["channel"]): Sample => ({ id, to: "", subject: "", date: "2026-12-20T10:00:00Z", words: 9, excerpt: `message ${id}`, suggest: true, picked: false, ...(channel ? { channel } : {}) }) as Sample;
   const gmail: Connection = { kind: "gmail", status: "connected", writes: false, account: "me@example.com" };
 
-  function channels(built: boolean) {
-    vi.mocked(api.connections).mockResolvedValue(built ? [gmail, { kind: "slack", status: "disconnected", writes: false }] : [gmail]);
-    vi.mocked(api.connectFlow).mockImplementation(async (kind) => {
-      if (kind === "whatsapp" || !built) throw planned(kind);
-      return { state: "idle" };
-    });
+  /** What `GET /connectors` lists; the setup asks nothing else to learn which accounts are here. */
+  function listed(...more: Connection[]) {
+    vi.mocked(api.connections).mockResolvedValue([gmail, ...more]);
   }
   const onTwin = (a: Record<string, unknown>) =>
     setWalk((w) => {
@@ -203,20 +199,22 @@ describe("the twin's channels (ADR 0097, through channels.ts)", () => {
       w.a.twin = a as Walk["a"]["twin"];
     });
 
-  it("before the channels track lands, chat says why and only Gmail can be chosen", async () => {
-    channels(false);
-    onTwin({});
+  it("offers the accounts GET /connectors lists: one it does not list says so, WhatsApp needs none", async () => {
+    listed();
+    onTwin({ channels: "chat" });
     await open("#setup/twin");
-    const chat = await waitFor(() => {
-      const b = within(card()).getByRole("button", { name: /^Chat/ });
+    const slack = await waitFor(() => {
+      const b = within(card()).getByRole("button", { name: /Slack/ });
       expect(b.getAttribute("aria-disabled")).toBe("true");
       return b;
     });
-    expect(chat.textContent).toContain("arrives with the channels track");
+    expect(slack.textContent).toContain("This app does not list that account");
+    expect(within(card()).getByRole("button", { name: /WhatsApp/ }).getAttribute("aria-disabled")).toBeNull();
+    expect(api.connectFlow).not.toHaveBeenCalled();
   });
 
   it("Slack connects with its user token; WhatsApp needs nothing and says its drafts are sent by hand", async () => {
-    channels(true);
+    listed({ kind: "slack", status: "disconnected", writes: false });
     vi.mocked(api.connect).mockResolvedValue({ state: "done" });
     onTwin({ channels: "chat" });
     await open("#setup/twin");
@@ -230,21 +228,31 @@ describe("the twin's channels (ADR 0097, through channels.ts)", () => {
     await waitFor(() => expect(useWalk.getState().walk.a.twin["chat.acct"]).toBe("slack"));
   });
 
+  it("Slack's examples are what the person sent there, read by adding Slack to the twin", async () => {
+    listed({ kind: "slack", status: "connected", writes: false, account: "alex" });
+    vi.mocked(api.createTwin).mockResolvedValue(twin([]));
+    vi.mocked(api.twin).mockResolvedValue(twin([]));
+    vi.mocked(api.twinSay).mockResolvedValue(undefined);
+    vi.mocked(api.twinChannel).mockResolvedValue(twin([sample("g1"), sample("k1", "slack"), sample("k2", "slack"), sample("k3", "slack")]));
+    onTwin({ channels: "chat", "chat.acct": "slack" });
+    await open("#setup/twin");
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Find my Slack messages" })));
+    expect(api.twinChannel).toHaveBeenCalledWith("tw_1", "slack");
+    await waitFor(() => expect(within(card()).getByText("message k1")).toBeTruthy());
+    expect(within(card()).queryByText("message g1")).toBeNull();
+  });
+
   it("WhatsApp learns from an exported chat: who is in it first, then the person's own messages", async () => {
-    channels(true);
+    listed();
     const before = twin([sample("s1")]);
     const after = twin([sample("s1"), sample("w1", "whatsapp"), sample("w2", "whatsapp"), sample("w3", "whatsapp")]);
     let kept = false;
     vi.mocked(api.createTwin).mockResolvedValue(before);
     vi.mocked(api.twin).mockImplementation(async () => (kept ? after : before));
-    vi.mocked(daemon.request).mockImplementation(async (_method: string, path: string, body?: unknown) => {
-      if (path === "/twins/tw_1/import") {
-        const b = body as { text: string; me?: string };
-        if (!b.me) return { names: ["Mara", "Sam"], messages: 42 };
-        kept = true;
-        return { names: ["Mara", "Sam"], messages: 42, chat: "chat_1", samples: 3 };
-      }
-      throw notFound();
+    vi.mocked(api.importChat).mockImplementation(async (_id, body) => {
+      if (!body.me) return { names: ["Mara", "Sam"], messages: 42 };
+      kept = true;
+      return { names: ["Mara", "Sam"], messages: 42, chat: "chat_1", samples: 3 };
     });
     onTwin({ channels: "chat", "chat.acct": "whatsapp" });
     await open("#setup/twin");
@@ -253,19 +261,21 @@ describe("the twin's channels (ADR 0097, through channels.ts)", () => {
     await act(async () => void fireEvent.change(input, { target: { files: [file] } }));
     await waitFor(() => expect(within(card()).getByText("42 messages read.")).toBeTruthy());
     await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: /Sam/ })));
-    expect(daemon.request).toHaveBeenCalledWith("POST", "/twins/tw_1/import", { text: expect.stringContaining("Sam: hi"), me: "Sam" });
+    expect(api.importChat).toHaveBeenCalledWith("tw_1", { text: expect.stringContaining("Sam: hi"), me: "Sam" });
     await waitFor(() => expect(within(card()).getByText("message w1")).toBeTruthy());
     expect(within(card()).queryByText("message s1")).toBeNull();
   });
 
-  it("an import this build does not have says so, and nothing is kept", async () => {
-    channels(true);
+  it("an export the daemon refuses shows its words, and nothing is kept", async () => {
+    listed();
     vi.mocked(api.createTwin).mockResolvedValue(twin([]));
     vi.mocked(api.twin).mockResolvedValue(twin([]));
+    vi.mocked(api.importChat).mockRejectedValue(new DaemonError(400, "bad_request", "this is not a chat exported from WhatsApp"));
     onTwin({ channels: "chat", "chat.acct": "whatsapp" });
     await open("#setup/twin");
     const input = card().querySelector<HTMLInputElement>('input[type="file"]')!;
     await act(async () => void fireEvent.change(input, { target: { files: [new File(["x"], "chat.txt")] } }));
-    await waitFor(() => expect(within(card()).getByRole("alert").textContent).toContain("Not built yet: importing a WhatsApp chat"));
+    await waitFor(() => expect(within(card()).getByRole("alert").textContent).toContain("this is not a chat exported from WhatsApp"));
+    expect(api.twinSamples).not.toHaveBeenCalled();
   });
 });
