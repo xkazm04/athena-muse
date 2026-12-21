@@ -63,6 +63,11 @@ there is one. The settled turn keeps it as its first part (`RecalledPart`). `POS
 fact or match takes the place), and her `recall` tool, in her rounds or through the turn's MCP
 lease, does not find them. Nothing is forgotten; the next turn may recall them again.
 
+### At delivery
+
+A delivered project's memory is reviewed in one list, each with its suggestion, then dropped, kept or
+made core in one call: [projects.md](projects.md#the-review-at-delivery-what-it-keeps).
+
 ## How it works
 
 - `src/athena/memory.py`: `Scope(space_id, core_facts)` with `sees(space, kind)` and the SQL

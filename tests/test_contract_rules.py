@@ -1,6 +1,6 @@
 """The shapes of rules and attention are the same on both sides of the wire: the rules that hold in a
 project (`GET /spaces/{id}/rules`), with their sources and their route; what a turn recalled and the
-memories it may leave out (ADR 0048)."""
+memories it may leave out (ADR 0048); the review of what a delivered project keeps."""
 
 from __future__ import annotations
 
@@ -11,9 +11,10 @@ from athena import contracts
 from test_contract_parity import TS, _py_keys, _ts_interface_keys, _ts_union
 
 SHAPES = ("SpaceRule", "SpaceRules", "RecalledItem", "RecalledPart", "RunBody")
+SHAPES += ("KeepItem", "KeepReview", "KeepBody", "KeepApplied")
 ENUMS = ("RuleSource", "RecallHow")
-CAPS = ("RECALL_EXCLUDE_MAX",)
-ROUTES = {"space_rules": "/spaces/{id}/rules"}
+CAPS = ("RECALL_EXCLUDE_MAX", "REVIEW_FACTS_MAX", "REVIEW_EPISODES")
+ROUTES = {"space_rules": "/spaces/{id}/rules", "space_review": "/spaces/{id}/review"}
 
 
 def test_shapes_match() -> None:

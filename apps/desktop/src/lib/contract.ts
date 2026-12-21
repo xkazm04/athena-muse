@@ -56,6 +56,10 @@ export const MEMORY_UNDO_S = 86400;
 export const EPISODE_DAYS_MAX = 3650;
 /** Memories one turn may leave out of her instructions (ADR 0048). */
 export const RECALL_EXCLUDE_MAX = 50;
+/** Facts a delivery review lists, newest first (projects.md). */
+export const REVIEW_FACTS_MAX = 200;
+/** The newest exchanges a delivery review lists. */
+export const REVIEW_EPISODES = 20;
 /** The shape of a bundle `GET /export` answers (export.md). */
 export const EXPORT_SCHEMA = 1;
 /** The largest limit a project may set, in US dollars. */
@@ -823,6 +827,46 @@ export interface MemoryPage {
   rows: MemoryRow[];
   showing: number;
   total: number;
+}
+
+/**
+ * One memory a delivered project would keep, as the twin's keep-or-drop slip shows a fact: the memory
+ * with where it came from (ADR 0039), Athena's suggestion and why, in plain words.
+ */
+export interface KeepItem {
+  memory: MemoryRow;
+  suggest: FactSuggest;
+  reason: string;
+}
+
+/**
+ * GET /spaces/{id}/review, once the project is delivered: its facts (newest first, at most
+ * REVIEW_FACTS_MAX) then its newest exchanges (REVIEW_EPISODES), and how many it keeps of each.
+ */
+export interface KeepReview {
+  space_id: string;
+  items: KeepItem[];
+  facts: number;
+  episodes: number;
+  /** How long an exchange is kept; omitted while kept until deleted. */
+  episode_days?: number;
+}
+
+/**
+ * POST /spaces/{id}/review: the person's calls. `drop` goes to the trash (restorable for a day, ADR
+ * 0039); `core` moves facts to core (ADR 0038: never an exchange); the rest is kept as it is.
+ */
+export interface KeepBody {
+  drop?: string[];
+  core?: string[];
+}
+
+/** The answer to a review applied: what was dropped and made core, and the review after it. */
+export interface KeepApplied {
+  space_id: string;
+  dropped: string[];
+  made_core: string[];
+  review: KeepReview;
 }
 
 /** A deleted memory that can still be restored (ADR 0039). */
@@ -2393,6 +2437,7 @@ export const ROUTES = {
   space_receipts: "/spaces/{id}/receipts",
   space_spend: "/spaces/{id}/spend",
   space_rules: "/spaces/{id}/rules",
+  space_review: "/spaces/{id}/review",
   events: "/events",
   chores: "/chores",
   chore: "/chores/{id}",

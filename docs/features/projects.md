@@ -55,6 +55,24 @@ turn, a closed one refuses turns (also over `/run`), signed cards (and still dec
 twin's mission and send, routine ticks (writing nothing) and Run now, agents and outside leases,
 and closing revokes a live agent's and an outside host's token.
 
+## The review at delivery: what it keeps
+
+Once a project is delivered (and still once it is closed), `GET /spaces/{id}/review` answers
+`KeepReview`: its facts (newest first, at most 200) then its 20 newest exchanges, each a `KeepItem
+{memory, suggest, reason}`, the twin's keep-or-drop slip for a project. The memory carries where it
+came from (ADR 0039). `suggest` is code, not a model (`delivery.suggest`, pure): a fact is suggested
+kept (an outside agent's with "check it"), an exchange dropped from her recall (the conversation
+itself stays readable). The counts say how many of each it keeps in all, and `episode_days` how
+long an exchange stays.
+
+`POST /spaces/{id}/review {drop?, core?}` applies the person's calls: `drop` goes to the trash
+(restorable for a day), `core` moves facts to core (ADR 0038: an exchange never goes there), the
+rest is kept. Every id is checked first (this project's own; not in both lists), so a call that does
+not read changes nothing. It answers `KeepApplied {dropped, made_core, review}`. An active project
+(or one grown again) answers "deliver the project first".
+
+Code: `src/athena/delivery.py`. Tests: `tests/test_delivery_review.py`.
+
 ## The rules that hold, shown before they bite
 
 `GET /spaces/{id}/rules` (`core` for core) answers `SpaceRules`: one generated list of every rule that
@@ -82,6 +100,8 @@ are signed).
 - **Reuse** (a playbook from a delivered project, without its personal data) is not built.
 - **Deleting copies on close, with the retention stated** is not built: a closed project keeps all
   its rows until it is erased.
-- No window shows the phase, the delivery step or the three ways on, nor the rules list.
+- No window shows the phase, the delivery step or the three ways on, nor the rules list or the
+  review at delivery.
+- The review covers the project's memory only: its records, files and twin's facts are not in it.
 - The rules list leaves out what is not set per project: the engine a project runs on, the sites
   her browser trusts (ADR 0014) and a record kind's card floor are not listed yet.

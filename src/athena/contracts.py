@@ -63,6 +63,8 @@ MEMORY_TEXT_MAX = 2000  # a memory in the person's own words (ADR 0039)
 MEMORY_UNDO_S = 86400  # a deleted memory can be restored for a day, then it is swept (ADR 0039)
 EPISODE_DAYS_MAX = 3650  # the longest retention an exchange can be given, in days (ADR 0039)
 RECALL_EXCLUDE_MAX = 50  # memories one turn may leave out of her instructions (ADR 0048)
+REVIEW_FACTS_MAX = 200  # facts a delivery review lists, newest first (projects.md)
+REVIEW_EPISODES = 20  # the newest exchanges a delivery review lists
 EXPORT_SCHEMA = 1  # the shape of a bundle `GET /export` answers (export.md)
 LEDGER_LIMIT_DEFAULT = 100
 SPEND_CAP_MAX = 10_000.0  # the largest limit a project may set, in US dollars
@@ -474,6 +476,43 @@ class MemoryPage(TypedDict):
     rows: list[MemoryRow]
     showing: int
     total: int
+
+
+class KeepItem(TypedDict):
+    """One memory a delivered project would keep, as the twin's keep-or-drop slip shows a fact: the
+    memory with where it came from (ADR 0039), Athena's suggestion and why, in plain words."""
+
+    memory: MemoryRow
+    suggest: FactSuggest
+    reason: str
+
+
+class KeepReview(TypedDict):
+    """GET /spaces/{id}/review, once the project is delivered: its facts (newest first, at most
+    REVIEW_FACTS_MAX) then its newest exchanges (REVIEW_EPISODES), and how many it keeps of each."""
+
+    space_id: str
+    items: list[KeepItem]
+    facts: int
+    episodes: int
+    episode_days: NotRequired[int]  # how long an exchange is kept; omitted while kept until deleted
+
+
+class KeepBody(TypedDict):
+    """POST /spaces/{id}/review: the person's calls. `drop` goes to the trash (restorable for a day,
+    ADR 0039); `core` moves facts to core (ADR 0038: never an exchange); the rest is kept as it is."""
+
+    drop: NotRequired[list[str]]
+    core: NotRequired[list[str]]
+
+
+class KeepApplied(TypedDict):
+    """The answer to a review applied: what was dropped and made core, and the review after it."""
+
+    space_id: str
+    dropped: list[str]
+    made_core: list[str]
+    review: KeepReview
 
 
 class ForgottenRow(MemoryRow):
@@ -2558,6 +2597,7 @@ ROUTES = {
     "space_receipts": "/spaces/{id}/receipts",
     "space_spend": "/spaces/{id}/spend",
     "space_rules": "/spaces/{id}/rules",
+    "space_review": "/spaces/{id}/review",
     "events": "/events",
     "chores": "/chores",
     "chore": "/chores/{id}",
