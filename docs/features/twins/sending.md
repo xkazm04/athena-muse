@@ -13,7 +13,10 @@ no id, so the message is known by its key when it shows, and a first message's c
 learned from it), the Slack conversation by the message's metadata or else by the person's exact
 words since the try. A Slack message carries the fixed line as its last paragraph, with no "-- ". A
 rate limit (429) is a refusal: nothing sent, nothing spent, never retried. Tests:
-`tests/test_twin_channels.py`, against fakes of Graph and Slack.
+`tests/test_twin_channels.py`, against fakes of Graph and Slack. A WhatsApp chat (dropped in from an
+export) is read the same way, but nothing is sent there: its every draft waits (`by_hand`, whatever
+the level), signing it records that the person sends it themselves, and a draft signed after a fresh
+export shows the chat moved on is set aside like any other.
 
 ## Checked again at send time (ADR 0035)
 

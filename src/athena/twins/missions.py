@@ -1,8 +1,10 @@
 """Missions (Twin module, ADR 0009): a goal on one conversation, worked one message at a time.
 
-A mission lives on a conversation of one line (`channel`: Gmail, Outlook or Slack, ADR 0097; see
-`lines`), or starts one: on email `thread` is then the one address the twin writes to, on Slack the
-address of a member the direct conversation opens with. `run` is the one runner, called right after
+A mission lives on a conversation of one line (`channel`: Gmail, Outlook, Slack or WhatsApp, ADR
+0097; see `lines`), or starts one: on email `thread` is then the one address the twin writes to, on
+Slack the address of a member the direct conversation opens with. On WhatsApp it lives on a chat the
+person exported (`chats`): nothing is sent there, every draft waits (`by_hand`) and the person sends
+it themselves. `run` is the one runner, called right after
 a mission is made and by the poller. It reads the thread and, when the other side spoke last and
 nothing waits on the person, judges where the conversation stands and drafts the next message under
 the voice compiler toward the goal. Risks the code finds lead the model's and cannot be cleared: the
@@ -84,7 +86,7 @@ from athena.gate import SetAside
 from athena.operations import Checked, Operation, OpState
 from athena.receipts import Acting
 from athena.replay import examples
-from athena.twins import catalogue, claims, grants, lines, view
+from athena.twins import catalogue, chats, claims, grants, lines, view
 from athena.twins.decide import DraftFacts, Ruling, decide, level
 from athena.twins.human import asks_for_human
 from athena.twins.lines import GMAIL, Line
@@ -152,6 +154,8 @@ MOVED_NOTE = (
 )
 FOUND_NOTE = "Gmail had sent its message after all: it found it in your Sent mail and did not send it again."
 
+#: The lines the poller reads (a WhatsApp chat changes only when the person drops in a new export).
+POLLED = frozenset(k for k, ln in lines.LINES.items() if not ln.by_hand)
 #: How a send ended: it went, nobody heard whether it went, or Gmail refused it.
 Delivery = Literal["sent", "unknown", "refused"]
 #: What each end makes of the send's operation (ADR 0056).
@@ -208,8 +212,11 @@ def sent_at(message: ThreadMessage) -> str:
     return when.astimezone(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
-def read_thread(daemon: Daemon, thread_id: str, ln: Line = GMAIL) -> list[ThreadMessage]:
-    """The conversation, oldest first; anything but an answer is ApiError in plain words."""
+def read_thread(daemon: Daemon, thread_id: str, ln: Line = GMAIL, twin_id: str = "") -> list[ThreadMessage]:
+    """The conversation, oldest first; anything but an answer is ApiError in plain words. A WhatsApp
+    chat is the one the twin keeps from the person's export."""
+    if ln.by_hand:
+        return chats.messages(daemon, twin_id, thread_id)
     if not ln.connected(daemon):
         raise ApiError("bad_request", f"{ln.label} is not connected; {ln.reconnect}.")
     try:
@@ -235,7 +242,7 @@ def create(daemon: Daemon, twin_id: str, body: dict[str, Any], source: MissionSo
         raise ApiError("bad_request", "it takes missions once it is live; finish setting it up first")
     thread, goal, kind = body.get("thread"), body.get("goal"), body.get("channel") or "gmail"
     if kind not in lines.LINES:
-        raise ApiError("bad_request", "a mission works in Gmail, Outlook or Slack")
+        raise ApiError("bad_request", "a mission works in Gmail, Outlook, Slack or WhatsApp")
     ln = lines.line(str(kind))
     if not isinstance(goal, str) or not 1 <= len(goal.strip()) <= GOAL_MAX:
         raise ApiError("bad_request", f"give it a goal in 1 to {GOAL_MAX} characters")
@@ -250,7 +257,11 @@ def create(daemon: Daemon, twin_id: str, body: dict[str, Any], source: MissionSo
     if "@" in thread and address is None:
         raise ApiError("bad_request", f"give one address to write to, or a conversation from {ln.label}")
     opened = ""  # on Slack, the name of the member a direct conversation was opened with
-    if not ln.email:
+    if ln.by_hand:
+        if address is not None:
+            raise ApiError("bad_request", "name a WhatsApp chat you dropped in; it writes to no address")
+        opened = str(chats.chats(daemon, twin_id).get(thread, {}).get("with", ""))
+    elif not ln.email:
         if address is not None:
             thread, opened = _open_direct(daemon, address)
             address = None
@@ -284,7 +295,7 @@ def create(daemon: Daemon, twin_id: str, body: dict[str, Any], source: MissionSo
             {"with": address, "_to": address, "note": f"It writes the first message to {address}."}
         )
     else:
-        messages = read_thread(daemon, thread, ln)
+        messages = read_thread(daemon, thread, ln, twin_id)
         if not messages and not opened:
             raise ApiError("bad_request", "that conversation has no messages")
         account = ln.account(daemon)
@@ -374,7 +385,7 @@ def _run(daemon: Daemon, engine: Engine, twin_id: str, space_id: str, mission_id
     if not mission.get("thread") and mission.get("_sent_keys"):
         _learn_thread(daemon, twin_id, space_id, mission, ln)
     try:
-        messages = read_thread(daemon, mission["thread"], ln) if mission.get("thread") else []
+        messages = read_thread(daemon, mission["thread"], ln, twin_id) if mission.get("thread") else []
     except ApiError as e:
         return _noted(daemon, twin_id, space_id, mission, f"{e.reason} It tries again on its next check.")
     if mission.get("_pending"):
@@ -385,6 +396,9 @@ def _run(daemon: Daemon, engine: Engine, twin_id: str, space_id: str, mission_id
     for message in [m for m in fresh if m.key and m.key in mission.get("_sent_keys", [])]:
         _mark_sent(mission, {"id": message.id})  # the twin's own send, already a turn
         mission["_sent_keys"].remove(message.key)
+    for message in [m for m in fresh if ln.is_mine(m, account) and m.text in mission.get("_by_hand", [])]:
+        _mark_sent(mission, {"id": message.id})  # what the person sent by hand, already a turn
+        mission["_by_hand"].remove(message.text)
     for message in [m for m in fresh if m.id not in mission["_seen"]]:
         turn = _seen_turn(mission, turns, message, account, ln)
         turns.append(turn)
@@ -557,7 +571,11 @@ def _answer(
         card = _hold(daemon, twin_id, space_id, mission, turn, ruling, their_last, messages)
         turn["draft"] = card["args"]["draft"]
         twins.save("turns", mission["id"], space_id, turn["id"], dict(turn))
-        sent_note = "Its draft waits for your signature."
+        sent_note = (
+            "Its draft waits for you to copy it and send it yourself in WhatsApp."
+            if ln.by_hand
+            else "Its draft waits for your signature."
+        )
         drafted_as = examples.Drafted(
             engine=engine.id,
             model=engine.model,
@@ -617,7 +635,7 @@ def _moved_while_drafting(daemon: Daemon, mission: dict[str, Any], messages: lis
     if not mission.get("thread"):
         return ""
     try:
-        now = read_thread(daemon, mission["thread"], lines.of(mission))
+        now = read_thread(daemon, mission["thread"], lines.of(mission), str(mission.get("twin_id", "")))
     except ApiError as e:
         return f"{e.reason} It sent nothing; it tries again on its next check."
     return MOVED_NOTE if [m.id for m in now] != [m.id for m in messages] else ""
@@ -1045,6 +1063,8 @@ def _hold(
         args["answers"] = cut(their_last, DETAIL_MAX)
     words = "a reply to" if turn.get("kind") == "reply" else "a first message to"
     label = _resend_label(mission) if resend else cut(f"Send {words} {mission['with']} as you", LABEL_MAX)
+    if ln.by_hand:
+        label = cut(f"Copy {words} {mission['with']} and send it yourself in WhatsApp", LABEL_MAX)
     card = daemon.gate.file(space_id, "twin_send", args, label)
     mission["_card"] = card["id"]
     return card
@@ -1206,9 +1226,16 @@ def _sign_send(daemon: Daemon, card: Card, twin_id: str, space_id: str, mission:
         key = send_key(mission_id, str(args.get("turn", "")), card["id"])
         daemon.gate.amend(card["id"], {"idempotency_key": key})
     try:
-        messages = read_thread(daemon, mission["thread"], ln) if mission.get("thread") else []
+        messages = read_thread(daemon, mission["thread"], ln, twin_id) if mission.get("thread") else []
     except ApiError as e:
         raise ApiError("bad_request", f"{e.reason} It checks the conversation before it sends.") from None
+    if ln.by_hand:  # nothing leaves this computer: the person sends it themselves
+        why = _moved_on(daemon, mission, args, bound, messages)
+        if why:
+            _set_aside(daemon, twin_id, space_id, mission, args, why)
+        mission.setdefault("_by_hand", []).append(text)
+        _signed(daemon, twin_id, space_id, mission, args, text, {})
+        return BY_HAND_SIGN
     pending = args.get("pending") if isinstance(args.get("pending"), dict) else None
     if pending is not None:
         went = cut_text(str(pending.get("text") or text))
@@ -1301,6 +1328,7 @@ def checked(daemon: Daemon, card: Card, run: Operation) -> Checked | None:
 
 
 FOUND_SIGN = "It had gone already: it was found in your Sent mail, so it was not sent again."
+BY_HAND_SIGN = "Copy it and send it yourself in WhatsApp; nothing left this computer."
 
 
 def recheck(daemon: Daemon, card: Card) -> bool:
@@ -1328,7 +1356,7 @@ def recheck(daemon: Daemon, card: Card) -> bool:
         ln = lines.of(mission)
         went = cut_text(str(pending.get("text") or args.get("text", "")))
         try:
-            messages = read_thread(daemon, mission["thread"], ln) if mission.get("thread") else []
+            messages = read_thread(daemon, mission["thread"], ln, twin_id) if mission.get("thread") else []
             found = ln.in_thread(messages, key) or _in_sent(
                 daemon,
                 key,
@@ -1457,7 +1485,9 @@ def _signed(
                     **({} if lines.of(mission) is GMAIL else {"channel": lines.of(mission).kind}),
                 },
             )
-        if mission["state"] == "open":
+        if mission["state"] == "open" and lines.of(mission).by_hand:
+            mission["note"] = "You send it yourself in WhatsApp. Drop in a fresh export when they answer."
+        elif mission["state"] == "open":
             mission["note"] = "You signed its draft; it is sent. It answers when they write next."
         _settled(daemon, twin_id, space_id, mission, True)
 
@@ -1561,6 +1591,6 @@ def open_ones(daemon: Daemon) -> list[tuple[str, str]]:
         if daemon.twins.row(twin_id)["state"] != "live":
             continue
         for m in daemon.twins.rows("missions", twin_id):
-            if not m.get("practice") and m["state"] == "open" and m["channel"] in lines.LINES:
+            if not m.get("practice") and m["state"] == "open" and m["channel"] in POLLED:
                 out.append((twin_id, m["id"]))
     return out

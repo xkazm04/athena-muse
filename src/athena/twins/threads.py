@@ -36,7 +36,7 @@ from athena.contracts import (
 from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
-from athena.twins import lines
+from athena.twins import chats, lines
 from athena.twins.lines import Line
 from athena.twins.missions import read_thread, sent_at
 from athena.twins.reach import excerpt
@@ -89,11 +89,13 @@ def line_of(raw: Any) -> Line:
     if raw is None or raw == "":
         return lines.GMAIL
     if raw not in lines.LINES:
-        raise ApiError("bad_request", "a mission works in Gmail, Outlook or Slack")
+        raise ApiError("bad_request", "a mission works in Gmail, Outlook, Slack or WhatsApp")
     return lines.line(str(raw))
 
 
 def _ready(daemon: Daemon, twin_id: str, ln: Line) -> None:
+    if ln.by_hand and daemon.twins.one("channels", twin_id, ln.kind) is None:
+        raise ApiError("bad_request", "drop in a chat exported from WhatsApp first")
     if daemon.twins.one("channels", twin_id, ln.kind) is None:
         raise ApiError("bad_request", f"it has no {ln.label} to work in; connect {ln.label} in its setup")
     if not ln.connected(daemon):
@@ -106,7 +108,10 @@ def recent(daemon: Daemon, twin_id: str, limit: int = THREADS_MAX, ln: Line = li
     daemon.twins.row(twin_id)
     _ready(daemon, twin_id, ln)
     try:
-        listed = daemon.connectors.service(ln.kind).recent_threads(limit)
+        if ln.by_hand:
+            listed = [(c, chats.messages(daemon, twin_id, c)) for c in chats.chats(daemon, twin_id)]
+        else:
+            listed = daemon.connectors.service(ln.kind).recent_threads(limit)
     except ServiceError:
         raise ApiError(
             "bad_request", f"{ln.label} could not list your conversations. Try again in a moment."
@@ -129,7 +134,7 @@ def recent(daemon: Daemon, twin_id: str, limit: int = THREADS_MAX, ln: Line = li
                 id=thread_id,
                 who=cut(who, LABEL_MAX),
                 address=address,
-                subject=cut(subject or ("(no subject)" if ln.email else "(Slack conversation)"), LABEL_MAX),
+                subject=cut(subject or ("(no subject)" if ln.email else f"({ln.label} chat)"), LABEL_MAX),
                 snippet=excerpt(html.unescape(last.text), SNIPPET_MAX),
                 last_at=sent_at(last),
                 theirs_last=not ln.is_mine(last, account),
@@ -161,7 +166,7 @@ def goals(daemon: Daemon, engine: Engine, twin_id: str, body: dict[str, Any]) ->
         raise ApiError("bad_request", "name the conversation, or the one address to write to")
     ln = line_of(body.get("channel"))
     _ready(daemon, twin_id, ln)
-    if not ln.email and isinstance(thread, str):
+    if not ln.email and not ln.by_hand and isinstance(thread, str):
         try:
             slack.conversation_ref(thread)
         except ValueError:
@@ -176,7 +181,7 @@ def goals(daemon: Daemon, engine: Engine, twin_id: str, body: dict[str, Any]) ->
             "They have not written yet: the twin starts the conversation."
         )
     else:
-        messages = read_thread(daemon, str(thread), ln)
+        messages = read_thread(daemon, str(thread), ln, twin_id)
         if not messages:
             raise ApiError("bad_request", "that conversation has no messages")
         account = ln.account(daemon)

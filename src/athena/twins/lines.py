@@ -1,12 +1,15 @@
-"""The services a twin's mission speaks on (ADR 0009, ADR 0097): Gmail and Outlook (email) and Slack
-(chat), one `Line` each, so the one runner in `missions` reads a conversation, tells the person's
-messages from the others', sends and looks a send up the same way on every one.
+"""The services a twin's mission speaks on (ADR 0009, ADR 0097): Gmail and Outlook (email), Slack
+(chat) and WhatsApp (a chat the person exported, whose messages they send themselves), one `Line`
+each, so the one runner in `missions` reads a conversation, tells the person's messages from the
+others', sends and looks a send up the same way on every one.
 
-A mission's `_to` is where its message goes: one address on an email line; on Slack, the conversation
-(its id, or its id and a thread's time) the person picked. Email carries a subject and replies to the
-message it answers; a Slack message goes into its conversation and has no subject. A send's key is
-found again in Gmail's Sent mail, in Outlook's Sent Items, or in the Slack conversation (by the key,
-else by the person's exact words since the try).
+A mission's `_to` is where its message goes: one address on an email line; on Slack and WhatsApp, the
+conversation (its id; on Slack, or its id and a thread's time) the person picked. Email carries a
+subject and replies to the message it answers; a chat message goes into its conversation and has no
+subject. A send's key is found again in Gmail's Sent mail, in Outlook's Sent Items, or in the Slack
+conversation (by the key, else by the person's exact words since the try). A WhatsApp line
+(`by_hand`) reads the chat kept from the export and never sends: every draft waits for the person to
+copy it and send it themselves.
 """
 
 from __future__ import annotations
@@ -24,6 +27,8 @@ from athena.connectors.providers.thread import ThreadMessage
 from athena.contracts import ConnectorKind
 
 _MEMBER = re.compile(r"^(.*?)\s*<([UWB][A-Z0-9]{2,30})>$")
+_PARTY = re.compile(r"^(.*?)\s*<([^<>]{1,80})>$")
+ME = "me"  # the person, in a kept WhatsApp chat
 _MESSAGE_ID = re.compile(r"<[^<>\s]{1,996}>")  # what Gmail takes in In-Reply-To
 
 
@@ -34,8 +39,9 @@ class Line:
     medium: Literal["email", "chat"]
     sent_place: str  # where a send shows, in the person's words
     reconnect: str  # what to do when it is not connected
-    tool: str  # the twin's send
+    tool: str  # the twin's send ("" on a line it never sends on)
     render: Callable[[Sequence[ThreadMessage]], str]
+    by_hand: bool = False  # the person sends every message themselves
 
     @property
     def email(self) -> bool:
@@ -43,8 +49,9 @@ class Line:
 
     @property
     def action(self) -> str:
-        """A send's receipt action: `gmail.send_mail`, `outlook.send_mail`, `slack.send_message`."""
-        return f"{self.kind}.{self.tool}"
+        """A send's receipt action: `gmail.send_mail`, `outlook.send_mail`, `slack.send_message`;
+        `whatsapp.by_hand` where the person sends it themselves."""
+        return f"{self.kind}.{self.tool or 'by_hand'}"
 
     def say(self, text: str) -> str:
         """Words written for Gmail, said for this line: its name, and where its sends show."""
@@ -56,10 +63,15 @@ class Line:
         return f"{self.label}: send message (to {who})"
 
     def connected(self, daemon: Daemon) -> bool:
+        if self.by_hand:  # nothing to connect: a chat is there or it is not
+            return True
         return daemon.connectors.connection(self.kind)["status"] == "connected"
 
     def account(self, daemon: Daemon) -> str:
-        """Who the person is on this line: their address on email, their member id on Slack."""
+        """Who the person is on this line: their address on email, their member id on Slack, `me` in
+        a kept WhatsApp chat."""
+        if self.by_hand:
+            return ME
         if self.email:
             return daemon.connectors.connection(self.kind).get("account", "").lower()
         if not self.connected(daemon):
@@ -76,7 +88,7 @@ class Line:
     def party(self, raw: str) -> tuple[str, str]:
         """(name, address or member id) of the first person a sender or recipient line names."""
         if not self.email:
-            found = _MEMBER.match(raw.strip())
+            found = (_PARTY if self.by_hand else _MEMBER).match(raw.strip())
             return (found.group(1).strip() or found.group(2), found.group(2)) if found else ("", "")
         people = [(name.strip(), addr.strip().lower()) for name, addr in getaddresses([raw]) if addr]
         if not people:
@@ -142,6 +154,10 @@ class Line:
         return params
 
 
+def _render_chat(messages: Sequence[ThreadMessage]) -> str:
+    return "\n\n".join(f"from: {m.sender.split(' <')[0]}\nat: {m.date}\n\n{m.text.strip()}" for m in messages)
+
+
 LINES: dict[str, Line] = {
     "gmail": Line(
         "gmail",
@@ -169,6 +185,16 @@ LINES: dict[str, Line] = {
         "paste your Slack key again first",
         "send_message",
         slack.render_thread,
+    ),
+    "whatsapp": Line(
+        "whatsapp",
+        "WhatsApp",
+        "chat",
+        "the chat you export next",
+        "drop in the chat's export again first",
+        "",
+        _render_chat,
+        by_hand=True,
     ),
 }
 GMAIL = LINES["gmail"]

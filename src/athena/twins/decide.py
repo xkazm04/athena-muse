@@ -159,7 +159,8 @@ def decide(channel: TwinChannel, draft: DraftFacts, *, twin_live: bool, now: dat
     Everything else waits, with the first reason that holds, in this order:
 
     0. `web_channel`: a business message (business mail, a bio link, a comment) is always a card,
-       whatever its level, confidence or risks; `sent_alone` is never offered there.
+       whatever its level, confidence or risks; `sent_alone` is never offered there. `by_hand`: a
+       WhatsApp message is always a card the person copies and sends themselves.
     1. `paused`: the twin is not live or the channel is not connected. A paused twin or channel
        never sends.
     2. The level: `first_message` when a split channel holds first messages below Auto, else
@@ -174,6 +175,8 @@ def decide(channel: TwinChannel, draft: DraftFacts, *, twin_live: bool, now: dat
     """
     if channel["kind"] in WEB_CHANNELS:
         return Ruling("waits", "web_channel")
+    if channel["kind"] == "whatsapp":  # no door to send through: the person sends it (ADR 0097)
+        return Ruling("waits", "by_hand")
     if not twin_live or channel["status"] != "connected":
         return Ruling("waits", "paused")
     held = level(channel, draft.kind)

@@ -58,8 +58,19 @@ Gmail: its samples list the person's own Sent Items and Slack messages (each `Sa
 `channel`), a mission names its `channel` (`NewMissionBody`, `GoalsBody`, `GET
 /twins/{id}/threads?channel=`), and every draft passes the one send rule with the send safety of
 [sending.md](sending.md). A channel a live twin adds has its writes switched on, as going live does.
-WhatsApp has no door for a personal account: its connector routes answer 501 and say so. Tested against fakes of Microsoft Graph and Slack only; the run on real accounts waits for
-the owner.
+Tested against fakes of Microsoft Graph and Slack only; the run on real accounts waits for the owner.
+
+**WhatsApp, by export (ADR 0097).** WhatsApp has no door for a personal account: its connector routes
+answer 501 and say why. The person exports a chat on their phone (Export chat, Without media) and
+drops the .txt in: `POST /twins/{id}/import` (`ImportBody`, at most `IMPORT_MAX` characters) reads
+it the ways iOS and Android write it and answers who is in it (`ChatImport`); once they say which
+name is theirs (`me`), the twin keeps the chat's newest 200 messages on its WhatsApp channel (opened
+at Assist; Review or Assist only, never Auto) and offers their own newest messages as samples. A
+mission on that chat (`channel: "whatsapp"`, `thread`: the chat) drafts the next message; every draft
+waits (`by_hand`) and signing it sends nothing: the person copies it and sends it themselves. A fresh
+export of the same chat lands on it and runs its open missions again; what the person sent by hand
+is not taken for a second turn. An unofficial WhatsApp client is never used. Tests:
+`tests/test_twin_whatsapp.py`.
 
 **The poller.** Started by the app's lifespan; it polls Gmail threads with an open mission and the
 task inbox every 5 minutes while the daemon runs. Off with `ATHENA_TWIN_POLL=0` and in tests.

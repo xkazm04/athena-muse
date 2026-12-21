@@ -452,7 +452,8 @@ SendDecision = Literal["sent_alone", "waits"]
 #: `auto_expired` / `auto_used_up`: the person's signed limit on sending alone ended (ADR 0036).
 #: `your_topic` / `recipient` / `off_topic`: the channel's rules on who and what (ADR 0047): a topic
 #: that always goes to the person came up, the address is not one it may write to alone, or none of
-#: the topics it may handle alone came up.
+#: the topics it may handle alone came up. `by_hand`: a WhatsApp message, which the person copies and
+#: sends themselves (ADR 0097).
 WaitReason = Literal[
     "review",
     "assist",
@@ -466,6 +467,7 @@ WaitReason = Literal[
     "your_topic",
     "recipient",
     "off_topic",
+    "by_hand",
 ]
 TwinMark = Literal["me", "edited", "not_me"]
 ChoreKind = Literal["outcome", "inbox", "test", "channel"]
@@ -480,6 +482,7 @@ ConnectState = Literal["idle", "waiting", "exchanging", "done", "failed"]
 
 TWINS_MAX = 20
 SAMPLES_MAX = 12  # sent mail the voice is learned from
+IMPORT_MAX = 2_000_000  # characters of one exported WhatsApp chat (ADR 0097)
 BAR_MIN = 50  # how sure a draft must be, in whole percent, to send alone on Auto
 BAR_MAX = 99
 BAR_DEFAULT = 80
@@ -2570,9 +2573,9 @@ class MarkBody(TypedDict):
 
 
 class NewMissionBody(TypedDict):
-    thread: str  # a conversation's id (Slack: `C123` or `C123/<thread time>`), or one address
+    thread: str  # a conversation's id (Slack: `C123` or `C123/<ts>`; WhatsApp: a kept chat), or an address
     goal: str
-    channel: NotRequired[ConnectorKind]  # gmail (when absent), outlook or slack (ADR 0097)
+    channel: NotRequired[ConnectorKind]  # gmail (when absent), outlook, slack or whatsapp (ADR 0097)
 
 
 class GoalsBody(TypedDict):
@@ -2580,7 +2583,7 @@ class GoalsBody(TypedDict):
 
     thread: NotRequired[str]
     to: NotRequired[str]
-    channel: NotRequired[ConnectorKind]  # gmail (when absent), outlook or slack (ADR 0097)
+    channel: NotRequired[ConnectorKind]  # gmail (when absent), outlook, slack or whatsapp (ADR 0097)
 
 
 class ConnectBody(TypedDict):
@@ -3304,6 +3307,25 @@ class PasteBody(TypedDict):
 
     text: str
     channel: ChannelKind
+
+
+class ImportBody(TypedDict):
+    """POST /twins/{id}/import: a chat the person exported from WhatsApp (its .txt, <= IMPORT_MAX), and
+    which of its names is theirs (ADR 0097). Without `me`, nothing is kept: the answer names who is in
+    it, so the person can say which one they are."""
+
+    text: str
+    me: NotRequired[str]
+
+
+class ChatImport(TypedDict):
+    """What an import read: who is in the chat and how many messages; `chat` (its id, for a mission's
+    `thread`) and `samples` (the person's own messages kept for the voice) once it is kept."""
+
+    names: list[str]
+    messages: int
+    chat: NotRequired[str]
+    samples: NotRequired[int]
 
 
 # --- replay before switching (ADRs 0053-0055) -------------------------------------------------------
@@ -4357,6 +4379,7 @@ ROUTES = {
     "routine_runs": "/routines/{id}/runs",
     "status": "/status",
     "twin_paste": "/twins/{id}/paste",
+    "twin_import": "/twins/{id}/import",
     "space_examples": "/spaces/{id}/examples",
     "space_example": "/spaces/{id}/examples/{ex_id}",
     "space_replays": "/spaces/{id}/replays",

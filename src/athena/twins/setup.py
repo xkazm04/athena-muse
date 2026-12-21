@@ -61,8 +61,13 @@ SPEAKING: tuple[ConnectorKind, ...] = ("gmail", "outlook", "slack")
 #: every message waits for the person's signature. Inked when the person confirms the piece.
 WEB_KINDS: tuple[ChannelKind, ...] = ("mail_web", "bio", "comment")
 WEB_LABELS: dict[ChannelKind, str] = {"mail_web": "Business mail", "bio": "Bio links", "comment": "Comments"}
+#: The channels the person sends every message on themselves (ADR 0097): no account to connect, the
+#: twin learns from a chat they exported. Inked when a chat is dropped in.
+BY_HAND_LABELS: dict[str, str] = {"whatsapp": "WhatsApp"}
 #: Every channel a twin may hold, in plain words.
-CHANNEL_LABELS: dict[str, str] = {str(k): v for k, v in (*LABELS.items(), *WEB_LABELS.items())}
+CHANNEL_LABELS: dict[str, str] = {
+    str(k): v for k, v in (*LABELS.items(), *WEB_LABELS.items(), *BY_HAND_LABELS.items())
+}
 #: What a web channel may touch, in plain words.
 WEB_SCOPE: dict[ChannelKind, str] = {
     "mail_web": "only messages you sign, from your mailbox in her browser",
@@ -122,8 +127,9 @@ def piece_tool() -> dict[str, Any]:
             "id": "The piece's id (add: optional, one is given if empty; change and remove: required)",
             "place": f"{', '.join(PLACES)} (add: required)",
             "kind": f"{', '.join(KINDS)} (add: required): name and purpose sit in who; gmail, outlook, "
-            "slack, notion, mail_web (business mail in the browser), bio (a creator's bio link) and "
-            "comment (under a track) are the channels; everything else is a line",
+            "slack, whatsapp (a chat they export; they send its messages themselves), notion, mail_web "
+            "(business mail in the browser), bio (a creator's bio link) and comment (under a track) are "
+            "the channels; everything else is a line",
             "label": f"A few plain words, at most {LABEL_MAX} characters (add: required)",
             "detail": "An optional second line",
             "quote": "add or dial: the person's exact words this comes from (3 words or more)",
@@ -220,6 +226,15 @@ def sync(daemon: Daemon, twin_id: str) -> list[PieceOp]:
             if node["confirmed"] and twins.one("channels", twin_id, web) is None:
                 opened = {"autonomy": "assist", "bar": BAR_DEFAULT, "scope": WEB_SCOPE[web]}
                 twins.save("channels", twin_id, row["space_id"], web, opened)
+            continue
+        if str(node["kind"]) in BY_HAND_LABELS:
+            kept = twins.one("channels", twin_id, str(node["kind"]))
+            chats = kept.get("chats") if kept is not None else None
+            if isinstance(chats, dict) and chats and not (node["origin"] == "you" and node["confirmed"]):
+                node["origin"], node["confirmed"] = "you", True  # dropping a chat in is their act
+                node["detail"] = f"{len(chats)} exported chat{'s' if len(chats) != 1 else ''}"
+                node.pop("quote", None)
+                ops.append({"op": "change", "piece": piece(node)})
             continue
         if str(node["kind"]) not in LABELS:
             continue

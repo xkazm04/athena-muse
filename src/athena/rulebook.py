@@ -85,7 +85,7 @@ LEVEL_RULES = {
     "assist": "You sign every message.",
 }
 CHANNEL_WORDS = {"gmail": "Gmail", "notion": "Notion", "mail_web": "Web mail", "bio": "Bio link"}
-CHANNEL_WORDS.update(comment="Comments", outlook="Outlook", slack="Slack")
+CHANNEL_WORDS.update(comment="Comments", outlook="Outlook", slack="Slack", whatsapp="WhatsApp")
 
 
 @dataclass(frozen=True)
@@ -222,6 +222,15 @@ def _twin(twin: TwinHeld) -> Iterator[SpaceRule]:
                 label,
                 "Always waits for your signature.",
                 "A web channel's message goes through her browser.",
+                kind,
+            )
+            continue
+        if kind == "whatsapp":
+            yield _rule(
+                "twin",
+                label,
+                "You send every message yourself.",
+                "WhatsApp has no way in for a personal account, so nothing is sent from here.",
                 kind,
             )
             continue

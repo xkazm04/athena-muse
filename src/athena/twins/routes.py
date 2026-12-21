@@ -27,7 +27,7 @@ from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
 from athena.receipts import Acting, scoped
-from athena.twins import missions, panels, preview, rehearse, rules, setup, threads, view, web
+from athena.twins import chats, missions, panels, preview, rehearse, rules, setup, threads, view, web
 
 
 async def _body(request: Request) -> dict[str, Any]:
@@ -175,6 +175,20 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         daemon.twins.row(twin_id)
         return JSONResponse(await run_in_threadpool(threads.goals, daemon, engine(twin_id), twin_id, body))
 
+    async def import_chat(request: Request) -> Response:
+        """A chat the person exported from WhatsApp (ADR 0097): kept once they said which name is
+        theirs, and every open mission on it reads what is new."""
+        body = await _body(request)
+        twin_id = request.path_params["id"]
+        daemon.twins.row(twin_id)
+        found = await run_in_threadpool(chats.keep, daemon, twin_id, body)
+        if "chat" in found and daemon.twins.row(twin_id)["state"] == "live":
+            built = engine(twin_id)
+            for mission in daemon.twins.rows("missions", twin_id):
+                if mission.get("thread") == found["chat"] and mission["state"] == "open":
+                    await run_in_threadpool(_work, built, twin_id, mission["id"])
+        return JSONResponse(found)
+
     async def paste(request: Request) -> Response:
         body = await _body(request)
         twin_id = request.path_params["id"]
@@ -227,4 +241,5 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["twin_threads"], recent, methods=["GET"]),
         Route(ROUTES["twin_goals"], goals, methods=["POST"]),
         Route(ROUTES["twin_paste"], paste, methods=["POST"]),
+        Route(ROUTES["twin_import"], import_chat, methods=["POST"]),
     ]
