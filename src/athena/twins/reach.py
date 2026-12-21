@@ -6,20 +6,23 @@ fenced by the caller. Writes (the practice page) go through the Notion service, 
 and the allow-list hold as for every other write.
 
 Sent mail is listed with a short excerpt and a word count; the whole body is read again only for the
-one engine call that learns the voice, and never stored.
+one engine call that learns the voice, and never stored. Outlook's Sent Items and the person's own
+Slack messages are listed the same way (ADR 0097), each marked with where it was written.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from email.utils import getaddresses, parsedate_to_datetime
 from typing import Any
 from urllib.parse import quote
 
-from athena.connectors.part import Connectors
-from athena.connectors.providers import gmail, notion
+from athena.connectors.part import LABELS, Connectors
+from athena.connectors.providers import gmail, notion, outlook, slack
+from athena.connectors.providers.thread import Request, ThreadMessage
 from athena.connectors.vault import NeedsReauth, VaultError
 from athena.contracts import SAMPLES_MAX, ConnectorKind
 
@@ -46,6 +49,8 @@ class SentMail:
     forward: bool
     recipients: int
     outside: bool  # written to someone outside the account's own domain
+    channel: ConnectorKind = "gmail"
+    where: str = ""  # on Slack: direct, group or channel
 
 
 @dataclass(frozen=True)
@@ -58,7 +63,7 @@ class Page:
 
 def _request(connectors: Connectors, kind: ConnectorKind, method: str, url: str, body: Any = None) -> Any:
     """One read through the vault; anything but an answer is `Unreachable`, in plain words."""
-    label = "Gmail" if kind == "gmail" else "Notion"
+    label = LABELS.get(kind, kind)
     if connectors.connection(kind)["status"] != "connected":
         raise Unreachable(f"{label} is not connected.")
     try:
@@ -139,9 +144,91 @@ def sent_mail(connectors: Connectors, limit: int = SAMPLES_MAX) -> list[SentMail
     return out
 
 
-def mail_text(connectors: Connectors, message_id: str) -> str:
-    """One sent mail's own words, whole, for the engine call that learns the voice. Never stored."""
+def mail_text(connectors: Connectors, message_id: str, kind: ConnectorKind = "gmail") -> str:
+    """One sent message's own words, whole, for the engine call that learns the voice. Never stored."""
+    if kind == "outlook":
+        found = _read(connectors, "outlook", lambda r: outlook.read_one(r, message_id))
+        if found is None:
+            raise Unreachable("Outlook no longer has that message.")
+        return own_words(found.text)
+    if kind == "slack":
+        return _read(connectors, "slack", lambda r: slack.read_one(r, message_id))
     return own_words(gmail.extract_text(_message(connectors, message_id)))
+
+
+def _read[T](connectors: Connectors, kind: ConnectorKind, read: Callable[[Request], tuple[int, T]]) -> T:
+    """One structured read through a provider's helper; anything but an answer is `Unreachable`."""
+    label = LABELS.get(kind, kind)
+    if connectors.connection(kind)["status"] != "connected":
+        raise Unreachable(f"{label} is not connected.")
+
+    def request(method: str, url: str, body: Any) -> tuple[int, Any]:
+        return connectors.vault.request(kind, method, url, body)
+
+    try:
+        status, found = read(request)
+    except NeedsReauth:
+        raise Unreachable(f"{label} needs you to sign in again.") from None
+    except VaultError:
+        raise Unreachable(f"{label} could not be reached. Try again in a moment.") from None
+    except ValueError as e:
+        raise Unreachable(f"{label} could not read that: {e}") from None
+    if status >= 300:
+        raise Unreachable(f"{label} turned the request away (it answered {status}).")
+    return found
+
+
+def sent_on(connectors: Connectors, kind: ConnectorKind, limit: int = SAMPLES_MAX) -> list[SentMail]:
+    """The person's newest messages sent on one line (Gmail, Outlook, Slack), up to `limit`, with only
+    what the slip shows."""
+    if kind == "outlook":
+        account = connectors.connection("outlook").get("account", "")
+        sent = _read(connectors, "outlook", lambda r: outlook.sent_mail(r, limit))
+        return [_outlook_sample(m, account) for m in sent[:limit]]
+    if kind == "slack":
+        me = connectors.vault.record("slack").account
+        said = _read(connectors, "slack", lambda r: slack.sent_messages(r, me, limit))
+        return [_slack_sample(m, where) for m, where in said[:limit]]
+    return sent_mail(connectors, limit)
+
+
+def _outlook_sample(message: ThreadMessage, account: str) -> SentMail:
+    people = [(name, addr) for name, addr in getaddresses([message.to]) if addr]
+    first_name, first_addr = people[0] if people else ("", message.to)
+    words = own_words(message.text)
+    return SentMail(
+        id=message.id,
+        to=(first_name or first_addr).strip() or "(no one)",
+        subject=message.subject or "(no subject)",
+        date=message.date[:10],
+        words=len(words.split()),
+        excerpt=excerpt(words),
+        forward=bool(_FORWARD.match(message.subject)),
+        recipients=len(people),
+        outside=all(_domain(a) != _domain(account) for _, a in people) if account else True,
+        channel="outlook",
+    )
+
+
+_WHERE = {"direct": "A direct message", "group": "A group message", "channel": "A channel"}
+
+
+def _slack_sample(message: ThreadMessage, where: str) -> SentMail:
+    words = " ".join(message.text.split())
+    to = f"#{message.to}" if where == "channel" and message.to else _WHERE.get(where, "A message")
+    return SentMail(
+        id=message.id,
+        to=to,
+        subject="Slack message",
+        date=message.date[:10],
+        words=len(words.split()),
+        excerpt=excerpt(words),
+        forward=False,
+        recipients=1 if where == "direct" else 2,
+        outside=True,
+        channel="slack",
+        where=where,
+    )
 
 
 def pages(connectors: Connectors, limit: int = PAGES_MAX) -> list[Page]:

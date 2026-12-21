@@ -47,15 +47,27 @@ from athena.turn import run_turn
 from athena.twins import style
 from athena.twins.rubric import KINDS, PLACES, TWIN_RUBRIC, coverage, piece, readiness, ready
 
-#: The connected-account channels: inked when the account is connected.
-CHANNEL_KINDS: tuple[ConnectorKind, ...] = ("gmail", "notion")
-LABELS: dict[ConnectorKind, str] = {"gmail": "Gmail", "notion": "Notion"}
+#: The connected-account channels: inked when the account is connected (Outlook and Slack: ADR 0097).
+CHANNEL_KINDS: tuple[ConnectorKind, ...] = ("gmail", "notion", "outlook", "slack")
+LABELS: dict[ConnectorKind, str] = {
+    "gmail": "Gmail",
+    "notion": "Notion",
+    "outlook": "Outlook",
+    "slack": "Slack",
+}
+#: The channels a twin writes to people on, whose sent messages its voice is learned from.
+SPEAKING: tuple[ConnectorKind, ...] = ("gmail", "outlook", "slack")
 #: The web channels (business Phase 2): no account to connect, it speaks through her browser and
 #: every message waits for the person's signature. Inked when the person confirms the piece.
 WEB_KINDS: tuple[ChannelKind, ...] = ("mail_web", "bio", "comment")
 WEB_LABELS: dict[ChannelKind, str] = {"mail_web": "Business mail", "bio": "Bio links", "comment": "Comments"}
+#: The channels the person sends every message on themselves (ADR 0097): no account to connect, the
+#: twin learns from a chat they exported. Inked when a chat is dropped in.
+BY_HAND_LABELS: dict[str, str] = {"whatsapp": "WhatsApp"}
 #: Every channel a twin may hold, in plain words.
-CHANNEL_LABELS: dict[str, str] = {str(k): v for k, v in (*LABELS.items(), *WEB_LABELS.items())}
+CHANNEL_LABELS: dict[str, str] = {
+    str(k): v for k, v in (*LABELS.items(), *WEB_LABELS.items(), *BY_HAND_LABELS.items())
+}
 #: What a web channel may touch, in plain words.
 WEB_SCOPE: dict[ChannelKind, str] = {
     "mail_web": "only messages you sign, from your mailbox in her browser",
@@ -71,7 +83,8 @@ NEW_TWIN = "New twin"
 
 RULES = (
     "## Setting up a twin with the person\n"
-    "The person is making a twin: a clone that writes messages as them, on Gmail and Notion, or through "
+    "The person is making a twin: a clone that writes messages as them, on Gmail, Outlook, Slack and "
+    "Notion, or through "
     "their browser (business mail, a creator's bio link, a comment under a track). Together "
     "you fill in its document, one place at a time. Use `sketch` to write what they told you and to "
     "propose what is missing; use `ask` for the next useful question. Some places fill from the "
@@ -113,9 +126,10 @@ def piece_tool() -> dict[str, Any]:
             "op": "add, change, remove or dial",
             "id": "The piece's id (add: optional, one is given if empty; change and remove: required)",
             "place": f"{', '.join(PLACES)} (add: required)",
-            "kind": f"{', '.join(KINDS)} (add: required): name and purpose sit in who; gmail, notion, "
-            "mail_web (business mail in the browser), bio (a creator's bio link) and comment (under a "
-            "track) are the channels; everything else is a line",
+            "kind": f"{', '.join(KINDS)} (add: required): name and purpose sit in who; gmail, outlook, "
+            "slack, whatsapp (a chat they export; they send its messages themselves), notion, mail_web "
+            "(business mail in the browser), bio (a creator's bio link) and comment (under a track) are "
+            "the channels; everything else is a line",
             "label": f"A few plain words, at most {LABEL_MAX} characters (add: required)",
             "detail": "An optional second line",
             "quote": "add or dial: the person's exact words this comes from (3 words or more)",
@@ -182,8 +196,9 @@ def panel(
     if place == "voice":
         if web_only(nodes):  # no Gmail: its voice is what the person pastes on the samples slip
             return "samples", None
-        if not connected(daemon, "gmail"):
-            return "connect", "gmail"
+        speaking = [k for k in connector_kinds(nodes) if k in SPEAKING] or ["gmail"]
+        if not any(connected(daemon, k) for k in speaking):
+            return "connect", speaking[0]
         picked = any(r.get("picked") for r in daemon.twins.rows("samples", twin_id))
         return ("style", None) if picked else ("samples", None)
     if place == "knowledge":
@@ -212,6 +227,15 @@ def sync(daemon: Daemon, twin_id: str) -> list[PieceOp]:
                 opened = {"autonomy": "assist", "bar": BAR_DEFAULT, "scope": WEB_SCOPE[web]}
                 twins.save("channels", twin_id, row["space_id"], web, opened)
             continue
+        if str(node["kind"]) in BY_HAND_LABELS:
+            kept = twins.one("channels", twin_id, str(node["kind"]))
+            chats = kept.get("chats") if kept is not None else None
+            if isinstance(chats, dict) and chats and not (node["origin"] == "you" and node["confirmed"]):
+                node["origin"], node["confirmed"] = "you", True  # dropping a chat in is their act
+                node["detail"] = f"{len(chats)} exported chat{'s' if len(chats) != 1 else ''}"
+                node.pop("quote", None)
+                ops.append({"op": "change", "piece": piece(node)})
+            continue
         if str(node["kind"]) not in LABELS:
             continue
         kind = cast("ConnectorKind", node["kind"])
@@ -223,6 +247,8 @@ def sync(daemon: Daemon, twin_id: str) -> list[PieceOp]:
             if kind == "notion":
                 body["scope"] = NOTION_SCOPE
             twins.save("channels", twin_id, row["space_id"], kind, body)
+            if row["state"] == "live":  # as going live does for each connected channel (ADR 0008)
+                daemon.connectors.set_writes(kind, True)
         account = conn.get("account", "")
         if node["origin"] == "you" and node["confirmed"] and (not account or node.get("detail") == account):
             continue

@@ -1,7 +1,7 @@
 """Rules on who and what (ADR 0047): who a twin may write to alone and what it may handle alone, on its
-Gmail, for every conversation or for one thread.
+Gmail, Outlook or Slack (ADR 0097), for every conversation or for one thread.
 
-A rule is data on the Gmail channel's row (`rules`), read by `decide()` (pure) through `outside`. The
+A rule is data on the channel's row (`rules`), read by `decide()` (pure) through `outside`. The
 channel's own rule holds in every conversation; a thread's rule holds in that thread as well, so it
 narrows the channel's and never widens it. A rule has three sides, each a list the person writes:
 
@@ -10,9 +10,10 @@ narrows the channel's and never widens it. A rule has three sides, each a list t
   answers;
 - `ask`: the topics that always go to the person, beyond the never lines: one coming up holds the draft.
 
-Gmail only: it is the channel that writes to people. A Notion note is written to the person's own
-page, and a web channel's message always waits. Only sending alone is ruled: a draft the person signs
-is theirs.
+The channels that write to people only: Gmail and Outlook take all three sides; Slack takes topics and
+`ask`, since a Slack message goes into the conversation the person picked, not to an address. A Notion
+note is written to the person's own page, and a web channel's message always waits. Only sending
+alone is ruled: a draft the person signs is theirs.
 """
 
 from __future__ import annotations
@@ -26,8 +27,11 @@ from athena.errors import ApiError
 from athena.twins.decide import topic_words
 
 SIDES = ("to", "topics", "ask")
-THREAD_MAX = 100  # a Gmail thread id is 16 hex characters; room for others, never a sentence
-_THREAD = re.compile(r"[A-Za-z0-9_-]+")
+THREAD_MAX = 512  # a Gmail thread id is 16 hex characters, Outlook's longer; never a sentence
+_THREAD = re.compile(r"[A-Za-z0-9_+/=.-]+")
+#: The channels a rule holds on, and the sides each takes.
+RULED: dict[str, tuple[str, ...]] = {"gmail": SIDES, "outlook": SIDES, "slack": ("topics", "ask")}
+_LABELS = {"gmail": "Gmail", "outlook": "Outlook", "slack": "Slack"}
 _ADDRESS = re.compile(r"[^\s@<>,;:\"()\[\]]+@[a-z0-9-]+(\.[a-z0-9-]+)+")
 _DOMAIN = re.compile(r"@?[a-z0-9-]+(\.[a-z0-9-]+)+")
 
@@ -59,7 +63,7 @@ def _thread(raw: Any) -> str:
     if raw is None or raw == "":
         return ""
     if not isinstance(raw, str) or len(raw) > THREAD_MAX or not _THREAD.fullmatch(raw):
-        raise ApiError("bad_request", "thread names one Gmail conversation by its id")
+        raise ApiError("bad_request", "thread names one conversation by its id")
     return raw
 
 
@@ -108,17 +112,25 @@ def topics(raw: Any, side: str) -> list[str]:
 
 
 def set_rule(daemon: Daemon, twin_id: str, body: dict[str, Any]) -> None:
-    """Sets the rule for the Gmail channel, or for one thread of it, replacing the one there; a rule
-    with every side empty is removed. ApiError("bad_request") for another channel, a channel not
-    connected for this twin, or a rule that does not read."""
+    """Sets the rule for a channel that writes to people (Gmail, Outlook, Slack), or for one thread of
+    it, replacing the one there; a rule with every side empty is removed. ApiError("bad_request") for
+    another channel, a channel not connected for this twin, a side the channel does not take, or a
+    rule that does not read."""
     space_id = str(daemon.twins.row(twin_id)["space_id"])
-    if body.get("channel") != "gmail":
+    kind = body.get("channel")
+    if kind not in RULED:
         raise ApiError(
-            "bad_request", "rules on who and what hold on Gmail, the channel that writes to people"
+            "bad_request",
+            "rules on who and what hold on Gmail, Outlook and Slack, the channels that write to people",
         )
-    row = daemon.twins.one("channels", twin_id, "gmail")
+    label = _LABELS[str(kind)]
+    if "to" not in RULED[str(kind)] and body.get("to"):
+        raise ApiError(
+            "bad_request", f"on {label} it writes in the conversation you picked: name topics, not people"
+        )
+    row = daemon.twins.one("channels", twin_id, str(kind))
     if row is None:
-        raise ApiError("bad_request", "connect Gmail for this twin first")
+        raise ApiError("bad_request", f"connect {label} for this twin first")
     thread = _thread(body.get("thread"))
     rule: dict[str, Any] = {"thread": thread} if thread else {}
     for side, values in (
@@ -136,4 +148,4 @@ def set_rule(daemon: Daemon, twin_id: str, body: dict[str, Any]) -> None:
     saved = {k: v for k, v in row.items() if k not in ("id", "rules")}
     if kept:
         saved["rules"] = sorted(kept, key=lambda r: bool(r.get("thread")))
-    daemon.twins.save("channels", twin_id, space_id, "gmail", saved)
+    daemon.twins.save("channels", twin_id, space_id, str(kind), saved)

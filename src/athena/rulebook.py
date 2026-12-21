@@ -47,7 +47,7 @@ SIGNED: dict[ActionName, tuple[str, str]] = {
     "forget": ("Forgetting something she was told", "What she forgets is yours to decide"),
     "portal_act": ("Acting in a chore's practice app", "An act that changes something is yours to sign"),
     "twin_send": (
-        "A twin's Gmail message its channel does not let go alone",
+        "A twin's message (Gmail, Outlook, Slack) its channel does not let go alone",
         "A message in your name that its rules hold is yours to send",
     ),
     "twin_note": (
@@ -93,7 +93,7 @@ LEVEL_RULES = {
     "assist": "You sign every message.",
 }
 CHANNEL_WORDS = {"gmail": "Gmail", "notion": "Notion", "mail_web": "Web mail", "bio": "Bio link"}
-CHANNEL_WORDS["comment"] = "Comments"
+CHANNEL_WORDS.update(comment="Comments", outlook="Outlook", slack="Slack", whatsapp="WhatsApp")
 
 
 @dataclass(frozen=True)
@@ -230,6 +230,15 @@ def _twin(twin: TwinHeld) -> Iterator[SpaceRule]:
                 label,
                 "Always waits for your signature.",
                 "A web channel's message goes through her browser.",
+                kind,
+            )
+            continue
+        if kind == "whatsapp":
+            yield _rule(
+                "twin",
+                label,
+                "You send every message yourself.",
+                "WhatsApp has no way in for a personal account, so nothing is sent from here.",
                 kind,
             )
             continue

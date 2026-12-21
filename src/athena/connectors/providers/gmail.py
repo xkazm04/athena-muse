@@ -24,12 +24,12 @@ import base64
 import binascii
 import re
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
 from email.message import EmailMessage
 from typing import Any
 from urllib.parse import quote
 
 from athena.connectors.addresses import one_address
+from athena.connectors.providers.thread import Request, SubjectRefused, ThreadMessage
 
 __all__ = [
     "API",
@@ -69,9 +69,6 @@ KEY_DOMAIN = "athena.invalid"
 SENT_DAYS = 7
 SENT_PAGE = 25
 SENT_LOOKS = 100
-
-#: `(method, url, json_body) -> (status, decoded body)`. The vault's door.
-Request = Callable[[str, str, Any], tuple[int, Any]]
 
 
 def _q(value: str) -> str:
@@ -163,20 +160,6 @@ def render_results(rows: Sequence[Mapping[str, str]]) -> str:
     )
 
 
-@dataclass(frozen=True)
-class ThreadMessage:
-    """One message of a thread. `text` is the sender's words, untrusted: a model reads it fenced."""
-
-    id: str  # Gmail's own id
-    sender: str  # the From header
-    to: str
-    date: str
-    subject: str
-    text: str
-    message_id: str  # the Message-ID header: what a reply names in In-Reply-To; "" when absent
-    key: str = ""  # the X-Athena-Key header: the idempotency key a twin's send carried; "" when absent
-
-
 def parse_thread(body: Any) -> list[ThreadMessage]:
     """A thread's messages in Gmail's order, oldest first."""
     if not isinstance(body, Mapping) or not isinstance(body.get("messages"), list):
@@ -236,10 +219,6 @@ def fetch_threads(request: Request, limit: int) -> tuple[int, list[tuple[str, li
         if messages:
             out.append((thread_id, messages))
     return status, out
-
-
-class SubjectRefused(ValueError):
-    """A subject or a reply header the message cannot carry. Raised before any request is made."""
 
 
 def _checked(value: str) -> str:

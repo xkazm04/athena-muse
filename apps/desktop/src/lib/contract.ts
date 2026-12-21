@@ -453,7 +453,8 @@ export type ChannelStatus = "connected" | "needs_sign_in" | "disconnected";
 export type ChannelHealth = "active" | "quiet" | "stale";
 export type MissionState = "open" | "resolved" | "handed_back";
 export type SendDecision = "sent_alone" | "waits";
-/** `auto_expired` / `auto_used_up`: the person's signed limit on sending alone ended (ADR 0036). */
+/** `auto_expired` / `auto_used_up`: the person's signed limit on sending alone ended (ADR 0036).
+ * `by_hand`: a WhatsApp message, which the person copies and sends themselves (ADR 0097). */
 export type WaitReason =
   | "review"
   | "assist"
@@ -466,7 +467,8 @@ export type WaitReason =
   | "auto_used_up"
   | "your_topic"
   | "recipient"
-  | "off_topic";
+  | "off_topic"
+  | "by_hand";
 export type TwinMark = "me" | "edited" | "not_me";
 export type ChoreKind = "outcome" | "inbox" | "test" | "channel";
 export type DialSource = "learned" | "preset" | "you";
@@ -482,6 +484,8 @@ export type ConnectState = "idle" | "waiting" | "exchanging" | "done" | "failed"
 export const TWINS_MAX = 20;
 /** Sent mail the voice is learned from. */
 export const SAMPLES_MAX = 12;
+/** Characters of one exported WhatsApp chat (ADR 0097). */
+export const IMPORT_MAX = 2_000_000;
 /** How sure a draft must be, in whole percent, to send alone on Auto. */
 export const BAR_MIN = 50;
 export const BAR_MAX = 99;
@@ -2222,6 +2226,8 @@ export interface Sample {
   /** The person's choice. */
   picked: boolean;
   why_not?: string;
+  /** Where it was written, when not Gmail (ADR 0097). */
+  channel?: ConnectorKind;
 }
 
 export interface NotionPage {
@@ -2533,7 +2539,8 @@ export interface ThreadSummary {
   /** The other side spoke last: answering it is a reply. */
   theirs_last: boolean;
 }
-/** GET /twins/{id}/threads: recent Gmail conversations, newest first, at most THREADS_MAX. */
+/** GET /twins/{id}/threads[?channel=outlook|slack]: recent conversations, newest first, at most
+ * THREADS_MAX (Gmail's when no channel is named). */
 export interface ThreadList {
   threads: ThreadSummary[];
 }
@@ -2646,17 +2653,22 @@ export interface MarkBody {
 }
 
 export interface NewMissionBody {
-  /** A Gmail thread id, or the one address of someone new. */
+  /** A conversation's id (Slack: `C123` or `C123/<ts>`; WhatsApp: a kept chat), or an address. */
   thread: string;
   goal: string;
+  /** gmail (when absent), outlook, slack or whatsapp (ADR 0097). */
+  channel?: ConnectorKind;
 }
 /** One of the two: the conversation chosen, or the one address of someone new. */
 export interface GoalsBody {
   thread?: string;
   to?: string;
+  /** gmail (when absent), outlook, slack or whatsapp (ADR 0097). */
+  channel?: ConnectorKind;
 }
 
-/** Gmail: the person's own Google client. Notion: the key. */
+/** Gmail: the person's own Google client. Outlook: the client id of their own Microsoft app
+ * registration (a public client: no secret). Notion and Slack: the key (ADR 0097). */
 export interface ConnectBody {
   client_id?: string;
   client_secret?: string;
@@ -3301,6 +3313,21 @@ export interface RoutineBody {
 export interface PasteBody {
   text: string;
   channel: ChannelKind;
+}
+/** POST /twins/{id}/import: a chat the person exported from WhatsApp (its .txt, <= IMPORT_MAX), and
+ * which of its names is theirs (ADR 0097). Without `me`, nothing is kept: the answer names who is in
+ * it, so the person can say which one they are. */
+export interface ImportBody {
+  text: string;
+  me?: string;
+}
+/** What an import read: who is in the chat and how many messages; `chat` (its id, for a mission's
+ * `thread`) and `samples` (the person's own messages kept for the voice) once it is kept. */
+export interface ChatImport {
+  names: string[];
+  messages: number;
+  chat?: string;
+  samples?: number;
 }
 
 // Replay before switching (ADRs 0053-0055).
@@ -4422,6 +4449,7 @@ export const ROUTES = {
   routine_runs: "/routines/{id}/runs",
   status: "/status",
   twin_paste: "/twins/{id}/paste",
+  twin_import: "/twins/{id}/import",
   space_examples: "/spaces/{id}/examples",
   space_example: "/spaces/{id}/examples/{ex_id}",
   space_replays: "/spaces/{id}/replays",

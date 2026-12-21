@@ -131,7 +131,10 @@ def connectors_over(root: Path | None, provider: FakeProvider, opened: list[str]
 def callback(authorize_url: str, **query: str) -> tuple[int, str]:
     """Play Google's redirect: the browser lands on the flow's loopback listener with `query`."""
     params = dict(urllib.parse.parse_qsl(urlsplit(authorize_url).query))
-    url = f"{params['redirect_uri']}?{urllib.parse.urlencode(query)}"
+    # A redirect that names localhost (Microsoft's, ADR 0097) lands on the same 127.0.0.1 listener; asked
+    # here by its address, as a browser falls back to it, so no test waits on ::1 being refused.
+    redirect = params["redirect_uri"].replace("http://localhost:", "http://127.0.0.1:")
+    url = f"{redirect}?{urllib.parse.urlencode(query)}"
     try:
         with urllib.request.urlopen(url, timeout=5) as reply:
             return int(reply.status), reply.read().decode()

@@ -27,6 +27,7 @@ __all__ = [
     "EGRESS_KINDS",
     "AuthSpec",
     "ConnectorSpec",
+    "EnvelopeSpec",
     "ProbeSpec",
     "SpecError",
     "ToolSpec",
@@ -88,6 +89,12 @@ class AuthSpec:
     pkce: bool = True
     scopes: tuple[str, ...] = ()
     extra_auth_params: dict[str, str] = field(default_factory=dict)
+    #: The host the loopback redirect names (ADR 0097). The listener is bound to 127.0.0.1 either way;
+    #: Microsoft's app registration page takes `http://localhost/...` (any port) and not the IP literal.
+    redirect_host: str = "127.0.0.1"
+    #: Whether the token endpoint is sent the scopes with the code and with every renewal (Microsoft's
+    #: v2 endpoint asks for them; Google's does not).
+    token_scope: bool = False
     #: What the person has to do, in plain words, shown by a surface and never by a model.
     guide: str = ""
 
@@ -109,6 +116,29 @@ class ProbeSpec:
     url: str
     identity_field: str = ""
     key_field: str = ""
+    #: Read in order when ``identity_field`` is empty (Microsoft names a personal account by its
+    #: ``userPrincipalName``, a work one by its ``mail``).
+    identity_also: tuple[str, ...] = ()
+    #: A field shown in brackets after the identity, the workspace it belongs to (Slack's ``team``).
+    context_field: str = ""
+
+
+@dataclass(frozen=True)
+class EnvelopeSpec:
+    """A provider that answers 200 to a refusal and says so in the body (Slack: ``{"ok": false,
+    "error": "invalid_auth"}``, ADR 0097). ``ok`` names the field that must be true; an ``error`` among
+    ``auth_errors`` is the provider's word on the credential, read as a 401 would be."""
+
+    ok: str
+    error: str = "error"
+    auth_errors: tuple[str, ...] = ()
+
+    def refused(self, body: Any) -> str | None:
+        """The error word of a body that says it was refused, or None when it did not refuse."""
+        if not isinstance(body, Mapping) or body.get(self.ok) is not False:
+            return None
+        word = body.get(self.error)
+        return word if isinstance(word, str) and word else "refused"
 
 
 @dataclass(frozen=True)
@@ -134,6 +164,7 @@ class ConnectorSpec:
     probe: ProbeSpec
     egress: str
     tools: tuple[ToolSpec, ...]
+    envelope: EnvelopeSpec | None = None
 
     def tool(self, name: str) -> ToolSpec | None:
         return next((t for t in self.tools if t.name == name), None)
@@ -162,8 +193,12 @@ def parse_spec(data: Mapping[str, Any]) -> ConnectorSpec:
         pkce=bool(raw_auth.get("pkce", True)),
         scopes=_str_list(raw_auth, "scopes", where),
         extra_auth_params=_str_map(raw_auth, "extra_auth_params", where),
+        redirect_host=str(raw_auth.get("redirect_host", "127.0.0.1")),
+        token_scope=raw_auth.get("token_scope") is True,
         guide=str(raw_auth.get("guide", "")),
     )
+    if auth.redirect_host not in ("127.0.0.1", "localhost"):
+        raise SpecError(f"{where}: a redirect goes to this computer only: 127.0.0.1 or localhost")
 
     raw_probe = data.get("probe")
     if not isinstance(raw_probe, Mapping):
@@ -173,7 +208,19 @@ def parse_spec(data: Mapping[str, Any]) -> ConnectorSpec:
         url=_str(raw_probe, "url", where),
         identity_field=_str(raw_probe, "identity_field", where, required=False),
         key_field=_str(raw_probe, "key_field", where, required=False),
+        identity_also=_str_list(raw_probe, "identity_also", where),
+        context_field=_str(raw_probe, "context_field", where, required=False),
     )
+    envelope: EnvelopeSpec | None = None
+    raw_envelope = data.get("envelope")
+    if raw_envelope is not None:
+        if not isinstance(raw_envelope, Mapping):
+            raise SpecError(f"{where}: 'envelope' must be an object")
+        envelope = EnvelopeSpec(
+            ok=_str(raw_envelope, "ok", where),
+            error=_str(raw_envelope, "error", where, required=False) or "error",
+            auth_errors=_str_list(raw_envelope, "auth_errors", where),
+        )
 
     hosts = _str_list(data, "api_hosts", where)
     if not hosts:
@@ -210,6 +257,7 @@ def parse_spec(data: Mapping[str, Any]) -> ConnectorSpec:
         probe=probe,
         egress=egress,
         tools=tuple(tools),
+        envelope=envelope,
     )
 
 

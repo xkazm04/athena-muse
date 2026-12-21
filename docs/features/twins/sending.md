@@ -4,6 +4,20 @@ What happens between a twin's draft and a message in someone's inbox. The send r
 (`decide`) is [ADR 0009](../../adr/0009-one-send-rule-for-every-twin-draft.md); this page is what
 wraps it. Back to the [Twins page](README.md).
 
+**Every line the same way** ([ADR 0097](../../adr/0097-twin-channels-on-the-persons-own-apps-and-whatsapp-by-export.md)).
+Missions run on Gmail, Outlook and Slack through one runner (`src/athena/twins/lines.py`, one `Line`
+each): the rule, the signed limit, the rules, the claims, the check again at send time, the record
+before dispatch and the reconcile below hold on all three. Where a send is looked for: Gmail's Sent
+mail by the key header, Outlook's Sent Items by Athena's own named property (Graph answers a send with
+no id, so the message is known by its key when it shows, and a first message's conversation is
+learned from it), the Slack conversation by the message's metadata or else by the person's exact
+words since the try. A Slack message carries the fixed line as its last paragraph, with no "-- ". A
+rate limit (429) is a refusal: nothing sent, nothing spent, never retried. Tests:
+`tests/test_twin_channels.py`, against fakes of Graph and Slack. A WhatsApp chat (dropped in from an
+export) is read the same way, but nothing is sent there: its every draft waits (`by_hand`, whatever
+the level), signing it records that the person sends it themselves, and a draft signed after a fresh
+export shows the chat moved on is set aside like any other.
+
 ## Checked again at send time (ADR 0035)
 
 [ADR 0035](../../adr/0035-a-twin-send-is-checked-again-at-send-time.md). Code:
@@ -138,11 +152,12 @@ does not call `claims.outgoing` on its final envelope yet; the send-safety work 
 `src/athena/twins/rules.py` (setting them), `src/athena/twins/decide.py` (`outside`, `mentions`,
 `addressed`, `holding`; pure), read in `src/athena/twins/missions.py` and `rehearse.py`.
 
-- **Rules on the Gmail channel**, each with up to three lists: `to` (addresses or `@domains` it may
+- **Rules on the Gmail, Outlook and Slack channels** (Slack: `topics` and `ask` only, since its
+  message goes into the conversation the person picked), each with up to three lists: `to` (addresses or `@domains` it may
   write to alone), `topics` (it may handle alone; one must come up) and `ask` (always go to the
   person). The channel's own rule holds in every conversation; a rule with `thread` holds in that
   thread as well, so it narrows the channel's, never widens it. `POST /twins/{id}/rules
-  {channel: "gmail", thread?, to?, topics?, ask?}` replaces the rule there; all sides empty removes
+  {channel: "gmail" | "outlook" | "slack", thread?, to?, topics?, ask?}` replaces the rule there; all sides empty removes
   it. At most 20 rules, 20 items a side.
 - **Read by `decide`** after the level and the signed limit, before the risk list and the bar:
   `your_topic`, then `recipient`, then `off_topic`. A topic comes up when each of its words (filler

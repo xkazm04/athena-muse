@@ -18,7 +18,7 @@ PLACES = ("who", "channels", "voice", "knowledge", "chores", "never", "autonomy"
 
 #: What a piece is. `name` and `purpose` say who it is; a channel piece is the channel's kind (a
 #: connected account, or a web channel through her browser); every other piece is a `line`.
-CHANNEL_PIECES = ("gmail", "notion", "mail_web", "bio", "comment")
+CHANNEL_PIECES = ("gmail", "notion", "mail_web", "bio", "comment", "outlook", "slack", "whatsapp")
 KINDS = ("line", "name", "purpose", *CHANNEL_PIECES)
 
 TWIN_RUBRIC = Rubric(
@@ -37,8 +37,8 @@ TWIN_RUBRIC = Rubric(
     },
     meaning={
         "who": "who it speaks as: its name, what it is for and how it signs",
-        "channels": "where it speaks: Gmail, Notion, or through her browser: business mail, bio links, "
-        "comments",
+        "channels": "where it speaks: Gmail, Outlook, Slack, WhatsApp (the person sends its messages), "
+        "Notion, or through her browser: business mail, bio links, comments",
         "voice": "how it sounds, learned only from mail the person wrote",
         "knowledge": "what it knows: the Notion pages it may answer from, or for a twin on web channels "
         "only, what the business is and offers, said in the conversation",

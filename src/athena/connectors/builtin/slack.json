@@ -1,0 +1,110 @@
+{
+  "id": "slack",
+  "label": "Slack",
+  "description": "Search your own messages, read a conversation or a thread, and send a message as you in the connected Slack workspace.",
+  "auth": {
+    "type": "token",
+    "header": "Authorization",
+    "scheme": "Bearer",
+    "guide": "Slack connects with a key from a Slack app you make yourself in your workspace and paste once. Slack only signs in on web addresses a computer at home cannot offer, so the app is installed from Slack's own page instead.\n\n1. Open https://api.slack.com/apps, choose Create New App, then From scratch, and pick your workspace.\n2. Under OAuth & Permissions, add these User Token Scopes: search:read, channels:history, groups:history, im:history, mpim:history, im:read, mpim:read, im:write, users:read, users:read.email and chat:write.\n3. Choose Install to Workspace and allow it. Your workspace may ask an admin to approve the app first.\n4. Copy the User OAuth Token (it starts with xoxp-) and paste it here. It is sealed on this computer and never shown again.\n\nThe twin writes as you, in your conversations only. Sending stays off until a twin needs it, and a message it sends alone says that your assistant sent it.\n\nTo take it back: remove the app under your workspace's Manage apps, or Disconnect here, which destroys the sealed key."
+  },
+  "api_hosts": [
+    "slack.com"
+  ],
+  "probe": {
+    "method": "GET",
+    "url": "https://slack.com/api/auth.test",
+    "identity_field": "user",
+    "key_field": "user_id",
+    "context_field": "team"
+  },
+  "envelope": {
+    "ok": "ok",
+    "error": "error",
+    "auth_errors": [
+      "invalid_auth",
+      "not_authed",
+      "token_revoked",
+      "token_expired",
+      "account_inactive",
+      "not_allowed_token_type"
+    ]
+  },
+  "egress": "resources",
+  "tools": [
+    {
+      "name": "search_messages",
+      "description": "Search the messages you can see in the connected workspace; returns the conversation, the author, the time and the text of each.",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "max_results": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "reversible": true,
+      "side_effects": "none"
+    },
+    {
+      "name": "read_conversation",
+      "description": "Read one conversation, or one thread in it, oldest message first: a conversation id (C..., D... or G...), or the id and the thread's time joined by a slash.",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "conversation": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "conversation"
+        ],
+        "additionalProperties": false
+      },
+      "reversible": true,
+      "side_effects": "none"
+    },
+    {
+      "name": "send_message",
+      "description": "Send a message as you into an allowed conversation, or into a thread of it (the conversation id and the thread's time joined by a slash); with idempotency_key the message carries the key, so a send whose answer never came can be found in the conversation before it is tried again.",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "conversation": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 8000
+          },
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "conversation",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "reversible": false,
+      "side_effects": "external",
+      "egress_params": [
+        "conversation"
+      ]
+    }
+  ]
+}

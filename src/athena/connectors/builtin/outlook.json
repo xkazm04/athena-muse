@@ -1,0 +1,158 @@
+{
+  "id": "outlook",
+  "label": "Outlook",
+  "description": "Search and read mail, read a whole conversation, and send mail from the connected Microsoft account.",
+  "auth": {
+    "type": "oauth",
+    "authorize_url": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
+    "token_url": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+    "pkce": true,
+    "scopes": [
+      "offline_access",
+      "User.Read",
+      "Mail.Read",
+      "Mail.Send"
+    ],
+    "extra_auth_params": {
+      "prompt": "select_account"
+    },
+    "redirect_host": "localhost",
+    "token_scope": true,
+    "extra_headers": {
+      "Prefer": "outlook.body-content-type=\"text\""
+    },
+    "guide": "Athena does not ship a Microsoft app: an app given away as source cannot keep one secret, so you register your own once and it stays yours.\n\n1. In the Microsoft Entra admin center (entra.microsoft.com), open App registrations and choose New registration.\n2. Name it, and under Supported account types pick accounts in any organizational directory and personal Microsoft accounts.\n3. Under Redirect URI pick Public client/native (mobile & desktop) and enter http://localhost/callback. Microsoft ignores the port, so the one-time port Athena opens matches.\n4. Register, then copy the Application (client) ID from the overview page. No client secret is needed.\n5. Paste the client id here and press Connect. Your browser opens Microsoft's page; the answer comes back to this computer only, on a port that closes as soon as it is used.\n\nAthena asks to read your mail and to send mail, nothing else: never to delete or move mail, never your contacts or your calendar. Sending stays off until a twin needs it.\n\nTo take it back: https://myaccount.microsoft.com (or https://account.live.com/consent/Manage for a personal account), or Disconnect here, which destroys what is kept on this computer."
+  },
+  "api_hosts": [
+    "graph.microsoft.com",
+    "login.microsoftonline.com"
+  ],
+  "probe": {
+    "method": "GET",
+    "url": "https://graph.microsoft.com/v1.0/me?$select=id,mail,userPrincipalName",
+    "identity_field": "mail",
+    "identity_also": [
+      "userPrincipalName"
+    ],
+    "key_field": "id"
+  },
+  "egress": "recipients",
+  "tools": [
+    {
+      "name": "search_mail",
+      "description": "Search the connected mailbox; returns sender, subject, date and a snippet per message.",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "max_results": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "reversible": true,
+      "side_effects": "none"
+    },
+    {
+      "name": "read_mail",
+      "description": "Read one message by id; returns its headers and plain-text body.",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "message_id": {
+            "type": "string",
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "message_id"
+        ],
+        "additionalProperties": false
+      },
+      "reversible": true,
+      "side_effects": "none"
+    },
+    {
+      "name": "read_thread",
+      "description": "Read one conversation by its conversation id, oldest message first; returns each message's sender, recipients, date, subject, message id and plain-text body.",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "thread_id": {
+            "type": "string",
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "thread_id"
+        ],
+        "additionalProperties": false
+      },
+      "reversible": true,
+      "side_effects": "none"
+    },
+    {
+      "name": "send_mail",
+      "description": "Send a mail from the connected account to allowed recipients; with reply_to (the id of the message it answers) it is a reply inside that conversation; with idempotency_key the message carries the key, so a send whose answer never came can be found in Sent Items before it is tried again.",
+      "params_schema": {
+        "type": "object",
+        "properties": {
+          "to": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 320
+            },
+            "minItems": 1,
+            "maxItems": 5
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 8000
+          },
+          "cc": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 320
+            },
+            "maxItems": 5
+          },
+          "reply_to": {
+            "type": "string",
+            "maxLength": 512
+          },
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "to",
+          "subject",
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "reversible": false,
+      "side_effects": "external",
+      "egress_params": [
+        "to",
+        "cc"
+      ]
+    }
+  ]
+}

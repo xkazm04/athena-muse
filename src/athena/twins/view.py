@@ -28,7 +28,7 @@ from athena.contracts import (
     TwinSummary,
     TwinWeek,
 )
-from athena.twins import catalogue, grants, preview, rules, style, web
+from athena.twins import catalogue, chats, grants, preview, rules, style, web
 from athena.twins.rubric import coverage, piece, readiness, ready
 from athena.twins.store import Twins
 
@@ -69,6 +69,9 @@ def channels(daemon: Daemon, twin_id: str) -> list[TwinChannel]:
             space_id = space_id or str(daemon.twins.row(twin_id)["space_id"])
             kind: ChannelKind = row["id"]
             status, account = web.status(daemon, space_id, kind, row)
+        elif row["id"] == chats.KIND:  # nothing to connect: the chats the person dropped in
+            kind = row["id"]
+            status, account = chats.status(row)
         else:
             conn = daemon.connectors.connection(cast("ConnectorKind", row["id"]))
             kind, status, account = row["id"], conn["status"], conn.get("account", "")
@@ -156,8 +159,10 @@ def drafts(daemon: Daemon, twin_id: str) -> list[TwinDraft]:
             continue
         if card["action"] == "twin_send_web":
             channel: ChannelKind = args.get("channel", "mail_web")
+        elif card["action"] == "twin_send":  # a card before there was more than Gmail is Gmail's
+            channel = args.get("channel", "gmail")
         else:
-            channel = "gmail" if card["action"] == "twin_send" else "notion"
+            channel = "notion"
         draft: TwinDraft = {
             "id": str(args.get("draft", card["id"])),
             "twin_id": twin_id,
@@ -243,11 +248,18 @@ def summary(daemon: Daemon, twin_id: str) -> TwinSummary:
     return out
 
 
+#: What a sample keeps for the daemon only: an exported chat's words and where they came from.
+_KEPT = ("text", "imported", "chat")
+
+
 def samples(twins: Twins, twin_id: str) -> list[Sample]:
     """The sent mail the slip lists, then the messages the person pasted for a web channel, each as a
     sample it learns from (its text stays in the store; the slip shows an excerpt)."""
     return [
-        web.pasted_sample(r) if r.get("pasted") else cast("Sample", r) for r in twins.rows("samples", twin_id)
+        web.pasted_sample(r)
+        if r.get("pasted")
+        else cast("Sample", {k: v for k, v in r.items() if k not in _KEPT})
+        for r in twins.rows("samples", twin_id)
     ]
 
 

@@ -27,6 +27,7 @@ import {
   type ChoresBody,
   type ConfirmBody,
   type ConnectBody,
+  type ChatImport,
   type ConnectFlow,
   type Connection,
   type ConnectionList,
@@ -41,6 +42,7 @@ import {
   type GoalList,
   type GoalsBody,
   type Health,
+  type ImportBody,
   type JobEvent,
   type KeyBody,
   type KeyProvider,
@@ -566,9 +568,18 @@ export const twinPause = (id: string) => request<TwinDetail>("POST", path(ROUTES
 export const startMission = (id: string, body: NewMissionBody) =>
   request<Mission>("POST", path(ROUTES.twin_missions, { id }), body);
 export const mission = (id: string, mid: string) => request<Mission>("GET", path(ROUTES.twin_mission, { id, mid }));
-/** The new entry slip: recent Gmail conversations, newest first, and Athena's suggested goals for one. */
-export const twinThreads = async (id: string) =>
-  (await request<ThreadList>("GET", path(ROUTES.twin_threads, { id }))).threads;
+/** The new entry slip: recent conversations (Gmail's, or Outlook's or Slack's when named), newest first,
+ * and Athena's suggested goals for one. */
+export const twinThreads = async (id: string, channel?: "outlook" | "slack") =>
+  (
+    await request<ThreadList>(
+      "GET",
+      path(ROUTES.twin_threads, { id }) + (channel ? `?channel=${encodeURIComponent(channel)}` : ""),
+    )
+  ).threads;
+/** A chat exported from WhatsApp, dropped in (ADR 0097): without `me` it only says who is in it. */
+export const importChat = (id: string, body: ImportBody) =>
+  request<ChatImport>("POST", path(ROUTES.twin_import, { id }), body);
 export const twinGoals = async (id: string, body: GoalsBody) =>
   (await request<GoalList>("POST", path(ROUTES.twin_goals, { id }), body)).goals;
 /** How it sounds now: one engine call, kept by the daemon until its voice changes. */

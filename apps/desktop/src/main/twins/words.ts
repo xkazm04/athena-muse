@@ -132,6 +132,7 @@ export const WAIT: Record<WaitReason, string> = {
   your_topic: "A topic you keep for yourself came up",
   recipient: "Not someone its rules let it write to alone",
   off_topic: "Not one of the topics it may handle alone",
+  by_hand: "WhatsApp: copy it and send it yourself",
 };
 
 export const RULE =

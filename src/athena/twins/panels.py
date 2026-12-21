@@ -51,7 +51,17 @@ from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.twins import catalogue, grants, reach, style
 from athena.twins.reach import Unreachable
-from athena.twins.setup import LABELS, WEB_LABELS, cut, not_busy, own_pieces, sync
+from athena.twins.setup import (
+    BY_HAND_LABELS,
+    CHANNEL_LABELS,
+    LABELS,
+    SPEAKING,
+    WEB_LABELS,
+    cut,
+    not_busy,
+    own_pieces,
+    sync,
+)
 
 log = logging.getLogger(__name__)
 
@@ -105,11 +115,7 @@ def prepare(daemon: Daemon, twin_id: str, slip: SetupPanel | None) -> None:
     that fails leaves the slip empty: the slip says so and the person can try again."""
     try:
         listed = [r for r in daemon.twins.rows("samples", twin_id) if not r.get("pasted")]
-        if (
-            slip == "samples"
-            and not listed
-            and daemon.connectors.connection("gmail")["status"] == "connected"
-        ):
+        if slip == "samples" and not listed and speaking(daemon, twin_id):
             list_samples(daemon, twin_id)
         elif slip == "pages" and not daemon.twins.rows("pages", twin_id):
             list_pages(daemon, twin_id)
@@ -120,19 +126,52 @@ def prepare(daemon: Daemon, twin_id: str, slip: SetupPanel | None) -> None:
 # --- samples ------------------------------------------------------------------------------------------
 
 
+def speaking(daemon: Daemon, twin_id: str) -> list[ConnectorKind]:
+    """The lines whose sent messages the samples slip lists (ADR 0097): Gmail whenever it is connected,
+    Outlook and Slack when connected and the twin speaks there (its sketch names them, or it has their
+    channel)."""
+    named = {str(n["kind"]) for n in daemon.twins.sketch(twin_id)["nodes"] if str(n["slot"]) == "channels"}
+    out: list[ConnectorKind] = []
+    for kind in SPEAKING:
+        if daemon.connectors.connection(kind)["status"] != "connected":
+            continue
+        if kind == "gmail" or kind in named or daemon.twins.one("channels", twin_id, kind) is not None:
+            out.append(kind)
+    return out
+
+
+def _why_not(mail: reach.SentMail) -> str:
+    if mail.forward:
+        return FORWARD
+    if mail.where == "channel":
+        return "Written in a channel, not to one person"
+    if mail.recipients > 1:
+        return "Written to several people, not to one"
+    if not mail.outside:
+        return "Written to your own team, not to someone outside"
+    if mail.words == 0:
+        return "Nothing of your own words in it"
+    return ""
+
+
 def list_samples(daemon: Daemon, twin_id: str) -> None:
+    """Lists the person's newest sent messages on every line the twin speaks on. A line that cannot
+    be read is left out while another was read; with none read, the first failure is raised."""
     space_id = str(daemon.twins.row(twin_id)["space_id"])
     bodies: list[dict[str, Any]] = []
-    for mail in reach.sent_mail(daemon.connectors):
-        why = ""
-        if mail.forward:
-            why = FORWARD
-        elif mail.recipients > 1:
-            why = "Written to several people, not to one"
-        elif not mail.outside:
-            why = "Written to your own team, not to someone outside"
-        elif mail.words == 0:
-            why = "Nothing of your own words in it"
+    sent: list[reach.SentMail] = []
+    kinds = speaking(daemon, twin_id) or ["gmail"]
+    failed: reach.Unreachable | None = None
+    for kind in kinds:
+        try:
+            sent += reach.sent_on(daemon.connectors, kind)
+        except reach.Unreachable as e:
+            log.info("the %s samples of %s were not listed: %s", kind, twin_id, e)
+            failed = failed or e
+    if failed is not None and not sent:
+        raise failed
+    for mail in sent:
+        why = _why_not(mail)
         body: dict[str, Any] = {
             "id": mail.id,
             "to": mail.to,
@@ -145,13 +184,22 @@ def list_samples(daemon: Daemon, twin_id: str) -> None:
         }
         if why:
             body["why_not"] = why
+        if mail.channel != "gmail":  # a sample listed before there was more than Gmail is Gmail's
+            body["channel"] = mail.channel
         bodies.append(body)
-    daemon.twins.replace("samples", twin_id, space_id, [*bodies, *pasted(daemon, twin_id)])
+    kept = [*imported(daemon, twin_id), *pasted(daemon, twin_id)]
+    daemon.twins.replace("samples", twin_id, space_id, [*bodies, *kept])
 
 
 def pasted(daemon: Daemon, twin_id: str) -> list[dict[str, Any]]:
     """The messages the person pasted for a web channel: kept when the sent mail is listed again."""
     return [r for r in daemon.twins.rows("samples", twin_id) if r.get("pasted")]
+
+
+def imported(daemon: Daemon, twin_id: str) -> list[dict[str, Any]]:
+    """Their own messages from the WhatsApp chats they dropped in: kept when the sent mail is listed
+    again (ADR 0097)."""
+    return [r for r in daemon.twins.rows("samples", twin_id) if r.get("imported")]
 
 
 def pick_samples(daemon: Daemon, engine: Engine, twin_id: str, raw: Any) -> None:
@@ -160,7 +208,7 @@ def pick_samples(daemon: Daemon, engine: Engine, twin_id: str, raw: Any) -> None
     ids = _ids(raw, "the samples")
     twins = daemon.twins
     listed = [s for s in twins.rows("samples", twin_id) if not s.get("pasted")]
-    if not listed:
+    if not [s for s in listed if not s.get("imported")] and speaking(daemon, twin_id):
         try:
             list_samples(daemon, twin_id)
         except Unreachable as e:
@@ -178,9 +226,9 @@ def pick_samples(daemon: Daemon, engine: Engine, twin_id: str, raw: Any) -> None
             )
     with daemon.busy.turn(space_id):
         try:
-            texts = {i: reach.mail_text(daemon.connectors, i) for i in ids}
+            texts = {i: _text(daemon, by_id[i]) for i in ids}
         except (Unreachable, ValueError) as e:
-            raise ApiError("bad_request", str(e) or "Gmail could not be read") from None
+            raise ApiError("bad_request", str(e) or "Your sent messages could not be read") from None
         kept = pasted(daemon, twin_id)
         twins.replace(
             "samples", twin_id, space_id, [*[{**s, "picked": s["id"] in ids} for s in listed], *kept]
@@ -201,11 +249,22 @@ def pick_samples(daemon: Daemon, engine: Engine, twin_id: str, raw: Any) -> None
         _learn(daemon, twin_id, space_id, voice, dials, facts)
 
 
+def _text(daemon: Daemon, sample: dict[str, Any]) -> str:
+    """One picked sample's words: kept with it when it came from an exported chat, else read again."""
+    if sample.get("imported"):
+        return str(sample.get("text", ""))
+    return reach.mail_text(daemon.connectors, sample["id"], sample.get("channel", "gmail"))
+
+
 def _mail_message(picked: list[dict[str, Any]], texts: dict[str, str]) -> str:
     parts = [f"{len(picked)} messages the person wrote:"]
     for s in picked:
-        parts.append(f"sample id: {s['id']}\nto: {s['to']}\nsubject: {s['subject']}\ndate: {s['date']}")
-        parts.append(fenced(texts[s["id"]], "gmail", MAIL_CAP))
+        kind = str(s.get("channel") or "gmail")
+        where = f"\nwhere: {CHANNEL_LABELS.get(kind, kind)}" if kind != "gmail" else ""
+        parts.append(
+            f"sample id: {s['id']}\nto: {s['to']}\nsubject: {s['subject']}\ndate: {s['date']}{where}"
+        )
+        parts.append(fenced(texts[s["id"]], kind, MAIL_CAP))
     return "\n\n".join(parts)
 
 
@@ -455,6 +514,9 @@ def set_autonomy(daemon: Daemon, twin_id: str, body: dict[str, Any]) -> None:
     if kind in WEB_LABELS:
         _web_autonomy(daemon, twin_id, space_id, cast("ChannelKind", kind), body)
         return
+    if kind in BY_HAND_LABELS:
+        _by_hand_autonomy(daemon, twin_id, space_id, body)
+        return
     if kind not in LABELS:
         raise ApiError("bad_request", "the channel is gmail, notion, mail_web, bio or comment")
     channel = cast("ConnectorKind", kind)
@@ -506,6 +568,25 @@ def set_autonomy(daemon: Daemon, twin_id: str, body: dict[str, Any]) -> None:
 
 
 WEB_WAITS = "always waits for your signature; never sent alone"
+BY_HAND_WAITS = "you copy every message and send it yourself"
+
+
+def _by_hand_autonomy(daemon: Daemon, twin_id: str, space_id: str, body: dict[str, Any]) -> None:
+    """WhatsApp's autonomy is fixed (ADR 0097): nothing is sent from here, so Review or Assist, never
+    Auto. Its channel opens when the person drops in a chat."""
+    level, bar = body.get("autonomy"), body.get("bar")
+    row = daemon.twins.one("channels", twin_id, "whatsapp")
+    if row is None:
+        raise ApiError("bad_request", "drop in a chat exported from WhatsApp first")
+    if level not in ("review", "assist") or body.get("split") is not None:
+        raise ApiError("bad_request", "WhatsApp messages are always yours to send: Review or Assist")
+    if isinstance(bar, bool) or not isinstance(bar, int) or not BAR_MIN <= bar <= BAR_MAX:
+        raise ApiError("bad_request", f"how sure it must be is a whole number from {BAR_MIN} to {BAR_MAX}")
+    stored = {k: v for k, v in row.items() if k not in ("id", "split", "grant")}
+    stored.update(autonomy=level, bar=bar)
+    daemon.twins.save("channels", twin_id, space_id, "whatsapp", stored)
+    wanted = [{"id": "a-whatsapp", "label": f"WhatsApp: {LEVEL_WORDS[level]}", "detail": BY_HAND_WAITS}]
+    own_pieces(daemon, twin_id, "autonomy", "a-whatsapp", wanted)
 
 
 def _web_autonomy(

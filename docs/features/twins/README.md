@@ -42,10 +42,35 @@ reply, so the first-message split applies only to cold outreach.
 client, loopback with PKCE), Gmail and Notion are ported under `src/athena/connectors/`. Credentials
 live under the daemon's data dir, sealed by DPAPI or the keyring, probed before they are kept. Twin
 sends may go to any recipient (`send_for_twin`); every other write keeps the writes switch and the
-allow-list. Slack, WhatsApp and Outlook are named kinds, not built
-([ADR 0084](../../adr/0084-chat-channels-are-named-before-built-and-events-resume.md)): their
-connector routes answer 501 and `GET /connectors` leaves them out. A window changing a twin
-publishes `twin_changed`.
+allow-list. A window changing a twin publishes `twin_changed`.
+
+**Outlook and Slack ([ADR 0097](../../adr/0097-twin-channels-on-the-persons-own-apps-and-whatsapp-by-export.md)).**
+Each is on the person's own app, the way Gmail is on their own Google client; what each needs from
+the person is on screen as the channel's guide.
+
+| channel | what the person provides | how it connects |
+|---|---|---|
+| Outlook (email) | their own Microsoft app registration: a public client with the redirect `http://localhost/callback` | the client id, then Microsoft's page; reads and sends mail, never deletes or moves it |
+| Slack (chat) | their own Slack app in their workspace, with user scopes, installed by them | its user token, pasted once and sealed |
+
+`GET /connectors` lists Gmail, Notion, Outlook and Slack. A twin speaks on Outlook and Slack as on
+Gmail: its samples list the person's own Sent Items and Slack messages (each `Sample` names its
+`channel`), a mission names its `channel` (`NewMissionBody`, `GoalsBody`, `GET
+/twins/{id}/threads?channel=`), and every draft passes the one send rule with the send safety of
+[sending.md](sending.md). A channel a live twin adds has its writes switched on, as going live does.
+Tested against fakes of Microsoft Graph and Slack only; the run on real accounts waits for the owner.
+
+**WhatsApp, by export (ADR 0097).** WhatsApp has no door for a personal account: its connector routes
+answer 501 and say why. The person exports a chat on their phone (Export chat, Without media) and
+drops the .txt in: `POST /twins/{id}/import` (`ImportBody`, at most `IMPORT_MAX` characters) reads
+it the ways iOS and Android write it and answers who is in it (`ChatImport`); once they say which
+name is theirs (`me`), the twin keeps the chat's newest 200 messages on its WhatsApp channel (opened
+at Assist; Review or Assist only, never Auto) and offers their own newest messages as samples. A
+mission on that chat (`channel: "whatsapp"`, `thread`: the chat) drafts the next message; every draft
+waits (`by_hand`) and signing it sends nothing: the person copies it and sends it themselves. A fresh
+export of the same chat lands on it and runs its open missions again; what the person sent by hand
+is not taken for a second turn. An unofficial WhatsApp client is never used. Tests:
+`tests/test_twin_whatsapp.py`.
 
 **The poller.** Started by the app's lifespan; it polls Gmail threads with an open mission and the
 task inbox every 5 minutes while the daemon runs. Off with `ATHENA_TWIN_POLL=0` and in tests.

@@ -4,7 +4,7 @@ What is built, how it works, how it was verified. A concept moves here from `doc
 is built; its design history stays in git.
 
 - [Chore onboarding](chore-onboarding.md) - describe a need, watch it sketched in two views, test it against your own expectations, keep it (ADR 0007)
-- [Twins](twins/README.md) - a clone that speaks for you on Gmail and Notion, set up with Athena (ADRs 0008-0010)
+- [Twins](twins/README.md) - a clone that speaks for you on Gmail and Notion, set up with Athena (ADRs 0008-0010); on Outlook and Slack through the person's own apps, and on WhatsApp from a chat they export, whose drafts they send themselves (ADR 0097)
 - [Settings](settings.md) - the engine her turns run on (Codex on a ChatGPT plan among them, ADR 0067), the look both windows wear, the connected accounts and where the data lives (ADR 0012); Athena's own manner, how she speaks to you, never a twin's voice (ADR 0040); engines fail closed: an engine id this version does not know stops the turn with the reason, never falls back, an engine on this computer is called directly, never through a proxy, a locked keystore stops the turn rather than read as no key, and the Claude API engine keeps unknown usage unknown, retries a busy API on the same model and says when a reply was cut off (ADR 0059)
 - [Voice](voice.md) - talk to Athena and have her words read out, through a ChatGPT plan or models on this computer; a voice never writes a word, both sides start off, daemon side only so far (ADR 0069)
 - [Devices](devices.md) - pair a phone or another computer with this one: a constellation, a pairing wizard that grows from the '+' node, and approvals armed after a pause (ADR 0017)
