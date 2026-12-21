@@ -4,7 +4,8 @@
 replies only). The bearer is a lease, never the daemon's token: a lease names one project, the tools
 it may see, and when it ends. A turn on an engine that calls tools itself (Claude Code with tools on)
 mints one for the length of the turn and hears every line and card through the lease's sink;
-`POST /mcp/lease` mints one for any other client (the scripted session, a later agent).
+`POST /mcp/lease` mints one for any other client (the scripted session, a later agent): a plain
+lease, listed by id and revocable at once, whose next call is then refused.
 
 The class comes from the catalog, never from the caller: an AUTO tool runs and answers; a GATED one
 files a card and answers `structuredContent: {pending: {card_id}}`. The card runs once, when the
@@ -111,6 +112,10 @@ class Lease:
     ceiling: Ceiling | None = None
     # A turn's lease: the person's turn it serves, kept on a memory written through it (ADR 0039).
     turn_id: str | None = None
+    # A plain lease (`POST /mcp/lease`, an outside host): its id, to list and revoke it, and when it was
+    # minted. None on a turn's or an agent's lease.
+    plain_id: str | None = None
+    created: str = ""
 
 
 class Leases:
@@ -130,11 +135,16 @@ class Leases:
         label: str | None = None,
         ceiling: Ceiling | None = None,
         turn_id: str | None = None,
+        plain: bool = False,
     ) -> Lease:
         ttl = max(1.0, min(ttl, LEASE_TTL_MAX_S))
-        expires = (datetime.now(UTC) + timedelta(seconds=ttl)).isoformat(timespec="seconds")
+        minted = datetime.now(UTC)
+        expires = (minted + timedelta(seconds=ttl)).isoformat(timespec="seconds")
         lease = Lease(secrets.token_urlsafe(32), space_id, self._clock() + ttl, expires, tools, sink)
         lease.lease_id, lease.label, lease.ceiling, lease.turn_id = lease_id, label, ceiling, turn_id
+        lease.created = minted.isoformat(timespec="seconds")
+        if plain:
+            lease.plain_id = "pls_" + secrets.token_hex(6)
         with self._lock:
             now = self._clock()
             for token in [t for t, held in self._held.items() if held.expires_at <= now]:
@@ -169,6 +179,28 @@ class Leases:
         with self._lock:
             now = self._clock()
             return [h for h in self._held.values() if h.lease_id is not None and h.expires_at > now]
+
+    def plain(self, space_id: str) -> list[Lease]:
+        """Every live plain lease of a project, newest first."""
+        with self._lock:
+            now = self._clock()
+            held = [
+                h
+                for h in self._held.values()
+                if h.plain_id is not None and h.space_id == space_id and h.expires_at > now
+            ]
+        return sorted(held, key=lambda h: h.expires_at, reverse=True)
+
+    def revoke_plain(self, space_id: str, plain_id: str) -> Lease | None:
+        """Ends one plain lease of a project at once: its next call is refused. None when no live one
+        has that id there."""
+        with self._lock:
+            now = self._clock()
+            for token, held in list(self._held.items()):
+                if held.plain_id == plain_id and held.space_id == space_id and held.expires_at > now:
+                    del self._held[token]
+                    return held
+        return None
 
     def drop_space(self, space_id: str) -> list[Lease]:
         """Drops every lease of a project, an agent's or an outside host's (it was closed); answers

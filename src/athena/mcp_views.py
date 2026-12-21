@@ -12,10 +12,21 @@ the same lease check as every other tool; a turn's own lease never names it."""
 
 from __future__ import annotations
 
+import json
 from importlib import resources
 from typing import TYPE_CHECKING, Any, cast
 
-from athena.contracts import Block, BlockValue, HostReport, HostView, RecordItem, ReportView
+from athena.clock import now_iso
+from athena.contracts import (
+    Block,
+    BlockValue,
+    HostReport,
+    HostShare,
+    HostShareBody,
+    HostView,
+    RecordItem,
+    ReportView,
+)
 from athena.errors import ApiError
 
 if TYPE_CHECKING:
@@ -101,19 +112,45 @@ def _str(item: RecordItem, field: str) -> str:
 _CHANNEL = {"mail_web": "mail", "bio": "bio message", "comment": "comment"}
 
 
-def _row(block: Block, item: RecordItem) -> str:
-    """One record as one line, the way the report's block shows it."""
+#: The record fields a part's rows read, per kind; a list's are its own `fields`. The person may narrow
+#: them for an outside host (`HostShare.fields`).
+ROW_FIELDS: dict[str, list[str]] = {
+    "queue": ["title"],
+    "thread": ["subject", "creator_key", "channel"],
+    "cards": ["label"],
+}
+
+
+def row_fields(block: Block) -> list[str]:
+    """The record fields this part's rows read."""
+    if block["kind"] == "list":
+        return [f for f in block["config"].get("fields") or ["title"] if isinstance(f, str)]
+    return list(ROW_FIELDS.get(block["kind"], []))
+
+
+def _row(block: Block, item: RecordItem, only: list[str] | None = None) -> str:
+    """One record as one line, the way the report's block shows it. `only` is the person's choice of
+    fields for an outside host: a field left out is never read, and no key stands in for it."""
     kind = block["kind"]
+
+    def read(field: str) -> str:
+        return _str(item, field) if only is None or field in only else ""
+
     if kind == "queue":
-        return _str(item, "title") or item["key"]
+        return read("title") or (item["key"] if only is None else "")
     if kind == "thread":
-        who = _str(item, "creator_key") or "a creator"
-        subject = _str(item, "subject") or f"Conversation with {who}"
-        where = _CHANNEL.get(_str(item, "channel"), "")
+        if only is None:
+            who = _str(item, "creator_key") or "a creator"
+            subject = _str(item, "subject") or f"Conversation with {who}"
+        else:
+            who = read("creator_key")
+            subject = read("subject") or (f"Conversation with {who}" if who else "")
+        where = _CHANNEL.get(read("channel"), "")
+        if not subject:
+            return where
         return f"{subject} ({where})" if where else subject
-    fields = block["config"].get("fields") or ["title"]
-    cells = [_str(item, f) for f in fields if isinstance(f, str)]
-    return " · ".join(c for c in cells if c) or item["key"]
+    cells = [read(f) for f in row_fields(block)]
+    return " · ".join(c for c in cells if c) or (item["key"] if only is None else "")
 
 
 def _figures(block: Block, value: BlockValue) -> list[dict[str, Any]]:
@@ -170,20 +207,26 @@ def _figures(block: Block, value: BlockValue) -> list[dict[str, Any]]:
     return []
 
 
-def _rows(block: Block, value: BlockValue) -> list[str]:
+def _rows(block: Block, value: BlockValue, only: list[str] | None = None) -> list[str]:
     if block["kind"] == "cards":
+        if only is not None and "label" not in only:
+            return []
         return [c["label"] for c in value.get("cards") or []]
-    return [_row(block, i) for i in value.get("items") or []]
+    rows = [_row(block, i, only) for i in value.get("items") or []]
+    return rows if only is None else [r for r in rows if r]
 
 
-def project(view: ReportView, name: str, space_id: str) -> dict[str, Any]:
+def project(
+    view: ReportView, name: str, space_id: str, fields: dict[str, list[str]] | None = None
+) -> dict[str, Any]:
     """The report as the view renders it. Words come from the validated spec (digits are refused there)
-    or from records; every number is a computed value; no span, limit or other spec-written number."""
+    or from records; every number is a computed value; no span, limit or other spec-written number.
+    `fields` narrows a part's rows to the fields the person chose for an outside host."""
     spec = view["spec"]
     blocks: list[dict[str, Any]] = []
     for b in spec["blocks"]:
         value = view["values"].get(b["id"], {})
-        figures, rows = _figures(b, value), _rows(b, value)
+        figures, rows = _figures(b, value), _rows(b, value, (fields or {}).get(b["id"]))
         out: dict[str, Any] = {
             "id": b["id"],
             "kind": b["kind"],
@@ -215,10 +258,10 @@ def _shown(f: dict[str, Any], kind: str = "") -> str:
     return f"{_fig(f['value'])} {f['unit']}" if f.get("unit") else _fig(f["value"])
 
 
-def part_lines(block: Block, value: BlockValue) -> list[str]:
+def part_lines(block: Block, value: BlockValue, only: list[str] | None = None) -> list[str]:
     """One part in plain lines, every figure computed (`value`); the report's text and a chat reply's
     tool result (ADR 0022) both read parts this way."""
-    figures, rows = _figures(block, value), _rows(block, value)
+    figures, rows = _figures(block, value), _rows(block, value, only)
     if block["kind"] == "stat":
         return [f"{block['title']}: {_shown(figures[0])}"]
     lines = [f"{block['title']}:"]
@@ -229,9 +272,9 @@ def part_lines(block: Block, value: BlockValue) -> list[str]:
     return lines
 
 
-def as_text(view: ReportView, name: str) -> str:
+def as_text(view: ReportView, name: str, fields: dict[str, list[str]] | None = None) -> str:
     """The whole report in plain lines: what a text-only host reads, complete on its own. Record words
-    are fenced as data."""
+    are fenced as data; `fields` narrows rows as in `project`."""
     spec = view["spec"]
     lines = [f"Title: {spec['title']}"]
     if spec.get("question"):  # ADR 0044: the question first, then its answer
@@ -242,7 +285,7 @@ def as_text(view: ReportView, name: str) -> str:
         if b["kind"] == "callout":
             continue  # the callout is said once, above
         lines.append("")
-        lines.extend(part_lines(b, view["values"].get(b["id"], {})))
+        lines.extend(part_lines(b, view["values"].get(b["id"], {}), (fields or {}).get(b["id"])))
     head = "the layout Athena starts from" if view["default"] else "arranged by Athena"
     return (
         f"The report of project {name} ({head}; every figure counted from its records at "
@@ -250,35 +293,130 @@ def as_text(view: ReportView, name: str) -> str:
     )
 
 
+# --- what the person shares with an outside host -----------------------------------------------------
+
+
+def _chosen(daemon: Daemon, space_id: str) -> tuple[list[str], dict[str, list[str]]] | None:
+    rows = daemon.store.query("SELECT blocks, fields FROM report_shares WHERE space_id = ?", (space_id,))
+    if not rows:
+        return None
+    try:
+        blocks, fields = json.loads(rows[0]["blocks"]), json.loads(rows[0]["fields"])
+    except ValueError:
+        return [], {}  # a row that does not read shares nothing, never everything
+    if not isinstance(blocks, list) or not isinstance(fields, dict):
+        return [], {}
+    return [b for b in blocks if isinstance(b, str)], {
+        k: [f for f in v if isinstance(f, str)] for k, v in fields.items() if isinstance(v, list)
+    }
+
+
+def share_of(daemon: Daemon, space_id: str) -> HostShare:
+    """What an outside host may see of the report: the person's choice, or (`chosen` false) every part
+    of the report as it stands now."""
+    from athena.report import compose
+
+    view = compose.view(daemon, space_id)
+    chosen = _chosen(daemon, space_id)
+    if chosen is None:
+        return {"chosen": False, "blocks": [b["id"] for b in view["spec"]["blocks"]], "fields": {}}
+    return {"chosen": True, "blocks": chosen[0], "fields": chosen[1]}
+
+
+def set_share(daemon: Daemon, space_id: str, body: HostShareBody) -> HostShare:
+    """The person's choice of the parts (and of their rows' fields) an outside host may see. Each part
+    must be on the report now and each field one its rows read. A part added to the report later is not
+    shared until it is chosen."""
+    from athena.report import compose
+
+    view = compose.view(daemon, space_id)
+    on = {b["id"]: b for b in view["spec"]["blocks"]}
+    blocks = body.get("blocks") if isinstance(body, dict) else None
+    if not isinstance(blocks, list) or not all(isinstance(b, str) for b in blocks):
+        raise ApiError("bad_request", "send blocks as a list of block ids")
+    missing = [b for b in blocks if b not in on]
+    if missing:
+        raise ApiError("bad_request", f"there is no block “{missing[0]}” on this report")
+    raw = body.get("fields") or {}
+    if not isinstance(raw, dict):
+        raise ApiError("bad_request", "send fields as block id: a list of field names")
+    fields: dict[str, list[str]] = {}
+    for block_id, names in raw.items():
+        if block_id not in blocks:
+            raise ApiError("bad_request", f"“{block_id}” is not shared, so it has no fields to choose")
+        if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+            raise ApiError("bad_request", "send fields as block id: a list of field names")
+        known = row_fields(on[block_id])
+        extra = [n for n in names if n not in known]
+        if extra:
+            reads = ", ".join(known) or "no fields"
+            raise ApiError("bad_request", f"“{block_id}” reads {reads}, not {extra[0]}")
+        fields[block_id] = list(dict.fromkeys(names))
+    chosen = list(dict.fromkeys(blocks))
+    daemon.store.run(
+        "INSERT INTO report_shares(space_id, blocks, fields, updated) VALUES (?,?,?,?) ON CONFLICT(space_id) "
+        "DO UPDATE SET blocks = excluded.blocks, fields = excluded.fields, updated = excluded.updated",
+        (space_id, json.dumps(chosen), json.dumps(fields), now_iso()),
+    )
+    return {"chosen": True, "blocks": chosen, "fields": fields}
+
+
+def clear_share(daemon: Daemon, space_id: str) -> HostShare:
+    """Back to sharing the whole report, as before any choice."""
+    daemon.spaces.get(space_id)
+    daemon.store.run("DELETE FROM report_shares WHERE space_id = ?", (space_id,))
+    return share_of(daemon, space_id)
+
+
+def shared(daemon: Daemon, view: ReportView, space_id: str) -> tuple[ReportView, dict[str, list[str]]]:
+    """The report as an outside host may see it, and the rows' fields: only the parts the person chose,
+    and the callout only when a callout part is one of them. The whole report until they choose."""
+    chosen = _chosen(daemon, space_id)
+    if chosen is None:
+        return view, {}
+    keep = set(chosen[0])
+    blocks = [b for b in view["spec"]["blocks"] if b["id"] in keep]
+    spec: dict[str, Any] = {**view["spec"], "blocks": blocks}
+    if not any(b["kind"] == "callout" for b in blocks):
+        spec.pop("callout", None)
+    values = {k: v for k, v in view["values"].items() if k in keep}
+    out = cast("ReportView", {**view, "spec": spec, "values": values})
+    return out, chosen[1]
+
+
 def call(daemon: Daemon, space_id: str, name: str) -> dict[str, Any]:
-    """One view tool call, already admitted by the lease. Reads; never writes."""
+    """One view tool call, already admitted by the lease. Reads; never writes. It shows only what the
+    person chose to share (`shared`): the displayed copy is data disclosed to that host."""
     from athena.report import compose  # the report reaches the daemon; the daemon imports this door
 
     if name != "show_report":
         return {"content": [{"type": "text", "text": "There is no such tool here."}], "isError": True}
     try:
         project_name = daemon.spaces.get(space_id)["name"]
-        view = compose.view(daemon, space_id)
+        view, fields = shared(daemon, compose.view(daemon, space_id), space_id)
     except ApiError as e:
         return {
             "content": [{"type": "text", "text": f"The report cannot be read: {e.reason}."}],
             "isError": True,
         }
     return {
-        "content": [{"type": "text", "text": as_text(view, project_name)}],
-        "structuredContent": project(view, project_name, space_id),
+        "content": [{"type": "text", "text": as_text(view, project_name, fields)}],
+        "structuredContent": project(view, project_name, space_id, fields),
         "isError": False,
     }
 
 
 def host_report(daemon: Daemon, space_id: str) -> HostReport:
-    """The same projection and text `show_report` answers, for the app's page about it (ADR 0024).
-    Raises the ApiError the report raises (no project, no records)."""
+    """The same projection and text `show_report` answers, for the app's page about it (ADR 0024),
+    narrowed to what the person shares. Raises the ApiError the report raises (no project, no records)."""
     from athena.report import compose
 
     name = daemon.spaces.get(space_id)["name"]
-    view = compose.view(daemon, space_id)
-    return {"view": cast("HostView", project(view, name, space_id)), "text": as_text(view, name)}
+    view, fields = shared(daemon, compose.view(daemon, space_id), space_id)
+    return {
+        "view": cast("HostView", project(view, name, space_id, fields)),
+        "text": as_text(view, name, fields),
+    }
 
 
 # --- the resource ---------------------------------------------------------------------------------

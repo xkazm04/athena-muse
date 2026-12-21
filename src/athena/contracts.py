@@ -2134,6 +2134,22 @@ class McpLease(TypedDict):
     token: str
     space_id: str
     expires: str
+    id: str  # `pls_...`: names the lease to list and revoke it; never its token
+
+
+class PlainLease(TypedDict):
+    """A live plain lease (`POST /mcp/lease`) on a project: an outside host reading it through Athena's
+    MCP server. Listed so the person can revoke it; the token is never shown again."""
+
+    id: str
+    space_id: str
+    created: str
+    expires: str
+    client: NotRequired[str]  # the name its host announced at `initialize`, once it did
+
+
+class PlainLeaseList(TypedDict):
+    leases: list[PlainLease]  # newest first
 
 
 # --- records and the report (business Phase 1) ---------------------------------------------------
@@ -2450,6 +2466,20 @@ class PinPartBody(TypedDict):
     part_id: str
 
 
+class HostShare(TypedDict):
+    """What an outside host may see of a project's report through `show_report`, as the person chose.
+    Until they choose (`chosen` false), the whole report is shared, as ADR 0021 shows it."""
+
+    chosen: bool
+    blocks: list[str]  # block ids shared, in no order; the report's order is kept
+    fields: dict[str, list[str]]  # by block id: the only record fields its rows may show
+
+
+class HostShareBody(TypedDict):
+    blocks: list[str]
+    fields: NotRequired[dict[str, list[str]]]
+
+
 class LayoutsManifest(TypedDict):
     format: Literal["athena-layouts"]
     schema: int  # LAYOUTS_SCHEMA
@@ -2735,6 +2765,9 @@ ROUTES = {
     "space_report_patterns": "/spaces/{id}/report/patterns",
     "space_records_forget": "/spaces/{id}/records/forget",
     "space_report_pin_part": "/spaces/{id}/report/pin-part",
+    "space_report_share": "/spaces/{id}/report/share",
+    "space_leases": "/spaces/{id}/leases",
+    "space_lease": "/spaces/{id}/leases/{lease_id}",
     "space_routines": "/spaces/{id}/routines",
     "routine": "/routines/{id}",
     "routine_run": "/routines/{id}/run",

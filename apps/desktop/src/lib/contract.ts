@@ -1978,6 +1978,21 @@ export interface McpLease {
   token: string;
   space_id: string;
   expires: string;
+  /** `pls_...`: names the lease to list and revoke it; never its token. */
+  id: string;
+}
+/** A live plain lease on a project, listed so the person can revoke it; never its token. */
+export interface PlainLease {
+  id: string;
+  space_id: string;
+  created: string;
+  expires: string;
+  /** The name its host announced at `initialize`, once it did. */
+  client?: string;
+}
+export interface PlainLeaseList {
+  /** Newest first. */
+  leases: PlainLease[];
 }
 
 // --- records and the report (business Phase 1) ---------------------------------------------------
@@ -2267,6 +2282,18 @@ export interface PinPartBody {
   /** Its id in the reply (`part-1`...). */
   part_id: string;
 }
+/** What an outside host may see of a project's report through `show_report`, as the person chose.
+ *  Until they choose (`chosen` false), the whole report is shared. */
+export interface HostShare {
+  chosen: boolean;
+  blocks: string[];
+  /** By block id: the only record fields its rows may show. */
+  fields: { [blockId: string]: string[] };
+}
+export interface HostShareBody {
+  blocks: string[];
+  fields?: { [blockId: string]: string[] };
+}
 export interface LayoutsManifest {
   format: "athena-layouts";
   /** LAYOUTS_SCHEMA. */
@@ -2549,6 +2576,9 @@ export const ROUTES = {
   space_report_patterns: "/spaces/{id}/report/patterns",
   space_records_forget: "/spaces/{id}/records/forget",
   space_report_pin_part: "/spaces/{id}/report/pin-part",
+  space_report_share: "/spaces/{id}/report/share",
+  space_leases: "/spaces/{id}/leases",
+  space_lease: "/spaces/{id}/leases/{lease_id}",
   space_routines: "/spaces/{id}/routines",
   routine: "/routines/{id}",
   routine_run: "/routines/{id}/run",

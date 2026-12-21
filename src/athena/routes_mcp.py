@@ -1,5 +1,6 @@
 """Routes of Athena's MCP server (ADR 0015): `POST /mcp` behind a lease, `POST /mcp/lease` behind the
-daemon's token. The protocol is in contracts.py and mcp.py."""
+daemon's token, and a project's live plain leases, listed and revoked behind it too (a revoked lease's
+next call is refused). The protocol is in contracts.py and mcp.py."""
 
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ from starlette.routing import BaseRoute, Route
 
 from athena import mcp
 from athena.app import Daemon
+from athena.contracts import ROUTES, McpLease, PlainLease, PlainLeaseList
 from athena.errors import ApiError
 
 #: The route that checks its own bearer (a lease), not the daemon's token.
@@ -50,12 +52,48 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         daemon.spaces.ensure_open(space_id, "no outside client can be given access to it")
         if daemon.mcp_url is None:
             raise ApiError("bad_request", "the MCP server is not serving")
-        held = daemon.mcp.mint(space_id)
-        return JSONResponse(
-            {"url": daemon.mcp_url, "token": held.token, "space_id": space_id, "expires": held.expires}
-        )
+        held = daemon.mcp.mint(space_id, plain=True)
+        assert held.plain_id is not None
+        answer: McpLease = {
+            "url": daemon.mcp_url,
+            "token": held.token,
+            "space_id": space_id,
+            "expires": held.expires,
+            "id": held.plain_id,
+        }
+        return JSONResponse(answer)
+
+    async def plain_leases(request: Request) -> Response:
+        space_id = request.path_params["id"]
+        daemon.spaces.get(space_id)  # unknown_ref for a project that is not there
+        listed: PlainLeaseList = {"leases": [_plain(held) for held in daemon.mcp.plain(space_id)]}
+        return JSONResponse(listed)
+
+    async def revoke(request: Request) -> Response:
+        space_id = request.path_params["id"]
+        daemon.spaces.get(space_id)
+        held = daemon.mcp.revoke_plain(space_id, request.path_params["lease_id"])
+        if held is None:
+            raise ApiError("unknown_ref", "there is no live lease with that id on this project")
+        return JSONResponse(_plain(held))
 
     return [
         Route(LEASE_PATH, serve, methods=["POST", "GET", "DELETE"]),
         Route("/mcp/lease", lease, methods=["POST"]),
+        Route(ROUTES["space_leases"], plain_leases, methods=["GET"]),
+        Route(ROUTES["space_lease"], revoke, methods=["DELETE"]),
     ]
+
+
+def _plain(held: mcp.Lease) -> PlainLease:
+    """A plain lease as the person sees it: never its token."""
+    assert held.plain_id is not None
+    out: PlainLease = {
+        "id": held.plain_id,
+        "space_id": held.space_id,
+        "created": held.created,
+        "expires": held.expires,
+    }
+    if held.client:
+        out["client"] = held.client
+    return out

@@ -107,8 +107,29 @@ These build on ADR 0045's versions and empty patterns.
   - every refusal;
   - a layouts export over planted record values, briefs and memory, none of which appears.
 
+## What an outside host may see
+
+This narrows ADR 0021's `show_report` and ADR 0015's plain leases.
+
+- **The person chooses.** `PUT /spaces/{id}/report/share` with `{blocks, fields?}` names the parts an outside host may see, and for each one the only record fields its rows may show.
+  - Until they choose, the whole report is shared, as before.
+  - `GET` answers the choice; `DELETE` goes back to the whole report.
+  - A part added to the report later is not shared until it is chosen.
+  - The callout goes only with a callout part.
+  - A part not on the report, a field its rows do not read, or a field on a part not shared is refused in plain words.
+- **What leaves.** `show_report`'s text and its structure carry only the chosen parts. A row shows only the chosen fields; a row left with none is dropped, and no record key stands in for it. The app's page about it (`/report/elsewhere`) shows the same.
+- **Plain leases, revocable.** `POST /mcp/lease` now also answers the lease's `id` (`pls_...`).
+  - `GET /spaces/{id}/leases` lists a project's live plain leases (when made, when they end, the client's name once it said it), never a token.
+  - `DELETE /spaces/{id}/leases/{lease_id}` ends one at once; its next call is refused.
+  - A turn's or an agent's lease is not listed there; agents are revoked as before (ADR 0027).
+- **Store.** One row per project in `report_shares`, erased with the project's records, carried in the bundle (block ids and field names only).
+- **Code.** `mcp_views.py` (`share_of`, `set_share`, `clear_share`, `shared`), `mcp.Leases.plain` and `revoke_plain`, and `routes_mcp.py`.
+- **Tests.** `tests/test_report_share.py`: the whole report until chosen; only chosen parts and fields reach the host and the app's page; a later part stays private; the refusals; erasure; a plain lease listed without its token and revoked at its next call; a turn's lease not listed.
+
 ## Open
 
 - The desktop does not show the question, the refusals, the versions, the marks, rollback, edit or reuse yet.
 - The desktop's report draws `range`, `distribution` and `error_cost` as "This part could not be shown" until `Block.tsx` learns them; her replies and the default layout wait for that too.
 - Versions a pin saved are never pruned.
+- The desktop has no screen yet to choose what an outside host sees, or to list and revoke plain leases; the routes are there.
+- Plain leases live in memory, as before: a restart ends them all, so none outlives the daemon to be listed.
