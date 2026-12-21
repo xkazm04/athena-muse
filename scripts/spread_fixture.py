@@ -268,6 +268,7 @@ def arrange(daemon: Daemon, tick: Clock, space: str) -> None:
     answer = {
         "v": spec["v"],
         "vocab": spec["vocab"],
+        "question": "Where does the channel stand this week?",
         "title": "The channel this week",
         "callout": CALLOUT,
         "blocks": blocks,

@@ -1,0 +1,135 @@
+# The report - views that answer a question
+
+A project that keeps records has a report: a page composed by Athena from a closed kit of blocks, with every figure computed from the records ([ADR 0018](../adr/0018-projects-keep-records-and-her-report-is-composed-from-a-closed-kit.md)). It is also shown inside agent hosts ([ADR 0021](../adr/0021-the-project-report-is-also-a-view-inside-agent-hosts.md)), and its parts appear in her replies ([ADR 0022](../adr/0022-her-replies-show-report-parts-from-the-same-kit.md)). The design is in [concepts/business-channel](../concepts/business-channel/README.md). This page holds what was added after.
+
+## A question per view, answer first
+
+Decision: [ADR 0044](../adr/0044-a-view-answers-one-question-and-opens-with-its-answer.md).
+
+- **What it does.** Every report Athena composes names the one question it answers (`question`, words only, at most 120 characters). Its first part is the answer: a count, sum or last reading (`stat`). Lists, queues, trends and funnels come after it as evidence.
+- **Refused whole.** A composition is refused, and the last good report stands, when:
+  - it is not a report;
+  - none of its parts can be shown;
+  - it names no question;
+  - its first part is not an answer.
+- **Refusals are kept.** Each refusal keeps when it happened, the question it named and its reasons in plain words. The newest 20 per project are kept, readable at `GET /spaces/{id}/report/rejections`. The next composition is told the last refusal's reasons until a new version is stored.
+- **Older reports.** A report stored before questions were kept has none and still reads as it was. The rules apply to new compositions only.
+- **The default layout** answers "Where does this project stand?" and opens with a count. In the music channel that is the followed creators, ahead of the queue.
+- **Pins.** A pinned block goes back near its old place, but never ahead of the answer.
+- **Elsewhere.** `show_report` carries the question in its structure and names it under the title in its text.
+- **Code.**
+  - `report/vocab.py`: `BlockSpec.answers`, `ANSWER_KINDS`, the composer's rules.
+  - `report/validate.py`: the question in `check`, plus `rules` and `answer_first`.
+  - `report/compose.py`: `_reject`, `rejections` and the prompt's last refusal.
+  - `report/default.py`: `DEFAULT_QUESTION`.
+  - The table `report_rejections` is erased with the project and carried by the export.
+- **Tests.**
+  - `tests/test_report_question.py`: the question in the door, the rules, every refusal kept and capped, the next composition told, an old report read, the question elsewhere, the route, the export and the erase.
+  - `tests/test_report_compose.py` and `tests/test_report_validate.py` were updated, because compositions must now keep the rules and the default layout opens with its count.
+
+## Versions, rollback, reuse and forgetting a source
+
+Decision: [ADR 0045](../adr/0045-a-reports-versions-are-kept-and-its-layouts-reused-on-request.md).
+
+- **Versions.** Every change to the report saves a new version and says why: composed, reused, pinned, edited, rolled back, or a source forgotten. `GET /spaces/{id}/report/versions` lists them, newest first. Each version carries its question, the kinds it binds, how many parts it has and whether a pin saved it.
+- **Pins and edits.** Pinning a part saves a version that is never pruned. The default layout is made again from the kinds, so a pin on it saves none. `PUT /spaces/{id}/report/spec` is the person's own edit. It is kept whole, or refused with every reason; it keeps the report's question when it names none.
+- **Rollback.** `POST /spaces/{id}/report/versions/{n}/rollback` saves version n again as the newest. History is never rewritten.
+- **Pruning.** The newest 10 unpinned versions are kept, so the rollback point is always there.
+- **What each part is.** `ReportView.made` marks each part:
+  - `composed`: Athena arranged it for this question;
+  - `reused`: it came unchanged from before, a saved layout or the default;
+  - `edited`: the person changed it.
+- **Reuse.** `POST /spaces/{id}/report/compose` takes `{question?, reuse_from?}`.
+  - When the person names a question, a saved layout that answers it is used first, with no model call: an exact fit binds every kind the project keeps, a compatible one a part of them.
+  - Another project's layouts are looked at only when the person names that project (`reuse_from`), and only as empty patterns: no title, no callout, no part whose filter names a record's own words.
+  - When nothing fits, Athena composes with the person's question.
+- **Empty patterns.** `GET /spaces/{id}/report/patterns` gives the project's layouts with no values, one per question and kind set, only on request.
+- **Forgetting a source.** `POST /spaces/{id}/records/forget` with `{origin: {kind, ref}}` removes what that source wrote.
+  - A record the person wrote first keeps the person's revision.
+  - The report's parts that read only that source are taken off, with their pins, and a version is saved.
+  - The windows hear `records_changed` once.
+- **Code.**
+  - `report/versions.py`: save, prune, marks, the catalogue key, the list.
+  - `report/patterns.py`: empty patterns, lookup and reuse.
+  - `report/forget.py`, and `Records.forget_source` in `records/store.py`.
+  - `report/compose.py`: rollback, edit, and pins that save.
+  - The new `reports` columns are in `_ADDED`; older versions read as compositions.
+- **Tests.** `tests/test_report_versions.py` covers:
+  - marks, and pins that save or do not;
+  - pruning and the versions route;
+  - rollback, and edits kept or refused;
+  - reuse in the project, exact over compatible, from another project only on request and only empty;
+  - a person's question with a figure, and a question passed to the model;
+  - patterns with no record words;
+  - forgetting a source, and a record the person wrote first;
+  - an older database.
+
+## Uncertainty in the answer
+
+Decision: [ADR 0046](../adr/0046-uncertainty-is-drawn-into-the-answer-by-code.md).
+
+- **What it does.** Three new parts, each computed from the records:
+  - **`range`**: the lowest, median and highest reading, how many there are, and the quartiles from four readings on. A range may open a view as its answer.
+  - **`distribution`**: equal bins from the lowest reading to the highest, each with a count; 2 to 8 bins, 5 by default.
+  - **`error_cost`**: for up to three ways of being wrong, named in words, the records each one reads and their figures added up (a fee, the days a promise is late).
+- **Honest values.** No readings, or readings in two units, give no value. A way of being wrong whose records carry no figure shows how many records it read, and no cost.
+- **Vocabulary 2.** The kit's version moved to 2, so the composer is taught the new parts.
+- **Elsewhere.** `show_report` shows each as figures: lowest, median, highest; one bin per figure; one cost per way.
+- **Not yet.** Her replies drop them with a plain reason, and the default layout does not use them. The desktop's report window cannot draw them yet.
+- **Code.**
+  - `report/vocab.py`: the three entries.
+  - `report/validate.py`: their contracts.
+  - `report/compute.py`: `spread`, `binned` and `_side`.
+  - `mcp_views._figures`.
+  - `report/chat.NOT_IN_CHAT`.
+- **Tests.**
+  - `tests/test_report_uncertainty.py`: the arithmetic, values from records, no value from nothing or from two units, costs where the records carry them, the door, a range first, the host's figures and text, and the reply's refusal.
+  - `tests/test_report_question.py` was updated, because a range is now an answer too.
+
+## Keep a reply's part, and take the layouts along
+
+These build on ADR 0045's versions and empty patterns.
+
+- **Pin a reply's part.** `POST /spaces/{id}/report/pin-part` with `{turn_id, part_id}` pins a part she showed in a reply onto the project's report.
+  - The part passes the report's door again over the kinds kept now, joins as the last part, and is marked reused.
+  - It is pinned, and a version is saved.
+  - A part the report already shows is pinned where it stands, never shown twice.
+  - The reply keeps the figures of its moment; the report counts now.
+  - A reply of another project, a part it did not show, a kind no longer kept, or a full report is refused in plain words.
+- **Layouts and preferences to take along.** `GET /export/layouts` gives:
+  - the person's look and Athena's manner;
+  - for each project that keeps records, its report as a layout (emptied like a pattern: no title, no callout, no part whose filter names a record's own words), its pins among the parts carried, and its empty patterns.
+  - No figure, record, brief, memory, conversation or key is in it. The manifest says what was left out. The full bundle stays `GET /export`.
+- **Code.** `report/layouts.py` (`pin_part`, `export_layouts`), and `Conversation.get`.
+- **Tests.** `tests/test_report_layouts.py` covers:
+  - a reply's part pinned with a version, and the reply's figures kept;
+  - a part already shown pinned in place;
+  - every refusal;
+  - a layouts export over planted record values, briefs and memory, none of which appears.
+
+## What an outside host may see
+
+This narrows ADR 0021's `show_report` and ADR 0015's plain leases.
+
+- **The person chooses.** `PUT /spaces/{id}/report/share` with `{blocks, fields?}` names the parts an outside host may see, and for each one the only record fields its rows may show.
+  - Until they choose, the whole report is shared, as before.
+  - `GET` answers the choice; `DELETE` goes back to the whole report.
+  - A part added to the report later is not shared until it is chosen.
+  - The callout goes only with a callout part.
+  - A part not on the report, a field its rows do not read, or a field on a part not shared is refused in plain words.
+- **What leaves.** `show_report`'s text and its structure carry only the chosen parts. A row shows only the chosen fields; a row left with none is dropped, and no record key stands in for it. The app's page about it (`/report/elsewhere`) shows the same.
+- **Plain leases, revocable.** `POST /mcp/lease` now also answers the lease's `id` (`pls_...`).
+  - `GET /spaces/{id}/leases` lists a project's live plain leases (when made, when they end, the client's name once it said it), never a token.
+  - `DELETE /spaces/{id}/leases/{lease_id}` ends one at once; its next call is refused.
+  - A turn's or an agent's lease is not listed there; agents are revoked as before (ADR 0027).
+- **Store.** One row per project in `report_shares`, erased with the project's records, carried in the bundle (block ids and field names only).
+- **Code.** `mcp_views.py` (`share_of`, `set_share`, `clear_share`, `shared`), `mcp.Leases.plain` and `revoke_plain`, and `routes_mcp.py`.
+- **Tests.** `tests/test_report_share.py`: the whole report until chosen; only chosen parts and fields reach the host and the app's page; a later part stays private; the refusals; erasure; a plain lease listed without its token and revoked at its next call; a turn's lease not listed.
+
+## Open
+
+- The desktop does not show the question, the refusals, the versions, the marks, rollback, edit or reuse yet.
+- The desktop's report draws `range`, `distribution` and `error_cost` as "This part could not be shown" until `Block.tsx` learns them; her replies and the default layout wait for that too.
+- Versions a pin saved are never pruned.
+- The desktop has no screen yet to choose what an outside host sees, or to list and revoke plain leases; the routes are there.
+- Plain leases live in memory, as before: a restart ends them all, so none outlives the daemon to be listed.

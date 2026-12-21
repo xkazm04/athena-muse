@@ -10,7 +10,12 @@ Each composition's ledger row carries a layout marker, `layout:<asked|shape>:<ke
 (the person, or a kind gaining or losing its records) and a key over what the layout depends on (the
 project's name and brief, the kinds it keeps, the kinds that hold records, the pins). The key does not
 change when only records change, so the ledger shows which compositions a reused layout would have
-spared (`athena.replay.savings`)."""
+spared (`athena.replay.savings`).
+
+A composition also keeps the design rules the model cannot change (ADR 0044): it names the one question
+the report answers, and its first part answers it. An answer that is not a report, shows nothing, or
+breaks a rule is refused whole and kept with its reasons (`report_rejections`), which the next
+composition is told and the person can read."""
 
 from __future__ import annotations
 
@@ -21,15 +26,28 @@ import threading
 import weakref
 from collections.abc import Callable
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, NamedTuple
 
-from athena.clock import now_iso
-from athena.contracts import BLOCKS_MAX, RECOMPOSE_MIN_S, Block, PinsBody, RecordKind, ReportSpec, ReportView
+from athena.clock import mint, now_iso
+from athena.contracts import (
+    BLOCKS_MAX,
+    RECOMPOSE_MIN_S,
+    REJECTIONS_KEPT,
+    BlockMade,
+    PinsBody,
+    RecordKind,
+    ReportEditBody,
+    ReportRejection,
+    ReportRejectionList,
+    ReportSpec,
+    ReportVersionList,
+    ReportView,
+)
 from athena.drafts.author import call_model, first_object
 from athena.engine import EngineError
 from athena.errors import ApiError
-from athena.report import compute
-from athena.report.validate import check
+from athena.report import compute, versions
+from athena.report.validate import answer_first, check, rules
 from athena.report.vocab import composer_docs
 from athena.store import Store
 
@@ -61,10 +79,19 @@ def kinds_of(daemon: Daemon, space_id: str) -> list[RecordKind]:
     return kinds
 
 
-def _stored(daemon: Daemon, space_id: str) -> tuple[Any, str] | None:
-    """The latest composed spec (raw, as stored) and when it was composed; None when never."""
+class Stored(NamedTuple):
+    raw: Any  # the spec as stored, before the door
+    at: str  # when this version was saved
+    version: int
+    made: dict[str, BlockMade]  # by block id; empty on a version saved before ADR 0045
+
+
+def _stored(daemon: Daemon, space_id: str) -> Stored | None:
+    """The current version (the newest saved); None when the report was never saved."""
     rows = daemon.store.query(
-        "SELECT spec, composed_at FROM reports WHERE space_id = ? ORDER BY version DESC LIMIT 1", (space_id,)
+        "SELECT spec, composed_at, version, made FROM reports WHERE space_id = ? "
+        "ORDER BY version DESC LIMIT 1",
+        (space_id,),
     )
     if not rows:
         return None
@@ -72,7 +99,7 @@ def _stored(daemon: Daemon, space_id: str) -> tuple[Any, str] | None:
         raw = json.loads(rows[0]["spec"])
     except ValueError:
         raw = None
-    return raw, rows[0]["composed_at"]
+    return Stored(raw, rows[0]["composed_at"], rows[0]["version"], versions.made_of(rows[0]["made"]))
 
 
 def pins_of(daemon: Daemon, space_id: str) -> list[str]:
@@ -130,7 +157,12 @@ def _view(
     }
     stored = _stored(daemon, space_id)
     if stored is not None:
-        out["composed_at"] = stored[1]
+        out["composed_at"] = stored.at
+        out["version"] = stored.version
+        # A version saved before ADR 0045 was a composition: every part of it was composed.
+        out["made"] = {b["id"]: stored.made.get(b["id"], "composed") for b in spec["blocks"]}
+    else:
+        out["made"] = {b["id"]: "reused" for b in spec["blocks"]}  # the fixed default layout
     return out
 
 
@@ -143,11 +175,24 @@ def _counts(daemon: Daemon, space_id: str, kinds: list[RecordKind]) -> dict[str,
     return {k: daemon.records.count(space_id, k) for k in kinds}
 
 
-def _prompt(daemon: Daemon, space_id: str, kinds: list[RecordKind]) -> list[dict[str, Any]]:
+def _prompt(
+    daemon: Daemon, space_id: str, kinds: list[RecordKind], question: str | None = None
+) -> list[dict[str, Any]]:
     space = daemon.spaces.get(space_id)
     spec, default, _ = _current(daemon, space_id, kinds)
     counts = _counts(daemon, space_id, kinds)
-    return prompt_for(space["name"], space["brief"], kinds, counts, spec, default, _pins(daemon, space_id))
+    refused = _refused_since_stored(daemon, space_id)
+    return prompt_for(
+        space["name"],
+        space["brief"],
+        kinds,
+        counts,
+        spec,
+        default,
+        _pins(daemon, space_id),
+        refused=refused["reasons"] if refused is not None else None,
+        question=question,
+    )
 
 
 def prompt_for(
@@ -158,35 +203,42 @@ def prompt_for(
     spec: ReportSpec,
     default: bool,
     pins: list[str],
+    *,
+    refused: list[str] | None = None,
+    question: str | None = None,
 ) -> list[dict[str, Any]]:
-    """The composer's messages for a project in this state. Pure."""
+    """The composer's messages for a project in this state: with the reasons its last answer was
+    refused (ADR 0044) and the question the person named, when there are. Pure."""
     pinned = set(pins)
     marked = dict(spec)
     marked["blocks"] = [{**b, "pinned": True} if b["id"] in pinned else dict(b) for b in spec["blocks"]]
     counted = "\n".join(f"- {k}: {counts.get(k, 0)}" for k in kinds)
     named = ", ".join(f"`{p}`" for p in sorted(pinned)) or "none"
-    user = "\n".join(
-        [
-            f"Project: {name}",
-            f"Brief: {brief or '(none)'}",
+    lines = [
+        f"Project: {name}",
+        f"Brief: {brief or '(none)'}",
+        "",
+        "How many records of each kind it keeps today. This is context for choosing blocks only; "
+        "never write these numbers anywhere in your answer.",
+        counted,
+        "",
+        f"Pinned by the owner (keep each, unchanged, with its id): {named}.",
+        "",
+        "The default layout, never arranged yet:" if default else "The current report:",
+        json.dumps(marked, indent=2, ensure_ascii=False),
+        "",
+    ]
+    if refused:
+        lines += [
+            "Your last answer was refused, for these reasons; do not repeat them:",
+            *(f"- {r}" for r in refused),
             "",
-            "How many records of each kind it keeps today. This is context for choosing blocks only; "
-            "never write these numbers anywhere in your answer.",
-            counted,
-            "",
-            f"Pinned by the owner (keep each, unchanged, with its id): {named}.",
-            "",
-            "The default layout, never arranged yet:" if default else "The current report:",
-            json.dumps(marked, indent=2, ensure_ascii=False),
-            "",
-            "Arrange the report for where this project stands now. Answer with the JSON object only.",
         ]
-    )
+    if question is not None:
+        lines += [f"The owner asks: {question}", "Make that the report's question, word for word.", ""]
+    lines.append("Arrange the report for where this project stands now. Answer with the JSON object only.")
+    user = "\n".join(lines)
     return [{"role": "system", "content": composer_docs(list(kinds))}, {"role": "user", "content": user}]
-
-
-def _signature(block: Block) -> str:
-    return json.dumps([block["kind"], block.get("binding"), block["config"]], sort_keys=True)
 
 
 def _carry_pins(fresh: ReportSpec, current: ReportSpec, pinned: list[str]) -> ReportSpec:
@@ -195,8 +247,8 @@ def _carry_pins(fresh: ReportSpec, current: ReportSpec, pinned: list[str]) -> Re
     old = {b["id"]: (i, b) for i, b in enumerate(current["blocks"]) if b["id"] in pinned}
     if not old:
         return fresh
-    kept_sigs = {_signature(b) for _, b in old.values()}
-    blocks = [b for b in fresh["blocks"] if b["id"] not in old and _signature(b) not in kept_sigs]
+    kept_sigs = {versions.signature(b) for _, b in old.values()}
+    blocks = [b for b in fresh["blocks"] if b["id"] not in old and versions.signature(b) not in kept_sigs]
     for i, b in sorted(old.values(), key=lambda p: p[0]):
         blocks.insert(min(i, len(blocks)), b)
     # The cap still holds; unpinned blocks give way from the tail.
@@ -204,49 +256,123 @@ def _carry_pins(fresh: ReportSpec, current: ReportSpec, pinned: list[str]) -> Re
         last = max(i for i, b in enumerate(blocks) if b["id"] not in old)
         blocks.pop(last)
     out = fresh.copy()
-    out["blocks"] = blocks
+    out["blocks"] = answer_first(blocks)  # a pinned block back in its old place never displaces the answer
     return out
 
 
-def compose(daemon: Daemon, engine: Engine, space_id: str, trigger: str = "asked") -> ReportView:
+def compose(
+    daemon: Daemon, engine: Engine, space_id: str, question: str | None = None, *, trigger: str = "asked"
+) -> ReportView:
     """One engine call; the answer passes the validation door before it is stored (a failure keeps the
     last good spec); pinned blocks are kept by id; one ledger row, surface `report`, tagged with the
-    layout marker (`trigger` is `asked` or `shape`)."""
+    layout marker (`trigger` is `asked` or `shape`). A `question` the person named (already in words)
+    is the report's, whatever the model wrote."""
     kinds = kinds_of(daemon, space_id)
     space = daemon.spaces.get(space_id)
     name = space["name"]
-    messages = _prompt(daemon, space_id, kinds)
+    messages = _prompt(daemon, space_id, kinds, question)
     key = layout_key(name, space["brief"], kinds, _counts(daemon, space_id, kinds), _pins(daemon, space_id))
     try:
         answer = call_model(daemon, engine, space_id, messages, "report", f"layout:{trigger}:{key}")
     except EngineError as e:
         raise ApiError("engine_unavailable", f"She could not arrange the report: {e.reason}") from e
     raw = first_object(answer, "blocks")
+    if question is not None and isinstance(raw, dict):
+        raw = {**raw, "question": question}  # the person's question stands
     checked = check(raw if isinstance(raw, dict) else None, kinds, name)
+    asked = checked.spec.get("question") if not checked.default else None
     if checked.rejected is not None:
+        _reject(daemon, space_id, [f"It was not a report: {checked.rejected}."], None)
         raise ApiError(
             "engine_unavailable",
             f"She did not answer with a report ({checked.rejected}); the last one stands",
         )
     if checked.default:
+        _reject(daemon, space_id, checked.reasons or ["None of its parts could be shown."], None)
         raise ApiError(
             "engine_unavailable",
             f"None of the blocks she chose could be shown ({len(checked.reasons)} dropped);"
             " the last report stands",
         )
+    broken = rules(checked.spec)
+    if broken:
+        _reject(daemon, space_id, [*broken, *checked.reasons], asked)
+        raise ApiError(
+            "engine_unavailable",
+            f"Her arrangement broke a design rule ({' '.join(broken)}); the last report stands",
+        )
     with daemon.store.tx() as db:
         # Read-modify-write in one transaction: pins set while she was thinking still hold.
         current, _, _ = _current(daemon, space_id, kinds)
         spec = _carry_pins(checked.spec, current, _pins(daemon, space_id))
-        version = db.execute(
-            "SELECT COALESCE(MAX(version), 0) + 1 AS v FROM reports WHERE space_id = ?", (space_id,)
-        ).fetchone()["v"]
-        db.execute(
-            "INSERT INTO reports(space_id, version, spec, composed_at, by) VALUES (?,?,?,?,?)",
-            (space_id, version, json.dumps(spec, ensure_ascii=False), now_iso(), "athena"),
-        )
+        made = versions.marks(spec, current, _made_now(daemon, space_id, current), "composed")
+        versions.save(db, space_id, spec, by="athena", saved="composed", made=made)
     daemon.events.publish({"type": "report", "space_id": space_id})
     return _view(daemon, space_id, kinds, checked.reasons)
+
+
+def _made_now(daemon: Daemon, space_id: str, current: ReportSpec) -> dict[str, BlockMade]:
+    """How each part of the report on the page now came to be there."""
+    stored = _stored(daemon, space_id)
+    if stored is None:
+        return {b["id"]: "reused" for b in current["blocks"]}
+    return {b["id"]: stored.made.get(b["id"], "composed") for b in current["blocks"]}
+
+
+def _reject(daemon: Daemon, space_id: str, reasons: list[str], question: str | None) -> None:
+    """Keeps one refused composition with its reasons, and only the newest REJECTIONS_KEPT."""
+    with daemon.store.tx() as db:
+        # The version that stood when it was refused: a later version means the refusal is history.
+        version = db.execute(
+            "SELECT COALESCE(MAX(version), 0) AS v FROM reports WHERE space_id = ?", (space_id,)
+        ).fetchone()["v"]
+        db.execute(
+            "INSERT INTO report_rejections(id, space_id, at, question, reasons, after_version) "
+            "VALUES (?,?,?,?,?,?)",
+            (mint("rjc_"), space_id, now_iso(), question, json.dumps(reasons, ensure_ascii=False), version),
+        )
+        db.execute(
+            "DELETE FROM report_rejections WHERE space_id = ? AND id NOT IN (SELECT id FROM "
+            "report_rejections WHERE space_id = ? ORDER BY at DESC, rowid DESC LIMIT ?)",
+            (space_id, space_id, REJECTIONS_KEPT),
+        )
+
+
+def _rejection(row: Any) -> ReportRejection:
+    try:
+        reasons = json.loads(row["reasons"])
+    except ValueError:
+        reasons = []
+    out: ReportRejection = {
+        "id": row["id"],
+        "at": row["at"],
+        "reasons": [r for r in reasons if isinstance(r, str)] if isinstance(reasons, list) else [],
+    }
+    if row["question"]:
+        out["question"] = row["question"]
+    return out
+
+
+def rejections(daemon: Daemon, space_id: str) -> ReportRejectionList:
+    """The refused compositions of a project that keeps records, newest first (ADR 0044)."""
+    kinds_of(daemon, space_id)
+    rows = daemon.store.query(
+        "SELECT id, at, question, reasons FROM report_rejections WHERE space_id = ? "
+        "ORDER BY at DESC, rowid DESC LIMIT ?",
+        (space_id, REJECTIONS_KEPT),
+    )
+    return {"rejections": [_rejection(r) for r in rows]}
+
+
+def _refused_since_stored(daemon: Daemon, space_id: str) -> ReportRejection | None:
+    """The newest refusal when it came after the stored report (what the next composition is told)."""
+    rows = daemon.store.query(
+        "SELECT id, at, question, reasons FROM report_rejections r WHERE space_id = ? AND after_version >= "
+        "(SELECT COALESCE(MAX(version), 0) FROM reports WHERE space_id = r.space_id) "
+        "ORDER BY at DESC, rowid DESC LIMIT 1",
+        (space_id,),
+    )
+    return _rejection(rows[0]) if rows else None
 
 
 def set_pins(daemon: Daemon, space_id: str, body: PinsBody) -> ReportView:
@@ -262,11 +388,85 @@ def set_pins(daemon: Daemon, space_id: str, body: PinsBody) -> ReportView:
         raise ApiError("bad_request", f"there is no block “{missing[0]}” on this report")
     at = now_iso()
     with daemon.store.tx() as db:
+        before = set(_pins(daemon, space_id))
         db.execute("DELETE FROM report_pins WHERE space_id = ?", (space_id,))
         db.executemany(
             "INSERT INTO report_pins(space_id, block_id, pinned_at) VALUES (?,?,?)",
             [(space_id, p, at) for p in dict.fromkeys(pinned)],
         )
+        # ADR 0045: a pin saves a version, kept from pruning. The default layout needs none: it is
+        # made again from the kinds kept.
+        if set(pinned) - before and _stored(daemon, space_id) is not None:
+            made = _made_now(daemon, space_id, spec)
+            versions.save(db, space_id, spec, by="person", saved="pinned", made=made, pinned=True)
+    daemon.events.publish({"type": "report", "space_id": space_id})
+    return _view(daemon, space_id, kinds)
+
+
+# --- versions the person saves (ADR 0045) -------------------------------------------------------------
+
+
+def version_list(daemon: Daemon, space_id: str) -> ReportVersionList:
+    """Every kept version of the report, newest first."""
+    kinds_of(daemon, space_id)
+    return {"versions": versions.listing(daemon.store, space_id)}
+
+
+def rollback(daemon: Daemon, space_id: str, version: int) -> ReportView:
+    """Saves the layout of an earlier version as the newest one (history is never rewritten). Its parts
+    are reused; a part that cannot be shown over the kinds kept now is dropped at render, with why."""
+    kinds = kinds_of(daemon, space_id)
+    name = daemon.spaces.get(space_id)["name"]
+    row = versions.one(daemon.store, space_id, version)
+    if row is None:
+        raise ApiError(
+            "unknown_ref", f"this report has no version {version} (an old one may have been pruned)"
+        )
+    try:
+        raw = json.loads(row["spec"])
+    except ValueError:
+        raw = None
+    checked = check(raw, kinds, name)
+    if checked.default:
+        raise ApiError("bad_request", f"none of the parts of version {version} can be shown now")
+    with daemon.store.tx() as db:
+        made: dict[str, BlockMade] = {b["id"]: "reused" for b in checked.spec["blocks"]}
+        versions.save(
+            db,
+            space_id,
+            checked.spec,
+            by="person",
+            saved="rollback",
+            made=made,
+            reused={"space_id": space_id, "version": version, "fit": "exact"},
+        )
+    daemon.events.publish({"type": "report", "space_id": space_id})
+    return _view(daemon, space_id, kinds, checked.reasons)
+
+
+def edit(daemon: Daemon, space_id: str, body: ReportEditBody) -> ReportView:
+    """The person's own edit: the whole report as it should stand. It passes the door and the design rules
+    whole (a part the door would drop refuses the edit, with every reason); the question stays when the
+    edit names none. Parts it changed are marked edited."""
+    kinds = kinds_of(daemon, space_id)
+    name = daemon.spaces.get(space_id)["name"]
+    raw = body.get("spec") if isinstance(body, dict) else None
+    if not isinstance(raw, dict):
+        raise ApiError("bad_request", "send the report as spec")
+    current, _, _ = _current(daemon, space_id, kinds)
+    if not raw.get("question") and current.get("question"):
+        raw = {**raw, "question": current["question"]}
+    checked = check(raw, kinds, name)
+    if checked.rejected is not None or checked.default:
+        why = " ".join(checked.reasons) or checked.rejected or "none of its parts can be shown"
+        raise ApiError("bad_request", f"the edit is not kept: {why}")
+    broken = rules(checked.spec)
+    if checked.reasons or broken:
+        raise ApiError("bad_request", "the edit is not kept: " + " ".join([*broken, *checked.reasons]))
+    with daemon.store.tx() as db:
+        current, _, _ = _current(daemon, space_id, kinds)
+        made = versions.marks(checked.spec, current, _made_now(daemon, space_id, current), "edited")
+        versions.save(db, space_id, checked.spec, by="person", saved="edited", made=made)
     daemon.events.publish({"type": "report", "space_id": space_id})
     return _view(daemon, space_id, kinds)
 
@@ -291,7 +491,7 @@ def on_records_changed(
         if not daemon.records.kinds(space_id):
             return False
         stored = _stored(daemon, space_id)
-        if stored is not None and _age_s(stored[1]) < RECOMPOSE_MIN_S:
+        if stored is not None and _age_s(stored.at) < RECOMPOSE_MIN_S:
             return False
         with _lock:
             busy = _composing.setdefault(daemon.store, set())
@@ -307,7 +507,7 @@ def on_records_changed(
 
     def run() -> None:
         try:
-            compose(daemon, engine(), space_id, "shape")
+            compose(daemon, engine(), space_id, trigger="shape")
         except Exception as e:  # off-thread: the last good report stands
             log.warning("report recompose for %s (%s changed shape): %s", space_id, kind, e)
         finally:

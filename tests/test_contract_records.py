@@ -19,6 +19,9 @@ ENUMS = (
     "BindingAgg",
     "OriginKind",
     "QuantityUnit",
+    "BlockMade",
+    "ReportSaved",
+    "PatternFit",
 )
 SHAPES = (
     "CreatorBody",
@@ -45,9 +48,43 @@ SHAPES = (
     "BlockValue",
     "ReportView",
     "PinsBody",
+    "ReportRejection",
+    "ReportRejectionList",
+    "HostFigure",
+    "HostBlock",
+    "HostProject",
+    "HostView",
+    "HostReport",
     "SpaceSummary",
+    # ADR 0045: versions, reuse, the person's edit, patterns and a forgotten source.
+    "ReportReuse",
+    "ReportVersion",
+    "ReportVersionList",
+    "ReportEditBody",
+    "ComposeBody",
+    "ReportPattern",
+    "ReportPatternList",
+    "ForgetSourceBody",
+    "SourceForgotten",
+    # ADR 0046: uncertainty, computed.
+    "RangeValue",
+    "BinCount",
+    "SideCost",
+    # A reply's part pinned, the layouts export, what a host may see, and plain leases.
+    "PinPartBody",
+    "LayoutsManifest",
+    "LayoutsPreferences",
+    "ProjectLayout",
+    "LayoutsExport",
+    "HostShare",
+    "HostShareBody",
+    "McpLease",
+    "PlainLease",
+    "PlainLeaseList",
 )
 CAPS = ("RECORDS_PAGE_MAX", "BLOCKS_MAX", "REPORT_TITLE_MAX", "CALLOUT_MAX", "RECOMPOSE_MIN_S", "VOCAB")
+CAPS += ("QUESTION_MAX", "REJECTIONS_KEPT", "VERSIONS_KEPT", "BINS_MAX", "BINS_DEFAULT", "SIDES_MAX")
+CAPS += ("LAYOUTS_SCHEMA",)
 
 
 def test_record_enums_match() -> None:

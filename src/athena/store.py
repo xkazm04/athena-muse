@@ -73,6 +73,12 @@ CREATE TABLE IF NOT EXISTS reports (
   by TEXT NOT NULL, PRIMARY KEY (space_id, version));
 CREATE TABLE IF NOT EXISTS report_pins (
   space_id TEXT NOT NULL, block_id TEXT NOT NULL, pinned_at TEXT NOT NULL, PRIMARY KEY (space_id, block_id));
+CREATE TABLE IF NOT EXISTS report_rejections (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, at TEXT NOT NULL, question TEXT, reasons TEXT NOT NULL,
+  after_version INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS report_rejections_space ON report_rejections (space_id, at);
+CREATE TABLE IF NOT EXISTS report_shares (
+  space_id TEXT PRIMARY KEY, blocks TEXT NOT NULL, fields TEXT NOT NULL, updated TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS routines (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL,
   cadence_s INTEGER NOT NULL, ceiling_usd REAL NOT NULL, state TEXT NOT NULL, url TEXT,
@@ -142,7 +148,16 @@ CREATE INDEX IF NOT EXISTS {t}_space ON {t} (space_id);
 )
 
 #: A project's records and its report (business Phase 1), each with `space_id`: erased with the space.
-RECORD_TABLES = ("records", "reports", "report_pins", "routines", "routine_runs")
+#: The report's refused compositions (ADR 0044) and what an outside host may see of it go with it.
+RECORD_TABLES = (
+    "records",
+    "reports",
+    "report_pins",
+    "report_rejections",
+    "report_shares",
+    "routines",
+    "routine_runs",
+)
 
 #: A project's process apps and their instances on paired devices (ADR 0025, 0026): erased with the space.
 APP_TABLES = ("apps", "app_remotes")
@@ -207,6 +222,15 @@ _ADDED = (
     ("spaces", "replay_hold", "INTEGER"),  # ADR 0055: 1 replays before switching; NULL or 0 does not
     ("spaces", "replay_bar", "INTEGER"),  # ADR 0055: the agreement it asks of a replay; NULL is the default
     ("ledger", "tag", "TEXT"),  # what a call was for within its surface (a report's layout marker); NULL none
+    # ADR 0045: a report version's question and bound kinds (the layout catalogue's key), how each part
+    # came to be there, why it was saved, whether a pin saved it, and the layout it reused; NULL on a
+    # version saved before (a composition, every part composed).
+    ("reports", "question", "TEXT"),
+    ("reports", "kinds", "TEXT"),
+    ("reports", "made", "TEXT"),
+    ("reports", "saved", "TEXT"),
+    ("reports", "pinned", "INTEGER"),
+    ("reports", "reused", "TEXT"),
 )
 
 # External-content index over memory.text, kept current by triggers so a delete anywhere stays honest.

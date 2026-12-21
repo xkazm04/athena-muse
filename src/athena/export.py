@@ -63,6 +63,8 @@ TABLES: dict[str, dict[str, str]] = {
     "records": {},
     "reports": {},
     "report_pins": {},
+    "report_rejections": {},  # why a composition was refused (ADR 0044): plain reasons, never a figure
+    "report_shares": {},  # which parts and fields an outside host may see: block ids and field names
     "routines": {},
     "routine_runs": {},
     **{t: {} for t in TWIN_TABLES},

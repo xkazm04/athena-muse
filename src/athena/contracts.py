@@ -49,7 +49,13 @@ CHAT_BLOCKS_MAX = 3  # report parts in one chat reply (ADR 0022)
 REPORT_TITLE_MAX = 80
 CALLOUT_MAX = 280
 RECOMPOSE_MIN_S = 3600  # a shape change recomposes at most this often
-VOCAB = 1  # the report's block vocabulary version
+VOCAB = 2  # the report's block vocabulary version (2: range, distribution, error_cost, ADR 0046)
+BINS_MAX = 8  # bars a distribution draws at most (ADR 0046)
+BINS_DEFAULT = 5
+SIDES_MAX = 3  # ways of being wrong an error-cost part weighs (ADR 0046)
+QUESTION_MAX = 120  # the one question a report answers (ADR 0044), words only
+REJECTIONS_KEPT = 20  # refused compositions kept per project, newest first (ADR 0044)
+VERSIONS_KEPT = 10  # unpinned report versions kept per project beside the pinned ones (ADR 0045)
 CADENCE_MIN_S = 900  # a routine runs at most every 15 minutes
 ROUTINE_CEILING_CENTS = 25  # a run's default spend ceiling, in US cents (est.)
 RUNS_KEPT = 50  # runs kept per routine
@@ -66,6 +72,7 @@ RECALL_EXCLUDE_MAX = 50  # memories one turn may leave out of her instructions (
 REVIEW_FACTS_MAX = 200  # facts a delivery review lists, newest first (projects.md)
 REVIEW_EPISODES = 20  # the newest exchanges a delivery review lists
 EXPORT_SCHEMA = 1  # the shape of a bundle `GET /export` answers (export.md)
+LAYOUTS_SCHEMA = 1  # the shape of `GET /export/layouts`: layouts and preferences only (report.md)
 LEDGER_LIMIT_DEFAULT = 100
 SPEND_CAP_MAX = 10_000.0  # the largest limit a project may set, in US dollars
 RECEIPT_VERSION = 1  # the shape of an action receipt (ADR 0041); a new shape is a new version
@@ -192,8 +199,29 @@ AgreementState = Literal["proposed", "agreed", "declined"]
 SunoPlan = Literal["free", "pro", "premier", "unknown"]
 ThreadChannel = Literal["mail_web", "bio", "comment"]
 RenderState = Literal["staged", "running", "rendered", "refused", "failed"]
-BlockKind = Literal["stat", "trend", "queue", "pipeline", "list", "thread", "cards", "callout"]
+BlockKind = Literal[
+    "stat",
+    "trend",
+    "queue",
+    "pipeline",
+    "list",
+    "thread",
+    "cards",
+    "callout",
+    # ADR 0046: uncertainty drawn into the answer, every figure computed from records.
+    "range",
+    "distribution",
+    "error_cost",
+]
 BindingAgg = Literal["count", "sum", "last", "series"]
+#: ADR 0045: how a part of the report came to be in its version: arranged by the model for this question,
+#: carried unchanged from an earlier layout (a version, a saved pattern, the default), or changed by the
+#: person's own edit.
+BlockMade = Literal["composed", "reused", "edited"]
+#: ADR 0045: why a version of the report was saved.
+ReportSaved = Literal["composed", "reused", "pinned", "edited", "rollback", "forgot"]
+#: ADR 0045: how a saved pattern fits a project: it binds exactly the kinds kept, or a part of them.
+PatternFit = Literal["exact", "compatible"]
 
 # Routines (business Phase 2): the daemon's only background host.
 RoutineKind = Literal["watch", "inbox", "stats", "outreach", "twin"]
@@ -1671,7 +1699,8 @@ class AppEvent(TypedDict):
     routine: `space_id`, `routine` (a routine ran, skipped or changed);
     draft_job: `space_id`, `draft_id`, `job` (a draft's job started or ended);
     records_changed: `space_id`, `kinds`, `revisions` (revisions were appended to that project's records:
-    once per put, or once per project at the end of a batch such as a routine's run).
+    once per put, or once per project at the end of a batch such as a routine's run; or, once, the
+    revisions of a source the person forgot were removed, ADR 0045).
     """
 
     type: AppEventType
@@ -2281,6 +2310,22 @@ class McpLease(TypedDict):
     token: str
     space_id: str
     expires: str
+    id: str  # `pls_...`: names the lease to list and revoke it; never its token
+
+
+class PlainLease(TypedDict):
+    """A live plain lease (`POST /mcp/lease`) on a project: an outside host reading it through Athena's
+    MCP server. Listed so the person can revoke it; the token is never shown again."""
+
+    id: str
+    space_id: str
+    created: str
+    expires: str
+    client: NotRequired[str]  # the name its host announced at `initialize`, once it did
+
+
+class PlainLeaseList(TypedDict):
+    leases: list[PlainLease]  # newest first
 
 
 # --- records and the report (business Phase 1) ---------------------------------------------------
@@ -2457,6 +2502,9 @@ class ReportSpec(TypedDict):
     title: str
     blocks: list[Block]
     callout: NotRequired[str]
+    # ADR 0044: the one question the report answers, words only. A composition must name it; a spec
+    # stored before questions were kept has none and reads as an untitled question.
+    question: NotRequired[str]
 
 
 class SeriesPoint(TypedDict):
@@ -2469,14 +2517,45 @@ class StageCount(TypedDict):
     count: int
 
 
+class RangeValue(TypedDict):
+    """The spread of the readings a range part reads (ADR 0046): computed, never drawn by the model."""
+
+    low: float
+    median: float
+    high: float
+    n: int  # readings it was computed from
+    q1: NotRequired[float]  # the quartiles, once there are four readings or more
+    q3: NotRequired[float]
+
+
+class BinCount(TypedDict):
+    """One bar of a distribution: readings from `low` up to `high` (the last bar includes `high`)."""
+
+    low: float
+    high: float
+    count: int
+
+
+class SideCost(TypedDict):
+    """One way of being wrong in an error-cost part (ADR 0046): what the records it reads have at stake."""
+
+    label: str  # the model's words, no digits
+    count: int  # records read
+    cost: NotRequired[float]  # their figures added up; omitted when they carry none, never 0
+    unit: NotRequired[str]
+
+
 class BlockValue(TypedDict):
     count: NotRequired[int]
     value: NotRequired[float]
-    unit: NotRequired[str]  # the records' own unit of `value` or `series` (a currency code for money)
+    unit: NotRequired[str]  # the records' own unit of `value`, `series`, `range` or `bins`
     series: NotRequired[list[SeriesPoint]]
     items: NotRequired[list[RecordItem]]
     stages: NotRequired[list[StageCount]]
     cards: NotRequired[list[Card]]
+    range: NotRequired[RangeValue]  # ADR 0046
+    bins: NotRequired[list[BinCount]]  # ADR 0046, lowest first
+    sides: NotRequired[list[SideCost]]  # ADR 0046, in the part's order
 
 
 class ReportView(TypedDict):
@@ -2488,10 +2567,156 @@ class ReportView(TypedDict):
     values: dict[str, BlockValue]  # by block id, computed from records, never from the model
     pinned: list[str]  # block ids
     composed_at: NotRequired[str]
+    version: NotRequired[int]  # ADR 0045: the stored version shown; omitted on the default layout
+    made: NotRequired[dict[str, BlockMade]]  # ADR 0045: by block id, how each part came to be there
 
 
 class PinsBody(TypedDict):
     pinned: list[str]
+
+
+class ReportReuse(TypedDict):
+    """Where a reused layout came from (ADR 0045): a version of this project or of one the person named."""
+
+    space_id: str
+    version: int
+    fit: PatternFit
+
+
+class ReportVersion(TypedDict):
+    """One saved version of a project's report (ADR 0045), newest first in a list."""
+
+    version: int
+    saved_at: str
+    by: RecordBy  # athena (composed), person (pin, edit, rollback, forgetting a source) or daemon (reuse)
+    saved: ReportSaved
+    title: str
+    blocks: int
+    kinds: list[RecordKind]  # the record kinds its parts bind, sorted
+    pinned: bool  # saved on a pin: never pruned
+    current: bool
+    question: NotRequired[str]
+    reused: NotRequired[ReportReuse]  # a reused or rolled-back version: the layout it came from
+
+
+class ReportVersionList(TypedDict):
+    versions: list[ReportVersion]  # newest first
+
+
+class ReportEditBody(TypedDict):
+    """The person's own edit (ADR 0045): the whole report as it should stand. It passes the door and the
+    design rules whole, or is refused with every reason."""
+
+    spec: ReportSpec
+
+
+class ComposeBody(TypedDict):
+    """`POST .../report/compose`, all optional (ADR 0045). A question the person names is the report's
+    question; a saved layout that answers it is reused before any model is asked. `reuse_from` names
+    another project whose patterns the person asks for."""
+
+    question: NotRequired[str]
+    reuse_from: NotRequired[str]
+
+
+class ReportPattern(TypedDict):
+    """An empty pattern (ADR 0045): a layout with no values, its project's title, its callout or any
+    filter that names a record's own words; given only on request."""
+
+    question: str
+    kinds: list[RecordKind]
+    vocab: int
+    version: int
+    spec: ReportSpec
+
+
+class ReportPatternList(TypedDict):
+    patterns: list[ReportPattern]  # newest first, one per question and kind set
+
+
+class PinPartBody(TypedDict):
+    """A report part she showed in a reply (ADR 0022), to pin onto the project's report: the turn it was
+    shown in and its id there (`part-1`...)."""
+
+    turn_id: str
+    part_id: str
+
+
+class HostShare(TypedDict):
+    """What an outside host may see of a project's report through `show_report`, as the person chose.
+    Until they choose (`chosen` false), the whole report is shared, as ADR 0021 shows it."""
+
+    chosen: bool
+    blocks: list[str]  # block ids shared, in no order; the report's order is kept
+    fields: dict[str, list[str]]  # by block id: the only record fields its rows may show
+
+
+class HostShareBody(TypedDict):
+    blocks: list[str]
+    fields: NotRequired[dict[str, list[str]]]
+
+
+class LayoutsManifest(TypedDict):
+    format: Literal["athena-layouts"]
+    schema: int  # LAYOUTS_SCHEMA
+    version: str  # the daemon's VERSION
+    exported: str  # ISO 8601 UTC
+    left_out: list[ExportLeftOut]
+
+
+class LayoutsPreferences(TypedDict):
+    """How the person likes Athena to look and speak, and nothing else."""
+
+    look: Look
+    manner: Manner
+
+
+class ProjectLayout(TypedDict):
+    """One project's report as a layout: no figure, no record's own words, no title or callout."""
+
+    id: str
+    name: str
+    kinds: list[RecordKind]  # the kinds the project keeps
+    default: bool  # the layout Athena starts from, never arranged
+    spec: ReportSpec  # emptied (`report.patterns.empty`)
+    pinned: list[str]  # block ids pinned, of the parts the layout carries
+    patterns: list[ReportPattern]
+
+
+class LayoutsExport(TypedDict):
+    """GET /export/layouts: the person's layouts and preferences to take along, with no record value and
+    no private field (no brief, memory, conversation, record or key). The full bundle is GET /export."""
+
+    manifest: LayoutsManifest
+    preferences: LayoutsPreferences
+    projects: list[ProjectLayout]
+
+
+class ForgetSourceBody(TypedDict):
+    origin: RecordOrigin
+
+
+class SourceForgotten(TypedDict):
+    """What forgetting a source took (ADR 0045): its revisions, and the report's parts that read only it."""
+
+    revisions: int
+    dropped: list[str]  # block ids taken off the report
+    version: NotRequired[int]  # the report version saved without them, when one was
+
+
+class ReportRejection(TypedDict):
+    """A composition the door refused whole (ADR 0044): not a report, nothing showable, no question, or
+    not answer-first. Kept so the person and the next composition can read why; the last good report
+    stands meanwhile."""
+
+    id: str  # `rjc_...`
+    at: str
+    reasons: list[str]  # plain words, one per broken rule or dropped part
+    question: NotRequired[str]  # the question it named, when it named one in words
+
+
+class ReportRejectionList(TypedDict):
+    rejections: list[ReportRejection]  # newest first, at most REJECTIONS_KEPT
 
 
 class ShownBlocks(TypedDict):
@@ -2536,6 +2761,7 @@ class HostView(TypedDict):
     project: HostProject
     title: str
     callout: NotRequired[str]
+    question: NotRequired[str]  # ADR 0044: the one question the report answers
     default: bool
     rendered_at: str
     blocks: list[HostBlock]
@@ -2828,6 +3054,7 @@ ROUTES = {
     "settings_memory": "/settings/memory",
     "settings_manner": "/settings/manner",
     "export": "/export",
+    "export_layouts": "/export/layouts",
     "active_space": "/settings/active-space",
     "settings": "/settings",
     "settings_look": "/settings/look",
@@ -2917,6 +3144,16 @@ ROUTES = {
     "space_report_compose": "/spaces/{id}/report/compose",
     "space_report_pins": "/spaces/{id}/report/pins",
     "space_report_elsewhere": "/spaces/{id}/report/elsewhere",
+    "space_report_rejections": "/spaces/{id}/report/rejections",
+    "space_report_versions": "/spaces/{id}/report/versions",
+    "space_report_rollback": "/spaces/{id}/report/versions/{version}/rollback",
+    "space_report_spec": "/spaces/{id}/report/spec",
+    "space_report_patterns": "/spaces/{id}/report/patterns",
+    "space_records_forget": "/spaces/{id}/records/forget",
+    "space_report_pin_part": "/spaces/{id}/report/pin-part",
+    "space_report_share": "/spaces/{id}/report/share",
+    "space_leases": "/spaces/{id}/leases",
+    "space_lease": "/spaces/{id}/leases/{lease_id}",
     "space_routines": "/spaces/{id}/routines",
     "routine": "/routines/{id}",
     "routine_run": "/routines/{id}/run",

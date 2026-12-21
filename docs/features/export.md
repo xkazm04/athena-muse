@@ -25,9 +25,15 @@ The bundle is `{manifest, settings, data}` (`ExportBundle`, schema `EXPORT_SCHEM
   the active project. Never a key.
 - `data`: rows per section, JSON text read back into JSON: projects (`spaces`), `memory` (whole
   text, with provenance), conversations (`turns`), `cards`, `records`, `reports` and
-  `report_pins` (the report layouts), `routines` and their runs, the twins and all their parts
+  `report_pins` (the report layouts), `report_rejections` (why a composition was refused, ADR 0044), `report_shares` (which parts and fields an outside host may see), `routines` and their runs, the twins and all their parts
   (sketches, dials, examples, samples, missions...), `drafts`, `files` (names and hashes), `sites`,
   `apps`, the agents a project connected and their notes, the `ledger`, and the `receipts` of what was done for the person (ADR 0041: targets and summaries, never a body).
+
+## Layouts only
+
+`GET /export/layouts` is a smaller export: the look, Athena's manner and each project's report
+layout with its pins and empty patterns, with no figure, record, brief, memory or conversation
+([The report](report.md#keep-a-replys-part-and-take-the-layouts-along)).
 
 ## What never goes in
 

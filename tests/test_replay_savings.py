@@ -21,7 +21,7 @@ from athena.replay import __main__ as cli
 from athena.replay import savings
 from athena.report import compose
 from connectors_kit import conforms
-from report_kit import Fake, block, project, put, spec, stat, track, use_sql_records
+from report_kit import Fake, answer, block, project, put, stat, track, use_sql_records
 
 QUEUE = block("q", "queue", "Tracks waiting", 8, binding={"kind": "track", "filter": {"verdict": None}})
 CARDS = block("c", "cards", "For your signature", 4)
@@ -40,7 +40,7 @@ def tags(daemon: Daemon, sid: str) -> list[str]:
 
 
 def composed(daemon: Daemon, sid: str) -> None:
-    compose.compose(daemon, Fake([json.dumps(spec(QUEUE, CARDS))]), sid)
+    compose.compose(daemon, Fake([json.dumps(answer(QUEUE, CARDS))]), sid)
 
 
 # --- the layout marker -------------------------------------------------------------------------------
@@ -70,7 +70,7 @@ def test_the_shape_trigger_and_a_failed_composition_are_tagged_too(
     monkeypatch.setattr(compose, "SPAWN", lambda fn: fn())
     sid = project(daemon)
     track(daemon, sid, 1)
-    fake = Fake([json.dumps(spec(QUEUE))])
+    fake = Fake([json.dumps(answer(QUEUE))])
     assert compose.on_records_changed(daemon, lambda: fake, sid, "track", 0, 1)
     with pytest.raises(ApiError):
         compose.compose(daemon, Fake(fail="The composer is down"), sid)

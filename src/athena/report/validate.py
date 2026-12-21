@@ -8,9 +8,12 @@ import re
 from typing import Any, NamedTuple
 
 from athena.contracts import (
+    BINS_MAX,
     BLOCKS_MAX,
     CALLOUT_MAX,
+    QUESTION_MAX,
     REPORT_TITLE_MAX,
+    SIDES_MAX,
     VOCAB,
     Binding,
     Block,
@@ -18,6 +21,7 @@ from athena.contracts import (
     RecordKind,
     ReportSpec,
 )
+from athena.errors import ApiError
 from athena.report import vocab
 from athena.report.default import default_spec
 
@@ -207,6 +211,34 @@ def _block(raw: dict[str, Any], kinds: list[RecordKind]) -> Block:
             sb.pop("field", None)
             clean.append({"label": label, "binding": sb})
         out["stages"] = clean
+    elif bk in ("range", "distribution"):
+        # ADR 0046: the spread of one numeric field, computed from records; the binding reads, never adds.
+        _only(config, bk, {"unit", "bins"} if bk == "distribution" else {"unit"})
+        assert b is not None
+        b.pop("agg", None)
+        _numeric(b)
+        if "unit" in config:
+            out["unit"] = _words(config["unit"], "unit", vocab.UNIT_MAX)
+        if "bins" in config:
+            n = config["bins"]
+            if isinstance(n, bool) or not isinstance(n, int) or not 2 <= n <= BINS_MAX:
+                raise _Drop(f"it asks for {n!r} bins; a distribution draws 2 to {BINS_MAX}")
+            out["bins"] = n
+    elif bk == "error_cost":
+        _only(config, bk, {"sides"})
+        sides = config.get("sides")
+        if not isinstance(sides, list) or not 1 <= len(sides) <= SIDES_MAX:
+            raise _Drop(f"an error-cost part weighs 1 to {SIDES_MAX} ways of being wrong")
+        weighed = []
+        for side in sides:
+            if not isinstance(side, dict):
+                raise _Drop("one of its ways of being wrong is not one")
+            label = _words(side.get("label"), "label", vocab.LABEL_MAX)
+            sb = _binding(side.get("binding"), kinds)
+            sb.pop("agg", None)
+            _numeric(sb)
+            weighed.append({"label": label, "binding": sb})
+        out["sides"] = weighed
     else:  # cards, callout
         _only(config, bk, set())
     return block
@@ -232,6 +264,15 @@ def check(raw: Any, kinds: list[RecordKind], name: str = "") -> Checked:
             reasons.append(f"The callout had a number in it, so it is not shown ({NUMBER}).")
         else:
             spec["callout"] = _cut(callout, CALLOUT_MAX)
+
+    # ADR 0044: the one question the view answers. Absent on a spec stored before questions were kept,
+    # which stays valid; `rules` asks a new composition for one.
+    question = raw.get("question")
+    if question is not None and not (isinstance(question, str) and not question.strip()):
+        try:
+            spec["question"] = _words(question, "question", QUESTION_MAX)
+        except _Drop as e:
+            reasons.append(f"The question is not kept: {e}.")
 
     blocks: list[Any] = raw["blocks"]
     # Caps first, so the door is never wedged by the document it judges.
@@ -266,6 +307,39 @@ def check(raw: Any, kinds: list[RecordKind], name: str = "") -> Checked:
     if not spec["blocks"]:
         return Checked(default_spec(name, kinds), reasons, True, None)
     return Checked(spec, reasons, False, None)
+
+
+def asked(raw: Any) -> str:
+    """A question the person names (ADR 0045), in words, or ApiError in plain words."""
+    if not isinstance(raw, str) or not raw.strip():
+        raise ApiError("bad_request", "send the question in words")
+    if _DIGIT.search(raw):
+        raise ApiError("bad_request", f"a report's question holds words only ({NUMBER})")
+    return _cut(raw, QUESTION_MAX)
+
+
+def rules(spec: ReportSpec) -> list[str]:
+    """The design rules a new composition must keep and the model cannot change (ADR 0044), each broken
+    one in plain words: one question per view, and the answer first. A spec stored before questions
+    were kept is not held to them when it is shown."""
+    broken: list[str] = []
+    if not spec.get("question"):
+        broken.append("It names no question in words; a view answers one question.")
+    first = spec["blocks"][0] if spec["blocks"] else None
+    if first is None or not vocab.answers(first["kind"]):
+        what = f"its first part is a {first['kind']}" if first is not None else "it has no parts"
+        kinds = " or ".join(vocab.ANSWER_KINDS)
+        broken.append(f"It does not open with its answer: {what}, and a view opens with a {kinds}.")
+    return broken
+
+
+def answer_first(blocks: list[Block]) -> list[Block]:
+    """The blocks with the first answering one moved to the top, the rest in their order: how code keeps
+    the answer first when the owner's pinned blocks go back in their old places."""
+    at = next((i for i, b in enumerate(blocks) if vocab.answers(b["kind"])), None)
+    if not at:  # None (no answer to move) or 0 (already first)
+        return blocks
+    return [blocks[at], *blocks[:at], *blocks[at + 1 :]]
 
 
 def validate(raw: Any, kinds: list[RecordKind]) -> tuple[ReportSpec, list[str]]:

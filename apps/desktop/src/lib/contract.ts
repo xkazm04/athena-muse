@@ -40,7 +40,19 @@ export const CHAT_BLOCKS_MAX = 3;
 export const REPORT_TITLE_MAX = 80;
 export const CALLOUT_MAX = 280;
 export const RECOMPOSE_MIN_S = 3600;
-export const VOCAB = 1;
+/** 2: range, distribution and error_cost (ADR 0046). */
+export const VOCAB = 2;
+/** Bars a distribution draws at most, and by default (ADR 0046). */
+export const BINS_MAX = 8;
+export const BINS_DEFAULT = 5;
+/** Ways of being wrong an error-cost part weighs (ADR 0046). */
+export const SIDES_MAX = 3;
+/** The one question a report answers (ADR 0044), words only. */
+export const QUESTION_MAX = 120;
+/** Refused compositions kept per project, newest first (ADR 0044). */
+export const REJECTIONS_KEPT = 20;
+/** Unpinned report versions kept per project beside the pinned ones (ADR 0045). */
+export const VERSIONS_KEPT = 10;
 export const CADENCE_MIN_S = 900;
 export const ROUTINE_CEILING_CENTS = 25;
 export const RUNS_KEPT = 50;
@@ -62,6 +74,8 @@ export const REVIEW_FACTS_MAX = 200;
 export const REVIEW_EPISODES = 20;
 /** The shape of a bundle `GET /export` answers (export.md). */
 export const EXPORT_SCHEMA = 1;
+/** The shape of `GET /export/layouts`: layouts and preferences only. */
+export const LAYOUTS_SCHEMA = 1;
 /** The largest limit a project may set, in US dollars. */
 export const SPEND_CAP_MAX = 10_000;
 /** The shape of an action receipt (ADR 0041); a new shape is a new version. */
@@ -191,8 +205,26 @@ export type AgreementState = "proposed" | "agreed" | "declined";
 export type SunoPlan = "free" | "pro" | "premier" | "unknown";
 export type ThreadChannel = "mail_web" | "bio" | "comment";
 export type RenderState = "staged" | "running" | "rendered" | "refused" | "failed";
-export type BlockKind = "stat" | "trend" | "queue" | "pipeline" | "list" | "thread" | "cards" | "callout";
+/** ADR 0046 added range, distribution and error_cost: uncertainty drawn into the answer. */
+export type BlockKind =
+  | "stat"
+  | "trend"
+  | "queue"
+  | "pipeline"
+  | "list"
+  | "thread"
+  | "cards"
+  | "callout"
+  | "range"
+  | "distribution"
+  | "error_cost";
 export type BindingAgg = "count" | "sum" | "last" | "series";
+/** ADR 0045: how a part came to be in its version: arranged for this question, carried unchanged, or the person's edit. */
+export type BlockMade = "composed" | "reused" | "edited";
+/** ADR 0045: why a version of the report was saved. */
+export type ReportSaved = "composed" | "reused" | "pinned" | "edited" | "rollback" | "forgot";
+/** ADR 0045: how a saved pattern fits a project: it binds exactly the kinds kept, or a part of them. */
+export type PatternFit = "exact" | "compatible";
 
 // Routines (business Phase 2): the daemon's only background host.
 export type RoutineKind = "watch" | "inbox" | "stats" | "outreach" | "twin";
@@ -1336,7 +1368,8 @@ export interface AppEvent {
   site?: Site;
   draft_id?: string;
   job?: DraftJob;
-  /** records_changed: the kinds written and how many revisions were appended, once per put or batch. */
+  /** records_changed: the kinds written and how many revisions were appended, once per put or batch; or
+   *  how many a forgotten source's removal took (ADR 0045). */
   kinds?: RecordKind[];
   revisions?: number;
 }
@@ -2129,6 +2162,21 @@ export interface McpLease {
   token: string;
   space_id: string;
   expires: string;
+  /** `pls_...`: names the lease to list and revoke it; never its token. */
+  id: string;
+}
+/** A live plain lease on a project, listed so the person can revoke it; never its token. */
+export interface PlainLease {
+  id: string;
+  space_id: string;
+  created: string;
+  expires: string;
+  /** The name its host announced at `initialize`, once it did. */
+  client?: string;
+}
+export interface PlainLeaseList {
+  /** Newest first. */
+  leases: PlainLease[];
 }
 
 // --- records and the report (business Phase 1) ---------------------------------------------------
@@ -2297,6 +2345,8 @@ export interface ReportSpec {
   title: string;
   blocks: Block[];
   callout?: string;
+  /** ADR 0044: the one question the report answers; absent on a spec stored before questions were kept. */
+  question?: string;
 }
 export interface SeriesPoint {
   t: string;
@@ -2306,15 +2356,43 @@ export interface StageCount {
   label: string;
   count: number;
 }
+/** The spread of the readings a range part reads (ADR 0046). */
+export interface RangeValue {
+  low: number;
+  median: number;
+  high: number;
+  /** Readings it was computed from. */
+  n: number;
+  /** The quartiles, once there are four readings or more. */
+  q1?: number;
+  q3?: number;
+}
+/** One bar of a distribution (the last bar includes `high`). */
+export interface BinCount {
+  low: number;
+  high: number;
+  count: number;
+}
+/** One way of being wrong in an error-cost part (ADR 0046). */
+export interface SideCost {
+  label: string;
+  count: number;
+  /** Omitted when the records carry no figure, never 0. */
+  cost?: number;
+  unit?: string;
+}
 export interface BlockValue {
   count?: number;
   value?: number;
-  /** The records' own unit of `value` or `series` (a currency code for money). */
+  /** The records' own unit of `value`, `series`, `range` or `bins` (a currency code for money). */
   unit?: string;
   series?: SeriesPoint[];
   items?: RecordItem[];
   stages?: StageCount[];
   cards?: Card[];
+  range?: RangeValue;
+  bins?: BinCount[];
+  sides?: SideCost[];
 }
 export interface ReportView {
   spec: ReportSpec;
@@ -2327,9 +2405,133 @@ export interface ReportView {
   values: { [blockId: string]: BlockValue };
   pinned: string[];
   composed_at?: string;
+  /** ADR 0045: the stored version shown; omitted on the default layout. */
+  version?: number;
+  /** ADR 0045: by block id, how each part came to be there. */
+  made?: { [blockId: string]: BlockMade };
 }
 export interface PinsBody {
   pinned: string[];
+}
+/** Where a reused layout came from (ADR 0045). */
+export interface ReportReuse {
+  space_id: string;
+  version: number;
+  fit: PatternFit;
+}
+/** One saved version of a project's report (ADR 0045), newest first in a list. */
+export interface ReportVersion {
+  version: number;
+  saved_at: string;
+  by: RecordBy;
+  saved: ReportSaved;
+  title: string;
+  blocks: number;
+  /** The record kinds its parts bind, sorted. */
+  kinds: RecordKind[];
+  /** Saved on a pin: never pruned. */
+  pinned: boolean;
+  current: boolean;
+  question?: string;
+  reused?: ReportReuse;
+}
+export interface ReportVersionList {
+  /** Newest first. */
+  versions: ReportVersion[];
+}
+/** The person's own edit (ADR 0045): the whole report as it should stand, passed whole or refused. */
+export interface ReportEditBody {
+  spec: ReportSpec;
+}
+/** `POST .../report/compose`, all optional (ADR 0045). */
+export interface ComposeBody {
+  question?: string;
+  reuse_from?: string;
+}
+/** An empty pattern (ADR 0045): a layout with no values, given only on request. */
+export interface ReportPattern {
+  question: string;
+  kinds: RecordKind[];
+  vocab: number;
+  version: number;
+  spec: ReportSpec;
+}
+export interface ReportPatternList {
+  /** Newest first, one per question and kind set. */
+  patterns: ReportPattern[];
+}
+/** A report part she showed in a reply, to pin onto the project's report. */
+export interface PinPartBody {
+  turn_id: string;
+  /** Its id in the reply (`part-1`...). */
+  part_id: string;
+}
+/** What an outside host may see of a project's report through `show_report`, as the person chose.
+ *  Until they choose (`chosen` false), the whole report is shared. */
+export interface HostShare {
+  chosen: boolean;
+  blocks: string[];
+  /** By block id: the only record fields its rows may show. */
+  fields: { [blockId: string]: string[] };
+}
+export interface HostShareBody {
+  blocks: string[];
+  fields?: { [blockId: string]: string[] };
+}
+export interface LayoutsManifest {
+  format: "athena-layouts";
+  /** LAYOUTS_SCHEMA. */
+  schema: number;
+  version: string;
+  exported: string;
+  left_out: ExportLeftOut[];
+}
+/** How the person likes Athena to look and speak, and nothing else. */
+export interface LayoutsPreferences {
+  look: Look;
+  manner: Manner;
+}
+/** One project's report as a layout: no figure, no record's own words, no title or callout. */
+export interface ProjectLayout {
+  id: string;
+  name: string;
+  kinds: RecordKind[];
+  default: boolean;
+  spec: ReportSpec;
+  pinned: string[];
+  patterns: ReportPattern[];
+}
+/** GET /export/layouts: layouts and preferences to take along, with no record value or private field. */
+export interface LayoutsExport {
+  manifest: LayoutsManifest;
+  preferences: LayoutsPreferences;
+  projects: ProjectLayout[];
+}
+export interface ForgetSourceBody {
+  origin: RecordOrigin;
+}
+/** What forgetting a source took (ADR 0045). */
+export interface SourceForgotten {
+  revisions: number;
+  /** Block ids taken off the report. */
+  dropped: string[];
+  version?: number;
+}
+/**
+ * A composition the door refused whole (ADR 0044): not a report, nothing showable, no question, or not
+ * answer-first. The last good report stands meanwhile.
+ */
+export interface ReportRejection {
+  /** `rjc_...` */
+  id: string;
+  at: string;
+  /** Plain words, one per broken rule or dropped part. */
+  reasons: string[];
+  question?: string;
+}
+export interface ReportRejectionList {
+  /** Newest first, at most REJECTIONS_KEPT. */
+  rejections: ReportRejection[];
 }
 /**
  * Report parts shown in a chat reply (ADR 0022): the same kit and validation door as the report, each
@@ -2380,6 +2582,8 @@ export interface HostView {
   project: HostProject;
   title: string;
   callout?: string;
+  /** ADR 0044: the one question the report answers. */
+  question?: string;
   default: boolean;
   rendered_at: string;
   blocks: HostBlock[];
@@ -2697,6 +2901,7 @@ export const ROUTES = {
   settings_memory: "/settings/memory",
   settings_manner: "/settings/manner",
   export: "/export",
+  export_layouts: "/export/layouts",
   active_space: "/settings/active-space",
   settings: "/settings",
   settings_look: "/settings/look",
@@ -2786,6 +2991,16 @@ export const ROUTES = {
   space_report_compose: "/spaces/{id}/report/compose",
   space_report_pins: "/spaces/{id}/report/pins",
   space_report_elsewhere: "/spaces/{id}/report/elsewhere",
+  space_report_rejections: "/spaces/{id}/report/rejections",
+  space_report_versions: "/spaces/{id}/report/versions",
+  space_report_rollback: "/spaces/{id}/report/versions/{version}/rollback",
+  space_report_spec: "/spaces/{id}/report/spec",
+  space_report_patterns: "/spaces/{id}/report/patterns",
+  space_records_forget: "/spaces/{id}/records/forget",
+  space_report_pin_part: "/spaces/{id}/report/pin-part",
+  space_report_share: "/spaces/{id}/report/share",
+  space_leases: "/spaces/{id}/leases",
+  space_lease: "/spaces/{id}/leases/{lease_id}",
   space_routines: "/spaces/{id}/routines",
   routine: "/routines/{id}",
   routine_run: "/routines/{id}/run",
