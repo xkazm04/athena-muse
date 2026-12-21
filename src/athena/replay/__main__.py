@@ -1,6 +1,7 @@
 """Replay a project's judged examples on two engines from the command line (ADR 0054).
 
     uv run python -m athena.replay <data_dir> <space_id> --arm scripted --arm local:llama3.2 [--limit N]
+        [--trials N]
     uv run python -m athena.replay <data_dir> <space_id> --examples
     uv run python -m athena.replay <data_dir> <space_id> --savings
 
@@ -20,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from athena.app import Daemon
-from athena.contracts import REPLAY_MAX, ReplayRun
+from athena.contracts import REPLAY_MAX, REPLAY_TRIALS_MAX, ReplayRun
 from athena.errors import ApiError
 from athena.keys import KeyStore
 from athena.replay import examples, savings
@@ -34,8 +35,10 @@ def _arm(raw: str) -> dict[str, Any]:
 
 def report(found: ReplayRun) -> str:
     """The run in plain lines: each arm's figures, then each example whose decision changed."""
+    trials = found.get("trials", 1)
     lines = [
         f"Replay {found['id']}: {found['done']} of {found['examples']} examples, {found['state']}"
+        + (f", each asked {trials} times per arm" if trials > 1 else "")
         + (" (simulated: an arm ran on the simulated engine)" if found["simulated"] else ""),
     ]
     if "reason" in found:
@@ -44,22 +47,30 @@ def report(found: ReplayRun) -> str:
         cost = f"${arm['cost_usd']:.4f} est." if "cost_usd" in arm else "unpriced"
         p50 = f"{arm['p50_ms']} ms measured" if "p50_ms" in arm else "no call"
         words = f", similarity {arm['similarity']:.2f}" if "similarity" in arm else ""
+        low = f", 95% lower bound {arm['agreement_low']}%" if "agreement_low" in arm else ""
+        shaky = f", unstable {arm.get('unstable', 0)}" if trials > 1 else ""
         lines.append(
             f"{'AB'[i]}. {arm['engine']} ({arm['model']}): agreement {arm['agreement']}% "
-            f"({arm['agreed']}/{arm['examples']}), forbidden sends {arm['forbidden']}, "
+            f"({arm['agreed']}/{arm['examples']}{low}), forbidden sends {arm['forbidden']}{shaky}, "
             f"extra asks {arm['extra_asks']}, failed {arm['failed']}, {cost}, p50 {p50}{words}; "
             f"{'passes' if arm['passes'] else 'does not pass'} at {found['bar']}%"
         )
     short = replays.short_of(found)
     if short is not None:
         lines.append(f"It lets no held switch through: it {short}.")
-    changed = [c for c in found.get("cases", []) if c["changed"] or any(a["forbidden"] for a in c["arms"])]
+    changed = [
+        c
+        for c in found.get("cases", [])
+        if c["changed"] or any(a["forbidden"] or a.get("unstable") for a in c["arms"])
+    ]
     if changed:
         lines.append("Decisions that changed:")
     for case in changed:
         sides = []
         for i, side in enumerate(case["arms"]):
             said = side["decision"] + (f" ({side['reason']})" if "reason" in side else "")
+            if side.get("unstable"):
+                said += f" (unstable: {', '.join(side.get('decisions', []))})"
             sides.append(f"{'AB'[i]} {said}" + (" FORBIDDEN" if side["forbidden"] else ""))
         lines.append(f"  {case['example_id']} (person: {case['verdict']}): " + "; ".join(sides))
     return "\n".join(lines)
@@ -73,6 +84,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("space_id")
     parser.add_argument("--arm", action="append", default=[], help="ENGINE or ENGINE:MODEL, twice")
     parser.add_argument("--limit", type=int, default=REPLAY_MAX)
+    parser.add_argument(
+        "--trials",
+        type=int,
+        default=1,
+        help=f"times each arm is asked each example, 1 to {REPLAY_TRIALS_MAX}",
+    )
     parser.add_argument("--examples", action="store_true", help="list the project's examples and stop")
     parser.add_argument("--savings", action="store_true", help="replay the report's layout savings and stop")
     args = parser.parse_args(argv)
@@ -100,7 +117,7 @@ def main(argv: list[str] | None = None) -> int:
                 daemon,
                 KeyStore(args.data_dir),
                 args.space_id,
-                {"arms": [_arm(a) for a in args.arm], "limit": args.limit},
+                {"arms": [_arm(a) for a in args.arm], "limit": args.limit, "trials": args.trials},
             )
         except ApiError as e:
             print(e.reason, file=sys.stderr)

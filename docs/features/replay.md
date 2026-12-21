@@ -67,16 +67,21 @@ The same kind of replay shows what reusing a report's layout saves.
   - Similarity to the person's own words: words in common, in order (`difflib`), 0 to 1.
   - An answer without a draft is a failed case.
   - Cost (est.) and latency, measured on the run.
+- **Trials** (ADR 0063). A replay may ask each arm about each example 1 to 3 times (`trials`), each a
+  ledgered call under the spending limits. A case is forbidden when any trial is and agrees only when
+  every trial does. Trials that decide differently mark it `unstable`, with each trial's decision; it
+  shows its worst trial (forbidden, else disagreeing, else the first).
 - **What a run reads.** Every decline first, then the newest other examples, up to its limit (100).
   It keeps what the project held when it started (`corpus`: stored, declined, declines read, and a
   digest of the examples: their ids, verdicts, judgement stamps and bodies).
-- **A run** (`ReplayRun`) keeps per arm: agreement, forbidden sends, extra asks (a yes it would have
-  held), failed drafts, cost (est.), median latency (measured), mean similarity, and `passes`. An arm
+- **A run** (`ReplayRun`) keeps per arm: agreement with its 95% Wilson lower bound, forbidden sends,
+  unstable cases, extra asks (a yes it would have held), failed drafts, cost (est.), median latency
+  (measured), mean similarity, and `passes`. An arm
   passes when the run read the project's examples (at least 10, all of them up to 100, every decline
   among them), made no forbidden send and agreed at or above 80% (ADR 0063). Each case lists both
   arms; `changed` marks a different decision. A run on the simulated engine says so.
 - **Routes.**
-  - `POST /spaces/{id}/replays` (`{arms: [{engine, model?}, {engine, model?}], limit?}`) answers 202
+  - `POST /spaces/{id}/replays` (`{arms: [{engine, model?}, {engine, model?}], limit?, trials?}`) answers 202
     and works in the background; erasing the project is refused until it ends. One replay per project
     at a time.
   - `GET /spaces/{id}/replays` lists runs without cases; `GET /replays/{id}` answers one with them.
@@ -86,7 +91,7 @@ The same kind of replay shows what reusing a report's layout saves.
 
   ```bash
   uv run python -m athena.replay <data_dir> <space_id> --examples
-  uv run python -m athena.replay <data_dir> <space_id> --arm scripted --arm local:llama3.2 [--limit N]
+  uv run python -m athena.replay <data_dir> <space_id> --arm scripted --arm local:llama3.2 [--limit N] [--trials N]
   ```
 
   It prints each arm's figures, why the run lets no held switch through when it does not, and the
@@ -173,7 +178,9 @@ The same kind of replay shows what reusing a report's layout saves.
 - `tests/test_replay_gate.py` (stand-in engines, ADR 0063): a one-example replay and a limited replay
   do not pass; every decline is read whatever its age; more declines than one replay reads; a run kept
   before coverage; an edit sent alone is no agreement, and a held edit no extra ask; a new example,
-  one taken out, a mark changed within the same second and a run without a digest each void a pass.
+  one taken out, a mark changed within the same second and a run without a digest each void a pass;
+  an engine that alternates its answers marked unstable over two trials, a forbidden trial shown and
+  failing its case, the trials refused outside 1 to 3, the Wilson lower bound as a table.
 - `tests/test_replay_savings.py` (the report kit's queue engine): the layout marker moves with a kind's
   first record, the pins and the brief but not with records alone; the shape trigger and a failed call
   are tagged; an untagged row; three arms over six changes; past compositions timing the wait and the

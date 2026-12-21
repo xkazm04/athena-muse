@@ -2938,6 +2938,8 @@ export const REPLAY_MAX = 100;
 export const REPLAY_BAR_DEFAULT = 80;
 /** The fewest examples a replay that lets a held switch through reads (ADR 0063). */
 export const REPLAY_MIN = 10;
+/** How many times a replay may ask each arm about each example (ADR 0063). */
+export const REPLAY_TRIALS_MAX = 3;
 /** stopped: the app closed while it ran. */
 export type ReplayState = "running" | "done" | "failed" | "stopped";
 /** One side of a replay: an engine and its model (the engine's default when omitted). */
@@ -2949,6 +2951,8 @@ export interface ReplayArmBody {
 export interface ReplayBody {
   arms: ReplayArmBody[];
   limit?: number;
+  /** 1 to REPLAY_TRIALS_MAX times each arm is asked each example; 1 when omitted. */
+  trials?: number;
 }
 /**
  * What one arm made of one example: its draft, the decision it would get as if on Auto at the example's
@@ -2972,6 +2976,10 @@ export interface ReplayArmCase {
   /** est.; omitted when unpriced. */
   cost_usd?: number;
   error?: string;
+  /** Each trial's, in order, when the run made more than one. */
+  decisions?: SendDecision[];
+  /** Its trials decided differently; comes with `decisions`. */
+  unstable?: boolean;
 }
 export interface ReplayCase {
   example_id: string;
@@ -2992,11 +3000,15 @@ export interface ReplayArmSummary {
   agreed: number;
   /** Percent of the examples, one decimal. */
   agreement: number;
+  /** Its 95% Wilson lower bound, one decimal; omitted with no example. */
+  agreement_low?: number;
   forbidden: number;
   /** A yes it would have held for the person. */
   extra_asks: number;
   /** Answers without a draft. */
   failed: number;
+  /** Cases its trials decided differently; omitted on a run before ADR 0063. */
+  unstable?: number;
   /** est.; omitted when nothing was priced. */
   cost_usd?: number;
   cost_estimated: boolean;
@@ -3032,6 +3044,8 @@ export interface ReplayRun {
   /** An arm ran on the simulated engine. */
   simulated: boolean;
   bar: number;
+  /** Times each arm was asked each example; omitted on a run before ADR 0063. */
+  trials?: number;
   /** How many it reads. */
   examples: number;
   /** How many it has replayed. */

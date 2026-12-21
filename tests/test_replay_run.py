@@ -353,6 +353,11 @@ def test_the_command_line_replays_a_data_folder_and_fails_closed(
     out = capsys.readouterr().out
     assert "4 of 4 examples, done (simulated" in out and "A. scripted (scripted)" in out
     assert "It lets no held switch through: it read 4 example(s), under the 10 a switch needs." in out
+    assert "(3/4, 95% lower bound 30.1%)" in out and "unstable" not in out
+    assert cli.main([str(tmp_path), space_id, "--arm", "scripted", "--arm", "scripted", "--trials", "2"]) == 0
+    out = capsys.readouterr().out
+    assert "each asked 2 times per arm" in out and "unstable 0" in out
+    assert cli.main([str(tmp_path), space_id, "--arm", "scripted", "--arm", "scripted", "--trials", "4"]) == 2
 
     arms(monkeypatch, local=ArmEngine("local", "m", careful), muse_code=ArmEngine("muse_code", "m", careful))
     assert (

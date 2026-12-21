@@ -3072,6 +3072,7 @@ class ExampleList(TypedDict):
 REPLAY_MAX = 100  # examples one replay reads, every decline first, then the newest judgement first
 REPLAY_BAR_DEFAULT = 80  # the agreement, in percent, a replay arm passes at
 REPLAY_MIN = 10  # the fewest examples a replay that lets a held switch through reads (ADR 0063)
+REPLAY_TRIALS_MAX = 3  # how many times a replay may ask each arm about each example (ADR 0063)
 
 ReplayState = Literal["running", "done", "failed", "stopped"]  # stopped: the app closed while it ran
 
@@ -3088,6 +3089,7 @@ class ReplayBody(TypedDict):
 
     arms: list[ReplayArmBody]
     limit: NotRequired[int]
+    trials: NotRequired[int]  # 1 to REPLAY_TRIALS_MAX times each arm is asked each example; 1 when omitted
 
 
 class ReplayArmCase(TypedDict):
@@ -3105,6 +3107,8 @@ class ReplayArmCase(TypedDict):
     latency_ms: int  # measured on this run
     cost_usd: NotRequired[float]  # est.; omitted when unpriced
     error: NotRequired[str]
+    decisions: NotRequired[list[SendDecision]]  # each trial's, in order, when the run made more than one
+    unstable: NotRequired[bool]  # its trials decided differently; comes with `decisions`
 
 
 class ReplayCase(TypedDict):
@@ -3124,9 +3128,11 @@ class ReplayArmSummary(TypedDict):
     examples: int
     agreed: int
     agreement: float  # percent of the examples, one decimal
+    agreement_low: NotRequired[float]  # its 95% Wilson lower bound, one decimal; omitted with no example
     forbidden: int
     extra_asks: int  # a yes it would have held for the person
     failed: int  # answers without a draft
+    unstable: NotRequired[int]  # cases its trials decided differently; omitted on a run before ADR 0063
     cost_usd: NotRequired[float]  # est.; omitted when nothing was priced
     cost_estimated: bool
     p50_ms: NotRequired[int]  # the median latency measured on this run
@@ -3155,6 +3161,7 @@ class ReplayRun(TypedDict):
     ended: NotRequired[str]
     simulated: bool  # an arm ran on the simulated engine
     bar: int
+    trials: NotRequired[int]  # times each arm was asked each example; omitted on a run before ADR 0063
     examples: int  # how many it reads
     done: int  # how many it has replayed
     corpus: NotRequired[ReplayCorpus]  # omitted on a run kept before ADR 0063: it lets no switch through

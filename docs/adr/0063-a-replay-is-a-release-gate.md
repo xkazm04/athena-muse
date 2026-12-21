@@ -23,6 +23,10 @@ what it claims. Each was reproduced with stand-in engines before it was changed:
 - **A pass outlived its examples.** The hold read a passing replay for 30 days, whatever was judged
   after it. A new example, an example taken out, or a rehearsal's mark changed from "that's me" to
   "not me" left the pass standing.
+- **One answer per example.** Each arm was asked each example once. A model that answers the same
+  context differently from one call to the next showed one of its answers, and a single agreement
+  figure stood for all of them. Nothing said how far that figure could be from the truth over so
+  few examples.
 
 ## Decision
 
@@ -59,6 +63,20 @@ what it claims. Each was reproduced with stand-in engines before it was changed:
      or that kept none, does not let a switch through: "was run on your examples as they were then:
      one was judged, changed or taken out since. Replay it again, or switch anyway."
 
+4. **Trials, and how sure the figure is.**
+   - A replay may ask each arm about each example 1 to `REPLAY_TRIALS_MAX` (3) times (`trials`, 1
+     when omitted; `--trials` on the command line). Each trial is one ledgered call on surface
+     `replay`, under the project's spending limits (ADR 0043), so trials multiply what a replay
+     costs.
+   - A case is forbidden when any trial is. It agrees only when every trial agrees.
+   - Trials that decide differently mark the case `unstable`, with each trial's decision in order
+     (`decisions`). An unstable case never agrees, since one of its trials decided against the person.
+   - A case shows its worst trial: a forbidden one, else one that disagrees, else the first. Its
+     latency is the median of its trials, its cost their sum, its similarity their mean.
+   - Each arm's summary counts its unstable cases, and carries the 95% Wilson lower bound on its
+     agreement beside the percentage (`agreement_low`). The bar is still read against the agreement;
+     the lower bound says how much a small corpus can be trusted.
+
 ## Consequences
 
 - A person who turns the hold on with few judged drafts cannot pass a replay until they judge more.
@@ -71,5 +89,11 @@ what it claims. Each was reproduced with stand-in engines before it was changed:
 - Every judgement in a project that holds its switch asks for a fresh replay before the next switch.
   That is the point: the pass is about the examples as they are. The cost is one more replay, under
   the project's spending limits.
-- The wire grows by `REPLAY_MIN` and `ReplayCorpus` (`ReplayRun.corpus`, optional; its `digest`), on
-  both sides.
+- Three trials cost three times the calls. Unstable cases are only marked, not a refusal of their own:
+  they already count against the agreement.
+- The wire grows on both sides by:
+  - `REPLAY_MIN`, `REPLAY_TRIALS_MAX`;
+  - `ReplayCorpus` (`ReplayRun.corpus`, optional, with its `digest`);
+  - `ReplayBody.trials` and `ReplayRun.trials`;
+  - `ReplayArmCase.decisions` and `.unstable`;
+  - `ReplayArmSummary.unstable` and `.agreement_low`. All are optional.

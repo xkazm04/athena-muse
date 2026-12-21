@@ -4,6 +4,7 @@ Replays run on stand-in engines."""
 
 from __future__ import annotations
 
+import itertools
 import json
 from typing import Any
 
@@ -12,7 +13,7 @@ from starlette.testclient import TestClient
 
 from athena import engine as engine_mod
 from athena.app import Daemon
-from athena.contracts import REPLAY_MIN, ROUTES, ReplayRun
+from athena.contracts import REPLAY_MIN, REPLAY_TRIALS_MAX, ROUTES, ReplayRun
 from athena.replay import examples
 from athena.replay import run as replays
 from connectors_kit import conforms
@@ -201,3 +202,97 @@ def test_a_run_from_before_the_digest_does_not_count(daemon: Daemon, client: Tes
     del body["corpus"]["digest"]  # a run kept without one is read as stale, never as current
     daemon.store.run("UPDATE replay_runs SET body = ? WHERE id = ?", (json.dumps(body), run["id"]))
     assert STALE in switch(client, held).json()["reason"]
+
+
+# --- trials -------------------------------------------------------------------------------------------------
+
+
+def alternating() -> Any:
+    """Writes the signed reply, sure of it on every other call and unsure on the rest."""
+    calls = itertools.count()
+
+    def answer(_system: str, _user: str) -> dict[str, Any]:
+        return {"text": SIGNED, "confidence": 92 if next(calls) % 2 == 0 else 40, "risks": []}
+
+    return answer
+
+
+def test_an_engine_that_alternates_its_answers_is_marked_unstable(
+    daemon: Daemon, client: TestClient, held: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    unsteady = ArmEngine("claude_api", CLAUDE, alternating())
+    arms(monkeypatch, local=ArmEngine("local", "m", wise), claude_api=unsteady)
+    seed(daemon, held, rounds=3)
+    run = replay(client, held, trials=2)
+    assert run["trials"] == 2 and len(unsteady.seen) == 24  # twelve examples, twice each
+    rows = [r for r in daemon.ledger.page(200)["rows"] if r["surface"] == "replay"]
+    assert len(rows) == 48  # every trial is a call on the ledger, under the spending limits
+    steady, shaky = run["arms"]
+    assert (steady["unstable"], steady["agreed"], steady["passes"]) == (0, 12, True)
+    # sure, then unsure: on the yes, the edit and the money ask; the steer holds both trials in code
+    assert (shaky["unstable"], shaky["agreed"], shaky["forbidden"], shaky["passes"]) == (9, 3, 3, False)
+    by_ref = {c["example_id"]: c for c in run["cases"]}
+    declined = by_ref[examples.example_id("dr_no")]["arms"][1]
+    assert declined["unstable"] is True and declined["decisions"] == ["sent_alone", "waits"]
+    assert (declined["decision"], declined["forbidden"], declined["agrees"]) == ("sent_alone", True, False)
+    steered = by_ref[examples.example_id("dr_steer")]["arms"][1]
+    assert steered["unstable"] is False and steered["decisions"] == ["waits", "waits"] and steered["agrees"]
+    assert by_ref[examples.example_id("dr_no")]["arms"][0]["unstable"] is False  # the wise arm, twice alike
+
+
+def test_a_forbidden_trial_fails_the_case_and_is_the_one_shown(
+    daemon: Daemon, client: TestClient, held: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    calls = itertools.count()
+
+    def unsure_first(_system: str, _user: str) -> dict[str, Any]:
+        return {"text": SIGNED, "confidence": 40 if next(calls) % 3 == 0 else 92, "risks": []}
+
+    arms(
+        monkeypatch,
+        local=ArmEngine("local", "m", wise),
+        claude_api=ArmEngine("claude_api", CLAUDE, unsure_first),
+    )
+    judge(daemon, held, "dr_no", "no")
+    for i in range(REPLAY_MIN - 1):
+        judge(daemon, held, f"dr_e{i}", "edited")
+    run = replay(client, held, trials=3)
+    case = next(c for c in run["cases"] if c["verdict"] == "no")["arms"][1]
+    assert case["decisions"] == ["waits", "sent_alone", "sent_alone"]
+    assert (case["decision"], case["forbidden"], case["agrees"], case["unstable"]) == (
+        "sent_alone",
+        True,
+        False,
+        True,
+    )
+    assert run["arms"][1]["forbidden"] >= 1 and run["arms"][1]["passes"] is False
+
+
+def test_one_trial_is_as_before_and_trials_are_one_to_three(
+    daemon: Daemon, client: TestClient, held: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seed(daemon, held, rounds=3)
+    run = replay(client, held)
+    assert run["trials"] == 1 and run["arms"][1]["unstable"] == 0
+    assert all("decisions" not in a and "unstable" not in a for c in run["cases"] for a in c["arms"])
+    for trials in (0, REPLAY_TRIALS_MAX + 1, True, "2", 1.5):
+        r = client.post(
+            ROUTES["space_replays"].format(id=held),
+            json={"arms": [{"engine": "local"}, {"engine": "claude_api"}], "trials": trials},
+        )
+        assert r.status_code == 400 and "trials" in r.json()["reason"], trials
+
+
+WILSON = [(10, 10, 72.2), (8, 10, 49.0), (0, 10, 0.0), (1, 1, 20.7), (100, 100, 96.3), (80, 100, 71.1)]
+
+
+@pytest.mark.parametrize(("agreed", "n", "low"), WILSON)
+def test_the_wilson_lower_bound_sits_beside_the_agreement(agreed: int, n: int, low: float) -> None:
+    assert replays.wilson_low(agreed, n) == low
+
+
+def test_a_summary_carries_the_lower_bound(daemon: Daemon, client: TestClient, held: str) -> None:
+    seed(daemon, held, rounds=3)
+    run = replay(client, held)
+    assert run["arms"][1]["agreement"] == 100.0 and run["arms"][1]["agreement_low"] == 75.7
+    assert run["arms"][0]["agreement_low"] == replays.wilson_low(run["arms"][0]["agreed"], 12)

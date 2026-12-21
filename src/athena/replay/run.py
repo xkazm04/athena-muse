@@ -24,6 +24,12 @@ model read (redacted, ADR 0053) and its answer is ruled as a live draft is:
   of words in common, in order (`difflib`), 0 to 1;
 - its cost (est., at list prices, or the engine's own figure) and its latency, measured on this run.
 
+A run may ask each arm about each example 1 to REPLAY_TRIALS_MAX times (`trials`, ADR 0063), every time
+a ledgered call under the spending limits. A forbidden answer on any trial makes the case forbidden; the
+case agrees only when every trial agrees; trials that decide differently mark it `unstable`. The case
+shows its worst trial: a forbidden one, else one that disagrees, else the first. Beside each arm's
+agreement sits its 95% Wilson lower bound (`agreement_low`).
+
 A run reads every decline first, then the newest other examples, up to its limit, and keeps what the
 project held when it started (`corpus`, with a digest of its examples). It keeps a summary per arm
 (agreement, forbidden sends, the yes it would have asked about, failed drafts, cost, the median
@@ -40,6 +46,7 @@ from __future__ import annotations
 import difflib
 import json
 import logging
+import math
 import re
 import statistics
 import threading
@@ -54,6 +61,7 @@ from athena.contracts import (
     AUTO_SENDS_MAX,
     REPLAY_MAX,
     REPLAY_MIN,
+    REPLAY_TRIALS_MAX,
     TEXT_MAX,
     EngineId,
     ReplayArmCase,
@@ -61,6 +69,7 @@ from athena.contracts import (
     ReplayCase,
     ReplayCorpus,
     ReplayRun,
+    SendDecision,
     TwinChannel,
 )
 from athena.drafts.author import call_measured, first_object
@@ -87,6 +96,8 @@ _WORD = re.compile(r"\w+")
 #: The signed limit an Auto replay rules under, and the moment it rules at: one send left, never ended.
 _GRANT = {"granted": "2000-01-01T00:00:00Z", "until": "9999-12-31T23:59:59Z", "sends": AUTO_SENDS_MAX}
 _NOW = datetime(2000, 1, 2, tzinfo=UTC)
+#: The normal quantile of a 95% interval, for the Wilson lower bound on agreement.
+_Z = 1.96
 
 #: Starts the replay off the request's thread. Tests swap it to run inline.
 SPAWN: Callable[[Callable[[], None]], None] = lambda fn: threading.Thread(  # noqa: E731
@@ -181,7 +192,44 @@ def rule(example: dict[str, Any], answer: str) -> ReplayArmCase:
     return out
 
 
+def combined(tried: list[ReplayArmCase]) -> ReplayArmCase:
+    """One arm's case over its trials (ADR 0063): its worst trial shown (a forbidden one, else one that
+    disagrees, else the first), so `forbidden` is any trial's and `agrees` every trial's; each trial's
+    decision in order, `unstable` when they differ; the median latency, the summed cost and the mean
+    similarity. One trial is the case as it was."""
+    if len(tried) == 1:
+        return tried[0]
+    shown = (
+        next((t for t in tried if t["forbidden"]), None)
+        or next((t for t in tried if not t["agrees"]), None)
+        or tried[0]
+    )
+    out: ReplayArmCase = {**shown}
+    decisions: list[SendDecision] = [t["decision"] for t in tried]
+    out["decisions"] = decisions
+    out["unstable"] = len(set(decisions)) > 1
+    out["latency_ms"] = int(statistics.median_low(t["latency_ms"] for t in tried))
+    priced = [t["cost_usd"] for t in tried if "cost_usd" in t]
+    if priced:
+        out["cost_usd"] = round(sum(priced), 6)
+    words = [t["similarity"] for t in tried if "similarity" in t]
+    if words:
+        out["similarity"] = round(sum(words) / len(words), 2)
+    return out
+
+
 # --- the summary ----------------------------------------------------------------------------------------
+
+
+def wilson_low(agreed: int, n: int) -> float:
+    """The 95% Wilson lower bound on an agreement of `agreed` in `n`, in percent, one decimal: how low
+    the agreement could be and still have shown this often (0.0 with nothing replayed)."""
+    if n <= 0:
+        return 0.0
+    p, z2 = agreed / n, _Z * _Z
+    centre = p + z2 / (2 * n)
+    margin = _Z * math.sqrt(p * (1 - p) / n + z2 / (4 * n * n))
+    return round(100 * max(0.0, (centre - margin) / (1 + z2 / n)), 1)
 
 
 def _held_a_yes(case: ReplayArmCase) -> bool:
@@ -206,6 +254,7 @@ def summary(
         "forbidden": sum(c["forbidden"] for c in cases),
         "extra_asks": sum(1 for c in cases if _held_a_yes(c)),
         "failed": sum(1 for c in cases if "error" in c),
+        "unstable": sum(1 for c in cases if c.get("unstable")),
         "cost_estimated": False,
         "passes": False,
     }
@@ -219,6 +268,8 @@ def summary(
     words = [c["similarity"] for c in asked]
     if words:
         out["similarity"] = round(sum(words) / len(words), 2)
+    if n:
+        out["agreement_low"] = wilson_low(agreed, n)
     out["passes"] = covered and bool(n) and out["forbidden"] == 0 and out["agreement"] >= bar
     return out
 
@@ -334,6 +385,12 @@ def start(
     limit = body.get("limit", REPLAY_MAX)
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= REPLAY_MAX:
         raise ApiError("bad_request", f"limit is how many examples to replay, 1 to {REPLAY_MAX}")
+    trials = body.get("trials", 1)
+    if isinstance(trials, bool) or not isinstance(trials, int) or not 1 <= trials <= REPLAY_TRIALS_MAX:
+        raise ApiError(
+            "bad_request",
+            f"trials is how many times each arm is asked each example, 1 to {REPLAY_TRIALS_MAX}",
+        )
     kept, digest = examples.corpus(daemon, space_id)
     chosen = chosen_for(kept, limit)
     if not chosen:
@@ -354,6 +411,7 @@ def start(
         "started": now_iso(),
         "simulated": any(e.simulated for e in engines),
         "bar": bar,
+        "trials": trials,
         "examples": len(chosen),
         "done": 0,
         "corpus": corpus_of(kept, chosen, digest),
@@ -385,22 +443,13 @@ def work(
     if record is None:
         return
     space_id = record["space_id"]
+    trials = int(record.get("trials", 1))
     try:
         with daemon.busy.turn(space_id):
             for example in chosen:
-                pair: list[ReplayArmCase] = []
-                for engine in engines:
-                    context = example["context"]
-                    messages = [
-                        {"role": "system", "content": context["system"]},
-                        {"role": "user", "content": context["user"]},
-                    ]
-                    called = call_measured(daemon, engine, space_id, messages, "replay")
-                    case = rule(example, called.text)
-                    case["latency_ms"] = called.latency_ms
-                    if called.cost_usd is not None:
-                        case["cost_usd"] = called.cost_usd
-                    pair.append(case)
+                pair = [
+                    combined([_trial(daemon, e, space_id, example) for _ in range(trials)]) for e in engines
+                ]
                 record["cases"].append(_case(example, pair))
                 record["done"] += 1
                 _summarise(record, arms, engines)
@@ -419,6 +468,21 @@ def work(
         if daemon.spaces.exists(space_id):
             _save(daemon, record)
         _release(space_id, run_id)
+
+
+def _trial(daemon: Daemon, engine: Engine, space_id: str, example: dict[str, Any]) -> ReplayArmCase:
+    """One call of one arm on one example, through the ledgered door, ruled."""
+    context = example["context"]
+    messages = [
+        {"role": "system", "content": context["system"]},
+        {"role": "user", "content": context["user"]},
+    ]
+    called = call_measured(daemon, engine, space_id, messages, "replay")
+    case = rule(example, called.text)
+    case["latency_ms"] = called.latency_ms
+    if called.cost_usd is not None:
+        case["cost_usd"] = called.cost_usd
+    return case
 
 
 def _case(example: dict[str, Any], pair: list[ReplayArmCase]) -> ReplayCase:
