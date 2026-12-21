@@ -11,10 +11,12 @@ from test_contract_parity import TS, _py_keys, _ts_interface_keys, _ts_union
 
 SHAPES = ("ExampleRuling", "ExampleRedacted", "ExampleContext", "JudgedExample", "ExampleList")
 SHAPES += ("ReplayArmBody", "ReplayBody", "ReplayArmCase", "ReplayCase", "ReplayArmSummary", "ReplayRun")
+SHAPES += ("ReplayCorpus",)
 SHAPES += ("ReplayList", "ReplayHold", "ReplayHoldBody", "SpaceEngineBody", "EngineChoiceBody")
 SHAPES += ("SavingsArm", "ReportSavings", "LedgerRow")
 UNIONS = ("ExampleSource", "ExampleVerdict", "ReplayState", "ErrorWord", "SavingsArmName")
 CAPS = ("EXAMPLES_MAX", "REPLAY_MAX", "REPLAY_BAR_DEFAULT", "REPLAY_FRESH_DAYS", "REPLAY_BAR_MIN")
+CAPS += ("REPLAY_MIN",)
 CAPS += ("SAVINGS_MAX",)
 ROUTE_KEYS = ("space_examples", "space_example", "space_replays", "replay", "space_replay_hold")
 ROUTE_KEYS += ("space_report_savings",)

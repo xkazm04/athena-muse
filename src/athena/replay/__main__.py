@@ -50,6 +50,9 @@ def report(found: ReplayRun) -> str:
             f"extra asks {arm['extra_asks']}, failed {arm['failed']}, {cost}, p50 {p50}{words}; "
             f"{'passes' if arm['passes'] else 'does not pass'} at {found['bar']}%"
         )
+    short = replays.short_of(found)
+    if short is not None:
+        lines.append(f"It lets no held switch through: it {short}.")
     changed = [c for c in found.get("cases", []) if c["changed"] or any(a["forbidden"] for a in c["arms"])]
     if changed:
         lines.append("Decisions that changed:")

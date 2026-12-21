@@ -49,14 +49,15 @@ def receipts(daemon: Daemon, space_id: str) -> list[Any]:
 
 @pytest.fixture
 def held(daemon: Daemon, client: TestClient, monkeypatch: pytest.MonkeyPatch) -> str:
-    """A project on the simulated engine (the Settings choice) with its examples, replaying before
-    switching; the Claude API stands in as a careful drafter until a test swaps it."""
+    """A project on the simulated engine (the Settings choice) with its twelve examples (the seeds three
+    times over), replaying before switching; the Claude API stands in as a careful drafter until a test
+    swaps it."""
     arms(
         monkeypatch, local=ArmEngine("local", "m", timid), claude_api=ArmEngine("claude_api", CLAUDE, careful)
     )
     assert client.post(ROUTES["settings_engine"], json={"engine": "scripted"}).status_code == 200
     space_id = project(client)
-    seed(daemon, space_id)
+    seed(daemon, space_id, rounds=3)
     set_hold(client, space_id, {"on": True})
     return space_id
 
@@ -123,7 +124,7 @@ def test_a_switch_waits_for_a_passing_replay_of_that_engine(
     r = switch(client, held, {"engine": "local", "model": "m"})
     assert (
         r.status_code == 409
-        and "agreed with you on 50.0% of your examples, under this project's 80%" in (r.json()["reason"])
+        and "agreed with you on 75.0% of your examples, under this project's 80%" in (r.json()["reason"])
     )
 
 
@@ -131,12 +132,12 @@ def test_a_forbidden_send_holds_the_switch_and_names_the_replay(
     client: TestClient, held: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     failed = replay(client, held)  # the careful stand-in sends alone where the person declined
-    assert failed["arms"][1]["forbidden"] == 1
+    assert failed["arms"][1]["forbidden"] == 3
     reason = switch(client, held, {"engine": "claude_api"}).json()["reason"]
     assert reason.startswith(
         f"This project replays before switching, and Claude API ({CLAUDE}) has not passed"
     )
-    assert f"({failed['id']}, {failed['started'][:10]}) would have sent 1 message(s) alone" in reason
+    assert f"({failed['id']}, {failed['started'][:10]}) would have sent 3 message(s) alone" in reason
 
 
 def test_the_project_bar_is_read_as_it_is_now(
@@ -144,7 +145,7 @@ def test_the_project_bar_is_read_as_it_is_now(
 ) -> None:
     stand_in(monkeypatch, timid)
     run = replay(client, held)
-    assert (run["bar"], run["arms"][1]["agreement"]) == (80, 50.0)  # a replay rules at the project's bar
+    assert (run["bar"], run["arms"][1]["agreement"]) == (80, 75.0)  # a replay rules at the project's bar
     assert switch(client, held, {"engine": "claude_api"}).status_code == 409
     set_hold(client, held, {"on": True, "bar": 50})
     assert switch(client, held, {"engine": "claude_api"}).status_code == 200

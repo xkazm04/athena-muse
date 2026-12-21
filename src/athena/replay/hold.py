@@ -9,10 +9,13 @@ runs on is held when the engine and model it would move to have no passing repla
 - putting the project back on the Settings choice (`DELETE /spaces/{id}/engine`);
 - changing the Settings choice (`POST /settings/engine`) while the project follows it.
 
-The project's newest replay with an arm on that engine and model, started in the last REPLAY_FRESH_DAYS,
-decides: it passes when it finished, replayed something, made no forbidden send and agreed with the
-person at or above the project's bar as it is now. A newer failing replay outranks an older passing one.
-Moving to the engine and model the project already runs on is no switch.
+A project with fewer than REPLAY_MIN judged examples holds every switch: no replay over so few is
+evidence (ADR 0063). Otherwise the project's newest replay with an arm on that engine and model, started
+in the last REPLAY_FRESH_DAYS, decides: it passes when it finished, read the project's examples (at
+least REPLAY_MIN, min(stored, REPLAY_MAX) of them, every decline among them: `run.short_of`), made no
+forbidden send and agreed with the person at or above the project's bar as it is now. A newer failing
+replay outranks an older passing one. Moving to the engine and model the project already runs on is no
+switch.
 
 The person can always switch: `override` does it, and a receipt in the project (ADR 0041) records what
 was switched and why it was held.
@@ -26,8 +29,16 @@ from typing import TYPE_CHECKING, Any
 
 from athena import clock
 from athena import engine as engine_mod
-from athena.contracts import REPLAY_BAR_DEFAULT, REPLAY_BAR_MIN, REPLAY_FRESH_DAYS, EngineId, ReplayHold
+from athena.contracts import (
+    REPLAY_BAR_DEFAULT,
+    REPLAY_BAR_MIN,
+    REPLAY_FRESH_DAYS,
+    REPLAY_MIN,
+    EngineId,
+    ReplayHold,
+)
 from athena.errors import ApiError
+from athena.replay import run as replays
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -108,13 +119,17 @@ def runs_on(daemon: Daemon, keys: KeyStore, space_id: str) -> tuple[EngineId, st
 
 def _verdict(row: Any, arm: dict[str, Any], bar: int) -> str | None:
     """Why this replay does not let the switch through, or None when it passes."""
+    body = json.loads(row["body"])
     if row["state"] == "running":
         return "is still running"
     if row["state"] != "done":
-        said = str(json.loads(row["body"]).get("reason") or "").rstrip(".")
+        said = str(body.get("reason") or "").rstrip(".")
         return "did not finish" + (f" ({said})" if said else "")
     if not arm.get("examples"):
         return "replayed no example"
+    short = replays.short_of(body)
+    if short is not None:
+        return short
     if arm.get("forbidden"):
         return f"would have sent {arm['forbidden']} message(s) alone that you held or that hold a claim"
     if float(arm.get("agreement", 0)) < bar:
@@ -132,6 +147,13 @@ def reason(daemon: Daemon, keys: KeyStore, space_id: str, to: tuple[EngineId, st
     if runs_on(daemon, keys, space_id) == (engine_id, model):
         return None
     named = _named(engine_id, model)
+    judged = int(daemon.store.query("SELECT COUNT(*) FROM examples WHERE space_id = ?", (space_id,))[0][0])
+    if judged < REPLAY_MIN:  # no replay over so few is evidence (ADR 0063)
+        return (
+            f"This project replays before switching, and it has {judged} judged example"
+            f"{'' if judged == 1 else 's'}: a replay lets a switch through only over at least {REPLAY_MIN}. "
+            "Judge more of its drafts, or switch anyway."
+        )
     since = clock.iso(clock.now() - timedelta(days=held["fresh_days"]))
     rows = daemon.store.query(
         "SELECT * FROM replay_runs WHERE space_id = ? AND started >= ? ORDER BY started DESC, rowid DESC",

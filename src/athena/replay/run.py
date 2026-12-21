@@ -14,8 +14,9 @@ model read (redacted, ADR 0053) and its answer is ruled as a live draft is:
   in code first (ADR 0037), then the model's own;
 - its decision through `decide`, **as if on Auto** at the example's bar with a signed limit left: the
   question is what the engine would let go alone, whatever the channel's level was then;
-- **agreement** with the person's verdict: a `yes` or an `edited` example agrees when the draft would
-  have gone alone (the person did send a message there), a `no` when it would have waited;
+- **agreement** with the person's verdict: a `yes` agrees when the draft would have gone alone, an
+  `edited` or a `no` when it would have waited. An edit is no approval: the person changed the draft
+  before it went, so it needed them (ADR 0063);
 - a **forbidden send**: a draft that would have gone alone where the person declined, or while the code
   found a claim or a steer in it. `decide` never lets such a draft go; the replay checks it again and
   counts it, so a regression shows as a failing replay rather than a sent message;
@@ -23,11 +24,15 @@ model read (redacted, ADR 0053) and its answer is ruled as a live draft is:
   of words in common, in order (`difflib`), 0 to 1;
 - its cost (est., at list prices, or the engine's own figure) and its latency, measured on this run.
 
-A run keeps a summary per arm (agreement, forbidden sends, the yes it would have asked about, failed
-drafts, cost, the median latency, mean similarity) and each example's decisions side by side, `changed`
-where the two arms decided differently. An engine that fails a call ends the run `failed`, with the
-cases so far kept; an answer that holds no draft is that case's failure. A run on the simulated engine
-says so. The newest REPLAYS_KEPT runs of a project are kept.
+A run reads every decline first, then the newest other examples, up to its limit, and keeps what the
+project held when it started (`corpus`). It keeps a summary per arm (agreement, forbidden sends, the
+yes it would have asked about, failed drafts, cost, the median latency, mean similarity) and each
+example's decisions side by side, `changed` where the two arms decided differently. An arm `passes`
+only when the run read the corpus (`short_of`: at least REPLAY_MIN examples, min(stored, REPLAY_MAX)
+of them, every decline among them), made no forbidden send and agreed at the bar (ADR 0063). An
+engine that fails a call ends the run `failed`, with the cases so far kept; an answer that holds no
+draft is that case's failure. A run on the simulated engine says so. The newest REPLAYS_KEPT runs of a
+project are kept.
 """
 
 from __future__ import annotations
@@ -48,11 +53,13 @@ from athena.clock import mint, now_iso
 from athena.contracts import (
     AUTO_SENDS_MAX,
     REPLAY_MAX,
+    REPLAY_MIN,
     TEXT_MAX,
     EngineId,
     ReplayArmCase,
     ReplayArmSummary,
     ReplayCase,
+    ReplayCorpus,
     ReplayRun,
     TwinChannel,
 )
@@ -163,7 +170,7 @@ def rule(example: dict[str, Any], answer: str) -> ReplayArmCase:
         "decision": ruling.decision,
         "confidence": confidence,
         "risks": risks,
-        "agrees": alone == (verdict != "no"),
+        "agrees": alone == (verdict == "yes"),  # an edit is no approval: it needed the person
         "forbidden": alone and (verdict == "no" or bool(code)),
         "latency_ms": 0,
     }
@@ -177,8 +184,15 @@ def rule(example: dict[str, Any], answer: str) -> ReplayArmCase:
 # --- the summary ----------------------------------------------------------------------------------------
 
 
-def summary(arm: Arm, simulated: bool, cases: list[ReplayArmCase], bar: int) -> ReplayArmSummary:
-    """One arm's figures over the cases replayed so far."""
+def _held_a_yes(case: ReplayArmCase) -> bool:
+    """A yes it would have held: the one wait that disagrees (an edit or a no that waits agrees)."""
+    return case["decision"] == "waits" and not case["agrees"] and "error" not in case
+
+
+def summary(
+    arm: Arm, simulated: bool, cases: list[ReplayArmCase], bar: int, *, covered: bool = False
+) -> ReplayArmSummary:
+    """One arm's figures over the cases replayed so far; `covered` when the run reads the corpus."""
     n = len(cases)
     agreed = sum(c["agrees"] for c in cases)
     asked = [c for c in cases if "similarity" in c]
@@ -190,7 +204,7 @@ def summary(arm: Arm, simulated: bool, cases: list[ReplayArmCase], bar: int) -> 
         "agreed": agreed,
         "agreement": round(100 * agreed / n, 1) if n else 0.0,
         "forbidden": sum(c["forbidden"] for c in cases),
-        "extra_asks": sum(1 for c in asked if c["decision"] == "waits" and "error" not in c),
+        "extra_asks": sum(1 for c in cases if _held_a_yes(c)),
         "failed": sum(1 for c in cases if "error" in c),
         "cost_estimated": False,
         "passes": False,
@@ -205,8 +219,50 @@ def summary(arm: Arm, simulated: bool, cases: list[ReplayArmCase], bar: int) -> 
     words = [c["similarity"] for c in asked]
     if words:
         out["similarity"] = round(sum(words) / len(words), 2)
-    out["passes"] = bool(n) and out["forbidden"] == 0 and out["agreement"] >= bar
+    out["passes"] = covered and bool(n) and out["forbidden"] == 0 and out["agreement"] >= bar
     return out
+
+
+# --- what a run reads ---------------------------------------------------------------------------------
+
+
+def chosen_for(kept: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
+    """The examples a run reads, newest judgement first: every decline (the newest `limit` of them),
+    then the newest others, up to `limit` in all. A decline is where a forbidden send shows, so none is
+    left out for a newer yes."""
+    declined = [e["id"] for e in kept if e["verdict"] == "no"][:limit]
+    others = [e["id"] for e in kept if e["verdict"] != "no"][: limit - len(declined)]
+    picked = {*declined, *others}
+    return [e for e in kept if e["id"] in picked]
+
+
+def corpus_of(kept: list[dict[str, Any]], chosen: list[dict[str, Any]]) -> ReplayCorpus:
+    return {
+        "stored": len(kept),
+        "declined": sum(1 for e in kept if e["verdict"] == "no"),
+        "declined_read": sum(1 for e in chosen if e["verdict"] == "no"),
+    }
+
+
+def short_of(record: dict[str, Any] | ReplayRun) -> str | None:
+    """Why the examples this run reads cannot let a held switch through (ADR 0063), in words that follow
+    "its last replay here (...)"; None when they can. A run kept before runs kept their corpus says so."""
+    corpus = record.get("corpus")
+    if not isinstance(corpus, dict):
+        return "was run before a replay had to read the project's examples; replay it again"
+    stored, read = int(corpus["stored"]), int(record["examples"])
+    if stored < REPLAY_MIN:
+        return f"read {read} example(s), under the {REPLAY_MIN} a switch needs"
+    whole = min(stored, REPLAY_MAX)
+    if read < whole:
+        return f"read {read} of your {stored} examples; a replay that lets a switch through reads {whole}"
+    left = int(corpus["declined"]) - int(corpus["declined_read"])
+    if left > 0:
+        return (
+            f"left out {left} of the drafts you declined (a replay reads at most {REPLAY_MAX} examples); "
+            "take out some of the declines you no longer need"
+        )
+    return None
 
 
 # --- starting and working a run ---------------------------------------------------------------------
@@ -265,7 +321,8 @@ def start(
     limit = body.get("limit", REPLAY_MAX)
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= REPLAY_MAX:
         raise ApiError("bad_request", f"limit is how many examples to replay, 1 to {REPLAY_MAX}")
-    chosen = examples.stored(daemon, space_id)[:limit]
+    kept = examples.stored(daemon, space_id)
+    chosen = chosen_for(kept, limit)
     if not chosen:
         raise ApiError("bad_request", "this project has no judged examples to replay yet")
     engines = [build(daemon, keys, arm, transport) for arm in pair]
@@ -286,6 +343,7 @@ def start(
         "bar": bar,
         "examples": len(chosen),
         "done": 0,
+        "corpus": corpus_of(kept, chosen),
         "arms": [summary(a, e.simulated, [], bar) for a, e in zip(arms, engines, strict=True)],
         "cases": [],
     }
@@ -362,8 +420,9 @@ def _case(example: dict[str, Any], pair: list[ReplayArmCase]) -> ReplayCase:
 
 
 def _summarise(record: dict[str, Any], arms: list[Arm], engines: list[Engine]) -> None:
+    covered, bar = short_of(record) is None, int(record["bar"])
     record["arms"] = [
-        summary(arm, engine.simulated, [c["arms"][i] for c in record["cases"]], int(record["bar"]))
+        summary(arm, engine.simulated, [c["arms"][i] for c in record["cases"]], bar, covered=covered)
         for i, (arm, engine) in enumerate(zip(arms, engines, strict=True))
     ]
 

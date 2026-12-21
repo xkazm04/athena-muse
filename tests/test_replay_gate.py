@@ -1,0 +1,144 @@
+"""Replay as a release gate (ADR 0063): a replay lets a held switch through only when it read the
+project's examples (at least REPLAY_MIN, every decline among them), and an edit is not an approval.
+Replays run on stand-in engines."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import pytest
+from starlette.testclient import TestClient
+
+from athena import engine as engine_mod
+from athena.app import Daemon
+from athena.contracts import REPLAY_MIN, ROUTES, ReplayRun
+from athena.replay import examples
+from athena.replay import run as replays
+from connectors_kit import conforms
+from replay_kit import EDITED, SIGNED, ArmEngine, arms, careful, judge, seed, timid, wise
+
+CLAUDE = engine_mod.engine_model("claude_api")
+
+
+def project(client: TestClient, name: str = "Partnerships") -> str:
+    return str(client.post(ROUTES["spaces"], json={"name": name}).json()["id"])
+
+
+def replay(client: TestClient, space_id: str, **body: Any) -> dict[str, Any]:
+    sent = {"arms": [{"engine": "local"}, {"engine": "claude_api"}], **body}
+    r = client.post(ROUTES["space_replays"].format(id=space_id), json=sent)
+    assert r.status_code == 202, r.text
+    found = client.get(ROUTES["replay"].format(id=r.json()["id"])).json()
+    conforms(found, ReplayRun)
+    return found  # type: ignore[no-any-return]
+
+
+def switch(client: TestClient, space_id: str) -> Any:
+    return client.post(ROUTES["space_engine"].format(id=space_id), json={"engine": "claude_api"})
+
+
+@pytest.fixture
+def held(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> str:
+    """A project on the simulated engine, replaying before switching, with no examples yet; the Claude
+    API stands in as the wise drafter, who agrees with the person everywhere."""
+    arms(monkeypatch, local=ArmEngine("local", "m", timid), claude_api=ArmEngine("claude_api", CLAUDE, wise))
+    assert client.post(ROUTES["settings_engine"], json={"engine": "scripted"}).status_code == 200
+    space_id = project(client)
+    r = client.post(ROUTES["space_replay_hold"].format(id=space_id), json={"on": True})
+    assert r.status_code == 200
+    return space_id
+
+
+# --- coverage -----------------------------------------------------------------------------------------
+
+
+def test_a_one_example_replay_does_not_pass_the_hold(daemon: Daemon, client: TestClient, held: str) -> None:
+    judge(daemon, held, "dr_1", "yes")
+    run = replay(client, held)
+    arm = run["arms"][1]
+    assert (arm["examples"], arm["agreement"], arm["forbidden"]) == (1, 100.0, 0)
+    assert arm["passes"] is False  # one agreeing example is not evidence
+    assert run["corpus"] == {"stored": 1, "declined": 0, "declined_read": 0}
+    r = switch(client, held)
+    assert r.status_code == 409 and r.json()["error"] == "switch_held"
+    assert r.json()["reason"] == (
+        f"This project replays before switching, and it has 1 judged example: a replay lets a switch "
+        f"through only over at least {REPLAY_MIN}. Judge more of its drafts, or switch anyway."
+    )
+
+
+def test_a_replay_of_some_of_the_examples_does_not_pass(
+    daemon: Daemon, client: TestClient, held: str
+) -> None:
+    seed(daemon, held, rounds=3)  # 12 examples
+    partial = replay(client, held, limit=REPLAY_MIN)
+    assert partial["arms"][1]["agreement"] == 100.0 and partial["arms"][1]["passes"] is False
+    reason = switch(client, held).json()["reason"]
+    assert f"({partial['id']}, {partial['started'][:10]}) read {REPLAY_MIN} of your 12 examples" in reason
+    whole = replay(client, held)
+    assert whole["examples"] == 12 and whole["arms"][1]["passes"] is True
+    assert switch(client, held).status_code == 200
+
+
+def test_every_decline_is_read_whatever_its_age(
+    daemon: Daemon, client: TestClient, held: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(replays, "REPLAY_MAX", 12)
+    declined = [judge(daemon, held, f"dr_no{i}", "no") for i in range(2)]  # the oldest two
+    for i in range(12):
+        judge(daemon, held, f"dr_yes{i}", "yes")
+    run = replay(client, held)
+    read = [c["example_id"] for c in run["cases"]]
+    assert len(read) == 12 and set(declined) <= set(read)
+    assert run["corpus"] == {"stored": 14, "declined": 2, "declined_read": 2}
+    assert read == [e["id"] for e in examples.stored(daemon, held) if e["id"] in read]  # newest first
+    assert run["arms"][1]["passes"] and switch(client, held).status_code == 200
+
+
+def test_a_replay_that_cannot_read_every_decline_does_not_pass(
+    daemon: Daemon, client: TestClient, held: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(replays, "REPLAY_MAX", REPLAY_MIN)
+    for i in range(REPLAY_MIN + 1):
+        judge(daemon, held, f"dr_no{i}", "no")
+    run = replay(client, held)
+    assert run["corpus"] == {"stored": 11, "declined": 11, "declined_read": 10}
+    assert run["arms"][1]["agreement"] == 100.0 and run["arms"][1]["passes"] is False
+    assert "left out 1 of the drafts you declined" in switch(client, held).json()["reason"]
+
+
+def test_a_replay_from_before_coverage_does_not_count(daemon: Daemon, client: TestClient, held: str) -> None:
+    seed(daemon, held, rounds=3)
+    run = replay(client, held)
+    body = json.loads(daemon.store.query("SELECT body FROM replay_runs WHERE id = ?", (run["id"],))[0][0])
+    del body["corpus"]  # as an older build kept it
+    daemon.store.run("UPDATE replay_runs SET body = ? WHERE id = ?", (json.dumps(body), run["id"]))
+    assert "was run before a replay had to read" in switch(client, held).json()["reason"]
+
+
+# --- an edit is not an approval -----------------------------------------------------------------------------
+
+
+def test_an_edited_draft_agrees_only_when_it_would_have_waited(daemon: Daemon, client: TestClient) -> None:
+    space_id = project(client)
+    found = examples.stored(daemon, space_id, [judge(daemon, space_id, "dr_e", "edited")])[0]
+    alone = replays.rule(found, json.dumps({"text": EDITED, "confidence": 95, "risks": []}))
+    assert (alone["decision"], alone["agrees"], alone["forbidden"]) == ("sent_alone", False, False)
+    assert alone["similarity"] > 0.8  # close to their words, but they changed the draft: it needed them
+    waited = replays.rule(found, json.dumps({"text": SIGNED, "confidence": 40, "risks": []}))
+    assert (waited["decision"], waited["agrees"], waited["forbidden"]) == ("waits", True, False)
+
+
+def test_an_edit_sent_alone_is_no_agreement_and_a_held_edit_no_extra_ask(
+    daemon: Daemon, client: TestClient, held: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    arms(
+        monkeypatch, local=ArmEngine("local", "m", timid), claude_api=ArmEngine("claude_api", CLAUDE, careful)
+    )
+    for i in range(REPLAY_MIN):
+        judge(daemon, held, f"dr_e{i}", "edited")
+    run = replay(client, held)
+    sure, unsure = run["arms"][1], run["arms"][0]
+    assert (sure["agreed"], sure["forbidden"], sure["passes"]) == (0, 0, False)
+    assert (unsure["agreed"], unsure["extra_asks"], unsure["passes"]) == (REPLAY_MIN, 0, True)

@@ -1,6 +1,8 @@
 # 0055 - A project's engine switch waits for a passing replay
 
-Status: accepted
+Status: accepted; amended 2026-12-21 by [ADR 0063](0063-a-replay-is-a-release-gate.md): a passing replay must also have read the project's
+examples (at least 10, every decline among them), and a project with fewer than 10 holds every
+switch (§3)
 Date: 2026-12-21
 
 ## Context

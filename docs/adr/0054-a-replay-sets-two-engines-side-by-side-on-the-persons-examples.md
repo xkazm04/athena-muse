@@ -1,6 +1,8 @@
 # 0054 - A replay sets two engines side by side on the person's examples
 
-Status: accepted
+Status: accepted; amended 2026-12-21 by [ADR 0063](0063-a-replay-is-a-release-gate.md): an edited example agrees only when its draft would
+have waited, a replay reads every decline first, and an arm passes only when the replay read the
+project's examples, at least 10 of them (§4, §5)
 Date: 2026-12-21
 
 ## Context

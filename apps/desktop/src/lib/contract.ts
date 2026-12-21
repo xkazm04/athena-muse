@@ -2932,10 +2932,12 @@ export interface ExampleList {
 }
 
 // Side-by-side replay (ADR 0054).
-/** Examples one replay reads, newest judgement first. */
+/** Examples one replay reads, every decline first, then the newest judgement first. */
 export const REPLAY_MAX = 100;
 /** The agreement, in percent, a replay arm passes at. */
 export const REPLAY_BAR_DEFAULT = 80;
+/** The fewest examples a replay that lets a held switch through reads (ADR 0063). */
+export const REPLAY_MIN = 10;
 /** stopped: the app closed while it ran. */
 export type ReplayState = "running" | "done" | "failed" | "stopped";
 /** One side of a replay: an engine and its model (the engine's default when omitted). */
@@ -2959,7 +2961,7 @@ export interface ReplayArmCase {
   reason?: WaitReason;
   confidence: number;
   risks: string[];
-  /** It would have sent alone exactly where the person said yes. */
+  /** Sent alone on a yes; waited on an edit or a no (an edit is no approval, ADR 0063). */
   agrees: boolean;
   /** It would have sent alone where the person declined, or over a claim the code found. */
   forbidden: boolean;
@@ -2991,7 +2993,7 @@ export interface ReplayArmSummary {
   /** Percent of the examples, one decimal. */
   agreement: number;
   forbidden: number;
-  /** A yes or an edit it would have held for the person. */
+  /** A yes it would have held for the person. */
   extra_asks: number;
   /** Answers without a draft. */
   failed: number;
@@ -3002,8 +3004,20 @@ export interface ReplayArmSummary {
   p50_ms?: number;
   /** The mean over the yes and the edits. */
   similarity?: number;
-  /** Replayed something, no forbidden send, agreement at or above the run's bar. */
+  /** The run read the corpus (`ReplayCorpus`), no forbidden send, agreement at the bar. */
   passes: boolean;
+}
+/**
+ * The project's examples when the replay started, against what it reads (ADR 0063). A replay lets a
+ * held switch through only when it reads min(stored, REPLAY_MAX) of them, at least REPLAY_MIN, and
+ * every decline among them.
+ */
+export interface ReplayCorpus {
+  stored: number;
+  /** Of them, the drafts the person declined (`no`). */
+  declined: number;
+  /** The declines it reads. */
+  declined_read: number;
 }
 /** One replay (ADR 0054). `cases` comes only with GET /replays/{id}. */
 export interface ReplayRun {
@@ -3020,6 +3034,8 @@ export interface ReplayRun {
   examples: number;
   /** How many it has replayed. */
   done: number;
+  /** Omitted on a run kept before ADR 0063: it lets no switch through. */
+  corpus?: ReplayCorpus;
   arms: ReplayArmSummary[];
   cases?: ReplayCase[];
   /** Why it failed or stopped. */

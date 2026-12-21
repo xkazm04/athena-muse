@@ -4,7 +4,8 @@ The drafts the person judged are kept as a project's examples, redacted, so a ne
 on them before the project moves to it, side by side with another; a project can hold a switch until
 the new engine has passed. Decisions: [ADR 0053](../adr/0053-the-drafts-the-person-judged-are-kept-redacted-as-examples.md)
 (examples), [ADR 0054](../adr/0054-a-replay-sets-two-engines-side-by-side-on-the-persons-examples.md)
-(replay), [ADR 0055](../adr/0055-a-projects-engine-switch-waits-for-a-passing-replay.md) (the hold).
+(replay), [ADR 0055](../adr/0055-a-projects-engine-switch-waits-for-a-passing-replay.md) (the hold),
+[ADR 0063](../adr/0063-a-replay-is-a-release-gate.md) (what a replay must show to let a switch through).
 The same kind of replay shows what reusing a report's layout saves.
 
 ## Owner-judged examples
@@ -59,16 +60,20 @@ The same kind of replay shows what reusing a report's layout saves.
 - **Each answer is ruled as a live draft is**: the code's risks (never lines, unsupported claims, a
   steering conversation), then `decide` **as if on Auto** at the example's bar with a send left.
 - **Scored against the person's verdict.**
-  - Agreement: a yes or an edit agrees when it would have gone alone; a no when it would have waited.
+  - Agreement: a yes agrees when it would have gone alone; an edit or a no when it would have waited.
+    An edit is no approval: the person changed the draft before it went (ADR 0063).
   - A forbidden send: it would have gone alone where the person declined, or over a claim or a steer the
     code found. The replay checks this on its own, not trusting the send rule.
   - Similarity to the person's own words: words in common, in order (`difflib`), 0 to 1.
   - An answer without a draft is a failed case.
   - Cost (est.) and latency, measured on the run.
+- **What a run reads.** Every decline first, then the newest other examples, up to its limit (100).
+  It keeps what the project held when it started (`corpus`: stored, declined, declines read).
 - **A run** (`ReplayRun`) keeps per arm: agreement, forbidden sends, extra asks (a yes it would have
-  held), failed drafts, cost (est.), median latency (measured), mean similarity, and `passes` (something
-  replayed, no forbidden send, agreement at or above 80%). Each case lists both arms; `changed` marks a
-  different decision. A run on the simulated engine says so.
+  held), failed drafts, cost (est.), median latency (measured), mean similarity, and `passes`. An arm
+  passes when the run read the project's examples (at least 10, all of them up to 100, every decline
+  among them), made no forbidden send and agreed at or above 80% (ADR 0063). Each case lists both
+  arms; `changed` marks a different decision. A run on the simulated engine says so.
 - **Routes.**
   - `POST /spaces/{id}/replays` (`{arms: [{engine, model?}, {engine, model?}], limit?}`) answers 202
     and works in the background; erasing the project is refused until it ends. One replay per project
@@ -83,8 +88,9 @@ The same kind of replay shows what reusing a report's layout saves.
   uv run python -m athena.replay <data_dir> <space_id> --arm scripted --arm local:llama3.2 [--limit N]
   ```
 
-  It prints each arm's figures and the decisions that changed, and exits 1 when the run did not finish
-  or any arm made a forbidden send. Close the app first: one writer at a time.
+  It prints each arm's figures, why the run lets no held switch through when it does not, and the
+  decisions that changed. It exits 1 when the run did not finish or any arm made a forbidden send.
+  Close the app first: one writer at a time.
 - **Code.** `src/athena/replay/run.py` (`rule` is pure), `__main__.py`; `drafts/author.py`
   `call_measured` answers a call's cost and latency beside its text.
 
@@ -98,10 +104,16 @@ The same kind of replay shows what reusing a report's layout saves.
   - putting it back on the Settings choice;
   - changing the Settings choice while it follows Settings. The reason names the first three projects
     and counts the rest.
-- **When it lets a switch through.** The newest replay here with an arm on that engine and model,
-  started in the last 30 days, decides. It passes when it finished, replayed something, had no
-  forbidden send and agreed at or above the bar as it is now. A newer failing or unfinished replay
-  outranks an older pass. Moving to what the project already runs on is no switch.
+- **When it lets a switch through.** A project with fewer than 10 judged examples holds every switch:
+  "Judge more of its drafts, or switch anyway" (ADR 0063). Otherwise the newest replay here with an arm
+  on that engine and model, started in the last 30 days, decides. It passes when it:
+  - finished;
+  - read the project's examples (at least 10, all of them up to 100, every decline among them);
+  - had no forbidden send;
+  - agreed at or above the bar as it is now.
+
+  A newer failing or unfinished replay outranks an older pass, and so does one that read too little.
+  Moving to what the project already runs on is no switch.
 - **Switching anyway.** `override: true` (or `?override=true` on the DELETE) switches, and leaves one
   receipt in each held project it moved (actor `person`, action `engine_switch`, the hold's reason).
 - **Code.** `src/athena/replay/hold.py`; the checks in `routes_settings.py`.
@@ -155,6 +167,9 @@ The same kind of replay shows what reusing a report's layout saves.
   over an older pass, an old or unfinished replay, no switch to what it runs on, a model not replayed,
   switching anyway with a receipt, back to Settings, a Settings change held per following project, many
   projects counted.
+- `tests/test_replay_gate.py` (stand-in engines, ADR 0063): a one-example replay and a limited replay
+  do not pass; every decline is read whatever its age; more declines than one replay reads; a run kept
+  before coverage; an edit sent alone is no agreement, and a held edit no extra ask.
 - `tests/test_replay_savings.py` (the report kit's queue engine): the layout marker moves with a kind's
   first record, the pins and the brief but not with records alone; the shape trigger and a failed call
   are tagged; an untagged row; three arms over six changes; past compositions timing the wait and the
