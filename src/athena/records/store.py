@@ -358,6 +358,23 @@ class Records:
         )
         return [_item(r) for r in rows]
 
+    def open_everywhere(self, kinds: tuple[RecordKind, ...]) -> list[RecordItem]:
+        """The latest revision of every key of these kinds whose status is `open`, in every project that
+        keeps the kind, in one read (ADR 0061): what the project list counts as overdue. Like `every`,
+        never a wire answer."""
+        marks = ",".join("?" * len(kinds))
+        rows = self._store.query(
+            "SELECT r.* FROM records r JOIN ("
+            f"  SELECT space_id, kind, key, MAX(rev) AS rev FROM records WHERE kind IN ({marks})"
+            "  GROUP BY space_id, kind, key"
+            ") m ON r.space_id = m.space_id AND r.kind = m.kind AND r.key = m.key AND r.rev = m.rev "
+            "JOIN spaces s ON s.id = r.space_id "
+            "WHERE json_extract(r.body, '$.status') = 'open' AND EXISTS "
+            "(SELECT 1 FROM json_each(COALESCE(s.kinds, '[]')) k WHERE k.value = r.kind)",
+            tuple(check_kind(k) for k in kinds),
+        )
+        return [_item(r) for r in rows]
+
     def get(self, record_id: str) -> RecordItem:
         rows = self._store.query("SELECT * FROM records WHERE id = ?", (record_id,))
         if not rows:

@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS cards (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, action TEXT NOT NULL, label TEXT NOT NULL,
   args TEXT NOT NULL, state TEXT NOT NULL, created TEXT NOT NULL, resolved TEXT);
 CREATE INDEX IF NOT EXISTS cards_space ON cards (space_id);
+CREATE INDEX IF NOT EXISTS cards_waiting ON cards (space_id) WHERE state = 'waiting';
 CREATE TABLE IF NOT EXISTS ledger (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, surface TEXT NOT NULL, space_id TEXT NOT NULL,
   engine TEXT NOT NULL, model TEXT NOT NULL, input_tokens INTEGER, output_tokens INTEGER, cost_usd REAL,
@@ -118,6 +119,7 @@ CREATE TABLE IF NOT EXISTS receipts (
   idem_key TEXT NOT NULL, outcome TEXT NOT NULL, reason TEXT, card_id TEXT, lease_id TEXT);
 CREATE INDEX IF NOT EXISTS receipts_space ON receipts (space_id);
 CREATE INDEX IF NOT EXISTS receipts_key ON receipts (idem_key);
+CREATE INDEX IF NOT EXISTS receipts_unknown ON receipts (space_id, idem_key) WHERE outcome = 'unknown';
 CREATE TABLE IF NOT EXISTS operations (
   key TEXT PRIMARY KEY, space_id TEXT NOT NULL, action TEXT NOT NULL, actor TEXT NOT NULL, card_id TEXT,
   grant_id TEXT, digest TEXT NOT NULL, state TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL,

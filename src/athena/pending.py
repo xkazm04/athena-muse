@@ -33,6 +33,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
+from athena import wake
 from athena.clock import iso
 from athena.contracts import (
     PENDING_MAX,
@@ -93,8 +94,8 @@ WENT = (
 )
 
 
-def gather(daemon: Daemon, space_id: str) -> Inputs:
-    """Reads one project's state for `build`."""
+def gather(daemon: Daemon, space_id: str, now: datetime | None = None) -> Inputs:
+    """Reads one project's state for `build`, at `now` (the clock's time when not given)."""
     cards = [c for c in daemon.gate.list("waiting") if c["space_id"] == space_id]
     store = daemon.store
     unknown = daemon.receipts.unknown(space_id)
@@ -113,7 +114,7 @@ def gather(daemon: Daemon, space_id: str) -> Inputs:
             if kind in kinds:
                 records.extend(daemon.records.every(space_id, kind))  # every key (ADR 0061)
         if daemon.spaces.phase(space_id) != "closed":
-            routines = daemon.routines.of_space(space_id)
+            routines = daemon.routines.of_space(space_id, now)
     return Inputs(
         space_id=space_id,
         cards=cards,
@@ -263,4 +264,84 @@ def counts(items: list[PendingItem]) -> PendingCounts:
 
 
 def view(daemon: Daemon, space_id: str, now: datetime) -> PendingView:
-    return build(gather(daemon, space_id), now)
+    return build(gather(daemon, space_id, now), now)
+
+
+# --- every project at once (ADR 0061) ---------------------------------------------------------------
+
+#: Waiting cards per project, a twin's draft or another card (the partial index `cards_waiting`).
+WAITING = (
+    "SELECT space_id, action IN (?, ?, ?) AS twin, COUNT(*) AS n FROM cards WHERE state = 'waiting'"
+    " GROUP BY space_id, twin"
+)
+#: What may have happened per project, by `build`'s rules: per key its newest `unknown` receipt in the
+#: project (the partial index `receipts_unknown`), unless an `ok` came after it (WENT), a waiting card
+#: of the project carries the key, or it is a twin's send no mission keeps pending.
+UNKNOWN = """
+WITH unk AS (
+  SELECT space_id, idem_key, actor,
+         ROW_NUMBER() OVER (PARTITION BY space_id, idem_key ORDER BY at DESC, rowid DESC) AS nth
+  FROM receipts WHERE outcome = 'unknown'
+),
+went AS (
+  SELECT idem_key FROM receipts WHERE idem_key IN (SELECT idem_key FROM unk) GROUP BY idem_key
+  HAVING MAX(CASE WHEN outcome = 'ok' THEN rowid END) > MAX(CASE WHEN outcome = 'unknown' THEN rowid END)
+),
+carried AS (
+  SELECT DISTINCT r.space_id, r.idem_key FROM receipts r JOIN cards c ON c.id = r.card_id
+  WHERE r.outcome = 'unknown' AND c.state = 'waiting' AND c.space_id = r.space_id
+),
+held AS (
+  SELECT t.space_id, CAST(json_extract(m.body, '$._pending.key') AS TEXT) AS idem_key
+  FROM twin_missions m JOIN twins t ON t.id = m.owner
+  WHERE t.space_id != '' AND json_type(m.body, '$._pending') = 'object'
+)
+SELECT u.space_id, COUNT(*) AS n FROM unk u
+WHERE u.nth = 1
+  AND u.idem_key NOT IN (SELECT idem_key FROM went)
+  AND NOT EXISTS (SELECT 1 FROM carried c WHERE c.space_id = u.space_id AND c.idem_key = u.idem_key)
+  AND (u.actor != 'twin' OR EXISTS (
+    SELECT 1 FROM held h WHERE h.space_id = u.space_id AND h.idem_key = u.idem_key AND h.idem_key != ''))
+GROUP BY u.space_id
+"""
+
+
+def counts_all(daemon: Daemon, now: datetime) -> dict[str, PendingCounts]:
+    """What waits in every project at `now`, counted (ADR 0061): the counts `view` gives each project, in
+    grouped reads whose number does not grow with the projects (cards, receipts, requests and promises,
+    routines, spans asleep). A project where nothing waits is not in it."""
+    store = daemon.store
+    tally: dict[str, dict[PendingKind, int]] = {}
+
+    def add(space_id: str, kind: PendingKind, n: int = 1) -> None:
+        kinds = tally.setdefault(space_id, {})
+        kinds[kind] = kinds.get(kind, 0) + n
+
+    for r in store.query(WAITING, TWIN_CARDS):
+        add(r["space_id"], "twin_draft" if r["twin"] else "card", int(r["n"]))
+    for r in store.query(UNKNOWN):
+        add(r["space_id"], "unknown", int(r["n"]))
+    for item in daemon.records.open_everywhere(("request", "commitment")):
+        if item["space_id"] and overdue(item["body"], now):
+            add(item["space_id"], "overdue_commitment" if item["kind"] == "commitment" else "overdue_request")
+    missed = wake.missed_now(store, now)
+    for routine_id, space_id, on, last in daemon.routines.last_outcomes():
+        if on and last == "failed":
+            add(space_id, "routine_failing")
+        if routine_id in missed:
+            add(space_id, "routine_missed")
+    return {space_id: _counted(kinds) for space_id, kinds in tally.items() if sum(kinds.values())}
+
+
+def _counted(kinds: dict[PendingKind, int]) -> PendingCounts:
+    def n(*names: PendingKind) -> int:
+        return sum(kinds.get(name, 0) for name in names)
+
+    return {
+        "total": n(*ORDER),
+        "cards": n("card"),
+        "drafts": n("twin_draft"),
+        "unknown": n("unknown"),
+        "overdue": n("overdue_request", "overdue_commitment"),
+        "routines": n("routine_failing", "routine_missed"),
+    }

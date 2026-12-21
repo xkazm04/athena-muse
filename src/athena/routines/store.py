@@ -111,7 +111,7 @@ class Routines:
 
     # --- reading ------------------------------------------------------------------------------------
 
-    def _routine(self, r: Any) -> Routine:
+    def _routine(self, r: Any, now: datetime | None = None) -> Routine:
         out: Routine = {
             "id": r["id"],
             "space_id": r["space_id"],
@@ -131,16 +131,28 @@ class Routines:
             out["last_success"] = success
         if out["state"] == "on":
             out["next_at"] = _iso(self.due_at(r["id"], int(r["cadence_s"]), r["created"]))
-        asleep = wake.routine_asleep(self._store, r["id"])  # ADR 0051: what it missed while asleep
+        asleep = wake.routine_asleep(self._store, r["id"], now)  # ADR 0051: what it missed while asleep
         if asleep is not None:
             out["asleep"] = asleep
         return out
 
-    def of_space(self, space_id: str) -> list[Routine]:
+    def of_space(self, space_id: str, now: datetime | None = None) -> list[Routine]:
+        """The project's routines, read at `now` (the clock's time when not given)."""
         rows = self._store.query(
             "SELECT * FROM routines WHERE space_id = ? ORDER BY created, rowid", (space_id,)
         )
-        return [self._routine(r) for r in rows]
+        return [self._routine(r, now) for r in rows]
+
+    def last_outcomes(self) -> list[tuple[str, str, bool, str | None]]:
+        """(id, project, on, its newest run's outcome or None) of every routine in a project that is not
+        closed, in one read (ADR 0061: the project list); `last_run` read for all at once."""
+        rows = self._store.query(
+            "SELECT r.id, r.space_id, r.state, (SELECT x.outcome FROM routine_runs x"
+            " WHERE x.routine_id = r.id ORDER BY x.started DESC, x.rowid DESC LIMIT 1) AS last"
+            " FROM routines r LEFT JOIN spaces s ON s.id = r.space_id"
+            " WHERE r.space_id != '' AND COALESCE(s.phase, '') != 'closed'"
+        )
+        return [(r["id"], r["space_id"], r["state"] != "paused", r["last"]) for r in rows]
 
     def ids(self) -> list[str]:
         return [r["id"] for r in self._store.query("SELECT id FROM routines ORDER BY created, rowid")]

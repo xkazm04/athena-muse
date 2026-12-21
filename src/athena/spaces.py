@@ -44,6 +44,8 @@ from athena.store import (
 
 _DEFAULT_PORTS = {"http": 80, "https": 443}
 MODEL_MAX = 100  # a project's own model name (ADR 0032 as amended)
+#: Every project's memory counts and newest open draft, read once for the list (ADR 0061).
+Grouped = tuple[dict[str, SpaceCounts], dict[str, sqlite3.Row]]
 
 #: A project's life: where each phase may go next. Closed goes nowhere (erase still removes it).
 PHASE_NEXT: dict[SpacePhase, tuple[SpacePhase, ...]] = {
@@ -139,12 +141,33 @@ class Spaces:
         self._busy = busy
         self._data_dir = data_dir  # where a draft's folder lives (ADR 0007); None = nothing on disk
 
-    def _summary(self, r: sqlite3.Row) -> SpaceSummary:
-        counts: SpaceCounts = {"episodes": 0, "facts": 0}
+    def _counts(self, space_id: str | None) -> dict[str, SpaceCounts]:
+        """Memory counts per project: one project's, or every project's in one read (ADR 0061)."""
+        where, params = ("WHERE space_id = ? ", (space_id,)) if space_id is not None else ("", ())
+        out: dict[str, SpaceCounts] = {}
         for c in self._store.query(
-            "SELECT kind, COUNT(*) AS n FROM memory WHERE space_id = ? GROUP BY kind", (r["id"],)
+            f"SELECT space_id, kind, COUNT(*) AS n FROM memory {where}GROUP BY space_id, kind", params
         ):
+            counts = out.setdefault(c["space_id"], {"episodes": 0, "facts": 0})
             counts["episodes" if c["kind"] == "episode" else "facts"] = c["n"]
+        return out
+
+    def _drafts(self, space_id: str | None) -> dict[str, sqlite3.Row]:
+        """Each project's newest open draft (ADR 0020): one project's, or every project's in one read."""
+        where, params = ("AND space_id = ? ", (space_id,)) if space_id is not None else ("", ())
+        rows = self._store.query(
+            "SELECT space_id, id, step, job FROM (SELECT space_id, id, step, job, ROW_NUMBER() OVER"
+            " (PARTITION BY space_id ORDER BY updated DESC, rowid DESC) AS nth FROM drafts"
+            f" WHERE step != 'saved' {where}) WHERE nth = 1",
+            params,
+        )
+        return {r["space_id"]: r for r in rows}
+
+    def _summary(self, r: sqlite3.Row, grouped: Grouped | None = None) -> SpaceSummary:
+        """One project's summary. `grouped`: every project's memory counts and open drafts, read once for
+        the list (ADR 0061); without it, this project's are read."""
+        counted, drafts = grouped if grouped is not None else (self._counts(r["id"]), self._drafts(r["id"]))
+        counts: SpaceCounts = counted.get(r["id"]) or {"episodes": 0, "facts": 0}
         summary: SpaceSummary = {
             "id": r["id"],
             "name": r["name"],
@@ -166,23 +189,20 @@ class Spaces:
             summary["engine"] = r["engine"]
             if r["model"]:
                 summary["model"] = r["model"]
-        draft = self._store.query(
-            "SELECT id, step, job FROM drafts WHERE space_id = ? AND step != 'saved'"
-            " ORDER BY updated DESC, rowid DESC LIMIT 1",
-            (r["id"],),
-        )
-        if draft:  # its open draft, for a badge (ADR 0020); omitted when none
-            badge: DraftBadge = {"id": draft[0]["id"], "step": draft[0]["step"]}
-            job = json.loads(draft[0]["job"]) if draft[0]["job"] else None
+        draft = drafts.get(r["id"])
+        if draft is not None:  # its open draft, for a badge (ADR 0020); omitted when none
+            badge: DraftBadge = {"id": draft["id"], "step": draft["step"]}
+            job = json.loads(draft["job"]) if draft["job"] else None
             if isinstance(job, dict) and isinstance(job.get("state"), str):
                 badge["job"] = job["state"]
             summary["draft"] = badge
         return summary
 
     def list(self) -> list[SpaceSummary]:
-        """Ordered by `updated` desc."""
+        """Ordered by `updated` desc. Three reads, however many projects (ADR 0061)."""
         rows = self._store.query("SELECT * FROM spaces ORDER BY updated DESC, rowid DESC")
-        return [self._summary(r) for r in rows]
+        grouped = (self._counts(None), self._drafts(None))
+        return [self._summary(r, grouped) for r in rows]
 
     def get(self, space_id: str) -> SpaceSummary:
         """ApiError("unknown_ref") when absent."""

@@ -24,6 +24,12 @@ every project:
   (ADR 0056) left one case open: a re-send the person asked for that Gmail refused wrote a `failed`
   receipt with the send's key, which settled the `unknown` one of the first try, while the card still
   waited and said the first try may have gone. Once declined, nothing said so any more.
+- `GET /spaces`, the first request of every window, read each project's summary and its whole pending
+  view one by one: about eleven reads per empty project and sixteen per busy one, and every waiting
+  card in the store again for each project. Measured on this branch before the change (in-memory
+  store, the test client, 15 runs on one Windows ARM64 computer): 551 SELECTs for 50 empty projects;
+  3,201 SELECTs and a median of 209 ms for 200 busy projects; 576 ms once the store also held 50,000
+  decided cards. (Astra measured 451 for 50 empty projects at `f1ec440`, before the reads wave 1 added.)
 
 ## Decision
 
@@ -57,6 +63,18 @@ every project:
    So the open case is coherent: while the card waits it is the one line and says the send may have
    gone; declined, the `unknown` receipt says it. Settled `unknown` keys are read in one query per
    project, never one per key.
+4. **The project list costs the same at any size.** `GET /spaces` reads what waits in every project
+   at once, at one `now` for the whole request (`pending.counts_all`): one grouped read each for the
+   waiting cards, what may have happened (by the rules of item 3, in SQL), the open requests and
+   promises (`Records.open_everywhere`, then `overdue` in code), the routines' last runs
+   (`Routines.last_outcomes`) and the spans asleep (`wake.missed_now`). The summaries take three more
+   (`Spaces.list`: the projects, every project's memory counts and its newest open draft). Eight
+   SELECTs in all, at 5 projects as at 200; the bound held by a test is 12. Two partial indexes serve
+   the hot reads: `cards_waiting` (cards waiting, by project) and `receipts_unknown` (unknown receipts,
+   by project and key). The list carries counts only; a project's own `GET /spaces/{id}` and
+   `GET /spaces/{id}/pending` still read its full view. The two paths are held equal by a test over a
+   fixture that seeds every kind that waits and every rule that leaves one out. Counts are never
+   cached by time: a deadline passes with no row changing, so they are counted on every read.
 
 ## Consequences
 
@@ -65,5 +83,11 @@ every project:
   keeps nothing for it rather than a record no computation can use.
 - An `unknown` stays on the list until an `ok` with its key: there is no way yet to mark one checked,
   and a declined card's send is not looked for again on waking.
+- Measured after the change, the same way: 8 SELECTs for 50 empty projects (median 3.9 ms), for 200
+  busy projects (10.3 ms) and with 50,000 decided cards besides (10.3 ms).
+- Two indexes more to keep: a waiting card adds one index entry until it is decided, and an `unknown`
+  receipt one for as long as it is kept.
+- Pending's rules now live twice, in `pending.build` and in the grouped SQL. A change to one without
+  the other fails `tests/test_spaces_list_cost.py`.
 - A computation now holds every latest revision of the kinds it reads in memory at once. For the kinds
   pending and the report read (requests, promises, stats, tracks) that is one row per key.

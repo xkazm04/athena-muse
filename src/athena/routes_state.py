@@ -77,10 +77,20 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             summary["pending"] = counts
         return summary
 
+    def listed() -> list[SpaceSummary]:
+        """Every project with what waits there, read in grouped queries at one `now` (ADR 0061): the
+        same counts each project's pending view gives, at a cost that does not grow with the list."""
+        waiting = pending.counts_all(daemon, clock.now())
+        out = spaces.list()
+        for summary in out:
+            counts = waiting.get(summary["id"])
+            if counts is not None:
+                summary["pending"] = counts
+        return out
+
     async def spaces_index(request: Request) -> Response:
         if request.method == "GET":
-            listed = await run_in_threadpool(lambda: [with_pending(s) for s in spaces.list()])
-            return JSONResponse({"spaces": listed})
+            return JSONResponse({"spaces": await run_in_threadpool(listed)})
         created = spaces.create(await _body(request))
         events.publish({"type": "space_changed", "space_id": created["id"]})
         return JSONResponse(created, status_code=201)

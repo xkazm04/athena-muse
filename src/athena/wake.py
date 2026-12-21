@@ -223,6 +223,16 @@ def routine_asleep(store: Store, routine_id: str, now: datetime | None = None) -
     return None
 
 
+def missed_now(store: Store, now: datetime) -> set[str]:
+    """Every routine `routine_asleep` would answer a span for at `now`, in one read (ADR 0061: the
+    project list)."""
+    since = iso(now - timedelta(seconds=ASLEEP_SHOWN_S))
+    out: set[str] = set()
+    for r in store.query("SELECT missed FROM asleep WHERE until >= ?", (since,)):
+        out |= {k for k, v in json.loads(r["missed"] or "{}").items() if int(v) > 0}
+    return out
+
+
 def status(store: Store) -> DaemonStatus:
     """What GET /status answers. A host that never ran here (its checks are off) leaves out its start
     and its heartbeat rather than invent them."""
