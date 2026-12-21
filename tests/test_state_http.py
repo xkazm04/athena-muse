@@ -108,10 +108,10 @@ def test_conversation_cards_decisions_ledger(client: TestClient, daemon: Daemon)
     done = client.post(f"/decisions/{c1['id']}", json={"verdict": "approve"})
     assert done.json()["state"] == "approved"
     assert client.post(f"/decisions/{c2['id']}", json={"verdict": "decline"}).json()["state"] == "declined"
-    assert (
-        client.post(f"/decisions/{c1['id']}", json={"verdict": "approve"}).json()["reason"]
-        == "already decided"
-    )
+    assert client.post(f"/decisions/{c1['id']}", json={"verdict": "approve"}).json() == done.json()
+    for card_id, verdict in ((c1["id"], "decline"), (c2["id"], "approve"), (c2["id"], "decline")):
+        again = client.post(f"/decisions/{card_id}", json={"verdict": verdict})
+        assert again.status_code == 400 and again.json()["reason"] == "already decided"
     assert client.post("/decisions/card_nope", json={"verdict": "approve"}).status_code == 404
     assert len(client.get("/cards?state=resolved").json()["cards"]) == 2
     assert client.get("/cards?state=waiting").json()["cards"] == []

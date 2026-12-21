@@ -82,7 +82,9 @@ def test_propose_brief_files_a_card_and_approval_updates_once(client: TestClient
     assert r.status_code == 200
     assert daemon.spaces.get(space)["brief"] == "grow better tea"
     again = client.post(f"/decisions/{card['id']}", json={"verdict": "approve"}, headers=H)
-    assert again.status_code == 400
+    assert again.status_code == 200 and again.json() == r.json()  # recorded: the brief is set once
+    declined = client.post(f"/decisions/{card['id']}", json={"verdict": "decline"}, headers=H)
+    assert declined.status_code == 400
 
 
 def test_gated_tools_not_offered_in_core(client: TestClient) -> None:

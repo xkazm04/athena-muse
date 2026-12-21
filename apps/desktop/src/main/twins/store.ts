@@ -826,10 +826,17 @@ export function createTwinsStore(io0: TwinsIo = liveIo, { pollMs = 1000, clock =
       sign: async (draft, text) => {
         if (!draft.card_id) return "This draft has nothing to sign.";
         const edited = text !== undefined && text.trim() && text.trim() !== draft.text.trim() ? { text: text.trim() } : undefined;
+        let signed;
         try {
-          await io.decide(draft.card_id, "approve", edited);
+          signed = await io.decide(draft.card_id, "approve", edited);
         } catch (e) {
           return reasonOf(e, "It could not be sent. Nothing went out.");
+        }
+        if (signed.state === "superseded") {
+          // Checked again at send time (ADR 0035): the conversation moved on, so nothing went out.
+          set({ flash: signed.outcome ?? "Not sent: the conversation moved on. It drafts again." });
+          await get().loadPage();
+          return "";
         }
         set((st) => ({
           done: { ...st.done, [draft.id]: "signed" },

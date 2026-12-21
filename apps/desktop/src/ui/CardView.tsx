@@ -118,7 +118,13 @@ export function CardView({ card, onDecide, onResolved, where }: CardViewProps) {
     <article className={`card card--${card.state}`} aria-label={`Card: ${card.label}`}>
       <header className="card-head">
         <span className="badge" data-tone={waiting ? "human" : card.state === "approved" ? "success" : undefined}>
-          {waiting ? "Needs your signature" : card.state === "approved" ? "Signed, ran once" : "Declined"}
+          {waiting
+            ? "Needs your signature"
+            : card.state === "approved"
+              ? "Signed, ran once"
+              : card.state === "superseded"
+                ? "Set aside, nothing ran"
+                : "Declined"}
         </span>
         <span className="card-action">{ACTION_WORDS[card.action]}</span>
         {where && <span className="card-where">{where}</span>}

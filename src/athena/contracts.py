@@ -70,7 +70,7 @@ KeySource = Literal["env", "file", "absent"]
 MemoryKind = Literal["episode", "fact"]
 Role = Literal["person", "athena"]
 ActionClass = Literal["auto", "gated"]
-CardState = Literal["waiting", "approved", "declined"]
+CardState = Literal["waiting", "approved", "declined", "superseded"]
 Verdict = Literal["approve", "decline"]
 Surface = Literal["turn", "probe", "design", "rehearsal", "twin", "report", "routine"]
 ActionName = Literal[
@@ -1125,8 +1125,9 @@ class AppAnswer(TypedDict):
 #: A lease's standing: `waiting` = its ceiling card is not signed yet (the lease works, with cards),
 #: `connected` = live, `ended` = expired or revoked. Never "unknown".
 AgentState = Literal["waiting", "connected", "ended"]
-#: What `card_status` answers for a card this lease filed. `unknown` = not a card of this lease.
-CardWord = Literal["waiting", "approved", "declined", "unknown"]
+#: What `card_status` answers for a card this lease filed. `unknown` = not a card of this lease;
+#: `superseded` = set aside at signing because what it was signed for no longer held (ADR 0035).
+CardWord = Literal["waiting", "approved", "declined", "superseded", "unknown"]
 
 
 class AgentCeilingNew(TypedDict):

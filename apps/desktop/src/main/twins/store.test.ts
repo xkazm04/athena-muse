@@ -282,6 +282,13 @@ describe("the store over the daemon's own answers", () => {
     const failing = createTwinsStore({ ...io, decide: () => Promise.reject(new DaemonError(400, "bad_request", "Gmail did not send it: refused")) });
     expect(await failing.getState().sign(draft)).toBe("Gmail did not send it: refused");
     expect(failing.getState().done[draft.id]).toBeUndefined();
+    // Checked again at send time (ADR 0035): a draft set aside is never told as sent.
+    const outcome = "Not sent: Lumen Vale wrote again since the draft. It drafts again from the conversation as it is now.";
+    const card = { id: draft.card_id!, space_id: "", action: "twin_send" as const, label: draft.subject, args: {}, created: draft.created };
+    const aside = createTwinsStore({ ...io, decide: async () => ({ ...card, state: "superseded" as const, outcome }) }, { pollMs: 0 });
+    expect(await aside.getState().sign(draft)).toBe("");
+    expect(aside.getState().flash).toBe(outcome);
+    expect(aside.getState().done[draft.id]).toBeUndefined();
   });
 
   it("reads the page and the open twins again when the daemon says something changed", async () => {

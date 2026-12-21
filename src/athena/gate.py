@@ -4,6 +4,12 @@ A twin's draft (ADR 0009) is a card whose text the person may edit before signin
 is stored on the card, the original kept beside it as `drafted`. An executor that fails returns the
 card to `waiting` and its problem is the answer, so a card never reads as signed when nothing ran
 and the person can sign it again once the problem is fixed.
+
+Two more ends (ADR 0035). An executor that finds the world moved on since the card was filed (the
+other side wrote again under a twin's draft) raises `SetAside`: the card ends `superseded` with that
+sentence as its outcome, and nothing ran. A second signature of a card already signed and run is the
+same request again: it answers the recorded card and runs nothing, while a signature that arrives
+while the first one is still running loses the race ("already decided").
 """
 
 from __future__ import annotations
@@ -11,6 +17,7 @@ from __future__ import annotations
 import json
 import logging
 import sqlite3
+import threading
 from collections.abc import Callable
 from contextvars import ContextVar
 from typing import Any
@@ -36,6 +43,19 @@ EDITABLE: dict[str, int] = {"twin_send": TEXT_MAX, "twin_note": 4000, "twin_send
 ASKER: ContextVar[str | None] = ContextVar("athena_asker", default=None)
 
 
+class SetAside(Exception):
+    """Raised by an executor that must not run because what the card was signed for no longer holds.
+    `outcome` is the plain-words reason; the card ends `superseded` and nothing ran."""
+
+    def __init__(self, outcome: str) -> None:
+        super().__init__(outcome)
+        self.outcome = outcome
+
+
+#: The states a card's signature cannot change any more.
+FINAL: frozenset[CardState] = frozenset({"approved", "declined", "superseded"})
+
+
 def _card(r: sqlite3.Row) -> Card:
     c: Card = {
         "id": r["id"],
@@ -58,6 +78,8 @@ class Gate:
         self._store = store
         self._events = events
         self._executor: Executor | None = None
+        self._running: set[str] = set()  # cards whose signature is being decided now
+        self._guard = threading.Lock()
 
     def set_executor(self, executor: Executor) -> None:
         self._executor = executor
@@ -78,13 +100,30 @@ class Gate:
         return card
 
     def resolve(self, card_id: str, verdict: Verdict, edited: str | None = None) -> Card:
-        """One conditional UPDATE (`WHERE state = 'waiting'`); the loser of a race gets
-        ApiError("bad_request", "already decided"). Approve runs the executor once, after the
-        UPDATE won; while it runs the card is signed, so a second signature loses the race. An
-        executor that raises returns the card to `waiting` and raises its problem in plain words.
-        `edited` is the person's text for a twin's draft: checked for the action, then stored on
-        the card in place of the draft's (which stays as `drafted`). Publishes `card_resolved`."""
+        """One conditional UPDATE (`WHERE state = 'waiting'`). Approve runs the executor once, after
+        the UPDATE won. A signature that arrives while another is being decided loses the race:
+        ApiError("bad_request", "already decided"). Once it is decided, approving it again is the same
+        request again: it answers the recorded card (its outcome included) and runs nothing, unless
+        it carries other words than the ones signed, or the card was declined: "already decided".
+        An executor that raises returns the card to `waiting` and raises its problem in plain words;
+        one that raises `SetAside` ends it `superseded` with that outcome. `edited` is the person's
+        text for a twin's draft: checked for the action, then stored on the card in place of the
+        draft's (which stays as `drafted`). Publishes `card_resolved` when the card changed."""
         before = self.get(card_id)  # unknown_ref when absent
+        with self._guard:
+            if card_id in self._running:
+                raise ApiError("bad_request", "already decided")
+            self._running.add(card_id)
+        try:
+            return self._resolve(before, verdict, edited)
+        finally:
+            with self._guard:
+                self._running.discard(card_id)
+
+    def _resolve(self, before: Card, verdict: Verdict, edited: str | None) -> Card:
+        card_id = before["id"]
+        if before["state"] in FINAL:
+            return self._again(before, verdict, edited)
         args = _edit(before, edited) if edited is not None and verdict == "approve" else before["args"]
         state = "approved" if verdict == "approve" else "declined"
         changed = self._store.run(
@@ -93,10 +132,18 @@ class Gate:
         )
         card = self.get(card_id)
         if changed == 0:
-            raise ApiError("bad_request", "already decided")
+            return self._again(card, verdict, edited)
         if verdict == "approve" and self._executor is not None:
             try:
                 outcome = self._executor(card)
+            except SetAside as aside:
+                self._store.run(
+                    "UPDATE cards SET state = 'superseded', outcome = ? WHERE id = ?",
+                    (aside.outcome[:1000], card_id),
+                )
+                card = self.get(card_id)
+                self._events.publish({"type": "card_resolved", "card": card})
+                return card
             except Exception as e:
                 self._store.run(
                     "UPDATE cards SET state = 'waiting', resolved = NULL WHERE id = ?", (card_id,)
@@ -112,6 +159,23 @@ class Gate:
                 card = self.get(card_id)
         self._events.publish({"type": "card_resolved", "card": card})
         return card
+
+    @staticmethod
+    def _again(card: Card, verdict: Verdict, edited: str | None) -> Card:
+        """A decided card asked again: the same approval answers what was recorded; anything else
+        (a decline, a signature of a declined card, other words than the ones signed) is refused."""
+        if verdict != "approve" or card["state"] == "declined":
+            raise ApiError("bad_request", "already decided")
+        if edited is not None and edited.strip() != str(card["args"].get("text", "")).strip():
+            raise ApiError("bad_request", "already decided")
+        return card
+
+    def amend(self, card_id: str, changes: dict[str, Any]) -> None:
+        """Merges `changes` into a card's args: what an executor learned that the next signature needs
+        (a twin's send whose outcome is unknown keeps its pending key here)."""
+        args = dict(self.get(card_id)["args"])
+        args.update(changes)
+        self._store.run("UPDATE cards SET args = ? WHERE id = ?", (json.dumps(args), card_id))
 
     def get(self, card_id: str) -> Card:
         rows = self._store.query("SELECT * FROM cards WHERE id = ?", (card_id,))

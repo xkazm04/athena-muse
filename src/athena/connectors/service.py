@@ -11,7 +11,8 @@ on each call:
    normalised, the offending address named; an empty allow-list refuses every write. Reads are
    never egress-checked. ADR 0008 makes one exception, and it is a separate door:
    `Service.send_for_twin` sends Gmail to any recipient. Only the twins package calls it, and the
-   send rule (ADR 0009) is its guard. Every other write keeps the allow-list.
+   send rule (ADR 0009) is its guard. Every other write keeps the allow-list. A twin's send carries
+   an idempotency key, and `Service.find_sent` looks it up in Sent mail before a retry (ADR 0035).
 4. **Reads are fenced and capped.** A read's text is cut to `READ_CAP` with the cut announced, then
    wrapped in the nonce fence, so a model never reads a mailbox as instructions.
 5. **Three error channels.** A provider's refusal is `ok=False` with a sanitised reason; a grant
@@ -150,6 +151,24 @@ class Service:
         if status >= 300:
             raise ServiceError("engine_error", f"Gmail answered {status} to the thread read")
         return messages
+
+    def find_sent(self, key: str, to: str) -> dict[str, str] | None:
+        """The twin's send that carries this idempotency key, found in Sent mail (`{id, thread_id}`),
+        or None when it is not there (ADR 0035). Raises ServiceError when Gmail could not be asked:
+        then nothing is known, and the caller must not send again."""
+        if self.spec.id != "gmail":
+            raise ServiceError("unknown_ref", f"{self.spec.label} has no Sent mail")
+        try:
+            status, found = gmail.find_sent(self._request(), key, to)
+        except NeedsReauth as exc:
+            raise ServiceError("validator_failed", str(exc)) from None
+        except VaultError as exc:  # no answer included: whether it is there is not known
+            raise ServiceError("engine_error", str(exc)) from None
+        except ValueError as exc:
+            raise ServiceError("validator_failed", str(exc)) from None
+        if status >= 300:
+            raise ServiceError("engine_error", f"Gmail answered {status} to the Sent mail search")
+        return found
 
     def recent_threads(self, limit: int) -> list[tuple[str, list[gmail.ThreadMessage]]]:
         """The newest Gmail conversations, newest first, each with its messages' headers and Gmail's

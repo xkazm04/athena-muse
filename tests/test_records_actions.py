@@ -84,8 +84,9 @@ def test_any_other_kind_files_a_card_that_the_signature_writes_once(signing: Dae
     assert signed["state"] == "approved" and signed["outcome"] == f"Kept as revision 1 of {CREATOR}."
     kept = signing.records.latest(space, "agreement")
     assert len(kept) == 1 and kept[0]["by"] == "person" and kept[0]["body"]["plan"] == "pro"
+    assert signing.gate.resolve(done.card["id"], "approve") == signed  # recorded, not kept again
     with pytest.raises(ApiError, match="already decided"):
-        signing.gate.resolve(done.card["id"], "approve")
+        signing.gate.resolve(done.card["id"], "decline")
     assert len(signing.records.history(kept[0]["id"])) == 1
 
 

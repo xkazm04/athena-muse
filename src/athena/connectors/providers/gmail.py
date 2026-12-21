@@ -5,8 +5,14 @@ takes its `text/plain` part; `read_thread` reads a whole conversation, oldest fi
 answer it; `send_mail` posts one RFC 2822 message, into a thread when it is given one (`threadId`,
 with `In-Reply-To` and `References` naming the message it answers). Outside the tools,
 `fetch_threads` lists the newest conversations with each one's headers only, for the slip that gives
-a twin a mission. Everything on the wire goes through the `Request` callable, which is the vault's
-and holds the credential.
+a twin a mission, and `find_sent` looks a send up in Sent mail by its idempotency key. Everything on
+the wire goes through the `Request` callable, which is the vault's and holds the credential.
+
+A send with an `idempotency_key` (ADR 0035) carries the key twice: in its own `Message-ID`
+(`<key@athena.invalid>`, the reserved name, so it never claims anyone's domain) and in an
+`X-Athena-Key` header. Whether Gmail keeps a Message-ID a client sets is unverified (old forum
+reports say it may rewrite one), so `find_sent` searches by the Message-ID first and then reads the
+key header of the recent mail sent to the same address.
 
 Gmail files a reply into the thread only when the subject matches the thread's too; the caller
 keeps the subject ("Re: ..."), this module does not rewrite it.
@@ -27,6 +33,7 @@ from athena.connectors.addresses import one_address
 
 __all__ = [
     "API",
+    "KEY_HEADER",
     "TOOLS",
     "Request",
     "SubjectRefused",
@@ -36,6 +43,8 @@ __all__ = [
     "extract_text",
     "fetch_thread",
     "fetch_threads",
+    "find_sent",
+    "key_message_id",
     "parse_metadata",
     "parse_thread",
     "render_results",
@@ -49,6 +58,15 @@ WANTED_HEADERS = ("From", "To", "Subject", "Date")
 _GMAIL_ID = re.compile(r"[0-9A-Za-z]{1,64}")
 #: A Message-ID as it rides in `In-Reply-To`: one angle-bracketed token, no spaces or line breaks.
 _MESSAGE_ID = re.compile(r"<[^<>\s]{1,996}>")
+#: An idempotency key: what a Message-ID and a Gmail search can carry without quoting.
+_KEY = re.compile(r"[0-9A-Za-z][0-9A-Za-z._-]{7,63}")
+#: The header that carries a send's idempotency key, read back from a thread or from Sent mail.
+KEY_HEADER = "X-Athena-Key"
+#: The right side of a key's Message-ID: the reserved `.invalid` name, so it is no one's domain.
+KEY_DOMAIN = "athena.invalid"
+#: How far back and how many sent mails to one address `find_sent` reads the key header of.
+SENT_DAYS = 7
+SENT_LOOKS = 10
 
 #: `(method, url, json_body) -> (status, decoded body)`. The vault's door.
 Request = Callable[[str, str, Any], tuple[int, Any]]
@@ -56,6 +74,13 @@ Request = Callable[[str, str, Any], tuple[int, Any]]
 
 def _q(value: str) -> str:
     return quote(value, safe="")
+
+
+def key_message_id(key: str) -> str:
+    """The Message-ID a send with this idempotency key carries; a key that cannot be one is refused."""
+    if not _KEY.fullmatch(key):
+        raise SubjectRefused("an idempotency key is 8 to 64 letters, digits, dots, dashes or underscores")
+    return f"<{key}@{KEY_DOMAIN}>"
 
 
 def gmail_id(value: str, what: str) -> str:
@@ -147,6 +172,7 @@ class ThreadMessage:
     subject: str
     text: str
     message_id: str  # the Message-ID header: what a reply names in In-Reply-To; "" when absent
+    key: str = ""  # the X-Athena-Key header: the idempotency key a twin's send carried; "" when absent
 
 
 def parse_thread(body: Any) -> list[ThreadMessage]:
@@ -167,6 +193,7 @@ def parse_thread(body: Any) -> list[ThreadMessage]:
                 subject=headers.get("subject", "(no subject)"),
                 text=extract_text(message),
                 message_id=headers.get("message-id", ""),
+                key=headers.get(KEY_HEADER.lower(), "").strip(),
             )
         )
     return out
@@ -229,10 +256,15 @@ def build_send_body(
     cc: Sequence[str] = (),
     thread_id: str = "",
     in_reply_to: str = "",
+    key: str = "",
 ) -> dict[str, str]:
     """The `messages/send` body. With `thread_id` the message joins that thread; with `in_reply_to`
-    it names the message it answers in `In-Reply-To` and `References`."""
+    it names the message it answers in `In-Reply-To` and `References`; with `key` (an idempotency key)
+    its `Message-ID` is made from the key and the key rides in `X-Athena-Key`."""
     message = EmailMessage()
+    if key:
+        message["Message-ID"] = key_message_id(key)
+        message[KEY_HEADER] = key
     message["To"] = ", ".join(_checked(a) for a in to)
     if cc:
         message["Cc"] = ", ".join(_checked(a) for a in cc)
@@ -256,6 +288,50 @@ def sent_ref(body: Any) -> dict[str, str]:
         return {}
     ref = {"id": body.get("id"), "thread_id": body.get("threadId")}
     return {k: v for k, v in ref.items() if isinstance(v, str) and v}
+
+
+def _listed(body: Any) -> list[dict[str, str]]:
+    """A search's hits as `{id, thread_id}`, Gmail's order."""
+    if not isinstance(body, Mapping) or not isinstance(body.get("messages"), list):
+        return []
+    out: list[dict[str, str]] = []
+    for hit in body["messages"]:
+        if isinstance(hit, Mapping) and isinstance(hit.get("id"), str) and hit["id"]:
+            ref = {"id": hit["id"], "thread_id": str(hit.get("threadId") or "")}
+            out.append({k: v for k, v in ref.items() if v})
+    return out
+
+
+def find_sent(request: Request, key: str, to: str) -> tuple[int, dict[str, str] | None]:
+    """Gmail's status and the sent message that carries this idempotency key, as `sent_ref` gives it
+    (None when it is not in Sent mail). First by its Message-ID (`rfc822msgid:`); then, in case Gmail
+    gave the message its own Message-ID, by the key header of the newest mail sent to `to` in the
+    last `SENT_DAYS` days. A status of 300 or more means the search itself failed: nothing is known."""
+    mid = key_message_id(key)
+    address = _checked(to)
+    query = _q(f"in:sent rfc822msgid:{mid}")
+    status, body = request("GET", f"{API}/messages?q={query}&maxResults=1", None)
+    if status >= 300:
+        return status, None
+    hits = _listed(body)
+    if hits:
+        return status, hits[0]
+    query = _q(f"in:sent to:{address} newer_than:{SENT_DAYS}d")
+    status, body = request("GET", f"{API}/messages?q={query}&maxResults={SENT_LOOKS}", None)
+    if status >= 300:
+        return status, None
+    for hit in _listed(body)[:SENT_LOOKS]:
+        safe = _q(gmail_id(hit["id"], "message"))
+        got, detail = request(
+            "GET", f"{API}/messages/{safe}?format=metadata&metadataHeaders={KEY_HEADER}", None
+        )
+        if got >= 300:
+            return got, None  # one read failed: whether it went is not known
+        detail = detail if isinstance(detail, Mapping) else {}
+        if _headers_of(detail.get("payload")).get(KEY_HEADER.lower(), "").strip() == key:
+            found = {"id": hit["id"], "thread_id": str(detail.get("threadId") or hit.get("thread_id") or "")}
+            return status, {k: v for k, v in found.items() if v}
+    return status, None
 
 
 def _statuses(failed: Sequence[int]) -> str:
@@ -324,6 +400,7 @@ def _send_mail(request: Request, params: Mapping[str, Any]) -> tuple[bool, str]:
         cc=[str(a) for a in params.get("cc", [])],
         thread_id=str(params.get("thread_id", "")),
         in_reply_to=str(params.get("in_reply_to", "")),
+        key=str(params.get("idempotency_key", "")),
     )
     status, body = request("POST", f"{API}/messages/send", payload)
     if status >= 300:

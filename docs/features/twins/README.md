@@ -1,6 +1,6 @@
 # Twins - a clone that speaks for you, set up with Athena
 
-Built 2026-10-30 (Passport). Decisions: [ADR 0008](../../adr/0008-twins-speak-through-connected-accounts.md) (connected accounts), [ADR 0009](../../adr/0009-one-send-rule-for-every-twin-draft.md) (the send rule), [ADR 0010](../../adr/0010-one-shaping-conversation-two-rubrics.md) (one shaping conversation, two rubrics). Design history, including the Mirror and Rehearsal prototypes that were not picked: `docs/concepts/twin-module/` in git history before the commit that added this page.
+Built 2026-10-30 (Passport). Decisions: [ADR 0008](../../adr/0008-twins-speak-through-connected-accounts.md) (connected accounts), [ADR 0009](../../adr/0009-one-send-rule-for-every-twin-draft.md) (the send rule), [ADR 0010](../../adr/0010-one-shaping-conversation-two-rubrics.md) (one shaping conversation, two rubrics), [ADR 0035](../../adr/0035-a-twin-send-is-checked-again-at-send-time.md) (checked again at send time). Design history, including the Mirror and Rehearsal prototypes that were not picked: `docs/concepts/twin-module/` in git history before the commit that added this page.
 
 **Open:** the run on the owner's real Google and Notion accounts ([below](#open-the-real-account-run-owner-present)).
 
@@ -30,6 +30,8 @@ path, the poller and the rehearsal. A draft sends alone only when the channel is
 twin live, the level is `auto` (or the `split` level for that kind of message is), `confidence >= bar`,
 and `risks` is empty. Everything else waits as a `twin_send` signature card with a reason; the person
 may edit its text, and a sent edit becomes a voice example. A paused twin or channel never sends.
+How a message then leaves (checked again at send time, set aside when the conversation moved on,
+never sent twice when Gmail's answer is lost): [sending.md](sending.md).
 Autonomy levels: `review`, `assist` (default), `auto`. Answering a thread the other side started is a
 reply, so the first-message split applies only to cold outreach.
 
@@ -65,7 +67,7 @@ are erased with the Project.
 | Live | `POST /twins/{id}/golive`, `/pause` |
 | Missions | `POST /twins/{id}/missions`, `GET /twins/{id}/missions/{mid}`, `GET /twins/{id}/threads`, `POST /twins/{id}/goals` |
 | Connectors | `GET /connectors`; `POST /connectors/{kind}/connect`, `/disconnect`, `/probe`; `GET /connectors/{kind}/flow` |
-| Decisions | `POST /decisions/{id} {verdict, edited?}`; the executor runs off the event loop, a failure returns the card to waiting |
+| Decisions | `POST /decisions/{id} {verdict, edited?}`; the executor runs off the event loop, a failure returns the card to waiting, a draft the conversation outgrew ends `superseded`, the same approval again answers the recorded card |
 
 ## Verified
 

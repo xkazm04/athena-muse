@@ -94,7 +94,7 @@
     },
     {
       "name": "send_mail",
-      "description": "Send a mail from the connected account to allowed recipients; with thread_id and in_reply_to it is a reply inside that conversation.",
+      "description": "Send a mail from the connected account to allowed recipients; with thread_id and in_reply_to it is a reply inside that conversation; with idempotency_key it carries a Message-ID made from the key, so a send whose answer never came can be found in Sent mail before it is tried again.",
       "params_schema": {
         "type": "object",
         "properties": {
@@ -130,6 +130,10 @@
           "in_reply_to": {
             "type": "string",
             "maxLength": 998
+          },
+          "idempotency_key": {
+            "type": "string",
+            "maxLength": 64
           }
         },
         "required": [

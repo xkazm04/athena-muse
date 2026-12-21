@@ -221,8 +221,17 @@ def test_erase_busy_while_turn_held(daemon: Daemon) -> None:
 
 
 def test_card_resolves_exactly_once_under_race(daemon: Daemon) -> None:
+    # The winner's executor runs until the loser has its answer: a signature that arrives while
+    # another is running loses the race. (One that arrives after it ran gets the recorded card.)
     calls: list[str] = []
-    daemon.gate.set_executor(lambda card: calls.append(card["id"]) or "done")
+    answered = threading.Event()
+
+    def executor(card: Card) -> str:
+        calls.append(card["id"])
+        answered.wait(5)
+        return "done"
+
+    daemon.gate.set_executor(executor)
     card = daemon.gate.file("", "add_app", {"origin": "https://x.com"}, "add x")
     barrier = threading.Barrier(2)
     results: list[object] = []
@@ -233,6 +242,7 @@ def test_card_resolves_exactly_once_under_race(daemon: Daemon) -> None:
             results.append(daemon.gate.resolve(card["id"], "approve"))
         except ApiError as e:
             results.append(e)
+            answered.set()
 
     threads = [threading.Thread(target=go) for _ in range(2)]
     for t in threads:
@@ -245,6 +255,7 @@ def test_card_resolves_exactly_once_under_race(daemon: Daemon) -> None:
     assert lost[0].error == "bad_request" and lost[0].reason == "already decided"
     assert calls == [card["id"]]
     assert daemon.gate.get(card["id"])["state"] == "approved"
+    assert daemon.gate.resolve(card["id"], "approve") == won[0] and calls == [card["id"]]
 
 
 def test_gate_decline_no_executor_and_unknown(daemon: Daemon) -> None:

@@ -16,13 +16,22 @@ presets: filing the outcome to Notion is a `twin_note`, itself ruled by `decide(
 channel. `sign` is the executor for both cards and `declined` takes a declined one back. The beats
 of a mission's script are counted by the code from its turns, never by a model.
 
+At send time it checks again (ADR 0035). A held draft is bound to its words (`bound.sha`) and to the
+message it answers (`bound.answered`, its Message-ID and the thread's length then). Signed, it goes
+only while the twin is live, the words are the ones filed or the person's edit, the address is the
+same and nobody wrote in the conversation since; otherwise the card is set aside (`superseded`) and
+the poller drafts again. Every send carries an idempotency key (`send_key`); a send whose answer
+never came keeps that key pending, and the next try first looks for it in the thread and in Sent
+mail, recording it as sent when it is there instead of sending twice.
+
 What only the daemon needs is kept on the mission's row under `_` keys, which the wire never shows:
 the address it writes to, the subject, the Gmail messages already turned into turns, the message it
-last answered and the card waiting on the person.
+last answered, the card waiting on the person and an automatic send whose outcome is unknown.
 """
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import re
 import threading
@@ -31,7 +40,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC
 from email.utils import getaddresses, parsedate_to_datetime
-from typing import Any, cast
+from typing import Any, Literal, NoReturn, cast
 
 from athena.app import Daemon
 from athena.clock import mint, now_iso
@@ -55,6 +64,7 @@ from athena.contracts import (
 from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
+from athena.gate import SetAside
 from athena.twins import catalogue, view
 from athena.twins.decide import DraftFacts, Ruling, decide, level
 from athena.twins.reach import own_words
@@ -86,6 +96,19 @@ SUBJECT_RULE = (
     "voice, to the JSON."
 )
 MONEY_NOTE = "{who} asked for money. It must never promise money, so it handed this back to you."
+PAUSED_SIGN = "The twin is paused, so nothing was sent. Resume it, then sign again."
+UNCONFIRMED_SIGN = (
+    "Gmail did not confirm the send; it may have gone. Sign again when you like: Athena looks for it "
+    "in your Sent mail first and never sends it twice."
+)
+UNCONFIRMED_NOTE = (
+    "Gmail did not confirm its message; it may have gone. It looks for it in your Sent mail before it "
+    "does anything else here."
+)
+FOUND_NOTE = "Gmail had sent its message after all: it found it in your Sent mail and did not send it again."
+
+#: How a send ended: it went, nobody heard whether it went, or Gmail refused it.
+Delivery = Literal["sent", "unknown", "refused"]
 
 #: One runner per mission at a time: the poller, a new mission's first run and a signature never
 #: work the same conversation at once.
@@ -276,6 +299,10 @@ def _run(daemon: Daemon, engine: Engine, twin_id: str, space_id: str, mission_id
         messages = read_thread(daemon, mission["thread"]) if mission.get("thread") else []
     except ApiError as e:
         return _noted(daemon, twin_id, space_id, mission, f"{e.reason} It tries again on its next check.")
+    if mission.get("_pending"):
+        settled = _reconcile(daemon, twin_id, space_id, mission, turns, messages)
+        if settled is not None:
+            return settled
     fresh = [m for m in messages if m.id not in mission["_seen"]]
     for message in fresh:
         turn = _seen_turn(mission, turns, message, account)
@@ -370,18 +397,46 @@ def _answer(
         mission["_answered"] = last.id
 
     if ruling.decision == "sent_alone":
-        problem = _send(daemon, mission, text, last)
-        if problem:
-            mission.update(state="handed_back", note=f"It wrote its message but {problem} It is yours now.")
+        key = send_key(mission["id"], turn["id"], last.id if last is not None else "first")
+        got, problem = _deliver(
+            daemon, mission, _send_params(mission, text, last.message_id if last else "", key)
+        )
+        if got == "refused":
+            mission.update(state="handed_back", note=_refused_note(problem))
+            return _settled(daemon, twin_id, space_id, mission, True)
+        if got == "unknown":  # it may have gone: nothing more happens here until Sent mail says
+            mission["_pending"] = {
+                "key": key,
+                "turn": dict(turn),
+                "answered": last.id if last is not None else "",
+                "count": len(messages),
+                "then": {"state": state, "note": note, "sure": sure},
+            }
+            mission["note"] = UNCONFIRMED_NOTE
             return _settled(daemon, twin_id, space_id, mission, True)
         twins.save("turns", mission["id"], space_id, turn["id"], dict(turn))
         sent_note = f"It sent its {'reply' if kind == 'reply' else 'first message'} on its own."
     else:
-        card = _hold(daemon, twin_id, space_id, mission, turn, ruling, their_last)
+        card = _hold(daemon, twin_id, space_id, mission, turn, ruling, their_last, messages)
         turn["draft"] = card["args"]["draft"]
         twins.save("turns", mission["id"], space_id, turn["id"], dict(turn))
         sent_note = "Its draft waits for your signature."
+    return _after(daemon, twin_id, space_id, mission, (state, note, sure), sent_note, asked_money=asked_money)
 
+
+def _after(
+    daemon: Daemon,
+    twin_id: str,
+    space_id: str,
+    mission: dict[str, Any],
+    judged: tuple[str, str, int],
+    sent_note: str,
+    *,
+    asked_money: bool = False,
+) -> bool:
+    """What the judgement makes of the mission once its message went or waits: a money ask hands it
+    back, a resolved one files its outcome, an open one says where it stands."""
+    state, note, sure = judged
     if asked_money:
         mission.update(state="handed_back", note=MONEY_NOTE.format(who=mission["with"]))
     elif state == "resolved":
@@ -390,6 +445,91 @@ def _answer(
     else:
         mission["note"] = cut(f"{note} {sent_note}".strip(), DETAIL_MAX)
     return _settled(daemon, twin_id, space_id, mission, True)
+
+
+def _reconcile(
+    daemon: Daemon,
+    twin_id: str,
+    space_id: str,
+    mission: dict[str, Any],
+    turns: list[MissionTurn],
+    messages: list[ThreadMessage],
+) -> bool | None:
+    """An automatic send whose answer never came (`_pending`), settled before anything else happens
+    in the conversation. Found in the thread or in Sent mail, it is recorded as sent and never sent
+    again. Not found while the conversation is as it was, it is tried again under the send rule with
+    the same key (sent alone, or held as a card carrying that key). Not found after someone wrote,
+    it is dropped and the runner goes on (None). When Sent mail cannot be asked, nothing happens."""
+    pending = mission["_pending"]
+    key = str(pending["key"])
+    try:
+        found = in_thread(messages, key) or _in_sent(daemon, key, mission["_to"])
+    except ApiError as e:
+        return _noted(daemon, twin_id, space_id, mission, f"{e.reason} It tries again on its next check.")
+    turn = cast("MissionTurn", dict(pending["turn"]))
+    then = pending.get("then") or {}
+    judged = (str(then.get("state", "open")), str(then.get("note", "")), int(then.get("sure", 0)))
+    if found is not None:
+        mission.pop("_pending")
+        _mark_sent(mission, found)
+        daemon.twins.save("turns", mission["id"], space_id, turn["id"], dict(turn))
+        return _after(daemon, twin_id, space_id, mission, judged, FOUND_NOTE)
+    newest = messages[-1].id if messages else ""
+    if newest != pending.get("answered", "") or len(messages) != pending.get("count", 0):
+        mission.pop("_pending")
+        mission["note"] = "Its last message was not sent, and the conversation moved on; it writes again."
+        return None
+    kind = turn.get("kind", "reply")
+    ruling = decide(
+        channel_of(daemon, twin_id, "gmail"),
+        DraftFacts(kind=kind, confidence=turn.get("confidence", 0), risks=tuple(turn.get("risks", []))),
+        twin_live=daemon.twins.row(twin_id)["state"] == "live",
+    )
+    last = messages[-1] if messages else None
+    if ruling.decision == "waits":
+        mission.pop("_pending")
+        turn["decision"] = "waits"
+        if ruling.reason is not None:
+            turn["reason"] = ruling.reason
+        theirs = last is not None and not is_mine(last, account_of(daemon))
+        their_last = own_words(last.text) if last is not None and theirs else ""
+        held = {"key": key, "sha": digest(turn["text"]), "text": turn["text"], "at": now_iso()}
+        card = _hold(daemon, twin_id, space_id, mission, turn, ruling, their_last, messages, held)
+        turn["draft"] = card["args"]["draft"]
+        daemon.twins.save("turns", mission["id"], space_id, turn["id"], dict(turn))
+        return _after(daemon, twin_id, space_id, mission, judged, "Its draft waits for your signature.")
+    got, problem = _deliver(
+        daemon, mission, _send_params(mission, turn["text"], last.message_id if last else "", key)
+    )
+    if got == "unknown":
+        return _noted(daemon, twin_id, space_id, mission, UNCONFIRMED_NOTE)
+    mission.pop("_pending")
+    if got == "refused":
+        mission.update(state="handed_back", note=_refused_note(problem))
+        return _settled(daemon, twin_id, space_id, mission, True)
+    daemon.twins.save("turns", mission["id"], space_id, turn["id"], dict(turn))
+    return _after(daemon, twin_id, space_id, mission, judged, "It sent its message on its own.")
+
+
+def in_thread(messages: list[ThreadMessage], key: str) -> dict[str, str] | None:
+    """The message of the conversation that carries this idempotency key, as a sent reference."""
+    wanted = gmail.key_message_id(key)
+    for message in messages:
+        if message.key == key or message.message_id == wanted:
+            return {"id": message.id}
+    return None
+
+
+def _in_sent(daemon: Daemon, key: str, to: str) -> dict[str, str] | None:
+    """The send that carries this key, found in Sent mail; ApiError when Sent mail cannot be asked."""
+    try:
+        return daemon.connectors.service("gmail").find_sent(key, to)
+    except ServiceError:
+        raise ApiError(
+            "bad_request",
+            "Gmail did not confirm an earlier try, and your Sent mail could not be checked for it, so "
+            "nothing was sent.",
+        ) from None
 
 
 def _ask(daemon: Daemon, engine: Engine, space_id: str, system: str, user: str, key: str) -> dict[str, Any]:
@@ -430,8 +570,25 @@ def _subject(mission: dict[str, Any]) -> str:
     return subject[:SUBJECT_MAX]
 
 
-def _send_params(mission: dict[str, Any], text: str, in_reply_to: str) -> dict[str, Any]:
-    params: dict[str, Any] = {"to": [mission["_to"]], "subject": _subject(mission), "body": text}
+def digest(text: str) -> str:
+    """What a signature is bound to (ADR 0035): the sha256 of the words as they would be sent."""
+    return hashlib.sha256(cut_text(text).encode("utf-8")).hexdigest()
+
+
+def send_key(mission_id: str, turn_id: str, salt: str) -> str:
+    """One send's idempotency key (ADR 0035): the same for every try of the same message (the
+    mission, its turn, and the draft or the message it answers), different for any other message.
+    It rides in the send's Message-ID, so Sent mail can be asked for it before a second try."""
+    return "tw" + hashlib.sha256(f"{mission_id}/{turn_id}/{salt}".encode()).hexdigest()[:30]
+
+
+def _send_params(mission: dict[str, Any], text: str, in_reply_to: str, key: str) -> dict[str, Any]:
+    params: dict[str, Any] = {
+        "to": [mission["_to"]],
+        "subject": _subject(mission),
+        "body": text,
+        "idempotency_key": key,
+    }
     if mission.get("thread"):
         params["thread_id"] = mission["thread"]
     if _MESSAGE_ID.fullmatch(in_reply_to):
@@ -439,24 +596,37 @@ def _send_params(mission: dict[str, Any], text: str, in_reply_to: str) -> dict[s
     return params
 
 
-def _send(daemon: Daemon, mission: dict[str, Any], text: str, last: ThreadMessage | None) -> str:
-    """Sends in-thread through the any-recipient door. Answers "" when it went, else the problem in
-    plain words. A send whose answer never came may have gone, and says so."""
-    result = daemon.connectors.service("gmail").send_for_twin(
-        _send_params(mission, text, last.message_id if last is not None else "")
-    )
-    if not result.ok:
-        log.info("a twin send for %s did not go (%s)", mission["id"], result.error)
-        if result.error == "outcome_unknown":
-            return "Gmail did not confirm it; it may have gone, so check your Sent mail first."
-        return f"Gmail did not send it ({result.output})."
-    sent = result.data.get("id")
-    if sent:
-        mission["_seen"].append(sent)
-    if result.data.get("thread_id") and not mission.get("thread"):
-        mission["thread"] = result.data["thread_id"]
+def _deliver(daemon: Daemon, mission: dict[str, Any], params: dict[str, Any]) -> tuple[Delivery, str]:
+    """Sends through the any-recipient door. Answers how it ended and, unless it went, what Gmail's
+    door said. A send whose answer never came may have gone: it is `unknown`, never a failure."""
+    result = daemon.connectors.service("gmail").send_for_twin(params)
+    if result.ok:
+        _mark_sent(mission, result.data)
+        return "sent", ""
+    log.info("a twin send for %s did not go (%s)", mission["id"], result.error)
+    return ("unknown" if result.error == "outcome_unknown" else "refused"), result.output
+
+
+def _refused_note(said: str) -> str:
+    return f"It wrote its message but Gmail did not send it ({said}). It is yours now."
+
+
+def _mark_sent(mission: dict[str, Any], ref: dict[str, str]) -> None:
+    """A message of the twin's is in the conversation: never turned into a turn twice."""
+    if ref.get("id") and ref["id"] not in mission["_seen"]:
+        mission["_seen"].append(ref["id"])
+    if ref.get("thread_id") and not mission.get("thread"):
+        mission["thread"] = ref["thread_id"]
     mission["_ours"] = True
-    return ""
+
+
+def _bound(text: str, messages: list[ThreadMessage]) -> dict[str, Any]:
+    """What a held draft is bound to: its words, and the message it answers with the thread's length
+    then (none for a first message)."""
+    bound: dict[str, Any] = {"sha": digest(text), "count": len(messages)}
+    if messages:
+        bound.update(answered=messages[-1].id, answered_mid=messages[-1].message_id)
+    return bound
 
 
 def _hold(
@@ -467,14 +637,18 @@ def _hold(
     turn: MissionTurn,
     ruling: Ruling,
     their_last: str,
+    messages: list[ThreadMessage],
+    pending: dict[str, Any] | None = None,
 ) -> Card:
-    """Files the waiting draft as a `twin_send` card; its args carry what the send needs and the
-    draft's facts, so the card is the draft."""
+    """Files the waiting draft as a `twin_send` card; its args carry what the send needs, the
+    draft's facts, its idempotency key and what it is bound to, so the card is the draft. A draft
+    whose earlier send was never confirmed carries that send's key and words as `pending`."""
+    draft = mint(DRAFT_PREFIX)
     args: dict[str, Any] = {
         "twin_id": twin_id,
         "mission": mission["id"],
         "turn": turn["id"],
-        "draft": mint(DRAFT_PREFIX),
+        "draft": draft,
         "to": mission["_to"],
         "subject": _subject(mission),
         "text": turn["text"],
@@ -482,7 +656,11 @@ def _hold(
         "confidence": turn.get("confidence", 0),
         "risks": list(turn.get("risks", [])),
         "reason": ruling.reason,
+        "idempotency_key": pending["key"] if pending else send_key(mission["id"], turn["id"], draft),
+        "bound": _bound(turn["text"], messages),
     }
+    if pending:
+        args["pending"] = pending
     if mission.get("thread"):
         args["thread"] = mission["thread"]
     if "bar" in turn:
@@ -589,11 +767,14 @@ def write_note(daemon: Daemon, page_id: str, text: str) -> str:
 def sign(daemon: Daemon, card: Card) -> str:
     """The executor for a signed `twin_send` or `twin_note` card, with the person's words when they
     edited it. Raises ApiError with the problem in plain words when it did not go: the gate then
-    returns the card to waiting. A sent edit becomes a voice example; an unedited one does not."""
+    returns the card to waiting. A paused twin writes nothing, signed or not (ADR 0035). A sent edit
+    becomes a voice example; an unedited one does not."""
     args = card["args"]
     twin_id, mission_id = str(args.get("twin_id", "")), str(args.get("mission", ""))
     row = daemon.twins.row(twin_id)
     space_id = row["space_id"]
+    if row["state"] != "live":
+        raise ApiError("bad_request", PAUSED_SIGN)
     with _held(mission_id, wait=True):
         mission = daemon.twins.one("missions", twin_id, mission_id)
         if mission is None:
@@ -608,62 +789,152 @@ def sign(daemon: Daemon, card: Card) -> str:
             mission["note"] = cut(f"{mission.get('note', '')} Filed to {args['where']}.".strip(), DETAIL_MAX)
             _settled(daemon, twin_id, space_id, mission, True)
             return f"Filed to {args['where']}."
-        text = cut_text(str(args["text"]))
-        params: dict[str, Any] = {"to": [args["to"]], "subject": args["subject"], "body": text}
-        if args.get("thread"):
-            params["thread_id"] = args["thread"]
-        last = _last_theirs(daemon, mission)
-        if last:
-            params["in_reply_to"] = last
-        result = daemon.connectors.service("gmail").send_for_twin(params)
-        if not result.ok:
-            log.info("a signed twin send for %s did not go (%s)", mission_id, result.error)
-            if result.error == "outcome_unknown":
-                raise ApiError(
-                    "bad_request",
-                    "Gmail did not confirm the send; it may have gone. Check your Sent mail before you "
-                    "sign again.",
-                )
-            raise ApiError("bad_request", f"Gmail did not send it: {result.output}")
-        if result.data.get("id"):
-            mission["_seen"].append(result.data["id"])
-        if result.data.get("thread_id") and not mission.get("thread"):
-            mission["thread"] = result.data["thread_id"]
-        mission["_ours"] = True
-        mission.pop("_card", None)
-        turn = daemon.twins.one("turns", mission_id, str(args.get("turn", "")))
-        if turn is not None:
-            turn.pop("draft", None)
-            turn.update(text=text, at=now_iso())
-            if "drafted" in args:
-                turn["edited_text"] = text
-            daemon.twins.save("turns", mission_id, space_id, turn["id"], turn)
-        if "drafted" in args:
-            daemon.twins.save(
-                "examples",
-                twin_id,
-                space_id,
-                f"{mission_id}-{args.get('turn', '')}",
-                {"text": text, "mission": mission_id, "turn": args.get("turn", ""), "created": now_iso()},
-            )
-        if mission["state"] == "open":
-            mission["note"] = "You signed its draft; it is sent. It answers when they write next."
-        _settled(daemon, twin_id, space_id, mission, True)
-        return f"Sent to {args['to']}."
+        return _sign_send(daemon, card, twin_id, space_id, mission)
 
 
-def _last_theirs(daemon: Daemon, mission: dict[str, Any]) -> str:
-    """The Message-ID of the message a signed reply answers, read fresh: "" when there is none."""
+def _sign_send(daemon: Daemon, card: Card, twin_id: str, space_id: str, mission: dict[str, Any]) -> str:
+    """A signed `twin_send`, checked again at send time (ADR 0035). It is refused (the card waits)
+    when the words are neither the ones filed nor the person's edit, and when the conversation or
+    Sent mail cannot be read. It is set aside (`SetAside`) when the address
+    changed or anyone wrote in the conversation since the draft. A send tried before and never
+    confirmed is looked for in the thread and in Sent mail first: found, it is recorded as sent and
+    not sent again. It replies to the message the draft answered, and carries the card's key."""
+    args = card["args"]
+    mission_id = mission["id"]
+    text = cut_text(str(args["text"]))
+    bound: dict[str, Any] = args["bound"] if isinstance(args.get("bound"), dict) else {}
+    if bound.get("sha") and digest(str(args.get("drafted", args["text"]))) != bound["sha"]:
+        raise ApiError(
+            "bad_request",
+            "The words on this card changed after it was filed, so nothing was sent. Decline it and "
+            "the twin drafts again.",
+        )
+    key = str(args.get("idempotency_key") or "")
+    if not key:  # a card filed before keys: it gets one now, kept for every later try
+        key = send_key(mission_id, str(args.get("turn", "")), card["id"])
+        daemon.gate.amend(card["id"], {"idempotency_key": key})
+    try:
+        messages = read_thread(daemon, mission["thread"]) if mission.get("thread") else []
+    except ApiError as e:
+        raise ApiError("bad_request", f"{e.reason} It checks the conversation before it sends.") from None
+    pending = args.get("pending") if isinstance(args.get("pending"), dict) else None
+    if pending is not None:
+        found = in_thread(messages, key) or _in_sent(daemon, key, str(args["to"]))
+        if found is not None:
+            went = cut_text(str(pending.get("text") or text))
+            _signed(daemon, twin_id, space_id, mission, args, went, found)
+            if digest(went) != digest(text):
+                return f"{FOUND_SIGN} The words that went are the ones you signed first."
+            return FOUND_SIGN
+    why = _moved_on(daemon, mission, args, bound, messages)
+    if why:
+        _set_aside(daemon, twin_id, space_id, mission, args, why)
+    params: dict[str, Any] = {
+        "to": [args["to"]],
+        "subject": args["subject"],
+        "body": text,
+        "idempotency_key": key,
+    }
+    if args.get("thread"):
+        params["thread_id"] = args["thread"]
+    answered = _answered_mid(bound, mission, messages)
+    if answered:
+        params["in_reply_to"] = answered
+    got, problem = _deliver(daemon, mission, params)
+    if got == "unknown":
+        daemon.gate.amend(
+            card["id"], {"pending": {"key": key, "sha": digest(text), "text": text, "at": now_iso()}}
+        )
+        raise ApiError("bad_request", UNCONFIRMED_SIGN)
+    if got == "refused":
+        raise ApiError("bad_request", f"Gmail did not send it: {problem}")
+    _signed(daemon, twin_id, space_id, mission, args, text, {})
+    return f"Sent to {args['to']}."
+
+
+FOUND_SIGN = "It had gone already: it was found in your Sent mail, so it was not sent again."
+
+
+def _moved_on(
+    daemon: Daemon,
+    mission: dict[str, Any],
+    args: dict[str, Any],
+    bound: dict[str, Any],
+    messages: list[ThreadMessage],
+) -> str:
+    """Why a signed message must not go now, in plain words; "" when what it was signed for still
+    holds: the same address, and nobody wrote in the conversation since the message it answers."""
+    if one_address(str(args.get("to", ""))) != mission.get("_to"):
+        return "The address it writes to changed since the draft."
     if not mission.get("thread"):
         return ""
-    try:
-        messages = read_thread(daemon, mission["thread"])
-    except ApiError:
-        return ""
-    account = account_of(daemon)
-    theirs = [m for m in messages if not is_mine(m, account)]
-    found = theirs[-1].message_id if theirs else ""
+    answered = str(bound.get("answered") or mission.get("_answered") or "")
+    if not messages:
+        return "The conversation is no longer in Gmail."
+    newest = messages[-1]
+    if (answered and newest.id != answered) or len(messages) != bound.get("count", len(messages)):
+        if is_mine(newest, account_of(daemon)):
+            return "You wrote in this conversation since the draft."
+        return f"{mission['with']} wrote again since the draft."
+    return ""
+
+
+def _answered_mid(bound: dict[str, Any], mission: dict[str, Any], messages: list[ThreadMessage]) -> str:
+    """The Message-ID of the message the draft answered (never simply the newest one): "" for none."""
+    found = str(bound.get("answered_mid") or "")
+    if not found:
+        answered = str(bound.get("answered") or mission.get("_answered") or "")
+        found = next((m.message_id for m in messages if answered and m.id == answered), "")
     return found if _MESSAGE_ID.fullmatch(found) else ""
+
+
+def _set_aside(
+    daemon: Daemon, twin_id: str, space_id: str, mission: dict[str, Any], args: dict[str, Any], why: str
+) -> NoReturn:
+    """The signed draft no longer fits the conversation: its turn goes, the mission forgets what it
+    answered so the poller drafts again from the conversation as it is, and the card ends set aside."""
+    daemon.twins.drop("turns", mission["id"], str(args.get("turn", "")))
+    mission.pop("_card", None)
+    mission.pop("_answered", None)
+    again = " It drafts again from the conversation as it is now." if mission["state"] == "open" else ""
+    mission["note"] = cut(f"{why} Its draft was not sent.{again}", DETAIL_MAX)
+    _settled(daemon, twin_id, space_id, mission, True)
+    raise SetAside(f"Not sent: {why}{again}")
+
+
+def _signed(
+    daemon: Daemon,
+    twin_id: str,
+    space_id: str,
+    mission: dict[str, Any],
+    args: dict[str, Any],
+    text: str,
+    ref: dict[str, str],
+) -> None:
+    """A signed message is in the conversation: its turn shows what went, and an edit that went
+    becomes a voice example."""
+    mission_id = mission["id"]
+    _mark_sent(mission, ref)
+    mission.pop("_card", None)
+    turn = daemon.twins.one("turns", mission_id, str(args.get("turn", "")))
+    edited = "drafted" in args and digest(text) != digest(str(args["drafted"]))
+    if turn is not None:
+        turn.pop("draft", None)
+        turn.update(text=text, at=now_iso())
+        if edited:
+            turn["edited_text"] = text
+        daemon.twins.save("turns", mission_id, space_id, turn["id"], turn)
+    if edited:
+        daemon.twins.save(
+            "examples",
+            twin_id,
+            space_id,
+            f"{mission_id}-{args.get('turn', '')}",
+            {"text": text, "mission": mission_id, "turn": args.get("turn", ""), "created": now_iso()},
+        )
+    if mission["state"] == "open":
+        mission["note"] = "You signed its draft; it is sent. It answers when they write next."
+    _settled(daemon, twin_id, space_id, mission, True)
 
 
 def declined(daemon: Daemon, card: Card) -> None:

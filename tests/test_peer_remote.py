@@ -202,7 +202,9 @@ def test_a_waiting_card_is_listed_and_answered_through_the_gate(rig: Rig) -> Non
     assert status == 200 and answered["state"] == "approved"
     assert rig.a.spaces.get(space)["brief"] == "grow better tea"  # the executor ran in the daemon
     again = rig.post(f"/peer/decisions/{card['id']}", {"choice": "approve"})
-    assert again[0] == 409 and again[1]["error"] == "already_decided"
+    assert again == (status, answered)  # the same answer again: a retried request runs nothing
+    refused = rig.post(f"/peer/decisions/{card['id']}", {"choice": "decline"})
+    assert refused[0] == 409 and refused[1]["error"] == "already_decided"
     assert rig.post("/peer/decisions/card_000000000000", {"choice": "approve"})[0] == 404
     assert json.loads(rig.get("/peer/decisions")[1])["pending"] == []
 

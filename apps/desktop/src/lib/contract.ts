@@ -55,7 +55,7 @@ export type KeySource = "env" | "file" | "absent";
 export type MemoryKind = "episode" | "fact";
 export type Role = "person" | "athena";
 export type ActionClass = "auto" | "gated";
-export type CardState = "waiting" | "approved" | "declined";
+export type CardState = "waiting" | "approved" | "declined" | "superseded";
 export type Verdict = "approve" | "decline";
 export type Surface = "turn" | "probe" | "design" | "rehearsal" | "twin" | "report" | "routine";
 export type ActionName =
@@ -963,7 +963,7 @@ export interface AppRemoteNew {
 
 /** `waiting` = the ceiling card is not signed yet; `connected` = live; `ended` = expired or revoked. */
 export type AgentState = "waiting" | "connected" | "ended";
-export type CardWord = "waiting" | "approved" | "declined" | "unknown";
+export type CardWord = "waiting" | "approved" | "declined" | "superseded" | "unknown";
 
 export interface AgentCeilingNew {
   tools: string[];
