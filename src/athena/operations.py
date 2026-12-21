@@ -19,7 +19,8 @@ it (`Gate.start`): it is never run again on its own. No transaction is held acro
 when the person decides to send it again (`again`), never by a retry.
 
 **Checkers.** Some actions can tell, after the fact, whether a run of theirs happened: a twin's send by
-its own operation, a record by its key, a forget by the row being gone. A checker answers `Checked`
+its own operation, a record by its key, a forget by the row being gone, a fact a tainted turn asked
+to keep by a memory carrying the card's id (ADR 0064). A checker answers `Checked`
 (it happened, or it may have), or None when it did not happen. The gate asks it when a run broke, and
 when the next start finds a run a closed app left open; an action with no checker may have happened.
 """
@@ -220,8 +221,13 @@ def checkers(daemon: Daemon) -> dict[str, Checker]:
             return None
         return Checked("ok", f"Kept as revision {latest[0]['rev']} of {latest[0]['key']}.")
 
+    def remembered(card: Card, _op: Operation) -> Checked | None:
+        # ADR 0064: a fact a signed card kept carries the card's id, whether it is kept or in the trash
+        return Checked("ok", "Kept.") if daemon.memory.by_card(card["id"]) else None
+
     return {
         "forget": forgot,
+        "remember": remembered,
         "record_put": kept,
         "twin_send": lambda card, op: missions.checked(daemon, card, op),
     }

@@ -1,6 +1,7 @@
 # 0056 - An action is recorded before it is dispatched, and never repeated on its own
 
 Status: accepted
+Amended: 2026-12-21 by [0064](0064-a-fact-from-a-turn-that-read-outside-words-is-kept-only-once-signed.md): a fourth checker, `remember`, finds a signed fact by a memory (kept or in the trash) carrying the card's id
 Date: 2026-12-21
 
 ## Context

@@ -63,27 +63,34 @@ the person's signature. The claim was checked against this code after the wave 1
    - The model is told the fact is filed for the person to sign and that nothing is kept yet. As with
      every card, the turn's rounds end after the round that filed it.
 6. **Approving it keeps the fact with its origin.** The signed card writes the fact with:
-   - `by`: Athena's, or an outside agent's (see 9);
+   - `by`: who asked;
    - `turn_id`: the person's turn;
    - `card_id`: the card;
    - `read`: the source the card named.
 
    `read` is a sixth provenance column ([ADR 0039](0039-memory-the-person-can-correct-and-where-it-came-from.md)),
    on `MemoryRow` as an optional field. Declining keeps nothing.
-7. **Nothing is kept in a project that is closed or gone.**
+7. **A signed fact is kept once, whatever stops the app.** The card's run is an operation like every
+   signed run ([ADR 0056](0056-an-action-is-recorded-before-it-is-dispatched.md)), and `remember` has
+   a checker: a memory carrying the card's id, kept or in the trash.
+   - A run cut off after the fact was written ends approved at the next start, with an `ok` receipt.
+   - A run cut off before the fact was written goes back to the person as it was.
+   - Without the checker, the first case went back marked interrupted, and signing again kept the fact
+     twice (reproduced).
+8. **Nothing is kept in a project that is closed or gone.**
    - The executor passes the admission check ([ADR 0060](0060-a-project-admits-work-only-while-it-is-open-and-a-share-holds-its-meaning.md)).
    - A card signed after its project closed is refused `space_closed` and goes back to waiting, with
      a `failed` receipt that says why. The person can still decline it.
-8. **A turn that read nothing from outside is unchanged.** Its `remember` writes at once, as before.
-9. **The exchange says what its turn read.** A tainted turn's episode carries the same `read` origin, so
-   the memory page can show where an exchange came from.
-10. **Replication is unchanged.**
+9. **A turn that read nothing from outside is unchanged.** Its `remember` writes at once, as before.
+10. **The exchange says what its turn read.** A tainted turn's episode carries the same `read` origin, so
+    the memory page can show where an exchange came from.
+11. **Replication is unchanged.**
     - A core fact from a tainted turn does not exist until the person signs, so nothing reaches a
       paired computer before the signature.
     - Once kept, it replicates like any core fact.
     - `read` stays on this computer, like the other provenance columns: a replication row carries
       the id, kind, words and stamp only.
-11. **Taint ends with the turn.**
+12. **Taint ends with the turn.**
     - The history a later turn reads holds the person's words and her replies, never a tool's answer,
       and her replies were shown to the person.
     - Recall finds exchanges by their words, not by their origin.
@@ -105,4 +112,4 @@ the person's signature. The claim was checked against this code after the wave 1
   - `read` does not travel to paired computers.
   - The window does not draw `read` yet. The card draws as any card, with its label.
 
-Tests: `tests/test_taint.py`.
+Tests: `tests/test_taint.py`, `tests/test_taint_crash.py`.

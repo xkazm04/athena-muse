@@ -261,6 +261,17 @@ class Memory:
             raise ApiError("unknown_ref", "no such memory")
         return _row(rows[0])
 
+    def by_card(self, card_id: str) -> bool:
+        """Whether a memory the signed card `card_id` wrote is here, kept or in the trash (ADR 0064):
+        how the next start tells a signed `remember` that ran from one that did not."""
+        return bool(
+            self._store.query(
+                "SELECT 1 FROM memory WHERE card_id = ? "
+                "UNION ALL SELECT 1 FROM memory_trash WHERE card_id = ?",
+                (card_id, card_id),
+            )
+        )
+
     def make_core(self, space_id: str, mem_id: str) -> MemoryRow:
         """Facts only: ApiError("bad_request") for an episode, ("unknown_ref") when not in that space."""
         with self._store.tx() as db:
