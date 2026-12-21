@@ -30,13 +30,13 @@ from __future__ import annotations
 
 import logging
 import sqlite3
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 
 from athena.clock import mint, now_iso
-from athena.contracts import RECEIPT_VERSION, Receipt, ReceiptOutcome, ReceiptPage
+from athena.contracts import RECEIPT_VERSION, AppEvent, Receipt, ReceiptOutcome, ReceiptPage
 from athena.errors import ApiError
 from athena.store import Store
 
@@ -166,8 +166,9 @@ def _row(r: sqlite3.Row) -> Receipt:
 class Receipts:
     """The receipts table: written at the choke points, read newest first as one audit."""
 
-    def __init__(self, store: Store) -> None:
+    def __init__(self, store: Store, publish: Callable[[AppEvent], None] | None = None) -> None:
         self._store = store
+        self._publish = publish  # ADR 0084: `receipt_filed` for each receipt `write` kept
 
     # --- writing --------------------------------------------------------------------------------
 
@@ -261,6 +262,9 @@ class Receipts:
             self.insert(out)
         except sqlite3.Error as e:
             log.warning("a receipt for %s was not kept (%s)", action, type(e).__name__)
+            return out
+        if self._publish is not None:
+            self._publish({"type": "receipt_filed", "space_id": out["space_id"], "receipt": out})
         return out
 
     @contextmanager

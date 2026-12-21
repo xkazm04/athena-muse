@@ -48,6 +48,10 @@ export const CHANNEL_LABEL: Record<ChannelKind, string> = {
   mail_web: "Mail in her browser",
   bio: "Bio link",
   comment: "Comment",
+  // planned (ADR 0084): connecting one answers 501 until the channels track builds it
+  slack: "Slack",
+  whatsapp: "WhatsApp",
+  outlook: "Outlook",
 };
 
 /** The channels a twin speaks on through her browser (business Phase 2): no account to connect, and
@@ -87,6 +91,9 @@ export const CHANNEL_ICON: Record<ChannelKind, "gmail" | "notion" | "mail" | "ar
   mail_web: "mail",
   bio: "arrow",
   comment: "chat",
+  slack: "chat",
+  whatsapp: "chat",
+  outlook: "mail",
 };
 
 export const LEVEL: Record<Autonomy, { label: string; says: string }> = {

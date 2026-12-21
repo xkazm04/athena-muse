@@ -59,7 +59,7 @@ export function initialSetup(): SetupState {
     inked: [],
     replyAsked: false,
     note: "",
-    connect: { gmail: "idle", notion: "idle" },
+    connect: { gmail: "idle", notion: "idle", slack: "idle", whatsapp: "idle", outlook: "idle" },
     connectSince: 0,
     connectDetail: "",
     connectUrl: "",

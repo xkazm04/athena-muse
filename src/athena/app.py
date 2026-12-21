@@ -88,7 +88,7 @@ class Daemon:
         busy = Busy()
         events = Events()
         leases = Leases()
-        receipts = Receipts(store)
+        receipts = Receipts(store, events.publish)
         connectors = Connectors.open(None if reading else data_dir)
         connectors.keep_receipts(receipts)
         daemon = cls(

@@ -141,6 +141,7 @@ ENUMS = {
         "KeyProvider",
         "EngineReadiness",
     ),
+    "channels, events (ADR 0084)": ("ConnectorKind", "ChannelKind", "AppEventType"),
 }
 
 CAPS = {

@@ -204,7 +204,15 @@ export type AppEventType =
   | "draft_job"
   | "app"
   | "records_changed"
-  | "woke";
+  | "woke"
+  // ADR 0084
+  | "twin_changed"
+  | "receipt_filed"
+  | "spend_changed"
+  | "memory_changed"
+  | "voice"
+  /** this window missed events: read what it shows again */
+  | "resync";
 /**
  * What waits on the person in a project when they come back to it (vision 3.4): a card to sign, a twin's
  * draft held for a signature, an action that may have happened, a request or promise past due, a routine
@@ -425,9 +433,10 @@ export const NEED_MAX = 2000;
 
 export type Place = "who" | "channels" | "voice" | "knowledge" | "chores" | "never" | "autonomy" | "memory" | "mission";
 /** A connected account (ADR 0008). */
-export type ConnectorKind = "gmail" | "notion";
+/** ADR 0084: Slack, WhatsApp and Outlook are named before the channels track builds them (501 until). */
+export type ConnectorKind = "gmail" | "notion" | "slack" | "whatsapp" | "outlook";
 /** Where a twin speaks: a connected account, or a web channel through her browser, never sent alone. */
-export type ChannelKind = "gmail" | "notion" | "mail_web" | "bio" | "comment";
+export type ChannelKind = "gmail" | "notion" | "mail_web" | "bio" | "comment" | "slack" | "whatsapp" | "outlook";
 export type Autonomy = "review" | "assist" | "auto";
 export type TwinState = "setting_up" | "live" | "paused";
 export type ChannelStatus = "connected" | "needs_sign_in" | "disconnected";
@@ -1758,6 +1767,12 @@ export interface AppEvent {
   region_rev?: number;
   /** woke: the span the daemon could not run its checks in (ADR 0051). */
   asleep?: AsleepSpan;
+  /** twin_changed (ADR 0084) */
+  twin_id?: string;
+  /** receipt_filed (ADR 0084) */
+  receipt?: Receipt;
+  /** voice: a component's install moved (ADR 0084) */
+  voice?: VoiceComponent;
 }
 
 /**

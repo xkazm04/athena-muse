@@ -132,7 +132,14 @@ describe("the store over the example", () => {
     }
     const done = store.getState().setup;
     expect(done.twin!.ready).toBe(true);
-    expect(done.connect).toEqual({ gmail: "connected", notion: "connected" });
+    expect(done.connect).toEqual({
+      gmail: "connected",
+      notion: "connected",
+      // planned kinds (ADR 0084) are never connected
+      slack: "idle",
+      whatsapp: "idle",
+      outlook: "idle",
+    });
     expect(done.ask).toBeNull(); // the mission is set; she asks nothing more, the rehearsal is the person's call
   });
 

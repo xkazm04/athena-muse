@@ -18,7 +18,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
 from athena.app import Daemon
-from athena.connectors.part import KINDS
+from athena.connectors.part import KINDS, PLANNED_KINDS
 from athena.contracts import ROUTES, ConnectBody, ConnectorKind
 from athena.errors import ApiError
 
@@ -30,6 +30,9 @@ def _kind(request: Request) -> ConnectorKind:
     for known in KINDS:
         if kind == known:
             return known
+    for planned, reason in PLANNED_KINDS.items():
+        if kind == planned:  # ADR 0084: named in the contract, not built yet
+            raise ApiError("not_built", reason)
     raise ApiError("unknown_ref", f"there is no {kind} to connect; one of {', '.join(KINDS)}")
 
 

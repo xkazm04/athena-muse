@@ -136,6 +136,11 @@ Wave 0's contract track laid this down on `port/contract`.
   (`unknown` until read); `GET /ledger?months=N`. Stubbed: `POST /engines/{id}/probe`,
   `GET /engines/{id}/models` (engines), `GET POST /spend` (setup). Types: `EngineModels`,
   `CandidateProbeBody`, `GlobalSpend`, `GlobalSpendBody`, `LedgerMonth`.
+- **channels, events ([ADR 0084](../../adr/0084-chat-channels-are-named-before-built-and-events-resume.md)).**
+  Built: event ids on `/events` and resume from `Last-Event-ID` or `?last_event_id=` (`resync`
+  when it cannot), which `subscribe()` sends; `twin_changed`, `receipt_filed`, `spend_changed`,
+  `memory_changed` published. Stubbed: `ConnectorKind` and `ChannelKind` `slack`, `whatsapp`,
+  `outlook` (the connector routes answer 501 for the channels track). Named: the `voice` event.
 
 ## Gates for every track
 

@@ -155,7 +155,14 @@ export function lookFact(look: Look | null): Fact {
   );
 }
 
-const ACCOUNT_LABEL: Record<Connection["kind"], string> = { gmail: "Gmail", notion: "Notion" };
+const ACCOUNT_LABEL: Record<Connection["kind"], string> = {
+  gmail: "Gmail",
+  notion: "Notion",
+  // planned (ADR 0084): never listed until the channels track builds them
+  slack: "Slack",
+  whatsapp: "WhatsApp",
+  outlook: "Outlook",
+};
 
 export function accountLabel(kind: Connection["kind"]): string {
   return ACCOUNT_LABEL[kind];

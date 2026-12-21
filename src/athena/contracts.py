@@ -212,6 +212,13 @@ AppEventType = Literal[
     "app",
     "records_changed",
     "woke",
+    # ADR 0084
+    "twin_changed",
+    "receipt_filed",
+    "spend_changed",
+    "memory_changed",
+    "voice",
+    "resync",
 ]
 #: What waits on the person in a project when they come back to it (vision 3.4): a card to sign, a twin's
 #: draft held for a signature, an action that may have happened, a request or promise past due, a
@@ -430,10 +437,12 @@ NEED_MAX = 2000
 
 Place = Literal["who", "channels", "voice", "knowledge", "chores", "never", "autonomy", "memory", "mission"]
 #: A connected account (ADR 0008).
-ConnectorKind = Literal["gmail", "notion"]
+#: ADR 0084: Slack, WhatsApp and Outlook are named before the channels track builds them; their connect
+#: routes answer 501 until then.
+ConnectorKind = Literal["gmail", "notion", "slack", "whatsapp", "outlook"]
 #: Where a twin speaks: a connected account, or a web channel through her browser (business Phase 2),
 #: which is never sent alone.
-ChannelKind = Literal["gmail", "notion", "mail_web", "bio", "comment"]
+ChannelKind = Literal["gmail", "notion", "mail_web", "bio", "comment", "slack", "whatsapp", "outlook"]
 Autonomy = Literal["review", "assist", "auto"]
 TwinState = Literal["setting_up", "live", "paused"]
 ChannelStatus = Literal["connected", "needs_sign_in", "disconnected"]
@@ -2101,6 +2110,12 @@ class AppEvent(TypedDict):
     revisions of a source the person forgot were removed, ADR 0045).
     ADR 0050: `records_changed` and `report` also carry `region` and `region_rev`, the project's revision
     after the change; a window refuses one older than the revision it drew last (`regions.late`).
+    ADR 0084: twin_changed: `twin_id`; receipt_filed: `space_id`, `receipt`; spend_changed: `space_id`
+    (a project's spend or limits), or none (the cap over every project); memory_changed: `space_id`
+    (the person changed what that project remembers); voice: `voice` (a component's install moved);
+    resync: none (this window missed events: read what it shows again).
+    Each message carries an SSE `id`; a window that reconnects sends the last one it had
+    (`Last-Event-ID`, or `?last_event_id=`) and hears what it missed, or `resync` when that is gone.
     """
 
     type: AppEventType
@@ -2121,6 +2136,9 @@ class AppEvent(TypedDict):
     region: NotRequired[Region]
     region_rev: NotRequired[int]
     asleep: NotRequired[AsleepSpan]
+    twin_id: NotRequired[str]  # ADR 0084
+    receipt: NotRequired[Receipt]
+    voice: NotRequired[VoiceComponent]
 
 
 # --- twins (ADR 0008-0010) ------------------------------------------------------------------------

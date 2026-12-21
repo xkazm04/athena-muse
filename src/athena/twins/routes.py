@@ -77,6 +77,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         except EngineError as e:
             raise ApiError("engine_unavailable", e.reason) from e
 
+    def changed(twin_id: str) -> None:
+        """ADR 0084: a window changed this twin; the others read it again."""
+        daemon.events.publish({"type": "twin_changed", "twin_id": twin_id})
+
     async def detail(twin_id: str) -> Response:
         return JSONResponse(await run_in_threadpool(view.detail, daemon, twin_id))
 
@@ -84,6 +88,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         if request.method == "GET":
             return JSONResponse(await run_in_threadpool(view.page, daemon))
         twin_id = await run_in_threadpool(setup.create, daemon, (await _body(request)).get("space_id"))
+        changed(twin_id)
         return JSONResponse(await run_in_threadpool(view.detail, daemon, twin_id), status_code=201)
 
     async def twin(request: Request) -> Response:
@@ -110,6 +115,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             daemon.twins.row(twin_id)
             args = (engine(twin_id),) if with_engine else ()
             await run_in_threadpool(act, daemon, *args, twin_id, body)
+            changed(twin_id)
             return await detail(twin_id)
 
         return handler
@@ -131,6 +137,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     async def plain(request: Request, act: Callable[[Daemon, str], None]) -> Response:
         twin_id = request.path_params["id"]
         await run_in_threadpool(act, daemon, twin_id)
+        changed(twin_id)
         return await detail(twin_id)
 
     async def golive(request: Request) -> Response:

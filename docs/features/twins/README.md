@@ -42,7 +42,10 @@ reply, so the first-message split applies only to cold outreach.
 client, loopback with PKCE), Gmail and Notion are ported under `src/athena/connectors/`. Credentials
 live under the daemon's data dir, sealed by DPAPI or the keyring, probed before they are kept. Twin
 sends may go to any recipient (`send_for_twin`); every other write keeps the writes switch and the
-allow-list.
+allow-list. Slack, WhatsApp and Outlook are named kinds, not built
+([ADR 0084](../../adr/0084-chat-channels-are-named-before-built-and-events-resume.md)): their
+connector routes answer 501 and `GET /connectors` leaves them out. A window changing a twin
+publishes `twin_changed`.
 
 **The poller.** Started by the app's lifespan; it polls Gmail threads with an open mission and the
 task inbox every 5 minutes while the daemon runs. Off with `ATHENA_TWIN_POLL=0` and in tests.

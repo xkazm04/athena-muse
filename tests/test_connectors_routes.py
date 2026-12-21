@@ -134,8 +134,23 @@ def test_an_unknown_kind_is_a_404_on_every_route(client: TestClient) -> None:
         ("POST", "connector_disconnect"),
         ("POST", "connector_probe"),
     ):
-        r = client.request(method, contracts.ROUTES[key].format(kind="slack"), json={})
+        r = client.request(method, contracts.ROUTES[key].format(kind="myspace"), json={})
         assert r.status_code == 404 and r.json()["error"] == "unknown_ref", key
+
+
+def test_a_planned_kind_is_a_501_naming_the_channels_track_on_every_route(client: TestClient) -> None:
+    """ADR 0084: Slack, WhatsApp and Outlook are named in the contract before they are built."""
+    for kind in ("slack", "whatsapp", "outlook"):
+        for method, key in (
+            ("POST", "connector_connect"),
+            ("GET", "connector_flow"),
+            ("POST", "connector_disconnect"),
+            ("POST", "connector_probe"),
+        ):
+            r = client.request(method, contracts.ROUTES[key].format(kind=kind), json={})
+            assert r.status_code == 501 and r.json()["error"] == "not_built", (kind, key)
+            assert r.json()["reason"].startswith("Not built yet: the channels track builds")
+    assert [c["kind"] for c in client.get("/connectors").json()["connections"]] == ["gmail", "notion"]
 
 
 def test_the_routes_are_behind_the_token(client: TestClient) -> None:
