@@ -46,6 +46,11 @@ CREATE TABLE IF NOT EXISTS ledger (
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, surface TEXT NOT NULL, space_id TEXT NOT NULL,
   engine TEXT NOT NULL, model TEXT NOT NULL, input_tokens INTEGER, output_tokens INTEGER, cost_usd REAL,
   cost_estimated INTEGER NOT NULL, latency_ms INTEGER NOT NULL, ok INTEGER NOT NULL, error TEXT);
+CREATE INDEX IF NOT EXISTS ledger_space ON ledger (space_id, ts);
+CREATE TABLE IF NOT EXISTS spend_holds (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, usd REAL NOT NULL, surface TEXT NOT NULL, engine TEXT NOT NULL,
+  model TEXT NOT NULL, tag TEXT, created TEXT NOT NULL, reached TEXT);
+CREATE INDEX IF NOT EXISTS spend_holds_space ON spend_holds (space_id);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS page_reads (
   id INTEGER PRIMARY KEY AUTOINCREMENT, space_id TEXT NOT NULL, created TEXT NOT NULL,
@@ -191,6 +196,11 @@ AUDIT_TABLES = ("receipts", "operations")
 #: The space a `ledger` row is filed under once its project is erased (ADR 0058): each model call stays,
 #: so what was spent stays true, under no project and without its tag or error. Never a project's id.
 ERASED_SPACE = "erased"
+
+#: A project's model calls running now, each holding its estimate against the project's limits
+#: (ADR 0062): erased with the space, whose limits go with it. A call still running then files its
+#: ledger row under `ERASED_SPACE` when it ends.
+SPEND_TABLES = ("spend_holds",)
 
 #: A project's judged examples, the raw context of drafts still waiting for a judgement (ADR 0053) and
 #: its replays (ADR 0054): erased with the space.

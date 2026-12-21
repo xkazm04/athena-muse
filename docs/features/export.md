@@ -48,7 +48,8 @@ layout with its pins and empty patterns, with no figure, record, brief, memory o
   `cookie`, `credentials`, `sealed`...) is dropped and the manifest names where; a web address loses
   its user part and any query value so named.
 - Left out on purpose, said in the manifest: deleted memories in the trash, the ids of memories
-  deleted for good, her browser's page-read cache, a paired computer's app copies, and the files
+  deleted for good, her browser's page-read cache, a paired computer's app copies, the holds of model
+  calls running when the bundle was made (the ledger carries each call once it ends), and the files
   themselves (a project's files, a draft's folder, your own chores: copy those folders).
 
 ## How it works

@@ -81,7 +81,8 @@ and the stored choice is shown again.
 
   The probe reads the model's card (`GET /v1/models/{model}`) and spends no token. Its manifest's one
   host is `api.anthropic.com`, so `ANTHROPIC_BASE_URL` pointing elsewhere is refused. Calls are priced
-  in `engine/prices.py` as estimates (est.). An Anthropic key never makes it the engine on its own:
+  in `engine/prices.py` as estimates (est.); the input tokens its prompt cache served or wrote are
+  priced at their own rates (ADR 0062). An Anthropic key never makes it the engine on its own:
   it runs only when chosen in Settings or pinned by `ATHENA_ENGINE`.
 - **A project's own engine** (ADR 0032 as amended). `POST /spaces/{id}/engine` (`{engine, model?}`)
   gives a project its own engine and model, refused in the same words as a Settings choice that

@@ -1,5 +1,5 @@
-"""Spend limits before the call (ADR 0043): a project may cap what Athena spends in a month and in one
-turn, and every model call is estimated, checked and reserved before it is made.
+"""Spend limits before the call (ADR 0043, amended by ADR 0062): a project may cap what Athena spends in
+a month and in one turn, and every model call is estimated, checked and reserved before it is made.
 
 The rules, each a pure function here:
 
@@ -18,12 +18,19 @@ The rules, each a pure function here:
      UTC: the metered calls on the ledger, plus calls still running), or would pass the per-turn cap;
    - a cap is set and the model's rate is unknown, because a call that cannot be priced cannot be held
      to a limit.
-4. **Reserve, then reconcile.** A call's estimate is held while it runs, so two calls at once cannot
-   both pass the last of a cap. After the call:
-   - the ledger's row (the engine's own usage, priced) replaces the hold;
-   - a call that failed releases it;
-   - a metered call that reported no usage keeps its estimate as spent: it was paid for, and no
-     smaller figure is known.
+4. **Reserve, then record.** A call's estimate is held while it runs, so two calls at once cannot
+   both pass the last of a cap. The hold is a row (`spend_holds`), checked and written in one
+   transaction, so a restart neither loses it nor counts it twice (ADR 0062). Leaving the hold writes
+   the call's one ledger row and deletes the hold, together, however the call ended: answered,
+   failed, or left mid-stream when its reader went away. The row's cost is
+   - the engine's usage, priced (or the engine's own figure), when it reported usage;
+   - else, when the call reached the provider (a chunk or usage arrived, or it answered), its
+     estimate, labelled est. (`cost_estimated`): it was paid for, and no smaller figure is known;
+   - else none: a call that never reached the provider cost nothing.
+
+   What a project spent in a month is the sum of its metered rows that month, every row of them;
+   none of it lives only in memory. A hold the last run left (the app closed mid-call) becomes its
+   call's row at the next start (`Spend.recover`), stamped when the call was last heard from.
 5. **A turn** is a chat or design turn's model calls together (`Budget`, passed by the turn). Any other
    call is a turn of its own: a draft's step, the report's composition, a twin's line, a routine's
    read.
@@ -36,20 +43,26 @@ from __future__ import annotations
 
 import json
 import math
-import threading
-from collections.abc import Iterator
+import time
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypeVar
 
 from athena import clock
-from athena.contracts import SPEND_CAP_MAX, EngineId, SpendCaps, SpendView
+from athena.clock import mint, parse_iso
+from athena.contracts import SPEND_CAP_MAX, EngineId, LedgerRow, SpendCaps, SpendView, Surface
+from athena.engine import EngineError, Usage
 from athena.engine.manifest import MANIFESTS
 from athena.engine.prices import estimate
 from athena.errors import ApiError
+from athena.ledger import Ledger
+from athena.store import ERASED_SPACE
 
 if TYPE_CHECKING:
+    import sqlite3
+
     from athena.engine import Engine
     from athena.store import Store
 
@@ -61,6 +74,14 @@ CHARS_PER_TOKEN = 4
 OUTPUT_TOKENS = 8192
 _EPS = 1e-9
 _CAPS = {"month_usd": "spend_month_usd", "turn_usd": "spend_turn_usd"}
+#: The error on the row of a call whose reader went away before it finished (a window closed, a turn
+#: stopped). Its estimate is counted when it had reached the provider (ADR 0062).
+LEFT = "The reply was left before it finished"
+#: The error on the row a start writes for a call its last run left held (ADR 0062): one that had
+#: reached the provider (its estimate counted), and one that had not (nothing counted).
+CUT_OFF = "Athena stopped before this call ended"
+UNANSWERED = "Athena stopped before this call was answered"
+_T = TypeVar("_T")
 
 
 class SpendRefused(Exception):
@@ -144,29 +165,73 @@ def month_of(now: datetime) -> str:
     return now.astimezone(UTC).strftime("%Y-%m")
 
 
+def month_range(month: str) -> tuple[str, str]:
+    """A `YYYY-MM` month as the stamps it holds: from its first day (inclusive) to the next month's
+    (exclusive). Ledger stamps are UTC ISO 8601 (`clock.iso`), so they compare as text in time order,
+    and the range lets the ledger's index serve the month (ADR 0062)."""
+    year, mon = int(month[:4]), int(month[5:7])
+    after = f"{year + 1:04d}-01" if mon == 12 else f"{year:04d}-{mon + 1:02d}"
+    return f"{month}-01", f"{after}-01"
+
+
 @dataclass
 class Hold:
-    """One call's reservation. Set `cost_usd` to the call's priced cost (or leave None) and `ok` once the
-    call answered; leaving the `held` block reconciles."""
+    """One call's reservation, and what is known of the call so far. Pass the engine's answer through
+    `watch` (or each item of it to `see`), and call `failed` for an error that was not raised. Leaving
+    the `held` block writes the call's one ledger row and releases the hold: the call answered when
+    the block ended without an error. Then `cost_usd` is what the call counted (None: no figure) and
+    `row` is its ledger row."""
 
     space_id: str
-    month: str
     guessed: Guess
     turn: Budget | None
     held_usd: float
+    surface: Surface
+    engine: EngineId
+    cost_estimated: bool
+    tag: str | None = None
+    #: The hold's row in `spend_holds`; None when the call holds nothing (an engine not paid per call,
+    #: or an unlisted rate).
+    id: str | None = None
+    started: float = field(default_factory=time.monotonic)
+    #: A chunk or usage arrived: the call reached the provider, so it is paid for.
+    reached: bool = False
+    usage: Usage | None = None
+    error: str | None = None
     ok: bool = False
     cost_usd: float | None = None
+    row: LedgerRow | None = None
     _settled: bool = field(default=False, repr=False)
+    _reach: Callable[[Hold], None] | None = field(default=None, repr=False)
+
+    def see(self, item: object) -> None:
+        """One item of the engine's answer: the call reached the provider (said on its hold's row the
+        first time, so a restart knows), and a Usage is kept."""
+        if not self.reached:
+            self.reached = True
+            if self._reach is not None:
+                self._reach(self)
+        if isinstance(item, Usage):
+            self.usage = item
+
+    def watch(self, answer: Iterable[_T]) -> Iterator[_T]:
+        """The engine's answer, passed through `see`."""
+        for item in answer:
+            self.see(item)
+            yield item
+
+    def failed(self, reason: str) -> None:
+        """The call ended in an error that was not raised (an agent run reports it as a value)."""
+        self.error = reason
 
 
 class Spend:
-    """The project caps, what is spent against them, and the holds of the calls running now."""
+    """The project caps, what is spent against them, and the holds of the calls running now. Every
+    figure is read from the store: a new `Spend` on the same file reports the same."""
 
     def __init__(self, store: Store) -> None:
         self._store = store
-        self._lock = threading.Lock()
-        self._held: dict[str, float] = {}
-        self._unreported: dict[tuple[str, str], float] = {}
+        self._ledger = Ledger(store)
 
     # --- the caps -----------------------------------------------------------------------------------
 
@@ -218,22 +283,29 @@ class Spend:
     # --- what is spent ------------------------------------------------------------------------------
 
     def spent(self, space_id: str, month: str) -> float:
-        """The project's metered spend in `month` (est.): its priced ledger rows, plus calls that ran
-        with no usage reported (their estimate)."""
+        """The project's metered spend in `month` (est.): every metered ledger row of the month, failed
+        and abandoned calls too, priced from their usage or at their estimate (ADR 0062)."""
         metered = tuple(METERED)
         rows = self._store.query(
-            "SELECT COALESCE(SUM(cost_usd), 0) AS s FROM ledger WHERE space_id = ? AND ok = 1"
-            f" AND engine IN ({','.join('?' * len(metered))}) AND substr(ts, 1, 7) = ?",
-            (space_id, *metered, month),
+            "SELECT COALESCE(SUM(cost_usd), 0) AS s FROM ledger WHERE space_id = ? AND ts >= ? AND ts < ?"
+            f" AND engine IN ({','.join('?' * len(metered))})",
+            (space_id, *month_range(month), *metered),
         )
-        return float(rows[0]["s"]) + self._unreported.get((space_id, month), 0.0)
+        return float(rows[0]["s"])
+
+    def holding(self, space_id: str) -> float:
+        """What the project's calls running now hold (est.): every hold, whatever month it began in,
+        since each call's row lands in the month it ends."""
+        rows = self._store.query(
+            "SELECT COALESCE(SUM(usd), 0) AS s FROM spend_holds WHERE space_id = ?", (space_id,)
+        )
+        return float(rows[0]["s"])
 
     def view(self, space_id: str, now: datetime | None = None) -> SpendView:
         if not self._store.query("SELECT 1 FROM spaces WHERE id = ?", (space_id,)):
             raise ApiError("unknown_ref", "no such project")
         month = month_of(now or clock.now())
-        with self._lock:
-            held = self._held.get(space_id, 0.0)
+        held = self.holding(space_id)
         return {
             "space_id": space_id,
             "month": month,
@@ -253,50 +325,173 @@ class Spend:
         messages: list[dict[str, Any]],
         tools: list[dict[str, Any]],
         turn: Budget | None = None,
+        *,
+        surface: Surface,
+        tag: str | None = None,
     ) -> Iterator[Hold]:
         """Checks the call against the project's caps and holds its estimate while it runs, or raises
-        SpendRefused before anything is called. Leaving the block reconciles (see the module's rules)."""
+        SpendRefused before anything is called. Leaving the block writes the call's ledger row on
+        `surface` (with `tag`, what it was for) and releases the hold, together (the module's rules)."""
         guessed = guess(engine, messages, tools)
         month = month_of(clock.now())
-        caps = self.caps(space_id) if guessed.metered else {}
-        with self._lock:
-            reason = refusal(
-                caps,
-                guessed,
-                month_spent=(
-                    self.spent(space_id, month) + self._held.get(space_id, 0.0)
-                    if "month_usd" in caps
-                    else 0.0
-                ),
-                turn_spent=turn.spent_usd if turn is not None else 0.0,
-            )
-            if reason is not None:
-                raise SpendRefused(reason)
-            amount = guessed.cost_usd or 0.0
-            if amount:
-                self._held[space_id] = self._held.get(space_id, 0.0) + amount
-        hold = Hold(space_id, month, guessed, turn, amount)
+        amount = guessed.cost_usd or 0.0
+        hold_id = mint("hold_") if amount else None
+        if guessed.metered:
+            # The check and the hold are one transaction, so two calls at once (from this process or
+            # another on the same file) cannot both take the last of a limit. Nothing is held open
+            # across the call itself.
+            with self._store.tx() as db:
+                caps = self.caps(space_id)
+                reason = refusal(
+                    caps,
+                    guessed,
+                    month_spent=(
+                        self.spent(space_id, month) + self.holding(space_id) if "month_usd" in caps else 0.0
+                    ),
+                    turn_spent=turn.spent_usd if turn is not None else 0.0,
+                )
+                if reason is not None:
+                    raise SpendRefused(reason)
+                if hold_id is not None:
+                    db.execute(
+                        "INSERT INTO spend_holds(id, space_id, usd, surface, engine, model, tag, created)"
+                        " VALUES (?,?,?,?,?,?,?,?)",
+                        (
+                            hold_id,
+                            space_id,
+                            amount,
+                            surface,
+                            engine.id,
+                            engine.model,
+                            tag,
+                            clock.iso(clock.now()),
+                        ),
+                    )
+        hold = Hold(
+            space_id,
+            guessed,
+            turn,
+            amount,
+            surface,
+            engine.id,
+            engine.cost_estimated,
+            tag=tag,
+            id=hold_id,
+            _reach=self._reached if hold_id is not None else None,
+        )
         try:
             yield hold
+            hold.ok = hold.error is None
+        except GeneratorExit:  # the reader went away mid-stream: the row is still written
+            hold.error = hold.error or LEFT
+            raise
+        except EngineError as e:
+            hold.error = e.reason
+            raise
+        except BaseException as e:
+            hold.error = hold.error or f"The call stopped ({type(e).__name__})"
+            raise
         finally:
             self._settle(hold)
 
+    def _reached(self, hold: Hold) -> None:
+        """The call's first chunk or usage: kept on its hold, so a start after a crash counts it."""
+        self._store.run(
+            "UPDATE spend_holds SET reached = ? WHERE id = ? AND reached IS NULL",
+            (clock.iso(clock.now()), hold.id),
+        )
+
+    def _filed(self, db: sqlite3.Connection, space_id: str) -> str:
+        """Where a call's row is filed: its project, or `ERASED_SPACE` once the project was erased
+        (ADR 0058), so an erased project's id is in no row."""
+        if space_id and db.execute("SELECT 1 FROM spaces WHERE id = ?", (space_id,)).fetchone() is None:
+            return ERASED_SPACE
+        return space_id
+
     def _settle(self, hold: Hold) -> None:
+        """Writes the call's one ledger row and deletes its hold, in one transaction (rule 4)."""
         if hold._settled:
             return
         hold._settled = True
-        spent = hold.cost_usd
-        if hold.ok and spent is None and hold.guessed.metered and hold.guessed.cost_usd is not None:
-            spent = hold.guessed.cost_usd  # paid for, and no smaller figure is known
-            key = (hold.space_id, hold.month)
-            with self._lock:
-                self._unreported[key] = self._unreported.get(key, 0.0) + spent
-        with self._lock:
-            if hold.held_usd:
-                left = self._held.get(hold.space_id, 0.0) - hold.held_usd
-                if left > _EPS:
-                    self._held[hold.space_id] = left
-                else:
-                    self._held.pop(hold.space_id, None)
-        if hold.ok and hold.turn is not None and spent is not None and hold.guessed.metered:
-            hold.turn.spent_usd += spent
+        cost = _cost(hold)
+        with self._store.tx() as db:
+            space_id = self._filed(db, hold.space_id)
+            recovered = False
+            if hold.id is not None:
+                deleted = db.execute("DELETE FROM spend_holds WHERE id = ?", (hold.id,)).rowcount
+                # A hold already gone while its project stands was settled by a later start
+                # (`recover`), which wrote this call's row: it is never written twice. Erasing the
+                # project deletes its holds too, and then the row is written, filed as erased.
+                recovered = not deleted and space_id == hold.space_id
+            if not recovered:
+                hold.row = self._write(hold, space_id, cost)
+        hold.cost_usd = cost
+        if hold.turn is not None and cost is not None and hold.guessed.metered:
+            hold.turn.spent_usd += cost
+
+    def _write(self, hold: Hold, space_id: str, cost: float | None) -> LedgerRow:
+        return self._ledger.record(
+            surface=hold.surface,
+            space_id=space_id,
+            engine=hold.engine,
+            model=hold.guessed.model,
+            latency_ms=int((time.monotonic() - hold.started) * 1000),
+            ok=hold.ok,
+            input_tokens=hold.usage.input_tokens if hold.usage is not None else None,
+            output_tokens=hold.usage.output_tokens if hold.usage is not None else None,
+            cost_usd=cost,
+            # the estimate stands in for usage never reported: an estimate, whatever the engine
+            cost_estimated=hold.cost_estimated or (cost is not None and hold.usage is None),
+            error=hold.error,
+            tag=hold.tag,
+            at=clock.iso(clock.now()),
+        )
+
+    def recover(self) -> int:
+        """At start, before any call (`Daemon.open`): each hold the last run left behind (the app closed
+        in the middle of a call) becomes that call's ledger row and goes, in one transaction. A call that
+        had reached the provider counts its estimate (est.), stamped when its first chunk came; one that
+        had not counts nothing. Answers how many there were (ADR 0062)."""
+        with self._store.tx() as db:
+            left = db.execute("SELECT * FROM spend_holds ORDER BY created, id").fetchall()
+            for r in left:
+                reached = r["reached"] is not None
+                began, heard = parse_iso(r["created"]), parse_iso(r["reached"] or "")
+                self._ledger.record(
+                    surface=r["surface"],
+                    space_id=self._filed(db, r["space_id"]),
+                    engine=r["engine"],
+                    model=r["model"],
+                    # how long it ran before its first chunk: the last moment it was heard from
+                    latency_ms=int((heard - began).total_seconds() * 1000) if began and heard else 0,
+                    ok=False,
+                    cost_usd=float(r["usd"]) if reached else None,
+                    cost_estimated=reached,
+                    error=CUT_OFF if reached else UNANSWERED,
+                    tag=r["tag"],
+                    at=r["reached"] or r["created"],
+                )
+                db.execute("DELETE FROM spend_holds WHERE id = ?", (r["id"],))
+        return len(left)
+
+
+def _cost(hold: Hold) -> float | None:
+    """What a call counts: its usage priced (or the engine's own figure); else its estimate once it
+    reached the provider on a metered engine; else nothing (ADR 0062)."""
+    usage = hold.usage
+    if usage is not None:
+        if usage.cost_usd is not None:
+            return usage.cost_usd
+        # A plan-billed engine (Muse Code) is never priced from the list: no figure is not $0.
+        if not hold.cost_estimated:
+            return None
+        return estimate(
+            hold.guessed.model,
+            usage.input_tokens,
+            usage.output_tokens,
+            cache_read=usage.cache_read_tokens,
+            cache_write=usage.cache_write_tokens,
+        )
+    if (hold.ok or hold.reached) and hold.guessed.metered:
+        return hold.guessed.cost_usd  # paid for, and no smaller figure is known
+    return None

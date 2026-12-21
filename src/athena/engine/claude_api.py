@@ -107,11 +107,17 @@ def tool_spec(spec: dict[str, Any]) -> dict[str, Any]:
 
 
 def _input_tokens(usage: dict[str, Any]) -> int:
-    """Every input token the call read, cached or not (priced at the input rate: an estimate)."""
+    """Every input token the call read, cached or not (its cached parts: `_cached`)."""
     return sum(
         int(usage.get(k) or 0)
         for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
     )
+
+
+def _cached(usage: dict[str, Any]) -> tuple[int, int]:
+    """The input tokens the prompt cache served and wrote, as the API counts them (0 when it does not
+    say): priced at their own rates (ADR 0062)."""
+    return int(usage.get("cache_read_input_tokens") or 0), int(usage.get("cache_creation_input_tokens") or 0)
 
 
 def _retriable(status: int) -> bool:
@@ -147,7 +153,10 @@ def _known_usage(usage: Any) -> Usage | None:
     """The usage of an unstreamed reply, when it says both counts; None (unknown) otherwise."""
     if not isinstance(usage, dict) or usage.get("input_tokens") is None or usage.get("output_tokens") is None:
         return None
-    return Usage(_input_tokens(usage), int(usage["output_tokens"]))
+    read, wrote = _cached(usage)
+    return Usage(
+        _input_tokens(usage), int(usage["output_tokens"]), cache_read_tokens=read, cache_write_tokens=wrote
+    )
 
 
 def _events(resp: httpx.Response) -> Iterator[tuple[str, dict[str, Any]]]:
@@ -378,6 +387,7 @@ class ClaudeApiEngine:
         # one comes with `message_delta`.
         input_tokens: int | None = None
         output_tokens: int | None = None
+        read = wrote = 0  # of the input, what the prompt cache served and wrote (counts are cumulative)
         stop = ""
         finished = False
         for kind, data in _events(resp):
@@ -385,6 +395,7 @@ class ClaudeApiEngine:
                 usage = (data.get("message") or {}).get("usage") or {}
                 if usage.get("input_tokens") is not None:
                     input_tokens = _input_tokens(usage)
+                    read, wrote = _cached(usage)
             elif kind == "content_block_start":
                 blocks[int(data.get("index") or 0)] = dict(data.get("content_block") or {})
             elif kind == "content_block_delta":
@@ -416,6 +427,8 @@ class ClaudeApiEngine:
                     output_tokens = int(usage["output_tokens"])
                 if usage.get("input_tokens") is not None:
                     input_tokens = max(input_tokens or 0, _input_tokens(usage))
+                    cached = _cached(usage)
+                    read, wrote = max(read, cached[0]), max(wrote, cached[1])
             elif kind == "message_stop":
                 finished = True
                 break
@@ -423,7 +436,11 @@ class ClaudeApiEngine:
                 raise self._stream_error(data.get("error"))
         if not finished:
             raise EngineError("Anthropic's answer was cut off before it finished")
-        known = None if input_tokens is None or output_tokens is None else Usage(input_tokens, output_tokens)
+        known = (
+            None
+            if input_tokens is None or output_tokens is None
+            else Usage(input_tokens, output_tokens, cache_read_tokens=read, cache_write_tokens=wrote)
+        )
         yield from self._close([blocks[i] for i in sorted(blocks)], stop, known)
 
     def _whole(self, data: Any) -> Iterator[TextDelta | ToolCall | Usage]:

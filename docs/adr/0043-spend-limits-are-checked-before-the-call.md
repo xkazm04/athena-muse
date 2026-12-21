@@ -1,6 +1,11 @@
 # 0043 - Spend limits are checked before the call, not counted after it
 
-Status: accepted
+Status: accepted; amended 2026-12-21 by [0062](0062-spend-survives.md): every call that reached the provider
+writes a ledger row in the hold's `finally`, failed and abandoned ones too, at its usage or else its
+estimate (est.), so a call without usage is kept on the ledger, not in memory (§5); a hold is a row
+checked and written in one transaction, and a hold a restart finds becomes its call's row (§5); a
+reported cache read or write is priced at its own rate (§2's rate); and a month's spend is read through
+the ledger's `(space_id, ts)` index as a range of UTC stamps
 Date: 2026-12-21
 
 ## Context

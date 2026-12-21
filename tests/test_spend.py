@@ -200,18 +200,20 @@ def test_a_metered_call_with_no_usage_keeps_its_estimate_and_a_failed_one_releas
     assert daemon.spend.view(space)["spent_usd"] == 0
     list(run_turn(daemon, Metered(usage=None), "Hi", space))  # type: ignore[arg-type]
     row = daemon.ledger.page(1)["rows"][0]
-    assert "cost_usd" not in row  # the ledger never guesses
-    assert daemon.spend.view(space)["spent_usd"] == pytest.approx(0.425, abs=0.01)  # the cap does
+    # ADR 0062: the row carries the estimate, labelled est., with no tokens it never knew
+    assert row["cost_usd"] == pytest.approx(0.425, abs=0.01) and row["cost_estimated"] is True
+    assert "input_tokens" not in row
+    assert daemon.spend.view(space)["spent_usd"] == pytest.approx(row["cost_usd"])
 
 
 def test_a_running_call_holds_its_estimate_against_a_second(daemon: Daemon) -> None:
     space = studio(daemon, month_usd=0.6)
     messages = [{"role": "user", "content": "hi"}]
-    with daemon.spend.held(Metered(), space, messages, []) as first:  # type: ignore[arg-type]
+    with daemon.spend.held(Metered(), space, messages, [], surface="turn") as first:  # type: ignore[arg-type]
         assert daemon.spend.view(space)["held_usd"] == pytest.approx(first.held_usd)
         with (
             pytest.raises(SpendRefused, match="monthly limit"),
-            daemon.spend.held(Metered(), space, messages, []),  # type: ignore[arg-type]
+            daemon.spend.held(Metered(), space, messages, [], surface="turn"),  # type: ignore[arg-type]
         ):
             pass
     assert daemon.spend.view(space)["held_usd"] == 0
