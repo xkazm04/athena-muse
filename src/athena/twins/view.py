@@ -28,7 +28,7 @@ from athena.contracts import (
     TwinSummary,
     TwinWeek,
 )
-from athena.twins import catalogue, grants, preview, style, web
+from athena.twins import catalogue, grants, preview, rules, style, web
 from athena.twins.rubric import coverage, piece, readiness, ready
 from athena.twins.store import Twins
 
@@ -93,6 +93,9 @@ def channels(daemon: Daemon, twin_id: str) -> list[TwinChannel]:
                 channel["grant"] = grant
         if row.get("scope"):
             channel["scope"] = row["scope"]
+        kept = rules.stored(row)
+        if kept:  # who and what it may handle alone (ADR 0047)
+            channel["rules"] = kept
         said = health(row.get("last_at", ""), now)
         if said is not None:
             channel["health"] = cast("Any", said)

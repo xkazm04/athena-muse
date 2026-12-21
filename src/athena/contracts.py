@@ -324,6 +324,9 @@ ChannelHealth = Literal["active", "quiet", "stale"]  # omitted on a channel that
 MissionState = Literal["open", "resolved", "handed_back"]
 SendDecision = Literal["sent_alone", "waits"]
 #: `auto_expired` / `auto_used_up`: the person's signed limit on sending alone ended (ADR 0036).
+#: `your_topic` / `recipient` / `off_topic`: the channel's rules on who and what (ADR 0047): a topic
+#: that always goes to the person came up, the address is not one it may write to alone, or none of
+#: the topics it may handle alone came up.
 WaitReason = Literal[
     "review",
     "assist",
@@ -334,6 +337,9 @@ WaitReason = Literal[
     "web_channel",
     "auto_expired",
     "auto_used_up",
+    "your_topic",
+    "recipient",
+    "off_topic",
 ]
 TwinMark = Literal["me", "edited", "not_me"]
 ChoreKind = Literal["outcome", "inbox", "test", "channel"]
@@ -357,6 +363,10 @@ AUTO_HOURS_DEFAULT = 24
 AUTO_HOURS_MAX = 168
 AUTO_SENDS_DEFAULT = 10
 AUTO_SENDS_MAX = 50
+#: Rules on who and what (ADR 0047): rules on one channel (its own and one per thread), and the
+#: addresses or topics on one side of one rule.
+TWIN_RULES_MAX = 20
+RULE_ITEMS_MAX = 20
 POLL_SECONDS_DEFAULT = 300  # Gmail threads with an open mission, while the daemon runs
 THREADS_MAX = 20  # recent Gmail conversations the new entry slip offers
 SNIPPET_MAX = 200  # characters of a conversation's last message the slip shows
@@ -1646,6 +1656,17 @@ class AutoGrant(TypedDict):
     left: int  # how many are left
 
 
+class TwinRule(TypedDict):
+    """Who and what a twin may handle alone on its Gmail (ADR 0047), in every conversation or in one.
+    A draft goes alone only when every rule that holds there lets it: a thread's rule narrows the
+    channel's, never widens it. A side left out leaves that side open."""
+
+    thread: NotRequired[str]  # the Gmail thread it holds in; omitted on the rule for every conversation
+    to: NotRequired[list[str]]  # the addresses (ann@x.com) or domains (@x.com) it may write to alone
+    topics: NotRequired[list[str]]  # the topics it may handle alone: one of them must come up
+    ask: NotRequired[list[str]]  # the topics that always go to the person, whatever the level
+
+
 class TwinChannel(TypedDict):
     kind: ChannelKind
     account: str
@@ -1654,6 +1675,7 @@ class TwinChannel(TypedDict):
     bar: int  # BAR_MIN..BAR_MAX; kept on every level, it only matters where a level is Auto
     split: NotRequired[AutonomySplit]  # when set, it decides the level per kind of message
     grant: NotRequired[AutoGrant]  # while a level is Auto: its signed limit (ADR 0036)
+    rules: NotRequired[list[TwinRule]]  # who and what it may handle alone (ADR 0047), the channel's first
     scope: NotRequired[str]  # what it may touch there, in plain words ("practice page only")
     health: NotRequired[ChannelHealth]  # computed from last_at
     last_at: NotRequired[str]
@@ -1920,6 +1942,17 @@ class AutonomyBody(TypedDict):
     split: NotRequired[AutonomySplit]
     hours: NotRequired[int]  # with Auto: how long it holds, 1..AUTO_HOURS_MAX (AUTO_HOURS_DEFAULT)
     sends: NotRequired[int]  # with Auto: how many it may send alone, 1..AUTO_SENDS_MAX (AUTO_SENDS_DEFAULT)
+
+
+class TwinRuleBody(TypedDict):
+    """POST /twins/{id}/rules: sets the rule on who and what for the channel, or for one thread of it
+    (replacing the one there); a rule with every side empty is removed. Gmail only (ADR 0047)."""
+
+    channel: ChannelKind
+    thread: NotRequired[str]
+    to: NotRequired[list[str]]
+    topics: NotRequired[list[str]]
+    ask: NotRequired[list[str]]
 
 
 class MemoryBody(TypedDict):
@@ -2486,6 +2519,7 @@ ROUTES = {
     "twin_pages": "/twins/{id}/pages",
     "twin_chores": "/twins/{id}/chores",
     "twin_autonomy": "/twins/{id}/autonomy",
+    "twin_rules": "/twins/{id}/rules",
     "twin_memory": "/twins/{id}/memory",
     "twin_rehearse": "/twins/{id}/rehearse",
     "twin_mark": "/twins/{id}/rehearse/mark",

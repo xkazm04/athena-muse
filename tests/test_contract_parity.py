@@ -37,6 +37,7 @@ def test_caps_match() -> None:
     twins = ("TWINS_MAX", "SAMPLES_MAX", "BAR_MIN", "BAR_MAX", "BAR_DEFAULT", "RISKS_MAX")
     twins += ("POLL_SECONDS_DEFAULT", "DIAL_MIN", "DIAL_MAX", "THREADS_MAX", "SNIPPET_MAX", "GOALS_MAX")
     twins += ("AUTO_HOURS_DEFAULT", "AUTO_HOURS_MAX", "AUTO_SENDS_DEFAULT", "AUTO_SENDS_MAX")
+    twins += ("TWIN_RULES_MAX", "RULE_ITEMS_MAX")
     for cap in (
         "NAME_MAX",
         "BRIEF_MAX",
@@ -174,7 +175,7 @@ def test_twin_shapes_match() -> None:
     # Every key of every twin shape is on both sides, and optional on one side exactly when it is on
     # the other: an absent value is an omitted key (never null) on both.
     shapes = ("Piece", "StyleDial", "Sample", "NotionPage", "ChorePreset", "MemoryFact", "AutonomySplit")
-    shapes += ("AutoGrant",)
+    shapes += ("AutoGrant", "TwinRule")
     shapes += ("TwinChannel", "MissionBeat", "MissionTurn", "TwinFiled", "Mission", "TwinDraft", "TwinWeek")
     shapes += ("TwinSummary", "TwinAsk", "TwinDetail", "TwinStats", "PieceOp", "Connection")
     shapes += ("ConnectFlow", "TwinPreview", "TaskInbox", "ThreadSummary")
@@ -188,7 +189,7 @@ def test_twin_shapes_match() -> None:
         "ChoresBody",
     )
     bodies += ("AutonomyBody", "MemoryBody", "RehearseBody", "MarkBody", "NewMissionBody", "ConnectBody")
-    bodies += ("DecisionEdit", "DecisionBody", "GoalsBody")
+    bodies += ("DecisionEdit", "DecisionBody", "GoalsBody", "TwinRuleBody")
     for name in (*shapes, "TwinPage", "ConnectionList", *bodies):
         assert _ts_interface_keys(name) == _py_keys(name), name
 

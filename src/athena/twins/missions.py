@@ -402,7 +402,14 @@ def _answer(
     channel = channel_of(daemon, twin_id, "gmail")
     live = twins.row(twin_id)["state"] == "live"
     now = clock_now()
-    facts = DraftFacts(kind=kind, confidence=confidence, risks=tuple(risks))
+    facts = DraftFacts(
+        kind=kind,
+        confidence=confidence,
+        risks=tuple(risks),
+        to=mission["_to"],
+        thread=mission.get("thread", ""),
+        said=(text, their_last),
+    )
     ruling = decide(channel, facts, twin_live=live, now=now)
     if ruling.decision == "sent_alone":  # one send of the signed limit, checked again as it is spent
         ended = grants.take(daemon, twin_id, "gmail", now)
@@ -514,20 +521,27 @@ def _reconcile(
         return None
     kind = turn.get("kind", "reply")
     channel = grants.unspent(channel_of(daemon, twin_id, "gmail"))  # its first try spent its send
+    last = messages[-1] if messages else None
+    theirs = last is not None and not is_mine(last, account_of(daemon))
+    their_last = own_words(last.text) if last is not None and theirs else ""
     ruling = decide(
         channel,
-        DraftFacts(kind=kind, confidence=turn.get("confidence", 0), risks=tuple(turn.get("risks", []))),
+        DraftFacts(
+            kind=kind,
+            confidence=turn.get("confidence", 0),
+            risks=tuple(turn.get("risks", [])),
+            to=mission["_to"],
+            thread=mission.get("thread", ""),
+            said=(turn["text"].removesuffix(_DISCLOSED), their_last),  # its words, not the fixed line
+        ),
         twin_live=daemon.twins.row(twin_id)["state"] == "live",
         now=clock_now(),
     )
-    last = messages[-1] if messages else None
     if ruling.decision == "waits":
         mission.pop("_pending")
         turn["decision"] = "waits"
         if ruling.reason is not None:
             turn["reason"] = ruling.reason
-        theirs = last is not None and not is_mine(last, account_of(daemon))
-        their_last = own_words(last.text) if last is not None and theirs else ""
         held = {"key": key, "sha": digest(turn["text"]), "text": turn["text"], "at": now_iso()}
         card = _hold(daemon, twin_id, space_id, mission, turn, ruling, their_last, messages, held)
         turn["draft"] = card["args"]["draft"]

@@ -330,7 +330,10 @@ export type WaitReason =
   | "paused"
   | "web_channel"
   | "auto_expired"
-  | "auto_used_up";
+  | "auto_used_up"
+  | "your_topic"
+  | "recipient"
+  | "off_topic";
 export type TwinMark = "me" | "edited" | "not_me";
 export type ChoreKind = "outcome" | "inbox" | "test" | "channel";
 export type DialSource = "learned" | "preset" | "you";
@@ -357,6 +360,10 @@ export const AUTO_HOURS_DEFAULT = 24;
 export const AUTO_HOURS_MAX = 168;
 export const AUTO_SENDS_DEFAULT = 10;
 export const AUTO_SENDS_MAX = 50;
+/** Rules on who and what (ADR 0047): rules on one channel (its own and one per thread). */
+export const TWIN_RULES_MAX = 20;
+/** The addresses or topics on one side of one rule. */
+export const RULE_ITEMS_MAX = 20;
 /** Gmail threads with an open mission are read this often while the daemon runs. */
 export const POLL_SECONDS_DEFAULT = 300;
 /** Recent Gmail conversations the new entry slip offers. */
@@ -1496,6 +1503,22 @@ export interface AutoGrant {
   left: number;
 }
 
+/**
+ * Who and what a twin may handle alone on its Gmail (ADR 0047), in every conversation or in one. A
+ * draft goes alone only when every rule that holds there lets it: a thread's rule narrows the
+ * channel's, never widens it. A side left out leaves that side open.
+ */
+export interface TwinRule {
+  /** The Gmail thread it holds in; omitted on the rule for every conversation. */
+  thread?: string;
+  /** The addresses (ann@x.com) or domains (@x.com) it may write to alone. */
+  to?: string[];
+  /** The topics it may handle alone: one of them must come up. */
+  topics?: string[];
+  /** The topics that always go to the person, whatever the level. */
+  ask?: string[];
+}
+
 export interface TwinChannel {
   kind: ChannelKind;
   account: string;
@@ -1507,6 +1530,8 @@ export interface TwinChannel {
   split?: AutonomySplit;
   /** While a level is Auto: its signed limit (ADR 0036). */
   grant?: AutoGrant;
+  /** Who and what it may handle alone (ADR 0047), the channel's own rule first. */
+  rules?: TwinRule[];
   /** What it may touch there, in plain words ("practice page only"). */
   scope?: string;
   /** Computed from last_at. */
@@ -1801,6 +1826,18 @@ export interface ChoresBody {
   ids: string[];
   /** With `task-inbox`: the picked Notion page it reads. */
   inbox?: string;
+}
+
+/**
+ * POST /twins/{id}/rules: sets the rule on who and what for the channel, or for one thread of it
+ * (replacing the one there); a rule with every side empty is removed. Gmail only (ADR 0047).
+ */
+export interface TwinRuleBody {
+  channel: ChannelKind;
+  thread?: string;
+  to?: string[];
+  topics?: string[];
+  ask?: string[];
 }
 
 export interface AutonomyBody {
@@ -2319,6 +2356,7 @@ export const ROUTES = {
   twin_pages: "/twins/{id}/pages",
   twin_chores: "/twins/{id}/chores",
   twin_autonomy: "/twins/{id}/autonomy",
+  twin_rules: "/twins/{id}/rules",
   twin_memory: "/twins/{id}/memory",
   twin_rehearse: "/twins/{id}/rehearse",
   twin_mark: "/twins/{id}/rehearse/mark",

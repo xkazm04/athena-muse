@@ -122,6 +122,9 @@ export const WAIT: Record<WaitReason, string> = {
   web_channel: "Sent through her browser: always yours to sign",
   auto_expired: "Its time to send alone is over: set Auto again",
   auto_used_up: "It sent as many alone as you allowed: set Auto again",
+  your_topic: "A topic you keep for yourself came up",
+  recipient: "Not someone its rules let it write to alone",
+  off_topic: "Not one of the topics it may handle alone",
 };
 
 export const RULE =

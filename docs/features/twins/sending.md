@@ -83,3 +83,30 @@ message and an injected judgement).
 **Open:** the web channels' drafts (always held, `web_channel`) do not list their claim lines yet.
 Claims are read by patterns, in English; another language's amounts, promises and dates are a table
 row each.
+
+## Rules on who and what (ADR 0047)
+
+[ADR 0047](../../adr/0047-a-twin-has-rules-on-who-and-what-it-handles-alone.md). Code:
+`src/athena/twins/rules.py` (setting them), `src/athena/twins/decide.py` (`outside`, `mentions`,
+`addressed`, `holding`; pure), read in `src/athena/twins/missions.py` and `rehearse.py`.
+
+- **Rules on the Gmail channel**, each with up to three lists: `to` (addresses or `@domains` it may
+  write to alone), `topics` (it may handle alone; one must come up) and `ask` (always go to the
+  person). The channel's own rule holds in every conversation; a rule with `thread` holds in that
+  thread as well, so it narrows the channel's, never widens it. `POST /twins/{id}/rules
+  {channel: "gmail", thread?, to?, topics?, ask?}` replaces the rule there; all sides empty removes
+  it. At most 20 rules, 20 items a side.
+- **Read by `decide`** after the level and the signed limit, before the risk list and the bar:
+  `your_topic`, then `recipient`, then `off_topic`. A topic comes up when each of its words (filler
+  aside) is a word of the draft or of their message, in any order, as it is or with s, es, d, ed,
+  ing. An address matches exactly; a domain matches exactly (a subdomain is another domain).
+- **Only sending alone is ruled.** A signed draft is the person's. The rehearsal reads the topics,
+  never a recipient. A retried send is ruled by the rules as they are then.
+
+Tests: `tests/test_twin_rules.py` (the tables, the route, a mission's reply held or sent by each kind
+of rule, a retried send held by a rule set since).
+
+**Open:** no window sets the rules yet (the twin page shows the three reasons). Notion notes and the
+web channels have none: Notion writes to the person's own pages, a web channel's message always
+waits. A connection per account (several Gmail addresses, each with its own rules) is out of scope.
+Topics are words: "shipped" is not a plain ending of "ship", so the person names that form too.

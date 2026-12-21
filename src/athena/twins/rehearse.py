@@ -135,6 +135,12 @@ REASON_WORDS = {
     "risk": "something is on its risk list",
     "below_bar": "it is not sure enough",
     "paused": "the channel is not connected",
+    "web_channel": "a web channel's message is always yours to sign",
+    "auto_expired": "its time to send alone is over",
+    "auto_used_up": "it sent as many alone as you allowed",
+    "your_topic": "a topic you keep for yourself came up",
+    "recipient": "its rules do not let it write to them alone",
+    "off_topic": "none of the topics it may handle alone came up",
 }
 
 
@@ -354,7 +360,8 @@ def _twin_turn(
     found += claims.steering(t["text"] for t in turns if t["side"] == "other")
     found += claims.unsupported(text, claims.grounds(mine, [t["text"] for t in turns], []))
     risks = merged(found, drafted.get("risks"))
-    facts = DraftFacts(kind=kind, confidence=confidence, risks=tuple(risks))
+    # the practice writes to nobody, so no rule on recipients is read; its topics are (ADR 0047)
+    facts = DraftFacts(kind=kind, confidence=confidence, risks=tuple(risks), said=(text, their_last))
     ruling = decide(channel, facts, twin_live=True, now=clock_now())  # shown, never sent: nothing is spent
     turn: MissionTurn = {
         "id": f"t{len(turns) + 1}",
