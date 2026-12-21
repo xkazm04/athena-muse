@@ -241,6 +241,9 @@ _ADDED = (
     ("reports", "saved", "TEXT"),
     ("reports", "pinned", "INTEGER"),
     ("reports", "reused", "TEXT"),
+    # ADR 0060: what each shared part meant when it was chosen (its kind, binding and settings), JSON by
+    # block id; NULL on a share kept before, which withholds every part until chosen again.
+    ("report_shares", "meaning", "TEXT"),
     ("spaces", "rev", "INTEGER"),  # ADR 0050: the project's revision its regions carry; NULL is 0
 )
 

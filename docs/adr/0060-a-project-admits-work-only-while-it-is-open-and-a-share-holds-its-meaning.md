@@ -19,6 +19,13 @@ The council review of 21 Dec found that a closed or erased project left some doo
 - **A cleanup that could be lost.** The cleanup on close (ADR 0049) ran after the phase was
   committed, as a separate step. If it was cut off, nothing finished it: closing again changed
   nothing, and a restart did not look.
+- **A share that changed its meaning.** The person's choice of what an outside host sees of the
+  report kept block ids and field names. A count shared under one id and recomposed as a list of
+  record titles under the same id reached the host as the list, with no new decision. A plain lease
+  whose share was empty still read raw records through `record_list`: the share narrows only
+  `show_report`, and a plain lease has every tool the project offers.
+- **The wrong unit.** A figure in the report an outside host read carried the part's own unit word,
+  so a USD reading showed as EUR when the part's settings said EUR.
 
 ## Decision
 
@@ -35,6 +42,7 @@ The council review of 21 Dec found that a closed or erased project left some doo
      preview);
    - a report's composition, asked for or triggered by a change in its records;
    - an outside host's lease and an agent connecting.
+
    Reading what a project keeps, exporting it, correcting it, pausing its twin and erasing it never
    pass this check: they stay open on a closed project.
 3. **The closed phase is the cleanup's record.** The cleanup stops only what still runs, so it can
@@ -44,6 +52,21 @@ The council review of 21 Dec found that a closed or erased project left some doo
    answers `retention` with what it stopped; one that found nothing left answers the summary alone,
    as before. A project whose cleanup fails at startup is logged and tried again at the next start;
    it never keeps the daemon from starting.
+4. **A share holds its meaning.**
+   - Each chosen part is kept with what it meant when it was chosen (`report_shares.meaning`): its
+     kind, its binding and its settings (the fields its rows show, its stages and sides, its limit,
+     bins and unit). Its title and width are words and layout, not meaning.
+   - The comparison is made at every read, so a recompose, an edit, a rollback or a reused layout
+     is covered. A part whose meaning changed under its id is withheld from the host, and from the
+     app's page about it, until the person chooses it again. `HostShare.changed` lists such parts.
+   - A share kept before meanings were kept withholds every part until it is chosen again.
+5. **A report-only lease.** `POST /mcp/lease` takes `scope`: `project` (the default, as before) or
+   `report`. A `report` lease is offered `show_report` alone, narrowed by the share, and is refused
+   in a project that keeps no report. `McpLease` and `PlainLease` carry the scope. An agent's lease
+   is unchanged.
+6. **A figure carries the unit its records hold.** The part's own unit word stands in only where the
+   records hold none, as on a count. This holds for `show_report`, the app's page about it and the
+   report parts in her replies, which read figures the same way.
 
 ## Consequences
 
@@ -55,3 +78,9 @@ The council review of 21 Dec found that a closed or erased project left some doo
   narrows that window to the dispatch itself, and it does not close it.
 - No new column records a pending cleanup: a cut-off cleanup is found by running it again. Startup
   reads one row per closed project, plus its routines and its twin.
+- A recompose that changes a shared part's settings (a longer list, another unit word) withholds it
+  until the person chooses again. This fails closed: the host sees less, never more.
+- A `project` lease still reaches the project's records through its other tools. A host meant to
+  see only the report is given a `report` lease.
+- Wire: `LeaseScope`, `McpLeaseAsk.scope?`, `McpLease.scope`, `PlainLease.scope`,
+  `HostShare.changed`. Store: one added column, `report_shares.meaning`.

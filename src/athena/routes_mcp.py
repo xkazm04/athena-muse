@@ -1,20 +1,22 @@
 """Routes of Athena's MCP server (ADR 0015): `POST /mcp` behind a lease, `POST /mcp/lease` behind the
 daemon's token, and a project's live plain leases, listed and revoked behind it too (a revoked lease's
-next call is refused). The protocol is in contracts.py and mcp.py."""
+next call is refused). A plain lease reaches the project's tools, or with `scope: report` the report
+tools alone (ADR 0060). The protocol is in contracts.py and mcp.py."""
 
 from __future__ import annotations
 
 import hmac
 import json
+from typing import cast
 
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
-from athena import admission, mcp
+from athena import admission, mcp, mcp_views
 from athena.app import Daemon
-from athena.contracts import ROUTES, McpLease, PlainLease, PlainLeaseList
+from athena.contracts import ROUTES, LeaseScope, McpLease, PlainLease, PlainLeaseList
 from athena.errors import ApiError
 
 #: The route that checks its own bearer (a lease), not the daemon's token.
@@ -52,9 +54,17 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         if not isinstance(space_id, str) or not daemon.spaces.exists(space_id):
             raise ApiError("unknown_ref", "name a project the lease is for")
         admission.admit(daemon, space_id, "no outside client can be given access to it")
+        asked = data.get("scope", "project") if isinstance(data, dict) else "project"
+        if asked not in ("project", "report"):
+            raise ApiError("bad_request", "scope must be project or report")
+        scope = cast("LeaseScope", asked)
+        if scope == "report" and not mcp_views.keeps_report(daemon, space_id):
+            raise ApiError("bad_request", "this project keeps no report to show")
         if daemon.mcp_url is None:
             raise ApiError("bad_request", "the MCP server is not serving")
-        held = daemon.mcp.mint(space_id, plain=True)
+        # ADR 0060: a report-only lease is offered the report tools and nothing else.
+        tools = mcp_views.NAMES if scope == "report" else None
+        held = daemon.mcp.mint(space_id, plain=True, tools=tools, scope=scope)
         assert held.plain_id is not None
         answer: McpLease = {
             "url": daemon.mcp_url,
@@ -62,6 +72,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             "space_id": space_id,
             "expires": held.expires,
             "id": held.plain_id,
+            "scope": held.scope,
         }
         return JSONResponse(answer)
 
@@ -95,6 +106,7 @@ def _plain(held: mcp.Lease) -> PlainLease:
         "space_id": held.space_id,
         "created": held.created,
         "expires": held.expires,
+        "scope": held.scope,
     }
     if held.client:
         out["client"] = held.client

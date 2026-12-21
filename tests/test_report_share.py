@@ -46,7 +46,10 @@ def test_until_she_chooses_the_whole_report_is_shared(client: TestClient, daemon
     sid = _channel(daemon)
     share = client.get(f"/spaces/{sid}/report/share").json()
     ids = [b["id"] for b in client.get(f"/spaces/{sid}/report").json()["spec"]["blocks"]]
-    assert share == {"chosen": False, "blocks": ids, "fields": {}} and ids[:2] == ["d-creators", "d-queue"]
+    assert share == {"chosen": False, "blocks": ids, "fields": {}, "changed": []} and ids[:2] == [
+        "d-creators",
+        "d-queue",
+    ]
     shown = _show(client, _lease(client, daemon, sid)["token"])
     assert SECRET in shown["content"][0]["text"]
     assert [b["id"] for b in shown["structuredContent"]["blocks"]] == share["blocks"]
@@ -56,7 +59,12 @@ def test_only_the_parts_and_fields_she_shares_reach_the_host(client: TestClient,
     sid = _channel(daemon)
     token = _lease(client, daemon, sid)["token"]
     r = client.put(f"/spaces/{sid}/report/share", json={"blocks": ["d-creators"]})
-    assert r.status_code == 200 and r.json() == {"chosen": True, "blocks": ["d-creators"], "fields": {}}
+    assert r.status_code == 200 and r.json() == {
+        "chosen": True,
+        "blocks": ["d-creators"],
+        "fields": {},
+        "changed": [],
+    }
     shown = _show(client, token)  # the same lease: the next call reads the choice
     text = shown["content"][0]["text"]
     assert SECRET not in text and "Second Song" not in text and "Creators followed: 1" in text

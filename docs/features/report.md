@@ -117,15 +117,21 @@ This narrows ADR 0021's `show_report` and ADR 0015's plain leases.
   - A part added to the report later is not shared until it is chosen.
   - The callout goes only with a callout part.
   - A part not on the report, a field its rows do not read, or a field on a part not shared is refused in plain words.
-- **What leaves.** `show_report`'s text and its structure carry only the chosen parts. A row shows only the chosen fields; a row left with none is dropped, and no record key stands in for it. The app's page about it (`/report/elsewhere`) shows the same.
+- **A share holds its meaning** ([ADR 0060](../adr/0060-a-project-admits-work-only-while-it-is-open-and-a-share-holds-its-meaning.md)). Each chosen part is kept with what it meant when it was chosen: its kind, its binding and its settings (the fields its rows show, its stages and sides, its limit, bins and unit).
+  - A recompose, an edit, a rollback or a reused layout that changes any of these under the same id withholds the part from the host until the person chooses it again. A count recomposed as a list of titles no longer reaches the host as a list.
+  - A change of title or width keeps the share. A rollback to the layout it was chosen on shows it again.
+  - `GET` answers `changed`: the chosen parts withheld that way. A share kept before meanings were kept withholds every part until it is chosen again.
+- **What leaves.** `show_report`'s text and its structure carry only the chosen parts. A row shows only the chosen fields; a row left with none is dropped, and no record key stands in for it. The app's page about it (`/report/elsewhere`) shows the same. A figure carries the unit its records hold; the part's own unit word stands in only where they hold none (ADR 0060).
 - **Plain leases, revocable.** `POST /mcp/lease` now also answers the lease's `id` (`pls_...`).
   - `GET /spaces/{id}/leases` lists a project's live plain leases (when made, when they end, the client's name once it said it), never a token.
   - `DELETE /spaces/{id}/leases/{lease_id}` ends one at once; its next call is refused.
   - A turn's or an agent's lease is not listed there; agents are revoked as before (ADR 0027).
   - Erasing the project ends every lease on it, plain ones included ([ADR 0060](../adr/0060-a-project-admits-work-only-while-it-is-open-and-a-share-holds-its-meaning.md)).
-- **Store.** One row per project in `report_shares`, erased with the project's records, carried in the bundle (block ids and field names only).
-- **Code.** `mcp_views.py` (`share_of`, `set_share`, `clear_share`, `shared`), `mcp.Leases.plain` and `revoke_plain`, and `routes_mcp.py`.
-- **Tests.** `tests/test_report_share.py`: the whole report until chosen; only chosen parts and fields reach the host and the app's page; a later part stays private; the refusals; erasure; a plain lease listed without its token and revoked at its next call; a turn's lease not listed. `tests/test_space_admission.py`: erase refuses an agent's and a plain lease at their next call, and writes nothing for the erased project.
+  - **A report-only lease.** `POST /mcp/lease` with `scope: "report"` mints a lease offered `show_report` and nothing else: no records, no memory, no browser, no app. It is refused in a project that keeps no report. A lease without a scope is `project`, as before. Both answers and the list carry `scope`. An agent's lease is unchanged.
+  - A share narrows `show_report` alone: a `project` lease still reaches the project's records through its other tools (`record_list`), so a host meant to see only the report is given a report-only lease.
+- **Store.** One row per project in `report_shares`, erased with the project's records, carried in the bundle: block ids, field names and each part's meaning (`meaning`, its kind, binding and settings).
+- **Code.** `mcp_views.py` (`share_of`, `set_share`, `clear_share`, `shared`, `meaning`), `mcp.Leases.plain` and `revoke_plain`, and `routes_mcp.py`.
+- **Tests.** `tests/test_report_share.py`: the whole report until chosen; only chosen parts and fields reach the host and the app's page; a later part stays private; the refusals; erasure; a plain lease listed without its token and revoked at its next call; a turn's lease not listed. `tests/test_space_admission.py`: erase refuses an agent's and a plain lease at their next call, and writes nothing for the erased project. `tests/test_report_disclosure.py`: a shared count recomposed as a list under its id is withheld until chosen again; an edit that widens a part is withheld and a rollback to its chosen layout shows it again; a title change keeps the share; a share kept before meanings withholds every part; a report-only lease lists and runs only `show_report` (with nothing shared it reads no record); the scope refusals; the unit the records hold over the part's own word; both contracts carry the change.
 
 ## Open
 

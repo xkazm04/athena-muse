@@ -2418,8 +2418,14 @@ class FileList(TypedDict):
     files: list[FileItem]
 
 
+#: ADR 0060: what a plain lease reaches. `project`: every tool the project offers an outside host;
+#: `report`: the report tools alone (`show_report`), narrowed by the share.
+LeaseScope = Literal["project", "report"]
+
+
 class McpLeaseAsk(TypedDict):
     space_id: str
+    scope: NotRequired[LeaseScope]  # absent is `project`
 
 
 class McpLease(TypedDict):
@@ -2428,6 +2434,7 @@ class McpLease(TypedDict):
     space_id: str
     expires: str
     id: str  # `pls_...`: names the lease to list and revoke it; never its token
+    scope: LeaseScope
 
 
 class PlainLease(TypedDict):
@@ -2439,6 +2446,7 @@ class PlainLease(TypedDict):
     created: str
     expires: str
     client: NotRequired[str]  # the name its host announced at `initialize`, once it did
+    scope: LeaseScope
 
 
 class PlainLeaseList(TypedDict):
@@ -2770,6 +2778,9 @@ class HostShare(TypedDict):
     chosen: bool
     blocks: list[str]  # block ids shared, in no order; the report's order is kept
     fields: dict[str, list[str]]  # by block id: the only record fields its rows may show
+    # ADR 0060: chosen parts whose kind, binding or settings changed since they were chosen; withheld
+    # from the host until chosen again
+    changed: list[str]
 
 
 class HostShareBody(TypedDict):

@@ -2299,8 +2299,13 @@ export interface FileItem {
 export interface FileList {
   files: FileItem[];
 }
+/** ADR 0060: what a plain lease reaches. `project`: every tool the project offers an outside host;
+ *  `report`: the report tools alone (`show_report`), narrowed by the share. */
+export type LeaseScope = "project" | "report";
 export interface McpLeaseAsk {
   space_id: string;
+  /** Absent is `project`. */
+  scope?: LeaseScope;
 }
 export interface McpLease {
   url: string;
@@ -2309,6 +2314,7 @@ export interface McpLease {
   expires: string;
   /** `pls_...`: names the lease to list and revoke it; never its token. */
   id: string;
+  scope: LeaseScope;
 }
 /** A live plain lease on a project, listed so the person can revoke it; never its token. */
 export interface PlainLease {
@@ -2318,6 +2324,7 @@ export interface PlainLease {
   expires: string;
   /** The name its host announced at `initialize`, once it did. */
   client?: string;
+  scope: LeaseScope;
 }
 export interface PlainLeaseList {
   /** Newest first. */
@@ -2622,6 +2629,9 @@ export interface HostShare {
   blocks: string[];
   /** By block id: the only record fields its rows may show. */
   fields: { [blockId: string]: string[] };
+  /** ADR 0060: chosen parts whose kind, binding or settings changed since they were chosen; withheld
+   *  from the host until chosen again. */
+  changed: string[];
 }
 export interface HostShareBody {
   blocks: string[];

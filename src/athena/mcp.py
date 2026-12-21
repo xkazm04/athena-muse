@@ -27,7 +27,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from athena import admission, mcp_views
-from athena.contracts import CATALOG, VERSION, ActionName
+from athena.contracts import CATALOG, VERSION, ActionName, LeaseScope
 from athena.errors import ApiError
 
 if TYPE_CHECKING:
@@ -118,6 +118,8 @@ class Lease:
     # minted. None on a turn's or an agent's lease.
     plain_id: str | None = None
     created: str = ""
+    # What a plain lease reaches (ADR 0060): the project's tools, or the report tools alone.
+    scope: LeaseScope = "project"
 
 
 class Leases:
@@ -139,13 +141,14 @@ class Leases:
         turn_id: str | None = None,
         hidden: frozenset[str] = frozenset(),
         plain: bool = False,
+        scope: LeaseScope = "project",
     ) -> Lease:
         ttl = max(1.0, min(ttl, LEASE_TTL_MAX_S))
         minted = datetime.now(UTC)
         expires = (minted + timedelta(seconds=ttl)).isoformat(timespec="seconds")
         lease = Lease(secrets.token_urlsafe(32), space_id, self._clock() + ttl, expires, tools, sink)
         lease.lease_id, lease.label, lease.ceiling, lease.turn_id = lease_id, label, ceiling, turn_id
-        lease.hidden = hidden
+        lease.hidden, lease.scope = hidden, scope
         lease.created = minted.isoformat(timespec="seconds")
         if plain:
             lease.plain_id = "pls_" + secrets.token_hex(6)

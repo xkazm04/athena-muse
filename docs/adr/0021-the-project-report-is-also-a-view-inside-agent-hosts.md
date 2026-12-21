@@ -1,6 +1,6 @@
 # 0021 - The project report is also a view inside agent hosts
 
-Status: accepted
+Status: accepted; amended 2026-12-21 by [0060](0060-a-project-admits-work-only-while-it-is-open-and-a-share-holds-its-meaning.md) (a shared part whose kind, binding or settings changed under its id is withheld until chosen again; a report-only plain lease is offered `show_report` alone; a figure carries the unit its records hold)
 Date: 2026-11-03
 
 ## Context

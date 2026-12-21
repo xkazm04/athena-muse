@@ -13,6 +13,7 @@ the same lease check as every other tool; a turn's own lease never names it."""
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from importlib import resources
 from typing import TYPE_CHECKING, Any, cast
 
@@ -155,10 +156,12 @@ def _row(block: Block, item: RecordItem, only: list[str] | None = None) -> str:
 
 def _figures(block: Block, value: BlockValue) -> list[dict[str, Any]]:
     """{label, value, unit?} per figure, every value read from `value`, which compute.py counted from
-    records. A stat's one figure has no label of its own: the part's title names it. The part's unit
-    goes on the readings it measures, never on a count of them."""
+    records. A stat's one figure has no label of its own: the part's title names it. The unit the
+    records hold names their figures; the part's own word stands in only where they hold none (a count,
+    readings with no unit), and goes on the readings it measures, never on a count of them (ADR 0060)."""
     kind = block["kind"]
-    raw_unit = block["config"].get("unit")
+    held = value.get("unit")
+    raw_unit = held if isinstance(held, str) and held else block["config"].get("unit")
     unit: dict[str, Any] = {"unit": raw_unit} if isinstance(raw_unit, str) and raw_unit else {}
     if kind == "stat":
         n = value.get("count", value.get("value"))
@@ -177,8 +180,6 @@ def _figures(block: Block, value: BlockValue) -> list[dict[str, Any]]:
     if kind == "cards":
         return [{"label": "Waiting for a signature", "value": len(value.get("cards") or [])}]
     # ADR 0046: the uncertainty parts, every figure computed from records (their unit is the records').
-    if not unit and isinstance(value.get("unit"), str):
-        unit = {"unit": value["unit"]}
     if kind == "range" and value.get("range"):
         r = value["range"]
         spread = [
@@ -296,19 +297,46 @@ def as_text(view: ReportView, name: str, fields: dict[str, list[str]] | None = N
 # --- what the person shares with an outside host -----------------------------------------------------
 
 
-def _chosen(daemon: Daemon, space_id: str) -> tuple[list[str], dict[str, list[str]]] | None:
-    rows = daemon.store.query("SELECT blocks, fields FROM report_shares WHERE space_id = ?", (space_id,))
+def meaning(block: Block) -> str:
+    """What a part discloses besides its words, as one comparable text: its kind, its binding (the
+    records and the filter it reads) and its settings (the fields its rows show, its stages and sides,
+    its limit, bins and unit). Its title and width are words and layout, not meaning (ADR 0060)."""
+    held = {"kind": block["kind"], "binding": block.get("binding"), "config": block.get("config") or {}}
+    return json.dumps(held, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+@dataclass(frozen=True)
+class _Chosen:
+    """The person's choice as stored: the parts, their rows' fields, and what each part meant when it
+    was chosen (empty on a choice kept before meanings were, which matches no part)."""
+
+    blocks: list[str]
+    fields: dict[str, list[str]]
+    meant: dict[str, str]
+
+    def holds(self, block: Block) -> bool:
+        """The part is chosen and still means what it meant when it was chosen."""
+        return block["id"] in self.blocks and self.meant.get(block["id"]) == meaning(block)
+
+
+def _chosen(daemon: Daemon, space_id: str) -> _Chosen | None:
+    rows = daemon.store.query(
+        "SELECT blocks, fields, meaning FROM report_shares WHERE space_id = ?", (space_id,)
+    )
     if not rows:
         return None
     try:
         blocks, fields = json.loads(rows[0]["blocks"]), json.loads(rows[0]["fields"])
+        meant = json.loads(rows[0]["meaning"]) if rows[0]["meaning"] else {}
     except ValueError:
-        return [], {}  # a row that does not read shares nothing, never everything
-    if not isinstance(blocks, list) or not isinstance(fields, dict):
-        return [], {}
-    return [b for b in blocks if isinstance(b, str)], {
-        k: [f for f in v if isinstance(f, str)] for k, v in fields.items() if isinstance(v, list)
-    }
+        return _Chosen([], {}, {})  # a row that does not read shares nothing, never everything
+    if not isinstance(blocks, list) or not isinstance(fields, dict) or not isinstance(meant, dict):
+        return _Chosen([], {}, {})
+    return _Chosen(
+        [b for b in blocks if isinstance(b, str)],
+        {k: [f for f in v if isinstance(f, str)] for k, v in fields.items() if isinstance(v, list)},
+        {k: v for k, v in meant.items() if isinstance(v, str)},
+    )
 
 
 def share_of(daemon: Daemon, space_id: str) -> HostShare:
@@ -319,14 +347,21 @@ def share_of(daemon: Daemon, space_id: str) -> HostShare:
     view = compose.view(daemon, space_id)
     chosen = _chosen(daemon, space_id)
     if chosen is None:
-        return {"chosen": False, "blocks": [b["id"] for b in view["spec"]["blocks"]], "fields": {}}
-    return {"chosen": True, "blocks": chosen[0], "fields": chosen[1]}
+        return {
+            "chosen": False,
+            "blocks": [b["id"] for b in view["spec"]["blocks"]],
+            "fields": {},
+            "changed": [],
+        }
+    on = {b["id"]: b for b in view["spec"]["blocks"]}
+    changed = [b for b in chosen.blocks if b in on and not chosen.holds(on[b])]
+    return {"chosen": True, "blocks": chosen.blocks, "fields": chosen.fields, "changed": changed}
 
 
 def set_share(daemon: Daemon, space_id: str, body: HostShareBody) -> HostShare:
     """The person's choice of the parts (and of their rows' fields) an outside host may see. Each part
     must be on the report now and each field one its rows read. A part added to the report later is not
-    shared until it is chosen."""
+    shared until it is chosen, and what each part means now is kept with the choice (ADR 0060)."""
     from athena.report import compose
 
     view = compose.view(daemon, space_id)
@@ -353,12 +388,14 @@ def set_share(daemon: Daemon, space_id: str, body: HostShareBody) -> HostShare:
             raise ApiError("bad_request", f"“{block_id}” reads {reads}, not {extra[0]}")
         fields[block_id] = list(dict.fromkeys(names))
     chosen = list(dict.fromkeys(blocks))
+    meant = {b: meaning(on[b]) for b in chosen}
     daemon.store.run(
-        "INSERT INTO report_shares(space_id, blocks, fields, updated) VALUES (?,?,?,?) ON CONFLICT(space_id) "
-        "DO UPDATE SET blocks = excluded.blocks, fields = excluded.fields, updated = excluded.updated",
-        (space_id, json.dumps(chosen), json.dumps(fields), now_iso()),
+        "INSERT INTO report_shares(space_id, blocks, fields, meaning, updated) VALUES (?,?,?,?,?) "
+        "ON CONFLICT(space_id) DO UPDATE SET blocks = excluded.blocks, fields = excluded.fields, "
+        "meaning = excluded.meaning, updated = excluded.updated",
+        (space_id, json.dumps(chosen), json.dumps(fields), json.dumps(meant), now_iso()),
     )
-    return {"chosen": True, "blocks": chosen, "fields": fields}
+    return {"chosen": True, "blocks": chosen, "fields": fields, "changed": []}
 
 
 def clear_share(daemon: Daemon, space_id: str) -> HostShare:
@@ -369,19 +406,21 @@ def clear_share(daemon: Daemon, space_id: str) -> HostShare:
 
 
 def shared(daemon: Daemon, view: ReportView, space_id: str) -> tuple[ReportView, dict[str, list[str]]]:
-    """The report as an outside host may see it, and the rows' fields: only the parts the person chose,
-    and the callout only when a callout part is one of them. The whole report until they choose."""
+    """The report as an outside host may see it, and the rows' fields: only the parts the person chose
+    that still mean what they meant when chosen (a recompose, an edit, a rollback or a reused layout that
+    changed a part's kind, binding or settings under its id withholds it until it is chosen again, ADR
+    0060), and the callout only when a callout part is one of them. The whole report until they choose."""
     chosen = _chosen(daemon, space_id)
     if chosen is None:
         return view, {}
-    keep = set(chosen[0])
-    blocks = [b for b in view["spec"]["blocks"] if b["id"] in keep]
+    blocks = [b for b in view["spec"]["blocks"] if chosen.holds(b)]
+    keep = {b["id"] for b in blocks}
     spec: dict[str, Any] = {**view["spec"], "blocks": blocks}
     if not any(b["kind"] == "callout" for b in blocks):
         spec.pop("callout", None)
     values = {k: v for k, v in view["values"].items() if k in keep}
     out = cast("ReportView", {**view, "spec": spec, "values": values})
-    return out, chosen[1]
+    return out, chosen.fields
 
 
 def call(daemon: Daemon, space_id: str, name: str) -> dict[str, Any]:
