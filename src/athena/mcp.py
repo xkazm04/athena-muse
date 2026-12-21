@@ -207,18 +207,10 @@ class Leases:
         return None
 
     def drop_space(self, space_id: str) -> list[Lease]:
-        """Drops every lease of a project, an agent's or an outside host's (it was closed); answers
-        the ones dropped."""
+        """Drops every lease of a project, an agent's, an outside host's or a turn's (it was closed or
+        erased); answers the ones dropped."""
         with self._lock:
             gone = [h for h in self._held.values() if h.space_id == space_id]
-            for held in gone:
-                del self._held[held.token]
-        return gone
-
-    def drop_agents(self, space_id: str) -> list[Lease]:
-        """Drops every agent lease of a project (it is being erased); answers the ones dropped."""
-        with self._lock:
-            gone = [h for h in self._held.values() if h.lease_id is not None and h.space_id == space_id]
             for held in gone:
                 del self._held[held.token]
         return gone

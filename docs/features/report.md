@@ -122,9 +122,10 @@ This narrows ADR 0021's `show_report` and ADR 0015's plain leases.
   - `GET /spaces/{id}/leases` lists a project's live plain leases (when made, when they end, the client's name once it said it), never a token.
   - `DELETE /spaces/{id}/leases/{lease_id}` ends one at once; its next call is refused.
   - A turn's or an agent's lease is not listed there; agents are revoked as before (ADR 0027).
+  - Erasing the project ends every lease on it, plain ones included ([ADR 0060](../adr/0060-a-project-admits-work-only-while-it-is-open-and-a-share-holds-its-meaning.md)).
 - **Store.** One row per project in `report_shares`, erased with the project's records, carried in the bundle (block ids and field names only).
 - **Code.** `mcp_views.py` (`share_of`, `set_share`, `clear_share`, `shared`), `mcp.Leases.plain` and `revoke_plain`, and `routes_mcp.py`.
-- **Tests.** `tests/test_report_share.py`: the whole report until chosen; only chosen parts and fields reach the host and the app's page; a later part stays private; the refusals; erasure; a plain lease listed without its token and revoked at its next call; a turn's lease not listed.
+- **Tests.** `tests/test_report_share.py`: the whole report until chosen; only chosen parts and fields reach the host and the app's page; a later part stays private; the refusals; erasure; a plain lease listed without its token and revoked at its next call; a turn's lease not listed. `tests/test_space_admission.py`: erase refuses an agent's and a plain lease at their next call, and writes nothing for the erased project.
 
 ## Open
 

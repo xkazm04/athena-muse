@@ -307,8 +307,9 @@ class Agents:
         return revoked
 
     def forget_space(self, space_id: str) -> None:
-        """The project is erased (its rows went with it): every live agent token of it ends."""
-        for lease in self._leases.drop_agents(space_id):
+        """The project is erased (its rows went with it): every lease on it ends, an agent's, an
+        outside host's plain lease and a turn's alike, and its agents' unattended calls stop (ADR 0060)."""
+        for lease in self._leases.drop_space(space_id):
             if lease.ceiling is not None:
                 with lease.ceiling.lock:
                     lease.ceiling.ended = True
