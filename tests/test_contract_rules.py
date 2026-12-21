@@ -1,15 +1,18 @@
 """The shapes of rules and attention are the same on both sides of the wire: the rules that hold in a
-project (`GET /spaces/{id}/rules`), with their sources and their route."""
+project (`GET /spaces/{id}/rules`), with their sources and their route; what a turn recalled and the
+memories it may leave out (ADR 0048)."""
 
 from __future__ import annotations
 
+import re
 import typing
 
 from athena import contracts
 from test_contract_parity import TS, _py_keys, _ts_interface_keys, _ts_union
 
-SHAPES = ("SpaceRule", "SpaceRules")
-ENUMS = ("RuleSource",)
+SHAPES = ("SpaceRule", "SpaceRules", "RecalledItem", "RecalledPart", "RunBody")
+ENUMS = ("RuleSource", "RecallHow")
+CAPS = ("RECALL_EXCLUDE_MAX",)
 ROUTES = {"space_rules": "/spaces/{id}/rules"}
 
 
@@ -28,3 +31,9 @@ def test_routes_match() -> None:
     for key, path in ROUTES.items():
         assert contracts.ROUTES[key] == path
         assert f'{key}: "{path}"' in TS
+
+
+def test_caps_match() -> None:
+    for cap in CAPS:
+        m = re.search(rf"export const {cap} = (\d+);", TS)
+        assert m and int(m.group(1)) == getattr(contracts, cap), cap

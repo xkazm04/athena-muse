@@ -184,38 +184,47 @@ class Memory:
         return Scope(space_id, core_facts=bool(rows) and rows[0]["core_recall"] != 0)
 
     def recall(
-        self, space_id: str, query: str, limit: int = 8, *, exclude: Collection[str] = ()
+        self,
+        space_id: str,
+        query: str,
+        limit: int = 8,
+        *,
+        exclude: Collection[str] = (),
+        skip: Collection[str] = (),
     ) -> list[MemoryRow]:
         """Full-text over episodes and facts inside `scope(space_id)`. An episode whose stored text is
-        in `exclude` (a handful: each is one bound value) is left out before the limit, so the next
-        match takes its place."""
+        in `exclude`, and a memory whose id is in `skip` (a handful each: each is one bound value), is
+        left out before the limit, so the next match takes its place."""
         terms = _terms(query)
         if not terms:
             return []
         inside, params = self.scope(space_id).where()
         out = ",".join("?" * len(exclude))
         sent = f"AND NOT (m.kind = 'episode' AND m.text IN ({out})) " if exclude else ""
+        sent += f"AND m.id NOT IN ({','.join('?' * len(skip))}) " if skip else ""
         if self._store.fts:
             match = " OR ".join(f'"{t}"' for t in terms)
             rows = self._store.query(
                 "SELECT m.* FROM memory_fts JOIN memory m ON m.rowid = memory_fts.rowid "
                 f"WHERE memory_fts MATCH ? AND {inside} {sent}"
                 "ORDER BY memory_fts.rank LIMIT ?",
-                (match, *params, *exclude, limit),
+                (match, *params, *exclude, *skip, limit),
             )
         else:
             like = " OR ".join("lower(m.text) LIKE ?" for _ in terms)
             rows = self._store.query(
                 f"SELECT m.* FROM memory m WHERE ({like}) AND {inside} {sent}ORDER BY m.rowid DESC LIMIT ?",
-                (*(f"%{t}%" for t in terms), *params, *exclude, limit),
+                (*(f"%{t}%" for t in terms), *params, *exclude, *skip, limit),
             )
         return [_row(r) for r in rows]
 
-    def kept(self, space_id: str, limit: int = 12) -> list[MemoryRow]:
-        """Exactly this space's facts (core's when ""), newest first: the frame's kept lines."""
+    def kept(self, space_id: str, limit: int = 12, *, skip: Collection[str] = ()) -> list[MemoryRow]:
+        """Exactly this space's facts (core's when ""), newest first: the frame's kept lines. A fact
+        whose id is in `skip` is left out before the limit, so the next one takes its place."""
+        skipped = f" AND id NOT IN ({','.join('?' * len(skip))})" if skip else ""
         rows = self._store.query(
-            "SELECT * FROM memory WHERE space_id = ? AND kind = 'fact' ORDER BY rowid DESC LIMIT ?",
-            (space_id, limit),
+            f"SELECT * FROM memory WHERE space_id = ? AND kind = 'fact'{skipped} ORDER BY rowid DESC LIMIT ?",
+            (space_id, *skip, limit),
         )
         return [_row(r) for r in rows]
 

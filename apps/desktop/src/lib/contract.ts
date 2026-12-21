@@ -54,6 +54,8 @@ export const MEMORY_TEXT_MAX = 2000;
 export const MEMORY_UNDO_S = 86400;
 /** The longest retention an exchange can be given, in days (ADR 0039). */
 export const EPISODE_DAYS_MAX = 3650;
+/** Memories one turn may leave out of her instructions (ADR 0048). */
+export const RECALL_EXCLUDE_MAX = 50;
 /** The shape of a bundle `GET /export` answers (export.md). */
 export const EXPORT_SCHEMA = 1;
 /** The largest limit a project may set, in US dollars. */
@@ -80,6 +82,8 @@ export type MemoryKind = "episode" | "fact";
 export type SpacePhase = "active" | "delivered" | "closed";
 /** Who wrote a memory (ADR 0039). */
 export type MemoryBy = "person" | "athena" | "twin" | "agent" | "device";
+/** How a memory went into her instructions (ADR 0048): a fact kept for the space, or one recall found. */
+export type RecallHow = "kept" | "found";
 export type Role = "person" | "athena";
 export type ActionClass = "auto" | "gated";
 export type CardState = "waiting" | "approved" | "declined" | "superseded";
@@ -1047,8 +1051,39 @@ export interface BlocksPart {
   shown: ShownBlocks;
   at_ms?: number;
 }
+/**
+ * A memory that went into her instructions for one turn (ADR 0048): its id (what `exclude` takes), its
+ * line, its kind, the space it is kept in ("" for core), who wrote it, and how it came in.
+ */
+export interface RecalledItem {
+  id: string;
+  line: string;
+  kind: MemoryKind;
+  space_id: string;
+  how: RecallHow;
+  /** Omitted when unknown (a row stored before it was kept). */
+  by?: MemoryBy;
+}
+/** The memories her instructions held for this turn (ADR 0048), kept as they were then. */
+export interface RecalledPart {
+  kind: "recalled";
+  items: RecalledItem[];
+  at_ms?: number;
+}
 /** One part of a settled Athena turn, in the order the stream delivered it. */
-export type TurnPart = TextPart | ToolPart | CardPart | BlocksPart;
+export type TurnPart = TextPart | ToolPart | CardPart | BlocksPart | RecalledPart;
+
+/**
+ * POST /run: one chat turn. `exclude` names memories to leave out of this turn only ("not this one"):
+ * they are not in her instructions, and her recall tool does not find them in this turn.
+ */
+export interface RunBody {
+  text: string;
+  /** Core when omitted. */
+  space_id?: string;
+  /** Memory ids, at most RECALL_EXCLUDE_MAX. */
+  exclude?: string[];
+}
 
 export interface Turn {
   id: string;
@@ -1196,6 +1231,8 @@ export type TurnEvent =
   | { type: "error"; error: ErrorWord; reason: string }
   // chat turns only (ADR 0022): report parts she chose to show, in place among her words
   | { type: "blocks"; shown: ShownBlocks }
+  // chat turns only (ADR 0048): the memories that went into her instructions, before her reply
+  | { type: "recalled"; items: RecalledItem[] }
   // stage turns only (ADR 0007)
   | { type: "sketch"; ops: SketchOp[] }
   | { type: "ask"; ask: Ask }

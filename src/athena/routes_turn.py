@@ -115,7 +115,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             engine = engine_mod.for_daemon(daemon, keys, space_id=space_id, transport=TRANSPORT)
         except EngineError as e:
             raise ApiError("engine_unavailable", e.reason) from e
-        events = run_turn(daemon, engine, text, space_id)  # raises the 4xx before any streaming
+        # raises the 4xx before any streaming; `exclude`: memories left out of this turn (ADR 0048)
+        events = run_turn(daemon, engine, text, space_id, exclude=data.get("exclude"))
         first = next(events)  # takes the project's turn slot now, so a busy project answers 409
 
         def lines() -> Iterator[bytes]:

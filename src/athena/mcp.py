@@ -109,8 +109,10 @@ class Lease:
     label: str | None = None
     client: str | None = None
     ceiling: Ceiling | None = None
-    # A turn's lease: the person's turn it serves, kept on a memory written through it (ADR 0039).
+    # A turn's lease: the person's turn it serves, kept on a memory written through it (ADR 0039),
+    # and the memories the person left out of that turn, which its recall does not find (ADR 0048).
     turn_id: str | None = None
+    hidden: frozenset[str] = frozenset()
 
 
 class Leases:
@@ -130,11 +132,13 @@ class Leases:
         label: str | None = None,
         ceiling: Ceiling | None = None,
         turn_id: str | None = None,
+        hidden: frozenset[str] = frozenset(),
     ) -> Lease:
         ttl = max(1.0, min(ttl, LEASE_TTL_MAX_S))
         expires = (datetime.now(UTC) + timedelta(seconds=ttl)).isoformat(timespec="seconds")
         lease = Lease(secrets.token_urlsafe(32), space_id, self._clock() + ttl, expires, tools, sink)
         lease.lease_id, lease.label, lease.ceiling, lease.turn_id = lease_id, label, ceiling, turn_id
+        lease.hidden = hidden
         with self._lock:
             now = self._clock()
             for token in [t for t, held in self._held.items() if held.expires_at <= now]:
@@ -344,7 +348,11 @@ def run(daemon: Daemon, lease: Lease, name: str, args: dict[str, Any]) -> dict[s
     source = Source(by="agent" if lease.lease_id is not None else "athena", turn_id=lease.turn_id)
     try:
         done = dispatch(
-            daemon, lease.space_id, ToolCall(f"mcp_{secrets.token_hex(4)}", name, args), source=source
+            daemon,
+            lease.space_id,
+            ToolCall(f"mcp_{secrets.token_hex(4)}", name, args),
+            source=source,
+            hidden=lease.hidden,
         )
     except ApiError as e:  # a project or file that went away mid-call: refused in plain words
         return {"content": [{"type": "text", "text": f"Refused: {e.reason}."}], "isError": True}

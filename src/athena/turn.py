@@ -1,4 +1,9 @@
-"""One turn: frame the memory, call the engine, run the AUTO actions, file a card for the GATED ones."""
+"""One turn: frame the memory, call the engine, run the AUTO actions, file a card for the GATED ones.
+
+A chat turn says which memories went into her instructions before her reply (`recalled`, ADR 0048),
+kept in the turn's parts; a turn may leave memories out by id (`exclude`, "not this one"): they are
+not in her instructions, and her recall tool does not find them in that turn.
+"""
 
 from __future__ import annotations
 
@@ -7,6 +12,7 @@ import queue
 import threading
 import time
 from collections.abc import Generator, Iterator
+from collections.abc import Set as AbstractSet
 from contextlib import ExitStack
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 from urllib.parse import urlsplit
@@ -28,11 +34,15 @@ from athena.contracts import (
     BRIEF_MAX,
     CARD_WAIT_MAX_S,
     CATALOG,
+    RECALL_EXCLUDE_MAX,
     TEXT_MAX,
     TOOL_ROUNDS_MAX,
     ActionName,
     AppNew,
     Card,
+    MemoryRow,
+    RecalledItem,
+    RecallHow,
     Surface,
     Turn,
     TurnPart,
@@ -177,6 +187,18 @@ def _short(text: str, n: int = 60) -> str:
     return text if len(text) <= n else text[: n - 1].rstrip() + "…"
 
 
+def hidden_ids(raw: Any) -> frozenset[str]:
+    """The memory ids a turn leaves out ("not this one", ADR 0048): a list of text, at most
+    RECALL_EXCLUDE_MAX; ApiError("bad_request") otherwise. An id that names no memory leaves nothing out."""
+    if raw is None:
+        return frozenset()
+    if not isinstance(raw, list) or not all(isinstance(i, str) for i in raw):
+        raise ApiError("bad_request", "send exclude as a list of memory ids")
+    if len(raw) > RECALL_EXCLUDE_MAX:
+        raise ApiError("bad_request", f"a turn leaves out at most {RECALL_EXCLUDE_MAX} memories")
+    return frozenset(raw)
+
+
 def validate(daemon: Daemon, text: str, space_id: str) -> str:
     text = text.strip()
     if not text or len(text) > TEXT_MAX:
@@ -196,15 +218,18 @@ def run_turn(
     portal: Portal | None = None,
     design: Design | None = None,
     picked: bool = False,
+    exclude: Any = None,
 ) -> Iterator[dict[str, Any]]:
     """Validates now (so the route can answer a 4xx), streams when iterated. `picked`: the person's
     `text` is one of her suggested answers, kept as picked, not typed (ADR 0028). `portal` offers a
     chore's invented app as tools (ADR 0005): its READ tools answer at once, every other files a
     `portal_act` card without ending the round loop, so one reply can file a pile. `design` makes it
     a design turn (ADR 0007, 0010): ledgered on the design's surface, offering `recall` and the
-    design's own tools only, and a reply with no words that changed and asked nothing ends in `error`."""
+    design's own tools only, and a reply with no words that changed and asked nothing ends in `error`.
+    `exclude`: memory ids left out of this turn (ADR 0048)."""
     text = validate(daemon, text, space_id)
-    return _stream(daemon, engine, text, space_id, portal, design, picked)
+    hidden = hidden_ids(exclude)
+    return _stream(daemon, engine, text, space_id, portal, design, picked, hidden)
 
 
 def _episode(text: str, reply: str) -> str:
@@ -225,9 +250,26 @@ def _sent(history: list[Turn]) -> list[str]:
     return out
 
 
-def _frame(daemon: Daemon, space_id: str, text: str, history: list[Turn]) -> str:
+def _item(row: MemoryRow, how: RecallHow) -> RecalledItem:
+    item: RecalledItem = {
+        "id": row["id"],
+        "line": row["line"],
+        "kind": row["kind"],
+        "space_id": row["space_id"],
+        "how": how,
+    }
+    if "by" in row:
+        item["by"] = row["by"]
+    return item
+
+
+def _frame(
+    daemon: Daemon, space_id: str, text: str, history: list[Turn], hidden: AbstractSet[str] = frozenset()
+) -> tuple[str, list[RecalledItem]]:
+    """Her instructions for one turn, and the memories they hold (ADR 0048). A memory in `hidden` is
+    not in them; the next one takes its place."""
     parts = [LAW, manner.instructions(daemon.settings.manner())]
-    kept = daemon.memory.kept(space_id)
+    kept = daemon.memory.kept(space_id, skip=hidden)
     if space_id != "":
         space = daemon.spaces.get(space_id)
         parts.append(f"## Project: {space['name']}")
@@ -245,22 +287,30 @@ def _frame(daemon: Daemon, space_id: str, text: str, history: list[Turn]) -> str
         parts.append("### Kept for this project" if space_id else "### Kept")
         parts.extend(f"- [{r['id']}] {r['line']}" for r in kept)
     kept_ids = {r["id"] for r in kept}
-    found = daemon.memory.recall(space_id, text, exclude=_sent(history))
+    found = daemon.memory.recall(space_id, text, exclude=_sent(history), skip=hidden)
     recalled = [r for r in found if r["id"] not in kept_ids]
     if recalled:
         parts.append("### From memory")
         parts.extend(f"- [{r['id']}] {r['line']}" for r in recalled)
-    return "\n\n".join(parts)
+    items = [_item(r, "kept") for r in kept] + [_item(r, "found") for r in recalled]
+    return "\n\n".join(parts), items
 
 
-def _messages(daemon: Daemon, space_id: str, text: str) -> list[dict[str, Any]]:
+def _framed(
+    daemon: Daemon, space_id: str, text: str, hidden: AbstractSet[str] = frozenset()
+) -> tuple[list[dict[str, Any]], list[RecalledItem]]:
+    """The turn's messages, and the memories her instructions hold (ADR 0048)."""
     # The person turn is already stored, so it closes the history.
     history = daemon.conversation.said(space_id, HISTORY_TURNS)
-    system = _frame(daemon, space_id, text, history)
+    system, items = _frame(daemon, space_id, text, history, hidden)
     out: list[dict[str, Any]] = [{"role": "system", "content": system}]
     for t in history:
         out.append({"role": "user" if t["role"] == "person" else "assistant", "content": t["text"]})
-    return out
+    return out, items
+
+
+def _messages(daemon: Daemon, space_id: str, text: str) -> list[dict[str, Any]]:
+    return _framed(daemon, space_id, text)[0]
 
 
 def _refuse_or_label(daemon: Daemon, space_id: str, call: ToolCall) -> tuple[str, dict[str, Any]] | str:
@@ -338,10 +388,18 @@ def _add_app(daemon: Daemon, space_id: str, args: dict[str, Any]) -> tuple[str, 
 NOT_OFFERED = "That action is not offered here."
 
 
-def dispatch(daemon: Daemon, space_id: str, call: ToolCall, *, source: Source | None = None) -> Dispatched:
+def dispatch(
+    daemon: Daemon,
+    space_id: str,
+    call: ToolCall,
+    *,
+    source: Source | None = None,
+    hidden: AbstractSet[str] = frozenset(),
+) -> Dispatched:
     """One catalog call, from a turn's round or from the MCP server (ADR 0015): an AUTO action runs
     and answers, a GATED one files a card. Her browser's actions decide with per-origin trust too.
-    `source` is who asks and from which turn, kept on a memory it writes (ADR 0039)."""
+    `source` is who asks and from which turn, kept on a memory it writes (ADR 0039); `hidden`, the
+    memories the turn left out, which recall does not find (ADR 0048)."""
     name = call.name
     if name in browser.NAMES:
         return browser.act(daemon, space_id, name, call.arguments)
@@ -354,7 +412,7 @@ def dispatch(daemon: Daemon, space_id: str, call: ToolCall, *, source: Source | 
     if name not in CATALOG:
         return Dispatched("There is no such action.", refused=True)
     if CATALOG[name] == "auto":
-        return _run_auto(daemon, space_id, call, source or Source())
+        return _run_auto(daemon, space_id, call, source or Source(), hidden)
     if name not in ("propose_brief", "add_app", "forget"):
         return Dispatched("That action is not offered here.", refused=True)
     checked = _refuse_or_label(daemon, space_id, call)
@@ -458,6 +516,8 @@ class _Parts:
             self.parts.append({"kind": "card", "card_id": event["card"]["id"], "at_ms": self.elapsed()})
         elif kind == "blocks":  # kept with the figures they showed then (ADR 0022)
             self.parts.append({"kind": "blocks", "shown": event["shown"], "at_ms": self.elapsed()})
+        elif kind == "recalled":  # kept as her instructions held them then (ADR 0048)
+            self.parts.append({"kind": "recalled", "items": event["items"], "at_ms": self.elapsed()})
         elif kind == "error":
             self.stopped = str(event.get("reason", "")) or "The reply stopped before it finished"
 
@@ -486,9 +546,11 @@ def _rounds(
     design: Design | None,
     source: Source | None = None,
     turn: Budget | None = None,
+    hidden: AbstractSet[str] = frozenset(),
 ) -> Generator[dict[str, Any], None, Rounds]:
     """Up to TOOL_ROUNDS_MAX model calls; the turn runs each call's tools between them. `source` is
-    the turn a memory written by one of them came from (ADR 0039). Each call is checked against the
+    the turn a memory written by one of them came from (ADR 0039); `hidden`, the memories left out of
+    this turn, which her recall does not find (ADR 0048). Each call is checked against the
     project's spending limits and held while it runs (ADR 0043): a refused call ends the turn with
     the limit's reason, and nothing is called."""
     reply_parts: list[str] = []
@@ -564,7 +626,7 @@ def _rounds(
             if name not in offered:
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": NOT_OFFERED})
                 continue
-            done = dispatch(daemon, space_id, call, source=source)
+            done = dispatch(daemon, space_id, call, source=source, hidden=hidden)
             yield from done.events
             if done.card is not None:
                 cards.append(done.card)
@@ -589,6 +651,7 @@ def _agent(
     surface: Surface,
     turn_id: str | None = None,
     turn: Budget | None = None,
+    hidden: AbstractSet[str] = frozenset(),
 ) -> Generator[dict[str, Any], None, Rounds]:
     """`_agent_run`, checked against the project's spending limits and held while it runs (ADR 0043)."""
     with ExitStack() as stack:
@@ -597,7 +660,7 @@ def _agent(
         except SpendRefused as e:
             yield _over_limit(e)
             return None
-        outcome = yield from _agent_run(daemon, engine, messages, tools, space_id, surface, turn_id)
+        outcome = yield from _agent_run(daemon, engine, messages, tools, space_id, surface, turn_id, hidden)
         if outcome is not None:
             hold.ok, hold.cost_usd = True, outcome[2]
         return outcome
@@ -611,16 +674,23 @@ def _agent_run(
     space_id: str,
     surface: Surface,
     turn_id: str | None = None,
+    hidden: AbstractSet[str] = frozenset(),
 ) -> Generator[dict[str, Any], None, Rounds]:
     """An engine that calls tools itself (ADR 0015): one run against Athena's MCP server under a lease
     for this turn. The server's lines and cards arrive through the lease and stream in order with the
     engine's words; the lease ends with the run. The lease carries the person's `turn_id`, so a memory
-    written through it says where it came from (ADR 0039)."""
+    written through it says where it came from (ADR 0039), and the memories left out of the turn,
+    which its recall does not find (ADR 0048)."""
     assert daemon.mcp_url is not None
     inbox: queue.Queue[tuple[str, Any]] = queue.Queue()
     names = frozenset(t["function"]["name"] for t in tools)
     lease = daemon.mcp.mint(
-        space_id, ttl=AGENT_LEASE_S, tools=names, sink=lambda e: inbox.put(("event", e)), turn_id=turn_id
+        space_id,
+        ttl=AGENT_LEASE_S,
+        tools=names,
+        sink=lambda e: inbox.put(("event", e)),
+        turn_id=turn_id,
+        hidden=frozenset(hidden),
     )
     access = McpAccess(daemon.mcp_url, lease.token, sorted(names))
     agent = getattr(engine, "agent")  # noqa: B009 - the Protocol has no agent(); tools_on says it exists
@@ -674,6 +744,7 @@ def _stream(
     portal: Portal | None = None,
     design: Design | None = None,
     picked: bool = False,
+    hidden: AbstractSet[str] = frozenset(),
 ) -> Iterator[dict[str, Any]]:
     surface: Surface = design.surface if design is not None else "turn"
     with daemon.busy.turn(space_id), daemon.busy.chat(space_id):
@@ -682,7 +753,11 @@ def _stream(
         yield {"type": "start", "turn_id": turn_id, "engine": engine.id, "simulated": engine.simulated}
         asked = daemon.conversation.append(space_id, "person", text, picked=picked)
         source = Source(turn_id=asked["id"])  # ADR 0039: the turn her memory of it came from
-        messages = _messages(daemon, space_id, text)
+        messages, held = _framed(daemon, space_id, text, hidden)
+        if design is None and portal is None and held:  # before her reply (ADR 0048)
+            recalled: dict[str, Any] = {"type": "recalled", "items": held}
+            seen.see(recalled)
+            yield recalled
         if design is not None:
             tools = [TOOLS["recall"], *design.tools()]
             messages[0]["content"] += "\n\n" + design.frame()
@@ -703,11 +778,13 @@ def _stream(
         budget = Budget(space_id)  # the per-turn spending limit counts this turn's calls together
         if agentic and getattr(engine, "tools_on", False):
             outcome = yield from seen.watch(
-                _agent(daemon, engine, messages, tools, space_id, surface, asked["id"], budget)
+                _agent(daemon, engine, messages, tools, space_id, surface, asked["id"], budget, hidden)
             )
         else:
             outcome = yield from seen.watch(
-                _rounds(daemon, engine, messages, tools, space_id, surface, portal, design, source, budget)
+                _rounds(
+                    daemon, engine, messages, tools, space_id, surface, portal, design, source, budget, hidden
+                )
             )
         if outcome is None:
             if design is None and portal is None and seen.stopped is not None:
@@ -831,12 +908,15 @@ def _sign_add_app(daemon: Daemon, space_id: str, args: dict[str, Any]) -> str:
     return f"Added {app['label']} to the project."
 
 
-def _run_auto(daemon: Daemon, space_id: str, call: ToolCall, source: Source) -> Dispatched:
+def _run_auto(
+    daemon: Daemon, space_id: str, call: ToolCall, source: Source, hidden: AbstractSet[str] = frozenset()
+) -> Dispatched:
     """One of the turn's own AUTO actions: it runs and streams its line, or it is refused. A fact it
     keeps carries `source` (ADR 0039)."""
     if call.name == "recall":
-        # Asked for outright, so nothing is left out; the ids are what `forget` takes.
-        rows = daemon.memory.recall(space_id, str(call.arguments.get("query", "")))
+        # Asked for outright, so nothing the history holds is left out, only what the person left
+        # out of this turn (ADR 0048); the ids are what `forget` takes.
+        rows = daemon.memory.recall(space_id, str(call.arguments.get("query", "")), skip=hidden)
         result = "\n".join(f"- [{r['id']}] {r['line']}" for r in rows) or "Nothing found."
         return Dispatched(result, [tool_event("recall", "Looked through memory")])
     if call.name != "remember":  # an AUTO action this turn did not offer (the stage's sketch, ask)

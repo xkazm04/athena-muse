@@ -226,6 +226,8 @@ export function reduce(state: StageState, event: StageEvent): StageState {
       return { ...state, frame: { ...frame, ask: event.ask }, replyAsked: true };
     case "blocks":
       return state; // report parts are a chat turn's (ADR 0022); a design turn never offers them
+    case "recalled":
+      return state; // what her instructions recalled is said on a chat turn only (ADR 0048)
     case "coverage": {
       // The reply counted (drafts/shape.py `settle`): the draft keeps this reply's question, or none.
       if (!d) return state;

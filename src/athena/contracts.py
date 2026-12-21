@@ -62,6 +62,7 @@ MEMORY_LIMIT_MAX = 200
 MEMORY_TEXT_MAX = 2000  # a memory in the person's own words (ADR 0039)
 MEMORY_UNDO_S = 86400  # a deleted memory can be restored for a day, then it is swept (ADR 0039)
 EPISODE_DAYS_MAX = 3650  # the longest retention an exchange can be given, in days (ADR 0039)
+RECALL_EXCLUDE_MAX = 50  # memories one turn may leave out of her instructions (ADR 0048)
 EXPORT_SCHEMA = 1  # the shape of a bundle `GET /export` answers (export.md)
 LEDGER_LIMIT_DEFAULT = 100
 SPEND_CAP_MAX = 10_000.0  # the largest limit a project may set, in US dollars
@@ -84,6 +85,8 @@ KeyProvider = Literal["meta", "anthropic"]
 MemoryKind = Literal["episode", "fact"]
 SpacePhase = Literal["active", "delivered", "closed"]  # a project's life (projects.md): grow, close
 MemoryBy = Literal["person", "athena", "twin", "agent", "device"]  # who wrote a memory (ADR 0039)
+#: How a memory went into her instructions (ADR 0048): a fact kept for the space, or one recall found.
+RecallHow = Literal["kept", "found"]
 Role = Literal["person", "athena"]
 ActionClass = Literal["auto", "gated"]
 CardState = Literal["waiting", "approved", "declined", "superseded"]
@@ -712,8 +715,28 @@ class BlocksPart(TypedDict):
     at_ms: NotRequired[int]
 
 
+class RecalledItem(TypedDict):
+    """A memory that went into her instructions for one turn (ADR 0048): its id (what `exclude`
+    takes), its line, its kind, the space it is kept in ("" for core), who wrote it, and how it came in."""
+
+    id: str
+    line: str
+    kind: MemoryKind
+    space_id: str
+    how: RecallHow
+    by: NotRequired[MemoryBy]  # omitted when unknown (a row stored before it was kept)
+
+
+class RecalledPart(TypedDict):
+    """The memories her instructions held for this turn (ADR 0048), kept as they were then."""
+
+    kind: Literal["recalled"]
+    items: list[RecalledItem]
+    at_ms: NotRequired[int]
+
+
 #: One part of a settled Athena turn, in the order the stream delivered it.
-TurnPart = TextPart | ToolPart | CardPart | BlocksPart
+TurnPart = TextPart | ToolPart | CardPart | BlocksPart | RecalledPart
 
 
 class Turn(TypedDict):
@@ -1193,6 +1216,23 @@ class BlocksEvent(TypedDict):
 
     type: Literal["blocks"]
     shown: ShownBlocks
+
+
+class RecalledEvent(TypedDict):
+    """Chat turns only (ADR 0048): the memories that went into her instructions, before her reply
+    streams. Sent when there is at least one."""
+
+    type: Literal["recalled"]
+    items: list[RecalledItem]
+
+
+class RunBody(TypedDict):
+    """POST /run: one chat turn. `exclude` names memories to leave out of this turn only ("not this
+    one"): they are not in her instructions, and her recall tool does not find them in this turn."""
+
+    text: str
+    space_id: NotRequired[str]  # core when omitted
+    exclude: NotRequired[list[str]]  # memory ids, at most RECALL_EXCLUDE_MAX
 
 
 class DoneEvent(TypedDict):

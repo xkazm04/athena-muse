@@ -3,7 +3,8 @@
 Built 2026-12-21. Decisions: [ADR 0003](../adr/0003-projects-are-walled-spaces.md) (projects are
 walled), [ADR 0038](../adr/0038-core-chat-stays-in-core-and-a-project-chooses-core-facts.md) (core
 chat stays in core), [ADR 0039](../adr/0039-memory-the-person-can-correct-and-where-it-came-from.md)
-(corrections, provenance, retention). Daemon only: no window draws these controls yet.
+(corrections, provenance, retention), [ADR 0048](../adr/0048-her-instructions-memories-are-shown-and-can-be-left-out.md)
+(what a turn recalled, shown; "not this one"). Daemon only: no window draws these controls yet.
 
 ## What it does
 
@@ -53,6 +54,15 @@ Corrections are local. An edited core row stops replicating; a row edited, moved
 retention here is not filed again when the other computer offers it, and is never a conflict. The
 other computer keeps its copy until it is corrected there too.
 
+### What a turn recalled, and "not this one" (ADR 0048)
+
+A chat turn sends `recalled` right after `start`, before her reply: every memory her instructions
+hold (`RecalledItem {id, line, kind, space_id, how, by?}`, `how` = `kept` or `found`), only when
+there is one. The settled turn keeps it as its first part (`RecalledPart`). `POST /run` takes
+`exclude` (memory ids, at most 50): for that turn only, they are not in her instructions (the next
+fact or match takes the place), and her `recall` tool, in her rounds or through the turn's MCP
+lease, does not find them. Nothing is forgotten; the next turn may recall them again.
+
 ## How it works
 
 - `src/athena/memory.py`: `Scope(space_id, core_facts)` with `sees(space, kind)` and the SQL
@@ -83,9 +93,16 @@ other computer keeps its copy until it is corrected there too.
   what is not a number of days; the sweep at start and on its timer.
 - `tests/test_peer_replicate.py::test_the_persons_changes_stay_local_and_are_never_a_conflict`
   over two real peer listeners, a fresh pull included.
+- `tests/test_turn_recalled.py`: the event before her words, its items in her instructions (a core
+  fact included), kept in the turn's parts; none when nothing is remembered; a memory left out is in
+  no message of the turn and the next fact takes its place, for that turn only; her recall tool and
+  the turn's MCP lease leave it out; the route's refusals.
 
 ## Open
 
-- No window shows the switch, the provenance or the correction controls yet.
+- No window shows the switch, the provenance or the correction controls yet, nor what a turn
+  recalled (the desktop accepts the event and the part and draws nothing), nor "not this one".
+- Design turns, a chore's portal and the twin's setup do not say what they recalled, and take no
+  `exclude`.
 - A deletion does not reach a paired computer (no deletion markers across devices).
 - Nothing writes `by: twin` or a `card_id` yet; the fields are ready for the first writer.
