@@ -171,7 +171,7 @@ class Receipts:
 
     # --- writing --------------------------------------------------------------------------------
 
-    def write(
+    def make(
         self,
         *,
         space_id: str,
@@ -185,8 +185,7 @@ class Receipts:
         lease_id: str | None = None,
         key: str | None = None,
     ) -> Receipt:
-        """One receipt, cut to its short lines. A write that fails is logged, never raised: the action
-        it records already happened, and losing the receipt must not make it look as if it had not."""
+        """One receipt, cut to its short lines, not kept yet."""
         out: Receipt = {
             "id": mint("rcp_"),
             "version": RECEIPT_VERSION,
@@ -205,26 +204,61 @@ class Receipts:
             out["card_id"] = card_id
         if lease_id:
             out["lease_id"] = lease_id
+        return out
+
+    def insert(self, receipt: Receipt) -> None:
+        """Keeps one receipt, or raises. Inside a caller's transaction it commits with the change it
+        records, or neither does (ADR 0056: a card's end and its receipt)."""
+        self._store.run(
+            "INSERT INTO receipts(id, space_id, at, version, actor, action, target, summary, idem_key,"
+            " outcome, reason, card_id, lease_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                receipt["id"],
+                receipt["space_id"],
+                receipt["at"],
+                receipt["version"],
+                receipt["actor"],
+                receipt["action"],
+                receipt["target"],
+                receipt["summary"],
+                receipt["key"],
+                receipt["outcome"],
+                receipt.get("reason"),
+                receipt.get("card_id"),
+                receipt.get("lease_id"),
+            ),
+        )
+
+    def write(
+        self,
+        *,
+        space_id: str,
+        actor: str,
+        action: str,
+        target: str,
+        summary: str,
+        outcome: ReceiptOutcome,
+        reason: str = "",
+        card_id: str | None = None,
+        lease_id: str | None = None,
+        key: str | None = None,
+    ) -> Receipt:
+        """One receipt, cut to its short lines. A write that fails is logged, never raised: the action
+        it records already happened, and losing the receipt must not make it look as if it had not."""
+        out = self.make(
+            space_id=space_id,
+            actor=actor,
+            action=action,
+            target=target,
+            summary=summary,
+            outcome=outcome,
+            reason=reason,
+            card_id=card_id,
+            lease_id=lease_id,
+            key=key,
+        )
         try:
-            self._store.run(
-                "INSERT INTO receipts(id, space_id, at, version, actor, action, target, summary, idem_key,"
-                " outcome, reason, card_id, lease_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (
-                    out["id"],
-                    space_id,
-                    out["at"],
-                    RECEIPT_VERSION,
-                    out["actor"],
-                    out["action"],
-                    out["target"],
-                    out["summary"],
-                    out["key"],
-                    outcome,
-                    out.get("reason"),
-                    card_id,
-                    lease_id,
-                ),
-            )
+            self.insert(out)
         except sqlite3.Error as e:
             log.warning("a receipt for %s was not kept (%s)", action, type(e).__name__)
         return out
@@ -241,7 +275,7 @@ class Receipts:
             ACTING.reset(token)
 
     @contextmanager
-    def action(
+    def collect(
         self,
         actor: str,
         space_id: str,
@@ -253,9 +287,9 @@ class Receipts:
         lease_id: str | None = None,
         key: str | None = None,
     ) -> Iterator[Acting]:
-        """One action: exactly one receipt when the block ends. It went (`ok`, or what a door inside
-        noted) unless it raised: then `failed` with the problem in plain words, or `unknown` when a
-        door noted that it may have gone. The raise goes on to the caller."""
+        """One action whose receipt the caller keeps (`of`), in the transaction that records how it
+        ended (ADR 0056). The doors inside note into it. It raised: `failed` with the problem in plain
+        words, or `unknown` when a door noted that it may have gone; the raise goes on to the caller."""
         acting = Acting(
             receipts=self,
             actor=actor,
@@ -277,18 +311,58 @@ class Receipts:
             raise
         finally:
             ACTING.reset(token)
-            self.write(
-                space_id=acting.space_id,
-                actor=acting.actor,
-                action=action,
-                target=acting.target,
-                summary=acting.summary,
-                outcome=acting.outcome,
-                reason=acting.reason if acting.outcome != "ok" else (acting.reason or acting.said),
-                card_id=acting.card_id,
-                lease_id=acting.lease_id,
-                key=acting.key,
-            )
+
+    def of(self, acting: Acting) -> Receipt:
+        """The receipt of one collected action as it stands now, not kept yet."""
+        return self.make(
+            space_id=acting.space_id,
+            actor=acting.actor,
+            action=acting.action or "",
+            target=acting.target,
+            summary=acting.summary,
+            outcome=acting.outcome,
+            reason=acting.reason if acting.outcome != "ok" else (acting.reason or acting.said),
+            card_id=acting.card_id,
+            lease_id=acting.lease_id,
+            key=acting.key,
+        )
+
+    @contextmanager
+    def action(
+        self,
+        actor: str,
+        space_id: str,
+        action: str,
+        *,
+        summary: str,
+        target: str = "",
+        card_id: str | None = None,
+        lease_id: str | None = None,
+        key: str | None = None,
+    ) -> Iterator[Acting]:
+        """One action: exactly one receipt when the block ends. It went (`ok`, or what a door inside
+        noted) unless it raised: then `failed` with the problem in plain words, or `unknown` when a
+        door noted that it may have gone. The raise goes on to the caller."""
+        collected: Acting | None = None
+        try:
+            with self.collect(
+                actor,
+                space_id,
+                action,
+                summary=summary,
+                target=target,
+                card_id=card_id,
+                lease_id=lease_id,
+                key=key,
+            ) as acting:
+                collected = acting
+                yield acting
+        finally:
+            if collected is not None:
+                try:
+                    self.insert(self.of(collected))
+                except sqlite3.Error as e:
+                    log.warning("a receipt for %s was not kept (%s)", action, type(e).__name__)
 
     def outbound(
         self,

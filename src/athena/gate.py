@@ -8,6 +8,11 @@ and the person can sign it again once the problem is fixed.
 Every run of a signed card writes exactly one action receipt (ADR 0041), actor `person`: what it did,
 where it went, and whether it went, failed, or may have gone.
 
+A signed run is one operation (ADR 0056), recorded in the same transaction as the signature; its end,
+its receipt and the card's end commit in one transaction after the executor returns. Nothing is held
+open while the executor runs, and an app that closed in between leaves the operation open for the next
+start to settle.
+
 Two more ends (ADR 0035). An executor that finds the world moved on since the card was filed (the
 other side wrote again under a twin's draft) raises `SetAside`: the card ends `superseded` with that
 sentence as its outcome, and nothing ran. A second signature of a card already signed and run is the
@@ -23,13 +28,14 @@ import sqlite3
 import threading
 from collections.abc import Callable
 from contextvars import ContextVar
-from typing import Any
+from typing import Any, Literal
 
 from athena.clock import mint, now_iso
 from athena.contracts import TEXT_MAX, ActionName, Card, CardState, Verdict
 from athena.errors import ApiError
 from athena.events import Events
-from athena.receipts import Receipts
+from athena.operations import ENDS, Operations, digest
+from athena.receipts import BROKE, Acting, Receipts
 from athena.store import Store
 
 log = logging.getLogger(__name__)
@@ -103,6 +109,7 @@ class Gate:
         self._events = events
         self._executor: Executor | None = None
         self.receipts = receipts if receipts is not None else Receipts(store)
+        self.operations = Operations(store)  # every signed run, recorded before it runs (ADR 0056)
         self._running: set[str] = set()  # cards whose signature is being decided now
         self._guard = threading.Lock()
 
@@ -125,9 +132,10 @@ class Gate:
         return card
 
     def resolve(self, card_id: str, verdict: Verdict, edited: str | None = None) -> Card:
-        """One conditional UPDATE (`WHERE state = 'waiting'`). Approve runs the executor once, after
-        the UPDATE won. A signature that arrives while another is being decided loses the race:
-        ApiError("bad_request", "already decided"). Once it is decided, approving it again is the same
+        """One conditional UPDATE (`WHERE state = 'waiting'`), committed with the operation it authorizes
+        (ADR 0056). Approve runs the executor once, after the UPDATE won. A signature that arrives
+        while another is being decided loses the race: ApiError("bad_request", "already decided").
+        Once it is decided, approving it again is the same
         request again: it answers the recorded card (its outcome included) and runs nothing, unless
         it carries other words than the ones signed, or the card was declined: "already decided".
         An executor that raises returns the card to `waiting` and raises its problem in plain words;
@@ -152,51 +160,97 @@ class Gate:
         if before["state"] in FINAL:
             return self._again(before, verdict, edited)
         args = _edit(before, edited) if edited is not None and verdict == "approve" else before["args"]
-        state = "approved" if verdict == "approve" else "declined"
-        changed = self._store.run(
-            "UPDATE cards SET state = ?, resolved = ?, args = ? WHERE id = ? AND state = 'waiting'",
-            (state, now_iso(), json.dumps(args), card_id),
-        )
+        runs = verdict == "approve" and self._executor is not None
+        with self._store.tx() as db:  # the signature and the run it authorizes commit together (ADR 0056)
+            changed = db.execute(
+                "UPDATE cards SET state = ?, resolved = ?, args = ? WHERE id = ? AND state = 'waiting'",
+                ("approved" if verdict == "approve" else "declined", now_iso(), json.dumps(args), card_id),
+            ).rowcount
+            if changed and runs:
+                self.operations.begin(
+                    card_id,
+                    space_id=before["space_id"],
+                    action=before["action"],
+                    actor="person",
+                    card_id=card_id,
+                    digest=digest(args),
+                    again=True,  # a signature is the person's decision, also after an uncertain run
+                    state="authorized",
+                )
         card = self.get(card_id)
         if changed == 0:
             return self._again(card, verdict, edited)
-        if verdict == "approve" and self._executor is not None:
-            with self.receipts.action(
-                "person",
-                card["space_id"],
-                card["action"],
-                summary=card["label"],
-                target=target_of(card),
-                card_id=card_id,
-                key=card_id,
-            ) as acting:
-                try:
-                    outcome = self._executor(card)
-                except SetAside as aside:
-                    acting.outcome, acting.reason = "failed", aside.outcome
-                    self._store.run(
-                        "UPDATE cards SET state = 'superseded', outcome = ? WHERE id = ?",
-                        (aside.outcome[:1000], card_id),
-                    )
-                    card = self.get(card_id)
-                    self._events.publish({"type": "card_resolved", "card": card})
-                    return card
-                except Exception as e:
-                    self._store.run(
-                        "UPDATE cards SET state = 'waiting', resolved = NULL WHERE id = ?", (card_id,)
-                    )
-                    if isinstance(e, ApiError):
-                        raise
-                    log.warning("a signed %s card did not run (%s)", card["action"], type(e).__name__)
-                    raise ApiError(
-                        "bad_request", "It could not be done, so nothing changed. Try again."
-                    ) from None
-                acting.said = outcome if isinstance(outcome, str) else ""
-            if isinstance(outcome, str) and outcome:
-                self._store.run("UPDATE cards SET outcome = ? WHERE id = ?", (outcome[:1000], card_id))
-                card = self.get(card_id)
+        if runs:
+            card = self._run(card)
         self._events.publish({"type": "card_resolved", "card": card})
         return card
+
+    def _run(self, card: Card) -> Card:
+        """Runs a signed card once, then ends it: its receipt, its operation's end and the card's end
+        commit in one transaction (ADR 0056). Nothing is held open while the executor runs."""
+        executor = self._executor
+        assert executor is not None
+        problem: Exception | None = None
+        end: Literal["approved", "superseded", "waiting"] = "approved"
+        with self.receipts.collect(
+            "person",
+            card["space_id"],
+            card["action"],
+            summary=card["label"],
+            target=target_of(card),
+            card_id=card["id"],
+            key=card["id"],
+        ) as acting:
+            try:
+                outcome = executor(card)
+            except SetAside as aside:
+                end = "superseded"
+                if acting.outcome != "unknown":
+                    acting.outcome, acting.reason = "failed", aside.outcome
+                acting.said = aside.outcome
+            except Exception as e:
+                end, problem = "waiting", e
+                if acting.outcome != "unknown":
+                    acting.outcome = "failed"
+                acting.reason = e.reason if isinstance(e, ApiError) else f"{BROKE} Try again."
+            else:
+                acting.said = outcome if isinstance(outcome, str) else ""
+        card = self._close(card["id"], acting, end)
+        if problem is not None:
+            if isinstance(problem, ApiError):
+                raise problem
+            log.warning("a signed %s card did not run (%s)", card["action"], type(problem).__name__)
+            raise ApiError("bad_request", acting.reason) from None
+        return card
+
+    def _close(
+        self,
+        card_id: str,
+        acting: Acting,
+        end: Literal["approved", "superseded", "waiting"],
+        amend: dict[str, Any] | None = None,
+    ) -> Card:
+        """One run's end in one transaction: its receipt, its operation's end (by the receipt's outcome)
+        and the card's: approved with what the run said, set aside with why, or waiting again (with
+        `amend` merged into its args) when it did not go or may have gone."""
+        receipt = self.receipts.of(acting)
+        said = acting.said[:1000]
+        with self._store.tx():
+            self.receipts.insert(receipt)
+            self.operations.end(card_id, ENDS[acting.outcome])
+            if end == "waiting":
+                args = {**self.get(card_id)["args"], **(amend or {})}
+                self._store.run(
+                    "UPDATE cards SET state = 'waiting', resolved = NULL, args = ? WHERE id = ?",
+                    (json.dumps(args), card_id),
+                )
+            elif end == "superseded":
+                self._store.run(
+                    "UPDATE cards SET state = 'superseded', outcome = ? WHERE id = ?", (said, card_id)
+                )
+            elif said:
+                self._store.run("UPDATE cards SET outcome = ? WHERE id = ?", (said, card_id))
+        return self.get(card_id)
 
     @staticmethod
     def _again(card: Card, verdict: Verdict, edited: str | None) -> Card:

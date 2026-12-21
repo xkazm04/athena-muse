@@ -1,6 +1,6 @@
 # Audit - one receipt for every action run for the person
 
-Built 2026-12-21. Decision: [ADR 0041](../adr/0041-every-action-run-for-the-person-keeps-one-receipt.md). Builds on the gate (ADR 0004), twins' sends (ADR 0009) and [Agents](agents.md) (ADR 0027).
+Built 2026-12-21. Decisions: [ADR 0041](../adr/0041-every-action-run-for-the-person-keeps-one-receipt.md), [ADR 0056](../adr/0056-an-action-is-recorded-before-it-is-dispatched.md) (operations). Builds on the gate (ADR 0004), twins' sends (ADR 0009) and [Agents](agents.md) (ADR 0027).
 
 ## What it does
 
@@ -12,11 +12,15 @@ Everything Athena, a twin, a routine or an outside agent did on the person's beh
 - what came of it: `ok`, `failed` with the problem, or `unknown` when it was sent and no answer came;
 - the card or signed limits behind it, the agent's lease, and one idempotency key.
 
+A signed card's run is also one **operation** (ADR 0056), written with the signature and ended with
+its receipt and the card's end in one transaction, so no card ends approved without its receipt.
+
 Reads, declined cards and local bookkeeping (memory, notes, files brought in) keep none. Receipts are erased with their project. An agent's lease row is kept after it ends, so a receipt still names the agent.
 
 ## How it works
 
-- `src/athena/receipts.py`: the table, the `ACTING` context, `action` (one receipt when a block ends), `acting` (who acts, for the writes inside), `outbound` and `note` (what a door reports), `page` and `by_key`.
+- `src/athena/receipts.py`: the table, the `ACTING` context, `action` (one receipt when a block ends), `collect` and `of` (one receipt the caller keeps in its own transaction), `acting` (who acts, for the writes inside), `outbound` and `note` (what a door reports), `page` and `by_key`.
+- `src/athena/operations.py`: the operations table (ADR 0056), `begin`, `end` and `unsettled`.
 - **Choke points:**
   - `gate.py` wraps every executor run in one `person` action.
   - `connectors/service.py` keeps a receipt for every write, refused or sent. It takes the caller's `idempotency_key` off the params.
@@ -37,6 +41,9 @@ Reads, declined cards and local bookkeeping (memory, notes, files brought in) ke
   - The caller's idempotency key is kept and never sent. A refused write is `failed` and a read writes none.
   - An agent's unattended call is its own receipt, and a used-up call waits for the person's signature.
   - The audit pages newest first across projects and for one. Erasing a project takes its receipts.
+- `tests/test_operations.py`: the signature and its operation commit together; a receipt that cannot be
+  kept leaves the operation open and never an approved card without a receipt; a failed run ends
+  `refused` and a new signature tries again; a decline authorizes nothing.
 
 ## Open
 
