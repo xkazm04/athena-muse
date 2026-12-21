@@ -447,12 +447,18 @@ def _answer(
         moved = _moved_while_drafting(daemon, mission, messages)
         if moved:
             return _noted(daemon, twin_id, space_id, mission, moved)
-        if new_thread:  # the subject the model chose is checked as its body was (ADR 0037)
-            subject = _subject(mission)
-            on_subject = code_risks(nevers, "", subject)[0] + claims.unsupported(subject, ground)
-            if on_subject:
-                risks = merged(found + on_subject, drafted.get("risks"))
-                ruling = Ruling("waits", "risk")
+        final = _envelope_risks(  # a reply's subject is the conversation's, not the twin's words
+            nevers,
+            ground,
+            subject=_subject(mission) if new_thread else "",
+            body=text,
+            to=mission["_to"],
+            theirs=theirs,
+            their_last=their_last,
+        )
+        if final:  # the whole message, subject and words together, as it would go
+            risks = merged(found + [r for r in final if r not in found], drafted.get("risks"))
+            ruling = Ruling("waits", "risk")
     turn: MissionTurn = {
         "id": f"t{len(turns) + 1}",
         "side": "twin",
@@ -753,6 +759,29 @@ def _in_sent(daemon: Daemon, key: str, to: str) -> dict[str, str] | None:
         ) from None
 
 
+def _envelope_risks(
+    nevers: list[str],
+    ground: claims.Grounds,
+    *,
+    subject: str,
+    body: str,
+    to: str,
+    theirs: list[str],
+    their_last: str,
+) -> list[str]:
+    """The final check of a message about to go alone (ADR 0037, ADR 0056): its whole envelope, the
+    subject the model chose ("" for a reply, whose subject is the conversation's) and the twin's words
+    together, to its one recipient, read by the claims functions (the never lines, the other side's
+    instructions, claims nothing grounds), each line once. One function on purpose: the one call that
+    reads the outgoing message whole. The fixed line that says an assistant sent it is the code's, not
+    the model's, and is not read."""
+    whole = f"{subject}\n\n{body}"
+    found = code_risks(nevers, their_last, whole)[0]
+    found += _steered(theirs)
+    found += claims.unsupported(whole, ground, to=to)
+    return list(dict.fromkeys(found))
+
+
 def _steered(theirs: list[str]) -> list[str]:
     """The risk line when the other side's messages instruct the twin (ADR 0037). Read whole, quoted
     history too: the model reads it whole, so an instruction dressed as a quote counts."""
@@ -763,13 +792,19 @@ def _grounds(
     daemon: Daemon, twin_id: str, mission: dict[str, Any], messages: list[ThreadMessage]
 ) -> claims.Grounds:
     """What a draft's claims may rest on (ADR 0037): the person's own words (the goal, the facts
-    they keep, their picked pages' titles, their messages in the conversation) and the whole
-    conversation with the addresses it names."""
+    they keep, their picked pages' titles, their messages in the conversation above what they quote,
+    never one a twin sent) and the whole conversation with the addresses it names."""
     account = account_of(daemon)
     mine = sources(daemon, twin_id, str(mission.get("goal", "")))
-    mine += [m.text for m in messages if is_mine(m, account)]
+    mine += [own_words(m.text) for m in messages if is_mine(m, account) and not _a_twins(m)]
     people = [addr for m in messages for _, addr in getaddresses([m.sender, m.to]) if addr]
     return claims.grounds(mine, [m.text for m in messages], people)
+
+
+def _a_twins(message: ThreadMessage) -> bool:
+    """A message a twin sent, alone or signed: it carries a send's key (ADR 0035), in its header or
+    its Message-ID. Its words were the model's, so they never ground the model's next claim."""
+    return bool(message.key) or message.message_id.endswith(f"@{gmail.KEY_DOMAIN}>")
 
 
 def _ask(daemon: Daemon, engine: Engine, space_id: str, system: str, user: str, key: str) -> dict[str, Any]:

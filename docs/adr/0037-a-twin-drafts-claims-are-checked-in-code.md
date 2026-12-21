@@ -1,6 +1,7 @@
 # 0037 - A twin draft's claims are checked in code
 
-Status: accepted
+Status: accepted; amended 2026-12-21: the person's messages count above what they quote, and a
+message a twin sent (it carries a send's key) never counts as the person's words (§3).
 Date: 2026-12-21
 
 ## Context
@@ -24,7 +25,8 @@ The product vision (personal agent, section 04) asks that claims rest on the per
    - **An address or a link** stands on the conversation, the person's words, or the site of someone in the conversation.
    - **The recipient** must be someone the conversation already names. First contact is exempt: the person named that address when starting the mission.
 3. **The person's own words** are:
-   - their messages in the conversation;
+   - their messages in the conversation, above what they quote, and never one a twin sent (it
+     carries a send's key): a claim the model made once does not ground its next one;
    - the mission's goal;
    - the facts they keep;
    - the titles of the pages they picked.

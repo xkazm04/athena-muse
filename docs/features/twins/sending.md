@@ -47,8 +47,10 @@ replay), `src/athena/connectors/providers/gmail.py` (`find_sent`, the key header
   (`tests/test_send_auto.py`).
 - **The conversation is read again right before an automatic send.** A message that came while it
   drafted (a reply, a request for a person, a new participant) sends nothing and spends nothing; the
-  next check answers the conversation as it is. A first message's subject is checked like its body
-  (code risks and claims) before it goes alone.
+  next check answers the conversation as it is. Then the whole message, the subject the model chose (a
+  first message's; a reply's is the conversation's) and its words together, is read once more (the
+  never lines, the other side's instructions, claims nothing grounds) in one function,
+  `_envelope_risks`; any line holds it as a card.
 - **A twin paused while a signature waited** for its conversation sends nothing: the state is read
   again once the signature holds the conversation.
 
@@ -96,7 +98,8 @@ phrasings are a table row each.
 
 - **Every claim of a draft nothing grounds is a risk line**, ahead of the model's, so the draft waits
   whatever its confidence: an amount (only the person's own words ground it: their goal, the facts
-  they keep, their picked pages' titles, their messages in the conversation), a promise (guarantee,
+  they keep, their picked pages' titles, their messages in the conversation above what they quote,
+  never a message a twin sent), a promise (guarantee,
   refund, discount, money back, waived fee) or a commitment to act ("I will send", "we'll pay") the
   person has not made, a date or time the conversation does not name, an address or a link it does
   not name, and a recipient it never named.
@@ -106,7 +109,8 @@ phrasings are a table row each.
   mission starts; a `to` in the model's answer is ignored, and the executor checks it again at signing.
 
 Tests: `tests/test_twin_claims.py` (the tables, and the injection tests on Auto and Review, a later
-message and an injected judgement).
+message and an injected judgement), `tests/test_claims_ground.py` (a twin's earlier message and quoted
+history ground nothing).
 
 **Open:** the web channels' drafts (always held, `web_channel`) do not list their claim lines yet.
 Claims are read by patterns, in English; another language's amounts, promises and dates are a table

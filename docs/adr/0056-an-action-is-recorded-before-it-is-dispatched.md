@@ -68,8 +68,11 @@ commit the result, the receipt and the card's end together.
    it was spent from; a retry is never charged to a limit signed since.
 10. **The conversation is read again right before an automatic send.** Its message ids must be the
     ones it drafted from. Anything new (a reply, a request for a person, a new participant) sends
-    nothing, spends nothing and leaves the message unanswered, so the next check reads it. A first
-    message's subject, chosen by the model, is checked like its body before it goes alone.
+    nothing, spends nothing and leaves the message unanswered, so the next check reads it. Then the
+    whole message, the subject the model chose (a first message's) and its words together, is read once
+    more by the claims functions, in one function (`_envelope_risks`); any line holds it as a card. A
+    reply's subject is the conversation's, not the twin's words, and is not read: a never line about
+    quoting must not hold a reply to "Re: Album artwork quote".
 
 11. **A send that may have gone never goes again by itself.** Its key in the Message-ID and the
     `X-Athena-Key` header are evidence, not a guarantee: a Sent mail search that finds nothing may only
