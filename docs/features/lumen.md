@@ -24,8 +24,10 @@ A project opens in Lumen, from the projects list or the bar's Lumen button, at `
   as a placeholder until the workspace draws it; at L1 what it binds, how it came to be and its records,
   each opening at L2. An empty report offers "Ask Athena to arrange it"; a project that keeps no records
   says so.
-- **Build-up, Develop and the setup** are drawn as planned stages: what each will be, why it is not here
-  yet, and where its work is done today.
+- **The build-up** is built: one sentence becomes a project, question by question, beside a blueprint
+  that redraws ([the build-up](build-up.md), ADR 0092).
+- **Develop and the setup** are drawn as planned stages: what each will be, why it is not here yet, and
+  where its work is done today.
 - **The dock.** The question box (`/` focuses it) streams her turn from `/run` with the project's id;
   suggestions above it, whole chips only; Alt and click on the stage adds a thing to the question.
 - **Her replies,** in one of three places behind the Replies chip: Floating (default) beside what she

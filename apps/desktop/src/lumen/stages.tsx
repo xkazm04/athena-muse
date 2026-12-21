@@ -2,6 +2,7 @@
 // its own owner (setup, buildup-stage, use, develop), and the use track registers its block renderers
 // beside it. See shell/README.md.
 
+import { registerBuildStage } from "./journey/register";
 import { PlannedStage } from "./shell/PlannedStage";
 import { registerStage } from "./shell/registry";
 import type { StageProps, StageStep } from "./shell/types";
@@ -20,7 +21,7 @@ const setupSteps = (): StageStep[] => [
 
 export function registerShellStages(): void {
   registerStage({ key: "use", Component: UseStage, blueprint: "panels" });
-  registerStage({ key: "build", Component: (p: StageProps) => <PlannedStage {...p} stage="build" />, blueprint: "key", planned: true });
+  registerBuildStage();
   registerStage({ key: "develop", Component: (p: StageProps) => <PlannedStage {...p} stage="develop" />, blueprint: "none", planned: true });
   registerStage({
     key: "setup",

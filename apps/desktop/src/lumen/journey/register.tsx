@@ -1,0 +1,28 @@
+// The build-up's stage owner (ADR 0092): the stage, its five intakes, the blueprint's archetypes and the
+// question kinds each intake brings. A project (or a later track) registers its own kinds and archetypes
+// the same way, by name (registry.ts).
+
+import { registerStage } from "../shell/registry";
+import { Flow } from "./archetypes/Flow";
+import { Ledger, Timeline } from "./archetypes/Simple";
+import { registerArchetype, registerIntake } from "./registry";
+import { BuildStage } from "./Stage";
+import "./journey.css";
+
+let done = false;
+
+export function registerBuildStage(): void {
+  registerStage({ key: "build", Component: BuildStage, blueprint: "key" });
+  if (done) return;
+  done = true;
+  // An interview keeps the center column with wings; the other four need the panel's width for material.
+  registerIntake("interview", { wide: false });
+  registerIntake("pick", { wide: true });
+  registerIntake("calibrate", { wide: true });
+  registerIntake("sort", { wide: true });
+  registerIntake("place", { wide: true });
+  registerArchetype("flow", { Component: Flow });
+  registerArchetype("ledger", { Component: Ledger });
+  registerArchetype("timeline", { Component: Timeline });
+  // An archetype with no drawing of its own is drawn as a flow (Blueprint.tsx).
+}

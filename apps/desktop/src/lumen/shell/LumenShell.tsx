@@ -29,7 +29,7 @@ import "./stage.css";
 import "./dock.css";
 import "./sheet.css";
 
-type LumenRouteT = Extract<Route, { view: "lumen" | "setup" }>;
+type LumenRouteT = Extract<Route, { view: "lumen" | "setup" | "buildup" }>;
 
 const SETUP_FIRST = "engine";
 
@@ -48,9 +48,11 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   useEffect(() => setPrefsPersist(persistToSettings), []);
 
   const setup = route.view === "setup";
+  // A build-up before its project exists (`#start`, `#build/<id>`, ADR 0092) stands on the Build stage.
+  const building = route.view === "buildup";
   const id = route.view === "lumen" ? route.id : null;
   const project: SpaceSummary | null = id ? (spaces.find((s) => s.id === id) ?? null) : null;
-  const phase: Phase | null = setup ? null : route.view === "lumen" && route.phase ? route.phase : project ? defaultPhase(project) : null;
+  const phase: Phase | null = setup ? null : building ? "build" : route.view === "lumen" && route.phase ? route.phase : project ? defaultPhase(project) : null;
   const stage: StageKey = setup ? "setup" : (phase ?? "use");
   const owner = useStageOwner(stage);
   const step = setup ? (route.step ?? SETUP_FIRST) : null;
@@ -110,7 +112,9 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
     ? owner?.steps
       ? { steps: owner.steps(props), current: step, label: t("setup.steps"), onStep: (s) => navigate({ view: "setup", step: s }) }
       : null
-    : project
+    : building
+      ? { steps: projectSteps(null), current: "build", label: t("stepper.label"), onStep: () => undefined }
+      : project
       ? {
           steps: projectSteps(project),
           current: phase,
@@ -149,7 +153,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
       : { kicker: [t("brand.name")], title: missing ? t("shell.missing") : spacesLoad === "ready" && !spaces.length ? t("shell.noProjects") : t("shell.reading") };
 
   const Stage = owner?.Component;
-  const showStage = setup || !!project;
+  const showStage = setup || building || !!project;
 
   return (
     <LumenContext.Provider value={frame}>

@@ -107,7 +107,7 @@ export function Shell() {
     return () => window.removeEventListener("hashchange", on);
   }, [syncRoute]);
 
-  if (route.view === "lumen" || route.view === "setup") {
+  if (route.view === "lumen" || route.view === "setup" || route.view === "buildup") {
     // Lumen (ADR 0085): a project's view after boot, on the same stores and event stream.
     return <LumenShell route={route} />;
   }

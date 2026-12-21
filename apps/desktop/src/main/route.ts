@@ -34,7 +34,9 @@ export type Route =
    *  A null phase follows the project's own (delivered and closed open in Develop). */
   | { view: "lumen"; id: string | null; phase: Phase | null }
   /** Lumen's first-run setup, `#setup/<step>` (engine, tone, twin, ready); the setup track draws it. */
-  | { view: "setup"; step: string | null };
+  | { view: "setup"; step: string | null }
+  /** A build-up (ADR 0092): `#start` asks for the sentence (`null`), `#build/<id>` is one before its project. */
+  | { view: "buildup"; id: string | null };
 
 const LUMEN_PHASES: readonly string[] = ["build", "use", "develop"];
 const isPhase = (v: string | undefined): v is Phase => v !== undefined && LUMEN_PHASES.includes(v);
@@ -51,6 +53,8 @@ export function parseHash(hash: string): Route {
   if (parts[0] === "lumen") return { view: "lumen", id: null, phase: null };
   if (parts[0] === "p") return { view: "lumen", id: parts[1] ?? null, phase: parts[1] && isPhase(parts[2]) ? parts[2] : null };
   if (parts[0] === "setup") return { view: "setup", step: parts[1] ?? null };
+  if (parts[0] === "start") return { view: "buildup", id: null };
+  if (parts[0] === "build") return { view: "buildup", id: parts[1] ?? null };
   if (parts[0] === "twin") return twinRoute(parts.slice(1));
   if (parts[0] !== "projects" || parts.length === 1) return { view: "projects" };
   const ref = parts[1] ?? "";
@@ -117,6 +121,8 @@ export function toHash(route: Route): string {
       return `#p/${encodeURIComponent(route.id)}${route.phase ? `/${route.phase}` : ""}`;
     case "setup":
       return route.step ? `#setup/${encodeURIComponent(route.step)}` : "#setup";
+    case "buildup":
+      return route.id === null ? "#start" : `#build/${encodeURIComponent(route.id)}`;
     default:
       return "#projects";
   }
