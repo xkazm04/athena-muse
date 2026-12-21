@@ -2180,6 +2180,7 @@ class Routine(TypedDict):
     ceiling_usd: float
     state: RoutineState
     last_run: NotRequired[RoutineRun]
+    last_success: NotRequired[RoutineRun]  # the newest run that ran whole (`ran`); omitted when none did
     next_at: NotRequired[str]  # omitted while paused
     url: NotRequired[str]  # the page it reads (an inbox, an analytics page); watch reads each creator's
 

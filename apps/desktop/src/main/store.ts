@@ -426,7 +426,7 @@ export const useMain = create<MainState>()((set, get) => ({
     const run = await api.runRoutine(routineId);
     for (const at of Object.values(get().routines)) {
       const found = at.list.find((r) => r.id === routineId);
-      if (found) get().putRoutine({ ...found, last_run: run });
+      if (found) get().putRoutine({ ...found, last_run: run, ...(run.outcome === "ran" ? { last_success: run } : {}) });
     }
     return run;
   },

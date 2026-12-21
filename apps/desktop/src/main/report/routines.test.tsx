@@ -211,6 +211,25 @@ describe("the strip through the daemon", () => {
     expect(lineOf(outreach())).toBe("ran just now - found 2, kept 1, 1 draft for you");
     expect(within(outreach()).getByText("Drafted 1 offer for the person to sign.")).toBeTruthy();
     expect(outreach().querySelector(".rt-spent")!.textContent).toBe("$0.04 est.");
+    // A run that ran whole is the routine's last success too, until the daemon sends the routine again.
+    const kept = useMain.getState().routines[ROUTINES_SPACE]!.list.find((r) => r.id === byKind("outreach").id)!;
+    expect(kept.last_success?.id).toBe("run_new");
+  });
+
+  it("a run that did not run whole leaves the last success where it was", async () => {
+    const before = structuredClone(FIXTURE_ROUTINES);
+    const outreachId = byKind("outreach").id;
+    const earlier = before.find((r) => r.id === outreachId)!;
+    earlier.last_success = { ...earlier.last_run!, id: "run_worked", outcome: "ran" };
+    vi.mocked(api.spaceRoutines).mockResolvedValue(before);
+    const now = new Date().toISOString();
+    vi.mocked(api.runRoutine).mockResolvedValueOnce({ id: "run_failed", routine_id: outreachId, started: now, ended: now, outcome: "failed", found: 0, kept: 0, cards: 0, note: "It stopped." });
+    await act(async () => render(<Routines space={space()} />));
+    const btn = rows()[3]!.querySelector<HTMLButtonElement>('[data-role="routine-run-now"]')!;
+    await act(async () => fireEvent.click(btn));
+    const kept = useMain.getState().routines[ROUTINES_SPACE]!.list.find((r) => r.id === outreachId)!;
+    expect(kept.last_run?.id).toBe("run_failed");
+    expect(kept.last_success?.id).toBe("run_worked");
   });
 
   it("Pause goes to the daemon and its answer replaces the row", async () => {

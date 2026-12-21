@@ -1998,6 +1998,8 @@ export interface Routine {
   ceiling_usd: number;
   state: RoutineState;
   last_run?: RoutineRun;
+  /** The newest run that ran whole (`ran`); omitted when none did. */
+  last_success?: RoutineRun;
   /** Omitted while paused. */
   next_at?: string;
   /** The page it reads (an inbox, an analytics page); watch reads each creator's. */
