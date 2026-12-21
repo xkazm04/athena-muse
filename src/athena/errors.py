@@ -12,6 +12,7 @@ STATUS: dict[ErrorWord, int] = {
     "space_busy": 409,
     "unauthorized": 401,
     "engine_unavailable": 503,
+    "space_closed": 409,  # the project is closed: nothing new starts in it (projects.md)
 }
 
 

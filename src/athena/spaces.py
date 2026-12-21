@@ -7,7 +7,7 @@ import re
 import shutil
 import sqlite3
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from urllib.parse import urlsplit
 
 from athena.browser.files import space_dir
@@ -23,6 +23,7 @@ from athena.contracts import (
     DraftBadge,
     SpaceCounts,
     SpaceErased,
+    SpacePhase,
     SpaceSummary,
 )
 from athena.drafts.store import remove_folder
@@ -31,6 +32,13 @@ from athena.settings import ACTIVE_SPACE_KEY
 from athena.store import AGENT_TABLES, APP_TABLES, RECORD_TABLES, TWIN_TABLES, Store
 
 _DEFAULT_PORTS = {"http": 80, "https": 443}
+
+#: A project's life: where each phase may go next. Closed goes nowhere (erase still removes it).
+PHASE_NEXT: dict[SpacePhase, tuple[SpacePhase, ...]] = {
+    "active": ("delivered",),
+    "delivered": ("active", "closed"),
+    "closed": (),
+}
 
 
 def _bad(reason: str) -> ApiError:
@@ -131,6 +139,8 @@ class Spaces:
             summary["kinds"] = kinds
         if r["core_recall"] == 0:  # ADR 0038: omitted while core's facts come in (the default)
             summary["core_recall"] = False
+        if r["phase"] in ("delivered", "closed"):  # omitted while active
+            summary["phase"] = r["phase"]
         draft = self._store.query(
             "SELECT id, step, job FROM drafts WHERE space_id = ? AND step != 'saved'"
             " ORDER BY updated DESC, rowid DESC LIMIT 1",
@@ -204,6 +214,51 @@ class Spaces:
             (name, brief, json.dumps(apps), hue, now_iso(), space_id),
         )
         return self.get(space_id)
+
+    def phase(self, space_id: str) -> SpacePhase:
+        """The project's phase; core, a project not on record and a row that does not read are
+        `active` (a phase never fails a read)."""
+        if space_id == "":
+            return "active"
+        rows = self._store.query("SELECT phase FROM spaces WHERE id = ?", (space_id,))
+        value = rows[0]["phase"] if rows else None
+        return cast("SpacePhase", value) if value in ("delivered", "closed") else "active"
+
+    def ensure_open(self, space_id: str, doing: str) -> None:
+        """ApiError("space_closed") naming what was refused when the project is closed."""
+        if self.phase(space_id) == "closed":
+            raise ApiError(
+                "space_closed", f"This project is closed, so {doing}. A closed project can only be erased."
+            )
+
+    def set_phase(self, space_id: str, wanted: Any) -> tuple[SpaceSummary, bool]:
+        """Moves the project along its life: active -> delivered, delivered -> active (grow) or
+        closed. The same phase again changes nothing. Closing is refused while Athena works there
+        (`busy.closing`). Answers the summary and whether it was closed just now, so the caller ends
+        the access the project had given (agent leases)."""
+        allowed = ("active", "delivered", "closed")
+        if wanted not in allowed:
+            raise _bad(f"phase must be one of {', '.join(allowed)}")
+        target = cast("SpacePhase", wanted)
+        current = self.get(space_id)  # unknown_ref first, core included
+        now = current.get("phase", "active")
+        if target == now:
+            return current, False
+        if target not in PHASE_NEXT[now]:
+            if now == "closed":
+                raise ApiError("space_closed", "A closed project stays closed; it can only be erased.")
+            raise _bad("Deliver the project first: a project is closed after its delivery.")
+        stored = None if target == "active" else target
+        if target == "closed":
+            with self._busy.closing(space_id):
+                self._store.run(
+                    "UPDATE spaces SET phase = ?, updated = ? WHERE id = ?", (stored, now_iso(), space_id)
+                )
+        else:
+            self._store.run(
+                "UPDATE spaces SET phase = ?, updated = ? WHERE id = ?", (stored, now_iso(), space_id)
+            )
+        return self.get(space_id), target == "closed"
 
     def set_core_recall(self, space_id: str, on: Any) -> SpaceSummary:
         """Whether core's facts reach this project's recall (ADR 0038). Core's exchanges never do,

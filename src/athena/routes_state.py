@@ -136,6 +136,16 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         events.publish({"type": "space_changed", "space_id": source})
         return JSONResponse({"id": row["id"], "kind": row["kind"]})
 
+    async def space_phase(request: Request) -> Response:
+        """A project's life: active -> delivered -> active (grow) or closed. Closing ends the access
+        it had given: its agents are revoked and every lease on it ends."""
+        space_id = request.path_params["id"]
+        summary, closed = spaces.set_phase(space_id, (await _body(request)).get("phase"))
+        if closed:
+            daemon.agents.close_space(space_id)
+        events.publish({"type": "space_changed", "space_id": space_id})
+        return JSONResponse(summary)
+
     async def core_recall(request: Request) -> Response:
         """ADR 0038: whether core's facts reach this project's recall."""
         space_id = request.path_params["id"]
@@ -236,6 +246,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/spaces/{id}/forgotten", memory_forgotten, methods=["GET"]),
         Route("/spaces/{id}/forgotten/{mem_id}/restore", memory_restore, methods=["POST"]),
         Route("/spaces/{id}/core-recall", core_recall, methods=["POST"]),
+        Route("/spaces/{id}/phase", space_phase, methods=["POST"]),
         Route("/settings/active-space", active_space, methods=["GET", "POST"]),
         Route("/conversation", conversation, methods=["GET"]),
         Route("/cards", cards, methods=["GET"]),

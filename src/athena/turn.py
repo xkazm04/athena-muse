@@ -181,6 +181,7 @@ def validate(daemon: Daemon, text: str, space_id: str) -> str:
         raise ApiError("bad_request", f"say something between 1 and {TEXT_MAX} characters")
     if not daemon.spaces.exists(space_id):
         raise ApiError("unknown_ref", "that project is not there")
+    daemon.spaces.ensure_open(space_id, "Athena takes no new turns in it")
     return text
 
 
@@ -828,8 +829,10 @@ def _run_portal(
 
 def execute(daemon: Daemon, card: Card) -> str:
     """Runs one approved card. The gate calls this exactly once, after the decision won; raising
-    returns the card to waiting."""
+    returns the card to waiting. Nothing filed in a closed project runs (a twin's send included);
+    such a card can still be declined."""
     space_id = card["space_id"]
+    daemon.spaces.ensure_open(space_id, "nothing signed in it runs; decline the card instead")
     args = card["args"]
     if card["action"] == "propose_brief":
         daemon.spaces.update(space_id, {"brief": args["brief"]})

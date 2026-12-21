@@ -7,7 +7,9 @@ that is on and due: due means a cadence has passed since its last COMPLETED run 
 failed), so the first tick after a start runs each overdue routine once and never back-fills the
 intervals the daemon was closed for.
 
-`run_now` holds the one admission decision, each refusal recorded as a skipped run by name:
+A closed project's routines never run: a tick passes them by without writing anything, and Run now
+is refused (`space_closed`). `run_now` holds the one admission decision for an open project, each
+refusal recorded as a skipped run by name:
 paused -> `paused`; a run of it already going in this process -> `running`; a chat turn open in its
 space -> `live_turn` (it stays due, so the next tick runs it once the turn ends). Then the kind runs
 over a RunContext; what it raises becomes the outcome: Skip -> skipped (its reason), Partial and
@@ -100,6 +102,8 @@ class Host:
         Answers the runs it wrote."""
         routines = self._daemon.routines
         for space_id in routines.spaces_with_work():
+            if self._daemon.spaces.phase(space_id) == "closed":
+                continue  # a closed project gets no new routines
             try:
                 routines.ensure_defaults(space_id)
             except Exception as e:  # one project never stops the others
@@ -127,6 +131,10 @@ class Host:
         routines = self._daemon.routines
         routine = routines.get(routine_id)
         run = new_run(routine_id)
+        if self._daemon.spaces.phase(routine["space_id"]) == "closed":
+            if quiet:  # a tick passes a closed project by and writes nothing
+                return run, False
+            self._daemon.spaces.ensure_open(routine["space_id"], "its routines do not run")
         if routine["state"] == "paused":
             return self._skipped(routine, run, "paused", "", quiet)
         if not routines.claim(routine_id):

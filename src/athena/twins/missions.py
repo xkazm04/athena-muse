@@ -159,6 +159,7 @@ def create(daemon: Daemon, twin_id: str, body: dict[str, Any], source: MissionSo
     become its first turns. Answers the mission's id."""
     twins = daemon.twins
     row = twins.row(twin_id)
+    daemon.spaces.ensure_open(row["space_id"], "its twin takes no new missions")
     if row["state"] == "setting_up":
         raise ApiError("bad_request", "it takes missions once it is live; finish setting it up first")
     thread, goal = body.get("thread"), body.get("goal")
@@ -252,11 +253,13 @@ def cut_text(text: str) -> str:
 def run(daemon: Daemon, engine: Engine, twin_id: str, mission_id: str) -> bool:
     """Works one mission once: answers whether it changed. Never two runners on one mission (a
     second one returns at once); the twin's Project is held busy while it drafts. A model or Gmail
-    that fails leaves the mission as it was, with a note; the poller tries again."""
+    that fails leaves the mission as it was, with a note; the poller tries again. A closed Project
+    is refused (ApiError "space_closed"): its twin sends nothing."""
     with _held(mission_id, wait=False) as got:
         if not got:
             return False
         row = daemon.twins.row(twin_id)
+        daemon.spaces.ensure_open(row["space_id"], "its twin drafts and sends nothing")
         with daemon.busy.turn(row["space_id"]):
             return _run(daemon, engine, twin_id, row["space_id"], mission_id)
 

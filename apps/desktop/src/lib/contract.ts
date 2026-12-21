@@ -55,10 +55,18 @@ export const MEMORY_UNDO_S = 86400;
 /** The longest retention an exchange can be given, in days (ADR 0039). */
 export const EPISODE_DAYS_MAX = 3650;
 
-export type ErrorWord = "bad_request" | "unknown_ref" | "space_busy" | "unauthorized" | "engine_unavailable";
+export type ErrorWord =
+  | "bad_request"
+  | "unknown_ref"
+  | "space_busy"
+  | "unauthorized"
+  | "engine_unavailable"
+  | "space_closed";
 export type EngineId = "muse" | "muse_code" | "claude_code" | "scripted";
 export type KeySource = "env" | "file" | "absent";
 export type MemoryKind = "episode" | "fact";
+/** A project's life (projects.md): grow, close. */
+export type SpacePhase = "active" | "delivered" | "closed";
 /** Who wrote a memory (ADR 0039). */
 export type MemoryBy = "person" | "athena" | "twin" | "agent" | "device";
 export type Role = "person" | "athena";
@@ -695,6 +703,13 @@ export interface SpaceSummary {
    * default). Core's exchanges never reach a project either way.
    */
   core_recall?: boolean;
+  /** Delivered or closed; omitted while active. */
+  phase?: SpacePhase;
+}
+
+/** POST /spaces/{id}/phase: active -> delivered -> active (grow) or closed; closed is final. */
+export interface PhaseBody {
+  phase: SpacePhase;
 }
 
 /** POST /spaces/{id}/core-recall: let core's facts into this project's recall, or keep them out. */
@@ -1985,6 +2000,7 @@ export const ROUTES = {
   space_memory: "/spaces/{id}/memory",
   memory_core: "/spaces/{id}/memory/{mem_id}/core",
   space_core_recall: "/spaces/{id}/core-recall",
+  space_phase: "/spaces/{id}/phase",
   memory_item: "/spaces/{id}/memory/{mem_id}",
   memory_move: "/spaces/{id}/memory/{mem_id}/move",
   memory_forgotten: "/spaces/{id}/forgotten",

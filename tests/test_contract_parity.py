@@ -268,3 +268,10 @@ def test_manner_shapes_match() -> None:
         assert _ts_union(name) == set(typing.get_args(getattr(contracts, name))), name
     for name in ("Manner", "MannerBody", "SettingsView"):
         assert _ts_interface_keys(name) == _py_keys(name), name
+
+
+def test_project_phase_matches() -> None:
+    # A project's life (docs/features/projects.md): the phase, its body and the error a closed one answers.
+    assert _ts_union("SpacePhase") == set(typing.get_args(contracts.SpacePhase))
+    assert _ts_interface_keys("PhaseBody") == _py_keys("PhaseBody")
+    assert "space_closed" in _ts_union("ErrorWord")

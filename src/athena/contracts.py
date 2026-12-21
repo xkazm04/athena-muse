@@ -67,10 +67,13 @@ TOOL_ROUNDS_MAX = 6  # model calls per turn
 
 # --- enums ----------------------------------------------------------------------------------------
 
-ErrorWord = Literal["bad_request", "unknown_ref", "space_busy", "unauthorized", "engine_unavailable"]
+ErrorWord = Literal[
+    "bad_request", "unknown_ref", "space_busy", "unauthorized", "engine_unavailable", "space_closed"
+]
 EngineId = Literal["muse", "muse_code", "claude_code", "scripted"]
 KeySource = Literal["env", "file", "absent"]
 MemoryKind = Literal["episode", "fact"]
+SpacePhase = Literal["active", "delivered", "closed"]  # a project's life (projects.md): grow, close
 MemoryBy = Literal["person", "athena", "twin", "agent", "device"]  # who wrote a memory (ADR 0039)
 Role = Literal["person", "athena"]
 ActionClass = Literal["auto", "gated"]
@@ -362,6 +365,13 @@ class SpaceSummary(TypedDict):
     # ADR 0038: false when core's facts are kept out of its recall; omitted while they come in (the
     # default). Core's exchanges never reach a project either way.
     core_recall: NotRequired[bool]
+    phase: NotRequired[SpacePhase]  # delivered or closed; omitted while active
+
+
+class PhaseBody(TypedDict):
+    """POST /spaces/{id}/phase: active -> delivered -> active (grow) or closed; closed is final."""
+
+    phase: SpacePhase
 
 
 class CoreRecallBody(TypedDict):
@@ -2171,6 +2181,7 @@ ROUTES = {
     "space_memory": "/spaces/{id}/memory",
     "memory_core": "/spaces/{id}/memory/{mem_id}/core",
     "space_core_recall": "/spaces/{id}/core-recall",
+    "space_phase": "/spaces/{id}/phase",
     "memory_item": "/spaces/{id}/memory/{mem_id}",
     "memory_move": "/spaces/{id}/memory/{mem_id}/move",
     "memory_forgotten": "/spaces/{id}/forgotten",

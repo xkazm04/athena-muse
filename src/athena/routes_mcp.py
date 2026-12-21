@@ -47,6 +47,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         space_id = data.get("space_id") if isinstance(data, dict) else None
         if not isinstance(space_id, str) or not daemon.spaces.exists(space_id):
             raise ApiError("unknown_ref", "name a project the lease is for")
+        daemon.spaces.ensure_open(space_id, "no outside client can be given access to it")
         if daemon.mcp_url is None:
             raise ApiError("bad_request", "the MCP server is not serving")
         held = daemon.mcp.mint(space_id)

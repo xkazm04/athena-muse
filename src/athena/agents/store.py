@@ -101,6 +101,7 @@ class Agents:
 
         if space_id == "" or not daemon.spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
+        daemon.spaces.ensure_open(space_id, "no agent can connect to it")
         if not isinstance(body, dict):
             raise ApiError("bad_request", "send a JSON object")
         if daemon.mcp_url is None:
@@ -287,6 +288,22 @@ class Agents:
             with lease.ceiling.lock:
                 lease.ceiling.ended = True
         self._leases.drop(lease.token)
+
+    def close_space(self, space_id: str) -> int:
+        """The project was closed: every live agent of it is revoked (its token dropped, its
+        unattended calls stopped, its row marked), and any other lease on it (an outside host's
+        view) ends too. Answers how many agents were revoked."""
+        revoked = 0
+        for lease in self._leases.drop_space(space_id):
+            if lease.ceiling is not None:
+                with lease.ceiling.lock:
+                    lease.ceiling.ended = True
+            if lease.lease_id is not None:
+                revoked += self._store.run(
+                    "UPDATE agent_leases SET revoked = ? WHERE id = ? AND revoked IS NULL",
+                    (now_iso(), lease.lease_id),
+                )
+        return revoked
 
     def forget_space(self, space_id: str) -> None:
         """The project is erased (its rows went with it): every live agent token of it ends."""
