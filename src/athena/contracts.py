@@ -1914,6 +1914,7 @@ class VoiceInstallBody(TypedDict):
     running one, else removes the files."""
 
     side: VoiceDirection
+    size_mb: int  # the size the person was shown (VoiceSide.size_mb); any other is refused, nothing fetched
 
 
 class VoiceHeard(TypedDict):
@@ -1922,6 +1923,7 @@ class VoiceHeard(TypedDict):
 
     text: str
     heard: bool
+    sound: NotRequired[bool]  # heard: false only. false = silence; true = a sound with no words in it
 
 
 class VoiceSayBody(TypedDict):
@@ -1933,8 +1935,8 @@ class VoiceSayBody(TypedDict):
 
 class VoiceSessionNew(TypedDict):
     """POST /voice/session, for the `chatgpt` engine. `sdp` is the window's WebRTC offer. A `hear`
-    session listens for one utterance; a `speak` session reads the lines it is given, in order, and its
-    offer must carry a silent track."""
+    session listens until the window says the person has finished; a `speak` session reads the lines it
+    is given, in order, and its offer must carry a silent track."""
 
     side: VoiceDirection
     sdp: str
@@ -1956,12 +1958,21 @@ class VoiceSessionEnded(TypedDict):
     ended: bool  # always true
 
 
+class VoiceSessionFinishing(TypedDict):
+    """POST /voice/session/{id}/finish: the person has finished speaking (let go of the key). `heard` and
+    `ended` follow on `/events`. On a session that has ended it changes nothing."""
+
+    session_id: str
+
+
 class VoiceNote(TypedDict):
-    """A session's moment, on `/events` as `voice_session`. Protocol. `hear`: at most one `heard`, then
-    `ended`: the daemon ends the session at `heard`, so the engine's own reply is never spoken (the window
-    also never plays a `hear` session's audio). `speak`: one `said` per queued line, in order; `ended`
-    after the window's DELETE or a failure. `said.exact: false` = the voice did not say her words as
-    written: the window stops the audio and marks the line. Nothing follows `ended`."""
+    """A session's moment, on `/events` as `voice_session`. Protocol. `hear`: at most one `heard`, with
+    everything said, then `ended`. They come after the window's `finish`, at the longest a session may
+    listen, or when it fails, with what was heard until then; after the window's DELETE only `ended`
+    comes. The window never plays a `hear` session's audio: it holds the engine's own reply. `speak`: one
+    `said` per queued line, in order; `ended` after the window's DELETE or a failure. `said.exact: false`
+    = the voice did not say her words as written: the window stops the audio and marks the line. Nothing
+    follows `ended`."""
 
     session_id: str
     what: VoiceMoment
@@ -3672,4 +3683,5 @@ ROUTES = {
     "voice_session": "/voice/session",
     "voice_session_item": "/voice/session/{id}",
     "voice_session_say": "/voice/session/{id}/say",
+    "voice_session_finish": "/voice/session/{id}/finish",
 }

@@ -60,6 +60,9 @@ A connected app's words are stored under role `app`; whatever reads the person's
 `person` (ADR 0068). An MCP answer with a structured part repeats its words there as `said`, because a
 host may give its model that part alone.
 
+Voice (ADR 0069) is `src/athena/voice/`, its pinned downloads in `voice/manifest.py`. The live check uses the
+person's ChatGPT plan, so run it sparingly: `scripts/voice_seam.py chatgpt|device|lines`.
+
 ## Rules
 
 - **One commit per feature.** Code, tests and the doc line together. Message `type(scope): sentence`.

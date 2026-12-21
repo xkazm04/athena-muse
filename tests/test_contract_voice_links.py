@@ -20,7 +20,14 @@ SHAPES = (
     "VoiceHeard",
     "VoiceSayBody",
 )
-SHAPES += ("VoiceSessionNew", "VoiceSession", "VoiceQueued", "VoiceSessionEnded", "VoiceNote")
+SHAPES += (
+    "VoiceSessionNew",
+    "VoiceSession",
+    "VoiceQueued",
+    "VoiceSessionEnded",
+    "VoiceSessionFinishing",
+    "VoiceNote",
+)
 SHAPES += ("LinkNew", "Link", "LinkList", "LinkConfig")
 
 

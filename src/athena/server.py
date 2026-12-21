@@ -151,9 +151,11 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         """The routine host (the daemon's only background host, the twins' missions folded in) ticks
         while the app runs, unless ATHENA_TWIN_POLL is 0 (the tests); the peer host's tick and presence
         probe run while it does, when the daemon has one. The app children are reaped while it runs and
-        all stopped when it ends (ADR 0025); memory is swept once an hour (ADR 0039)."""
+        all stopped when it ends (ADR 0025); memory is swept once an hour (ADR 0039).
+        The voice ends its programs and any download with it (ADR 0069)."""
         if daemon.peers is not None:
             await asyncio.to_thread(daemon.peers.start)
+        await asyncio.to_thread(daemon.voice.start)
         reaper = asyncio.create_task(reap_apps(daemon))
         sweeper = asyncio.create_task(sweep_memory(daemon))
         try:
@@ -180,6 +182,8 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             # The rest of the shutdown runs even when stopping the app children fails.
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.app_clients.shutdown)
+            with contextlib.suppress(Exception):
+                await asyncio.to_thread(daemon.voice.shutdown)
             if daemon.peers is not None:
                 await asyncio.to_thread(daemon.peers.close)
 

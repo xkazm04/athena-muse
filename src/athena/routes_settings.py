@@ -157,7 +157,8 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
         on = (await _body(request)).get("local_only")
         if not isinstance(on, bool):
             raise ApiError("bad_request", "send local_only as true or false")
-        daemon.settings.set_local_only(on)
+        # In a worker thread: turning it on ends a live ChatGPT voice before this answers.
+        await run_in_threadpool(daemon.settings.set_local_only, on)
         announce()
         return JSONResponse(view(daemon, keys))
 
