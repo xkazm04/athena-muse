@@ -1332,6 +1332,8 @@ export interface EngineModels {
   engine: EngineId;
   models: EngineModel[];
   source: ModelListSource;
+  /** ADR 0095: why the list is Athena's own (`declared`) or empty, in plain words. */
+  reason?: string;
 }
 /** POST /engines/{id}/probe (ADR 0083): try an engine before choosing it; nothing is chosen. */
 export interface CandidateProbeBody {

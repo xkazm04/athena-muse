@@ -843,6 +843,8 @@ class EngineModels(TypedDict):
     engine: EngineId
     models: list[EngineModel]
     source: ModelListSource
+    #: ADR 0095: why the list is Athena's own (`declared`) or empty, in plain words.
+    reason: NotRequired[str]
 
 
 class CandidateProbeBody(TypedDict):

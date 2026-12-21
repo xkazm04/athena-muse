@@ -66,7 +66,8 @@ def forget() -> None:
         _kept.clear()
 
 
-def _env(engine_id: EngineId) -> dict[str, str]:
+def program_env(engine_id: EngineId) -> dict[str, str]:
+    """The environment a plan engine's program is asked in: what its runs get (no provider's key)."""
     env = child_env()
     if engine_id == "codex":  # no variable that could sign Codex in another way (ADR 0067)
         env = {
@@ -81,7 +82,7 @@ def _ask(argv: list[str], engine_id: EngineId, runner: Runner) -> CliResult:
     """What the program answered. Raises EngineError when it could not be run (gone, stopped at the
     limit)."""
     with tempfile.TemporaryDirectory(prefix="athena-sign-in-") as tmp, call_limits(CallLimits(TIMEOUT_S)):
-        return runner(CliCall(argv, None, _env(engine_id), Path(tmp)))
+        return runner(CliCall(argv, None, program_env(engine_id), Path(tmp)))
 
 
 def _claude(said: CliResult) -> SignIn:

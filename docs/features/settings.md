@@ -111,6 +111,14 @@ and the stored choice is shown again.
   `engine.for_daemon(..., space_id=...)`, over the Settings choice, `ATHENA_ENGINE` and (for the
   model) `ATHENA_MODEL`. One that cannot run stops that project's turns with the reason, worded for the
   project; no other engine takes them. Local-only holds for it too.
+- **The models an engine offers** ([ADR 0095](../adr/0095-openai-on-the-persons-key-and-an-engine-tried-before-it-is-chosen.md),
+  `src/athena/engine/models.py`). `GET /engines/{id}/models` answers `{engine, models, source,
+  reason?}`, the default first. `source: "provider"` is asked now: Anthropic's and OpenAI's
+  `GET /v1/models` on the stored key (OpenAI's kept to chat models by name), Ollama's `/api/tags` on
+  this computer, and Codex's `codex debug models` once it is built. `source: "declared"` is Athena's own
+  list (Claude Code's `sonnet`, `opus`, `haiku`; Meta's names; the priced models when a provider could
+  not be asked), with `reason` saying why: no key, local-only, an address off the manifest, a refusal,
+  a server not running. A note carries the list price where Athena has one (est.).
 - **The keys' custody** (ADR 0033 as amended, `src/athena/keys.py`). One key per provider, Meta's
   for Muse and Anthropic's for the Claude API, each sealed under its own name (`model-key.meta`,
   `model-key.anthropic`); its environment variable (`META_API_KEY`, `ANTHROPIC_API_KEY`) wins.

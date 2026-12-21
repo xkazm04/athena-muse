@@ -52,6 +52,26 @@ here.
      or `CODEX_*` variable but its home and certificate), in an empty folder, for at most 15 s. An
      answer is kept 15 s, so Settings, read often, does not run it each time; `GET /settings` reads it
      off the event loop.
+3. **Each engine's models are asked of who serves them, or are Athena's own list, and say which.**
+   `GET /engines/{id}/models` answers `source: "provider"` when the provider or program was asked now,
+   else `source: "declared"` with `reason` (added to `EngineModels`, Python and TypeScript). A list
+   that could not be fetched is never an error: Athena's own list comes back with why.
+   - The Claude API: Anthropic's `GET /v1/models`, paged by `after_id` (100 a page, at most 5 pages);
+     a retired model is left out, a deprecated one says so.
+   - OpenAI's API: OpenAI's `GET /v1/models`, which lists every model of the account (embeddings,
+     speech, images) without saying what each serves. Athena keeps the `gpt-` and `o<n>` names that
+     carry no word of another kind (audio, realtime, image, search, `-pro` and the like), newest first.
+     A model this misses can still be typed; one it keeps that Chat Completions refuses fails with
+     OpenAI's code, as any wrong model does.
+   - The local model: Ollama's `GET /api/tags` beside its `/v1`, held to this computer request by
+     request as the engine is.
+   - Claude Code, Muse Code, Muse and the simulated engine: Athena's own list (Claude Code's
+     `sonnet`, `opus` and `haiku` are names its `--model` takes; no command lists them).
+   - Codex: `codex debug models`, its `list` entries, run as its sign-in is (decision 2). While Codex
+     is planned here, its list is empty with the reason.
+   - Nothing is asked of a provider under local-only, at an address off the manifest, without a key,
+     or with the key store locked. Only the stored key is used: a key not yet stored is tried by the
+     probe (decision 4), and listing models never stores one.
 
 ## Consequences
 
