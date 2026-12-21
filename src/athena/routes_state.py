@@ -1,4 +1,5 @@
-"""Routes over the daemon's state: spaces, memory, settings, conversation, cards, ledger, receipts, events.
+"""Routes over the daemon's state: spaces, memory, settings, conversation, cards, ledger, receipts, events,
+and the composer's draft in each project.
 
 Errors are raised as ApiError; server.py turns them into the `{error, reason}` body.
 """
@@ -15,6 +16,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
 
+from athena import composer
 from athena.app import Daemon
 from athena.contracts import (
     CORE,
@@ -137,6 +139,14 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         row = memory.make_core(source, request.path_params["mem_id"])
         events.publish({"type": "space_changed", "space_id": source})
         return JSONResponse({"id": row["id"], "kind": row["kind"]})
+
+    async def space_draft(request: Request) -> Response:
+        """ADR 0050: the composer's draft and selection in this project (core's under `core`)."""
+        space_id = _known(request.path_params["id"])
+        if request.method == "GET":
+            return JSONResponse(composer.get(daemon.store, space_id))
+        closed = spaces.phase(space_id) == "closed"
+        return JSONResponse(composer.put(daemon.store, space_id, await _body(request), closed=closed))
 
     async def space_phase(request: Request) -> Response:
         """A project's life: active -> delivered -> active (grow) or closed. Closing ends the access
@@ -273,6 +283,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/spaces/{id}/forgotten/{mem_id}/restore", memory_restore, methods=["POST"]),
         Route("/spaces/{id}/core-recall", core_recall, methods=["POST"]),
         Route("/spaces/{id}/phase", space_phase, methods=["POST"]),
+        Route("/spaces/{id}/draft", space_draft, methods=["GET", "POST"]),
         Route("/settings/active-space", active_space, methods=["GET", "POST"]),
         Route("/conversation", conversation, methods=["GET"]),
         Route("/cards", cards, methods=["GET"]),

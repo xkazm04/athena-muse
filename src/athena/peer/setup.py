@@ -59,6 +59,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import BaseRoute, Route
 
+from athena import regions
 from athena.app import Daemon
 from athena.clock import mint
 from athena.contracts import TEXT_MAX, Card, Surface, tool_event
@@ -783,7 +784,7 @@ def run_setup_turn(
         raise ApiError("bad_request", "say something, or send start")
     if len(said) > TEXT_MAX:
         raise ApiError("bad_request", f"say something between 1 and {TEXT_MAX} characters")
-    return _stream(daemon, engine, service, said, start)
+    return regions.stamp(_stream(daemon, engine, service, said, start))  # ADR 0050: id and seq on each
 
 
 def _stream(

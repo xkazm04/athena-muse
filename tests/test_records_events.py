@@ -35,7 +35,15 @@ def test_a_put_tells_once_and_an_unchanged_put_tells_nothing(
     daemon.records.put(space, "creator", creator(), "athena")  # the same body: nothing appended
     (event,) = changed(told)
     conforms(event, AppEvent)
-    assert event == {"type": "records_changed", "space_id": space, "kinds": ["creator"], "revisions": 1}
+    # ADR 0050: it carries the project's revision after the change (the project's first).
+    assert event == {
+        "type": "records_changed",
+        "space_id": space,
+        "kinds": ["creator"],
+        "revisions": 1,
+        "region": "records",
+        "region_rev": 1,
+    }
 
 
 def test_a_verdict_is_a_revision_and_tells(daemon: Daemon, told: list[dict[str, Any]]) -> None:
@@ -57,9 +65,11 @@ def test_a_batch_tells_once_per_project_with_every_kind_it_wrote(
             daemon.records.put(b, "creator", creator(), "routine")
         daemon.records.put(a, "creator", creator(), "routine")  # unchanged: not counted
         assert changed(told) == []
+    region: dict[str, Any] = {"region": "records", "region_rev": 1}  # each project's first revision
     assert changed(told) == [
-        {"type": "records_changed", "space_id": a, "kinds": ["creator", "stat", "track"], "revisions": 3},
-        {"type": "records_changed", "space_id": b, "kinds": ["creator"], "revisions": 1},
+        {"type": "records_changed", "space_id": a, "kinds": ["creator", "stat", "track"], "revisions": 3}
+        | region,
+        {"type": "records_changed", "space_id": b, "kinds": ["creator"], "revisions": 1} | region,
     ]
 
 
@@ -87,5 +97,12 @@ def test_a_routines_run_tells_once_however_many_it_kept(
     run = host(daemon).run_now(watch_of(daemon, space))
     assert run["outcome"] == "ran" and run["kept"] == 3
     assert changed(told) == [
-        {"type": "records_changed", "space_id": space, "kinds": ["stat"], "revisions": 3}
+        {
+            "type": "records_changed",
+            "space_id": space,
+            "kinds": ["stat"],
+            "revisions": 3,
+            "region": "records",
+            "region_rev": 1,  # one telling, one revision of the project (ADR 0050)
+        }
     ]

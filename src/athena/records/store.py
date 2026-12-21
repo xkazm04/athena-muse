@@ -17,7 +17,8 @@ by who wrote it. Two rules keep one record one fact:
 
 Every appended revision is told to the windows as `records_changed` (`space_id`, the `kinds` written,
 how many `revisions`): at once for a single put, once per project at the end of a batch (`batch()`,
-around a routine's run) however many it appended. A put that appends nothing tells nothing.
+around a routine's run) however many it appended. A put that appends nothing tells nothing. Each telling
+moves the project's revision on by one and carries it (`region_rev`, ADR 0050).
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ from contextvars import ContextVar
 from datetime import UTC, datetime
 from typing import Any
 
+from athena import regions
 from athena.clock import mint, now_iso
 from athena.contracts import (
     RECORDS_PAGE_MAX,
@@ -154,7 +156,10 @@ class Records:
         self._publish(space_id, {kind: 1})
 
     def _publish(self, space_id: str, kinds: dict[RecordKind, int]) -> None:
-        if self._events is None or not kinds:
+        if not kinds:
+            return
+        rev = regions.bump(self._store, space_id)  # ADR 0050: the project moves on, told or not
+        if self._events is None:
             return
         self._events.publish(
             {
@@ -162,6 +167,8 @@ class Records:
                 "space_id": space_id,
                 "kinds": sorted(kinds),
                 "revisions": sum(kinds.values()),
+                "region": "records",
+                "region_rev": rev,
             }
         )
 

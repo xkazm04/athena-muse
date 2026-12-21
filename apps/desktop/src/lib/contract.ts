@@ -48,6 +48,10 @@ export const PASTE_MAX = 4000;
 export const SPACES_MAX = 100;
 export const HUE_MAX = 359;
 export const TEXT_MAX = 8000;
+/** References one composer selection keeps (ADR 0050). */
+export const SELECTION_MAX = 24;
+/** Characters of one selected reference. */
+export const SELECTION_REF_MAX = 120;
 /** A memory in the person's own words (ADR 0039). */
 export const MEMORY_TEXT_MAX = 2000;
 /** A deleted memory can be restored for a day, then it is swept (ADR 0039). */
@@ -143,6 +147,11 @@ export type AppEventType =
   | "draft_job"
   | "app"
   | "records_changed";
+/**
+ * A part of a project's window whose results carry the project's revision (ADR 0050): its records, and
+ * its report's arrangement. Report parts in a reply carry the records revision they were counted at.
+ */
+export type Region = "records" | "report";
 /** Her browser's answer when a hand did not run (ADR 0013). */
 export type HandReason = "no_browser" | "no_tab" | "moved" | "refused" | "timeout" | "failed" | "unknown_ref";
 export type WheelState = "back" | "closed" | "timeout";
@@ -768,6 +777,26 @@ export interface SpaceSummary {
   model?: string;
 }
 
+/**
+ * GET /spaces/{id}/draft (ADR 0050): what the person is writing to Athena in this project and what they
+ * have selected, kept by the daemon so switching projects never loses or mixes a draft. Empty words and
+ * selection, without `updated`, when nothing is kept.
+ */
+export interface ComposerDraft {
+  space_id: string;
+  /** At most TEXT_MAX. */
+  text: string;
+  /** References the window made (a record, a block, a card), at most SELECTION_MAX. */
+  selection: string[];
+  updated?: string;
+}
+
+/** POST /spaces/{id}/draft: replaces what it names and keeps what it leaves out; nothing at all clears it. */
+export interface ComposerDraftBody {
+  text?: string;
+  selection?: string[];
+}
+
 /** POST /spaces/{id}/phase: active -> delivered -> active (grow) or closed; closed is final. */
 export interface PhaseBody {
   phase: SpacePhase;
@@ -1155,19 +1184,32 @@ export interface ReceiptPage {
   next?: string;
 }
 
-export type TurnEvent =
-  | { type: "start"; turn_id: string; engine: EngineId; simulated: boolean }
-  | { type: "text"; delta: string }
-  | { type: "tool"; name: ActionName; label: string; class: ActionClass }
-  | { type: "card"; card: Card }
-  | { type: "done"; turn_id: string; waiting: boolean; cost_usd?: number }
-  | { type: "error"; error: ErrorWord; reason: string }
-  // chat turns only (ADR 0022): report parts she chose to show, in place among her words
-  | { type: "blocks"; shown: ShownBlocks }
-  // stage turns only (ADR 0007)
-  | { type: "sketch"; ops: SketchOp[] }
-  | { type: "ask"; ask: Ask }
-  | { type: "coverage"; coverage: Coverage; agreed: boolean };
+/**
+ * On every event of a turn's stream (ADR 0050): the turn it belongs to and its place in it, 1 for
+ * `start`. A window drawing a turn refuses an event of another turn, or one at or below the last `seq`
+ * it applied. Always sent by the daemon; optional here so a recorded event without it still reads.
+ */
+export interface TurnStamp {
+  turn_id?: string;
+  seq?: number;
+}
+
+export type TurnEvent = TurnStamp &
+  (
+    | { type: "start"; turn_id: string; engine: EngineId; simulated: boolean }
+    | { type: "text"; delta: string }
+    | { type: "tool"; name: ActionName; label: string; class: ActionClass }
+    | { type: "card"; card: Card }
+    | { type: "done"; turn_id: string; waiting: boolean; cost_usd?: number }
+    | { type: "error"; error: ErrorWord; reason: string }
+    // chat turns only (ADR 0022): report parts she chose to show, in place among her words; `region_rev`
+    // is the records revision their figures were counted at (ADR 0050)
+    | { type: "blocks"; shown: ShownBlocks; region?: Region; region_rev?: number }
+    // stage turns only (ADR 0007)
+    | { type: "sketch"; ops: SketchOp[] }
+    | { type: "ask"; ask: Ask }
+    | { type: "coverage"; coverage: Coverage; agreed: boolean }
+  );
 
 export interface AppEvent {
   type: AppEventType;
@@ -1185,6 +1227,9 @@ export interface AppEvent {
   /** records_changed: the kinds written and how many revisions were appended, once per put or batch. */
   kinds?: RecordKind[];
   revisions?: number;
+  /** ADR 0050: on records_changed and report, the region and the project's revision after the change. */
+  region?: Region;
+  region_rev?: number;
 }
 
 /**
@@ -1865,17 +1910,19 @@ export interface PieceOp {
   dial?: StyleDial;
 }
 
-/** POST /twins/{id}/say: a turn stream, with the twin's own sketch, ask and coverage lines. */
-export type TwinSetupEvent =
-  | { type: "start"; turn_id: string; engine: EngineId; simulated: boolean }
-  | { type: "text"; delta: string }
-  | { type: "tool"; name: ActionName; label: string; class: ActionClass }
-  | { type: "card"; card: Card }
-  | { type: "done"; turn_id: string; waiting: boolean; cost_usd?: number }
-  | { type: "error"; error: ErrorWord; reason: string }
-  | { type: "sketch"; ops: PieceOp[] }
-  | { type: "ask"; ask: TwinAsk }
-  | { type: "coverage"; coverage: PlaceCoverage; ready: boolean; readiness: number };
+/** POST /twins/{id}/say: a turn stream, with the twin's own sketch, ask and coverage lines; each stamped (ADR 0050). */
+export type TwinSetupEvent = TurnStamp &
+  (
+    | { type: "start"; turn_id: string; engine: EngineId; simulated: boolean }
+    | { type: "text"; delta: string }
+    | { type: "tool"; name: ActionName; label: string; class: ActionClass }
+    | { type: "card"; card: Card }
+    | { type: "done"; turn_id: string; waiting: boolean; cost_usd?: number }
+    | { type: "error"; error: ErrorWord; reason: string }
+    | { type: "sketch"; ops: PieceOp[] }
+    | { type: "ask"; ask: TwinAsk }
+    | { type: "coverage"; coverage: PlaceCoverage; ready: boolean; readiness: number }
+  );
 
 /** POST /twins/{id}/rehearse: each turn as it is played, then the outcome. */
 export type TwinRehearsalEvent =
@@ -2073,6 +2120,8 @@ export interface RecordItem {
 }
 export interface RecordList {
   records: RecordItem[];
+  /** The project's revision the list was read at (ADR 0050); omitted on a record's history. */
+  region_rev?: number;
 }
 export interface RecordPutBody {
   kind: RecordKind;
@@ -2143,6 +2192,8 @@ export interface ReportView {
   values: { [blockId: string]: BlockValue };
   pinned: string[];
   composed_at?: string;
+  /** The project's revision it was read at (ADR 0050); an older one is refused. */
+  region_rev?: number;
 }
 export interface PinsBody {
   pinned: string[];
@@ -2272,6 +2323,7 @@ export const ROUTES = {
   memory_core: "/spaces/{id}/memory/{mem_id}/core",
   space_core_recall: "/spaces/{id}/core-recall",
   space_phase: "/spaces/{id}/phase",
+  space_draft: "/spaces/{id}/draft",
   memory_item: "/spaces/{id}/memory/{mem_id}",
   memory_move: "/spaces/{id}/memory/{mem_id}/move",
   memory_forgotten: "/spaces/{id}/forgotten",

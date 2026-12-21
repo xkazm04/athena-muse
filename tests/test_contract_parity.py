@@ -55,6 +55,8 @@ def test_caps_match() -> None:
         "CARD_WAIT_MAX_S",
         "HUE_MAX",
         "TEXT_MAX",
+        "SELECTION_MAX",
+        "SELECTION_REF_MAX",
         *drafts,
         *twins,
     ):
@@ -94,6 +96,7 @@ def test_enums_match() -> None:
         "Surface",
         "ActionName",
         "AppEventType",
+        "Region",
         *chores,
         *drafts,
         *twins,
@@ -280,6 +283,8 @@ def test_project_phase_matches() -> None:
     # A project's life (docs/features/projects.md): the phase, its body and the error a closed one answers.
     assert _ts_union("SpacePhase") == set(typing.get_args(contracts.SpacePhase))
     assert _ts_interface_keys("PhaseBody") == _py_keys("PhaseBody")
+    for name in ("ComposerDraft", "ComposerDraftBody"):  # ADR 0050
+        assert _ts_interface_keys(name) == _py_keys(name), name
     assert "space_closed" in _ts_union("ErrorWord")
 
 

@@ -69,6 +69,8 @@ RECEIPT_VERSION = 1  # the shape of an action receipt (ADR 0041); a new shape is
 RECEIPTS_PAGE_DEFAULT = 50
 RECEIPTS_PAGE_MAX = 200
 TOOL_ROUNDS_MAX = 6  # model calls per turn
+SELECTION_MAX = 24  # references one composer selection keeps (ADR 0050)
+SELECTION_REF_MAX = 120  # characters of one selected reference
 
 # --- enums ----------------------------------------------------------------------------------------
 
@@ -149,6 +151,9 @@ AppEventType = Literal[
     "app",
     "records_changed",
 ]
+#: A part of a project's window whose results carry the project's revision (ADR 0050): its records, and
+#: its report's arrangement. Report parts in a reply carry the records revision they were counted at.
+Region = Literal["records", "report"]
 #: Her browser's answer when a hand did not run (ADR 0013).
 HandReason = Literal["no_browser", "no_tab", "moved", "refused", "timeout", "failed", "unknown_ref"]
 WheelState = Literal["back", "closed", "timeout"]
@@ -418,6 +423,25 @@ class SpaceSummary(TypedDict):
     #: omitted when it follows Settings.
     engine: NotRequired[EngineId]
     model: NotRequired[str]  # its own model for that engine; omitted for the engine's default
+
+
+class ComposerDraft(TypedDict):
+    """GET /spaces/{id}/draft (ADR 0050): what the person is writing to Athena in this project and what
+    they have selected, kept by the daemon so switching projects never loses or mixes a draft. Empty
+    words and selection, without `updated`, when nothing is kept."""
+
+    space_id: str
+    text: str  # at most TEXT_MAX
+    selection: list[str]  # references the window made (a record, a block, a card), at most SELECTION_MAX
+    updated: NotRequired[str]
+
+
+class ComposerDraftBody(TypedDict):
+    """POST /spaces/{id}/draft: replaces what it names and keeps what it leaves out. No words and nothing
+    selected clears the draft."""
+
+    text: NotRequired[str]
+    selection: NotRequired[list[str]]
 
 
 class PhaseBody(TypedDict):
@@ -1130,63 +1154,74 @@ class AccessBody(TypedDict):
 # --- the turn stream (NDJSON, one object per line) ------------------------------------------------
 
 
-class StartEvent(TypedDict):
-    type: Literal["start"]
+class TurnStamp(TypedDict):
+    """On every event of a turn's stream (ADR 0050): the turn it belongs to and its place in it, 1 for
+    `start`. A window drawing a turn refuses an event of another turn, or one at or below the last
+    `seq` it applied (`regions.turn_late`)."""
+
     turn_id: str
+    seq: int
+
+
+class StartEvent(TurnStamp):
+    type: Literal["start"]
     engine: EngineId
     simulated: bool
 
 
-class TextEvent(TypedDict):
+class TextEvent(TurnStamp):
     type: Literal["text"]
     delta: str
 
 
-class ToolEvent(TypedDict):
+class ToolEvent(TurnStamp):
     type: Literal["tool"]
     name: ActionName
     label: str
     # `class` is a Python keyword; the wire key is "class" (see tool_event()).
 
 
-class CardEvent(TypedDict):
+class CardEvent(TurnStamp):
     type: Literal["card"]
     card: Card
 
 
-class BlocksEvent(TypedDict):
-    """Chat turns only (ADR 0022): report parts she chose to show, in place among her words."""
+class BlocksEvent(TurnStamp):
+    """Chat turns only (ADR 0022): report parts she chose to show, in place among her words. `region_rev`
+    is the project's revision their figures were counted at (ADR 0050): never refused, since they
+    belong to their turn, but older than the records once the window has drawn a newer revision."""
 
     type: Literal["blocks"]
     shown: ShownBlocks
+    region: Region  # always "records"
+    region_rev: int
 
 
-class DoneEvent(TypedDict):
+class DoneEvent(TurnStamp):
     type: Literal["done"]
-    turn_id: str
     waiting: bool
     cost_usd: NotRequired[float]
 
 
-class ErrorEvent(TypedDict):
+class ErrorEvent(TurnStamp):
     type: Literal["error"]
     error: ErrorWord
     reason: str
 
 
-class SketchEvent(TypedDict):
+class SketchEvent(TurnStamp):
     """Stage turns only: the sketch changes this reply made, in order."""
 
     type: Literal["sketch"]
     ops: list[SketchOp]
 
 
-class AskEvent(TypedDict):
+class AskEvent(TurnStamp):
     type: Literal["ask"]
     ask: Ask
 
 
-class CoverageEvent(TypedDict):
+class CoverageEvent(TurnStamp):
     type: Literal["coverage"]
     coverage: Coverage
     agreed: bool
@@ -1519,6 +1554,8 @@ class AppEvent(TypedDict):
     draft_job: `space_id`, `draft_id`, `job` (a draft's job started or ended);
     records_changed: `space_id`, `kinds`, `revisions` (revisions were appended to that project's records:
     once per put, or once per project at the end of a batch such as a routine's run).
+    ADR 0050: `records_changed` and `report` also carry `region` and `region_rev`, the project's revision
+    after the change; a window refuses one older than the revision it drew last (`regions.late`).
     """
 
     type: AppEventType
@@ -1535,6 +1572,8 @@ class AppEvent(TypedDict):
     job: NotRequired[DraftJob]
     kinds: NotRequired[list[RecordKind]]
     revisions: NotRequired[int]
+    region: NotRequired[Region]
+    region_rev: NotRequired[int]
 
 
 # --- twins (ADR 0008-0010) ------------------------------------------------------------------------
@@ -1971,7 +2010,7 @@ class DecisionBody(TypedDict):
 
 # The setup stream (POST /twins/{id}/say) is a turn stream: start, text, tool, card, done and error as
 # on /run, with the twin's own sketch, ask and coverage lines (the same names as a draft's stage turn,
-# twin payloads).
+# twin payloads). Every line carries the turn's id and its place (TurnStamp, ADR 0050).
 
 
 class PieceOp(TypedDict):
@@ -1983,17 +2022,17 @@ class PieceOp(TypedDict):
     dial: NotRequired[StyleDial]
 
 
-class TwinSketchEvent(TypedDict):
+class TwinSketchEvent(TurnStamp):
     type: Literal["sketch"]
     ops: list[PieceOp]
 
 
-class TwinAskEvent(TypedDict):
+class TwinAskEvent(TurnStamp):
     type: Literal["ask"]
     ask: TwinAsk
 
 
-class TwinCoverageEvent(TypedDict):
+class TwinCoverageEvent(TurnStamp):
     type: Literal["coverage"]
     coverage: PlaceCoverage
     ready: bool
@@ -2237,6 +2276,9 @@ class RecordItem(TypedDict):
 
 class RecordList(TypedDict):
     records: list[RecordItem]
+    #: The project's revision the list was read at (ADR 0050); a window refuses a list older than the
+    #: revision it drew. Omitted on a record's history, which no revision orders.
+    region_rev: NotRequired[int]
 
 
 class RecordPutBody(TypedDict):
@@ -2312,6 +2354,7 @@ class ReportView(TypedDict):
     values: dict[str, BlockValue]  # by block id, computed from records, never from the model
     pinned: list[str]  # block ids
     composed_at: NotRequired[str]
+    region_rev: NotRequired[int]  # the project's revision it was read at (ADR 0050); always sent
 
 
 class PinsBody(TypedDict):
@@ -2439,6 +2482,7 @@ ROUTES = {
     "memory_core": "/spaces/{id}/memory/{mem_id}/core",
     "space_core_recall": "/spaces/{id}/core-recall",
     "space_phase": "/spaces/{id}/phase",
+    "space_draft": "/spaces/{id}/draft",
     "memory_item": "/spaces/{id}/memory/{mem_id}",
     "memory_move": "/spaces/{id}/memory/{mem_id}/move",
     "memory_forgotten": "/spaces/{id}/forgotten",

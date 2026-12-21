@@ -90,7 +90,13 @@ def test_an_engine_error_keeps_the_stopped_turn_and_its_reason(
     space = daemon.spaces.create({"name": "Taxes"})["id"]
     reason = "Meta is rate limiting; try again in a minute"
     events = list(run_turn(daemon, _Engine(tick, fail=reason), "remember April", space))  # type: ignore[arg-type]
-    assert events[-1] == {"type": "error", "error": "engine_unavailable", "reason": reason}
+    assert events[-1] == {
+        "type": "error",
+        "error": "engine_unavailable",
+        "reason": reason,
+        "turn_id": events[0]["turn_id"],  # ADR 0050: every event names its turn and its place
+        "seq": len(events),
+    }
 
     person, athena = daemon.conversation.list(space)
     assert (person["role"], athena["role"]) == ("person", "athena")

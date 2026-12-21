@@ -70,7 +70,8 @@ def test_record_caps_match() -> None:
 
 
 def test_record_list_envelope() -> None:
-    assert list(contracts.RecordList.__annotations__) == ["records"]
+    # ADR 0050: beside the rows, the project's revision they were read at.
+    assert list(contracts.RecordList.__annotations__) == ["records", "region_rev"]
 
 
 def test_record_actions() -> None:

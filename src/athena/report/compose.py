@@ -16,6 +16,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
+from athena import regions
 from athena.clock import now_iso
 from athena.contracts import BLOCKS_MAX, RECOMPOSE_MIN_S, Block, PinsBody, RecordKind, ReportSpec, ReportView
 from athena.drafts.author import call_model, first_object
@@ -88,6 +89,7 @@ def _current(daemon: Daemon, space_id: str, kinds: list[RecordKind]) -> tuple[Re
 def _view(
     daemon: Daemon, space_id: str, kinds: list[RecordKind], reasons: list[str] | None = None
 ) -> ReportView:
+    rev = regions.rev_of(daemon.store, space_id)  # ADR 0050: read before what it shows is
     spec, default, render_reasons = _current(daemon, space_id, kinds)
     reasons = render_reasons if reasons is None else reasons
     cards = [c for c in daemon.gate.list("waiting") if c["space_id"] == space_id]
@@ -100,6 +102,7 @@ def _view(
         "reasons": reasons,
         "values": {b["id"]: compute.value(daemon.records, space_id, b, cards) for b in spec["blocks"]},
         "pinned": [b["id"] for b in spec["blocks"] if b["id"] in pins],  # in the report's order
+        "region_rev": rev,
     }
     stored = _stored(daemon, space_id)
     if stored is not None:
@@ -197,8 +200,15 @@ def compose(daemon: Daemon, engine: Engine, space_id: str) -> ReportView:
             "INSERT INTO reports(space_id, version, spec, composed_at, by) VALUES (?,?,?,?,?)",
             (space_id, version, json.dumps(spec, ensure_ascii=False), now_iso(), "athena"),
         )
-    daemon.events.publish({"type": "report", "space_id": space_id})
+    _arranged(daemon, space_id)
     return _view(daemon, space_id, kinds, checked.reasons)
+
+
+def _arranged(daemon: Daemon, space_id: str) -> None:
+    """The report was arranged again: the project's revision moves on, and the windows hear it with it
+    (ADR 0050)."""
+    rev = regions.bump(daemon.store, space_id)
+    daemon.events.publish({"type": "report", "space_id": space_id, "region": "report", "region_rev": rev})
 
 
 def set_pins(daemon: Daemon, space_id: str, body: PinsBody) -> ReportView:
@@ -219,7 +229,7 @@ def set_pins(daemon: Daemon, space_id: str, body: PinsBody) -> ReportView:
             "INSERT INTO report_pins(space_id, block_id, pinned_at) VALUES (?,?,?)",
             [(space_id, p, at) for p in dict.fromkeys(pinned)],
         )
-    daemon.events.publish({"type": "report", "space_id": space_id})
+    _arranged(daemon, space_id)
     return _view(daemon, space_id, kinds)
 
 

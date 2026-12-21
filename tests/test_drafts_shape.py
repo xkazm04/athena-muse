@@ -329,6 +329,8 @@ def test_an_empty_reply_is_an_error_and_changes_nothing(daemon: Daemon) -> None:
         "type": "error",
         "error": "engine_unavailable",
         "reason": "She did not answer; try again.",
+        "turn_id": events[0]["turn_id"],  # ADR 0050: every event names its turn and its place
+        "seq": len(events),
     }
     assert not of(events, "coverage")
     assert daemon.drafts.get(draft_id) == before
@@ -452,7 +454,13 @@ def test_an_engine_error_over_the_route_streams_error(
     routes_turn.TRANSPORT = httpx.MockTransport(lambda _: httpx.Response(401))
     monkeypatch.setenv("META_API_KEY", "sk-live-abc")
     events = say(client, draft["id"])
-    assert events[-1] == {"type": "error", "error": "engine_unavailable", "reason": "Meta refused the key"}
+    assert events[-1] == {
+        "type": "error",
+        "error": "engine_unavailable",
+        "reason": "Meta refused the key",
+        "turn_id": events[0]["turn_id"],  # ADR 0050: every event names its turn and its place
+        "seq": len(events),
+    }
     got = client.get(f"/drafts/{draft['id']}", headers=H).json()
     assert got["step"] == "describe" and got["sketch"] == {"nodes": [], "edges": []}
 
@@ -470,7 +478,8 @@ def test_ops_without_words_are_a_frame_with_her_question_as_the_line(daemon: Dae
         ("", [sketch_call(1, op="add", slot="apps", kind="app", label="Portal"), ask_call(2, "apps")])
     )
     events = run(daemon, engine, draft_id)
-    assert of(events, "text") == [{"type": "text", "delta": "Where does it happen?"}]
+    (said,) = of(events, "text")
+    assert said["delta"] == "Where does it happen?" and said["turn_id"] == events[0]["turn_id"]
     assert (
         daemon.conversation.list(daemon.drafts.get(draft_id)["space_id"])[-1]["text"]
         == "Where does it happen?"

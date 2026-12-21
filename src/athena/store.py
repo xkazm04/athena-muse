@@ -1,5 +1,6 @@
 """One SQLite file (WAL) is the truth for spaces, memory, conversations, ledger, cards, settings, drafts,
-twins, files, sites, apps, the outside agents a project connected and the receipts of what was done."""
+twins, files, sites, apps, the outside agents a project connected, the receipts of what was done and
+the composer's draft in each project."""
 
 from __future__ import annotations
 
@@ -106,6 +107,8 @@ CREATE TABLE IF NOT EXISTS receipts (
   idem_key TEXT NOT NULL, outcome TEXT NOT NULL, reason TEXT, card_id TEXT, lease_id TEXT);
 CREATE INDEX IF NOT EXISTS receipts_space ON receipts (space_id);
 CREATE INDEX IF NOT EXISTS receipts_key ON receipts (idem_key);
+CREATE TABLE IF NOT EXISTS composer_drafts (
+  space_id TEXT PRIMARY KEY, text TEXT NOT NULL, selection TEXT NOT NULL, updated TEXT NOT NULL);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.
@@ -187,6 +190,7 @@ _ADDED = (
     ("records", "origin_ref", "TEXT"),  # ADR 0042: that source's identity; "" when not named
     ("spaces", "spend_month_usd", "REAL"),  # ADR 0043: the project's monthly limit; NULL is none
     ("spaces", "spend_turn_usd", "REAL"),  # ADR 0043: its limit for one turn; NULL is none
+    ("spaces", "rev", "INTEGER"),  # ADR 0050: the project's revision its regions carry; NULL is 0
 )
 
 # External-content index over memory.text, kept current by triggers so a delete anywhere stays honest.

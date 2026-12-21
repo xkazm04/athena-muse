@@ -51,7 +51,8 @@ def test_a_good_spec_is_stored_as_a_new_version_with_one_ledger_row(daemon: Daem
     assert [[b["id"] for b in v["blocks"]] for v in _versions(daemon, sid)] == [["q", "c"], ["c", "q"]]
     rows = daemon.ledger.page(10, sid)["rows"]
     assert [(r["surface"], r["ok"]) for r in rows] == [("report", True), ("report", True)]
-    assert seen == [{"type": "report", "space_id": sid}] * 2
+    # ADR 0050: each arrangement moves the project's revision on.
+    assert seen == [{"type": "report", "space_id": sid, "region": "report", "region_rev": n} for n in (1, 2)]
     # She was told the vocabulary, the counts as context only, and the current spec.
     system, user = (str(m["content"]) for m in fake.asked[1])
     assert "Never write a number" in system and "- track: 1" in user and '"id": "q"' in user

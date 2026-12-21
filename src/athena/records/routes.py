@@ -8,6 +8,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
+from athena import regions
 from athena.contracts import ROUTES, KindsBody, RecordList, TrackVerdictBody
 from athena.errors import ApiError
 from athena.records.kinds import check_kind
@@ -38,7 +39,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         kind_q = request.query_params.get("kind") or None
         key = request.query_params.get("key") or None
         kind = check_kind(kind_q) if kind_q is not None else None
-        listed: RecordList = {"records": daemon.records.latest(space_id, kind, key)}
+        rev = regions.rev_of(daemon.store, space_id)  # ADR 0050: read before the rows are
+        listed: RecordList = {"records": daemon.records.latest(space_id, kind, key), "region_rev": rev}
         return JSONResponse(listed)
 
     async def record_history(request: Request) -> Response:
