@@ -1,0 +1,245 @@
+"""Athena's two engine calls in a build-up (ADR 0091): writing the plan from the sentence, and reading the
+person's own words as an answer. Each is one call with no tools, ledgered on the `design` surface, whose
+JSON answer passes the door (plan.py, or the answer's checks here) before anything is kept. A plan the
+door refuses gets one repair round with the problems; a second refusal stops the reading with them.
+
+An engine that cannot run, or a call that fails, raises EngineError with the reason: the build-up stops
+there and says why, and nothing switches to another engine (ADR 0006, ADR 0032)."""
+
+from __future__ import annotations
+
+import json
+import typing
+from typing import Any
+
+from athena.buildup import plan as plans
+from athena.buildup import rules
+from athena.contracts import (
+    ASK_TEXT_MAX,
+    BUILDUP_TITLE_MAX,
+    OPTION_LABEL_MAX,
+    PART_LABEL_MAX,
+    Answer,
+    BuildUpPlan,
+    PartGlyph,
+    PartSourceKind,
+    Profile,
+    Question,
+)
+from athena.drafts.author import call_model, first_object, json_values
+from athena.engine import Engine, EngineError
+
+if typing.TYPE_CHECKING:
+    from athena.app import Daemon
+
+PLAN_HEADING = "## Reading a request into a build-up plan"
+WORDS_HEADING = "## Reading the person's own words as an answer"
+GOLDEN_LINE = "Earlier golden path: "  # a grown build-up's earlier replay, which the scripted engine reads
+KEEP_KEY = "keep"  # a grown plan: the questions whose earlier answers still hold
+REPAIRS = 1
+
+_SCHEMA = f"""{{
+  "reading": "one or two plain sentences: how you read the request",
+  "title": "at most {BUILDUP_TITLE_MAX} characters, a question when the request is one",
+  "request": "the request as you restate it, in the person's terms",
+  "domain": "plain words, like Money & tax",
+  "profile": {{"stakes": 0-3, "reversibility": 0-2, "unknowns": 0-2, "parties": 0-3, "sensitivity": 0-2,
+    "recurrence": "one_off | recurring | ongoing", "horizon": "hours | weeks | months",
+    "expertise": "novice | practitioner | expert", "evidence": ["the dominant kind first", ...]}},
+  "intake": "{" | ".join(rules.INTAKES)}",
+  "archetype": "{" | ".join(rules.ARCHETYPES)}",
+  "questions": [{{"id": "goal", "module": "{" | ".join(rules.MODULES)}",
+    "kind": "choice | multi | scale | assume", "ask": "at most {ASK_TEXT_MAX} characters",
+    "short": "its name in a list", "why": "Why I ask: what the answer changes",
+    "statement": "assume only: what you will assume", "ends": ["scale only: one end", "the other"],
+    "suggest": ["the suggested option's value; for multi every value you suggest"],
+    "because": "why you suggest it",
+    "when": [{{"question": "an earlier question's id", "op": "is | has | not",
+      "value": "one of its values"}}],
+    "options": [{{"value": "an_id", "label": "at most {OPTION_LABEL_MAX} characters", "detail": "optional",
+      "says": "what you say once it is chosen", "required": "multi only: always chosen",
+      "adds": ["part ids"], "drops": ["part ids"],
+      "changes": [{{"part": "a part id", "label": "new words", "gate": true}}],
+      "locked": "only if it breaks a rule: the rule in plain words"}}]}}],
+  "parts": [{{"id": "an_id", "role": "source | tile | output", "label": "at most {PART_LABEL_MAX} characters",
+    "detail": "optional", "kind": "sources: {" | ".join(typing.get_args(PartSourceKind))}",
+    "glyph": "tiles: {" | ".join(typing.get_args(PartGlyph))}",
+    "gate": "outputs: true when it waits for a signature",
+    "when": [{{"question": "...", "op": "is", "value": "..."}}]}}],
+  "gates": ["what always waits for the person's signature, in plain words"],
+  "locks": ["each rule a locked option names"],
+  "develop": {{"path": "close | reuse | grow", "why": "one sentence"}},
+  "done": ["what done means, one to three lines"]
+}}"""
+
+RULES = f"""{PLAN_HEADING}
+You turn one sentence into the plan of a project the person and you build up together: a few questions,
+each of which visibly changes a blueprint of what you will read (sources), the panels of the workspace
+(tiles) and what the person gets (outputs). Answer with one JSON object only, in this shape:
+
+{_SCHEMA}
+
+Rules:
+- Score the profile from the sentence. At most `2 + stakes + reversibility + unknowns + min(parties, 2) +
+  sensitivity` questions (2 to 9): a ceiling, not a target. Ask fewer when you can.
+- Every question must change the blueprint: at least two of its options give different parts (they add,
+  drop or change a part), or a later part or question depends on its answer. Colour is not a question.
+- Order the questions by module: {", ".join(rules.MODULES)}. A question may depend on an earlier answer
+  (`when`).
+- A part without `when` that no option adds is there from the first sketch; a part an option adds
+  appears when that option is chosen; options apply in question order.
+- Suggest one option per question (several for multi, each required one among them), with the reason.
+- Sending, publishing, paying or moving money, submitting a filing, merging or deploying, changing
+  another system, sharing personal data and inviting or scheduling people always wait for the person's
+  signature: draw them as outputs with `gate`. An option that would do one on its own is locked, with
+  the rule. Never rank or score people, never diagnose, treat or give legal advice, and children's data
+  never leaves this computer: an option that would is locked, with the rule.
+- Read what a connected account can give instead of asking for it.
+- Plain words throughout, never technical vocabulary."""
+
+
+def _frame(
+    *,
+    connected: list[str],
+    profile: Profile | None,
+    earlier: BuildUpPlan | None,
+    memory: list[Answer] | None,
+) -> str:
+    lines = [RULES, ""]
+    lines.append("Connected accounts you can read: " + (", ".join(connected) if connected else "none") + ".")
+    if profile is not None:
+        lines += [
+            "",
+            "The person corrected how you read the request. Use this profile as given:",
+            json.dumps(profile, ensure_ascii=False),
+        ]
+    if earlier is not None:
+        lines += [
+            "",
+            "This build-up grows a project that was built up before. Ask only what changed: keep the",
+            f"ids of parts and questions that still hold, and list under `{KEEP_KEY}` the questions whose",
+            "earlier answer still holds; they are not asked again.",
+            "The earlier plan:",
+            json.dumps(earlier, ensure_ascii=False),
+            "Its answers:",
+            json.dumps([{"question": a["question"], "values": a["values"]} for a in memory or []]),
+        ]
+        if "example" in earlier:
+            lines.append(GOLDEN_LINE + earlier["example"]["id"])
+    return "\n".join(lines)
+
+
+def plan_messages(
+    sentence: str,
+    *,
+    connected: list[str],
+    profile: Profile | None = None,
+    earlier: BuildUpPlan | None = None,
+    memory: list[Answer] | None = None,
+) -> list[dict[str, Any]]:
+    frame = _frame(connected=connected, profile=profile, earlier=earlier, memory=memory)
+    return [{"role": "system", "content": frame}, {"role": "user", "content": sentence}]
+
+
+def keep_of(raw: Any) -> list[str]:
+    """A grown plan's `keep`: the question ids whose earlier answers it keeps."""
+    found = raw.get(KEEP_KEY) if isinstance(raw, dict) else None
+    return [k for k in found if isinstance(k, str)] if isinstance(found, list) else []
+
+
+def write_plan(
+    daemon: Daemon,
+    engine: Engine,
+    space_id: str,
+    sentence: str,
+    *,
+    connected: list[str],
+    profile: Profile | None = None,
+    earlier: BuildUpPlan | None = None,
+    memory: list[Answer] | None = None,
+) -> tuple[plans.Read, list[str]]:
+    """The plan, and for a grown one the questions it keeps; EngineError when the engine fails or the
+    door refuses the plan after the repair round."""
+    messages = plan_messages(sentence, connected=connected, profile=profile, earlier=earlier, memory=memory)
+    for attempt in range(REPAIRS + 1):
+        text = call_model(daemon, engine, space_id, messages, "design", "buildup:plan")
+        raw = first_object(text, "questions")
+        result = plans.read(raw, profile=profile, connected=connected)
+        if result.plan is not None:
+            return result, keep_of(raw)
+        if attempt == REPAIRS:
+            raise EngineError(
+                "She could not write a plan under the schema: " + "; ".join(result.problems[:3])
+            )
+        messages = [
+            *messages,
+            {"role": "assistant", "content": text},
+            {
+                "role": "user",
+                "content": "That plan was refused: "
+                + "; ".join(result.problems)
+                + ". Answer with the corrected JSON object only.",
+            },
+        ]
+    raise EngineError("She could not write a plan")  # pragma: no cover - the loop returns or raises
+
+
+def words_messages(question: Question, suggest: list[str], text: str) -> list[dict[str, Any]]:
+    many = "one or more values" if question["kind"] in ("multi", "sort") else "exactly one value"
+    lines = [
+        WORDS_HEADING,
+        "The person answered a question in their own words. Read which options their words choose.",
+        f"Question: {question['ask']}",
+        f"Kind: {question['kind']} ({many})",
+        "Options (value: label); a locked one is never chosen:",
+    ]
+    for o in question["options"]:
+        lock = f" [locked: {o['locked']}]" if "locked" in o else ""
+        lines.append(f"- {o['value']}: {o['label']}{lock}")
+    lines.append("Suggested: " + ", ".join(suggest))
+    lines.append(
+        'Answer with one JSON object only: {"values": ["an option value", ...], "line": "one plain sentence: '
+        'how you read their words"}'
+    )
+    return [{"role": "system", "content": "\n".join(lines)}, {"role": "user", "content": text}]
+
+
+def check_values(question: Question, values: list[str]) -> str | None:
+    """Why these values are not an answer to the question; None when they are."""
+    by_value = {o["value"]: o for o in question["options"]}
+    if not values:
+        return "choose at least one option"
+    for v in values:
+        if v not in by_value:
+            return f"{v[:32]} is not one of the options"
+        if "locked" in by_value[v]:
+            return str(by_value[v]["locked"])
+    if question["kind"] not in ("multi", "sort") and len(values) != 1:
+        return "choose exactly one option"
+    if len(set(values)) != len(values):
+        return "choose each option once"
+    return None
+
+
+def read_words(
+    daemon: Daemon, engine: Engine, space_id: str, question: Question, suggest: list[str], text: str
+) -> tuple[list[str], str]:
+    """The options the person's words choose, and her line about it; EngineError when the engine fails
+    or its answer is not an answer to the question."""
+    answer = call_model(
+        daemon, engine, space_id, words_messages(question, suggest, text), "design", "buildup:words"
+    )
+    found = next((v for v in json_values(answer, "values") if isinstance(v, dict) and "values" in v), None)
+    values = found.get("values") if found is not None else None
+    if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
+        raise EngineError("She could not read your words as one of the options; choose one, or say it again")
+    values = list(dict.fromkeys(values))
+    if question["kind"] == "multi":
+        values += [o["value"] for o in question["options"] if o.get("required") and o["value"] not in values]
+    why = check_values(question, values)
+    if why is not None:
+        raise EngineError(
+            f"She read your words as an answer she cannot take ({why}); choose one, or say it again"
+        )
+    line = found.get("line") if found is not None else None
+    return values, " ".join(line.split())[:240] if isinstance(line, str) else ""

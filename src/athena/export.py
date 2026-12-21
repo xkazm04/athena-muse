@@ -92,6 +92,10 @@ TABLES: dict[str, dict[str, str]] = {
     # The report versions a shared project's owner sent (ADR 0066): what the person was shown, read-only,
     # like the records the people they share with sent, which `records` carries.
     "people_reports": {},
+    # A project's build-ups and the workspace its signature built (ADR 0091): the sentence, the plan, the
+    # person's answers and notes, which are the person's own record of how the project was made.
+    "buildups": {},
+    "workspaces": {},
 }
 
 #: Tables kept out on purpose, and why.

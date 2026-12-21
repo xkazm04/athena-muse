@@ -1,0 +1,605 @@
+"""A build-up from the sentence to the signature (ADR 0080, ADR 0091).
+
+`start` keeps the sentence; the first `say` has the engine write the plan (`reading.write_plan`), which
+the door (`plan.read`) checks and completes; then the person answers, has Athena decide or assume, or
+answers in their own words (`say` with a question), and each answer prunes what no longer applies.
+Every read computes the wire view from what is kept (`view`). `sign` takes the revision the person saw,
+creates the project (or updates the one it grows), keeps its brief, its record kinds and its workspace
+spec, makes it the active project, and starts the report's composition on a real engine.
+"""
+
+from __future__ import annotations
+
+import json
+import typing
+from collections.abc import Iterator
+from typing import Any, cast
+
+from athena import engine as engine_mod
+from athena.buildup import blueprint as bp
+from athena.buildup import plan as plans
+from athena.buildup import reading
+from athena.buildup.store import BuildUps, Kept
+from athena.clock import mint, now_iso
+from athena.contracts import (
+    BRIEF_MAX,
+    BUILDUP_SENTENCE_MAX,
+    NAME_MAX,
+    Answer,
+    AnswerSource,
+    BuildUp,
+    BuildUpPlan,
+    BuildUpSigned,
+    EngineId,
+    KindPayload,
+    Profile,
+    Question,
+    RecordKind,
+    WorkspaceSpec,
+)
+from athena.engine import Engine, EngineError
+from athena.errors import ApiError
+from athena.keys import KeyStore
+from athena.settings import ACTIVE_SPACE_KEY
+
+if typing.TYPE_CHECKING:
+    from athena.app import Daemon
+
+NOTE_MAX = 600  # the person's own words on an answer
+PAYLOAD_MAX = 20_000  # what a registered kind sends, as JSON
+CHUNK_WORDS = 4  # her narration streams a few words at a time
+
+
+def store(daemon: Daemon) -> BuildUps:
+    return BuildUps(daemon.store)
+
+
+def _plan(kept: Kept) -> BuildUpPlan | None:
+    return cast("BuildUpPlan | None", kept.get("plan"))
+
+
+def _answers(kept: Kept) -> list[Answer]:
+    return cast("list[Answer]", kept.get("answers", []))
+
+
+def _current(plan: BuildUpPlan, answers: list[Answer]) -> Question | None:
+    given = bp.given_of(answers)
+    return next((q for q in bp.applicable(plan, given) if q["id"] not in given), None)
+
+
+def _settle(kept: Kept) -> None:
+    plan = _plan(kept)
+    if kept.get("state") == "signed":
+        return
+    if plan is None:
+        kept["state"] = "reading"
+    else:
+        kept["state"] = "asking" if _current(plan, _answers(kept)) is not None else "ready"
+
+
+def view(kept: Kept) -> BuildUp:
+    """The build-up as the wire carries it, computed from what is kept."""
+    plan, answers = _plan(kept), _answers(kept)
+    out: dict[str, Any] = {
+        "id": kept["id"],
+        "sentence": kept["sentence"],
+        "state": kept["state"],
+        "rev": kept["rev"],
+        "answers": answers,
+        "blueprint": {"parts": [], "links": []},
+        "carry": [],
+        "engine": kept["engine"],
+        "simulated": kept["simulated"],
+        "created": kept["created"],
+        "updated": kept["updated"],
+    }
+    for key in ("last", "grows", "reuses", "space_id", "stopped"):
+        if kept.get(key) is not None:
+            out[key] = kept[key]
+    if plan is None:
+        return cast("BuildUp", out)
+    signed = kept["state"] == "signed"
+    blue = bp.blueprint(plan, answers, signed=signed)
+    picture = bp.picture(plan, answers, blue, engine_mod.LABELS[cast("EngineId", kept["engine"])])
+    how = {a["question"]: a["source"] for a in answers}
+    for qid, why in kept.get("decided", {}).items():
+        q = bp.question_of(plan, qid)
+        if q is not None and how.get(qid) == "athena":
+            picture["does"].append(f"{why}: {q.get('short') or q['ask']}")
+    out.update(plan=plan, blueprint=blue, picture=picture, carry=bp.carry(plan, answers))
+    current = _current(plan, answers)
+    if current is not None and not signed:
+        out["current"] = current["id"]
+    if kept["state"] in ("ready", "signed"):
+        out["signature"] = bp.signature(plan, answers, blue, kept["rev"])
+    if not signed:
+        out["previews"] = bp.previews(plan, answers)
+    return cast("BuildUp", out)
+
+
+# --- starting ------------------------------------------------------------------------------------------
+
+
+def _engine_id(daemon: Daemon, keys: KeyStore, space_id: str) -> EngineId:
+    """The engine that will read: the project's own when it grows one that has one, else Settings'."""
+    own = daemon.spaces.engine_of(space_id) if space_id else None
+    if own is not None and engine_mod.known(own[0]) is not None:
+        return cast("EngineId", engine_mod.known(own[0]))
+    try:
+        return engine_mod.choose(keys, daemon.settings.engine_choice())
+    except EngineError:
+        return "scripted"
+
+
+def start(daemon: Daemon, keys: KeyStore, sentence: Any, grows: Any = None) -> BuildUp:
+    """Keeps the sentence; nothing runs until the first `say`. `grows` names a project to grow: the
+    earlier build-up's plan and answers come along, so only what changed is asked."""
+    if not isinstance(sentence, str) or not 1 <= len(sentence.strip()) <= BUILDUP_SENTENCE_MAX:
+        raise ApiError("bad_request", f"say what you need in 1 to {BUILDUP_SENTENCE_MAX} characters")
+    kept: Kept = {"sentence": " ".join(sentence.split()), "state": "reading", "answers": []}
+    if grows is not None:
+        if not isinstance(grows, str):
+            raise ApiError("bad_request", "grows names a project by its id")
+        daemon.spaces.get(grows)  # unknown_ref for a project that is not there
+        daemon.spaces.ensure_open(grows, "it cannot grow")
+        kept["grows"] = grows
+        spec = store(daemon).workspace(grows)
+        if spec is not None:
+            try:
+                earlier = store(daemon).get(spec["buildup_id"])
+            except ApiError:
+                earlier = None
+            if earlier is not None and earlier.get("plan") is not None:
+                kept["earlier"] = earlier["plan"]
+                kept["memory"] = earlier.get("answers", [])
+    engine_id = _engine_id(daemon, keys, grows or "")
+    kept.update(engine=engine_id, simulated=engine_id == "scripted")
+    return view(store(daemon).create(kept))
+
+
+# --- what Athena reads -------------------------------------------------------------------------------
+
+
+def _connected(daemon: Daemon) -> list[str]:
+    try:
+        listed = daemon.connectors.connections()["connections"]
+    except Exception:  # a connector this version names but has not built answers nothing to read
+        return []
+    return [c["kind"] for c in listed if c.get("status") == "connected"]
+
+
+def _answer(question: str, values: list[str], source: AnswerSource, **more: Any) -> Answer:
+    out: dict[str, Any] = {"question": question, "values": values, "source": source}
+    out.update({k: v for k, v in more.items() if v is not None})
+    out["at"] = now_iso()
+    return cast("Answer", out)
+
+
+def _settled(
+    plan: BuildUpPlan, answers: list[Answer], decided: dict[str, str]
+) -> tuple[list[Answer], list[str]]:
+    """The answers pruned of those whose question no longer applies, with what Athena decides without
+    asking answered whenever its question applies (an answer can bring one back); answers the pruned."""
+    answers, pruned = bp.prune(plan, answers)
+    while True:
+        given = bp.given_of(answers)
+        missing = [q for q in bp.applicable(plan, given) if q["id"] in decided and q["id"] not in given]
+        if not missing:
+            return answers, pruned
+        answers = answers + [_answer(q["id"], bp.suggested(q), "athena") for q in missing]
+        answers, more = bp.prune(plan, answers)
+        pruned += more
+
+
+def _apply_plan(kept: Kept, result: plans.Read, keep: list[str], engine: Engine) -> str:
+    """The new plan in place; answers that still fit carry over, a grown project's kept answers come from
+    its earlier round, and what Athena decides without asking is answered. Answers her summary."""
+    plan = cast("BuildUpPlan", result.plan)
+    answers: list[Answer] = []
+    for a in _answers(kept):  # a plan written again (a corrected profile): what still fits stays
+        q = bp.question_of(plan, a["question"])
+        if q is not None and reading.check_values(q, a["values"]) is None:
+            answers.append(a)
+    memory = {a["question"]: a for a in cast("list[Answer]", kept.get("memory", []))}
+    for qid in keep:
+        q, earlier = bp.question_of(plan, qid), memory.get(qid)
+        if (
+            q is not None
+            and earlier is not None
+            and qid not in {a["question"] for a in answers}
+            and reading.check_values(q, earlier["values"]) is None
+        ):
+            answers.append(_answer(qid, list(earlier["values"]), "memory"))
+    answers, _ = _settled(plan, answers, result.decided)
+    kept.update(plan=plan, answers=answers, decided=dict(result.decided), engine=engine.id)
+    kept["simulated"] = engine.simulated
+    kept.pop("stopped", None)
+    kept.pop("last", None)
+    _settle(kept)
+    asked = [q for q in plan["questions"] if q["id"] not in result.decided]
+    ceiling = plan["budget"]["ceiling"]
+    line = f"I'll ask {len(asked)} question{'s' if len(asked) != 1 else ''}, within a budget of {ceiling}."
+    remembered = sum(1 for a in answers if a["source"] == "memory")
+    if remembered:
+        line += f" {remembered} answer{'s' if remembered != 1 else ''} carry over from the last round."
+    if result.decided:
+        n = len(result.decided)
+        line += f" I decided {n} myself; you can change {'them' if n > 1 else 'it'}."
+    if result.dropped:
+        line += f" {len(result.dropped)} changed nothing in the blueprint, so I won't ask."
+    return f"{result.reading} {line}".strip()
+
+
+def _chunks(text: str) -> Iterator[str]:
+    words = text.split(" ")
+    for i in range(0, len(words), CHUNK_WORDS):
+        yield " ".join(words[i : i + CHUNK_WORDS]) + (" " if i + CHUNK_WORDS < len(words) else "")
+
+
+def say(daemon: Daemon, keys: KeyStore, buildup_id: str, body: dict[str, Any]) -> Iterator[dict[str, Any]]:
+    """One reading, as NDJSON events (start, text, the build-up, done; error when the engine stops).
+    With nothing, Athena reads the sentence and writes the plan (again after `stopped`); with `profile`,
+    the person's correction of how she read it, she writes it again under that profile; with `question`
+    and `text`, she reads the person's own words as the answer to that question. Validates first."""
+    kept = store(daemon).get(buildup_id)
+    if kept["state"] == "signed":
+        raise ApiError("bad_request", "this build-up is signed; grow the project to change it")
+    question_id, text, raw_profile = body.get("question"), body.get("text"), body.get("profile")
+    if (question_id is None) != (text is None):
+        raise ApiError("bad_request", "send a question and your words together, or neither")
+    profile: Profile | None = None
+    if raw_profile is not None:
+        try:
+            profile = plans.profile_of(raw_profile)
+        except plans._Bad as e:
+            raise ApiError("bad_request", str(e)) from e
+    plan = _plan(kept)
+    question: Question | None = None
+    if question_id is not None:
+        if plan is None:
+            raise ApiError("bad_request", "she has not read the sentence yet")
+        if (
+            not isinstance(question_id, str)
+            or not isinstance(text, str)
+            or not 1 <= len(text.strip()) <= NOTE_MAX
+        ):
+            raise ApiError(
+                "bad_request", f"send the question's id and your words, 1 to {NOTE_MAX} characters"
+            )
+        question = bp.question_of(plan, question_id)
+        if question is None:
+            raise ApiError("unknown_ref", "there is no such question in this build-up")
+        if not bp.applies(question, bp.given_of(_answers(kept))):
+            raise ApiError("bad_request", "that question does not apply to your answers now")
+    elif plan is not None and "stopped" not in kept and profile is None:
+        raise ApiError("bad_request", "she has read it already: answer, or correct how she read it")
+    key = kept.get("grows") or buildup_id
+    if daemon.busy.running(key):
+        raise ApiError("space_busy", "Athena is still reading this; try again when she is done")
+    try:
+        engine = engine_mod.for_daemon(daemon, keys, space_id=kept.get("grows") or "", transport=_transport())
+    except EngineError as e:
+        _stopped(daemon, buildup_id, e.reason)
+        raise ApiError("engine_unavailable", e.reason) from e
+    if question is not None:
+        return _words(daemon, engine, key, buildup_id, question, " ".join(cast("str", text).split()))
+    return _read(daemon, engine, key, buildup_id, profile)
+
+
+def _transport() -> Any:
+    from athena import routes_turn  # read per request, so a test can inject a mock transport
+
+    return routes_turn.TRANSPORT
+
+
+def _stopped(daemon: Daemon, buildup_id: str, reason: str) -> Kept:
+    with daemon.store.tx():
+        kept = store(daemon).get(buildup_id)
+        kept["stopped"] = reason
+        return store(daemon).put(kept)
+
+
+def _start_event(engine: Engine) -> dict[str, Any]:
+    return {"type": "start", "turn_id": mint("turn_"), "engine": engine.id, "simulated": engine.simulated}
+
+
+def _read(
+    daemon: Daemon, engine: Engine, key: str, buildup_id: str, profile: Profile | None
+) -> Iterator[dict[str, Any]]:
+    with daemon.busy.turn(key):
+        yield _start_event(engine)
+        kept = store(daemon).get(buildup_id)
+        try:
+            result, keep = reading.write_plan(
+                daemon,
+                engine,
+                kept.get("grows") or "",
+                kept["sentence"],
+                connected=_connected(daemon),
+                profile=profile
+                if profile is not None
+                else cast("Profile | None", (kept.get("plan") or {}).get("profile")),
+                earlier=kept.get("earlier"),
+                memory=kept.get("memory"),
+            )
+        except EngineError as e:
+            _stopped(daemon, buildup_id, e.reason)
+            yield {"type": "error", "error": "engine_unavailable", "reason": e.reason}
+            return
+        with daemon.store.tx():
+            kept = store(daemon).get(buildup_id)
+            narration = _apply_plan(kept, result, keep, engine)
+            kept = store(daemon).put(kept)
+        for chunk in _chunks(narration):
+            yield {"type": "text", "delta": chunk}
+        yield {"type": "buildup", "buildup": view(kept)}
+        yield {"type": "done", "waiting": False}
+
+
+def _words(
+    daemon: Daemon, engine: Engine, key: str, buildup_id: str, question: Question, text: str
+) -> Iterator[dict[str, Any]]:
+    with daemon.busy.turn(key):
+        yield _start_event(engine)
+        kept = store(daemon).get(buildup_id)
+        current = bp.given_of(_answers(kept)).get(question["id"]) or bp.suggested(question)
+        try:
+            values, line = reading.read_words(
+                daemon, engine, kept.get("grows") or "", question, current, text
+            )
+        except EngineError as e:
+            yield {"type": "error", "error": "engine_unavailable", "reason": e.reason}
+            return
+        try:
+            kept = answer(daemon, buildup_id, question["id"], values, source="note", note=text)
+        except ApiError as e:
+            yield {"type": "error", "error": e.error, "reason": e.reason}
+            return
+        for chunk in _chunks(line or "I read your words as an answer."):
+            yield {"type": "text", "delta": chunk}
+        yield {"type": "buildup", "buildup": view(kept)}
+        yield {"type": "done", "waiting": False}
+
+
+# --- answering -----------------------------------------------------------------------------------------
+
+
+def _payload(raw: Any) -> KindPayload:
+    """What the person did in a registered kind, in its typed fields (and `extra`), at most PAYLOAD_MAX."""
+    if not isinstance(raw, dict):
+        raise ApiError("bad_request", "send the payload as an object")
+    if len(json.dumps(raw)) > PAYLOAD_MAX:
+        raise ApiError("bad_request", f"the payload is at most {PAYLOAD_MAX} characters as JSON")
+    for k, v in raw.items():
+        if not _payload_field(str(k), v):
+            raise ApiError("bad_request", f"the payload's {str(k)[:32]} is not one this answer takes")
+    return cast("KindPayload", raw)
+
+
+def _texts(v: Any) -> bool:
+    return isinstance(v, list) and all(isinstance(x, str) for x in v)
+
+
+def _fraction(v: Any) -> bool:
+    return isinstance(v, int | float) and not isinstance(v, bool) and 0 <= v <= 1
+
+
+def _payload_field(key: str, v: Any) -> bool:
+    """Whether `v` is a KindPayload field of that name, of its type."""
+    if key == "order":
+        return _texts(v)
+    if key == "buckets":
+        return isinstance(v, dict) and all(_texts(x) for x in v.values())
+    if key == "verdicts":
+        return isinstance(v, dict) and all(isinstance(x, str) for x in v.values())
+    if key == "marks":
+        return isinstance(v, list) and all(
+            isinstance(m, dict)
+            and isinstance(m.get("item"), str)
+            and _fraction(m.get("x"))
+            and _fraction(m.get("y"))
+            for m in v
+        )
+    if key == "corrections":
+        return isinstance(v, dict) and all(
+            isinstance(x, dict) and all(isinstance(y, str) for y in x.values()) for x in v.values()
+        )
+    if key == "point":
+        return _fraction(v)
+    return key == "extra" and isinstance(v, dict)
+
+
+def _open(kept: Kept) -> BuildUpPlan:
+    plan = _plan(kept)
+    if kept["state"] == "signed":
+        raise ApiError("bad_request", "this build-up is signed; grow the project to change it")
+    if plan is None:
+        raise ApiError("bad_request", "she has not read the sentence yet")
+    return plan
+
+
+def answer(
+    daemon: Daemon,
+    buildup_id: str,
+    question_id: str,
+    values: list[str] | None,
+    *,
+    source: AnswerSource = "you",
+    note: str | None = None,
+    payload: Any = None,
+) -> Kept:
+    """Answers or changes one question (`values` None takes Athena's suggestion), prunes the answers
+    whose question no longer applies, and keeps what changed in `last`."""
+    with daemon.store.tx():
+        kept = store(daemon).get(buildup_id)
+        plan = _open(kept)
+        question = bp.question_of(plan, question_id)
+        if question is None:
+            raise ApiError("unknown_ref", "there is no such question in this build-up")
+        before = _answers(kept)
+        if not bp.applies(question, bp.given_of(before)):
+            raise ApiError("bad_request", "that question does not apply to your answers now")
+        if values is None:
+            chosen = bp.suggested(question)
+        else:
+            chosen = list(dict.fromkeys(values))
+            if question["kind"] == "multi":
+                chosen += [
+                    o["value"] for o in question["options"] if o.get("required") and o["value"] not in chosen
+                ]
+        why = reading.check_values(question, chosen)
+        if why is not None:
+            raise ApiError("bad_request", why)
+        if note is not None and (not isinstance(note, str) or len(note) > NOTE_MAX):
+            raise ApiError("bad_request", f"your own words are at most {NOTE_MAX} characters")
+        given = _answer(
+            question_id,
+            chosen,
+            source,
+            note=" ".join(note.split()) if note else None,
+            payload=_payload(payload) if payload is not None else None,
+        )
+        after, pruned = _settled(plan, bp.with_answer(before, given), kept.get("decided", {}))
+        kept["last"] = bp.change(plan, before, after, question_id, pruned)
+        kept["answers"] = after
+        _settle(kept)
+        return store(daemon).put(kept)
+
+
+def decide_rest(daemon: Daemon, buildup_id: str) -> Kept:
+    """Decide the rest for me: every question still open takes Athena's suggestion, as hers."""
+    with daemon.store.tx():
+        kept = store(daemon).get(buildup_id)
+        plan = _open(kept)
+        before = answers = _answers(kept)
+        last = None
+        while (q := _current(plan, answers)) is not None:
+            answers = bp.with_answer(answers, _answer(q["id"], bp.suggested(q), "athena"))
+            answers, _ = _settled(plan, answers, kept.get("decided", {}))
+            last = q["id"]
+        if last is None:
+            return kept
+        kept["last"] = bp.change(plan, before, answers, last, [])
+        kept["answers"] = answers
+        _settle(kept)
+        return store(daemon).put(kept)
+
+
+# --- the signature ---------------------------------------------------------------------------------------
+
+
+def _cut(text: str, n: int) -> str:
+    text = " ".join(text.split())
+    return text if len(text) <= n else text[: n - 1].rstrip(" ,;:.-") + "…"
+
+
+def _brief(plan: BuildUpPlan) -> str:
+    lines = [plan["request"], "", "Done when:", *(f"- {d}" for d in plan["done"])]
+    return "\n".join(lines)[:BRIEF_MAX]
+
+
+def _kinds(plan: BuildUpPlan, view_now: BuildUp, had: list[RecordKind]) -> list[RecordKind]:
+    """The record kinds the workspace keeps: what is asked and what is promised always, the files it
+    reads when a source is a file, and readings when the evidence is numbers."""
+    kinds: list[RecordKind] = [*had]
+    want: list[RecordKind] = ["request", "commitment"]
+    if any(p["role"] == "source" and p.get("kind") == "file" for p in view_now["blueprint"]["parts"]):
+        want.append("file")
+    if "numbers" in plan["profile"]["evidence"]:
+        want.append("stat")
+    kinds += [k for k in want if k not in kinds]
+    return kinds
+
+
+def sign(daemon: Daemon, keys: KeyStore, buildup_id: str, rev: Any) -> BuildUpSigned:
+    """The one signature: on the revision the person was shown (another is 409 `review_stale` and builds
+    nothing), creates the project or updates the one it grows, and keeps its workspace spec."""
+    if not isinstance(rev, int) or isinstance(rev, bool):
+        raise ApiError("bad_request", "send the revision you signed, as a whole number")
+    with daemon.store.tx():
+        kept = store(daemon).get(buildup_id)
+        plan = _open(kept)
+        if rev != kept["rev"]:
+            raise ApiError(
+                "review_stale",
+                f"The build-up changed since you saw it (revision {kept['rev']}, not {rev}); nothing was "
+                "built. Look again, then sign.",
+                status=409,
+            )
+        left = _current(plan, _answers(kept))
+        if left is not None:
+            raise ApiError(
+                "bad_request", "a question is still open; answer it, or let Athena decide the rest"
+            )
+        grows = kept.get("grows")
+        if grows:
+            daemon.spaces.ensure_open(grows, "it cannot grow")
+            space = daemon.spaces.update(grows, {"brief": _brief(plan)})
+        else:
+            space = daemon.spaces.create({"name": _cut(plan["title"], NAME_MAX), "brief": _brief(plan)})
+        space_id = space["id"]
+        kept["state"] = "signed"
+        kept["space_id"] = space_id
+        kept = store(daemon).put(kept)
+        signed = view(kept)
+        kinds = _kinds(plan, signed, daemon.records.kinds(space_id))
+        daemon.records.set_kinds(space_id, {"kinds": kinds})
+        spec: WorkspaceSpec = {
+            "space_id": space_id,
+            "buildup_id": buildup_id,
+            "signed": kept["updated"],
+            "title": plan["title"],
+            "intake": plan["intake"],
+            "archetype": plan["archetype"],
+            "blueprint": signed["blueprint"],
+            "grants": signed["signature"]["grants"],
+            "gates": plan["gates"],
+            "locks": plan["locks"],
+            "develop": plan["develop"],
+            "carry": signed["carry"],
+            "done": plan["done"],
+        }
+        store(daemon).put_workspace(spec)
+        daemon.settings.set(ACTIVE_SPACE_KEY, space_id)
+    daemon.events.publish({"type": "space_changed", "space_id": space_id})
+    daemon.events.publish({"type": "active_space", "space_id": space_id})
+    if not kept["simulated"]:
+        _compose(daemon, keys, space_id, plan)
+    return {"buildup": signed, "space": daemon.spaces.get(space_id), "workspace": spec}
+
+
+def _compose(daemon: Daemon, keys: KeyStore, space_id: str, plan: BuildUpPlan) -> None:
+    """The report composes for the question the build-up answers, off this thread, on the project's
+    engine; until it does (or if it cannot) the default layout stands."""
+    from athena.report import compose  # imported here: the report reads the records this module sets
+
+    question = plan["title"] if plan["title"].endswith("?") else None
+
+    def run() -> None:
+        try:
+            engine = engine_mod.for_daemon(daemon, keys, space_id=space_id, transport=_transport())
+            compose.compose(daemon, engine, space_id, question)
+        except (ApiError, EngineError) as e:
+            compose.log.warning("the build-up's first report for %s: %s", space_id, e)
+
+    compose.SPAWN(run)
+
+
+def abandon(daemon: Daemon, buildup_id: str) -> dict[str, Any]:
+    kept = store(daemon).get(buildup_id)
+    if kept["state"] == "signed":
+        raise ApiError("bad_request", "this build-up is signed: it is how the project was made")
+    if daemon.busy.running(kept.get("grows") or buildup_id):
+        raise ApiError("space_busy", "Athena is still reading this; try again when she is done")
+    store(daemon).delete(buildup_id)
+    return {"id": buildup_id, "abandoned": True}
+
+
+def workspace(daemon: Daemon, space_id: str) -> WorkspaceSpec:
+    daemon.spaces.get(space_id)  # unknown_ref for a project that is not there
+    spec = store(daemon).workspace(space_id)
+    if spec is None:
+        raise ApiError(
+            "unknown_ref", "this project was not built up from a sentence, so it has no workspace spec"
+        )
+    return spec
