@@ -1,0 +1,87 @@
+/* Lumen's tokens over the app's one token layer (theme/tokens.css, ADR 0086). Every size here is built
+ * from the app's own scale, so large text (+2 px, ui/look.css) reaches Lumen too, and none reads under
+ * 12 px: the prototype's 10.5 to 11.5 px labels take the floor. Colours live in palettes.css, the only
+ * Lumen sheet allowed a literal colour; this file names faces, type, the frame's measures and layers. */
+
+[data-lumen] {
+  /* faces (fonts.css) */
+  --lm-sans: "Geist", "Noto Kufi Arabic", system-ui, sans-serif;
+  --lm-mono: "Geist Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --lm-brand: "Outfit", "Geist", sans-serif;
+  --lm-serif: "Instrument Serif", Georgia, serif;
+  --lm-arabic: "Noto Kufi Arabic", "Geist", sans-serif;
+  /* headings: the sans face; Dune sets them in Instrument Serif (palettes.css) */
+  --lm-heading: var(--lm-sans);
+  --lm-heading-weight: 500;
+  --lm-heading-tracking: -0.035em;
+
+  /* type: the prototype's steps, each on the app's scale */
+  --lm-fs-label: var(--fs-xs); /* 12: mono labels, the kicker, crumbs (the prototype's 10.5 to 11.5) */
+  --lm-fs-meta: calc(var(--fs-xs) + 0.5px); /* 12.5: chips, suggestions, notes */
+  --lm-fs-ui: var(--fs-sm); /* 13: a panel's title, popovers */
+  --lm-fs-body: calc(var(--fs-sm) + 1px); /* 14: the stage's body */
+  --lm-fs-read: calc(var(--fs-sm) + 1.5px); /* 14.5: her line, the question box */
+  --lm-fs-lead: calc(var(--fs-md) + 1.5px); /* 16.5: a column's lead, a record's name */
+  --lm-fs-brand: calc(var(--fs-lg) + 1px); /* 19: the brand */
+  --lm-fs-stat: calc(var(--fs-xl) + 4px); /* 28: a figure */
+  --lm-fs-title: var(--fs-2xl); /* 32: the question the stage answers */
+  --lm-track-label: 0.14em;
+  --lm-track-tag: 0.06em;
+
+  /* the frame: the prototype's measures at its 860 px design height */
+  --lm-bar: 64px;
+  --lm-dock: 118px;
+  --lm-head: 78px;
+  --lm-gutter: 28px;
+  --lm-gap: 14px;
+  --lm-r: 20px;
+  --lm-r-md: 16px;
+  --lm-r-sm: 11px;
+  --lm-r-xs: 8px;
+  --lm-chip-h: 30px;
+  --lm-field-h: 52px;
+  --lm-bubble-w: 360px;
+  --lm-sheet-w: 540px;
+  --lm-column: minmax(360px, 36%);
+
+  /* motion: one ease for what settles, one spring for what lands */
+  --lm-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --lm-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* layers, back to front */
+  --lm-z-aurora: -3;
+  --lm-z-grid: -2;
+  --lm-z-vignette: -1;
+  --lm-z-in: 1;
+  --lm-z-scan: 3;
+  --lm-z-bp: 5;
+  --lm-z-focus: 12;
+  --lm-z-bar: 20;
+  --lm-z-dock: 22;
+  --lm-z-threads: 25;
+  --lm-z-bubble: 29;
+  --lm-z-lens: 30;
+  --lm-z-pop: 35;
+  --lm-z-sheet: 40;
+  --lm-z-toast: 45;
+  --lm-z-grain: 50;
+}
+
+/* A shorter window gives the chrome less of its height, so the panels keep theirs. */
+@media (max-height: 820px) {
+  [data-lumen] {
+    --lm-bar: 58px;
+    --lm-dock: 110px;
+    --lm-head: 74px;
+    --lm-fs-title: calc(var(--fs-2xl) - 4px); /* 28: the question keeps its line in a shorter head */
+    --lm-gutter: 24px;
+    --lm-gap: 12px;
+  }
+}
+
+/* Tokens move nothing; the block is here because every Lumen sheet carries one. */
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] {
+    --lm-spring: var(--lm-ease);
+  }
+}

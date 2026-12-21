@@ -1,0 +1,61 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { en } from "./en";
+import { applyLocale, dirOf, getLocale, setLocale, swapCatalogForTest, t, translate } from "./t";
+
+afterEach(() => {
+  setLocale("en");
+  document.documentElement.removeAttribute("lang");
+  document.documentElement.removeAttribute("dir");
+});
+
+describe("the locale layer", () => {
+  it("fills slots and formats numbers", () => {
+    expect(t("voice.you", { text: "Where are we?" })).toBe("You: Where are we?");
+    expect(t("sheet.receipt", { when: "10:00", words: "Sent." })).toBe("Signed at 10:00. Sent.");
+  });
+
+  it("chooses the plural form from n", () => {
+    expect(t("use.dropped", { n: 1 })).toBe("1 part could not be drawn");
+    expect(t("use.dropped", { n: 3 })).toBe("3 parts could not be drawn");
+    expect(t("use.dropped", { n: 1200 })).toBe("1,200 parts could not be drawn");
+  });
+
+  it("reads English where a locale has no words yet, and Arabic's own plural forms where it has them", () => {
+    expect(translate("ar", "brand.name")).toBe("Athena");
+    const undo = swapCatalogForTest("ar", { "use.dropped": { zero: "لا أجزاء", one: "جزء واحد", two: "جزآن", few: "{n} أجزاء", many: "{n} جزءًا", other: "{n} جزء" } });
+    try {
+      expect(translate("ar", "use.dropped", { n: 2 })).toBe("جزآن");
+      expect(translate("ar", "use.dropped", { n: 5 })).toBe("5 أجزاء");
+      expect(translate("ar", "use.dropped", { n: 11 })).toBe("11 جزءًا");
+    } finally {
+      undo();
+    }
+  });
+
+  it("sets lang and dir on the root from the locale", () => {
+    applyLocale("ar");
+    expect(document.documentElement.getAttribute("lang")).toBe("ar");
+    expect(document.documentElement.getAttribute("dir")).toBe("rtl");
+    applyLocale("en");
+    expect(document.documentElement.getAttribute("dir")).toBe("ltr");
+    expect(dirOf("ar")).toBe("rtl");
+  });
+
+  it("follows the locale it is set to", () => {
+    const undo = swapCatalogForTest("ar", { "brand.name": "أثينا" });
+    try {
+      setLocale("ar");
+      expect(getLocale()).toBe("ar");
+      expect(t("brand.name")).toBe("أثينا");
+    } finally {
+      undo();
+    }
+  });
+
+  it("keeps every English message whole: no empty words, plurals with an other form", () => {
+    for (const [key, msg] of Object.entries(en)) {
+      if (typeof msg === "string") expect(msg.trim(), key).not.toBe("");
+      else expect(msg.other.trim(), key).not.toBe("");
+    }
+  });
+});

@@ -1,0 +1,286 @@
+/* Lumen's three palettes over one token layer (ADR 0086). Lumen is the default, a deep blue night;
+ * Pearl is daylight (ivory and sand, sea teal #0f5a53, bronze #8c5f1c); Dune is the desert at night
+ * (warm dark, gold #e8c07a, turquoise #7fd3c0, headings in Instrument Serif). Values from the prototype's
+ * lumen.css :root and looks.css. A palette changes colour and type, never layout or behaviour.
+ *
+ * This is the only Lumen sheet that names a colour. The trusted frame (--lm-sig-*) is set once, outside
+ * every palette, so the signature sheet looks the same in all three; in Pearl only the dock's card for it
+ * turns light. */
+
+[data-lumen] {
+  color-scheme: dark;
+
+  --lm-bg: #05060a;
+  --lm-bg2: #0a0c13;
+  --lm-ink: #eef1f8;
+  --lm-ink2: #b3bacb;
+  --lm-ink3: #7a8297;
+  --lm-ink4: #636b82;
+  --lm-ink5: #2a2f3d;
+  --lm-line: rgba(255, 255, 255, 0.07);
+  --lm-line2: rgba(255, 255, 255, 0.12);
+  --lm-line3: rgba(255, 255, 255, 0.2);
+  --lm-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.018));
+  --lm-good: #5ef0a8;
+  --lm-warn: #ffc857;
+  --lm-bad: #ff6b7a;
+  --lm-a1: #5be7ff;
+  --lm-a2: #8c7cff;
+  --lm-a3: #1b2a6b;
+  --lm-on-a1: #05060a;
+
+  --lm-wash: rgba(255, 255, 255, 0.03);
+  --lm-hover: rgba(255, 255, 255, 0.06);
+  --lm-raised: rgba(255, 255, 255, 0.08);
+  --lm-shimmer: rgba(255, 255, 255, 0.035);
+  --lm-pending-line: rgba(255, 255, 255, 0.11);
+  --lm-record-bg: rgba(0, 0, 0, 0.28);
+  --lm-pop: rgba(16, 18, 27, 0.95);
+  --lm-field: rgba(14, 16, 24, 0.72);
+  --lm-bubble: rgba(14, 16, 24, 0.94);
+  --lm-bubble-tail: #0f1119;
+  --lm-island: rgba(14, 16, 24, 0.8);
+  --lm-island-open: rgba(14, 16, 24, 0.96);
+  --lm-focus-bg: linear-gradient(180deg, rgba(18, 21, 31, 0.96), rgba(10, 12, 19, 0.97));
+  --lm-send-bg: #eef1f8;
+  --lm-send-ink: #05060a;
+  --lm-primary-bg: #5be7ff;
+  --lm-primary-ink: #05060a;
+  --lm-lens-core: #ffffff;
+  --lm-mask: #000000; /* any opaque colour: masks read only its alpha */
+
+  --lm-shadow-panel: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 30px 60px -30px rgba(0, 0, 0, 0.6);
+  --lm-shadow-focus: 0 40px 120px -30px #000000, inset 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --lm-shadow-pop: 0 30px 60px -20px #000000;
+  --lm-shadow-bubble: 0 24px 60px -22px #000000;
+  --lm-shadow-field: 0 20px 50px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --lm-vignette: radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.55));
+  --lm-dots: rgba(255, 255, 255, 0.07);
+  --lm-aurora-opacity: 0.62;
+  --lm-aurora-blend: screen;
+  --lm-grain-opacity: 0.07;
+  --lm-scroll: rgba(169, 190, 255, 0.22);
+  --lm-scroll-hover: rgba(169, 190, 255, 0.42);
+
+  /* blueprint mode: how each panel was put together */
+  --lm-bp-grid: rgba(91, 231, 255, 0.06);
+  --lm-bp-bg: rgba(6, 20, 40, 0.55);
+  --lm-bp-line: rgba(91, 231, 255, 0.35);
+  --lm-bp-ink: #9ee9ff;
+  --lm-bp-key: #5aa9c7;
+  --lm-bp-val: #d9f6ff;
+  --lm-bp-strong: #ffffff;
+  --lm-bp-new: #ffc857;
+
+  /* the dock's card for the trusted frame */
+  --lm-sigcard-bg: linear-gradient(180deg, #17161a, #121115);
+  --lm-sigcard-line: rgba(255, 236, 200, 0.12);
+  --lm-sigcard-line-hover: rgba(255, 236, 200, 0.24);
+  --lm-sigcard-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.06), 0 20px 40px -20px #000000;
+  --lm-sigcard-ink: #f6ead4;
+  --lm-sigcard-ink2: #a59c8c;
+  --lm-sigcard-lock-bg: rgba(255, 236, 200, 0.07);
+  --lm-sigcard-lock-ink: #f3dfb8;
+  --lm-sigcard-n-bg: #f3dfb8;
+  --lm-sigcard-n-ink: #1a1408;
+  --lm-sigcard-label: #8d8576;
+  --lm-sigcard-pulse: rgba(243, 223, 184, 0.18);
+  --lm-sigcard-empty: 0.72;
+
+  /* the trusted frame itself: the same warm dark in every palette */
+  --lm-sig-bg: linear-gradient(180deg, #1b1a1f, #141317);
+  --lm-sig-line: rgba(255, 236, 200, 0.08);
+  --lm-sig-line2: rgba(255, 236, 200, 0.16);
+  --lm-sig-line3: rgba(255, 236, 200, 0.35);
+  --lm-sig-ink: #efe6d6;
+  --lm-sig-ink-strong: #f6ead4;
+  --lm-sig-ink2: #c9bfae;
+  --lm-sig-ink3: #a59c8c;
+  --lm-sig-ink4: #8d8576;
+  --lm-sig-badge: #d9c49c;
+  --lm-sig-gold: #f3dfb8;
+  --lm-sig-gold-hot: #fff3dc;
+  --lm-sig-gold-ink: #1a1408;
+  --lm-sig-wash: rgba(255, 236, 200, 0.07);
+  --lm-sig-hover: rgba(255, 255, 255, 0.06);
+  --lm-sig-field: rgba(0, 0, 0, 0.25);
+  --lm-sig-good: #5ef0a8;
+  --lm-sig-good-wash: rgba(94, 240, 168, 0.07);
+  --lm-sig-good-line: rgba(94, 240, 168, 0.2);
+  --lm-sig-warn: #ffc857;
+  --lm-sig-warn-wash: rgba(255, 200, 87, 0.08);
+  --lm-sig-bad: #ff8a96;
+  --lm-sig-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 240, 210, 0.07);
+}
+
+/* The Look chip's pictures of each palette: the same in all three, so each shows itself. */
+[data-lumen] {
+  --lm-look-lumen-a: #05060a;
+  --lm-look-lumen-b: #1b2a6b;
+  --lm-look-lumen-1: #5be7ff;
+  --lm-look-lumen-2: #8c7cff;
+  --lm-look-pearl-a: #f3eee4;
+  --lm-look-pearl-b: #e3cfa4;
+  --lm-look-pearl-1: #0f5a53;
+  --lm-look-pearl-2: #8c5f1c;
+  --lm-look-dune-a: #0b0806;
+  --lm-look-dune-b: #4a2a12;
+  --lm-look-dune-1: #e8c07a;
+  --lm-look-dune-2: #7fd3c0;
+}
+
+/* A project's own colour, from its hue (SpaceSummary.hue). */
+[data-lumen] [data-hue] {
+  --lm-project: hsl(var(--lm-hue, 200) 85% 70%);
+}
+
+/* ---------- Pearl: daylight ---------- */
+[data-lumen][data-palette="pearl"] {
+  color-scheme: light;
+
+  --lm-bg: #f3eee4;
+  --lm-bg2: #ebe4d6;
+  --lm-ink: #1c2523;
+  --lm-ink2: #46504c;
+  --lm-ink3: #6b746f;
+  --lm-ink4: #7b827a;
+  --lm-ink5: #d3cfc3;
+  --lm-line: rgba(28, 37, 35, 0.08);
+  --lm-line2: rgba(28, 37, 35, 0.14);
+  --lm-line3: rgba(28, 37, 35, 0.24);
+  --lm-glass: linear-gradient(180deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.55));
+  --lm-good: #1d8a58;
+  --lm-warn: #b7791f;
+  --lm-bad: #c0414c;
+  --lm-a1: #8c5f1c;
+  --lm-a2: #0f6b62;
+  --lm-a3: #e3cfa4;
+  --lm-on-a1: #ffffff;
+
+  --lm-wash: rgba(255, 255, 255, 0.6);
+  --lm-hover: rgba(28, 37, 35, 0.05);
+  --lm-raised: #ffffff;
+  --lm-shimmer: rgba(164, 124, 60, 0.06);
+  --lm-pending-line: rgba(28, 37, 35, 0.16);
+  --lm-record-bg: #fdfbf7;
+  --lm-pop: rgba(255, 253, 249, 0.97);
+  --lm-field: rgba(255, 255, 255, 0.94);
+  --lm-bubble: rgba(255, 253, 249, 0.97);
+  --lm-bubble-tail: #fffdf9;
+  --lm-island: rgba(255, 253, 249, 0.9);
+  --lm-island-open: rgba(255, 253, 249, 0.98);
+  --lm-focus-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(252, 249, 243, 0.98));
+  --lm-send-bg: #0f5a53;
+  --lm-send-ink: #fbf7ef;
+  --lm-primary-bg: #0f5a53;
+  --lm-primary-ink: #fbf7ef;
+  --lm-lens-core: #fffdf8;
+
+  --lm-shadow-panel: 0 40px 90px -36px rgba(80, 60, 25, 0.38), 0 2px 6px -2px rgba(80, 60, 25, 0.08);
+  --lm-shadow-focus: 0 40px 90px -30px rgba(80, 60, 25, 0.4), 0 2px 6px -2px rgba(80, 60, 25, 0.08);
+  --lm-shadow-pop: 0 26px 60px -24px rgba(80, 60, 25, 0.4);
+  --lm-shadow-bubble: 0 26px 60px -24px rgba(80, 60, 25, 0.4);
+  --lm-shadow-field: 0 18px 44px -22px rgba(80, 60, 25, 0.4);
+  --lm-vignette: radial-gradient(ellipse 120% 90% at 50% 40%, transparent 60%, rgba(120, 95, 55, 0.12));
+  --lm-dots: rgba(28, 37, 35, 0.08);
+  --lm-aurora-opacity: 0.4;
+  --lm-aurora-blend: multiply;
+  --lm-grain-opacity: 0.03;
+  --lm-scroll: rgba(120, 92, 48, 0.25);
+  --lm-scroll-hover: rgba(120, 92, 48, 0.45);
+
+  --lm-bp-grid: rgba(15, 107, 98, 0.07);
+  --lm-bp-bg: rgba(255, 253, 248, 0.7);
+  --lm-bp-line: rgba(15, 107, 98, 0.35);
+  --lm-bp-ink: #0f6b62;
+  --lm-bp-key: #7d6e55;
+  --lm-bp-val: #1c2523;
+  --lm-bp-strong: #1c2523;
+  --lm-bp-new: #8a5a14;
+
+  --lm-sigcard-bg: linear-gradient(180deg, #fffaf0, #fbf3e3);
+  --lm-sigcard-line: rgba(160, 100, 20, 0.22);
+  --lm-sigcard-line-hover: rgba(160, 100, 20, 0.4);
+  --lm-sigcard-shadow: 0 16px 40px -24px rgba(80, 60, 25, 0.4);
+  --lm-sigcard-ink: #1c2523;
+  --lm-sigcard-ink2: #6b746f;
+  --lm-sigcard-lock-bg: rgba(160, 100, 20, 0.1);
+  --lm-sigcard-lock-ink: #8a5a14;
+  --lm-sigcard-n-bg: #8a5a14;
+  --lm-sigcard-n-ink: #fffaf0;
+  --lm-sigcard-label: #776d5c;
+  --lm-sigcard-pulse: rgba(160, 100, 20, 0.16);
+  --lm-sigcard-empty: 0.92;
+}
+
+[data-lumen][data-palette="pearl"] [data-hue] {
+  --lm-project: hsl(var(--lm-hue, 200) 55% 36%);
+}
+
+/* ---------- Dune: the desert at night ---------- */
+[data-lumen][data-palette="dune"] {
+  --lm-bg: #0b0806;
+  --lm-bg2: #130e0a;
+  --lm-ink: #f7efe1;
+  --lm-ink2: #d3c4aa;
+  --lm-ink3: #9d8d74;
+  --lm-ink4: #7c6d5b;
+  --lm-ink5: #30281f;
+  --lm-line: rgba(240, 212, 165, 0.08);
+  --lm-line2: rgba(240, 212, 165, 0.14);
+  --lm-line3: rgba(240, 212, 165, 0.24);
+  --lm-glass: linear-gradient(180deg, rgba(255, 232, 196, 0.05), rgba(255, 232, 196, 0.016));
+  --lm-a1: #e8c07a;
+  --lm-a2: #7fd3c0;
+  --lm-a3: #4a2a12;
+  --lm-on-a1: #1c1308;
+
+  --lm-wash: rgba(255, 232, 196, 0.028);
+  --lm-hover: rgba(255, 232, 196, 0.06);
+  --lm-raised: rgba(255, 232, 196, 0.08);
+  --lm-shimmer: rgba(255, 232, 196, 0.04);
+  --lm-pending-line: rgba(240, 212, 165, 0.12);
+  --lm-pop: rgba(28, 20, 13, 0.96);
+  --lm-field: rgba(24, 17, 11, 0.8);
+  --lm-bubble: rgba(28, 20, 13, 0.96);
+  --lm-bubble-tail: #1c140d;
+  --lm-island: rgba(28, 20, 13, 0.82);
+  --lm-island-open: rgba(28, 20, 13, 0.97);
+  --lm-focus-bg: linear-gradient(180deg, rgba(40, 29, 19, 0.96), rgba(18, 13, 9, 0.97));
+  --lm-send-bg: linear-gradient(180deg, #f2d393, #d5a654);
+  --lm-send-ink: #1c1308;
+  --lm-primary-bg: linear-gradient(180deg, #f2d393, #d5a654);
+  --lm-primary-ink: #1c1308;
+  --lm-lens-core: #fff4dc;
+
+  --lm-shadow-panel: 0 40px 90px -30px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 232, 196, 0.06);
+  --lm-shadow-field: 0 20px 50px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 232, 196, 0.05);
+  --lm-dots: rgba(240, 212, 165, 0.07);
+  --lm-scroll: rgba(232, 192, 122, 0.22);
+  --lm-scroll-hover: rgba(232, 192, 122, 0.42);
+
+  --lm-bp-grid: rgba(232, 192, 122, 0.06);
+  --lm-bp-bg: rgba(40, 26, 12, 0.55);
+  --lm-bp-line: rgba(232, 192, 122, 0.35);
+  --lm-bp-ink: #f1dcae;
+  --lm-bp-key: #b39a72;
+  --lm-bp-val: #f7efe1;
+  --lm-bp-strong: #fff4dc;
+  --lm-bp-new: #7fd3c0;
+
+  /* headings in Instrument Serif, as the prototype sets the setup's */
+  --lm-heading: var(--lm-serif);
+  --lm-heading-weight: 400;
+  --lm-heading-tracking: 0;
+}
+
+[data-lumen][data-palette="dune"] [data-hue] {
+  --lm-project: hsl(var(--lm-hue, 40) 70% 72%);
+}
+
+/* Palettes move nothing; the block is here because every Lumen sheet carries one. */
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] {
+    --lm-still: 1;
+  }
+}

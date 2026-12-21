@@ -1,0 +1,108 @@
+// The locale layer (ADR 0087): every word Lumen shows goes through `t(key, vars)`, so a second language
+// is a catalog, not a pass over each component. English is the catalog every key must have; another
+// locale may leave a key out and reads the English until it is translated. A plural entry is chosen with
+// the locale's own rules (Arabic has six forms; English two), from the `n` var.
+
+import { useSyncExternalStore } from "react";
+import { en, type MessageKey } from "./en";
+
+export type { MessageKey } from "./en";
+
+/** The locales the app knows. Arabic has no catalog yet (the locale track drafts it); it reads English. */
+export type Locale = "en" | "ar";
+export const LOCALES: readonly Locale[] = ["en", "ar"];
+export const DEFAULT_LOCALE: Locale = "en";
+
+/** One message: plain words, or one form per plural category ("other" always). */
+export type Plural = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
+export type Message = string | Plural;
+export type Catalog = Partial<Record<MessageKey, Message>>;
+export type Vars = Record<string, string | number>;
+
+const CATALOGS: Record<Locale, Catalog> = { en, ar: {} };
+
+/** Right-to-left for the scripts that read that way. */
+export function dirOf(locale: Locale): "ltr" | "rtl" {
+  return locale === "ar" ? "rtl" : "ltr";
+}
+
+export function isLocale(v: unknown): v is Locale {
+  return typeof v === "string" && (LOCALES as readonly string[]).includes(v);
+}
+
+let current: Locale = DEFAULT_LOCALE;
+const listeners = new Set<() => void>();
+
+export function getLocale(): Locale {
+  return current;
+}
+
+/** Sets the locale for every later `t()` and re-renders whatever reads `useLocale()`. */
+export function setLocale(locale: Locale): void {
+  if (locale === current) return;
+  current = locale;
+  for (const l of listeners) l();
+}
+
+/** The locale, re-read when it changes. */
+export function useLocale(): Locale {
+  return useSyncExternalStore(
+    (on) => {
+      listeners.add(on);
+      return () => listeners.delete(on);
+    },
+    getLocale,
+    getLocale,
+  );
+}
+
+/** `lang` and `dir` on the root, from the locale: the whole window follows, Lumen and the older pages. */
+export function applyLocale(locale: Locale, root: HTMLElement | null = typeof document === "undefined" ? null : document.documentElement): void {
+  if (!root) return;
+  root.setAttribute("lang", locale);
+  root.setAttribute("dir", dirOf(locale));
+}
+
+const rules = new Map<Locale, Intl.PluralRules>();
+function pluralOf(locale: Locale, n: number): Intl.LDMLPluralRule {
+  let r = rules.get(locale);
+  if (!r) {
+    r = new Intl.PluralRules(locale);
+    rules.set(locale, r);
+  }
+  return r.select(n);
+}
+
+function fill(text: string, vars: Vars | undefined, locale: Locale): string {
+  if (!vars) return text;
+  return text.replace(/\{(\w+)\}/g, (whole, name: string) => {
+    const v = vars[name];
+    if (v === undefined) return whole;
+    // Western digits in every locale (DESIGN.md: Arabic is set with Western digits).
+    return typeof v === "number" ? new Intl.NumberFormat(locale === "ar" ? "ar-u-nu-latn" : locale).format(v) : v;
+  });
+}
+
+/** The words for `key` in the current locale (English where it has none), with `{name}` slots filled. */
+export function t(key: MessageKey, vars?: Vars): string {
+  return translate(current, key, vars);
+}
+
+/** `t` for a named locale; the catalog test and the setup's Arabic-beside-English read it. */
+export function translate(locale: Locale, key: MessageKey, vars?: Vars): string {
+  const msg: Message | undefined = CATALOGS[locale][key] ?? en[key];
+  if (msg === undefined) return key;
+  if (typeof msg === "string") return fill(msg, vars, locale);
+  const n = Number(vars?.n ?? 0);
+  const form = msg[pluralOf(locale, n)] ?? msg.other;
+  return fill(form, vars, locale);
+}
+
+/** For tests: a catalog for a locale, replacing what it held. */
+export function swapCatalogForTest(locale: Locale, catalog: Catalog): () => void {
+  const before = CATALOGS[locale];
+  CATALOGS[locale] = catalog;
+  return () => {
+    CATALOGS[locale] = before;
+  };
+}
