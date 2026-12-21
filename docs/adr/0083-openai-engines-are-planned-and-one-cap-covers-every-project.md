@@ -46,3 +46,9 @@ only a grand total.
   against every cap once it runs, and a cap holds a model whose rate is unknown to no calls.
 - The desktop's engine maps gain both engines; a window that lists engines shows a planned one
   with its reason, as the prototype shows anything not built.
+
+Amended 2026-12-21: neither engine is planned now. Codex is built by
+[ADR 0067](0067-codex-is-an-engine-with-only-athenas-tools.md) (its sign-in read as point 3 says, its
+models asked of `codex debug models`) and OpenAI's API by
+[ADR 0095](0095-openai-on-the-persons-key-and-an-engine-tried-before-it-is-chosen.md). The planned
+mechanism stays, empty, for an engine a later version names before its adapter exists.

@@ -125,22 +125,28 @@ Wave 0's contract track laid this down on `port/contract`.
   `Look.palette` (lumen, pearl, dune) through `POST /settings/look`, painted as `data-palette`;
   `POST /settings/locale` (en, ar), with `SettingsView.locale` and the `settings` event carrying
   `{locale, dir}`.
-- **setup, voice ([ADR 0082](../../adr/0082-tone-voice-palette-and-locale-extend-settings-compatibly.md)).**
+- **setup ([ADR 0082](../../adr/0082-tone-voice-palette-and-locale-extend-settings-compatibly.md)).**
   `SettingsView.tone` (writing dials read from the manner, built; talking and hearing at defaults),
-  `POST /settings/tone`; `GET /voice`, `GET /voice/voices`, `POST /voice/install`,
-  `POST /voice/speak` (audio, `requestBlob`), `POST /voice/hear`. Types: `Tone`, `ToneBody`,
-  `VoiceStatus`, `VoiceComponent`, `VoiceOption`, `SpeakBody`, `HearBody`, `Heard`.
+  `POST /settings/tone` (stubbed). Types: `Tone`, `ToneBody`. The tone's talking and hearing map
+  onto `POST /settings/voice`.
+- **voice ([ADR 0069](../../adr/0069-a-voice-hears-and-reads-and-never-writes.md)), built on `main`.**
+  `GET /voice`, `POST /settings/voice`, `POST DELETE /voice/install`, `POST /voice/hear` (a WAV in),
+  `POST /voice/say` (audio, `requestBlob`), and `/voice/session` for the ChatGPT voice; the `voice`
+  event carries `VoiceStatus`, `voice_session` a `VoiceNote`. Our ADR 0082 voice stubs were withdrawn
+  in its favour. Connected apps (`/links`, [ADR 0068](../../adr/0068-a-connected-app-reaches-athena-until-revoked.md))
+  came with it; every one of these routes has its `api.ts` function but `/links/mcp`, the apps' own door.
 - **engines, setup ([ADR 0083](../../adr/0083-openai-engines-are-planned-and-one-cap-covers-every-project.md)).**
-  Built: `EngineId` `openai_api` and `codex`, offered with readiness `planned` and refused when
-  chosen; `KeyProvider` `openai` (`OPENAI_API_KEY`, sealed like the others); `EngineOption.sign_in`
-  (`unknown` until read); `GET /ledger?months=N`. Stubbed: `POST /engines/{id}/probe`,
-  `GET /engines/{id}/models` (engines), `GET POST /spend` (setup). Types: `EngineModels`,
+  Built: `EngineId` `openai_api` ([ADR 0095](../../adr/0095-openai-on-the-persons-key-and-an-engine-tried-before-it-is-chosen.md))
+  and `codex` ([ADR 0067](../../adr/0067-codex-is-an-engine-with-only-athenas-tools.md)), so no
+  engine is planned; `KeyProvider` `openai` (`OPENAI_API_KEY`, sealed like the others);
+  `EngineOption.sign_in`, asked of the program; `GET /ledger?months=N`; `POST /engines/{id}/probe`
+  and `GET /engines/{id}/models`. Stubbed: `GET POST /spend` (setup). Types: `EngineModels`,
   `CandidateProbeBody`, `GlobalSpend`, `GlobalSpendBody`, `LedgerMonth`.
 - **channels, events ([ADR 0084](../../adr/0084-chat-channels-are-named-before-built-and-events-resume.md)).**
   Built: event ids on `/events` and resume from `Last-Event-ID` or `?last_event_id=` (`resync`
   when it cannot), which `subscribe()` sends; `twin_changed`, `receipt_filed`, `spend_changed`,
   `memory_changed` published. Stubbed: `ConnectorKind` and `ChannelKind` `slack`, `whatsapp`,
-  `outlook` (the connector routes answer 501 for the channels track). Named: the `voice` event.
+  `outlook` (the connector routes answer 501 for the channels track). The `voice` event is ADR 0069's.
 
 ## Gates for every track
 

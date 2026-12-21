@@ -45,3 +45,7 @@ silently past 256 queued for one window, and a window that reconnects starts aga
   window to read it again.
 - The desktop's channel maps label and mark the three kinds; no window lists them until they are
   built.
+
+Amended 2026-12-21: the `voice` event is [ADR 0069](0069-a-voice-hears-and-reads-and-never-writes.md)'s,
+published by its voice with `voice` as a `VoiceStatus` (a side's engine, state or download changed),
+beside `voice_session` and the connected apps' `links`; point 2's "a component's install" is withdrawn.
