@@ -4,6 +4,7 @@ asking PC relays all of it through loopback routes. Two daemons over a real loop
 
 from __future__ import annotations
 
+import io
 import json
 from collections.abc import Iterator
 from http.client import HTTPConnection
@@ -15,7 +16,7 @@ from starlette.testclient import TestClient
 
 from athena.app import Daemon
 from athena.peer import remote
-from athena.peer.listener import PeerHost
+from athena.peer.listener import PeerHost, build_peer_handler
 from athena.peer.overlay import Overlay
 from athena.peer.registry import PeerRow
 from athena.server import create_app
@@ -212,6 +213,57 @@ def test_a_waiting_card_is_listed_and_answered_through_the_gate(rig: Rig) -> Non
 def test_a_peer_without_approve_cannot_list_cards(rig: Rig) -> None:
     status, body = rig.get("/peer/decisions", token="tok-other")
     assert status == 403 and json.loads(body)["error"] == "grant_missing"
+
+
+class Wire(io.BytesIO):
+    """What the caller sent, as the listener's handler reads it; still readable after it closes."""
+
+    def close(self) -> None:
+        return
+
+
+class Connection:
+    """A socket for the handler without the network: the bytes it reads and the bytes it writes."""
+
+    def __init__(self, data: bytes) -> None:
+        self.inbound = Wire(data)
+        self.outbound = bytearray()
+
+    def makefile(self, *_args: Any, **_kwargs: Any) -> Wire:
+        return self.inbound  # the handler writes through sendall
+
+    def sendall(self, data: bytes) -> None:
+        self.outbound += data
+
+    def settimeout(self, _seconds: float | None) -> None:
+        return
+
+
+@pytest.mark.parametrize(
+    ("path", "token", "word"),
+    [
+        ("/peer/decisions/card_000000000000", "tok-other", "grant_missing"),
+        ("/peer/message", "tok-narrow", "grant_missing"),
+        ("/peer/message", "not-a-token", "unauthorized"),
+        ("/peer/nowhere", "tok", "not_found"),
+    ],
+)
+def test_a_refusal_reads_the_body_it_was_sent_before_it_answers(
+    rig: Rig, path: str, token: str, word: str
+) -> None:
+    """A socket closed with bytes still unread sends a reset, and Windows then drops the reply the
+    caller had not read: the refusal arrived as a ConnectionAbortedError (8 of 200 soak runs of the
+    gate test, 21 Dec). The client sends the body after the head, so the handler must read it."""
+    body = json.dumps({"choice": "approve", "text": "x" * 4000}).encode()
+    head = (
+        f"POST {path} HTTP/1.1\r\nHost: peer\r\nAuthorization: Bearer {token}\r\n"
+        f"Content-Type: application/json\r\nContent-Length: {len(body)}\r\n\r\n"
+    )
+    wire = Connection(head.encode() + body)
+    build_peer_handler(rig.host_a)(wire, ("127.0.0.1", 50000), None)
+    assert wire.inbound.tell() == len(head) + len(body)  # all of it read: the close is not a reset
+    reply = bytes(wire.outbound).decode()
+    assert reply.startswith("HTTP/1.1 4") and f'"error": "{word}"' in reply
 
 
 def test_the_asking_pc_sends_and_reads_through_its_loopback(rig: Rig) -> None:

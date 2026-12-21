@@ -201,6 +201,7 @@ def build_peer_handler(host: PeerHost) -> type[BaseHTTPRequestHandler]:
         protocol_version = "HTTP/1.1"
         server_version = "athena-peer"
         timeout = IDLE_TIMEOUT_S
+        body_read = False  # this request's body has been read, or drained
 
         def log_message(self, format: str, *args: Any) -> None:
             return  # a request line could carry anything; nothing here logs one
@@ -218,6 +219,8 @@ def build_peer_handler(host: PeerHost) -> type[BaseHTTPRequestHandler]:
             self.close_connection = True
 
         def _send(self, status: int, payload: Mapping[str, Any]) -> None:
+            if not self.body_read:
+                self._discard()
             body = json.dumps(dict(payload)).encode("utf-8")
             self._head(status, "application/json", len(body))
             self.wfile.write(body)
@@ -259,21 +262,39 @@ def build_peer_handler(host: PeerHost) -> type[BaseHTTPRequestHandler]:
             scheme, _, value = header.partition(" ")
             return value.strip() if scheme.lower() == "bearer" else ""
 
-        def _body(self, limit: int) -> dict[str, Any] | None:
+        def _length(self) -> int | None:
             try:
-                length = int(self.headers.get("Content-Length") or 0)
+                return int(self.headers.get("Content-Length") or 0)
             except ValueError:
+                return None
+
+        def _drop(self, length: int, limit: int) -> None:
+            """Read and drop up to ``2 * limit`` bytes of a body, so the caller reads the answer: a
+            socket closed with bytes unread sends a reset, and Windows then drops the reply unread."""
+            remaining = min(length, 2 * limit)
+            while remaining > 0:
+                chunk = self.rfile.read(min(65_536, remaining))
+                if not chunk:
+                    break
+                remaining -= len(chunk)
+
+        def _discard(self) -> None:
+            """A refusal sent before the body was read reads it first (bounded, like any body)."""
+            self.body_read = True
+            length = self._length()
+            if length:
+                with suppress(OSError):  # a caller that stops sending gets the refusal at the timeout
+                    self._drop(length, MAX_PEER_BODY_BYTES)
+
+        def _body(self, limit: int) -> dict[str, Any] | None:
+            self.body_read = True
+            length = self._length()
+            if length is None:
                 return None
             if length <= 0:
                 return {}
             if length > limit:
-                # Drained (bounded) so the caller reads the refusal instead of a reset.
-                remaining = min(length, 2 * limit)
-                while remaining > 0:
-                    chunk = self.rfile.read(min(65_536, remaining))
-                    if not chunk:
-                        break
-                    remaining -= len(chunk)
+                self._drop(length, limit)
                 return None
             try:
                 payload = json.loads(self.rfile.read(length))
@@ -308,6 +329,7 @@ def build_peer_handler(host: PeerHost) -> type[BaseHTTPRequestHandler]:
 
         def _dispatch(self, method: str) -> None:
             began = time.monotonic()
+            self.body_read = False
             origin = self.headers.get("Origin") or ""
             if origin and origin not in host.own_origins():
                 # Browsers name their page honestly; a page on any other site is not a peer.
