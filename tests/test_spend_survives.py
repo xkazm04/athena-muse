@@ -12,6 +12,7 @@ from datetime import UTC, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 
 from athena import clock
@@ -20,12 +21,15 @@ from athena.contracts import LedgerRow
 from athena.drafts.author import call_model
 from athena.engine import EngineError, TextDelta, Usage
 from athena.engine.claude_code import ClaudeCodeEngine
+from athena.engine.prices import estimate
 from athena.routines.context import RunContext
 from athena.routines.context import call as routine_call
 from athena.spend import CUT_OFF, LEFT, UNANSWERED, Spend, SpendRefused, guess, month_of
 from athena.store import ERASED_SPACE, Store
 from athena.turn import run_turn
 from routines_kit import project as routine_project
+from test_engine_claude_api import block, delta, end, sse, start, stop_block
+from test_engine_claude_api import engine as claude
 
 
 def studio(daemon: Daemon, **caps: float) -> str:
@@ -341,3 +345,67 @@ def test_erasing_a_project_mid_call_files_the_calls_row_under_no_project(daemon:
         assert daemon.store.query("SELECT COUNT(*) AS n FROM spend_holds")[0]["n"] == 0
     [row] = daemon.ledger.page(5)["rows"]
     assert row["space_id"] == ERASED_SPACE and row["cost_usd"] == pytest.approx(hold.held_usd)
+
+
+# --- $4: cache tokens at their own rates ---------------------------------------------------------------
+
+
+def test_cache_reads_and_writes_are_priced_at_their_own_rates() -> None:
+    """Anthropic's list (2026-12-21): Sonnet 5.5 reads its cache at $0.10 and writes it for an hour at $4
+    per 1M tokens; Opus 5.5 at $0.20 and $8; Haiku 5.5 at $0.01 and $0.20, and past 100k input tokens
+    (cached ones counted) at its long rates, $0.05 and $1."""
+    assert estimate("claude-sonnet-5-5", 1_000_000, 0, cache_read=1_000_000) == pytest.approx(0.10)
+    assert estimate("claude-sonnet-5-5", 1_000_000, 0, cache_write=1_000_000) == pytest.approx(4.00)
+    mixed = estimate("claude-opus-5-5", 1_000_000, 100_000, cache_read=600_000, cache_write=100_000)
+    assert mixed == pytest.approx((300_000 * 4 + 600_000 * 0.20 + 100_000 * 8 + 100_000 * 20) / 1e6)
+    assert estimate("claude-haiku-5-5", 100_000, 0, cache_read=100_000) == pytest.approx(0.001)
+    assert estimate("claude-haiku-5-5", 200_000, 0, cache_read=150_000) == pytest.approx(
+        (50_000 * 0.50 + 150_000 * 0.05) / 1e6
+    )
+    # a list with no cache rate prices every input token at the input rate, as before: high, never low
+    assert estimate("muse-spark-1.3", 1_000, 0, cache_read=500) == estimate("muse-spark-1.3", 1_000, 0)
+    assert estimate("muse-mystery", 1_000, 0, cache_read=500) is None
+
+
+def test_the_claude_api_says_which_input_tokens_came_from_its_cache() -> None:
+    events = [
+        start(input_tokens=100, cache_read_input_tokens=900, cache_creation_input_tokens=50),
+        block(0, {"type": "text", "text": ""}),
+        delta(0, {"type": "text_delta", "text": "Hi"}),
+        stop_block(0),
+        *end(output_tokens=10),
+    ]
+    chunks = list(claude(lambda _r: sse(*events)).complete([{"role": "user", "content": "hi"}], []))
+    assert chunks[-1] == Usage(1050, 10, cache_read_tokens=900, cache_write_tokens=50)
+    whole = {
+        "content": [{"type": "text", "text": "Hi"}],
+        "stop_reason": "end_turn",
+        "usage": {"input_tokens": 10, "cache_read_input_tokens": 90, "output_tokens": 3},
+    }
+    answered = list(claude(lambda _r: httpx.Response(200, json=whole)).complete([], []))
+    assert answered[-1] == Usage(100, 3, cache_read_tokens=90)
+    # the closing usage is cumulative and may carry the cache counts the start did not
+    late = [
+        start(input_tokens=100),
+        block(0, {"type": "text", "text": ""}),
+        delta(0, {"type": "text_delta", "text": "Hi"}),
+        stop_block(0),
+        {
+            "type": "message_delta",
+            "delta": {"stop_reason": "end_turn"},
+            "usage": {"input_tokens": 100, "cache_read_input_tokens": 900, "output_tokens": 10},
+        },
+        {"type": "message_stop"},
+    ]
+    closing = list(claude(lambda _r: sse(*late)).complete([{"role": "user", "content": "hi"}], []))
+    assert closing[-1] == Usage(1000, 10, cache_read_tokens=900)
+
+
+def test_a_call_that_read_its_cache_is_on_the_ledger_at_the_cache_rate(daemon: Daemon) -> None:
+    space = studio(daemon)
+    engine = Streams(usage=Usage(1_000, 10, cache_read_tokens=900, cache_write_tokens=50))
+    engine.id, engine.model = "claude_api", "claude-sonnet-5-5"  # type: ignore[assignment,misc]
+    list(run_turn(daemon, engine, "Plan the week", space))  # type: ignore[arg-type]
+    [row] = rows(daemon, space)
+    assert row["input_tokens"] == 1_000 and row["cost_estimated"] is True
+    assert row["cost_usd"] == pytest.approx((50 * 2 + 900 * 0.10 + 50 * 4 + 10 * 10) / 1e6)

@@ -54,6 +54,10 @@ class Usage:
     #: What the call cost when the engine itself says so (a CLI that reports its bill); `None`
     #: leaves pricing to prices.py, or to nobody for an engine on the person's plan.
     cost_usd: float | None = None
+    #: Of `input_tokens`, those the provider's prompt cache served and those it wrote, where the engine
+    #: says (the Claude API); 0 where it does not. Priced at their own rates (ADR 0062).
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
 
 
 @dataclass(frozen=True)

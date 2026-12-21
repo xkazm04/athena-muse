@@ -172,7 +172,8 @@ def test_text_streams_and_usage_counts_every_input_token() -> None:
         *end(output_tokens=12),
     ]
     chunks = list(engine(lambda _r: sse(*events)).complete([{"role": "user", "content": "hi"}], []))
-    assert chunks == [TextDelta("Hel"), TextDelta("lo"), Usage(150, 12)]
+    # every input token, and which of them the cache served, priced at its own rate (ADR 0062)
+    assert chunks == [TextDelta("Hel"), TextDelta("lo"), Usage(150, 12, cache_read_tokens=50)]
 
 
 def test_a_tool_call_is_assembled_from_its_json_fragments() -> None:

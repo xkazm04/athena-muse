@@ -5,6 +5,7 @@ A project may cap what Athena spends on engines billed per token on the person's
 ## How it works
 
 - **Limits.** `POST /spaces/{id}/spend` sets `{month_usd, turn_usd}` in US dollars at list prices (est.); null clears one. `GET /spaces/{id}/spend` answers the limits, this month's spend (UTC), what running calls hold, and `cost_estimated: true`. The limits are columns of the project's row; the core has none.
+- **Cache tokens.** Where the engine reports them (the Claude API), the input tokens its prompt cache served and wrote are priced at their own rates from Anthropic's list (`prices.CACHE`; a write at the one-hour rate, the higher of two). Every other input token is priced at the input rate (ADR 0062).
 - **The month.** A month's spend is read as a range of UTC stamps through the ledger's `(space_id, ts)` index: 0.12 ms a check at 300,000 rows, where a scan took 13.0 ms (measured, ADR 0062). Its last second counts in it, and the next month's first second in the next.
 - **The estimate.**
   - Input comes from the prompt's size (4 characters a token).
@@ -37,7 +38,7 @@ A project may cap what Athena spends on engines billed per token on the person's
   - the route;
   - a database from before the limits.
 - `tests/test_contract_spend.py`: the shapes, the largest limit and the route on both sides.
-- `tests/test_spend_survives.py` (ADR 0062): a reply left mid-stream (one estimated row, and the next call refused at the limit), a call cut off after its first words, one that never connected, a call with no usage read the same by a new `Spend`, a draft's step and a routine's read cut off, a routine charged for a failed call, an agent run left mid-reply; a hold seen from a second connection, a restart mid-reply (one row at the estimate, the limit held, the old run's end writing nothing more), a restart before the first chunk, a call cut off by a restart in the month it ran, and an erase mid-call; the month read through the index (its query plan), and the month's edges in UTC.
+- `tests/test_spend_survives.py` (ADR 0062): a reply left mid-stream (one estimated row, and the next call refused at the limit), a call cut off after its first words, one that never connected, a call with no usage read the same by a new `Spend`, a draft's step and a routine's read cut off, a routine charged for a failed call, an agent run left mid-reply; a hold seen from a second connection, a restart mid-reply (one row at the estimate, the limit held, the old run's end writing nothing more), a restart before the first chunk, a call cut off by a restart in the month it ran, and an erase mid-call; cache reads and writes priced at their own rates (Haiku's long-prompt rates too), the Claude API's cache counts at the start, the close and unstreamed, and a cached call on the ledger; the month read through the index (its query plan), and the month's edges in UTC.
 
 ## Open
 

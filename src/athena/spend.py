@@ -483,10 +483,14 @@ def _cost(hold: Hold) -> float | None:
         if usage.cost_usd is not None:
             return usage.cost_usd
         # A plan-billed engine (Muse Code) is never priced from the list: no figure is not $0.
-        return (
-            estimate(hold.guessed.model, usage.input_tokens, usage.output_tokens)
-            if hold.cost_estimated
-            else None
+        if not hold.cost_estimated:
+            return None
+        return estimate(
+            hold.guessed.model,
+            usage.input_tokens,
+            usage.output_tokens,
+            cache_read=usage.cache_read_tokens,
+            cache_write=usage.cache_write_tokens,
         )
     if (hold.ok or hold.reached) and hold.guessed.metered:
         return hold.guessed.cost_usd  # paid for, and no smaller figure is known
