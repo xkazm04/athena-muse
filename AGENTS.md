@@ -37,6 +37,15 @@ only when chosen; each provider's key is sealed on its own (ADR 0033). A project
 engine and model, which every surface of that project runs on, under the same stop-and-ask rule. Claude Code in
 development, Muse Code before a submission, the Muse API for the submission itself.
 
+Tests are hermetic (`tests/hermetic.py`, applied by `tests/conftest.py` before any product module
+loads): no model key, engine choice, address or proxy from the shell reaches a test, nor the
+system proxy, and `tests/test_hermetic.py` checks the list against every variable `src/athena`
+reads. A test that needs one sets it. A lookup or connection past loopback fails the test that made
+it and names where it tried to go; a subprocess is not guarded, only given the cleared environment.
+On Windows the loopback pair under every asyncio loop (one per test-client request) is replaced by
+one that leaves no TIME_WAIT and cannot hang a run when suites sharing the machine run its ports short;
+`scripts/twin_fixture.py` installs it too (`hermetic.use_loopback_pair()`).
+
 The gates are declared in `.ai/manifest.yaml` `capabilities`. Run them before claiming anything
 works; report output faithfully. Architecture: [ADR 0002](docs/adr/0002-two-windows-over-one-loopback-daemon.md).
 The wire contract is `src/athena/contracts.py` + `apps/desktop/src/lib/contract.ts`; change both
