@@ -1335,9 +1335,43 @@ export interface EngineModels {
   /** ADR 0095: why the list is Athena's own (`declared`) or empty, in plain words. */
   reason?: string;
 }
-/** POST /engines/{id}/probe (ADR 0083): try an engine before choosing it; nothing is chosen. */
+/** POST /engines/{id}/probe (ADR 0083, ADR 0095): try an engine before choosing it; nothing is chosen or stored. */
 export interface CandidateProbeBody {
   model?: string;
+  /** ADR 0095: a key not yet stored, used for this call only; never stored, logged or answered. */
+  key?: string;
+  /** ADR 0095: say what would leave this computer, and send nothing. */
+  preview?: boolean;
+}
+/** ADR 0095: what a candidate probe sends, or would, shown before anything leaves. */
+export interface ProbeSent {
+  /** Who receives it, and where. */
+  to: string;
+  /** What signs the call in, in plain words; never the key. */
+  credential: string;
+  /** The exact words that leave this computer. */
+  text: string;
+  framing: string;
+  characters: number;
+  /** est. */
+  tokens: number;
+  /** In plain words, est. */
+  cost: string;
+  /** est.: the most it may cost before the call, what it counted after. */
+  cost_usd?: number;
+  not_sent: string;
+  /** The call was made to a provider off this computer (even one that then failed). */
+  left: boolean;
+}
+/** ADR 0095: a candidate probe's answer. `ok` with `preview`: the call would be made now. */
+export interface CandidateProbe extends Probe {
+  engine: EngineId;
+  sent: ProbeSent;
+  /** The start of the answer. */
+  reply?: string;
+  /** A plan engine's, read again for this probe. */
+  sign_in?: PlanSignIn;
+  sign_in_reason?: string;
 }
 
 /**

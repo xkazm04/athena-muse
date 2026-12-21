@@ -25,9 +25,10 @@ A project may cap what Athena spends on engines billed per token on the person's
   - A chat or design turn ends with an error carrying the reason, and the turn is kept with it.
   - A draft's step, the report's composition or a twin's line fails with the reason.
   - A routine's run ends partial with the reason as its note.
+  - An engine tried before it is chosen (`POST /engines/{id}/probe`, ADR 0095) answers `ok: false` with the reason, and nothing is sent. Its record shows the call's cost before it is made (its bound, "At most est.") and after (what it counted, est.); its row is on the ledger as surface `probe`, tag `candidate`, in no project.
 - **Code.**
   - `src/athena/spend.py`: `guess`, `refusal`, `Spend`, `Budget`.
-  - The three doors: `turn.py` (`_rounds`, `_agent`), `drafts/author.py` (`call_model`), and `routines/context.py` (`call`). Each passes the engine's answer through `Hold.watch`; the hold writes the ledger row.
+  - The doors: `turn.py` (`_rounds`, `_agent`), `drafts/author.py` (`call_model`), `routines/context.py` (`call`), and `engine/candidate.py` (`try_engine`). Each passes the engine's answer through `Hold.watch`; the hold writes the ledger row.
 
 ## Tests
 

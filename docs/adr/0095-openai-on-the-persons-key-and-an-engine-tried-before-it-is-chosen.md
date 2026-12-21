@@ -72,12 +72,40 @@ here.
    - Nothing is asked of a provider under local-only, at an address off the manifest, without a key,
      or with the key store locked. Only the stored key is used: a key not yet stored is tried by the
      probe (decision 4), and listing models never stores one.
+4. **An engine is tried before it is chosen with the setup's test call, and the call says exactly what
+   leaves first.** `POST /engines/{id}/probe` takes `{model?, key?, preview?}` and answers a
+   `CandidateProbe` (a `Probe` with `engine`, `sent`, `reply?`, `sign_in?`, `sign_in_reason?`); `sent`
+   is a `ProbeSent` record, the prototype's: to whom, what signs the call in (in words, never the key),
+   the exact text, what goes with it, characters, est. tokens, cost est., what is not sent, and `left`.
+   - The text is one writing request (the setup's note to summarise), nothing of the person's. An HTTP
+     engine sends it as the only message, with no instruction from Athena and no tool, bounded at
+     2,048 tokens. A CLI engine is sent the prompt it would get, which the record shows whole, with the
+     instruction it is given; every tool is off.
+   - It is a real call, not the model card the Settings probe reads: the setup's promise is that the
+     person sees the words before they go and an answer after. So `preview: true` exists to show the
+     record first, sending nothing, and the call is metered like any other: through the spend hold
+     (surface `probe`, tag `candidate`, no project), refused under a cap before anything is sent, on
+     the ledger after with what it counted, est. A key's cost is said before the call as its bound
+     ("At most est."); a plan's as "est. $0, inside your plan"; a model with no list price as unpriced.
+   - Every rule of a turn holds: a planned engine, local-only and an address off the manifest refuse
+     it, even with a typed key; a keyed engine needs a typed or stored key; a plan engine's program
+     must be on PATH and is asked again whether it is signed in, and a signed-out one sends nothing.
+     That fresh answer is kept for Settings.
+   - A typed key is checked as a kept key is and used for the call only: it lives in the engine built
+     for the call, which is closed after it, is never stored or logged, and is in no answer, ledger
+     row or error (the engines quote no provider's message). Only an engine on the person's key takes
+     one. Nothing is chosen.
+   - `left` is true once the call was made to a provider off this computer, even when it then failed:
+     a refused key was still sent. The local model and the simulated engine never set it.
 
 ## Consequences
 
 - Settings lists seven built engines and Codex as planned. OpenAI's models beyond the eight `gpt-6`
   ones priced here run unpriced: their ledger rows carry no cost, and a project with a cap refuses them
   until the table names them.
+- The setup can show a provider's words, cost and answer before the person keeps a key or chooses an
+  engine, and a key that does not work is found before it is stored. A real call costs a fraction of a
+  cent on a key and counts on a plan's allowance; the preview costs nothing.
 - Settings shows "signed in" only when the program says so. A person who signs in in a terminal sees it
   within 15 s; the setup can ask again at once by trying the engine (decision 4).
 - Claude Opus 5.6 and Sonnet 5.6 join the price table at Anthropic's rates (cached 2026-12-10), so a

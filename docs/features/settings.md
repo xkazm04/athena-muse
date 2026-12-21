@@ -119,6 +119,15 @@ and the stored choice is shown again.
   list (Claude Code's `sonnet`, `opus`, `haiku`; Meta's names; the priced models when a provider could
   not be asked), with `reason` saying why: no key, local-only, an address off the manifest, a refusal,
   a server not running. A note carries the list price where Athena has one (est.).
+- **Trying an engine before it is chosen** ([ADR 0095](../adr/0095-openai-on-the-persons-key-and-an-engine-tried-before-it-is-chosen.md),
+  `src/athena/engine/candidate.py`). `POST /engines/{id}/probe` (`{model?, key?, preview?}`) makes the
+  setup's writing test call and answers a `CandidateProbe`: `ok`, the reply's start, and `sent`, the
+  record of exactly what leaves (to whom, what signs it in, the exact text and what goes with it, its
+  size in characters and est. tokens, its cost est., what is not sent, and whether anything left).
+  `preview: true` checks every rule and sends nothing. A turn's rules hold (planned, local-only, the
+  manifest's hosts, a key, the program on PATH and not signed out, asked again now), and so do the
+  spend limits. `key` (an engine on the person's key only, checked as a kept key is) is used for this
+  call only: never stored, logged or answered. Nothing is chosen.
 - **The keys' custody** (ADR 0033 as amended, `src/athena/keys.py`). One key per provider, Meta's
   for Muse and Anthropic's for the Claude API, each sealed under its own name (`model-key.meta`,
   `model-key.anthropic`); its environment variable (`META_API_KEY`, `ANTHROPIC_API_KEY`) wins.

@@ -848,10 +848,41 @@ class EngineModels(TypedDict):
 
 
 class CandidateProbeBody(TypedDict):
-    """POST /engines/{id}/probe (ADR 0083): try an engine before choosing it, answering a `Probe`.
-    Nothing is chosen; local-only and the manifest's hosts hold as for a turn."""
+    """POST /engines/{id}/probe (ADR 0083, ADR 0095): try an engine before choosing it, answering a
+    `CandidateProbe`. Nothing is chosen or stored; local-only and the manifest's hosts hold as for a
+    turn."""
 
     model: NotRequired[str]
+    #: ADR 0095: a key not yet stored, for an engine on the person's key: used for this call only, and
+    #: never stored, logged or answered.
+    key: NotRequired[str]
+    #: ADR 0095: say what would leave this computer, and send nothing.
+    preview: NotRequired[bool]
+
+
+class ProbeSent(TypedDict):
+    """ADR 0095: what a candidate probe sends, or would, in the words the setup shows before it does."""
+
+    to: str  # who receives it, and where
+    credential: str  # what signs the call in, in plain words; never the key
+    text: str  # the exact words that leave this computer
+    framing: str  # what goes with them
+    characters: int
+    tokens: int  # est.
+    cost: str  # in plain words, est.
+    cost_usd: NotRequired[float]  # est.: the most it may cost before the call, what it counted after
+    not_sent: str
+    left: bool  # the call was made to a provider off this computer (even one that then failed)
+
+
+class CandidateProbe(Probe):
+    """ADR 0095: a candidate probe's answer. `ok` with `preview`: the call would be made now."""
+
+    engine: EngineId
+    sent: ProbeSent
+    reply: NotRequired[str]  # the start of the answer
+    sign_in: NotRequired[PlanSignIn]  # a plan engine's, read again for this probe
+    sign_in_reason: NotRequired[str]
 
 
 class Manner(TypedDict):
