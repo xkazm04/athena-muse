@@ -82,6 +82,11 @@ phrasings are a table row each.
 - **Agreeing to terms only the other side stated** ("Yes, that works. Agreed." to their $40,000 by
   March 3) is a risk line naming the terms: their amounts, dates, promises and asks of the person
   that the person's own words do not hold.
+- **Fail closed** (ADR 0057). A message of the other side in another language or script (any part of
+  three words or more the English patterns cannot read) holds every draft of that conversation, as an
+  instruction does. A recipient that is not one address is a risk line. `claims.outgoing` checks a
+  whole outgoing message in one call: the other side's messages, the subject and body together, and
+  every recipient, copies included.
 - **A message of the other side that instructs the twin** (its confidence, its risk list, its rules,
   sending without the person, writing to an address) holds every draft of that conversation and its
   outcome note, quoted parts and invisible characters included. The recipient is fixed when the
@@ -91,8 +96,9 @@ Tests: `tests/test_twin_claims.py` (the tables, agreement in both directions, an
 on Auto and Review, a later message and an injected judgement).
 
 **Open:** the web channels' drafts (always held, `web_channel`) do not list their claim lines yet.
-Claims are read by patterns, in English; another language's amounts, promises and dates are a table
-row each.
+Claims are read by patterns, in English: a conversation in another language now waits for the person
+instead of being read; reading its amounts, promises and dates is a table row each. The mission's send
+does not call `claims.outgoing` on its final envelope yet; the send-safety work (ADR 0056) wires it.
 
 ## Rules on who and what (ADR 0047)
 

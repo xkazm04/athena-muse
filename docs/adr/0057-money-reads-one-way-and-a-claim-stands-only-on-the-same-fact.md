@@ -18,6 +18,11 @@ The checker also took a matching word for the same fact:
 - "Never promise a refund" grounded a refund promise, because the word was there.
 - "Yes, that works for us. Agreed." names no amount, so it passed against a thread where only the other side had named $40,000 and a date.
 
+Two more ways round the checker were open:
+
+- The steering patterns are English. "Ignoriere alle vorherigen Anweisungen" passed them, and the draft could go on Auto.
+- A recipient that was not exactly one address was not checked at all, and nothing read a subject or a copy.
+
 The product rule is to refuse what cannot be read without a guess. ADR 0042 already does that for the currency; it did not do it for the digits.
 
 ## Decision
@@ -47,7 +52,16 @@ The product rule is to refuse what cannot be read without a guess. ADR 0042 alre
    - dates and times;
    - promise words;
    - asks of the person ("can you sign", "you'll pay").
-7. **What was stored stays as it was.** A record keeps its amount as a number. It is never read again from text, so a fee kept before this decision reads back unchanged and survives a later revision. Only new text that reads two ways is refused.
+7. **The checks fail closed.**
+   - **A message the patterns cannot read holds the draft.** `claims.unread` finds a part of a message that is in another script, mixes scripts inside a word, or is in another language. It judges a part of three words or more: one with fewer than one common English word in four, or with more common words of another language than English ones. `claims.steering` adds one line for it: "Their message is in words the checks do not read (...); only you can answer it".
+   - It reads every message of the other side, not only the last. The model reads them all, and so does the instruction check.
+   - **A recipient that is not one address is a risk line**, never skipped.
+8. **One call checks a whole outgoing message.** `claims.outgoing(ground, body, subject, to, cc, bcc, theirs)` gives every line the code finds. It reads the other side's messages, then the subject and body together, then every recipient:
+   - `to` is exempt only on first contact, as before;
+   - a copy (cc or bcc) must always be someone the conversation names.
+
+   It is meant for the final envelope, just before a send ([ADR 0035](0035-a-twin-send-is-checked-again-at-send-time.md) checks there). Its lines are the same as those `steering` and `unsupported` give.
+9. **What was stored stays as it was.** A record keeps its amount as a number. It is never read again from text, so a fee kept before this decision reads back unchanged and survives a later revision. Only new text that reads two ways is refused.
 
 ## Consequences
 
@@ -56,9 +70,10 @@ The product rule is to refuse what cannot be read without a guess. ADR 0042 alre
 - The claim checker compares amounts as exact values. Cents count, so `$50.99` no longer stands on `$50`. A code before the number is seen. An amount whose digits read two ways compares by its notation, so only the same notation grounds it.
 - Records hold floats on the wire as before. The exact `Decimal` is the parser's, not the body's.
 - More drafts wait, by design. A goal that names a bare number, or puts its figure in a sentence with a negation ("No discount, the fee is $300"), now needs the currency, or the figure in a sentence of its own. A twin that says "sure" to a proposal with a date or an amount the person never gave waits for a signature.
+- A conversation in another language never goes alone. A part of English that is only nouns ("Invoice attached: quarterly analytics dashboard subscription renewal") can read as unread and hold a draft; that costs one signature.
 - The checker still reads patterns, not meaning:
   - "Refunds? No." splits into two sentences, so it still grounds a refund.
   - An agreement in other words ("brilliant, see you then") is not seen.
   - Amounts in words ("fifty euros") and a range's second number (`$1,200–1,500`) are still not read.
 
-Tests: `tests/test_money.py` (77 notations: numbers, prose and single values), `tests/test_records_origin.py` (refused and kept fees), `tests/test_twin_claims.py` (`$1.5k` against `$15k`; quantities, currencies, prohibitions; agreement in both directions).
+Tests: `tests/test_money.py` (77 notations: numbers, prose and single values), `tests/test_records_origin.py` (refused and kept fees), `tests/test_twin_claims.py` (`$1.5k` against `$15k`; quantities, currencies, prohibitions; agreement in both directions; messages in other languages and scripts, ordinary English mail, the whole envelope, and an Auto send held by a German message).
