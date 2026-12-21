@@ -39,6 +39,11 @@ what it claims. Each was reproduced with stand-in engines before it was changed:
 - **The hold read an unknown engine as following Settings.** A project storing an engine this version
   does not know (ADR 0059) was compared as if it ran on the Settings choice. A Settings choice naming
   no engine let every held project's switch back to it through, since there was nothing to compare.
+- **Reading the examples wrote to the data folder.** `--examples` and `--savings` opened the folder as
+  the app does. They migrated it, stopped every draft job still `running`, settled actions in flight,
+  finished closes, swept memory and marked every agent lease revoked. Beside a running app, that
+  stopped its jobs and ended its leases in the file. Reproduced: a running job stopped and the file's
+  bytes changed by `--examples` on a closed app's folder.
 - **A first message's subject was not read.** The live send reads the whole envelope last (ADR 0056,
   ADR 0057), subject and words together. The replay read the words only, so an amount nothing grounds
   in the subject of a first message went alone in a replay and would have waited live.
@@ -134,6 +139,17 @@ what it claims. Each was reproduced with stand-in engines before it was changed:
    - Switching anyway leaves its receipt as before; its target reads "the Settings choice, which names
      no engine Athena can run".
 
+10. **The command line's reads change nothing.**
+    - `--examples` and `--savings` open the data folder read-only (`Daemon.open(reading=True)`). The
+      store is opened `mode=ro`, with `query_only` on and no migration. The connectors live in memory.
+      Nothing is recovered, settled, finished or swept, and no lease is revoked. Any write raises.
+    - While the app has the folder open, its write-ahead log is beside the file, and the read goes
+      through it, so it sees the app's last writes.
+    - Otherwise the file is read as it is (`immutable`), and nothing is created beside it.
+    - A folder that cannot be read (not Athena's, or a schema this version does not know) answers
+      "could not read the data folder" and exits 2. Running a replay still opens the folder as the app
+      does: close the app first.
+
 ## Consequences
 
 - A person who turns the hold on with few judged drafts cannot pass a replay until they judge more.
@@ -150,6 +166,11 @@ what it claims. Each was reproduced with stand-in engines before it was changed:
   they already count against the agreement.
 - A replay makes no more model calls for building its arms each example: building an engine calls no
   model. A long replay sees a policy change within one example.
+- A read beside a running app sets one byte of its shared-memory index (`-shm`), the reader's read mark
+  (measured). The file and the log are unchanged.
+- A read of a closed app's folder trusts the file not to change while it reads. If the app opens it and
+  copies its log into the file during that read, the read may list wrong rows or stop on a damaged-file
+  error. The folder is not harmed: the read writes nothing.
 - [ADR 0059](0059-engines-fail-closed.md)'s last consequence (the hold reads an unknown project engine
   as following Settings) is closed by §9.
 - The wire grows on both sides by:

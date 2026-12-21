@@ -295,7 +295,36 @@ class Store:
         # words are not left in the file. It costs some write speed (measured in the ADR).
         self._db.execute("PRAGMA secure_delete=ON")
         self.fts = False  # set by migrate(): whether FTS5 is compiled in
+        self.read_only = False  # True only for `reading`: a part's start-up write is skipped
         self.migrate()
+
+    @classmethod
+    def reading(cls, path: Path) -> Store:
+        """The store opened only to read (ADR 0063): no migration, no change of journal, and any write
+        raises. While the app has the file open (its write-ahead log is beside it) it reads through the
+        log, so it sees the app's last writes. Otherwise it reads the file as it is and creates nothing
+        beside it (`immutable`)."""
+        path = Path(path)
+        live = path.with_name(path.name + "-wal").exists()
+        found = cls.__new__(cls)
+        found._lock = threading.RLock()
+        found._depth = 0
+        found._db = sqlite3.connect(
+            f"{path.resolve().as_uri()}?mode=ro{'' if live else '&immutable=1'}",
+            uri=True,
+            check_same_thread=False,
+            isolation_level=None,
+        )
+        found._db.row_factory = sqlite3.Row
+        found._logged = False  # it writes nothing, so it has nothing to checkpoint
+        found.read_only = True
+        found._db.execute("PRAGMA query_only=ON")
+        try:  # whether recall has its index here, as `migrate` would have found it
+            found._db.execute("SELECT rowid FROM memory_fts LIMIT 0")
+            found.fts = True
+        except sqlite3.OperationalError:
+            found.fts = False
+        return found
 
     @property
     def db(self) -> sqlite3.Connection:

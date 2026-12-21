@@ -65,15 +65,30 @@ class Daemon:
     jobs: Jobs = field(default_factory=Jobs)  # each draft's last background job (ADR 0020)
 
     @classmethod
-    def open(cls, data_dir: Path | None, *, peers: bool = False, peer_port: int | None = None) -> Daemon:
-        if data_dir is not None:
+    def open(
+        cls,
+        data_dir: Path | None,
+        *,
+        peers: bool = False,
+        peer_port: int | None = None,
+        reading: bool = False,
+    ) -> Daemon:
+        """The daemon over a data folder (None keeps everything in memory). `reading` opens an existing
+        folder only to read it, for a command line beside the app (ADR 0063): the store read-only, the
+        connectors in memory, and nothing recovered, settled, finished or swept."""
+        if reading and data_dir is None:
+            raise ValueError("reading needs a data folder")
+        if data_dir is not None and not reading:
             data_dir.mkdir(parents=True, exist_ok=True)
-        store = Store(data_dir / "athena.db" if data_dir is not None else ":memory:")
+        if reading and data_dir is not None:
+            store = Store.reading(data_dir / "athena.db")
+        else:
+            store = Store(data_dir / "athena.db" if data_dir is not None else ":memory:")
         busy = Busy()
         events = Events()
         leases = Leases()
         receipts = Receipts(store)
-        connectors = Connectors.open(data_dir)
+        connectors = Connectors.open(None if reading else data_dir)
         connectors.keep_receipts(receipts)
         daemon = cls(
             data_dir=data_dir,
@@ -99,8 +114,10 @@ class Daemon:
             agents=Agents(store, leases),
             receipts=receipts,
             spend=Spend(store),
-            peers=_peer_host(data_dir, peer_port) if peers and data_dir is not None else None,
+            peers=_peer_host(data_dir, peer_port) if peers and data_dir is not None and not reading else None,
         )
+        if reading:
+            return daemon
         recover(daemon)  # a job still `running` on disk was cut off by the app closing
         daemon.gate.start(checkers(daemon))  # ADR 0056: settles each action the app closed in the middle of
         finish_closes(daemon)  # ADR 0060: a close cut off before its cleanup finished is finished

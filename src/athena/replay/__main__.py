@@ -16,6 +16,7 @@ not start. `--savings` prints what a reused report layout saves (simulated, noth
 from __future__ import annotations
 
 import argparse
+import sqlite3
 import sys
 from pathlib import Path
 from typing import Any
@@ -76,6 +77,33 @@ def report(found: ReplayRun) -> str:
     return "\n".join(lines)
 
 
+def _read(data_dir: Path, space_id: str, *, savings_too: bool) -> int:
+    """`--examples` or `--savings`: the folder opened read-only, nothing recovered or swept, no byte
+    of it changed (ADR 0063). Safe beside a running app."""
+    try:
+        daemon = Daemon.open(data_dir, reading=True)
+    except sqlite3.Error as e:
+        print(f"could not read the data folder: {e}", file=sys.stderr)
+        return 2
+    try:
+        if savings_too:
+            print(savings.report(savings.savings(daemon, space_id)))
+        else:
+            for ex in examples.listing(daemon, space_id):
+                print(
+                    f"{ex['id']}  {ex['verdict']:<6} {ex['source']:<9} {ex['kind']:<13} {ex['draft'][:60]!r}"
+                )
+        return 0
+    except ApiError as e:
+        print(e.reason, file=sys.stderr)
+        return 2
+    except sqlite3.Error as e:  # a folder an older or newer Athena kept, or not Athena's at all
+        print(f"could not read the data folder: {e}", file=sys.stderr)
+        return 2
+    finally:
+        daemon.store.close()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m athena.replay", description=(__doc__ or "").split("\n\n")[0]
@@ -96,21 +124,10 @@ def main(argv: list[str] | None = None) -> int:
     if not (args.data_dir / "athena.db").is_file():
         print(f"no athena.db in {args.data_dir}", file=sys.stderr)
         return 2
+    if args.examples or args.savings:
+        return _read(args.data_dir, args.space_id, savings_too=not args.examples)
     daemon = Daemon.open(args.data_dir)
     try:
-        if args.examples:
-            for ex in examples.listing(daemon, args.space_id):
-                print(
-                    f"{ex['id']}  {ex['verdict']:<6} {ex['source']:<9} {ex['kind']:<13} {ex['draft'][:60]!r}"
-                )
-            return 0
-        if args.savings:
-            try:
-                print(savings.report(savings.savings(daemon, args.space_id)))
-            except ApiError as e:
-                print(e.reason, file=sys.stderr)
-                return 2
-            return 0
         spawn, replays.SPAWN = replays.SPAWN, lambda fn: fn()  # one process, one replay: wait for it
         try:
             started = replays.start(

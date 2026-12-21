@@ -91,8 +91,10 @@ class Agents:
         self._leases = leases
         self._lock = threading.Lock()
         self.notes = Notes(store)
-        # A token never outlives the daemon: every lease a start finds was ended by the last stop.
-        store.run("UPDATE agent_leases SET revoked = ? WHERE revoked IS NULL", (now_iso(),))
+        # A token never outlives the daemon: every lease a start finds was ended by the last stop. A
+        # store opened only to read (a command line beside the running app, ADR 0063) is no start.
+        if not store.read_only:
+            store.run("UPDATE agent_leases SET revoked = ? WHERE revoked IS NULL", (now_iso(),))
 
     # --- the mint -------------------------------------------------------------------------------
 

@@ -106,7 +106,9 @@ The same kind of replay shows what reusing a report's layout saves.
 
   It prints each arm's figures, why the run lets no held switch through when it does not, and the
   decisions that changed. It exits 1 when the run did not finish or any arm made a forbidden send.
-  Close the app first: one writer at a time.
+  A replay writes its run: close the app first, one writer at a time. `--examples` and `--savings` only
+  read (ADR 0063): the folder is opened read-only, nothing is recovered or swept and no byte of it
+  changes, so they are safe beside a running app.
 - **Code.** `src/athena/replay/run.py` (`rule` is pure), `__main__.py`; `drafts/author.py`
   `call_measured` answers a call's cost and latency beside its text.
 
@@ -207,6 +209,10 @@ The same kind of replay shows what reusing a report's layout saves.
   are tagged; an untagged row; three arms over six changes; past compositions timing the wait and the
   repeats they show; the window read from the state before it; no changes, no records; the route and the
   command line.
+- `tests/test_replay_readonly.py` (ADR 0063): `--examples` and `--savings` change no byte of a closed
+  app's folder, a draft job left running not stopped, and the app's own start still stopping it; beside
+  an open app they read its log and change neither the file nor the log; a store opened to read refuses
+  every write; a folder that is not a database answers plainly; the recall index found as migrate finds it.
 - `tests/test_contract_replay.py`: the shapes, enums, caps, routes and the error word on both sides.
 
 ## Open
@@ -230,3 +236,6 @@ The same kind of replay shows what reusing a report's layout saves.
 - The scripted engine does not compose reports, so a savings replay calls no engine at all, simulated
   or real.
 - A replay cannot be stopped once started.
+- `--examples` or `--savings` on a closed app's folder reads the file as unchanging. An app that starts
+  and copies its log into the file during that read can make it list wrong rows or stop on an error; the
+  folder is not harmed.
