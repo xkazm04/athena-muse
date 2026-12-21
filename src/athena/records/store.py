@@ -325,7 +325,21 @@ class Records:
     def latest(
         self, space_id: str, kind: RecordKind | None = None, key: str | None = None
     ) -> list[RecordItem]:
-        """The latest revision of every key (newest first), at most RECORDS_PAGE_MAX."""
+        """The latest revision of every key (newest first), at most RECORDS_PAGE_MAX: one page, what a
+        list on the wire answers."""
+        return self._latest(space_id, kind, key, RECORDS_PAGE_MAX)
+
+    def every(
+        self, space_id: str, kind: RecordKind | None = None, key: str | None = None
+    ) -> list[RecordItem]:
+        """The latest revision of every key (newest first), however many (ADR 0061). For what the daemon
+        computes over a project's records (what waits on the person, the report's figures, forgetting a
+        source), never for a wire answer, which keeps its page (`latest`)."""
+        return self._latest(space_id, kind, key, None)
+
+    def _latest(
+        self, space_id: str, kind: RecordKind | None, key: str | None, limit: int | None
+    ) -> list[RecordItem]:
         where, params = ["space_id = ?"], [space_id]
         if kind is not None:
             where.append("kind = ?")
@@ -338,7 +352,7 @@ class Records:
             f"  SELECT kind, key, MAX(rev) AS rev FROM records WHERE {' AND '.join(where)} GROUP BY kind, key"
             ") m ON r.kind = m.kind AND r.key = m.key AND r.rev = m.rev "
             "WHERE r.space_id = ? ORDER BY r.rowid DESC LIMIT ?",
-            (*params, space_id, RECORDS_PAGE_MAX),
+            (*params, space_id, -1 if limit is None else limit),  # SQLite: a negative LIMIT is none
         )
         return [_item(r) for r in rows]
 

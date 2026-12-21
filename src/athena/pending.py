@@ -97,7 +97,7 @@ def gather(daemon: Daemon, space_id: str) -> Inputs:
         kinds = set(daemon.records.kinds(space_id))
         for kind in ("request", "commitment"):
             if kind in kinds:
-                records.extend(daemon.records.latest(space_id, kind))
+                records.extend(daemon.records.every(space_id, kind))  # every key (ADR 0061)
         if daemon.spaces.phase(space_id) != "closed":
             routines = daemon.routines.of_space(space_id)
     return Inputs(

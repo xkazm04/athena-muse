@@ -98,8 +98,8 @@ def matching(
     records: Records, space_id: str, binding: Binding, now: datetime | None = None
 ) -> list[RecordItem]:
     """The latest revision of every key of the bound kind that passes the filter at `now` (computed
-    fields included), newest first."""
-    items = records.latest(space_id, binding["kind"])
+    fields included), newest first: every key, not one page (ADR 0061)."""
+    items = records.every(space_id, binding["kind"])
     filt = binding.get("filter") or {}
     at = now or clock.now()
     return [i for i in items if _matches(i, filt, at)]

@@ -74,6 +74,14 @@ Keys and writing:
 
 **Tests:** `tests/test_records_requests.py` covers the rule at the edges, the keys, the refusals, a signed promise, the report's counts and days at two times, the validator's rules for computed fields, and the default layout.
 
+## Every record, not the first page
+
+Decision: [ADR 0061](../adr/0061-complete-records-and-fast-lists.md).
+
+- **What it does.** A list on the wire answers at most `RECORDS_PAGE_MAX` (500) records. What the daemon computes reads every key: what waits on the person, the report's figures and forgetting a source. 501 overdue requests count as 501, and a report part that still reads one older record from someone else stays when a source is forgotten.
+- **Code.** `Records.every` (no page) beside `Records.latest` (one page) in `src/athena/records/store.py`; `report/compute.matching` and `pending.gather` read `every`.
+- **Tests.** `tests/test_records_complete.py`: 501 overdue requests in pending, on the project's summary and in a report count, while the wire still answers 500; forgetting a source with its 500 newest records keeps a part that reads one older record from the person.
+
 ## Open
 
 - The desktop shows neither origin nor unit yet. No block draws a currency from `BlockValue.unit`.
