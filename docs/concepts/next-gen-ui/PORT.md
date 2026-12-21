@@ -63,6 +63,18 @@ planned and labelled, as the prototype does.
 - ADR numbers 0080 to 0099 are reserved for this port, so parallel work elsewhere does not
   collide.
 
+## Owner's decisions (22 Dec 2026)
+
+- A Reuse playbook has its own name, given when it is saved; erasing the project it came from leaves
+  that name as it is. For now.
+- Her replies keep all three placements (Floating, Header, Corner) in the desktop app, switchable at
+  any time.
+- No native Arabic speaker is available during the port: the Arabic ships as a draft, labelled so
+  where the language is chosen.
+- Real-account runs (Outlook, Slack, a WhatsApp export, on-device voice models) happen in a later
+  session. The priority after the port is the design of projects and testing the golden paths, not
+  the communication connectors.
+
 ## Waves
 
 Each track works in its own worktree on a `port/<track>` branch made from `port/integration`. A
@@ -94,7 +106,11 @@ track merges into `port/integration` once its gates pass and its review is done.
 | Track | Scope |
 |---|---|
 | **showcase** | The five projects as a labelled, simulated showcase running on the same components and a scripted engine, for demos. |
-| **pages** | Settings (with the newly wired items), twins, devices, chores, people and costs inside the Lumen shell; retire the old shell (ADR); remove the Lumen button. |
+| **settings** | Every Settings item inside Lumen, live: engines, the monthly cap, look and language, tone, voice rows, connected accounts and apps, devices, people, costs, the data folder. |
+| **places** | Home, projects, core and memory, her place, chores, the old onboarding redirected to the build-up; retire the old shell and remove the Lumen button (ADR 0099). |
+| **twins** | The twin pages inside Lumen with the channels track's Outlook, Slack and WhatsApp import; the setup's channel adapter on the real client. Kept functional: connectors are not the priority. |
+| **voice** | The voice front end (ADR 0096): hold to talk in the dock, her words read out, one source of truth for talking and hearing. |
+| **golden** | The 50 golden paths walked through the app, sentence to build-up to workspace to Use to Develop, and the design of the projects they make brought to the prototype's. The priority after the port. |
 | **locale** | Arabic across the app: the catalog (a draft for a native speaker to review), the locale setting, right-to-left layout checked page by page, Arabic typography (Noto Kufi Arabic, never letter-spaced, Western digits). |
 | **parity** | A browser walk of the ported app against the prototype at 1280 × 720, 1366 × 768, 1440 × 900 and 1920 × 1080: no clipping, no overlap, no text under 12 px, keyboard paths, reduced motion. The golden paths run through buildup-engine with the measures in [FRAMEWORK.md §10](FRAMEWORK.md#10-golden-paths). |
 
@@ -161,9 +177,8 @@ a browser on port 1420 with `?daemon=&token=`) and reports what it saw.
 
 ## Open decisions carried from the prototype
 
-- Reply placement: the port builds all three behind a setting, Floating by default, until the
-  owner picks.
+- Reply placement: decided 22 Dec, all three stay, Floating by default.
 - Setup step counters change as answers add steps; "✓ 0 of 7" sits beside "Question 1 of 7"; the
   Signature chip shows a check before anything is signed.
-- The Arabic copy needs a native speaker before anyone outside the team sees it; right-to-left
-  is not designed.
+- The Arabic copy needs a native speaker before anyone outside the team sees it; none is available
+  during the port (22 Dec), so it ships as a labelled draft.

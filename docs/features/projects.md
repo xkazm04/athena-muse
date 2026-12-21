@@ -207,6 +207,8 @@ project shows its archive as signed; the "four weeks later" jump plays only wher
   the shape (sources, panels, gates, questions, answers as values, record kinds, limits), never a record,
   file, memory, receipt or person. Starting makes a new project from the shape (`ReuseStarted`), with no
   access carried over. Playbooks outlive the project they came from; erase takes its `develop_state`.
+  A playbook has its own name (its title, given when it is saved): erasing the project leaves it and
+  `made_from` as they were (the owner's decision of 22 Dec 2026, for now).
 
 Code: `src/athena/develop/`. Tests: `tests/test_develop.py` (the outcome's facts and their receipts, a
 partial outcome, an estimate, the suggestion from history and from a build-up, a stale signature that
