@@ -1,10 +1,11 @@
 # Spend limits
 
-A project may cap what Athena spends on engines billed per token on the person's own key (the Muse API and the Claude API, read from their manifests): in a calendar month and in one turn. Every model call is estimated, checked and held before it is made. Decision: [ADR 0043](../adr/0043-spend-limits-are-checked-before-the-call.md).
+A project may cap what Athena spends on engines billed per token on the person's own key (the Muse API and the Claude API, read from their manifests): in a calendar month and in one turn. Every model call is estimated, checked and held before it is made. Decisions: [ADR 0043](../adr/0043-spend-limits-are-checked-before-the-call.md), amended by [ADR 0062](../adr/0062-spend-survives.md).
 
 ## How it works
 
 - **Limits.** `POST /spaces/{id}/spend` sets `{month_usd, turn_usd}` in US dollars at list prices (est.); null clears one. `GET /spaces/{id}/spend` answers the limits, this month's spend (UTC), what running calls hold, and `cost_estimated: true`. The limits are columns of the project's row; the core has none.
+- **The month.** A month's spend is read as a range of UTC stamps through the ledger's `(space_id, ts)` index: 0.12 ms a check at 300,000 rows, where a scan took 13.0 ms (measured, ADR 0062). Its last second counts in it, and the next month's first second in the next.
 - **The estimate.**
   - Input comes from the prompt's size (4 characters a token).
   - Output comes from the engine's `max_tokens`. The Muse API is now sent 8192 and the Claude API 16000, so the bound is real.
@@ -35,6 +36,7 @@ A project may cap what Athena spends on engines billed per token on the person's
   - the route;
   - a database from before the limits.
 - `tests/test_contract_spend.py`: the shapes, the largest limit and the route on both sides.
+- `tests/test_spend_survives.py` (ADR 0062): the month read through the index (its query plan), and the month's edges in UTC.
 
 ## Open
 

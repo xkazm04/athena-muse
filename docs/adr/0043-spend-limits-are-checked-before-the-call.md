@@ -1,6 +1,7 @@
 # 0043 - Spend limits are checked before the call, not counted after it
 
-Status: accepted
+Status: accepted; amended 2026-12-21 by [0062](0062-spend-survives.md): a month's spend is read through the
+ledger's `(space_id, ts)` index as a range of UTC stamps
 Date: 2026-12-21
 
 ## Context

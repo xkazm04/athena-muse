@@ -144,6 +144,15 @@ def month_of(now: datetime) -> str:
     return now.astimezone(UTC).strftime("%Y-%m")
 
 
+def month_range(month: str) -> tuple[str, str]:
+    """A `YYYY-MM` month as the stamps it holds: from its first day (inclusive) to the next month's
+    (exclusive). Ledger stamps are UTC ISO 8601 (`clock.iso`), so they compare as text in time order,
+    and the range lets the ledger's index serve the month (ADR 0062)."""
+    year, mon = int(month[:4]), int(month[5:7])
+    after = f"{year + 1:04d}-01" if mon == 12 else f"{year:04d}-{mon + 1:02d}"
+    return f"{month}-01", f"{after}-01"
+
+
 @dataclass
 class Hold:
     """One call's reservation. Set `cost_usd` to the call's priced cost (or leave None) and `ok` once the
@@ -222,9 +231,9 @@ class Spend:
         with no usage reported (their estimate)."""
         metered = tuple(METERED)
         rows = self._store.query(
-            "SELECT COALESCE(SUM(cost_usd), 0) AS s FROM ledger WHERE space_id = ? AND ok = 1"
-            f" AND engine IN ({','.join('?' * len(metered))}) AND substr(ts, 1, 7) = ?",
-            (space_id, *metered, month),
+            "SELECT COALESCE(SUM(cost_usd), 0) AS s FROM ledger WHERE space_id = ? AND ts >= ? AND ts < ?"
+            f" AND ok = 1 AND engine IN ({','.join('?' * len(metered))})",
+            (space_id, *month_range(month), *metered),
         )
         return float(rows[0]["s"]) + self._unreported.get((space_id, month), 0.0)
 
