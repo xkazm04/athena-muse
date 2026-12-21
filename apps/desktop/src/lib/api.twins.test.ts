@@ -64,6 +64,7 @@ describe("twin routes", () => {
     expect(await called(() => api.twinMark("tw_1", mark))).toEqual({ method: "POST", url: `${t}/rehearse/mark`, body: mark });
     expect(await called(() => api.twinGoLive("tw_1"))).toEqual({ method: "POST", url: `${t}/golive` });
     expect(await called(() => api.twinPause("tw_1"))).toEqual({ method: "POST", url: `${t}/pause` });
+    expect(await called(() => api.twinChannel("tw_1", "slack"))).toEqual({ method: "POST", url: `${t}/channels`, body: { kind: "slack" } });
   });
 
   it("builds the mission routes", async () => {
@@ -78,6 +79,9 @@ describe("twin routes", () => {
     fetchMock.mockImplementationOnce(() => Promise.resolve(new Response(JSON.stringify({ threads: [thread] }), { status: 200 })));
     expect(await api.twinThreads("tw_1")).toEqual([thread]);
     expect(fetchMock.mock.calls.at(-1)![0]).toMatch(/\/twins\/tw_1\/threads$/);
+    fetchMock.mockImplementationOnce(() => Promise.resolve(new Response(JSON.stringify({ threads: [] }), { status: 200 })));
+    expect(await api.twinThreads("tw_1", "whatsapp")).toEqual([]);
+    expect(fetchMock.mock.calls.at(-1)![0]).toMatch(/\/twins\/tw_1\/threads\?channel=whatsapp$/);
     fetchMock.mockImplementationOnce(() => Promise.resolve(new Response(JSON.stringify({ goals: ["Get a yes"] }), { status: 200 })));
     expect(await api.twinGoals("tw_1", { thread: "th1" })).toEqual(["Get a yes"]);
     expect(await called(() => api.twinGoals("tw_1", { to: "kai@moss.example" }).catch(() => []))).toEqual({

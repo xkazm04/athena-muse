@@ -215,9 +215,8 @@ class ChannelWorld(MissionWorld):
 
     # -- the twin -------------------------------------------------------------------------------------
 
-    def speak_on(self, twin_id: str, kind: str) -> None:
-        """Connects the line and adds it to the twin's channels: the piece the setup would ink, then
-        first messages on Assist and replies on Auto at 80, signed as the setup signs Gmail's."""
+    def connect_line(self, kind: str) -> None:
+        """Connects Outlook (as its sign-in would) or Slack (its pasted token) on the fake."""
         vault = self.daemon.connectors.vault
         if kind == "outlook":
             vault._admit(
@@ -229,6 +228,11 @@ class ChannelWorld(MissionWorld):
             )
         else:
             vault.connect_token("slack", SLACK_KEY)
+
+    def speak_on(self, twin_id: str, kind: str) -> None:
+        """Connects the line and adds it to the twin's channels: the piece the setup would ink, then
+        first messages on Assist and replies on Auto at 80, signed as the setup signs Gmail's."""
+        self.connect_line(kind)
         sketch = self.daemon.twins.sketch(twin_id)
         gmail = next(n for n in sketch["nodes"] if str(n["kind"]) == "gmail")
         sketch["nodes"].append({**gmail, "id": f"p_{kind}", "kind": kind, "label": kind.title()})  # type: ignore[typeddict-item]
@@ -515,3 +519,72 @@ def test_rules_hold_on_outlook_and_on_slack_topics_only(
     start(world, twin_id, DM, "slack")
     (card,) = waiting(world)
     assert card["args"]["reason"] == "off_topic" and world.posted == []
+
+
+# --- a line the person adds ---------------------------------------------------------------------------
+
+
+def test_a_person_adds_slack_to_a_live_twin_and_what_they_sent_there_is_listed_beside_gmail(
+    world: ChannelWorld, engine: MissionEngine, daemon: Daemon
+) -> None:
+    twin_id = live_twin(world, engine)
+    before = world.get(twin_id)["samples"]
+    picked = {s["id"] for s in before if s["picked"]}
+    world.connect_line("slack")
+    world.asked_chat()
+    twin = world.post(twin_id, "twin_channels", {"kind": "slack"})
+    slack_channel = next(c for c in twin["channels"] if c["kind"] == "slack")
+    assert slack_channel["autonomy"] == "assist" and slack_channel["status"] == "connected"
+    assert daemon.connectors.connection("slack")["writes"] is True  # a live twin's line writes
+    (piece,) = [p for p in twin["pieces"] if p["place"] == "channels" and p["label"] == "Slack"]
+    assert piece["origin"] == "you" and piece["confirmed"] is True
+    lines = {s.get("channel", "gmail") for s in twin["samples"]}
+    assert lines == {"gmail", "slack"}
+    assert {s["id"] for s in twin["samples"] if s["picked"]} == picked  # Gmail's picks stand
+    # Read again: the same messages, no second piece, Slack's own pick kept.
+    slack_ids = [s["id"] for s in twin["samples"] if s.get("channel") == "slack"]
+    rows = daemon.twins.rows("samples", twin_id)  # as picking it would leave it (no learning here)
+    for row in rows:
+        row["picked"] = row["picked"] or row["id"] == slack_ids[0]
+    daemon.twins.replace("samples", twin_id, str(daemon.twins.row(twin_id)["space_id"]), rows)
+    again = world.post(twin_id, "twin_channels", {"kind": "slack"})
+    assert [s["id"] for s in again["samples"] if s.get("channel") == "slack"] == slack_ids
+    assert next(s for s in again["samples"] if s["id"] == slack_ids[0])["picked"] is True
+    assert len([p for p in again["pieces"] if p["label"] == "Slack"]) == 1
+    # Its rules hold at once: the channel is there to hold them.
+    world.post(twin_id, "twin_rules", {"channel": "slack", "topics": ["the feature"]})
+
+
+def test_a_line_not_connected_whatsapp_or_notion_is_refused_and_nothing_changes(
+    world: ChannelWorld, engine: MissionEngine
+) -> None:
+    twin_id = live_twin(world, engine)
+    before = world.get(twin_id)
+    refused = world.post(twin_id, "twin_channels", {"kind": "outlook"}, status=400)
+    assert refused["reason"] == "connect Outlook first"
+    refused = world.post(twin_id, "twin_channels", {"kind": "whatsapp"}, status=400)
+    assert "drop the chat in" in refused["reason"]
+    world.post(twin_id, "twin_channels", {"kind": "notion"}, status=400)
+    after = world.get(twin_id)
+    assert after["channels"] == before["channels"] and after["samples"] == before["samples"]
+    assert after["pieces"] == before["pieces"]
+
+
+def test_a_line_whose_messages_cannot_be_read_changes_nothing(
+    world: ChannelWorld, engine: MissionEngine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from athena.twins import panels, reach
+
+    twin_id = live_twin(world, engine)
+    world.connect_line("outlook")
+    before = world.get(twin_id)
+
+    def unreachable(*_a: Any, **_k: Any) -> Any:
+        raise reach.Unreachable("Outlook did not answer. Try again in a moment.")
+
+    monkeypatch.setattr(panels.reach, "sent_on", unreachable)
+    refused = world.post(twin_id, "twin_channels", {"kind": "outlook"}, status=400)
+    assert refused["reason"].startswith("Outlook could not be read, so nothing changed")
+    after = world.get(twin_id)
+    assert [c["kind"] for c in after["channels"]] == [c["kind"] for c in before["channels"]]
+    assert after["pieces"] == before["pieces"] and after["samples"] == before["samples"]

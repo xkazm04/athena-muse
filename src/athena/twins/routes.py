@@ -1,7 +1,8 @@
 """Routes over twins: the overview, setup and its slips, the dress rehearsal, going live and pausing,
 missions (with the recent conversations and suggested goals a new one is given from), and how it
-sounds now (the preview), a message the person pastes for a web channel's voice, and the rules on
-who and what it may handle alone (ADR 0047).
+sounds now (the preview), a message the person pastes for a web channel's voice, a line the person adds
+it to (Gmail, Outlook or Slack, with what they sent there listed for its voice), and the rules on who
+and what it may handle alone (ADR 0047).
 
 Every setup change answers the whole `TwinDetail`. The two streams (`say`, `rehearse`) and every call
 that waits on a model or a connected account run off the event loop. A new mission is worked once at
@@ -230,6 +231,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         ),
         Route(ROUTES["twin_autonomy"], change(panels.set_autonomy), methods=["POST"]),
         Route(ROUTES["twin_rules"], change(rules.set_rule), methods=["POST"]),
+        Route(ROUTES["twin_channels"], change(panels.speak_on), methods=["POST"]),
         Route(ROUTES["twin_memory"], change(panels.set_memory), methods=["POST"]),
         Route(ROUTES["twin_rehearse"], rehearsal, methods=["POST"]),
         Route(ROUTES["twin_mark"], change(rehearse.mark), methods=["POST"]),

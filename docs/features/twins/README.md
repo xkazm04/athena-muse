@@ -58,6 +58,11 @@ Gmail: its samples list the person's own Sent Items and Slack messages (each `Sa
 `channel`), a mission names its `channel` (`NewMissionBody`, `GoalsBody`, `GET
 /twins/{id}/threads?channel=`), and every draft passes the one send rule with the send safety of
 [sending.md](sending.md). A channel a live twin adds has its writes switched on, as going live does.
+The person adds a line themselves, connected first: `POST /twins/{id}/channels {kind}`
+(`TwinChannelBody`; Gmail, Outlook or Slack) reads what they sent there before it changes anything,
+inks the line's piece, opens its channel at Assist and lists those messages as samples beside the
+other lines' (picks kept); posted again, it reads the line again. A line that cannot be read changes
+nothing, and WhatsApp is refused there (it comes in by export).
 Tested against fakes of Microsoft Graph and Slack only; the run on real accounts waits for the owner.
 
 **WhatsApp, by export (ADR 0097).** WhatsApp has no door for a personal account: its connector routes
@@ -93,7 +98,7 @@ are erased with the Project.
 |---|---|
 | Overview | `GET /twins` -> `TwinPage` |
 | Create / one twin | `POST /twins {space_id}` (`""` makes its own Project); `GET /twins/{id}`; `GET /twins/{id}/preview` |
-| Setup | `POST /twins/{id}/say` (NDJSON), `/confirm`, `/drop`, `/samples`, `/dials`, `/pages`, `/chores`, `/autonomy`, `/rules`, `/memory` |
+| Setup | `POST /twins/{id}/say` (NDJSON), `/confirm`, `/drop`, `/samples`, `/dials`, `/pages`, `/chores`, `/autonomy`, `/rules`, `/memory`, `/channels`, `/import` |
 | Rehearsal | `POST /twins/{id}/rehearse {goal}` (one stream for the whole conversation), `/rehearse/mark` |
 | Live | `POST /twins/{id}/golive`, `/pause` |
 | Missions | `POST /twins/{id}/missions`, `GET /twins/{id}/missions/{mid}`, `GET /twins/{id}/threads`, `POST /twins/{id}/goals` |

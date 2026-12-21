@@ -45,12 +45,16 @@ from athena.contracts import (
     ChannelKind,
     ConnectorKind,
     SetupPanel,
+    SketchNode,
 )
+from athena.drafts import sketch as sketches
 from athena.drafts.author import call_model, first_object
+from athena.drafts.sketch import SketchError
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.twins import catalogue, grants, reach, style
 from athena.twins.reach import Unreachable
+from athena.twins.rubric import TWIN_RUBRIC
 from athena.twins.setup import (
     BY_HAND_LABELS,
     CHANNEL_LABELS,
@@ -158,7 +162,6 @@ def list_samples(daemon: Daemon, twin_id: str) -> None:
     """Lists the person's newest sent messages on every line the twin speaks on. A line that cannot
     be read is left out while another was read; with none read, the first failure is raised."""
     space_id = str(daemon.twins.row(twin_id)["space_id"])
-    bodies: list[dict[str, Any]] = []
     sent: list[reach.SentMail] = []
     kinds = speaking(daemon, twin_id) or ["gmail"]
     failed: reach.Unreachable | None = None
@@ -170,25 +173,79 @@ def list_samples(daemon: Daemon, twin_id: str) -> None:
             failed = failed or e
     if failed is not None and not sent:
         raise failed
-    for mail in sent:
-        why = _why_not(mail)
-        body: dict[str, Any] = {
-            "id": mail.id,
-            "to": mail.to,
-            "subject": mail.subject,
-            "date": mail.date,
-            "words": mail.words,
-            "excerpt": mail.excerpt,
-            "suggest": not why,
-            "picked": False,
-        }
-        if why:
-            body["why_not"] = why
-        if mail.channel != "gmail":  # a sample listed before there was more than Gmail is Gmail's
-            body["channel"] = mail.channel
-        bodies.append(body)
+    bodies = [_sample_body(mail) for mail in sent]
     kept = [*imported(daemon, twin_id), *pasted(daemon, twin_id)]
     daemon.twins.replace("samples", twin_id, space_id, [*bodies, *kept])
+
+
+def _sample_body(mail: reach.SentMail, picked: bool = False) -> dict[str, Any]:
+    """One sent message as the samples slip keeps it: only what the slip shows."""
+    why = _why_not(mail)
+    body: dict[str, Any] = {
+        "id": mail.id,
+        "to": mail.to,
+        "subject": mail.subject,
+        "date": mail.date,
+        "words": mail.words,
+        "excerpt": mail.excerpt,
+        "suggest": not why,
+        "picked": picked,
+    }
+    if why:
+        body["why_not"] = why
+    if mail.channel != "gmail":  # a sample listed before there was more than Gmail is Gmail's
+        body["channel"] = mail.channel
+    return body
+
+
+def _line_of(sample: dict[str, Any]) -> str:
+    """The line a kept sample was written on (Gmail when it names none)."""
+    return str(sample.get("channel") or "gmail")
+
+
+def speak_on(daemon: Daemon, twin_id: str, body: dict[str, Any]) -> None:
+    """The person adds a line the twin speaks on (Gmail, Outlook or Slack) and reads what they sent there.
+    Naming the line is their act, so its piece is theirs; its channel opens at Assist as the setup's
+    `sync` opens any connected one (with its writes on when the twin is live), and the messages they
+    sent there replace that line's listed samples beside the other lines' (a pick kept stays picked).
+    Posted again, the line is read again. The line must be connected first, and when its messages
+    cannot be read nothing changes."""
+    space_id = _space(daemon, twin_id)
+    kind = body.get("kind")
+    if kind in BY_HAND_LABELS:
+        raise ApiError("bad_request", "WhatsApp comes in as a chat you export: drop the chat in instead")
+    if kind not in SPEAKING:
+        raise ApiError("bad_request", "a twin speaks on Gmail, Outlook or Slack")
+    line = cast("ConnectorKind", kind)
+    label = LABELS[line]
+    if daemon.connectors.connection(line)["status"] != "connected":
+        raise ApiError("bad_request", f"connect {label} first")
+    try:
+        sent = reach.sent_on(daemon.connectors, line)
+    except Unreachable as e:
+        raise ApiError("bad_request", f"{label} could not be read, so nothing changed: {e}") from None
+    rows = daemon.twins.rows("samples", twin_id)
+    was_picked = {r["id"] for r in rows if r.get("picked")}
+    others = [r for r in rows if r.get("pasted") or r.get("imported") or _line_of(r) != line]
+    fresh = [_sample_body(mail, mail.id in was_picked) for mail in sent]
+    sketch = daemon.twins.sketch(twin_id)
+    named = any(str(n["slot"]) == "channels" and str(n["kind"]) == line for n in sketch["nodes"])
+    with daemon.store.tx():
+        if not named:
+            ids = {str(n["id"]) for n in sketch["nodes"]}
+            free = (f"line_{line}{i or ''}" for i in range(len(ids) + 1))
+            node_id = next(x for x in free if x not in ids)
+            node = cast("SketchNode", {"id": node_id, "kind": line, "slot": "channels", "label": label})
+            try:
+                sketch, _ = sketches.apply(sketch, [{"op": "add", "node": node}], TWIN_RUBRIC)
+            except SketchError as e:  # a bug in the words above, not the person's
+                raise ApiError("bad_request", str(e)) from e
+            added = sketch["nodes"][-1]  # the sketch makes every added node pencil; naming it is theirs
+            added["origin"], added["confirmed"] = "you", True
+            daemon.twins.put(twin_id, sketch=sketch)
+        daemon.twins.replace("samples", twin_id, space_id, [*fresh, *others])
+    sync(daemon, twin_id)
+    daemon.twins.touch(twin_id)
 
 
 def pasted(daemon: Daemon, twin_id: str) -> list[dict[str, Any]]:
