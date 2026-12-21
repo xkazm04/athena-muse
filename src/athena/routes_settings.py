@@ -1,5 +1,5 @@
 """Routes over Settings (ADR 0012): GET /settings, POST /settings/look, POST /settings/engine,
-POST /settings/memory (ADR 0039).
+POST /settings/memory (ADR 0039), POST /settings/manner (ADR 0040).
 
 The active project keeps its own route (`/settings/active-space`, in routes_state.py). The engine is
 built per request, so a stored choice reaches the next turn without restarting anything.
@@ -42,6 +42,7 @@ def view(daemon: Daemon, keys: KeyStore) -> SettingsView:
         raise ApiError("engine_unavailable", e.reason) from e
     out: SettingsView = {
         "look": daemon.settings.look(),
+        "manner": daemon.settings.manner(),
         "memory": daemon.settings.memory(),
         "engine": engine_id,
         "source": source,
@@ -82,9 +83,15 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
         await run_in_threadpool(daemon.memory.sweep)
         return JSONResponse(view(daemon, keys))
 
+    async def manner(request: Request) -> Response:
+        """ADR 0040: how Athena speaks to the person; her next turn reads it."""
+        daemon.settings.set_manner(await _body(request))
+        return JSONResponse(view(daemon, keys))
+
     return [
         Route("/settings", settings, methods=["GET"]),
         Route("/settings/look", look, methods=["POST"]),
         Route("/settings/engine", engine, methods=["POST"]),
         Route("/settings/memory", memory, methods=["POST"]),
+        Route("/settings/manner", manner, methods=["POST"]),
     ]

@@ -11,6 +11,7 @@ a glyph with a standing word and one line.
 |---|---|---|
 | Engine | set / not yet / needs you / checking | Choose which engine runs her turns (Muse, Muse Code, Claude Code, Simulated). An engine that cannot run here is shown with the reason and cannot be picked. The Muse key section (add, replace, remove, check) sits below. |
 | Look | the theme | Theme (auto, dark, light), text size (standard, large), motion (system, calm). Both windows change at once. |
+| Athena's manner (daemon only, no tile yet) | - | How she speaks to you: length (brief, balanced, detailed), warmth (plain, friendly, warm), challenge (rarely, sometimes, often), check-ins (off, sometimes, often). Hers alone; a twin keeps its own dials ([ADR 0040](../adr/0040-athenas-manner-is-the-persons-choice-and-hers-alone.md)). |
 | Accounts | set / not yet / needs you | Gmail and Notion as connected for Twins, read-only, with a link to Twins where they are connected. |
 | Data | local | The folder this computer's Athena keeps everything in, and what is in it. |
 | Devices | N paired / none yet / N waiting for you / checking | Pair a phone or another computer: [Devices](devices.md) (ADR 0017). |
@@ -26,7 +27,12 @@ and the stored choice is shown again.
   `type_scale`, `motion`, `engine`, beside the existing `active_space_id`. Routes in
   `src/athena/routes_settings.py`: `GET /settings` (a `SettingsView`), `POST /settings/look` (any of
   the three, all or none), `POST /settings/engine` (one engine), `POST /settings/memory` (how long
-  exchanges are kept, [Memory](memory.md), ADR 0039). Each write answers the whole view.
+  exchanges are kept, [Memory](memory.md), ADR 0039), `POST /settings/manner` (any of the four, all
+  or none, ADR 0040). Each write answers the whole view.
+- **Athena's manner (ADR 0040).** `src/athena/manner.py` turns the four preferences into a "How to
+  speak to this person" section that `turn._frame` puts beside `turn.LAW` in every turn; one line
+  always holds: she never starts an emotional check-in. Defaults: brief, plain, sometimes, off.
+  Nothing in `twins/` reads it, and it reads no twin's dials. Verified by `tests/test_manner.py`.
 - **Engine.** `engine.decide(keys, stored)` (`src/athena/engine/__init__.py`, ADR 0012 as amended):
   the stored choice first, whenever it can run; then `ATHENA_ENGINE`; then Muse with a key, else the
   first installed CLI wrapper (Claude Code, then Muse Code), else Simulated. A choice that cannot run

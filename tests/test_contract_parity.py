@@ -260,3 +260,11 @@ def test_memory_shapes_match() -> None:
     for cap in ("MEMORY_TEXT_MAX", "MEMORY_UNDO_S", "EPISODE_DAYS_MAX"):
         m = re.search(rf"export const {cap} = (\d+);", TS)
         assert m and int(m.group(1)) == getattr(contracts, cap), cap
+
+
+def test_manner_shapes_match() -> None:
+    # ADR 0040: Athena's own manner, its enums and shapes, optional on one side exactly when on the other.
+    for name in ("MannerLength", "MannerWarmth", "MannerChallenge", "MannerCheckins"):
+        assert _ts_union(name) == set(typing.get_args(getattr(contracts, name))), name
+    for name in ("Manner", "MannerBody", "SettingsView"):
+        assert _ts_interface_keys(name) == _py_keys(name), name

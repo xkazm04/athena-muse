@@ -13,12 +13,18 @@ from athena.contracts import (
     EPISODE_DAYS_MAX,
     EngineId,
     Look,
+    Manner,
+    MannerChallenge,
+    MannerCheckins,
+    MannerLength,
+    MannerWarmth,
     MemorySettings,
     MotionChoice,
     ThemeChoice,
     TypeScale,
 )
 from athena.errors import ApiError
+from athena.manner import DEFAULT_MANNER
 from athena.store import Store
 
 ACTIVE_SPACE_KEY = "active_space_id"
@@ -37,6 +43,14 @@ LOOK_ROWS: dict[str, tuple[str, tuple[str, ...]]] = {
     "motion": (MOTION_KEY, typing.get_args(MotionChoice)),
 }
 ENGINE_IDS: tuple[str, ...] = typing.get_args(EngineId)
+
+# Athena's manner (ADR 0040), one row each: the wire key, the stored key and the values allowed.
+MANNER_ROWS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "length": ("manner_length", typing.get_args(MannerLength)),
+    "warmth": ("manner_warmth", typing.get_args(MannerWarmth)),
+    "challenge": ("manner_challenge", typing.get_args(MannerChallenge)),
+    "checkins": ("manner_checkins", typing.get_args(MannerCheckins)),
+}
 
 
 class Settings:
@@ -87,6 +101,38 @@ class Settings:
             for wire, value in body.items():
                 self.set(LOOK_ROWS[wire][0], cast("str", value))
         return self.look()
+
+    def manner(self) -> Manner:
+        """How Athena speaks to the person (ADR 0040); each unknown or missing row reads as its
+        default. Read only into her own instructions, never by a twin."""
+
+        def row(wire: str) -> str:
+            key, allowed = MANNER_ROWS[wire]
+            value = self.get(key)
+            return value if value in allowed else str(DEFAULT_MANNER[wire])  # type: ignore[literal-required]
+
+        return {
+            "length": cast("MannerLength", row("length")),
+            "warmth": cast("MannerWarmth", row("warmth")),
+            "challenge": cast("MannerChallenge", row("challenge")),
+            "checkins": cast("MannerCheckins", row("checkins")),
+        }
+
+    def set_manner(self, body: dict[str, Any]) -> Manner:
+        """Writes the rows the body names, all or none: one bad value refuses the whole body."""
+        unknown = sorted(set(body) - set(MANNER_ROWS))
+        if unknown:
+            raise ApiError("bad_request", f"Athena's manner has no setting called {unknown[0]}")
+        if not body:
+            raise ApiError("bad_request", "send length, warmth, challenge or checkins")
+        for wire, value in body.items():
+            allowed = MANNER_ROWS[wire][1]
+            if value not in allowed:
+                raise ApiError("bad_request", f"{wire} must be one of {', '.join(allowed)}")
+        with self._store.tx():
+            for wire, value in body.items():
+                self.set(MANNER_ROWS[wire][0], cast("str", value))
+        return self.manner()
 
     def episode_days(self) -> int | None:
         """How many days an exchange is kept (ADR 0039); None keeps every one. A row that does not

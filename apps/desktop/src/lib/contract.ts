@@ -167,6 +167,13 @@ export type MotionChoice = "system" | "calm";
 /** Who decided the engine turns run on. */
 export type EngineSource = "env" | "setting" | "default";
 export type EngineReadiness = "ready" | "no_key" | "not_installed" | "simulated";
+// Athena's own manner (ADR 0040): how she speaks to the person, never a twin's voice.
+export type MannerLength = "brief" | "balanced" | "detailed";
+export type MannerWarmth = "plain" | "friendly" | "warm";
+/** How willing she is to push back. */
+export type MannerChallenge = "rarely" | "sometimes" | "often";
+/** About the work; never an emotional check-in. */
+export type MannerCheckins = "off" | "sometimes" | "often";
 
 export const CATALOG: Record<ActionName, ActionClass> = {
   recall: "auto",
@@ -783,6 +790,25 @@ export interface EngineOption {
   reason?: string;
 }
 
+/**
+ * How Athena speaks to the person (ADR 0040). An unknown stored value reads as its default
+ * (brief, plain, sometimes, off). She never starts an emotional check-in, whatever these say.
+ */
+export interface Manner {
+  length: MannerLength;
+  warmth: MannerWarmth;
+  challenge: MannerChallenge;
+  checkins: MannerCheckins;
+}
+
+/** POST /settings/manner: any of the four; an omitted one keeps what is stored. */
+export interface MannerBody {
+  length?: MannerLength;
+  warmth?: MannerWarmth;
+  challenge?: MannerChallenge;
+  checkins?: MannerCheckins;
+}
+
 /** How long an exchange is kept (ADR 0039). Facts are never swept by this. */
 export interface MemorySettings {
   /** 1 to EPISODE_DAYS_MAX; omitted keeps every exchange. */
@@ -797,6 +823,7 @@ export interface MemorySettingsBody {
 /** GET /settings: everything the Settings page reads in one answer. */
 export interface SettingsView {
   look: Look;
+  manner: Manner;
   memory: MemorySettings;
   /** The engine the next turn runs on. */
   engine: EngineId;
@@ -1963,6 +1990,7 @@ export const ROUTES = {
   memory_forgotten: "/spaces/{id}/forgotten",
   memory_restore: "/spaces/{id}/forgotten/{mem_id}/restore",
   settings_memory: "/settings/memory",
+  settings_manner: "/settings/manner",
   active_space: "/settings/active-space",
   settings: "/settings",
   settings_look: "/settings/look",

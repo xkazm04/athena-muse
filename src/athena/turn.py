@@ -10,7 +10,7 @@ from collections.abc import Generator, Iterator
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 from urllib.parse import urlsplit
 
-from athena import clock
+from athena import clock, manner
 from athena.app import Daemon
 from athena.apps import tools as apps_tools
 from athena.apps.client import is_loopback_url
@@ -53,9 +53,11 @@ HISTORY_TURNS = 20
 AGENT_LEASE_S = 420.0
 EPISODE_PART_MAX = 600
 
+#: What holds in every turn. How she speaks (length, warmth, challenge, check-ins) is the person's
+#: choice and follows it (`manner.instructions`, ADR 0040).
 LAW = (
     "You are Athena, a desktop companion who works for one person on their own computer. "
-    "Be brief and plain. Some actions change things (a project's brief, its apps, what you keep in memory). "
+    "Some actions change things (a project's brief, its apps, what you keep in memory). "
     "Those marked as needing a signature only take effect after the person signs the card you file; "
     "until then say they are waiting, and never claim you did something a card is still waiting on. "
     "Use memory only from the sections below; do not invent what you remember."
@@ -221,7 +223,7 @@ def _sent(history: list[Turn]) -> list[str]:
 
 
 def _frame(daemon: Daemon, space_id: str, text: str, history: list[Turn]) -> str:
-    parts = [LAW]
+    parts = [LAW, manner.instructions(daemon.settings.manner())]
     kept = daemon.memory.kept(space_id)
     if space_id != "":
         space = daemon.spaces.get(space_id)

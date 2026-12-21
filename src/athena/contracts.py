@@ -172,6 +172,11 @@ ThemeChoice = Literal["auto", "dark", "light"]  # auto follows the system
 TypeScale = Literal["standard", "large"]  # large adds 2 px to every size under the headings
 MotionChoice = Literal["system", "calm"]  # calm stills every animation, whatever the system asks
 EngineSource = Literal["env", "setting", "default"]  # who decided the engine turns run on
+# Athena's own manner (ADR 0040): how she speaks to the person, never a twin's voice.
+MannerLength = Literal["brief", "balanced", "detailed"]
+MannerWarmth = Literal["plain", "friendly", "warm"]
+MannerChallenge = Literal["rarely", "sometimes", "often"]  # how willing she is to push back
+MannerCheckins = Literal["off", "sometimes", "often"]  # about the work; never an emotional check-in
 EngineReadiness = Literal["ready", "no_key", "not_installed", "simulated"]
 
 # The closed action catalog. The daemon is its only author; the class decides whether it runs or
@@ -451,6 +456,25 @@ class EngineOption(TypedDict):
     reason: NotRequired[str]  # plain words: why it cannot be chosen, and the fix
 
 
+class Manner(TypedDict):
+    """How Athena speaks to the person (ADR 0040). An unknown stored value reads as its default
+    (brief, plain, sometimes, off). She never starts an emotional check-in, whatever these say."""
+
+    length: MannerLength
+    warmth: MannerWarmth
+    challenge: MannerChallenge
+    checkins: MannerCheckins
+
+
+class MannerBody(TypedDict):
+    """POST /settings/manner: any of the four; an omitted one keeps what is stored."""
+
+    length: NotRequired[MannerLength]
+    warmth: NotRequired[MannerWarmth]
+    challenge: NotRequired[MannerChallenge]
+    checkins: NotRequired[MannerCheckins]
+
+
 class MemorySettings(TypedDict):
     """How long an exchange is kept (ADR 0039). Facts are never swept by this."""
 
@@ -467,6 +491,7 @@ class SettingsView(TypedDict):
     """GET /settings: everything the Settings page reads in one answer."""
 
     look: Look
+    manner: Manner
     memory: MemorySettings
     engine: EngineId  # the engine the next turn runs on
     source: EngineSource
@@ -2151,6 +2176,7 @@ ROUTES = {
     "memory_forgotten": "/spaces/{id}/forgotten",
     "memory_restore": "/spaces/{id}/forgotten/{mem_id}/restore",
     "settings_memory": "/settings/memory",
+    "settings_manner": "/settings/manner",
     "active_space": "/settings/active-space",
     "settings": "/settings",
     "settings_look": "/settings/look",
