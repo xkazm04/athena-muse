@@ -3117,6 +3117,7 @@ class ReplayCase(TypedDict):
     kind: TwinMessageKind
     changed: bool  # the two arms decided differently (decision or reason)
     arms: list[ReplayArmCase]  # in the run's arm order
+    unruled: NotRequired[bool]  # kept before its channel's rules were (ADR 0063): going alone never agrees
 
 
 class ReplayArmSummary(TypedDict):

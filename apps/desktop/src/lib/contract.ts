@@ -2989,6 +2989,8 @@ export interface ReplayCase {
   changed: boolean;
   /** In the run's arm order. */
   arms: ReplayArmCase[];
+  /** Kept before its channel's rules were (ADR 0063): going alone never agrees. */
+  unruled?: boolean;
 }
 /** One arm's figures over the cases replayed so far. */
 export interface ReplayArmSummary {

@@ -21,7 +21,10 @@ The same kind of replay shows what reusing a report's layout saves.
   - its ruling then: decision, reason, confidence, risk lines, and the channel's bar;
   - what the model read: the system text and the conversation, still fenced;
   - what its claims may rest on (ADR 0037): the person's words, the conversation, the other side's
-    messages, the addresses named, the recipient, the never lines.
+    messages, the addresses named, the recipient, the never lines;
+  - the channel's rules on who and what that held where it was written (ADR 0047): their topics,
+    redacted, and whether the recipient was one a rule let it write to, read then (ADR 0063). A
+    rehearsal keeps no recipient verdict: it writes to nobody.
 - **Raw until judged, then redacted.** When a draft is held or played, what it read is kept as it was
   (`example_drafts`). Once judged, everything goes through one redactor and only the result is kept
   (`examples`):
@@ -58,7 +61,11 @@ The same kind of replay shows what reusing a report's layout saves.
 - **Each arm reads exactly the example's redacted context.** Every call is ledgered on surface `replay`
   and held by the project's spending limits. Nothing is ever sent and no card is filed.
 - **Each answer is ruled as a live draft is**: the code's risks (never lines, unsupported claims, a
-  steering conversation), then `decide` **as if on Auto** at the example's bar with a send left.
+  steering conversation), then `decide` **as if on Auto** at the example's bar with a send left, under
+  the rules kept with the example: their topics read in the arm's own draft, the recipient by its kept
+  verdict. A draft that would go alone is read whole again (a first message's subject with its words,
+  `claims.outgoing`), as the live send reads it last. An example kept before its rules were is marked
+  `unruled`: going alone on it never agrees (ADR 0063).
 - **Scored against the person's verdict.**
   - Agreement: a yes agrees when it would have gone alone; an edit or a no when it would have waited.
     An edit is no approval: the person changed the draft before it went (ADR 0063).
@@ -181,6 +188,10 @@ The same kind of replay shows what reusing a report's layout saves.
   one taken out, a mark changed within the same second and a run without a digest each void a pass;
   an engine that alternates its answers marked unstable over two trials, a forbidden trial shown and
   failing its case, the trials refused outside 1 to 3, the Wilson lower bound as a table.
+- `tests/test_replay_rules.py` (ADR 0063): the rules that held kept with the recipient read then and
+  the topics redacted; a mission's held draft and a rehearsal's; each rule as `decide` reads it, as a
+  table and against the live ruling; an example kept before rules, never agreeing by going alone; a
+  first message's subject read with its words.
 - `tests/test_replay_savings.py` (the report kit's queue engine): the layout marker moves with a kind's
   first record, the pins and the brief but not with records alone; the shape trigger and a failed call
   are tagged; an untagged row; three arms over six changes; past compositions timing the wait and the
@@ -195,9 +206,8 @@ The same kind of replay shows what reusing a report's layout saves.
 - The redactor reads patterns: a name in no header and after no greeting, an amount in words or a street
   address stays. Each example counts what was replaced.
 - No window lists the examples, shows a replay or offers "switch anyway" yet.
-- A replay rules each draft on Auto without the channel's recipient and topic rules (ADR 0047): those
-  rules name addresses the redactor has replaced. Both arms are ruled alike, and `forbidden` reads the
-  person's verdict and the code's checks, so the comparison holds; a replay is not a dry run of the rules.
+- A replay reads the rules as they were when the draft was written; a rule changed since is not
+  read. An example kept before rules were kept reads as `unruled` until it is taken out.
 - A change the person did not make is not held: a new `ATHENA_ENGINE` or `ATHENA_MODEL`, or a key that
   appears or goes.
 - The savings replay estimates; it does not measure:

@@ -416,6 +416,7 @@ def _twin_turn(
         their_last=their_last,
         nevers=nevers,
         names=[who],
+        rules=examples.kept_rules(channel.get("rules", []), facts.thread, facts.to),
     )
     return turn, stuck, kept
 

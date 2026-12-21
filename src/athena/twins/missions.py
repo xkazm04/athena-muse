@@ -522,6 +522,7 @@ def _answer(
             their_last=their_last,
             nevers=nevers,
             names=[name for m in messages for name, _ in getaddresses([m.sender, m.to]) if name],
+            rules=examples.kept_rules(channel.get("rules", []), facts.thread, facts.to),
         )
         examples.held(daemon, space_id, "mission", str(card["args"]["draft"]), drafted_as)
     return _after(daemon, twin_id, space_id, mission, (state, note, sure), sent_note, asked_money=asked_money)

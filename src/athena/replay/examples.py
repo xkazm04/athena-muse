@@ -9,7 +9,9 @@ Where a draft is judged:
 
 When a draft is held or played, what it read is kept beside it as it was (`example_drafts`): the
 system text and the conversation as the model saw them (fenced), the draft, its ruling with its facts
-(confidence, risks, the reason it waits, the bar), and what its claims may rest on (ADR 0037). Nothing
+(confidence, risks, the reason it waits, the bar), what its claims may rest on (ADR 0037), and the
+channel's rules on who and what that held there (ADR 0047), each with its recipient read then, while the
+address is still there (`kept_rules`, ADR 0063). Nothing
 of it is shown or exported. When the person judges the draft, all of it passes through one redactor
 (`redact`) and is kept as the example (`examples`); a mission's raw copy goes then, a rehearsal's when
 the next rehearsal starts. A raw copy nobody judged goes after PENDING_DAYS, and the newest EXAMPLES_MAX
@@ -37,9 +39,11 @@ from athena.contracts import (
     ExampleVerdict,
     JudgedExample,
     TwinMark,
+    TwinRule,
 )
 from athena.errors import ApiError
 from athena.replay.redact import Redactor
+from athena.twins.decide import addressed, holding
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -78,6 +82,23 @@ class Drafted:
     their_last: str
     nevers: list[str]
     names: list[str]  # the names the headers give, for the redactor
+    #: The channel's rules that held where it was written (`kept_rules`); None when an older build kept
+    #: the draft without them, and a replay then reads its rules as unknown (ADR 0063).
+    rules: list[dict[str, Any]] | None = None
+
+
+def kept_rules(rules: Iterable[TwinRule], thread: str, to: str | None) -> list[dict[str, Any]]:
+    """The channel's rules that hold where a draft was written (ADR 0047), as a replay reads them with
+    no address (ADR 0063): each one's topics as they are (`ask`, `topics`), and, for a rule that names
+    who it may write to, whether the recipient `to` is one of them (`to_ok`), read now while the
+    address is still there. A draft to nobody (`to` None: a rehearsal) reads no rule on recipients."""
+    out: list[dict[str, Any]] = []
+    for rule in holding(rules, thread):
+        kept: dict[str, Any] = {"ask": list(rule.get("ask", [])), "topics": list(rule.get("topics", []))}
+        if to is not None and rule.get("to"):
+            kept["to_ok"] = addressed(to, rule.get("to", []))
+        out.append(kept)
+    return out
 
 
 def example_id(ref: str) -> str:
@@ -186,6 +207,15 @@ def _redacted(raw: Drafted, verdict: ExampleVerdict, words: str | None) -> dict[
     }
     if words is not None:
         body["words"] = r(words)
+    if raw.rules is not None:  # the topics through the same stand-ins as the words they are looked for in
+        body["rules"] = [
+            {
+                "ask": redactor.texts(rule.get("ask", [])),
+                "topics": redactor.texts(rule.get("topics", [])),
+                **({"to_ok": bool(rule["to_ok"])} if "to_ok" in rule else {}),
+            }
+            for rule in raw.rules
+        ]
     body["redacted"] = dict(redactor.counts())
     return body
 

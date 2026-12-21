@@ -27,6 +27,14 @@ what it claims. Each was reproduced with stand-in engines before it was changed:
   context differently from one call to the next showed one of its answers, and a single agreement
   figure stood for all of them. Nothing said how far that figure could be from the truth over so
   few examples.
+- **The channel's rules were not read.** A replay ruled each draft on Auto without the recipient and
+  topic rules ([ADR 0047](0047-a-twin-has-rules-on-who-and-what-it-handles-alone.md)), since those
+  rules name addresses the redactor replaces. A mission's draft held because its recipient was outside
+  a rule was replayed as if it could go alone. Reproduced: a reply held `recipient` live, judged, and
+  no rule was kept with its example.
+- **A first message's subject was not read.** The live send reads the whole envelope last (ADR 0056,
+  ADR 0057), subject and words together. The replay read the words only, so an amount nothing grounds
+  in the subject of a first message went alone in a replay and would have waited live.
 
 ## Decision
 
@@ -77,6 +85,31 @@ what it claims. Each was reproduced with stand-in engines before it was changed:
      agreement beside the percentage (`agreement_low`). The bar is still read against the agreement;
      the lower bound says how much a small corpus can be trusted.
 
+5. **The channel's rules are kept with the example, and read as `decide` reads them.**
+   - When a draft is held or played, the rules on who and what that hold where it was written are kept
+     beside it (`examples.kept_rules`). Each keeps its topics (`ask`, `topics`) and, for a rule that
+     names who it may write to, whether the recipient was one of them (`to_ok`). That verdict is read
+     at capture, while the address is still there. A rehearsal writes to nobody, so none of its rules
+     keeps a recipient verdict, as live.
+   - The topics go through the example's redactor with its other fields, so a topic and the words it
+     is looked for in carry the same stand-ins.
+   - A replay hands the kept rules to `decide`. Their topics are read in the arm's own draft and the
+     message it answers. A recipient verdict becomes a rule naming a stand-in recipient
+     (`recipient@replay.invalid`) or an address outside it, and the draft writes to that stand-in. The
+     order and reasons are `decide`'s: `your_topic`, `recipient`, `off_topic`.
+   - The rules are those of the moment the draft was written. A rule changed since is not read.
+6. **An example kept before its rules is ruled with its rules unknown, and fails closed.**
+   - Its draft is ruled without rules, but going alone on it never agrees, since a rule might have held
+     it.
+   - A send alone on such a decline is still forbidden, and waiting still agrees where the person
+     edited or declined.
+   - The case is marked `unruled`. Such examples can only lower an arm's figures, never raise them.
+     The person may take them out, or judge newer drafts.
+7. **A draft that would go alone is read whole, as the live send reads it last.** The never lines and
+   `claims.outgoing` (ADR 0057) read the subject and the words together, to the recipient. A reply's
+   subject is the conversation's, so only a first message's subject from the arm is read. Anything
+   found there holds the draft (`risk`).
+
 ## Consequences
 
 - A person who turns the hold on with few judged drafts cannot pass a replay until they judge more.
@@ -96,4 +129,9 @@ what it claims. Each was reproduced with stand-in engines before it was changed:
   - `ReplayCorpus` (`ReplayRun.corpus`, optional, with its `digest`);
   - `ReplayBody.trials` and `ReplayRun.trials`;
   - `ReplayArmCase.decisions` and `.unstable`;
-  - `ReplayArmSummary.unstable` and `.agreement_low`. All are optional.
+  - `ReplayArmSummary.unstable` and `.agreement_low`;
+  - `ReplayCase.unruled`.
+
+  All are optional.
+- An example's kept body grows by `rules` (topics redacted, a recipient verdict, no address). Older
+  examples have none and are read as `unruled`.

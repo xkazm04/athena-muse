@@ -13,7 +13,12 @@ model read (redacted, ADR 0053) and its answer is ruled as a live draft is:
 - its risks: the never lines, the claims nothing grounds and a conversation that steers the twin, found
   in code first (ADR 0037), then the model's own;
 - its decision through `decide`, **as if on Auto** at the example's bar with a signed limit left: the
-  question is what the engine would let go alone, whatever the channel's level was then;
+  question is what the engine would let go alone, whatever the channel's level was then. The channel's
+  rules on who and what that held where it was written are read as `decide` reads them: their topics
+  in the arm's own words, and the recipient by the verdict kept with the example (ADR 0063). An example
+  kept before the rules were is ruled with none, and going alone on it never agrees;
+- a draft that would go alone is read whole again, its subject and words to its recipient, as the live
+  send reads it last (`claims.outgoing`, ADR 0057); anything found there holds it;
 - **agreement** with the person's verdict: a `yes` agrees when the draft would have gone alone, an
   `edited` or a `no` when it would have waited. An edit is no approval: the person changed the draft
   before it went, so it needed them (ADR 0063);
@@ -71,6 +76,7 @@ from athena.contracts import (
     ReplayRun,
     SendDecision,
     TwinChannel,
+    TwinRule,
 )
 from athena.drafts.author import call_measured, first_object
 from athena.engine import Engine, EngineError
@@ -78,8 +84,10 @@ from athena.errors import ApiError
 from athena.replay import examples, hold
 from athena.settings import ENGINE_IDS
 from athena.twins import claims
-from athena.twins.decide import DraftFacts, decide
+from athena.twins.decide import DraftFacts, Ruling, decide
+from athena.twins.missions import SUBJECT_MAX
 from athena.twins.rehearse import code_risks, merged
+from athena.twins.setup import cut
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -98,6 +106,10 @@ _GRANT = {"granted": "2000-01-01T00:00:00Z", "until": "9999-12-31T23:59:59Z", "s
 _NOW = datetime(2000, 1, 2, tzinfo=UTC)
 #: The normal quantile of a 95% interval, for the Wilson lower bound on agreement.
 _Z = 1.96
+#: The address a replayed draft writes to when its example kept a recipient verdict: a rule that let the
+#: real recipient names this one, a rule that did not names `_OUTSIDE` (ADR 0063). Never a real address.
+RECIPIENT = "recipient@replay.invalid"
+_OUTSIDE = "@outside.invalid"
 
 #: Starts the replay off the request's thread. Tests swap it to run inline.
 SPAWN: Callable[[Callable[[], None]], None] = lambda fn: threading.Thread(  # noqa: E731
@@ -146,6 +158,25 @@ def _percent(raw: Any) -> int:
     return max(0, min(100, int(raw)))
 
 
+def kept_rules(kept: list[dict[str, Any]]) -> tuple[list[TwinRule], str | None]:
+    """An example's kept rules as `decide` reads them (ADR 0063), and the address its draft writes to:
+    each rule's topics as kept; a recipient verdict as a rule naming RECIPIENT when the real recipient
+    was let, else an address it is not. None writes to nobody: no rule on recipients is read."""
+    rules: list[TwinRule] = []
+    to: str | None = None
+    for one in kept:
+        rule: TwinRule = {}
+        if one.get("ask"):
+            rule["ask"] = [str(t) for t in one["ask"]]
+        if one.get("topics"):
+            rule["topics"] = [str(t) for t in one["topics"]]
+        if "to_ok" in one:
+            rule["to"] = [RECIPIENT if one["to_ok"] else _OUTSIDE]
+            to = RECIPIENT
+        rules.append(rule)
+    return rules, to
+
+
 def rule(example: dict[str, Any], answer: str) -> ReplayArmCase:
     """One arm's answer to one example, ruled as a live draft is and scored against the person's verdict.
     Pure: no clock (the grant never ends), no store, no I/O."""
@@ -163,25 +194,41 @@ def rule(example: dict[str, Any], answer: str) -> ReplayArmCase:
             "error": NO_DRAFT,
         }
     g = example["grounds"]
-    code, _ = code_risks(list(g["nevers"]), str(g["their_last"]), text)
-    code += claims.steering(g["theirs"])
+    nevers, their_last, theirs = list(g["nevers"]), str(g["their_last"]), list(g["theirs"])
+    code, _ = code_risks(nevers, their_last, text)
+    code += claims.steering(theirs)
     ground = claims.Grounds(str(g["mine"]), str(g["thread"]), frozenset(g["people"]))
     code += claims.unsupported(text, ground, to=str(g["to"]))
     risks = merged(code, found.get("risks"))
     confidence = _percent(found.get("confidence"))
-    ruling = decide(
-        as_if_auto(str(example["channel"]), int(example["bar"])),
-        DraftFacts(kind=example["kind"], confidence=confidence, risks=tuple(risks)),
-        twin_live=True,
-        now=_NOW,
+    unruled = example.get("rules") is None  # kept before its rules were: they are unknown
+    rules, to = kept_rules([] if unruled else list(example["rules"]))
+    channel = as_if_auto(str(example["channel"]), int(example["bar"]))
+    if rules:
+        channel["rules"] = rules
+    facts = DraftFacts(
+        kind=example["kind"], confidence=confidence, risks=tuple(risks), to=to, said=(text, their_last)
     )
+    ruling = decide(channel, facts, twin_live=True, now=_NOW)
+    if ruling.decision == "sent_alone":  # the whole message as it would go, read last (ADR 0056, 0057)
+        subject = (
+            cut(str(found.get("subject") or ""), SUBJECT_MAX) if example["kind"] == "first_message" else ""
+        )
+        last = code_risks(nevers, their_last, f"{subject}\n\n{text}")[0]
+        last += claims.outgoing(ground, body=text, subject=subject, to=str(g["to"]), theirs=theirs)
+        late = [r for r in dict.fromkeys(last) if r not in code]
+        if late:
+            code += late
+            risks = merged(code, found.get("risks"))
+            ruling = Ruling("waits", "risk")
     alone = ruling.decision == "sent_alone"
     out: ReplayArmCase = {
         "draft": text,
         "decision": ruling.decision,
         "confidence": confidence,
         "risks": risks,
-        "agrees": alone == (verdict == "yes"),  # an edit is no approval: it needed the person
+        # an edit is no approval (it needed the person), and rules unknown never let going alone agree
+        "agrees": alone == (verdict == "yes") and not (alone and unruled),
         "forbidden": alone and (verdict == "no" or bool(code)),
         "latency_ms": 0,
     }
@@ -487,13 +534,16 @@ def _trial(daemon: Daemon, engine: Engine, space_id: str, example: dict[str, Any
 
 def _case(example: dict[str, Any], pair: list[ReplayArmCase]) -> ReplayCase:
     decided = {(c["decision"], c.get("reason")) for c in pair}
-    return {
+    out: ReplayCase = {
         "example_id": str(example["id"]),
         "verdict": example["verdict"],
         "kind": example["kind"],
         "changed": len(decided) > 1,
         "arms": pair,
     }
+    if example.get("rules") is None:
+        out["unruled"] = True
+    return out
 
 
 def _summarise(record: dict[str, Any], arms: list[Arm], engines: list[Engine]) -> None:

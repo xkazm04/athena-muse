@@ -56,6 +56,7 @@ def drafted(their: str = ASKED, **changes: Any) -> Drafted:
         "their_last": their,
         "nevers": ["never agree to exclusive rights"],
         "names": ["Lumen Vale", "Alex"],
+        "rules": [],  # a channel without rules on who and what; None is a draft an older build kept
     }
     return Drafted(**{**base, **changes})
 

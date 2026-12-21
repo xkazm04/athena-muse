@@ -1,6 +1,6 @@
 # 0053 - The drafts the person judged are kept, redacted, as examples
 
-Status: accepted; §4 amended by [0057](0057-money-reads-one-way-and-a-claim-stands-only-on-the-same-fact.md) on 2026-12-21 (amounts are those the one money parser finds, a code before the number included; one stand-in per exact value, so `$1.5k` and `$15k` no longer share one; digits that read two ways, one per notation)
+Status: accepted; §4 amended by [0057](0057-money-reads-one-way-and-a-claim-stands-only-on-the-same-fact.md) on 2026-12-21 (amounts are those the one money parser finds, a code before the number included; one stand-in per exact value, so `$1.5k` and `$15k` no longer share one; digits that read two ways, one per notation); amended 2026-12-21 by [0063](0063-a-replay-is-a-release-gate.md) (an example also keeps the channel's rules on who and what that held where it was written: their topics, redacted, and the recipient's verdict read then, never the address)
 Date: 2026-12-21
 
 ## Context
