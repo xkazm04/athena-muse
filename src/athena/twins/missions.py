@@ -51,6 +51,7 @@ from datetime import UTC
 from email.utils import getaddresses, parsedate_to_datetime
 from typing import Any, Literal, NoReturn, cast
 
+from athena import operations, receipts
 from athena.app import Daemon
 from athena.clock import mint, now_iso
 from athena.clock import now as clock_now
@@ -75,6 +76,7 @@ from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.gate import SetAside
+from athena.operations import Checked, Operation
 from athena.replay import examples
 from athena.twins import catalogue, claims, grants, view
 from athena.twins.decide import DraftFacts, Ruling, decide, level
@@ -121,6 +123,10 @@ UNCONFIRMED_SIGN = (
 UNCONFIRMED_NOTE = (
     "Gmail did not confirm its message; it may have gone. It looks for it in your Sent mail before it "
     "does anything else here."
+)
+BROKE_SIGN = (
+    "It was being sent when the app broke off, so it may have gone. Sign again: Athena looks for it in "
+    "your Sent mail first."
 )
 FOUND_NOTE = "Gmail had sent its message after all: it found it in your Sent mail and did not send it again."
 
@@ -939,7 +945,8 @@ def _sign_send(daemon: Daemon, card: Card, twin_id: str, space_id: str, mission:
         found = in_thread(messages, key) or _in_sent(daemon, key, str(args["to"]))
         if found is not None:
             went = cut_text(str(pending.get("text") or text))
-            _signed(daemon, twin_id, space_id, mission, args, went, found)
+            _signed(daemon, twin_id, space_id, mission, args, went, found, key=key)
+            receipts.note(key=key)  # the run's receipt settles the unknown one (same key)
             if digest(went) != digest(text):
                 return f"{FOUND_SIGN} The words that went are the ones you signed first."
             return FOUND_SIGN
@@ -957,16 +964,58 @@ def _sign_send(daemon: Daemon, card: Card, twin_id: str, space_id: str, mission:
     answered = _answered_mid(bound, mission, messages)
     if answered:
         params["in_reply_to"] = answered
+    held = {"key": key, "sha": digest(text), "text": text}
+    ops = daemon.gate.operations
+    ops.begin(  # ADR 0056: recorded before it goes
+        key,
+        space_id=space_id,
+        action="twin_send",
+        actor="person",
+        card_id=card["id"],
+        digest=envelope(params),
+        body={
+            "target": args["to"],
+            "summary": f"Gmail: send mail ({args['subject']})",
+            "receipt_action": "gmail.send_mail",
+            "pending": {**held, "at": now_iso()},
+        },
+        again=pending is not None,  # the person's signature after a send that may have gone
+    )
     got, problem = _deliver(daemon, mission, params)
     if got == "unknown":
-        daemon.gate.amend(
-            card["id"], {"pending": {"key": key, "sha": digest(text), "text": text, "at": now_iso()}}
-        )
+        with daemon.store.tx():
+            ops.end(key, "uncertain")
+            daemon.gate.amend(card["id"], {"pending": {**held, "at": now_iso()}})
         raise ApiError("bad_request", UNCONFIRMED_SIGN)
     if got == "refused":
+        ops.end(key, "refused")
         raise ApiError("bad_request", f"Gmail did not send it: {problem}")
-    _signed(daemon, twin_id, space_id, mission, args, text, {})
+    _signed(daemon, twin_id, space_id, mission, args, text, {}, key=key)
     return f"Sent to {args['to']}."
+
+
+def envelope(params: dict[str, Any]) -> str:
+    """What a send is authorized for (ADR 0056): the digest of its whole envelope, key aside."""
+    return operations.digest({k: v for k, v in params.items() if k != "idempotency_key"})
+
+
+def checked(daemon: Daemon, card: Card, run: Operation) -> Checked | None:
+    """What became of a signed send's run (`run`, its card's operation; ADR 0056), by the send's own
+    operation as this run left it. Confirmed: it went. Still dispatching (the run broke or the app
+    closed after it was handed to Gmail), or ended unconfirmed: it may have gone, and the card keeps it
+    pending so its next signature looks for it first. Anything else: it did not go."""
+    args = card["args"]
+    key = str(args.get("idempotency_key") or "")
+    op = daemon.gate.operations.get(key) if key else None
+    if op is None or op.card_id != card["id"] or op.updated < run.updated:
+        return None  # this run never handed it to Gmail
+    if op.state == "confirmed":
+        return Checked("ok", f"Sent to {args.get('to', '')}.", key)
+    if op.state in ("dispatching", "uncertain"):
+        pending = op.body.get("pending") if isinstance(op.body.get("pending"), dict) else {"key": key}
+        said = BROKE_SIGN if op.state == "dispatching" else UNCONFIRMED_SIGN
+        return Checked("unknown", said, key, {"pending": pending})
+    return None
 
 
 FOUND_SIGN = "It had gone already: it was found in your Sent mail, so it was not sent again."
@@ -999,10 +1048,13 @@ def recheck(daemon: Daemon, card: Card) -> bool:
             found = in_thread(messages, key) or _in_sent(daemon, key, str(args.get("to", "")))
         except ApiError:
             return False
-        if found is None or not daemon.gate.settle(card["id"], FOUND_SIGN):
+        if found is None:
             return False
         went = cut_text(str(pending.get("text") or args.get("text", "")))
-        _signed(daemon, twin_id, space_id, mission, args, went, found)
+        with daemon.store.tx():  # the card's end and what the mission records of it commit together
+            if not daemon.gate.settle(card["id"], FOUND_SIGN):
+                return False
+            _signed(daemon, twin_id, space_id, mission, args, went, found, key=key)
     return True
 
 
@@ -1076,32 +1128,37 @@ def _signed(
     args: dict[str, Any],
     text: str,
     ref: dict[str, str],
+    *,
+    key: str = "",
 ) -> None:
     """A signed message is in the conversation: its turn shows what went, and an edit that went
-    becomes a voice example."""
+    becomes a voice example. Recorded in one transaction with its send's operation, confirmed."""
     mission_id = mission["id"]
-    _mark_sent(mission, ref)
-    mission.pop("_card", None)
-    turn = daemon.twins.one("turns", mission_id, str(args.get("turn", "")))
-    edited = "drafted" in args and digest(text) != digest(str(args["drafted"]))
-    if turn is not None:
-        turn.pop("draft", None)
-        turn.update(text=text, at=now_iso())
+    with daemon.store.tx():
+        if key:
+            daemon.gate.operations.end(key, "confirmed")
+        _mark_sent(mission, ref)
+        mission.pop("_card", None)
+        turn = daemon.twins.one("turns", mission_id, str(args.get("turn", "")))
+        edited = "drafted" in args and digest(text) != digest(str(args["drafted"]))
+        if turn is not None:
+            turn.pop("draft", None)
+            turn.update(text=text, at=now_iso())
+            if edited:
+                turn["edited_text"] = text
+            daemon.twins.save("turns", mission_id, space_id, turn["id"], turn)
+        examples.judged(daemon, str(args.get("draft", "")), "edited" if edited else "yes", text)
         if edited:
-            turn["edited_text"] = text
-        daemon.twins.save("turns", mission_id, space_id, turn["id"], turn)
-    examples.judged(daemon, str(args.get("draft", "")), "edited" if edited else "yes", text)
-    if edited:
-        daemon.twins.save(
-            "examples",
-            twin_id,
-            space_id,
-            f"{mission_id}-{args.get('turn', '')}",
-            {"text": text, "mission": mission_id, "turn": args.get("turn", ""), "created": now_iso()},
-        )
-    if mission["state"] == "open":
-        mission["note"] = "You signed its draft; it is sent. It answers when they write next."
-    _settled(daemon, twin_id, space_id, mission, True)
+            daemon.twins.save(
+                "examples",
+                twin_id,
+                space_id,
+                f"{mission_id}-{args.get('turn', '')}",
+                {"text": text, "mission": mission_id, "turn": args.get("turn", ""), "created": now_iso()},
+            )
+        if mission["state"] == "open":
+            mission["note"] = "You signed its draft; it is sent. It answers when they write next."
+        _settled(daemon, twin_id, space_id, mission, True)
 
 
 def declined(daemon: Daemon, card: Card) -> None:

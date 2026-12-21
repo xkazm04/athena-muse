@@ -26,7 +26,7 @@ import json
 import logging
 import sqlite3
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextvars import ContextVar
 from typing import Any, Literal
 
@@ -34,7 +34,17 @@ from athena.clock import mint, now_iso
 from athena.contracts import TEXT_MAX, ActionName, Card, CardState, Verdict
 from athena.errors import ApiError
 from athena.events import Events
-from athena.operations import ENDS, Operations, digest
+from athena.operations import (
+    ENDS,
+    INTERRUPTED,
+    NOT_RUN,
+    OPEN,
+    Checked,
+    Checker,
+    Operation,
+    Operations,
+    digest,
+)
 from athena.receipts import BROKE, Acting, Receipts
 from athena.store import Store
 
@@ -61,6 +71,9 @@ class SetAside(Exception):
         super().__init__(outcome)
         self.outcome = outcome
 
+
+#: How a signed run leaves its card: approved, set aside, or waiting on the person again.
+End = Literal["approved", "superseded", "waiting"]
 
 #: The states a card's signature cannot change any more.
 FINAL: frozenset[CardState] = frozenset({"approved", "declined", "superseded"})
@@ -110,6 +123,7 @@ class Gate:
         self._executor: Executor | None = None
         self.receipts = receipts if receipts is not None else Receipts(store)
         self.operations = Operations(store)  # every signed run, recorded before it runs (ADR 0056)
+        self._checkers: dict[str, Checker] = {}  # set by `start`: whether a run happened, per action
         self._running: set[str] = set()  # cards whose signature is being decided now
         self._guard = threading.Lock()
 
@@ -187,11 +201,16 @@ class Gate:
 
     def _run(self, card: Card) -> Card:
         """Runs a signed card once, then ends it: its receipt, its operation's end and the card's end
-        commit in one transaction (ADR 0056). Nothing is held open while the executor runs."""
+        commit in one transaction (ADR 0056). Nothing is held open while the executor runs. A run that
+        broke is asked of its action's checker first: what is known to have happened ends approved, what
+        may have happened goes back to the person with what its next signature needs. A run cut off
+        (a BaseException: the app stopping) ends the same way, as far as it still can, and the
+        exception goes on."""
         executor = self._executor
         assert executor is not None
         problem: Exception | None = None
-        end: Literal["approved", "superseded", "waiting"] = "approved"
+        cut_off: BaseException | None = None
+        end: End = "approved"
         with self.receipts.collect(
             "person",
             card["space_id"],
@@ -213,31 +232,87 @@ class Gate:
                 if acting.outcome != "unknown":
                     acting.outcome = "failed"
                 acting.reason = e.reason if isinstance(e, ApiError) else f"{BROKE} Try again."
+            except BaseException as e:
+                cut_off = e
             else:
                 acting.said = outcome if isinstance(outcome, str) else ""
-        card = self._close(card["id"], acting, end)
-        if problem is not None:
-            if isinstance(problem, ApiError):
-                raise problem
-            log.warning("a signed %s card did not run (%s)", card["action"], type(problem).__name__)
-            raise ApiError("bad_request", acting.reason) from None
-        return card
+        if cut_off is not None:
+            try:
+                self._settle(card["id"], acting, self._found(card), cut_off=True)
+            except BaseException as e:  # the app is going: the next start settles it
+                log.warning(
+                    "a cut-off %s card was left for the next start (%s)", card["action"], type(e).__name__
+                )
+            raise cut_off
+        if problem is None:
+            return self._close(card["id"], acting, end)
+        checked = self._check(card)
+        if checked is None:
+            card = self._close(card["id"], acting, end)
+        else:
+            card = self._settle(card["id"], acting, checked)
+            if card["state"] == "approved":  # it happened after all: the run broke after the fact
+                return card
+        if isinstance(problem, ApiError):
+            raise problem
+        log.warning("a signed %s card did not run (%s)", card["action"], type(problem).__name__)
+        raise ApiError("bad_request", checked.said if checked is not None else acting.reason) from None
+
+    def _check(self, card: Card) -> Checked | None:
+        """What the action's checker finds of this card's run; None when it has none or found nothing
+        happened."""
+        checker = self._checkers.get(card["action"])
+        op = self.operations.get(card["id"])
+        return checker(card, op) if checker is not None and op is not None else None
+
+    def _found(self, card: Card) -> Checked | None:
+        """What is known of a run that was cut off: its checker's answer (None: it did not happen), or
+        that it may have happened when its action has no checker."""
+        checker = self._checkers.get(card["action"])
+        op = self.operations.get(card["id"])
+        if checker is None or op is None:
+            return Checked("unknown", INTERRUPTED)
+        return checker(card, op)
+
+    def _settle(
+        self, card_id: str, acting: Acting, checked: Checked | None, *, cut_off: bool = False
+    ) -> Card:
+        """Ends a run by what was found of it: approved when it happened, waiting when it may have (with
+        what its next signature needs, marked interrupted when it was cut off) or when it did not
+        (`checked` None: as it was before the signature)."""
+        if checked is None:
+            acting.outcome, acting.reason, acting.said = "failed", NOT_RUN, ""
+            return self._close(card_id, acting, "waiting")
+        acting.outcome, acting.said = checked.outcome, checked.said
+        acting.reason = checked.said if checked.outcome != "ok" else ""
+        if checked.key:
+            acting.key = checked.key
+        amend = dict(checked.amend or {})
+        if checked.outcome != "ok" and cut_off:
+            amend["interrupted"] = {"at": now_iso(), "why": checked.said}
+        end: End = "approved" if checked.outcome == "ok" else "waiting"
+        return self._close(card_id, acting, end, amend, inner=checked.key)
 
     def _close(
         self,
         card_id: str,
         acting: Acting,
-        end: Literal["approved", "superseded", "waiting"],
+        end: End,
         amend: dict[str, Any] | None = None,
+        inner: str | None = None,
     ) -> Card:
         """One run's end in one transaction: its receipt, its operation's end (by the receipt's outcome)
         and the card's: approved with what the run said, set aside with why, or waiting again (with
-        `amend` merged into its args) when it did not go or may have gone."""
+        `amend` merged into its args) when it did not go or may have gone. `inner`: the operation
+        inside the run (a twin send's) when it is still open: it ends the same way."""
         receipt = self.receipts.of(acting)
         said = acting.said[:1000]
+        state = ENDS[acting.outcome]
         with self._store.tx():
             self.receipts.insert(receipt)
-            self.operations.end(card_id, ENDS[acting.outcome])
+            self.operations.end(card_id, state)
+            if inner and inner != card_id:
+                self.operations.end_open(inner, state)
             if end == "waiting":
                 args = {**self.get(card_id)["args"], **(amend or {})}
                 self._store.run(
@@ -251,6 +326,78 @@ class Gate:
             elif said:
                 self._store.run("UPDATE cards SET outcome = ? WHERE id = ?", (said, card_id))
         return self.get(card_id)
+
+    def start(self, checkers: Mapping[str, Checker]) -> int:
+        """Keeps the actions' checkers and settles every operation a closed app left open (ADR 0056);
+        answers how many. A signed run is settled by its checker: approved with its receipt when it
+        happened, back to the person when it may have (marked interrupted) or did not. An operation of
+        its own (a twin's send) ends `uncertain` with an `unknown` receipt, and its owner (the mission)
+        looks for it before anything else. Nothing is run again. One that fails is logged and the
+        others go on."""
+        self._checkers = dict(checkers)
+        found = self.operations.unsettled()
+        settled = 0
+        for op in sorted(found, key=lambda o: o.key != o.card_id):  # the cards' runs first
+            current = self.operations.get(op.key)
+            if current is None or current.state not in OPEN:
+                continue  # settled with its card's run
+            try:
+                if current.card_id is not None and current.key == current.card_id:
+                    self._recover(current)
+                else:
+                    self._orphan(current)
+                settled += 1
+            except Exception as e:
+                log.warning("an operation left open was not settled (%s)", type(e).__name__)
+        return settled
+
+    def _recover(self, op: Operation) -> None:
+        """A signed run a closed app left open."""
+        try:
+            card = self.get(op.key)
+        except ApiError:
+            self.operations.end(op.key, "uncertain")
+            return
+        if card["state"] != "approved":  # its end committed some other way
+            self.operations.end(op.key, "uncertain")
+            return
+        acting = Acting(
+            receipts=self.receipts,
+            actor=op.actor,
+            space_id=card["space_id"],
+            action=card["action"],
+            summary=card["label"],
+            target=target_of(card),
+            card_id=card["id"],
+            key=card["id"],
+        )
+        self._settle(card["id"], acting, self._found(card), cut_off=True)
+        self._events.publish({"type": "card_resolved", "card": self.get(card["id"])})
+
+    def _orphan(self, op: Operation) -> None:
+        """An operation of its own a closed app left open (a twin's send): it may have gone. It ends
+        `uncertain` with an `unknown` receipt; a card still waiting on it keeps what its next signature
+        needs to look for it first."""
+        body = op.body
+        receipt = self.receipts.make(
+            space_id=op.space_id,
+            actor=op.actor,
+            action=str(body.get("receipt_action") or op.action),
+            target=str(body.get("target", "")),
+            summary=str(body.get("summary", "")),
+            outcome="unknown",
+            reason=str(body.get("interrupted") or INTERRUPTED),
+            card_id=op.card_id,
+            key=op.key,
+        )
+        with self._store.tx():
+            self.receipts.insert(receipt)
+            self.operations.end(op.key, "uncertain")
+            pending = body.get("pending")
+            if op.card_id and isinstance(pending, dict):
+                card = self.get(op.card_id)
+                if card["state"] == "waiting" and "pending" not in card["args"]:
+                    self.amend(op.card_id, {"pending": pending})
 
     @staticmethod
     def _again(card: Card, verdict: Verdict, edited: str | None) -> Card:

@@ -40,6 +40,25 @@ commit the result, the receipt and the card's end together.
 5. **A new signature is a new attempt of the same operation.** An operation ended `refused` or
    `uncertain` is authorized again by the person's next signature; one that is still open or went
    (`confirmed`) is never begun again.
+6. **Checkers say whether a run happened.** Three actions can tell after the fact:
+   - a twin's signed send, by its own operation as the run left it: confirmed means it went, still
+     dispatching or ended unconfirmed means it may have gone, never handed to Gmail means it did not;
+   - `record_put`, by its key: the latest revision holds the card's body;
+   - `forget`, by the row: gone from memory and in the trash.
+7. **The next start settles what a closed app left open** (`Gate.start`, in `Daemon.open` before any
+   route serves). Nothing is run again on its own.
+   - A signed run whose checker found it happened ends approved, with an `ok` receipt.
+   - One whose checker found it did not happen goes back to the person as it was, with a `failed`
+     receipt: "The app closed before this ran, so nothing changed."
+   - One that may have happened (no checker, or the checker says so) goes back to the person marked
+     `interrupted` (`args.interrupted`: when and why), with an `unknown` receipt. A twin's send keeps
+     its key `pending`, so the next signature looks for it in the thread and in Sent mail first.
+   - An operation of its own (a twin's send without a card) ends `uncertain` with an `unknown`
+     receipt; its mission looks for it before anything else.
+8. **A run that broke is settled the same way.** The gate asks the checker when the executor raised:
+   a twin's send that broke after it was handed to Gmail keeps its key pending and says it may have
+   gone, never "nothing changed". A run cut off by a `BaseException` (the app stopping) is settled as
+   far as it still can be before the exception goes on; what it cannot write, the next start settles.
 
 ## Consequences
 
@@ -47,3 +66,7 @@ commit the result, the receipt and the card's end together.
 - `Receipts.collect` and `Receipts.of` let a caller keep a receipt inside its own transaction;
   `Receipts.action` and `Receipts.write` keep their old behaviour for every other door.
 - A signed run now costs two more small writes (the operation's row and its end).
+- Recovery needs no network: a signed send that may have gone is looked for at its next signature or
+  on waking (ADR 0051), an automatic one at its mission's next check, not while the daemon starts.
+- Crash tests kill the process at named points (after the signature, after Gmail took the message,
+  before the receipt) and reopen the daemon on the same data: `tests/crash_kit.py`.

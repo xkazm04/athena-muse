@@ -13,14 +13,18 @@ Everything Athena, a twin, a routine or an outside agent did on the person's beh
 - the card or signed limits behind it, the agent's lease, and one idempotency key.
 
 A signed card's run is also one **operation** (ADR 0056), written with the signature and ended with
-its receipt and the card's end in one transaction, so no card ends approved without its receipt.
+its receipt and the card's end in one transaction, so no card ends approved without its receipt. An
+app that closed in the middle of a run is settled at the next start: approved when the action's
+checker finds it happened (a twin's send, a record, a forget), back to the person when it did not, and
+back marked `interrupted` with an `unknown` receipt when it may have. Nothing runs again on its own.
 
 Reads, declined cards and local bookkeeping (memory, notes, files brought in) keep none. Receipts are erased with their project. An agent's lease row is kept after it ends, so a receipt still names the agent.
 
 ## How it works
 
 - `src/athena/receipts.py`: the table, the `ACTING` context, `action` (one receipt when a block ends), `collect` and `of` (one receipt the caller keeps in its own transaction), `acting` (who acts, for the writes inside), `outbound` and `note` (what a door reports), `page` and `by_key`.
-- `src/athena/operations.py`: the operations table (ADR 0056), `begin`, `end` and `unsettled`.
+- `src/athena/operations.py`: the operations table (ADR 0056), `begin`, `end` and `unsettled`, and the
+  checkers; `Gate.start` settles what a closed app left open, from `Daemon.open`.
 - **Choke points:**
   - `gate.py` wraps every executor run in one `person` action.
   - `connectors/service.py` keeps a receipt for every write, refused or sent. It takes the caller's `idempotency_key` off the params.
@@ -44,6 +48,12 @@ Reads, declined cards and local bookkeeping (memory, notes, files brought in) ke
 - `tests/test_operations.py`: the signature and its operation commit together; a receipt that cannot be
   kept leaves the operation open and never an approved card without a receipt; a failed run ends
   `refused` and a new signature tries again; a decline authorizes nothing.
+- `tests/test_send_crash.py` (with `tests/crash_kit.py`, which kills the process at a named point and
+  reopens the daemon on the same data): a run cut off after the signature goes back marked interrupted
+  and never runs on its own; a forget or a record cut off before its receipt is found done; one cut off
+  before it ran goes back as it was; a `BaseException` while the app lives settles the same way; a
+  signed send cut off after the signature, after Gmail took it or before its receipt goes exactly once;
+  a run that broke after Gmail took the message keeps it pending and is found, not sent again.
 
 ## Open
 

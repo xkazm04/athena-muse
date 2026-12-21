@@ -17,24 +17,54 @@ it (`Gate.start`): it is never run again on its own. No transaction is held acro
 
 `uncertain` is not an end the action may leave by itself: a send that may have gone is begun again only
 when the person decides to send it again (`again`), never by a retry.
+
+**Checkers.** Some actions can tell, after the fact, whether a run of theirs happened: a twin's send by
+its own operation, a record by its key, a forget by the row being gone. A checker answers `Checked`
+(it happened, or it may have), or None when it did not happen. The gate asks it when a run broke, and
+when the next start finds a run a closed app left open; an action with no checker may have happened.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from athena.clock import now_iso
+from athena.contracts import Card, ReceiptOutcome, RecordKind
 from athena.errors import ApiError
 from athena.store import Store
+
+if TYPE_CHECKING:
+    from athena.app import Daemon
 
 OpState = Literal["authorized", "dispatching", "confirmed", "refused", "uncertain"]
 #: The states of an operation a closed app may have left running.
 OPEN: tuple[OpState, ...] = ("authorized", "dispatching")
+#: Why a run a closed app cut off went back to the person: it may have happened.
+INTERRUPTED = "The app closed while this ran, so it may have happened. Check before you sign it again."
+#: Why a run a closed app cut off before it did anything went back to the person as it was.
+NOT_RUN = "The app closed before this ran, so nothing changed. Sign it again when you like."
 #: What a receipt's outcome makes of an operation's end.
 ENDS: dict[str, OpState] = {"ok": "confirmed", "failed": "refused", "unknown": "uncertain"}
+
+
+@dataclass(frozen=True)
+class Checked:
+    """What a checker found of one signed run. `outcome`: `ok` (it happened) or `unknown` (it may
+    have); `said`: the card's outcome, or why it may have happened; `key`: the operation inside the run
+    it was found by (a twin send's key); `amend`: what the card keeps for its next signature."""
+
+    outcome: ReceiptOutcome
+    said: str
+    key: str | None = None
+    amend: dict[str, Any] | None = None
+
+
+#: (the signed card, its run's operation) -> what happened, or None when it did not happen.
+Checker = Callable[[Card, "Operation"], Checked | None]
 
 
 def digest(value: Any) -> str:
@@ -123,6 +153,15 @@ class Operations:
             )
         )
 
+    def end_open(self, key: str, state: OpState) -> bool:
+        """Records how the operation ended when it is still open; False when it is not."""
+        return bool(
+            self._store.run(
+                "UPDATE operations SET state = ?, updated = ? WHERE key = ? AND state IN (?, ?)",
+                (state, now_iso(), key, *OPEN),
+            )
+        )
+
     def get(self, key: str) -> Operation | None:
         rows = self._store.query("SELECT * FROM operations WHERE key = ?", (key,))
         return _row(rows[0]) if rows else None
@@ -149,3 +188,40 @@ def _row(r: Any) -> Operation:
         created=r["created"],
         updated=r["updated"],
     )
+
+
+def checkers(daemon: Daemon) -> dict[str, Checker]:
+    """The actions whose runs can be checked after the fact (ADR 0056)."""
+    from athena.records.kinds import NAMED_KEY
+    from athena.twins import missions  # the twins package runs its setup turn through the gate
+
+    def forgot(card: Card, _op: Operation) -> Checked | None:
+        mem_id = str(card["args"].get("id", ""))
+        store = daemon.store
+        if store.query("SELECT 1 FROM memory WHERE id = ?", (mem_id,)):
+            return None
+        gone = store.query("SELECT 1 FROM memory_trash WHERE id = ?", (mem_id,)) or store.query(
+            "SELECT 1 FROM memory_gone WHERE id = ?", (mem_id,)
+        )
+        return Checked("ok", "Forgotten.") if gone else None
+
+    def kept(card: Card, _op: Operation) -> Checked | None:
+        args = card["args"]
+        kind = cast("RecordKind", args.get("kind"))
+        body = dict(args.get("body") or {})
+        if kind in NAMED_KEY and args.get("key"):  # as the executor keeps it
+            body["key"] = args["key"]
+        try:
+            key, cleaned = daemon.records.prepare(card["space_id"], kind, body)
+        except ApiError:
+            return None
+        latest = daemon.records.latest(card["space_id"], kind, key)
+        if not latest or latest[0]["body"] != cleaned:
+            return None
+        return Checked("ok", f"Kept as revision {latest[0]['rev']} of {latest[0]['key']}.")
+
+    return {
+        "forget": forgot,
+        "record_put": kept,
+        "twin_send": lambda card, op: missions.checked(daemon, card, op),
+    }

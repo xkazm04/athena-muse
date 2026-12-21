@@ -26,6 +26,11 @@ replay), `src/athena/connectors/providers/gmail.py` (`find_sent`, the key header
   automatic one is ruled by `decide` again first, and waits as a card when it must). Sent mail that
   cannot be asked sends nothing.
 
+- **Recorded before it goes** (ADR 0056). A signed send is its own operation, keyed by its idempotency
+  key, written before the message is handed to Gmail and confirmed with what the mission records. A run
+  that broke or an app that closed after the hand-over keeps the key `pending` and says it may have gone,
+  never "nothing changed"; the next start settles the card (`tests/test_send_crash.py`).
+
 Tests: `tests/test_twin_send_checks.py` (every case above, on the fake Gmail, including Gmail
 rewriting the Message-ID).
 
