@@ -1,0 +1,809 @@
+/* The stage: the panel grid, a panel in each of its states, the layers (L1 a panel over the stage with its
+ * column, L2 a record in that column), blueprint mode, Athena's lens and the threads from a claim to its
+ * evidence. Twelve columns at the window's own width; rows share the height until they need to scroll
+ * (ADR 0088). Logical properties only (ADR 0087). */
+
+[data-lumen] .lm-canvas {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-auto-rows: minmax(150px, 1fr);
+  gap: var(--lm-gap);
+  block-size: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  container: lm-canvas / inline-size;
+}
+
+/* More parts than fit: the grid scrolls, and its foot fades so a cut row reads as more below. */
+[data-lumen] .lm-canvas[data-more]:not([data-focusing]) {
+  mask-image: linear-gradient(180deg, var(--lm-mask) calc(100% - 28px), transparent);
+}
+
+/* ---------- a panel ---------- */
+
+[data-lumen] .lm-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  grid-column: span var(--lm-span, 4);
+  grid-row: span var(--lm-rows, 1);
+  min-block-size: 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  border-radius: var(--lm-r);
+  background: var(--lm-glass);
+  border: 1px solid var(--lm-line);
+  backdrop-filter: blur(22px) saturate(1.25);
+  box-shadow: var(--lm-shadow-panel);
+  transition:
+    border-color 0.5s,
+    box-shadow 0.5s,
+    opacity 0.35s,
+    transform 0.45s var(--lm-ease);
+}
+
+/* A narrower canvas gives its small panels half a row each, so none drops under a readable width. */
+@container lm-canvas (max-width: 1100px) {
+  [data-lumen] .lm-panel {
+    grid-column: span max(var(--lm-span, 4), 6);
+  }
+}
+
+[data-lumen] .lm-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s;
+  background: conic-gradient(from var(--lm-ang, 0deg), transparent 0 70%, var(--lm-a1) 82%, var(--lm-a2) 90%, transparent 100%);
+  -webkit-mask:
+    linear-gradient(var(--lm-mask) 0 0) content-box,
+    linear-gradient(var(--lm-mask) 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+[data-lumen] .lm-panel[data-lit] {
+  border-color: color-mix(in oklab, var(--lm-a1) 35%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--lm-a1) 14%, transparent),
+    0 0 60px -20px color-mix(in oklab, var(--lm-a1) 60%, transparent),
+    var(--lm-shadow-panel);
+}
+
+[data-lumen] .lm-panel[data-lit]::before {
+  opacity: 1;
+  animation: lm-sweep 2.4s linear infinite;
+}
+
+@property --lm-ang {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes lm-sweep {
+  to {
+    --lm-ang: 360deg;
+  }
+}
+
+[data-lumen] .lm-ph {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 40px;
+  min-inline-size: 0;
+  padding: 14px 18px 0;
+}
+
+[data-lumen] .lm-pt {
+  flex: none;
+  max-inline-size: 70%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 500 var(--lm-fs-ui) / 1.2 var(--lm-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-ps {
+  min-inline-size: 0;
+  overflow: hidden;
+  font-size: var(--lm-fs-body);
+  white-space: nowrap;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-sp {
+  flex: 1;
+}
+
+[data-lumen] .lm-tag {
+  flex: none;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--lm-line);
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: var(--lm-track-tag);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-pb {
+  position: relative;
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  padding: 10px 18px 14px;
+}
+
+[data-lumen] .lm-px {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  margin-inline-end: -6px;
+  border-radius: var(--lm-r-xs);
+  color: var(--lm-ink3);
+  opacity: 0.55;
+  transition:
+    opacity 0.2s,
+    background 0.2s,
+    color 0.2s;
+}
+
+[data-lumen] .lm-px svg {
+  inline-size: 14px;
+  block-size: 14px;
+  stroke-width: 1.7;
+}
+
+[data-lumen] .lm-panel:hover .lm-px,
+[data-lumen] .lm-px:focus-visible,
+[data-lumen] .lm-panel[data-focus] .lm-px {
+  opacity: 1;
+}
+
+[data-lumen] .lm-px:hover {
+  background: var(--lm-raised);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-panel:not([data-focus]):not([data-state="pending"]):not([data-state="loading"]):hover {
+  border-color: var(--lm-line2);
+}
+
+/* ---------- a panel's states ---------- */
+
+[data-lumen] .lm-shimmer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 30%, var(--lm-shimmer) 50%, transparent 70%);
+  background-size: 220% 100%;
+  animation: lm-shim 2.2s linear infinite;
+}
+
+@keyframes lm-shim {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+
+/* Reserved before its data arrives: a dashed outline with one word of what it waits for. */
+[data-lumen] .lm-panel:is([data-state="pending"], [data-state="loading"]) {
+  background: transparent;
+  border: 1px dashed var(--lm-pending-line);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+[data-lumen] .lm-panel:is([data-state="pending"], [data-state="loading"]) > .lm-ph {
+  display: none;
+}
+
+[data-lumen] .lm-panel:is([data-state="pending"], [data-state="loading"]) > .lm-pb {
+  padding: 16px 18px;
+}
+
+[data-lumen] .lm-panel:is([data-state="pending"], [data-state="loading"]) .lm-shimmer {
+  opacity: 1;
+}
+
+[data-lumen] .lm-wait {
+  display: block;
+  margin: 0;
+  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
+  letter-spacing: var(--lm-track-label);
+  text-transform: uppercase;
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .lm-empty,
+[data-lumen] .lm-problem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-inline-size: 62ch;
+}
+
+[data-lumen] .lm-empty p,
+[data-lumen] .lm-problem p {
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.5;
+  color: var(--lm-ink2);
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-problem p {
+  color: var(--lm-bad);
+}
+
+[data-lumen] .lm-panel[data-state="error"] {
+  border-color: color-mix(in oklab, var(--lm-bad) 30%, transparent);
+}
+
+[data-lumen] .lm-partial {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-block: 10px 0;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-warn);
+}
+
+/* The shell's placeholder for a report part the use track has not drawn yet. */
+[data-lumen] .lm-placeholder {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+[data-lumen] .lm-placeholder__kind {
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: var(--lm-track-label);
+  text-transform: uppercase;
+  color: var(--lm-a1);
+}
+
+[data-lumen] .lm-figure {
+  align-self: flex-start;
+  font: 400 var(--lm-fs-stat) / 1 var(--lm-sans);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-placeholder p {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+}
+
+/* A planned stage: what it will be, why it is not here yet, and where it is today. */
+[data-lumen] .lm-planned {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+}
+
+[data-lumen] .lm-planned p {
+  flex: 1 1 40ch;
+  margin: 0;
+  max-inline-size: 90ch;
+  font-size: var(--lm-fs-body);
+  line-height: 1.5;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-planned__tag {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in oklab, var(--lm-warn) 45%, transparent);
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: var(--lm-track-tag);
+  text-transform: uppercase;
+  color: var(--lm-warn);
+}
+
+/* ---------- layers ---------- */
+
+[data-lumen] .lm-canvas[data-focusing] > .lm-panel:not([data-focus]) {
+  opacity: 0.12;
+  transform: scale(0.985);
+  pointer-events: none;
+}
+
+/* L1: the panel takes the stage (its containing block is the stage's body, so a scrolled grid never
+ * moves it); the column beside it explains the figure. */
+[data-lumen] .lm-panel[data-focus] {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-focus);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--lm-focus-bg);
+  border-color: var(--lm-line2);
+  box-shadow: var(--lm-shadow-focus);
+  cursor: auto;
+}
+
+[data-lumen] .lm-panel[data-focus][data-column] {
+  grid-template-columns: minmax(0, 1fr) var(--lm-column);
+}
+
+[data-lumen] .lm-panel[data-focus] > .lm-ph {
+  grid-column: 1 / -1;
+  min-block-size: 50px;
+  padding: 14px 22px 4px;
+}
+
+[data-lumen] .lm-panel[data-focus] > .lm-pb {
+  grid-column: 1;
+  grid-row: 2;
+  padding: 14px 24px 20px;
+}
+
+[data-lumen] .lm-panel:not([data-focus]):not([data-state="pending"]):not([data-state="loading"]) {
+  cursor: pointer;
+}
+
+[data-lumen] .lm-pm {
+  display: flex;
+  flex-direction: column;
+  grid-column: 2;
+  grid-row: 2;
+  gap: 16px;
+  min-block-size: 0;
+  overflow: auto;
+  padding: 14px 24px 22px;
+  border-inline-start: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-pm:not([data-drilled]) {
+  mask-image: linear-gradient(180deg, var(--lm-mask) calc(100% - 22px), transparent);
+}
+
+[data-lumen] .lm-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-inline-size: 0;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-crumbs button {
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-crumbs button:hover {
+  color: var(--lm-a1);
+}
+
+[data-lumen] .lm-crumbs b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  color: var(--lm-ink);
+}
+
+/* A chevron towards the reading direction: the glyph mirrors itself under Arabic. */
+[data-lumen] .lm-chev {
+  font-style: normal;
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .lm-chev::before {
+  content: "›";
+  font: 400 var(--lm-fs-lead) / 1 var(--lm-sans);
+}
+
+[data-lumen] .lm-lb .lm-chev::before {
+  content: "‹";
+}
+
+[data-lumen] .lm-l2 {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: lm-materialize 0.4s var(--lm-ease);
+}
+
+[data-lumen] .lm-l2 > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+[data-lumen] .lm-l2 > header b {
+  font-weight: 500;
+  font-size: var(--lm-fs-lead);
+}
+
+[data-lumen] .lm-lb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 9px;
+  border: 1px solid var(--lm-line2);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-lb:hover {
+  color: var(--lm-ink);
+  border-color: var(--lm-line3);
+}
+
+/* The shared words of a column (L1) and a record (L2), so every project's detail reads alike. */
+[data-lumen] :is(.lm-pm, .lm-l2) h5 {
+  margin: 0 0 8px;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] :is(.lm-pm, .lm-l2) p {
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.55;
+  color: var(--lm-ink2);
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-pm .lm-lead {
+  font-size: var(--lm-fs-lead);
+  line-height: 1.45;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-from {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--lm-fs-label);
+  line-height: 1.4;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-from::before {
+  content: "";
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--lm-good);
+}
+
+[data-lumen] .lm-rows {
+  display: grid;
+  gap: 5px;
+}
+
+[data-lumen] .lm-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  inline-size: 100%;
+  padding: 9px 12px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid transparent;
+  background: var(--lm-wash);
+  font-size: var(--lm-fs-body);
+  line-height: 1.4;
+  text-align: start;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-row b {
+  font-weight: 500;
+  color: var(--lm-ink);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-row small {
+  display: block;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] button.lm-row:hover {
+  border-color: color-mix(in oklab, var(--lm-a1) 40%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 6%, transparent);
+}
+
+[data-lumen] .lm-records {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+[data-lumen] .lm-fields {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--lm-line);
+  background: var(--lm-record-bg);
+  font: 400 var(--lm-fs-meta) / 1.6 var(--lm-mono);
+}
+
+[data-lumen] .lm-fields > div {
+  display: contents;
+}
+
+[data-lumen] .lm-fields dt {
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-fields dd {
+  margin: 0;
+  color: var(--lm-ink2);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* ---------- blueprint mode: how each panel was put together ---------- */
+
+[data-lumen][data-blueprint] .lm-panel:not([data-state="pending"]):not([data-state="loading"]) {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 23px, var(--lm-bp-grid) 23px 24px),
+    repeating-linear-gradient(90deg, transparent 0 23px, var(--lm-bp-grid) 23px 24px),
+    var(--lm-bp-bg);
+  border: 1px solid var(--lm-bp-line);
+}
+
+[data-lumen][data-blueprint] .lm-panel:has(> .lm-bp) > :is(.lm-ph, .lm-pb) {
+  opacity: 0.16;
+  filter: grayscale(1);
+}
+
+[data-lumen] .lm-bp {
+  position: absolute;
+  inset: 12px;
+  z-index: var(--lm-z-bp);
+  overflow: auto;
+  font: 400 var(--lm-fs-label) / 1.55 var(--lm-mono);
+  color: var(--lm-bp-ink);
+  animation: lm-materialize 0.5s var(--lm-ease);
+}
+
+[data-lumen] .lm-bp b {
+  display: block;
+  margin-block-end: 4px;
+  font-weight: 500;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-bp-strong);
+}
+
+[data-lumen] .lm-bp__o {
+  display: inline-block;
+  margin-block-start: 6px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid currentColor;
+  font-size: var(--lm-fs-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+[data-lumen] .lm-bp__o[data-origin="composed"] {
+  color: var(--lm-bp-new);
+}
+
+[data-lumen] .lm-bp dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 6px 0 0;
+}
+
+[data-lumen] .lm-bp dt {
+  color: var(--lm-bp-key);
+}
+
+[data-lumen] .lm-bp dd {
+  margin: 0;
+  color: var(--lm-bp-val);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- pointing: Alt and click names a thing for the question ---------- */
+
+[data-lumen][data-pointing] .lm-stage [data-ref] {
+  cursor: crosshair;
+}
+
+[data-lumen][data-pointing] .lm-stage [data-ref]:hover {
+  outline: 1.5px dashed var(--lm-a1);
+  outline-offset: 3px;
+}
+
+/* ---------- Athena's lens: where her attention is ---------- */
+
+/* Placed by measured coordinates (attention.ts), so only its size and layer are set here. */
+[data-lumen] .lm-lens {
+  position: absolute;
+  z-index: var(--lm-z-lens);
+  inline-size: 0;
+  block-size: 0;
+  pointer-events: none;
+  transition: opacity 0.5s;
+}
+
+[data-lumen] .lm-lens[data-rest] {
+  opacity: 0;
+}
+
+[data-lumen] .lm-lens__core {
+  position: absolute;
+  inset-inline-start: -7px;
+  inset-block-start: -7px;
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  background: var(--lm-lens-core);
+  box-shadow:
+    0 0 0 3px color-mix(in oklab, var(--lm-a1) 60%, transparent),
+    0 0 24px 6px var(--lm-a1),
+    0 0 80px 20px color-mix(in oklab, var(--lm-a1) 35%, transparent);
+}
+
+[data-lumen] .lm-lens__halo {
+  position: absolute;
+  inset-inline-start: -34px;
+  inset-block-start: -34px;
+  inline-size: 68px;
+  block-size: 68px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in oklab, var(--lm-a1) 45%, transparent);
+  animation: lm-breathe 2.4s ease-in-out infinite;
+}
+
+[data-lumen] .lm-lens__halo + .lm-lens__halo {
+  animation-delay: -1.2s;
+}
+
+@keyframes lm-breathe {
+  0% {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+[data-lumen] .lm-lens__trail {
+  position: absolute;
+  inset-inline-start: -3px;
+  inset-block-start: -3px;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--lm-a1);
+  opacity: 0.5;
+  filter: blur(2px);
+}
+
+[data-lumen] .lm-caption {
+  position: absolute;
+  inset-inline-start: 16px;
+  inset-block-start: 10px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  border-end-start-radius: 4px;
+  background: var(--lm-a1);
+  box-shadow: 0 6px 24px -6px var(--lm-a1);
+  font: 500 var(--lm-fs-label) / 1 var(--lm-sans);
+  white-space: nowrap;
+  color: var(--lm-on-a1);
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.35s var(--lm-ease),
+    transform 0.35s var(--lm-ease);
+}
+
+[data-lumen] .lm-caption:empty {
+  display: none;
+}
+
+[data-lumen] .lm-caption[data-on] {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- threads between a claim and its evidence ---------- */
+
+[data-lumen] .lm-threads {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-threads);
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-threads path {
+  fill: none;
+  stroke: url(#lm-thread);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px var(--lm-a1));
+}
+
+[data-lumen] .lm-threads path[data-kind="draw"] {
+  stroke-dasharray: var(--lm-len);
+  stroke-dashoffset: var(--lm-len);
+  animation: lm-draw 0.9s var(--lm-ease) forwards;
+}
+
+[data-lumen] .lm-threads path[data-kind="flow"] {
+  stroke-dasharray: 3 9;
+  opacity: 0.9;
+  animation: lm-flow 1.2s linear infinite;
+}
+
+[data-lumen] .lm-threads circle {
+  fill: var(--lm-a1);
+}
+
+@keyframes lm-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes lm-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-shimmer,
+  [data-lumen] .lm-panel[data-lit]::before,
+  [data-lumen] .lm-lens__halo,
+  [data-lumen] .lm-l2,
+  [data-lumen] .lm-bp,
+  [data-lumen] .lm-threads path {
+    animation: none;
+  }
+
+  [data-lumen] .lm-threads path[data-kind="draw"] {
+    stroke-dashoffset: 0;
+  }
+
+  [data-lumen] .lm-panel,
+  [data-lumen] .lm-px,
+  [data-lumen] .lm-lens,
+  [data-lumen] .lm-caption {
+    transition: none;
+  }
+}

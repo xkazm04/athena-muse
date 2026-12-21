@@ -57,11 +57,13 @@ function rawText(source: string, file = "x.tsx"): string[] {
 const files = walk(lumen).map((p) => ({ name: relative(lumen, p).split(sep).join("/"), src: readFileSync(p, "utf8") }));
 
 describe("Lumen's words go through t()", () => {
-  // Lumen's components arrive with the shell; each is read here as it lands.
-  if (files.length)
-    it.each(files.map((f) => [f.name, f.src] as const))("%s types no English into JSX", (_name, src) => {
-      expect(rawText(src)).toEqual([]);
-    });
+  it("reads the shell's components", () => {
+    expect(files.map((f) => f.name)).toEqual(expect.arrayContaining(["shell/Bar.tsx", "shell/Dock.tsx", "shell/Sheet.tsx", "shell/LumenShell.tsx"]));
+  });
+
+  it.each(files.map((f) => [f.name, f.src] as const))("%s types no English into JSX", (_name, src) => {
+    expect(rawText(src)).toEqual([]);
+  });
 
   it("catches text, shown attributes and strings in braces, and lets glyphs pass", () => {
     const src = `const A = () => (

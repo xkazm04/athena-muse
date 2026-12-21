@@ -112,9 +112,10 @@ function unmirrored(prop: string, value: string): boolean {
 }
 
 describe("Lumen's stylesheets", () => {
-  it("finds the theme's sheets", () => {
+  it("finds the theme's and the shell's sheets", () => {
     const names = files.map((f) => f.name);
-    for (const n of ["theme/tokens.css", "theme/palettes.css", "theme/fonts.css"]) expect(names).toContain(n);
+    for (const n of ["theme/tokens.css", "theme/palettes.css", "theme/fonts.css", "shell/frame.css", "shell/stage.css", "shell/dock.css", "shell/sheet.css"])
+      expect(names).toContain(n);
   });
 
   it.each(files.map((f) => [f.name, f.css] as const))("%s stills its motion under reduced motion", (_name, css) => {

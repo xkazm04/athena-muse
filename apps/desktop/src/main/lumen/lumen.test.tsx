@@ -1,51 +1,21 @@
+// The early preview over a mocked Relay (ADR 0085 retired its takeover of the window; the pages track
+// retires this folder). Its model and its scene are still tested here, rendered on their own.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import * as api from "../../lib/api";
-import type { EngineStatus } from "../../lib/contract";
-import * as daemon from "../../lib/daemon";
-import { DaemonError } from "../../lib/daemon";
-import { App } from "../App";
-import { SKIP_KEY } from "../onboarding/FirstRun";
-import { parseHash, toHash } from "../route";
-import { resetMain } from "../store";
+import Lumen from "./Lumen";
 import { draftReply, forecastFor, impacts, simulate } from "./relay";
 
-vi.mock("../../lib/api");
-vi.mock("../../lib/windows");
-vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
-vi.mock("../../lib/daemon", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../lib/daemon")>()),
-  getConnection: vi.fn(),
-  subscribe: vi.fn(),
-}));
-
-const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
-
-function serviceDown() {
-  vi.mocked(daemon.getConnection).mockRejectedValue(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));
-}
-
-function serviceUp() {
-  vi.mocked(daemon.getConnection).mockResolvedValue({ url: "http://127.0.0.1:1", token: "t" });
-  vi.mocked(api.engine).mockResolvedValue(engine);
-  vi.mocked(api.spaces).mockResolvedValue([]);
-  vi.mocked(api.activeSpace).mockResolvedValue({ space_id: "" });
-  vi.mocked(api.cards).mockResolvedValue([]);
-  vi.mocked(api.ledger).mockResolvedValue({ rows: [], totals: { calls: 0, cost_usd: 0, cost_estimated: true } });
-  vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
-  vi.mocked(api.conversation).mockResolvedValue([]);
-}
 
 /** Reduced motion: the stage plays its whole script at once and a hold signs on its first frame. */
 function stillMotion() {
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce"), media: q, addEventListener() {}, removeEventListener() {} }));
 }
 
-async function openAt(hash: string) {
-  window.location.hash = hash;
-  resetMain();
+const onExit = vi.fn();
+
+async function openPreview() {
   await act(async () => {
-    render(<App />);
+    render(<Lumen onExit={onExit} />);
   });
 }
 
@@ -54,7 +24,6 @@ const dial = () => document.querySelector(".lx-pv")?.textContent;
 
 beforeEach(() => {
   localStorage.clear();
-  localStorage.setItem(SKIP_KEY, "1");
 });
 
 afterEach(() => {
@@ -97,15 +66,9 @@ describe("Relay's model", () => {
   });
 });
 
-describe("the Lumen preview", () => {
-  it("has its own address", () => {
-    expect(parseHash("#lumen")).toEqual({ view: "lumen" });
-    expect(toHash({ view: "lumen" })).toBe("#lumen");
-  });
-
-  it("opens without the service, says it is simulated, and Skip lays the whole stage out", async () => {
-    serviceDown();
-    await openAt("#lumen");
+describe("the early Lumen preview", () => {
+  it("needs no service, says it is simulated, and Skip lays the whole stage out", async () => {
+    await openPreview();
     await question();
     expect(screen.getByText("Simulated")).toBeTruthy();
     expect(document.querySelectorAll('.lx-panel[data-state="pending"]').length).toBeGreaterThan(0);
@@ -122,8 +85,7 @@ describe("the Lumen preview", () => {
 
   it("re-forecasts when a lever is switched, and says by how much", async () => {
     stillMotion();
-    serviceDown();
-    await openAt("#lumen");
+    await openPreview();
     await screen.findByText(/As planned: 26% for 18 March/);
     const want = forecastFor({ descope: true });
     fireEvent.click(screen.getByRole("switch", { name: "Move conflict-resolution UI to 1.1" }));
@@ -134,8 +96,7 @@ describe("the Lumen preview", () => {
 
   it("sends nothing until the reply is held to sign, then gives a receipt", async () => {
     stillMotion();
-    serviceDown();
-    await openAt("#lumen");
+    await openPreview();
     await screen.findByText(/As planned/);
     fireEvent.click(screen.getByRole("button", { name: /Reply to Mara Okafor/ }));
     const hold = screen.getByRole("button", { name: "Hold to sign and send" });
@@ -145,17 +106,10 @@ describe("the Lumen preview", () => {
     expect(screen.getByText("Nothing waiting for you")).toBeTruthy();
   });
 
-  it("opens from the bar's Lumen button and leaves back to where it was", async () => {
-    serviceUp();
-    await openAt("#projects");
-    fireEvent.click(await screen.findByRole("button", { name: "Lumen" }));
+  it("leaves through its exit", async () => {
+    await openPreview();
     await question();
-    expect(window.location.hash).toBe("#lumen");
-
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Leave the Lumen preview" }));
-    });
-    expect(window.location.hash).toBe("#projects");
-    expect(screen.queryByRole("heading", { name: /Can we ship 1\.0/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Leave the Lumen preview" }));
+    expect(onExit).toHaveBeenCalled();
   });
 });

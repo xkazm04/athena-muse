@@ -1,0 +1,112 @@
+// The head above the panels: the kicker and the phase stepper on the first row, the question the stage
+// answers with its tools and sources on the second (the prototype's `.head`). Where the kicker cannot
+// hold all its items, whole items step aside from the end and the full line stays as its tooltip.
+
+import type { SpaceSummary } from "../../lib/contract";
+import { t, type MessageKey } from "../locale/t";
+import { useHead } from "./state";
+import type { Phase, StageStep } from "./types";
+
+export interface StepperProps {
+  /** A project's phases, or a stage's own steps (the setup's). */
+  steps: readonly StageStep[];
+  current: string | null;
+  label: string;
+  onStep: (id: string) => void;
+  /** The key that opens each step, shown in its tooltip (B, U, D). */
+  keys?: Record<string, string>;
+}
+
+export function Stepper({ steps, current, label, onStep, keys }: StepperProps) {
+  return (
+    <nav className="lm-stepper" aria-label={label}>
+      {steps.map((s, i) => {
+        const here = s.id === current;
+        const done = !!s.done && !here;
+        return (
+          <button
+            key={s.id}
+            type="button"
+            className="lm-step"
+            aria-current={here ? "step" : undefined}
+            data-done={done ? "" : undefined}
+            title={keys?.[s.id] ? t("stepper.key", { name: s.label, key: keys[s.id]! }) : s.label}
+            onClick={() => !here && onStep(s.id)}
+          >
+            <span className="lm-step__n" aria-hidden="true">
+              {done ? "✓" : String(i + 1)}
+            </span>
+            <span className="lm-step__l">
+              <b>{s.label}</b>
+              {s.sub ? <small>{s.sub}</small> : null}
+            </span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+const PHASE_LABEL: Record<Phase, MessageKey> = { build: "phase.build", use: "phase.use", develop: "phase.develop" };
+export const phaseLabel = (p: Phase) => t(PHASE_LABEL[p]);
+
+/** A project's three phases, bound to its own: an open project has been set up; delivered and closed are past Use. */
+export function projectSteps(project: SpaceSummary | null): StageStep[] {
+  const life = project?.phase ?? "active";
+  return [
+    { id: "build", label: t("phase.build"), sub: project ? t("phase.build.done") : t("phase.build.sub"), done: !!project },
+    { id: "use", label: t("phase.use"), sub: life === "active" ? t("phase.use.sub") : t("phase.use.done"), done: life !== "active" },
+    {
+      id: "develop",
+      label: t("phase.develop"),
+      sub: life === "closed" ? t("phase.develop.closed") : life === "delivered" ? t("phase.develop.delivered") : t("phase.develop.sub"),
+      done: life === "closed",
+    },
+  ];
+}
+
+/** Where a project opens when the address names no phase. */
+export function defaultPhase(project: SpaceSummary | null): Phase {
+  return project?.phase === "delivered" || project?.phase === "closed" ? "develop" : "use";
+}
+
+/** Sources beside the question; the rest are counted, so the question keeps its line. */
+const SOURCES_SHOWN = 3;
+
+export function Head({ stepper, fallback }: { stepper: StepperProps | null; fallback: { kicker: string[]; title: string } }) {
+  const spec = useHead((s) => s.spec);
+  const kicker = spec?.kicker ?? fallback.kicker;
+  const title = spec?.title ?? fallback.title;
+  const titleText = spec?.titleText ?? (typeof title === "string" ? title : undefined);
+  return (
+    <div className="lm-head">
+      <div className="lm-hrow">
+        <div className="lm-kicker" title={kicker.join(" · ")}>
+          {kicker.map((k, i) => (
+            <span key={i}>{i === 0 ? <b>{k}</b> : k}</span>
+          ))}
+        </div>
+        {stepper ? <Stepper {...stepper} /> : null}
+      </div>
+      <h1 className="lm-title" title={titleText}>
+        {title}
+      </h1>
+      {spec?.tools ? <div className="lm-tools">{spec.tools}</div> : null}
+      {spec?.sources?.length ? (
+        <div className="lm-sources">
+          {spec.sources.slice(0, SOURCES_SHOWN).map((s) => (
+            <span key={s.id} className="lm-src" data-s={s.state} title={s.meta}>
+              <i aria-hidden="true" />
+              {s.label}
+            </span>
+          ))}
+          {spec.sources.length > SOURCES_SHOWN ? (
+            <span className="lm-src lm-src--more" title={spec.sources.slice(SOURCES_SHOWN).map((s) => s.label).join(", ")}>
+              {t("head.sources.more", { n: spec.sources.length - SOURCES_SHOWN })}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

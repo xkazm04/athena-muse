@@ -1,0 +1,345 @@
+// The bar: the brand and her seal; the person's projects, the open one named; her island when replies
+// stand in the header; and the chips: Simulated whenever the engine is scripted, Setup, Blueprint,
+// Replies, Look (only while the setup is on the stage, as in the prototype) and the pages the older
+// shell still holds, until the pages track gives them a home.
+
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import type { SpaceSummary } from "../../lib/contract";
+import { lumenRoute, type Route } from "../../main/route";
+import { useMain } from "../../main/store";
+import { t, useLocale, type MessageKey } from "../locale/t";
+import { REPLY_PLACEMENTS, useLocalPrefs, type ReplyPlacement } from "../prefs";
+import { PALETTES, PALETTE_INFO, type Palette } from "../theme/palette";
+import { Icon, Seal, type SealState } from "./parts";
+import { closePop, setBlueprint, togglePop, useLayers, usePop, type PopName } from "./state";
+import type { StageKey } from "./types";
+import { Island } from "./Voice";
+
+/** How many projects stand in the rail before the rest go to "More". */
+export const RAIL_MAX = 5;
+
+const REPLY_WORDS: Record<ReplyPlacement, [MessageKey, MessageKey]> = {
+  float: ["replies.float", "replies.float.sub"],
+  header: ["replies.header", "replies.header.sub"],
+  corner: ["replies.corner", "replies.corner.sub"],
+};
+
+export interface BarProps {
+  project: SpaceSummary | null;
+  stage: StageKey;
+  reply: ReplyPlacement;
+  palette: Palette;
+  seal: SealState;
+  /** What the Blueprint chip does on this stage. */
+  blueprint: "panels" | "key" | "none";
+  onBlueprintKey: () => void;
+}
+
+export function Bar({ project, stage, reply, palette, seal, blueprint, onBlueprintKey }: BarProps) {
+  const engine = useMain((s) => s.engine);
+  const navigate = useMain((s) => s.navigate);
+  const bpOn = useLayers((s) => s.blueprint);
+  const setup = stage === "setup";
+  const bpDisabled = blueprint === "none";
+
+  return (
+    <header className="lm-bar" data-lm-bar="">
+      <a className="lm-brand" href="#home" title={t("brand.home")}>
+        <Seal state={seal} />
+        <span>{t("brand.name")}</span>
+      </a>
+      <Projects project={project} />
+      {reply === "header" ? <Island /> : <span className="lm-bar__gap" />}
+      <div className="lm-status">
+        {engine?.simulated ? (
+          <span className="lm-chip" title={t("chip.simulated.title")}>
+            <span className="lm-dot" aria-hidden="true" />
+            {t("chip.simulated")}
+          </span>
+        ) : null}
+        <button
+          type="button"
+          className="lm-chip lm-chip--setup"
+          aria-pressed={setup}
+          title={t("chip.setup.title")}
+          onClick={() => !setup && navigate({ view: "setup", step: null })}
+        >
+          {Icon.gear}
+          <span>{t("chip.setup")}</span>
+        </button>
+        <button
+          type="button"
+          className="lm-chip lm-chip--bp"
+          aria-pressed={blueprint === "panels" ? bpOn : false}
+          disabled={bpDisabled}
+          title={bpDisabled ? t("chip.blueprint.none") : blueprint === "key" ? t("chip.blueprint.key") : t("chip.blueprint.title")}
+          onClick={() => (blueprint === "panels" ? setBlueprint(!bpOn) : onBlueprintKey())}
+        >
+          {Icon.layers}
+          <span>{t("chip.blueprint")}</span>
+        </button>
+        <Replies reply={reply} />
+        {setup ? <Look palette={palette} /> : null}
+        <Pages project={project} />
+        <Clock />
+      </div>
+    </header>
+  );
+}
+
+function Projects({ project }: { project: SpaceSummary | null }) {
+  const spaces = useMain((s) => s.spaces);
+  const navigate = useMain((s) => s.navigate);
+  const setActive = useMain((s) => s.setActive);
+  const open = usePop((s) => s.open === "projects");
+  const openId = project?.id ?? null;
+  // The open project always stands in the rail; the others fill it in their order, the rest go to More.
+  const rest = spaces.filter((s) => s.id !== openId);
+  const shown = [...(project ? [project] : []), ...rest].slice(0, RAIL_MAX);
+  const order = spaces.filter((s) => shown.includes(s));
+  const more = spaces.filter((s) => !shown.includes(s));
+  // The other projects' names step aside only when the rail would not fit whole (their dots stay).
+  const nav = useRef<HTMLElement>(null);
+  const rail = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
+  const fitKey = order.map((s) => s.id).join(",") + (openId ?? "");
+  useLayoutEffect(() => {
+    const [n, r] = [nav.current, rail.current];
+    if (!n || !r || typeof ResizeObserver === "undefined") return;
+    const fit = () => {
+      r.removeAttribute("data-compact");
+      const over = r.scrollWidth > n.clientWidth + 1;
+      if (over) r.setAttribute("data-compact", "");
+      setCompact(over);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(n);
+    return () => ro.disconnect();
+  }, [fitKey]);
+  const go = (s: SpaceSummary) => {
+    closePop();
+    if (s.id === openId) return;
+    navigate(lumenRoute(s.id));
+    void setActive(s.id);
+  };
+  return (
+    <nav ref={nav} className="lm-projects" aria-label={t("bar.projects")}>
+      <div ref={rail} className="lm-rail" data-compact={compact ? "" : undefined}>
+        {order.map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            className="lm-proj"
+            aria-current={s.id === openId ? "page" : undefined}
+            title={s.brief ? `${s.name} · ${s.brief}` : s.name}
+            aria-label={s.name}
+            data-hue=""
+            style={{ "--lm-hue": s.hue } as CSSProperties}
+            onClick={() => go(s)}
+          >
+            <i aria-hidden="true" />
+            <span className="lm-proj__nm">{s.name}</span>
+            {s.id === openId && s.phase ? <span className="lm-proj__rl">{t(s.phase === "closed" ? "project.closed" : "project.delivered")}</span> : null}
+          </button>
+        ))}
+        {more.length ? (
+          <span className="lm-popwrap">
+            <button type="button" className="lm-proj lm-proj--more" aria-expanded={open} onClick={() => togglePop("projects")}>
+              {t("bar.more", { n: more.length })}
+            </button>
+            {open ? (
+              <Pop name="projects" label={t("bar.more.label")}>
+                {more.map((s) => (
+                  <button key={s.id} type="button" className="lm-popitem" data-hue="" style={{ "--lm-hue": s.hue } as CSSProperties} onClick={() => go(s)}>
+                    <i aria-hidden="true" />
+                    <b>{s.name}</b>
+                    {s.brief ? <small>{s.brief}</small> : null}
+                  </button>
+                ))}
+              </Pop>
+            ) : null}
+          </span>
+        ) : null}
+        {!spaces.length ? <span className="lm-rail__none">{t("bar.noProjects")}</span> : null}
+      </div>
+    </nav>
+  );
+}
+
+/** A popover under its chip; Escape and a click elsewhere close it (keys.ts, LumenShell). */
+function Pop({ name, label, children }: { name: PopName; label: string; children: ReactNode }) {
+  return (
+    <div className="lm-pop" role="dialog" aria-label={label} data-lm-pop={name}>
+      <div className="lm-pop__head">
+        <h4>{label}</h4>
+        <button type="button" className="lm-x" aria-label={t("pop.close")} onClick={closePop}>
+          {Icon.x}
+        </button>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Replies({ reply }: { reply: ReplyPlacement }) {
+  const open = usePop((s) => s.open === "replies");
+  const set = useLocalPrefs((s) => s.set);
+  const [name] = REPLY_WORDS[reply];
+  return (
+    <span className="lm-popwrap">
+      <button
+        type="button"
+        className="lm-chip lm-chip--reply"
+        aria-expanded={open}
+        aria-label={t("chip.replies.label", { name: t(name) })}
+        title={t("chip.replies.title", { name: t(name) })}
+        onClick={() => togglePop("replies")}
+      >
+        {Icon.reply}
+        <b>{t(name)}</b>
+      </button>
+      {open ? (
+        <Pop name="replies" label={t("replies.head")}>
+          <p className="lm-pop__sub">{t("replies.sub")}</p>
+          {REPLY_PLACEMENTS.map((v) => (
+            <button
+              key={v}
+              type="button"
+              className="lm-opt"
+              aria-pressed={v === reply}
+              onClick={() => {
+                set("reply", v);
+                closePop();
+              }}
+            >
+              <span className="lm-ri" data-v={v} aria-hidden="true">
+                <i />
+              </span>
+              <span>
+                <b>{t(REPLY_WORDS[v][0])}</b>
+                <small>{t(REPLY_WORDS[v][1])}</small>
+              </span>
+            </button>
+          ))}
+        </Pop>
+      ) : null}
+    </span>
+  );
+}
+
+function Look({ palette }: { palette: Palette }) {
+  const open = usePop((s) => s.open === "look");
+  const set = useLocalPrefs((s) => s.set);
+  return (
+    <span className="lm-popwrap">
+      <button
+        type="button"
+        className="lm-chip lm-chip--look"
+        aria-expanded={open}
+        aria-label={t("chip.look.label", { name: t(PALETTE_INFO[palette].name) })}
+        title={t("chip.look.title", { name: t(PALETTE_INFO[palette].name) })}
+        onClick={() => togglePop("look")}
+      >
+        <span className="lm-sw" data-v={palette} aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <b>{t(PALETTE_INFO[palette].name)}</b>
+      </button>
+      {open ? (
+        <Pop name="look" label={t("look.head")}>
+          <p className="lm-pop__sub">{t("look.sub")}</p>
+          {PALETTES.map((v) => (
+            <button
+              key={v}
+              type="button"
+              className="lm-opt"
+              aria-pressed={v === palette}
+              onClick={() => {
+                set("palette", v);
+                closePop();
+              }}
+            >
+              <span className="lm-lki" data-v={v} aria-hidden="true">
+                <i />
+                <i />
+              </span>
+              <span>
+                <b>
+                  {t(PALETTE_INFO[v].name)}
+                  {PALETTE_INFO[v].native ? (
+                    <span className="lm-native" lang="ar" dir="rtl">
+                      {PALETTE_INFO[v].native}
+                    </span>
+                  ) : null}
+                </b>
+                <small>{t(PALETTE_INFO[v].sub)}</small>
+              </span>
+            </button>
+          ))}
+        </Pop>
+      ) : null}
+    </span>
+  );
+}
+
+/** The pages the older shell holds, reachable from here until each has a home in Lumen. */
+function Pages({ project }: { project: SpaceSummary | null }) {
+  const open = usePop((s) => s.open === "pages");
+  const navigate = useMain((s) => s.navigate);
+  const pages: [MessageKey, Route][] = [
+    ["pages.home", { view: "home" }],
+    ["pages.projects", { view: "projects" }],
+    ...(project ? [["pages.classic", { view: "project", id: project.id }] as [MessageKey, Route]] : []),
+    ["pages.chores", { view: "chores" }],
+    ["pages.twins", { view: "twins" }],
+    ["pages.book", { view: "athena" }],
+    ["pages.devices", { view: "settings", item: "devices" }],
+    ["pages.settings", { view: "settings", item: null }],
+  ];
+  return (
+    <span className="lm-popwrap">
+      <button type="button" className="lm-chip lm-chip--pages" aria-expanded={open} title={t("chip.pages.title")} onClick={() => togglePop("pages")}>
+        {Icon.pages}
+        <span>{t("chip.pages")}</span>
+      </button>
+      {open ? (
+        <Pop name="pages" label={t("pages.head")}>
+          <p className="lm-pop__sub">{t("pages.sub")}</p>
+          {pages.map(([key, route]) => (
+            <button
+              key={key}
+              type="button"
+              className="lm-popitem"
+              onClick={() => {
+                closePop();
+                navigate(route);
+              }}
+            >
+              <b>{t(key)}</b>
+            </button>
+          ))}
+        </Pop>
+      ) : null}
+    </span>
+  );
+}
+
+/** Today and the time, in the reader's locale; it gives way first when the bar is narrow. */
+function Clock() {
+  const locale = useLocale();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 15_000);
+    return () => clearInterval(id);
+  }, []);
+  const day = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" }).format(now);
+  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(now);
+  return (
+    <span className="lm-clock" aria-hidden="true">
+      {t("bar.clock", { day, time })}
+    </span>
+  );
+}

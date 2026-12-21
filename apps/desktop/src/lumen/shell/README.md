@@ -1,0 +1,132 @@
+# The Lumen shell - what wave 1 builds on
+
+Lumen is the main window's view of a project once the app has booted (ADR 0085). The shell owns the
+frame: the bar, the stage's head and panel grid, the dock, Athena's voice in its three places, the lens
+and threads, the signature sheet, the keyboard and the routes. A track owns a **stage**: the setup, a
+project's build-up, its Use workspace or Develop. The design is the prototype in
+`docs/concepts/next-gen-ui/` (`DESIGN.md`, `lumen/`); the port plan is `PORT.md` beside it.
+
+## Where things are
+
+| Path | What it holds |
+| --- | --- |
+| `src/lumen/stages.tsx` | Who draws each stage. Replace your line with your owner here. |
+| `shell/types.ts` | The public types: `PanelDef`, `StageOwner`, `StageProps`, `SignItem`, `BlockRenderer`, `Prompt`, ... |
+| `shell/api.ts` | `useLumen()` and the stage hooks (`useStageHead`, `usePrompts`, `useAskHandler`, `useKeyHandler`, `useBackHandler`). |
+| `shell/registry.ts` | `registerStage(owner)`, `registerBlock(kind, renderer)`; each returns an undo. |
+| `shell/Panel.tsx` | `PanelGrid` and `Panel`: a panel in every state and layer. |
+| `shell/Head.tsx` | `Stepper`, `projectSteps`, `defaultPhase`, `phaseLabel`. |
+| `shell/Voice.tsx`, `shell/words.ts` | Her voice: `say()`, the three placements, `VoiceSlot`. |
+| `shell/attention.ts` | `look()`, `rest()`, `thread()`, `clearThreads()`. |
+| `shell/state.ts` | Layers, the sheet, pointing, popovers (zustand stores). |
+| `shell/turn.ts` | `runTurn(text, spaceId)`: a question streamed from `/run` into her voice; `useTurn` keeps the blocks and memories a turn showed. |
+| `shell/parts.tsx` | `Seal`, `Icon`, `HoldButton`. |
+| `src/lumen/locale/` | `t(key, vars)`, the English catalog `en.ts`, `applyLocale`. |
+| `src/lumen/prefs.ts` | Palette, locale and reply placement, read through an adapter until the contract carries them. |
+| `src/lumen/theme/` | Tokens, the three palettes, the fonts. |
+
+## A stage
+
+```tsx
+import { registerStage } from "./shell/registry";
+import type { StageProps } from "./shell/types";
+
+function SetupStage({ step }: StageProps) { /* ... */ }
+
+registerStage({
+  key: "setup",               // "build" | "use" | "develop" | "setup"
+  Component: SetupStage,
+  steps: () => [{ id: "engine", label: t("setup.engine"), sub: t("setup.required") }, /* ... */],
+  palette: true,              // wears the chosen palette (only the setup does; projects keep Lumen)
+  blueprint: "key",           // the Blueprint chip: "panels" toggles each panel's blueprint, "key" hands B to you, "none" disables it
+  whole: false,               // true: you draw the whole stage, head and stepper included (export Stepper from Head.tsx)
+});
+```
+
+`StageProps` is `{ project, phase, step }`: the open project (`SpaceSummary`, null on the setup), its
+phase, and the setup's step from `#setup/<step>`. The shell re-renders your stage on every route change
+and resets the layers, threads, lens and any running turn when the stage or project changes.
+
+Inside a stage:
+
+```tsx
+const lm = useLumen();
+// the frame: lm.project, lm.phase, lm.stage, lm.step, lm.palette, lm.chosenPalette, lm.locale, lm.reply
+useStageHead({ kicker: [project.name, phaseLabel("use")], title: question, tools: <.../>, sources });
+usePrompts([{ label: t("my.prompt"), run: () => doIt() }]);   // replaces the dock's suggestions
+useAskHandler(async (text, refs) => false);                     // true: you answered it; false: her turn runs
+useKeyHandler((e) => false);                                    // gets keys before B/U/D and /
+useBackHandler((panelId) => false);                             // your own layer inside a focused panel
+await lm.say(t("setup.hello"));                                 // her words, typed, in the chosen placement
+await lm.look(el, t("caption"), { clear: panelEl });            // the lens, its caption, keep the reply clear
+lm.thread(claimEl, evidenceEl, { flow: true });                 // a claim to its evidence
+lm.sign({ id, title, meta, checks, simulated: true, onSign: async () => t("done") }); // the trusted frame
+lm.go("develop"); lm.goSetup("tone");                           // the address
+```
+
+Every hook takes the latest function on each render; pass `null` to clear. `lm.stilled()` says whether
+calm or reduced motion is on: your own animation then lands at once (the shell's already do).
+
+## Panels
+
+```tsx
+<PanelGrid label={t("use.panels")} panels={[
+  { id: "forecast", title, sub, span: 4, state: "ready", body: <Figure/>, more: () => <Column/>, blueprint, pointAs: title },
+]} />
+```
+
+- **Grid.** Twelve columns at the window's own width; rows share the height until there are more than
+  fit, then the grid scrolls and fades at its foot. Under 1100 px of canvas a panel spans at least six.
+- **States.** `pending` and `loading` keep a dashed outline with `wait` words. `empty` shows `empty` and
+  any `body` under it (an action). `error` shows `problem` with a Try again when `retry` is given.
+  `partial` shows `body` and says what is missing (`partial`). `ready` shows `body`.
+- **Layers.** L0 is the grid. L1: the expand button or a click on the panel's background; the others step
+  back, the breadcrumb reads "Overview › Title", and `more()` fills the column. L2: `drill(title, body)`
+  opens a record card in that column. Escape steps back one layer; so does the breadcrumb.
+- A panel has `data-lm-panel={id}`; `look()` lights the panel around its target (`data-lit`).
+
+## Her replies
+
+Three placements behind the Replies chip (`lm.reply`): `float` (default) a bubble beside what she looks
+at, clear of the lens and of `clear`, folding to one line when idle and at once when a layer or the sheet
+opens; `header` an island in the bar; `corner` three lines in the dock, the whole reply as a tooltip. A
+stage that asks puts `<VoiceSlot/>` at the top of its panel, and a floating reply stands there instead.
+
+## The trusted frame
+
+The sheet lists the project's waiting cards (`/cards`) and anything a stage holds with `sign()`. It says
+what was checked, says Simulated where the engine is scripted, and signs only on a full hold
+(`HoldButton`); a card is decided through `/decisions`. A twin's draft text is editable before signing.
+Its warm dark (`--lm-sig-*`) is the same in every palette.
+
+## Keys
+
+One owner (`keys.ts`): Escape closes the sheet, then a popover, then steps back a layer, then stops
+pointing; B, U and D step a project's phases; `/` focuses the question box; Alt held points (Alt and
+click on any `[data-ref]` adds it to the question). A stage's `useKeyHandler` sees keys first. A key
+typed in a field belongs to the field.
+
+## Use stage blocks
+
+Until the use track draws them, the shell's Use stage shows each report part as a labelled placeholder
+with its figure, and lists its records at L1. Register a renderer per kind to draw it:
+
+```tsx
+registerBlock("stat", { body: (block, value) => <Stat value={value}/>, more: (block, value) => <Why/>, sub: () => t("...") });
+```
+
+## Words, palettes, styles
+
+- Every shown word goes through `t()`; add keys to `locale/en.ts`. `gates/literals.test.ts` fails on
+  English typed into JSX under `src/lumen/`.
+- Style under `[data-lumen]` with logical properties only, type through `--lm-fs-*` (12 px floor),
+  colours through `--lm-*` tokens (literals only in `theme/palettes.css`), `z-index` through
+  `--lm-z-*`, keyframes named `lm-*`, and a reduced-motion block per sheet. `gates/sheets.test.ts`
+  holds every sheet under `src/lumen/` to this.
+- `[data-palette]` on the frame is `lumen`, `pearl` or `dune`; the sheet keeps its own dark in all three.
+
+## Waiting on the contract
+
+`prefs.ts` reads `look.palette`, `locale` and `reply` from the settings view once the contract carries
+them, and keeps each choice in this window's storage until then. `setPrefsPersist(fn)` is where the
+settings routes are wired in; it is a no-op today.

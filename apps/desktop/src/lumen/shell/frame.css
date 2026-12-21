@@ -1,0 +1,1070 @@
+/* Lumen's frame: the window laid out in rows (the bar, the stage, the dock), the atmosphere behind them,
+ * the bar with its projects and chips, the popovers under the chips, and the stage's head. Laid out with
+ * grids and container queries at the window's own size, never scaled (ADR 0088). Logical properties only,
+ * so the frame mirrors whole under Arabic (ADR 0087). Colours come from palettes.css. */
+
+[data-lumen] {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: var(--lm-bar) minmax(0, 1fr) var(--lm-dock);
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--lm-bg);
+  color: var(--lm-ink);
+  font: 400 var(--lm-fs-body) / 1.45 var(--lm-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+[data-lumen] *,
+[data-lumen] *::before,
+[data-lumen] *::after {
+  box-sizing: border-box;
+}
+
+/* The app's own button and field styles stay out of Lumen; :where keeps this reset below every rule here. */
+[data-lumen] :where(button) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+[data-lumen] :where(input, textarea) {
+  font: inherit;
+  color: inherit;
+}
+
+[data-lumen] :where(button:disabled) {
+  cursor: default;
+}
+
+[data-lumen] :focus-visible {
+  outline: 2px solid var(--lm-a1);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+[data-lumen] ::selection {
+  background: color-mix(in oklab, var(--lm-a1) 40%, transparent);
+}
+
+[data-lumen] [hidden] {
+  display: none !important;
+}
+
+[data-lumen] svg {
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- atmosphere ---------- */
+
+[data-lumen] .lm-atmo {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-aurora);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+[data-lumen] .lm-aurora {
+  position: absolute;
+  inset: -10%;
+  filter: blur(70px) saturate(1.15);
+  opacity: var(--lm-aurora-opacity);
+}
+
+[data-lumen] .lm-aurora i {
+  position: absolute;
+  border-radius: 50%;
+  mix-blend-mode: var(--lm-aurora-blend);
+  animation: lm-drift 38s ease-in-out infinite alternate;
+}
+
+[data-lumen] .lm-aurora i:nth-child(1) {
+  inline-size: 52%;
+  block-size: 58%;
+  inset-inline-start: -6%;
+  inset-block-start: -14%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--lm-a3) 85%, transparent), transparent);
+}
+
+[data-lumen] .lm-aurora i:nth-child(2) {
+  inline-size: 46%;
+  block-size: 52%;
+  inset-inline-end: -8%;
+  inset-block-start: -8%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--lm-a2) 32%, transparent), transparent);
+  animation-duration: 46s;
+  animation-delay: -12s;
+}
+
+[data-lumen] .lm-aurora i:nth-child(3) {
+  inline-size: 60%;
+  block-size: 50%;
+  inset-inline-start: 22%;
+  inset-block-end: -24%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--lm-a1) 18%, transparent), transparent);
+  animation-duration: 52s;
+  animation-delay: -20s;
+}
+
+@keyframes lm-drift {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(4%, 3%) scale(1.08);
+  }
+  100% {
+    transform: translate(-3%, 5%) scale(0.96);
+  }
+}
+
+[data-lumen] .lm-grid {
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+  background-image: radial-gradient(var(--lm-dots) 1px, transparent 1.2px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, var(--lm-mask) 30%, transparent 85%);
+}
+
+[data-lumen] .lm-vignette {
+  position: absolute;
+  inset: 0;
+  background: var(--lm-vignette);
+}
+
+[data-lumen] .lm-grain {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-grain);
+  pointer-events: none;
+  opacity: var(--lm-grain-opacity);
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+
+/* ---------- the bar ---------- */
+
+[data-lumen] .lm-bar {
+  position: relative;
+  z-index: var(--lm-z-bar);
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding-inline: var(--lm-gutter);
+  min-inline-size: 0;
+  container: lm-bar / inline-size;
+}
+
+[data-lumen] .lm-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 11px;
+  min-inline-size: 150px;
+  color: inherit;
+  text-decoration: none;
+  font: 600 var(--lm-fs-brand) / 1 var(--lm-brand);
+  letter-spacing: -0.01em;
+}
+
+[data-lumen] .lm-seal {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+}
+
+[data-lumen] .lm-seal[data-small] {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+[data-lumen] .lm-seal i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--lm-a1);
+  opacity: 0.9;
+}
+
+[data-lumen] .lm-seal i:nth-child(2) {
+  inset: 22%;
+  border-color: var(--lm-a2);
+  opacity: 0.8;
+}
+
+[data-lumen] .lm-seal i:nth-child(3) {
+  inset: 40%;
+  border: 0;
+  background: var(--lm-a1);
+  box-shadow: 0 0 12px var(--lm-a1);
+}
+
+[data-lumen] .lm-seal[data-state="working"] i:nth-child(1) {
+  border-style: dashed;
+  animation: lm-spin 4s linear infinite;
+}
+
+[data-lumen] .lm-seal[data-state="working"] i:nth-child(2) {
+  border-style: dotted;
+  animation: lm-spin 2.6s linear infinite reverse;
+}
+
+[data-lumen] .lm-seal[data-state="waiting"] i:nth-child(3) {
+  animation: lm-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes lm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes lm-pulse {
+  50% {
+    transform: scale(1.5);
+    opacity: 0.6;
+  }
+}
+
+[data-lumen] .lm-projects {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: center;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-rail {
+  display: flex;
+  gap: 2px;
+  min-inline-size: 0;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--lm-wash);
+  border: 1px solid var(--lm-line);
+  backdrop-filter: blur(12px);
+}
+
+[data-lumen] .lm-rail__none {
+  padding-inline: 14px;
+  align-self: center;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-proj {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  block-size: 36px;
+  padding-inline: 10px 14px;
+  border-radius: 999px;
+  color: var(--lm-ink3);
+  white-space: nowrap;
+  transition:
+    color 0.3s,
+    background 0.3s;
+}
+
+[data-lumen] .lm-proj > i {
+  flex: none;
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--lm-project, var(--lm-a1));
+  opacity: 0.7;
+}
+
+[data-lumen] .lm-proj__nm {
+  max-inline-size: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+}
+
+[data-lumen] .lm-proj[aria-current="page"] .lm-proj__nm {
+  max-inline-size: 30ch;
+}
+
+[data-lumen] .lm-proj__rl {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-proj:hover {
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-proj[aria-current="page"] {
+  color: var(--lm-ink);
+  background: var(--lm-raised);
+  box-shadow: inset 0 0 0 1px var(--lm-line2);
+}
+
+[data-lumen] .lm-proj[aria-current="page"] > i {
+  opacity: 1;
+  box-shadow: 0 0 10px var(--lm-project, var(--lm-a1));
+}
+
+[data-lumen] .lm-proj--more {
+  padding-inline: 12px;
+  font-size: var(--lm-fs-meta);
+}
+
+[data-lumen] .lm-bar__gap {
+  flex: 0 1 0;
+}
+
+[data-lumen] .lm-status {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-inline-size: 150px;
+}
+
+[data-lumen] .lm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  block-size: var(--lm-chip-h);
+  padding-inline: 12px;
+  border-radius: 999px;
+  border: 1px solid var(--lm-line);
+  background: var(--lm-wash);
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink2);
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-chip b {
+  font-weight: 500;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-chip svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+[data-lumen] .lm-chip .lm-dot {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--lm-warn);
+  box-shadow: 0 0 8px var(--lm-warn);
+}
+
+[data-lumen] .lm-chip--warn {
+  color: var(--lm-warn);
+  border-color: color-mix(in oklab, var(--lm-warn) 35%, transparent);
+}
+
+[data-lumen] button.lm-chip:hover {
+  border-color: var(--lm-line2);
+  color: var(--lm-ink);
+}
+
+[data-lumen] button.lm-chip[aria-pressed="true"],
+[data-lumen] button.lm-chip[aria-expanded="true"] {
+  color: var(--lm-a1);
+  border-color: color-mix(in oklab, var(--lm-a1) 45%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 8%, transparent);
+}
+
+[data-lumen] button.lm-chip:disabled {
+  opacity: 0.4;
+  border-color: var(--lm-line);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-sw {
+  display: inline-flex;
+  gap: 2px;
+}
+
+[data-lumen] .lm-sw i {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--lm-a1);
+}
+
+[data-lumen] .lm-sw i:nth-child(2) {
+  background: var(--lm-a2);
+}
+
+[data-lumen] .lm-sw i:nth-child(3) {
+  background: var(--lm-a3);
+}
+
+[data-lumen] .lm-clock {
+  padding-inline-start: 6px;
+  font: 400 var(--lm-fs-label) var(--lm-mono);
+  color: var(--lm-ink3);
+  white-space: nowrap;
+}
+
+/* The bar at the window's own width: the clock gives way first, then chip labels, then the other
+ * projects' names (their dots stay, each named in its tooltip), so nothing in it ever overlaps. */
+@container lm-bar (max-width: 1600px) {
+  [data-lumen] .lm-clock {
+    display: none;
+  }
+}
+
+@container lm-bar (max-width: 1440px) {
+  [data-lumen] :is(.lm-chip--setup, .lm-chip--bp, .lm-chip--pages) > span {
+    display: none;
+  }
+}
+
+@container lm-bar (max-width: 1340px) {
+  [data-lumen] .lm-brand {
+    min-inline-size: 0;
+  }
+}
+
+/* The other projects' names step aside, their dots staying, only when the rail would not fit (Bar.tsx). */
+[data-lumen] .lm-rail[data-compact] .lm-proj:not([aria-current="page"]) .lm-proj__nm {
+  display: none;
+}
+
+[data-lumen] .lm-rail[data-compact] .lm-proj:not([aria-current="page"]) {
+  padding-inline: 11px;
+}
+
+/* Replies in the header: the island takes the middle, the projects show as dots (the open one named),
+ * the chips as icons. */
+[data-lumen][data-reply="header"] .lm-projects {
+  flex: none;
+}
+
+[data-lumen][data-reply="header"] .lm-proj:not([aria-current="page"]) .lm-proj__nm,
+[data-lumen][data-reply="header"] .lm-proj__rl,
+[data-lumen][data-reply="header"] :is(.lm-chip--setup, .lm-chip--bp, .lm-chip--pages) > span,
+[data-lumen][data-reply="header"] .lm-clock {
+  display: none;
+}
+
+[data-lumen][data-reply="header"] .lm-proj {
+  padding-inline: 11px;
+}
+
+[data-lumen][data-reply="header"] .lm-brand {
+  min-inline-size: 0;
+}
+
+[data-lumen][data-reply="header"] .lm-status {
+  min-inline-size: 0;
+}
+
+/* ---------- popovers under the chips ---------- */
+
+[data-lumen] .lm-popwrap {
+  position: relative;
+  display: inline-flex;
+}
+
+[data-lumen] .lm-pop {
+  position: absolute;
+  inset-block-start: calc(100% + 10px);
+  inset-inline-end: 0;
+  z-index: var(--lm-z-pop);
+  display: grid;
+  gap: 4px;
+  inline-size: max-content;
+  min-inline-size: 260px;
+  max-inline-size: 360px;
+  padding: 14px 16px;
+  border-radius: var(--lm-r-md);
+  background: var(--lm-pop);
+  border: 1px solid var(--lm-line2);
+  backdrop-filter: blur(20px);
+  box-shadow: var(--lm-shadow-pop);
+  font-size: var(--lm-fs-ui);
+  white-space: normal;
+  animation: lm-materialize 0.4s var(--lm-ease);
+}
+
+[data-lumen] .lm-projects .lm-pop {
+  inset-inline: auto;
+  inset-inline-start: 0;
+}
+
+[data-lumen] .lm-pop__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-lumen] .lm-pop h4 {
+  flex: 1;
+  margin: 0;
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+}
+
+[data-lumen] .lm-pop__sub {
+  margin-block: 0 8px;
+  font-size: var(--lm-fs-label);
+  line-height: 1.4;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-x {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 7px;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-x svg {
+  inline-size: 13px;
+  block-size: 13px;
+  stroke-width: 2;
+}
+
+[data-lumen] .lm-x:hover {
+  color: var(--lm-ink);
+  background: var(--lm-hover);
+}
+
+[data-lumen] .lm-opt,
+[data-lumen] .lm-popitem {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  inline-size: 100%;
+  padding: 8px 10px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid transparent;
+  text-align: start;
+}
+
+[data-lumen] .lm-popitem {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 10px;
+}
+
+[data-lumen] .lm-popitem > i {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--lm-project, var(--lm-a1));
+}
+
+[data-lumen] .lm-popitem > b:first-child {
+  grid-column: 1 / -1;
+}
+
+[data-lumen] .lm-popitem small {
+  grid-column: 2;
+}
+
+[data-lumen] .lm-opt:hover,
+[data-lumen] .lm-popitem:hover {
+  background: var(--lm-wash);
+}
+
+[data-lumen] .lm-opt[aria-pressed="true"] {
+  background: color-mix(in oklab, var(--lm-a1) 9%, transparent);
+  border-color: color-mix(in oklab, var(--lm-a1) 35%, transparent);
+}
+
+[data-lumen] .lm-opt b,
+[data-lumen] .lm-popitem b {
+  display: block;
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+}
+
+[data-lumen] .lm-opt small,
+[data-lumen] .lm-popitem small {
+  display: block;
+  font-size: var(--lm-fs-label);
+  line-height: 1.35;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-native {
+  margin-inline-start: 8px;
+  font-family: var(--lm-arabic);
+  font-weight: 400;
+  color: var(--lm-ink3);
+}
+
+/* The Replies chip's pictures: where each placement puts her words. */
+[data-lumen] .lm-ri,
+[data-lumen] .lm-lki {
+  position: relative;
+  inline-size: 52px;
+  block-size: 34px;
+  border-radius: 6px;
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-wash);
+}
+
+[data-lumen] .lm-ri i {
+  position: absolute;
+  border-radius: 2px;
+  background: var(--lm-a1);
+  box-shadow: 0 0 6px -1px var(--lm-a1);
+}
+
+[data-lumen] .lm-ri[data-v="corner"] i {
+  inset-inline-start: 4px;
+  inset-block-end: 4px;
+  inline-size: 14px;
+  block-size: 4px;
+}
+
+[data-lumen] .lm-ri[data-v="header"] i {
+  inset-inline-start: 16px;
+  inset-block-start: 3px;
+  inline-size: 20px;
+  block-size: 4px;
+}
+
+[data-lumen] .lm-ri[data-v="float"] i {
+  inset-inline-start: 24px;
+  inset-block-start: 11px;
+  inline-size: 16px;
+  block-size: 9px;
+  border-radius: 3px;
+}
+
+[data-lumen] .lm-ri[data-v="float"]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 12px;
+  inset-block-start: 14px;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  border: 1px solid var(--lm-ink3);
+}
+
+/* The Look chip's pictures: each palette's ground and its two accents, read from that palette. */
+[data-lumen] .lm-lki {
+  overflow: hidden;
+}
+
+[data-lumen] .lm-lki[data-v="lumen"] {
+  background: linear-gradient(135deg, var(--lm-look-lumen-a), var(--lm-look-lumen-b));
+}
+
+[data-lumen] .lm-lki[data-v="pearl"] {
+  background: linear-gradient(135deg, var(--lm-look-pearl-a), var(--lm-look-pearl-b));
+}
+
+[data-lumen] .lm-lki[data-v="dune"] {
+  background: linear-gradient(135deg, var(--lm-look-dune-a), var(--lm-look-dune-b));
+}
+
+[data-lumen] .lm-lki i {
+  position: absolute;
+  inset-block-end: 5px;
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+}
+
+[data-lumen] .lm-lki i:nth-child(1) {
+  inset-inline-start: 6px;
+}
+
+[data-lumen] .lm-lki i:nth-child(2) {
+  inset-inline-start: 19px;
+}
+
+[data-lumen] .lm-lki[data-v="lumen"] i:nth-child(1) {
+  background: var(--lm-look-lumen-1);
+}
+
+[data-lumen] .lm-lki[data-v="lumen"] i:nth-child(2) {
+  background: var(--lm-look-lumen-2);
+}
+
+[data-lumen] .lm-lki[data-v="pearl"] i:nth-child(1) {
+  background: var(--lm-look-pearl-1);
+}
+
+[data-lumen] .lm-lki[data-v="pearl"] i:nth-child(2) {
+  background: var(--lm-look-pearl-2);
+}
+
+[data-lumen] .lm-lki[data-v="dune"] i:nth-child(1) {
+  background: var(--lm-look-dune-1);
+}
+
+[data-lumen] .lm-lki[data-v="dune"] i:nth-child(2) {
+  background: var(--lm-look-dune-2);
+}
+
+/* ---------- the stage and its head ---------- */
+
+[data-lumen] .lm-stage {
+  position: relative;
+  z-index: var(--lm-z-in);
+  display: grid;
+  grid-template-rows: var(--lm-head) minmax(0, 1fr);
+  min-block-size: 0;
+  min-inline-size: 0;
+  padding: 6px var(--lm-gutter) var(--lm-gap);
+}
+
+/* A stage that draws itself whole (the setup, a build-up) has no head from the shell. */
+[data-lumen] .lm-stage[data-whole] {
+  grid-template-rows: minmax(0, 1fr);
+}
+
+[data-lumen] .lm-stage__body {
+  position: relative;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-rows: 28px 1fr;
+  column-gap: 20px;
+  row-gap: 4px;
+  align-items: end;
+  min-inline-size: 0;
+  padding: 2px 2px 10px;
+}
+
+[data-lumen] .lm-hrow {
+  grid-area: 1 / 1 / 2 / 4;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-kicker {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 10px;
+  block-size: 16px;
+  min-inline-size: 0;
+  overflow: hidden;
+  font: 500 var(--lm-fs-label) / 16px var(--lm-mono);
+  letter-spacing: var(--lm-track-label);
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-kicker span {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+}
+
+[data-lumen] .lm-kicker span + span::before {
+  content: "";
+  inline-size: 3px;
+  block-size: 3px;
+  border-radius: 50%;
+  background: var(--lm-ink4);
+}
+
+[data-lumen] .lm-kicker b {
+  font-weight: 500;
+  color: var(--lm-a1);
+}
+
+[data-lumen] .lm-stepper {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  block-size: 28px;
+}
+
+[data-lumen] .lm-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  block-size: 28px;
+  padding-inline: 4px 11px;
+  border-radius: 999px;
+  color: var(--lm-ink3);
+  white-space: nowrap;
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+
+[data-lumen] .lm-step + .lm-step::before {
+  content: "";
+  position: absolute;
+  inset-inline-end: calc(100% + 2px);
+  inset-block-start: 50%;
+  inline-size: 10px;
+  block-size: 1px;
+  background: var(--lm-line3);
+}
+
+[data-lumen] .lm-step__n {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--lm-line2);
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  color: var(--lm-ink3);
+  transition: all 0.3s;
+}
+
+[data-lumen] .lm-step__l {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+[data-lumen] .lm-step b {
+  font-weight: 500;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-step small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .lm-step[aria-current="step"] {
+  background: var(--lm-raised);
+  box-shadow: inset 0 0 0 1px var(--lm-line2);
+}
+
+[data-lumen] .lm-step[aria-current="step"] .lm-step__n {
+  background: var(--lm-a1);
+  border-color: transparent;
+  color: var(--lm-on-a1);
+  box-shadow: 0 0 12px -2px var(--lm-a1);
+}
+
+[data-lumen] .lm-step[aria-current="step"] b {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-step[aria-current="step"] small {
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-step[data-done] .lm-step__n {
+  border-color: color-mix(in oklab, var(--lm-good) 55%, transparent);
+  color: var(--lm-good);
+}
+
+[data-lumen] .lm-step:not([aria-current="step"]):hover b {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-title {
+  grid-area: 2 / 1 / 3 / 2;
+  min-inline-size: 0;
+  margin: 0;
+  overflow: hidden;
+  font: var(--lm-heading-weight) var(--lm-fs-title) / 1.06 var(--lm-heading);
+  letter-spacing: var(--lm-heading-tracking);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-title em {
+  font-style: normal;
+  background: linear-gradient(90deg, var(--lm-a1), var(--lm-a2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+[data-lumen] .lm-tools {
+  grid-area: 2 / 2 / 3 / 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-lumen] .lm-sources {
+  grid-area: 2 / 3 / 3 / 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+[data-lumen] .lm-src {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 7px;
+  block-size: var(--lm-chip-h);
+  padding-inline: 9px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--lm-line);
+  background: var(--lm-wash);
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+  white-space: nowrap;
+  transition: all 0.4s var(--lm-ease);
+}
+
+[data-lumen] .lm-src i {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--lm-ink4);
+  transition: all 0.4s;
+}
+
+[data-lumen] .lm-src[data-s="reading"] {
+  color: var(--lm-ink);
+  border-color: color-mix(in oklab, var(--lm-a1) 50%, transparent);
+  box-shadow: 0 0 18px -4px var(--lm-a1);
+}
+
+[data-lumen] .lm-src[data-s="reading"] i {
+  background: var(--lm-a1);
+  animation: lm-ping 1s infinite;
+}
+
+[data-lumen] .lm-src[data-s="done"] {
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-src[data-s="done"] i {
+  background: var(--lm-good);
+}
+
+@keyframes lm-ping {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--lm-a1) 70%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+
+@keyframes lm-materialize {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
+/* Lumen's buttons and links, shared by every stage. */
+[data-lumen] .lm-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  block-size: 34px;
+  padding-inline: 14px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-wash);
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink);
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+[data-lumen] .lm-btn:hover:not(:disabled) {
+  background: var(--lm-raised);
+  border-color: var(--lm-line3);
+}
+
+[data-lumen] .lm-btn:disabled {
+  opacity: 0.55;
+}
+
+[data-lumen] .lm-link {
+  margin-inline-start: 8px;
+  padding-inline: 4px;
+  border-radius: 6px;
+  color: var(--lm-a1);
+  font-size: var(--lm-fs-meta);
+}
+
+[data-lumen] .lm-link:hover {
+  background: var(--lm-hover);
+}
+
+/* Scrollbars in the frame's colours. */
+[data-lumen] ::-webkit-scrollbar {
+  inline-size: 10px;
+  block-size: 10px;
+}
+
+[data-lumen] ::-webkit-scrollbar-track,
+[data-lumen] ::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+[data-lumen] ::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: var(--lm-scroll) padding-box;
+}
+
+[data-lumen] ::-webkit-scrollbar-thumb:hover {
+  background-color: var(--lm-scroll-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-aurora i,
+  [data-lumen] .lm-seal i,
+  [data-lumen] .lm-src i,
+  [data-lumen] .lm-pop {
+    animation: none;
+  }
+
+  [data-lumen] .lm-proj,
+  [data-lumen] .lm-step,
+  [data-lumen] .lm-step__n,
+  [data-lumen] .lm-src,
+  [data-lumen] .lm-btn {
+    transition: none;
+  }
+}

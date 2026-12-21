@@ -2,6 +2,7 @@
 // A leading slash is accepted (`#/chores`) and written without one, like every other route.
 
 import { CORE, CORE_ITEM } from "../lib/contract";
+import type { Phase } from "../lumen/shell/types";
 
 export type Route =
   /** The surface (ADR 0016): her seal, her state, the ask, and a tile per depth. The default landing. */
@@ -29,8 +30,14 @@ export type Route =
   | { view: "twin_draft"; id: string; draft: string }
   /** Settings (ADR 0012): the overview (`null`), or one setting's level by name (`#settings/look`). */
   | { view: "settings"; item: string | null }
-  /** The Lumen preview (docs/concepts/next-gen-ui): the next design over one mocked project, full window. */
-  | { view: "lumen" };
+  /** Lumen (ADR 0085): a project on the stage, `#p/<id>/<phase>`; `#lumen` (no id) opens the active project.
+   *  A null phase follows the project's own (delivered and closed open in Develop). */
+  | { view: "lumen"; id: string | null; phase: Phase | null }
+  /** Lumen's first-run setup, `#setup/<step>` (engine, tone, twin, ready); the setup track draws it. */
+  | { view: "setup"; step: string | null };
+
+const LUMEN_PHASES: readonly string[] = ["build", "use", "develop"];
+const isPhase = (v: string | undefined): v is Phase => v !== undefined && LUMEN_PHASES.includes(v);
 
 /** `id` is a space id or CORE (""). */
 export function parseHash(hash: string): Route {
@@ -41,7 +48,9 @@ export function parseHash(hash: string): Route {
   if (parts[0] === "stage") return { view: "stage", id: parts[1] && parts[1] !== STAGE_NEW ? parts[1] : null };
   if (parts[0] === "twins") return { view: "twins" };
   if (parts[0] === "settings") return { view: "settings", item: parts[1] ?? null };
-  if (parts[0] === "lumen") return { view: "lumen" };
+  if (parts[0] === "lumen") return { view: "lumen", id: null, phase: null };
+  if (parts[0] === "p") return { view: "lumen", id: parts[1] ?? null, phase: parts[1] && isPhase(parts[2]) ? parts[2] : null };
+  if (parts[0] === "setup") return { view: "setup", step: parts[1] ?? null };
   if (parts[0] === "twin") return twinRoute(parts.slice(1));
   if (parts[0] !== "projects" || parts.length === 1) return { view: "projects" };
   const ref = parts[1] ?? "";
@@ -104,7 +113,10 @@ export function toHash(route: Route): string {
     case "memory":
       return `#projects/${ref(route.id)}/memory`;
     case "lumen":
-      return "#lumen";
+      if (route.id === null) return "#lumen";
+      return `#p/${encodeURIComponent(route.id)}${route.phase ? `/${route.phase}` : ""}`;
+    case "setup":
+      return route.step ? `#setup/${encodeURIComponent(route.step)}` : "#setup";
     default:
       return "#projects";
   }
@@ -113,5 +125,9 @@ export function toHash(route: Route): string {
 /** The space a route is about, when it is about one project (not core). */
 export function routeSpace(route: Route): string | undefined {
   if ((route.view === "project" || route.view === "memory") && route.id !== CORE) return route.id;
+  if (route.view === "lumen" && route.id) return route.id;
   return undefined;
 }
+
+/** Lumen's address for a project (ADR 0085); the phase follows the project's own when it is left out. */
+export const lumenRoute = (id: string | null, phase: Phase | null = null): Route => ({ view: "lumen", id, phase });

@@ -1,0 +1,114 @@
+// A question from the dock as her turn: `POST /run` with the open project's id, streamed into the voice
+// as it arrives. Events of another turn, or at or below the last applied, are refused (ADR 0050). What a
+// turn showed (report parts, the memories she recalled) is kept here for the use track to draw.
+
+import { create } from "zustand";
+import type { RecalledItem, RunBody, ShownBlocks, TurnEvent } from "../../lib/contract";
+import { streamRun } from "../../lib/daemon";
+import { reasonOf, useMain } from "../../main/store";
+import { t } from "../locale/t";
+import { useSheet } from "./state";
+import { beginTurn, endTurn, turnDoing, turnSimulated, turnText, useVoice } from "./words";
+
+export interface TurnState {
+  /** The turn on screen, from its `start`. */
+  turnId: string | null;
+  /** The project it ran in ("" for core). */
+  spaceId: string;
+  /** Report parts she showed in it, the last shown first. */
+  blocks: ShownBlocks[];
+  recalled: RecalledItem[];
+  running: boolean;
+}
+
+const IDLE: TurnState = { turnId: null, spaceId: "", blocks: [], recalled: [], running: false };
+
+export const useTurn = create<TurnState>()(() => ({ ...IDLE }));
+
+let current: AbortController | null = null;
+
+/** Stops the turn on screen from drawing (a new question, another project). */
+export function abortTurn(): void {
+  current?.abort();
+  current = null;
+  if (useTurn.getState().running) {
+    useTurn.setState({ running: false });
+    endTurn();
+  }
+}
+
+/** Asks her `text` in `spaceId` (core when omitted) and streams her reply into the voice. */
+export async function runTurn(text: string, spaceId?: string): Promise<void> {
+  current?.abort();
+  const ctl = new AbortController();
+  current = ctl;
+  let lastSeq = 0;
+  let turnId: string | null = null;
+  beginTurn(text);
+  useTurn.setState({ ...IDLE, spaceId: spaceId ?? "", running: true });
+
+  const accept = (e: TurnEvent): boolean => {
+    if (ctl.signal.aborted) return false;
+    if (e.type === "start") turnId = e.turn_id;
+    else if (turnId && e.turn_id && e.turn_id !== turnId) return false;
+    if (typeof e.seq === "number") {
+      if (e.seq <= lastSeq) return false;
+      lastSeq = e.seq;
+    }
+    return true;
+  };
+
+  const body: RunBody = spaceId ? { text, space_id: spaceId } : { text };
+  try {
+    await streamRun(
+      body,
+      (e) => {
+        if (!accept(e)) return;
+        switch (e.type) {
+          case "start":
+            useTurn.setState({ turnId: e.turn_id });
+            turnSimulated(e.simulated);
+            break;
+          case "text":
+            turnText(e.delta);
+            break;
+          case "tool":
+            turnDoing(e.label);
+            break;
+          case "card":
+            // The gate filed a card: the sheet's card pulses; the store reads the cards again.
+            useSheet.setState({ pulse: useSheet.getState().pulse + 1 });
+            void useMain.getState().loadCards();
+            break;
+          case "blocks":
+            useTurn.setState({ blocks: [e.shown, ...useTurn.getState().blocks] });
+            break;
+          case "recalled":
+            useTurn.setState({ recalled: e.items });
+            break;
+          case "error":
+            endTurn(e.reason);
+            break;
+          case "done":
+            endTurn();
+            break;
+        }
+      },
+      ctl.signal,
+    );
+    if (!ctl.signal.aborted && useVoice.getState().speaking) endTurn();
+  } catch (e) {
+    if (!ctl.signal.aborted) endTurn(reasonOf(e, t("ask.unreachable")));
+  } finally {
+    if (current === ctl) {
+      current = null;
+      useTurn.setState({ running: false });
+    }
+  }
+}
+
+export function resetTurn(): void {
+  current?.abort();
+  current = null;
+  useTurn.setState({ ...IDLE });
+}

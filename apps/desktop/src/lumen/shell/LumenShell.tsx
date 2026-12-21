@@ -1,0 +1,267 @@
+// Lumen in the booted app (ADR 0085): the main window's view of a project, on the stores and the event
+// stream the older shell already keeps. It lays out the prototype's frame with grids, never a scaled
+// stage (ADR 0088): the bar, the stage with its head and panels, the dock, and over them the lens, the
+// threads, the floating reply and the trusted frame.
+
+import { useEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from "react";
+import type { SpaceSummary } from "../../lib/contract";
+import { lumenRoute, type Route } from "../../main/route";
+import { useMain } from "../../main/store";
+import { applyLocale, setLocale, t, useLocale } from "../locale/t";
+import { resolvePrefs, useLocalPrefs } from "../prefs";
+import "../stages";
+import { DEFAULT_PALETTE } from "../theme/palette";
+import { LumenContext, type LumenFrame } from "./api";
+import { attach, clearThreads, rest } from "./attention";
+import { Bar } from "./Bar";
+import { Dock, type AskHandle } from "./Dock";
+import { defaultPhase, Head, phaseLabel, projectSteps, type StepperProps } from "./Head";
+import { useKeyboardOwner, type KeyboardOwner } from "./keys";
+import { useStageOwner } from "./registry";
+import { Sheet } from "./Sheet";
+import { addRef, closePop, setBlueprint, setPointing, unfocus, useLayers, usePoint, usePop, useStageHooks } from "./state";
+import { abortTurn, useTurn } from "./turn";
+import type { Phase, StageKey, StageProps } from "./types";
+import { Bubble } from "./Voice";
+import { useVoice } from "./words";
+import "./frame.css";
+import "./stage.css";
+import "./dock.css";
+import "./sheet.css";
+
+type LumenRouteT = Extract<Route, { view: "lumen" | "setup" }>;
+
+const SETUP_FIRST = "engine";
+
+export function LumenShell({ route }: { route: LumenRouteT }) {
+  const spaces = useMain((s) => s.spaces);
+  const spacesLoad = useMain((s) => s.spacesLoad);
+  const active = useMain((s) => s.active);
+  const settings = useMain((s) => s.settings);
+  const navigate = useMain((s) => s.navigate);
+  const waitingCount = useMain((s) => s.waiting.length);
+  const local = useLocalPrefs((s) => s.local);
+  const session = useLocalPrefs((s) => s.session);
+  const prefs = resolvePrefs(settings, local, session);
+  const locale = useLocale();
+
+  const setup = route.view === "setup";
+  const id = route.view === "lumen" ? route.id : null;
+  const project: SpaceSummary | null = id ? (spaces.find((s) => s.id === id) ?? null) : null;
+  const phase: Phase | null = setup ? null : route.view === "lumen" && route.phase ? route.phase : project ? defaultPhase(project) : null;
+  const stage: StageKey = setup ? "setup" : (phase ?? "use");
+  const owner = useStageOwner(stage);
+  const step = setup ? (route.step ?? SETUP_FIRST) : null;
+
+  // `#lumen` opens the active project, else the first; the address then names it.
+  useEffect(() => {
+    if (route.view !== "lumen" || route.id || spacesLoad !== "ready" || !spaces.length) return;
+    const pick = spaces.find((s) => s.id === active) ?? spaces[0]!;
+    navigate(lumenRoute(pick.id));
+  }, [route, spacesLoad, spaces, active, navigate]);
+
+  // The locale on the root (lang, dir), from the person's choice.
+  useEffect(() => {
+    setLocale(prefs.locale);
+    applyLocale(prefs.locale);
+  }, [prefs.locale]);
+
+  // A new stage starts with nothing focused, no threads, no lens, and no turn of the last one drawing.
+  const stageId = `${stage}:${project?.id ?? ""}`;
+  useEffect(() => {
+    unfocus();
+    setBlueprint(false);
+    clearThreads(true);
+    rest();
+    closePop();
+    return () => abortTurn();
+  }, [stageId]);
+
+  const frameRef = useRef<HTMLDivElement>(null);
+  const lensRef = useRef<HTMLDivElement>(null);
+  const captionRef = useRef<HTMLSpanElement>(null);
+  const threadsRef = useRef<SVGSVGElement>(null);
+  useEffect(() => {
+    const [frame, lens, caption, threads] = [frameRef.current, lensRef.current, captionRef.current, threadsRef.current];
+    if (frame && lens && caption && threads) attach({ frame, lens, caption, threads });
+    return () => attach(null);
+  }, []);
+
+  const askRef = useRef<AskHandle>(null);
+  const keyOwner: KeyboardOwner = useMemo(
+    () => ({
+      onPhase: setup || !project ? null : (p: Phase) => navigate(lumenRoute(project.id, p)),
+      focusAsk: () => askRef.current?.focus(),
+    }),
+    [setup, project, navigate],
+  );
+  useKeyboardOwner(keyOwner);
+
+  const palette = owner?.palette ? prefs.palette : DEFAULT_PALETTE;
+  const frame: LumenFrame = useMemo(
+    () => ({ project, phase, stage, step, palette, chosenPalette: prefs.palette, locale, reply: prefs.reply }),
+    [project, phase, stage, step, palette, prefs.palette, locale, prefs.reply],
+  );
+
+  const props: StageProps = { project, phase, step };
+  const stepper: StepperProps | null = setup
+    ? owner?.steps
+      ? { steps: owner.steps(props), current: step, label: t("setup.steps"), onStep: (s) => navigate({ view: "setup", step: s }) }
+      : null
+    : project
+      ? {
+          steps: projectSteps(project),
+          current: phase,
+          label: t("stepper.label"),
+          keys: { build: "B", use: "U", develop: "D" },
+          onStep: (s) => navigate(lumenRoute(project.id, s as Phase)),
+        }
+      : null;
+
+  const speaking = useVoice((s) => s.speaking);
+  const running = useTurn((s) => s.running);
+  const seal = speaking || running ? "working" : waitingCount ? "waiting" : "rest";
+  const pointing = usePoint((s) => s.pointing);
+  const popOpen = usePop((s) => s.open !== null);
+  const blueprint = useLayers((s) => s.blueprint);
+
+  // Alt and click (or the point button, then click) names a thing for the question box.
+  const onClickCapture = (e: MouseEvent<HTMLDivElement>) => {
+    const target = e.target as Element;
+    if (popOpen && !target.closest(".lm-popwrap")) closePop();
+    if (!(e.altKey || usePoint.getState().pointing)) return;
+    const el = target.closest<HTMLElement>("[data-ref]");
+    if (!el || target.closest("[data-lm-dock], [data-lm-bar], [data-lm-sheet]")) return;
+    e.preventDefault();
+    e.stopPropagation();
+    addRef({ label: el.dataset.ref ?? "", el });
+    if (!e.altKey) setPointing(false);
+    askRef.current?.focus();
+  };
+
+  const missing = route.view === "lumen" && !!route.id && spacesLoad === "ready" && !project;
+  const fallback = setup
+    ? { kicker: [t("setup.kicker")], title: t("setup.title") }
+    : project
+      ? { kicker: [project.name, phaseLabel(phase ?? "use")], title: project.brief || project.name }
+      : { kicker: [t("brand.name")], title: missing ? t("shell.missing") : spacesLoad === "ready" && !spaces.length ? t("shell.noProjects") : t("shell.reading") };
+
+  const Stage = owner?.Component;
+  const showStage = setup || !!project;
+
+  return (
+    <LumenContext.Provider value={frame}>
+      <div
+        ref={frameRef}
+        className="lm-frame"
+        data-lumen=""
+        data-palette={palette}
+        data-reply={prefs.reply}
+        data-stage={stage}
+        data-pointing={pointing ? "" : undefined}
+        data-blueprint={blueprint ? "" : undefined}
+        onClickCapture={onClickCapture}
+      >
+        <div className="lm-atmo" aria-hidden="true">
+          <div className="lm-aurora">
+            <i />
+            <i />
+            <i />
+          </div>
+          <div className="lm-grid" />
+          <div className="lm-vignette" />
+        </div>
+        <Bar
+          project={project}
+          stage={stage}
+          reply={prefs.reply}
+          palette={palette}
+          seal={seal}
+          blueprint={owner?.blueprint ?? "none"}
+          onBlueprintKey={() => useStageHooks.getState().key?.(new KeyboardEvent("keydown", { key: "b" }))}
+        />
+        <main className="lm-stage" aria-label={t("stage.label")} data-whole={owner?.whole && showStage ? "" : undefined}>
+          {owner?.whole && showStage ? null : <Head stepper={stepper} fallback={fallback} />}
+          <div className="lm-stage__body">
+            {showStage && Stage ? (
+              <Stage {...props} />
+            ) : (
+              <Elsewhere missing={missing} none={spacesLoad === "ready" && !spaces.length} problem={useMain.getState().spacesProblem} />
+            )}
+          </div>
+        </main>
+        <svg ref={threadsRef} className="lm-threads" aria-hidden="true">
+          <defs>
+            <linearGradient id="lm-thread" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1600" y2="0">
+              <stop offset="0" stopColor="var(--lm-a1)" />
+              <stop offset="1" stopColor="var(--lm-a2)" />
+            </linearGradient>
+          </defs>
+        </svg>
+        {/* The lens is placed by measured, physical coordinates (attention.ts), so it is anchored physically. */}
+        <div ref={lensRef} className="lm-lens" data-rest="" aria-hidden="true" style={{ left: 0, top: 0 }}>
+          <i className="lm-lens__trail" />
+          <i className="lm-lens__halo" />
+          <i className="lm-lens__halo" />
+          <i className="lm-lens__core" />
+          <span ref={captionRef} className="lm-caption" />
+        </div>
+        {prefs.reply === "float" ? <Bubble /> : null}
+        <Dock ref={askRef} project={project} reply={prefs.reply} />
+        <Sheet project={project} />
+        <div className="lm-grain" aria-hidden="true" />
+      </div>
+    </LumenContext.Provider>
+  );
+}
+
+/** Nothing to put on the stage: still reading, no projects yet, or the project in the address is gone. */
+function Elsewhere({ missing, none, problem }: { missing: boolean; none: boolean; problem: string }) {
+  const navigate = useMain((s) => s.navigate);
+  const spacesLoad = useMain((s) => s.spacesLoad);
+  const loadSpaces = useMain((s) => s.loadSpaces);
+  if (spacesLoad === "problem")
+    return (
+      <div className="lm-canvas" role="region" aria-label={t("stage.panels")}>
+        <section className="lm-panel lm-panel--note" data-state="error">
+          <div className="lm-pb">
+            <div className="lm-problem" role="alert">
+              <p>{problem}</p>
+              <button type="button" className="lm-btn" onClick={() => void loadSpaces()}>
+                {t("panel.retry")}
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  if (missing || none)
+    return (
+      <div className="lm-canvas" role="region" aria-label={t("stage.panels")}>
+        <section className="lm-panel lm-panel--note" data-state="empty">
+          <div className="lm-pb">
+            <div className="lm-empty">
+              <p>{missing ? t("shell.missing.why") : t("shell.noProjects.why")}</p>
+              <button type="button" className="lm-btn" onClick={() => navigate({ view: "projects" })}>
+                {t("pages.projects")}
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    );
+  return (
+    <div className="lm-canvas" role="region" aria-label={t("stage.panels")}>
+      {[8, 4, 12].map((span, i) => (
+        <section key={i} className="lm-panel" data-state="loading" style={{ "--lm-span": span } as CSSProperties}>
+          <i className="lm-shimmer" aria-hidden="true" />
+          <div className="lm-pb">
+            <span className="lm-wait" role="status">
+              {t("shell.reading")}
+            </span>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}

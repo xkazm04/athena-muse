@@ -10,7 +10,7 @@ import { FirstRun, readSkipped } from "./onboarding/FirstRun";
 import { Field } from "./projects/Field";
 import { Level } from "./projects/Level";
 import { CoreLevel, Memory } from "./projects/Memory";
-import { LumenRoute } from "./lumen/entry";
+import { LumenShell } from "../lumen/shell/LumenShell";
 import { isTwinRoute } from "./route";
 import { SettingsView } from "./settings/Settings";
 import { Stage } from "./stage/Stage";
@@ -29,8 +29,6 @@ export function App() {
   // Settings' "Show the welcome again": the first run is drawn over the shell; no row changes.
   const welcome = useMain((s) => s.welcome);
   const setWelcome = useMain((s) => s.setWelcome);
-  // The Lumen preview is simulated end to end, so it opens whether or not the service is up.
-  const lumen = useMain((s) => s.route.view === "lumen");
 
   const wake = useCallback(async () => {
     setBoot({ phase: "waking" });
@@ -49,7 +47,6 @@ export function App() {
     void wake();
   }, [wake]);
 
-  if (lumen) return <LumenRoute />;
   if (boot.phase === "waking") {
     return (
       <Centered>
@@ -109,6 +106,11 @@ export function Shell() {
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, [syncRoute]);
+
+  if (route.view === "lumen" || route.view === "setup") {
+    // Lumen (ADR 0085): a project's view after boot, on the same stores and event stream.
+    return <LumenShell route={route} />;
+  }
 
   if (route.view === "stage") {
     // The stage keeps its own frame (no page scroll, onboarding v2) inside the shell's body.

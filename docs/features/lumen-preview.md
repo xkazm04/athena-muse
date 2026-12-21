@@ -2,6 +2,8 @@
 
 Built 2026-12-20. Design: the Lumen prototype in `docs/concepts/next-gen-ui/`. A trial of whether the prototype's quality carries into the desktop app; nothing in it is wired to the service or to a real project.
 
+Since 2026-12-21 Lumen itself is the main window's view of a project ([Lumen](lumen.md), ADR 0085): the bar's Lumen button and `#lumen` open the person's own project there, and this preview no longer takes the window over. Its code stays in `main/lumen/` until the pages track retires it, and its tests render it directly. Its fonts moved to `src/lumen/fonts/`.
+
 ## What it does
 
 A **Lumen** button in the bar (beside the project pill and the engine lamp) opens `#lumen`: the whole window becomes the Lumen stage over Relay, a fictional release-readiness project asking *Can we ship 1.0 on 18 March?* The bar's exit, or the browser's Back, returns to the page the button was pressed on. The preview opens even when Athena's background service is down: it needs nothing from it.
@@ -20,8 +22,8 @@ Levers re-forecast at once, with the change in points of chance beside each; pre
 - `apps/desktop/src/main/lumen/relay.ts`: Relay's fictional records and the forecast, a seeded Monte Carlo over eight weeks of each stream's pace (2,000 runs; a lever selection is computed once). Lever impacts are measured on the same runs as the dial.
 - `Lumen.tsx`: the frame (a 900 px design height scaled to the window, at least 1,280 design px wide), the bar, the head, the opening script, the prepared questions, the dock and the trusted frame. `RelayPanels.tsx`: the five panels. `parts.tsx`: the rolling number, sparkline, typed text and hold-to-sign.
 - `stage.ts`: the lens, the threads and the typed narration as an imperative layer the script drives, so light moves over React's panels without a render per frame.
-- `lumen.css`: the prototype's sheet, every class `lx-` and every rule under `.lx`, so it and the app's own primitives never meet. Geist and Geist Mono (SIL OFL 1.1, licences beside the files in `lumen/fonts/`).
-- `entry.tsx`: the bar's button and the route. The preview is a lazy chunk (about 19 kB of script gzipped, its sheet and 84 kB of fonts), fetched the first time it opens.
+- `lumen.css`: the prototype's sheet, every class `lx-` and every rule under `.lx`, so it and the app's own primitives never meet. Geist and Geist Mono (SIL OFL 1.1, licences beside the files in `src/lumen/fonts/`).
+- `entry.tsx`: the bar's button, which now opens the project in Lumen.
 
 ## What did not carry over as is
 
@@ -31,5 +33,5 @@ Levers re-forecast at once, with the change in points of chance beside each; pre
 
 ## Verified
 
-- `lumen/lumen.test.tsx`: the model (26% as planned, the sync engine critical, descope and freeze above 85%, lending Diaz lowering the chance and moving the date to Storage, impacts on the forecast's own runs, a reply that never promises an uncertain date); the route; the preview opening with the service down and Skip laying out all five panels; a lever re-forecasting and saying by how much; nothing signed until the hold, then the receipt; the bar's button in and its exit back.
+- `lumen/lumen.test.tsx`: the model (26% as planned, the sync engine critical, descope and freeze above 85%, lending Diaz lowering the chance and moving the date to Storage, impacts on the forecast's own runs, a reply that never promises an uncertain date); the preview needing no service and Skip laying out all five panels; a lever re-forecasting and saying by how much; nothing signed until the hold, then the receipt; its exit.
 - Driven in Chromium at 960 x 640, 1280 x 720, 1280 x 800 and 1920 x 1080: no errors, no requests beyond the dev server, no panel clipped, the bar fits.
