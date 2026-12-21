@@ -1,5 +1,5 @@
-"""The engine seam: Muse over its API, Muse Code or Claude Code on the plan, a model on this computer,
-or a scripted stand-in."""
+"""The engine seam: Muse or Claude over their APIs on the person's key, Muse Code or Claude Code on the
+plan, a model on this computer, or a scripted stand-in."""
 
 from __future__ import annotations
 
@@ -8,7 +8,15 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol
 
-from athena.contracts import EngineId, EngineOption, EngineReadiness, EngineSource, EngineStatus, Probe
+from athena.contracts import (
+    EngineId,
+    EngineOption,
+    EngineReadiness,
+    EngineSource,
+    EngineStatus,
+    KeyProvider,
+    Probe,
+)
 from athena.keys import KeyStore
 
 if TYPE_CHECKING:
@@ -22,6 +30,9 @@ DEFAULT_BASE_URL = "https://api.meta.ai/v1"
 #: Ollama's OpenAI-compatible endpoint; `ATHENA_LOCAL_URL` points elsewhere on this computer.
 DEFAULT_LOCAL_URL = "http://127.0.0.1:11434/v1"
 DEFAULT_LOCAL_MODEL = "llama3.2"
+#: Anthropic's Messages API; `ANTHROPIC_BASE_URL` may only point at another of the manifest's hosts.
+DEFAULT_ANTHROPIC_URL = "https://api.anthropic.com"
+DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5"
 
 
 @dataclass(frozen=True)
@@ -76,9 +87,15 @@ class Engine(Protocol):
     def probe(self) -> Probe: ...
 
 
-ENGINES: tuple[EngineId, ...] = ("muse", "muse_code", "claude_code", "local", "scripted")
+ENGINES: tuple[EngineId, ...] = ("muse", "muse_code", "claude_code", "claude_api", "local", "scripted")
 PROGRAMS: dict[EngineId, str] = {"muse_code": "muse", "claude_code": "claude"}
+#: The engines that run on the person's own key, and whose key (ADR 0033 as amended).
+KEYED: dict[EngineId, KeyProvider] = {"muse": "meta", "claude_api": "anthropic"}
 NO_KEY = "There is no Meta key: add one in Settings or set META_API_KEY"
+NO_KEYS: dict[EngineId, str] = {
+    "muse": NO_KEY,
+    "claude_api": "There is no Anthropic key: add one in Settings or set ANTHROPIC_API_KEY",
+}
 NOT_INSTALLED: dict[EngineId, str] = {
     "muse_code": "Muse Code is not installed: put `muse` on PATH, or set another ATHENA_ENGINE",
     "claude_code": "Claude Code is not installed: put `claude` on PATH, or set another ATHENA_ENGINE",
@@ -87,6 +104,7 @@ LABELS: dict[EngineId, str] = {
     "muse": "Muse",
     "muse_code": "Muse Code",
     "claude_code": "Claude Code",
+    "claude_api": "Claude API",
     "local": "The local model",
     "scripted": "Simulated",
 }
@@ -95,11 +113,13 @@ LACKS: dict[EngineId, tuple[str, str]] = {
     "muse": ("there is no Meta key", "Add the key in Settings"),
     "muse_code": ("the `muse` program is not on PATH", "Install Muse Code"),
     "claude_code": ("the `claude` program is not on PATH", "Install Claude Code"),
+    "claude_api": ("there is no Anthropic key", "Add the Anthropic key in Settings"),
 }
 DEFAULT_MODELS: dict[EngineId, str] = {
     "muse": DEFAULT_MODEL,
     "muse_code": DEFAULT_MODEL,
     "claude_code": "sonnet",
+    "claude_api": DEFAULT_CLAUDE_MODEL,
     "local": DEFAULT_LOCAL_MODEL,
     "scripted": "scripted",
 }
@@ -134,12 +154,13 @@ def decide(keys: KeyStore, stored: str = "") -> tuple[EngineId, EngineSource]:
 
 
 def runnable(engine_id: EngineId, keys: KeyStore) -> bool:
-    """Whether an engine can run here, read without calling it: a key for Muse, a program on PATH
-    for a CLI wrapper. Signed in or not, or a local server running or not, is the probe's to say."""
+    """Whether an engine can run here, read without calling it: its provider's key for Muse and the
+    Claude API, a program on PATH for a CLI wrapper. Signed in or not, the key accepted or not, or a
+    local server running or not, is the probe's to say."""
     from athena.engine.cli import which
 
-    if engine_id == "muse":
-        return bool(keys.get())
+    if engine_id in KEYED:
+        return bool(keys.get(KEYED[engine_id]))
     if engine_id in PROGRAMS:
         return which(PROGRAMS[engine_id]) is not None
     return True
@@ -147,7 +168,8 @@ def runnable(engine_id: EngineId, keys: KeyStore) -> bool:
 
 def default_engine(keys: KeyStore) -> EngineId:
     """The engine with nothing chosen and nothing pinned: Muse with a key, else simulated. A CLI on
-    PATH is offered in Settings as ready, but only the person picks it (ADR 0032)."""
+    PATH, or an Anthropic key (one exported for other tools, say), is offered in Settings as ready,
+    but only the person picks it (ADR 0032): nothing spends on a key Athena was not told to use."""
     return "muse" if runnable("muse", keys) else "scripted"
 
 
@@ -169,6 +191,9 @@ def _base_url(engine_id: EngineId) -> tuple[str, str] | None:
     """The address an HTTP engine is called on and the setting it came from; None for the others."""
     if engine_id == "muse":
         return os.environ.get("META_BASE_URL", "").strip() or DEFAULT_BASE_URL, "META_BASE_URL"
+    if engine_id == "claude_api":
+        url = os.environ.get("ANTHROPIC_BASE_URL", "").strip() or DEFAULT_ANTHROPIC_URL
+        return url, "ANTHROPIC_BASE_URL"
     if engine_id == "local":
         return local_url(), "ATHENA_LOCAL_URL"
     return None
@@ -214,7 +239,7 @@ def _reason(
         return None
     if from_setting:
         return chosen_blocked(engine_id)
-    return NO_KEY if engine_id == "muse" else NOT_INSTALLED[engine_id]
+    return NO_KEYS[engine_id] if engine_id in KEYED else NOT_INSTALLED[engine_id]
 
 
 def blocked(keys: KeyStore, stored: str = "", *, local_only: bool = False) -> str | None:
@@ -238,8 +263,8 @@ def _readiness(engine_id: EngineId, keys: KeyStore, local_only: bool) -> tuple[E
         return "refused", refused
     if runnable(engine_id, keys):
         return "ready", None
-    if engine_id == "muse":
-        return "no_key", NO_KEY
+    if engine_id in KEYED:
+        return "no_key", NO_KEYS[engine_id]
     return "not_installed", NOT_INSTALLED[engine_id]
 
 
@@ -301,6 +326,7 @@ def build_engine(
     choice (ADR 0012); `local_only` refuses any engine whose manifest sends the words off this
     computer (ADR 0034); `runner` replaces the CLI subprocess call (tests). The daemon's surfaces
     build through `for_daemon`, which reads both from its rows."""
+    from athena.engine.claude_api import ClaudeApiEngine
     from athena.engine.claude_code import ClaudeCodeEngine
     from athena.engine.cli import which
     from athena.engine.meta import LocalEngine, MuseEngine
@@ -324,6 +350,11 @@ def build_engine(
         if key is None:
             raise EngineError(NO_KEY)
         return MuseEngine(key, model=model, base_url=address[0], transport=transport)
+    if engine_id == "claude_api" and address is not None:  # on its manifest's hosts, checked above
+        key = keys.get("anthropic")
+        if key is None:
+            raise EngineError(NO_KEYS["claude_api"])
+        return ClaudeApiEngine(key, model=model, base_url=address[0], transport=transport)
     program = which(PROGRAMS[engine_id])
     if program is None:  # gone between the check and here
         raise EngineError(NOT_INSTALLED[engine_id])

@@ -9,6 +9,7 @@ const view = (over: Partial<SettingsView> = {}): SettingsView => ({
   engine: "scripted",
   source: "default",
   local_only: false,
+  keys: { meta: "absent", anthropic: "absent" },
   engines: [
     option("muse", "no_key", "There is no Meta key: add one in Settings or set META_API_KEY"),
     option("muse_code", "not_installed", "Muse Code is not installed: put `muse` on PATH"),

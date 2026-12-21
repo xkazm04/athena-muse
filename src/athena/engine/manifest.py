@@ -83,6 +83,16 @@ MANIFESTS: dict[EngineId, Manifest] = {
             capabilities=frozenset({"tools", "usage", "cancellation"}),
         ),
         Manifest(
+            id="claude_api",
+            version=1,
+            provider="Anthropic",
+            destination="cloud",
+            billing="own_key",
+            auth="api_key",
+            capabilities=frozenset({"tools", "streaming", "usage"}),
+            hosts=("api.anthropic.com",),
+        ),
+        Manifest(
             id="local",
             version=1,
             provider="a model on this computer",

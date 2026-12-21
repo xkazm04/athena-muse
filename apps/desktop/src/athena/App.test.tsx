@@ -296,7 +296,7 @@ describe("her window: the book folded to one page", () => {
   });
 
   it("wears the look chosen in Settings, and its own two switches write that same setting", async () => {
-    m.settings.mockResolvedValue({ look: { theme: "light", type_scale: "large", motion: "system" }, engine: "muse", source: "default", local_only: false, engines: [] });
+    m.settings.mockResolvedValue({ look: { theme: "light", type_scale: "large", motion: "system" }, engine: "muse", source: "default", local_only: false, keys: { meta: "sealed", anthropic: "absent" }, engines: [] });
     await boot();
     await waitFor(() => expect(document.documentElement.getAttribute("data-theme")).toBe("light"));
     act(() => emitApp({ type: "settings", look: { theme: "auto", type_scale: "standard", motion: "calm" } }));
@@ -304,7 +304,7 @@ describe("her window: the book folded to one page", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Calm motion" }).getAttribute("aria-pressed")).toBe("true"));
 
     // "auto" with no system answer reads dark here, so the switch offers light
-    m.setLook.mockResolvedValue({ look: { theme: "light", type_scale: "standard", motion: "calm" }, engine: "muse", source: "default", local_only: false, engines: [] });
+    m.setLook.mockResolvedValue({ look: { theme: "light", type_scale: "standard", motion: "calm" }, engine: "muse", source: "default", local_only: false, keys: { meta: "sealed", anthropic: "absent" }, engines: [] });
     await act(async () => fireEvent.click(screen.getByRole("button", { name: /Switch to the light look/ })));
     expect(m.setLook).toHaveBeenCalledWith({ theme: "light" });
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");

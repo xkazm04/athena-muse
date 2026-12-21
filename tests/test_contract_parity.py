@@ -209,11 +209,11 @@ def test_twin_actions_are_gated() -> None:
 def test_settings_match() -> None:
     # ADR 0012: the settings enums and shapes, optional on one side exactly when on the other.
     unions = ("ThemeChoice", "TypeScale", "MotionChoice", "EngineSource", "EngineReadiness")
-    unions += ("EngineDestination", "EngineBilling", "EngineAuth", "EngineCapability")
+    unions += ("EngineDestination", "EngineBilling", "EngineAuth", "EngineCapability", "KeyProvider")
     for name in unions:
         assert _ts_union(name) == set(typing.get_args(getattr(contracts, name))), name
     shapes = ("Look", "LookBody", "EngineOption", "SettingsView", "EngineChoiceBody", "EngineStatus")
-    shapes += ("LocalOnlyBody",)
+    shapes += ("LocalOnlyBody", "KeySources", "EngineKeyBody")
     for name in (*shapes, "AppEvent"):
         assert _ts_interface_keys(name) == _py_keys(name), name
 

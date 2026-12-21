@@ -26,7 +26,17 @@ def client(daemon: Daemon) -> TestClient:
 @pytest.fixture(autouse=True)
 def _no_engine_env(monkeypatch: pytest.MonkeyPatch) -> None:
     """A shell that exports an engine choice must not change what the tests run."""
-    for name in ("ATHENA_ENGINE", "ATHENA_MODEL", "META_MODEL", "META_BASE_URL"):
+    # No test reaches a real model: a key or an address exported for other tools is not the test's.
+    for name in (
+        "ATHENA_ENGINE",
+        "ATHENA_MODEL",
+        "META_MODEL",
+        "META_BASE_URL",
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_BASE_URL",
+        "ATHENA_LOCAL_URL",
+        "ATHENA_LOCAL_MODEL",
+    ):
         monkeypatch.delenv(name, raising=False)
 
 

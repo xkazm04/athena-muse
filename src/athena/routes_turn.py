@@ -16,10 +16,10 @@ from starlette.routing import BaseRoute, Route
 from athena import engine as engine_mod
 from athena import routes_settings
 from athena.app import Daemon
-from athena.contracts import EngineId, EngineStatus
+from athena.contracts import EngineId, EngineStatus, KeyProvider
 from athena.engine import EngineError
 from athena.errors import ApiError
-from athena.keys import KeyStore
+from athena.keys import PROVIDERS, KeyStore
 from athena.turn import execute, run_turn
 
 # Tests inject a mock transport here; the engine is built per request so it is read each time.
@@ -38,6 +38,13 @@ async def _body(request: Request) -> dict[str, Any]:
 
 def _line(event: dict[str, Any]) -> bytes:
     return (json.dumps(event, ensure_ascii=False) + "\n").encode("utf-8")
+
+
+def _provider(raw: object) -> KeyProvider:
+    for provider in PROVIDERS:
+        if raw == provider:
+            return provider
+    raise ApiError("bad_request", f"provider must be one of {', '.join(PROVIDERS)}")
 
 
 def routes(daemon: Daemon) -> list[BaseRoute]:
@@ -59,13 +66,15 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         return JSONResponse(current())
 
     async def engine_key(request: Request) -> Response:
+        # One sealed key per provider (ADR 0033 as amended); Meta's when none is named.
         if request.method == "DELETE":
-            keys.delete()
+            keys.delete(_provider(request.query_params.get("provider", "meta")))
         else:
-            key = (await _body(request)).get("key")
+            data = await _body(request)
+            key = data.get("key")
             if not isinstance(key, str):
                 raise ApiError("bad_request", "send the key as text")
-            keys.save(key)
+            keys.save(key, _provider(data.get("provider", "meta")))
         return JSONResponse(announce())
 
     async def probe(_: Request) -> Response:

@@ -50,9 +50,11 @@ export const HUE_MAX = 359;
 export const TEXT_MAX = 8000;
 
 export type ErrorWord = "bad_request" | "unknown_ref" | "space_busy" | "unauthorized" | "engine_unavailable";
-export type EngineId = "muse" | "muse_code" | "claude_code" | "local" | "scripted";
+export type EngineId = "muse" | "muse_code" | "claude_code" | "claude_api" | "local" | "scripted";
 /** Where the model key rests (ADR 0033): `sealed` is DPAPI or the OS keystore; `file` is not encrypted. */
 export type KeySource = "env" | "sealed" | "file" | "memory" | "absent";
+/** Whose key (ADR 0033 as amended): Meta's for Muse, Anthropic's for the Claude API. */
+export type KeyProvider = "meta" | "anthropic";
 export type MemoryKind = "episode" | "fact";
 export type Role = "person" | "athena";
 export type ActionClass = "auto" | "gated";
@@ -762,6 +764,8 @@ export interface SettingsView {
   blocked?: string;
   /** While on, no engine whose words leave this computer is built, on any surface (ADR 0034). */
   local_only: boolean;
+  /** Where each provider's key rests (ADR 0033). */
+  keys: KeySources;
   engines: EngineOption[];
   /** Where this daemon keeps its files; omitted when nothing is on disk. */
   data_dir?: string;
@@ -769,6 +773,19 @@ export interface SettingsView {
 
 export interface EngineChoiceBody {
   engine: EngineId;
+}
+
+/** Where each provider's key rests; never the key. */
+export interface KeySources {
+  meta: KeySource;
+  anthropic: KeySource;
+}
+
+/** POST /engine/key: a provider's key, sealed and never sent back (ADR 0033). DELETE takes the
+ * provider as `?provider=`. Both default to `meta`. */
+export interface EngineKeyBody {
+  key: string;
+  provider?: KeyProvider;
 }
 
 /** POST /settings/local-only: on keeps every turn on this computer (ADR 0034). */

@@ -33,6 +33,15 @@ const DECLARED: Record<EngineId, Declared> = {
     capabilities: ["tools", "usage", "cancellation"],
     hosts: [],
   },
+  claude_api: {
+    provider: "Anthropic",
+    version: 1,
+    destination: "cloud",
+    billing: "own_key",
+    auth: "api_key",
+    capabilities: ["tools", "streaming", "usage"],
+    hosts: ["api.anthropic.com"],
+  },
   local: {
     provider: "a model on this computer",
     version: 1,

@@ -65,10 +65,12 @@ TOOL_ROUNDS_MAX = 6  # model calls per turn
 # --- enums ----------------------------------------------------------------------------------------
 
 ErrorWord = Literal["bad_request", "unknown_ref", "space_busy", "unauthorized", "engine_unavailable"]
-EngineId = Literal["muse", "muse_code", "claude_code", "local", "scripted"]
+EngineId = Literal["muse", "muse_code", "claude_code", "claude_api", "local", "scripted"]
 # Where the model key rests (ADR 0033): the environment, the OS seal (DPAPI or the keystore), a file
 # (the owner-only file seal, or a plain file the seal could not take), the process only, or nowhere.
 KeySource = Literal["env", "sealed", "file", "memory", "absent"]
+# Whose key (ADR 0033 as amended): Meta's for Muse, Anthropic's for the Claude API.
+KeyProvider = Literal["meta", "anthropic"]
 MemoryKind = Literal["episode", "fact"]
 Role = Literal["person", "athena"]
 ActionClass = Literal["auto", "gated"]
@@ -438,12 +440,28 @@ class SettingsView(TypedDict):
     blocked: NotRequired[str]
     #: While on, no engine whose words leave this computer is built, on any surface (ADR 0034).
     local_only: bool
+    keys: KeySources  # where each provider's key rests (ADR 0033)
     engines: list[EngineOption]
     data_dir: NotRequired[str]  # where this daemon keeps its files; omitted when nothing is on disk
 
 
 class EngineChoiceBody(TypedDict):
     engine: EngineId
+
+
+class KeySources(TypedDict):
+    """Where each provider's key rests; never the key."""
+
+    meta: KeySource
+    anthropic: KeySource
+
+
+class EngineKeyBody(TypedDict):
+    """POST /engine/key: a provider's key, sealed and never sent back (ADR 0033). DELETE takes the
+    provider as `?provider=`. Both default to `meta`."""
+
+    key: str
+    provider: NotRequired[KeyProvider]
 
 
 class LocalOnlyBody(TypedDict):

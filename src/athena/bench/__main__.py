@@ -23,7 +23,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m athena.bench", description="Rehearse one chore.")
     parser.add_argument("chore", help="the chore id, a folder under playbooks/")
     parser.add_argument(
-        "--engine", help="muse, muse_code, claude_code, local or scripted (sets ATHENA_ENGINE)"
+        "--engine",
+        help="muse, muse_code, claude_code, claude_api, local or scripted (sets ATHENA_ENGINE)",
     )
     parser.add_argument("--model", help="the model the engine runs (sets ATHENA_MODEL)")
     parser.add_argument("--no-write", action="store_true", help="do not write playbooks/<id>/bench.json")

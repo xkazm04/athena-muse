@@ -42,3 +42,21 @@ the operating system vault, out of logs and exports.
   account tokens.
 - The desktop treats `sealed`, `file` and `memory` alike as "saved in Athena"; its fixtures say
   `sealed`.
+
+## Amendment: one sealed key per provider
+
+The Claude API engine (`claude_api`) runs on the person's own Anthropic key, so `KeyStore` keeps one
+key per provider (`KeyProvider`: `meta`, `anthropic`), each under its own seal name
+(`model-key.meta`, `model-key.anthropic`) in the same seal, each with its own environment variable
+that wins (`META_API_KEY`, `ANTHROPIC_API_KEY`). Everything above holds for each key: sealed, never
+logged or sent back, refused rather than written in plain text with no seal. The legacy
+`meta-key.json` move is Meta's alone; there never was an Anthropic file.
+
+On the wire, `POST /engine/key` takes an optional `provider` (Meta's when omitted, so the existing
+desktop call is unchanged) and `DELETE /engine/key?provider=` removes one. `EngineStatus.key` stays
+Meta's source; `SettingsView.keys` (`KeySources`) says where each provider's key rests.
+
+An Anthropic key never makes the Claude API the engine by itself, even one exported in the shell for
+other tools: the default stays Muse with a Meta key, else simulated, and Claude runs only when chosen
+in Settings or pinned by `ATHENA_ENGINE` (ADR 0032). The Claude Code child still gets neither key in
+its environment.

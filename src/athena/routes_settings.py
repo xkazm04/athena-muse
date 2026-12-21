@@ -46,6 +46,7 @@ def view(daemon: Daemon, keys: KeyStore) -> SettingsView:
         "engine": engine_id,
         "source": source,
         "local_only": local_only,
+        "keys": keys.sources(),
         "engines": engine_mod.options(keys, local_only=local_only),
     }
     if stored:

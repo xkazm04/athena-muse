@@ -22,7 +22,7 @@ Chores (ADR 0005):
 
 ```bash
 uv run python -m athena.senses build|prove|render|status <id> [--reader fixture|muse_code|meta]
-uv run python -m athena.bench <id> [--engine claude_code|muse_code|muse|local|scripted] [--model M] [--no-write]
+uv run python -m athena.bench <id> [--engine claude_code|claude_api|muse_code|muse|local|scripted] [--model M] [--no-write]
 ```
 
 `senses build` writes `senses/sensed.json` (fixture builds are byte-identical), `prove` writes
@@ -32,7 +32,8 @@ the reason: Athena never switches provider on her own. With nothing chosen there
 pins it; with neither, Muse when a key is stored, else simulated. An installed CLI wrapper is offered
 in Settings, never picked for the person (ADR 0006, ADR 0012, ADR 0032). `local` is a model on this
 computer (Ollama's `/v1` by default); local-only in Settings refuses every engine whose words leave
-the computer (ADR 0034). Claude Code in
+the computer (ADR 0034). `claude_api` is Claude over Anthropic's API on the person's own key, run
+only when chosen; each provider's key is sealed on its own (ADR 0033). Claude Code in
 development, Muse Code before a submission, the Muse API for the submission itself.
 
 The gates are declared in `.ai/manifest.yaml` `capabilities`. Run them before claiming anything
