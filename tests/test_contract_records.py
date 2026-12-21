@@ -81,10 +81,14 @@ SHAPES = (
     "McpLease",
     "PlainLease",
     "PlainLeaseList",
+    # The records behind a figure (ADR 0093).
+    "EvidenceBody",
+    "EvidenceItem",
+    "Evidence",
 )
 CAPS = ("RECORDS_PAGE_MAX", "BLOCKS_MAX", "REPORT_TITLE_MAX", "CALLOUT_MAX", "RECOMPOSE_MIN_S", "VOCAB")
 CAPS += ("QUESTION_MAX", "REJECTIONS_KEPT", "VERSIONS_KEPT", "BINS_MAX", "BINS_DEFAULT", "SIDES_MAX")
-CAPS += ("LAYOUTS_SCHEMA",)
+CAPS += ("LAYOUTS_SCHEMA", "EVIDENCE_MAX")
 
 
 def test_record_enums_match() -> None:

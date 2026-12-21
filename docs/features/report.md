@@ -135,8 +135,8 @@ This narrows ADR 0021's `show_report` and ADR 0015's plain leases.
 
 ## Open
 
-- The desktop does not show the question, the refusals, the versions, the marks, rollback, edit or reuse yet.
-- The desktop's report draws `range`, `distribution` and `error_cost` as "This part could not be shown" until `Block.tsx` learns them; her replies and the default layout wait for that too.
+- The older pages do not show the question, the versions, the marks, rollback, edit or reuse; Lumen's Use workspace shows each ([lumen-use.md](lumen-use.md)). No screen lists the refusals (`/report/rejections`) yet.
+- The older report page draws `range`, `distribution` and `error_cost` as "This part could not be shown" until `Block.tsx` learns them; Lumen's Use workspace draws all three ([lumen-use.md](lumen-use.md)).
 - Versions a pin saved are never pruned.
 - The desktop has no screen yet to choose what an outside host sees, or to list and revoke plain leases; the routes are there.
 - Plain leases live in memory, as before: a restart ends them all, so none outlives the daemon to be listed.

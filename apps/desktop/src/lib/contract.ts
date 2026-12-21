@@ -47,6 +47,8 @@ export const BINS_MAX = 8;
 export const BINS_DEFAULT = 5;
 /** Ways of being wrong an error-cost part weighs (ADR 0046). */
 export const SIDES_MAX = 3;
+/** Records one answer about a figure lists, newest first; its total counts them all (ADR 0093). */
+export const EVIDENCE_MAX = 60;
 /** The one question a report answers (ADR 0044), words only. */
 export const QUESTION_MAX = 120;
 /** Refused compositions kept per project, newest first (ADR 0044). */
@@ -3145,6 +3147,26 @@ export interface SourceForgotten {
   dropped: string[];
   version?: number;
 }
+/** `POST .../report/evidence` (ADR 0093): the binding of a report part, of one of its stages or sides, or of a part she showed in a reply. */
+export interface EvidenceBody {
+  binding: Binding;
+}
+/** One record a figure reads, and what it gives the figure when the binding names a field. */
+export interface EvidenceItem {
+  record: RecordItem;
+  /** Its figure in that field; omitted when it holds none. */
+  figure?: number;
+  /** The figure's own unit (a currency code for money). */
+  unit?: string;
+  /** Read-time fields (`overdue`, `days_overdue`). */
+  computed?: { [field: string]: unknown };
+}
+/** The records behind a figure (ADR 0093): the latest revision of each key the binding matches now, newest reading first, at most EVIDENCE_MAX; `total` counts them all. */
+export interface Evidence {
+  items: EvidenceItem[];
+  total: number;
+  region_rev: number;
+}
 /**
  * A composition the door refused whole (ADR 0044): not a report, nothing showable, no question, or not
  * answer-first. The last good report stands meanwhile.
@@ -4469,6 +4491,7 @@ export const ROUTES = {
   space_report_rollback: "/spaces/{id}/report/versions/{version}/rollback",
   space_report_spec: "/spaces/{id}/report/spec",
   space_report_patterns: "/spaces/{id}/report/patterns",
+  space_report_evidence: "/spaces/{id}/report/evidence",
   space_records_forget: "/spaces/{id}/records/forget",
   space_report_pin_part: "/spaces/{id}/report/pin-part",
   space_report_share: "/spaces/{id}/report/share",

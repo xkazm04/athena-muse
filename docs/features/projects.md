@@ -215,16 +215,18 @@ nothing of the person, playbooks listed, started and deleted, erase), `tests/tes
 
 ## Open
 
-- **Pending, in the windows.** No window shows the pending list or the counts yet.
+- **Pending, in the windows.** Lumen shows the list (the Use stage's "wait on you" drawer) and the counts beside each project in the bar ([lumen-use.md](lumen-use.md)); the older pages show neither.
 - **An `unknown` cannot be marked checked.** It stays on the list until an `ok` with its key, and a declined card's send is not looked for again on waking (ADR 0061).
 - **The list at scale.** Its cost is measured at 200 projects on an in-memory store; 500 projects with years of history, a store on disk and peak memory are not measured yet.
 - **Results in place, in the windows.** The desktop's stores keep one draft and do not apply the rule yet. A card filed or decided does not move the revision.
 - **Deleting on close** is built for the develop signature only: closing through `POST
-  /spaces/{id}/phase` keeps all its rows until it is erased (the statement says so).
+  /spaces/{id}/phase` keeps all its rows until it is erased (the statement says so), and a paired
+  device's app the project used stays wired until then.
 - **A run from a playbook** is a new project from its shape until build-ups can be marked with the
   playbook they reuse (ADR 0094).
-- The rules list is shown by no window; the three ways on and the review at delivery are shown by Lumen's
-  Develop stage only.
+- Lumen's Use stage marks a project delivered from the dock ("It's delivered. What next?") and opens
+  Develop, which shows the three ways on and the review at delivery; the Use stage shows the rules list
+  (its Rules drawer) ([lumen-use.md](lumen-use.md)).
 - The review covers the project's memory only: its records, files and twin's facts are not in it.
 - The rules list leaves out what is not set per project: the engine a project runs on, the sites
   her browser trusts (ADR 0014) and a record kind's card floor are not listed yet.

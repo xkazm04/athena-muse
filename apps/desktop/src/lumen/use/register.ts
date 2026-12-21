@@ -1,0 +1,17 @@
+// The Use workspace's owners: its stage and a renderer for every kind of report part (registerBlock).
+// `src/lumen/stages.tsx` calls this in place of the shell's stand-in.
+
+import type { BlockKind } from "../../lib/contract";
+import { registerBlock, registerStage } from "../shell/registry";
+import { RENDERERS } from "./parts";
+import { UseStage } from "./UseStage";
+import "./use.css";
+
+/** Registers the Use stage and every part's renderer; answers the function that takes them back. */
+export function registerUse(): () => void {
+  const undo = [
+    registerStage({ key: "use", Component: UseStage, blueprint: "panels" }),
+    ...(Object.keys(RENDERERS) as BlockKind[]).map((kind) => registerBlock(kind, RENDERERS[kind])),
+  ];
+  return () => undo.reverse().forEach((u) => u());
+}

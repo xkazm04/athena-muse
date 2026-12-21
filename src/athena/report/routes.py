@@ -1,7 +1,7 @@
 """The report routes: the report, its composition, pins and refusals (ADR 0044); its versions, rollback,
 the person's edit, empty patterns and forgetting a source (ADR 0045); a reply's part pinned onto the
-report and the layouts export; what an outside host may see of it; and the shape trigger's wiring onto
-`daemon.records.on_change`.
+report and the layouts export; the records behind a figure (ADR 0093); what an outside host may see of
+it; and the shape trigger's wiring onto `daemon.records.on_change`.
 Everything that reads records or waits on a model runs off the event loop."""
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from athena.contracts import (
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
-from athena.report import compose, layouts, patterns, validate
+from athena.report import compose, evidence, layouts, patterns, validate
 from athena.report import forget as forget_mod
 
 
@@ -125,6 +125,13 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             )
         )
 
+    async def behind(request: Request) -> Response:
+        # ADR 0093: the records a figure reads, for the workspace's provenance.
+        body = await _body(request)
+        return JSONResponse(
+            await run_in_threadpool(evidence.evidence, daemon, request.path_params["id"], body)
+        )
+
     async def refused(request: Request) -> Response:
         # ADR 0044: the compositions the door refused whole, and why.
         return JSONResponse(await run_in_threadpool(compose.rejections, daemon, request.path_params["id"]))
@@ -170,5 +177,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["space_report_rollback"], back, methods=["POST"]),
         Route(ROUTES["space_report_spec"], edited, methods=["PUT"]),
         Route(ROUTES["space_report_patterns"], empty_patterns, methods=["GET"]),
+        Route(ROUTES["space_report_evidence"], behind, methods=["POST"]),
         Route(ROUTES["space_records_forget"], forget, methods=["POST"]),
     ]
