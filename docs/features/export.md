@@ -25,7 +25,7 @@ The bundle is `{manifest, settings, data}` (`ExportBundle`, schema `EXPORT_SCHEM
   the active project. Never a key.
 - `data`: rows per section, JSON text read back into JSON: projects (`spaces`), `memory` (whole
   text, with provenance), conversations (`turns`), `cards`, `records`, `reports` and
-  `report_pins` (the report layouts), `routines` and their runs, the twins and all their parts
+  `report_pins` (the report layouts), `report_rejections` (why a composition was refused, ADR 0044), `routines` and their runs, the twins and all their parts
   (sketches, dials, examples, samples, missions...), `drafts`, `files` (names and hashes), `sites`,
   `apps`, the agents a project connected and their notes, the `ledger`, and the `receipts` of what was done for the person (ADR 0041: targets and summaries, never a body).
 

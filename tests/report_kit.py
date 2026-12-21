@@ -125,11 +125,35 @@ class Fake:
         yield Usage(input_tokens=100, output_tokens=50)
 
 
-def spec(*blocks: dict[str, Any], title: str = "Night Drive", callout: str | None = None) -> dict[str, Any]:
+def spec(
+    *blocks: dict[str, Any],
+    title: str = "Night Drive",
+    callout: str | None = None,
+    question: str | None = None,
+) -> dict[str, Any]:
     out: dict[str, Any] = {"v": 1, "vocab": 1, "title": title, "blocks": list(blocks)}
     if callout is not None:
         out["callout"] = callout
+    if question is not None:
+        out["question"] = question
     return out
+
+
+#: A composition's question and its answer, the part that opens it (ADR 0044).
+QUESTION = "What waits for the owner?"
+HEAD = {
+    "id": "h",
+    "kind": "stat",
+    "title": "Tracks waiting for you",
+    "span": 4,
+    "config": {},
+    "binding": {"kind": "track", "filter": {"verdict": None}},
+}
+
+
+def answer(*blocks: dict[str, Any], **rest: Any) -> dict[str, Any]:
+    """A composition that keeps the design rules: the question named, the answer first."""
+    return spec(HEAD, *blocks, question=rest.pop("question", QUESTION), **rest)
 
 
 def block(block_id: str, kind: str, title: str = "A block", span: int = 6, **rest: Any) -> dict[str, Any]:

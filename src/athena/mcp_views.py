@@ -176,6 +176,8 @@ def project(view: ReportView, name: str, space_id: str) -> dict[str, Any]:
     }
     if spec.get("callout"):
         projected["callout"] = spec["callout"]
+    if spec.get("question"):  # ADR 0044
+        projected["question"] = spec["question"]
     return projected
 
 
@@ -204,6 +206,8 @@ def as_text(view: ReportView, name: str) -> str:
     are fenced as data."""
     spec = view["spec"]
     lines = [f"Title: {spec['title']}"]
+    if spec.get("question"):  # ADR 0044: the question first, then its answer
+        lines.append(f"Question: {spec['question']}")
     if spec.get("callout"):
         lines.append(f"Callout: {spec['callout']}")
     for b in spec["blocks"]:

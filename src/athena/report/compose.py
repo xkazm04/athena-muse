@@ -4,7 +4,12 @@ The view reads the latest stored spec (or the default), passes it through the va
 computes every block's value from records now. A composition is one engine call (surface `report`)
 whose answer passes the same door before it is stored as a new version; a failure keeps the last good
 spec. The owner's pins are constraints: the composer is told about them and a pinned block it left out
-is carried over by id, verbatim."""
+is carried over by id, verbatim.
+
+A composition also keeps the design rules the model cannot change (ADR 0044): it names the one question
+the report answers, and its first part answers it. An answer that is not a report, shows nothing, or
+breaks a rule is refused whole and kept with its reasons (`report_rejections`), which the next
+composition is told and the person can read."""
 
 from __future__ import annotations
 
@@ -16,13 +21,24 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
-from athena.clock import now_iso
-from athena.contracts import BLOCKS_MAX, RECOMPOSE_MIN_S, Block, PinsBody, RecordKind, ReportSpec, ReportView
+from athena.clock import mint, now_iso
+from athena.contracts import (
+    BLOCKS_MAX,
+    RECOMPOSE_MIN_S,
+    REJECTIONS_KEPT,
+    Block,
+    PinsBody,
+    RecordKind,
+    ReportRejection,
+    ReportRejectionList,
+    ReportSpec,
+    ReportView,
+)
 from athena.drafts.author import call_model, first_object
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.report import compute
-from athena.report.validate import check
+from athena.report.validate import answer_first, check, rules
 from athena.report.vocab import composer_docs
 from athena.store import Store
 
@@ -120,23 +136,29 @@ def _prompt(daemon: Daemon, space_id: str, kinds: list[RecordKind]) -> list[dict
     marked["blocks"] = [{**b, "pinned": True} if b["id"] in pinned else dict(b) for b in spec["blocks"]]
     counts = "\n".join(f"- {k}: {daemon.records.count(space_id, k)}" for k in kinds)
     pins = ", ".join(f"`{p}`" for p in sorted(pinned)) or "none"
-    user = "\n".join(
-        [
-            f"Project: {space['name']}",
-            f"Brief: {space['brief'] or '(none)'}",
+    refused = _refused_since_stored(daemon, space_id)
+    lines = [
+        f"Project: {space['name']}",
+        f"Brief: {space['brief'] or '(none)'}",
+        "",
+        "How many records of each kind it keeps today. This is context for choosing blocks only; "
+        "never write these numbers anywhere in your answer.",
+        counts,
+        "",
+        f"Pinned by the owner (keep each, unchanged, with its id): {pins}.",
+        "",
+        "The default layout, never arranged yet:" if default else "The current report:",
+        json.dumps(marked, indent=2, ensure_ascii=False),
+        "",
+    ]
+    if refused is not None:
+        lines += [
+            "Your last answer was refused, for these reasons; do not repeat them:",
+            *(f"- {r}" for r in refused["reasons"]),
             "",
-            "How many records of each kind it keeps today. This is context for choosing blocks only; "
-            "never write these numbers anywhere in your answer.",
-            counts,
-            "",
-            f"Pinned by the owner (keep each, unchanged, with its id): {pins}.",
-            "",
-            "The default layout, never arranged yet:" if default else "The current report:",
-            json.dumps(marked, indent=2, ensure_ascii=False),
-            "",
-            "Arrange the report for where this project stands now. Answer with the JSON object only.",
         ]
-    )
+    lines.append("Arrange the report for where this project stands now. Answer with the JSON object only.")
+    user = "\n".join(lines)
     return [{"role": "system", "content": composer_docs(list(kinds))}, {"role": "user", "content": user}]
 
 
@@ -159,7 +181,7 @@ def _carry_pins(fresh: ReportSpec, current: ReportSpec, pinned: list[str]) -> Re
         last = max(i for i, b in enumerate(blocks) if b["id"] not in old)
         blocks.pop(last)
     out = fresh.copy()
-    out["blocks"] = blocks
+    out["blocks"] = answer_first(blocks)  # a pinned block back in its old place never displaces the answer
     return out
 
 
@@ -175,16 +197,26 @@ def compose(daemon: Daemon, engine: Engine, space_id: str) -> ReportView:
         raise ApiError("engine_unavailable", f"She could not arrange the report: {e.reason}") from e
     raw = first_object(answer, "blocks")
     checked = check(raw if isinstance(raw, dict) else None, kinds, name)
+    question = checked.spec.get("question") if not checked.default else None
     if checked.rejected is not None:
+        _reject(daemon, space_id, [f"It was not a report: {checked.rejected}."], None)
         raise ApiError(
             "engine_unavailable",
             f"She did not answer with a report ({checked.rejected}); the last one stands",
         )
     if checked.default:
+        _reject(daemon, space_id, checked.reasons or ["None of its parts could be shown."], None)
         raise ApiError(
             "engine_unavailable",
             f"None of the blocks she chose could be shown ({len(checked.reasons)} dropped);"
             " the last report stands",
+        )
+    broken = rules(checked.spec)
+    if broken:
+        _reject(daemon, space_id, [*broken, *checked.reasons], question)
+        raise ApiError(
+            "engine_unavailable",
+            f"Her arrangement broke a design rule ({' '.join(broken)}); the last report stands",
         )
     with daemon.store.tx() as db:
         # Read-modify-write in one transaction: pins set while she was thinking still hold.
@@ -199,6 +231,62 @@ def compose(daemon: Daemon, engine: Engine, space_id: str) -> ReportView:
         )
     daemon.events.publish({"type": "report", "space_id": space_id})
     return _view(daemon, space_id, kinds, checked.reasons)
+
+
+def _reject(daemon: Daemon, space_id: str, reasons: list[str], question: str | None) -> None:
+    """Keeps one refused composition with its reasons, and only the newest REJECTIONS_KEPT."""
+    with daemon.store.tx() as db:
+        # The version that stood when it was refused: a later version means the refusal is history.
+        version = db.execute(
+            "SELECT COALESCE(MAX(version), 0) AS v FROM reports WHERE space_id = ?", (space_id,)
+        ).fetchone()["v"]
+        db.execute(
+            "INSERT INTO report_rejections(id, space_id, at, question, reasons, after_version) "
+            "VALUES (?,?,?,?,?,?)",
+            (mint("rjc_"), space_id, now_iso(), question, json.dumps(reasons, ensure_ascii=False), version),
+        )
+        db.execute(
+            "DELETE FROM report_rejections WHERE space_id = ? AND id NOT IN (SELECT id FROM "
+            "report_rejections WHERE space_id = ? ORDER BY at DESC, rowid DESC LIMIT ?)",
+            (space_id, space_id, REJECTIONS_KEPT),
+        )
+
+
+def _rejection(row: Any) -> ReportRejection:
+    try:
+        reasons = json.loads(row["reasons"])
+    except ValueError:
+        reasons = []
+    out: ReportRejection = {
+        "id": row["id"],
+        "at": row["at"],
+        "reasons": [r for r in reasons if isinstance(r, str)] if isinstance(reasons, list) else [],
+    }
+    if row["question"]:
+        out["question"] = row["question"]
+    return out
+
+
+def rejections(daemon: Daemon, space_id: str) -> ReportRejectionList:
+    """The refused compositions of a project that keeps records, newest first (ADR 0044)."""
+    kinds_of(daemon, space_id)
+    rows = daemon.store.query(
+        "SELECT id, at, question, reasons FROM report_rejections WHERE space_id = ? "
+        "ORDER BY at DESC, rowid DESC LIMIT ?",
+        (space_id, REJECTIONS_KEPT),
+    )
+    return {"rejections": [_rejection(r) for r in rows]}
+
+
+def _refused_since_stored(daemon: Daemon, space_id: str) -> ReportRejection | None:
+    """The newest refusal when it came after the stored report (what the next composition is told)."""
+    rows = daemon.store.query(
+        "SELECT id, at, question, reasons FROM report_rejections r WHERE space_id = ? AND after_version >= "
+        "(SELECT COALESCE(MAX(version), 0) FROM reports WHERE space_id = r.space_id) "
+        "ORDER BY at DESC, rowid DESC LIMIT 1",
+        (space_id,),
+    )
+    return _rejection(rows[0]) if rows else None
 
 
 def set_pins(daemon: Daemon, space_id: str, body: PinsBody) -> ReportView:

@@ -10,6 +10,7 @@ from typing import Any, NamedTuple
 from athena.contracts import (
     BLOCKS_MAX,
     CALLOUT_MAX,
+    QUESTION_MAX,
     REPORT_TITLE_MAX,
     VOCAB,
     Binding,
@@ -233,6 +234,15 @@ def check(raw: Any, kinds: list[RecordKind], name: str = "") -> Checked:
         else:
             spec["callout"] = _cut(callout, CALLOUT_MAX)
 
+    # ADR 0044: the one question the view answers. Absent on a spec stored before questions were kept,
+    # which stays valid; `rules` asks a new composition for one.
+    question = raw.get("question")
+    if question is not None and not (isinstance(question, str) and not question.strip()):
+        try:
+            spec["question"] = _words(question, "question", QUESTION_MAX)
+        except _Drop as e:
+            reasons.append(f"The question is not kept: {e}.")
+
     blocks: list[Any] = raw["blocks"]
     # Caps first, so the door is never wedged by the document it judges.
     for extra in blocks[BLOCKS_MAX:]:
@@ -266,6 +276,30 @@ def check(raw: Any, kinds: list[RecordKind], name: str = "") -> Checked:
     if not spec["blocks"]:
         return Checked(default_spec(name, kinds), reasons, True, None)
     return Checked(spec, reasons, False, None)
+
+
+def rules(spec: ReportSpec) -> list[str]:
+    """The design rules a new composition must keep and the model cannot change (ADR 0044), each broken
+    one in plain words: one question per view, and the answer first. A spec stored before questions
+    were kept is not held to them when it is shown."""
+    broken: list[str] = []
+    if not spec.get("question"):
+        broken.append("It names no question in words; a view answers one question.")
+    first = spec["blocks"][0] if spec["blocks"] else None
+    if first is None or not vocab.answers(first["kind"]):
+        what = f"its first part is a {first['kind']}" if first is not None else "it has no parts"
+        kinds = " or ".join(vocab.ANSWER_KINDS)
+        broken.append(f"It does not open with its answer: {what}, and a view opens with a {kinds}.")
+    return broken
+
+
+def answer_first(blocks: list[Block]) -> list[Block]:
+    """The blocks with the first answering one moved to the top, the rest in their order: how code keeps
+    the answer first when the owner's pinned blocks go back in their old places."""
+    at = next((i for i, b in enumerate(blocks) if vocab.answers(b["kind"])), None)
+    if not at:  # None (no answer to move) or 0 (already first)
+        return blocks
+    return [blocks[at], *blocks[:at], *blocks[at + 1 :]]
 
 
 def validate(raw: Any, kinds: list[RecordKind]) -> tuple[ReportSpec, list[str]]:

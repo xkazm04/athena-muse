@@ -50,6 +50,8 @@ REPORT_TITLE_MAX = 80
 CALLOUT_MAX = 280
 RECOMPOSE_MIN_S = 3600  # a shape change recomposes at most this often
 VOCAB = 1  # the report's block vocabulary version
+QUESTION_MAX = 120  # the one question a report answers (ADR 0044), words only
+REJECTIONS_KEPT = 20  # refused compositions kept per project, newest first (ADR 0044)
 CADENCE_MIN_S = 900  # a routine runs at most every 15 minutes
 ROUTINE_CEILING_CENTS = 25  # a run's default spend ceiling, in US cents (est.)
 RUNS_KEPT = 50  # runs kept per routine
@@ -2281,6 +2283,9 @@ class ReportSpec(TypedDict):
     title: str
     blocks: list[Block]
     callout: NotRequired[str]
+    # ADR 0044: the one question the report answers, words only. A composition must name it; a spec
+    # stored before questions were kept has none and reads as an untitled question.
+    question: NotRequired[str]
 
 
 class SeriesPoint(TypedDict):
@@ -2316,6 +2321,21 @@ class ReportView(TypedDict):
 
 class PinsBody(TypedDict):
     pinned: list[str]
+
+
+class ReportRejection(TypedDict):
+    """A composition the door refused whole (ADR 0044): not a report, nothing showable, no question, or
+    not answer-first. Kept so the person and the next composition can read why; the last good report
+    stands meanwhile."""
+
+    id: str  # `rjc_...`
+    at: str
+    reasons: list[str]  # plain words, one per broken rule or dropped part
+    question: NotRequired[str]  # the question it named, when it named one in words
+
+
+class ReportRejectionList(TypedDict):
+    rejections: list[ReportRejection]  # newest first, at most REJECTIONS_KEPT
 
 
 class ShownBlocks(TypedDict):
@@ -2360,6 +2380,7 @@ class HostView(TypedDict):
     project: HostProject
     title: str
     callout: NotRequired[str]
+    question: NotRequired[str]  # ADR 0044: the one question the report answers
     default: bool
     rendered_at: str
     blocks: list[HostBlock]
@@ -2531,6 +2552,7 @@ ROUTES = {
     "space_report_compose": "/spaces/{id}/report/compose",
     "space_report_pins": "/spaces/{id}/report/pins",
     "space_report_elsewhere": "/spaces/{id}/report/elsewhere",
+    "space_report_rejections": "/spaces/{id}/report/rejections",
     "space_routines": "/spaces/{id}/routines",
     "routine": "/routines/{id}",
     "routine_run": "/routines/{id}/run",

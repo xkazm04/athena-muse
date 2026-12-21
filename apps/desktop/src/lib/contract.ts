@@ -41,6 +41,10 @@ export const REPORT_TITLE_MAX = 80;
 export const CALLOUT_MAX = 280;
 export const RECOMPOSE_MIN_S = 3600;
 export const VOCAB = 1;
+/** The one question a report answers (ADR 0044), words only. */
+export const QUESTION_MAX = 120;
+/** Refused compositions kept per project, newest first (ADR 0044). */
+export const REJECTIONS_KEPT = 20;
 export const CADENCE_MIN_S = 900;
 export const ROUTINE_CEILING_CENTS = 25;
 export const RUNS_KEPT = 50;
@@ -2113,6 +2117,8 @@ export interface ReportSpec {
   title: string;
   blocks: Block[];
   callout?: string;
+  /** ADR 0044: the one question the report answers; absent on a spec stored before questions were kept. */
+  question?: string;
 }
 export interface SeriesPoint {
   t: string;
@@ -2146,6 +2152,22 @@ export interface ReportView {
 }
 export interface PinsBody {
   pinned: string[];
+}
+/**
+ * A composition the door refused whole (ADR 0044): not a report, nothing showable, no question, or not
+ * answer-first. The last good report stands meanwhile.
+ */
+export interface ReportRejection {
+  /** `rjc_...` */
+  id: string;
+  at: string;
+  /** Plain words, one per broken rule or dropped part. */
+  reasons: string[];
+  question?: string;
+}
+export interface ReportRejectionList {
+  /** Newest first, at most REJECTIONS_KEPT. */
+  rejections: ReportRejection[];
 }
 /**
  * Report parts shown in a chat reply (ADR 0022): the same kit and validation door as the report, each
@@ -2196,6 +2218,8 @@ export interface HostView {
   project: HostProject;
   title: string;
   callout?: string;
+  /** ADR 0044: the one question the report answers. */
+  question?: string;
   default: boolean;
   rendered_at: string;
   blocks: HostBlock[];
@@ -2364,6 +2388,7 @@ export const ROUTES = {
   space_report_compose: "/spaces/{id}/report/compose",
   space_report_pins: "/spaces/{id}/report/pins",
   space_report_elsewhere: "/spaces/{id}/report/elsewhere",
+  space_report_rejections: "/spaces/{id}/report/rejections",
   space_routines: "/spaces/{id}/routines",
   routine: "/routines/{id}",
   routine_run: "/routines/{id}/run",

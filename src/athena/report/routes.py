@@ -1,6 +1,6 @@
-"""The report routes: space_report, space_report_compose, space_report_pins; and the shape trigger's
-wiring onto `daemon.records.on_change`. Everything that reads records or waits on a model runs off the
-event loop."""
+"""The report routes: space_report, space_report_compose, space_report_pins, space_report_rejections;
+and the shape trigger's wiring onto `daemon.records.on_change`. Everything that reads records or waits
+on a model runs off the event loop."""
 
 from __future__ import annotations
 
@@ -60,6 +60,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         built = engine(space_id)
         return JSONResponse(await run_in_threadpool(compose.compose, daemon, built, space_id))
 
+    async def refused(request: Request) -> Response:
+        # ADR 0044: the compositions the door refused whole, and why.
+        return JSONResponse(await run_in_threadpool(compose.rejections, daemon, request.path_params["id"]))
+
     async def pins(request: Request) -> Response:
         body = await _body(request)
         return JSONResponse(
@@ -73,4 +77,5 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["space_report_compose"], compose_now, methods=["POST"]),
         Route(ROUTES["space_report_elsewhere"], elsewhere, methods=["GET"]),
         Route(ROUTES["space_report_pins"], pins, methods=["PUT"]),
+        Route(ROUTES["space_report_rejections"], refused, methods=["GET"]),
     ]

@@ -1,5 +1,7 @@
 """The layout a project gets before Athena arranges it: deterministic per kind set, with stable ids, and
-only kinds the project keeps. It passes the same validation door as a composed spec."""
+only kinds the project keeps. It passes the same validation door as a composed spec, and keeps the
+design rules a composition keeps (ADR 0044): it answers one question, and its first part is a count
+that answers it."""
 
 from __future__ import annotations
 
@@ -28,6 +30,9 @@ _COUNT_TITLES: dict[RecordKind, str] = {
     "request": "Requests",
     "commitment": "Promises",
 }
+
+#: The question the default layout answers (ADR 0044).
+DEFAULT_QUESTION = "Where does this project stand?"
 
 #: Kinds that can be overdue get a count of those that are (computed at read time), beside their count.
 _OVERDUE_TITLES: dict[RecordKind, str] = {"request": "Requests overdue", "commitment": "Promises overdue"}
@@ -148,4 +153,22 @@ def default_spec(title: str, kinds: list[RecordKind]) -> ReportSpec:
                 },
                 kind,
             )
-    return {"v": 1, "vocab": VOCAB, "title": title, "blocks": blocks}
+    # Answer first (ADR 0044): the first count moves to the top; with none, the first kept kind's count
+    # opens the page.
+    first = next((i for i, b in enumerate(blocks) if b["kind"] == "stat"), None)
+    if first is not None:
+        blocks.insert(0, blocks.pop(first))
+    else:
+        for kind in [k for k in _COUNT_TITLES if k in keep][:1]:
+            blocks.insert(
+                0,
+                {
+                    "id": f"d-{kind}",
+                    "kind": "stat",
+                    "title": _COUNT_TITLES[kind],
+                    "span": 4,
+                    "binding": {"kind": kind, "agg": "count"},
+                    "config": {},
+                },
+            )
+    return {"v": 1, "vocab": VOCAB, "title": title, "blocks": blocks, "question": DEFAULT_QUESTION}

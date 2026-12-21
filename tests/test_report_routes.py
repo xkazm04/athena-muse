@@ -11,7 +11,7 @@ from starlette.testclient import TestClient
 from athena.app import Daemon
 from athena.engine import EngineError
 from athena.server import create_app
-from report_kit import Fake, block, project, spec, track, use_sql_records
+from report_kit import Fake, answer, block, project, spec, track, use_sql_records
 
 H = {"Authorization": "Bearer t"}
 QUEUE = block("q", "queue", "Tracks waiting", 8, binding={"kind": "track", "filter": {"verdict": None}})
@@ -56,11 +56,11 @@ def test_compose_through_the_route(
     client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sid = project(daemon)
-    _engine(monkeypatch, Fake([json.dumps(spec(QUEUE, block("g", "gauge", "Speed")))]))
+    _engine(monkeypatch, Fake([json.dumps(answer(QUEUE, block("g", "gauge", "Speed")))]))
     r = client.post(f"/spaces/{sid}/report/compose")
     assert r.status_code == 200
     view = r.json()
-    assert [b["id"] for b in view["spec"]["blocks"]] == ["q"] and view["dropped"] == 1
+    assert [b["id"] for b in view["spec"]["blocks"]] == ["h", "q"] and view["dropped"] == 1
     assert client.get(f"/spaces/{sid}/report").json()["spec"] == view["spec"]
 
 

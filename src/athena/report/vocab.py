@@ -7,7 +7,15 @@ from __future__ import annotations
 import json
 from typing import TypedDict, cast, get_args
 
-from athena.contracts import BLOCKS_MAX, CALLOUT_MAX, REPORT_TITLE_MAX, VOCAB, BlockKind, RecordKind
+from athena.contracts import (
+    BLOCKS_MAX,
+    CALLOUT_MAX,
+    QUESTION_MAX,
+    REPORT_TITLE_MAX,
+    VOCAB,
+    BlockKind,
+    RecordKind,
+)
 from athena.records import kinds as record_kinds
 
 #: Items a queue, list or thread block shows at most.
@@ -30,11 +38,13 @@ class BlockSpec(TypedDict):
     description: str  # when to choose it, for the composer
     needs_binding: bool
     config: dict[str, str]  # config key -> plain contract
+    answers: bool  # ADR 0044: it can open a view, as the answer to its question (evidence comes after)
 
 
 BLOCKS: dict[BlockKind, BlockSpec] = {
     "stat": {
         "kind": "stat",
+        "answers": True,
         "description": "One figure: how many records match, the sum of a numeric field, or its latest "
         "reading. Choose it for a headline the owner checks at a glance.",
         "needs_binding": True,
@@ -46,6 +56,7 @@ BLOCKS: dict[BlockKind, BlockSpec] = {
     },
     "trend": {
         "kind": "trend",
+        "answers": False,
         "description": "A numeric field over time, oldest to newest, as a small line. Choose it for a "
         "reading taken again and again, such as a stat's `value` for one metric.",
         "needs_binding": True,
@@ -57,6 +68,7 @@ BLOCKS: dict[BlockKind, BlockSpec] = {
     },
     "queue": {
         "kind": "queue",
+        "answers": False,
         "description": "Tracks waiting for the owner's verdict (keep, pass or later), newest first, each "
         "with a player. Choose it when tracks are found faster than they are judged.",
         "needs_binding": True,
@@ -67,6 +79,7 @@ BLOCKS: dict[BlockKind, BlockSpec] = {
     },
     "pipeline": {
         "kind": "pipeline",
+        "answers": False,
         "description": "Stages a piece of work passes through, each a count, as a funnel. Choose it to "
         "show where things stand between a first step and the last.",
         "needs_binding": False,
@@ -77,6 +90,7 @@ BLOCKS: dict[BlockKind, BlockSpec] = {
     },
     "list": {
         "kind": "list",
+        "answers": False,
         "description": "The latest records of one kind, a few fields each. Choose it to show what was "
         "added lately.",
         "needs_binding": True,
@@ -87,6 +101,7 @@ BLOCKS: dict[BlockKind, BlockSpec] = {
     },
     "thread": {
         "kind": "thread",
+        "answers": False,
         "description": "The latest conversations with creators, most recent first. Choose it when the "
         "owner is waiting on replies.",
         "needs_binding": True,
@@ -97,6 +112,7 @@ BLOCKS: dict[BlockKind, BlockSpec] = {
     },
     "cards": {
         "kind": "cards",
+        "answers": False,
         "description": "What waits for the owner's signature in this project. Choose it whenever "
         "something may need signing; it shows nothing when nothing waits.",
         "needs_binding": False,
@@ -104,12 +120,23 @@ BLOCKS: dict[BlockKind, BlockSpec] = {
     },
     "callout": {
         "kind": "callout",
+        "answers": False,
         "description": "The report's `callout` sentence, set apart. Choose it for one thing worth saying "
         "in words; it shows nothing without a callout.",
         "needs_binding": False,
         "config": {},
     },
 }
+
+#: The parts that may open a view (ADR 0044): the answer comes first, the evidence after it.
+ANSWER_KINDS: tuple[BlockKind, ...] = tuple(k for k, spec in BLOCKS.items() if spec["answers"])
+
+
+def answers(kind: str) -> bool:
+    """Whether a part of this kind can be a view's answer, and so may come first."""
+    spec = cast("dict[str, BlockSpec]", BLOCKS).get(kind)
+    return spec is not None and spec["answers"]
+
 
 #: Numeric fields per kind, read only while the kind catalog has no entry for a kind (WP1.1 fills the
 #: catalog); the catalog's own `numeric` list wins whenever it has the kind.
@@ -167,9 +194,18 @@ def _block_line(spec: BlockSpec) -> str:
 _EXAMPLE = {
     "v": 1,
     "vocab": VOCAB,
+    "question": "<the one question this report answers, in words>",
     "title": "<the report's title>",
     "callout": "<optional, one sentence>",
     "blocks": [
+        {
+            "id": "<kept from the current report, or new>",
+            "kind": "stat",
+            "title": "Tracks waiting for your verdict",
+            "span": 4,
+            "binding": {"kind": "track", "filter": {"verdict": None}, "agg": "count"},
+            "config": {},
+        },
         {
             "id": "<kept from the current report, or new>",
             "kind": "queue",
@@ -177,7 +213,7 @@ _EXAMPLE = {
             "span": 8,
             "binding": {"kind": "track", "filter": {"verdict": None}},
             "config": {"limit": ITEMS_MAX},
-        }
+        },
     ],
 }
 
@@ -217,6 +253,14 @@ def composer_docs(kinds: list[str]) -> str:
             "",
             "Never write a number. Every count, sum and reading on the report is computed from the "
             "records after you answer. A title, label, unit or callout with a digit in it is thrown away.",
+            "",
+            "Design rules you cannot change (an answer that breaks one is refused whole, and the last report "
+            "stands):",
+            f"- One question per view: name the one question the report answers in `question`, in words, at "
+            f"most {QUESTION_MAX} characters, no digits.",
+            "- Answer first: the first block is the answer to that question, a "
+            + " or ".join(f"`{k}`" for k in ANSWER_KINDS)
+            + "; the evidence (lists, queues, trends, funnels) comes after it.",
             "",
             f"Block vocabulary version {VOCAB}. Stamp it as `vocab` on your answer.",
             "",

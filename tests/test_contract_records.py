@@ -45,9 +45,17 @@ SHAPES = (
     "BlockValue",
     "ReportView",
     "PinsBody",
+    "ReportRejection",
+    "ReportRejectionList",
+    "HostFigure",
+    "HostBlock",
+    "HostProject",
+    "HostView",
+    "HostReport",
     "SpaceSummary",
 )
 CAPS = ("RECORDS_PAGE_MAX", "BLOCKS_MAX", "REPORT_TITLE_MAX", "CALLOUT_MAX", "RECOMPOSE_MIN_S", "VOCAB")
+CAPS += ("QUESTION_MAX", "REJECTIONS_KEPT")
 
 
 def test_record_enums_match() -> None:

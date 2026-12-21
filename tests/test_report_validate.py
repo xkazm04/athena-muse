@@ -5,8 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 from athena.contracts import BLOCKS_MAX, CALLOUT_MAX, REPORT_TITLE_MAX, VOCAB
-from athena.report.default import default_spec
-from athena.report.validate import check, validate
+from athena.report.default import DEFAULT_QUESTION, default_spec
+from athena.report.validate import check, rules, validate
 from athena.report.vocab import BLOCKS, composer_docs
 from report_kit import MUSIC, block, spec
 
@@ -154,8 +154,19 @@ def test_the_default_spec_passes_its_own_door_for_every_kind_set() -> None:
         assert checked.reasons == [] and not checked.default and checked.spec == d, kinds
         bound = {b["binding"]["kind"] for b in d["blocks"] if "binding" in b}
         assert bound <= set(kinds)
+        # ADR 0044: it answers one question, and a count that answers it opens the page.
+        if kinds:
+            assert rules(d) == [] and d["question"] == DEFAULT_QUESTION, kinds
     music = default_spec("P", MUSIC)
-    assert [b["id"] for b in music["blocks"]][:4] == ["d-queue", "d-creators", "d-pipeline", "d-views"]
+    # The creators' count moved ahead of the queue (ADR 0044): the answer first, the evidence after.
+    assert [b["id"] for b in music["blocks"]][:4] == ["d-creators", "d-queue", "d-pipeline", "d-views"]
+    # A kind set whose blocks hold no count opens with a count of its first kind.
+    assert [b["id"] for b in default_spec("P", ["track"])["blocks"]] == [
+        "d-track",
+        "d-queue",
+        "d-cards",
+        "d-tracks",
+    ]
     stages = music["blocks"][2]["config"]["stages"]
     assert [s["label"] for s in stages] == ["Proposed", "Agreed", "Rendered", "Released"]
 
