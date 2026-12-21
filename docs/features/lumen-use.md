@@ -38,6 +38,14 @@ layers.
   saves an earlier version as the newest; history is never rewritten. In a part's column, "On the
   report" pins it, makes it wider or narrower, or takes it off on a hold, through the same door as a
   composed spec (`PUT .../report/spec`).
+- **The shared bar's promises.** Each opens as a drawer over the stage from a chip in the head:
+  - **What waits on you.** The chip counts it, and the bar counts it beside each project. Cards to
+    sign, a twin's drafts, overdue requests and promises, and routines that fail or missed their run.
+    A card opens on the sheet and a record opens at L2.
+  - **Rules.** Every rule that holds in the project, with where it comes from and why, before it bites.
+  - **Receipts.** What was done, by whom, to what, and how it went, newest first, a page at a time.
+  - **Sources.** Where the records came from, grouped by origin with what each wrote. "Hold to forget"
+    forgets every revision a source wrote and says how many, and how many parts left the report.
 - **Pointing.** Every figure, chart mark, list item and record row carries `data-ref`, so Alt+click adds
   it to the question.
 
@@ -71,6 +79,11 @@ layers.
   - a rollback only on a hold;
   - arranging for a question and for one answered before;
   - a part made wider and taken off through the spec.
+- `src/lumen/use/promises.test.tsx` checks the following:
+  - what waits, with a card opening on the sheet;
+  - the rules with their sources;
+  - receipts a page at a time;
+  - a source forgotten only on a hold.
 - `src/lumen/shell/shell.test.tsx` walks L0, L1 and L2 and back with Escape.
 
 ## Open

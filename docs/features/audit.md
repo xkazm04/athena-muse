@@ -63,5 +63,5 @@ Reads, declined cards and local bookkeeping (memory, notes, files brought in) ke
 
 ## Open
 
-- No screen shows the audit yet, and nothing publishes an event when a receipt is written.
+- Lumen's Use stage shows a project's receipts a page at a time (its Receipts drawer, [lumen-use.md](lumen-use.md)); no screen shows the audit across projects, and nothing publishes an event when a receipt is written, so an open drawer does not update itself.
 - A paired computer's call to an app this computer offers stays in the peer audit file (ADR 0017), because the offered app belongs to no project.

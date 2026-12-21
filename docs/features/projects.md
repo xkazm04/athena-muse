@@ -180,15 +180,15 @@ The vision: "Resume each with its own goals, permissions and pending decisions."
 
 ## Open
 
-- **Pending, in the windows.** No window shows the pending list or the counts yet.
+- **Pending, in the windows.** Lumen shows the list (the Use stage's "wait on you" drawer) and the counts beside each project in the bar ([lumen-use.md](lumen-use.md)); the older pages show neither.
 - **An `unknown` cannot be marked checked.** It stays on the list until an `ok` with its key, and a declined card's send is not looked for again on waking (ADR 0061).
 - **The list at scale.** Its cost is measured at 200 projects on an in-memory store; 500 projects with years of history, a store on disk and peak memory are not measured yet.
 - **Results in place, in the windows.** The desktop's stores keep one draft and do not apply the rule yet. A card filed or decided does not move the revision.
 - **Reuse** (a playbook from a delivered project, without its personal data) is not built.
 - **Deleting on close** is not built: a closed project keeps all its rows until it is erased (the
   statement says so). A paired device's app the project used stays wired until erase.
-- No window shows the phase, the delivery step or the three ways on, nor the rules list or the
-  review at delivery.
+- No window shows the delivery step's three ways on or the review at delivery. Lumen's Use stage shows
+  the rules list (its Rules drawer) ([lumen-use.md](lumen-use.md)).
 - The review covers the project's memory only: its records, files and twin's facts are not in it.
 - The rules list leaves out what is not set per project: the engine a project runs on, the sites
   her browser trusts (ADR 0014) and a record kind's card floor are not listed yet.

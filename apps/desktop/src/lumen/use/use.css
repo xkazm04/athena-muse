@@ -566,6 +566,42 @@
   grid-template-columns: minmax(0, 1fr) auto;
 }
 
+[data-lumen] .lm-u-receipt,
+[data-lumen] .lm-u-rule {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+[data-lumen] :is(.lm-u-receipt, .lm-u-rule) small + small {
+  margin-block-start: 2px;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-u-older {
+  align-self: flex-start;
+  margin-block-start: 6px;
+}
+
+[data-lumen] .lm-u-done {
+  padding: 10px 12px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-wash);
+}
+
+/* the bar's count of what waits on the person, beside each project */
+[data-lumen] .lm-proj__n {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 18px;
+  block-size: 18px;
+  padding-inline: 5px;
+  border-radius: 9px;
+  background: color-mix(in oklab, var(--lm-a1) 18%, transparent);
+  font: 600 var(--lm-fs-label) / 1 var(--lm-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-ink);
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] .lm-u-bars__bar i {
     transition: none;

@@ -133,13 +133,18 @@ function Projects({ project }: { project: SpaceSummary | null }) {
             className="lm-proj"
             aria-current={s.id === openId ? "page" : undefined}
             title={s.brief ? `${s.name} · ${s.brief}` : s.name}
-            aria-label={s.name}
+            aria-label={s.pending?.total ? t("use.bar.waiting", { name: s.name, n: s.pending.total }) : s.name}
             data-hue=""
             style={{ "--lm-hue": s.hue } as CSSProperties}
             onClick={() => go(s)}
           >
             <i aria-hidden="true" />
             <span className="lm-proj__nm">{s.name}</span>
+            {s.pending?.total ? (
+              <b className="lm-proj__n" aria-hidden="true">
+                {s.pending.total}
+              </b>
+            ) : null}
             {s.id === openId && s.phase ? <span className="lm-proj__rl">{t(s.phase === "closed" ? "project.closed" : "project.delivered")}</span> : null}
           </button>
         ))}

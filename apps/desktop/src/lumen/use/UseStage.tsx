@@ -16,6 +16,7 @@ import { focusPanel, useLayers, type HeadSpec } from "../shell/state";
 import type { BlockRenderer, PanelDef, StageProps } from "../shell/types";
 import { Arrange, Versions } from "./blueprint";
 import { PartContext, type PartScope } from "./context";
+import { Receipts, Rules, Sources, Waiting } from "./promises";
 import { bindingWords, kindWord } from "./format";
 import { stateOf } from "./parts";
 
@@ -185,10 +186,29 @@ export function UseStage({ project }: StageProps) {
 
   const drawers = useMemo<Drawer[]>(() => {
     if (!project || !view) return [];
-    return [{ id: "use-versions", title: t("use.versions.drawer"), sub: t("use.versions.sub"), body: <Versions spaceId={project.id} view={view} closed={closed} /> }];
+    return [
+      { id: "use-waiting", title: t("use.pending.drawer"), sub: t("use.pending.sub"), body: <Waiting spaceId={project.id} /> },
+      { id: "use-rules", title: t("use.rules.drawer"), sub: t("use.rules.sub"), body: <Rules spaceId={project.id} /> },
+      { id: "use-receipts", title: t("use.receipts.drawer"), sub: t("use.receipts.sub"), body: <Receipts spaceId={project.id} /> },
+      { id: "use-sources", title: t("use.sources.drawer"), sub: t("use.sources.sub"), body: <Sources spaceId={project.id} closed={closed} /> },
+      { id: "use-versions", title: t("use.versions.drawer"), sub: t("use.versions.sub"), body: <Versions spaceId={project.id} view={view} closed={closed} /> },
+    ];
   }, [project, view, closed]);
 
-  const chips = useMemo<ToolChip[]>(() => (view ? [{ id: "use-versions", label: t("use.versions.chip"), icon: Icon.layers, short: view.version ? String(view.version) : undefined, onClick: () => focusPanel("use-versions") }] : []), [view]);
+  const waiting = project?.pending;
+  const chips = useMemo<ToolChip[]>(() => {
+    if (!view) return [];
+    const open = (id: string) => () => focusPanel(id);
+    return [
+      ...(waiting?.total
+        ? [{ id: "use-waiting", label: t("use.pending.chip", { n: waiting.total }), icon: Icon.reply, short: String(waiting.total), warn: waiting.overdue > 0, onClick: open("use-waiting") }]
+        : []),
+      { id: "use-rules", label: t("use.rules.chip"), icon: Icon.lock, onClick: open("use-rules") },
+      { id: "use-receipts", label: t("use.receipts.chip"), icon: Icon.pages, onClick: open("use-receipts") },
+      { id: "use-sources", label: t("use.sources.chip"), icon: Icon.gear, onClick: open("use-sources") },
+      { id: "use-versions", label: t("use.versions.chip"), icon: Icon.layers, short: view.version ? String(view.version) : undefined, onClick: open("use-versions") },
+    ];
+  }, [view, waiting]);
 
   const head = useMemo<HeadSpec | null>(
     () =>
