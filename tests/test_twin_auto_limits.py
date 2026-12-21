@@ -219,6 +219,9 @@ def test_a_refused_send_gives_its_send_back_and_an_unknown_one_spends_it_once(
     assert gmail_channel(world, twin_id)["grant"]["left"] == 9  # it may have gone: it counts
     world.send_status = 200
     assert missions.run(daemon, engine, twin_id, unknown["id"]) is True
+    assert world.sent == []  # not found is not proof it did not go: the person is asked (ADR 0056)
+    (card,) = waiting(world)
+    sign(world, card["id"])  # the person's decision: it looks first, then sends it again
     assert len(world.sent) == 1 and gmail_channel(world, twin_id)["grant"]["left"] == 9  # once
 
 

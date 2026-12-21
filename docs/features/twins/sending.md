@@ -22,9 +22,14 @@ replay), `src/athena/connectors/providers/gmail.py` (`find_sent`, the key header
 - **An unknown outcome is reconciled first.** The key rides in the message's `Message-ID`
   (`<key@athena.invalid>`) and in `X-Athena-Key`. The next try, signed or automatic, looks for it in
   the thread, then in Sent mail (`rfc822msgid:`, then the key header of recent mail to the same
-  address). Found: recorded as sent, never sent again. Not found: sent with the same key (an
-  automatic one is ruled by `decide` again first, and waits as a card when it must). Sent mail that
-  cannot be asked sends nothing.
+  address, page by page up to 100). Found: recorded as sent, never sent again. Sent mail that cannot
+  be asked sends nothing.
+- **Not found is not proof** (ADR 0056, amending ADR 0035). Gmail can show a send late, so an uncertain
+  send never goes again by itself. A signed one says "It is not in your Sent mail yet ... Sign once
+  more only if you want it sent again", is marked `resend` and relabelled "Send again to ...? Its
+  first try may have gone"; the next signature looks first again, then sends once more with the same
+  key. An automatic one is held as that card (reason `risk`, with the line "Its first try may have
+  gone"), so a retry never spends a limit signed since (`tests/test_send_uncertain.py`).
 
 - **Recorded before it goes** (ADR 0056). A signed send is its own operation, keyed by its idempotency
   key, written before the message is handed to Gmail and confirmed with what the mission records. A run
@@ -120,10 +125,11 @@ row each.
   aside) is a word of the draft or of their message, in any order, as it is or with s, es, d, ed,
   ing. An address matches exactly; a domain matches exactly (a subdomain is another domain).
 - **Only sending alone is ruled.** A signed draft is the person's. The rehearsal reads the topics,
-  never a recipient. A retried send is ruled by the rules as they are then.
+  never a recipient. A send whose outcome is unknown is never retried alone, so no rule rules it: it
+  waits as a card (ADR 0056).
 
 Tests: `tests/test_twin_rules.py` (the tables, the route, a mission's reply held or sent by each kind
-of rule, a retried send held by a rule set since).
+of rule, a retried send waiting for the person whatever the rules).
 
 **Open:** no window sets the rules yet (the twin page shows the three reasons). Notion notes and the
 web channels have none: Notion writes to the person's own pages, a web channel's message always

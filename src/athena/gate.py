@@ -188,6 +188,7 @@ class Gate:
                     actor="person",
                     card_id=card_id,
                     digest=digest(args),
+                    body={"attempt": mint("run_")},  # this run, told apart from any earlier one
                     again=True,  # a signature is the person's decision, also after an uncertain run
                     state="authorized",
                 )
@@ -431,12 +432,17 @@ class Gate:
             self._events.publish({"type": "card_resolved", "card": self.get(card_id)})
         return bool(changed)
 
-    def amend(self, card_id: str, changes: dict[str, Any]) -> None:
+    def amend(self, card_id: str, changes: dict[str, Any], *, label: str | None = None) -> None:
         """Merges `changes` into a card's args: what an executor learned that the next signature needs
-        (a twin's send whose outcome is unknown keeps its pending key here)."""
-        args = dict(self.get(card_id)["args"])
-        args.update(changes)
-        self._store.run("UPDATE cards SET args = ? WHERE id = ?", (json.dumps(args), card_id))
+        (a twin's send whose outcome is unknown keeps its pending key here). A new `label` says what
+        the next signature now does (a send not found asks whether to send it again)."""
+        with self._store.tx():
+            card = self.get(card_id)
+            args = {**card["args"], **changes}
+            self._store.run(
+                "UPDATE cards SET args = ?, label = ? WHERE id = ?",
+                (json.dumps(args), label if label is not None else card["label"], card_id),
+            )
 
     def get(self, card_id: str) -> Card:
         rows = self._store.query("SELECT * FROM cards WHERE id = ?", (card_id,))

@@ -18,6 +18,7 @@ from athena.contracts import RECEIPT_VERSION, ROUTES, Card, Receipt, ReceiptPage
 from athena.errors import ApiError
 from athena.receipts import ACTING, Receipts
 from athena.store import AUDIT_TABLES, Store
+from athena.twins import missions
 from connectors_kit import BANNED, NOTION_KEY, FakeProvider, conforms, connectors_over
 from missions_kit import (
     ASKED,
@@ -146,19 +147,22 @@ def test_a_signed_twin_send_is_one_person_receipt_not_two(
 
     world.send_status = 503  # sent, and nobody heard the answer: it may have gone
     assert world.client.post(f"/decisions/{card['id']}", json={"verdict": "approve"}).status_code == 400
+    # not in Sent mail: it only looked, and it still may have gone (ADR 0056)
+    assert world.client.post(f"/decisions/{card['id']}", json={"verdict": "approve"}).status_code == 400
     world.send_status = 400
     assert world.client.post(f"/decisions/{card['id']}", json={"verdict": "approve"}).status_code == 400
     world.send_status = 200
     assert world.client.post(f"/decisions/{card['id']}", json={"verdict": "approve"}).status_code == 200
 
-    unknown, failed, went = sent(daemon, "twin_send")
+    unknown, looked, failed, went = sent(daemon, "twin_send")
     assert sent(daemon, "gmail.send_mail") == []  # the door noted into the card's one receipt
     assert unknown["outcome"] == "unknown" and "may have gone" in unknown.get("reason", "")
+    assert looked["outcome"] == "unknown" and looked.get("reason") == missions.NOT_FOUND_SIGN
     assert failed["outcome"] == "failed" and failed.get("reason", "").startswith("Gmail did not send it")
     assert went["outcome"] == "ok" and went["reason"] == f"Sent to {THEM}."
     # every try is the one send the card names (ADR 0035): the same key on each receipt
     key = daemon.gate.get(card["id"])["args"]["idempotency_key"]
-    assert {(r["actor"], r["target"], r["card_id"], r["key"]) for r in (unknown, failed, went)} == {
+    assert {(r["actor"], r["target"], r["card_id"], r["key"]) for r in (unknown, looked, failed, went)} == {
         ("person", THEM, card["id"], key)
     }
 

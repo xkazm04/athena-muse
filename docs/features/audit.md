@@ -41,7 +41,8 @@ Reads, declined cards and local bookkeeping (memory, notes, files brought in) ke
   - A signed card writes one receipt and a declined one none.
   - A failing run is `failed`, and signing again writes another receipt with the same key.
   - A twin's automatic send is one `twin` receipt in its project, without the body. The rehearsal's practice lines are the twin's too.
-  - A signed twin send is one `person` receipt, not two, through `unknown` (503), `failed` (400) and `ok`.
+  - A signed twin send is one `person` receipt, not two, through `unknown` (503), a look that finds
+    nothing in Sent mail (`unknown`: it still may have gone), `failed` (400) and `ok`.
   - The caller's idempotency key is kept and never sent. A refused write is `failed` and a read writes none.
   - An agent's unattended call is its own receipt, and a used-up call waits for the person's signature.
   - The audit pages newest first across projects and for one. Erasing a project takes its receipts.

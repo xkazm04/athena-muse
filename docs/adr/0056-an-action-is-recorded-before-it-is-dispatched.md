@@ -71,6 +71,20 @@ commit the result, the receipt and the card's end together.
     nothing, spends nothing and leaves the message unanswered, so the next check reads it. A first
     message's subject, chosen by the model, is checked like its body before it goes alone.
 
+11. **A send that may have gone never goes again by itself.** Its key in the Message-ID and the
+    `X-Athena-Key` header are evidence, not a guarantee: a Sent mail search that finds nothing may only
+    be late. So an uncertain send allows reads only (the thread, then Sent mail, page by page up to
+    100 mails to the address). Found, it is recorded as sent. Not found, nothing is posted:
+    - a signed card says so, keeps its `pending` key, is marked `resend` and relabelled "Send again to
+      …? Its first try may have gone"; the receipt of that look is `unknown`, since it still may
+      have gone. The next signature, made knowing that, looks first again and only then sends once
+      more with the same key. If that goes unconfirmed too, the card asks again;
+    - an automatic send is held as such a card (reason `risk`, with the line "Its first try may have
+      gone"), never sent alone again, and so never charged to a limit signed since.
+12. **A run's checker knows its own send.** Each signature's operation carries an attempt id, and a
+    send records the attempt it belongs to, so a check after the run never takes an earlier try for
+    this one, even within the same second.
+
 ## Consequences
 
 - Every signed run leaves a row that says where it stands, whatever happened to the process.
@@ -85,3 +99,7 @@ commit the result, the receipt and the card's end together.
   for a first message.
 - An automatic send reads the conversation once more before it goes: one more Gmail read per message
   sent alone.
+- A send whose outcome is unknown and that Sent mail does not show takes one more signature than
+  before to go again. That is the price of never sending twice on a guess; ADR 0035 is amended.
+- Exactly-once delivery by Gmail is not claimed: a second send the person asks for, with the same
+  Message-ID, may still reach the other side twice if the first one went after all.

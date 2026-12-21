@@ -1,6 +1,8 @@
 # 0035 - A twin's send is checked again at send time
 
-Status: accepted
+Status: accepted; amended 2026-12-21 by [ADR 0056](0056-an-action-is-recorded-before-it-is-dispatched.md): the
+Message-ID and the key header are evidence, not a guarantee. A Sent mail search that finds nothing no
+longer lets a send go again: the person decides (§4).
 Date: 2026-12-21
 
 ## Context
@@ -29,6 +31,7 @@ The product vision (personal agent, section 04) asks for the opposite: at send t
    - A signed send with an unknown outcome keeps `pending` (its key, words and when) on the card. The next signature first looks in the thread and in Sent mail. If the message is found, it is recorded as sent and is not sent again, and the outcome says so when the words that went are not the ones signed last.
    - If Sent mail cannot be asked, nothing is sent.
    - An automatic send with an unknown outcome keeps `_pending` on the mission, which stays open; the poller reconciles it before anything else. If the message is found, it is recorded as sent alone. If it is not found while the conversation is unchanged, it is ruled again by `decide` and then sent with the same key, or held as a card that carries the key. If it is not found and someone wrote since, it is dropped and the twin drafts again.
+   - *Amended by ADR 0056:* "not found" is not proof that it did not go (Gmail can show a send late), so it never sends again by itself. A signed send not found asks first ("Sign once more only if you want it sent again"); the signature after that sends it once more with the same key, and looks first again. An automatic one not found is held as a card that asks whether to send it again. Sent mail is read page by page, up to 100 mails to the address.
 
 This amends ADR 0009 §6: a failed executor still returns the card to waiting, a set-aside one ends `superseded`, and a repeated approval answers the recorded card. It amends ADR 0008 §4: a twin's send now carries a Message-ID and a key header of its own.
 

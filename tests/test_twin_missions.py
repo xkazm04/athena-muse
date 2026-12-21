@@ -262,6 +262,7 @@ def test_a_failing_send_returns_the_card_to_waiting_and_never_sends_twice(
     assert "may have gone" in unknown["reason"]
 
     world.send_status = 200
+    assert sign(world, card["id"], status=400)["reason"] == missions.NOT_FOUND_SIGN  # it only looks
     signed = sign(world, card["id"])
     assert signed["state"] == "approved" and signed["outcome"] == f"Sent to {THEM}."
     assert len(world.sent) == 1

@@ -24,7 +24,6 @@ from athena.contracts import (
     AUTO_SENDS_MAX,
     AutoGrant,
     ChannelKind,
-    TwinChannel,
     WaitReason,
 )
 from athena.errors import ApiError
@@ -66,16 +65,6 @@ def stored(row: dict[str, Any]) -> AutoGrant | None:
     ):
         return None
     return cast("AutoGrant", {k: grant[k] for k in ("granted", "until", "sends", "left")})
-
-
-def unspent(channel: TwinChannel) -> TwinChannel:
-    """The channel as it was before one send was spent: what a retry of the same message is ruled on,
-    since its first try already spent its send. Pure; a channel without a limit is as it is."""
-    grant = channel.get("grant")
-    if grant is None:
-        return channel
-    back = cast("AutoGrant", {**grant, "left": min(grant["sends"], grant["left"] + 1)})
-    return cast("TwinChannel", {**channel, "grant": back})
 
 
 def reserve(daemon: Daemon, twin_id: str, kind: ChannelKind, now: datetime) -> tuple[WaitReason | None, str]:
