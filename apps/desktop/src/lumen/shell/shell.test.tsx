@@ -281,7 +281,7 @@ describe("Lumen in the booted app", () => {
     await act(async () => void fireEvent.click(within(screen.getByRole("dialog", { name: "Look of the setup" })).getByRole("button", { name: /Pearl/ })));
     expect(frame().dataset.palette).toBe("pearl");
     expect(screen.getByRole("navigation", { name: "Setup steps" })).toBeTruthy();
-    expect(screen.getByText("Planned", { selector: ".lm-planned__tag" })).toBeTruthy();
+    expect(document.querySelector(".lm-su")).toBeTruthy();
 
     await act(async () => useMain.getState().navigate({ view: "lumen", id: "spc_a", phase: "use" }));
     expect(frame().dataset.palette).toBe("lumen");

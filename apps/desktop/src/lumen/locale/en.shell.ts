@@ -190,16 +190,6 @@ export const shell = {
   "planned.develop.grow": "Grow",
   "planned.develop.reuse": "Reuse",
   "planned.develop.close": "Close",
-  "setup.kicker": "Setup",
-  "setup.title": "Setting up Athena",
-  "setup.steps": "Setup steps",
-  "setup.engine": "Engine",
-  "setup.tone": "Tone",
-  "setup.twin": "Twin",
-  "setup.ready": "Ready",
-  "setup.required": "Required",
-  "setup.optional": "Optional",
-  "setup.summary": "Summary",
 
   // the dock
   "ask.label": "Ask Athena",

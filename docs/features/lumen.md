@@ -24,8 +24,8 @@ A project opens in Lumen, from the projects list or the bar's Lumen button, at `
   as a placeholder until the workspace draws it; at L1 what it binds, how it came to be and its records,
   each opening at L2. An empty report offers "Ask Athena to arrange it"; a project that keeps no records
   says so.
-- **Build-up, Develop and the setup** are drawn as planned stages: what each will be, why it is not here
-  yet, and where its work is done today.
+- **Build-up and Develop** are drawn as planned stages: what each will be, why it is not here yet, and
+  where its work is done today. The setup is its own stage: [the setup](lumen-setup.md).
 - **The dock.** The question box (`/` focuses it) streams her turn from `/run` with the project's id;
   suggestions above it, whole chips only; Alt and click on the stage adds a thing to the question.
 - **Her replies,** in one of three places behind the Replies chip: Floating (default) beside what she

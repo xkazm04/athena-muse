@@ -1,0 +1,271 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "../../lib/api";
+import type { Connection, EngineOption, EngineStatus, Sample, SettingsView, TwinDetail } from "../../lib/contract";
+import * as daemon from "../../lib/daemon";
+import { DaemonError } from "../../lib/daemon";
+import { Shell } from "../../main/App";
+import { resetMain, useMain } from "../../main/store";
+import { setLocale } from "../locale/t";
+import { useLocalPrefs } from "../prefs";
+import { resetShell } from "../shell/state";
+import { resetTurn } from "../shell/turn";
+import { resetVoice } from "../shell/words";
+import { useSetupData } from "./daemon";
+import { useRun } from "./run";
+import { useVoice, type VoiceStatus } from "./voice";
+import { blank, useWalk, type Walk } from "./walk";
+
+vi.mock("../../lib/api");
+vi.mock("../../lib/windows");
+vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
+vi.mock("../../lib/daemon", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/daemon")>()),
+  getConnection: vi.fn(),
+  subscribe: vi.fn(() => () => undefined),
+  streamRun: vi.fn(),
+  request: vi.fn(),
+  requestBlob: vi.fn(),
+}));
+
+const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
+
+const option = (id: EngineOption["id"], over: Partial<EngineOption> = {}): EngineOption =>
+  ({ id, readiness: "ready", provider: "", version: 1, destination: "cloud", billing: "plan", auth: "sign_in", capabilities: [], hosts: [], ...over }) as EngineOption;
+
+const OPENAI_KEY_LATER = "Not built yet: an OpenAI key arrives with the OpenAI adapter.";
+const view = {
+  engine: "scripted",
+  source: "default",
+  local_only: false,
+  keys: {},
+  engines: [option("claude_code"), option("claude_api"), option("codex"), option("openai_api", { readiness: "planned", reason: OPENAI_KEY_LATER })],
+  tone: { writing: { warmth: 2, brevity: 2, challenge: 2, initiative: 2 }, talking: { mode: "text", speed: 1, detail: "balanced", delivery: "warm" }, hearing: { mode: "type", hold_key: "ControlRight" } },
+} as unknown as SettingsView;
+
+// what the daemon's router answers for a route this build does not have
+const notFound = () => new DaemonError(404, "bad_request", "Not Found");
+const planned = (what: string) => new DaemonError(501, "not_built", `Not built yet: ${what} arrives with the channels track.`);
+const status: VoiceStatus = {
+  hear: { engine: "off", state: "off" },
+  speak: { engine: "on_device", state: "absent", size_mb: 357 },
+  voice: "af_heart",
+  voices: [
+    { id: "af_heart", label: "Heart" },
+    { id: "bm_george", label: "George" },
+  ],
+  rate: 100,
+};
+
+function setWalk(fn: (w: Walk) => void) {
+  const w = blank();
+  fn(w);
+  localStorage.setItem("athena.lumen.setup", JSON.stringify(w));
+  useWalk.setState({ walk: w, exposed: false, layer: null, landed: null, pv: null, pulse: null });
+}
+
+async function open(hash: string) {
+  window.location.hash = hash;
+  resetMain();
+  useMain.setState({ spaces: [], spacesLoad: "ready", engine, settings: view, active: undefined, waiting: [] });
+  await act(async () => {
+    render(<Shell />);
+  });
+}
+
+const card = () => document.querySelector<HTMLElement>(".lm-su-card")!;
+const press = (key: string) => act(() => void fireEvent.keyDown(window, { key }));
+
+beforeEach(() => {
+  localStorage.clear();
+  useLocalPrefs.getState().reread();
+  resetShell();
+  resetVoice();
+  resetTurn();
+  setWalk(() => undefined);
+  useRun.setState({ phase: null, forced: null, review: false, last: null, busy: false, problem: "" });
+  useVoice.setState({ status: null, why: "", loaded: false });
+  useSetupData.setState({ spend: null, spendProblem: "", connections: null, planned: {}, twin: null, twinProblem: "", loaded: false });
+  vi.mocked(api.isNotBuilt).mockImplementation((e: unknown): e is DaemonError => e instanceof DaemonError && e.error === "not_built");
+  vi.mocked(api.cards).mockResolvedValue([]);
+  vi.mocked(api.setTone).mockImplementation(async () => view);
+  // voice is not on this branch yet: every voice route answers 404 until the Director's merge
+  vi.mocked(daemon.request).mockRejectedValue(notFound());
+});
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+  setLocale("en");
+});
+
+describe("the setup", () => {
+  it("greets, then asks one question at a time: the engine matrix, a planned cell saying why", async () => {
+    await open("#setup/engine");
+    expect(card().querySelector(".lm-su-hi")).toBeTruthy();
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Begin" })));
+    expect(within(card()).getByRole("heading", { name: "Which account should I think with?" })).toBeTruthy();
+    const key = within(card()).getByRole("button", { name: /OpenAI key/ });
+    expect(key.getAttribute("aria-disabled")).toBe("true");
+    expect(key.textContent).toContain(OPENAI_KEY_LATER);
+    await act(async () => void fireEvent.click(key));
+    expect(useWalk.getState().walk.a.engine.account).toBeUndefined();
+  });
+
+  it("decides for the person with the suggestion, and says it was Athena's pick", async () => {
+    setWalk((w) => void (w.seen = true));
+    await open("#setup/engine");
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Decide for me" })));
+    await waitFor(() => expect(useWalk.getState().walk.a.engine.account).toBe("anthropic:plan"));
+    expect(useWalk.getState().walk.how.engine.account).toBe("athena");
+  });
+
+  it("B gives the blueprint the whole stage and the pill brings the question back", async () => {
+    setWalk((w) => void (w.seen = true));
+    await open("#setup/engine");
+    await press("b");
+    expect(document.querySelector(".lm-su")!.hasAttribute("data-exposed")).toBe(true);
+    const pill = screen.getByRole("button", { name: /Back to the question: Which account should I think with\?/ });
+    await act(async () => void fireEvent.click(pill));
+    expect(document.querySelector(".lm-su")!.hasAttribute("data-exposed")).toBe(false);
+  });
+
+  it("hears through voice's names: the system service is planned with its reason, type only stores at once", async () => {
+    setWalk((w) => {
+      w.seen = true;
+      w.done.engine = true;
+      w.a.tone = { write: "default", style: { warmth: 2, brevity: 2, challenge: 2, initiative: 2 }, talk: "talk", voice: "af_heart", speech: { pace: 2, detail: 1, warmth: 1 } };
+    });
+    await open("#setup/tone");
+    expect(within(card()).getByRole("heading", { name: "How should I hear you?" })).toBeTruthy();
+    const system = within(card()).getByRole("button", { name: /speech service/ });
+    expect(system.getAttribute("aria-disabled")).toBe("true");
+    expect(system.textContent).toContain("Not built yet");
+    expect(within(card()).getByRole("button", { name: /Your ChatGPT plan/ })).toBeTruthy();
+    expect(card().textContent).toContain("Your choice is kept as part of your tone");
+
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: /Type only/ })));
+    await waitFor(() => expect(api.setTone).toHaveBeenCalledWith({ hearing: { mode: "type", hold_key: "ControlRight" } }));
+    expect(daemon.request).toHaveBeenCalledWith("POST", "/settings/voice", { hear: "off" });
+  });
+
+  it("offers voice's own download with its size stated before anything is fetched", async () => {
+    vi.mocked(daemon.request).mockImplementation(async (method: string, path: string) => {
+      if (method === "GET" && path === "/voice") return status;
+      if (path === "/voice/install") return { ...status, speak: { ...status.speak, state: "installing", progress: 0 } };
+      throw notFound();
+    });
+    setWalk((w) => {
+      w.seen = true;
+      w.done.engine = true;
+      w.a.tone = { write: "default", style: { warmth: 2, brevity: 2, challenge: 2, initiative: 2 }, talk: "summaries" };
+    });
+    await open("#setup/tone");
+    await waitFor(() => expect(within(card()).getByRole("button", { name: "Download 357 MB" })).toBeTruthy());
+    // the voices are voice's own list: the two it has, not the prototype's four
+    expect(within(card()).getAllByRole("button", { name: /George/ }).length).toBeGreaterThan(0);
+    expect(within(card()).queryAllByRole("button", { name: /Bella/ })).toEqual([]);
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Download 357 MB" })));
+    expect(daemon.request).toHaveBeenCalledWith("POST", "/voice/install", { side: "speak", size_mb: 357 });
+  });
+
+  it("sums up: what is set, and the answers taken on trust listed to revisit", async () => {
+    setWalk((w) => {
+      w.seen = true;
+      w.done.engine = true;
+      w.a.engine = { account: "anthropic:plan", signin: "signed", test: "after", store: "signed" };
+      w.how.engine = { account: "you", test: "assumed" };
+    });
+    await open("#setup/ready");
+    expect(within(card()).getByText("Revisit later")).toBeTruthy();
+    expect(card().textContent).toMatch(/Engine: /);
+    expect((within(card()).getByRole("button", { name: "Start your first project" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+describe("the twin's channels (ADR 0097, through channels.ts)", () => {
+  const twin = (samples: Sample[]): TwinDetail => ({ id: "tw_1", samples, pieces: [] }) as unknown as TwinDetail;
+  const sample = (id: string, channel?: string): Sample => ({ id, to: "", subject: "", date: "2026-12-20T10:00:00Z", words: 9, excerpt: `message ${id}`, suggest: true, picked: false, ...(channel ? { channel } : {}) }) as Sample;
+  const gmail: Connection = { kind: "gmail", status: "connected", writes: false, account: "me@example.com" };
+
+  function channels(built: boolean) {
+    vi.mocked(api.connections).mockResolvedValue(built ? [gmail, { kind: "slack", status: "disconnected", writes: false }] : [gmail]);
+    vi.mocked(api.connectFlow).mockImplementation(async (kind) => {
+      if (kind === "whatsapp" || !built) throw planned(kind);
+      return { state: "idle" };
+    });
+  }
+  const onTwin = (a: Record<string, unknown>) =>
+    setWalk((w) => {
+      w.seen = true;
+      w.done.engine = true;
+      w.done.tone = true;
+      w.a.twin = a as Walk["a"]["twin"];
+    });
+
+  it("before the channels track lands, chat says why and only Gmail can be chosen", async () => {
+    channels(false);
+    onTwin({});
+    await open("#setup/twin");
+    const chat = await waitFor(() => {
+      const b = within(card()).getByRole("button", { name: /^Chat/ });
+      expect(b.getAttribute("aria-disabled")).toBe("true");
+      return b;
+    });
+    expect(chat.textContent).toContain("arrives with the channels track");
+  });
+
+  it("Slack connects with its user token; WhatsApp needs nothing and says its drafts are sent by hand", async () => {
+    channels(true);
+    vi.mocked(api.connect).mockResolvedValue({ state: "done" });
+    onTwin({ channels: "chat" });
+    await open("#setup/twin");
+    await waitFor(() => expect(within(card()).getByRole("button", { name: /WhatsApp/ }).getAttribute("aria-disabled")).toBeNull());
+    expect(card().textContent).toContain("you copy it and send it yourself");
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: /Slack/ })));
+    const token = within(card()).getByPlaceholderText("xoxp-…");
+    await act(async () => void fireEvent.change(token, { target: { value: "slack-token-for-the-test" } }));
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Connect Slack" })));
+    expect(api.connect).toHaveBeenCalledWith("slack", { key: "slack-token-for-the-test" });
+    await waitFor(() => expect(useWalk.getState().walk.a.twin["chat.acct"]).toBe("slack"));
+  });
+
+  it("WhatsApp learns from an exported chat: who is in it first, then the person's own messages", async () => {
+    channels(true);
+    const before = twin([sample("s1")]);
+    const after = twin([sample("s1"), sample("w1", "whatsapp"), sample("w2", "whatsapp"), sample("w3", "whatsapp")]);
+    let kept = false;
+    vi.mocked(api.createTwin).mockResolvedValue(before);
+    vi.mocked(api.twin).mockImplementation(async () => (kept ? after : before));
+    vi.mocked(daemon.request).mockImplementation(async (_method: string, path: string, body?: unknown) => {
+      if (path === "/twins/tw_1/import") {
+        const b = body as { text: string; me?: string };
+        if (!b.me) return { names: ["Mara", "Sam"], messages: 42 };
+        kept = true;
+        return { names: ["Mara", "Sam"], messages: 42, chat: "chat_1", samples: 3 };
+      }
+      throw notFound();
+    });
+    onTwin({ channels: "chat", "chat.acct": "whatsapp" });
+    await open("#setup/twin");
+    const file = new File(["20/12/2026, 10:00 - Sam: hi\n20/12/2026, 10:01 - Mara: hello"], "chat.txt", { type: "text/plain" });
+    const input = card().querySelector<HTMLInputElement>('input[type="file"]')!;
+    await act(async () => void fireEvent.change(input, { target: { files: [file] } }));
+    await waitFor(() => expect(within(card()).getByText("42 messages read.")).toBeTruthy());
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: /Sam/ })));
+    expect(daemon.request).toHaveBeenCalledWith("POST", "/twins/tw_1/import", { text: expect.stringContaining("Sam: hi"), me: "Sam" });
+    await waitFor(() => expect(within(card()).getByText("message w1")).toBeTruthy());
+    expect(within(card()).queryByText("message s1")).toBeNull();
+  });
+
+  it("an import this build does not have says so, and nothing is kept", async () => {
+    channels(true);
+    vi.mocked(api.createTwin).mockResolvedValue(twin([]));
+    vi.mocked(api.twin).mockResolvedValue(twin([]));
+    onTwin({ channels: "chat", "chat.acct": "whatsapp" });
+    await open("#setup/twin");
+    const input = card().querySelector<HTMLInputElement>('input[type="file"]')!;
+    await act(async () => void fireEvent.change(input, { target: { files: [new File(["x"], "chat.txt")] } }));
+    await waitFor(() => expect(within(card()).getByRole("alert").textContent).toContain("Not built yet: importing a WhatsApp chat"));
+  });
+});

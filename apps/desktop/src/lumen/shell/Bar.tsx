@@ -10,6 +10,7 @@ import { useMain } from "../../main/store";
 import { t, useLocale, type MessageKey } from "../locale/t";
 import { REPLY_PLACEMENTS, useLocalPrefs, type ReplyPlacement } from "../prefs";
 import { PALETTES, PALETTE_INFO, type Palette } from "../theme/palette";
+import { ARABIC } from "../setup/arabic";
 import { Icon, Seal, type SealState } from "./parts";
 import { closePop, setBlueprint, togglePop, useLayers, usePop, type PopName } from "./state";
 import type { StageKey } from "./types";
@@ -47,6 +48,11 @@ export function Bar({ project, stage, reply, palette, seal, blueprint, onBluepri
       <a className="lm-brand" href="#home" title={t("brand.home")}>
         <Seal state={seal} />
         <span>{t("brand.name")}</span>
+        {setup ? (
+          <span className="lm-brand__ar" lang="ar" dir="rtl">
+            {ARABIC.brand}
+          </span>
+        ) : null}
       </a>
       <Projects project={project} />
       {reply === "header" ? <Island /> : <span className="lm-bar__gap" />}

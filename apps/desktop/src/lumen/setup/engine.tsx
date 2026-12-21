@@ -1,0 +1,769 @@
+// Setup · Engine (required). Which account Athena thinks with: Anthropic or OpenAI, on a plan the person
+// signs in to (Claude Code, Codex) or a key they pay per use (the Claude API, OpenAI's API). A cell the
+// daemon says is planned shows its reason and cannot be picked. A plan signs in through its own program;
+// a key goes to this computer's key vault at once; a key asks for a monthly cap over every project. The
+// test call sends exactly what the record shows. One signature chooses the engine and stores the cap.
+
+import { useState } from "react";
+import * as api from "../../lib/api";
+import type { EngineId, KeyProvider, KeySource, Probe } from "../../lib/contract";
+import { DaemonError } from "../../lib/daemon";
+import { useMain } from "../../main/store";
+import { t } from "../locale/t";
+import type { SignItem } from "../shell/types";
+import {
+  accessOf,
+  CELL_ENGINE,
+  cellClosed,
+  cellOf,
+  engineOption,
+  notBuilt,
+  providerOf,
+  putView,
+  reasonOf,
+  useSetupData,
+  type Cell,
+  type Provider,
+} from "./daemon";
+import { Brand, Glyph } from "./marks";
+import { answer, currentStep, decideRest, lm, sleep, useRun } from "./run";
+import { Icon } from "../shell/parts";
+import type { KindProps, LinkDef, Opt, PartDef, PhaseDef, StepDef } from "./types";
+import { has, isPv, stateOf, useWalk, val } from "./walk";
+
+export const CAPS = [5, 10, 20, 50] as const;
+export const CAP_SUGGESTED = 10;
+
+const E = () => useWalk.getState().walk.a.engine;
+const X = () => useWalk.getState().walk.x;
+/** The account chosen (or previewed). */
+export const cellNow = (preview = true): Cell | null => cellOf(preview ? val("engine", "account") : E().account);
+export const engineNow = (): EngineId | null => {
+  const c = cellOf(E().account);
+  return c ? CELL_ENGINE[c] : null;
+};
+const isKey = () => {
+  const c = cellOf(E().account);
+  return !!c && accessOf(c) === "key";
+};
+
+const PROVIDER_LABEL: Record<Provider, () => string> = {
+  anthropic: () => t("setup.engine.anthropic"),
+  openai: () => t("setup.engine.openai"),
+};
+const CELL_LABEL: Record<Cell, () => string> = {
+  "anthropic:plan": () => t("setup.engine.cell.claudePlan"),
+  "anthropic:key": () => t("setup.engine.cell.anthropicKey"),
+  "openai:plan": () => t("setup.engine.cell.chatgptPlan"),
+  "openai:key": () => t("setup.engine.cell.openaiKey"),
+};
+const PROGRAM: Partial<Record<EngineId, string>> = { claude_code: "Claude Code", codex: "Codex" };
+export const cellLabel = (c: Cell | null) => (c ? CELL_LABEL[c]() : "");
+export const engineName = () => (useWalk.getState().walk.done.engine ? cellLabel(cellOf(E().account)) : t("setup.engine.none"));
+
+/** What a test call sends, exactly, for each engine (the record a click on a result opens). */
+export function probeSends(id: EngineId | null, model?: string): string {
+  if (id === "claude_api") return t("setup.engine.test.sends.card", { model: model ?? t("setup.engine.test.model") });
+  if (id === "muse") return t("setup.engine.test.sends.ping");
+  if (id === "scripted") return t("setup.engine.test.sends.scripted");
+  return t("setup.engine.test.sends.cli", { program: (id && PROGRAM[id]) ?? id ?? "" });
+}
+
+function keySourceWords(src: KeySource | undefined): string {
+  switch (src) {
+    case "sealed":
+      return t("setup.engine.key.sealed");
+    case "env":
+      return t("setup.engine.key.env");
+    case "file":
+      return t("setup.engine.key.file");
+    case "memory":
+      return t("setup.engine.key.memory");
+    case "locked":
+      return t("setup.engine.key.locked");
+    default:
+      return t("setup.engine.key.absent");
+  }
+}
+
+const hasKey = (src: KeySource | undefined) => src === "sealed" || src === "env" || src === "file" || src === "memory";
+
+// ---------- kinds ----------
+
+export function SignInKind({ pick }: KindProps) {
+  const view = useMain((s) => s.settings);
+  const [checking, setChecking] = useState(false);
+  const c = cellNow(false);
+  if (!c) return null;
+  const id = CELL_ENGINE[c];
+  const o = engineOption(view, id);
+  const program = PROGRAM[id] ?? id;
+  const ready = o?.readiness === "ready";
+  const state = !o ? "unknown" : o.readiness !== "ready" ? "closed" : o.sign_in === "signed_out" ? "out" : o.sign_in === "signed_in" ? "in" : "unread";
+  const check = async () => {
+    setChecking(true);
+    await useMain.getState().loadSettings();
+    setChecking(false);
+  };
+  return (
+    <div className="lm-su-signin">
+      <div className="lm-su-frame">
+        <span className="lm-su-dotrow" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+        <Brand id={providerOf(c)} />
+        <span>{t("setup.engine.signin.frame", { program })}</span>
+        <span className="lm-su-lk">{Icon.lock}</span>
+      </div>
+      <p>{t("setup.engine.signin.how", { program, provider: PROVIDER_LABEL[providerOf(c)]() })}</p>
+      <p className="lm-su-status" data-s={state === "in" ? "ok" : state === "closed" || state === "out" ? "warn" : undefined} role="status">
+        {state === "in"
+          ? t("setup.engine.signin.in", { program })
+          : state === "unread"
+            ? t("setup.engine.signin.unread", { program })
+            : state === "out"
+              ? t("setup.engine.signin.out", { program })
+              : state === "closed"
+                ? (o?.reason ?? t("setup.engine.signin.closed", { program }))
+                : t("setup.engine.signin.unknown")}
+      </p>
+      <div className="lm-su-row">
+        <button type="button" className="lm-su-btn" data-primary="" data-enter={ready && state !== "out" ? "" : undefined} disabled={!ready || state === "out"} onClick={() => pick("signed")}>
+          {Glyph.key}
+          <span>{t("setup.engine.signin.go", { program })}</span>
+        </button>
+        <button type="button" className="lm-su-mini" onClick={() => void check()} disabled={checking}>
+          {checking ? t("setup.engine.signin.checking") : t("setup.engine.signin.check")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function ApiKeyKind({ pick }: KindProps) {
+  const view = useMain((s) => s.settings);
+  const [key, setKey] = useState("");
+  const [replace, setReplace] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  const c = cellNow(false);
+  if (!c) return null;
+  const provider = providerOf(c) as KeyProvider;
+  const src = view?.keys?.[provider];
+  const save = async () => {
+    const v = key.trim();
+    if (!v) return;
+    setBusy(true);
+    setProblem("");
+    try {
+      await api.saveKey(v, provider);
+      setKey("");
+      await useMain.getState().loadSettings();
+      pick("saved");
+    } catch (e) {
+      setProblem(reasonOf(e, t("setup.problem.unknown")));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (hasKey(src) && !replace)
+    return (
+      <div className="lm-su-apikey">
+        <p>{keySourceWords(src)}</p>
+        <div className="lm-su-row">
+          <button type="button" className="lm-su-btn" data-primary="" data-enter="" onClick={() => pick("kept")}>
+            {Glyph.vault}
+            <span>{t("setup.engine.key.keep")}</span>
+          </button>
+          {src !== "env" ? (
+            <button type="button" className="lm-su-mini" onClick={() => setReplace(true)}>
+              {t("setup.engine.key.replace")}
+            </button>
+          ) : null}
+        </div>
+      </div>
+    );
+  return (
+    <div className="lm-su-apikey">
+      <label>
+        <span className="lm-su-kl">
+          <Brand id={provider === "openai" ? "openai" : "anthropic"} />
+          {t("setup.engine.key.label", { provider: PROVIDER_LABEL[providerOf(c)]() })}
+        </span>
+        <input
+          className="lm-su-input"
+          type="password"
+          value={key}
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={provider === "anthropic" ? t("setup.engine.key.placeholder.anthropic") : t("setup.engine.key.placeholder.openai")}
+          onChange={(e) => setKey(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") void save();
+          }}
+        />
+      </label>
+      <div className="lm-su-row">
+        <button type="button" className="lm-su-btn" data-primary="" disabled={busy || !key.trim()} onClick={() => void save()}>
+          {Glyph.vault}
+          <span>{busy ? t("setup.engine.key.saving") : t("setup.engine.key.save")}</span>
+        </button>
+      </div>
+      {problem ? (
+        <p className="lm-su-status" data-s="warn" role="alert">
+          {problem}
+        </p>
+      ) : null}
+      <p className="lm-su-note">{t("setup.engine.key.note")}</p>
+    </div>
+  );
+}
+
+type TestState = { s: "idle" } | { s: "running" } | { s: "done"; probe: Probe } | { s: "after"; why: string };
+
+export function TestKind({ pick }: KindProps) {
+  const saved = X()["engine.test"] as { ok: boolean; model?: string; latency_ms?: number; error?: string } | undefined;
+  const [st, setSt] = useState<TestState>(saved ? { s: "done", probe: saved as Probe } : { s: "idle" });
+  const id = engineNow();
+  const run = async () => {
+    if (!id) return;
+    setSt({ s: "running" });
+    void lm().say(t("setup.engine.test.saying"));
+    useWalk.setState({ pulse: { slot: "test", n: (useWalk.getState().pulse?.n ?? 0) + 1 } });
+    try {
+      const probe = await api.probeCandidate(id);
+      const p: Probe = probe ?? { ok: false, error: t("setup.problem.unknown") };
+      useWalk.getState().set((w) => {
+        w.x["engine.test"] = { ok: p.ok, ...(p.model ? { model: p.model } : {}), ...(p.latency_ms !== undefined ? { latency_ms: p.latency_ms } : {}), ...(p.error ? { error: p.error } : {}) };
+      });
+      setSt({ s: "done", probe: p });
+    } catch (e) {
+      const why = notBuilt(e);
+      if (why) setSt({ s: "after", why });
+      else setSt({ s: "done", probe: { ok: false, error: reasonOf(e, t("setup.problem.unknown")) } });
+    }
+  };
+  const record = (title: string, body: string) => () => openRecord(title, body);
+  const sent = st.s === "done" ? st.probe : null;
+  return (
+    <div className="lm-su-test">
+      <div className="lm-su-tests">
+        {sent ? (
+          <button type="button" className="lm-su-tr" data-sent={sent.ok ? "true" : "bad"} onClick={record(t("setup.engine.test.record.title"), testRecord(id, sent))}>
+            <i />
+            <span>
+              <b>{sent.ok ? t("setup.engine.test.ok", { provider: cellLabel(cellNow(false)) }) : t("setup.engine.test.bad")}</b>
+              <small>
+                {sent.ok
+                  ? [sent.model, sent.latency_ms !== undefined ? t("setup.engine.test.ms", { n: sent.latency_ms }) : null].filter(Boolean).join(" · ")
+                  : (sent.error ?? "")}
+              </small>
+            </span>
+            <em aria-hidden="true">›</em>
+          </button>
+        ) : (
+          <div className="lm-su-tr" data-wait="">
+            <i />
+            <span>
+              <b>{t("setup.engine.test.writing")}</b>
+              <small>{st.s === "running" ? t("setup.engine.test.running") : st.s === "after" ? st.why : t("setup.engine.test.notRun")}</small>
+            </span>
+          </div>
+        )}
+        <div className="lm-su-tr" data-wait="" data-later="">
+          <i />
+          <span>
+            <b>{t("setup.engine.test.private")}</b>
+            <small>{t("setup.engine.test.private.sub")}</small>
+          </span>
+          <em className="lm-su-tag">{t("setup.tag.later")}</em>
+        </div>
+      </div>
+      <div className="lm-su-row">
+        {st.s === "after" ? (
+          <button type="button" className="lm-su-btn" data-primary="" data-enter="" onClick={() => pick("after")}>
+            {Glyph.check}
+            <span>{t("setup.engine.test.afterSign")}</span>
+          </button>
+        ) : sent ? (
+          <>
+            <button type="button" className="lm-su-btn" data-primary="" data-enter="" onClick={() => pick(sent.ok ? "ok" : "failed")}>
+              {Glyph.check}
+              <span>{sent.ok ? t("setup.engine.test.right") : t("setup.engine.test.goOn")}</span>
+            </button>
+            <button type="button" className="lm-su-mini" onClick={() => void run()}>
+              {t("setup.engine.test.again")}
+            </button>
+          </>
+        ) : (
+          <button type="button" className="lm-su-btn" data-primary="" data-enter="" disabled={st.s === "running" || !id} onClick={() => void run()}>
+            {Glyph.bolt}
+            <span>{st.s === "running" ? t("setup.engine.test.running") : t("setup.engine.test.run")}</span>
+          </button>
+        )}
+        <button type="button" className="lm-su-mini" data-ghost="" onClick={record(t("setup.engine.test.sends.title"), probeSends(id, sent?.model))}>
+          {t("setup.engine.test.what")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function testRecord(id: EngineId | null, p: Probe): string {
+  return [
+    t("setup.engine.test.rec.to", { to: cellLabel(cellNow(false)) }),
+    t("setup.engine.test.rec.sent", { what: probeSends(id, p.model) }),
+    p.ok ? t("setup.engine.test.rec.ok", { model: p.model ?? "", ms: p.latency_ms ?? 0 }) : t("setup.engine.test.rec.bad", { why: p.error ?? "" }),
+    t("setup.engine.test.rec.not"),
+  ].join("\n");
+}
+
+/** L2: a record opened over the stage (a test call, the key vault). */
+export function openRecord(title: string, body: string): void {
+  const layer = useWalk.getState().layer;
+  useWalk.setState({ layer: { from: layer?.from ?? "record", title: layer?.title ?? title, record: { title, id: body } } });
+}
+
+// ---------- the signature ----------
+
+export function engineSign(): SignItem {
+  const view = useMain.getState().settings;
+  const c = cellOf(E().account) ?? "anthropic:plan";
+  const key = accessOf(c) === "key";
+  const id = CELL_ENGINE[c];
+  const cap = typeof E().cap === "number" ? (E().cap as number) : CAP_SUGGESTED;
+  const held = X()["engine.held"] as string | undefined;
+  const fields: [string, string][] = [
+    [t("setup.engine.sign.f.engine"), key ? t("setup.engine.sign.v.key", { name: cellLabel(c) }) : t("setup.engine.sign.v.plan", { name: cellLabel(c), program: PROGRAM[id] ?? id })],
+    [t("setup.engine.sign.f.stored"), key ? keySourceWords(view?.keys?.[providerOf(c) as KeyProvider]) : t("setup.engine.sign.v.program", { program: PROGRAM[id] ?? id })],
+    [t("setup.engine.sign.f.spend"), key ? t("setup.engine.sign.v.cap", { n: cap }) : t("setup.engine.sign.v.plan.spend")],
+    [t("setup.engine.sign.f.private"), t("setup.engine.sign.v.private")],
+    [t("setup.engine.sign.f.test"), testWords()],
+  ];
+  const checks: SignItem["checks"] = [
+    { text: key ? t("setup.engine.sign.c.key") : t("setup.engine.sign.c.plan", { program: PROGRAM[id] ?? id }) },
+    { text: key ? t("setup.engine.sign.c.cap") : t("setup.engine.sign.c.planSpend") },
+    { text: t("setup.engine.sign.c.change") },
+    { text: t("setup.engine.sign.c.private"), warn: true },
+    ...(key ? [] : [{ text: t("setup.engine.sign.c.terms"), warn: true }]),
+    ...(held ? [{ text: t("setup.engine.sign.c.held", { why: held }), warn: true }] : []),
+  ];
+  return {
+    id: "lm-su-engine",
+    title: t("setup.engine.sign.title"),
+    meta: t("setup.engine.sign.meta", { name: cellLabel(c) }),
+    fields,
+    checks,
+    action: held ? t("setup.engine.sign.actionHeld") : t("setup.engine.sign.action"),
+    simulated: false,
+    onSign: async () => {
+      try {
+        putView(await api.chooseEngine(id, held ? true : undefined));
+      } catch (e) {
+        if (e instanceof DaemonError && e.error === "switch_held") {
+          useWalk.getState().set((w) => {
+            w.x["engine.held"] = e.reason;
+          });
+          lm().sign(engineSign());
+        }
+        throw e;
+      }
+      let spendWords = "";
+      if (key) {
+        try {
+          const spend = await api.setGlobalSpend(cap);
+          if (spend) useSetupData.setState({ spend, spendProblem: "" });
+        } catch (e) {
+          spendWords = ` ${t("setup.engine.sign.capNot", { why: notBuilt(e) ?? reasonOf(e, t("setup.problem.unknown")) })}`;
+        }
+      }
+      const at = new Date().toISOString();
+      useWalk.getState().set((w) => {
+        w.signed.engine = at;
+        delete w.x["engine.held"];
+      });
+      setTimeout(() => lm().closeSheet(), lm().stilled() ? 0 : 1500);
+      const P = enginePhase();
+      const s = P.steps.find((x) => x.id === "store");
+      if (s && useRun.getState().phase === "engine") void answer(P, s, at, "you");
+      return t("setup.engine.sign.receipt", { name: cellLabel(c) }) + spendWords;
+    },
+  };
+}
+
+function testWords(): string {
+  const v = E().test;
+  const p = X()["engine.test"] as { ok: boolean } | undefined;
+  if (v === "after") return t("setup.engine.sign.v.testAfter");
+  if (v === "failed" || (p && !p.ok)) return t("setup.engine.sign.v.testBad");
+  if (v === "ok") return t("setup.engine.sign.v.testOk");
+  return t("setup.engine.sign.v.testNone");
+}
+
+// ---------- the phase ----------
+
+function accountStep(): StepDef {
+  const view = useMain.getState().settings;
+  const cell = (c: Cell, sub: string): Opt => ({
+    v: c,
+    label: CELL_LABEL[c](),
+    sub,
+    short: CELL_LABEL[c](),
+    later: cellClosed(view, c) ?? undefined,
+  });
+  const local = engineOption(view, "local");
+  return {
+    id: "account",
+    short: t("setup.engine.s.account"),
+    kind: "matrix",
+    q: t("setup.engine.account.q"),
+    why: t("setup.engine.account.why"),
+    slot: "cloud",
+    rec: "anthropic:plan",
+    because: t("setup.engine.account.because"),
+    resets: ["signin", "key", "cap", "test", "store"],
+    matrix: {
+      rows: [
+        { id: "anthropic", label: t("setup.engine.anthropic"), sub: t("setup.engine.anthropic.sub"), mark: "anthropic" },
+        { id: "openai", label: t("setup.engine.openai"), sub: t("setup.engine.openai.sub"), mark: "openai" },
+      ],
+      cols: [
+        { id: "plan", label: t("setup.engine.col.plan"), sub: t("setup.engine.col.plan.sub") },
+        { id: "key", label: t("setup.engine.col.key"), sub: t("setup.engine.col.key.sub") },
+      ],
+      cells: {
+        "anthropic:plan": cell("anthropic:plan", t("setup.engine.cell.claudePlan.sub")),
+        "anthropic:key": cell("anthropic:key", t("setup.engine.cell.key.sub")),
+        "openai:plan": cell("openai:plan", t("setup.engine.cell.chatgptPlan.sub")),
+        "openai:key": cell("openai:key", t("setup.engine.cell.key.sub")),
+      },
+      later: { label: t("setup.tag.later"), title: t("setup.engine.local"), sub: local?.reason ?? t("setup.engine.local.sub") },
+    },
+    label: (v) => cellLabel(cellOf(v)),
+    said: (v) => {
+      const c = cellOf(v);
+      if (!c) return null;
+      return accessOf(c) === "plan"
+        ? t("setup.engine.account.said.plan", { name: cellLabel(c), program: PROGRAM[CELL_ENGINE[c]] ?? "" })
+        : t("setup.engine.account.said.key", { provider: PROVIDER_LABEL[providerOf(c)]() });
+    },
+    more: () => (
+      <>
+        <p className="lm-su-lead">{t("setup.engine.account.more.lead")}</p>
+        <ul>
+          <li>{t("setup.engine.account.more.plan")}</li>
+          <li>{t("setup.engine.account.more.key")}</li>
+          <li>{t("setup.engine.account.more.local")}</li>
+        </ul>
+        <p className="lm-su-note">{t("setup.engine.account.more.terms")}</p>
+      </>
+    ),
+  };
+}
+
+export function enginePhase(): PhaseDef {
+  const c = cellOf(E().account);
+  const program = c ? (PROGRAM[CELL_ENGINE[c]] ?? "") : "";
+  const steps: StepDef[] = [
+    accountStep(),
+    {
+      id: "signin",
+      short: t("setup.engine.s.signin"),
+      kind: "signin",
+      when: (a) => cellOf(a.account) !== null && accessOf(cellOf(a.account)!) === "plan",
+      slot: "vault",
+      noDecide: t("setup.engine.signin.noDecide"),
+      q: t("setup.engine.signin.q", { name: cellLabel(c) }),
+      why: t("setup.engine.signin.why", { program }),
+      label: () => t("setup.engine.signin.label", { program }),
+      said: () => t("setup.engine.signin.said"),
+    },
+    {
+      id: "key",
+      short: t("setup.engine.s.key"),
+      kind: "apikey",
+      when: (a) => cellOf(a.account) !== null && accessOf(cellOf(a.account)!) === "key",
+      slot: "vault",
+      noDecide: t("setup.engine.key.noDecide"),
+      q: t("setup.engine.key.q", { provider: c ? PROVIDER_LABEL[providerOf(c)]() : "" }),
+      why: t("setup.engine.key.why"),
+      label: () => t("setup.engine.key.label.done"),
+      said: () => t("setup.engine.key.said"),
+    },
+    {
+      id: "cap",
+      short: t("setup.engine.s.cap"),
+      kind: "choice",
+      when: (a) => cellOf(a.account) !== null && accessOf(cellOf(a.account)!) === "key",
+      slot: "spend",
+      cols: true,
+      q: t("setup.engine.cap.q"),
+      why: t("setup.engine.cap.why"),
+      opts: CAPS.map((n) => ({ v: n, label: t("setup.engine.cap.opt", { n }), short: t("setup.engine.cap.short", { n }), sub: t("setup.engine.cap.sub", { n: n * 50 }) })),
+      rec: CAP_SUGGESTED,
+      because: t("setup.engine.cap.because"),
+      label: (v) => t("setup.engine.cap.short", { n: Number(v) }),
+      said: (v) => t("setup.engine.cap.said", { n: Number(v) }),
+    },
+    {
+      id: "test",
+      short: t("setup.engine.s.test"),
+      kind: "test",
+      slot: "test",
+      noUnsure: true,
+      q: t("setup.engine.test.q"),
+      why: t("setup.engine.test.why"),
+      decide: async () => {
+        const id = engineNow();
+        if (!id) return undefined;
+        try {
+          const p = await api.probeCandidate(id);
+          useWalk.getState().set((w) => {
+            w.x["engine.test"] = { ok: !!p?.ok, ...(p?.model ? { model: p.model } : {}), ...(p?.error ? { error: p.error } : {}) };
+          });
+          return p?.ok ? "ok" : "failed";
+        } catch (e) {
+          return notBuilt(e) ? "after" : "failed";
+        }
+      },
+      label: (v) => (v === "ok" ? t("setup.engine.test.label.ok") : v === "after" ? t("setup.engine.test.label.after") : t("setup.engine.test.label.bad")),
+      said: (v) => (v === "after" ? t("setup.engine.test.said.after") : t("setup.engine.test.said")),
+      more: () => (
+        <>
+          <p className="lm-su-lead">{t("setup.engine.test.more.lead")}</p>
+          <ul>
+            <li>{t("setup.engine.test.more.writing")}</li>
+            <li>{t("setup.engine.test.more.private")}</li>
+          </ul>
+        </>
+      ),
+    },
+    {
+      id: "store",
+      short: t("setup.engine.s.store"),
+      kind: "sign",
+      slot: "cloud",
+      noDecide: t("setup.sign.noDecide"),
+      q: t("setup.engine.store.q"),
+      why: t("setup.engine.store.why"),
+      label: () => t("setup.engine.store.label"),
+    },
+  ];
+  return {
+    id: "engine",
+    label: t("setup.engine"),
+    need: t("setup.required"),
+    head: { kicker: [t("setup.kicker"), t("setup.firstRun"), t("setup.engine.kicker")], title: t("setup.engine.title"), em: t("setup.engine.title.em") },
+    steps,
+    hi: (first, cur) => (first ? t("setup.engine.hi") : t("setup.resume", { step: (cur?.short ?? "").toLowerCase() })),
+    more: () => (
+      <>
+        <p className="lm-su-lead">{t("setup.engine.more.lead")}</p>
+        <p>{t("setup.engine.more.body")}</p>
+      </>
+    ),
+    finish: async () => {
+      useWalk.getState().set((w) => {
+        w.done.engine = true;
+      });
+      await useMain.getState().loadEngine();
+      if (E().test === "after") {
+        try {
+          const p = await api.probe();
+          useWalk.getState().set((w) => {
+            w.x["engine.test"] = { ok: !!p?.ok, ...(p?.model ? { model: p.model } : {}), ...(p?.latency_ms !== undefined ? { latency_ms: p.latency_ms } : {}), ...(p?.error ? { error: p.error } : {}) };
+          });
+          void lm().say(p?.ok ? t("setup.engine.finish.tested", { name: cellLabel(cellOf(E().account)) }) : t("setup.engine.finish.testBad", { why: p?.error ?? "" }));
+          await sleep(1800);
+        } catch (e) {
+          void lm().say(t("setup.engine.finish.testBad", { why: reasonOf(e, t("setup.problem.unknown")) }));
+          await sleep(1800);
+        }
+      }
+      const done = useWalk.getState().walk.done;
+      void lm().say(t("setup.engine.finish"));
+      await sleep(1500);
+      if (useRun.getState().phase === "engine") lm().goSetup(done.tone ? (done.twin ? "ready" : "twin") : "tone");
+    },
+    prompts: [
+      { label: t("setup.engine.prompt.rest"), run: () => decideRest(enginePhase()) },
+      { label: t("setup.engine.prompt.leave"), run: () => void lm().say(t("setup.engine.prompt.leave.a"), { you: t("setup.engine.prompt.leave") }) },
+      { label: t("setup.engine.prompt.why"), run: () => void lm().say(t("setup.engine.prompt.why.a"), { you: t("setup.engine.prompt.why") }) },
+    ],
+  };
+}
+
+/** The question on screen in the engine phase, for the summary's "Change" and tests. */
+export const engineCurrent = () => currentStep(enginePhase());
+
+// ---------- the blueprint's engine parts: two rows each; the rest opens on click ----------
+
+export function engineParts(): PartDef[] {
+  const done = () => !!useWalk.getState().walk.done.engine;
+  const c = () => cellNow(true);
+  const spendView = () => useSetupData.getState().spend;
+  return [
+    {
+      id: "you",
+      size: "big",
+      at: { all: [9, 29], engine: [7, 30], tone: [9, 46], "engine@center": [12, 9], "tone@center": [12, 78] },
+      title: t("setup.part.you"),
+      state: () => "set",
+      draw: () => ({ mark: "you", label: t("setup.part.you"), value: t("setup.part.you.value") }),
+    },
+    {
+      id: "athena",
+      size: "big",
+      core: true,
+      ph: "engine",
+      also: ["tone", "twin"],
+      at: { all: [50, 29], engine: [35, 30], tone: [80, 46], "engine@center": [12, 31], "tone@center": [12, 22] },
+      title: t("setup.part.athena"),
+      state: () => (done() ? "live" : isPv("engine", "account") ? "ghost" : has("engine", "account") ? "set" : "empty"),
+      draw: () => ({ mark: "seal", label: t("setup.part.athena.label"), value: c() ? cellLabel(c()) : t("setup.part.athena.none") }),
+      open: () => <p>{done() ? t("setup.part.athena.open.done", { name: cellLabel(cellOf(E().account)) }) : t("setup.part.athena.open.none")}</p>,
+    },
+    {
+      id: "cloud",
+      size: "big",
+      ph: "engine",
+      at: { all: [88, 29], engine: [84, 30], "engine@center": [88, 34] },
+      title: t("setup.part.cloud"),
+      state: () => (done() ? "live" : stateOf("engine", "account")),
+      draw: () => {
+        const cc = c();
+        return { mark: cc ? providerOf(cc) : "cloud", label: cc ? PROVIDER_LABEL[providerOf(cc)]() : t("setup.part.cloud"), value: cc ? cellLabel(cc) : t("setup.part.cloud.value") };
+      },
+      open: () => <p>{c() ? (done() ? t("setup.part.cloud.open.done", { name: cellLabel(c()) }) : t("setup.part.cloud.open.chosen", { name: cellLabel(c()) })) : t("setup.part.notChosen")}</p>,
+    },
+    {
+      id: "test",
+      size: "sm",
+      ph: "engine",
+      at: { engine: [60, 30], "engine@center": [88, 12] },
+      title: t("setup.part.test"),
+      state: () => (E().test === "ok" ? "set" : E().test === "after" ? "default" : E().test === "failed" ? "warm" : has("engine", "account") ? "empty" : "later"),
+      draw: () => ({
+        mark: "bolt",
+        label: t("setup.part.test"),
+        value: E().test === "ok" ? t("setup.part.test.ok") : E().test === "after" ? t("setup.part.test.after") : E().test === "failed" ? t("setup.part.test.bad") : t("setup.part.test.none"),
+      }),
+      open: () => <p>{probeSends(engineNow())}</p>,
+    },
+    {
+      id: "vault",
+      size: "sm",
+      ph: "engine",
+      at: { all: [50, 50], engine: [35, 54], "engine@center": [12, 53] },
+      title: t("setup.part.vault"),
+      state: () => stateOf("engine", isKey() ? "key" : "signin"),
+      draw: () => ({
+        mark: "vault",
+        label: t("setup.part.vault"),
+        value: has("engine", "signin") ? t("setup.part.vault.program", { program: PROGRAM[engineNow() ?? "claude_code"] ?? "" }) : has("engine", "key") ? t("setup.part.vault.key") : t("setup.part.vault.none"),
+      }),
+      open: () => <p>{isKey() ? keySourceWords(useMain.getState().settings?.keys?.[providerOf(cellOf(E().account)!) as KeyProvider]) : t("setup.part.vault.open.plan")}</p>,
+    },
+    {
+      id: "privacy",
+      size: "sm",
+      ph: "engine",
+      at: { all: [50, 63], engine: [35, 74], "engine@center": [12, 73] },
+      title: t("setup.part.privacy"),
+      state: () => "default",
+      draw: () => ({ mark: "shield", label: t("setup.part.privacy.label"), value: t("setup.part.privacy.value") }),
+      open: () => (
+        <>
+          <p>{t("setup.part.privacy.open")}</p>
+          <p className="lm-su-note">{t("setup.part.privacy.planned")}</p>
+        </>
+      ),
+    },
+    {
+      id: "spend",
+      size: "sm",
+      ph: "engine",
+      at: { all: [88, 50], engine: [84, 54], "engine@center": [88, 57] },
+      title: t("setup.part.spend"),
+      state: () => {
+        const cc = c();
+        return cc ? (accessOf(cc) === "key" ? stateOf("engine", "cap") : "set") : "later";
+      },
+      draw: () => {
+        const cc = c();
+        const cap = val("engine", "cap");
+        const sp = spendView();
+        return {
+          mark: "coin",
+          label: t("setup.part.spend"),
+          value: !cc
+            ? "?"
+            : accessOf(cc) === "plan"
+              ? t("setup.part.spend.plan")
+              : typeof cap === "number"
+                ? sp?.month_usd !== undefined && done()
+                  ? t("setup.part.spend.of", { spent: sp.spent_usd.toFixed(2), cap: sp.month_usd })
+                  : t("setup.engine.cap.short", { n: cap })
+                : t("setup.part.spend.none"),
+        };
+      },
+      open: () => {
+        const sp = spendView();
+        const problem = useSetupData.getState().spendProblem;
+        return (
+          <>
+            <p>{c() && accessOf(c()!) === "plan" ? t("setup.part.spend.open.plan") : t("setup.part.spend.open.key")}</p>
+            {sp ? <p className="lm-su-note">{t("setup.part.spend.month", { spent: sp.spent_usd.toFixed(2), held: sp.held_usd.toFixed(2) })}</p> : null}
+            {sp?.unmetered.length ? (
+              <ul>
+                {sp.unmetered.map((u) => (
+                  <li key={u.engine}>{u.why}</li>
+                ))}
+              </ul>
+            ) : null}
+            {problem ? <p className="lm-su-note">{problem}</p> : null}
+          </>
+        );
+      },
+    },
+    {
+      id: "second",
+      size: "sm",
+      ph: "engine",
+      at: { engine: [84, 74], "engine@center": [88, 79] },
+      title: t("setup.part.second"),
+      state: () => "later",
+      draw: () => ({ mark: "plus", label: t("setup.part.second"), value: t("setup.part.second.value") }),
+      open: () => <p>{t("setup.part.second.open")}</p>,
+    },
+    {
+      id: "local",
+      size: "sm",
+      ph: "engine",
+      at: { engine: [60, 90], "engine@center": [12, 92] },
+      title: t("setup.part.local"),
+      state: () => "later",
+      draw: () => ({ mark: "chip", label: t("setup.part.local"), value: t("setup.tag.later") }),
+      open: () => <p>{engineOption(useMain.getState().settings, "local")?.reason ?? t("setup.engine.local.sub")}</p>,
+    },
+  ];
+}
+
+export function engineLinks(): LinkDef[] {
+  const done = () => !!useWalk.getState().walk.done.engine;
+  const chosen = () => has("engine", "account");
+  return [
+    { id: "you-a", from: "you", to: "athena", modes: ["engine"], state: () => "faint" },
+    { id: "a-test", from: "athena", to: "test", modes: ["engine"], state: () => (E().test === "ok" ? "set" : chosen() ? "empty" : "faint") },
+    { id: "test-cloud", from: "test", to: "cloud", modes: ["engine"], state: () => (done() ? "live" : E().test === "ok" ? "set" : chosen() ? "empty" : "faint") },
+    { id: "a-cloud", from: "athena", to: "cloud", modes: ["all"], state: () => (done() ? "live" : chosen() ? "empty" : "faint") },
+    { id: "a-vault", from: "athena", to: "vault", modes: ["all", "engine"], state: () => (has("engine", "signin") || has("engine", "key") ? "set" : "empty") },
+    { id: "v-priv", from: "vault", to: "privacy", modes: ["all", "engine"], state: () => "faint" },
+    { id: "c-spend", from: "cloud", to: "spend", modes: ["all", "engine"], state: () => (chosen() ? "set" : "faint") },
+    { id: "s-second", from: "spend", to: "second", modes: ["engine"], state: () => "later" },
+    { id: "t-local", from: "test", to: "local", modes: ["engine"], state: () => "later" },
+  ];
+}
+
