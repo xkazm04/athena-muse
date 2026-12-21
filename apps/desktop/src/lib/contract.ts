@@ -3704,7 +3704,7 @@ export type UsageAccountState = "signed_in" | "signed_out" | "unknown";
 export type UsageNoticeKind = "runs_out_early" | "unused_near_reset" | "plan_low" | "budget_near" | "budget_reached" | "switched";
 /** One limit of a plan: the session, the week, or the week of one model. `used_pct` is omitted when it is not known now (a window past its reset that was not read since), never 0. */
 export interface UsageWindow {
-  /** `session`, `week`, or `week:<model>` in lower case */
+  /** `session`, `week`, `week:<model>` in lower case, or `window:<minutes>` for another length */
   id: string;
   /** plain words */
   label: string;

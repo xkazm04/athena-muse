@@ -1,7 +1,9 @@
 // One system notification when a draft's background job ends while the person is away from the app
-// (onboarding-jobs). While the window has focus nothing is shown: the Project's badge and the stage say
-// it. Permission is asked once, lazily, at the first ending job, never at start. Outside Tauri (a plain
-// browser tab, the preview page, tests) it does nothing.
+// (onboarding-jobs), or when the daemon has something to tell them about a plan or a budget (ADR 0072).
+// While the window has focus a job's end is not shown: the Project's badge and the stage say it. A plan or
+// a budget has no such place yet, so its notice shows either way. Permission is
+// asked once, lazily, at the first toast, never at start. Outside Tauri (a plain browser tab, the preview
+// page, tests) it does nothing.
 
 import type { AppEvent, DraftJob } from "./contract";
 import { isTauri } from "./windows";
@@ -52,16 +54,28 @@ async function allowed(): Promise<boolean> {
   return asking;
 }
 
-/** Called for every app event in the main window; shows a toast only for a `draft_job` that ended unseen. */
-export async function notifyDraftJob(e: AppEvent): Promise<void> {
-  if (e.type !== "draft_job" || !e.job) return;
-  const body = jobEndLine(e.job);
-  if (!body || !isTauri() || focused()) return;
+/** One toast; the one place that decides whether it may show. */
+async function toast(body: string): Promise<void> {
+  if (!isTauri()) return;
   if (!(await allowed())) return;
   try {
     const { sendNotification } = await import("@tauri-apps/plugin-notification");
     sendNotification({ title: NOTIFY_TITLE, body });
   } catch {
-    // A notification that cannot be shown is not worth a word: the badge still says it.
+    // A notification that cannot be shown is not worth a word: the window still says it.
   }
+}
+
+/** Called for every app event in the main window; shows a toast only for a `draft_job` that ended unseen. */
+export async function notifyDraftJob(e: AppEvent): Promise<void> {
+  if (e.type !== "draft_job" || !e.job) return;
+  const body = jobEndLine(e.job);
+  if (body && !focused()) await toast(body);
+}
+
+/** The daemon's own words about a plan or a budget; a `usage` event with no notice only says figures changed.
+ *  The daemon tells each once and no window shows it yet, so it is shown with focus too. */
+export async function notifyUsage(e: AppEvent): Promise<void> {
+  if (e.type !== "usage" || !e.notice?.words) return;
+  await toast(e.notice.words);
 }

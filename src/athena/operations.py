@@ -20,8 +20,8 @@ when the person decides to send it again (`again`), never by a retry.
 
 **Checkers.** Some actions can tell, after the fact, whether a run of theirs happened: a twin's send by
 its own operation, a record by its key, a forget by the row being gone, a fact a tainted turn asked
-to keep by a memory carrying the card's id (ADR 0064), a connected app or the project one asked for by
-its own row. A checker answers `Checked`
+to keep by a memory carrying the card's id (ADR 0064), a usage setting by its value being the one in force
+(ADR 0072), a connected app or the project one asked for by its own row. A checker answers `Checked`
 (it happened, or it may have), or None when it did not happen. The gate asks it when a run broke, and
 when the next start finds a run a closed app left open; an action with no checker may have happened.
 """
@@ -196,6 +196,7 @@ def checkers(daemon: Daemon) -> dict[str, Checker]:
     """The actions whose runs can be checked after the fact (ADR 0056)."""
     from athena.records.kinds import NAMED_KEY
     from athena.twins import missions  # the twins package runs its setup turn through the gate
+    from athena.usage import tools as usage_tools
 
     def forgot(card: Card, _op: Operation) -> Checked | None:
         mem_id = str(card["args"].get("id", ""))
@@ -226,6 +227,10 @@ def checkers(daemon: Daemon) -> dict[str, Checker]:
         # ADR 0064: a fact a signed card kept carries the card's id, whether it is kept or in the trash
         return Checked("ok", "Kept.") if daemon.memory.by_card(card["id"]) else None
 
+    def changed(card: Card, _op: Operation) -> Checked | None:
+        said = usage_tools.signed(daemon, card)
+        return Checked("ok", said) if said is not None else None
+
     def linked(card: Card, _op: Operation) -> Checked | None:
         said = daemon.links.signed(card)
         return Checked("ok", said) if said is not None else None
@@ -239,6 +244,7 @@ def checkers(daemon: Daemon) -> dict[str, Checker]:
         "project_start": started,
         "forget": forgot,
         "remember": remembered,
+        "usage_set": changed,
         "record_put": kept,
         "twin_send": lambda card, op: missions.checked(daemon, card, op),
     }

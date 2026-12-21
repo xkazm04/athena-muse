@@ -419,6 +419,7 @@ def build(daemon: Daemon, keys: KeyStore, arm: Arm, transport: Any = None) -> En
             model=arm.model,
             local_only=daemon.settings.local_only(),
             transport=transport,
+            claude_folder=daemon.usage.accounts.folder(),  # the account every other call runs on (ADR 0072)
         )
     except EngineError as e:
         raise ApiError("engine_unavailable", e.reason) from e

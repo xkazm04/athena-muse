@@ -6,6 +6,7 @@ from __future__ import annotations
 import os
 from collections.abc import Iterator
 from dataclasses import dataclass
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Protocol
 
 from athena.contracts import (
@@ -404,12 +405,14 @@ def build_engine(
     local_only: bool = False,
     transport: httpx.BaseTransport | None = None,
     runner: Runner | None = None,
+    claude_folder: Path | None = None,
 ) -> Engine:
     """Builds the chosen engine, or says in plain words why it cannot. `stored` is the Settings
     choice (ADR 0012), or with `project` the project's own, and `model` its own model over the
     environment's (ADR 0032 as amended); `local_only` refuses any engine whose manifest sends the
-    words off this computer (ADR 0034); `runner` replaces the CLI subprocess call (tests). The
-    daemon's surfaces build through `for_daemon`, which reads all of them from its rows."""
+    words off this computer (ADR 0034); `runner` replaces the CLI subprocess call (tests);
+    `claude_folder` is the Claude Code folder of the account it runs on (ADR 0072), None the computer's
+    own. The daemon's surfaces build through `for_daemon`, which reads all of them from its rows."""
     from athena.engine.claude_api import ClaudeApiEngine
     from athena.engine.claude_code import ClaudeCodeEngine
     from athena.engine.cli import which
@@ -452,7 +455,7 @@ def build_engine(
         return MuseCodeEngine(program, model=model, runner=runner)
     if engine_id == "codex":
         return CodexEngine(program, model=model, runner=runner)
-    return ClaudeCodeEngine(program, model=model, runner=runner)
+    return ClaudeCodeEngine(program, model=model, runner=runner, folder=claude_folder)
 
 
 def status(keys: KeyStore, stored: str = "", *, local_only: bool = False) -> EngineStatus:
@@ -482,6 +485,23 @@ def status(keys: KeyStore, stored: str = "", *, local_only: bool = False) -> Eng
     return out
 
 
+def _stored(daemon: Daemon, space_id: str) -> tuple[str, str, bool]:
+    """(engine, model, whether they are the project's own) as stored: the project's when it has an engine,
+    else the Settings choice."""
+    own = daemon.spaces.engine_of(space_id)
+    if own is not None and own[0].strip():
+        return own[0], own[1], True
+    return daemon.settings.engine_choice(), "", False
+
+
+def would_run(daemon: Daemon, keys: KeyStore, space_id: str = "") -> tuple[EngineId, str]:
+    """The engine and model `for_daemon` would build for the project, named without building one or asking
+    whether it can run. Raises EngineError when the stored choice names no engine this version knows."""
+    stored, model, _ = _stored(daemon, space_id)
+    engine_id = choose(keys, stored)
+    return engine_id, model.strip() or engine_model(engine_id)
+
+
 def for_daemon(
     daemon: Daemon,
     keys: KeyStore,
@@ -495,22 +515,17 @@ def for_daemon(
     the reason; neither the Settings choice nor any other engine takes them, nor when the project's
     engine is one this version does not know (ADR 0059). Every surface that builds an engine (turns,
     the probe, drafts, the report, routines, twins, the peer and setup turns) comes through here, so
-    one rule holds on all of them."""
-    own = daemon.spaces.engine_of(space_id)
-    if own is not None and own[0].strip():
-        return build_engine(
-            keys,
-            stored=own[0],
-            model=own[1],
-            project=True,
-            local_only=daemon.settings.local_only(),
-            transport=transport,
-        )
+    one rule holds on all of them. The Claude account in use is read here too (ADR 0072), so a change
+    of account reaches the next engine built and never a call that is running."""
+    stored, model, own = _stored(daemon, space_id)
     return build_engine(
         keys,
-        stored=daemon.settings.engine_choice(),
+        stored=stored,
+        model=model,
+        project=own,
         local_only=daemon.settings.local_only(),
         transport=transport,
+        claude_folder=daemon.usage.accounts.folder(),
     )
 
 

@@ -22,7 +22,7 @@ import {
   type TrackVerdictBody,
 } from "../lib/contract";
 import { DaemonError } from "../lib/daemon";
-import { notifyDraftJob } from "../lib/notify";
+import { notifyDraftJob, notifyUsage } from "../lib/notify";
 import { applyLook } from "../ui/look";
 import { parseHash, routeSpace, toHash, type Route } from "./route";
 
@@ -330,6 +330,10 @@ export const useMain = create<MainState>()((set, get) => ({
         // A draft's job began or ended: the Project's badge follows; an end unseen gets one toast.
         void s.loadSpaces();
         void notifyDraftJob(e);
+        break;
+      case "usage":
+        // Told once by the daemon, about a plan, a budget or a change of account.
+        void notifyUsage(e);
         break;
       case "turn_done":
         void s.loadSpaces();

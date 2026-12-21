@@ -217,7 +217,7 @@ class Routines:
         found = self.get(routine_id)
         if not isinstance(body, dict):
             raise ApiError("bad_request", "send a JSON object")
-        unknown = set(body) - {"state", "cadence_s", "url"}
+        unknown = set(body) - {"state", "can_wait", "cadence_s", "url"}
         if unknown:
             raise ApiError("bad_request", f"a routine has no field {sorted(unknown)[0]}")
         sets: dict[str, Any] = {}
@@ -225,6 +225,15 @@ class Routines:
             if body["state"] not in ("on", "paused"):
                 raise ApiError("bad_request", "state is on or paused")
             sets["state"] = body["state"]
+        if "can_wait" in body:
+            wait = body["can_wait"]
+            if not isinstance(wait, bool):
+                raise ApiError("bad_request", "can_wait is true or false")
+            if wait and found["kind"] == "twin":  # someone on the other side is waiting for an answer
+                raise ApiError(
+                    "bad_request", "a twin answers people who are waiting for it, so its routine cannot wait"
+                )
+            sets["can_wait"] = int(wait)
         if "cadence_s" in body:
             cadence = body["cadence_s"]
             least = min_cadence(found["kind"])

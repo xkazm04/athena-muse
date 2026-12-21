@@ -55,7 +55,7 @@ class Usage:
                     changed = poll(daemon, force=force) or changed
                 except Exception as e:  # one part never stops the other
                     log.warning("usage was not read (%s)", type(e).__name__)
-            notices = self.acting.after_poll(daemon)
+            notices = self.acting.after_poll(daemon, tell=self._events.heard())
         for notice in notices:
             self._events.publish({"type": "usage", "notice": notice})
         if changed and not notices:

@@ -1,5 +1,6 @@
 """Every value of the usage service that may be changed, in one catalogue (ADR 0072): its key, plain
-words, range and default. No threshold lives anywhere else. The person changes one on `/usage/settings`,
+words, range and default. What stays fixed in code only matches or thins readings (`pace.SAME_RESET`,
+`pace.RECENT_MIN`, `plans.KEEP_EVERY`). The person changes one on `/usage/settings`,
 Athena with `usage_set`; both go through `Params.set`, which refuses what is out of range.
 
 A stored value that no longer fits its range reads as the default, never as a guess."""
@@ -13,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from athena.contracts import USAGE_BUDGET_MAX, UsageProvider, UsageSetting, UsageSettingKind
 from athena.errors import ApiError
+from athena.usage.pace import EARLY, RECENT
 
 if TYPE_CHECKING:
     from athena.settings import Settings
@@ -56,6 +58,15 @@ CATALOGUE: tuple[Param, ...] = (
         100,
         "percent",
     ),
+    Param(
+        "switch_every_min",
+        "Leave at least this long between two moves to another Claude account",
+        "number",
+        5.0,
+        5,
+        1440,
+        "minutes",
+    ),
     Param("notices", "Tell you about limits and budgets", "flag", True),
     Param(
         "notify_budget_pct",
@@ -96,7 +107,34 @@ CATALOGUE: tuple[Param, ...] = (
     Param(
         "pace_band_pct", "How far from an even pace still counts as on pace", "number", 10.0, 1, 50, "percent"
     ),
+    Param(
+        "pace_after_pct",
+        "Say a pace only once this much of a limit's time is gone",
+        "number",
+        EARLY * 100,
+        1,
+        50,
+        "percent",
+    ),
+    Param(
+        "pace_recent_h",
+        "Forecast a plan from the use of the last hours, this many",
+        "number",
+        RECENT.total_seconds() / 3600,
+        2,
+        168,
+        "hours",
+    ),
     Param("poll_min", "Look at the plans this often", "number", 15.0, 5, 240, "minutes"),
+    Param(
+        "stale_rounds",
+        "Call a plan's figures out of date after this many missed looks",
+        "number",
+        3.0,
+        1,
+        24,
+        "looks",
+    ),
     Param("cost_min", "Ask a provider what was spent this often", "number", 60.0, 15, 1440, "minutes"),
     Param(
         "forecast_after_days",

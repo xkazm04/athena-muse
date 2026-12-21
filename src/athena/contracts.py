@@ -3631,7 +3631,7 @@ class UsageWindow(TypedDict):
     """One limit of a plan: the session, the week, or the week of one model. `used_pct` is omitted when it is
     not known now (a window past its reset that was not read since), never 0."""
 
-    id: str  # `session`, `week`, or `week:<model>` in lower case
+    id: str  # `session`, `week`, `week:<model>` in lower case, or `window:<minutes>` for another length
     label: str  # plain words
     state: UsageWindowState
     read_at: str  # when the provider's program last said this

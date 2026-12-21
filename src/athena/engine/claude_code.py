@@ -11,6 +11,10 @@ every built-in off, plus `--mcp-config` naming only Athena's own server (under `
 with the turn's lease as its bearer, and `--allowedTools` naming exactly the tools the turn offers. The
 init line then lists only `mcp__athena__<tool>`; Claude Code runs its own loop, calling Athena's
 tools, and every call goes through Athena's gate. `ATHENA_CLAUDE_TOOLS=0` turns it back off.
+
+The person may have more than one Claude account, each signed in by Claude Code in a folder of its own
+(ADR 0072). An engine built for one names that folder in the environment of its calls and reads nothing in
+it; with none named, the calls run on the computer's own sign-in, exactly as before.
 """
 
 from __future__ import annotations
@@ -28,6 +32,10 @@ from athena.engine.cli import CliCall, OpLineEngine, Reply, Runner, Streamer, ch
 from athena.engine.oplines import system_text, transcript
 
 DEFAULT_MODEL = "sonnet"
+#: Claude Code's own name for the folder its settings and sign-in live in.
+FOLDER_ENV = "CLAUDE_CONFIG_DIR"
+#: A sign-in given in the environment. Claude Code takes it before the one in the folder.
+TOKEN_ENV = "CLAUDE_CODE_OAUTH_TOKEN"
 _INPUT_KEYS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
 
 
@@ -125,18 +133,36 @@ def read_stream(lines: list[str]) -> tuple[str, Usage | None, str | None]:
     return "\n".join(t for t in texts if t), usage, error
 
 
+def account_env(env: dict[str, str], folder: Path | None) -> dict[str, str]:
+    """`env` for one account (ADR 0072). A named folder is the account, so a sign-in in the environment is
+    left out: every account would otherwise be that one. None changes nothing: the computer's own stays."""
+    if folder is None:
+        return env
+    return {k: v for k, v in env.items() if k.upper() != TOKEN_ENV} | {FOLDER_ENV: str(folder)}
+
+
 class ClaudeCodeEngine(OpLineEngine):
     id: EngineId = "claude_code"
     #: The CLI's own `total_cost_usd`, at list prices: on a plan it is an estimate, not a bill.
     cost_estimated = True
 
     def __init__(
-        self, program: str, *, model: str, runner: Runner | None = None, streamer: Streamer | None = None
+        self,
+        program: str,
+        *,
+        model: str,
+        runner: Runner | None = None,
+        streamer: Streamer | None = None,
+        folder: Path | None = None,
     ) -> None:
         super().__init__(program, model=model, runner=runner)
+        self._folder = folder
         self._streamer: Streamer = streamer or stream_cli
         #: A chat turn runs `agent()` against Athena's MCP server instead of op lines (ADR 0015).
         self.tools_on = tools_on()
+
+    def _env(self) -> dict[str, str]:
+        return account_env(child_env(), self._folder)
 
     def agent(self, messages: list[dict[str, Any]], access: McpAccess) -> Iterator[TextDelta | Usage]:
         """One Claude Code run with Athena's tools on: its words as they come, then the run's usage.
@@ -158,7 +184,7 @@ class ClaudeCodeEngine(OpLineEngine):
             usage: Usage | None = None
             error: str | None = None
             spoke = False
-            for line in self._streamer(CliCall(argv, prompt, child_env(), work)):
+            for line in self._streamer(CliCall(argv, prompt, self._env(), work)):
                 text, line_usage, line_error = read_stream([line])
                 if text:
                     yield TextDelta(("\n\n" if spoke else "") + text)
@@ -179,7 +205,7 @@ class ClaudeCodeEngine(OpLineEngine):
         system_file = workdir / "system.md"
         system_file.write_text(system_text(messages, tools) or "You are Athena.", encoding="utf-8")
         prompt = transcript(messages, notes=notes, include_system=False)
-        result = self._run(CliCall(argv(self.program, self.model, system_file), prompt, child_env(), workdir))
+        result = self._run(CliCall(argv(self.program, self.model, system_file), prompt, self._env(), workdir))
         text, usage, error = read_stream(result.stdout)
         if error is not None:
             raise EngineError(f"Claude Code answered with an error: {error}")

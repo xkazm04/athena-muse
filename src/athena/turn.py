@@ -64,6 +64,7 @@ from athena.records import actions as records
 from athena.report import chat as report_parts
 from athena.spaces import normalise_origin
 from athena.spend import Budget, Hold, SpendRefused
+from athena.usage import tools as usage_tools
 
 if TYPE_CHECKING:
     from athena.drafts.shape import Design
@@ -445,7 +446,12 @@ NOT_OFFERED = "That action is not offered here."
 #: The actions whose answer carries no outside words: her own memory and the project's own changes
 #: (ADR 0064). Every other door's answer may (a page, an app, the project's records), so it taints the
 #: turn it enters unless the door filed a card instead of answering.
-OWN: frozenset[str] = frozenset({"recall", "remember", "forget", "propose_brief", "add_app"})
+#: The usage actions are here too (ADR 0072). Their words are the daemon's own; the only others are the
+#: account labels the person typed and a plan's short name, said by the program of the provider that already
+#: runs the model. No page, app or other person can put a word there.
+OWN: frozenset[str] = frozenset(
+    {"recall", "remember", "forget", "propose_brief", "add_app"} | usage_tools.NAMES
+)
 
 
 def dispatch(
@@ -497,6 +503,10 @@ def _door(
         return report_parts.act(daemon, space_id, call.arguments)
     if (name not in CATALOG or name == apps_tools.FETCH) and apps_tools.owns(daemon, space_id, name):
         return apps_tools.act(daemon, space_id, name, call.arguments)  # a project's app tools (ADR 0025)
+    if name in usage_tools.NAMES:  # the person's plans and budgets: never in a turn an app asked for
+        if not core:
+            return Dispatched(NOT_OFFERED, refused=True)
+        return usage_tools.act(daemon, space_id, name, call.arguments, source)
     if name not in CATALOG:
         return Dispatched("There is no such action.", refused=True)
     if CATALOG[name] == "auto":
@@ -854,6 +864,7 @@ def _stream(
                 tools += browser.offered(daemon, space_id) + records.offered(daemon, space_id)
                 if by_app is None:  # an app reads her words alone; the report it may see is show_report's
                     tools += report_parts.offered(daemon, space_id)
+                    tools += usage_tools.offered()  # the person's plans are no app's business
                 tools += apps_tools.offered(daemon, space_id)
         if portal is not None:
             tools += portal.tools()
@@ -1127,6 +1138,8 @@ def execute(daemon: Daemon, card: Card) -> str:
         return "Forgotten."
     if card["action"] == "remember":  # a fact from a turn that read something from outside (ADR 0064)
         return _keep(daemon, card)
+    if card["action"] == "usage_set":  # a setting a turn that read something from outside asked for
+        return usage_tools.sign(daemon, card)
     if card["action"] == "portal_act":
         return _portal_for(daemon, args).execute(args)
     if card["action"] in browser.NAMES:
