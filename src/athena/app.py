@@ -34,6 +34,7 @@ from athena.spaces import Spaces
 from athena.spend import Spend
 from athena.store import Store
 from athena.twins.store import Twins
+from athena.usage.part import Usage
 from athena.voice.part import Voice
 
 
@@ -64,6 +65,7 @@ class Daemon:
     receipts: Receipts  # one receipt per action run on the person's behalf (ADR 0041)
     spend: Spend  # a project's spending limits, checked and held before each model call (ADR 0043)
     voice: Voice  # hearing the person and reading her words out (ADR 0069)
+    usage: Usage  # plan limits, key budgets and Claude accounts (ADR 0071, ADR 0072)
     peers: PeerHost | None = None  # other devices (ADR 0017); None = off (tests, --no-peer, no data dir)
     mcp_url: str | None = None  # set once the server knows its port; None = no MCP (tests, unless set)
     app_clients: AppClients = field(default_factory=AppClients)  # live app connections (ADR 0025)
@@ -122,6 +124,7 @@ class Daemon:
             receipts=receipts,
             spend=Spend(store),
             voice=Voice(settings, events, None if reading else data_dir),
+            usage=Usage(store, settings, events, None if reading else data_dir),
             peers=_peer_host(data_dir, peer_port) if peers and data_dir is not None and not reading else None,
         )
         if reading:

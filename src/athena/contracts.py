@@ -199,6 +199,9 @@ ActionName = Literal[
     "people_admit",
     "link_grant",
     "project_start",
+    "usage_status",
+    "usage_settings",
+    "usage_set",
 ]
 AppEventType = Literal[
     "card_filed",
@@ -219,6 +222,7 @@ AppEventType = Literal[
     "voice",
     "voice_session",
     "links",
+    "usage",
 ]
 #: What waits on the person in a project when they come back to it (vision 3.4): a card to sign, a twin's
 #: draft held for a signature, an action that may have happened, a request or promise past due, a
@@ -318,7 +322,16 @@ RoutineState = Literal["on", "paused"]
 #: skipped = not admitted (see SkipReason); failed = an error, said in plain words.
 RunOutcome = Literal["ran", "partial", "skipped", "failed"]
 SkipReason = Literal[
-    "running", "live_turn", "paused", "no_browser", "signed_out", "no_engine", "no_twin", "nothing_to_do"
+    "running",
+    "live_turn",
+    "paused",
+    "no_browser",
+    "signed_out",
+    "no_engine",
+    "no_twin",
+    "nothing_to_do",
+    "plan_low",
+    "budget_reached",
 ]
 
 # Settings (ADR 0012): the look both windows paint, and how the engine is chosen.
@@ -411,6 +424,11 @@ CATALOG: dict[ActionName, ActionClass] = {
     # letting an app reach her until revoked, and a project such an app asked for (it connects nothing).
     "link_grant": "gated",
     "project_start": "gated",
+    # Usage (ADR 0072): reads answer at once; a change runs at once and files a card when the turn read
+    # outside words, as `remember` does (ADR 0064).
+    "usage_status": "auto",
+    "usage_settings": "auto",
+    "usage_set": "auto",
 }
 
 # --- chores (ADR 0005) ---------------------------------------------------------------------------
@@ -2078,6 +2096,7 @@ class AppEvent(TypedDict):
     """
 
     type: AppEventType
+    notice: NotRequired[UsageNotice]  # usage: the readings changed, and what to tell the person, if anything
     card: NotRequired[Card]
     space_id: NotRequired[str]
     erased: NotRequired[bool]
@@ -3261,6 +3280,7 @@ class Routine(TypedDict):
     cadence_s: int
     ceiling_usd: float
     state: RoutineState
+    can_wait: bool  # held while a plan is low or a budget is reached (ADR 0072); never a twin's
     last_run: NotRequired[RoutineRun]
     last_success: NotRequired[RoutineRun]  # the newest run that ran whole (`ran`); omitted when none did
     next_at: NotRequired[str]  # omitted while paused
@@ -3279,6 +3299,7 @@ class RunList(TypedDict):
 
 class RoutineBody(TypedDict):
     state: NotRequired[RoutineState]
+    can_wait: NotRequired[bool]
     cadence_s: NotRequired[int]
     url: NotRequired[str]
 
@@ -3585,6 +3606,195 @@ class InboxAnswer(TypedDict):
 
 # --- routes ---------------------------------------------------------------------------------------
 
+# --- usage: plan limits, key budgets and Claude accounts (ADR 0071, ADR 0072) ---------------------
+
+USAGE_BUDGET_MAX = 10_000.0  # the largest monthly budget a provider's key may be given, in US dollars
+USAGE_ACCOUNTS_MAX = 10
+UsageProvider = Literal["meta", "anthropic", "openai"]
+UsagePlanState = Literal[
+    "ok", "stale", "signed_out", "unreadable", "not_installed", "local_only", "off", "unread"
+]
+UsageWindowState = Literal["ok", "rolled"]
+UsagePace = Literal["ahead", "on_pace", "behind", "unknown"]
+UsageCostState = Literal[
+    "ok", "no_key", "locked", "refused", "unreadable", "unreachable", "local_only", "unread"
+]
+UsageHoldReason = Literal["plan_low", "budget_reached"]
+UsageSettingKind = Literal["number", "flag", "choice"]
+UsageAccountState = Literal["signed_in", "signed_out", "unknown"]
+UsageNoticeKind = Literal[
+    "runs_out_early", "unused_near_reset", "plan_low", "budget_near", "budget_reached", "switched"
+]
+
+
+class UsageWindow(TypedDict):
+    """One limit of a plan: the session, the week, or the week of one model. `used_pct` is omitted when it is
+    not known now (a window past its reset that was not read since), never 0."""
+
+    id: str  # `session`, `week`, or `week:<model>` in lower case
+    label: str  # plain words
+    state: UsageWindowState
+    read_at: str  # when the provider's program last said this
+    used_pct: NotRequired[float]  # 0-100
+    resets_at: NotRequired[str]  # ISO, UTC
+    length_s: NotRequired[int]
+    elapsed_pct: NotRequired[float]  # how much of the window's time is gone, 0-100
+    pace: UsagePace
+    run_out_at: NotRequired[str]  # est.; only when it would run out before the reset
+    unused_pct: NotRequired[float]  # est.; what would be left at the reset
+
+
+class UsagePlan(TypedDict):
+    """One provider plan Athena watches through its own program. The use is the whole plan's, not only
+    Athena's."""
+
+    source: str  # `plan:claude_code:<account id>` or `plan:codex`
+    engine: EngineId
+    label: str
+    state: UsagePlanState
+    watched: bool
+    active: bool  # the account Athena's next call uses; true for a program with one account
+    windows: list[UsageWindow]
+    account_id: NotRequired[str]
+    plan: NotRequired[str]  # the plan's name as the program says it
+    last_ok: NotRequired[str]  # the last good read; a failed one leaves it alone
+    reason: NotRequired[str]  # plain words, when `state` is not ok
+
+
+class UsageRealCost(TypedDict):
+    """What the provider says the whole organisation spent this month, read with an admin key. Not one key's
+    spend. `tried` is false until a real read has succeeded."""
+
+    state: UsageCostState
+    tried: bool
+    usd: NotRequired[float]
+    refreshed: NotRequired[str]  # when the provider's figures were brought up to date, or read
+    reason: NotRequired[str]
+
+
+class UsageKey(TypedDict):
+    """What one provider's key cost this calendar month (UTC) in Athena, against the person's budget. A budget
+    warns and holds routines that can wait; it never refuses a call (that is ADR 0043's limits)."""
+
+    provider: UsageProvider
+    month: str  # YYYY-MM
+    spent_usd: float  # Athena's own metered calls, est.
+    held_usd: float  # calls running now, est.
+    cost_estimated: bool  # always true
+    budget_usd: NotRequired[float]  # omitted when none is set
+    used_pct: NotRequired[float]  # of the budget; may pass 100
+    forecast_usd: NotRequired[float]  # est. at the month's end; omitted too early to say
+    real: UsageRealCost
+
+
+class UsageHold(TypedDict):
+    """Why routines marked able to wait are held now."""
+
+    reason: UsageHoldReason
+    source: str  # a plan's source, or `key:<provider>`
+    words: str  # plain words
+    until: NotRequired[str]  # the reset, when known
+
+
+class UsageView(TypedDict):
+    """GET /usage: everything known about the plans and keys Athena uses."""
+
+    plans: list[UsagePlan]
+    keys: list[UsageKey]
+    holding: list[UsageHold]
+
+
+class UsageSetting(TypedDict):
+    """One value of the usage service, with its range. The person or Athena may change it. `value` is omitted
+    when none is set."""
+
+    key: str
+    label: str  # plain words
+    kind: UsageSettingKind
+    value: NotRequired[float | bool | str]
+    default: NotRequired[float | bool | str]
+    min: NotRequired[float]
+    max: NotRequired[float]
+    unit: NotRequired[str]  # percent, hours, minutes, days or USD
+    choices: NotRequired[list[str]]
+
+
+class UsageSettingList(TypedDict):
+    """GET and POST /usage/settings answer every setting."""
+
+    settings: list[UsageSetting]
+
+
+class UsageSettingBody(TypedDict):
+    """POST /usage/settings: one change; null puts the default back (or clears a budget)."""
+
+    key: str
+    value: float | bool | str | None
+
+
+class UsageAccount(TypedDict):
+    """One Claude account, kept in its own Claude Code folder and signed in by Claude Code itself. Athena
+    keeps the folder's place and never reads the login in it."""
+
+    id: str  # `acc_default` is the computer's own
+    label: str
+    active: bool
+    state: UsageAccountState
+    own_folder: bool  # Athena made the folder, and removes it with the account
+    folder: NotRequired[str]
+    email: NotRequired[str]
+    plan: NotRequired[str]
+
+
+class UsageAccountList(TypedDict):
+    accounts: list[UsageAccount]
+
+
+class UsageAccountBody(TypedDict):
+    """POST /usage/accounts: `folder` names a Claude Code folder the person already has; omitted, Athena makes
+    one."""
+
+    label: str
+    folder: NotRequired[str]
+
+
+class UsageSignIn(TypedDict):
+    """POST /usage/accounts/{id}/sign_in: whether Claude Code's own sign-in was opened, and the command that
+    does the same by hand."""
+
+    started: bool
+    command: str
+
+
+class UsageReading(TypedDict):
+    at: str
+    used_pct: float
+    resets_at: NotRequired[str]
+
+
+class UsageHistory(TypedDict):
+    """GET /usage/history?source=&window=&days=: the kept readings, oldest first."""
+
+    source: str
+    window: str
+    readings: list[UsageReading]
+
+
+class UsageAdminKeyBody(TypedDict):
+    """POST /usage/admin-keys/{provider}: sealed at once and never answered back. POST and DELETE answer
+    UsageView."""
+
+    key: str
+
+
+class UsageNotice(TypedDict):
+    """Something to tell the person, once per window and kind."""
+
+    kind: UsageNoticeKind
+    source: str
+    words: str  # plain words
+
+
 ROUTES = {
     "health": "/health",
     "engine": "/engine",
@@ -3749,4 +3959,13 @@ ROUTES = {
     "voice_session_item": "/voice/session/{id}",
     "voice_session_say": "/voice/session/{id}/say",
     "voice_session_finish": "/voice/session/{id}/finish",
+    "usage": "/usage",
+    "usage_refresh": "/usage/refresh",
+    "usage_history": "/usage/history",
+    "usage_settings": "/usage/settings",
+    "usage_accounts": "/usage/accounts",
+    "usage_account": "/usage/accounts/{id}",
+    "usage_account_use": "/usage/accounts/{id}/use",
+    "usage_account_sign_in": "/usage/accounts/{id}/sign_in",
+    "usage_admin_key": "/usage/admin-keys/{provider}",
 }

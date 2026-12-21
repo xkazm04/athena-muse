@@ -1,0 +1,61 @@
+"""The usage service's shapes and words are the same on both sides of the wire (ADR 0071, ADR 0072), and
+every setting is in the one catalogue, with a default that fits its own range."""
+
+from __future__ import annotations
+
+import re
+import typing
+
+import pytest
+
+from athena import contracts
+from athena.app import Daemon
+from athena.errors import ApiError
+from athena.usage.params import CATALOGUE, fault
+from test_contract_parity import TS, _py_keys, _ts_interface_keys, _ts_union
+
+SHAPES = [n for n in vars(contracts) if n.startswith("Usage") and hasattr(getattr(contracts, n), "__total__")]
+WORDS = [n for n in vars(contracts) if n.startswith("Usage") and n not in SHAPES]
+
+
+def test_shapes_and_words_match() -> None:
+    assert len(SHAPES) == 17 and len(WORDS) == 9
+    for name in SHAPES:
+        assert _ts_interface_keys(name) == _py_keys(name), name
+    for name in WORDS:
+        assert _ts_union(name) == set(typing.get_args(getattr(contracts, name))), name
+    for name in ("SkipReason", "UsageHoldReason"):
+        assert _ts_union(name) == set(typing.get_args(getattr(contracts, name))), name
+    m = re.search(r"export const USAGE_BUDGET_MAX = ([\d_]+);", TS)
+    assert m and float(m.group(1).replace("_", "")) == contracts.USAGE_BUDGET_MAX
+
+
+def test_every_default_fits_its_own_range() -> None:
+    assert len({p.key for p in CATALOGUE}) == len(CATALOGUE)
+    for p in CATALOGUE:
+        assert p.default is None or fault(p, p.default) is None, p.key
+
+
+def test_a_setting_is_kept_refused_out_of_range_and_put_back() -> None:
+    params = Daemon.open(None).usage.params
+    assert params.number("hold_at_pct") == 95
+    params.set("hold_at_pct", 80)
+    assert params.number("hold_at_pct") == 80
+    for key, bad in (
+        ("hold_at_pct", 20),
+        ("hold_at_pct", True),
+        ("hold_at_pct", float("nan")),
+        ("auto_switch", 1),
+        ("watch.codex", "maybe"),
+        ("budget_usd.meta", 0),
+        ("nothing", 1),
+        (None, 1),
+    ):
+        with pytest.raises(ApiError):
+            params.set(key, bad)
+    assert params.number("hold_at_pct") == 80
+    params.set("hold_at_pct", None)
+    assert params.number("hold_at_pct") == 95
+    assert params.budget("anthropic") is None
+    params.set("budget_usd.anthropic", 20)
+    assert params.budget("anthropic") == 20.0

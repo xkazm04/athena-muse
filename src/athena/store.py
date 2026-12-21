@@ -95,6 +95,20 @@ CREATE TABLE IF NOT EXISTS routines (
   cadence_s INTEGER NOT NULL, ceiling_usd REAL NOT NULL, state TEXT NOT NULL, url TEXT,
   created TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS routines_space ON routines (space_id);
+CREATE TABLE IF NOT EXISTS usage_sources (
+  id TEXT PRIMARY KEY, last_ok TEXT, last_error TEXT, error_kind TEXT, checked TEXT, body TEXT);
+CREATE TABLE IF NOT EXISTS usage_readings (
+  id TEXT PRIMARY KEY, source TEXT NOT NULL, window TEXT NOT NULL, label TEXT NOT NULL,
+  used_pct REAL NOT NULL, resets_at TEXT, length_s INTEGER, at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS usage_readings_window ON usage_readings (source, window, at);
+CREATE TABLE IF NOT EXISTS usage_accounts (
+  id TEXT PRIMARY KEY, label TEXT NOT NULL, folder TEXT NOT NULL, own_folder INTEGER NOT NULL,
+  state TEXT NOT NULL,
+  email TEXT, plan TEXT, active INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS usage_costs (
+  provider TEXT NOT NULL, day TEXT NOT NULL, usd REAL NOT NULL, refreshed TEXT NOT NULL,
+  PRIMARY KEY (provider, day));
+CREATE TABLE IF NOT EXISTS usage_notices (key TEXT PRIMARY KEY, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS routine_runs (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, routine_id TEXT NOT NULL, started TEXT NOT NULL, ended TEXT,
   outcome TEXT NOT NULL, body TEXT NOT NULL);
@@ -355,6 +369,7 @@ _ADDED = (
     # ADR 0060: what each shared part meant when it was chosen (its kind, binding and settings), JSON by
     # block id; NULL on a share kept before, which withholds every part until chosen again.
     ("report_shares", "meaning", "TEXT"),
+    ("routines", "can_wait", "INTEGER"),  # ADR 0072: 1 is held while a plan is low; NULL or 0 never waits
     ("spaces", "rev", "INTEGER"),  # ADR 0050: the project's revision its regions carry; NULL is 0
     # ADR 0070: NULL until a shared project considered sending this row to the people it is shared with
     ("records", "shared", "INTEGER"),

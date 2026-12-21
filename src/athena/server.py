@@ -55,6 +55,7 @@ from athena.routines import routes as routes_routines
 from athena.routines.host import TICK_S, Host
 from athena.twins import poller
 from athena.twins import routes as routes_twins
+from athena.usage import routes as routes_usage
 from athena.voice import routes as routes_voice
 
 # The desktop's origins: Tauri on Windows/Linux and macOS, and the Vite dev server.
@@ -122,6 +123,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_replay.routes(daemon),
         *routes_people.routes(daemon),  # ADR 0066: a project shared with other people
         *routes_links.routes(daemon),  # connected apps (spark llm-tooling-wiring)
+        *routes_usage.routes(daemon),  # plan limits, key budgets, Claude accounts (ADR 0071)
         *routes_voice.routes(daemon),  # hearing the person, reading her words out
         *peer_wiring.install(daemon),
     ]
@@ -170,9 +172,13 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
 
             running = Host(daemon, engine, tick_s=min(TICK_S, seconds), engine_for=engine)
             running.start()
+            watching = asyncio.create_task(daemon.usage.watch(daemon))
             try:
                 yield
             finally:
+                watching.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await watching
                 await running.stop()
         finally:
             for task in (reaper, sweeper):

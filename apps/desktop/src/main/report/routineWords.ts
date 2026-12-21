@@ -15,6 +15,8 @@ export const SKIP_WORD: Record<SkipReason, string> = {
   no_engine: "Athena has no engine to think with",
   no_twin: "no twin set up for this project",
   nothing_to_do: "nothing to do",
+  plan_low: "your plan is nearly used up, so it is waiting",
+  budget_reached: "the monthly budget is reached, so it is waiting",
 };
 
 /** Where a signed-out run could not get in, by what it reads. */

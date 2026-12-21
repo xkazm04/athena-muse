@@ -120,6 +120,7 @@ class Routines:
             "cadence_s": int(r["cadence_s"]),
             "ceiling_usd": float(r["ceiling_usd"]),
             "state": "paused" if r["state"] == "paused" else "on",
+            "can_wait": bool(r["can_wait"]) and r["kind"] != "twin",
         }
         if r["url"]:
             out["url"] = r["url"]

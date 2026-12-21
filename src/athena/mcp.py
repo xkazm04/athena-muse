@@ -97,6 +97,9 @@ WRITES: dict[ActionName, bool] = {
     "people_admit": True,
     "link_grant": True,
     "project_start": True,
+    "usage_status": False,
+    "usage_settings": False,
+    "usage_set": True,
 }
 
 

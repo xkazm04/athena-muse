@@ -1,0 +1,216 @@
+"""Every value of the usage service that may be changed, in one catalogue (ADR 0072): its key, plain
+words, range and default. No threshold lives anywhere else. The person changes one on `/usage/settings`,
+Athena with `usage_set`; both go through `Params.set`, which refuses what is out of range.
+
+A stored value that no longer fits its range reads as the default, never as a guess."""
+
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+from athena.contracts import USAGE_BUDGET_MAX, UsageProvider, UsageSetting, UsageSettingKind
+from athena.errors import ApiError
+
+if TYPE_CHECKING:
+    from athena.settings import Settings
+
+Value = float | bool | str
+PREFIX = "usage."
+
+
+@dataclass(frozen=True)
+class Param:
+    key: str
+    label: str
+    kind: UsageSettingKind
+    default: Value | None = None  # None: nothing is set until the person sets it (a budget)
+    low: float | None = None
+    high: float | None = None
+    unit: str | None = None
+    choices: tuple[str, ...] = ()
+
+
+_WATCH = ("auto", "on", "off")
+CATALOGUE: tuple[Param, ...] = (
+    Param(
+        "hold_at_pct",
+        "Hold routines that can wait once this much of a plan is used",
+        "number",
+        95.0,
+        50,
+        100,
+        "percent",
+    ),
+    Param(
+        "auto_switch", "Move to another Claude account by herself when one is nearly used up", "flag", False
+    ),
+    Param(
+        "switch_at_pct",
+        "Move to another Claude account once this much is used",
+        "number",
+        95.0,
+        50,
+        100,
+        "percent",
+    ),
+    Param("notices", "Tell you about limits and budgets", "flag", True),
+    Param(
+        "notify_budget_pct",
+        "Tell you once this much of a budget is spent",
+        "number",
+        80.0,
+        10,
+        100,
+        "percent",
+    ),
+    Param(
+        "notify_early_h",
+        "Tell you when a plan would run out this long before its reset",
+        "number",
+        12.0,
+        1,
+        168,
+        "hours",
+    ),
+    Param(
+        "notify_unused_pct",
+        "Tell you when at least this much of a week would go unused",
+        "number",
+        30.0,
+        5,
+        100,
+        "percent",
+    ),
+    Param(
+        "notify_unused_within_h",
+        "Tell you about unused plan only this close to the reset",
+        "number",
+        24.0,
+        1,
+        96,
+        "hours",
+    ),
+    Param(
+        "pace_band_pct", "How far from an even pace still counts as on pace", "number", 10.0, 1, 50, "percent"
+    ),
+    Param("poll_min", "Look at the plans this often", "number", 15.0, 5, 240, "minutes"),
+    Param("history_days", "Keep the readings this long", "number", 90.0, 7, 730, "days"),
+    Param(
+        "watch.claude_code",
+        "Watch the Claude plan (auto: while an engine in use runs on it)",
+        "choice",
+        "auto",
+        choices=_WATCH,
+    ),
+    Param(
+        "watch.codex",
+        "Watch the ChatGPT plan (auto: while an engine in use runs on it)",
+        "choice",
+        "auto",
+        choices=_WATCH,
+    ),
+    Param(
+        "budget_usd.meta", "Monthly budget for the Meta key", "number", None, 0.01, USAGE_BUDGET_MAX, "USD"
+    ),
+    Param(
+        "budget_usd.anthropic",
+        "Monthly budget for the Anthropic key",
+        "number",
+        None,
+        0.01,
+        USAGE_BUDGET_MAX,
+        "USD",
+    ),
+    Param(
+        "budget_usd.openai",
+        "Monthly budget for the OpenAI key",
+        "number",
+        None,
+        0.01,
+        USAGE_BUDGET_MAX,
+        "USD",
+    ),
+)
+BY_KEY = {p.key: p for p in CATALOGUE}
+
+
+def fault(param: Param, value: object) -> str | None:
+    """Why `value` does not fit, in plain words, or None when it does. Pure."""
+    if param.kind == "flag":
+        return None if isinstance(value, bool) else "send true or false"
+    if param.kind == "choice":
+        return None if value in param.choices else f"choose one of {', '.join(param.choices)}"
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+        return "send a number"
+    assert param.low is not None and param.high is not None
+    if not param.low <= value <= param.high:
+        return f"{param.low:g} to {param.high:g} {param.unit}"
+    return None
+
+
+class Params:
+    def __init__(self, settings: Settings) -> None:
+        self._settings = settings
+
+    def get(self, key: str) -> Value | None:
+        param = BY_KEY[key]
+        raw = self._settings.get(PREFIX + key)
+        if not raw:
+            return param.default
+        try:
+            value = json.loads(raw)
+        except ValueError:
+            return param.default
+        if fault(param, value) is not None:
+            return param.default
+        return float(value) if param.kind == "number" else value
+
+    def number(self, key: str) -> float:
+        """A number that always has a value (not a budget)."""
+        value = self.get(key)
+        assert isinstance(value, float)
+        return value
+
+    def on(self, key: str) -> bool:
+        return self.get(key) is True
+
+    def budget(self, provider: UsageProvider) -> float | None:
+        value = self.get(f"budget_usd.{provider}")
+        return value if isinstance(value, float) else None
+
+    def list(self) -> list[UsageSetting]:
+        out: list[UsageSetting] = []
+        for p in CATALOGUE:
+            row: UsageSetting = {"key": p.key, "label": p.label, "kind": p.kind}
+            value = self.get(p.key)
+            if value is not None:
+                row["value"] = value
+            if p.default is not None:
+                row["default"] = p.default
+            if p.low is not None:
+                row["min"] = p.low
+            if p.high is not None:
+                row["max"] = p.high
+            if p.unit is not None:
+                row["unit"] = p.unit
+            if p.choices:
+                row["choices"] = list(p.choices)
+            out.append(row)
+        return out
+
+    def check(self, key: object, value: object) -> Param:
+        """The setting `key` names, once `value` fits it (None always does: back to the default)."""
+        param = BY_KEY.get(key) if isinstance(key, str) else None
+        if param is None:
+            raise ApiError("bad_request", f"there is no usage setting {str(key)[:60]!r}")
+        why = fault(param, value) if value is not None else None
+        if why is not None:
+            raise ApiError("bad_request", f"{param.label}: {why}")
+        return param
+
+    def set(self, key: object, value: object) -> None:
+        param = self.check(key, value)
+        self._settings.set(PREFIX + param.key, "" if value is None else json.dumps(value))

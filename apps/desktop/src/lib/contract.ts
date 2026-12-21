@@ -178,7 +178,10 @@ export type ActionName =
   | "agent_grant"
   | "people_admit"
   | "link_grant"
-  | "project_start";
+  | "project_start"
+  | "usage_status"
+  | "usage_settings"
+  | "usage_set";
 export type AppEventType =
   | "card_filed"
   | "card_resolved"
@@ -197,7 +200,8 @@ export type AppEventType =
   | "woke"
   | "voice"
   | "voice_session"
-  | "links";
+  | "links"
+  | "usage";
 /**
  * What waits on the person in a project when they come back to it (vision 3.4): a card to sign, a twin's
  * draft held for a signature, an action that may have happened, a request or promise past due, a routine
@@ -299,7 +303,9 @@ export type SkipReason =
   | "signed_out"
   | "no_engine"
   | "no_twin"
-  | "nothing_to_do";
+  | "nothing_to_do"
+  | "plan_low"
+  | "budget_reached";
 
 // Settings (ADR 0012): the look both windows paint, and how the engine is chosen.
 /** `auto` follows the system. */
@@ -380,6 +386,9 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   // Connected apps (spark llm-tooling-wiring): filed by the daemon, never tools.
   link_grant: "gated",
   project_start: "gated",
+  usage_status: "auto",
+  usage_settings: "auto",
+  usage_set: "auto",
 };
 
 // --- chores (ADR 0005) ---------------------------------------------------------------------------
@@ -1543,6 +1552,8 @@ export type TurnEvent = TurnStamp &
 
 export interface AppEvent {
   type: AppEventType;
+  /** usage: the readings changed, and what to tell the person, if anything. */
+  notice?: UsageNotice;
   card?: Card;
   space_id?: string;
   erased?: boolean;
@@ -3068,6 +3079,8 @@ export interface Routine {
   cadence_s: number;
   ceiling_usd: number;
   state: RoutineState;
+  /** Held while a plan is low or a budget is reached (ADR 0072); never a twin's. */
+  can_wait: boolean;
   last_run?: RoutineRun;
   /** The newest run that ran whole (`ran`); omitted when none did. */
   last_success?: RoutineRun;
@@ -3122,6 +3135,7 @@ export interface RunList {
 }
 export interface RoutineBody {
   state?: RoutineState;
+  can_wait?: boolean;
   cadence_s?: number;
   url?: string;
 }
@@ -3676,6 +3690,175 @@ export interface InboxAnswer {
   parcel?: string;
 }
 
+// Usage: plan limits, key budgets and Claude accounts (ADR 0071, ADR 0072).
+export const USAGE_BUDGET_MAX = 10_000;
+export const USAGE_ACCOUNTS_MAX = 10;
+export type UsageProvider = "meta" | "anthropic" | "openai";
+export type UsagePlanState = "ok" | "stale" | "signed_out" | "unreadable" | "not_installed" | "local_only" | "off" | "unread";
+export type UsageWindowState = "ok" | "rolled";
+export type UsagePace = "ahead" | "on_pace" | "behind" | "unknown";
+export type UsageCostState = "ok" | "no_key" | "locked" | "refused" | "unreadable" | "unreachable" | "local_only" | "unread";
+export type UsageHoldReason = "plan_low" | "budget_reached";
+export type UsageSettingKind = "number" | "flag" | "choice";
+export type UsageAccountState = "signed_in" | "signed_out" | "unknown";
+export type UsageNoticeKind = "runs_out_early" | "unused_near_reset" | "plan_low" | "budget_near" | "budget_reached" | "switched";
+/** One limit of a plan: the session, the week, or the week of one model. `used_pct` is omitted when it is not known now (a window past its reset that was not read since), never 0. */
+export interface UsageWindow {
+  /** `session`, `week`, or `week:<model>` in lower case */
+  id: string;
+  /** plain words */
+  label: string;
+  state: UsageWindowState;
+  /** when the provider's program last said this */
+  read_at: string;
+  /** 0-100 */
+  used_pct?: number;
+  /** ISO, UTC */
+  resets_at?: string;
+  length_s?: number;
+  /** how much of the window's time is gone, 0-100 */
+  elapsed_pct?: number;
+  pace: UsagePace;
+  /** est.; only when it would run out before the reset */
+  run_out_at?: string;
+  /** est.; what would be left at the reset */
+  unused_pct?: number;
+}
+/** One provider plan Athena watches through its own program. The use is the whole plan's, not only Athena's. */
+export interface UsagePlan {
+  /** `plan:claude_code:<account id>` or `plan:codex` */
+  source: string;
+  engine: EngineId;
+  label: string;
+  state: UsagePlanState;
+  watched: boolean;
+  /** the account Athena's next call uses; true for a program with one account */
+  active: boolean;
+  windows: UsageWindow[];
+  account_id?: string;
+  /** the plan's name as the program says it */
+  plan?: string;
+  /** the last good read; a failed one leaves it alone */
+  last_ok?: string;
+  /** plain words, when `state` is not ok */
+  reason?: string;
+}
+/** What the provider says the whole organisation spent this month, read with an admin key. Not one key's spend. `tried` is false until a real read has succeeded. */
+export interface UsageRealCost {
+  state: UsageCostState;
+  tried: boolean;
+  usd?: number;
+  /** when the provider's figures were brought up to date, or read */
+  refreshed?: string;
+  reason?: string;
+}
+/** What one provider's key cost this calendar month (UTC) in Athena, against the person's budget. A budget warns and holds routines that can wait; it never refuses a call (that is ADR 0043's limits). */
+export interface UsageKey {
+  provider: UsageProvider;
+  /** YYYY-MM */
+  month: string;
+  /** Athena's own metered calls, est. */
+  spent_usd: number;
+  /** calls running now, est. */
+  held_usd: number;
+  /** always true */
+  cost_estimated: boolean;
+  /** omitted when none is set */
+  budget_usd?: number;
+  /** of the budget; may pass 100 */
+  used_pct?: number;
+  /** est. at the month's end; omitted too early to say */
+  forecast_usd?: number;
+  real: UsageRealCost;
+}
+/** Why routines marked able to wait are held now. */
+export interface UsageHold {
+  reason: UsageHoldReason;
+  /** a plan's source, or `key:<provider>` */
+  source: string;
+  /** plain words */
+  words: string;
+  /** the reset, when known */
+  until?: string;
+}
+/** GET /usage: everything known about the plans and keys Athena uses. */
+export interface UsageView {
+  plans: UsagePlan[];
+  keys: UsageKey[];
+  holding: UsageHold[];
+}
+/** One value of the usage service, with its range. The person or Athena may change it. `value` is omitted when none is set. */
+export interface UsageSetting {
+  key: string;
+  /** plain words */
+  label: string;
+  kind: UsageSettingKind;
+  value?: number | boolean | string;
+  default?: number | boolean | string;
+  min?: number;
+  max?: number;
+  /** percent, hours, minutes, days or USD */
+  unit?: string;
+  choices?: string[];
+}
+/** GET and POST /usage/settings answer every setting. */
+export interface UsageSettingList {
+  settings: UsageSetting[];
+}
+/** POST /usage/settings: one change; null puts the default back (or clears a budget). */
+export interface UsageSettingBody {
+  key: string;
+  value: number | boolean | string | null;
+}
+/** One Claude account, kept in its own Claude Code folder and signed in by Claude Code itself. Athena keeps the folder's place and never reads the login in it. */
+export interface UsageAccount {
+  /** `acc_default` is the computer's own */
+  id: string;
+  label: string;
+  active: boolean;
+  state: UsageAccountState;
+  /** Athena made the folder, and removes it with the account */
+  own_folder: boolean;
+  folder?: string;
+  email?: string;
+  plan?: string;
+}
+export interface UsageAccountList {
+  accounts: UsageAccount[];
+}
+/** POST /usage/accounts: `folder` names a Claude Code folder the person already has; omitted, Athena makes one. */
+export interface UsageAccountBody {
+  label: string;
+  folder?: string;
+}
+/** POST /usage/accounts/{id}/sign_in: whether Claude Code's own sign-in was opened, and the command that does the same by hand. */
+export interface UsageSignIn {
+  started: boolean;
+  command: string;
+}
+export interface UsageReading {
+  at: string;
+  used_pct: number;
+  resets_at?: string;
+}
+/** GET /usage/history?source=&window=&days=: the kept readings, oldest first. */
+export interface UsageHistory {
+  source: string;
+  window: string;
+  readings: UsageReading[];
+}
+/** POST /usage/admin-keys/{provider}: sealed at once and never answered back. POST and DELETE answer UsageView. */
+export interface UsageAdminKeyBody {
+  key: string;
+}
+/** Something to tell the person, once per window and kind. */
+export interface UsageNotice {
+  kind: UsageNoticeKind;
+  source: string;
+  /** plain words */
+  words: string;
+}
+
 export const ROUTES = {
   health: "/health",
   engine: "/engine",
@@ -3840,4 +4023,13 @@ export const ROUTES = {
   voice_session_item: "/voice/session/{id}",
   voice_session_say: "/voice/session/{id}/say",
   voice_session_finish: "/voice/session/{id}/finish",
+  usage: "/usage",
+  usage_refresh: "/usage/refresh",
+  usage_history: "/usage/history",
+  usage_settings: "/usage/settings",
+  usage_accounts: "/usage/accounts",
+  usage_account: "/usage/accounts/{id}",
+  usage_account_use: "/usage/accounts/{id}/use",
+  usage_account_sign_in: "/usage/accounts/{id}/sign_in",
+  usage_admin_key: "/usage/admin-keys/{provider}",
 } as const;

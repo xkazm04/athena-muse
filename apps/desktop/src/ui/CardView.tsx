@@ -65,6 +65,9 @@ export const ACTION_WORDS: Record<Card["action"], string> = {
   // Connected apps: the label names the app and what it may do, or the project it asked for.
   link_grant: "Let an app reach Athena",
   project_start: "Start a project",
+  usage_status: "Look at your plans and budgets",
+  usage_settings: "List the usage settings",
+  usage_set: "Change a usage setting",
 };
 
 /** A twin's draft (ADR 0009) carries its text, which the person may rewrite before signing. */
