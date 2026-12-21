@@ -72,6 +72,13 @@ and the stored choice is shown again.
   results `tool_result` blocks, a function's parameters its `input_schema`. Within one turn's tool
   loop the engine sends each reply back as the API wrote it, thinking blocks and signatures included.
   A refusal stops the turn in plain words; Athena asks for no server-side fallback to another model.
+  Fail-closed details (ADR 0059):
+  - usage the API did not report stays unknown, so the spend estimate stands;
+  - a 429, 529 or 5xx before any words is tried again at most twice, on the same model, after the
+    wait the API asks for (at most 20 s);
+  - a reply cut at its length limit ends with a line that says so;
+  - one HTTP client serves the engine.
+
   The probe reads the model's card (`GET /v1/models/{model}`) and spends no token. Its manifest's one
   host is `api.anthropic.com`, so `ANTHROPIC_BASE_URL` pointing elsewhere is refused. Calls are priced
   in `engine/prices.py` as estimates (est.). An Anthropic key never makes it the engine on its own:
@@ -141,6 +148,17 @@ and the stored choice is shown again.
   environment variable, the key route's `provider` and Settings' `keys`, an Anthropic key alone never
   choosing Claude, a choice without a key stopping, the default model and `ATHENA_MODEL`, an address
   off the manifest and local-only refused, and a turn through the daemon priced as an estimate.
+- `tests/test_engine_claude_api_hardening.py` (25 cases, mock transport only, ADR 0059):
+  - absent usage: a stream or an answer without usage yields none, and a start-only count is not
+    taken for the reply's; a turn through the daemon leaves its ledger row unpriced and its estimate
+    spent;
+  - retries: 429, 500, 502, 503 and 529 are tried again on the same model, at most twice, after the
+    wait asked for (`retry-after-ms` before `retry-after`). There is none when the wait is too long,
+    when the API says not to, for a 400, 401, 402, 404 or 413, or for an error mid-stream;
+  - a cut at `max_tokens` says so and runs no tool call;
+  - one client across three calls and a probe;
+  - the kept replies bounded, with a live tool loop longer than the bound keeping every reply it
+    sends back.
 - `tests/test_engine_unknown_choice.py` (ADR 0059): an unknown stored engine raises in `decide` and
   the build, with a pin and a Meta key present, and is shown as `blocked`; in Settings it stops the
   turn and the probe with nothing sent, Settings and `/engine` still answer, and the row is kept; for
@@ -176,8 +194,8 @@ and the stored choice is shown again.
   are there), and `GET /engine` and the bar's lamp show the Settings choice, not the open project's.
 
 - The desktop has no field for the Anthropic key yet: the route and `api.saveKey(key, "anthropic")`
-  are there. The Claude API engine sends no prompt-cache marks, sets no effort (the model's default)
-  and does not retry an overloaded or rate-limited call; each could lower cost or latency.
+  are there. The Claude API engine sends no prompt-cache marks and sets no effort (the model's
+  default); either could lower cost or latency.
 
 - The local model's address and model come from the environment (`ATHENA_LOCAL_URL`,
   `ATHENA_LOCAL_MODEL`); there is no Settings control for them yet, and the desktop has no switch

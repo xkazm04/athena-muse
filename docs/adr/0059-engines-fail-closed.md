@@ -30,6 +30,15 @@ and then runs something the person did not choose:
   a delete swallowed a failed unlink and cleared the notice. Reproduced: a newer sealed key was
   overwritten by the old file, and in a keystore shared by two data folders one folder's file
   overwrote the other's key.
+- **The Claude API engine read silence as success.** Reproduced against the engine as it was, with
+  mock transports:
+  - a reply without usage yielded `Usage(0, 0)`, so the spend hold (ADR 0043) was replaced by a
+    zero-priced row instead of kept;
+  - a 529 stopped the turn after one request;
+  - a reply cut at `max_tokens` with a tool call in it ended as if finished, with no tool call and no
+    word of the cut;
+  - three calls and a probe built four HTTP clients;
+  - a hundred one-call conversations on one engine kept a hundred replies for their thinking.
 
 ## Decision
 
@@ -71,6 +80,22 @@ and then runs something the person did not choose:
    kept and said in `notice`, and the sealed key is used; behind a locked seal nothing is touched.
    A save keeps the notice when the old file will not go, and a delete that cannot confirm the
    sealed copy is gone, or cannot delete the file, raises `engine_unavailable` saying what is left.
+6. **The Claude API engine says what it does not know.**
+   - Usage the API did not report is unknown: no `Usage` is yielded unless the input count (from
+     `message_start`) and the final output count (from `message_delta`) both came. The start's
+     output count is a placeholder and is not used. The turn's hold then stays as spent, per ADR 0043.
+   - A call the API turned away before answering (429, 529, any 5xx) is tried again at most twice
+     (`RETRIES`), with the same body on the same model. The wait is the one the API names
+     (`retry-after-ms`, then `retry-after` in seconds or as a date), else 1 s and then 2 s. There is
+     no retry when the API says `x-should-retry: false`, when it asks for more than 20 s
+     (`WAIT_MAX`, and the reason names the seconds), after words have streamed, or on any other
+     status. When the retries are spent, the reason says how many times it was tried and that
+     Athena does not hand the turn to another model. The probe is not retried.
+   - A reply cut at its length limit (`max_tokens`, or the context window) ends with one line saying
+     so, and says when a tool call it had begun was not run.
+   - The engine keeps one HTTP client, made on first use, and closes it with the engine.
+   - The replies kept for their thinking are pruned to `SAID_MAX` (32), oldest first. A reply that
+     the latest request sent back, or that the tool loop is about to send back, is never pruned.
 
 ## Consequences
 
@@ -84,6 +109,12 @@ and then runs something the person did not choose:
   deletes it; the notice in the daemon's log names the file. Losing a key is worse than keeping one.
 - DPAPI and the file seal still read an undecryptable file as no value (`connectors/seal.py`, shared
   with the connectors); only a seal that raises reads as `locked`.
+- A turn on the Claude API can wait up to 22 s (20 s, then 2 s, at most) before it stops on a busy
+  API. Nothing has been shown by then, and nothing is shown twice.
+- A retried 5xx is taken as not billed, as a 429 and a 529 are. The turn holds one estimate for the
+  call, however many times it was tried.
+- The daemon builds an engine for each turn, so "one client per engine" means one client per turn,
+  reused across its tool rounds.
 - The bar's lamp and the surface line name "Simulated" for an unknown Settings engine; Settings'
   Engine tile shows the reason. A window that shows `blocked` beside the lamp is open work.
 - The switch hold of [ADR 0055](0055-a-projects-engine-switch-waits-for-a-passing-replay.md) still
