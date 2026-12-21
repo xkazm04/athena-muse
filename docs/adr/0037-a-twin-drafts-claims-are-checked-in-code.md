@@ -1,6 +1,6 @@
 # 0037 - A twin draft's claims are checked in code
 
-Status: accepted
+Status: accepted; §2 amended by [0057](0057-money-reads-one-way-and-a-claim-stands-only-on-the-same-fact.md) on 2026-12-21 (a claim stands only on the same fact: money in the same currency, never a bare number; nothing the person forbids grounds a claim; agreeing to terms only the other side stated is a risk line)
 Date: 2026-12-21
 
 ## Context

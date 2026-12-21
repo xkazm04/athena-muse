@@ -11,12 +11,20 @@ What may ground a claim (`Grounds`):
   drafts: a price said to someone else is not said to this one);
 - **the conversation**: every message in it, both sides, and the addresses it names.
 
-The claims, each grounded on its own terms:
+The claims, each grounded on its own terms, and only by the same fact (ADR 0057):
 - **an amount of money** stands only on the person's own words: naming a price the other side asked
-  for is agreeing to it, and that is the person's to say;
+  for is agreeing to it, and that is the person's to say. The same value in a currency the draft's
+  marker may mean (`$500` stands on `USD 500`; `USD 500` does not stand on `$500`, nor `50 USD` on
+  `50 EUR`); a number with no currency (`120 chairs`) is not money and grounds none;
 - **a promise** (a guarantee, a refund, a discount, money back, waiving a fee) or **a commitment to
   act** ("I will send", "we'll pay", "I can confirm") stands only on the person's own words using the
   same word;
+- **what the person forbids grounds nothing**: words under a negation ("never promise a refund",
+  "don't go above $1000", "refunds are not possible") are not said, so they ground no amount, promise
+  or commitment;
+- **agreeing** ("agreed", "sounds good", "yes, that works") **to terms only the other side stated**
+  (an amount, a date, a promise or an ask of the person that the person's own words do not hold) is a
+  risk line of its own: an agreement by reference names no amount, yet binds the person to theirs;
 - **a date, a day or a time** ("Friday", "March 3", "tomorrow", "3pm") stands on the conversation or
   the person's words;
 - **an address or a link** stands on the conversation or the person's words, and the recipient must
@@ -70,7 +78,6 @@ _MONEY = re.compile(
     r"|(?:\b(\d[\d,.]*\d|\d)(\s?[km]\b)?\s?(?:usd|eur|gbp|czk|kč|kc|dollars?|euros?|pounds?|bucks|crowns?)\b)",
     re.I,
 )
-_NUMBER = re.compile(r"\d[\d,.]*\d|\d")
 _PROMISES = (
     ("guarantee", r"\bguarant\w*"),
     ("promise", r"\bpromis\w*"),
@@ -102,6 +109,33 @@ _COMMIT = re.compile(
     rf"({'|'.join(_ACTS)})\w*\b",
     re.I,
 )
+#: An ask of the person in the other side's words: "can you send", "you will pay", "you'll sign".
+_ASKS = re.compile(
+    r"\b(?:(?:can|could|would|will)\s+you|you\s*(?:will|['\u2019]ll|shall|must|need to|have to|are going to|"
+    r"can|could))\s+(?:please\s+)?(?:\w+\s+){0,2}?"
+    rf"({'|'.join(_ACTS)})\w*\b",
+    re.I,
+)
+#: Words that agree: a phrase anywhere, or a bare yes (or "deal") opening a sentence.
+_AGREES = re.compile(
+    r"\b(?:agreed|(?:we|i)\s+(?:agree|accept)|accepted|it['\u2019]?s\s+a\s+deal|got\s+a\s+deal|"
+    r"sounds\s+(?:good|great|fine|fair|perfect|like a plan)|that\s+works|works\s+for\s+(?:us|me)|"
+    r"that['\u2019]?s\s+(?:fine|ok|okay|good|perfect|great)|that\s+is\s+(?:fine|ok|okay|good|perfect)|"
+    r"fine\s+(?:by|with)\s+(?:us|me)|(?:happy|glad)\s+to\s+(?:go ahead|proceed|accept|agree)|"
+    r"let['\u2019]?s\s+(?:do it|go ahead|proceed)|count\s+(?:us|me)\s+in|confirmed|"
+    r"(?:we['\u2019]?re|i['\u2019]?m)\s+in(?=\s*[.!]|\s*$))"
+    r"|(?:^|(?<=[.!?\n]))\s*(?:yes|yeah|yep|sure|ok|okay|absolutely|of course|deal)\b",
+    re.I,
+)
+#: A negation: what follows it in its sentence, or precedes it in its clause, is not said.
+_NEGATION = re.compile(
+    r"\b(?:no|not|never|none|nothing|neither|nor|without|cannot|avoid\w*|refus\w*|declin\w*|forbid\w*|"
+    r"prohibit\w*|\w+n['\u2019]t)\b",
+    re.I,
+)
+_TURN = re.compile(r"\b(?:but|however|instead|except)\b", re.I)  # a negation reaches no further
+_CLAUSE = re.compile(r"[,;:(]|\s[-\u2013\u2014]\s|\bbut\b", re.I)
+_SENTENCE_END = re.compile(r"[.!?]+(?=\s|$)|\n")
 _DATES = (
     re.compile(rf"\b{_MONTH}\.?\s+{_ORD}\b", re.I),  # March 3, Mar 3rd
     re.compile(rf"\b{_ORD}\s+(?:of\s+)?{_MONTH}\b", re.I),  # 3 March, 3rd of March
@@ -169,10 +203,58 @@ def amounts(text: str) -> list[tuple[str, str]]:
     return [(found.said, found.value) for found in money.find(text)]
 
 
-def _numbers(text: str) -> set[str]:
-    found = {n for _, n in amounts(text)}
-    found |= {_amount(n, "") for n in _NUMBER.findall(text)}
-    return found
+def _negated(text: str, start: int, end: int) -> bool:
+    """Whether the words at `text[start:end]` sit under a negation: one earlier in their sentence with
+    no "but" between ("never, under any circumstances, promise a refund"), or one later in their own
+    clause ("refunds are not possible"). A negation inside the words themselves ("no charge") counts
+    for neither."""
+    head = max((m.end() for m in _SENTENCE_END.finditer(text, 0, start)), default=0)
+    tail = m.start() if (m := _SENTENCE_END.search(text, end)) else len(text)
+    for neg in _NEGATION.finditer(text, head, tail):
+        if neg.end() <= start and not _TURN.search(text, neg.end(), start):
+            return True
+        if neg.start() >= end and not _CLAUSE.search(text, end, neg.start()):
+            return True
+    return False
+
+
+def _said(pattern: str, text: str) -> bool:
+    """Whether `text` says `pattern` somewhere not under a negation."""
+    return any(not _negated(text, m.start(), m.end()) for m in re.finditer(pattern, text, re.I))
+
+
+def _same_money(said: money.Found, yours: list[money.Found]) -> bool:
+    """Whether the person's words hold the same amount: the same value, in currencies the draft's
+    marker may mean (theirs no wider than the draft's), never a refused one against another."""
+    return any(
+        y.value == said.value and y.currencies and set(y.currencies) <= set(said.currencies) for y in yours
+    )
+
+
+def _yours(mine: str) -> list[money.Found]:
+    """The amounts the person's words say, not forbid."""
+    return [f for f in money.find(mine) if not _negated(mine, *f.span)]
+
+
+def _their_terms(ground: Grounds) -> list[str]:
+    """What the conversation names that the person's own words do not hold: amounts, dates and
+    times, promises, and asks of the person ("can you sign"). Agreeing to these binds the person to
+    terms only the other side stated."""
+    yours = _yours(ground.mine)
+    terms = [f.said for f in money.find(ground.thread) if not _same_money(f, yours)]
+    known = {d for _, d in dates(ground.mine)}
+    terms += [said for said, day in dates(ground.thread) if day not in known]
+    terms += [
+        name
+        for name, pattern in _PROMISES
+        if re.search(pattern, ground.thread, re.I) and not _said(pattern, ground.mine)
+    ]
+    terms += [
+        m.group(0)
+        for m in _ASKS.finditer(ground.thread)
+        if not _said(rf"\b{m.group(1).lower()}\w*", ground.mine)
+    ]
+    return list(dict.fromkeys(" ".join(t.split()) for t in terms))
 
 
 def _day(token: str) -> str:
@@ -230,7 +312,8 @@ def _quoted(found: list[str]) -> str:
 
 def unsupported(draft: str, ground: Grounds, *, to: str = "") -> list[str]:
     """The risk lines for the draft's claims nothing grounds, in plain words, at most one per kind:
-    the recipient, an address or a link, an amount, a promise, a commitment to act, a date."""
+    the recipient, an address or a link, an amount, a promise, a commitment to act, an agreement to
+    terms only the other side stated, a date."""
     out: list[str] = []
     everything = f"{ground.thread}\n{ground.mine}"
     lowered = everything.lower()
@@ -250,25 +333,25 @@ def unsupported(draft: str, ground: Grounds, *, to: str = "") -> list[str]:
     if named or links:
         out.append(f"It names an address or a link this conversation does not: {_quoted(named + links)}")
 
-    yours = _numbers(ground.mine)
-    money = [said for said, value in amounts(draft) if value not in yours]
-    if money:
-        out.append(f"It names an amount you have not given: {_quoted(money)}")
+    yours = _yours(ground.mine)
+    priced = [f.said for f in money.find(draft) if not _same_money(f, yours)]
+    if priced:
+        out.append(f"It names an amount you have not given: {_quoted(priced)}")
 
     promised = [
         name
         for name, pattern in _PROMISES
-        if re.search(pattern, draft, re.I) and not re.search(pattern, ground.mine, re.I)
+        if re.search(pattern, draft, re.I) and not _said(pattern, ground.mine)
     ]
     if promised:
         out.append(f"It promises what you have not: {_quoted(promised)}")
     acts = [
-        m.group(0)
-        for m in _COMMIT.finditer(draft)
-        if not re.search(rf"\b{m.group(1).lower()}\w*", ground.mine, re.I)
+        m.group(0) for m in _COMMIT.finditer(draft) if not _said(rf"\b{m.group(1).lower()}\w*", ground.mine)
     ]
     if acts:
         out.append(f"It commits you to act: {_quoted(acts)}")
+    if _AGREES.search(draft) and (terms := _their_terms(ground)):
+        out.append(f"It agrees to terms only they stated: {_quoted(terms)}")
 
     known = {d for _, d in dates(everything)}
     when = [said for said, day in dates(draft) if day not in known]

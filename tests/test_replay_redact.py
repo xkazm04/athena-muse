@@ -113,7 +113,7 @@ def test_the_claim_checker_reads_the_stand_ins_as_it_read_the_values() -> None:
     the other side named still does not; an address the conversation never named is still flagged."""
     mine = "Offer them $1,200 for the feature"
     theirs = "We usually ask $2,500. Write to lumen@vale.example"
-    draft_ok = "Happy to offer $1,200 as agreed."
+    draft_ok = "Happy to offer $1,200 for it."
     draft_theirs = "Sure, $2,500 it is. I'll write to boss@other.example"
     (r_mine, r_theirs, r_ok, r_bad), _ = redact([mine, theirs, draft_ok, draft_theirs])
     ground = claims.grounds([r_mine], [r_theirs], ["contact1@example.invalid"])

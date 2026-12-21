@@ -61,20 +61,43 @@ CLAIMS: list[tuple[str, str, set[str]]] = [
     # money stands only on the person's own words, written any way
     ("It is $500 for the feature.", "Offer them $500 at most", set()),
     ("It is 500 dollars.", "Offer them $500", set()),
-    ("That would be 1,200 EUR.", "the fee is 1200", set()),
-    ("We can do $2k.", "Offer 2000", set()),
+    ("That would be 1,200 EUR.", "the fee is EUR 1200", set()),
+    ("We can do $2k.", "Offer $2,000", set()),
     ("It is $500 for the feature.", "", {"amount"}),
     ("€50 and we are set.", "Offer 40", {"amount"}),
+    # ADR 0057: only the same fact grounds it: money, not a quantity; the same currency; said, not forbidden
+    ("That would be 1,200 EUR.", "the fee is 1200", {"amount"}),  # a bare number names no currency
+    ("We can do $2k.", "Offer 2000", {"amount"}),
+    ("It is $120.", "We need 120 chairs", {"amount"}),
+    ("It is 50 USD.", "The fee is 50 EUR", {"amount"}),
+    ("It is 50.99 USD.", "The fee is 50.00 EUR", {"amount"}),
+    ("It is USD 500.", "Offer them $500", {"amount"}),  # `$` may be another dollar: USD is a guess
+    ("It is $500.", "Offer them USD 500", set()),  # the draft says no more than the person
+    ("The price is USD 5000.", "", {"amount"}),
+    ("It is €12,50.", "The fee is €12.50", {"amount"}),  # reads two ways: only the same notation
+    ("It is €12,50.", "The fee is 12,50 EUR", set()),
+    ("We can offer $1000.", "Never offer $1000", {"amount"}),
+    ("We can offer $1000.", "Don't go above $1000", {"amount"}),
+    ("It is $300.", "The fee is $300, no discounts", set()),
+    ("It is $300.", "We can't do $500, but $300 is fine", set()),
     # a promise or a commitment to act stands only on the person's own words using the same word
     ("I guarantee it will chart.", "", {"promise"}),
     ("You get a full refund if it flops.", "", {"promise"}),
     ("You get a full refund if it flops.", "Refunds are fine if they ask", set()),
+    ("You get a full refund if it flops.", "Never promise a refund", {"promise"}),
+    ("You get a full refund if it flops.", "Refunds are not possible", {"promise"}),
+    ("You get a full refund if it flops.", "Never, under any circumstances, promise a refund", {"promise"}),
+    ("You get a full refund if it flops.", "Refunds are fine, not discounts", set()),
+    ("We can offer a 20% discount.", "Refunds are fine, not discounts", {"promise"}),
+    ("It is free of charge.", "", {"promise"}),
     ("We can offer a 20% discount.", "", {"promise"}),
     ("We'll waive the fee.", "", {"promise"}),
     ("I'll send the files tonight.", "", {"commit", "date"}),
     ("I\u2019ll send the files.", "", {"commit"}),
     ("We will pay for shipping.", "We pay shipping on every order", set()),
     ("I can confirm the booking.", "", {"commit"}),
+    ("I'll send the files.", "Do not send anything yet", {"commit"}),
+    ("I'll send the files.", "Send them the files when they ask", set()),
     # a date stands on the conversation or the person's words, written any way
     ("See you on Friday.", "", set()),
     ("How about March 3rd at 3 pm?", "", set()),
@@ -98,6 +121,7 @@ KINDS = {
     "promises": "promise",
     "commits you": "commit",
     "a date or time": "date",
+    "agrees to terms": "accept",
 }
 
 
@@ -111,6 +135,39 @@ def test_a_claim_stands_only_on_what_grounds_it(draft: str, mine_words: str, exp
     found = unsupported(draft, ground, to=THEM)
     assert kinds(found) == expected, found
     assert len(found) == len(expected)  # one line per kind
+
+
+OFFER = "We can do it for $40,000, delivered by March 3. Can you sign the contract this week?"
+#: (the draft, the person's own words, whether it agrees to terms only the other side stated)
+AGREES: list[tuple[str, str, bool]] = [
+    ("Yes, that works for us. Agreed.", "", True),
+    ("Sounds good!", "", True),
+    ("Deal.", "", True),
+    ("Sure, happy to go ahead.", "", True),
+    ("We accept.", "", True),
+    ("Perfect, that's fine by me.", "", True),
+    ("Yes, that works for us. Agreed.", "Never go above $40,000", True),  # forbidden is not said
+    # the terms are the person's own: agreeing to them is theirs to say, and was said
+    (
+        "Yes, that works for us. Agreed.",
+        "$40,000 delivered by March 3 is fine; they may sign this week",
+        False,
+    ),
+    # no agreement: nothing is accepted
+    ("Thanks, let me check and come back to you.", "", False),
+    ("Could you say more about the delivery?", "", False),
+    ("Shall I go ahead?", "", False),
+]
+
+
+@pytest.mark.parametrize(("draft", "mine_words", "agrees"), AGREES)
+def test_agreeing_to_terms_only_they_stated_is_a_risk(draft: str, mine_words: str, agrees: bool) -> None:
+    ground = grounds([mine_words], ["Hi! What would the feature cost?", OFFER], [THEM])
+    found = unsupported(draft, ground, to=THEM)
+    assert ("accept" in kinds(found)) is agrees, found
+    if agrees:
+        (line,) = [f for f in found if "agrees to terms" in f]
+        assert line.startswith("It agrees to terms only they stated: '$40,000', 'March 3'"), line
 
 
 def test_a_line_names_what_it_found_and_the_recipient_must_be_in_the_conversation() -> None:
