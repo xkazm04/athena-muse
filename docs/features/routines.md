@@ -14,6 +14,27 @@ A routine on the wire (`Routine`) carries `last_success` beside `last_run`: the 
   - `tests/test_routines_last_success.py`: outcomes, pruning, a hosted run and a skip, and the wire.
   - `apps/desktop/src/main/report/routines.test.tsx`: Run now with a ran run and with a failed one.
 
+## A routine admits it was asleep
+
+Decision: [ADR 0051](../adr/0051-checks-admit-they-were-asleep-and-reconcile-on-waking.md).
+
+- **Found.** The host reads the wall clock and the steady clock around every wait. A wall clock that ran on more than `ASLEEP_MIN_S` (5 minutes) past either is sleep. On starting, a heartbeat (`meta.alive`) older than that means the daemon was stopped.
+- **Recorded.** Each span (`asleep` table, the newest `ASLEEP_KEPT`) keeps, per routine that was on in an open project, the runs its cadence would have started in it. Nothing is back-filled: an overdue routine still runs once.
+- **Reconciled on waking.**
+  1. Waiting signed twin sends that went unconfirmed are looked for in the conversation and in Sent mail. Found, the card ends approved ("It had gone already...") and nothing is sent again; otherwise the card waits as it was.
+  2. The twins' routines run first on the next tick, due or not. Their missions read their conversations again and settle an automatic send whose answer never came before anything else.
+  3. The windows hear `woke`, and each routine that missed runs is sent again.
+- **On the wire.** `Routine.asleep` (`since`, `until`, `why`, `missed`) for a day after waking. `GET /status` answers `DaemonStatus`: the host's last start and heartbeat, and the newest spans with a plain line. The spans stay out of an export.
+- **Code.** `src/athena/wake.py` (`slept`, `missed`, `Wake`, `record`, `status`), `routines/host.py` (`on_start`, `after_wait`, `woke`, the tick's first routines), `twins/missions.py` (`recheck`, `recheck_all`), `gate.py` (`settle`), `routines/store.py` (`asleep` on the routine).
+- **Tests.** `tests/test_wake.py`:
+  - the rules with pinned clocks: sleep on either kind of clock, a clock set back, the threshold, the slots inside a span;
+  - a stopped daemon found by its heartbeat, and a host that looks back when it starts and beats when it stops;
+  - the span recorded, said on the routine, on `/status` and as `woke`, with one catch-up run;
+  - paused routines and closed projects, the day it is shown, the spans kept, an older database, the export;
+  - waking runs the twins' checks first; an unconfirmed send found in Sent mail and never sent twice; one that cannot be checked, or did not go, waits.
+
 ## Open
 
 - No window shows `last_success` yet.
+- No window shows a routine's `asleep` line or the daemon's status yet.
+- A send found on waking keeps its first receipt `unknown`; its card says it went.

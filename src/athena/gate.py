@@ -208,6 +208,28 @@ class Gate:
             raise ApiError("bad_request", "already decided")
         return card
 
+    def settle(self, card_id: str, outcome: str) -> bool:
+        """Ends a waiting card approved with `outcome`, running nothing: what it was signed for is known
+        to have happened already (ADR 0051: a signed send that went unconfirmed, found in Sent mail when
+        the daemon woke). False when the card is not waiting or a signature of it is being decided now.
+        Writes no receipt (no action ran; the signature's own receipt stands). Publishes `card_resolved`."""
+        with self._guard:
+            if card_id in self._running:
+                return False
+            self._running.add(card_id)
+        try:
+            changed = self._store.run(
+                "UPDATE cards SET state = 'approved', resolved = ?, outcome = ? "
+                "WHERE id = ? AND state = 'waiting'",
+                (now_iso(), outcome[:1000], card_id),
+            )
+        finally:
+            with self._guard:
+                self._running.discard(card_id)
+        if changed:
+            self._events.publish({"type": "card_resolved", "card": self.get(card_id)})
+        return bool(changed)
+
     def amend(self, card_id: str, changes: dict[str, Any]) -> None:
         """Merges `changes` into a card's args: what an executor learned that the next signature needs
         (a twin's send whose outcome is unknown keeps its pending key here)."""

@@ -17,6 +17,15 @@ CeilingReached -> partial, anything else -> failed, each with a plain note. A ti
 when its reason differs from the last run's or a cadence has passed since it, so a routine skipping
 `no_browser` every tick writes it once. The person's Run now always records. Every written run is
 published as the `routine` app event.
+
+It admits when it was asleep (ADR 0051, `athena.wake`). On starting it compares the last heartbeat
+with now, and after every wait it compares the wall clock with the steady clock and with the wait it
+asked for: a span it could not run in is recorded with the runs each routine missed. Waking, it then
+looks again for every signed twin send that went unconfirmed (found in Sent mail, its card ends
+approved and nothing is sent again), puts the twins' routines first on the next tick whether due or
+not (their missions read their conversations again and settle an unconfirmed send before anything
+else), publishes `woke`, and sends each routine that missed runs again as `routine`. Nothing is
+back-filled: an overdue routine still runs once.
 """
 
 from __future__ import annotations
@@ -31,11 +40,12 @@ from typing import TYPE_CHECKING
 from starlette.concurrency import run_in_threadpool
 
 from athena.clock import now_iso
-from athena.contracts import Routine, RoutineRun, SkipReason
+from athena.contracts import AsleepSpan, AsleepWhy, Routine, RoutineRun, SkipReason
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.routines.context import CeilingReached, Partial, RunContext, Skip
-from athena.routines.store import new_run
+from athena.routines.store import TWIN_PREFIX, new_run
+from athena.wake import Mark, Wake, missed_by, record
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -71,13 +81,17 @@ class Host:
         tick_s: float = TICK_S,
         *,
         engine_for: Callable[[str], Engine] | None = None,
+        wake: Wake | None = None,
     ) -> None:
         """`engine_for` builds the engine for a routine's project, its own when it has one (ADR 0032
-        as amended); without it every routine runs on `engine`."""
+        as amended); without it every routine runs on `engine`. `wake` holds the clocks and the
+        heartbeat it is found asleep by (ADR 0051); a test passes pinned ones."""
         self._daemon = daemon
         self._engine = engine
         self._engine_for = engine_for
         self._tick_s = tick_s
+        self.wake = wake if wake is not None else Wake(daemon.store)
+        self._first: list[str] = []  # routines the next tick runs first, due or not (after waking)
         self._stop: asyncio.Event | None = None
         self._task: asyncio.Task[None] | None = None
 
@@ -94,16 +108,66 @@ class Host:
             self._task.cancel()
             with contextlib.suppress(asyncio.CancelledError):
                 await self._task
+        with contextlib.suppress(Exception):  # the last heartbeat: it stopped here, now (ADR 0051)
+            await run_in_threadpool(self.wake.beat)
 
     async def _loop(self) -> None:
         assert self._stop is not None
+        try:
+            await run_in_threadpool(self.on_start)
+        except Exception as e:  # a failed look back never stops the checks
+            log.warning("the time asleep was not looked at (%s)", type(e).__name__)
         while not self._stop.is_set():
             try:
                 await run_in_threadpool(self.tick)
             except Exception as e:  # the loop outlives any one tick
                 log.warning("a routine tick failed (%s)", type(e).__name__)
+            mark = self.wake.mark()
             with contextlib.suppress(TimeoutError):
                 await asyncio.wait_for(self._stop.wait(), timeout=self._tick_s)
+            try:
+                await run_in_threadpool(self.after_wait, mark)
+            except Exception as e:
+                log.warning("the time asleep was not looked at (%s)", type(e).__name__)
+
+    # --- asleep (ADR 0051) ----------------------------------------------------------------------------
+
+    def on_start(self) -> AsleepSpan | None:
+        """On starting: the span since the last heartbeat, when there is one, and what waking does."""
+        found = self.wake.started()
+        return self.woke(*found, "stopped") if found is not None else None
+
+    def after_wait(self, mark: Mark) -> AsleepSpan | None:
+        """After a wait that began at `mark`: the span the computer slept through, when it did."""
+        found = self.wake.after(mark, self._tick_s)
+        return self.woke(*found, "slept") if found is not None else None
+
+    def woke(self, since: datetime, until: datetime, why: AsleepWhy) -> AsleepSpan:
+        """Records the span and reconciles: unconfirmed signed sends are looked for in Sent mail, the
+        twins' routines (on, in open projects) run first on the next tick, the windows hear `woke`, and
+        each routine that missed runs is sent again with what it missed."""
+        from athena.twins import missions
+
+        daemon = self._daemon
+        span = record(daemon, since, until, why)
+        try:
+            missions.recheck_all(daemon)
+        except Exception as e:  # the routines still run first
+            log.warning("unconfirmed sends were not looked for again (%s)", type(e).__name__)
+        first: list[str] = []
+        for routine_id in daemon.routines.ids():
+            if not routine_id.startswith(TWIN_PREFIX):
+                continue
+            with contextlib.suppress(ApiError):
+                routine = daemon.routines.get(routine_id)
+                if routine["state"] == "on" and daemon.spaces.phase(routine["space_id"]) != "closed":
+                    first.append(routine_id)
+        self._first = first
+        daemon.events.publish({"type": "woke", "asleep": span})
+        for routine_id in missed_by(daemon.store, span["id"]):
+            with contextlib.suppress(ApiError):
+                daemon.routines.publish(daemon.routines.get(routine_id))
+        return span
 
     # --- a tick ---------------------------------------------------------------------------------------
 
@@ -119,9 +183,10 @@ class Host:
             except Exception as e:  # one project never stops the others
                 log.warning("the routines of a project were not set up (%s)", type(e).__name__)
         wrote: list[RoutineRun] = []
-        for routine_id in routines.ids():
+        first, self._first = self._first, []  # after waking: the twins' checks, due or not
+        for routine_id in [*first, *(r for r in routines.ids() if r not in first)]:
             try:
-                if not routines.due(routine_id):
+                if routine_id not in first and not routines.due(routine_id):
                     continue
                 run, written = self._run(routine_id, quiet=True)
             except ApiError:  # gone between the list and the run

@@ -928,6 +928,54 @@ def _sign_send(daemon: Daemon, card: Card, twin_id: str, space_id: str, mission:
 FOUND_SIGN = "It had gone already: it was found in your Sent mail, so it was not sent again."
 
 
+def recheck(daemon: Daemon, card: Card) -> bool:
+    """A signed `twin_send` whose send went unconfirmed (`pending`), looked for again before anything
+    retries (ADR 0051: on waking). Found in the thread or in Sent mail, its card ends approved with
+    FOUND_SIGN and the mission records the message as sent; answers True. Not found, or when the
+    conversation or Sent mail cannot be read, nothing changes: the card waits and its next signature
+    looks again first."""
+    args = card["args"]
+    pending = args.get("pending")
+    if card["action"] != "twin_send" or card["state"] != "waiting" or not isinstance(pending, dict):
+        return False
+    twin_id, mission_id = str(args.get("twin_id", "")), str(args.get("mission", ""))
+    key = str(args.get("idempotency_key") or pending.get("key") or "")
+    try:
+        space_id = daemon.twins.row(twin_id)["space_id"]
+    except ApiError:
+        return False
+    if not key:
+        return False
+    with _held(mission_id, wait=True):
+        mission = daemon.twins.one("missions", twin_id, mission_id)
+        if mission is None:
+            return False
+        try:
+            messages = read_thread(daemon, mission["thread"]) if mission.get("thread") else []
+            found = in_thread(messages, key) or _in_sent(daemon, key, str(args.get("to", "")))
+        except ApiError:
+            return False
+        if found is None or not daemon.gate.settle(card["id"], FOUND_SIGN):
+            return False
+        went = cut_text(str(pending.get("text") or args.get("text", "")))
+        _signed(daemon, twin_id, space_id, mission, args, went, found)
+    return True
+
+
+def recheck_all(daemon: Daemon) -> int:
+    """Every waiting signed send that went unconfirmed, looked for again (`recheck`); answers how many
+    were found to have gone. One that fails is logged and the others go on."""
+    found = 0
+    for card in daemon.gate.list("waiting"):
+        if card["action"] != "twin_send" or not isinstance(card["args"].get("pending"), dict):
+            continue
+        try:
+            found += recheck(daemon, card)
+        except Exception as e:  # one card never stops the others
+            log.warning("an unconfirmed send was not looked for again (%s)", type(e).__name__)
+    return found
+
+
 def _moved_on(
     daemon: Daemon,
     mission: dict[str, Any],

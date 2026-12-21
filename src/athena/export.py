@@ -87,6 +87,7 @@ KEPT_OUT: dict[str, str] = {
     "page_reads": "what her browser read on a chore's practice pages, a cache",
     "app_remotes": "a paired computer's copy of an app: pairing belongs to this computer",
     "meta": "the database's own version (the manifest carries it)",
+    "asleep": "when this computer's daemon could not run its checks: about this computer, not your work",
 }
 #: Tables of the store's machinery, left out without a line.
 _MACHINERY = re.compile(r"^(sqlite_|memory_fts)")

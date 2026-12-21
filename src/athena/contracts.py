@@ -71,6 +71,10 @@ RECEIPTS_PAGE_MAX = 200
 TOOL_ROUNDS_MAX = 6  # model calls per turn
 SELECTION_MAX = 24  # references one composer selection keeps (ADR 0050)
 SELECTION_REF_MAX = 120  # characters of one selected reference
+ASLEEP_MIN_S = 300  # a gap longer than this, beyond what was waited for, is sleep (ADR 0051)
+ASLEEP_SHOWN_S = 86400  # a routine says what it missed while asleep for a day after waking
+ASLEEP_KEPT = 50  # the asleep spans kept; the oldest go
+ASLEEP_LISTED = 10  # the spans the daemon's status lists, newest first
 
 # --- enums ----------------------------------------------------------------------------------------
 
@@ -150,7 +154,11 @@ AppEventType = Literal[
     "draft_job",
     "app",
     "records_changed",
+    "woke",
 ]
+#: Why the daemon could not run its checks (ADR 0051): the computer slept (the wall clock jumped against
+#: the steady clock, or a wait took far longer than asked), or the daemon was not running at all.
+AsleepWhy = Literal["slept", "stopped"]
 #: A part of a project's window whose results carry the project's revision (ADR 0050): its records, and
 #: its report's arrangement. Report parts in a reply carry the records revision they were counted at.
 Region = Literal["records", "report"]
@@ -1552,6 +1560,8 @@ class AppEvent(TypedDict):
     report: `space_id` (Athena arranged that project's report again);
     routine: `space_id`, `routine` (a routine ran, skipped or changed);
     draft_job: `space_id`, `draft_id`, `job` (a draft's job started or ended);
+    woke: `asleep` (the daemon woke from a span it could not run in, ADR 0051: what it missed and what it
+    checked again; each routine that missed runs is sent again as `routine`);
     records_changed: `space_id`, `kinds`, `revisions` (revisions were appended to that project's records:
     once per put, or once per project at the end of a batch such as a routine's run).
     ADR 0050: `records_changed` and `report` also carry `region` and `region_rev`, the project's revision
@@ -1574,6 +1584,7 @@ class AppEvent(TypedDict):
     revisions: NotRequired[int]
     region: NotRequired[Region]
     region_rev: NotRequired[int]
+    asleep: NotRequired[AsleepSpan]
 
 
 # --- twins (ADR 0008-0010) ------------------------------------------------------------------------
@@ -2434,6 +2445,36 @@ class RoutineRun(TypedDict):
     spent_usd: NotRequired[float]  # est.; omitted when the engine gives no price
 
 
+class RoutineAsleep(TypedDict):
+    """What a routine missed while the daemon was asleep (ADR 0051): the runs its cadence would have
+    started in the span. One run caught up after waking, never more (no back-fill)."""
+
+    since: str
+    until: str
+    why: AsleepWhy
+    missed: int  # >= 1
+
+
+class AsleepSpan(TypedDict):
+    """A span the daemon could not run its checks in (ADR 0051), recorded when it woke."""
+
+    id: str  # `slp_...`
+    since: str  # the last moment it was known awake
+    until: str  # when it woke
+    why: AsleepWhy
+    missed: int  # runs its routines missed in it, all together; each caught up once
+    routines: int  # how many routines missed one or more
+    line: str  # plain words: "Asleep from ... to ... UTC (the computer slept); 9 routine runs missed ..."
+
+
+class DaemonStatus(TypedDict):
+    """GET /status (ADR 0051): whether the daemon's checks ran, and when they could not."""
+
+    asleep: list[AsleepSpan]  # newest first, at most ASLEEP_LISTED
+    started: NotRequired[str]  # when its routine host last started; omitted when it never ran here
+    alive_at: NotRequired[str]  # the host's last heartbeat (after every wait, and when it stops)
+
+
 class Routine(TypedDict):
     id: str  # `rtn_...`; `twin:<twin_id>` routines are a twin's missions
     space_id: str
@@ -2446,6 +2487,8 @@ class Routine(TypedDict):
     last_success: NotRequired[RoutineRun]  # the newest run that ran whole (`ran`); omitted when none did
     next_at: NotRequired[str]  # omitted while paused
     url: NotRequired[str]  # the page it reads (an inbox, an analytics page); watch reads each creator's
+    #: ADR 0051: the latest span the daemon slept through in which it missed runs, for a day after waking.
+    asleep: NotRequired[RoutineAsleep]
 
 
 class RoutineList(TypedDict):
@@ -2579,5 +2622,6 @@ ROUTES = {
     "routine": "/routines/{id}",
     "routine_run": "/routines/{id}/run",
     "routine_runs": "/routines/{id}/runs",
+    "status": "/status",
     "twin_paste": "/twins/{id}/paste",
 }

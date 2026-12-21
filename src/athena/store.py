@@ -1,6 +1,6 @@
 """One SQLite file (WAL) is the truth for spaces, memory, conversations, ledger, cards, settings, drafts,
 twins, files, sites, apps, the outside agents a project connected, the receipts of what was done and
-the composer's draft in each project."""
+the composer's draft in each project, and the spans the daemon could not run its checks in."""
 
 from __future__ import annotations
 
@@ -109,6 +109,9 @@ CREATE INDEX IF NOT EXISTS receipts_space ON receipts (space_id);
 CREATE INDEX IF NOT EXISTS receipts_key ON receipts (idem_key);
 CREATE TABLE IF NOT EXISTS composer_drafts (
   space_id TEXT PRIMARY KEY, text TEXT NOT NULL, selection TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS asleep (
+  id TEXT PRIMARY KEY, since TEXT NOT NULL, until TEXT NOT NULL, why TEXT NOT NULL, missed TEXT NOT NULL,
+  created TEXT NOT NULL);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.

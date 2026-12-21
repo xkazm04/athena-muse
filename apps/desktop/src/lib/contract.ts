@@ -52,6 +52,14 @@ export const TEXT_MAX = 8000;
 export const SELECTION_MAX = 24;
 /** Characters of one selected reference. */
 export const SELECTION_REF_MAX = 120;
+/** A gap longer than this, beyond what was waited for, is sleep (ADR 0051). */
+export const ASLEEP_MIN_S = 300;
+/** A routine says what it missed while asleep for a day after waking. */
+export const ASLEEP_SHOWN_S = 86400;
+/** The asleep spans kept; the oldest go. */
+export const ASLEEP_KEPT = 50;
+/** The spans the daemon's status lists, newest first. */
+export const ASLEEP_LISTED = 10;
 /** A memory in the person's own words (ADR 0039). */
 export const MEMORY_TEXT_MAX = 2000;
 /** A deleted memory can be restored for a day, then it is swept (ADR 0039). */
@@ -146,7 +154,13 @@ export type AppEventType =
   | "routine"
   | "draft_job"
   | "app"
-  | "records_changed";
+  | "records_changed"
+  | "woke";
+/**
+ * Why the daemon could not run its checks (ADR 0051): the computer slept (the wall clock jumped against
+ * the steady clock, or a wait took far longer than asked), or the daemon was not running at all.
+ */
+export type AsleepWhy = "slept" | "stopped";
 /**
  * A part of a project's window whose results carry the project's revision (ADR 0050): its records, and
  * its report's arrangement. Report parts in a reply carry the records revision they were counted at.
@@ -1230,6 +1244,8 @@ export interface AppEvent {
   /** ADR 0050: on records_changed and report, the region and the project's revision after the change. */
   region?: Region;
   region_rev?: number;
+  /** woke: the span the daemon could not run its checks in (ADR 0051). */
+  asleep?: AsleepSpan;
 }
 
 /**
@@ -2294,6 +2310,44 @@ export interface Routine {
   next_at?: string;
   /** The page it reads (an inbox, an analytics page); watch reads each creator's. */
   url?: string;
+  /** ADR 0051: the latest span the daemon slept through in which it missed runs, for a day after waking. */
+  asleep?: RoutineAsleep;
+}
+/**
+ * What a routine missed while the daemon was asleep (ADR 0051): the runs its cadence would have started
+ * in the span. One run caught up after waking, never more (no back-fill).
+ */
+export interface RoutineAsleep {
+  since: string;
+  until: string;
+  why: AsleepWhy;
+  /** At least 1. */
+  missed: number;
+}
+/** A span the daemon could not run its checks in (ADR 0051), recorded when it woke. */
+export interface AsleepSpan {
+  /** `slp_...` */
+  id: string;
+  /** The last moment it was known awake. */
+  since: string;
+  /** When it woke. */
+  until: string;
+  why: AsleepWhy;
+  /** Runs its routines missed in it, all together; each caught up once. */
+  missed: number;
+  /** How many routines missed one or more. */
+  routines: number;
+  /** Plain words: "Asleep from ... to ... UTC (the computer slept); 9 routine runs missed ...". */
+  line: string;
+}
+/** GET /status (ADR 0051): whether the daemon's checks ran, and when they could not. */
+export interface DaemonStatus {
+  /** Newest first, at most ASLEEP_LISTED. */
+  asleep: AsleepSpan[];
+  /** When its routine host last started; omitted when it never ran here. */
+  started?: string;
+  /** The host's last heartbeat (after every wait, and when it stops). */
+  alive_at?: string;
 }
 export interface RoutineList {
   routines: Routine[];
@@ -2420,5 +2474,6 @@ export const ROUTES = {
   routine: "/routines/{id}",
   routine_run: "/routines/{id}/run",
   routine_runs: "/routines/{id}/runs",
+  status: "/status",
   twin_paste: "/twins/{id}/paste",
 } as const;
