@@ -53,8 +53,12 @@ the person is on screen as the channel's guide.
 | Outlook (email) | their own Microsoft app registration: a public client with the redirect `http://localhost/callback` | the client id, then Microsoft's page; reads and sends mail, never deletes or moves it |
 | Slack (chat) | their own Slack app in their workspace, with user scopes, installed by them | its user token, pasted once and sealed |
 
-`GET /connectors` lists Gmail, Notion, Outlook and Slack. WhatsApp has no door for a personal
-account: its connector routes answer 501 and say so. Tested against fakes of Microsoft Graph and Slack only; the run on real accounts waits for
+`GET /connectors` lists Gmail, Notion, Outlook and Slack. A twin speaks on Outlook and Slack as on
+Gmail: its samples list the person's own Sent Items and Slack messages (each `Sample` names its
+`channel`), a mission names its `channel` (`NewMissionBody`, `GoalsBody`, `GET
+/twins/{id}/threads?channel=`), and every draft passes the one send rule with the send safety of
+[sending.md](sending.md). A channel a live twin adds has its writes switched on, as going live does.
+WhatsApp has no door for a personal account: its connector routes answer 501 and say so. Tested against fakes of Microsoft Graph and Slack only; the run on real accounts waits for
 the owner.
 
 **The poller.** Started by the app's lifespan; it polls Gmail threads with an open mission and the

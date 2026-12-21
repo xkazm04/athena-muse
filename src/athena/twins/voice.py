@@ -6,10 +6,10 @@ restriction holds before it is inked), the titles of the pages it may answer fro
 the person rewrote in their own words, in a rehearsal or when they signed a mission's draft. The
 dress rehearsal and missions draft under it. Text that came from outside (page titles) stays fenced.
 
-With a `channel` (business Phase 2: a twin's web channels), the dials, memory and never lines are the
-same, and the examples are that channel's: its own rewrites first, then rewrites that name no channel
-to fill the room, plus the messages the person pasted for that channel. A rewrite kept before
-examples carried a channel was a Gmail one.
+With a `channel` (business Phase 2: a twin's web channels; ADR 0097: Outlook, Slack and WhatsApp),
+the dials, memory and never lines are the same, and the examples are that channel's: its own
+rewrites first, then rewrites that name no channel to fill the room, plus the messages the person
+pasted for that channel. A rewrite kept before examples carried a channel was a Gmail one.
 """
 
 from __future__ import annotations
@@ -27,6 +27,11 @@ PASTED_MAX = 6  # the newest messages the person pasted for one channel
 #: Where a channel's message lands, so the twin writes for that place.
 CHANNEL_NOTES: dict[str, str] = {
     "gmail": "an email from the person's own Gmail.",
+    "outlook": "an email from the person's own Outlook.",
+    "slack": "a Slack message in a conversation at work: short and plain, with no greeting line or "
+    "sign-off unless the person writes them.",
+    "whatsapp": "a WhatsApp message the person sends from their own phone: short and personal, as "
+    "they write in chats.",
     "notion": "a note on a Notion page.",
     "mail_web": "an email from the person's business mailbox.",
     "bio": "a short message sent through a link in the creator's bio (a contact form or a direct "

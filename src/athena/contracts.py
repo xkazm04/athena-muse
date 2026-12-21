@@ -2182,7 +2182,8 @@ class StyleDial(TypedDict):
 
 
 class Sample(TypedDict):
-    """A sent mail of the person's that the voice may be learned from."""
+    """A sent message of the person's that the voice may be learned from: their Gmail, Outlook or Slack
+    (ADR 0097), or a message they pasted for a web channel."""
 
     id: str
     to: str
@@ -2193,6 +2194,7 @@ class Sample(TypedDict):
     suggest: bool  # Athena suggests learning from it
     picked: bool  # the person's choice
     why_not: NotRequired[str]  # when she does not suggest it
+    channel: NotRequired[ConnectorKind]  # where it was written, when not Gmail (ADR 0097)
 
 
 class NotionPage(TypedDict):
@@ -2462,7 +2464,8 @@ ThreadSummary = TypedDict(
 
 
 class ThreadList(TypedDict):
-    """GET /twins/{id}/threads: recent Gmail conversations, newest first, at most THREADS_MAX."""
+    """GET /twins/{id}/threads[?channel=outlook|slack]: recent conversations, newest first, at most
+    THREADS_MAX (Gmail's when no channel is named)."""
 
     threads: list[ThreadSummary]
 
@@ -2540,7 +2543,8 @@ class AutonomyBody(TypedDict):
 
 class TwinRuleBody(TypedDict):
     """POST /twins/{id}/rules: sets the rule on who and what for the channel, or for one thread of it
-    (replacing the one there); a rule with every side empty is removed. Gmail only (ADR 0047)."""
+    (replacing the one there); a rule with every side empty is removed. Gmail and Outlook take every
+    side, Slack topics and `ask` only (ADR 0047, ADR 0097)."""
 
     channel: ChannelKind
     thread: NotRequired[str]
@@ -2566,8 +2570,9 @@ class MarkBody(TypedDict):
 
 
 class NewMissionBody(TypedDict):
-    thread: str  # a Gmail thread id, or the one address of someone new
+    thread: str  # a conversation's id (Slack: `C123` or `C123/<thread time>`), or one address
     goal: str
+    channel: NotRequired[ConnectorKind]  # gmail (when absent), outlook or slack (ADR 0097)
 
 
 class GoalsBody(TypedDict):
@@ -2575,10 +2580,12 @@ class GoalsBody(TypedDict):
 
     thread: NotRequired[str]
     to: NotRequired[str]
+    channel: NotRequired[ConnectorKind]  # gmail (when absent), outlook or slack (ADR 0097)
 
 
 class ConnectBody(TypedDict):
-    """Gmail: the person's own Google client. Notion: the key."""
+    """Gmail: the person's own Google client. Outlook: the client id of their own Microsoft app
+    registration (a public client: no secret). Notion and Slack: the key (ADR 0097)."""
 
     client_id: NotRequired[str]
     client_secret: NotRequired[str]

@@ -164,7 +164,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         return JSONResponse(found)
 
     async def recent(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(threads.listed, daemon, request.path_params["id"]))
+        channel = request.query_params.get("channel")
+        return JSONResponse(
+            await run_in_threadpool(threads.listed, daemon, request.path_params["id"], channel)
+        )
 
     async def goals(request: Request) -> Response:
         body = await _body(request)

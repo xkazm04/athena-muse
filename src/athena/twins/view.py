@@ -156,8 +156,10 @@ def drafts(daemon: Daemon, twin_id: str) -> list[TwinDraft]:
             continue
         if card["action"] == "twin_send_web":
             channel: ChannelKind = args.get("channel", "mail_web")
+        elif card["action"] == "twin_send":  # a card before there was more than Gmail is Gmail's
+            channel = args.get("channel", "gmail")
         else:
-            channel = "gmail" if card["action"] == "twin_send" else "notion"
+            channel = "notion"
         draft: TwinDraft = {
             "id": str(args.get("draft", card["id"])),
             "twin_id": twin_id,

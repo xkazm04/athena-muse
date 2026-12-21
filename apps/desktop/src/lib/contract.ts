@@ -2025,6 +2025,8 @@ export interface Sample {
   /** The person's choice. */
   picked: boolean;
   why_not?: string;
+  /** Where it was written, when not Gmail (ADR 0097). */
+  channel?: ConnectorKind;
 }
 
 export interface NotionPage {
@@ -2336,7 +2338,8 @@ export interface ThreadSummary {
   /** The other side spoke last: answering it is a reply. */
   theirs_last: boolean;
 }
-/** GET /twins/{id}/threads: recent Gmail conversations, newest first, at most THREADS_MAX. */
+/** GET /twins/{id}/threads[?channel=outlook|slack]: recent conversations, newest first, at most
+ * THREADS_MAX (Gmail's when no channel is named). */
 export interface ThreadList {
   threads: ThreadSummary[];
 }
@@ -2449,17 +2452,22 @@ export interface MarkBody {
 }
 
 export interface NewMissionBody {
-  /** A Gmail thread id, or the one address of someone new. */
+  /** A conversation's id (Slack: `C123` or `C123/<thread time>`), or one address. */
   thread: string;
   goal: string;
+  /** gmail (when absent), outlook or slack (ADR 0097). */
+  channel?: ConnectorKind;
 }
 /** One of the two: the conversation chosen, or the one address of someone new. */
 export interface GoalsBody {
   thread?: string;
   to?: string;
+  /** gmail (when absent), outlook or slack (ADR 0097). */
+  channel?: ConnectorKind;
 }
 
-/** Gmail: the person's own Google client. Notion: the key. */
+/** Gmail: the person's own Google client. Outlook: the client id of their own Microsoft app
+ * registration (a public client: no secret). Notion and Slack: the key (ADR 0097). */
 export interface ConnectBody {
   client_id?: string;
   client_secret?: string;

@@ -47,7 +47,7 @@ SIGNED: dict[ActionName, tuple[str, str]] = {
     "forget": ("Forgetting something she was told", "What she forgets is yours to decide"),
     "portal_act": ("Acting in a chore's practice app", "An act that changes something is yours to sign"),
     "twin_send": (
-        "A twin's Gmail message its channel does not let go alone",
+        "A twin's message (Gmail, Outlook, Slack) its channel does not let go alone",
         "A message in your name that its rules hold is yours to send",
     ),
     "twin_note": (
@@ -85,7 +85,7 @@ LEVEL_RULES = {
     "assist": "You sign every message.",
 }
 CHANNEL_WORDS = {"gmail": "Gmail", "notion": "Notion", "mail_web": "Web mail", "bio": "Bio link"}
-CHANNEL_WORDS["comment"] = "Comments"
+CHANNEL_WORDS.update(comment="Comments", outlook="Outlook", slack="Slack")
 
 
 @dataclass(frozen=True)
