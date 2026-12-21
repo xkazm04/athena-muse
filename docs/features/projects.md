@@ -41,7 +41,9 @@ closed."). Closing is refused while Athena works there (`space_busy`), like eras
 kind of row the project holds (facts, exchanges, deleted memories, messages, cards, record revisions,
 files, drafts, receipts, routine runs, agents' notes, its twin), how many and how long each stays,
 what this close stopped, what of it is on paired devices (nothing: only core's memory replicates) and
-what erasing does. `GET /spaces/{id}/retention` reads it again; in a closed project `stopped` says
+what erasing does: it removes all of it at once, but for what its model calls cost (they stay on the
+costs page, under no project, without their tag or error) and the ids of its facts, without their
+words, so a paired computer cannot bring one back (ADR 0058). No row keeps the project's id. `GET /spaces/{id}/retention` reads it again; in a closed project `stopped` says
 what stands stopped, in an open one it is `[]`. Nothing is deleted on close.
 
 Everything else still reads (the conversation, memory, records, the report), and the person can
@@ -68,6 +70,10 @@ and closing revokes a live agent's and an outside host's token. `tests/test_spac
 the statement from counts (none listed at 0, an exchange's days), what a close did in words, and a
 close over a project with routines, a live twin, an agent, memory and messages: each stopped as said,
 the statement read again, closing again stating nothing, erase still removing it.
+`tests/test_erase_complete.py` (ADR 0058): erasing leaves the project's id in no row of any table with
+a `space_id` (read from the schema; another project's rows stay), the ledger keeps the cost under no
+project, the statement says what erasing keeps, and every table is carried by an export or kept out
+by name.
 
 ## The review at delivery: what it keeps
 

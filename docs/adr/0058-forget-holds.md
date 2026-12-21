@@ -1,6 +1,6 @@
 # 0058 - Forget holds: what the person removes stays removed
 
-Status: accepted; amends [0039](0039-memory-the-person-can-correct-and-where-it-came-from.md) and [0052](0052-forget-reaches-paired-devices-by-deletion-markers.md)
+Status: accepted; amends [0039](0039-memory-the-person-can-correct-and-where-it-came-from.md), [0049](0049-closing-a-project-states-what-it-keeps-and-stops-what-it-ran.md) and [0052](0052-forget-reaches-paired-devices-by-deletion-markers.md)
 Date: 2026-12-21
 
 ## Context
@@ -34,6 +34,9 @@ The council review of the overnight backend (21 Dec) found that what the person 
   review was made core by the old decision. The checks and the changes ran in separate
   transactions, so a failure halfway left the drops applied and the moves not (reproduced: the
   dropped row was in the trash after a failure in the move).
+- **Erasing left the project's id on the ledger.** `ledger` was the one table with a `space_id`
+  that erasing did not touch, while the retention statement said erasing removes all of it. Nothing
+  checked that a table added later is erased with its project, or that it is named by the export.
 
 ## Decision
 
@@ -72,6 +75,19 @@ The council review of the overnight backend (21 Dec) found that what the person 
 - **A decision lands whole.** The checks and every drop and move run in one transaction; a failure
   halfway rolls all of it back. The review itself is read in one snapshot, so a line and its
   revision always describe the same words.
+- **Erasing takes the project's id off every row.** A table with a `space_id` loses the project's
+  rows, or names why it keeps them. `ledger` keeps them: what each model call cost stays true on the
+  costs page (the money was spent), filed under `ERASED_SPACE` (`"erased"`, never a project's id,
+  never core's `""`), with its `tag` and `error` cleared. The desktop already names a ledger row of a
+  project it does not know "A project that is gone".
+- **The retention statement says what erasing keeps** (amends ADR 0049, whose `erase` line said
+  erasing removes all of it): the costs on the costs page, under no project, and the ids of its
+  facts without their words.
+- **Completeness guards.** `tests/test_erase_complete.py` reads every table with a `space_id` from
+  the schema, files a row of each in two projects, erases one and requires that no row anywhere
+  carries its id, that the other project's rows stay, and that only a table named in
+  `KEPT_ON_ERASE` (with its reason) keeps the row. A second test requires every table to be in the
+  export's `TABLES` or `KEPT_OUT`.
 
 ## Consequences
 
@@ -99,3 +115,7 @@ The council review of the overnight backend (21 Dec) found that what the person 
   `review_stale`. No window sends the review yet, so no window had to change.
 - A window must send the revisions it read. A stale click now costs a second look instead of
   sharing words the person never saw.
+- The costs page keeps counting an erased project's calls; filtering the ledger by `erased` lists
+  them. A project's spend limits went with the project, as before.
+- A table added later (an operations table, durable reservations) fails both guards until it takes
+  a side: erased with its project or named with its reason, carried by an export or kept out by name.

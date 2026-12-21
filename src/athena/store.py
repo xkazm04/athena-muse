@@ -179,6 +179,10 @@ AGENT_TABLES = ("agent_leases", "agent_notes")
 #: The action receipts of a project (ADR 0041): erased with the space, like its cards.
 AUDIT_TABLES = ("receipts",)
 
+#: The space a `ledger` row is filed under once its project is erased (ADR 0058): each model call stays,
+#: so what was spent stays true, under no project and without its tag or error. Never a project's id.
+ERASED_SPACE = "erased"
+
 #: A project's judged examples, the raw context of drafts still waiting for a judgement (ADR 0053) and
 #: its replays (ADR 0054): erased with the space.
 REPLAY_TABLES = ("examples", "example_drafts", "replay_runs")

@@ -35,6 +35,7 @@ from athena.store import (
     AGENT_TABLES,
     APP_TABLES,
     AUDIT_TABLES,
+    ERASED_SPACE,
     RECORD_TABLES,
     REPLAY_TABLES,
     TWIN_TABLES,
@@ -330,8 +331,9 @@ class Spaces:
         records and the report (business Phase 1), every twin and its parts, its apps and their
         sealed tokens (ADR 0025), the agents it connected and their notes, the receipts of what was
         done in it (ADR 0041), the drafts the person judged (ADR 0053), the composer's draft (ADR 0050),
-        then the space. Its facts' ids are kept, no words (ADR 0058); once the rows are gone the log is
-        emptied and the replication conflicts kept for its memories go, so its words are in no file."""
+        then the space. Its facts' ids are kept, no words, and its model calls stay on the ledger under
+        no project (ADR 0058); once the rows are gone the log is emptied and the replication conflicts
+        kept for its memories go, so its words are in no file."""
         if space_id == "" or not self.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
         with self._busy.closing(space_id), self._store.tx() as db:
@@ -355,6 +357,12 @@ class Spaces:
             for table in (*kept, *erased):
                 db.execute(f"DELETE FROM {table} WHERE space_id = ?", (space_id,))
             db.execute("DELETE FROM composer_drafts WHERE space_id = ?", (space_id,))  # ADR 0050
+            # ADR 0058: what its model calls cost stays true on the costs page, under no project and
+            # without what a row said about the project (its layout tag, an engine's error).
+            db.execute(
+                "UPDATE ledger SET space_id = ?, tag = NULL, error = NULL WHERE space_id = ?",
+                (ERASED_SPACE, space_id),
+            )
             db.execute("DELETE FROM spaces WHERE id = ?", (space_id,))
             db.execute(
                 "UPDATE settings SET value = '' WHERE key = ? AND value = ?", (ACTIVE_SPACE_KEY, space_id)

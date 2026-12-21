@@ -14,7 +14,11 @@ from dataclasses import dataclass
 from athena.app import Daemon
 from athena.contracts import RUNS_KEPT, Retention, RetentionLine
 
-ERASE = "Erasing the project removes all of this from this computer at once."
+ERASE = (
+    "Erasing the project removes all of this from this computer at once. What its model calls cost stays "
+    "on the costs page, under no project, and the ids of its facts stay without their words, so a paired "
+    "computer cannot bring one back."
+)
 ELSEWHERE = "Its memory is not on your paired devices: only core's memory is shared between them."
 UNTIL_ERASED = "until you erase the project"
 NOTHING_NEW = "Nothing new starts in it: no turn, signed card, mission, routine run or agent."
