@@ -13,7 +13,7 @@ import { figure, fieldValue, recordName } from "./format";
 import { RENDERERS, stateOf } from "./parts";
 import { RecordCard } from "./records";
 import { registerUse } from "./register";
-import { Scoped } from "./UseStage";
+import { Scoped } from "./panel";
 
 vi.mock("../../lib/api");
 

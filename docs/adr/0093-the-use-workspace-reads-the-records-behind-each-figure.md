@@ -44,6 +44,11 @@ and the panel it is drawn in.
    holds its place on the report: pin, wider, narrower, and take off on a hold, each through
    `PUT .../report/spec`. When the head's title would be cut, the tools give back their labels and keep
    their icons, counts and tooltips.
+7. **Her turns on the stage.** The parts of a reply are panels at the head of the grid, tagged "In her
+   reply", pinned with `POST .../report/pin-part`. What she recalled is a panel of its own. The turn
+   store (`shell/turn.ts`) keeps the question and the memories left out, so "not this one" runs the
+   same question with `exclude` grown by one. The lens moves to a part when she shows it, and to a
+   report panel when her words name its title.
 
 ## Consequences
 

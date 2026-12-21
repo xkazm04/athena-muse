@@ -46,6 +46,13 @@ layers.
   - **Receipts.** What was done, by whom, to what, and how it went, newest first, a page at a time.
   - **Sources.** Where the records came from, grouped by origin with what each wrote. "Hold to forget"
     forgets every revision a source wrote and says how many, and how many parts left the report.
+- **Her turns.** The dock's question streams through `runTurn` with the project's id.
+  - **Her parts.** The parts she shows in a reply (`show_blocks`) stand at the head of the grid, tagged
+    "In her reply", in the same three layers. Their column offers "Pin to the report".
+  - **What she recalled.** A panel lists the memories held for the turn: how each came (kept for every
+    turn, or found for the question), who noted it, and whether it is a fact. "Not this one" asks the
+    same question again without it (`exclude`).
+  - **The lens follows.** It moves to the part she just showed, and to a report panel her words name.
 - **Pointing.** Every figure, chart mark, list item and record row carries `data-ref`, so Alt+click adds
   it to the question.
 
@@ -84,9 +91,17 @@ layers.
   - the rules with their sources;
   - receipts a page at a time;
   - a source forgotten only on a hold.
+- `src/lumen/use/turns.test.tsx` checks the following:
+  - the question and `exclude` are kept;
+  - a reply's part is drawn and pinned;
+  - "not this one" asks again without that memory;
+  - another project's turn is not drawn.
 - `src/lumen/shell/shell.test.tsx` walks L0, L1 and L2 and back with Escape.
 
 ## Open
+
+- The scripted engine never shows parts (`show_blocks`), so a simulated turn draws no reply parts;
+  only a model engine does.
 
 - The older report page (`Block.tsx`) still draws `range`, `distribution` and `error_cost` as "could not
   be shown".

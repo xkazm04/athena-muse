@@ -19,9 +19,13 @@ export interface TurnState {
   blocks: ShownBlocks[];
   recalled: RecalledItem[];
   running: boolean;
+  /** The question as it was sent, so a turn can be asked again (the use track's "not this one"). */
+  text: string;
+  /** Memories left out of its recall (ADR 0048). */
+  exclude: string[];
 }
 
-const IDLE: TurnState = { turnId: null, spaceId: "", blocks: [], recalled: [], running: false };
+const IDLE: TurnState = { turnId: null, spaceId: "", blocks: [], recalled: [], running: false, text: "", exclude: [] };
 
 export const useTurn = create<TurnState>()(() => ({ ...IDLE }));
 
@@ -37,15 +41,16 @@ export function abortTurn(): void {
   }
 }
 
-/** Asks her `text` in `spaceId` (core when omitted) and streams her reply into the voice. */
-export async function runTurn(text: string, spaceId?: string): Promise<void> {
+/** Asks her `text` in `spaceId` (core when omitted) and streams her reply into the voice; `exclude`
+ *  leaves memories out of what she recalls. */
+export async function runTurn(text: string, spaceId?: string, { exclude = [] }: { exclude?: string[] } = {}): Promise<void> {
   current?.abort();
   const ctl = new AbortController();
   current = ctl;
   let lastSeq = 0;
   let turnId: string | null = null;
   beginTurn(text);
-  useTurn.setState({ ...IDLE, spaceId: spaceId ?? "", running: true });
+  useTurn.setState({ ...IDLE, spaceId: spaceId ?? "", running: true, text, exclude });
 
   const accept = (e: TurnEvent): boolean => {
     if (ctl.signal.aborted) return false;
@@ -58,7 +63,7 @@ export async function runTurn(text: string, spaceId?: string): Promise<void> {
     return true;
   };
 
-  const body: RunBody = spaceId ? { text, space_id: spaceId } : { text };
+  const body: RunBody = { text, ...(spaceId ? { space_id: spaceId } : {}), ...(exclude.length ? { exclude } : {}) };
   try {
     await streamRun(
       body,

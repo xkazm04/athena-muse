@@ -4,85 +4,25 @@
 // tools open drawers over the stage (L1): the report's versions, and the shared bar's promises.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import type { Block, BlockValue, ReportView, SpaceSummary } from "../../lib/contract";
+import type { ReportView, SpaceSummary } from "../../lib/contract";
 import { REPORT_IDLE, useMain } from "../../main/store";
-import { t, type MessageKey } from "../locale/t";
+import { t } from "../locale/t";
 import { useStageHead } from "../shell/api";
 import { phaseLabel } from "../shell/Head";
 import { PanelGrid } from "../shell/Panel";
 import { Icon } from "../shell/parts";
 import { useRegistry } from "../shell/registry";
 import { focusPanel, useLayers, type HeadSpec } from "../shell/state";
-import type { BlockRenderer, PanelDef, StageProps } from "../shell/types";
+import type { PanelDef, StageProps } from "../shell/types";
 import { Arrange, Versions } from "./blueprint";
-import { PartContext, type PartScope } from "./context";
+import type { PartScope } from "./context";
 import { Receipts, Rules, Sources, Waiting } from "./promises";
-import { bindingWords, kindWord } from "./format";
-import { stateOf } from "./parts";
+import { useLensFollows, useTurnPanels } from "./turns";
+import { kindWord } from "./format";
+import { partPanel } from "./panel";
 
 /** The outlines reserved before the report is read: the prototype's usual arrangement. */
 const RESERVED = [8, 4, 6, 6];
-
-const KIND_WORDS: Record<Block["kind"], MessageKey> = {
-  stat: "use.kind.stat",
-  trend: "use.kind.trend",
-  queue: "use.kind.queue",
-  pipeline: "use.kind.pipeline",
-  list: "use.kind.list",
-  thread: "use.kind.thread",
-  cards: "use.kind.cards",
-  callout: "use.kind.callout",
-  range: "use.kind.range",
-  distribution: "use.kind.distribution",
-  error_cost: "use.kind.error_cost",
-};
-export const partWord = (k: Block["kind"]) => t(KIND_WORDS[k]);
-
-/** A part's body, column and records read the project and the report through this. */
-export function Scoped({ scope, children }: { scope: PartScope; children: ReactNode }) {
-  return <PartContext.Provider value={scope}>{children}</PartContext.Provider>;
-}
-
-/** One report part as a panel, at every layer; `column` adds to the end of its column (L1). */
-export function partPanel(
-  block: Block,
-  value: BlockValue | undefined,
-  renderer: BlockRenderer | undefined,
-  scope: PartScope,
-  over: Partial<PanelDef> = {},
-  column?: ReactNode,
-): PanelDef {
-  const { state, empty } = stateOf(block, value, scope.view?.spec.callout);
-  const made = scope.view?.made?.[block.id] ?? (scope.view?.default ? "reused" : "composed");
-  return {
-    id: scope.panelId,
-    title: block.title,
-    sub: renderer?.sub?.(block, value) ?? bindingWords(block.binding),
-    span: block.span,
-    state,
-    empty,
-    partial: t("use.noValue"),
-    retry: state === "partial" ? scope.reload : undefined,
-    body: renderer ? <Scoped scope={scope}>{renderer.body(block, value)}</Scoped> : null,
-    more:
-      renderer?.more || column
-        ? () => (
-            <Scoped scope={scope}>
-              {renderer?.more?.(block, value)}
-              {column}
-            </Scoped>
-          )
-        : undefined,
-    blueprint: {
-      origin: made,
-      component: partWord(block.kind),
-      binds: bindingWords(block.binding),
-      source: block.binding ? t("use.bp.source", { kind: kindWord(block.binding.kind) }) : undefined,
-    },
-    pointAs: block.title,
-    ...over,
-  };
-}
 
 /** A drawer: a panel drawn only while it is open, over the stage (L1). */
 export interface Drawer {
@@ -183,6 +123,8 @@ export function UseStage({ project }: StageProps) {
   }, [id, composeReport]);
 
   const view = report.view;
+  const turnPanels = useTurnPanels(project, view, renderers, reload);
+  useLensFollows(view, turnPanels);
 
   const drawers = useMemo<Drawer[]>(() => {
     if (!project || !view) return [];
@@ -268,8 +210,8 @@ export function UseStage({ project }: StageProps) {
         <Arrange spaceId={project.id} view={view} block={block} closed={closed} />,
       );
     });
-    return [...parts, ...open];
-  }, [project, keeps, view, report.load, report.problem, report.composing, renderers, reload, compose, closed, drawers, focused]);
+    return [...turnPanels, ...parts, ...open];
+  }, [project, keeps, view, report.load, report.problem, report.composing, renderers, reload, compose, closed, drawers, focused, turnPanels]);
 
   return <PanelGrid panels={panels} label={t("use.panels")} />;
 }

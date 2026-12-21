@@ -201,8 +201,9 @@ made core in one call: [projects.md](projects.md#the-review-at-delivery-what-it-
 
 ## Open
 
-- No window shows the switch, the provenance or the correction controls yet, nor what a turn
-  recalled (the desktop accepts the event and the part and draws nothing), nor "not this one".
+- No window shows the switch, the provenance or the correction controls yet. Lumen's Use stage shows
+  what a turn recalled in a project, with "not this one" asking again without it
+  ([lumen-use.md](lumen-use.md)); a stored turn's recalled part is drawn nowhere.
 - Design turns, a chore's portal and the twin's setup do not say what they recalled, and take no
   `exclude`.
 - A correction's new words do not travel (the old ones are withdrawn); a restore does not reach a
