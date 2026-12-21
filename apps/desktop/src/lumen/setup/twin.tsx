@@ -128,6 +128,22 @@ function useConnect(kind: Exclude<Account, "whatsapp">, onDone: () => void) {
   return { flow, run };
 }
 
+/** One line on how the account connects, then the daemon's step-by-step, folded until it is needed. */
+function Guide({ kind, lead, open }: { kind: "gmail" | "outlook" | "slack"; lead: string; open: boolean }) {
+  const steps = connectionOf(kind)?.guide;
+  return (
+    <>
+      <p>{lead}</p>
+      {steps ? (
+        <details className="lm-su-guide" open={open}>
+          <summary>{t("setup.twin.guide")}</summary>
+          <p>{steps}</p>
+        </details>
+      ) : null}
+    </>
+  );
+}
+
 /** Gmail and Outlook: the person's own client, then a sign-in on Google's or Microsoft's page. */
 function SignInConnect({ kind, onDone }: { kind: "gmail" | "outlook"; onDone: () => void }) {
   const w = WORDS[kind];
@@ -137,7 +153,7 @@ function SignInConnect({ kind, onDone }: { kind: "gmail" | "outlook"; onDone: ()
   const fields = kind === "outlook" || flow.state === "failed";
   return (
     <div className="lm-su-connect" data-kind={kind}>
-      <p>{connectionOf(kind)?.guide ?? t(w.how, { redirect: OUTLOOK_REDIRECT })}</p>
+      <Guide kind={kind} lead={t(w.how, { redirect: OUTLOOK_REDIRECT })} open={fields} />
       {flow.state === "failed" ? (
         <p className="lm-su-status" data-s="warn" role="alert">
           {flow.detail || t(w.failed)}
@@ -190,7 +206,7 @@ function TokenConnect({ onDone }: { onDone: () => void }) {
   const [key, setKey] = useState("");
   return (
     <div className="lm-su-connect" data-kind="slack">
-      <p>{connectionOf("slack")?.guide ?? t(w.how)}</p>
+      <Guide kind="slack" lead={t(w.how)} open />
       <label className="lm-su-apikey">
         <span className="lm-su-kl">
           <Mark id="slack" />

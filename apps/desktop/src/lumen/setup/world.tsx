@@ -4,7 +4,7 @@
 // and its value; anything more opens with a click (L1). Pearl and Dune draw the grid as an eight-point
 // star lattice, and Dune lays dunes along its foot; both are drawn from palette tokens.
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { motionStilled } from "../../ui/look";
 import { t } from "../locale/t";
 import { Seal } from "../shell/parts";
@@ -96,7 +96,7 @@ function Part({ p, at, mode, pulse, onOpen }: { p: PartDef; at: [number, number]
       role={act ? "button" : undefined}
       tabIndex={act ? 0 : undefined}
       title={act ? t("setup.part.open", { name: p.title }) : undefined}
-      style={at ? { insetInlineStart: `${at[0]}%`, insetBlockStart: `${at[1]}%` } : undefined}
+      style={at ? ({ insetInlineStart: `${at[0]}%`, insetBlockStart: `${at[1]}%`, "--lm-su-x": String(at[0]) } as CSSProperties) : undefined}
       onClick={() => act && ref.current && onOpen(p, ref.current)}
       onKeyDown={(e) => {
         if (act && ref.current && (e.key === "Enter" || e.key === " ")) {

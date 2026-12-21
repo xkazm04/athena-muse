@@ -98,6 +98,10 @@
   pointer-events: none;
 }
 
+[data-lumen] .lm-su-dunes path {
+  stroke: none;
+}
+
 [data-lumen] .lm-su-dunes [data-d="1"] {
   fill: var(--lm-su-dune1);
 }
@@ -196,7 +200,15 @@
 }
 
 /* a part: what it is, and its value; anything more opens on a click (L1) */
+/* a part is centred on its place, but never past the blueprint's edge: --lm-su-x is its place (0-100) and
+ * the area is the stage less 24px each side, so its start edge stays at 0 and its end edge at 100% */
 [data-lumen] .lm-su-n {
+  --lm-su-tx: clamp(
+    calc(var(--lm-su-x, 50) * (48px - 100cqi) / 100),
+    -50%,
+    calc((100 - var(--lm-su-x, 50)) * (100cqi - 48px) / 100 - 100%)
+  );
+
   position: absolute;
   translate: var(--lm-su-tx) -50%;
   z-index: var(--lm-z-in);
@@ -214,14 +226,23 @@
   transition:
     inset-inline-start 0.85s var(--lm-ease),
     inset-block-start 0.85s var(--lm-ease),
+    translate 0.85s var(--lm-ease),
     opacity 0.5s,
     border-color 0.4s,
     box-shadow 0.5s,
     background 0.4s;
 }
 
+[data-lumen] .lm-su:dir(rtl) .lm-su-n {
+  --lm-su-tx: clamp(
+    calc(100% - (100 - var(--lm-su-x, 50)) * (100cqi - 48px) / 100),
+    50%,
+    calc(var(--lm-su-x, 50) * (100cqi - 48px) / 100)
+  );
+}
+
 [data-lumen] .lm-su[data-exposed] .lm-su-n {
-  max-inline-size: 30%;
+  max-inline-size: 26%;
 }
 
 [data-lumen] .lm-su-n[data-off] {
@@ -247,6 +268,8 @@
 }
 
 [data-lumen] .lm-su-nt small {
+  overflow: hidden;
+  text-overflow: ellipsis;
   font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
   letter-spacing: var(--lm-track-label);
   text-transform: uppercase;
@@ -495,6 +518,17 @@
   box-shadow: var(--lm-su-panel-shadow);
   backdrop-filter: blur(18px) saturate(1.2);
   animation: lm-su-rise 0.45s var(--lm-ease) backwards;
+}
+
+/* the card's foot (the suggestion and its buttons) stays in view while a tall question scrolls under it */
+[data-lumen] .lm-su-cin > .lm-su-cc:last-child {
+  position: sticky;
+  inset-block-end: -16px;
+  z-index: var(--lm-z-in);
+  margin-block-end: -16px;
+  padding-block: 8px 16px;
+  background: color-mix(in oklab, var(--lm-su-node-solid) 94%, transparent);
+  backdrop-filter: blur(8px);
 }
 
 [data-lumen] .lm-su[data-exposed] .lm-su-card {
@@ -838,7 +872,13 @@
   cursor: default;
 }
 
-[data-lumen] .lm-su-btn svg,
+[data-lumen] .lm-su-btn > :is(.lm-su-brand, .lm-su-gl) {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+[data-lumen] .lm-su-btn > svg,
 [data-lumen] .lm-su-btn .lm-su-ic {
   inline-size: 16px;
   block-size: 16px;
@@ -981,6 +1021,14 @@
   letter-spacing: var(--lm-track-tag);
   text-transform: uppercase;
   color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-su-opts .lm-su-opt > .lm-su-tag {
+  position: absolute;
+  inset-inline-end: 10px;
+  inset-block-start: -9px;
+  padding-block: 2px;
+  background: var(--lm-su-patch);
 }
 
 [data-lumen] .lm-su-tag[data-sug] {
@@ -1232,6 +1280,33 @@
 
 [data-lumen] .lm-su-connect {
   margin-block-start: 12px;
+}
+
+[data-lumen] .lm-su-guide {
+  margin-block: -4px 12px;
+  font-size: var(--lm-fs-ui);
+  line-height: 1.45;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-su-guide summary {
+  inline-size: fit-content;
+  color: var(--lm-a1);
+  cursor: pointer;
+}
+
+[data-lumen] .lm-su-guide summary:focus-visible {
+  outline: 2px solid var(--lm-a1);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+[data-lumen] .lm-su-guide p {
+  margin-block: 6px 0;
+  max-block-size: 160px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  white-space: pre-line;
 }
 
 [data-lumen] .lm-su-tests {
@@ -2644,7 +2719,43 @@
   }
 
   [data-lumen] .lm-su-hi {
-    font-size: var(--fs-display);
+    font-size: var(--fs-title);
+  }
+
+  [data-lumen][data-palette="dune"] .lm-su-hi {
+    font-size: var(--fs-title);
+  }
+
+  [data-lumen] .lm-su-cin[data-hello] {
+    padding-block-start: 18px;
+  }
+
+  [data-lumen] .lm-su-hihead {
+    gap: 2px;
+    margin-block-end: 8px;
+  }
+
+  [data-lumen] .lm-su-hihead .lm-seal {
+    inline-size: 30px;
+    block-size: 30px;
+  }
+
+  [data-lumen][data-palette] .lm-su-greet {
+    font-size: var(--fs-lg);
+    line-height: 1.4;
+  }
+
+  [data-lumen] .lm-su-pitch {
+    font-size: var(--lm-fs-body);
+  }
+
+  [data-lumen] .lm-su-trio {
+    gap: 5px;
+    margin-block-end: 10px;
+  }
+
+  [data-lumen] .lm-su-behind {
+    display: none;
   }
 
   [data-lumen] .lm-su-opt {

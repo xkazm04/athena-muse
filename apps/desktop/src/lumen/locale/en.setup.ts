@@ -590,6 +590,7 @@ export const setup = {
   "setup.twin.acct.slack.sub": "Work chat",
   "setup.twin.acct.whatsapp": "WhatsApp",
   "setup.twin.acct.whatsapp.sub": "Personal chat",
+  "setup.twin.guide": "How to make your own app, step by step",
   "setup.twin.gmail.how": "Google asks you to sign in on its own page; Athena gets read-only access.",
   "setup.twin.gmail.connect": "Connect Gmail",
   "setup.twin.gmail.waiting": "Waiting for Google…",
