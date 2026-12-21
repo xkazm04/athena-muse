@@ -16,6 +16,7 @@ from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from starlette.testclient import TestClient
 
@@ -514,6 +515,12 @@ def test_the_command_line_finds_the_daemon_by_its_handshake_and_never_prints_the
     assert cli.main(["--data", str(tmp_path / "elsewhere"), "self"]) == 2
     said = capsys.readouterr()
     assert "not running" in said.err and "secret" not in said.out + said.err
+    # A file that is not there is the person's mistake, not the app out of reach: 1, in words (seen in
+    # the built-artifact seam, where an empty export wrote no file and the import said 2).
+    with httpx.Client(base_url="http://127.0.0.1:1") as idle:
+        assert cli.main(["--data", str(tmp_path), "import", str(tmp_path / "none.bundle")], client=idle) == 1
+    said = capsys.readouterr()
+    assert "could not be used" in said.err and "none.bundle" in said.err
 
 
 # --- the deliverer's bounds ---------------------------------------------------------------------------------

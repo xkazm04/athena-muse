@@ -225,9 +225,10 @@ def main(argv: list[str] | None = None, *, client: httpx.Client | None = None) -
     except Refused as e:
         print(str(e), file=sys.stderr)
         return 1
-    except OSError as e:  # the file to read or write
-        print(f"{type(e).__name__}: {e.strerror or e}", file=sys.stderr)
-        return 2
+    except OSError as e:  # the file to read or write: not the app being out of reach, so not 2
+        where = f" ({e.filename})" if e.filename else ""
+        print(f"The file could not be used{where}: {e.strerror or e}", file=sys.stderr)
+        return 1
     return int(done or 0)
 
 
