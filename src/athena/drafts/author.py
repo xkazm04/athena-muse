@@ -17,6 +17,7 @@ import re
 import shutil
 import time
 from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, cast
 
@@ -91,6 +92,18 @@ def not_busy(daemon: Daemon, draft: Draft) -> None:
         raise ApiError("space_busy", "Athena is still working on this; try again when she is done")
 
 
+@dataclass(frozen=True)
+class Called:
+    """One ledgered model call as it ended: the text, the usage it reported (None when none), its cost
+    (est. at list prices, or the engine's own figure; None when unpriced) and how long it took."""
+
+    text: str
+    input_tokens: int | None
+    output_tokens: int | None
+    cost_usd: float | None
+    latency_ms: int
+
+
 def call_model(
     daemon: Daemon,
     engine: Engine,
@@ -101,10 +114,22 @@ def call_model(
     """One model call with no tools, ledgered on `surface` (a draft's steps: `design`); answers the
     text. Raises EngineError (after ledgering it) when the call fails, and before calling when the
     project's spending limits refuse it (ADR 0043: the call is a turn of its own)."""
+    return call_measured(daemon, engine, space_id, messages, surface).text
+
+
+def call_measured(
+    daemon: Daemon,
+    engine: Engine,
+    space_id: str,
+    messages: list[dict[str, Any]],
+    surface: Surface = "design",
+) -> Called:
+    """`call_model`, answering what the call cost and how long it took as well as its text."""
     check_stopped()  # a Stop pressed between calls (a repair round) starts no new one
     started = time.monotonic()
     parts: list[str] = []
     usage: Usage | None = None
+    cost: float | None = None
     try:
         with daemon.spend.held(engine, space_id, messages, []) as hold:
             try:
@@ -124,18 +149,18 @@ def call_model(
                     error=e.reason,
                 )
                 raise
-            cost = None
             if usage is not None:
                 cost = usage.cost_usd
                 # A plan-billed engine is never priced from the list: no figure is not $0 (as a turn does).
                 if cost is None and engine.cost_estimated:
                     cost = estimate(engine.model, usage.input_tokens, usage.output_tokens)
+            latency_ms = int((time.monotonic() - started) * 1000)
             daemon.ledger.record(
                 surface=surface,
                 space_id=space_id,
                 engine=engine.id,
                 model=engine.model,
-                latency_ms=int((time.monotonic() - started) * 1000),
+                latency_ms=latency_ms,
                 ok=True,
                 input_tokens=usage.input_tokens if usage else None,
                 output_tokens=usage.output_tokens if usage else None,
@@ -148,7 +173,13 @@ def call_model(
     # An engine that cannot be killed mid-call (the Muse API over HTTP) finishes its call after a Stop;
     # its answer is not used, so the step ends as stopped all the same.
     check_stopped()
-    return "".join(parts)
+    return Called(
+        text="".join(parts),
+        input_tokens=usage.input_tokens if usage else None,
+        output_tokens=usage.output_tokens if usage else None,
+        cost_usd=cost,
+        latency_ms=latency_ms,
+    )
 
 
 def _holds(values: list[Any], key: str) -> bool:

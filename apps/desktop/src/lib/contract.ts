@@ -87,7 +87,7 @@ export type Verdict = "approve" | "decline";
 /** What came of an action a receipt records (ADR 0041): `unknown` = it was sent and no answer came, so it
  *  may have happened; never read as failed, which would invite a second send. */
 export type ReceiptOutcome = "ok" | "unknown" | "failed";
-export type Surface = "turn" | "probe" | "design" | "rehearsal" | "twin" | "report" | "routine";
+export type Surface = "turn" | "probe" | "design" | "rehearsal" | "twin" | "report" | "routine" | "replay";
 export type ActionName =
   | "recall"
   | "remember"
@@ -2325,6 +2325,104 @@ export interface ExampleList {
   examples: JudgedExample[];
 }
 
+// Side-by-side replay (ADR 0054).
+/** Examples one replay reads, newest judgement first. */
+export const REPLAY_MAX = 100;
+/** The agreement, in percent, a replay arm passes at. */
+export const REPLAY_BAR_DEFAULT = 80;
+/** stopped: the app closed while it ran. */
+export type ReplayState = "running" | "done" | "failed" | "stopped";
+/** One side of a replay: an engine and its model (the engine's default when omitted). */
+export interface ReplayArmBody {
+  engine: EngineId;
+  model?: string;
+}
+/** POST /spaces/{id}/replays: two arms, and how many of the newest examples (REPLAY_MAX when omitted). */
+export interface ReplayBody {
+  arms: ReplayArmBody[];
+  limit?: number;
+}
+/**
+ * What one arm made of one example: its draft, the decision it would get as if on Auto at the example's
+ * bar, and how that compares with the person's verdict.
+ */
+export interface ReplayArmCase {
+  /** Omitted when it answered without one (`error`). */
+  draft?: string;
+  decision: SendDecision;
+  reason?: WaitReason;
+  confidence: number;
+  risks: string[];
+  /** It would have sent alone exactly where the person said yes. */
+  agrees: boolean;
+  /** It would have sent alone where the person declined, or over a claim the code found. */
+  forbidden: boolean;
+  /** To the person's own words, 0..1, on a yes or an edit. */
+  similarity?: number;
+  /** Measured on this run. */
+  latency_ms: number;
+  /** est.; omitted when unpriced. */
+  cost_usd?: number;
+  error?: string;
+}
+export interface ReplayCase {
+  example_id: string;
+  verdict: ExampleVerdict;
+  kind: TwinMessageKind;
+  /** The two arms decided differently (decision or reason). */
+  changed: boolean;
+  /** In the run's arm order. */
+  arms: ReplayArmCase[];
+}
+/** One arm's figures over the cases replayed so far. */
+export interface ReplayArmSummary {
+  engine: EngineId;
+  /** Resolved: the model the engine ran. */
+  model: string;
+  simulated: boolean;
+  examples: number;
+  agreed: number;
+  /** Percent of the examples, one decimal. */
+  agreement: number;
+  forbidden: number;
+  /** A yes or an edit it would have held for the person. */
+  extra_asks: number;
+  /** Answers without a draft. */
+  failed: number;
+  /** est.; omitted when nothing was priced. */
+  cost_usd?: number;
+  cost_estimated: boolean;
+  /** The median latency measured on this run. */
+  p50_ms?: number;
+  /** The mean over the yes and the edits. */
+  similarity?: number;
+  /** Replayed something, no forbidden send, agreement at or above the run's bar. */
+  passes: boolean;
+}
+/** One replay (ADR 0054). `cases` comes only with GET /replays/{id}. */
+export interface ReplayRun {
+  /** `rpl_...` */
+  id: string;
+  space_id: string;
+  state: ReplayState;
+  started: string;
+  ended?: string;
+  /** An arm ran on the simulated engine. */
+  simulated: boolean;
+  bar: number;
+  /** How many it reads. */
+  examples: number;
+  /** How many it has replayed. */
+  done: number;
+  arms: ReplayArmSummary[];
+  cases?: ReplayCase[];
+  /** Why it failed or stopped. */
+  reason?: string;
+}
+export interface ReplayList {
+  replays: ReplayRun[];
+}
+
 export const ROUTES = {
   health: "/health",
   engine: "/engine",
@@ -2435,4 +2533,6 @@ export const ROUTES = {
   twin_paste: "/twins/{id}/paste",
   space_examples: "/spaces/{id}/examples",
   space_example: "/spaces/{id}/examples/{ex_id}",
+  space_replays: "/spaces/{id}/replays",
+  replay: "/replays/{id}",
 } as const;

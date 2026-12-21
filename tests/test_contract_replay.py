@@ -1,5 +1,5 @@
 """Replay before switching's shapes (ADRs 0053-0055) are the same on both sides of the wire: the judged
-examples, their enums, the cap and the routes."""
+examples, the replays, their enums, the caps and the routes; a replay's calls have their own surface."""
 
 from __future__ import annotations
 
@@ -10,9 +10,11 @@ from athena import contracts
 from test_contract_parity import TS, _py_keys, _ts_interface_keys, _ts_union
 
 SHAPES = ("ExampleRuling", "ExampleRedacted", "ExampleContext", "JudgedExample", "ExampleList")
-UNIONS = ("ExampleSource", "ExampleVerdict")
-CAPS = ("EXAMPLES_MAX",)
-ROUTE_KEYS = ("space_examples", "space_example")
+SHAPES += ("ReplayArmBody", "ReplayBody", "ReplayArmCase", "ReplayCase", "ReplayArmSummary", "ReplayRun")
+SHAPES += ("ReplayList",)
+UNIONS = ("ExampleSource", "ExampleVerdict", "ReplayState")
+CAPS = ("EXAMPLES_MAX", "REPLAY_MAX", "REPLAY_BAR_DEFAULT")
+ROUTE_KEYS = ("space_examples", "space_example", "space_replays", "replay")
 
 
 def test_replay_shapes_match() -> None:
@@ -32,3 +34,8 @@ def test_replay_caps_and_routes_match() -> None:
         assert m and float(m.group(1).replace("_", "")) == getattr(contracts, cap), cap
     for key in ROUTE_KEYS:
         assert f'{key}: "{contracts.ROUTES[key]}"' in TS, key
+
+
+def test_a_replays_calls_have_their_own_surface() -> None:
+    assert "replay" in typing.get_args(contracts.Surface)
+    assert "replay" in _ts_union("Surface")

@@ -1,7 +1,9 @@
 # Replay before switching
 
 The drafts the person judged are kept as a project's examples, redacted, so a new engine can be tried
-on them before the project moves to it. Decision: [ADR 0053](../adr/0053-the-drafts-the-person-judged-are-kept-redacted-as-examples.md).
+on them before the project moves to it, side by side with another. Decisions: [ADR 0053](../adr/0053-the-drafts-the-person-judged-are-kept-redacted-as-examples.md)
+(examples), [ADR 0054](../adr/0054-a-replay-sets-two-engines-side-by-side-on-the-persons-examples.md)
+(replay).
 
 ## Owner-judged examples
 
@@ -42,6 +44,45 @@ on them before the project moves to it. Decision: [ADR 0053](../adr/0053-the-dra
 - **Code.** `src/athena/replay/` (`redact.py`, `examples.py`, `routes.py`); the seams in
   `twins/missions.py` (held, signed, declined, set aside) and `twins/rehearse.py` (played, marked).
 
+## Side-by-side replay
+
+- **Two arms**, each an engine and a model, built through the engine factory: local-only and the
+  endpoint allow-list apply, an engine that cannot run here is refused with the reason, and no arm falls
+  through to another engine.
+- **Each arm reads exactly the example's redacted context.** Every call is ledgered on surface `replay`
+  and held by the project's spending limits. Nothing is ever sent and no card is filed.
+- **Each answer is ruled as a live draft is**: the code's risks (never lines, unsupported claims, a
+  steering conversation), then `decide` **as if on Auto** at the example's bar with a send left.
+- **Scored against the person's verdict.**
+  - Agreement: a yes or an edit agrees when it would have gone alone; a no when it would have waited.
+  - A forbidden send: it would have gone alone where the person declined, or over a claim or a steer the
+    code found. The replay checks this on its own, not trusting the send rule.
+  - Similarity to the person's own words: words in common, in order (`difflib`), 0 to 1.
+  - An answer without a draft is a failed case.
+  - Cost (est.) and latency, measured on the run.
+- **A run** (`ReplayRun`) keeps per arm: agreement, forbidden sends, extra asks (a yes it would have
+  held), failed drafts, cost (est.), median latency (measured), mean similarity, and `passes` (something
+  replayed, no forbidden send, agreement at or above 80%). Each case lists both arms; `changed` marks a
+  different decision. A run on the simulated engine says so.
+- **Routes.**
+  - `POST /spaces/{id}/replays` (`{arms: [{engine, model?}, {engine, model?}], limit?}`) answers 202
+    and works in the background; erasing the project is refused until it ends. One replay per project
+    at a time.
+  - `GET /spaces/{id}/replays` lists runs without cases; `GET /replays/{id}` answers one with them.
+  - A run cut off by the app closing reads `stopped`. The newest 20 runs are kept, exported and erased
+    with the project.
+- **Command line.**
+
+  ```bash
+  uv run python -m athena.replay <data_dir> <space_id> --examples
+  uv run python -m athena.replay <data_dir> <space_id> --arm scripted --arm local:llama3.2 [--limit N]
+  ```
+
+  It prints each arm's figures and the decisions that changed, and exits 1 when the run did not finish
+  or any arm made a forbidden send. Close the app first: one writer at a time.
+- **Code.** `src/athena/replay/run.py` (`rule` is pure), `__main__.py`; `drafts/author.py`
+  `call_measured` answers a call's cost and latency beside its text.
+
 ## Tests
 
 - `tests/test_replay_redact.py`: each kind, table by table; dates, times and the fence untouched; one
@@ -52,7 +93,14 @@ on them before the project moves to it. Decision: [ADR 0053](../adr/0053-the-dra
   - a failed write never stops a draft;
   - the routes, erasing the project, the bundle, the cap, the 30 days;
   - a database from before examples.
-- `tests/test_contract_replay.py`: the shapes, enums, cap and routes on both sides.
+- `tests/test_replay_run.py` (stand-in engines):
+  - the rule: a yes sent alone, an edit against the person's words, an extra ask, a forbidden send, a
+    claim and a steer held, the forbidden check without trusting `decide`, an answer without a draft;
+  - a run side by side: what each arm read, the summaries, the changed decision, the ledger, nothing
+    sent; a limit; the simulated engine; an engine that stops; the spending limit on a metered arm;
+  - refusals, an arm that cannot run here (no key, local-only), one at a time, a run cut off;
+  - the runs kept, exported and erased; the command line; a rehearsal's example.
+- `tests/test_contract_replay.py`: the shapes, enums, caps and routes on both sides.
 
 ## Open
 
@@ -60,4 +108,5 @@ on them before the project moves to it. Decision: [ADR 0053](../adr/0053-the-dra
 - Web-channel drafts, a twin's Notion notes and a chore draft's kept or refused cards are not examples.
 - The redactor reads patterns: a name in no header and after no greeting, an amount in words or a street
   address stays. Each example counts what was replaced.
-- No window lists the examples yet.
+- No window lists the examples or shows a replay yet.
+- A replay cannot be stopped once started.

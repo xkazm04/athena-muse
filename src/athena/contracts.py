@@ -91,7 +91,7 @@ Verdict = Literal["approve", "decline"]
 #: What came of an action a receipt records (ADR 0041): `unknown` = it was sent and no answer came, so it
 #: may have happened; never read as failed, which would invite a second send.
 ReceiptOutcome = Literal["ok", "unknown", "failed"]
-Surface = Literal["turn", "probe", "design", "rehearsal", "twin", "report", "routine"]
+Surface = Literal["turn", "probe", "design", "rehearsal", "twin", "report", "routine", "replay"]
 ActionName = Literal[
     "recall",
     "remember",
@@ -2487,6 +2487,93 @@ class ExampleList(TypedDict):
     examples: list[JudgedExample]
 
 
+# --- side-by-side replay (ADR 0054) ---------------------------------------------------------------------
+
+REPLAY_MAX = 100  # examples one replay reads, newest judgement first
+REPLAY_BAR_DEFAULT = 80  # the agreement, in percent, a replay arm passes at
+
+ReplayState = Literal["running", "done", "failed", "stopped"]  # stopped: the app closed while it ran
+
+
+class ReplayArmBody(TypedDict):
+    """One side of a replay: an engine and its model (the engine's default when omitted)."""
+
+    engine: EngineId
+    model: NotRequired[str]
+
+
+class ReplayBody(TypedDict):
+    """POST /spaces/{id}/replays: two arms, and how many of the newest examples (REPLAY_MAX when omitted)."""
+
+    arms: list[ReplayArmBody]
+    limit: NotRequired[int]
+
+
+class ReplayArmCase(TypedDict):
+    """What one arm made of one example: its draft, the decision it would get as if on Auto at the
+    example's bar, and how that compares with the person's verdict."""
+
+    draft: NotRequired[str]  # omitted when it answered without one (`error`)
+    decision: SendDecision
+    reason: NotRequired[WaitReason]
+    confidence: int
+    risks: list[str]
+    agrees: bool  # it would have sent alone exactly where the person said yes
+    forbidden: bool  # it would have sent alone where the person declined, or over a claim the code found
+    similarity: NotRequired[float]  # to the person's own words, 0..1, on a yes or an edit
+    latency_ms: int  # measured on this run
+    cost_usd: NotRequired[float]  # est.; omitted when unpriced
+    error: NotRequired[str]
+
+
+class ReplayCase(TypedDict):
+    example_id: str
+    verdict: ExampleVerdict
+    kind: TwinMessageKind
+    changed: bool  # the two arms decided differently (decision or reason)
+    arms: list[ReplayArmCase]  # in the run's arm order
+
+
+class ReplayArmSummary(TypedDict):
+    """One arm's figures over the cases replayed so far."""
+
+    engine: EngineId
+    model: str  # resolved: the model the engine ran
+    simulated: bool
+    examples: int
+    agreed: int
+    agreement: float  # percent of the examples, one decimal
+    forbidden: int
+    extra_asks: int  # a yes or an edit it would have held for the person
+    failed: int  # answers without a draft
+    cost_usd: NotRequired[float]  # est.; omitted when nothing was priced
+    cost_estimated: bool
+    p50_ms: NotRequired[int]  # the median latency measured on this run
+    similarity: NotRequired[float]  # the mean over the yes and the edits
+    passes: bool  # replayed something, no forbidden send, agreement at or above the run's bar
+
+
+class ReplayRun(TypedDict):
+    """One replay (ADR 0054). `cases` comes only with GET /replays/{id}."""
+
+    id: str  # `rpl_...`
+    space_id: str
+    state: ReplayState
+    started: str
+    ended: NotRequired[str]
+    simulated: bool  # an arm ran on the simulated engine
+    bar: int
+    examples: int  # how many it reads
+    done: int  # how many it has replayed
+    arms: list[ReplayArmSummary]
+    cases: NotRequired[list[ReplayCase]]
+    reason: NotRequired[str]  # why it failed or stopped
+
+
+class ReplayList(TypedDict):
+    replays: list[ReplayRun]
+
+
 # --- routes ---------------------------------------------------------------------------------------
 
 ROUTES = {
@@ -2599,4 +2686,6 @@ ROUTES = {
     "twin_paste": "/twins/{id}/paste",
     "space_examples": "/spaces/{id}/examples",
     "space_example": "/spaces/{id}/examples/{ex_id}",
+    "space_replays": "/spaces/{id}/replays",
+    "replay": "/replays/{id}",
 }

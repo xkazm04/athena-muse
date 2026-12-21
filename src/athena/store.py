@@ -115,6 +115,10 @@ CREATE TABLE IF NOT EXISTS example_drafts (
   ref TEXT PRIMARY KEY, space_id TEXT NOT NULL, source TEXT NOT NULL, created TEXT NOT NULL,
   body TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS example_drafts_space ON example_drafts (space_id);
+CREATE TABLE IF NOT EXISTS replay_runs (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, state TEXT NOT NULL, started TEXT NOT NULL, ended TEXT,
+  body TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS replay_runs_space ON replay_runs (space_id, started);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.
@@ -150,9 +154,9 @@ AGENT_TABLES = ("agent_leases", "agent_notes")
 #: The action receipts of a project (ADR 0041): erased with the space, like its cards.
 AUDIT_TABLES = ("receipts",)
 
-#: A project's judged examples and the raw context of drafts still waiting for a judgement (ADR 0053):
-#: erased with the space.
-REPLAY_TABLES = ("examples", "example_drafts")
+#: A project's judged examples, the raw context of drafts still waiting for a judgement (ADR 0053) and
+#: its replays (ADR 0054): erased with the space.
+REPLAY_TABLES = ("examples", "example_drafts", "replay_runs")
 
 #: Every table a twin keeps, each with `space_id`: erasing a space empties them (spaces.erase).
 TWIN_TABLES = (

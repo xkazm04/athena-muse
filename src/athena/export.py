@@ -78,6 +78,7 @@ TABLES: dict[str, dict[str, str]] = {
     "ledger": {},
     "receipts": {},  # what was done for the person (ADR 0041): targets and summaries, never a body
     "examples": {},  # the drafts the person judged (ADR 0053), redacted
+    "replay_runs": {},  # replays of those examples on two engines (ADR 0054): redacted drafts and figures
 }
 
 #: Tables kept out on purpose, and why.
