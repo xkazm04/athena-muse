@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from athena.senses.contract import Box, Media
-from athena.senses.normalise import is_money_field, iso_date, money
+from athena.senses.normalise import currency_of_field, iso_date, money
 
 WIDTH, HEIGHT = 860, 1100
 LEFT, RIGHT = 90, 774
@@ -58,11 +58,13 @@ def label(name: str) -> str:
 
 
 def printed(name: str, value: Any) -> str:
-    """How a value is printed on paper: money with `$` and commas, a date written out."""
-    if is_money_field(name):
-        amount = money(value)
+    """How a value is printed on paper: money with `$` and commas (a `_usd` field; any other currency
+    with its code after), a date written out."""
+    currency = currency_of_field(name)
+    if currency is not None:
+        amount = money(value, currency)
         if amount is not None:
-            return f"${amount:,.2f}"
+            return f"${amount:,.2f}" if currency == "USD" else f"{amount:,.2f} {currency}"
     day = iso_date(value) if isinstance(value, str) and len(value) == 10 else None
     if day is not None:
         y, m, d = (int(p) for p in day.split("-"))

@@ -116,6 +116,8 @@ class ClaudeApiEngine:
     id: EngineId = "claude_api"
     simulated = False
     cost_estimated = True
+    #: The most one reply may run to, sent with every call: what a spend estimate reserves (ADR 0043).
+    max_tokens = MAX_TOKENS
 
     def __init__(
         self,
@@ -169,7 +171,7 @@ class ClaudeApiEngine:
     def request(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> dict[str, Any]:
         """The Messages API body for these Chat Completions messages and tools."""
         system, turns = self._translate(messages)
-        body: dict[str, Any] = {"model": self.model, "max_tokens": MAX_TOKENS, "messages": turns}
+        body: dict[str, Any] = {"model": self.model, "max_tokens": self.max_tokens, "messages": turns}
         if system:
             body["system"] = system
         if tools:

@@ -38,6 +38,7 @@ from athena.contracts import (
     ConnectState,
 )
 from athena.errors import ApiError
+from athena.receipts import Receipts
 
 KINDS: tuple[ConnectorKind, ...] = typing.get_args(ConnectorKind)
 SECRET_MAX = 512  # a pasted key, a client id or a client secret
@@ -76,6 +77,12 @@ class Connectors:
 
     def service(self, kind: ConnectorKind) -> Service:
         return self.services[kind]
+
+    def keep_receipts(self, receipts: Receipts) -> None:
+        """Every write through these services keeps its receipt here when no choke point said who is
+        acting (ADR 0041)."""
+        for service in self.services.values():
+            service.witness = receipts
 
     def close(self) -> None:
         self.vault.close()

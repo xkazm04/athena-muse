@@ -1,0 +1,79 @@
+# Records - what a project keeps, and how the windows hear of it
+
+Built across business Phases 1 and 2 ([ADR 0018](../adr/0018-projects-keep-records-and-her-report-is-composed-from-a-closed-kit.md)); the design is in [concepts/business-channel](../concepts/business-channel/README.md). This page holds what was added after.
+
+## The windows hear when records change
+
+- **What it does.** Every revision appended to a project's records publishes one `records_changed` event: `space_id`, the `kinds` written, and how many `revisions`. A put that appends nothing (the same body) publishes nothing.
+- **Batches.** A routine's run is one batch. However many records it keeps, it publishes once per project when the run ends, even when the run stops on an error, because what it appended stays. A batch inside a batch joins the outer one.
+- **The desktop.** The open project's report reads itself again on `records_changed` for that project, as it does on `report`. Its figures are computed on read.
+- **Code.** `Records.batch()` and `_appended` in `src/athena/records/store.py`. The routine host opens the batch. The event type is in `AppEventType` and `AppEvent` (`kinds`, `revisions`) on both sides of the wire.
+- **Tests.** `tests/test_records_events.py` covers:
+  - one event per put, and none for an unchanged put;
+  - a verdict;
+  - a batch across two projects, and a nested batch;
+  - a batch that raises;
+  - a routine's run that keeps three and publishes once.
+
+  The desktop's `main/report/report.test.tsx` checks that the open report follows the event and that another project's event changes nothing.
+
+## Records carry their origin and their units
+
+Decision: [ADR 0042](../adr/0042-records-carry-their-origin-and-their-units.md).
+
+- **Origin.** Every new revision says where its facts came from: `origin: {kind, ref}`. The kind is connector, app, site, file, person or model. The ref is the source's identity: a site's origin, a connector's or app's id, a file's id.
+  - A routine names the site it last read.
+  - The person and Athena in conversation are `person` and `model`.
+  - Revisions from before origins have none, and read back unchanged.
+- **One source per record.** A record whose latest named source is one site cannot be revised by another site with different facts. That put is refused in plain words. The same facts from a second source append nothing. The person and the model may always revise.
+- **No stale evidence.** A thread older than the one kept (`last_at`) is refused, except from the person.
+- **Money.**
+  - An agreement's `fee` is `{amount, currency}`, read from `{amount, currency}` or from text like `€50`, `1 200 GBP` or `US$ 40`.
+  - `$` alone, or a bare number, is refused ("could be any of USD, CAD, ...; say which currency").
+  - The senses' normaliser reads money in its field's currency (`..._usd`, `..._eur`) and never assumes dollars without one.
+- **Units.** A stat may name its `unit` (count, percent, seconds, minutes, hours, days, bytes, or a currency code). Money text as a stat's value brings its currency as the unit.
+- **The report adds one unit only.** A sum or series over two units, or over money beside unit-less figures, has no value. A value names its unit (`BlockValue.unit`).
+- **Code.**
+  - `src/athena/money.py`.
+  - `records/kinds.py` (`_money`, `_unit`, `AS_OF`).
+  - `records/store.py` (`origin_for`, `_admit`).
+  - `report/compute.py` (`figure`, `one_unit`).
+  - `senses/normalise.py`.
+  - `routines/context.py` (`source`).
+- **Tests.**
+  - `tests/test_records_origin.py`: origins, two sources, stale evidence, money accepted and refused, units, the report's one-unit rule, and an older database read back.
+  - `tests/test_routines_context.py`: a routine's origin is the site it read.
+  - `tests/test_senses_rules.py`: money in its field's currency.
+
+## Requests and promises
+
+Two kinds any project may keep, beside the music catalog:
+
+- **`request`**: someone asked for something. It holds `asked_by`, `what`, `received_at`, `status` (open, done or declined), and optionally `due`, `thread_key` and `note`.
+- **`commitment`**: someone promised something. It holds `promised_by`, `promised_to`, `what`, `made_at`, `status` (open, kept or released), `source` (where it was promised), and optionally `due` and `note`.
+
+Keys and writing:
+
+- Both are keyed like a conversation: by the short name the writer gives (`key`), else by who asked or promised and when (`<asked_by>@<received_at>`, `<promised_by>@<made_at>`). A status change is a new revision of the same key.
+- Athena in conversation files a card for either kind; the person's signature keeps it.
+
+**Overdue is computed, never kept.**
+
+- `report/compute.py` has three pure functions of a body and a time passed in: `overdue`, `days_overdue` and `due_by`.
+  - One is overdue while its status is `open` and its due time has passed.
+  - A due date without a time is due by the end of that day in UTC.
+  - `days_overdue` counts whole days past due, starting at 0.
+- `computed()` gives them to the report as read-time fields (the kind catalog's `computed`):
+  - a block may filter on `{"overdue": true}`;
+  - a block may add `days_overdue`, in days (`BlockValue.unit` is `days`);
+  - a list cannot show them, and they never enter a body.
+- `value(..., now)` takes the time. Without one it reads `clock.now()`.
+- The default layout of a project keeping either kind counts those overdue ("Requests overdue", "Promises overdue") beside the plain count.
+
+**Tests:** `tests/test_records_requests.py` covers the rule at the edges, the keys, the refusals, a signed promise, the report's counts and days at two times, the validator's rules for computed fields, and the default layout.
+
+## Open
+
+- The desktop shows neither origin nor unit yet. No block draws a currency from `BlockValue.unit`.
+- A due date alone is read in UTC, not in the person's time zone.
+- No routine finds requests or promises yet: the inbox could file them as cards.

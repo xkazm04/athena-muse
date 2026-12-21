@@ -77,6 +77,7 @@ class RunContext:
     extra: dict[str, Any] = field(default_factory=dict)  # the host's own bookkeeping
     engine_of: Callable[[], Engine] | None = None  # the host's engine provider; built on first use
     unpriced: int = 0  # calls the engine gave no price for
+    source: str = ""  # the site origin it last read: what it keeps next came from there (ADR 0042)
 
     # --- the engine and the ceiling -----------------------------------------------------------------
 
@@ -147,6 +148,7 @@ class RunContext:
         origin = sites.origin_of(url)
         if not origin:
             raise Partial(f"{url[:120]} is not a web address, so it was not read.")
+        self.source = origin
         host = sites.host_of(origin)
         if not daemon.relay.connected():
             raise Skip("no_browser", "Her browser is not open.")
@@ -232,13 +234,23 @@ class RunContext:
         return found
 
     def put(self, kind: RecordKind, body: dict[str, Any], key: str | None = None) -> RecordItem | None:
-        """Keep a record through the records' own door (records.actions), by the routine: finds at
-        once with the person's track fields kept; any other kind files a card (counted in `cards`).
+        """Keep a record through the records' own door (records.actions), by the routine, from the site
+        it last read: finds at once with the person's track fields kept; any other kind files a card
+        (counted in `cards`).
         Answers the record, or None when it was refused or filed. Counts `kept` when a revision was
         appended."""
         from athena.records.actions import ROUTINE_FINDS, put_as
 
-        done = put_as(self.daemon, self.space_id, kind, body, key=key, by="routine", finds=ROUTINE_FINDS)
+        done = put_as(
+            self.daemon,
+            self.space_id,
+            kind,
+            body,
+            key=key,
+            by="routine",
+            finds=ROUTINE_FINDS,
+            origin={"kind": "site", "ref": self.source},
+        )
         if done.card is not None:
             self.cards += 1
             return None
@@ -281,46 +293,53 @@ def call(
     daemon: Daemon, engine: Engine, space_id: str, messages: list[dict[str, Any]]
 ) -> tuple[str, float | None]:
     """One model call with no tools, ledgered on surface `routine`: (its text, its cost or None when the
-    engine gives no price). Raises EngineError (after ledgering it) when the call fails. The drafts'
-    `call_model`, answering the cost too."""
+    engine gives no price). Raises EngineError (after ledgering it) when the call fails, and
+    CeilingReached before calling when the project's spending limits refuse it (ADR 0043: each call
+    is a turn of its own). The drafts' `call_model`, answering the cost too."""
     from athena.engine import EngineError, TextDelta, Usage
     from athena.engine.prices import estimate
+    from athena.spend import SpendRefused
 
     started = time.monotonic()
     parts: list[str] = []
     usage: Usage | None = None
     try:
-        for chunk in engine.complete(messages, []):
-            if isinstance(chunk, TextDelta):
-                parts.append(chunk.text)
-            elif isinstance(chunk, Usage):
-                usage = chunk
-    except EngineError as e:
-        daemon.ledger.record(
-            surface="routine",
-            space_id=space_id,
-            engine=engine.id,
-            model=engine.model,
-            latency_ms=int((time.monotonic() - started) * 1000),
-            ok=False,
-            error=e.reason,
-        )
-        raise
-    cost = None
-    if usage is not None:
-        cost = usage.cost_usd
-        if cost is None and engine.cost_estimated:
-            cost = estimate(engine.model, usage.input_tokens, usage.output_tokens)
-    daemon.ledger.record(
-        surface="routine",
-        space_id=space_id,
-        engine=engine.id,
-        model=engine.model,
-        latency_ms=int((time.monotonic() - started) * 1000),
-        ok=True,
-        input_tokens=usage.input_tokens if usage else None,
-        output_tokens=usage.output_tokens if usage else None,
-        cost_usd=cost,
-        cost_estimated=engine.cost_estimated,
-    )
+        with daemon.spend.held(engine, space_id, messages, []) as hold:
+            try:
+                for chunk in engine.complete(messages, []):
+                    if isinstance(chunk, TextDelta):
+                        parts.append(chunk.text)
+                    elif isinstance(chunk, Usage):
+                        usage = chunk
+            except EngineError as e:
+                daemon.ledger.record(
+                    surface="routine",
+                    space_id=space_id,
+                    engine=engine.id,
+                    model=engine.model,
+                    latency_ms=int((time.monotonic() - started) * 1000),
+                    ok=False,
+                    error=e.reason,
+                )
+                raise
+            cost = None
+            if usage is not None:
+                cost = usage.cost_usd
+                if cost is None and engine.cost_estimated:
+                    cost = estimate(engine.model, usage.input_tokens, usage.output_tokens)
+            daemon.ledger.record(
+                surface="routine",
+                space_id=space_id,
+                engine=engine.id,
+                model=engine.model,
+                latency_ms=int((time.monotonic() - started) * 1000),
+                ok=True,
+                input_tokens=usage.input_tokens if usage else None,
+                output_tokens=usage.output_tokens if usage else None,
+                cost_usd=cost,
+                cost_estimated=engine.cost_estimated,
+            )
+            hold.ok, hold.cost_usd = True, cost
+    except SpendRefused as e:
+        raise CeilingReached(e.reason) from None
     return "".join(parts), cost

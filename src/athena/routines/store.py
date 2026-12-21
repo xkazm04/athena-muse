@@ -1,9 +1,12 @@
 """The routines and routine_runs tables (business Phase 2), and the host's in-process claims.
 
-A routine's `last_run` and `next_at` are computed on read. History is keyed on completions: the next
-run is due a cadence after the last run that did its work (ran, partial or failed), never after a skip
-and never after an in-progress marker (a run is written once, when it ends). Each routine keeps its
-newest RUNS_KEPT runs; older ones are pruned on write. Both tables are erased with the space.
+A routine's `last_run`, `last_success` and `next_at` are computed on read. History is keyed on
+completions: the next run is due a cadence after the last run that did its work (ran, partial or
+failed), never after a skip and never after an in-progress marker (a run is written once, when it
+ends). `last_success` is the newest run whose outcome is `ran` (a partial, a skip or a failure is not
+a success), so a routine failing quietly shows how long ago it last worked. Each routine keeps its
+newest RUNS_KEPT runs, and its newest success however old; older ones are pruned on write. Both tables
+are erased with the space.
 """
 
 from __future__ import annotations
@@ -45,6 +48,7 @@ NEEDS: dict[RoutineKind, tuple[RecordKind, ...]] = {
 }
 #: Outcomes that are a completion: the cadence counts from them.
 COMPLETED = ("ran", "partial", "failed")
+SUCCESS = "ran"  # the outcome of a run that did all it set out to
 TWIN_POLL_ENV = "ATHENA_TWIN_POLL"
 
 
@@ -121,6 +125,9 @@ class Routines:
         last = self.last(r["id"])
         if last is not None:
             out["last_run"] = last
+        success = last if last is not None and last["outcome"] == SUCCESS else self.last_success(r["id"])
+        if success is not None:
+            out["last_success"] = success
         if out["state"] == "on":
             out["next_at"] = _iso(self.due_at(r["id"], int(r["cadence_s"]), r["created"]))
         return out
@@ -152,6 +159,15 @@ class Routines:
         rows = self._store.query(
             "SELECT body FROM routine_runs WHERE routine_id = ? ORDER BY started DESC, rowid DESC LIMIT 1",
             (routine_id,),
+        )
+        return _run(rows[0]) if rows else None
+
+    def last_success(self, routine_id: str) -> RoutineRun | None:
+        """The newest run that ran whole (outcome `ran`), or None when none did."""
+        rows = self._store.query(
+            "SELECT body FROM routine_runs WHERE routine_id = ? AND outcome = ? "
+            "ORDER BY started DESC, rowid DESC LIMIT 1",
+            (routine_id, SUCCESS),
         )
         return _run(rows[0]) if rows else None
 
@@ -218,8 +234,8 @@ class Routines:
         return after
 
     def write_run(self, run: RoutineRun) -> bool:
-        """Appends a finished run and prunes the routine's oldest past RUNS_KEPT. False when the routine
-        is gone (its space was erased while it ran): nothing is written."""
+        """Appends a finished run and prunes the routine's oldest past RUNS_KEPT, never its newest
+        success. False when the routine is gone (its space was erased while it ran): nothing is written."""
         with self._store.tx() as db:
             found = db.execute("SELECT space_id FROM routines WHERE id = ?", (run["routine_id"],)).fetchone()
             if found is None:
@@ -237,10 +253,14 @@ class Routines:
                     json.dumps(run, ensure_ascii=False),
                 ),
             )
+            rid = run["routine_id"]
             db.execute(
-                "DELETE FROM routine_runs WHERE routine_id = ? AND id NOT IN (SELECT id FROM routine_runs "
-                "WHERE routine_id = ? ORDER BY started DESC, rowid DESC LIMIT ?)",
-                (run["routine_id"], run["routine_id"], RUNS_KEPT),
+                "DELETE FROM routine_runs WHERE routine_id = ? AND id NOT IN ("
+                "SELECT id FROM (SELECT id FROM routine_runs WHERE routine_id = ? "
+                "ORDER BY started DESC, rowid DESC LIMIT ?) "
+                "UNION SELECT id FROM (SELECT id FROM routine_runs WHERE routine_id = ? AND outcome = ? "
+                "ORDER BY started DESC, rowid DESC LIMIT 1))",
+                (rid, rid, RUNS_KEPT, rid, SUCCESS),
             )
         return True
 

@@ -3,6 +3,21 @@
 A put validates the body under its kind, computes the key, and appends revision rev+1 of that key
 (1 for a new key). A body equal to the latest one appends nothing. Nothing here edits or deletes a
 row, except erasing a whole project.
+
+Every revision carries its origin (ADR 0042): the kind of source and its identity (a connector, an
+app, a site's origin, a file), given by the writer or, when it names none, the person's or the model's
+by who wrote it. Two rules keep one record one fact:
+
+- **One named source per record.** A revision from a named source (connector, app, site, file) that
+  differs from the latest one is refused when the record's last named source was another one: the
+  same id from two sources is a collision to look at, never a silent new revision. The person and the
+  model may revise any record; a body that agrees with the latest appends nothing and is no conflict.
+- **No stale evidence.** A kind with an as-of field (a thread's `last_at`) refuses a revision older
+  than the latest, except from the person.
+
+Every appended revision is told to the windows as `records_changed` (`space_id`, the `kinds` written,
+how many `revisions`): at once for a single put, once per project at the end of a batch (`batch()`,
+around a routine's run) however many it appended. A put that appends nothing tells nothing.
 """
 
 from __future__ import annotations
@@ -10,7 +25,11 @@ from __future__ import annotations
 import json
 import logging
 import sqlite3
-from collections.abc import Callable
+import typing
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from datetime import UTC, datetime
 from typing import Any
 
 from athena.clock import mint, now_iso
@@ -18,26 +37,73 @@ from athena.contracts import (
     RECORDS_PAGE_MAX,
     KindsBody,
     MayRender,
+    OriginKind,
     RecordBy,
     RecordItem,
     RecordKind,
+    RecordOrigin,
     TrackVerdict,
     TrackVerdictBody,
 )
 from athena.errors import ApiError
 from athena.events import Events
-from athena.records.kinds import KINDS, check_kind, key_of, no_such_kind, normalise_ref, validate
+from athena.records.kinds import (
+    AS_OF,
+    KINDS,
+    NAMED_KEY,
+    check_kind,
+    key_of,
+    no_such_kind,
+    normalise_ref,
+    validate,
+)
 from athena.store import Store
 
 log = logging.getLogger(__name__)
 
+#: The batch open on this call, if any: the Records it belongs to and, per project, how many revisions
+#: of each kind were appended inside it.
+_BATCH: ContextVar[tuple[Records, dict[str, dict[RecordKind, int]]] | None] = ContextVar(
+    "athena_records_batch", default=None
+)
+
 RECORD_PREFIX = "rec_"
 _BY: tuple[RecordBy, ...] = ("person", "athena", "routine", "daemon")
+#: The sources that report facts, as against the person and the model who decide or write them.
+NAMED: frozenset[OriginKind] = frozenset({"connector", "app", "site", "file"})
+#: The origin a revision has when its writer names none: what each writer is.
+DEFAULT_ORIGIN: dict[RecordBy, OriginKind] = {"person": "person", "athena": "model", "routine": "site"}
+ORIGIN_REF_MAX = 300
+
+
+def origin_for(by: RecordBy, origin: RecordOrigin | None) -> RecordOrigin:
+    """The revision's origin: the one given, checked, or the writer's own. The daemon names its source."""
+    if origin is None:
+        if by not in DEFAULT_ORIGIN:
+            raise ApiError("bad_request", "a record the daemon writes names where it came from")
+        return {"kind": DEFAULT_ORIGIN[by], "ref": ""}
+    kinds: tuple[OriginKind, ...] = typing.get_args(OriginKind)
+    if not isinstance(origin, dict) or origin.get("kind") not in kinds:
+        raise ApiError("bad_request", f"a record's origin is one of {', '.join(kinds)}")
+    ref = origin.get("ref", "")
+    if not isinstance(ref, str) or len(ref) > ORIGIN_REF_MAX:
+        raise ApiError(
+            "bad_request", f"a record's origin names its source in at most {ORIGIN_REF_MAX} characters"
+        )
+    return {"kind": origin["kind"], "ref": ref.strip()}
+
+
+def _said(origin: RecordOrigin) -> str:
+    """An origin in the person's words."""
+    words = {"connector": "the connected account", "app": "the app", "site": "the site", "file": "the file"}
+    return f"{words.get(origin['kind'], origin['kind'])} {origin['ref']}".strip()
+
+
 _VERDICTS: tuple[TrackVerdict, ...] = ("keep", "pass", "later")
 
 
 def _item(r: sqlite3.Row) -> RecordItem:
-    return {
+    out: RecordItem = {
         "id": r["id"],
         "space_id": r["space_id"],
         "kind": r["kind"],
@@ -47,6 +113,9 @@ def _item(r: sqlite3.Row) -> RecordItem:
         "by": r["by"],
         "created": r["created"],
     }
+    if r["origin_kind"] is not None:  # a revision written before origins were kept has none
+        out["origin"] = {"kind": r["origin_kind"], "ref": r["origin_ref"] or ""}
+    return out
 
 
 class Records:
@@ -56,6 +125,45 @@ class Records:
         #: Called after a put changes how many keys a kind has: (space_id, kind, before, after). The
         #: report's shape trigger hangs here (set by athena.report.routes); a verdict never changes a count.
         self.on_change: Callable[[str, RecordKind, int, int], None] | None = None
+
+    # --- telling the windows -------------------------------------------------------------------------
+
+    @contextmanager
+    def batch(self) -> Iterator[None]:
+        """Every revision appended inside tells the windows once per project when the block ends, raise
+        or not (what was appended stays appended). A batch inside a batch joins the outer one."""
+        open_now = _BATCH.get()
+        if open_now is not None and open_now[0] is self:
+            yield
+            return
+        pending: dict[str, dict[RecordKind, int]] = {}
+        token = _BATCH.set((self, pending))
+        try:
+            yield
+        finally:
+            _BATCH.reset(token)
+            for space_id, kinds in pending.items():
+                self._publish(space_id, kinds)
+
+    def _appended(self, space_id: str, kind: RecordKind) -> None:
+        open_now = _BATCH.get()
+        if open_now is not None and open_now[0] is self:
+            kinds = open_now[1].setdefault(space_id, {})
+            kinds[kind] = kinds.get(kind, 0) + 1
+            return
+        self._publish(space_id, {kind: 1})
+
+    def _publish(self, space_id: str, kinds: dict[RecordKind, int]) -> None:
+        if self._events is None or not kinds:
+            return
+        self._events.publish(
+            {
+                "type": "records_changed",
+                "space_id": space_id,
+                "kinds": sorted(kinds),
+                "revisions": sum(kinds.values()),
+            }
+        )
 
     # --- writing ------------------------------------------------------------------------------------
 
@@ -70,12 +178,12 @@ class Records:
 
     def prepare(self, space_id: str, kind: RecordKind, body: dict[str, Any]) -> tuple[str, dict[str, Any]]:
         """(key, cleaned body), or ApiError in plain words: the kind's validator, its key rule, and
-        that every file id it names is one of this project's files. A thread's key comes in
-        `body["key"]`."""
+        that every file id it names is one of this project's files. A NAMED_KEY kind's key (a
+        thread's, a request's, a promise's) comes in `body["key"]`."""
         self._space(space_id)
         kind = check_kind(kind)
         cleaned = validate(kind, body)
-        given = body.get("key") if kind == "thread" and isinstance(body, dict) else None
+        given = body.get("key") if kind in NAMED_KEY and isinstance(body, dict) else None
         key = key_of(kind, {**cleaned, "key": given} if given is not None else cleaned)
         for field in ("file_id", "output_file_id"):
             file_id = cleaned.get(field)
@@ -85,16 +193,31 @@ class Records:
                 )
         return key, cleaned
 
-    def put(self, space_id: str, kind: RecordKind, body: dict[str, Any], by: RecordBy) -> RecordItem:
-        """Validate, then append a revision (rev+1 of its key, or 1). An unchanged body appends nothing
-        and answers the latest revision."""
+    def put(
+        self,
+        space_id: str,
+        kind: RecordKind,
+        body: dict[str, Any],
+        by: RecordBy,
+        origin: RecordOrigin | None = None,
+    ) -> RecordItem:
+        """Validate, then append a revision (rev+1 of its key, or 1) with its origin (`origin_for`). An
+        unchanged body appends nothing and answers the latest revision. A second named source, or
+        stale evidence, is refused in plain words (see the module's rules)."""
         if by not in _BY:
             raise ApiError("bad_request", f"by must be one of {', '.join(_BY)}")
+        source = origin_for(by, origin)
         key, cleaned = self.prepare(space_id, kind, body)
-        return self._append(space_id, kind, key, cleaned, by)
+        return self._append(space_id, kind, key, cleaned, by, source)
 
     def _append(
-        self, space_id: str, kind: RecordKind, key: str, body: dict[str, Any], by: RecordBy
+        self,
+        space_id: str,
+        kind: RecordKind,
+        key: str,
+        body: dict[str, Any],
+        by: RecordBy,
+        origin: RecordOrigin,
     ) -> RecordItem:
         record_id = mint(RECORD_PREFIX)
         with self._store.tx() as db:
@@ -104,10 +227,12 @@ class Records:
             ).fetchone()
             if latest is not None and json.loads(latest["body"]) == body:
                 return _item(latest)
+            if latest is not None:
+                self._admit(db, space_id, kind, key, body, json.loads(latest["body"]), origin)
             before = self._count(db, space_id, kind)
             db.execute(
-                "INSERT INTO records(id, space_id, kind, key, rev, body, by, created) "
-                "VALUES (?,?,?,?,?,?,?,?)",
+                "INSERT INTO records(id, space_id, kind, key, rev, body, by, created, origin_kind,"
+                " origin_ref) VALUES (?,?,?,?,?,?,?,?,?,?)",
                 (
                     record_id,
                     space_id,
@@ -117,15 +242,59 @@ class Records:
                     json.dumps(body, ensure_ascii=False, sort_keys=True),
                     by,
                     now_iso(),
+                    origin["kind"],
+                    origin["ref"],
                 ),
             )
             after = self._count(db, space_id, kind)
+        self._appended(space_id, kind)
         if after != before and self.on_change is not None:
             try:
                 self.on_change(space_id, kind, before, after)
             except Exception:  # the report's trigger never fails a put
                 log.exception("records.on_change failed for %s %s", space_id, kind)
         return self.get(record_id)
+
+    @staticmethod
+    def _admit(
+        db: sqlite3.Connection,
+        space_id: str,
+        kind: RecordKind,
+        key: str,
+        body: dict[str, Any],
+        latest: dict[str, Any],
+        origin: RecordOrigin,
+    ) -> None:
+        """Refuses a revision from a second named source, or with older evidence than the latest
+        (ADR 0042). The person's own revisions are never refused here."""
+        if origin["kind"] == "person":
+            return
+        if origin["kind"] in NAMED and origin["ref"]:
+            named = tuple(NAMED)
+            prior = db.execute(
+                "SELECT origin_kind, origin_ref FROM records WHERE space_id = ? AND kind = ? AND key = ?"
+                f" AND origin_kind IN ({','.join('?' * len(named))}) AND COALESCE(origin_ref, '') != ''"
+                " ORDER BY rev DESC LIMIT 1",
+                (space_id, kind, key, *named),
+            ).fetchone()
+            if prior is not None and (prior["origin_kind"], prior["origin_ref"]) != (
+                origin["kind"],
+                origin["ref"],
+            ):
+                was: RecordOrigin = {"kind": prior["origin_kind"], "ref": prior["origin_ref"]}
+                raise ApiError(
+                    "bad_request",
+                    f"this {kind} ({key[:80]}) came from {_said(was)}, and {_said(origin)} says otherwise; "
+                    "two sources do not revise one record, so nothing changed",
+                )
+        field = AS_OF.get(kind)
+        if field is not None:
+            new, kept = body.get(field), latest.get(field)
+            if isinstance(new, str) and isinstance(kept, str) and _instant(new) < _instant(kept):
+                raise ApiError(
+                    "bad_request",
+                    f"this {kind} is older ({field} {new}) than the one kept ({kept}), so nothing changed",
+                )
 
     def verdict(self, record_id: str, body: TrackVerdictBody) -> RecordItem:
         """A track's verdict, as a new revision written by the person."""
@@ -140,7 +309,9 @@ class Records:
             if field in body:
                 merged[field] = body[field]
         cleaned = validate("track", merged)
-        return self._append(record["space_id"], "track", record["key"], cleaned, "person")
+        return self._append(
+            record["space_id"], "track", record["key"], cleaned, "person", origin_for("person", None)
+        )
 
     # --- reading ------------------------------------------------------------------------------------
 
@@ -226,6 +397,12 @@ class Records:
     def erase(self, space_id: str) -> int:
         """Removes every record of the project; answers how many rows went (spaces.erase does this too)."""
         return self._store.run("DELETE FROM records WHERE space_id = ?", (space_id,))
+
+
+def _instant(text: str) -> datetime:
+    """An ISO time as an instant to compare; one without a zone is read as UTC."""
+    when = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    return when if when.tzinfo is not None else when.replace(tzinfo=UTC)
 
 
 def may_render(records: Records, space_id: str, track_key: str) -> MayRender:

@@ -61,8 +61,9 @@ def run(ctx: RunContext) -> None:
         ctx.check_ceiling()
         mark = ctx.ledger_mark()
         try:
-            if missions.run(daemon, engine, twin_id, mission_id):
-                changed += 1
+            with daemon.receipts.acting("twin", ctx.space_id):  # its sends keep receipts (ADR 0041)
+                if missions.run(daemon, engine, twin_id, mission_id):
+                    changed += 1
         except Exception as e:  # one mission never stops the others
             log.warning("mission %s was not worked this time (%s)", mission_id, type(e).__name__)
         finally:

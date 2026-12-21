@@ -56,6 +56,12 @@ export const MEMORY_UNDO_S = 86400;
 export const EPISODE_DAYS_MAX = 3650;
 /** The shape of a bundle `GET /export` answers (export.md). */
 export const EXPORT_SCHEMA = 1;
+/** The largest limit a project may set, in US dollars. */
+export const SPEND_CAP_MAX = 10_000;
+/** The shape of an action receipt (ADR 0041); a new shape is a new version. */
+export const RECEIPT_VERSION = 1;
+export const RECEIPTS_PAGE_DEFAULT = 50;
+export const RECEIPTS_PAGE_MAX = 200;
 
 export type ErrorWord =
   | "bad_request"
@@ -78,6 +84,9 @@ export type Role = "person" | "athena";
 export type ActionClass = "auto" | "gated";
 export type CardState = "waiting" | "approved" | "declined";
 export type Verdict = "approve" | "decline";
+/** What came of an action a receipt records (ADR 0041): `unknown` = it was sent and no answer came, so it
+ *  may have happened; never read as failed, which would invite a second send. */
+export type ReceiptOutcome = "ok" | "unknown" | "failed";
 export type Surface = "turn" | "probe" | "design" | "rehearsal" | "twin" | "report" | "routine";
 export type ActionName =
   | "recall"
@@ -132,7 +141,8 @@ export type AppEventType =
   | "report"
   | "routine"
   | "draft_job"
-  | "app";
+  | "app"
+  | "records_changed";
 /** Her browser's answer when a hand did not run (ADR 0013). */
 export type HandReason = "no_browser" | "no_tab" | "moved" | "refused" | "timeout" | "failed" | "unknown_ref";
 export type WheelState = "back" | "closed" | "timeout";
@@ -144,9 +154,27 @@ export type AccessState = "open" | "signed_in" | "skipped";
 export type AccessAct = "sign_in" | "check" | "skip" | "use_moved";
 
 // Records and the report (business Phase 1). Kinds are a catalog in code; a project picks from it.
-export type RecordKind = "creator" | "track" | "thread" | "agreement" | "file" | "render" | "release" | "stat";
+export type RecordKind =
+  | "creator"
+  | "track"
+  | "thread"
+  | "agreement"
+  | "file"
+  | "render"
+  | "release"
+  | "stat"
+  | "request"
+  | "commitment";
 /** Who wrote a revision. */
 export type RecordBy = "person" | "athena" | "routine" | "daemon";
+/** Where a request stands: waiting on someone, answered, or turned down. */
+export type RequestStatus = "open" | "done" | "declined";
+/** Where a promise stands: still owed, kept, or released by the one it was made to. */
+export type CommitmentStatus = "open" | "kept" | "released";
+/** Where a revision's facts came from (ADR 0042). */
+export type OriginKind = "connector" | "app" | "site" | "file" | "person" | "model";
+/** What a quantity counts when it is not money (a money quantity's unit is its ISO 4217 code). */
+export type QuantityUnit = "count" | "percent" | "seconds" | "minutes" | "hours" | "days" | "bytes";
 export type TrackVerdict = "keep" | "pass" | "later";
 export type AgreementState = "proposed" | "agreed" | "declined";
 /** The creator's Suno plan: a free-plan song cannot be licensed for commercial use. */
@@ -1053,6 +1081,64 @@ export interface LedgerPage {
   rows: LedgerRow[];
   totals: LedgerTotals;
 }
+/** A project's spending limits (ADR 0043), US dollars at list prices (est.); an absent one is no limit. */
+export interface SpendCaps {
+  /** A calendar month (UTC). */
+  month_usd?: number;
+  /** One turn of hers. */
+  turn_usd?: number;
+}
+/** POST /spaces/{id}/spend: null clears a limit, an omitted one is kept. */
+export interface SpendCapsBody {
+  month_usd?: number | null;
+  turn_usd?: number | null;
+}
+/** GET /spaces/{id}/spend: a project's limits and this month's spend against them (est.). */
+export interface SpendView {
+  space_id: string;
+  /** YYYY-MM, UTC. */
+  month: string;
+  /** Metered calls this month, at list prices. */
+  spent_usd: number;
+  /** The estimates of calls running now. */
+  held_usd: number;
+  /** Always true: every figure is an estimate. */
+  cost_estimated: boolean;
+  caps: SpendCaps;
+}
+
+/**
+ * One action run on the person's behalf (ADR 0041), written once when it ran or failed to. `actor` is
+ * `person` (a signed card), `twin`, `routine`, `athena` or `agent:<label>`. `target` and `summary` never
+ * hold a message body. `key` is the idempotency key: the caller's, else the card's id, else minted.
+ */
+export interface Receipt {
+  /** `rcp_...` */
+  id: string;
+  /** RECEIPT_VERSION when it was written. */
+  version: number;
+  space_id: string;
+  at: string;
+  actor: string;
+  /** A catalog action, or `<connector>.<tool>` for a write through a connected account. */
+  action: string;
+  target: string;
+  summary: string;
+  key: string;
+  outcome: ReceiptOutcome;
+  /** Plain words: why it failed, what it could not hear, or what it said. */
+  reason?: string;
+  /** The signed card, or an agent's signed limits. */
+  card_id?: string;
+  /** The outside agent's lease (kept after it ends, so this resolves). */
+  lease_id?: string;
+}
+
+/** Newest first; `next` is the cursor for the following page (send it as `before`), omitted on the last. */
+export interface ReceiptPage {
+  receipts: Receipt[];
+  next?: string;
+}
 
 export type TurnEvent =
   | { type: "start"; turn_id: string; engine: EngineId; simulated: boolean }
@@ -1081,6 +1167,9 @@ export interface AppEvent {
   site?: Site;
   draft_id?: string;
   job?: DraftJob;
+  /** records_changed: the kinds written and how many revisions were appended, once per put or batch. */
+  kinds?: RecordKind[];
+  revisions?: number;
 }
 
 /**
@@ -1859,6 +1948,12 @@ export interface ThreadBody {
   url?: string;
   snippet?: string;
 }
+/** An amount and its currency (ADR 0042); never an amount without one. */
+export interface Money {
+  amount: number;
+  /** ISO 4217, upper case. */
+  currency: string;
+}
 export interface AgreementBody {
   /** The record's key. */
   creator_key: string;
@@ -1867,6 +1962,8 @@ export interface AgreementBody {
   thread_key: string;
   plan?: SunoPlan;
   terms?: string;
+  /** What the licence costs, with its currency. */
+  fee?: Money;
 }
 export interface FileRecordBody {
   /** The record's key; a row in this project's files. */
@@ -1893,6 +1990,41 @@ export interface StatBody {
   value: number;
   /** When it was read, never a claimed time. */
   measured_at: string;
+  /** A QuantityUnit, or the ISO 4217 code of a money reading; omitted on older ones. */
+  unit?: string;
+}
+/** Someone asked for something; overdue is computed, never kept. */
+export interface RequestBody {
+  /** Who asked: a name, an address or a creator's key. */
+  asked_by: string;
+  what: string;
+  /** When it arrived (ISO 8601). */
+  received_at: string;
+  status: RequestStatus;
+  /** A date, or a date and time (ISO 8601). */
+  due?: string;
+  /** The conversation it came in. */
+  thread_key?: string;
+  note?: string;
+}
+/** Someone promised something; overdue is computed, never kept. */
+export interface CommitmentBody {
+  promised_by: string;
+  promised_to: string;
+  what: string;
+  /** When it was promised (ISO 8601). */
+  made_at: string;
+  status: CommitmentStatus;
+  /** Where it was promised: a thread's key, an address, or a few words. */
+  source: string;
+  /** A date, or a date and time (ISO 8601). */
+  due?: string;
+  note?: string;
+}
+/** Where a revision came from (ADR 0042): `ref` names the source (a connector, app, site origin or file). */
+export interface RecordOrigin {
+  kind: OriginKind;
+  ref: string;
 }
 export interface RecordItem {
   /** `rec_...`, one per revision. */
@@ -1904,6 +2036,8 @@ export interface RecordItem {
   body: { [field: string]: unknown };
   by: RecordBy;
   created: string;
+  /** Omitted on revisions written before origins were kept. */
+  origin?: RecordOrigin;
 }
 export interface RecordList {
   records: RecordItem[];
@@ -1959,6 +2093,8 @@ export interface StageCount {
 export interface BlockValue {
   count?: number;
   value?: number;
+  /** The records' own unit of `value` or `series` (a currency code for money). */
+  unit?: string;
   series?: SeriesPoint[];
   items?: RecordItem[];
   stages?: StageCount[];
@@ -2069,6 +2205,8 @@ export interface Routine {
   ceiling_usd: number;
   state: RoutineState;
   last_run?: RoutineRun;
+  /** The newest run that ran whole (`ran`); omitted when none did. */
+  last_success?: RoutineRun;
   /** Omitted while paused. */
   next_at?: string;
   /** The page it reads (an inbox, an analytics page); watch reads each creator's. */
@@ -2120,6 +2258,9 @@ export const ROUTES = {
   cards: "/cards",
   decision: "/decisions/{card_id}",
   ledger: "/ledger",
+  receipts: "/receipts",
+  space_receipts: "/spaces/{id}/receipts",
+  space_spend: "/spaces/{id}/spend",
   events: "/events",
   chores: "/chores",
   chore: "/chores/{id}",

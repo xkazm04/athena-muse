@@ -51,7 +51,9 @@ def check(daemon: Daemon, engine: Callable[[], Engine]) -> int:
     changed = started
     for twin_id, mission_id in found:
         try:
-            changed += missions.run(daemon, built, twin_id, mission_id)
+            # Its sends and notes keep receipts as the twin's, in its project (ADR 0041).
+            with daemon.receipts.acting("twin", daemon.twins.row(twin_id)["space_id"]):
+                changed += missions.run(daemon, built, twin_id, mission_id)
         except Exception as e:  # one mission never stops the others
             log.warning("mission %s was not worked this time (%s)", mission_id, type(e).__name__)
     return changed

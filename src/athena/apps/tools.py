@@ -31,6 +31,7 @@ from athena.contracts import (
     tool_event,
 )
 from athena.errors import ApiError
+from athena.receipts import note as note_receipt
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -259,6 +260,13 @@ def _run(
             )
     if not reached:
         _unreachable(daemon, space_id, entry, answer["text"])
+    # Into the action running now (a signed card, an agent's unattended call), if any (ADR 0041).
+    went = reached and not answer["is_error"]
+    note_receipt(
+        target=f"{entry.where}: {entry.tool['name']}",
+        outcome="ok" if went else "failed",
+        reason="" if went else (answer["text"] or "the app answered with an error"),
+    )
     return answer, reached
 
 

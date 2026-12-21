@@ -88,7 +88,7 @@ def _binding(raw: Any, kinds: list[RecordKind]) -> Binding:
         )
         if not ok:
             raise _Drop("its filter is not field = words, yes/no or absent")
-        known = vocab.fields(kind)
+        known = vocab.filterable(kind)
         unknown = [k for k in f if known is not None and k not in known]
         if unknown:
             raise _Drop(f"{kind} entries have no {unknown[0]}")

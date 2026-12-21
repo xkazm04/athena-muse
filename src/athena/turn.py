@@ -7,6 +7,7 @@ import queue
 import threading
 import time
 from collections.abc import Generator, Iterator
+from contextlib import ExitStack
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 from urllib.parse import urlsplit
 
@@ -44,6 +45,7 @@ from athena.memory import Source
 from athena.records import actions as records
 from athena.report import chat as report_parts
 from athena.spaces import normalise_origin
+from athena.spend import Budget, SpendRefused
 
 if TYPE_CHECKING:
     from athena.drafts.shape import Design
@@ -483,9 +485,12 @@ def _rounds(
     portal: Portal | None,
     design: Design | None,
     source: Source | None = None,
+    turn: Budget | None = None,
 ) -> Generator[dict[str, Any], None, Rounds]:
     """Up to TOOL_ROUNDS_MAX model calls; the turn runs each call's tools between them. `source` is
-    the turn a memory written by one of them came from (ADR 0039)."""
+    the turn a memory written by one of them came from (ADR 0039). Each call is checked against the
+    project's spending limits and held while it runs (ADR 0043): a refused call ends the turn with
+    the limit's reason, and nothing is called."""
     reply_parts: list[str] = []
     cards: list[Card] = []
     cost_total: float | None = None
@@ -501,20 +506,25 @@ def _rounds(
         # repeated her line on both CLI engines (onboarding parity, no-repeats ~1.8 of 5).
         quiet = design is not None and design.one_line and any(part.strip() for part in reply_parts)
         try:
-            for chunk in engine.complete(messages, tools):
-                if isinstance(chunk, TextDelta):
-                    round_text.append(chunk.text)
-                    if not quiet:
-                        yield {"type": "text", "delta": chunk.text}
-                elif isinstance(chunk, ToolCall):
-                    calls.append(chunk)
-                else:
-                    usage = chunk
+            with daemon.spend.held(engine, space_id, messages, tools, turn) as hold:
+                for chunk in engine.complete(messages, tools):
+                    if isinstance(chunk, TextDelta):
+                        round_text.append(chunk.text)
+                        if not quiet:
+                            yield {"type": "text", "delta": chunk.text}
+                    elif isinstance(chunk, ToolCall):
+                        calls.append(chunk)
+                    else:
+                        usage = chunk
+                cost = _record(daemon, engine, surface, space_id, started, usage)
+                hold.ok, hold.cost_usd = True, cost
+        except SpendRefused as e:
+            yield _over_limit(e)
+            return None
         except EngineError as e:
             _record(daemon, engine, surface, space_id, started, None, e.reason)
             yield {"type": "error", "error": "engine_unavailable", "reason": e.reason}
             return None
-        cost = _record(daemon, engine, surface, space_id, started, usage)
         if cost is not None:
             cost_total = (cost_total or 0.0) + cost
         if not quiet:
@@ -565,7 +575,35 @@ def _rounds(
     return reply_parts, cards, cost_total
 
 
+def _over_limit(e: SpendRefused) -> dict[str, Any]:
+    """A call refused by a spending limit, as the turn's error: the engine is not used, for that reason."""
+    return {"type": "error", "error": "engine_unavailable", "reason": e.reason}
+
+
 def _agent(
+    daemon: Daemon,
+    engine: Engine,
+    messages: list[dict[str, Any]],
+    tools: list[dict[str, Any]],
+    space_id: str,
+    surface: Surface,
+    turn_id: str | None = None,
+    turn: Budget | None = None,
+) -> Generator[dict[str, Any], None, Rounds]:
+    """`_agent_run`, checked against the project's spending limits and held while it runs (ADR 0043)."""
+    with ExitStack() as stack:
+        try:
+            hold = stack.enter_context(daemon.spend.held(engine, space_id, messages, tools, turn))
+        except SpendRefused as e:
+            yield _over_limit(e)
+            return None
+        outcome = yield from _agent_run(daemon, engine, messages, tools, space_id, surface, turn_id)
+        if outcome is not None:
+            hold.ok, hold.cost_usd = True, outcome[2]
+        return outcome
+
+
+def _agent_run(
     daemon: Daemon,
     engine: Engine,
     messages: list[dict[str, Any]],
@@ -662,13 +700,14 @@ def _stream(
             )
 
         agentic = design is None and portal is None and daemon.mcp_url is not None
+        budget = Budget(space_id)  # the per-turn spending limit counts this turn's calls together
         if agentic and getattr(engine, "tools_on", False):
             outcome = yield from seen.watch(
-                _agent(daemon, engine, messages, tools, space_id, surface, asked["id"])
+                _agent(daemon, engine, messages, tools, space_id, surface, asked["id"], budget)
             )
         else:
             outcome = yield from seen.watch(
-                _rounds(daemon, engine, messages, tools, space_id, surface, portal, design, source)
+                _rounds(daemon, engine, messages, tools, space_id, surface, portal, design, source, budget)
             )
         if outcome is None:
             if design is None and portal is None and seen.stopped is not None:

@@ -1,0 +1,302 @@
+"""Spend limits before the call (ADR 0043): a project may cap what Athena spends in a month and in one
+turn, and every model call is estimated, checked and reserved before it is made.
+
+The rules, each a pure function here:
+
+1. **The estimate** (`guess`) is made from what is about to be sent:
+   - input tokens from the prompt's size (`CHARS_PER_TOKEN` characters a token, rounded up);
+   - output tokens from the engine's `max_tokens` (the most it may answer), else `OUTPUT_TOKENS`;
+   - the rate from `engine/prices.py`.
+
+   It is an estimate (est.), never a bill.
+2. **Only a metered engine spends money per call** (`METERED`: every engine whose manifest bills the
+   person's own key per token, ADR 0034: the Muse API and the Claude API). An engine on the person's
+   plan (Claude Code, Muse Code) or on this computer (a local model, the scripted stand-in) is never
+   refused and never counted against a cap: its calls are not money per call.
+3. **A refusal** (`refusal`) comes in plain words, before the call. It is given when:
+   - the next call, at its estimate, would pass the project's monthly cap (this calendar month in
+     UTC: the metered calls on the ledger, plus calls still running), or would pass the per-turn cap;
+   - a cap is set and the model's rate is unknown, because a call that cannot be priced cannot be held
+     to a limit.
+4. **Reserve, then reconcile.** A call's estimate is held while it runs, so two calls at once cannot
+   both pass the last of a cap. After the call:
+   - the ledger's row (the engine's own usage, priced) replaces the hold;
+   - a call that failed releases it;
+   - a metered call that reported no usage keeps its estimate as spent: it was paid for, and no
+     smaller figure is known.
+5. **A turn** is a chat or design turn's model calls together (`Budget`, passed by the turn). Any other
+   call is a turn of its own: a draft's step, the report's composition, a twin's line, a routine's
+   read.
+
+The caps are the project's (`spaces.spend_month_usd`, `spaces.spend_turn_usd`; absent means no cap).
+The core has none.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
+
+from athena import clock
+from athena.contracts import SPEND_CAP_MAX, EngineId, SpendCaps, SpendView
+from athena.engine.manifest import MANIFESTS
+from athena.engine.prices import estimate
+from athena.errors import ApiError
+
+if TYPE_CHECKING:
+    from athena.engine import Engine
+    from athena.store import Store
+
+#: Engines paid per token on the person's own key, read from their manifests (ADR 0034); every other
+#: engine is on the person's plan or on this computer.
+METERED: frozenset[EngineId] = frozenset(i for i, m in MANIFESTS.items() if m.billing == "own_key")
+CHARS_PER_TOKEN = 4
+#: The reply an estimate reserves for when the engine names no `max_tokens`.
+OUTPUT_TOKENS = 8192
+_EPS = 1e-9
+_CAPS = {"month_usd": "spend_month_usd", "turn_usd": "spend_turn_usd"}
+
+
+class SpendRefused(Exception):
+    """A model call that was not made, because of a spending limit. `reason` is plain words."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+@dataclass(frozen=True)
+class Guess:
+    """A call's estimate before it is made. `cost_usd` is None when the rate is unknown or the engine
+    is not metered."""
+
+    model: str
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float | None
+    metered: bool
+
+
+@dataclass
+class Budget:
+    """What one turn has spent so far (est.), against the per-turn cap."""
+
+    space_id: str
+    spent_usd: float = 0.0
+
+
+def money(usd: float) -> str:
+    return f"${usd:,.2f}" if usd >= 0.01 or usd == 0 else f"${usd:.4f}"
+
+
+def prompt_tokens(messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> int:
+    """The input's tokens, estimated from its size: what is sent, `CHARS_PER_TOKEN` characters each."""
+    size = len(json.dumps(messages, ensure_ascii=False)) + (
+        len(json.dumps(tools, ensure_ascii=False)) if tools else 0
+    )
+    return math.ceil(size / CHARS_PER_TOKEN)
+
+
+def guess(engine: Engine, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Guess:
+    """The call's estimate: input from the prompt, output from the engine's bound, the list's rate."""
+    bound = getattr(engine, "max_tokens", None)
+    output = bound if isinstance(bound, int) and bound > 0 else OUTPUT_TOKENS
+    inp = prompt_tokens(messages, tools)
+    metered = engine.id in METERED
+    cost = estimate(engine.model, inp, output) if metered else None
+    return Guess(engine.model, inp, output, cost, metered)
+
+
+def refusal(caps: SpendCaps, guessed: Guess, *, month_spent: float, turn_spent: float) -> str | None:
+    """Why the call may not be made, in plain words, or None when it may. Pure."""
+    if not guessed.metered or not caps:
+        return None
+    cost = guessed.cost_usd
+    if cost is None:
+        return (
+            f"Athena does not know what {guessed.model} costs, and this project has a spending limit, "
+            "so she did not call it. Choose a model with a listed price, or clear the limit."
+        )
+    month = caps.get("month_usd")
+    if month is not None and month_spent + cost > month + _EPS:
+        return (
+            f"The next call would cost up to {money(cost)} (est.) and pass this project's monthly limit "
+            f"of {money(month)}: {money(month_spent)} is spent this month (est.). Nothing was called."
+        )
+    turn = caps.get("turn_usd")
+    if turn is not None and turn_spent + cost > turn + _EPS:
+        spent = f": this turn has spent {money(turn_spent)} (est.)" if turn_spent else ""
+        return (
+            f"The next call would cost up to {money(cost)} (est.) and pass this project's limit of "
+            f"{money(turn)} a turn{spent}. Nothing was called."
+        )
+    return None
+
+
+def month_of(now: datetime) -> str:
+    """The calendar month a time falls in, in UTC: `YYYY-MM`."""
+    return now.astimezone(UTC).strftime("%Y-%m")
+
+
+@dataclass
+class Hold:
+    """One call's reservation. Set `cost_usd` to the call's priced cost (or leave None) and `ok` once the
+    call answered; leaving the `held` block reconciles."""
+
+    space_id: str
+    month: str
+    guessed: Guess
+    turn: Budget | None
+    held_usd: float
+    ok: bool = False
+    cost_usd: float | None = None
+    _settled: bool = field(default=False, repr=False)
+
+
+class Spend:
+    """The project caps, what is spent against them, and the holds of the calls running now."""
+
+    def __init__(self, store: Store) -> None:
+        self._store = store
+        self._lock = threading.Lock()
+        self._held: dict[str, float] = {}
+        self._unreported: dict[tuple[str, str], float] = {}
+
+    # --- the caps -----------------------------------------------------------------------------------
+
+    def caps(self, space_id: str) -> SpendCaps:
+        """The project's caps; {} for the core or a project with none."""
+        if not space_id:
+            return {}
+        rows = self._store.query(
+            "SELECT spend_month_usd, spend_turn_usd FROM spaces WHERE id = ?", (space_id,)
+        )
+        if not rows:
+            return {}
+        out: SpendCaps = {}
+        for wire, column in _CAPS.items():
+            if rows[0][column] is not None:
+                out[wire] = float(rows[0][column])  # type: ignore[literal-required]
+        return out
+
+    def set_caps(self, space_id: str, body: dict[str, Any]) -> SpendView:
+        """Sets the caps the body names (a number of US dollars, or null to clear), all or none."""
+        if not space_id:
+            raise ApiError("bad_request", "spending limits are set on a project, not on the core")
+        if not self._store.query("SELECT 1 FROM spaces WHERE id = ?", (space_id,)):
+            raise ApiError("unknown_ref", "no such project")
+        unknown = sorted(set(body) - set(_CAPS))
+        if unknown:
+            raise ApiError(
+                "bad_request", f"a project has no limit called {unknown[0]}; send month_usd or turn_usd"
+            )
+        if not body:
+            raise ApiError(
+                "bad_request", "send month_usd or turn_usd (a number of dollars, or null to clear)"
+            )
+        for wire, value in body.items():
+            if value is None:
+                continue
+            if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+                raise ApiError("bad_request", f"{wire} is a number of dollars, or null to clear it")
+            if not 0 < value <= SPEND_CAP_MAX:
+                raise ApiError("bad_request", f"{wire} is more than $0 and at most {money(SPEND_CAP_MAX)}")
+        with self._store.tx() as db:
+            for wire, value in body.items():
+                db.execute(
+                    f"UPDATE spaces SET {_CAPS[wire]} = ? WHERE id = ?",
+                    (None if value is None else round(float(value), 6), space_id),
+                )
+        return self.view(space_id)
+
+    # --- what is spent ------------------------------------------------------------------------------
+
+    def spent(self, space_id: str, month: str) -> float:
+        """The project's metered spend in `month` (est.): its priced ledger rows, plus calls that ran
+        with no usage reported (their estimate)."""
+        metered = tuple(METERED)
+        rows = self._store.query(
+            "SELECT COALESCE(SUM(cost_usd), 0) AS s FROM ledger WHERE space_id = ? AND ok = 1"
+            f" AND engine IN ({','.join('?' * len(metered))}) AND substr(ts, 1, 7) = ?",
+            (space_id, *metered, month),
+        )
+        return float(rows[0]["s"]) + self._unreported.get((space_id, month), 0.0)
+
+    def view(self, space_id: str, now: datetime | None = None) -> SpendView:
+        if not self._store.query("SELECT 1 FROM spaces WHERE id = ?", (space_id,)):
+            raise ApiError("unknown_ref", "no such project")
+        month = month_of(now or clock.now())
+        with self._lock:
+            held = self._held.get(space_id, 0.0)
+        return {
+            "space_id": space_id,
+            "month": month,
+            "spent_usd": round(self.spent(space_id, month), 6),
+            "held_usd": round(held, 6),
+            "cost_estimated": True,
+            "caps": self.caps(space_id),
+        }
+
+    # --- before and after a call --------------------------------------------------------------------
+
+    @contextmanager
+    def held(
+        self,
+        engine: Engine,
+        space_id: str,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        turn: Budget | None = None,
+    ) -> Iterator[Hold]:
+        """Checks the call against the project's caps and holds its estimate while it runs, or raises
+        SpendRefused before anything is called. Leaving the block reconciles (see the module's rules)."""
+        guessed = guess(engine, messages, tools)
+        month = month_of(clock.now())
+        caps = self.caps(space_id) if guessed.metered else {}
+        with self._lock:
+            reason = refusal(
+                caps,
+                guessed,
+                month_spent=(
+                    self.spent(space_id, month) + self._held.get(space_id, 0.0)
+                    if "month_usd" in caps
+                    else 0.0
+                ),
+                turn_spent=turn.spent_usd if turn is not None else 0.0,
+            )
+            if reason is not None:
+                raise SpendRefused(reason)
+            amount = guessed.cost_usd or 0.0
+            if amount:
+                self._held[space_id] = self._held.get(space_id, 0.0) + amount
+        hold = Hold(space_id, month, guessed, turn, amount)
+        try:
+            yield hold
+        finally:
+            self._settle(hold)
+
+    def _settle(self, hold: Hold) -> None:
+        if hold._settled:
+            return
+        hold._settled = True
+        spent = hold.cost_usd
+        if hold.ok and spent is None and hold.guessed.metered and hold.guessed.cost_usd is not None:
+            spent = hold.guessed.cost_usd  # paid for, and no smaller figure is known
+            key = (hold.space_id, hold.month)
+            with self._lock:
+                self._unreported[key] = self._unreported.get(key, 0.0) + spent
+        with self._lock:
+            if hold.held_usd:
+                left = self._held.get(hold.space_id, 0.0) - hold.held_usd
+                if left > _EPS:
+                    self._held[hold.space_id] = left
+                else:
+                    self._held.pop(hold.space_id, None)
+        if hold.ok and hold.turn is not None and spent is not None and hold.guessed.metered:
+            hold.turn.spent_usd += spent

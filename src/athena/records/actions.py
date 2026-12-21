@@ -14,9 +14,9 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from athena.browser.actions import Dispatched
-from athena.contracts import Card, RecordBy, RecordItem, RecordKind, tool_event
+from athena.contracts import Card, RecordBy, RecordItem, RecordKind, RecordOrigin, tool_event
 from athena.errors import ApiError
-from athena.records.kinds import FINDS, KINDS
+from athena.records.kinds import FINDS, KINDS, NAMED_KEY
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -49,25 +49,28 @@ TOOLS: dict[str, dict[str, Any]] = {
             "name": "record_put",
             "description": "Keep a record in this project: a new one, or a new revision of one with the "
             "same key. A creator or a track you found is kept at once; any other kind (thread, "
-            "agreement, file, render, release, stat) needs the person's signature. Only the kinds "
-            "this project keeps are accepted.",
+            "agreement, file, render, release, stat, request, commitment) needs the person's "
+            "signature. Only the kinds this project keeps are accepted.",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "kind": {"type": "string", "enum": list(KINDS), "description": "The record's kind"},
                     "key": {
                         "type": "string",
-                        "description": "Only for a thread: a short name for the conversation (other "
-                        "kinds are keyed by their own fields)",
+                        "description": "Only for a thread, a request or a commitment: a short name "
+                        "for it (other kinds are keyed by their own fields)",
                     },
                     "body": {
                         "type": "object",
                         "description": "The record's fields. creator: name, channel_url, followed. "
                         "track: url, title, creator_key, found_at. thread: creator_key, channel "
                         "(mail_web|bio|comment), last_at. agreement: creator_key, state "
-                        "(proposed|agreed|declined), thread_key, plan. file: file_id. render: "
-                        "track_key, state. release: track_key, title, track_url, "
-                        "creator_channel_url, genre, credits. stat: metric, value, measured_at.",
+                        "(proposed|agreed|declined), thread_key, plan, fee ({amount, currency} with "
+                        "an ISO code; $ alone is refused). file: file_id. render: track_key, state. "
+                        "release: track_key, title, track_url, creator_channel_url, genre, credits. "
+                        "stat: metric, value, measured_at, unit. request: asked_by, what, "
+                        "received_at, status (open|done|declined), due. commitment: promised_by, "
+                        "promised_to, what, made_at, status (open|kept|released), source, due.",
                     },
                 },
                 "required": ["kind", "body"],
@@ -126,6 +129,8 @@ LOOKED: dict[str, str] = {
     "render": "Looked through the videos",
     "release": "Looked through the releases",
     "stat": "Looked through the channel's readings",
+    "request": "Looked through what people asked for",
+    "commitment": "Looked through the promises",
 }
 LOOKED_ALL = "Looked through what the project keeps"
 
@@ -168,6 +173,13 @@ def label_of(daemon: Daemon, space_id: str, kind: RecordKind, key: str, body: di
         )
     elif kind == "release":
         what = f'release "{body["title"]}"'
+    elif kind == "request":
+        due = f", due {body['due']}" if body.get("due") else ""
+        what = f"request from {body['asked_by']}: {body['what']} ({body['status']}{due})"
+    elif kind == "commitment":
+        due = f", due {body['due']}" if body.get("due") else ""
+        who = f"{body['promised_by']} to {body['promised_to']}"
+        what = f"promise by {who}: {body['what']} ({body['status']}{due})"
     else:
         what = f"{body['metric']} {body['value']:g} at {body['measured_at']}"
     return _short(f"Keep: {what}", LABEL_MAX)
@@ -218,10 +230,12 @@ def put_as(
     key: str | None = None,
     by: RecordBy = "athena",
     finds: frozenset[RecordKind] = FINDS,
+    origin: RecordOrigin | None = None,
 ) -> Put:
     """The records' one door for a put by Athena or a routine: the project must keep the kind, the
     body is validated and laid over the latest revision (the person's track fields survive), a kind
-    in `finds` is kept at once by `by`, any other files a `record_put` card the person signs."""
+    in `finds` is kept at once by `by` with its `origin` (ADR 0042), any other files a `record_put`
+    card the person signs. A second source or stale evidence is refused in plain words."""
     if kind not in KINDS:
         return Put(refused=f"There is no record kind {str(kind)[:40]!r}; the kinds are {', '.join(KINDS)}.")
     kept = daemon.records.kinds(space_id)
@@ -239,7 +253,7 @@ def put_as(
             body = None
     if not isinstance(body, dict):
         return Put(refused="Send the record's fields as an object in body.")
-    if kind == "thread" and isinstance(key, str) and key.strip():
+    if kind in NAMED_KEY and isinstance(key, str) and key.strip():
         body = {**body, "key": key}
     try:
         key_of, cleaned = daemon.records.prepare(space_id, kind, body)
@@ -249,13 +263,16 @@ def put_as(
     label = label_of(daemon, space_id, kind, key_of, cleaned)
     if kind in finds:
         before = daemon.records.latest(space_id, kind, key_of)
-        if kind == "thread":
+        if kind in NAMED_KEY:
             cleaned = {**cleaned, "key": key_of}
-        item = daemon.records.put(space_id, kind, cleaned, by)
+        try:
+            item = daemon.records.put(space_id, kind, cleaned, by, origin)
+        except ApiError as e:
+            return Put(refused=f"Not kept: {e.reason}.")
         appended = not before or before[0]["id"] != item["id"]
         return Put(item=item, appended=appended, label=label)
     card_args: dict[str, Any] = {"kind": kind, "body": cleaned}
-    if kind == "thread":
+    if kind in NAMED_KEY:
         card_args["key"] = key_of
     return Put(card=daemon.gate.file(space_id, "record_put", card_args, label), label=label)
 
@@ -310,7 +327,7 @@ def execute(daemon: Daemon, card: Card) -> str:
     if kind not in daemon.records.kinds(space_id):
         raise ApiError("bad_request", f"This project no longer keeps {kind} records.")
     body = dict(args.get("body") or {})
-    if kind == "thread" and args.get("key"):
+    if kind in NAMED_KEY and args.get("key"):
         body["key"] = args["key"]
     item = daemon.records.put(space_id, kind, body, "person")
     return f"Kept as revision {item['rev']} of {item['key']}."

@@ -1,0 +1,44 @@
+# Audit - one receipt for every action run for the person
+
+Built 2026-12-21. Decision: [ADR 0041](../adr/0041-every-action-run-for-the-person-keeps-one-receipt.md). Builds on the gate (ADR 0004), twins' sends (ADR 0009) and [Agents](agents.md) (ADR 0027).
+
+## What it does
+
+Everything Athena, a twin, a routine or an outside agent did on the person's behalf keeps one **receipt**:
+
+- who acted: `person` (a signed card), `twin`, `routine`, `athena` or `agent:<label>`;
+- what was done and where it went: a recipient, a page, a host, an app's tool;
+- a short summary, never a message's text;
+- what came of it: `ok`, `failed` with the problem, or `unknown` when it was sent and no answer came;
+- the card or signed limits behind it, the agent's lease, and one idempotency key.
+
+Reads, declined cards and local bookkeeping (memory, notes, files brought in) keep none. Receipts are erased with their project. An agent's lease row is kept after it ends, so a receipt still names the agent.
+
+## How it works
+
+- `src/athena/receipts.py`: the table, the `ACTING` context, `action` (one receipt when a block ends), `acting` (who acts, for the writes inside), `outbound` and `note` (what a door reports), `page` and `by_key`.
+- **Choke points:**
+  - `gate.py` wraps every executor run in one `person` action.
+  - `connectors/service.py` keeps a receipt for every write, refused or sent. It takes the caller's `idempotency_key` off the params.
+  - `apps/tools.py` notes an app call's tool and outcome.
+  - `agents/tools.py` makes an unattended call one `agent:<label>` action.
+  - The routine host acts as `routine`.
+  - A twin's mission runs, the rehearsal and the task inbox's note act as `twin`.
+- **Routes:** `GET /receipts` (every project) and `GET /spaces/{id}/receipts`. Both are newest first, with `limit` up to 200 and `before` = the last page's `next`.
+- **Wire:** `Receipt`, `ReceiptPage`, `ReceiptOutcome` and `RECEIPT_VERSION` in `contracts.py` and `contract.ts`.
+
+## Verified
+
+- `tests/test_receipts.py`:
+  - A signed card writes one receipt and a declined one none.
+  - A failing run is `failed`, and signing again writes another receipt with the same key.
+  - A twin's automatic send is one `twin` receipt in its project, without the body. The rehearsal's practice lines are the twin's too.
+  - A signed twin send is one `person` receipt, not two, through `unknown` (503), `failed` (400) and `ok`.
+  - The caller's idempotency key is kept and never sent. A refused write is `failed` and a read writes none.
+  - An agent's unattended call is its own receipt, and a used-up call waits for the person's signature.
+  - The audit pages newest first across projects and for one. Erasing a project takes its receipts.
+
+## Open
+
+- No screen shows the audit yet, and nothing publishes an event when a receipt is written.
+- A paired computer's call to an app this computer offers stays in the peer audit file (ADR 0017), because the offered app belongs to no project.

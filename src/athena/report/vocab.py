@@ -133,6 +133,12 @@ def fields(kind: str) -> list[str] | None:
     return list(spec["fields"]) if spec else None
 
 
+def filterable(kind: str) -> list[str] | None:
+    """The fields a filter may name: the body's, and the ones computed at read time (`overdue`)."""
+    spec = _catalog().get(kind)
+    return [*spec["fields"], *spec.get("computed", {})] if spec else None
+
+
 def _kind_line(kind: str) -> str:
     spec = _catalog().get(kind)
     if spec is None:
@@ -140,6 +146,12 @@ def _kind_line(kind: str) -> str:
     lines = [f"- `{kind}`: {spec['description']}"]
     if spec["fields"]:
         lines.append("  Fields: " + "; ".join(f"`{f}` {d}" for f, d in spec["fields"].items()) + ".")
+    if spec.get("computed"):
+        lines.append(
+            "  Computed (filter or read, never written): "
+            + "; ".join(f"`{f}` {d}" for f, d in spec.get("computed", {}).items())
+            + "."
+        )
     if spec["numeric"]:
         lines.append("  Numeric: " + ", ".join(f"`{f}`" for f in spec["numeric"]) + ".")
     return "\n".join(lines)

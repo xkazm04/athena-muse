@@ -305,7 +305,9 @@ export const useMain = create<MainState>()((set, get) => ({
         if (open) void s.loadReport(open);
         break;
       }
-      case "report": {
+      case "report":
+      case "records_changed": {
+        // Its figures are computed on read: Athena arranged it again, or its records changed.
         const open = openReport(s);
         if (open && e.space_id === open) void s.loadReport(open);
         break;
@@ -424,7 +426,7 @@ export const useMain = create<MainState>()((set, get) => ({
     const run = await api.runRoutine(routineId);
     for (const at of Object.values(get().routines)) {
       const found = at.list.find((r) => r.id === routineId);
-      if (found) get().putRoutine({ ...found, last_run: run });
+      if (found) get().putRoutine({ ...found, last_run: run, ...(run.outcome === "ran" ? { last_success: run } : {}) });
     }
     return run;
   },

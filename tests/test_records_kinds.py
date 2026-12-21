@@ -52,6 +52,24 @@ CASES: dict[RecordKind, tuple[dict[str, Any], str, tuple[str, Any]]] = {
         "metric",
         ("value", "a lot"),
     ),
+    "request": (
+        {"asked_by": "Lumen", "what": "Stems", "received_at": "2026-11-01T12:00:00Z", "status": "open"},
+        "what",
+        ("status", "pending"),
+    ),
+    "commitment": (
+        {
+            "promised_by": "Me",
+            "promised_to": "Lumen",
+            "what": "Credit in the video",
+            "made_at": "2026-11-01T12:00:00Z",
+            "status": "open",
+            "source": "offer",
+            "due": "2026-11-08",
+        },
+        "source",
+        ("due", "next week"),
+    ),
 }
 
 
@@ -60,7 +78,7 @@ def test_the_catalog_has_every_kind_and_only_creators_and_tracks_are_finds() -> 
     assert set(CATALOG) == kinds == set(CASES)
     for kind, spec in CATALOG.items():
         assert spec["kind"] == kind and spec["description"] and spec["fields"]
-        assert set(spec["numeric"]) <= set(spec["fields"])
+        assert set(spec["numeric"]) <= set(spec["fields"]) | set(spec.get("computed", {}))
     assert {"creator", "track"} == FINDS
     assert CATALOG["stat"]["numeric"] == ["value"]
 

@@ -18,8 +18,17 @@ PLAYBOOKS = Path(__file__).resolve().parents[1] / "playbooks"
 
 
 def test_money_and_dates_normalise() -> None:
-    assert money("$1,640.00") == 1640.0 and money("1640.00") == 1640.0 and money("$ 0.00") == 0.0
-    assert money("small upcharge") is None
+    usd = "USD"
+    assert (
+        money("$1,640.00", usd) == 1640.0 and money("1640.00", usd) == 1640.0 and money("$ 0.00", usd) == 0.0
+    )
+    assert money("small upcharge", usd) is None
+    # ADR 0042: the currency comes from the field, never assumed; `$` alone could be several
+    assert money("$1,640.00") is None and money("1640.00") is None
+    assert money("€1,640.00", usd) is None and money("C$1,640.00", usd) is None and money("$5", "EUR") is None
+    assert money("US$ 40", usd) == 40.0 and money("1 200 EUR", "EUR") == 1200.0 and money("-$5", usd) == -5.0
+    assert not agree("amount_due_usd", "€1,640.00", "1640.00")
+    assert agree("fee_eur", "€1,640.00", "1640 EUR") and stored("fee_eur", "$9") == "$9"
     assert iso_date("August 3, 2026") == iso_date("08/03/2026") == iso_date("3 August 2026") == "2026-08-03"
     assert iso_date("2026-10-29 10:30") is None and iso_date("02/30/2026") is None
     assert agree("amount_due_usd", "$1,640.00", "1640.00")

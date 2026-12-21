@@ -64,6 +64,10 @@ MEMORY_UNDO_S = 86400  # a deleted memory can be restored for a day, then it is 
 EPISODE_DAYS_MAX = 3650  # the longest retention an exchange can be given, in days (ADR 0039)
 EXPORT_SCHEMA = 1  # the shape of a bundle `GET /export` answers (export.md)
 LEDGER_LIMIT_DEFAULT = 100
+SPEND_CAP_MAX = 10_000.0  # the largest limit a project may set, in US dollars
+RECEIPT_VERSION = 1  # the shape of an action receipt (ADR 0041); a new shape is a new version
+RECEIPTS_PAGE_DEFAULT = 50
+RECEIPTS_PAGE_MAX = 200
 TOOL_ROUNDS_MAX = 6  # model calls per turn
 
 # --- enums ----------------------------------------------------------------------------------------
@@ -84,6 +88,9 @@ Role = Literal["person", "athena"]
 ActionClass = Literal["auto", "gated"]
 CardState = Literal["waiting", "approved", "declined"]
 Verdict = Literal["approve", "decline"]
+#: What came of an action a receipt records (ADR 0041): `unknown` = it was sent and no answer came, so it
+#: may have happened; never read as failed, which would invite a second send.
+ReceiptOutcome = Literal["ok", "unknown", "failed"]
 Surface = Literal["turn", "probe", "design", "rehearsal", "twin", "report", "routine"]
 ActionName = Literal[
     "recall",
@@ -140,6 +147,7 @@ AppEventType = Literal[
     "routine",
     "draft_job",
     "app",
+    "records_changed",
 ]
 #: Her browser's answer when a hand did not run (ADR 0013).
 HandReason = Literal["no_browser", "no_tab", "moved", "refused", "timeout", "failed", "unknown_ref"]
@@ -153,9 +161,20 @@ AccessState = Literal["open", "signed_in", "skipped"]
 AccessAct = Literal["sign_in", "check", "skip", "use_moved"]
 
 # Records and the report (business Phase 1). Kinds are a catalog in code; a project picks from it.
-RecordKind = Literal["creator", "track", "thread", "agreement", "file", "render", "release", "stat"]
+RecordKind = Literal[
+    "creator", "track", "thread", "agreement", "file", "render", "release", "stat", "request", "commitment"
+]
 #: Who wrote a revision.
 RecordBy = Literal["person", "athena", "routine", "daemon"]
+#: Where a request stands: waiting on someone, answered, or turned down.
+RequestStatus = Literal["open", "done", "declined"]
+#: Where a promise stands: still owed, kept, or released by the one it was made to.
+CommitmentStatus = Literal["open", "kept", "released"]
+#: Where a revision's facts came from (ADR 0042): a connected account, an app, a web page, one of the
+#: project's files, the person, or the model in conversation.
+OriginKind = Literal["connector", "app", "site", "file", "person", "model"]
+#: What a quantity counts when it is not money (a money quantity's unit is its ISO 4217 code).
+QuantityUnit = Literal["count", "percent", "seconds", "minutes", "hours", "days", "bytes"]
 TrackVerdict = Literal["keep", "pass", "later"]
 AgreementState = Literal["proposed", "agreed", "declined"]
 #: The creator's Suno plan: a free-plan song cannot be licensed for commercial use.
@@ -723,6 +742,62 @@ class LedgerTotals(TypedDict):
 class LedgerPage(TypedDict):
     rows: list[LedgerRow]
     totals: LedgerTotals
+
+
+class SpendCaps(TypedDict):
+    """A project's spending limits (ADR 0043), in US dollars at list prices (est.); an absent one is no
+    limit. `month_usd` caps a calendar month (UTC), `turn_usd` one turn of hers."""
+
+    month_usd: NotRequired[float]
+    turn_usd: NotRequired[float]
+
+
+class SpendCapsBody(TypedDict):
+    """POST /spaces/{id}/spend: the limits to set; null clears one, an omitted one is kept."""
+
+    month_usd: NotRequired[float | None]
+    turn_usd: NotRequired[float | None]
+
+
+class SpendView(TypedDict):
+    """GET /spaces/{id}/spend: a project's limits and what this month has spent against them (est.)."""
+
+    space_id: str
+    month: str  # YYYY-MM, UTC
+    spent_usd: float  # metered calls this month, at list prices
+    held_usd: float  # the estimates of calls running now
+    cost_estimated: bool  # always true: every figure is an estimate
+    caps: SpendCaps
+
+
+class Receipt(TypedDict):
+    """One action run on the person's behalf (ADR 0041), written once when it ran or failed to. `actor`
+    is `person` (a signed card), `twin`, `routine`, `athena` or `agent:<label>` (the name the person gave
+    an outside agent). `target` is who or where it reached (a recipient, a page, a host, an app's
+    tool) and `summary` a short line; neither ever holds a message body. `key` is the idempotency key:
+    the caller's when it sent one, else the card's id, else minted."""
+
+    id: str  # `rcp_...`
+    version: int  # RECEIPT_VERSION when it was written
+    space_id: str
+    at: str
+    actor: str
+    action: str  # a catalog action, or `<connector>.<tool>` for a write through a connected account
+    target: str
+    summary: str
+    key: str
+    outcome: ReceiptOutcome
+    reason: NotRequired[str]  # plain words: why it failed, what it could not hear, or what it said
+    card_id: NotRequired[str]  # the signed card, or an agent's signed limits
+    lease_id: NotRequired[str]  # the outside agent's lease (kept after it ends, so this resolves)
+
+
+class ReceiptPage(TypedDict):
+    """Newest first. `next` is the cursor for the page after this one (send it as `before`); omitted on
+    the last page."""
+
+    receipts: list[Receipt]
+    next: NotRequired[str]
 
 
 class ChoreApp(TypedDict):
@@ -1424,7 +1499,9 @@ class AppEvent(TypedDict):
     wheel: `wheel`; site: `space_id`, `site` (a look at one of the project's sites changed what it found);
     report: `space_id` (Athena arranged that project's report again);
     routine: `space_id`, `routine` (a routine ran, skipped or changed);
-    draft_job: `space_id`, `draft_id`, `job` (a draft's job started or ended).
+    draft_job: `space_id`, `draft_id`, `job` (a draft's job started or ended);
+    records_changed: `space_id`, `kinds`, `revisions` (revisions were appended to that project's records:
+    once per put, or once per project at the end of a batch such as a routine's run).
     """
 
     type: AppEventType
@@ -1439,6 +1516,8 @@ class AppEvent(TypedDict):
     site: NotRequired[Site]
     draft_id: NotRequired[str]
     job: NotRequired[DraftJob]
+    kinds: NotRequired[list[RecordKind]]
+    revisions: NotRequired[int]
 
 
 # --- twins (ADR 0008-0010) ------------------------------------------------------------------------
@@ -2032,12 +2111,21 @@ class ThreadBody(TypedDict):
     snippet: NotRequired[str]
 
 
+class Money(TypedDict):
+    """An amount and its currency (ADR 0042). A record never holds an amount without one: `$` alone,
+    or a bare number, is refused rather than assumed."""
+
+    amount: float
+    currency: str  # ISO 4217, upper case (USD, EUR, ...)
+
+
 class AgreementBody(TypedDict):
     creator_key: str  # the record's key
     state: AgreementState
     thread_key: str  # the evidence: the thread it was agreed in
     plan: NotRequired[SunoPlan]
     terms: NotRequired[str]
+    fee: NotRequired[Money]  # what the licence costs, with its currency
 
 
 class FileRecordBody(TypedDict):
@@ -2066,6 +2154,43 @@ class StatBody(TypedDict):
     metric: str
     value: float
     measured_at: str  # when it was read, never a claimed time; key `<metric>@<measured_at>`
+    unit: NotRequired[str]  # a QuantityUnit, or the ISO 4217 code of a money reading; omitted on older ones
+
+
+class RequestBody(TypedDict):
+    """Someone asked for something. Keyed by the key it was given, else `<asked_by>@<received_at>`.
+    Overdue is computed (report.compute), never kept."""
+
+    asked_by: str  # who asked: a name, an address or a creator's key
+    what: str
+    received_at: str  # when it arrived (ISO 8601)
+    status: RequestStatus
+    due: NotRequired[str]  # a date, or a date and time (ISO 8601)
+    thread_key: NotRequired[str]  # the conversation it came in
+    note: NotRequired[str]
+
+
+class CommitmentBody(TypedDict):
+    """Someone promised something. Keyed by the key it was given, else `<promised_by>@<made_at>`.
+    Overdue is computed (report.compute), never kept."""
+
+    promised_by: str
+    promised_to: str
+    what: str
+    made_at: str  # when it was promised (ISO 8601)
+    status: CommitmentStatus
+    source: str  # where it was promised: a thread's key, an address, or a few words
+    due: NotRequired[str]  # a date, or a date and time (ISO 8601)
+    note: NotRequired[str]
+
+
+class RecordOrigin(TypedDict):
+    """Where a revision came from (ADR 0042). `ref` is the source's identity: a connector's id, an app's
+    id, a site's origin (`https://host`), a file's id; empty for the person, the model, or a source that
+    was not named. Two different named sources never revise the same record."""
+
+    kind: OriginKind
+    ref: str
 
 
 class RecordItem(TypedDict):
@@ -2077,6 +2202,7 @@ class RecordItem(TypedDict):
     body: dict[str, Any]
     by: RecordBy
     created: str
+    origin: NotRequired[RecordOrigin]  # omitted on revisions written before origins were kept
 
 
 class RecordList(TypedDict):
@@ -2140,6 +2266,7 @@ class StageCount(TypedDict):
 class BlockValue(TypedDict):
     count: NotRequired[int]
     value: NotRequired[float]
+    unit: NotRequired[str]  # the records' own unit of `value` or `series` (a currency code for money)
     series: NotRequired[list[SeriesPoint]]
     items: NotRequired[list[RecordItem]]
     stages: NotRequired[list[StageCount]]
@@ -2243,6 +2370,7 @@ class Routine(TypedDict):
     ceiling_usd: float
     state: RoutineState
     last_run: NotRequired[RoutineRun]
+    last_success: NotRequired[RoutineRun]  # the newest run that ran whole (`ran`); omitted when none did
     next_at: NotRequired[str]  # omitted while paused
     url: NotRequired[str]  # the page it reads (an inbox, an analytics page); watch reads each creator's
 
@@ -2299,6 +2427,9 @@ ROUTES = {
     "cards": "/cards",
     "decision": "/decisions/{card_id}",
     "ledger": "/ledger",
+    "receipts": "/receipts",
+    "space_receipts": "/spaces/{id}/receipts",
+    "space_spend": "/spaces/{id}/spend",
     "events": "/events",
     "chores": "/chores",
     "chore": "/chores/{id}",
