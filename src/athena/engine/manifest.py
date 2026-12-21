@@ -92,6 +92,28 @@ MANIFESTS: dict[EngineId, Manifest] = {
             capabilities=frozenset({"tools", "streaming", "usage"}),
             hosts=("api.anthropic.com",),
         ),
+        # ADR 0083: planned. What is declared is where the words go, who pays and how it signs in; the
+        # capabilities are empty because no adapter exists yet. The engines track declares what its
+        # adapter does when it builds one.
+        Manifest(
+            id="openai_api",
+            version=1,
+            provider="OpenAI",
+            destination="cloud",
+            billing="own_key",
+            auth="api_key",
+            capabilities=frozenset(),
+            hosts=("api.openai.com",),
+        ),
+        Manifest(
+            id="codex",
+            version=1,
+            provider="OpenAI, through Codex",
+            destination="cloud",
+            billing="plan",
+            auth="cli_sign_in",
+            capabilities=frozenset(),
+        ),
         Manifest(
             id="local",
             version=1,

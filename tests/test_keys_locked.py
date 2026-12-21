@@ -60,7 +60,11 @@ def legacy(data_dir: Path, key: str = OLD) -> Path:
 
 def test_a_locked_seal_reads_locked_never_absent(tmp_path: Path) -> None:
     keys = KeyStore(tmp_path, seal=LockedSeal())
-    assert keys.source() == "locked" and keys.sources() == {"meta": "locked", "anthropic": "locked"}
+    assert keys.source() == "locked" and keys.sources() == {
+        "meta": "locked",
+        "anthropic": "locked",
+        "openai": "locked",
+    }
     assert keys.get() is None and "locked" in keys.locked("meta")
 
 

@@ -35,7 +35,13 @@ and the stored choice is shown again.
   carry `{locale, dir}`, with `rtl` for Arabic. `GET /settings` answers `tone`: the four writing
   dials read from the manner, and talking and hearing at their defaults (text only, the keyboard)
   until the Lumen port's setup and voice tracks store them; `POST /settings/tone` answers 501 until
-  then. `GET /export` answers the person's data as
+  then.
+- **OpenAI, planned ([ADR 0083](../adr/0083-openai-engines-are-planned-and-one-cap-covers-every-project.md)).**
+  The engine list names OpenAI API (`openai_api`) and Codex (`codex`) with readiness `planned` and
+  the reason; neither can be chosen, and `ATHENA_ENGINE` naming one stops the turn on that reason.
+  An OpenAI key is kept like the others (`provider: "openai"`, `OPENAI_API_KEY`). Engines that sign
+  in through their program carry `sign_in: "unknown"` until it is read. `GET /ledger?months=N`
+  adds each calendar month's totals. `GET /export` answers the person's data as
   one bundle with no secret in it ([Leave with your data](export.md)).
 - **Athena's manner (ADR 0040).** `src/athena/manner.py` turns the four preferences into a "How to
   speak to this person" section that `turn._frame` puts beside `turn.LAW` in every turn; one line

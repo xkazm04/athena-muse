@@ -100,6 +100,7 @@ REVIEW_EPISODES = 20  # the newest exchanges a delivery review lists
 EXPORT_SCHEMA = 1  # the shape of a bundle `GET /export` answers (export.md)
 LAYOUTS_SCHEMA = 1  # the shape of `GET /export/layouts`: layouts and preferences only (report.md)
 LEDGER_LIMIT_DEFAULT = 100
+LEDGER_MONTHS_MAX = 24  # calendar months `GET /ledger?months=` totals (ADR 0083)
 SPEND_CAP_MAX = 10_000.0  # the largest limit a project may set, in US dollars
 RECEIPT_VERSION = 1  # the shape of an action receipt (ADR 0041); a new shape is a new version
 RECEIPTS_PAGE_DEFAULT = 50
@@ -127,13 +128,17 @@ ErrorWord = Literal[
     "review_stale",  # ADR 0058: a delivery review's call names words that changed since, or no revision
     "not_built",  # ADR 0080: the contract names this route, and the track that builds it has not yet
 ]
-EngineId = Literal["muse", "muse_code", "claude_code", "claude_api", "local", "scripted"]
+#: ADR 0083: `openai_api` (OpenAI's API on the person's key) and `codex` (the Codex CLI on their plan)
+#: are planned until the engines track builds them: offered with the reason, never chosen.
+EngineId = Literal[
+    "muse", "muse_code", "claude_code", "claude_api", "openai_api", "codex", "local", "scripted"
+]
 # Where the model key rests (ADR 0033): the environment, the OS seal (DPAPI or the keystore), a file
 # (the owner-only file seal, or a plain file the seal could not take), the process only, or nowhere.
 # `locked` (ADR 0059): a seal that cannot be read now; a key may rest there, so it is not `absent`.
 KeySource = Literal["env", "sealed", "file", "memory", "absent", "locked"]
-# Whose key (ADR 0033 as amended): Meta's for Muse, Anthropic's for the Claude API.
-KeyProvider = Literal["meta", "anthropic"]
+# Whose key (ADR 0033 as amended): Meta's for Muse, Anthropic's for the Claude API, OpenAI's (ADR 0083).
+KeyProvider = Literal["meta", "anthropic", "openai"]
 MemoryKind = Literal["episode", "fact"]
 SpacePhase = Literal["active", "delivered", "closed"]  # a project's life (projects.md): grow, close
 MemoryBy = Literal["person", "athena", "twin", "agent", "device"]  # who wrote a memory (ADR 0039)
@@ -309,7 +314,12 @@ MannerWarmth = Literal["plain", "friendly", "warm"]
 MannerChallenge = Literal["rarely", "sometimes", "often"]  # how willing she is to push back
 MannerCheckins = Literal["off", "sometimes", "often"]  # about the work; never an emotional check-in
 # `refused`: a rule says no here (local-only, or an address off its manifest), with the reason (ADR 0034).
-EngineReadiness = Literal["ready", "no_key", "not_installed", "refused", "simulated"]
+# `planned`: this version has no adapter for it yet; the reason names who builds it (ADR 0083).
+EngineReadiness = Literal["ready", "no_key", "not_installed", "refused", "simulated", "planned"]
+#: Whether a plan engine's program is signed in (ADR 0083), read by its program; `unknown` until read.
+PlanSignIn = Literal["signed_in", "signed_out", "unknown"]
+#: Where a model list came from: asked of the provider, or Athena's own list when it cannot be asked.
+ModelListSource = Literal["provider", "declared"]
 # An engine's manifest (ADR 0034): where the words go, who pays, how it signs in, what its adapter does.
 EngineDestination = Literal["device", "cloud"]
 EngineBilling = Literal["own_key", "plan", "none"]  # the person's key, their CLI plan, or nothing
@@ -806,6 +816,29 @@ class EngineOption(TypedDict):
     auth: EngineAuth
     capabilities: list[EngineCapability]  # what Athena's adapter does, in a fixed order
     hosts: list[str]  # the only hosts Athena may call for it (beside this computer); [] for none
+    sign_in: NotRequired[PlanSignIn]  # an engine that signs in through its program (ADR 0083)
+
+
+class EngineModel(TypedDict):
+    id: str  # what the provider calls it
+    label: str
+    default: NotRequired[bool]  # the one Athena uses when none is chosen
+    note: NotRequired[str]  # plain words: what it is good at, what it costs (est.)
+
+
+class EngineModels(TypedDict):
+    """GET /engines/{id}/models (ADR 0083)."""
+
+    engine: EngineId
+    models: list[EngineModel]
+    source: ModelListSource
+
+
+class CandidateProbeBody(TypedDict):
+    """POST /engines/{id}/probe (ADR 0083): try an engine before choosing it, answering a `Probe`.
+    Nothing is chosen; local-only and the manifest's hosts hold as for a turn."""
+
+    model: NotRequired[str]
 
 
 class Manner(TypedDict):
@@ -1063,6 +1096,7 @@ class KeySources(TypedDict):
 
     meta: KeySource
     anthropic: KeySource
+    openai: KeySource  # ADR 0083
 
 
 class EngineKeyBody(TypedDict):
@@ -1212,6 +1246,9 @@ class LedgerTotals(TypedDict):
 class LedgerPage(TypedDict):
     rows: list[LedgerRow]
     totals: LedgerTotals
+    #: ADR 0083: with `?months=N`, the newest N calendar months that have calls, newest first, over the
+    #: same rows as `totals`. Omitted when not asked.
+    months: NotRequired[list[LedgerMonth]]
 
 
 class SpendCaps(TypedDict):
@@ -1227,6 +1264,40 @@ class SpendCapsBody(TypedDict):
 
     month_usd: NotRequired[float | None]
     turn_usd: NotRequired[float | None]
+
+
+class LedgerMonth(TypedDict):
+    """One calendar month (UTC) of the ledger: its calls and what they cost (est. when any was)."""
+
+    month: str  # YYYY-MM
+    calls: int
+    cost_usd: float
+    cost_estimated: bool
+
+
+class UnmeteredEngine(TypedDict):
+    engine: EngineId
+    why: str  # plain words: on the person's plan, or on this computer
+
+
+class GlobalSpend(TypedDict):
+    """GET /spend (ADR 0083): one cap over every project this calendar month (UTC), and what was spent
+    against it. Only engines on the person's own key are metered; `unmetered` names the others and why.
+    `month_usd` is absent when no cap is set."""
+
+    month: str
+    spent_usd: float
+    held_usd: float
+    cost_estimated: bool  # always true: every figure is an estimate
+    month_usd: NotRequired[float]
+    metered: list[EngineId]
+    unmetered: list[UnmeteredEngine]
+
+
+class GlobalSpendBody(TypedDict):
+    """POST /spend: the cap, 0 < cap <= SPEND_CAP_MAX; null clears it."""
+
+    month_usd: float | None
 
 
 class SpendView(TypedDict):
@@ -4305,4 +4376,8 @@ ROUTES = {
     "voice_install": "/voice/install",
     "voice_speak": "/voice/speak",
     "voice_hear": "/voice/hear",
+    # engines and the global cap (ADR 0083)
+    "engine_candidate_probe": "/engines/{id}/probe",
+    "engine_models": "/engines/{id}/models",
+    "spend": "/spend",
 }

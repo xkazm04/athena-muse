@@ -90,6 +90,15 @@ SHAPES = {
         "HearBody",
         "Heard",
     ),
+    "engines, setup (ADR 0083)": (
+        "EngineModel",
+        "EngineModels",
+        "CandidateProbeBody",
+        "LedgerMonth",
+        "UnmeteredEngine",
+        "GlobalSpend",
+        "GlobalSpendBody",
+    ),
 }
 
 ENUMS = {
@@ -125,6 +134,13 @@ ENUMS = {
         "VoiceComponentState",
         "HeardFormat",
     ),
+    "engines, setup (ADR 0083)": (
+        "PlanSignIn",
+        "ModelListSource",
+        "EngineId",
+        "KeyProvider",
+        "EngineReadiness",
+    ),
 }
 
 CAPS = {
@@ -144,6 +160,7 @@ CAPS = {
         "VOICE_SPEED_MAX",
         "VOICE_SPEAK_MAX",
     ),
+    "engines, setup (ADR 0083)": ("LEDGER_MONTHS_MAX",),
 }
 
 

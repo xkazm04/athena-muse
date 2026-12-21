@@ -198,6 +198,11 @@ import {
   type VoiceInstallBody,
   type VoiceList,
   type VoiceStatus,
+  // engines and the global cap (ADR 0083)
+  type CandidateProbeBody,
+  type EngineModels,
+  type GlobalSpend,
+  type GlobalSpendBody,
 } from "./contract";
 import { DaemonError, request, requestBlob, streamNdjson } from "./daemon";
 import type { DeviceKind, DevicesView, Grant, JoinView, OverlayPeers, PairingWindow } from "./fleet";
@@ -344,9 +349,13 @@ export const cards = async (state?: CardFilter) =>
 /** `edited` is the person's words for a twin's draft, sent only when they changed it (ADR 0009). */
 export const decide = (cardId: string, verdict: Verdict, edited?: DecisionEdit) =>
   request<Card>("POST", path(ROUTES.decision, { card_id: cardId }), edited ? { verdict, edited } : { verdict });
-/** Newest first; `spaceId` keeps one project's rows and totals ("core" for core's). */
-export const ledger = (limit?: number, spaceId?: string) =>
-  request<LedgerPage>("GET", ROUTES.ledger + query({ limit, space: spaceId === undefined ? undefined : spaceRef(spaceId) }));
+/** Newest first; `spaceId` keeps one project's rows and totals ("core" for core's); `months` adds the
+ *  newest that many calendar months' totals (ADR 0083). */
+export const ledger = (limit?: number, spaceId?: string, months?: number) =>
+  request<LedgerPage>(
+    "GET",
+    ROUTES.ledger + query({ limit, space: spaceId === undefined ? undefined : spaceRef(spaceId), months }),
+  );
 
 // Chores (ADR 0005): the library is read-only on the wire.
 export const chores = async () => (await request<ChoreList>("GET", ROUTES.chores)).chores;
@@ -712,3 +721,13 @@ export const installVoice = (body: VoiceInstallBody) => request<VoiceComponent>(
 /** Audio (audio/wav) to play; never stored. */
 export const speak = (body: SpeakBody, signal?: AbortSignal) => requestBlob("POST", ROUTES.voice_speak, body, signal);
 export const hear = (body: HearBody) => request<Heard>("POST", ROUTES.voice_hear, body);
+
+// Engines (ADR 0083): try one before choosing it, and the models each offers.
+export const probeCandidate = (engine: EngineId, body: CandidateProbeBody = {}) =>
+  request<Probe>("POST", path(ROUTES.engine_candidate_probe, { id: engine }), body);
+export const engineModels = (engine: EngineId) => request<EngineModels>("GET", path(ROUTES.engine_models, { id: engine }));
+
+// One monthly cap over every project (ADR 0083); engines on a plan or on this computer are never metered.
+export const globalSpend = () => request<GlobalSpend>("GET", ROUTES.spend);
+export const setGlobalSpend = (monthUsd: number | null) =>
+  request<GlobalSpend>("POST", ROUTES.spend, { month_usd: monthUsd } satisfies GlobalSpendBody);

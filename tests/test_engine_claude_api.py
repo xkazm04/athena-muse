@@ -393,7 +393,7 @@ def test_each_provider_keeps_its_own_sealed_key(monkeypatch: pytest.MonkeyPatch)
     keys.save("meta-key-1")
     keys.save(KEY, "anthropic")
     assert keys.get() == "meta-key-1" and keys.get("meta") == "meta-key-1" and keys.get("anthropic") == KEY
-    assert keys.sources() == {"meta": "memory", "anthropic": "memory"}
+    assert keys.sources() == {"meta": "memory", "anthropic": "memory", "openai": "absent"}
     keys.delete("anthropic")
     assert keys.get("anthropic") is None and keys.get() == "meta-key-1"
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-env")
@@ -412,16 +412,30 @@ def test_with_no_seal_the_anthropic_key_is_refused_with_its_own_variable() -> No
 
 def test_the_key_route_takes_a_provider_and_settings_says_where_each_key_rests(client: TestClient) -> None:
     view = client.get("/settings").json()
-    assert view["keys"] == {"meta": "absent", "anthropic": "absent"}
+    assert view["keys"] == {"meta": "absent", "anthropic": "absent", "openai": "absent"}
     status_after = client.post("/engine/key", json={"key": KEY, "provider": "anthropic"}).json()
     assert status_after["key"] == "absent"  # the lamp's key is still Meta's
-    assert client.get("/settings").json()["keys"] == {"meta": "absent", "anthropic": "memory"}
+    assert client.get("/settings").json()["keys"] == {
+        "meta": "absent",
+        "anthropic": "memory",
+        "openai": "absent",
+    }
     client.post("/engine/key", json={"key": "meta-key-2"})  # no provider: Meta's, as before
-    assert client.get("/settings").json()["keys"] == {"meta": "memory", "anthropic": "memory"}
+    assert client.get("/settings").json()["keys"] == {
+        "meta": "memory",
+        "anthropic": "memory",
+        "openai": "absent",
+    }
     assert client.delete("/engine/key?provider=anthropic").status_code == 200
-    assert client.get("/settings").json()["keys"] == {"meta": "memory", "anthropic": "absent"}
-    bad = client.post("/engine/key", json={"key": KEY, "provider": "openai"})
-    assert bad.status_code == 400 and "provider must be one of meta, anthropic" in bad.json()["reason"]
+    assert client.get("/settings").json()["keys"] == {
+        "meta": "memory",
+        "anthropic": "absent",
+        "openai": "absent",
+    }
+    bad = client.post("/engine/key", json={"key": KEY, "provider": "mistral"})
+    assert (
+        bad.status_code == 400 and "provider must be one of meta, anthropic, openai" in bad.json()["reason"]
+    )
     assert KEY not in client.get("/settings").text
 
 

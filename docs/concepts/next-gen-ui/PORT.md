@@ -130,6 +130,12 @@ Wave 0's contract track laid this down on `port/contract`.
   `POST /settings/tone`; `GET /voice`, `GET /voice/voices`, `POST /voice/install`,
   `POST /voice/speak` (audio, `requestBlob`), `POST /voice/hear`. Types: `Tone`, `ToneBody`,
   `VoiceStatus`, `VoiceComponent`, `VoiceOption`, `SpeakBody`, `HearBody`, `Heard`.
+- **engines, setup ([ADR 0083](../../adr/0083-openai-engines-are-planned-and-one-cap-covers-every-project.md)).**
+  Built: `EngineId` `openai_api` and `codex`, offered with readiness `planned` and refused when
+  chosen; `KeyProvider` `openai` (`OPENAI_API_KEY`, sealed like the others); `EngineOption.sign_in`
+  (`unknown` until read); `GET /ledger?months=N`. Stubbed: `POST /engines/{id}/probe`,
+  `GET /engines/{id}/models` (engines), `GET POST /spend` (setup). Types: `EngineModels`,
+  `CandidateProbeBody`, `GlobalSpend`, `GlobalSpendBody`, `LedgerMonth`.
 
 ## Gates for every track
 

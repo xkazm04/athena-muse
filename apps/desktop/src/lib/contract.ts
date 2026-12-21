@@ -94,6 +94,8 @@ export const EXPORT_SCHEMA = 1;
 export const LAYOUTS_SCHEMA = 1;
 /** The largest limit a project may set, in US dollars. */
 export const SPEND_CAP_MAX = 10_000;
+/** Calendar months `GET /ledger?months=` totals (ADR 0083). */
+export const LEDGER_MONTHS_MAX = 24;
 /** The shape of an action receipt (ADR 0041); a new shape is a new version. */
 export const RECEIPT_VERSION = 1;
 export const RECEIPTS_PAGE_DEFAULT = 50;
@@ -112,14 +114,23 @@ export type ErrorWord =
   | "review_stale"
   /** ADR 0080: the contract names this route, and the track that builds it has not yet (501). */
   | "not_built";
-export type EngineId = "muse" | "muse_code" | "claude_code" | "claude_api" | "local" | "scripted";
+/** ADR 0083: `openai_api` and `codex` are planned until the engines track builds them. */
+export type EngineId =
+  | "muse"
+  | "muse_code"
+  | "claude_code"
+  | "claude_api"
+  | "openai_api"
+  | "codex"
+  | "local"
+  | "scripted";
 /**
  * Where the model key rests (ADR 0033): `sealed` is DPAPI or the OS keystore; `file` is not encrypted.
  * `locked` (ADR 0059): a seal that cannot be read now; a key may rest there, so it is not `absent`.
  */
 export type KeySource = "env" | "sealed" | "file" | "memory" | "absent" | "locked";
 /** Whose key (ADR 0033 as amended): Meta's for Muse, Anthropic's for the Claude API. */
-export type KeyProvider = "meta" | "anthropic";
+export type KeyProvider = "meta" | "anthropic" | "openai";
 export type MemoryKind = "episode" | "fact";
 /** A project's life (projects.md): grow, close. */
 export type SpacePhase = "active" | "delivered" | "closed";
@@ -312,7 +323,12 @@ export type MannerChallenge = "rarely" | "sometimes" | "often";
 /** About the work; never an emotional check-in. */
 export type MannerCheckins = "off" | "sometimes" | "often";
 /** `refused`: a rule says no here (local-only, or an address off its manifest), with the reason (ADR 0034). */
-export type EngineReadiness = "ready" | "no_key" | "not_installed" | "refused" | "simulated";
+/** `planned`: no adapter in this version yet; the reason names who builds it (ADR 0083). */
+export type EngineReadiness = "ready" | "no_key" | "not_installed" | "refused" | "simulated" | "planned";
+/** Whether a plan engine's program is signed in (ADR 0083); `unknown` until read. */
+export type PlanSignIn = "signed_in" | "signed_out" | "unknown";
+/** Asked of the provider, or Athena's own list when it cannot be asked. */
+export type ModelListSource = "provider" | "declared";
 /** An engine's manifest (ADR 0034): where the words go, who pays, how it signs in, what its adapter does. */
 export type EngineDestination = "device" | "cloud";
 export type EngineBilling = "own_key" | "plan" | "none";
@@ -1291,6 +1307,24 @@ export interface EngineOption {
   capabilities: EngineCapability[];
   /** The only hosts Athena may call for it (beside this computer); empty for none. */
   hosts: string[];
+  /** An engine that signs in through its program (ADR 0083). */
+  sign_in?: PlanSignIn;
+}
+export interface EngineModel {
+  id: string;
+  label: string;
+  default?: boolean;
+  note?: string;
+}
+/** GET /engines/{id}/models (ADR 0083). */
+export interface EngineModels {
+  engine: EngineId;
+  models: EngineModel[];
+  source: ModelListSource;
+}
+/** POST /engines/{id}/probe (ADR 0083): try an engine before choosing it; nothing is chosen. */
+export interface CandidateProbeBody {
+  model?: string;
 }
 
 /**
@@ -1409,6 +1443,8 @@ export interface SpaceEngineBody {
 export interface KeySources {
   meta: KeySource;
   anthropic: KeySource;
+  /** ADR 0083 */
+  openai: KeySource;
 }
 
 /** POST /engine/key: a provider's key, sealed and never sent back (ADR 0033). DELETE takes the
@@ -1556,6 +1592,34 @@ export interface LedgerTotals {
 export interface LedgerPage {
   rows: LedgerRow[];
   totals: LedgerTotals;
+  /** ADR 0083: with `?months=N`, the newest N months that have calls, newest first. */
+  months?: LedgerMonth[];
+}
+/** One calendar month (UTC) of the ledger. */
+export interface LedgerMonth {
+  /** YYYY-MM */
+  month: string;
+  calls: number;
+  cost_usd: number;
+  cost_estimated: boolean;
+}
+export interface UnmeteredEngine {
+  engine: EngineId;
+  why: string;
+}
+/** GET /spend (ADR 0083): one cap over every project this month (UTC); only own-key engines are metered. */
+export interface GlobalSpend {
+  month: string;
+  spent_usd: number;
+  held_usd: number;
+  cost_estimated: boolean;
+  month_usd?: number;
+  metered: EngineId[];
+  unmetered: UnmeteredEngine[];
+}
+/** POST /spend: null clears the cap. */
+export interface GlobalSpendBody {
+  month_usd: number | null;
 }
 /** A project's spending limits (ADR 0043), US dollars at list prices (est.); an absent one is no limit. */
 export interface SpendCaps {
@@ -4186,4 +4250,8 @@ export const ROUTES = {
   voice_install: "/voice/install",
   voice_speak: "/voice/speak",
   voice_hear: "/voice/hear",
+  // engines and the global cap (ADR 0083)
+  engine_candidate_probe: "/engines/{id}/probe",
+  engine_models: "/engines/{id}/models",
+  spend: "/spend",
 } as const;

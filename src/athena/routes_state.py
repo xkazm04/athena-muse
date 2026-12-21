@@ -23,6 +23,7 @@ from athena.contracts import (
     CORE,
     CORE_ITEM,
     LEDGER_LIMIT_DEFAULT,
+    LEDGER_MONTHS_MAX,
     MEMORY_LIMIT_DEFAULT,
     MEMORY_LIMIT_MAX,
     RECEIPTS_PAGE_DEFAULT,
@@ -65,6 +66,16 @@ def _limit(request: Request, default: int, maximum: int) -> int:
     if not 1 <= n <= maximum:
         raise ApiError("bad_request", f"limit must be from 1 to {maximum}")
     return n
+
+
+def _months(request: Request) -> int | None:
+    """`?months=N` on the ledger (ADR 0083): None when not asked."""
+    raw = request.query_params.get("months")
+    if raw is None:
+        return None
+    if not raw.isdigit() or not 1 <= int(raw) <= LEDGER_MONTHS_MAX:
+        raise ApiError("bad_request", f"months must be a whole number from 1 to {LEDGER_MONTHS_MAX}")
+    return int(raw)
 
 
 def routes(daemon: Daemon) -> list[BaseRoute]:
@@ -278,7 +289,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     async def ledger(request: Request) -> Response:
         limit = _limit(request, LEDGER_LIMIT_DEFAULT, LEDGER_LIMIT_MAX)
         space = request.query_params.get("space")  # one project's rows and totals; absent = every row
-        return JSONResponse(daemon.ledger.page(limit, None if space is None else _space_arg(space)))
+        scope = None if space is None else _space_arg(space)
+        return JSONResponse(daemon.ledger.page(limit, scope, _months(request)))
 
     async def receipts(request: Request) -> Response:
         """One audit (ADR 0041): every project's receipts, newest first, a page at a time."""

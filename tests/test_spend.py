@@ -304,9 +304,9 @@ def test_a_project_from_before_limits_reads_as_having_none(tmp_path: Path) -> No
 
 
 def test_every_engine_billed_on_the_persons_own_key_is_metered() -> None:
-    """Read from the manifests (ADR 0034): the Muse API and the Claude API are paid per token on the
-    person's key; a plan, a local model and the stand-in are not."""
-    assert {"muse", "claude_api"} == METERED
+    """Read from the manifests (ADR 0034): the Muse API, the Claude API and OpenAI's API (planned, ADR
+    0083) are paid per token on the person's key; a plan, a local model and the stand-in are not."""
+    assert {"muse", "claude_api", "openai_api"} == METERED
     claude = Metered(model="claude-sonnet-5-5")
     claude.id = "claude_api"  # type: ignore[assignment]
     g = guess(claude, [{"role": "user", "content": "hi"}], [])

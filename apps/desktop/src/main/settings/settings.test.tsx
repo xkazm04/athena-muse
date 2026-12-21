@@ -33,7 +33,7 @@ const settings = (over: Partial<SettingsView> = {}): SettingsView => ({
   engine: "muse",
   source: "default",
   local_only: false,
-  keys: { meta: "sealed", anthropic: "absent" },
+  keys: { meta: "sealed", anthropic: "absent", openai: "absent" },
   engines: [
     option("muse", "ready"),
     option("muse_code", "not_installed", "Muse Code is not installed: put `muse` on PATH"),

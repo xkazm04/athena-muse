@@ -33,7 +33,11 @@ from athena.errors import ApiError
 KEY_MAX = 512
 PROVIDERS: tuple[KeyProvider, ...] = typing.get_args(KeyProvider)
 #: Each provider's environment variable, which wins over a saved key.
-ENV_NAMES: dict[KeyProvider, str] = {"meta": "META_API_KEY", "anthropic": "ANTHROPIC_API_KEY"}
+ENV_NAMES: dict[KeyProvider, str] = {
+    "meta": "META_API_KEY",
+    "anthropic": "ANTHROPIC_API_KEY",
+    "openai": "OPENAI_API_KEY",  # ADR 0083: kept and read like the others before its engine is built
+}
 ENV_NAME = ENV_NAMES["meta"]
 FILE_NAME = "meta-key.json"  # the Meta key's plaintext file of before the seal; read only to move it in
 SEAL_DIR = "keys"
@@ -174,7 +178,11 @@ class KeyStore:
 
     def sources(self) -> KeySources:
         """Where each provider's key rests, for Settings."""
-        return {"meta": self.source("meta"), "anthropic": self.source("anthropic")}
+        return {
+            "meta": self.source("meta"),
+            "anthropic": self.source("anthropic"),
+            "openai": self.source("openai"),
+        }
 
     def get(self, provider: KeyProvider = "meta") -> str | None:
         """The key, or None. A seal that cannot be read answers None, never the old plain file: a newer

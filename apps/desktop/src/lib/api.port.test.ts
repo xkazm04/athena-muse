@@ -440,3 +440,27 @@ describe("look, locale, tone and voice (ADR 0082)", () => {
     expect(api.isNotBuilt(refused)).toBe(true);
   });
 });
+
+describe("engines and the global cap (ADR 0083)", () => {
+  it("builds every route", async () => {
+    expect(await called(() => api.probeCandidate("openai_api", { model: "m" }))).toEqual({
+      method: "POST",
+      url: "/engines/openai_api/probe",
+      body: { model: "m" },
+    });
+    expect(await called(() => api.probeCandidate("codex"))).toEqual({ method: "POST", url: "/engines/codex/probe", body: {} });
+    expect(await called(() => api.engineModels("claude_api"))).toEqual({ method: "GET", url: "/engines/claude_api/models" });
+    expect(await called(api.globalSpend)).toEqual({ method: "GET", url: "/spend" });
+    expect(await called(() => api.setGlobalSpend(25))).toEqual({ method: "POST", url: "/spend", body: { month_usd: 25 } });
+    expect((await called(() => api.setGlobalSpend(null))).body).toEqual({ month_usd: null });
+    expect((await called(() => api.ledger(50, undefined, 12))).url).toBe("/ledger?limit=50&months=12");
+  });
+
+  it("stores an OpenAI key through the key route", async () => {
+    expect(await called(() => api.saveKey("sk-synthetic", "openai"))).toEqual({
+      method: "POST",
+      url: "/engine/key",
+      body: { key: "sk-synthetic", provider: "openai" },
+    });
+  });
+});

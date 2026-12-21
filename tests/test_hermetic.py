@@ -34,6 +34,7 @@ def hostile(tmp: Path) -> dict[str, str]:
     return {
         "META_API_KEY": "synthetic-meta-key-not-real",
         "ANTHROPIC_API_KEY": "synthetic-anthropic-key-not-real",
+        "OPENAI_API_KEY": "synthetic-openai-key-not-real",
         "ATHENA_ENGINE": "muse",
         "ATHENA_MODEL": "synthetic-model",
         "META_MODEL": "synthetic-model",
