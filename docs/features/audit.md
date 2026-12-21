@@ -15,7 +15,8 @@ Everything Athena, a twin, a routine or an outside agent did on the person's beh
 A signed card's run is also one **operation** (ADR 0056), written with the signature and ended with
 its receipt and the card's end in one transaction, so no card ends approved without its receipt. An
 app that closed in the middle of a run is settled at the next start: approved when the action's
-checker finds it happened (a twin's send, a record, a forget), back to the person when it did not, and
+checker finds it happened (a twin's send, a record, a forget, a fact kept from a turn that read outside
+words, ADR 0064), back to the person when it did not, and
 back marked `interrupted` with an `unknown` receipt when it may have. Nothing runs again on its own.
 A card settled without a run (a signed send found in Sent mail on waking) writes an `ok` receipt with
 the send's key in the same transaction, so the `unknown` one it settles leaves the pending list.

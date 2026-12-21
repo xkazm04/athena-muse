@@ -610,6 +610,9 @@ class MemoryRow(TypedDict):
     card_id: NotRequired[str]  # the signed card that wrote it
     device: NotRequired[str]  # the paired device it was received from; omitted for this computer
     edited: NotRequired[str]  # when the person last changed its words; it no longer replicates
+    # ADR 0064: what the turn it came from had read from outside ("the page on example.com"); a fact
+    # with one was kept by the person's signed card (`card_id`)
+    read: NotRequired[str]
 
 
 class MemoryConflict(TypedDict):

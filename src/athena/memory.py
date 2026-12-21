@@ -4,7 +4,9 @@ Every memory is stamped with the space it was written in (CORE = ""). A view see
 (ADR 0038, amending ADR 0003): core sees core; a project sees all of its own memory and, from core,
 facts only (kept on purpose, never the raw exchanges) and only while the project lets core in.
 
-Every new row says where it came from (ADR 0039): by whom, the person's turn, the card, the device.
+Every new row says where it came from (ADR 0039): by whom, the person's turn, the card, the device,
+and what that turn had read from outside (`read`, ADR 0064: a fact such a turn asked for is written
+only by the person's signed card).
 The person can add a fact, change a memory's words, delete one (restorable for `MEMORY_UNDO_S`,
 then swept) and move a core fact back into a project. Episodes older than the retention setting are
 swept; facts never are.
@@ -43,7 +45,7 @@ _MEM_ID = re.compile(r"^mem_[0-9a-f]{12}$")
 _STAMP = re.compile(r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
 RECEIVE_TEXT_MAX = 1_048_576
 #: A memory row's columns, shared by `memory` and `memory_trash` (a deleted row keeps all of them).
-_COLUMNS = "id, kind, text, space_id, created, by, turn_id, card_id, device, edited"
+_COLUMNS = "id, kind, text, space_id, created, by, turn_id, card_id, device, edited, read"
 #: What `receive` answers for a row this computer changed on purpose: edited, moved into a project,
 #: deleted (in the trash or for good) or, for an exchange, older than the retention setting.
 LOCAL = "local"
@@ -55,12 +57,15 @@ _SHA = re.compile(r"^[0-9a-f]{64}$")
 
 @dataclass(frozen=True)
 class Source:
-    """Where a new memory came from (ADR 0039). `device` is None for this computer."""
+    """Where a new memory came from (ADR 0039). `device` is None for this computer. `read`: what the
+    turn it came from had read from outside, in the words its card named (ADR 0064); None when it
+    read nothing."""
 
     by: MemoryBy = "athena"
     turn_id: str | None = None
     card_id: str | None = None
     device: str | None = None
+    read: str | None = None
 
 
 @dataclass(frozen=True)
@@ -113,7 +118,7 @@ def line(text: str) -> str:
     return one if len(one) <= LINE_MAX else one[: LINE_MAX - 1].rstrip() + "…"
 
 
-_PROVENANCE = ("by", "turn_id", "card_id", "device", "edited")
+_PROVENANCE = ("by", "turn_id", "card_id", "device", "edited", "read")
 
 
 def _row(r: sqlite3.Row) -> MemoryRow:
@@ -152,8 +157,8 @@ class Memory:
     def _insert(self, kind: MemoryKind, space_id: str, text: str, source: Source) -> MemoryRow:
         mem_id = mint("mem_")
         self._store.run(
-            "INSERT INTO memory(id, kind, text, space_id, created, by, turn_id, card_id, device)"
-            " VALUES (?,?,?,?,?,?,?,?,?)",
+            "INSERT INTO memory(id, kind, text, space_id, created, by, turn_id, card_id, device, read)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?)",
             (
                 mem_id,
                 kind,
@@ -164,6 +169,7 @@ class Memory:
                 source.turn_id,
                 source.card_id,
                 source.device,
+                source.read,
             ),
         )
         return self.get(mem_id)
@@ -254,6 +260,17 @@ class Memory:
         if not rows:
             raise ApiError("unknown_ref", "no such memory")
         return _row(rows[0])
+
+    def by_card(self, card_id: str) -> bool:
+        """Whether a memory the signed card `card_id` wrote is here, kept or in the trash (ADR 0064):
+        how the next start tells a signed `remember` that ran from one that did not."""
+        return bool(
+            self._store.query(
+                "SELECT 1 FROM memory WHERE card_id = ? "
+                "UNION ALL SELECT 1 FROM memory_trash WHERE card_id = ?",
+                (card_id, card_id),
+            )
+        )
 
     def make_core(self, space_id: str, mem_id: str) -> MemoryRow:
         """Facts only: ApiError("bad_request") for an episode, ("unknown_ref") when not in that space."""

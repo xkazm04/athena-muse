@@ -990,6 +990,11 @@ export interface MemoryRow {
   device?: string;
   /** When the person last changed its words; it no longer replicates. */
   edited?: string;
+  /**
+   * ADR 0064: what the turn it came from had read from outside ("the page on example.com"); a fact
+   * with one was kept by the person's signed card (`card_id`).
+   */
+  read?: string;
 }
 
 /**

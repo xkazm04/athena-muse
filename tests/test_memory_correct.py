@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from starlette.testclient import TestClient
 
-from athena import mcp, server, turn
+from athena import mcp, server, taint, turn
 from athena.app import Daemon
 from athena.contracts import MEMORY_TEXT_MAX, MEMORY_UNDO_S
 from athena.engine import TextDelta, ToolCall, Usage
@@ -91,10 +91,15 @@ def test_a_turn_stamps_her_memories_with_the_persons_turn(daemon: Daemon) -> Non
 
 def test_a_lease_stamps_who_asked(daemon: Daemon) -> None:
     space = daemon.spaces.create({"name": "Lease"})["id"]
-    turns = daemon.mcp.mint(space, turn_id="turn_0000000000aa")
-    mcp.run(daemon, turns, "remember", {"text": "via the turn lease"})
+    with taint.turn() as running:  # the turn the lease serves runs now (ADR 0064)
+        running.serves("turn_0000000000aa")
+        turns = daemon.mcp.mint(space, turn_id="turn_0000000000aa")
+        mcp.run(daemon, turns, "remember", {"text": "via the turn lease"})
     agent = daemon.mcp.mint(space, lease_id="agt_0000000000bb", label="Claude Code")
-    mcp.run(daemon, agent, "remember", {"text": "via an outside agent"})
+    filed = mcp.run(daemon, agent, "remember", {"text": "via an outside agent"})
+    # ADR 0064: an outside agent's fact waits on the person's card; signed, it is the agent's
+    daemon.gate.set_executor(lambda card: turn.execute(daemon, card))
+    daemon.gate.resolve(filed["structuredContent"]["pending"]["card_id"], "approve")
     by = {r["line"]: (r["by"], r.get("turn_id")) for r in daemon.memory.kept(space)}
     assert by == {
         "via the turn lease": ("athena", "turn_0000000000aa"),

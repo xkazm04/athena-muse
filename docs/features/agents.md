@@ -15,6 +15,7 @@ A project's **Agents** section, below Apps, lets the person hand the project to 
 - Limits wait for one signature, a card like any other ("Let Seam Claude run ... without asking"). Until it is signed, every call the agent makes that asks first is an ordinary card.
 - The list shows each agent's name and the program it is, where it stands (waiting for your signature, connected and when it ends, ended), "x of y" calls used, and its notes. **Revoke** ends it at once.
 - An agent's cards say who asks ("Claude asks: ..."). The agent can read the answer to its own cards and leave notes for the next agent.
+- A fact an agent asks Athena to remember waits on a card too ("Claude asks: Keep this fact? ... It came from an outside agent, and Athena cannot see what it read."): Athena cannot see what the agent read, other agents' notes included ([ADR 0064](../adr/0064-a-fact-from-a-turn-that-read-outside-words-is-kept-only-once-signed.md)). Signed, it is kept as the agent's.
 
 An agent on another computer is connected in that computer's Athena, to its project. The two cooperate through the app copies the computers share ([Apps](apps.md)): Gravitone's own job list is the state both see.
 

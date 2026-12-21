@@ -1,0 +1,215 @@
+"""Taint-aware remember (ADR 0064): what a turn read from outside decides whether its `remember` writes.
+
+A turn is tainted once an answer that may carry outside words enters its context, whatever the words
+say: a page or a tab in her browser, an answer from one of the project's apps (a tool server on this
+computer or on a paired device), the project's records or the report parts drawn from them (a routine
+writes records from pages and mail), and in a chore's portal turn the chore's page, which is in her
+instructions from the start. The door an answer came through decides (`turn.dispatch`), never its
+text: an answer from any door but her own memory and the project's own changes taints, unless the
+door filed a card instead of answering.
+
+A `remember` in a tainted turn files a card, "Keep this fact? "<fact>" It came from a turn that read
+<source>.", and writes nothing; the signed card keeps the fact with `<source>` as its `read` origin
+(ADR 0039). A turn that read nothing from outside keeps the fact at once, as before.
+
+A turn's taint lives while the turn runs, under the person's turn id it serves (`turn()`, `serves`):
+her own rounds carry that id on their `Source`, and her MCP lease carries it as `Lease.turn_id`, so
+both read and raise the same taint.
+
+A `remember` that no running turn of hers asks for (an outside agent's lease, a plain lease an outside
+host asked for, a lease that outlived its turn) comes from words Athena cannot see, so it files the
+card too: it fails closed, and the card names who asked instead of what was read.
+"""
+
+from __future__ import annotations
+
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from athena.memory import Source
+
+#: What a turn read, in the words its card names (ADR 0064).
+PAGE = "the page on {}"  # a site her browser read, by its host
+BROWSER = "her browser"  # her tabs, the project's downloaded files, a browser call's own answer
+APP = "an answer from {}"  # one of the project's apps, by the name it was added under
+APP_FILE = "a file an app made"  # `app_fetch`: the file's name and id
+RECORDS = "this project's records"  # `record_list`, `record_put` and the report parts in a reply
+PORTAL = "the page of {}"  # a chore's portal, by its app's name
+TOOL = "a tool's answer"  # any other door: it taints all the same (fail closed)
+#: Who asked, when no running turn of hers did: what it read is out of Athena's sight (ADR 0064).
+AGENT = "an outside agent"  # an agent's lease (ADR 0027): its own reading and other agents' notes
+HOST = "an outside host"  # a plain lease, `POST /mcp/lease`
+ENDED = "a turn that has ended"  # a turn's lease, called after its turn ended
+UNSEEN = frozenset({AGENT, HOST, ENDED})
+#: How many sources a card names; the rest are counted.
+NAMED = 3
+
+
+def said(sources: list[str]) -> str:
+    """Sources in plain words: "a, b and c", the first NAMED of them, the rest counted."""
+    named = sources[:NAMED]
+    if len(sources) > NAMED:
+        named.append(f"{len(sources) - NAMED} more")
+    return named[0] if len(named) == 1 else ", ".join(named[:-1]) + " and " + named[-1]
+
+
+class Taint:
+    """What one turn read from outside, in the order it first read it; clean until it reads something.
+    Raised from her rounds and from her MCP lease's calls, so it is shared across threads."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._read: list[str] = []
+        self._serves: list[str] = []
+
+    def read(self, source: str) -> None:
+        with self._lock:
+            if source not in self._read:
+                self._read.append(source)
+
+    def said(self) -> str | None:
+        """What the turn read, in plain words; None while it read nothing from outside."""
+        with self._lock:
+            read = list(self._read)
+        return said(read) if read else None
+
+    def serves(self, turn_id: str) -> None:
+        """Names the person's turn this taint serves: a `Source` or a lease naming that turn reads it."""
+        with _LOCK:
+            _LIVE[turn_id] = self
+        with self._lock:
+            self._serves.append(turn_id)
+
+
+_LOCK = threading.Lock()
+_LIVE: dict[str, Taint] = {}
+
+
+@contextmanager
+def turn() -> Iterator[Taint]:
+    """One turn's taint, live until the turn ends (or its stream is closed early)."""
+    held = Taint()
+    try:
+        yield held
+    finally:
+        with _LOCK:
+            for turn_id in held._serves:
+                if _LIVE.get(turn_id) is held:
+                    del _LIVE[turn_id]
+
+
+def serving(turn_id: str | None) -> Taint | None:
+    """The live taint of the person's turn `turn_id`; None when no such turn runs now."""
+    if turn_id is None:
+        return None
+    with _LOCK:
+        return _LIVE.get(turn_id)
+
+
+def raised(source: Source, read: str) -> None:
+    """The turn `source` came from read `read`. Nothing for a source that names no turn running now."""
+    live = serving(source.turn_id)
+    if live is not None:
+        live.read(read)
+
+
+def read_by(source: Source) -> str | None:
+    """What the turn `source` came from had read from outside when it asks to keep a fact; None only
+    when a turn of hers running now read nothing. A source no running turn serves fails closed: it
+    answers who asked (one of UNSEEN), since what that one read is out of sight."""
+    live = serving(source.turn_id)
+    if live is not None:
+        return live.said()
+    if source.by == "agent":
+        return AGENT
+    return HOST if source.turn_id is None else ENDED
+
+
+def ask(fact: str, read: str) -> str:
+    """The card a fact from a tainted turn, or from out of sight, waits on."""
+    if read in UNSEEN:
+        return f'Keep this fact? "{fact}" It came from {read}, and Athena cannot see what it read.'
+    return f'Keep this fact? "{fact}" It came from a turn that read {read}.'
+
+
+def why(read: str) -> str:
+    """Why a fact waits, in the words the model is answered with."""
+    if read in UNSEEN:
+        return f"it came from {read}, and Athena cannot see what it read"
+    return f"this turn read {read}"
+
+
+@dataclass(frozen=True)
+class Fence:
+    """What one place that fences outside text is to a turn that can remember (ADR 0064). `reads`:
+    the source such a turn names on its card once it read it; None when no such turn reads it."""
+
+    reads: str | None
+    why: str
+
+
+_DOOR = "an answer through turn.dispatch, which taints the turn it enters"
+THE_PAGE = Fence(PAGE, f"her browser's answer: {_DOOR}")
+AN_APP = Fence(APP, f"a project's app (on this computer or a paired device): {_DOOR}")
+THE_RECORDS = Fence(RECORDS, f"record_list and the report parts in her reply: {_DOOR}")
+THE_PORTAL = Fence(
+    PORTAL, "a chore's page: in a portal turn's instructions, so the turn is tainted from the start"
+)
+A_TWIN = Fence(
+    None, "a twin's own model call (a draft, its goals, its voice, its setup): it offers no remember"
+)
+A_ROUTINE = Fence(
+    None, "a routine's extract call: it offers no tools; what it keeps becomes records (THE_RECORDS)"
+)
+AN_OUTSIDE_LEASE = Fence(
+    None, "read only through an outside agent's or host's lease, whose remember is a card from the start"
+)
+AN_OUTCOME = Fence(
+    None, "a signed card's outcome: shown to the person, and read by an agent through card_status"
+)
+THE_FENCE = Fence(None, "the fence itself, or a reader looking for one: it fences no new text")
+
+#: Every place in `src/athena` that fences outside text, by module and qualified name (the module alone
+#: for its own lines), and what a turn that can remember makes of it (ADR 0064). The fence is the code's
+#: own mark of untrusted input: `tests/test_taint_fences.py` finds every one and fails on one not here.
+FENCES: dict[str, Fence] = {
+    "athena.agents.notes.fenced": AN_OUTSIDE_LEASE,  # agent notes, read by agents (note_list)
+    "athena.agents.tools.call": AN_OUTSIDE_LEASE,
+    "athena.agents.tools.card_status": AN_OUTSIDE_LEASE,
+    "athena.apps.tools._fence": AN_APP,
+    "athena.apps.tools.act": AN_APP,
+    "athena.apps.tools.run_unattended": AN_OUTSIDE_LEASE,  # an agent's unattended call
+    "athena.browser.actions._fence": THE_PAGE,
+    "athena.browser.actions.act": THE_PAGE,
+    "athena.browser.actions.execute": AN_OUTCOME,
+    "athena.chores.portal": THE_PORTAL,
+    "athena.chores.portal.Portal.frame": THE_PORTAL,
+    "athena.chores.portal.Portal._fenced": THE_PORTAL,
+    "athena.chores.portal.Portal.read": THE_PORTAL,
+    "athena.connectors._fence._markers": THE_FENCE,
+    "athena.connectors._fence.wrap_untrusted": THE_FENCE,
+    "athena.connectors.service.fenced": A_TWIN,  # mail and Notion: only a twin reads a connector
+    "athena.connectors.service.Service._attempt": A_TWIN,
+    "athena.engine.scripted._twin_json": THE_FENCE,
+    "athena.mcp_views.as_text": AN_OUTSIDE_LEASE,  # the views an outside host reads
+    "athena.records.actions._fence": THE_RECORDS,
+    "athena.records.actions._list": THE_RECORDS,
+    "athena.report.chat._said": THE_RECORDS,
+    "athena.routines.inbox._context": A_TWIN,  # a creator's message, handed to a twin's draft
+    "athena.routines.inbox.run": A_ROUTINE,
+    "athena.routines.pages.fenced": A_ROUTINE,
+    "athena.routines.stats.run": A_ROUTINE,
+    "athena.routines.watch.run": A_ROUTINE,
+    "athena.twins.missions._answer": A_TWIN,
+    "athena.twins.panels._mail_message": A_TWIN,
+    "athena.twins.preview.preview": A_TWIN,
+    "athena.twins.rehearse._twin_turn": A_TWIN,
+    "athena.twins.setup.TwinDesign._slips": A_TWIN,  # the setup turn is a design turn: no remember
+    "athena.twins.threads.goals": A_TWIN,
+    "athena.twins.voice.compile_voice": A_TWIN,
+    "athena.twins.web.prompt": A_TWIN,
+}

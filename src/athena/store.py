@@ -238,6 +238,9 @@ _ADDED = (
     ("memory", "card_id", "TEXT"),  # the signed card that wrote it
     ("memory", "device", "TEXT"),  # the paired device it was received from; NULL = this computer
     ("memory", "edited", "TEXT"),  # when the person last changed its words
+    # ADR 0064: what the turn it came from had read from outside (a page, an app, the records); NULL none
+    ("memory", "read", "TEXT"),
+    ("memory_trash", "read", "TEXT"),  # a deleted row keeps every column (memory._COLUMNS)
     ("records", "origin_kind", "TEXT"),  # ADR 0042: where a revision came from (OriginKind)
     ("records", "origin_ref", "TEXT"),  # ADR 0042: that source's identity; "" when not named
     ("spaces", "spend_month_usd", "REAL"),  # ADR 0043: the project's monthly limit; NULL is none
