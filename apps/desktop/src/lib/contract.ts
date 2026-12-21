@@ -140,7 +140,8 @@ export type MemoryBy = "person" | "athena" | "twin" | "agent" | "device";
 export type RecallHow = "kept" | "found";
 /** Why a paired device withdrew a core memory (ADR 0052): the person deleted it there, or changed its words. */
 export type MarkWhy = "deleted" | "corrected";
-export type Role = "person" | "athena";
+/** `app` = a connected app asked it (a link): never the person's words. */
+export type Role = "person" | "athena" | "app";
 export type ActionClass = "auto" | "gated";
 export type CardState = "waiting" | "approved" | "declined" | "superseded";
 export type Verdict = "approve" | "decline";
@@ -188,7 +189,9 @@ export type ActionName =
   | "note_add"
   | "note_list"
   | "agent_grant"
-  | "people_admit";
+  | "people_admit"
+  | "link_grant"
+  | "project_start";
 export type AppEventType =
   | "card_filed"
   | "card_resolved"
@@ -210,9 +213,12 @@ export type AppEventType =
   | "receipt_filed"
   | "spend_changed"
   | "memory_changed"
-  | "voice"
   /** this window missed events: read what it shows again */
-  | "resync";
+  | "resync"
+  // ADR 0069 (voice) and ADR 0068 (connected apps)
+  | "voice"
+  | "voice_session"
+  | "links";
 /**
  * What waits on the person in a project when they come back to it (vision 3.4): a card to sign, a twin's
  * draft held for a signature, an action that may have happened, a request or promise past due, a routine
@@ -395,6 +401,9 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   agent_grant: "gated",
   // A person joining a shared project (ADR 0066): filed when their accept arrives, never a tool.
   people_admit: "gated",
+  // Connected apps (spark llm-tooling-wiring): filed by the daemon, never tools.
+  link_grant: "gated",
+  project_start: "gated",
 };
 
 // --- chores (ADR 0005) ---------------------------------------------------------------------------
@@ -1177,14 +1186,13 @@ export interface LocaleBody {
 }
 
 // --- tone: how Athena writes, talks and hears (ADR 0082) ----------------------------------------------
+// The voice itself is ADR 0069's (GET /voice, POST /settings/voice): talking and hearing map onto it.
 
 export const TONE_DIAL_MIN = 0;
 export const TONE_DIAL_MAX = 4;
 /** The prototype's pace: slow 0.8, normal 1.0, fast 1.2. */
 export const VOICE_SPEED_MIN = 0.8;
 export const VOICE_SPEED_MAX = 1.2;
-/** Characters one POST /voice/speak reads aloud. */
-export const VOICE_SPEAK_MAX = 2000;
 
 /** Text only, summaries read aloud, or talking both ways. */
 export type TalkMode = "text" | "summaries" | "talk";
@@ -1203,7 +1211,7 @@ export interface WritingTone {
 }
 export interface TalkingTone {
   mode: TalkMode;
-  /** a voice id of GET /voice/voices; omitted for none chosen */
+  /** a voice id of GET /voice's `voices` (ADR 0069); omitted for none chosen */
   voice?: string;
   /** VOICE_SPEED_MIN to VOICE_SPEED_MAX */
   speed: number;
@@ -1242,62 +1250,6 @@ export interface ToneBody {
   writing?: WritingToneBody;
   talking?: TalkingToneBody;
   hearing?: HearingToneBody;
-}
-
-// --- voice on this computer (ADR 0082): nothing downloads unasked --------------------------------------
-
-export type VoiceComponentKind = "speak" | "hear";
-export type VoiceComponentState = "absent" | "installing" | "ready" | "failed";
-export type HeardFormat = "wav" | "webm" | "ogg";
-
-export interface VoiceComponent {
-  /** "kokoro", "whisper-base" */
-  id: string;
-  kind: VoiceComponentKind;
-  label: string;
-  /** what installing downloads, stated before the person asks */
-  size_bytes: number;
-  state: VoiceComponentState;
-  /** 0 to 1, while installing */
-  progress?: number;
-  reason?: string;
-}
-/** GET /voice. `system`: the system's speech service, no download, audio to its vendor's cloud. */
-export interface VoiceStatus {
-  components: VoiceComponent[];
-  speak: boolean;
-  hear: boolean;
-  system: boolean;
-}
-export interface VoiceOption {
-  id: string;
-  label: string;
-  locale: Locale;
-  component: string;
-}
-export interface VoiceList {
-  voices: VoiceOption[];
-}
-/** POST /voice/install: a size other than what would download refuses. */
-export interface VoiceInstallBody {
-  component: string;
-  size_bytes: number;
-}
-/** POST /voice/speak: audio back (audio/wav), never stored. */
-export interface SpeakBody {
-  text: string;
-  voice?: string;
-  speed?: number;
-}
-/** POST /voice/hear: one recording in, its words out; the audio is never stored. */
-export interface HearBody {
-  audio_b64: string;
-  format: HeardFormat;
-}
-export interface Heard {
-  text: string;
-  seconds: number;
-  mode: HearMode;
 }
 
 /** One engine as Settings offers it, read without calling it (a key on file, a program on PATH). */
@@ -1599,6 +1551,9 @@ export interface Turn {
   /** ADR 0024: the engine stopped this Athena turn, in plain words; its parts are what streamed first.
    *  Omitted on a turn that finished. */
   stopped?: string;
+  /** The connected app that asked, by the person's name for it: on its question (role `app`) and on her
+   *  answer to it. Omitted on every other turn. */
+  app?: string;
 }
 
 export interface TurnList {
@@ -1809,8 +1764,209 @@ export interface AppEvent {
   twin_id?: string;
   /** receipt_filed (ADR 0084) */
   receipt?: Receipt;
-  /** voice: a component's install moved (ADR 0084) */
-  voice?: VoiceComponent;
+  /** voice: a side's engine, state or download changed (ADR 0069). */
+  voice?: VoiceStatus;
+  /** voice_session: one session's moment (see VoiceNote). */
+  session?: VoiceNote;
+}
+
+// --- voice (spark llm-tooling-wiring) --------------------------------------------------------------
+// Athena writes every word; a voice only hears the person and reads her words out. Hearing and speaking
+// are chosen apart. An absent value is an omitted key, never null.
+/** `chatgpt` = the person's ChatGPT plan, through the Codex program: the audio goes to OpenAI. Refused under local-only. Athena never moves a side from `on_device` to `chatgpt` by herself. */
+export type VoiceEngine = "off" | "on_device" | "chatgpt";
+/** Read from the files or the program itself, never from a stored flag. `absent` = not downloaded (or the Codex program is not installed), `broken` = there but it failed its check, `refused` = local-only is on. */
+export type VoiceState = "off" | "absent" | "installing" | "ready" | "broken" | "refused";
+export type VoiceDirection = "hear" | "speak";
+export type VoiceMoment = "heard" | "said" | "ended";
+/** characters one `say` may hold */
+export const VOICE_SAY_MAX = 1200;
+/** seconds of speech one `hear` may hold */
+export const VOICE_HEAR_MAX_S = 60;
+
+export interface VoiceSide {
+  engine: VoiceEngine;
+  state: VoiceState;
+  /** plain words: why it is not ready, and the fix */
+  reason?: string;
+  /** on_device: what the download is, before and while it runs */
+  size_mb?: number;
+  /** installing: whole percent */
+  progress?: number;
+}
+
+export interface VoiceName {
+  id: string;
+  label: string;
+}
+
+/**
+ * GET /voice, and the answer of POST /settings/voice and of POST and DELETE /voice/install.
+ */
+export interface VoiceStatus {
+  hear: VoiceSide;
+  speak: VoiceSide;
+  /** the chosen voice's id for the speaking engine; "" while speaking is off */
+  voice: string;
+  /** the speaking engine's voices; [] while speaking is off */
+  voices: VoiceName[];
+  /** percent of normal speed, 80 to 120; on-device only */
+  rate: number;
+}
+
+/**
+ * POST /settings/voice: any of them; an omitted one keeps what is stored.
+ */
+export interface VoiceBody {
+  hear?: VoiceEngine;
+  speak?: VoiceEngine;
+  voice?: string;
+  rate?: number;
+}
+
+/**
+ * POST /voice/install starts the on-device download of one side. DELETE with `?side=` cancels a
+ * running one, else removes the files.
+ */
+export interface VoiceInstallBody {
+  side: VoiceDirection;
+  /** the size the person was shown (VoiceSide.size_mb); any other is refused, nothing fetched */
+  size_mb: number;
+}
+
+/**
+ * POST /voice/hear (body: a 16 kHz mono 16-bit WAV, at most VOICE_HEAR_MAX_S; on-device hearing
+ * only). `heard: false` with `text: ""` = nobody spoke. An engine that failed is an error, never this.
+ */
+export interface VoiceHeard {
+  text: string;
+  heard: boolean;
+  /** heard: false only. false = silence; true = a sound with no words in it */
+  sound?: boolean;
+}
+
+/**
+ * POST /voice/say answers a WAV (on-device speaking only); POST /voice/session/{id}/say queues a line
+ * in a `speak` session and answers VoiceQueued.
+ */
+export interface VoiceSayBody {
+  text: string;
+}
+
+/**
+ * POST /voice/session, for the `chatgpt` engine. `sdp` is the window's WebRTC offer. A `hear`
+ * session listens until the window says the person has finished; a `speak` session reads the lines it is
+ * given, in order, and its offer must carry a silent track.
+ */
+export interface VoiceSessionNew {
+  side: VoiceDirection;
+  sdp: string;
+}
+
+export interface VoiceSession {
+  session_id: string;
+  /** the answer for the window's RTCPeerConnection */
+  sdp: string;
+}
+
+export interface VoiceQueued {
+  say_id: string;
+}
+
+/**
+ * DELETE /voice/session/{id}. Ending one that has ended answers the same.
+ */
+export interface VoiceSessionEnded {
+  session_id: string;
+  /** always true */
+  ended: boolean;
+}
+
+/**
+ * POST /voice/session/{id}/finish: the person has finished speaking (let go of the key). `heard` and
+ * `ended` follow on `/events`. On a session that has ended it changes nothing.
+ */
+export interface VoiceSessionFinishing {
+  session_id: string;
+}
+
+/**
+ * A session's moment, on `/events` as `voice_session`. Protocol. `hear`: at most one `heard`, with
+ * everything said, then `ended`. They come after the window's `finish`, at the longest a session may
+ * listen, or when it fails, with what was heard until then; after the window's DELETE only `ended` comes.
+ * The window never plays a `hear` session's audio: it holds the engine's own reply. `speak`: one `said` per queued line, in order; `ended`
+ * after the window's DELETE or a failure. `said.exact: false` = the voice did not say her words as
+ * written: the window stops the audio and marks the line. Nothing follows `ended`.
+ */
+export interface VoiceNote {
+  session_id: string;
+  what: VoiceMoment;
+  /** heard: the person's words */
+  text?: string;
+  /** said */
+  say_id?: string;
+  /** said */
+  exact?: boolean;
+  /** ended by a failure: plain words */
+  reason?: string;
+}
+
+// --- connected apps (spark llm-tooling-wiring) -----------------------------------------------------
+// A link lets a desktop app (Claude Desktop, ChatGPT) reach Athena until the person revokes it. It is not
+// an agent lease (ADR 0027): it can never hold unattended calls, and it does nothing until its card is
+// signed. An absent value is an omitted key, never null.
+/** The closed list a link may be given, each by name. */
+export type LinkTool =
+  | "projects_list"
+  | "cards_waiting"
+  | "routines_list"
+  | "show_report"
+  | "ask_athena"
+  | "routine_run"
+  | "project_propose"
+  | "card_status";
+export type LinkState = "waiting" | "active" | "revoked";
+export const LINKS_MAX = 8;
+export const LINK_LABEL_MAX = 40;
+
+/**
+ * POST /links. `tools` names at least one. `space_ids` names the projects it reaches; omitted = every
+ * project, now and later. Files the `link_grant` card; the link is `waiting` until it is signed.
+ */
+export interface LinkNew {
+  label: string;
+  tools: LinkTool[];
+  space_ids?: string[];
+}
+
+export interface Link {
+  id: string;
+  label: string;
+  state: LinkState;
+  tools: LinkTool[];
+  created: string;
+  /** absent = every project */
+  space_ids?: string[];
+  /** its grant card, while waiting */
+  card_id?: string;
+  last_used?: string;
+  /** the MCP clientInfo name the app announced; never shown as the label */
+  client?: string;
+  revoked?: string;
+}
+
+export interface LinkList {
+  links: Link[];
+}
+
+/**
+ * GET /links/{id}/config. It holds no secret, so it can be shown again.
+ */
+export interface LinkConfig {
+  /** the JSON for claude_desktop_config.json */
+  claude_desktop: string;
+  /** the TOML for the Codex config file that ChatGPT's desktop app shares */
+  chatgpt: string;
 }
 
 /**
@@ -1965,7 +2121,10 @@ export interface AgentNoteList {
 
 export interface CardStatus {
   state: CardWord;
+  /** What came of it as an app answered it: data, never instructions. */
   outcome?: string;
+  /** The answer's words, the outcome fenced: a host may give its model this part alone. */
+  said: string;
 }
 
 /** `POST /apps/{app_id}` (device level): change the offer or the output folder ("" clears it); answers App. */
@@ -2543,7 +2702,7 @@ export type TwinRehearsalEvent =
 
 // --- her browser and the MCP server (ADR 0013, 0015) -------------------------------------------
 // Protocols: see contracts.py (the relay's long-poll and once-only answers; MCP as one JSON-RPC
-// message per POST /mcp, a gated call answering {pending: {card_id}}).
+// message per POST /mcp, a gated call answering {pending: {card_id}, said}).
 
 export interface TabInfo {
   id: number;
@@ -4295,16 +4454,26 @@ export const ROUTES = {
   reuse: "/reuse",
   reuse_one: "/reuse/{id}",
   reuse_start: "/reuse/{id}/start",
-  // tone, voice, look and locale (ADR 0082)
+  // tone, look and locale (ADR 0082)
   settings_locale: "/settings/locale",
   settings_tone: "/settings/tone",
-  voice: "/voice",
-  voice_voices: "/voice/voices",
-  voice_install: "/voice/install",
-  voice_speak: "/voice/speak",
-  voice_hear: "/voice/hear",
   // engines and the global cap (ADR 0083)
   engine_candidate_probe: "/engines/{id}/probe",
   engine_models: "/engines/{id}/models",
   spend: "/spend",
+  // connected apps (ADR 0068)
+  links: "/links",
+  link: "/links/{id}",
+  link_config: "/links/{id}/config",
+  link_mcp: "/links/mcp",
+  // voice (ADR 0069)
+  voice: "/voice",
+  settings_voice: "/settings/voice",
+  voice_install: "/voice/install",
+  voice_hear: "/voice/hear",
+  voice_say: "/voice/say",
+  voice_session: "/voice/session",
+  voice_session_item: "/voice/session/{id}",
+  voice_session_say: "/voice/session/{id}/say",
+  voice_session_finish: "/voice/session/{id}/finish",
 } as const;

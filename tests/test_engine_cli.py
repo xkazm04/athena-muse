@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import json
+import sys
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from athena.engine import EngineError, TextDelta, ToolCall, Usage
+from athena.engine import EngineError, TextDelta, ToolCall, Usage, cli
 from athena.engine.claude_code import ClaudeCodeEngine
 from athena.engine.cli import CliCall, CliResult
 from athena.engine.muse_code import MuseCodeEngine
@@ -221,3 +225,23 @@ def test_a_reply_after_tool_results_starts_on_its_own_paragraph() -> None:
     after = [*MESSAGES, {"role": "tool", "tool_call_id": "call_1", "content": "Kept."}]
     out = list(MuseCodeEngine("muse", model="m", runner=Fake(muse_text("Saved."))).complete(after, []))
     assert out[0] == TextDelta("\n\nSaved.")
+
+
+def test_a_stop_ends_a_child_the_program_was_just_starting(tmp_path: Path) -> None:
+    """Stopped at every moment around the start of its child, a call never leaves one behind: a child
+    left running holds the pipe, and the call would last as long as it does."""
+    child = "import time; time.sleep(8)"
+    program = f"import subprocess, sys; subprocess.run([sys.executable, '-c', {child!r}])"
+
+    def stopped_after(i: int) -> float:
+        cancel = threading.Event()
+        threading.Timer(0.03 * i, cancel.set).start()
+        started = time.monotonic()
+        call = CliCall([sys.executable, "-c", program], None, cli.child_env(), tmp_path)
+        with cli.call_limits(cli.CallLimits(None, cancel)), pytest.raises(EngineError):
+            list(cli.stream_cli(call))
+        return time.monotonic() - started
+
+    with ThreadPoolExecutor(12) as pool:
+        took = list(pool.map(stopped_after, range(1, 25)))
+    assert max(took) < 7, took

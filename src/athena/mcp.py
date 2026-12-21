@@ -8,8 +8,9 @@ mints one for the length of the turn and hears every line and card through the l
 lease, listed by id and revocable at once, whose next call is then refused.
 
 The class comes from the catalog, never from the caller: an AUTO tool runs and answers; a GATED one
-files a card and answers `structuredContent: {pending: {card_id}}`. The card runs once, when the
-person signs it in her window, and nothing a caller sends can run it.
+files a card and answers `structuredContent: {pending: {card_id}, said}` (`said`: the answer's words,
+which a host may otherwise keep from its model). The card runs once, when the person signs it in her
+window, and nothing a caller sends can run it.
 
 A view tool (ADR 0021, `mcp_views`) answers text, structured figures and a `ui://` view the host may
 render; the view is a resource (`resources/list`, `resources/read`) offered with its tool, under the
@@ -34,6 +35,7 @@ if TYPE_CHECKING:
     from athena.agents.ceiling import Ceiling
     from athena.app import Daemon
     from athena.browser.actions import Dispatched
+    from athena.links.asked import Asked
 
 PROTOCOLS = ("2025-06-18", "2025-03-26", "2024-11-05")
 SERVER_NAME = "athena"
@@ -93,6 +95,8 @@ WRITES: dict[ActionName, bool] = {
     "note_list": False,
     "agent_grant": True,
     "people_admit": True,
+    "link_grant": True,
+    "project_start": True,
 }
 
 
@@ -121,6 +125,9 @@ class Lease:
     created: str = ""
     # What a plain lease reaches (ADR 0060): the project's tools, or the report tools alone.
     scope: LeaseScope = "project"
+    # A turn's lease, in a turn a connected app asked for: its cards say who asks and count against the
+    # app's limits, core's facts stay out of its recall, and disconnecting the app stops its tools.
+    by_app: Asked | None = None
 
 
 class Leases:
@@ -143,13 +150,14 @@ class Leases:
         hidden: frozenset[str] = frozenset(),
         plain: bool = False,
         scope: LeaseScope = "project",
+        by_app: Asked | None = None,
     ) -> Lease:
         ttl = max(1.0, min(ttl, LEASE_TTL_MAX_S))
         minted = datetime.now(UTC)
         expires = (minted + timedelta(seconds=ttl)).isoformat(timespec="seconds")
         lease = Lease(secrets.token_urlsafe(32), space_id, self._clock() + ttl, expires, tools, sink)
         lease.lease_id, lease.label, lease.ceiling, lease.turn_id = lease_id, label, ceiling, turn_id
-        lease.hidden, lease.scope = hidden, scope
+        lease.hidden, lease.scope, lease.by_app = hidden, scope, by_app
         lease.created = minted.isoformat(timespec="seconds")
         if plain:
             lease.plain_id = "pls_" + secrets.token_hex(6)
@@ -377,6 +385,15 @@ def call_tool(daemon: Daemon, lease: Lease, name: Any, arguments: Any) -> dict[s
 
 def run(daemon: Daemon, lease: Lease, name: str, args: dict[str, Any]) -> dict[str, Any]:
     """One admitted call through the turn's dispatch: an AUTO action runs, a GATED one files a card."""
+    if lease.by_app is None:
+        return _run(daemon, lease, name, args)
+    if lease.by_app.ended.is_set():
+        return _refused(lease.by_app.stopped)
+    with lease.by_app.acting():
+        return _run(daemon, lease, name, args)
+
+
+def _run(daemon: Daemon, lease: Lease, name: str, args: dict[str, Any]) -> dict[str, Any]:
     from athena.engine import ToolCall
     from athena.memory import Source
     from athena.turn import dispatch
@@ -390,6 +407,7 @@ def run(daemon: Daemon, lease: Lease, name: str, args: dict[str, Any]) -> dict[s
             ToolCall(f"mcp_{secrets.token_hex(4)}", name, args),
             source=source,
             hidden=lease.hidden,
+            by_app=lease.by_app,
         )
     except ApiError as e:  # a project or file that went away mid-call: refused in plain words
         return _refused(e.reason)
@@ -406,5 +424,6 @@ def answer(lease: Lease, done: Dispatched) -> dict[str, Any]:
     result: dict[str, Any] = {"content": [{"type": "text", "text": done.result}], "isError": done.refused}
     if done.card is not None:
         lease.cards.append(done.card["id"])
-        result["structuredContent"] = {"pending": {"card_id": done.card["id"]}}
+        # `said` too: a host may give its model the structured part alone, and then the text never arrives
+        result["structuredContent"] = {"pending": {"card_id": done.card["id"]}, "said": done.result}
     return result

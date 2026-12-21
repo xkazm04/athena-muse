@@ -288,12 +288,21 @@ def test_a_plan_engine_s_models_are_inside_the_plan() -> None:
     assert all(m["note"].startswith("est. $") for m in declared("muse"))
 
 
-def test_codex_planned_here_lists_nothing_and_says_why() -> None:
+def test_a_planned_engine_lists_nothing_and_says_why(monkeypatch: pytest.MonkeyPatch) -> None:
+    reason = "Not built yet: the engines track builds this engine."
+    monkeypatch.setitem(PLANNED, "codex", reason)
     listed = listing("codex", KeyStore(None, seal=MemorySeal()))
-    assert listed == {"engine": "codex", "models": [], "source": "declared", "reason": PLANNED["codex"]}
+    assert listed == {"engine": "codex", "models": [], "source": "declared", "reason": reason}
 
 
-def test_codex_s_own_list_is_read_once_it_is_built() -> None:
+def test_codex_not_installed_says_why_beside_athena_s_own_list(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("athena.engine.cli.which", lambda name: None)
+    listed = listing("codex", KeyStore(None, seal=MemorySeal()))
+    assert listed["source"] == "declared" and ids(listed) == ["gpt-6.2-sol"]
+    assert listed["reason"] == "Codex is not installed here, so it cannot list its models"
+
+
+def test_codex_s_own_list_is_read() -> None:
     catalog = json.dumps(
         {
             "models": [
@@ -317,7 +326,6 @@ def test_codex_s_own_list_is_read_once_it_is_built() -> None:
 
 def test_codex_is_asked_without_openai_variables(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("athena.engine.cli.which", lambda name: "/bin/codex" if name == "codex" else None)
-    monkeypatch.delitem(PLANNED, "codex")  # as if built: the ADR 0067 engine
     monkeypatch.setenv("OPENAI_API_KEY", KEY)
     calls: list[CliCall] = []
 

@@ -1,6 +1,6 @@
 # 0027 - An outside agent works a project through Athena, under a name and limits the person signs
 
-Status: accepted
+Status: accepted; amended by [0068](0068-a-connected-app-reaches-athena-until-revoked.md) (a connected app stands until revoked; unattended calls stay on a lease)
 Date: 2026-11-04
 
 ## Context

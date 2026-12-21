@@ -47,6 +47,7 @@ def hostile(tmp: Path) -> dict[str, str]:
         "ATHENA_MUSE": nowhere,
         "ATHENA_CHROME": nowhere,
         "ATHENA_TOKEN": "synthetic-token",
+        "ATHENA_DATA_DIR": nowhere,
         "ATHENA_EXTRA_ORIGINS": "http://192.0.2.13",
         "HTTP_PROXY": "http://203.0.113.20:3128",
         "HTTPS_PROXY": "http://203.0.113.20:3128",

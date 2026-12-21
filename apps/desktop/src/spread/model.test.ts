@@ -70,6 +70,15 @@ describe("exchanges", () => {
     ]);
   });
 
+  it("keeps what a connected app asked as the app's question, never as something she said", () => {
+    const app: Turn = { ...person("How is the album?"), role: "app", app: "Claude" };
+    const xs = exchangesOf([person("a"), athena([{ kind: "text", text: "A" }]), app, athena([{ kind: "text", text: "Nine." }], { app: "Claude" })]);
+    expect(xs.map((x) => [x.person?.role, x.person?.app, x.reply?.text])).toEqual([
+      ["person", undefined, "A"],
+      ["app", "Claude", "Nine."],
+    ]);
+  });
+
   it("reads a turn stored before parts were kept as its words and its card", () => {
     const old: Turn = { id: "o", space_id: "s", role: "athena", text: "Sign this.", created: "x", card_id: "c1" };
     const [x] = exchangesOf([person("q"), old]);

@@ -83,6 +83,15 @@ MANIFESTS: dict[EngineId, Manifest] = {
             capabilities=frozenset({"tools", "usage", "cancellation"}),
         ),
         Manifest(
+            id="codex",
+            version=1,
+            provider="OpenAI, through Codex",
+            destination="cloud",
+            billing="plan",
+            auth="cli_sign_in",
+            capabilities=frozenset({"tools", "usage", "cancellation"}),
+        ),
+        Manifest(
             id="claude_api",
             version=1,
             provider="Anthropic",
@@ -103,17 +112,6 @@ MANIFESTS: dict[EngineId, Manifest] = {
             auth="api_key",
             capabilities=frozenset({"tools", "streaming", "usage"}),
             hosts=("api.openai.com",),
-        ),
-        # ADR 0083: planned. What is declared is where the words go, who pays and how it signs in; the
-        # capabilities are empty because no adapter exists yet.
-        Manifest(
-            id="codex",
-            version=1,
-            provider="OpenAI, through Codex",
-            destination="cloud",
-            billing="plan",
-            auth="cli_sign_in",
-            capabilities=frozenset(),
         ),
         Manifest(
             id="local",

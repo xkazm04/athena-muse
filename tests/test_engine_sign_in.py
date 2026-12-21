@@ -111,7 +111,7 @@ def test_a_program_that_cannot_be_asked_is_unknown_with_why() -> None:
     )
 
 
-# --- Codex, ready for its engine ------------------------------------------------------------------
+# --- Codex (ADR 0067) ----------------------------------------------------------------------------
 
 
 def test_codex_on_chatgpt_reads_signed_in_and_is_asked_without_openai_variables(
@@ -159,16 +159,41 @@ def offered(keys: KeyStore | None = None) -> dict[str, Any]:
     return {o["id"]: o for o in options(keys or KeyStore(None, seal=MemorySeal()))}
 
 
+class Programs:
+    """Claude Code and Codex, each answering as its program would."""
+
+    def __init__(self, claude_answer: dict[str, Any], codex_says: str) -> None:
+        self.claude, self.codex = claude(claude_answer), Fake(codex_says)
+        self.calls: list[CliCall] = []
+
+    def __call__(self, call: CliCall) -> CliResult:
+        self.calls.append(call)
+        return (self.codex if call.argv[0] == "/bin/codex" else self.claude)(call)
+
+
 def test_settings_shows_what_the_program_says(monkeypatch: pytest.MonkeyPatch) -> None:
     on_path(monkeypatch, "claude", "codex")
-    sign_in.RUNNER = claude(SIGNED_IN)
+    programs = Programs(SIGNED_IN, "Not logged in")
+    sign_in.RUNNER = programs
     engines = offered()
     assert engines["claude_code"]["sign_in"] == "signed_in" and "sign_in_reason" not in engines["claude_code"]
-    # Codex is planned here: its program is not run, and the reason says so
-    assert engines["codex"]["sign_in"] == "unknown" and engines["codex"]["sign_in_reason"] == PLANNED["codex"]
-    assert [c.argv[0] for c in sign_in.RUNNER.calls] == ["/bin/claude"]  # type: ignore[union-attr]
+    # Codex is built (ADR 0067): its own program is asked, and its words become the reason
+    codex = engines["codex"]
+    assert (codex["sign_in"], codex["sign_in_reason"]) == ("signed_out", CODEX_SIGNED_OUT)
+    assert sorted(c.argv[0] for c in programs.calls) == ["/bin/claude", "/bin/codex"]
     for engine in ("muse", "claude_api", "openai_api", "local", "scripted"):
         assert "sign_in" not in engines[engine]
+
+
+def test_a_planned_plan_engine_is_not_asked(monkeypatch: pytest.MonkeyPatch) -> None:
+    on_path(monkeypatch, "claude", "codex")
+    reason = "Not built yet: the engines track builds this engine."
+    monkeypatch.setitem(PLANNED, "codex", reason)
+    fake = Fake("Logged in using ChatGPT")
+    sign_in.RUNNER = fake
+    engines = offered()
+    assert (engines["codex"]["sign_in"], engines["codex"]["sign_in_reason"]) == ("unknown", reason)
+    assert [c.argv[0] for c in fake.calls] == ["/bin/claude"]
 
 
 def test_a_program_not_installed_is_not_asked(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -1,7 +1,8 @@
 """The loopback HTTP surface: auth, CORS, the route modules, and the launch handshake.
 
-Binds 127.0.0.1 only. Every route needs `Authorization: Bearer <token>` except `GET /health` and
-`/mcp`, whose bearer is an MCP lease the route checks itself (ADR 0015);
+Binds 127.0.0.1 only. Every route needs `Authorization: Bearer <token>` except `GET /health`,
+`/mcp`, whose bearer is an MCP lease the route checks itself (ADR 0015), and `/links/mcp`, whose
+bearer is a connected app's own token, checked the same way;
 `GET /events` takes `?token=` because EventSource cannot send headers. The token and the port are
 written to `<data>/daemon.json` (owner-only) for the desktop shell to read.
 """
@@ -42,6 +43,7 @@ from athena.drafts import routes as routes_drafts
 from athena.engine import Engine
 from athena.errors import ApiError
 from athena.keys import KeyStore
+from athena.links import routes as routes_links
 from athena.peer import devices as peer_devices
 from athena.peer import wiring as peer_wiring
 from athena.peer.listener import DEFAULT_PEER_PORT as PEER_PORT
@@ -53,6 +55,7 @@ from athena.routines import routes as routes_routines
 from athena.routines.host import TICK_S, Host
 from athena.twins import poller
 from athena.twins import routes as routes_twins
+from athena.voice import routes as routes_voice
 
 # The desktop's origins: Tauri on Windows/Linux and macOS, and the Vite dev server.
 APP_ORIGINS = ("http://tauri.localhost", "tauri://localhost", "http://localhost:1420")
@@ -66,7 +69,7 @@ def app_origins(env: Mapping[str, str] = os.environ) -> tuple[str, ...]:
     return APP_ORIGINS + tuple(o for o in extra if o not in APP_ORIGINS)
 
 
-OPEN_PATHS = frozenset({"/health", routes_mcp.LEASE_PATH})
+OPEN_PATHS = frozenset({"/health", routes_mcp.LEASE_PATH, routes_links.LINK_PATH})
 QUERY_TOKEN_PATHS = frozenset({"/events", peer_devices.EVENTS_PATH})
 
 
@@ -118,6 +121,8 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_apps.routes(daemon),
         *routes_replay.routes(daemon),
         *routes_people.routes(daemon),  # ADR 0066: a project shared with other people
+        *routes_links.routes(daemon),  # connected apps (spark llm-tooling-wiring)
+        *routes_voice.routes(daemon),  # hearing the person, reading her words out
         *peer_wiring.install(daemon),
         *routes_planned.routes(),  # ADR 0080: last, so a built route always matches first
     ]
@@ -147,9 +152,11 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         """The routine host (the daemon's only background host, the twins' missions folded in) ticks
         while the app runs, unless ATHENA_TWIN_POLL is 0 (the tests); the peer host's tick and presence
         probe run while it does, when the daemon has one. The app children are reaped while it runs and
-        all stopped when it ends (ADR 0025); memory is swept once an hour (ADR 0039)."""
+        all stopped when it ends (ADR 0025); memory is swept once an hour (ADR 0039).
+        The voice ends its programs and any download with it (ADR 0069)."""
         if daemon.peers is not None:
             await asyncio.to_thread(daemon.peers.start)
+        await asyncio.to_thread(daemon.voice.start)
         reaper = asyncio.create_task(reap_apps(daemon))
         sweeper = asyncio.create_task(sweep_memory(daemon))
         try:
@@ -176,6 +183,8 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             # The rest of the shutdown runs even when stopping the app children fails.
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.app_clients.shutdown)
+            with contextlib.suppress(Exception):
+                await asyncio.to_thread(daemon.voice.shutdown)
             if daemon.peers is not None:
                 await asyncio.to_thread(daemon.peers.close)
 

@@ -8,7 +8,8 @@ The engine row is the exception: an unknown engine is kept and stops the turn (A
 from __future__ import annotations
 
 import typing
-from typing import Any, cast
+from collections.abc import Callable
+from typing import Any, TypedDict, cast
 
 from athena.contracts import (
     EPISODE_DAYS_MAX,
@@ -26,10 +27,12 @@ from athena.contracts import (
     Palette,
     ThemeChoice,
     TypeScale,
+    VoiceEngine,
 )
 from athena.errors import ApiError
 from athena.manner import DEFAULT_MANNER
 from athena.store import Store
+from athena.voice import manifest as voice_manifest
 
 ACTIVE_SPACE_KEY = "active_space_id"
 ENGINE_KEY = "engine"
@@ -63,10 +66,22 @@ MANNER_ROWS: dict[str, tuple[str, tuple[str, ...]]] = {
     "checkins": ("manner_checkins", typing.get_args(MannerCheckins)),
 }
 
+# The voice (ADR 0069), one row each. The rows hold what was chosen, never whether it can run.
+VOICE_ENGINES: tuple[str, ...] = typing.get_args(VoiceEngine)
+VOICE_ROWS = {"hear": "voice_hear", "speak": "voice_speak", "voice": "voice_name", "rate": "voice_rate"}
+
+
+class VoiceChoice(TypedDict):
+    hear: VoiceEngine
+    speak: VoiceEngine
+    voice: str  # the speaking engine's voice; "" while speaking is off
+    rate: int
+
 
 class Settings:
     def __init__(self, store: Store) -> None:
         self._store = store
+        self._on_local_only: list[Callable[[bool], None]] = []
 
     def get(self, key: str, default: str = "") -> str:
         rows = self._store.query("SELECT value FROM settings WHERE key = ?", (key,))
@@ -204,3 +219,54 @@ class Settings:
 
     def set_local_only(self, on: bool) -> None:
         self.set(LOCAL_ONLY_KEY, "1" if on else "0")
+        for hear in self._on_local_only:
+            hear(on)
+
+    def on_local_only(self, hear: Callable[[bool], None]) -> None:
+        """`hear` is called each time local-only is set, after it is stored: what is live and leaves the
+        computer has to end, not only what starts next."""
+        self._on_local_only.append(hear)
+
+    def voice(self) -> VoiceChoice:
+        """What was chosen for hearing and for speaking; both off until chosen. A row that does not read
+        is off, or the voice's default."""
+
+        def engine(side: str) -> VoiceEngine:
+            value = self.get(VOICE_ROWS[side])
+            return cast("VoiceEngine", value) if value in VOICE_ENGINES else "off"
+
+        speak = engine("speak")
+        rate = self.get(VOICE_ROWS["rate"])
+        low, high = voice_manifest.RATES
+        return {
+            "hear": engine("hear"),
+            "speak": speak,
+            "voice": voice_manifest.chosen_voice(speak, self.get(VOICE_ROWS["voice"])),
+            "rate": int(rate)
+            if rate.isdecimal() and low <= int(rate) <= high
+            else voice_manifest.DEFAULT_RATE,
+        }
+
+    def set_voice(self, body: dict[str, Any]) -> VoiceChoice:
+        """Writes the rows the body names, all or none: one bad value refuses the whole body."""
+        unknown = sorted(set(body) - set(VOICE_ROWS))
+        if unknown:
+            raise ApiError("bad_request", f"the voice has no setting called {unknown[0]}")
+        if not body:
+            raise ApiError("bad_request", "send hear, speak, voice or rate")
+        for side in ("hear", "speak"):
+            if side in body and body[side] not in VOICE_ENGINES:
+                raise ApiError("bad_request", f"{side} must be one of {', '.join(VOICE_ENGINES)}")
+        speak = cast("VoiceEngine", body.get("speak", self.voice()["speak"]))
+        offered = [v["id"] for v in voice_manifest.voices(speak)]
+        if "voice" in body and body["voice"] not in offered:
+            say = f"voice must be one of {', '.join(offered)}" if offered else "turn speaking on first"
+            raise ApiError("bad_request", say)
+        low, high = voice_manifest.RATES
+        rate = body.get("rate", low)
+        if isinstance(rate, bool) or not isinstance(rate, int) or not low <= rate <= high:
+            raise ApiError("bad_request", f"rate must be a whole number from {low} to {high}")
+        with self._store.tx():
+            for wire, value in body.items():
+                self.set(VOICE_ROWS[wire], str(value))
+        return self.voice()

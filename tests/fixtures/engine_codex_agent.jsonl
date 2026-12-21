@@ -1,0 +1,6 @@
+{"type":"thread.started","thread_id":"t1"}
+{"type":"turn.started"}
+{"type":"item.started","item":{"id":"item_0","type":"mcp_tool_call","server":"athena","tool":"note_add","arguments":{"text":"probe: blue"},"result":null,"error":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_0","type":"mcp_tool_call","server":"athena","tool":"note_add","arguments":{"text":"probe: blue"},"result":{"content":[{"type":"text","text":"Kept your note in this project."}],"structured_content":null},"error":null,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_1","type":"agent_message","text":"I left the note `probe: blue` in this project.\n\nMy tools:\n- `functions.list_mcp_resources`\n- `functions.list_mcp_resource_templates`\n- `functions.read_mcp_resource`\n- `mcp__athena.card_status`\n- `mcp__athena.note_add`\n- `mcp__athena.note_list`\n\nTIDEMARK","phase":"final_answer"}}
+{"type":"turn.completed","usage":{"input_tokens":1564,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":102,"reasoning_output_tokens":0}}

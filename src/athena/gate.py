@@ -28,7 +28,7 @@ import sqlite3
 import threading
 from collections.abc import Callable, Mapping
 from contextvars import ContextVar
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 from athena.clock import mint, now_iso
 from athena.contracts import TEXT_MAX, ActionName, Card, CardState, Verdict
@@ -61,6 +61,21 @@ EDITABLE: dict[str, int] = {"twin_send": TEXT_MAX, "twin_note": 4000, "twin_send
 #: The outside agent a call is running for (spark agent-leases), set by the MCP server around one
 #: agent's call: every card filed meanwhile starts `<label> asks:`, so the person sees who asked.
 ASKER: ContextVar[str | None] = ContextVar("athena_asker", default=None)
+
+
+class Filing(Protocol):
+    """Who answers for the cards filed while a connected app's call runs (`athena.links.asked`)."""
+
+    def admit(self) -> None:
+        """Raises ApiError, in plain words, when no more cards may be filed for it."""
+
+    def filed(self, card_id: str, space_id: str) -> None:
+        """A card was filed for it; called in the card's own transaction."""
+
+
+#: The connected app a call is running for: every card filed meanwhile is counted against its limits and
+#: kept as one it caused, whichever door files it.
+FILING: ContextVar[Filing | None] = ContextVar("athena_filing", default=None)
 
 
 class SetAside(Exception):
@@ -131,16 +146,22 @@ class Gate:
         self._executor = executor
 
     def file(self, space_id: str, action: ActionName, args: dict[str, Any], label: str) -> Card:
-        """Publishes `card_filed`. Inside an outside agent's call the label says who asks."""
-        asker = ASKER.get()
+        """Publishes `card_filed`. Inside an outside agent's call the label says who asks; inside a
+        connected app's the card is also counted against its limits, and refused past them."""
+        asker, filing = ASKER.get(), FILING.get()
         if asker:
             label = f"{asker} asks: {label}"
         card_id = mint("card_")
-        self._store.run(
-            "INSERT INTO cards(id, space_id, action, label, args, state, created) "
-            "VALUES (?,?,?,?,?,'waiting',?)",
-            (card_id, space_id, action, label, json.dumps(args), now_iso()),
-        )
+        with self._store.tx():
+            if filing is not None:
+                filing.admit()
+            self._store.run(
+                "INSERT INTO cards(id, space_id, action, label, args, state, created) "
+                "VALUES (?,?,?,?,?,'waiting',?)",
+                (card_id, space_id, action, label, json.dumps(args), now_iso()),
+            )
+            if filing is not None:
+                filing.filed(card_id, space_id)
         card = self.get(card_id)
         self._events.publish({"type": "card_filed", "card": card})
         return card

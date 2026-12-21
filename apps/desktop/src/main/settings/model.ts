@@ -65,9 +65,9 @@ export const ENGINE_LABEL: Record<EngineId, string> = {
   muse: "Muse",
   muse_code: "Muse Code",
   claude_code: "Claude Code",
+  codex: "Codex",
   claude_api: "Claude API",
   openai_api: "OpenAI API",
-  codex: "Codex",
   local: "Local model",
   scripted: "Simulated",
 };
@@ -76,9 +76,9 @@ export const ENGINE_HINT: Record<EngineId, string> = {
   muse: "Meta's API, on your key. Every call is metered in the ledger.",
   muse_code: "Muse Code on your own plan, through the `muse` program.",
   claude_code: "Claude Code on your own plan, through the `claude` program.",
+  codex: "Codex on your own ChatGPT plan, through the `codex` program.",
   claude_api: "Anthropic's API, on your Anthropic key. Every call is metered in the ledger.",
   openai_api: "OpenAI's API, on your OpenAI key. Every call is metered in the ledger.",
-  codex: "Codex on your own OpenAI plan, through the `codex` program. Planned: not built yet.",
   local: "A model on this computer (Ollama by default). Nothing leaves this computer, and nothing is billed.",
   scripted: "No model at all: replies are simulated and labelled as such.",
 };

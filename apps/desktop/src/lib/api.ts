@@ -187,16 +187,25 @@ import {
   type ReuseList,
   type ReusePlaybook,
   type ReuseStartBody,
-  // tone, voice, look and locale (ADR 0082)
-  type HearBody,
-  type Heard,
+  // tone, look and locale (ADR 0082)
   type Locale,
   type LocaleBody,
-  type SpeakBody,
   type ToneBody,
-  type VoiceComponent,
+  // connected apps (ADR 0068) and voice (ADR 0069)
+  type Link,
+  type LinkConfig,
+  type LinkList,
+  type LinkNew,
+  type VoiceBody,
+  type VoiceDirection,
+  type VoiceHeard,
   type VoiceInstallBody,
-  type VoiceList,
+  type VoiceQueued,
+  type VoiceSayBody,
+  type VoiceSession,
+  type VoiceSessionEnded,
+  type VoiceSessionFinishing,
+  type VoiceSessionNew,
   type VoiceStatus,
   // engines and the global cap (ADR 0083)
   type CandidateProbe,
@@ -715,13 +724,39 @@ export const setLocale = (locale: Locale) =>
   request<SettingsView>("POST", ROUTES.settings_locale, { locale } satisfies LocaleBody);
 export const setTone = (body: ToneBody) => request<SettingsView>("POST", ROUTES.settings_tone, body);
 
-// Voice on this computer (ADR 0082): nothing downloads until the person asks, with the size stated.
+// Connected apps (ADR 0068): a desktop app reaches Athena until the person revokes it. `link_mcp` is the
+// apps' own door, never a window's.
+export const links = async () => (await request<LinkList>("GET", ROUTES.links)).links;
+/** Files the `link_grant` card; the link is `waiting` until the person signs it. */
+export const addLink = (body: LinkNew) => request<Link>("POST", ROUTES.links, body);
+export const revokeLink = (id: string) => request<Link>("DELETE", path(ROUTES.link, { id }));
+/** What to paste into the app; it holds no secret, so it can be shown again. */
+export const linkConfig = (id: string) => request<LinkConfig>("GET", path(ROUTES.link_config, { id }));
+
+// Voice (ADR 0069): a voice only hears the person and reads her words out; Athena writes every word.
+// Hearing and speaking are chosen apart, and nothing downloads until the person asks, at the size shown.
 export const voiceStatus = () => request<VoiceStatus>("GET", ROUTES.voice);
-export const voices = async () => (await request<VoiceList>("GET", ROUTES.voice_voices)).voices;
-export const installVoice = (body: VoiceInstallBody) => request<VoiceComponent>("POST", ROUTES.voice_install, body);
-/** Audio (audio/wav) to play; never stored. */
-export const speak = (body: SpeakBody, signal?: AbortSignal) => requestBlob("POST", ROUTES.voice_speak, body, signal);
-export const hear = (body: HearBody) => request<Heard>("POST", ROUTES.voice_hear, body);
+export const setVoice = (body: VoiceBody) => request<VoiceStatus>("POST", ROUTES.settings_voice, body);
+export const installVoice = (body: VoiceInstallBody) => request<VoiceStatus>("POST", ROUTES.voice_install, body);
+/** Cancels that side's running download, else removes its files. */
+export const removeVoice = (side: VoiceDirection) =>
+  request<VoiceStatus>("DELETE", `${ROUTES.voice_install}${query({ side })}`);
+/** One recording (16 kHz mono 16-bit WAV, at most VOICE_HEAR_MAX_S) in, its words out; on-device only. */
+export const hear = (wav: Blob) =>
+  request<VoiceHeard>("POST", ROUTES.voice_hear, new Blob([wav], { type: "audio/wav" }));
+/** Her words as audio (audio/wav) to play, never stored; on-device only. */
+export const say = (text: string, signal?: AbortSignal) =>
+  requestBlob("POST", ROUTES.voice_say, { text } satisfies VoiceSayBody, signal);
+// A session on the person's ChatGPT voice; its moments arrive on `/events` as `voice_session`.
+export const openVoiceSession = (body: VoiceSessionNew) => request<VoiceSession>("POST", ROUTES.voice_session, body);
+export const endVoiceSession = (id: string) =>
+  request<VoiceSessionEnded>("DELETE", path(ROUTES.voice_session_item, { id }));
+/** The person has finished speaking (let go of the key); `heard` and `ended` follow on `/events`. */
+export const finishVoiceSession = (id: string) =>
+  request<VoiceSessionFinishing>("POST", path(ROUTES.voice_session_finish, { id }));
+/** Queues a line in a `speak` session; it is `said` on `/events`, in order. */
+export const sayInVoiceSession = (id: string, text: string) =>
+  request<VoiceQueued>("POST", path(ROUTES.voice_session_say, { id }), { text } satisfies VoiceSayBody);
 
 // Engines (ADR 0083, ADR 0095): try one before choosing it, and the models each offers.
 export const probeCandidate = (engine: EngineId, body: CandidateProbeBody = {}) =>

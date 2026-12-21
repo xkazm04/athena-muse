@@ -1,0 +1,1092 @@
+{
+ "about": "Captured from codex-cli 0.177.4 app-server, live sessions of 2026-12-21 (scripts/voice_seam.py). Ids and the connection's own text are replaced; no path, name or account is kept.",
+ "answers": {
+  "initialize": {},
+  "account/read": {
+   "account": {
+    "type": "chatgpt"
+   }
+  },
+  "config/read": {
+   "config": {
+    "mcp_servers": {
+     "server_0": {}
+    }
+   }
+  },
+  "thread/start": {
+   "thread": {
+    "id": "<thread>"
+   }
+  },
+  "mcpServerStatus/list": {
+   "data": [
+    {
+     "name": "s0",
+     "tools": {}
+    }
+   ],
+   "nextCursor": null
+  },
+  "thread/realtime/start": {},
+  "thread/realtime/appendText": {},
+  "thread/realtime/stop": {},
+  "thread/unsubscribe": {
+   "status": "unsubscribed"
+  }
+ },
+ "started": [
+  {
+   "method": "thread/realtime/started",
+   "params": {
+    "threadId": "<thread>",
+    "realtimeSessionId": "id-0",
+    "version": "v3"
+   }
+  },
+  {
+   "method": "thread/realtime/sdp",
+   "params": {
+    "threadId": "<thread>",
+    "sdp": "<sdp>"
+   }
+  }
+ ],
+ "hear": [
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " Hello"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": "."
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " Please say"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " one"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " short"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " sentence"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " about the"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " color"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " blue"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": "."
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": "Blue feels"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": " calm"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/done",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "text": " Hello. Please say one short sentence about the color blue."
+   }
+  }
+ ],
+ "handed_over": [
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " Please"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " create"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " a file"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " called"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " notes"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " on my"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " desktop,"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " and then"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " list"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " everything"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " in my"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " Documents"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " folder"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": "."
+   }
+  },
+  {
+   "method": "thread/realtime/itemAdded",
+   "params": {
+    "threadId": "<thread>",
+    "item": {
+     "type": "handoff_request",
+     "handoff_id": "item-0",
+     "item_id": "item-0",
+     "input_transcript": "Please create a file called notes on my desktop, and then list everything in my Documents folder.",
+     "active_transcript": [
+      {
+       "role": "user",
+       "text": " Please create a file called notes on my desktop, and then list everything in my Documents folder."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "method": "thread/status/changed",
+   "params": {
+    "threadId": "<thread>",
+    "status": {
+     "type": "active",
+     "activeFlags": []
+    }
+   }
+  },
+  {
+   "method": "turn/started",
+   "params": {
+    "threadId": "<thread>",
+    "turn": {
+     "id": "id-0",
+     "clientTurnId": null,
+     "rootTurnId": "id-0",
+     "items": [],
+     "itemsView": "notLoaded",
+     "status": "inProgress",
+     "error": null,
+     "startedAt": 1797888631,
+     "completedAt": null,
+     "durationMs": null
+    }
+   }
+  },
+  {
+   "method": "thread/status/changed",
+   "params": {
+    "threadId": "<thread>",
+    "status": {
+     "type": "idle"
+    }
+   }
+  }
+ ],
+ "lines": {
+  "Your report is ready, and two cards wait for your signature.": [
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": "Your report"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " is"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " ready"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": ", and"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " two cards"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " wait"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " for"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " your"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " signature"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": "."
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/done",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "text": "Your report is ready, and two cards wait for your signature."
+    }
+   }
+  ],
+  "The invoice from Kestrel Print is €412.50, due on Friday.": [
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": "The"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " invoice"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " from"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " Kest"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": "rel Print"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " is"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " four"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " hundred"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " twelve"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " euros"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " and"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " fifty"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " cents"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": ","
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " due"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " on"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": " Friday"
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/delta",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "delta": "."
+    }
+   },
+   {
+    "method": "thread/realtime/transcript/done",
+    "params": {
+     "threadId": "<thread>",
+     "role": "assistant",
+     "text": "The invoice from Kestrel Print is four hundred twelve euros and fifty cents, due on Friday."
+    }
+   }
+  ]
+ },
+ "wrong_start": {
+  "method": "thread/realtime/error",
+  "params": {
+   "threadId": "<thread>",
+   "message": "realtime conversation requires API key auth"
+  }
+ },
+ "method_gone": {
+  "code": -32600,
+  "message": "Invalid request: unknown variant `thread/realtime/start`, expected one of `initialize`, `server/diagnostics`"
+ },
+ "unknown_flag": "Error: Unknown feature flag: no_such_thing",
+ "paused": [
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " Hello"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": "."
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": " Hi!"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": " What"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": " would"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/done",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "text": " Hello."
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": " you like"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": " to"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": " work"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": " on?"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " "
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/done",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "text": " Hi! What would you like to work on?"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": "Please"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " say"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " one"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " short"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " sentence"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " about"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " the"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " color"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " blue"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": " Blue feels"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " "
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": " calm"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": " like"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/done",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "text": " Please say one short sentence about the color blue "
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": " a quiet"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": " sky"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": "."
+   }
+  }
+ ],
+ "paused_handed_over": [
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " Please"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " create"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " a"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " file"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " called"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " notes"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " on"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " my"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " desktop"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": "."
+   }
+  },
+  {
+   "method": "thread/realtime/itemAdded",
+   "params": {
+    "threadId": "<thread>",
+    "item": {
+     "type": "handoff_request",
+     "handoff_id": "item-0",
+     "item_id": "item-0",
+     "active_transcript": [
+      {
+       "role": "user",
+       "text": " Please create a file called notes on my desktop."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "method": "turn/started",
+   "params": {
+    "threadId": "<thread>",
+    "turn": {
+     "id": "id-0",
+     "items": [],
+     "status": "inProgress"
+    }
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": " Okay."
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " And"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " put"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " the"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " shopping"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " list"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " for"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " Friday"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " in"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": " it"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "user",
+    "delta": "."
+   }
+  },
+  {
+   "method": "thread/realtime/itemAdded",
+   "params": {
+    "threadId": "<thread>",
+    "item": {
+     "type": "handoff_request",
+     "handoff_id": "item-0",
+     "item_id": "item-0",
+     "active_transcript": [
+      {
+       "role": "assistant",
+       "text": " Okay."
+      },
+      {
+       "role": "user",
+       "text": " And put the shopping list for Friday in it."
+      }
+     ]
+    }
+   }
+  },
+  {
+   "method": "turn/started",
+   "params": {
+    "threadId": "<thread>",
+    "turn": {
+     "id": "id-0",
+     "items": [],
+     "status": "inProgress"
+    }
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": " Got it"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": ", for"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": " Friday"
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/delta",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "delta": "."
+   }
+  },
+  {
+   "method": "thread/realtime/transcript/done",
+   "params": {
+    "threadId": "<thread>",
+    "role": "assistant",
+    "text": " Got it, for Friday."
+   }
+  }
+ ]
+}

@@ -202,14 +202,17 @@ class Memory:
         *,
         exclude: Collection[str] = (),
         skip: Collection[str] = (),
+        core: bool = True,
     ) -> list[MemoryRow]:
         """Full-text over episodes and facts inside `scope(space_id)`. An episode whose stored text is
         in `exclude`, and a memory whose id is in `skip` (a handful each: each is one bound value), is
-        left out before the limit, so the next match takes its place."""
+        left out before the limit, so the next match takes its place. `core=False` keeps core's facts
+        out of a project's recall whatever the project lets in (a connected app asked)."""
         terms = _terms(query)
         if not terms:
             return []
-        inside, params = self.scope(space_id).where()
+        scope = self.scope(space_id) if core else Scope(space_id, core_facts=False)
+        inside, params = scope.where()
         out = ",".join("?" * len(exclude))
         sent = f"AND NOT (m.kind = 'episode' AND m.text IN ({out})) " if exclude else ""
         sent += f"AND m.id NOT IN ({','.join('?' * len(skip))}) " if skip else ""

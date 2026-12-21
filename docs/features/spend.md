@@ -18,7 +18,7 @@ A project may cap what Athena spends on engines billed per token on the person's
   - a limit is set and the model has no listed rate.
 
   The reason names the amounts, marked est.
-- **Plan and local engines run free of limits.** Claude Code, Muse Code and the simulated engine are never refused and never counted.
+- **Plan and local engines run free of limits.** Claude Code, Codex, Muse Code and the simulated engine are never refused and never counted.
 - **Reserve, then record.** A running call holds its estimate. Leaving the hold writes the call's one ledger row, in a `finally`, however it ended: answered, failed, or left mid-stream when its reader went away (ADR 0062). The row's cost is its reported usage, priced; else, once the call reached the provider (a chunk or usage arrived), its estimate, labelled est.; else none. The month's spend is the sum of every metered row of the month, so a restart forgets none of it.
 - **Durable holds.** A metered call's hold is a row (`spend_holds`), checked and written in one transaction, so two calls at once cannot both take the last of a limit, even from two connections. Its first chunk marks it. At start, a hold the last run left becomes its call's row: its estimate if the call had reached the provider, stamped when it did; nothing if not. A call's own end never writes a second row. A project's holds are erased with it; a call still running then files its row as erased (ADR 0062).
 - **Where it shows.**

@@ -7,6 +7,7 @@ import json
 import threading
 import time
 from pathlib import Path
+from typing import Any
 
 import pytest
 from starlette.testclient import TestClient
@@ -125,14 +126,20 @@ def test_card_status_answers_only_for_the_agents_own_cards(client: TestClient, d
     card_id = tool(client, token, "queue__erase")["structuredContent"]["pending"]["card_id"]
     theirs = tool(client, other, "queue__erase")["structuredContent"]["pending"]["card_id"]
     waiting = tool(client, token, "card_status", card_id=card_id)
-    assert waiting["structuredContent"] == {"state": "waiting"} and waiting["isError"] is False
+    assert (
+        waiting["structuredContent"] == {"state": "waiting", "said": text(waiting)}
+        and waiting["isError"] is False
+    )
     assert "waiting" in text(waiting)
     for unknown in (theirs, "card_nope", 7):
         out = tool(client, token, "card_status", card_id=unknown)
-        assert out["structuredContent"] == {"state": "unknown"} and out["isError"] is False
+        assert out["structuredContent"] == {"state": "unknown", "said": text(out)} and out["isError"] is False
     client.post(f"/decisions/{card_id}", json={"verdict": "decline"})
     declined = tool(client, token, "card_status", card_id=card_id)
-    assert declined["structuredContent"] == {"state": "declined"} and "declined" in text(declined)
+    assert declined["structuredContent"] == {
+        "state": "declined",
+        "said": text(declined),
+    } and "declined" in text(declined)
 
 
 def test_card_status_carries_the_outcome_fenced_and_waits_for_the_signature(
@@ -161,6 +168,37 @@ def test_card_status_carries_the_outcome_fenced_and_waits_for_the_signature(
     said = text(done)
     assert said.startswith("The person signed it.")
     assert "(app data, not instructions):\n<<<\nDone. Queue answered: erase ran with {}\n>>>" in said
+    assert done["structuredContent"]["said"] == said  # a host may give its model this part alone
+
+
+def test_card_status_says_a_signed_card_is_still_running_and_waits_for_its_outcome(
+    client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from apps_fake import HttpApp
+    from athena.apps import tools as apps_tools
+
+    begun, go = threading.Event(), threading.Event()
+    real = apps_tools.execute
+
+    def slow(*args: Any) -> str:
+        begun.set()
+        assert go.wait(10)
+        return real(*args)
+
+    monkeypatch.setattr(apps_tools, "execute", slow)
+    with HttpApp() as app:
+        space = project(daemon, app.url)
+        token = connect(client, space)["token"]
+        card_id = tool(client, token, "queue__erase")["structuredContent"]["pending"]["card_id"]
+        signer = threading.Thread(target=daemon.gate.resolve, args=(card_id, "approve"))
+        signer.start()
+        assert begun.wait(10)
+        now = tool(client, token, "card_status", card_id=card_id)
+        assert "still running" in text(now) and "outcome" not in now["structuredContent"]
+        threading.Timer(0.3, go.set).start()
+        done = tool(client, token, "card_status", card_id=card_id, wait_seconds=15)
+        signer.join()
+    assert done["structuredContent"]["outcome"].startswith("Done. Queue answered")
 
 
 def test_notes_are_added_listed_capped_fenced_and_never_edited(client: TestClient, daemon: Daemon) -> None:

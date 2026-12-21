@@ -16,7 +16,7 @@ from starlette.testclient import TestClient
 from athena import routes_turn
 from athena.app import Daemon
 from athena.connectors.seal import MemorySeal
-from athena.engine import NOT_INSTALLED, PLANNED, sign_in
+from athena.engine import DEFAULT_CODEX_MODEL, NOT_INSTALLED, PLANNED, sign_in
 from athena.engine.candidate import MAX_TOKENS, NOT_SENT, TEST_TEXT, try_engine
 from athena.engine.cli import CliCall, CliResult
 from athena.keys import KeyStore
@@ -204,16 +204,42 @@ def test_an_address_off_the_manifest_is_refused(client: TestClient, monkeypatch:
     assert answer["ok"] is False and "OPENAI_BASE_URL" in answer["error"]
 
 
-def test_a_planned_engine_is_not_run(client: TestClient) -> None:
+def test_a_planned_engine_is_not_run(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    reason = "Not built yet: the engines track builds this engine."
+    monkeypatch.setitem(PLANNED, "codex", reason)
     answer = probe(client, "codex").json()
     assert answer == {
         "ok": False,
         "engine": "codex",
-        "model": "default",
+        "model": DEFAULT_CODEX_MODEL,
         "sent": answer["sent"],
-        "error": PLANNED["codex"],
+        "error": reason,
     }
     assert answer["sent"]["left"] is False
+
+
+def test_codex_not_installed_is_not_run(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("athena.engine.cli.which", lambda name: None)
+    answer = probe(client, "codex").json()
+    assert answer["ok"] is False and answer["error"] == NOT_INSTALLED["codex"]
+    assert answer["sent"]["left"] is False and "sign_in" not in answer
+
+
+def test_codex_signed_out_is_only_asked_never_run(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("athena.engine.cli.which", lambda name: "/bin/codex" if name == "codex" else None)
+    calls: list[CliCall] = []
+
+    def program(call: CliCall) -> CliResult:
+        calls.append(call)
+        return CliResult(["Not logged in"], "", 1)
+
+    sign_in.RUNNER = program
+    answer = probe(client, "codex").json()
+    assert answer["ok"] is False and answer["sign_in"] == "signed_out"
+    assert answer["error"] == sign_in.CODEX_SIGNED_OUT and answer["sent"]["left"] is False
+    assert [c.argv[1:] for c in calls] == [["login", "status"]]
 
 
 def test_an_unknown_engine_is_not_found(client: TestClient) -> None:

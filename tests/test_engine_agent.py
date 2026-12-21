@@ -127,7 +127,10 @@ def test_a_turn_with_tools_on_streams_the_servers_lines_and_cards_in_order(daemo
     assert kinds == ["start", "tool", "tool", "card", "text", "done"]
     assert events[1]["name"] == "remember" and events[2]["name"] == "propose_brief"
     card = events[3]["card"]
-    assert agent.answers[1]["structuredContent"] == {"pending": {"card_id": card["id"]}}
+    # The words are in the structured part too: a host may give its model that part alone.
+    said = agent.answers[1]["content"][0]["text"]
+    assert agent.answers[1]["structuredContent"] == {"pending": {"card_id": card["id"]}, "said": said}
+    assert "sign" in said
     assert daemon.spaces.get(space)["brief"] == ""  # nothing changes until the person signs
     assert events[-1]["waiting"] is True and events[-1]["cost_usd"] == pytest.approx(0.012)
     [row] = daemon.ledger.page(5)["rows"]  # one row for the whole run

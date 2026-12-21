@@ -1,5 +1,5 @@
-"""The engine seam: Muse, Claude or OpenAI over their APIs on the person's key, Muse Code or Claude Code
-on the plan, a model on this computer, or a scripted stand-in."""
+"""The engine seam: Muse, Claude or OpenAI over their APIs on the person's key, Muse Code, Claude Code or
+Codex on the plan, a model on this computer, or a scripted stand-in."""
 
 from __future__ import annotations
 
@@ -37,6 +37,7 @@ DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5"
 #: OpenAI's Chat Completions (ADR 0095); `OPENAI_BASE_URL` may only point at another of the manifest's hosts.
 DEFAULT_OPENAI_URL = "https://api.openai.com/v1"
 DEFAULT_OPENAI_MODEL = "gpt-6.2-sol"
+DEFAULT_CODEX_MODEL = "gpt-6.2-sol"
 
 
 @dataclass(frozen=True)
@@ -99,18 +100,17 @@ ENGINES: tuple[EngineId, ...] = (
     "muse",
     "muse_code",
     "claude_code",
+    "codex",
     "claude_api",
     "openai_api",
-    "codex",
     "local",
     "scripted",
 )
 #: Engines this version names but has no adapter for (ADR 0083): Settings offers them with the reason,
 #: and nothing chooses, pins or builds one; the reason is the turn's stop when `ATHENA_ENGINE` names
-#: one. The engines track takes a line out when it builds the engine (OpenAI's API: ADR 0095).
-PLANNED: dict[EngineId, str] = {
-    "codex": "Not built yet: the engines track builds Codex on your OpenAI plan",
-}
+#: one. A track takes a line out when it builds the engine. Codex (ADR 0067) and OpenAI's API
+#: (ADR 0095) are built, so none is planned today.
+PLANNED: dict[EngineId, str] = {}
 PROGRAMS: dict[EngineId, str] = {"muse_code": "muse", "claude_code": "claude", "codex": "codex"}
 #: The engines that run on the person's own key, and whose key (ADR 0033 as amended).
 KEYED: dict[EngineId, KeyProvider] = {"muse": "meta", "claude_api": "anthropic", "openai_api": "openai"}
@@ -129,9 +129,9 @@ LABELS: dict[EngineId, str] = {
     "muse": "Muse",
     "muse_code": "Muse Code",
     "claude_code": "Claude Code",
+    "codex": "Codex",
     "claude_api": "Claude API",
     "openai_api": "OpenAI API",
-    "codex": "Codex",
     "local": "The local model",
     "scripted": "Simulated",
 }
@@ -140,9 +140,9 @@ LACKS: dict[EngineId, tuple[str, str]] = {
     "muse": ("there is no Meta key", "Add the key in Settings"),
     "muse_code": ("the `muse` program is not on PATH", "Install Muse Code"),
     "claude_code": ("the `claude` program is not on PATH", "Install Claude Code"),
+    "codex": ("the `codex` program is not on PATH", "Install Codex"),
     "claude_api": ("there is no Anthropic key", "Add the Anthropic key in Settings"),
     "openai_api": ("there is no OpenAI key", "Add the OpenAI key in Settings"),
-    "codex": ("the `codex` program is not on PATH", "Install Codex"),
 }
 #: Whose key, in the words a reason uses.
 PROVIDER_NAMES: dict[KeyProvider, str] = {"meta": "Meta", "anthropic": "Anthropic", "openai": "OpenAI"}
@@ -150,9 +150,9 @@ DEFAULT_MODELS: dict[EngineId, str] = {
     "muse": DEFAULT_MODEL,
     "muse_code": DEFAULT_MODEL,
     "claude_code": "sonnet",
+    "codex": DEFAULT_CODEX_MODEL,
     "claude_api": DEFAULT_CLAUDE_MODEL,
     "openai_api": DEFAULT_OPENAI_MODEL,  # ADR 0095
-    "codex": "default",  # ADR 0083: planned
     "local": DEFAULT_LOCAL_MODEL,
     "scripted": "scripted",
 }
@@ -485,6 +485,7 @@ def _construct(
     from athena.engine.claude_api import ClaudeApiEngine
     from athena.engine.claude_code import ClaudeCodeEngine
     from athena.engine.cli import which
+    from athena.engine.codex import CodexEngine
     from athena.engine.meta import LocalEngine, MuseEngine
     from athena.engine.muse_code import MuseCodeEngine
     from athena.engine.openai_api import OpenAiEngine
@@ -509,6 +510,8 @@ def _construct(
         raise EngineError(NOT_INSTALLED[engine_id])
     if engine_id == "muse_code":
         return MuseCodeEngine(program, model=model, runner=runner)
+    if engine_id == "codex":
+        return CodexEngine(program, model=model, runner=runner)
     if engine_id == "claude_code":
         return ClaudeCodeEngine(program, model=model, runner=runner)
     # A program with no adapter here (a planned engine) is never run as another engine's (ADR 0059).

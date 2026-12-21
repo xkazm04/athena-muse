@@ -36,6 +36,7 @@ from athena.store import (
     APP_TABLES,
     AUDIT_TABLES,
     ERASED_SPACE,
+    LINK_TABLES,
     PEOPLE_TABLES,
     RECORD_TABLES,
     REPLAY_TABLES,
@@ -351,14 +352,17 @@ class Spaces:
         """Under `busy.closing`: deletes stamped memory (its trash too, ADR 0039), the conversation,
         cards, drafts (rows, then their folders once the rows are gone), files, sites (ADR 0014),
         records and the report (business Phase 1), every twin and its parts, its apps and their
-        sealed tokens (ADR 0025), the agents it connected and their notes, the receipts of what was
-        done in it (ADR 0041), the drafts the person judged (ADR 0053), the composer's draft (ADR 0050),
-        the people it is shared with, its invitations, envelopes and outbox (ADR 0066), then the space.
+        sealed tokens (ADR 0025), the agents it connected and their notes, what connected apps did in
+        it, the receipts of what was done in it (ADR 0041), the drafts the person judged (ADR 0053), the
+        composer's draft (ADR 0050), the people it is shared with, its invitations, envelopes and outbox
+        (ADR 0066), then the space.
         Its facts' ids are kept, no words, and its model calls stay on the ledger under no project
         (ADR 0058); once the rows are gone the log is emptied and the replication conflicts kept for its
         memories go, so its words are in no file."""
         if space_id == "" or not self.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
+        from athena.links.store import unname  # imported here: the links store admits through this module
+
         with self._busy.closing(space_id), self._store.tx() as db:
             counts = {
                 r["kind"]: r["n"]
@@ -388,6 +392,7 @@ class Spaces:
                 *TWIN_TABLES,
                 *APP_TABLES,
                 *AGENT_TABLES,
+                *LINK_TABLES,
                 *AUDIT_TABLES,
                 *REPLAY_TABLES,
                 *SPEND_TABLES,  # ADR 0062: its calls' holds; a call still running files its row as erased
@@ -402,6 +407,7 @@ class Spaces:
                 "UPDATE ledger SET space_id = ?, tag = NULL, error = NULL WHERE space_id = ?",
                 (ERASED_SPACE, space_id),
             )
+            unname(db, space_id)  # no connected app names it any more; one it alone reached reaches none
             db.execute("DELETE FROM spaces WHERE id = ?", (space_id,))
             db.execute(
                 "UPDATE settings SET value = '' WHERE key = ? AND value = ?", (ACTIVE_SPACE_KEY, space_id)

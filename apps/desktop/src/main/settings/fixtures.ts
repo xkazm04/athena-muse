@@ -41,6 +41,15 @@ const DECLARED: Record<EngineId, Declared> = {
     capabilities: ["tools", "usage", "cancellation"],
     hosts: [],
   },
+  codex: {
+    provider: "OpenAI, through Codex",
+    version: 1,
+    destination: "cloud",
+    billing: "plan",
+    auth: "cli_sign_in",
+    capabilities: ["tools", "usage", "cancellation"],
+    hosts: [],
+  },
   claude_api: {
     provider: "Anthropic",
     version: 1,
@@ -58,15 +67,6 @@ const DECLARED: Record<EngineId, Declared> = {
     auth: "api_key",
     capabilities: ["tools", "streaming", "usage"],
     hosts: ["api.openai.com"],
-  },
-  codex: {
-    provider: "OpenAI, through Codex",
-    version: 1,
-    destination: "cloud",
-    billing: "plan",
-    auth: "cli_sign_in",
-    capabilities: [],
-    hosts: [],
   },
   local: {
     provider: "a model on this computer",

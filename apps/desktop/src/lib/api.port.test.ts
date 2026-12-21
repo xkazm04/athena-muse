@@ -400,7 +400,7 @@ describe("after delivery (ADR 0081)", () => {
   });
 });
 
-describe("look, locale, tone and voice (ADR 0082)", () => {
+describe("look, locale and tone (ADR 0082)", () => {
   it("builds the settings routes", async () => {
     expect(await called(() => api.setLook({ palette: "pearl" }))).toEqual({
       method: "POST",
@@ -412,31 +412,9 @@ describe("look, locale, tone and voice (ADR 0082)", () => {
     expect(await called(() => api.setTone(tone))).toEqual({ method: "POST", url: "/settings/tone", body: tone });
   });
 
-  it("builds the voice routes, and speaking answers audio", async () => {
-    expect(await called(api.voiceStatus)).toEqual({ method: "GET", url: "/voice" });
-    answer({ voices: [{ id: "heart" }] });
-    expect(await api.voices()).toEqual([{ id: "heart" }]);
-    const install = { component: "whisper-base", size_bytes: 78_643_200 };
-    expect(await called(() => api.installVoice(install))).toEqual({ method: "POST", url: "/voice/install", body: install });
-    const heard = { audio_b64: "AAAA", format: "webm" as const };
-    expect(await called(() => api.hear(heard))).toEqual({ method: "POST", url: "/voice/hear", body: heard });
-    fetchMock.mockImplementationOnce(() =>
-      Promise.resolve(new Response(new Uint8Array([82, 73, 70, 70]), { status: 200, headers: { "Content-Type": "audio/wav" } })),
-    );
-    const audio = await api.speak({ text: "Hi, I'm Athena.", voice: "heart", speed: 0.9 });
-    expect(audio.type).toBe("audio/wav");
-    expect(audio.size).toBe(4);
-    const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
-    expect([url, init.method, JSON.parse(init.body as string)]).toEqual([
-      "http://127.0.0.1:1/voice/speak",
-      "POST",
-      { text: "Hi, I'm Athena.", voice: "heart", speed: 0.9 },
-    ]);
-  });
-
-  it("a voice not built yet refuses as planned, not as audio", async () => {
-    notBuilt("Not built yet: the voice track builds speaking on this computer.");
-    const refused = await api.speak({ text: "Hi" }).catch((e: unknown) => e);
+  it("a tone not stored yet refuses as planned", async () => {
+    notBuilt("Not built yet: the setup track builds storing how Athena writes, talks and hears.");
+    const refused = await api.setTone({ writing: { warmth: 3 } }).catch((e: unknown) => e);
     expect(api.isNotBuilt(refused)).toBe(true);
   });
 });

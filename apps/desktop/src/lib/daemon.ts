@@ -93,7 +93,11 @@ async function send(method: string, path: string, body: unknown, signal?: AbortS
   const conn = await getConnection();
   const headers: Record<string, string> = { Authorization: `Bearer ${conn.token}` };
   const init: RequestInit = { method, headers, signal };
-  if (body !== undefined) {
+  if (body instanceof Blob) {
+    // bytes as they are, under their own type: a recording to hear (ADR 0069)
+    headers["Content-Type"] = body.type || "application/octet-stream";
+    init.body = body;
+  } else if (body !== undefined) {
     headers["Content-Type"] = "application/json";
     init.body = JSON.stringify(body);
   }
@@ -108,14 +112,14 @@ async function send(method: string, path: string, body: unknown, signal?: AbortS
   return res;
 }
 
-/** JSON in, JSON out. An empty body (204) comes back as `undefined`. */
+/** JSON in (or a Blob, sent as its bytes), JSON out. An empty body (204) comes back as `undefined`. */
 export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await send(method, path, body);
   const text = await res.text();
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-/** JSON in, bytes out: audio from the daemon (ADR 0082). A refusal still throws as a DaemonError. */
+/** JSON in, bytes out: audio from the daemon (ADR 0069). A refusal still throws as a DaemonError. */
 export async function requestBlob(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Blob> {
   return (await send(method, path, body, signal)).blob();
 }

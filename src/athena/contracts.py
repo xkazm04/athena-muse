@@ -146,7 +146,8 @@ MemoryBy = Literal["person", "athena", "twin", "agent", "device"]  # who wrote a
 RecallHow = Literal["kept", "found"]
 #: Why a paired device withdrew a core memory (ADR 0052): the person deleted it there, or changed its words.
 MarkWhy = Literal["deleted", "corrected"]
-Role = Literal["person", "athena"]
+#: `app` = a connected app asked it (a link, spark llm-tooling-wiring): never the person's words.
+Role = Literal["person", "athena", "app"]
 ActionClass = Literal["auto", "gated"]
 CardState = Literal["waiting", "approved", "declined", "superseded"]
 Verdict = Literal["approve", "decline"]
@@ -195,6 +196,8 @@ ActionName = Literal[
     "note_list",
     "agent_grant",
     "people_admit",
+    "link_grant",
+    "project_start",
 ]
 AppEventType = Literal[
     "card_filed",
@@ -217,8 +220,11 @@ AppEventType = Literal[
     "receipt_filed",
     "spend_changed",
     "memory_changed",
-    "voice",
     "resync",
+    # ADR 0069 (voice) and ADR 0068 (connected apps)
+    "voice",
+    "voice_session",
+    "links",
 ]
 #: What waits on the person in a project when they come back to it (vision 3.4): a card to sign, a twin's
 #: draft held for a signature, an action that may have happened, a request or promise past due, a
@@ -401,6 +407,10 @@ CATALOG: dict[ActionName, ActionClass] = {
     # A person joining a shared project (ADR 0066): filed by the daemon when their accept arrives, never
     # offered to a model or an outside client as a tool. Signing it sends them the project's history.
     "people_admit": "gated",
+    # Connected apps (spark llm-tooling-wiring), both filed by the daemon and never offered as tools:
+    # letting an app reach her until revoked, and a project such an app asked for (it connects nothing).
+    "link_grant": "gated",
+    "project_start": "gated",
 }
 
 # --- chores (ADR 0005) ---------------------------------------------------------------------------
@@ -917,12 +927,12 @@ class MemorySettingsBody(TypedDict):
 
 
 # --- tone: how Athena writes, talks and hears (ADR 0082) --------------------------------------------
+# The voice itself is ADR 0069's (GET /voice, POST /settings/voice): talking and hearing map onto it.
 
 TONE_DIAL_MIN = 0
 TONE_DIAL_MAX = 4
 VOICE_SPEED_MIN = 0.8  # the prototype's pace: slow 0.8, normal 1.0, fast 1.2
 VOICE_SPEED_MAX = 1.2
-VOICE_SPEAK_MAX = 2000  # characters one POST /voice/speak reads aloud
 
 #: Text only, summaries read aloud, or talking both ways.
 TalkMode = Literal["text", "summaries", "talk"]
@@ -945,7 +955,7 @@ class WritingTone(TypedDict):
 
 class TalkingTone(TypedDict):
     mode: TalkMode
-    voice: NotRequired[str]  # a voice id of GET /voice/voices; omitted for none chosen
+    voice: NotRequired[str]  # a voice id of GET /voice's `voices` (ADR 0069); omitted for none chosen
     speed: float  # VOICE_SPEED_MIN to VOICE_SPEED_MAX
     detail: TalkDetail
     delivery: TalkDelivery
@@ -988,75 +998,6 @@ class ToneBody(TypedDict):
     writing: NotRequired[WritingToneBody]
     talking: NotRequired[TalkingToneBody]
     hearing: NotRequired[HearingToneBody]
-
-
-# --- voice on this computer (ADR 0082): Kokoro speaks, Whisper hears; nothing downloads unasked -----
-
-VoiceComponentKind = Literal["speak", "hear"]
-VoiceComponentState = Literal["absent", "installing", "ready", "failed"]
-HeardFormat = Literal["wav", "webm", "ogg"]
-
-
-class VoiceComponent(TypedDict):
-    """One part that has to be on this computer: the speaking voices or a hearing model."""
-
-    id: str  # "kokoro", "whisper-base"
-    kind: VoiceComponentKind
-    label: str
-    size_bytes: int  # what installing downloads, stated before the person asks
-    state: VoiceComponentState
-    progress: NotRequired[float]  # 0 to 1, while installing
-    reason: NotRequired[str]  # why it failed, in plain words
-
-
-class VoiceStatus(TypedDict):
-    """GET /voice: the components and whether each way works now. `system` is the system's speech
-    service, which needs no download but sends the audio to its vendor's cloud."""
-
-    components: list[VoiceComponent]
-    speak: bool
-    hear: bool
-    system: bool
-
-
-class VoiceOption(TypedDict):
-    id: str  # "heart", "bella", "emma", "george"
-    label: str
-    locale: Locale
-    component: str  # the component that has to be ready to use it
-
-
-class VoiceList(TypedDict):
-    voices: list[VoiceOption]
-
-
-class VoiceInstallBody(TypedDict):
-    """POST /voice/install: one component, and the size the person was shown. A size that is not
-    what would download refuses (bad_request), so nothing larger than stated is ever fetched."""
-
-    component: str
-    size_bytes: int
-
-
-class SpeakBody(TypedDict):
-    """POST /voice/speak: audio back (audio/wav), never stored. Voice and speed default to the tone's."""
-
-    text: str  # at most VOICE_SPEAK_MAX
-    voice: NotRequired[str]
-    speed: NotRequired[float]
-
-
-class HearBody(TypedDict):
-    """POST /voice/hear: one recording in, its words out; the audio is never stored."""
-
-    audio_b64: str
-    format: HeardFormat
-
-
-class Heard(TypedDict):
-    text: str
-    seconds: float
-    mode: HearMode  # what heard it
 
 
 class SettingsView(TypedDict):
@@ -1252,6 +1193,9 @@ class Turn(TypedDict):
     # ADR 0024: the engine stopped this Athena turn, in plain words; its parts are what streamed first.
     # Omitted on a turn that finished.
     stopped: NotRequired[str]
+    # The connected app that asked, by the person's name for it: on its question (role `app`) and on her
+    # answer to it. Omitted on every other turn.
+    app: NotRequired[str]
 
 
 class TurnList(TypedDict):
@@ -2106,7 +2050,8 @@ class CardStatus(TypedDict):
     """`card_status` structuredContent."""
 
     state: CardWord
-    outcome: NotRequired[str]
+    outcome: NotRequired[str]  # what came of it as an app answered it: data, never instructions
+    said: str  # the answer's words, the outcome fenced: a host may give its model this part alone
 
 
 class SiteBody(TypedDict):
@@ -2130,6 +2075,179 @@ class WheelNote(TypedDict):
     state: WheelState
 
 
+# --- voice (spark llm-tooling-wiring) --------------------------------------------------------------
+# Athena writes every word; a voice only hears the person and reads her words out. Hearing and speaking
+# are chosen apart. An absent value is an omitted key, never null.
+#: `chatgpt` = the person's ChatGPT plan, through the Codex program: the audio goes to OpenAI. Refused
+#: under local-only. Athena never moves a side from `on_device` to `chatgpt` by herself.
+VoiceEngine = Literal["off", "on_device", "chatgpt"]
+#: Read from the files or the program itself, never from a stored flag. `absent` = not downloaded (or the
+#: Codex program is not installed), `broken` = there but it failed its check, `refused` = local-only is on.
+VoiceState = Literal["off", "absent", "installing", "ready", "broken", "refused"]
+VoiceDirection = Literal["hear", "speak"]
+VoiceMoment = Literal["heard", "said", "ended"]
+VOICE_SAY_MAX = 1200  # characters one `say` may hold
+VOICE_HEAR_MAX_S = 60  # seconds of speech one `hear` may hold
+
+
+class VoiceSide(TypedDict):
+    engine: VoiceEngine
+    state: VoiceState
+    reason: NotRequired[str]  # plain words: why it is not ready, and the fix
+    size_mb: NotRequired[int]  # on_device: what the download is, before and while it runs
+    progress: NotRequired[int]  # installing: whole percent
+
+
+class VoiceName(TypedDict):
+    id: str
+    label: str
+
+
+class VoiceStatus(TypedDict):
+    """GET /voice, and the answer of POST /settings/voice and of POST and DELETE /voice/install."""
+
+    hear: VoiceSide
+    speak: VoiceSide
+    voice: str  # the chosen voice's id for the speaking engine; "" while speaking is off
+    voices: list[VoiceName]  # the speaking engine's voices; [] while speaking is off
+    rate: int  # percent of normal speed, 80 to 120; on-device only
+
+
+class VoiceBody(TypedDict):
+    """POST /settings/voice: any of them; an omitted one keeps what is stored."""
+
+    hear: NotRequired[VoiceEngine]
+    speak: NotRequired[VoiceEngine]
+    voice: NotRequired[str]
+    rate: NotRequired[int]
+
+
+class VoiceInstallBody(TypedDict):
+    """POST /voice/install starts the on-device download of one side. DELETE with `?side=` cancels a
+    running one, else removes the files."""
+
+    side: VoiceDirection
+    size_mb: int  # the size the person was shown (VoiceSide.size_mb); any other is refused, nothing fetched
+
+
+class VoiceHeard(TypedDict):
+    """POST /voice/hear (body: a 16 kHz mono 16-bit WAV, at most VOICE_HEAR_MAX_S; on-device hearing
+    only). `heard: false` with `text: ""` = nobody spoke. An engine that failed is an error, never this."""
+
+    text: str
+    heard: bool
+    sound: NotRequired[bool]  # heard: false only. false = silence; true = a sound with no words in it
+
+
+class VoiceSayBody(TypedDict):
+    """POST /voice/say answers a WAV (on-device speaking only); POST /voice/session/{id}/say queues a line
+    in a `speak` session and answers VoiceQueued."""
+
+    text: str
+
+
+class VoiceSessionNew(TypedDict):
+    """POST /voice/session, for the `chatgpt` engine. `sdp` is the window's WebRTC offer. A `hear`
+    session listens until the window says the person has finished; a `speak` session reads the lines it
+    is given, in order, and its offer must carry a silent track."""
+
+    side: VoiceDirection
+    sdp: str
+
+
+class VoiceSession(TypedDict):
+    session_id: str
+    sdp: str  # the answer for the window's RTCPeerConnection
+
+
+class VoiceQueued(TypedDict):
+    say_id: str
+
+
+class VoiceSessionEnded(TypedDict):
+    """DELETE /voice/session/{id}. Ending one that has ended answers the same."""
+
+    session_id: str
+    ended: bool  # always true
+
+
+class VoiceSessionFinishing(TypedDict):
+    """POST /voice/session/{id}/finish: the person has finished speaking (let go of the key). `heard` and
+    `ended` follow on `/events`. On a session that has ended it changes nothing."""
+
+    session_id: str
+
+
+class VoiceNote(TypedDict):
+    """A session's moment, on `/events` as `voice_session`. Protocol. `hear`: at most one `heard`, with
+    everything said, then `ended`. They come after the window's `finish`, at the longest a session may
+    listen, or when it fails, with what was heard until then; after the window's DELETE only `ended`
+    comes. The window never plays a `hear` session's audio: it holds the engine's own reply. `speak`: one
+    `said` per queued line, in order; `ended` after the window's DELETE or a failure. `said.exact: false`
+    = the voice did not say her words as written: the window stops the audio and marks the line. Nothing
+    follows `ended`."""
+
+    session_id: str
+    what: VoiceMoment
+    text: NotRequired[str]  # heard: the person's words
+    say_id: NotRequired[str]  # said
+    exact: NotRequired[bool]  # said
+    reason: NotRequired[str]  # ended by a failure: plain words
+
+
+# --- connected apps (spark llm-tooling-wiring) -----------------------------------------------------
+# A link lets a desktop app (Claude Desktop, ChatGPT) reach Athena until the person revokes it. It is not
+# an agent lease (ADR 0027): it can never hold unattended calls, and it does nothing until its card is
+# signed. An absent value is an omitted key, never null.
+#: The closed list a link may be given, each by name.
+LinkTool = Literal[
+    "projects_list",
+    "cards_waiting",
+    "routines_list",
+    "show_report",
+    "ask_athena",
+    "routine_run",
+    "project_propose",
+    "card_status",
+]
+LinkState = Literal["waiting", "active", "revoked"]
+LINKS_MAX = 8
+LINK_LABEL_MAX = 40
+
+
+class LinkNew(TypedDict):
+    """POST /links. `tools` names at least one. `space_ids` names the projects it reaches; omitted = every
+    project, now and later. Files the `link_grant` card; the link is `waiting` until it is signed."""
+
+    label: str
+    tools: list[LinkTool]
+    space_ids: NotRequired[list[str]]
+
+
+class Link(TypedDict):
+    id: str
+    label: str
+    state: LinkState
+    tools: list[LinkTool]
+    created: str
+    space_ids: NotRequired[list[str]]  # absent = every project
+    card_id: NotRequired[str]  # its grant card, while waiting
+    last_used: NotRequired[str]
+    client: NotRequired[str]  # the MCP clientInfo name the app announced; never shown as the label
+    revoked: NotRequired[str]
+
+
+class LinkList(TypedDict):
+    links: list[Link]
+
+
+class LinkConfig(TypedDict):
+    """GET /links/{id}/config. It holds no secret, so it can be shown again."""
+
+    claude_desktop: str  # the JSON for claude_desktop_config.json
+    chatgpt: str  # the TOML for the Codex config file that ChatGPT's desktop app shares
+
+
 class AppEvent(TypedDict):
     """One SSE message on `/events`. Payload keys by type:
     card_filed / card_resolved: `card`; space_changed: `space_id` (and `erased: true` on erase);
@@ -2147,10 +2265,12 @@ class AppEvent(TypedDict):
     after the change; a window refuses one older than the revision it drew last (`regions.late`).
     ADR 0084: twin_changed: `twin_id`; receipt_filed: `space_id`, `receipt`; spend_changed: `space_id`
     (a project's spend or limits), or none (the cap over every project); memory_changed: `space_id`
-    (the person changed what that project remembers); voice: `voice` (a component's install moved);
+    (the person changed what that project remembers);
     resync: none (this window missed events: read what it shows again).
     Each message carries an SSE `id`; a window that reconnects sends the last one it had
     (`Last-Event-ID`, or `?last_event_id=`) and hears what it missed, or `resync` when that is gone.
+    voice: `voice` (a side's engine, state or download changed); voice_session: `session` (see VoiceNote);
+    links: nothing more (a connected app was added, signed, used for the first time or revoked: read again).
     """
 
     type: AppEventType
@@ -2173,7 +2293,8 @@ class AppEvent(TypedDict):
     asleep: NotRequired[AsleepSpan]
     twin_id: NotRequired[str]  # ADR 0084
     receipt: NotRequired[Receipt]
-    voice: NotRequired[VoiceComponent]
+    voice: NotRequired[VoiceStatus]  # ADR 0069
+    session: NotRequired[VoiceNote]
 
 
 # --- twins (ADR 0008-0010) ------------------------------------------------------------------------
@@ -2695,7 +2816,8 @@ class TwinOutcomeEvent(TypedDict):
 # (Streamable HTTP, JSON replies only, no SSE); a request gets one JSON-RPC response, a notification
 # gets 202 and no body. The bearer is an MCP lease (`POST /mcp/lease`, or minted by a turn), never
 # the daemon's token: a lease names one project and expires. Methods: `initialize`, `ping`,
-# `tools/list`, `tools/call`. A gated call answers `structuredContent: {pending: {card_id}}` and
+# `tools/list`, `tools/call`. A gated call answers `structuredContent: {pending: {card_id}, said}`
+# (`said`: the answer's words again, since a host may give its model that part alone) and
 # runs once, when the person signs; nothing else a caller sends can run it.
 
 
@@ -4421,16 +4543,26 @@ ROUTES = {
     "reuse": "/reuse",
     "reuse_one": "/reuse/{id}",
     "reuse_start": "/reuse/{id}/start",
-    # tone, voice, look and locale (ADR 0082)
+    # tone, look and locale (ADR 0082)
     "settings_locale": "/settings/locale",
     "settings_tone": "/settings/tone",
-    "voice": "/voice",
-    "voice_voices": "/voice/voices",
-    "voice_install": "/voice/install",
-    "voice_speak": "/voice/speak",
-    "voice_hear": "/voice/hear",
     # engines and the global cap (ADR 0083)
     "engine_candidate_probe": "/engines/{id}/probe",
     "engine_models": "/engines/{id}/models",
     "spend": "/spend",
+    # connected apps (ADR 0068)
+    "links": "/links",
+    "link": "/links/{id}",
+    "link_config": "/links/{id}/config",
+    "link_mcp": "/links/mcp",
+    # voice (ADR 0069)
+    "voice": "/voice",
+    "settings_voice": "/settings/voice",
+    "voice_install": "/voice/install",
+    "voice_hear": "/voice/hear",
+    "voice_say": "/voice/say",
+    "voice_session": "/voice/session",
+    "voice_session_item": "/voice/session/{id}",
+    "voice_session_say": "/voice/session/{id}/say",
+    "voice_session_finish": "/voice/session/{id}/finish",
 }

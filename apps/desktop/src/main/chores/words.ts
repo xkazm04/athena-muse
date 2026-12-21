@@ -79,9 +79,9 @@ export const ENGINE_WORD: Record<EngineId, string> = {
   muse: "Muse",
   muse_code: "Muse Code",
   claude_code: "Claude Code",
+  codex: "Codex",
   claude_api: "Claude API",
   openai_api: "OpenAI API",
-  codex: "Codex",
   local: "Local model",
   scripted: "Scripted",
 };

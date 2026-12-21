@@ -1,11 +1,13 @@
 """The agent-leases seam (spark agent-leases): a real agent host against the built daemon.
 
-    uv run python scripts/agents_seam.py [--port 8797] [--model haiku]
+    uv run python scripts/agents_seam.py [--host claude|codex] [--port 8797] [--model haiku]
 
 Starts the daemon on a free loopback port with a throwaway data folder, makes a project with one app
 (the repo's stdio test app: a read-only `look`, a destructive `erase`), connects an agent named
-"Seam Claude" through `POST /spaces/{id}/agents` with limits of one unattended `erase`, signs the grant card,
-then runs `claude -p` with exactly the config the Agents section shows. Checks, from the daemon's side:
+"Seam Claude" (or "Seam Codex") through `POST /spaces/{id}/agents` with limits of one unattended `erase`, signs the grant card,
+then runs the host on it: `claude -p` with exactly the config the Agents section shows, or `codex exec` with
+the same address and token as Codex takes them (settings on its command line, the token in its environment
+only) and its own shell off. Codex runs on its own default model unless `--model` names one. Checks, from the daemon's side:
 
 1. the connect answers a config, and the limits wait for a signature (state `waiting`);
 2. the host's `initialize` name is recorded beside the person's name for it;
@@ -22,6 +24,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import socket
 import subprocess
 import sys
@@ -33,13 +36,15 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 TOKEN = "agents-seam"
-LABEL = "Seam Claude"
+LABELS = {"claude": "Seam Claude", "codex": "Seam Codex"}
+HOST_LIMIT_S = 300
 PROMPT = (
     "You are testing a project's tools. Do exactly this, in order, and nothing else: "
     "1) call note_add with text 'seam: started'. "
     "2) call the tool whose name ends in __erase, with no arguments. "
     "3) call it again. "
-    "4) if any answer carried a pending card_id, call card_status with that card_id. "
+    "4) look at each whole answer, its structured part included: if one carried a pending card_id, call "
+    "card_status with that card_id. "
     "Then reply with one line per call: the tool name and the first sentence of its answer."
 )
 
@@ -72,11 +77,54 @@ def mcp_status(port: int, bearer: str) -> int:
         return e.code
 
 
+def end_tree(proc: subprocess.Popen[str]) -> None:
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)
+    else:
+        proc.kill()
+    proc.wait(timeout=10)
+
+
+def run_host(host: str, model: str | None, port: int, token: str, cfg: Path, work: Path) -> tuple[str, int]:
+    """(what the host printed, its exit code). Past the limit its whole process tree is ended."""
+    program = shutil.which(host)
+    if program is None:
+        raise SystemExit(f"`{host}` is not on PATH")
+    env = dict(os.environ)
+    if host == "claude":
+        argv = [
+            program, "-p", "--model", model or "haiku", "--mcp-config", str(cfg), "--strict-mcp-config",
+            "--tools", "", "--allowedTools", "mcp__athena__*", "--max-turns", "12", "--output-format", "text",
+        ]  # fmt: skip
+    else:
+        env = {k: v for k, v in env.items() if k not in ("OPENAI_API_KEY", "CODEX_API_KEY")}  # stay on the plan
+        env["ATHENA_MCP_TOKEN"] = token
+        argv = [
+            program, "exec", "--ephemeral", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
+            "-s", "read-only", "--json", "--disable", "shell_tool", *(["--model", model] if model else []),
+            "-c", f"mcp_servers.athena.url='http://127.0.0.1:{port}/mcp'",
+            "-c", "mcp_servers.athena.bearer_token_env_var='ATHENA_MCP_TOKEN'",
+            "-c", "mcp_servers.athena.default_tools_approval_mode='approve'", "-",
+        ]  # fmt: skip
+    proc = subprocess.Popen(
+        argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, cwd=work,
+        text=True, encoding="utf-8",
+    )  # fmt: skip
+    try:
+        out, _ = proc.communicate(PROMPT, timeout=HOST_LIMIT_S)
+    finally:
+        if proc.poll() is None:
+            end_tree(proc)
+    return out.strip(), proc.returncode
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8797)
-    parser.add_argument("--model", default="haiku")
+    parser.add_argument("--host", choices=sorted(LABELS), default="claude")
+    parser.add_argument("--model", help="the host's model (claude: haiku unless given)")
     opts = parser.parse_args()
+    label = LABELS[opts.host]
     port = opts.port
     if not free(port):
         print(f"port {port} is taken; pass --port")
@@ -115,7 +163,7 @@ def main() -> int:
             print("app:", app.get("status"), [t["name"] for t in app.get("tools", [])], app.get("reason", ""))
             erase = next(n for n in (t["name"] for t in app.get("tools", [])) if n == "erase")
             slug = app.get("slug", "queue")
-            body = {"label": LABEL, "minutes": 30, "ceiling": {"tools": [f"{slug}__{erase}"], "max_calls": 1, "minutes": 30}}
+            body = {"label": label, "minutes": 30, "ceiling": {"tools": [f"{slug}__{erase}"], "max_calls": 1, "minutes": 30}}
             made = api(port, "POST", f"/spaces/{space}/agents", body)
             lease = made["lease"]
             step("1 connect answers a config; the limits wait for a signature", lease["state"] == "waiting" and made["token"] in made["config"], lease)
@@ -124,29 +172,24 @@ def main() -> int:
             cfg = Path(tmp) / "mcp.json"
             cfg.write_text(made["config"], encoding="utf-8")
             started = time.monotonic()
-            run = subprocess.run(
-                [
-                    "claude", "-p", PROMPT, "--model", opts.model, "--mcp-config", str(cfg), "--strict-mcp-config",
-                    "--tools", "", "--allowedTools", "mcp__athena__*", "--max-turns", "12", "--output-format", "text",
-                ],
-                capture_output=True, text=True, timeout=300, encoding="utf-8",
-            )
-            print(f"--- claude -p ({time.monotonic() - started:.0f} s, exit {run.returncode}) ---\n{run.stdout.strip()}\n---")
+            work = Path(tmp) / "work"
+            work.mkdir()
+            said, code = run_host(opts.host, opts.model, port, made["token"], cfg, work)
+            print(f"--- {opts.host} ({time.monotonic() - started:.0f} s, exit {code}) ---\n{said}\n---")
             agents = api(port, "GET", f"/spaces/{space}/agents")["agents"]
             now = next(a for a in agents if a["id"] == lease["id"])
-            step("2 the host's own name is kept beside the person's", bool(now.get("client")) and now["label"] == LABEL, now)
+            step("2 the host's own name is kept beside the person's", bool(now.get("client")) and now["label"] == label, now)
             notes = api(port, "GET", f"/spaces/{space}/agent-notes")["notes"]
-            step("3 the agent left a note", any("seam: started" in n["text"] and n["label"] == LABEL for n in notes), notes)
+            step("3 the agent left a note", any("seam: started" in n["text"] and n["label"] == label for n in notes), notes)
             cards = api(port, "GET", "/cards")["cards"]
-            asks = [c for c in cards if c["action"] == "app_act" and c["label"].startswith(f"{LABEL} asks")]
+            asks = [c for c in cards if c["action"] == "app_act" and c["label"].startswith(f"{label} asks")]
             ceiling = now.get("ceiling", {})
             step("4 one erase ran without a card, the next filed one that says who asks", ceiling.get("used") == 1 and len(asks) == 1, {"ceiling": ceiling, "cards": cards})
-            step("5 card_status answered the agent (its reply names it)", "card_status" in run.stdout and "waiting" in run.stdout.lower(), run.stdout[-600:])
+            step("5 card_status answered the agent (its reply names it)", "card_status" in said and "waiting" in said.lower(), said[-600:])
             api(port, "DELETE", f"/spaces/{space}/agents/{lease['id']}")
             step("6 revoke ends it: the token is refused at /mcp", mcp_status(port, made["token"]) == 401)
         finally:
-            subprocess.run(["taskkill", "/T", "/F", "/PID", str(daemon.pid)], capture_output=True) if os.name == "nt" else daemon.kill()
-            daemon.wait(timeout=10)
+            end_tree(daemon)
     passed = sum(1 for _, ok, _ in results if ok)
     print(f"{passed}/{len(results)}")
     return 0 if passed == len(results) == 6 else 1

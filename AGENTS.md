@@ -26,7 +26,7 @@ Chores (ADR 0005):
 
 ```bash
 uv run python -m athena.senses build|prove|render|status <id> [--reader fixture|muse_code|meta]
-uv run python -m athena.bench <id> [--engine claude_code|claude_api|muse_code|muse|local|scripted] [--model M] [--no-write]
+uv run python -m athena.bench <id> [--engine claude_code|codex|claude_api|muse_code|muse|local|scripted] [--model M] [--no-write]
 ```
 
 `senses build` writes `senses/sensed.json` (fixture builds are byte-identical), `prove` writes
@@ -37,7 +37,8 @@ pins it; with neither, Muse when a key is stored, else simulated. An installed C
 in Settings, never picked for the person (ADR 0006, ADR 0012, ADR 0032). `local` is a model on this
 computer (Ollama's `/v1` by default); local-only in Settings refuses every engine whose words leave
 the computer (ADR 0034). `claude_api` is Claude over Anthropic's API on the person's own key, run
-only when chosen; each provider's key is sealed on its own (ADR 0033). A project may choose its own
+only when chosen; each provider's key is sealed on its own (ADR 0033). `codex` is Codex on the person's
+ChatGPT plan, run only when chosen, with every tool of its own off (ADR 0067). A project may choose its own
 engine and model, which every surface of that project runs on, under the same stop-and-ask rule. Claude Code in
 development, Muse Code before a submission, the Muse API for the submission itself.
 
@@ -54,6 +55,13 @@ The gates are declared in `.ai/manifest.yaml` `capabilities`. Run them before cl
 works; report output faithfully. Architecture: [ADR 0002](docs/adr/0002-two-windows-over-one-loopback-daemon.md).
 The wire contract is `src/athena/contracts.py` + `apps/desktop/src/lib/contract.ts`; change both
 in one commit (the parity test fails otherwise).
+
+A connected app's words are stored under role `app`; whatever reads the person's words must read role
+`person` (ADR 0068). An MCP answer with a structured part repeats its words there as `said`, because a
+host may give its model that part alone.
+
+Voice (ADR 0069) is `src/athena/voice/`, its pinned downloads in `voice/manifest.py`. The live check uses the
+person's ChatGPT plan, so run it sparingly: `scripts/voice_seam.py chatgpt|device|lines`.
 
 ## Rules
 

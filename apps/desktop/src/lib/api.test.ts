@@ -161,3 +161,69 @@ describe("api list routes", () => {
     expect(await api.chores()).toEqual([{ id: "care-circle" }]);
   });
 });
+
+describe("connected apps (ADR 0068)", () => {
+  it("builds every link route, with its body, and unwraps the list", async () => {
+    fetchMock.mockImplementationOnce(() =>
+      Promise.resolve(new Response(JSON.stringify({ links: [{ id: "lnk_1" }] }), { status: 200 })),
+    );
+    expect(await api.links()).toEqual([{ id: "lnk_1" }]);
+    const link = { label: "Claude Desktop", tools: ["projects_list" as const], space_ids: ["spc_1"] };
+    expect(await called(() => api.addLink(link))).toEqual({ method: "POST", url: "/links", body: link });
+    expect(await called(() => api.revokeLink("lnk_1"))).toMatchObject({ method: "DELETE", url: "/links/lnk_1" });
+    expect(await called(() => api.linkConfig("lnk 1"))).toMatchObject({ method: "GET", url: "/links/lnk%201/config" });
+  });
+});
+
+describe("voice (ADR 0069)", () => {
+  it("builds the voice settings and the download, both ways", async () => {
+    expect(await called(api.voiceStatus)).toMatchObject({ method: "GET", url: "/voice" });
+    const choice = { hear: "on_device" as const, speak: "off" as const, rate: 110 };
+    expect(await called(() => api.setVoice(choice))).toEqual({ method: "POST", url: "/settings/voice", body: choice });
+    const install = { side: "hear" as const, size_mb: 142 };
+    expect(await called(() => api.installVoice(install))).toEqual({ method: "POST", url: "/voice/install", body: install });
+    expect(await called(() => api.removeVoice("speak"))).toMatchObject({ method: "DELETE", url: "/voice/install?side=speak" });
+  });
+
+  it("hears a recording as its own bytes, and says her words as audio", async () => {
+    await api.hear(new Blob([new Uint8Array([82, 73, 70, 70])]));
+    const [url, init] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
+    const headers = init.headers as Record<string, string>;
+    expect([url, init.method, headers["Content-Type"]]).toEqual(["http://127.0.0.1:1/voice/hear", "POST", "audio/wav"]);
+    const sent = init.body as Blob;
+    expect([sent instanceof Blob, sent.type, sent.size]).toEqual([true, "audio/wav", 4]);
+
+    fetchMock.mockImplementationOnce(() =>
+      Promise.resolve(new Response(new Uint8Array([82, 73, 70, 70]), { status: 200, headers: { "Content-Type": "audio/wav" } })),
+    );
+    const audio = await api.say("Review moved to Thursday.");
+    expect([audio.type, audio.size]).toEqual(["audio/wav", 4]);
+    const [sayUrl, sayInit] = fetchMock.mock.calls.at(-1) as [string, RequestInit];
+    expect([sayUrl, sayInit.method, JSON.parse(sayInit.body as string)]).toEqual([
+      "http://127.0.0.1:1/voice/say",
+      "POST",
+      { text: "Review moved to Thursday." },
+    ]);
+  });
+
+  it("a voice that cannot speak refuses as an error, never as audio", async () => {
+    fetchMock.mockImplementationOnce(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ error: "engine_unavailable", reason: "Speaking is off." }), { status: 503 }),
+      ),
+    );
+    await expect(api.say("Hi")).rejects.toMatchObject({ status: 503, error: "engine_unavailable", reason: "Speaking is off." });
+  });
+
+  it("builds the ChatGPT voice session's routes", async () => {
+    const offer = { side: "speak" as const, sdp: "v=0" };
+    expect(await called(() => api.openVoiceSession(offer))).toEqual({ method: "POST", url: "/voice/session", body: offer });
+    expect(await called(() => api.sayInVoiceSession("vs_1", "Hello."))).toEqual({
+      method: "POST",
+      url: "/voice/session/vs_1/say",
+      body: { text: "Hello." },
+    });
+    expect(await called(() => api.finishVoiceSession("vs_1"))).toMatchObject({ method: "POST", url: "/voice/session/vs_1/finish" });
+    expect(await called(() => api.endVoiceSession("vs_1"))).toMatchObject({ method: "DELETE", url: "/voice/session/vs_1" });
+  });
+});

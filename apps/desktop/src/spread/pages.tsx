@@ -61,7 +61,7 @@ export function ExchangeLeft({ xs, i, cards, turn }: ExchangeProps) {
   return (
     <div>
       <p className="sp-kicker">
-        <span className="eyebrow">{x.person ? "You asked" : "She began"}</span>
+        <span className="eyebrow">{x.person?.role === "app" ? `${x.person.app ?? "A connected app"} asked` : x.person ? "You asked" : "She began"}</span>
         {(x.stopped !== undefined || x.unanswered) && (
           <span className="badge" data-tone="error">
             This try stopped
@@ -118,7 +118,8 @@ export function ExchangeRight({ xs, i, cards, turn }: ExchangeProps) {
   const send = useHer((s) => s.send);
   const streaming = useHer((s) => s.streaming);
   const failed = x.stopped !== undefined || x.unanswered;
-  const again = x.person && !triedAgainNext(xs, i) && !streaming ? () => {
+  // An app's question is never sent again as the person's.
+  const again = x.person?.role === "person" && !triedAgainNext(xs, i) && !streaming ? () => {
     turn("now");
     void send(x.person!.text);
   } : null;

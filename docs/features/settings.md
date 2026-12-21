@@ -9,7 +9,7 @@ a glyph with a standing word and one line.
 
 | Tile | Standing | Level (`#settings/<item>`) |
 |---|---|---|
-| Engine | set / not yet / needs you / checking | Choose which engine runs her turns (Muse, Muse Code, Claude Code, the local model, Simulated). An engine that cannot run here is shown with the reason and cannot be picked. The Muse key section (add, replace, remove, check) sits below. |
+| Engine | set / not yet / needs you / checking | Choose which engine runs her turns (Muse, Muse Code, Claude Code, Codex, the Claude API, the local model, Simulated). An engine that cannot run here is shown with the reason and cannot be picked. The Muse key section (add, replace, remove, check) sits below. |
 | Look | the theme | Theme (auto, dark, light), text size (standard, large), motion (system, calm). Both windows change at once. |
 | Athena's manner (daemon only, no tile yet) | - | How she speaks to you: length (brief, balanced, detailed), warmth (plain, friendly, warm), challenge (rarely, sometimes, often), check-ins (off, sometimes, often). Hers alone; a twin keeps its own dials ([ADR 0040](../adr/0040-athenas-manner-is-the-persons-choice-and-hers-alone.md)). |
 | Accounts | set / not yet / needs you | Gmail and Notion as connected for Twins, read-only, with a link to Twins where they are connected. |
@@ -64,7 +64,7 @@ and the stored choice is shown again.
   kept and stops the turn the same way, in Settings and for a project; it is never read as nothing
   chosen ([ADR 0059](../adr/0059-engines-fail-closed.md)). The Meta key section lives on the Engine level only. `engine.options(keys)` says, without calling anything, whether each engine
   can run: a key on file, a program on PATH. The engine is built per request, so a choice reaches
-  the next turn with no restart; choosing announces the `engine` event so both windows' lamps follow. The bar's lamp names the engine (Claude Code, Muse Code, Muse) with the model in its title, or says Simulated.
+  the next turn with no restart; choosing announces the `engine` event so both windows' lamps follow. The bar's lamp names the engine (Claude Code, Codex, Muse Code, Muse) with the model in its title, or says Simulated.
 - **Manifests** (ADR 0034, `src/athena/engine/manifest.py`). Each engine declares one frozen,
   versioned manifest: the provider, where the words go (`device` or `cloud`), who pays (`own_key`,
   `plan`, `none`), how it signs in, what Athena's adapter can do (tools, streaming, usage,
@@ -85,6 +85,16 @@ and the stored choice is shown again.
   `refused`. It never switches the choice: a chosen Muse stops until local-only is off or the local
   model is chosen. Every daemon surface builds its engine through `engine.for_daemon`, which reads
   the choice and local-only from the rows.
+- **Codex** (`codex`, `src/athena/engine/codex.py`, [ADR 0067](../adr/0067-codex-is-an-engine-with-only-athenas-tools.md)). Her turns
+  on the person's ChatGPT plan, through the installed `codex` program, default model `gpt-6.2-sol`
+  (`ATHENA_MODEL`, or the project's model, overrides). A chat turn uses Athena's tools through her MCP server; drafts
+  and the other surfaces use op lines. Codex's own tools are switched off by name, and a run that
+  still tries one (a file, a command, a search, another agent, another server) is ended with its
+  process tree and the turn stops with the reason. A Codex update that no longer knows one of those
+  switches stops the turn before anything is sent. It runs only on a ChatGPT sign-in: signed out says
+  to run `codex login`, and a sign-in with an API key is refused, because it bills per use. Tokens go
+  on the ledger, cached input counted; no cost is reported. Verified by `tests/test_engine_codex.py`
+  (captured streams) and live by `scripts/codex_seam.py` (5/5 on 2026-12-21, codex-cli 0.177.4).
 - **The Claude API** (`claude_api`, `src/athena/engine/claude_api.py`). Claude over Anthropic's
   Messages API on the person's own Anthropic key, streamed over httpx (no SDK), default model
   `claude-sonnet-5-5` (`ATHENA_MODEL` overrides). The turn's Chat Completions messages and tools are

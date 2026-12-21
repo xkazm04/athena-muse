@@ -52,3 +52,11 @@ across the app. The daemon has the look (theme, text size, motion; ADR 0012) and
   setting only carries the choice and the direction.
 - Voice models are large (a speaking model of about 400 MB, a hearing model from 75 MB), so they are
   an optional extra the person installs, and the daemon's tests run on fakes.
+
+Amended 2026-12-21: voice is [ADR 0069](0069-a-voice-hears-and-reads-and-never-writes.md)'s (`GET /voice`,
+`POST /settings/voice`, `POST` and `DELETE /voice/install`, `POST /voice/hear` and `/voice/say`, and
+`/voice/session` for the ChatGPT voice), so point 5's routes and types (`/voice/voices`,
+`/voice/speak`, `VoiceComponent`, `VoiceOption`, `SpeakBody`, `HearBody`, `Heard`) are withdrawn, and
+the `voice` event carries ADR 0069's `VoiceStatus`. The tone's talking and hearing stay as they are,
+and map onto `/settings/voice`: talking's mode and voice onto `speak` and `voice`, its speed onto
+`rate`, and hearing's mode onto `hear`.

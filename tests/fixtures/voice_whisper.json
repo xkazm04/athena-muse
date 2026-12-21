@@ -1,0 +1,63 @@
+{
+ "about": "whisper-cli v1.9.2, base model, 2026-12-21: the result files it wrote for real recordings (its `systeminfo` and `params` left out).",
+ "speech": {
+  "result": {
+   "language": "en"
+  },
+  "transcription": [
+   {
+    "timestamps": {
+     "from": "00:00:00,000",
+     "to": "00:00:30,000"
+    },
+    "offsets": {
+     "from": 0,
+     "to": 30000
+    },
+    "text": " Hello. Please say one short sentence about the color blue."
+   }
+  ]
+ },
+ "hiss_marker": {
+  "result": {
+   "language": "en"
+  },
+  "transcription": [
+   {
+    "timestamps": {
+     "from": "00:00:00,000",
+     "to": "00:00:30,000"
+    },
+    "offsets": {
+     "from": 0,
+     "to": 30000
+    },
+    "text": " [BLANK_AUDIO]"
+   }
+  ]
+ },
+ "hiss_words": {
+  "result": {
+   "language": "nn"
+  },
+  "transcription": [
+   {
+    "timestamps": {
+     "from": "00:00:00,000",
+     "to": "00:00:30,000"
+    },
+    "offsets": {
+     "from": 0,
+     "to": 30000
+    },
+    "text": " 1,5%, 1,5%, 1,5%, 1,5%, 1,5%, 1,5%, 1,5%,"
+   }
+  ]
+ },
+ "nothing": {
+  "result": {
+   "language": "en"
+  },
+  "transcription": []
+ }
+}

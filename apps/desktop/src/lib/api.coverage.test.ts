@@ -1,7 +1,7 @@
 // @vitest-environment node
 // Every daemon route has its typed client function, so a window never builds a path by hand. A route
-// is left out only with its reason: the streams daemon.ts owns, and the doors her browser and the
-// engines use, which no window calls.
+// is left out only with its reason: the streams daemon.ts owns, and the doors her browser, the engines
+// and connected apps use, which no window calls.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,6 +19,7 @@ const NOT_WRAPPED: Record<string, string> = {
   browser_note: "her browser's extension writes it, never a window",
   mcp: "an outside host's MCP door, behind its own lease",
   mcp_lease: "an engine's lease for her MCP server, minted by the daemon",
+  link_mcp: "a connected app's MCP door, behind its own link token (ADR 0068)",
 };
 
 function sources(dir: string): string[] {

@@ -1,6 +1,7 @@
 """The contract the Lumen port builds on (docs/concepts/next-gen-ui/PORT.md, "Contract"): every shape it
 adds is on both sides, key for key, optional on one side exactly when on the other; every enum it adds
-has the same values in the same order in Python and TypeScript; every cap the same number."""
+has the same values in the same order in Python and TypeScript; every cap the same number. The voice is
+ADR 0069's, whose shapes tests/test_contract_voice_links.py holds."""
 
 from __future__ import annotations
 
@@ -70,7 +71,7 @@ SHAPES = {
         "ReuseStartBody",
         "DevelopAnswer",
     ),
-    "setup, voice, shell, locale (ADR 0082)": (
+    "setup, shell, locale (ADR 0082)": (
         "LocaleView",
         "LocaleBody",
         "WritingTone",
@@ -81,14 +82,6 @@ SHAPES = {
         "TalkingToneBody",
         "HearingToneBody",
         "ToneBody",
-        "VoiceComponent",
-        "VoiceStatus",
-        "VoiceOption",
-        "VoiceList",
-        "VoiceInstallBody",
-        "SpeakBody",
-        "HearBody",
-        "Heard",
     ),
     "engines, setup (ADR 0083)": (
         "EngineModel",
@@ -122,7 +115,7 @@ ENUMS = {
         "BuildUpState",
     ),
     "develop (ADR 0081)": ("StepState",),
-    "setup, voice, shell, locale (ADR 0082)": (
+    "setup, shell, locale (ADR 0082)": (
         "Palette",
         "Locale",
         "TextDirection",
@@ -130,9 +123,6 @@ ENUMS = {
         "TalkDetail",
         "TalkDelivery",
         "HearMode",
-        "VoiceComponentKind",
-        "VoiceComponentState",
-        "HeardFormat",
     ),
     "engines, setup (ADR 0083)": (
         "PlanSignIn",
@@ -154,12 +144,11 @@ CAPS = {
         "OPTION_LABEL_MAX",
     ),
     "develop (ADR 0081)": ("OUTCOME_FACTS_MAX",),
-    "setup, voice, shell, locale (ADR 0082)": (
+    "setup, shell, locale (ADR 0082)": (
         "TONE_DIAL_MIN",
         "TONE_DIAL_MAX",
         "VOICE_SPEED_MIN",
         "VOICE_SPEED_MAX",
-        "VOICE_SPEAK_MAX",
     ),
     "engines, setup (ADR 0083)": ("LEDGER_MONTHS_MAX",),
 }

@@ -6,7 +6,7 @@ computer: nothing goes over the network, and no token's contents are read, kept,
   `loggedIn`, `authMethod` (`claude.ai` for a sign-in on a Claude plan, `api_key` for a key, `none`) and
   `apiProvider` (`firstParty` for Anthropic itself), beside the account's details (email,
   organisation), which are read past and never kept. Signed out, it says `loggedIn: false` and exits 1.
-- **Codex** (ready for its engine, ADR 0067): `codex login status` says "Logged in using ChatGPT", "Not
+- **Codex** (its engine is ADR 0067's): `codex login status` says "Logged in using ChatGPT", "Not
   logged in", or that it uses an API key, quoting part of the key. Measured on codex-cli 0.177.4,
   2026-12-21, answering with every proxy pointed at a closed port too. Only those words are matched;
   the line itself is never kept.
@@ -30,6 +30,7 @@ from typing import Any
 from athena.contracts import EngineId, PlanSignIn
 from athena.engine import LABELS, EngineError
 from athena.engine.cli import CallLimits, CliCall, CliResult, Runner, call_limits, child_env, run_cli
+from athena.engine.codex import codex_env
 
 #: The longest a program is given to say whether it is signed in.
 TIMEOUT_S = 15.0
@@ -37,8 +38,6 @@ TIMEOUT_S = 15.0
 FRESH_S = 15.0
 #: Tests replace the program call here; None runs the program.
 RUNNER: Runner | None = None
-#: The variables of OpenAI's that Codex keeps: where it lives, and a company's certificate (ADR 0067).
-CODEX_KEPT = frozenset({"CODEX_HOME", "CODEX_CA_CERTIFICATE"})
 
 CLAUDE_SIGNED_OUT = "Claude Code is not signed in: run `claude auth login` and sign in with your Claude plan"
 CODEX_SIGNED_OUT = "Codex is not signed in: run `codex login` and sign in with ChatGPT"
@@ -68,14 +67,9 @@ def forget() -> None:
 
 def program_env(engine_id: EngineId) -> dict[str, str]:
     """The environment a plan engine's program is asked in: what its runs get (no provider's key)."""
-    env = child_env()
     if engine_id == "codex":  # no variable that could sign Codex in another way (ADR 0067)
-        env = {
-            k: v
-            for k, v in env.items()
-            if not k.upper().startswith(("CODEX_", "OPENAI_")) or k.upper() in CODEX_KEPT
-        }
-    return env
+        return codex_env()
+    return child_env()
 
 
 def _ask(argv: list[str], engine_id: EngineId, runner: Runner) -> CliResult:
