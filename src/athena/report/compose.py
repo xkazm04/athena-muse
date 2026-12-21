@@ -4,10 +4,17 @@ The view reads the latest stored spec (or the default), passes it through the va
 computes every block's value from records now. A composition is one engine call (surface `report`)
 whose answer passes the same door before it is stored as a new version; a failure keeps the last good
 spec. The owner's pins are constraints: the composer is told about them and a pinned block it left out
-is carried over by id, verbatim."""
+is carried over by id, verbatim.
+
+Each composition's ledger row carries a layout marker, `layout:<asked|shape>:<key>`: what started it
+(the person, or a kind gaining or losing its records) and a key over what the layout depends on (the
+project's name and brief, the kinds it keeps, the kinds that hold records, the pins). The key does not
+change when only records change, so the ledger shows which compositions a reused layout would have
+spared (`athena.replay.savings`)."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import threading
@@ -68,11 +75,31 @@ def _stored(daemon: Daemon, space_id: str) -> tuple[Any, str] | None:
     return raw, rows[0]["composed_at"]
 
 
+def pins_of(daemon: Daemon, space_id: str) -> list[str]:
+    """The owner's pinned block ids, oldest pin first."""
+    return _pins(daemon, space_id)
+
+
+def layout_key(
+    name: str, brief: str, kinds: list[RecordKind], counts: dict[str, int], pins: list[str]
+) -> str:
+    """What a composition's layout depends on, hashed short: the name, the brief, the kinds kept, the
+    kinds that hold records and the pins. The number of records is left out on purpose."""
+    held = sorted(k for k in kinds if counts.get(k, 0) > 0)
+    raw = json.dumps([name, brief, sorted(kinds), held, sorted(pins)], ensure_ascii=False)
+    return hashlib.sha256(raw.encode()).hexdigest()[:12]
+
+
 def _pins(daemon: Daemon, space_id: str) -> list[str]:
     rows = daemon.store.query(
         "SELECT block_id FROM report_pins WHERE space_id = ? ORDER BY pinned_at, block_id", (space_id,)
     )
     return [r["block_id"] for r in rows]
+
+
+def current(daemon: Daemon, space_id: str, kinds: list[RecordKind]) -> tuple[ReportSpec, bool, list[str]]:
+    """(the spec on the page now, whether it is the default, the render-time drop reasons)."""
+    return _current(daemon, space_id, kinds)
 
 
 def _current(daemon: Daemon, space_id: str, kinds: list[RecordKind]) -> tuple[ReportSpec, bool, list[str]]:
@@ -112,24 +139,42 @@ def view(daemon: Daemon, space_id: str) -> ReportView:
     return _view(daemon, space_id, kinds_of(daemon, space_id))
 
 
+def _counts(daemon: Daemon, space_id: str, kinds: list[RecordKind]) -> dict[str, int]:
+    return {k: daemon.records.count(space_id, k) for k in kinds}
+
+
 def _prompt(daemon: Daemon, space_id: str, kinds: list[RecordKind]) -> list[dict[str, Any]]:
     space = daemon.spaces.get(space_id)
     spec, default, _ = _current(daemon, space_id, kinds)
-    pinned = set(_pins(daemon, space_id))
+    counts = _counts(daemon, space_id, kinds)
+    return prompt_for(space["name"], space["brief"], kinds, counts, spec, default, _pins(daemon, space_id))
+
+
+def prompt_for(
+    name: str,
+    brief: str,
+    kinds: list[RecordKind],
+    counts: dict[str, int],
+    spec: ReportSpec,
+    default: bool,
+    pins: list[str],
+) -> list[dict[str, Any]]:
+    """The composer's messages for a project in this state. Pure."""
+    pinned = set(pins)
     marked = dict(spec)
     marked["blocks"] = [{**b, "pinned": True} if b["id"] in pinned else dict(b) for b in spec["blocks"]]
-    counts = "\n".join(f"- {k}: {daemon.records.count(space_id, k)}" for k in kinds)
-    pins = ", ".join(f"`{p}`" for p in sorted(pinned)) or "none"
+    counted = "\n".join(f"- {k}: {counts.get(k, 0)}" for k in kinds)
+    named = ", ".join(f"`{p}`" for p in sorted(pinned)) or "none"
     user = "\n".join(
         [
-            f"Project: {space['name']}",
-            f"Brief: {space['brief'] or '(none)'}",
+            f"Project: {name}",
+            f"Brief: {brief or '(none)'}",
             "",
             "How many records of each kind it keeps today. This is context for choosing blocks only; "
             "never write these numbers anywhere in your answer.",
-            counts,
+            counted,
             "",
-            f"Pinned by the owner (keep each, unchanged, with its id): {pins}.",
+            f"Pinned by the owner (keep each, unchanged, with its id): {named}.",
             "",
             "The default layout, never arranged yet:" if default else "The current report:",
             json.dumps(marked, indent=2, ensure_ascii=False),
@@ -163,14 +208,17 @@ def _carry_pins(fresh: ReportSpec, current: ReportSpec, pinned: list[str]) -> Re
     return out
 
 
-def compose(daemon: Daemon, engine: Engine, space_id: str) -> ReportView:
+def compose(daemon: Daemon, engine: Engine, space_id: str, trigger: str = "asked") -> ReportView:
     """One engine call; the answer passes the validation door before it is stored (a failure keeps the
-    last good spec); pinned blocks are kept by id; one ledger row, surface `report`."""
+    last good spec); pinned blocks are kept by id; one ledger row, surface `report`, tagged with the
+    layout marker (`trigger` is `asked` or `shape`)."""
     kinds = kinds_of(daemon, space_id)
-    name = daemon.spaces.get(space_id)["name"]
+    space = daemon.spaces.get(space_id)
+    name = space["name"]
     messages = _prompt(daemon, space_id, kinds)
+    key = layout_key(name, space["brief"], kinds, _counts(daemon, space_id, kinds), _pins(daemon, space_id))
     try:
-        answer = call_model(daemon, engine, space_id, messages, "report")
+        answer = call_model(daemon, engine, space_id, messages, "report", f"layout:{trigger}:{key}")
     except EngineError as e:
         raise ApiError("engine_unavailable", f"She could not arrange the report: {e.reason}") from e
     raw = first_object(answer, "blocks")
@@ -259,7 +307,7 @@ def on_records_changed(
 
     def run() -> None:
         try:
-            compose(daemon, engine(), space_id)
+            compose(daemon, engine(), space_id, "shape")
         except Exception as e:  # off-thread: the last good report stands
             log.warning("report recompose for %s (%s changed shape): %s", space_id, kind, e)
         finally:

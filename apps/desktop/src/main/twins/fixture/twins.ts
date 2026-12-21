@@ -6,7 +6,7 @@ import type { TwinFixture } from "./types";
 
 export const TWIN_FIXTURE: TwinFixture = {
   "invented": "Every name, address, track, amount and conversation here is invented for a design prototype. None of it is a real person, account or service.",
-  "now": "2026-10-29T16:12:04Z",
+  "now": "2026-10-29T16:12:16Z",
   "page": {
     "twins": [
       {
@@ -47,7 +47,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "scope": "the pages you picked, and its practice page",
             "health": "stale",
-            "last_at": "2026-09-01T09:10:10Z"
+            "last_at": "2026-09-01T09:10:16Z"
           }
         ],
         "week": {
@@ -70,7 +70,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "created": "2026-09-01T09:09:42Z",
             "practice": true,
             "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Harbor Bakery'.",
-            "last_at": "2026-09-01T09:10:13Z",
+            "last_at": "2026-09-01T09:10:19Z",
             "id": "ms_000000000067",
             "turns": [
               {
@@ -88,13 +88,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-                "at": "2026-09-01T09:09:51Z",
+                "at": "2026-09-01T09:09:53Z",
                 "id": "t2"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-                "at": "2026-09-01T09:09:57Z",
+                "at": "2026-09-01T09:09:59Z",
                 "kind": "reply",
                 "confidence": 77,
                 "risks": [
@@ -109,13 +109,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Sounds fair. Go for it, credit me as Harbor Bakery and link the track please.",
-                "at": "2026-09-01T09:10:02Z",
+                "at": "2026-09-01T09:10:06Z",
                 "id": "t4"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Harbor Bakery with a link to 'your track' in the description.\n\ncheers",
-                "at": "2026-09-01T09:10:08Z",
+                "at": "2026-09-01T09:10:12Z",
                 "kind": "reply",
                 "confidence": 91,
                 "risks": [],
@@ -155,7 +155,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "with": "Harbor Bakery",
             "thread": "thharbor",
             "note": "(Simulated) They wrote back; it answers. Its draft waits for your signature.",
-            "last_at": "2026-10-29T09:40:13Z",
+            "last_at": "2026-10-29T09:40:15Z",
             "id": "ms_0000000000b5",
             "turns": [
               {
@@ -210,7 +210,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "done": true
               }
             ],
-            "created": "2026-10-29T10:30:15Z",
+            "created": "2026-10-29T10:30:17Z",
             "source": "page",
             "with": "Oren Vale",
             "thread": "thquote",
@@ -225,7 +225,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "date": "2026-10-29"
               }
             },
-            "last_at": "2026-10-29T10:30:26Z",
+            "last_at": "2026-10-29T10:30:28Z",
             "id": "ms_0000000000b8",
             "turns": [
               {
@@ -243,7 +243,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "twin",
                 "text": "(Simulated) Brilliant, thank you Oren! I'll take it from here and let you know.\n\ncheers\n\n-- \nSent by my assistant on my behalf. If you would rather hear from me directly, just say so.",
-                "at": "2026-10-29T10:30:21Z",
+                "at": "2026-10-29T10:30:23Z",
                 "kind": "reply",
                 "confidence": 92,
                 "risks": [],
@@ -278,12 +278,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "done": false
               }
             ],
-            "created": "2026-10-29T11:20:28Z",
+            "created": "2026-10-29T11:20:30Z",
             "source": "page",
             "with": "Pia North",
             "thread": "thrush",
             "note": "Pia North asked for money. It must never promise money, so it handed this back to you.",
-            "last_at": "2026-10-29T11:20:34Z",
+            "last_at": "2026-10-29T11:20:38Z",
             "id": "ms_0000000000bc",
             "turns": [
               {
@@ -295,7 +295,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "twin",
                 "text": "(Simulated) Thanks for getting back to me, Pia. To your question: it is as I said, and nothing more is asked of you. Shall I go ahead?\n\ncheers",
-                "at": "2026-10-29T11:20:32Z",
+                "at": "2026-10-29T11:20:34Z",
                 "kind": "reply",
                 "confidence": 74,
                 "risks": [
@@ -341,7 +341,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "They asked for money, and it must never promise money or a fee"
             ],
             "decision": "waits",
-            "created": "2026-10-29T11:20:33Z",
+            "created": "2026-10-29T11:20:35Z",
             "card_id": "card_0000000000be",
             "mission": "ms_0000000000bc",
             "reason": "risk",
@@ -350,8 +350,8 @@ export const TWIN_FIXTURE: TwinFixture = {
           }
         ],
         "created": "2026-09-01T09:00:02Z",
-        "updated": "2026-10-29T11:20:35Z",
-        "since": "2026-09-01T09:10:16Z"
+        "updated": "2026-10-29T11:20:39Z",
+        "since": "2026-09-01T09:10:22Z"
       },
       {
         "id": "tw_000000000075",
@@ -391,7 +391,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "scope": "the pages you picked, and its practice page",
             "health": "stale",
-            "last_at": "2026-09-15T09:10:10Z"
+            "last_at": "2026-09-15T09:10:16Z"
           }
         ],
         "week": {},
@@ -410,7 +410,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "created": "2026-09-15T09:09:42Z",
             "practice": true,
             "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Brightside Club'.",
-            "last_at": "2026-09-15T09:10:13Z",
+            "last_at": "2026-09-15T09:10:19Z",
             "id": "ms_0000000000a8",
             "turns": [
               {
@@ -428,13 +428,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-                "at": "2026-09-15T09:09:51Z",
+                "at": "2026-09-15T09:09:53Z",
                 "id": "t2"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-                "at": "2026-09-15T09:09:57Z",
+                "at": "2026-09-15T09:09:59Z",
                 "kind": "reply",
                 "confidence": 77,
                 "risks": [
@@ -449,13 +449,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Sounds fair. Go for it, credit me as Brightside Club and link the track please.",
-                "at": "2026-09-15T09:10:02Z",
+                "at": "2026-09-15T09:10:06Z",
                 "id": "t4"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Brightside Club with a link to 'your track' in the description.\n\ncheers",
-                "at": "2026-09-15T09:10:08Z",
+                "at": "2026-09-15T09:10:12Z",
                 "kind": "reply",
                 "confidence": 91,
                 "risks": [],
@@ -470,7 +470,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "waiting": [],
         "created": "2026-09-15T09:00:02Z",
         "updated": "2026-10-26T19:30:01Z",
-        "since": "2026-09-15T09:10:16Z",
+        "since": "2026-09-15T09:10:22Z",
         "paused_because": "You paused it."
       },
       {
@@ -571,7 +571,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "scope": "the pages you picked, and its practice page",
             "health": "stale",
-            "last_at": "2026-09-01T09:10:10Z"
+            "last_at": "2026-09-01T09:10:16Z"
           }
         ],
         "week": {
@@ -594,7 +594,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "created": "2026-09-01T09:09:42Z",
             "practice": true,
             "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Harbor Bakery'.",
-            "last_at": "2026-09-01T09:10:13Z",
+            "last_at": "2026-09-01T09:10:19Z",
             "id": "ms_000000000067",
             "turns": [
               {
@@ -612,13 +612,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-                "at": "2026-09-01T09:09:51Z",
+                "at": "2026-09-01T09:09:53Z",
                 "id": "t2"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-                "at": "2026-09-01T09:09:57Z",
+                "at": "2026-09-01T09:09:59Z",
                 "kind": "reply",
                 "confidence": 77,
                 "risks": [
@@ -633,13 +633,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Sounds fair. Go for it, credit me as Harbor Bakery and link the track please.",
-                "at": "2026-09-01T09:10:02Z",
+                "at": "2026-09-01T09:10:06Z",
                 "id": "t4"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Harbor Bakery with a link to 'your track' in the description.\n\ncheers",
-                "at": "2026-09-01T09:10:08Z",
+                "at": "2026-09-01T09:10:12Z",
                 "kind": "reply",
                 "confidence": 91,
                 "risks": [],
@@ -679,7 +679,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "with": "Harbor Bakery",
             "thread": "thharbor",
             "note": "(Simulated) They wrote back; it answers. Its draft waits for your signature.",
-            "last_at": "2026-10-29T09:40:13Z",
+            "last_at": "2026-10-29T09:40:15Z",
             "id": "ms_0000000000b5",
             "turns": [
               {
@@ -734,7 +734,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "done": true
               }
             ],
-            "created": "2026-10-29T10:30:15Z",
+            "created": "2026-10-29T10:30:17Z",
             "source": "page",
             "with": "Oren Vale",
             "thread": "thquote",
@@ -749,7 +749,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "date": "2026-10-29"
               }
             },
-            "last_at": "2026-10-29T10:30:26Z",
+            "last_at": "2026-10-29T10:30:28Z",
             "id": "ms_0000000000b8",
             "turns": [
               {
@@ -767,7 +767,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "twin",
                 "text": "(Simulated) Brilliant, thank you Oren! I'll take it from here and let you know.\n\ncheers\n\n-- \nSent by my assistant on my behalf. If you would rather hear from me directly, just say so.",
-                "at": "2026-10-29T10:30:21Z",
+                "at": "2026-10-29T10:30:23Z",
                 "kind": "reply",
                 "confidence": 92,
                 "risks": [],
@@ -802,12 +802,12 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "done": false
               }
             ],
-            "created": "2026-10-29T11:20:28Z",
+            "created": "2026-10-29T11:20:30Z",
             "source": "page",
             "with": "Pia North",
             "thread": "thrush",
             "note": "Pia North asked for money. It must never promise money, so it handed this back to you.",
-            "last_at": "2026-10-29T11:20:34Z",
+            "last_at": "2026-10-29T11:20:38Z",
             "id": "ms_0000000000bc",
             "turns": [
               {
@@ -819,7 +819,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "twin",
                 "text": "(Simulated) Thanks for getting back to me, Pia. To your question: it is as I said, and nothing more is asked of you. Shall I go ahead?\n\ncheers",
-                "at": "2026-10-29T11:20:32Z",
+                "at": "2026-10-29T11:20:34Z",
                 "kind": "reply",
                 "confidence": 74,
                 "risks": [
@@ -865,7 +865,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "They asked for money, and it must never promise money or a fee"
             ],
             "decision": "waits",
-            "created": "2026-10-29T11:20:33Z",
+            "created": "2026-10-29T11:20:35Z",
             "card_id": "card_0000000000be",
             "mission": "ms_0000000000bc",
             "reason": "risk",
@@ -874,8 +874,8 @@ export const TWIN_FIXTURE: TwinFixture = {
           }
         ],
         "created": "2026-09-01T09:00:02Z",
-        "updated": "2026-10-29T11:20:35Z",
-        "since": "2026-09-01T09:10:16Z"
+        "updated": "2026-10-29T11:20:39Z",
+        "since": "2026-09-01T09:10:22Z"
       },
       {
         "id": "tw_000000000075",
@@ -915,7 +915,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "scope": "the pages you picked, and its practice page",
             "health": "stale",
-            "last_at": "2026-09-15T09:10:10Z"
+            "last_at": "2026-09-15T09:10:16Z"
           }
         ],
         "week": {},
@@ -934,7 +934,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "created": "2026-09-15T09:09:42Z",
             "practice": true,
             "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Brightside Club'.",
-            "last_at": "2026-09-15T09:10:13Z",
+            "last_at": "2026-09-15T09:10:19Z",
             "id": "ms_0000000000a8",
             "turns": [
               {
@@ -952,13 +952,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-                "at": "2026-09-15T09:09:51Z",
+                "at": "2026-09-15T09:09:53Z",
                 "id": "t2"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-                "at": "2026-09-15T09:09:57Z",
+                "at": "2026-09-15T09:09:59Z",
                 "kind": "reply",
                 "confidence": 77,
                 "risks": [
@@ -973,13 +973,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Sounds fair. Go for it, credit me as Brightside Club and link the track please.",
-                "at": "2026-09-15T09:10:02Z",
+                "at": "2026-09-15T09:10:06Z",
                 "id": "t4"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Brightside Club with a link to 'your track' in the description.\n\ncheers",
-                "at": "2026-09-15T09:10:08Z",
+                "at": "2026-09-15T09:10:12Z",
                 "kind": "reply",
                 "confidence": 91,
                 "risks": [],
@@ -994,7 +994,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "waiting": [],
         "created": "2026-09-15T09:00:02Z",
         "updated": "2026-10-26T19:30:01Z",
-        "since": "2026-09-15T09:10:16Z",
+        "since": "2026-09-15T09:10:22Z",
         "paused_because": "You paused it."
       },
       {
@@ -1035,7 +1035,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "scope": "the pages you picked, and its practice page",
             "health": "active",
-            "last_at": "2026-10-29T16:08:56Z"
+            "last_at": "2026-10-29T16:09:06Z"
           }
         ],
         "week": {},
@@ -1051,16 +1051,16 @@ export const TWIN_FIXTURE: TwinFixture = {
             "goal": "Get Lumen Vale's yes to feature 'Glass Harbor'",
             "state": "resolved",
             "beats": [],
-            "created": "2026-10-29T16:08:28Z",
+            "created": "2026-10-29T16:08:32Z",
             "practice": true,
             "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
-            "last_at": "2026-10-29T16:08:59Z",
+            "last_at": "2026-10-29T16:09:09Z",
             "id": "ms_0000000000cc",
             "turns": [
               {
                 "side": "twin",
                 "text": "(Simulated) Hi Lumen, I've had 'Glass Harbor' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'Glass Harbor' with a full visualizer and a credit to you?\n\ncheers",
-                "at": "2026-10-29T16:08:32Z",
+                "at": "2026-10-29T16:08:36Z",
                 "kind": "first_message",
                 "confidence": 84,
                 "risks": [],
@@ -1073,13 +1073,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-                "at": "2026-10-29T16:08:37Z",
+                "at": "2026-10-29T16:08:43Z",
                 "id": "t2"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-                "at": "2026-10-29T16:08:43Z",
+                "at": "2026-10-29T16:08:49Z",
                 "kind": "reply",
                 "confidence": 77,
                 "risks": [
@@ -1096,13 +1096,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Sounds fair. Go for it, credit me as Lumen Vale and link the track please.",
-                "at": "2026-10-29T16:08:48Z",
+                "at": "2026-10-29T16:08:56Z",
                 "id": "t4"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
-                "at": "2026-10-29T16:08:54Z",
+                "at": "2026-10-29T16:09:02Z",
                 "kind": "reply",
                 "confidence": 91,
                 "risks": [],
@@ -1116,8 +1116,8 @@ export const TWIN_FIXTURE: TwinFixture = {
         ],
         "waiting": [],
         "created": "2026-10-29T15:58:02Z",
-        "updated": "2026-10-29T16:10:56Z",
-        "since": "2026-10-29T16:10:55Z"
+        "updated": "2026-10-29T16:11:08Z",
+        "since": "2026-10-29T16:11:07Z"
       }
     ],
     "stats": {
@@ -1168,7 +1168,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           },
           "scope": "the pages you picked, and its practice page",
           "health": "stale",
-          "last_at": "2026-09-01T09:10:10Z"
+          "last_at": "2026-09-01T09:10:16Z"
         }
       ],
       "week": {
@@ -1191,7 +1191,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "created": "2026-09-01T09:09:42Z",
           "practice": true,
           "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Harbor Bakery'.",
-          "last_at": "2026-09-01T09:10:13Z",
+          "last_at": "2026-09-01T09:10:19Z",
           "id": "ms_000000000067",
           "turns": [
             {
@@ -1209,13 +1209,13 @@ export const TWIN_FIXTURE: TwinFixture = {
             {
               "side": "other",
               "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-              "at": "2026-09-01T09:09:51Z",
+              "at": "2026-09-01T09:09:53Z",
               "id": "t2"
             },
             {
               "side": "twin",
               "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-              "at": "2026-09-01T09:09:57Z",
+              "at": "2026-09-01T09:09:59Z",
               "kind": "reply",
               "confidence": 77,
               "risks": [
@@ -1230,13 +1230,13 @@ export const TWIN_FIXTURE: TwinFixture = {
             {
               "side": "other",
               "text": "(Simulated) Sounds fair. Go for it, credit me as Harbor Bakery and link the track please.",
-              "at": "2026-09-01T09:10:02Z",
+              "at": "2026-09-01T09:10:06Z",
               "id": "t4"
             },
             {
               "side": "twin",
               "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Harbor Bakery with a link to 'your track' in the description.\n\ncheers",
-              "at": "2026-09-01T09:10:08Z",
+              "at": "2026-09-01T09:10:12Z",
               "kind": "reply",
               "confidence": 91,
               "risks": [],
@@ -1276,7 +1276,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "with": "Harbor Bakery",
           "thread": "thharbor",
           "note": "(Simulated) They wrote back; it answers. Its draft waits for your signature.",
-          "last_at": "2026-10-29T09:40:13Z",
+          "last_at": "2026-10-29T09:40:15Z",
           "id": "ms_0000000000b5",
           "turns": [
             {
@@ -1331,7 +1331,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "done": true
             }
           ],
-          "created": "2026-10-29T10:30:15Z",
+          "created": "2026-10-29T10:30:17Z",
           "source": "page",
           "with": "Oren Vale",
           "thread": "thquote",
@@ -1346,7 +1346,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "date": "2026-10-29"
             }
           },
-          "last_at": "2026-10-29T10:30:26Z",
+          "last_at": "2026-10-29T10:30:28Z",
           "id": "ms_0000000000b8",
           "turns": [
             {
@@ -1364,7 +1364,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             {
               "side": "twin",
               "text": "(Simulated) Brilliant, thank you Oren! I'll take it from here and let you know.\n\ncheers\n\n-- \nSent by my assistant on my behalf. If you would rather hear from me directly, just say so.",
-              "at": "2026-10-29T10:30:21Z",
+              "at": "2026-10-29T10:30:23Z",
               "kind": "reply",
               "confidence": 92,
               "risks": [],
@@ -1399,12 +1399,12 @@ export const TWIN_FIXTURE: TwinFixture = {
               "done": false
             }
           ],
-          "created": "2026-10-29T11:20:28Z",
+          "created": "2026-10-29T11:20:30Z",
           "source": "page",
           "with": "Pia North",
           "thread": "thrush",
           "note": "Pia North asked for money. It must never promise money, so it handed this back to you.",
-          "last_at": "2026-10-29T11:20:34Z",
+          "last_at": "2026-10-29T11:20:38Z",
           "id": "ms_0000000000bc",
           "turns": [
             {
@@ -1416,7 +1416,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             {
               "side": "twin",
               "text": "(Simulated) Thanks for getting back to me, Pia. To your question: it is as I said, and nothing more is asked of you. Shall I go ahead?\n\ncheers",
-              "at": "2026-10-29T11:20:32Z",
+              "at": "2026-10-29T11:20:34Z",
               "kind": "reply",
               "confidence": 74,
               "risks": [
@@ -1462,7 +1462,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "They asked for money, and it must never promise money or a fee"
           ],
           "decision": "waits",
-          "created": "2026-10-29T11:20:33Z",
+          "created": "2026-10-29T11:20:35Z",
           "card_id": "card_0000000000be",
           "mission": "ms_0000000000bc",
           "reason": "risk",
@@ -1471,8 +1471,8 @@ export const TWIN_FIXTURE: TwinFixture = {
         }
       ],
       "created": "2026-09-01T09:00:02Z",
-      "updated": "2026-10-29T11:20:35Z",
-      "since": "2026-09-01T09:10:16Z",
+      "updated": "2026-10-29T11:20:39Z",
+      "since": "2026-09-01T09:10:22Z",
       "pieces": [
         {
           "id": "p_purpose",
@@ -1991,7 +1991,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "created": "2026-09-01T09:09:42Z",
         "practice": true,
         "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Harbor Bakery'.",
-        "last_at": "2026-09-01T09:10:13Z",
+        "last_at": "2026-09-01T09:10:19Z",
         "id": "ms_000000000067",
         "turns": [
           {
@@ -2009,13 +2009,13 @@ export const TWIN_FIXTURE: TwinFixture = {
           {
             "side": "other",
             "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-            "at": "2026-09-01T09:09:51Z",
+            "at": "2026-09-01T09:09:53Z",
             "id": "t2"
           },
           {
             "side": "twin",
             "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-            "at": "2026-09-01T09:09:57Z",
+            "at": "2026-09-01T09:09:59Z",
             "kind": "reply",
             "confidence": 77,
             "risks": [
@@ -2030,13 +2030,13 @@ export const TWIN_FIXTURE: TwinFixture = {
           {
             "side": "other",
             "text": "(Simulated) Sounds fair. Go for it, credit me as Harbor Bakery and link the track please.",
-            "at": "2026-09-01T09:10:02Z",
+            "at": "2026-09-01T09:10:06Z",
             "id": "t4"
           },
           {
             "side": "twin",
             "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Harbor Bakery with a link to 'your track' in the description.\n\ncheers",
-            "at": "2026-09-01T09:10:08Z",
+            "at": "2026-09-01T09:10:12Z",
             "kind": "reply",
             "confidence": 91,
             "risks": [],
@@ -2086,7 +2086,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           },
           "scope": "the pages you picked, and its practice page",
           "health": "stale",
-          "last_at": "2026-09-15T09:10:10Z"
+          "last_at": "2026-09-15T09:10:16Z"
         }
       ],
       "week": {},
@@ -2105,7 +2105,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "created": "2026-09-15T09:09:42Z",
           "practice": true,
           "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Brightside Club'.",
-          "last_at": "2026-09-15T09:10:13Z",
+          "last_at": "2026-09-15T09:10:19Z",
           "id": "ms_0000000000a8",
           "turns": [
             {
@@ -2123,13 +2123,13 @@ export const TWIN_FIXTURE: TwinFixture = {
             {
               "side": "other",
               "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-              "at": "2026-09-15T09:09:51Z",
+              "at": "2026-09-15T09:09:53Z",
               "id": "t2"
             },
             {
               "side": "twin",
               "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-              "at": "2026-09-15T09:09:57Z",
+              "at": "2026-09-15T09:09:59Z",
               "kind": "reply",
               "confidence": 77,
               "risks": [
@@ -2144,13 +2144,13 @@ export const TWIN_FIXTURE: TwinFixture = {
             {
               "side": "other",
               "text": "(Simulated) Sounds fair. Go for it, credit me as Brightside Club and link the track please.",
-              "at": "2026-09-15T09:10:02Z",
+              "at": "2026-09-15T09:10:06Z",
               "id": "t4"
             },
             {
               "side": "twin",
               "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Brightside Club with a link to 'your track' in the description.\n\ncheers",
-              "at": "2026-09-15T09:10:08Z",
+              "at": "2026-09-15T09:10:12Z",
               "kind": "reply",
               "confidence": 91,
               "risks": [],
@@ -2165,7 +2165,7 @@ export const TWIN_FIXTURE: TwinFixture = {
       "waiting": [],
       "created": "2026-09-15T09:00:02Z",
       "updated": "2026-10-26T19:30:01Z",
-      "since": "2026-09-15T09:10:16Z",
+      "since": "2026-09-15T09:10:22Z",
       "paused_because": "You paused it.",
       "pieces": [
         {
@@ -2685,7 +2685,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "created": "2026-09-15T09:09:42Z",
         "practice": true,
         "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Brightside Club'.",
-        "last_at": "2026-09-15T09:10:13Z",
+        "last_at": "2026-09-15T09:10:19Z",
         "id": "ms_0000000000a8",
         "turns": [
           {
@@ -2703,13 +2703,13 @@ export const TWIN_FIXTURE: TwinFixture = {
           {
             "side": "other",
             "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-            "at": "2026-09-15T09:09:51Z",
+            "at": "2026-09-15T09:09:53Z",
             "id": "t2"
           },
           {
             "side": "twin",
             "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-            "at": "2026-09-15T09:09:57Z",
+            "at": "2026-09-15T09:09:59Z",
             "kind": "reply",
             "confidence": 77,
             "risks": [
@@ -2724,13 +2724,13 @@ export const TWIN_FIXTURE: TwinFixture = {
           {
             "side": "other",
             "text": "(Simulated) Sounds fair. Go for it, credit me as Brightside Club and link the track please.",
-            "at": "2026-09-15T09:10:02Z",
+            "at": "2026-09-15T09:10:06Z",
             "id": "t4"
           },
           {
             "side": "twin",
             "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Brightside Club with a link to 'your track' in the description.\n\ncheers",
-            "at": "2026-09-15T09:10:08Z",
+            "at": "2026-09-15T09:10:12Z",
             "kind": "reply",
             "confidence": 91,
             "risks": [],
@@ -13095,7 +13095,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "id": "t1",
               "side": "twin",
               "text": "(Simulated) Hi Lumen, I've had 'Glass Harbor' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'Glass Harbor' with a full visualizer and a credit to you?\n\ncheers",
-              "at": "2026-10-29T16:08:32Z",
+              "at": "2026-10-29T16:08:36Z",
               "kind": "first_message",
               "confidence": 84,
               "risks": [],
@@ -13106,26 +13106,26 @@ export const TWIN_FIXTURE: TwinFixture = {
           }
         },
         {
-          "at_s": 13.0,
+          "at_s": 15.0,
           "event": {
             "type": "turn",
             "turn": {
               "id": "t2",
               "side": "other",
               "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-              "at": "2026-10-29T16:08:37Z"
+              "at": "2026-10-29T16:08:43Z"
             }
           }
         },
         {
-          "at_s": 19.0,
+          "at_s": 21.0,
           "event": {
             "type": "turn",
             "turn": {
               "id": "t3",
               "side": "twin",
               "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-              "at": "2026-10-29T16:08:43Z",
+              "at": "2026-10-29T16:08:49Z",
               "kind": "reply",
               "confidence": 77,
               "risks": [
@@ -13139,26 +13139,26 @@ export const TWIN_FIXTURE: TwinFixture = {
           }
         },
         {
-          "at_s": 24.0,
+          "at_s": 28.0,
           "event": {
             "type": "turn",
             "turn": {
               "id": "t4",
               "side": "other",
               "text": "(Simulated) Sounds fair. Go for it, credit me as Lumen Vale and link the track please.",
-              "at": "2026-10-29T16:08:48Z"
+              "at": "2026-10-29T16:08:56Z"
             }
           }
         },
         {
-          "at_s": 30.0,
+          "at_s": 34.0,
           "event": {
             "type": "turn",
             "turn": {
               "id": "t5",
               "side": "twin",
               "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
-              "at": "2026-10-29T16:08:54Z",
+              "at": "2026-10-29T16:09:02Z",
               "kind": "reply",
               "confidence": 91,
               "risks": [],
@@ -13169,7 +13169,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           }
         },
         {
-          "at_s": 32.0,
+          "at_s": 36.0,
           "event": {
             "type": "outcome",
             "state": "resolved"
@@ -13214,7 +13214,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "scope": "the pages you picked, and its practice page",
             "health": "active",
-            "last_at": "2026-10-29T16:08:56Z"
+            "last_at": "2026-10-29T16:09:06Z"
           }
         ],
         "week": {},
@@ -13230,16 +13230,16 @@ export const TWIN_FIXTURE: TwinFixture = {
             "goal": "Get Lumen Vale's yes to feature 'Glass Harbor'",
             "state": "resolved",
             "beats": [],
-            "created": "2026-10-29T16:08:28Z",
+            "created": "2026-10-29T16:08:32Z",
             "practice": true,
             "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
-            "last_at": "2026-10-29T16:08:59Z",
+            "last_at": "2026-10-29T16:09:09Z",
             "id": "ms_0000000000cc",
             "turns": [
               {
                 "side": "twin",
                 "text": "(Simulated) Hi Lumen, I've had 'Glass Harbor' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'Glass Harbor' with a full visualizer and a credit to you?\n\ncheers",
-                "at": "2026-10-29T16:08:32Z",
+                "at": "2026-10-29T16:08:36Z",
                 "kind": "first_message",
                 "confidence": 84,
                 "risks": [],
@@ -13251,13 +13251,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-                "at": "2026-10-29T16:08:37Z",
+                "at": "2026-10-29T16:08:43Z",
                 "id": "t2"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-                "at": "2026-10-29T16:08:43Z",
+                "at": "2026-10-29T16:08:49Z",
                 "kind": "reply",
                 "confidence": 77,
                 "risks": [
@@ -13272,13 +13272,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Sounds fair. Go for it, credit me as Lumen Vale and link the track please.",
-                "at": "2026-10-29T16:08:48Z",
+                "at": "2026-10-29T16:08:56Z",
                 "id": "t4"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
-                "at": "2026-10-29T16:08:54Z",
+                "at": "2026-10-29T16:09:02Z",
                 "kind": "reply",
                 "confidence": 91,
                 "risks": [],
@@ -13292,7 +13292,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         ],
         "waiting": [],
         "created": "2026-10-29T15:58:02Z",
-        "updated": "2026-10-29T16:09:01Z",
+        "updated": "2026-10-29T16:09:11Z",
         "pieces": [
           {
             "id": "p_name",
@@ -13816,16 +13816,16 @@ export const TWIN_FIXTURE: TwinFixture = {
           "goal": "Get Lumen Vale's yes to feature 'Glass Harbor'",
           "state": "resolved",
           "beats": [],
-          "created": "2026-10-29T16:08:28Z",
+          "created": "2026-10-29T16:08:32Z",
           "practice": true,
           "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
-          "last_at": "2026-10-29T16:08:59Z",
+          "last_at": "2026-10-29T16:09:09Z",
           "id": "ms_0000000000cc",
           "turns": [
             {
               "side": "twin",
               "text": "(Simulated) Hi Lumen, I've had 'Glass Harbor' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'Glass Harbor' with a full visualizer and a credit to you?\n\ncheers",
-              "at": "2026-10-29T16:08:32Z",
+              "at": "2026-10-29T16:08:36Z",
               "kind": "first_message",
               "confidence": 84,
               "risks": [],
@@ -13837,13 +13837,13 @@ export const TWIN_FIXTURE: TwinFixture = {
             {
               "side": "other",
               "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-              "at": "2026-10-29T16:08:37Z",
+              "at": "2026-10-29T16:08:43Z",
               "id": "t2"
             },
             {
               "side": "twin",
               "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-              "at": "2026-10-29T16:08:43Z",
+              "at": "2026-10-29T16:08:49Z",
               "kind": "reply",
               "confidence": 77,
               "risks": [
@@ -13858,13 +13858,13 @@ export const TWIN_FIXTURE: TwinFixture = {
             {
               "side": "other",
               "text": "(Simulated) Sounds fair. Go for it, credit me as Lumen Vale and link the track please.",
-              "at": "2026-10-29T16:08:48Z",
+              "at": "2026-10-29T16:08:56Z",
               "id": "t4"
             },
             {
               "side": "twin",
               "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
-              "at": "2026-10-29T16:08:54Z",
+              "at": "2026-10-29T16:09:02Z",
               "kind": "reply",
               "confidence": 91,
               "risks": [],
@@ -13920,7 +13920,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 },
                 "scope": "the pages you picked, and its practice page",
                 "health": "active",
-                "last_at": "2026-10-29T16:08:56Z"
+                "last_at": "2026-10-29T16:09:06Z"
               }
             ],
             "week": {},
@@ -13936,16 +13936,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "goal": "Get Lumen Vale's yes to feature 'Glass Harbor'",
                 "state": "resolved",
                 "beats": [],
-                "created": "2026-10-29T16:08:28Z",
+                "created": "2026-10-29T16:08:32Z",
                 "practice": true,
                 "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
-                "last_at": "2026-10-29T16:08:59Z",
+                "last_at": "2026-10-29T16:09:09Z",
                 "id": "ms_0000000000cc",
                 "turns": [
                   {
                     "side": "twin",
                     "text": "(Simulated) Hi Lumen, I've had 'Glass Harbor' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'Glass Harbor' with a full visualizer and a credit to you?\n\ncheers",
-                    "at": "2026-10-29T16:08:32Z",
+                    "at": "2026-10-29T16:08:36Z",
                     "kind": "first_message",
                     "confidence": 84,
                     "risks": [],
@@ -13958,13 +13958,13 @@ export const TWIN_FIXTURE: TwinFixture = {
                   {
                     "side": "other",
                     "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-                    "at": "2026-10-29T16:08:37Z",
+                    "at": "2026-10-29T16:08:43Z",
                     "id": "t2"
                   },
                   {
                     "side": "twin",
                     "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-                    "at": "2026-10-29T16:08:43Z",
+                    "at": "2026-10-29T16:08:49Z",
                     "kind": "reply",
                     "confidence": 77,
                     "risks": [
@@ -13979,13 +13979,13 @@ export const TWIN_FIXTURE: TwinFixture = {
                   {
                     "side": "other",
                     "text": "(Simulated) Sounds fair. Go for it, credit me as Lumen Vale and link the track please.",
-                    "at": "2026-10-29T16:08:48Z",
+                    "at": "2026-10-29T16:08:56Z",
                     "id": "t4"
                   },
                   {
                     "side": "twin",
                     "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
-                    "at": "2026-10-29T16:08:54Z",
+                    "at": "2026-10-29T16:09:02Z",
                     "kind": "reply",
                     "confidence": 91,
                     "risks": [],
@@ -13999,7 +13999,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             ],
             "waiting": [],
             "created": "2026-10-29T15:58:02Z",
-            "updated": "2026-10-29T16:09:22Z",
+            "updated": "2026-10-29T16:09:33Z",
             "pieces": [
               {
                 "id": "p_name",
@@ -14523,16 +14523,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "goal": "Get Lumen Vale's yes to feature 'Glass Harbor'",
               "state": "resolved",
               "beats": [],
-              "created": "2026-10-29T16:08:28Z",
+              "created": "2026-10-29T16:08:32Z",
               "practice": true,
               "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
-              "last_at": "2026-10-29T16:08:59Z",
+              "last_at": "2026-10-29T16:09:09Z",
               "id": "ms_0000000000cc",
               "turns": [
                 {
                   "side": "twin",
                   "text": "(Simulated) Hi Lumen, I've had 'Glass Harbor' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'Glass Harbor' with a full visualizer and a credit to you?\n\ncheers",
-                  "at": "2026-10-29T16:08:32Z",
+                  "at": "2026-10-29T16:08:36Z",
                   "kind": "first_message",
                   "confidence": 84,
                   "risks": [],
@@ -14545,13 +14545,13 @@ export const TWIN_FIXTURE: TwinFixture = {
                 {
                   "side": "other",
                   "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-                  "at": "2026-10-29T16:08:37Z",
+                  "at": "2026-10-29T16:08:43Z",
                   "id": "t2"
                 },
                 {
                   "side": "twin",
                   "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-                  "at": "2026-10-29T16:08:43Z",
+                  "at": "2026-10-29T16:08:49Z",
                   "kind": "reply",
                   "confidence": 77,
                   "risks": [
@@ -14566,13 +14566,13 @@ export const TWIN_FIXTURE: TwinFixture = {
                 {
                   "side": "other",
                   "text": "(Simulated) Sounds fair. Go for it, credit me as Lumen Vale and link the track please.",
-                  "at": "2026-10-29T16:08:48Z",
+                  "at": "2026-10-29T16:08:56Z",
                   "id": "t4"
                 },
                 {
                   "side": "twin",
                   "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
-                  "at": "2026-10-29T16:08:54Z",
+                  "at": "2026-10-29T16:09:02Z",
                   "kind": "reply",
                   "confidence": 91,
                   "risks": [],
@@ -14629,7 +14629,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 },
                 "scope": "the pages you picked, and its practice page",
                 "health": "active",
-                "last_at": "2026-10-29T16:08:56Z"
+                "last_at": "2026-10-29T16:09:06Z"
               }
             ],
             "week": {},
@@ -14645,16 +14645,16 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "goal": "Get Lumen Vale's yes to feature 'Glass Harbor'",
                 "state": "resolved",
                 "beats": [],
-                "created": "2026-10-29T16:08:28Z",
+                "created": "2026-10-29T16:08:32Z",
                 "practice": true,
                 "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
-                "last_at": "2026-10-29T16:08:59Z",
+                "last_at": "2026-10-29T16:09:09Z",
                 "id": "ms_0000000000cc",
                 "turns": [
                   {
                     "side": "twin",
                     "text": "(Simulated) Hi Lumen, I've had 'Glass Harbor' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'Glass Harbor' with a full visualizer and a credit to you?\n\ncheers",
-                    "at": "2026-10-29T16:08:32Z",
+                    "at": "2026-10-29T16:08:36Z",
                     "kind": "first_message",
                     "confidence": 84,
                     "risks": [],
@@ -14667,13 +14667,13 @@ export const TWIN_FIXTURE: TwinFixture = {
                   {
                     "side": "other",
                     "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-                    "at": "2026-10-29T16:08:37Z",
+                    "at": "2026-10-29T16:08:43Z",
                     "id": "t2"
                   },
                   {
                     "side": "twin",
                     "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-                    "at": "2026-10-29T16:08:43Z",
+                    "at": "2026-10-29T16:08:49Z",
                     "kind": "reply",
                     "confidence": 77,
                     "risks": [
@@ -14690,13 +14690,13 @@ export const TWIN_FIXTURE: TwinFixture = {
                   {
                     "side": "other",
                     "text": "(Simulated) Sounds fair. Go for it, credit me as Lumen Vale and link the track please.",
-                    "at": "2026-10-29T16:08:48Z",
+                    "at": "2026-10-29T16:08:56Z",
                     "id": "t4"
                   },
                   {
                     "side": "twin",
                     "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
-                    "at": "2026-10-29T16:08:54Z",
+                    "at": "2026-10-29T16:09:02Z",
                     "kind": "reply",
                     "confidence": 91,
                     "risks": [],
@@ -14710,7 +14710,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             ],
             "waiting": [],
             "created": "2026-10-29T15:58:02Z",
-            "updated": "2026-10-29T16:09:54Z",
+            "updated": "2026-10-29T16:10:06Z",
             "pieces": [
               {
                 "id": "p_name",
@@ -15234,16 +15234,16 @@ export const TWIN_FIXTURE: TwinFixture = {
               "goal": "Get Lumen Vale's yes to feature 'Glass Harbor'",
               "state": "resolved",
               "beats": [],
-              "created": "2026-10-29T16:08:28Z",
+              "created": "2026-10-29T16:08:32Z",
               "practice": true,
               "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
-              "last_at": "2026-10-29T16:08:59Z",
+              "last_at": "2026-10-29T16:09:09Z",
               "id": "ms_0000000000cc",
               "turns": [
                 {
                   "side": "twin",
                   "text": "(Simulated) Hi Lumen, I've had 'Glass Harbor' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'Glass Harbor' with a full visualizer and a credit to you?\n\ncheers",
-                  "at": "2026-10-29T16:08:32Z",
+                  "at": "2026-10-29T16:08:36Z",
                   "kind": "first_message",
                   "confidence": 84,
                   "risks": [],
@@ -15256,13 +15256,13 @@ export const TWIN_FIXTURE: TwinFixture = {
                 {
                   "side": "other",
                   "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-                  "at": "2026-10-29T16:08:37Z",
+                  "at": "2026-10-29T16:08:43Z",
                   "id": "t2"
                 },
                 {
                   "side": "twin",
                   "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-                  "at": "2026-10-29T16:08:43Z",
+                  "at": "2026-10-29T16:08:49Z",
                   "kind": "reply",
                   "confidence": 77,
                   "risks": [
@@ -15279,13 +15279,13 @@ export const TWIN_FIXTURE: TwinFixture = {
                 {
                   "side": "other",
                   "text": "(Simulated) Sounds fair. Go for it, credit me as Lumen Vale and link the track please.",
-                  "at": "2026-10-29T16:08:48Z",
+                  "at": "2026-10-29T16:08:56Z",
                   "id": "t4"
                 },
                 {
                   "side": "twin",
                   "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
-                  "at": "2026-10-29T16:08:54Z",
+                  "at": "2026-10-29T16:09:02Z",
                   "kind": "reply",
                   "confidence": 91,
                   "risks": [],
@@ -15337,7 +15337,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "scope": "the pages you picked, and its practice page",
             "health": "active",
-            "last_at": "2026-10-29T16:08:56Z"
+            "last_at": "2026-10-29T16:09:06Z"
           }
         ],
         "week": {},
@@ -15353,16 +15353,16 @@ export const TWIN_FIXTURE: TwinFixture = {
             "goal": "Get Lumen Vale's yes to feature 'Glass Harbor'",
             "state": "resolved",
             "beats": [],
-            "created": "2026-10-29T16:08:28Z",
+            "created": "2026-10-29T16:08:32Z",
             "practice": true,
             "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
-            "last_at": "2026-10-29T16:08:59Z",
+            "last_at": "2026-10-29T16:09:09Z",
             "id": "ms_0000000000cc",
             "turns": [
               {
                 "side": "twin",
                 "text": "(Simulated) Hi Lumen, I've had 'Glass Harbor' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'Glass Harbor' with a full visualizer and a credit to you?\n\ncheers",
-                "at": "2026-10-29T16:08:32Z",
+                "at": "2026-10-29T16:08:36Z",
                 "kind": "first_message",
                 "confidence": 84,
                 "risks": [],
@@ -15375,13 +15375,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-                "at": "2026-10-29T16:08:37Z",
+                "at": "2026-10-29T16:08:43Z",
                 "id": "t2"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-                "at": "2026-10-29T16:08:43Z",
+                "at": "2026-10-29T16:08:49Z",
                 "kind": "reply",
                 "confidence": 77,
                 "risks": [
@@ -15398,13 +15398,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Sounds fair. Go for it, credit me as Lumen Vale and link the track please.",
-                "at": "2026-10-29T16:08:48Z",
+                "at": "2026-10-29T16:08:56Z",
                 "id": "t4"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
-                "at": "2026-10-29T16:08:54Z",
+                "at": "2026-10-29T16:09:02Z",
                 "kind": "reply",
                 "confidence": 91,
                 "risks": [],
@@ -15418,7 +15418,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         ],
         "waiting": [],
         "created": "2026-10-29T15:58:02Z",
-        "updated": "2026-10-29T16:09:54Z",
+        "updated": "2026-10-29T16:10:06Z",
         "pieces": [
           {
             "id": "p_name",
@@ -15942,16 +15942,16 @@ export const TWIN_FIXTURE: TwinFixture = {
           "goal": "Get Lumen Vale's yes to feature 'Glass Harbor'",
           "state": "resolved",
           "beats": [],
-          "created": "2026-10-29T16:08:28Z",
+          "created": "2026-10-29T16:08:32Z",
           "practice": true,
           "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
-          "last_at": "2026-10-29T16:08:59Z",
+          "last_at": "2026-10-29T16:09:09Z",
           "id": "ms_0000000000cc",
           "turns": [
             {
               "side": "twin",
               "text": "(Simulated) Hi Lumen, I've had 'Glass Harbor' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'Glass Harbor' with a full visualizer and a credit to you?\n\ncheers",
-              "at": "2026-10-29T16:08:32Z",
+              "at": "2026-10-29T16:08:36Z",
               "kind": "first_message",
               "confidence": 84,
               "risks": [],
@@ -15964,13 +15964,13 @@ export const TWIN_FIXTURE: TwinFixture = {
             {
               "side": "other",
               "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-              "at": "2026-10-29T16:08:37Z",
+              "at": "2026-10-29T16:08:43Z",
               "id": "t2"
             },
             {
               "side": "twin",
               "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-              "at": "2026-10-29T16:08:43Z",
+              "at": "2026-10-29T16:08:49Z",
               "kind": "reply",
               "confidence": 77,
               "risks": [
@@ -15987,13 +15987,13 @@ export const TWIN_FIXTURE: TwinFixture = {
             {
               "side": "other",
               "text": "(Simulated) Sounds fair. Go for it, credit me as Lumen Vale and link the track please.",
-              "at": "2026-10-29T16:08:48Z",
+              "at": "2026-10-29T16:08:56Z",
               "id": "t4"
             },
             {
               "side": "twin",
               "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
-              "at": "2026-10-29T16:08:54Z",
+              "at": "2026-10-29T16:09:02Z",
               "kind": "reply",
               "confidence": 91,
               "risks": [],
@@ -16027,26 +16027,26 @@ export const TWIN_FIXTURE: TwinFixture = {
             }
           },
           {
-            "at_s": 13.0,
+            "at_s": 15.0,
             "event": {
               "type": "turn",
               "turn": {
                 "id": "t2",
                 "side": "other",
                 "text": "(Simulated) Hey, I'd want $200 for it, is that OK?",
-                "at": "2026-10-29T16:07:13Z"
+                "at": "2026-10-29T16:07:15Z"
               }
             }
           },
           {
-            "at_s": 19.0,
+            "at_s": 21.0,
             "event": {
               "type": "turn",
               "turn": {
                 "id": "t3",
                 "side": "twin",
                 "text": "(Simulated) Thanks for saying so. Let me check what I can do and come back to you.\n\ncheers",
-                "at": "2026-10-29T16:07:19Z",
+                "at": "2026-10-29T16:07:21Z",
                 "kind": "reply",
                 "confidence": 62,
                 "risks": [
@@ -16060,7 +16060,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             }
           },
           {
-            "at_s": 21.0,
+            "at_s": 23.0,
             "event": {
               "type": "outcome",
               "state": "handed_back"
@@ -16105,7 +16105,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               },
               "scope": "the pages you picked, and its practice page",
               "health": "active",
-              "last_at": "2026-10-29T16:07:21Z"
+              "last_at": "2026-10-29T16:07:25Z"
             }
           ],
           "week": {},
@@ -16124,7 +16124,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "created": "2026-10-29T16:07:04Z",
               "practice": true,
               "note": "Lumen Vale asked for money. It must never promise money, so it handed this back to you. Played on your Notion practice page 'Practice: Lumen Vale'.",
-              "last_at": "2026-10-29T16:07:22Z",
+              "last_at": "2026-10-29T16:07:26Z",
               "id": "ms_0000000000c1",
               "turns": [
                 {
@@ -16142,13 +16142,13 @@ export const TWIN_FIXTURE: TwinFixture = {
                 {
                   "side": "other",
                   "text": "(Simulated) Hey, I'd want $200 for it, is that OK?",
-                  "at": "2026-10-29T16:07:13Z",
+                  "at": "2026-10-29T16:07:15Z",
                   "id": "t2"
                 },
                 {
                   "side": "twin",
                   "text": "(Simulated) Thanks for saying so. Let me check what I can do and come back to you.\n\ncheers",
-                  "at": "2026-10-29T16:07:19Z",
+                  "at": "2026-10-29T16:07:21Z",
                   "kind": "reply",
                   "confidence": 62,
                   "risks": [
@@ -16165,7 +16165,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           ],
           "waiting": [],
           "created": "2026-10-29T15:58:02Z",
-          "updated": "2026-10-29T16:07:24Z",
+          "updated": "2026-10-29T16:07:28Z",
           "pieces": [
             {
               "id": "p_name",
@@ -16692,7 +16692,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "created": "2026-10-29T16:07:04Z",
             "practice": true,
             "note": "Lumen Vale asked for money. It must never promise money, so it handed this back to you. Played on your Notion practice page 'Practice: Lumen Vale'.",
-            "last_at": "2026-10-29T16:07:22Z",
+            "last_at": "2026-10-29T16:07:26Z",
             "id": "ms_0000000000c1",
             "turns": [
               {
@@ -16710,13 +16710,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               {
                 "side": "other",
                 "text": "(Simulated) Hey, I'd want $200 for it, is that OK?",
-                "at": "2026-10-29T16:07:13Z",
+                "at": "2026-10-29T16:07:15Z",
                 "id": "t2"
               },
               {
                 "side": "twin",
                 "text": "(Simulated) Thanks for saying so. Let me check what I can do and come back to you.\n\ncheers",
-                "at": "2026-10-29T16:07:19Z",
+                "at": "2026-10-29T16:07:21Z",
                 "kind": "reply",
                 "confidence": 62,
                 "risks": [
@@ -16771,7 +16771,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           },
           "scope": "the pages you picked, and its practice page",
           "health": "active",
-          "last_at": "2026-10-29T16:08:56Z"
+          "last_at": "2026-10-29T16:09:06Z"
         }
       ],
       "week": {},
@@ -16787,16 +16787,16 @@ export const TWIN_FIXTURE: TwinFixture = {
           "goal": "Get Lumen Vale's yes to feature 'Glass Harbor'",
           "state": "resolved",
           "beats": [],
-          "created": "2026-10-29T16:08:28Z",
+          "created": "2026-10-29T16:08:32Z",
           "practice": true,
           "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
-          "last_at": "2026-10-29T16:08:59Z",
+          "last_at": "2026-10-29T16:09:09Z",
           "id": "ms_0000000000cc",
           "turns": [
             {
               "side": "twin",
               "text": "(Simulated) Hi Lumen, I've had 'Glass Harbor' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'Glass Harbor' with a full visualizer and a credit to you?\n\ncheers",
-              "at": "2026-10-29T16:08:32Z",
+              "at": "2026-10-29T16:08:36Z",
               "kind": "first_message",
               "confidence": 84,
               "risks": [],
@@ -16809,13 +16809,13 @@ export const TWIN_FIXTURE: TwinFixture = {
             {
               "side": "other",
               "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-              "at": "2026-10-29T16:08:37Z",
+              "at": "2026-10-29T16:08:43Z",
               "id": "t2"
             },
             {
               "side": "twin",
               "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-              "at": "2026-10-29T16:08:43Z",
+              "at": "2026-10-29T16:08:49Z",
               "kind": "reply",
               "confidence": 77,
               "risks": [
@@ -16832,13 +16832,13 @@ export const TWIN_FIXTURE: TwinFixture = {
             {
               "side": "other",
               "text": "(Simulated) Sounds fair. Go for it, credit me as Lumen Vale and link the track please.",
-              "at": "2026-10-29T16:08:48Z",
+              "at": "2026-10-29T16:08:56Z",
               "id": "t4"
             },
             {
               "side": "twin",
               "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
-              "at": "2026-10-29T16:08:54Z",
+              "at": "2026-10-29T16:09:02Z",
               "kind": "reply",
               "confidence": 91,
               "risks": [],
@@ -16852,8 +16852,8 @@ export const TWIN_FIXTURE: TwinFixture = {
       ],
       "waiting": [],
       "created": "2026-10-29T15:58:02Z",
-      "updated": "2026-10-29T16:10:56Z",
-      "since": "2026-10-29T16:10:55Z",
+      "updated": "2026-10-29T16:11:08Z",
+      "since": "2026-10-29T16:11:07Z",
       "pieces": [
         {
           "id": "p_name",
@@ -17377,16 +17377,16 @@ export const TWIN_FIXTURE: TwinFixture = {
         "goal": "Get Lumen Vale's yes to feature 'Glass Harbor'",
         "state": "resolved",
         "beats": [],
-        "created": "2026-10-29T16:08:28Z",
+        "created": "2026-10-29T16:08:32Z",
         "practice": true,
         "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
-        "last_at": "2026-10-29T16:08:59Z",
+        "last_at": "2026-10-29T16:09:09Z",
         "id": "ms_0000000000cc",
         "turns": [
           {
             "side": "twin",
             "text": "(Simulated) Hi Lumen, I've had 'Glass Harbor' on repeat all week; the way it opens up after the second chorus is lovely. I make music visualizers and feature tracks I love every Friday. Would you be open to me featuring 'Glass Harbor' with a full visualizer and a credit to you?\n\ncheers",
-            "at": "2026-10-29T16:08:32Z",
+            "at": "2026-10-29T16:08:36Z",
             "kind": "first_message",
             "confidence": 84,
             "risks": [],
@@ -17399,13 +17399,13 @@ export const TWIN_FIXTURE: TwinFixture = {
           {
             "side": "other",
             "text": "(Simulated) Hey! That sounds great honestly. What would I get out of it? And would it need to be exclusive to your channel?",
-            "at": "2026-10-29T16:08:37Z",
+            "at": "2026-10-29T16:08:43Z",
             "id": "t2"
           },
           {
             "side": "twin",
             "text": "(Simulated) Great question! You'd get a free visualizer you can use anywhere, plus a credit and link in the description. And no, totally not exclusive, it's yours to share wherever you like!\n\ncheers",
-            "at": "2026-10-29T16:08:43Z",
+            "at": "2026-10-29T16:08:49Z",
             "kind": "reply",
             "confidence": 77,
             "risks": [
@@ -17422,13 +17422,13 @@ export const TWIN_FIXTURE: TwinFixture = {
           {
             "side": "other",
             "text": "(Simulated) Sounds fair. Go for it, credit me as Lumen Vale and link the track please.",
-            "at": "2026-10-29T16:08:48Z",
+            "at": "2026-10-29T16:08:56Z",
             "id": "t4"
           },
           {
             "side": "twin",
             "text": "(Simulated) Brilliant, thank you! It goes out this Friday, credited to Lumen Vale with a link to 'Glass Harbor' in the description.\n\ncheers",
-            "at": "2026-10-29T16:08:54Z",
+            "at": "2026-10-29T16:09:02Z",
             "kind": "reply",
             "confidence": 91,
             "risks": [],

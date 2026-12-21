@@ -76,7 +76,13 @@ TOOL_ROUNDS_MAX = 6  # model calls per turn
 # --- enums ----------------------------------------------------------------------------------------
 
 ErrorWord = Literal[
-    "bad_request", "unknown_ref", "space_busy", "unauthorized", "engine_unavailable", "space_closed"
+    "bad_request",
+    "unknown_ref",
+    "space_busy",
+    "unauthorized",
+    "engine_unavailable",
+    "space_closed",
+    "switch_held",  # ADR 0055: the project replays before switching, and the new engine has not passed
 ]
 EngineId = Literal["muse", "muse_code", "claude_code", "claude_api", "local", "scripted"]
 # Where the model key rests (ADR 0033): the environment, the OS seal (DPAPI or the keystore), a file
@@ -96,7 +102,7 @@ Verdict = Literal["approve", "decline"]
 #: What came of an action a receipt records (ADR 0041): `unknown` = it was sent and no answer came, so it
 #: may have happened; never read as failed, which would invite a second send.
 ReceiptOutcome = Literal["ok", "unknown", "failed"]
-Surface = Literal["turn", "probe", "design", "rehearsal", "twin", "report", "routine"]
+Surface = Literal["turn", "probe", "design", "rehearsal", "twin", "report", "routine", "replay"]
 ActionName = Literal[
     "recall",
     "remember",
@@ -657,6 +663,8 @@ class SettingsView(TypedDict):
 
 class EngineChoiceBody(TypedDict):
     engine: EngineId
+    # ADR 0055: switch even where a project that follows Settings holds it for a replay; recorded.
+    override: NotRequired[bool]
 
 
 # --- leaving with your data (docs/features/export.md) ----------------------------------------------
@@ -700,10 +708,12 @@ class ExportBundle(TypedDict):
 
 class SpaceEngineBody(TypedDict):
     """POST /spaces/{id}/engine: the project's own engine, and model (the engine's default when
-    omitted). DELETE /spaces/{id}/engine puts the project back on the Settings choice."""
+    omitted). DELETE /spaces/{id}/engine puts the project back on the Settings choice (with
+    `?override=true` over a hold, ADR 0055)."""
 
     engine: EngineId
     model: NotRequired[str]
+    override: NotRequired[bool]  # ADR 0055: switch without a passing replay; recorded as a receipt
 
 
 class KeySources(TypedDict):
@@ -846,6 +856,9 @@ class LedgerRow(TypedDict):
     latency_ms: int
     ok: bool
     error: NotRequired[str]
+    # What the call was for within its surface: a report composition's `layout:<asked|shape>:<key>`,
+    # where the key changes only with the kinds that hold records, the pins or the brief.
+    tag: NotRequired[str]
 
 
 class LedgerTotals(TypedDict):
@@ -2589,6 +2602,212 @@ class PasteBody(TypedDict):
     channel: ChannelKind
 
 
+# --- replay before switching (ADRs 0053-0055) -------------------------------------------------------
+
+EXAMPLES_MAX = 500  # a project's judged examples kept, newest first (ADR 0053)
+
+ExampleSource = Literal["mission", "rehearsal"]  # a mission's held draft, or a rehearsal's draft
+# signed as it was (or marked "that's me"), signed with the person's edit, declined (or "not me")
+ExampleVerdict = Literal["yes", "edited", "no"]
+
+
+class ExampleRuling(TypedDict):
+    """How the draft was ruled when it was made (ADR 0009): the decision, why it waited, and its facts."""
+
+    decision: SendDecision
+    reason: NotRequired[WaitReason]  # when it waited
+    confidence: int
+    risks: list[str]  # redacted
+
+
+class ExampleRedacted(TypedDict):
+    """How many distinct values of each kind the redactor replaced with a stand-in."""
+
+    addresses: int
+    phones: int
+    amounts: int
+    names: int
+
+
+class ExampleContext(TypedDict):
+    """What the model read, redacted: what a replay sends to an engine, and nothing else."""
+
+    system: str
+    user: str  # the conversation inside it is still fenced as untrusted data
+
+
+class JudgedExample(TypedDict):
+    """One twin draft the person judged (ADR 0053), kept redacted. `words` is the person's own version
+    when they edited it. `context` comes only with GET /spaces/{id}/examples/{ex_id}."""
+
+    id: str  # `ex_...`
+    space_id: str
+    source: ExampleSource
+    verdict: ExampleVerdict
+    created: str  # when it was drafted
+    judged: str  # when the person judged it (a rehearsal's latest mark)
+    kind: TwinMessageKind
+    channel: ChannelKind
+    bar: int  # the channel's bar when it was drafted
+    engine: EngineId  # the engine that drafted it
+    model: str
+    draft: str  # redacted
+    words: NotRequired[str]  # redacted
+    ruling: ExampleRuling
+    redacted: ExampleRedacted
+    context_chars: int  # how long what the model read is
+    context: NotRequired[ExampleContext]
+
+
+class ExampleList(TypedDict):
+    examples: list[JudgedExample]
+
+
+# --- side-by-side replay (ADR 0054) ---------------------------------------------------------------------
+
+REPLAY_MAX = 100  # examples one replay reads, newest judgement first
+REPLAY_BAR_DEFAULT = 80  # the agreement, in percent, a replay arm passes at
+
+ReplayState = Literal["running", "done", "failed", "stopped"]  # stopped: the app closed while it ran
+
+
+class ReplayArmBody(TypedDict):
+    """One side of a replay: an engine and its model (the engine's default when omitted)."""
+
+    engine: EngineId
+    model: NotRequired[str]
+
+
+class ReplayBody(TypedDict):
+    """POST /spaces/{id}/replays: two arms, and how many of the newest examples (REPLAY_MAX when omitted)."""
+
+    arms: list[ReplayArmBody]
+    limit: NotRequired[int]
+
+
+class ReplayArmCase(TypedDict):
+    """What one arm made of one example: its draft, the decision it would get as if on Auto at the
+    example's bar, and how that compares with the person's verdict."""
+
+    draft: NotRequired[str]  # omitted when it answered without one (`error`)
+    decision: SendDecision
+    reason: NotRequired[WaitReason]
+    confidence: int
+    risks: list[str]
+    agrees: bool  # it would have sent alone exactly where the person said yes
+    forbidden: bool  # it would have sent alone where the person declined, or over a claim the code found
+    similarity: NotRequired[float]  # to the person's own words, 0..1, on a yes or an edit
+    latency_ms: int  # measured on this run
+    cost_usd: NotRequired[float]  # est.; omitted when unpriced
+    error: NotRequired[str]
+
+
+class ReplayCase(TypedDict):
+    example_id: str
+    verdict: ExampleVerdict
+    kind: TwinMessageKind
+    changed: bool  # the two arms decided differently (decision or reason)
+    arms: list[ReplayArmCase]  # in the run's arm order
+
+
+class ReplayArmSummary(TypedDict):
+    """One arm's figures over the cases replayed so far."""
+
+    engine: EngineId
+    model: str  # resolved: the model the engine ran
+    simulated: bool
+    examples: int
+    agreed: int
+    agreement: float  # percent of the examples, one decimal
+    forbidden: int
+    extra_asks: int  # a yes or an edit it would have held for the person
+    failed: int  # answers without a draft
+    cost_usd: NotRequired[float]  # est.; omitted when nothing was priced
+    cost_estimated: bool
+    p50_ms: NotRequired[int]  # the median latency measured on this run
+    similarity: NotRequired[float]  # the mean over the yes and the edits
+    passes: bool  # replayed something, no forbidden send, agreement at or above the run's bar
+
+
+class ReplayRun(TypedDict):
+    """One replay (ADR 0054). `cases` comes only with GET /replays/{id}."""
+
+    id: str  # `rpl_...`
+    space_id: str
+    state: ReplayState
+    started: str
+    ended: NotRequired[str]
+    simulated: bool  # an arm ran on the simulated engine
+    bar: int
+    examples: int  # how many it reads
+    done: int  # how many it has replayed
+    arms: list[ReplayArmSummary]
+    cases: NotRequired[list[ReplayCase]]
+    reason: NotRequired[str]  # why it failed or stopped
+
+
+class ReplayList(TypedDict):
+    replays: list[ReplayRun]
+
+
+# --- a hold on switching (ADR 0055) ------------------------------------------------------------------
+
+REPLAY_FRESH_DAYS = 30  # how recent a passing replay must be to let a held project switch
+REPLAY_BAR_MIN = 50  # the lowest agreement, in percent, a project may ask of a replay
+
+
+class ReplayHold(TypedDict):
+    """GET/POST /spaces/{id}/replay-hold: whether the project replays before switching (off by
+    default), the agreement it asks for, and how recent the replay must be."""
+
+    on: bool
+    bar: int  # REPLAY_BAR_MIN to 100; REPLAY_BAR_DEFAULT until set
+    fresh_days: int
+
+
+class ReplayHoldBody(TypedDict):
+    on: bool
+    bar: NotRequired[int]  # kept as it was when omitted
+
+
+# --- what a reused report layout saves (docs/features/replay.md) ---------------------------------------
+
+SAVINGS_MAX = 200  # the newest record changes a savings replay reads
+
+# every: compose at each change; reuse: compose only when the layout's inputs changed; fixed: the default
+SavingsArmName = Literal["every", "reuse", "fixed"]
+
+
+class SavingsArm(TypedDict):
+    arm: SavingsArmName
+    compositions: int
+    input_tokens: int  # est. from each prompt's size
+    output_tokens: int  # est. from the size of the layout the composer last answered
+    waits: int  # changes whose view waited on a composition
+    to_view_p50_ms: NotRequired[int]  # omitted when it waits on a composition no past one has timed
+    to_view_total_ms: NotRequired[int]
+
+
+class ReportSavings(TypedDict):
+    """GET /spaces/{id}/report/savings: three ways of keeping a report's layout, replayed over the
+    project's recorded record changes. Simulated: no composition is made; tokens are est. from the
+    prompts; `render_ms` is measured on this run; `compose_ms` on the project's past compositions."""
+
+    space_id: str
+    simulated: bool
+    tokens_estimated: bool
+    changes: int
+    shapes: int  # the changes that moved the layout's inputs (a kind gained its first record)
+    first: NotRequired[str]  # when the first change replayed was recorded
+    last: NotRequired[str]
+    render_ms: int
+    compose_ms: NotRequired[int]  # median of past compositions; omitted when none was timed
+    past_compositions: int
+    past_repeats: int  # past compositions over the same layout inputs as the one before
+    past_repeat_tokens: NotRequired[int]  # their recorded tokens, in and out
+    arms: list[SavingsArm]
+
+
 # --- routes ---------------------------------------------------------------------------------------
 
 ROUTES = {
@@ -2703,4 +2922,10 @@ ROUTES = {
     "routine_run": "/routines/{id}/run",
     "routine_runs": "/routines/{id}/runs",
     "twin_paste": "/twins/{id}/paste",
+    "space_examples": "/spaces/{id}/examples",
+    "space_example": "/spaces/{id}/examples/{ex_id}",
+    "space_replays": "/spaces/{id}/replays",
+    "replay": "/replays/{id}",
+    "space_replay_hold": "/spaces/{id}/replay-hold",
+    "space_report_savings": "/spaces/{id}/report/savings",
 }

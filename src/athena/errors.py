@@ -13,6 +13,7 @@ STATUS: dict[ErrorWord, int] = {
     "unauthorized": 401,
     "engine_unavailable": 503,
     "space_closed": 409,  # the project is closed: nothing new starts in it (projects.md)
+    "switch_held": 409,  # ADR 0055: the new engine has not passed a replay in a project that asks for one
 }
 
 

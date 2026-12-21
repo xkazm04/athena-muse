@@ -1,4 +1,5 @@
-"""One row per model call."""
+"""One row per model call. A row may carry a tag: what the call was for within its surface (a report
+composition's layout marker, `layout:<asked|shape>:<key>`)."""
 
 from __future__ import annotations
 
@@ -29,6 +30,8 @@ def _row(r: sqlite3.Row) -> LedgerRow:
         out["cost_usd"] = float(r["cost_usd"])
     if r["error"] is not None:
         out["error"] = r["error"]
+    if r["tag"] is not None:
+        out["tag"] = r["tag"]
     return out
 
 
@@ -50,11 +53,12 @@ class Ledger:
         cost_usd: float | None = None,
         cost_estimated: bool = False,
         error: str | None = None,
+        tag: str | None = None,
     ) -> LedgerRow:
         with self._store.tx() as db:
             cur = db.execute(
                 "INSERT INTO ledger(ts, surface, space_id, engine, model, input_tokens, output_tokens,"
-                " cost_usd, cost_estimated, latency_ms, ok, error) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                " cost_usd, cost_estimated, latency_ms, ok, error, tag) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (
                     now_iso(),
                     surface,
@@ -68,6 +72,7 @@ class Ledger:
                     latency_ms,
                     int(ok),
                     error,
+                    tag,
                 ),
             )
             row = db.execute("SELECT * FROM ledger WHERE id = ?", (cur.lastrowid,)).fetchone()

@@ -1,5 +1,6 @@
 """One SQLite file (WAL) is the truth for spaces, memory, conversations, ledger, cards, settings, drafts,
-twins, files, sites, apps, the outside agents a project connected and the receipts of what was done."""
+twins, files, sites, apps, the outside agents a project connected, the receipts of what was done and
+the drafts the person judged."""
 
 from __future__ import annotations
 
@@ -106,6 +107,18 @@ CREATE TABLE IF NOT EXISTS receipts (
   idem_key TEXT NOT NULL, outcome TEXT NOT NULL, reason TEXT, card_id TEXT, lease_id TEXT);
 CREATE INDEX IF NOT EXISTS receipts_space ON receipts (space_id);
 CREATE INDEX IF NOT EXISTS receipts_key ON receipts (idem_key);
+CREATE TABLE IF NOT EXISTS examples (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, ref TEXT NOT NULL UNIQUE, source TEXT NOT NULL,
+  verdict TEXT NOT NULL, created TEXT NOT NULL, judged TEXT NOT NULL, body TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS examples_space ON examples (space_id, judged);
+CREATE TABLE IF NOT EXISTS example_drafts (
+  ref TEXT PRIMARY KEY, space_id TEXT NOT NULL, source TEXT NOT NULL, created TEXT NOT NULL,
+  body TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS example_drafts_space ON example_drafts (space_id);
+CREATE TABLE IF NOT EXISTS replay_runs (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, state TEXT NOT NULL, started TEXT NOT NULL, ended TEXT,
+  body TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS replay_runs_space ON replay_runs (space_id, started);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.
@@ -140,6 +153,10 @@ AGENT_TABLES = ("agent_leases", "agent_notes")
 
 #: The action receipts of a project (ADR 0041): erased with the space, like its cards.
 AUDIT_TABLES = ("receipts",)
+
+#: A project's judged examples, the raw context of drafts still waiting for a judgement (ADR 0053) and
+#: its replays (ADR 0054): erased with the space.
+REPLAY_TABLES = ("examples", "example_drafts", "replay_runs")
 
 #: Every table a twin keeps, each with `space_id`: erasing a space empties them (spaces.erase).
 TWIN_TABLES = (
@@ -187,6 +204,9 @@ _ADDED = (
     ("records", "origin_ref", "TEXT"),  # ADR 0042: that source's identity; "" when not named
     ("spaces", "spend_month_usd", "REAL"),  # ADR 0043: the project's monthly limit; NULL is none
     ("spaces", "spend_turn_usd", "REAL"),  # ADR 0043: its limit for one turn; NULL is none
+    ("spaces", "replay_hold", "INTEGER"),  # ADR 0055: 1 replays before switching; NULL or 0 does not
+    ("spaces", "replay_bar", "INTEGER"),  # ADR 0055: the agreement it asks of a replay; NULL is the default
+    ("ledger", "tag", "TEXT"),  # what a call was for within its surface (a report's layout marker); NULL none
 )
 
 # External-content index over memory.text, kept current by triggers so a delete anywhere stays honest.

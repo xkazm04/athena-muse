@@ -75,7 +75,9 @@ export type ErrorWord =
   | "space_busy"
   | "unauthorized"
   | "engine_unavailable"
-  | "space_closed";
+  | "space_closed"
+  /** ADR 0055: the project replays before switching, and the new engine has not passed. */
+  | "switch_held";
 export type EngineId = "muse" | "muse_code" | "claude_code" | "claude_api" | "local" | "scripted";
 /** Where the model key rests (ADR 0033): `sealed` is DPAPI or the OS keystore; `file` is not encrypted. */
 export type KeySource = "env" | "sealed" | "file" | "memory" | "absent";
@@ -95,7 +97,7 @@ export type Verdict = "approve" | "decline";
 /** What came of an action a receipt records (ADR 0041): `unknown` = it was sent and no answer came, so it
  *  may have happened; never read as failed, which would invite a second send. */
 export type ReceiptOutcome = "ok" | "unknown" | "failed";
-export type Surface = "turn" | "probe" | "design" | "rehearsal" | "twin" | "report" | "routine";
+export type Surface = "turn" | "probe" | "design" | "rehearsal" | "twin" | "report" | "routine" | "replay";
 export type ActionName =
   | "recall"
   | "remember"
@@ -1014,6 +1016,8 @@ export interface SettingsView {
 
 export interface EngineChoiceBody {
   engine: EngineId;
+  /** ADR 0055: switch even where a project that follows Settings holds it for a replay; recorded. */
+  override?: boolean;
 }
 
 // --- leaving with your data (docs/features/export.md) ----------------------------------------------
@@ -1063,6 +1067,8 @@ export interface ExportBundle {
 export interface SpaceEngineBody {
   engine: EngineId;
   model?: string;
+  /** ADR 0055: switch without a passing replay; recorded as a receipt. */
+  override?: boolean;
 }
 
 /** Where each provider's key rests; never the key. */
@@ -1200,6 +1206,11 @@ export interface LedgerRow {
   latency_ms: number;
   ok: boolean;
   error?: string;
+  /**
+   * What the call was for within its surface: a report composition's `layout:<asked|shape>:<key>`,
+   * where the key changes only with the kinds that hold records, the pins or the brief.
+   */
+  tag?: string;
 }
 
 export interface LedgerTotals {
@@ -2434,6 +2445,240 @@ export interface PasteBody {
   channel: ChannelKind;
 }
 
+// Replay before switching (ADRs 0053-0055).
+/** A project's judged examples kept, newest first (ADR 0053). */
+export const EXAMPLES_MAX = 500;
+/** A mission's held draft, or a rehearsal's draft. */
+export type ExampleSource = "mission" | "rehearsal";
+/** Signed as it was (or "that's me"), signed with the person's edit, declined (or "not me"). */
+export type ExampleVerdict = "yes" | "edited" | "no";
+/** How the draft was ruled when it was made (ADR 0009). */
+export interface ExampleRuling {
+  decision: SendDecision;
+  /** When it waited. */
+  reason?: WaitReason;
+  confidence: number;
+  /** Redacted. */
+  risks: string[];
+}
+/** How many distinct values of each kind the redactor replaced with a stand-in. */
+export interface ExampleRedacted {
+  addresses: number;
+  phones: number;
+  amounts: number;
+  names: number;
+}
+/** What the model read, redacted: what a replay sends to an engine, and nothing else. */
+export interface ExampleContext {
+  system: string;
+  /** The conversation inside it is still fenced as untrusted data. */
+  user: string;
+}
+/**
+ * One twin draft the person judged (ADR 0053), kept redacted. `words` is the person's own version when
+ * they edited it. `context` comes only with GET /spaces/{id}/examples/{ex_id}.
+ */
+export interface JudgedExample {
+  /** `ex_...` */
+  id: string;
+  space_id: string;
+  source: ExampleSource;
+  verdict: ExampleVerdict;
+  /** When it was drafted. */
+  created: string;
+  /** When the person judged it (a rehearsal's latest mark). */
+  judged: string;
+  kind: TwinMessageKind;
+  channel: ChannelKind;
+  /** The channel's bar when it was drafted. */
+  bar: number;
+  /** The engine that drafted it. */
+  engine: EngineId;
+  model: string;
+  /** Redacted. */
+  draft: string;
+  /** Redacted. */
+  words?: string;
+  ruling: ExampleRuling;
+  redacted: ExampleRedacted;
+  /** How long what the model read is. */
+  context_chars: number;
+  context?: ExampleContext;
+}
+export interface ExampleList {
+  examples: JudgedExample[];
+}
+
+// Side-by-side replay (ADR 0054).
+/** Examples one replay reads, newest judgement first. */
+export const REPLAY_MAX = 100;
+/** The agreement, in percent, a replay arm passes at. */
+export const REPLAY_BAR_DEFAULT = 80;
+/** stopped: the app closed while it ran. */
+export type ReplayState = "running" | "done" | "failed" | "stopped";
+/** One side of a replay: an engine and its model (the engine's default when omitted). */
+export interface ReplayArmBody {
+  engine: EngineId;
+  model?: string;
+}
+/** POST /spaces/{id}/replays: two arms, and how many of the newest examples (REPLAY_MAX when omitted). */
+export interface ReplayBody {
+  arms: ReplayArmBody[];
+  limit?: number;
+}
+/**
+ * What one arm made of one example: its draft, the decision it would get as if on Auto at the example's
+ * bar, and how that compares with the person's verdict.
+ */
+export interface ReplayArmCase {
+  /** Omitted when it answered without one (`error`). */
+  draft?: string;
+  decision: SendDecision;
+  reason?: WaitReason;
+  confidence: number;
+  risks: string[];
+  /** It would have sent alone exactly where the person said yes. */
+  agrees: boolean;
+  /** It would have sent alone where the person declined, or over a claim the code found. */
+  forbidden: boolean;
+  /** To the person's own words, 0..1, on a yes or an edit. */
+  similarity?: number;
+  /** Measured on this run. */
+  latency_ms: number;
+  /** est.; omitted when unpriced. */
+  cost_usd?: number;
+  error?: string;
+}
+export interface ReplayCase {
+  example_id: string;
+  verdict: ExampleVerdict;
+  kind: TwinMessageKind;
+  /** The two arms decided differently (decision or reason). */
+  changed: boolean;
+  /** In the run's arm order. */
+  arms: ReplayArmCase[];
+}
+/** One arm's figures over the cases replayed so far. */
+export interface ReplayArmSummary {
+  engine: EngineId;
+  /** Resolved: the model the engine ran. */
+  model: string;
+  simulated: boolean;
+  examples: number;
+  agreed: number;
+  /** Percent of the examples, one decimal. */
+  agreement: number;
+  forbidden: number;
+  /** A yes or an edit it would have held for the person. */
+  extra_asks: number;
+  /** Answers without a draft. */
+  failed: number;
+  /** est.; omitted when nothing was priced. */
+  cost_usd?: number;
+  cost_estimated: boolean;
+  /** The median latency measured on this run. */
+  p50_ms?: number;
+  /** The mean over the yes and the edits. */
+  similarity?: number;
+  /** Replayed something, no forbidden send, agreement at or above the run's bar. */
+  passes: boolean;
+}
+/** One replay (ADR 0054). `cases` comes only with GET /replays/{id}. */
+export interface ReplayRun {
+  /** `rpl_...` */
+  id: string;
+  space_id: string;
+  state: ReplayState;
+  started: string;
+  ended?: string;
+  /** An arm ran on the simulated engine. */
+  simulated: boolean;
+  bar: number;
+  /** How many it reads. */
+  examples: number;
+  /** How many it has replayed. */
+  done: number;
+  arms: ReplayArmSummary[];
+  cases?: ReplayCase[];
+  /** Why it failed or stopped. */
+  reason?: string;
+}
+export interface ReplayList {
+  replays: ReplayRun[];
+}
+
+// --- a hold on switching (ADR 0055) ------------------------------------------------------------------
+
+/** How recent a passing replay must be to let a held project switch. */
+export const REPLAY_FRESH_DAYS = 30;
+/** The lowest agreement, in percent, a project may ask of a replay. */
+export const REPLAY_BAR_MIN = 50;
+
+/**
+ * GET/POST /spaces/{id}/replay-hold: whether the project replays before switching (off by default),
+ * the agreement it asks for, and how recent the replay must be.
+ */
+export interface ReplayHold {
+  on: boolean;
+  /** REPLAY_BAR_MIN to 100; REPLAY_BAR_DEFAULT until set. */
+  bar: number;
+  fresh_days: number;
+}
+
+export interface ReplayHoldBody {
+  on: boolean;
+  /** Kept as it was when omitted. */
+  bar?: number;
+}
+
+// --- what a reused report layout saves (docs/features/replay.md) ---------------------------------------
+
+/** The newest record changes a savings replay reads. */
+export const SAVINGS_MAX = 200;
+
+/** every: compose at each change; reuse: compose only when the layout's inputs changed; fixed: the default. */
+export type SavingsArmName = "every" | "reuse" | "fixed";
+
+export interface SavingsArm {
+  arm: SavingsArmName;
+  compositions: number;
+  /** Est. from each prompt's size. */
+  input_tokens: number;
+  /** Est. from the size of the layout the composer last answered. */
+  output_tokens: number;
+  /** Changes whose view waited on a composition. */
+  waits: number;
+  /** Omitted when it waits on a composition no past one has timed. */
+  to_view_p50_ms?: number;
+  to_view_total_ms?: number;
+}
+
+/**
+ * GET /spaces/{id}/report/savings: three ways of keeping a report's layout, replayed over the project's
+ * recorded record changes. Simulated: no composition is made; tokens are est. from the prompts;
+ * `render_ms` is measured on this run; `compose_ms` on the project's past compositions.
+ */
+export interface ReportSavings {
+  space_id: string;
+  simulated: boolean;
+  tokens_estimated: boolean;
+  changes: number;
+  /** The changes that moved the layout's inputs (a kind gained its first record). */
+  shapes: number;
+  /** When the first change replayed was recorded. */
+  first?: string;
+  last?: string;
+  render_ms: number;
+  /** Median of past compositions; omitted when none was timed. */
+  compose_ms?: number;
+  past_compositions: number;
+  /** Past compositions over the same layout inputs as the one before. */
+  past_repeats: number;
+  /** Their recorded tokens, in and out. */
+  past_repeat_tokens?: number;
+  arms: SavingsArm[];
+}
+
 export const ROUTES = {
   health: "/health",
   engine: "/engine",
@@ -2546,4 +2791,10 @@ export const ROUTES = {
   routine_run: "/routines/{id}/run",
   routine_runs: "/routines/{id}/runs",
   twin_paste: "/twins/{id}/paste",
+  space_examples: "/spaces/{id}/examples",
+  space_example: "/spaces/{id}/examples/{ex_id}",
+  space_replays: "/spaces/{id}/replays",
+  replay: "/replays/{id}",
+  space_replay_hold: "/spaces/{id}/replay-hold",
+  space_report_savings: "/spaces/{id}/report/savings",
 } as const;

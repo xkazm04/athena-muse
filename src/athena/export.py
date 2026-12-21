@@ -77,6 +77,8 @@ TABLES: dict[str, dict[str, str]] = {
     "agent_notes": {},
     "ledger": {},
     "receipts": {},  # what was done for the person (ADR 0041): targets and summaries, never a body
+    "examples": {},  # the drafts the person judged (ADR 0053), redacted
+    "replay_runs": {},  # replays of those examples on two engines (ADR 0054): redacted drafts and figures
 }
 
 #: Tables kept out on purpose, and why.
@@ -86,6 +88,10 @@ KEPT_OUT: dict[str, str] = {
     "page_reads": "what her browser read on a chore's practice pages, a cache",
     "app_remotes": "a paired computer's copy of an app: pairing belongs to this computer",
     "meta": "the database's own version (the manifest carries it)",
+    "example_drafts": (
+        "what a twin's draft read before the person judged it, not yet redacted: only the judged, "
+        "redacted examples are taken along"
+    ),
 }
 #: Tables of the store's machinery, left out without a line.
 _MACHINERY = re.compile(r"^(sqlite_|memory_fts)")
