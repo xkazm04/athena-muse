@@ -98,6 +98,7 @@ KEPT_OUT: dict[str, str] = {
     ),
     "asleep": "when this computer's daemon could not run its checks: about this computer, not your work",
     "operations": "what Athena was in the middle of doing (ADR 0056): the receipts carry what came of it",
+    "spend_holds": "the model calls running when the bundle was made (ADR 0062): the ledger carries each one",
 }
 #: Tables of the store's machinery, left out without a line.
 _MACHINERY = re.compile(r"^(sqlite_|memory_fts)")

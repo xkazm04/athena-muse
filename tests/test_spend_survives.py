@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import json
 from collections.abc import Iterator
+from contextlib import ExitStack
 from datetime import UTC, datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -20,7 +22,8 @@ from athena.engine import EngineError, TextDelta, Usage
 from athena.engine.claude_code import ClaudeCodeEngine
 from athena.routines.context import RunContext
 from athena.routines.context import call as routine_call
-from athena.spend import LEFT, Spend, guess, month_of
+from athena.spend import CUT_OFF, LEFT, UNANSWERED, Spend, SpendRefused, guess, month_of
+from athena.store import ERASED_SPACE, Store
 from athena.turn import run_turn
 from routines_kit import project as routine_project
 
@@ -236,3 +239,105 @@ def test_an_agent_run_left_mid_reply_is_on_the_ledger(daemon: Daemon) -> None:
     stream.close()
     [row] = rows(daemon, space)
     assert (row["engine"], row["ok"], row.get("error")) == ("claude_code", False, LEFT)
+
+
+# --- $2: durable holds ---------------------------------------------------------------------------------
+
+
+def test_a_hold_is_seen_from_another_connection_to_the_same_file(tmp_path: Path) -> None:
+    """A new `Spend`, even on its own connection, reports what a running call holds, and the check
+    and the hold are one transaction: the second call cannot take the last of the limit."""
+    first = Daemon.open(tmp_path / "data")
+    other = Store(tmp_path / "data" / "athena.db")
+    try:
+        space = studio(first, month_usd=0.6)
+        engine = Streams()
+        messages = [{"role": "user", "content": "hi"}]
+        with first.spend.held(engine, space, messages, [], surface="turn") as hold:  # type: ignore[arg-type]
+            seen = Spend(other).view(space)
+            assert hold.held_usd > 0 and seen["held_usd"] == pytest.approx(hold.held_usd, abs=1e-6)
+            assert seen == first.spend.view(space)
+            with (
+                pytest.raises(SpendRefused, match="monthly limit"),
+                Spend(other).held(engine, space, messages, [], surface="turn"),  # type: ignore[arg-type]
+            ):
+                pass
+        assert Spend(other).view(space)["held_usd"] == 0
+    finally:
+        other.close()
+        first.store.close()
+
+
+def test_a_restart_mid_reply_counts_the_call_once_at_its_estimate(tmp_path: Path) -> None:
+    before = Daemon.open(tmp_path / "data")
+    space = studio(before, month_usd=0.6)
+    engine = Streams(usage=Usage(10, 10))
+    stream = iter(run_turn(before, engine, "Plan the week", space))  # type: ignore[arg-type]
+    while next(stream)["type"] != "text":
+        pass  # the app stops here: the call reached the provider, and its reply never ended
+
+    after = Daemon.open(tmp_path / "data")  # the next start
+    try:
+        [row] = rows(after, space)
+        assert row["ok"] is False and row["error"] == CUT_OFF and row["cost_estimated"] is True
+        assert row["cost_usd"] == pytest.approx(0.43, abs=0.01) and "input_tokens" not in row
+        view = after.spend.view(space)
+        assert view["held_usd"] == 0 and view["spent_usd"] == pytest.approx(row["cost_usd"], abs=1e-6)
+        again = list(run_turn(after, Streams(), "And next week?", space))  # type: ignore[arg-type]
+        assert any("monthly limit" in e.get("reason", "") for e in again)
+
+        stream.close()  # the old run's own end, should it come: never a second row
+        assert len(rows(after, space)) == 1 and after.spend.view(space) == view
+    finally:
+        after.store.close()
+        before.store.close()
+
+
+def test_a_restart_before_the_first_chunk_releases_the_hold_and_counts_nothing(tmp_path: Path) -> None:
+    before = Daemon.open(tmp_path / "data")
+    space = studio(before, month_usd=5.0)
+    with ExitStack() as stack:
+        stack.enter_context(before.spend.held(Streams(), space, [], [], surface="design", tag="t"))  # type: ignore[arg-type]
+        assert before.spend.view(space)["held_usd"] > 0
+        after = Daemon.open(tmp_path / "data")
+        try:
+            [row] = rows(after, space)
+            assert (row["ok"], row.get("error"), row["surface"]) == (False, UNANSWERED, "design")
+            assert "cost_usd" not in row and after.spend.view(space)["held_usd"] == 0
+        finally:
+            after.store.close()
+            stack.close()
+            before.store.close()
+
+
+def test_a_call_cut_off_by_a_restart_counts_in_the_month_it_ran(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    before = Daemon.open(tmp_path / "data")
+    space = studio(before)
+    pin(monkeypatch, datetime(2026, 12, 31, 23, 59, 30, tzinfo=UTC))
+    with ExitStack() as stack:
+        hold = stack.enter_context(before.spend.held(Streams(), space, [], [], surface="turn"))  # type: ignore[arg-type]
+        pin(monkeypatch, datetime(2026, 12, 31, 23, 59, 50, tzinfo=UTC))
+        hold.see(TextDelta("Hel"))  # its first words, ten seconds before the new year
+        pin(monkeypatch, datetime(2027, 1, 2, 9, 0, tzinfo=UTC))  # the app opens again days later
+        after = Daemon.open(tmp_path / "data")
+        try:
+            [row] = rows(after, space)
+            assert row["ts"] == "2026-12-31T23:59:50Z" and row["latency_ms"] == 20_000
+            assert after.spend.spent(space, "2026-12") == pytest.approx(hold.held_usd)
+            assert after.spend.spent(space, "2027-01") == 0
+        finally:
+            after.store.close()
+            stack.close()
+            before.store.close()
+
+
+def test_erasing_a_project_mid_call_files_the_calls_row_under_no_project(daemon: Daemon) -> None:
+    space = studio(daemon)
+    with daemon.spend.held(Streams(), space, [], [], surface="twin") as hold:  # type: ignore[arg-type]
+        hold.see(TextDelta("Dear"))
+        daemon.spaces.erase(space)
+        assert daemon.store.query("SELECT COUNT(*) AS n FROM spend_holds")[0]["n"] == 0
+    [row] = daemon.ledger.page(5)["rows"]
+    assert row["space_id"] == ERASED_SPACE and row["cost_usd"] == pytest.approx(hold.held_usd)

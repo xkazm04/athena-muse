@@ -38,6 +38,7 @@ from athena.store import (
     ERASED_SPACE,
     RECORD_TABLES,
     REPLAY_TABLES,
+    SPEND_TABLES,
     TWIN_TABLES,
     Store,
 )
@@ -353,7 +354,15 @@ class Spaces:
             ]
             keep_gone(db, space_id, now_iso())  # ADR 0058: its facts' ids, no words, no project
             kept = ("memory", "memory_trash", "turns", "cards", "page_reads", "drafts", "files", "sites")
-            erased = (*RECORD_TABLES, *TWIN_TABLES, *APP_TABLES, *AGENT_TABLES, *AUDIT_TABLES, *REPLAY_TABLES)
+            erased = (
+                *RECORD_TABLES,
+                *TWIN_TABLES,
+                *APP_TABLES,
+                *AGENT_TABLES,
+                *AUDIT_TABLES,
+                *REPLAY_TABLES,
+                *SPEND_TABLES,  # ADR 0062: its calls' holds; a call still running files its row as erased
+            )
             for table in (*kept, *erased):
                 db.execute(f"DELETE FROM {table} WHERE space_id = ?", (space_id,))
             db.execute("DELETE FROM composer_drafts WHERE space_id = ?", (space_id,))  # ADR 0050

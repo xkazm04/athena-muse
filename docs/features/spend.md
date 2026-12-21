@@ -18,6 +18,7 @@ A project may cap what Athena spends on engines billed per token on the person's
   The reason names the amounts, marked est.
 - **Plan and local engines run free of limits.** Claude Code, Muse Code and the simulated engine are never refused and never counted.
 - **Reserve, then record.** A running call holds its estimate. Leaving the hold writes the call's one ledger row, in a `finally`, however it ended: answered, failed, or left mid-stream when its reader went away (ADR 0062). The row's cost is its reported usage, priced; else, once the call reached the provider (a chunk or usage arrived), its estimate, labelled est.; else none. The month's spend is the sum of every metered row of the month, so a restart forgets none of it.
+- **Durable holds.** A metered call's hold is a row (`spend_holds`), checked and written in one transaction, so two calls at once cannot both take the last of a limit, even from two connections. Its first chunk marks it. At start, a hold the last run left becomes its call's row: its estimate if the call had reached the provider, stamped when it did; nothing if not. A call's own end never writes a second row. A project's holds are erased with it; a call still running then files its row as erased (ADR 0062).
 - **Where it shows.**
   - A chat or design turn ends with an error carrying the reason, and the turn is kept with it.
   - A draft's step, the report's composition or a twin's line fails with the reason.
@@ -36,7 +37,7 @@ A project may cap what Athena spends on engines billed per token on the person's
   - the route;
   - a database from before the limits.
 - `tests/test_contract_spend.py`: the shapes, the largest limit and the route on both sides.
-- `tests/test_spend_survives.py` (ADR 0062): a reply left mid-stream (one estimated row, and the next call refused at the limit), a call cut off after its first words, one that never connected, a call with no usage read the same by a new `Spend`, a draft's step and a routine's read cut off, a routine charged for a failed call, an agent run left mid-reply; the month read through the index (its query plan), and the month's edges in UTC.
+- `tests/test_spend_survives.py` (ADR 0062): a reply left mid-stream (one estimated row, and the next call refused at the limit), a call cut off after its first words, one that never connected, a call with no usage read the same by a new `Spend`, a draft's step and a routine's read cut off, a routine charged for a failed call, an agent run left mid-reply; a hold seen from a second connection, a restart mid-reply (one row at the estimate, the limit held, the old run's end writing nothing more), a restart before the first chunk, a call cut off by a restart in the month it ran, and an erase mid-call; the month read through the index (its query plan), and the month's edges in UTC.
 
 ## Open
 
