@@ -6,13 +6,14 @@ import { DaemonError } from "../../lib/daemon";
 import * as windows from "../../lib/windows";
 import { resetMain, useMain } from "../store";
 import { FirstRun, META_DEV_URL, SKIP_KEY, readSkipped } from "./FirstRun";
-import { classify } from "./probe";
+import { classify, keptHere } from "./probe";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
 vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
 
-const saved: EngineStatus = { engine: "muse", model: "muse-spark", key: "file", simulated: false };
+// The daemon seals a saved key (ADR 0033), so a save answers `sealed`.
+const saved: EngineStatus = { engine: "muse", model: "muse-spark", key: "sealed", simulated: false };
 const absent: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
 
 beforeEach(() => {
@@ -35,6 +36,15 @@ async function paste(key: string) {
   fireEvent.change(screen.getByLabelText("Muse key"), { target: { value: key } });
   await act(async () => fireEvent.click(screen.getByRole("button", { name: "Check the key" })));
 }
+
+describe("a key kept here", () => {
+  it("is one saved into Athena, wherever it rests, and never one from the environment", () => {
+    expect(["sealed", "file", "memory"].every((k) => keptHere(k as EngineStatus["key"]))).toBe(true);
+    expect(keptHere("env")).toBe(false);
+    expect(keptHere("absent")).toBe(false);
+    expect(keptHere(undefined)).toBe(false);
+  });
+});
 
 describe("first run", () => {
   it("welcomes in plain words and leads to the connect step", async () => {

@@ -36,17 +36,16 @@ async def _body(request: Request) -> dict[str, Any]:
 def routes(daemon: Daemon) -> list[BaseRoute]:
     keys = KeyStore(daemon.data_dir)
 
-    def engine() -> Engine:
+    def engine(space_id: str = "") -> Engine:
         try:
-            # The turn routes' transport, read per call so tests can inject a mock one.
-            return engine_mod.build_engine(
-                keys, stored=daemon.settings.engine_choice(), transport=routes_turn.TRANSPORT
-            )
+            # The routine's project's own engine when it has one (ADR 0032 as amended); the turn
+            # routes' transport, read per call so tests can inject a mock one.
+            return engine_mod.for_daemon(daemon, keys, space_id=space_id, transport=routes_turn.TRANSPORT)
         except EngineError as e:
             raise ApiError("engine_unavailable", e.reason) from e
 
     # The claims are the daemon's (daemon.routines), so this host and the lifespan's never overlap.
-    host = Host(daemon, engine)
+    host = Host(daemon, engine, engine_for=engine)
 
     def listed(space_id: str) -> RoutineList:
         if not daemon.spaces.exists(space_id) or space_id == "":

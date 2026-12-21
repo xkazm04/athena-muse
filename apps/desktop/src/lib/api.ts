@@ -43,6 +43,7 @@ import {
   type Health,
   type JobEvent,
   type KeyBody,
+  type KeyProvider,
   type NotesBody,
   type OfferedList,
   type LedgerPage,
@@ -124,8 +125,11 @@ function query(params: Record<string, string | number | undefined>): string {
 
 export const health = () => request<Health>("GET", ROUTES.health);
 export const engine = () => request<EngineStatus>("GET", ROUTES.engine);
-export const saveKey = (key: string) => request<EngineStatus>("POST", ROUTES.engine_key, { key });
-export const deleteKey = () => request<EngineStatus>("DELETE", ROUTES.engine_key);
+// One sealed key per provider (ADR 0033); Meta's when none is named.
+export const saveKey = (key: string, provider: KeyProvider = "meta") =>
+  request<EngineStatus>("POST", ROUTES.engine_key, provider === "meta" ? { key } : { key, provider });
+export const deleteKey = (provider: KeyProvider = "meta") =>
+  request<EngineStatus>("DELETE", provider === "meta" ? ROUTES.engine_key : `${ROUTES.engine_key}?provider=${provider}`);
 export const probe = () => request<Probe>("POST", ROUTES.engine_probe);
 
 export const spaces = async () => (await request<SpaceList>("GET", ROUTES.spaces)).spaces;

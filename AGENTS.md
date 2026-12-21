@@ -22,15 +22,20 @@ Chores (ADR 0005):
 
 ```bash
 uv run python -m athena.senses build|prove|render|status <id> [--reader fixture|muse_code|meta]
-uv run python -m athena.bench <id> [--engine claude_code|muse_code|muse|scripted] [--model M] [--no-write]
+uv run python -m athena.bench <id> [--engine claude_code|claude_api|muse_code|muse|local|scripted] [--model M] [--no-write]
 ```
 
 `senses build` writes `senses/sensed.json` (fixture builds are byte-identical), `prove` writes
 `senses/proofs.json`; the bench writes `playbooks/<id>/bench.json` and a full report under `runs/`.
-Settings picks Athena's engine in the app; with nothing chosen there, `ATHENA_ENGINE` picks it; with
-neither, Muse with a key, else an installed CLI wrapper (Claude Code, then Muse Code), else simulated
-(ADR 0006, ADR 0012). Claude Code in development, Muse Code before a submission, the Muse API for
-the submission itself.
+Settings picks Athena's engine in the app, and a chosen engine that cannot run stops the turn with
+the reason: Athena never switches provider on her own. With nothing chosen there, `ATHENA_ENGINE`
+pins it; with neither, Muse when a key is stored, else simulated. An installed CLI wrapper is offered
+in Settings, never picked for the person (ADR 0006, ADR 0012, ADR 0032). `local` is a model on this
+computer (Ollama's `/v1` by default); local-only in Settings refuses every engine whose words leave
+the computer (ADR 0034). `claude_api` is Claude over Anthropic's API on the person's own key, run
+only when chosen; each provider's key is sealed on its own (ADR 0033). A project may choose its own
+engine and model, which every surface of that project runs on, under the same stop-and-ask rule. Claude Code in
+development, Muse Code before a submission, the Muse API for the submission itself.
 
 The gates are declared in `.ai/manifest.yaml` `capabilities`. Run them before claiming anything
 works; report output faithfully. Architecture: [ADR 0002](docs/adr/0002-two-windows-over-one-loopback-daemon.md).

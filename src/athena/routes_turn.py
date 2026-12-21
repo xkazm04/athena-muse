@@ -16,10 +16,10 @@ from starlette.routing import BaseRoute, Route
 from athena import engine as engine_mod
 from athena import routes_settings
 from athena.app import Daemon
-from athena.contracts import EngineId, EngineStatus
+from athena.contracts import EngineId, EngineStatus, KeyProvider
 from athena.engine import EngineError
 from athena.errors import ApiError
-from athena.keys import KeyStore
+from athena.keys import PROVIDERS, KeyStore
 from athena.turn import execute, run_turn
 
 # Tests inject a mock transport here; the engine is built per request so it is read each time.
@@ -40,13 +40,20 @@ def _line(event: dict[str, Any]) -> bytes:
     return (json.dumps(event, ensure_ascii=False) + "\n").encode("utf-8")
 
 
+def _provider(raw: object) -> KeyProvider:
+    for provider in PROVIDERS:
+        if raw == provider:
+            return provider
+    raise ApiError("bad_request", f"provider must be one of {', '.join(PROVIDERS)}")
+
+
 def routes(daemon: Daemon) -> list[BaseRoute]:
     keys = KeyStore(daemon.data_dir)
     daemon.gate.set_executor(lambda card: execute(daemon, card))
 
     def current() -> EngineStatus:
         try:
-            return engine_mod.status(keys, daemon.settings.engine_choice())
+            return engine_mod.daemon_status(daemon, keys)
         except EngineError as e:  # a bad ATHENA_ENGINE: say how to fix it
             raise ApiError("engine_unavailable", e.reason) from e
 
@@ -59,13 +66,15 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         return JSONResponse(current())
 
     async def engine_key(request: Request) -> Response:
+        # One sealed key per provider (ADR 0033 as amended); Meta's when none is named.
         if request.method == "DELETE":
-            keys.delete()
+            keys.delete(_provider(request.query_params.get("provider", "meta")))
         else:
-            key = (await _body(request)).get("key")
+            data = await _body(request)
+            key = data.get("key")
             if not isinstance(key, str):
                 raise ApiError("bad_request", "send the key as text")
-            keys.save(key)
+            keys.save(key, _provider(data.get("provider", "meta")))
         return JSONResponse(announce())
 
     async def probe(_: Request) -> Response:
@@ -76,9 +85,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         except EngineError:
             engine_id = None
         try:
-            engine = engine_mod.build_engine(
-                keys, stored=daemon.settings.engine_choice(), transport=TRANSPORT
-            )
+            engine = engine_mod.for_daemon(daemon, keys, transport=TRANSPORT)
             result = await run_in_threadpool(engine.probe)  # a CLI engine's probe takes seconds
             model = result.get("model", engine.model)
         except EngineError as e:
@@ -104,10 +111,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         text, space_id = data.get("text"), data.get("space_id", "")
         if not isinstance(text, str) or not isinstance(space_id, str):
             raise ApiError("bad_request", "send text and space_id as strings")
-        try:
-            engine = engine_mod.build_engine(
-                keys, stored=daemon.settings.engine_choice(), transport=TRANSPORT
-            )
+        try:  # the project's own engine when it has one (ADR 0032 as amended)
+            engine = engine_mod.for_daemon(daemon, keys, space_id=space_id, transport=TRANSPORT)
         except EngineError as e:
             raise ApiError("engine_unavailable", e.reason) from e
         events = run_turn(daemon, engine, text, space_id)  # raises the 4xx before any streaming

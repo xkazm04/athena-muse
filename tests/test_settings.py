@@ -10,7 +10,7 @@ import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
-from athena.engine import build_engine, decide
+from athena.engine import blocked, build_engine, decide
 from athena.keys import KeyStore
 from athena.server import create_app
 from athena.settings import DEFAULT_LOOK, ENGINE_KEY, THEME_KEY
@@ -102,10 +102,12 @@ def test_an_unknown_stored_row_reads_as_its_default(client: TestClient, daemon: 
 def test_options_say_what_each_engine_lacks(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     on_path(monkeypatch, "claude")
     engines = {o["id"]: o for o in client.get("/settings").json()["engines"]}
-    assert engines["claude_code"] == {"id": "claude_code", "readiness": "ready"}
+    # Each option also carries its manifest (ADR 0034); a ready one has no reason.
+    assert engines["claude_code"]["readiness"] == "ready"
+    assert "reason" not in engines["claude_code"]
     assert engines["muse_code"]["readiness"] == "not_installed" and "`muse`" in engines["muse_code"]["reason"]
     assert engines["muse"]["readiness"] == "no_key" and "META_API_KEY" in engines["muse"]["reason"]
-    assert engines["scripted"] == {"id": "scripted", "readiness": "simulated"}
+    assert engines["scripted"]["readiness"] == "simulated" and "reason" not in engines["scripted"]
 
 
 def test_choosing_an_engine_moves_the_next_turn(
@@ -153,15 +155,18 @@ def test_a_choice_in_settings_beats_athena_engine(
     assert daemon.settings.engine_choice() == "scripted"
 
 
-def test_a_choice_that_cannot_run_falls_through_to_the_default(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_choice_that_cannot_run_stays_the_choice(monkeypatch: pytest.MonkeyPatch) -> None:
+    # ADR 0032 replaces the fall-through (ADR 0012 as amended): the chosen engine is the engine, and
+    # one that cannot run stops the turn with its reason rather than handing it to another provider.
     keys = KeyStore(None)
-    assert decide(keys, "muse") == ("scripted", "default")
-    on_path(monkeypatch, "claude")
-    assert decide(keys, "muse") == ("claude_code", "default")
-    monkeypatch.setenv("ATHENA_ENGINE", "muse_code")
-    assert decide(keys, "muse") == ("muse_code", "env")
-    keys.save("sk-test")
     assert decide(keys, "muse") == ("muse", "setting")
+    assert blocked(keys, "muse") is not None and "no Meta key" in str(blocked(keys, "muse"))
+    on_path(monkeypatch, "claude")
+    assert decide(keys, "muse") == ("muse", "setting")
+    monkeypatch.setenv("ATHENA_ENGINE", "muse_code")
+    assert decide(keys, "muse") == ("muse", "setting")
+    keys.save("sk-test")
+    assert decide(keys, "muse") == ("muse", "setting") and blocked(keys, "muse") is None
 
 
 def test_a_key_saved_through_the_engine_routes_makes_muse_choosable(client: TestClient) -> None:

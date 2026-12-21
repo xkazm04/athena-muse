@@ -71,8 +71,12 @@ TOOL_ROUNDS_MAX = 6  # model calls per turn
 ErrorWord = Literal[
     "bad_request", "unknown_ref", "space_busy", "unauthorized", "engine_unavailable", "space_closed"
 ]
-EngineId = Literal["muse", "muse_code", "claude_code", "scripted"]
-KeySource = Literal["env", "file", "absent"]
+EngineId = Literal["muse", "muse_code", "claude_code", "claude_api", "local", "scripted"]
+# Where the model key rests (ADR 0033): the environment, the OS seal (DPAPI or the keystore), a file
+# (the owner-only file seal, or a plain file the seal could not take), the process only, or nowhere.
+KeySource = Literal["env", "sealed", "file", "memory", "absent"]
+# Whose key (ADR 0033 as amended): Meta's for Muse, Anthropic's for the Claude API.
+KeyProvider = Literal["meta", "anthropic"]
 MemoryKind = Literal["episode", "fact"]
 SpacePhase = Literal["active", "delivered", "closed"]  # a project's life (projects.md): grow, close
 MemoryBy = Literal["person", "athena", "twin", "agent", "device"]  # who wrote a memory (ADR 0039)
@@ -181,7 +185,13 @@ MannerLength = Literal["brief", "balanced", "detailed"]
 MannerWarmth = Literal["plain", "friendly", "warm"]
 MannerChallenge = Literal["rarely", "sometimes", "often"]  # how willing she is to push back
 MannerCheckins = Literal["off", "sometimes", "often"]  # about the work; never an emotional check-in
-EngineReadiness = Literal["ready", "no_key", "not_installed", "simulated"]
+# `refused`: a rule says no here (local-only, or an address off its manifest), with the reason (ADR 0034).
+EngineReadiness = Literal["ready", "no_key", "not_installed", "refused", "simulated"]
+# An engine's manifest (ADR 0034): where the words go, who pays, how it signs in, what its adapter does.
+EngineDestination = Literal["device", "cloud"]
+EngineBilling = Literal["own_key", "plan", "none"]  # the person's key, their CLI plan, or nothing
+EngineAuth = Literal["api_key", "cli_sign_in", "none"]
+EngineCapability = Literal["tools", "streaming", "usage", "cancellation", "structured_output"]
 
 # The closed action catalog. The daemon is its only author; the class decides whether it runs or
 # files a card. A project never changes a class.
@@ -338,6 +348,8 @@ class EngineStatus(TypedDict):
     model: str
     key: KeySource
     simulated: bool
+    #: Plain words: why this engine cannot run here, so the next turn stops instead (ADR 0032).
+    blocked: NotRequired[str]
 
 
 class Probe(TypedDict):
@@ -367,6 +379,10 @@ class SpaceSummary(TypedDict):
     # default). Core's exchanges never reach a project either way.
     core_recall: NotRequired[bool]
     phase: NotRequired[SpacePhase]  # delivered or closed; omitted while active
+    #: Its own engine, over the Settings choice, on every surface of the project (ADR 0032 as amended);
+    #: omitted when it follows Settings.
+    engine: NotRequired[EngineId]
+    model: NotRequired[str]  # its own model for that engine; omitted for the engine's default
 
 
 class PhaseBody(TypedDict):
@@ -465,6 +481,14 @@ class EngineOption(TypedDict):
     id: EngineId
     readiness: EngineReadiness
     reason: NotRequired[str]  # plain words: why it cannot be chosen, and the fix
+    # Its manifest (ADR 0034), as declared: read, never measured.
+    provider: str  # who receives the words ("Meta", "Anthropic, through Claude Code")
+    version: int  # the manifest's version
+    destination: EngineDestination
+    billing: EngineBilling
+    auth: EngineAuth
+    capabilities: list[EngineCapability]  # what Athena's adapter does, in a fixed order
+    hosts: list[str]  # the only hosts Athena may call for it (beside this computer); [] for none
 
 
 class Manner(TypedDict):
@@ -507,6 +531,12 @@ class SettingsView(TypedDict):
     engine: EngineId  # the engine the next turn runs on
     source: EngineSource
     choice: NotRequired[EngineId]  # the stored choice; omitted when none was made
+    #: Why `engine` cannot run here: the next turn stops on these words, no other engine takes it
+    #: (ADR 0032). Omitted when it can run.
+    blocked: NotRequired[str]
+    #: While on, no engine whose words leave this computer is built, on any surface (ADR 0034).
+    local_only: bool
+    keys: KeySources  # where each provider's key rests (ADR 0033)
     engines: list[EngineOption]
     data_dir: NotRequired[str]  # where this daemon keeps its files; omitted when nothing is on disk
 
@@ -552,6 +582,35 @@ class ExportBundle(TypedDict):
     manifest: ExportManifest
     settings: ExportSettings
     data: dict[str, list[dict[str, Any]]]
+
+
+class SpaceEngineBody(TypedDict):
+    """POST /spaces/{id}/engine: the project's own engine, and model (the engine's default when
+    omitted). DELETE /spaces/{id}/engine puts the project back on the Settings choice."""
+
+    engine: EngineId
+    model: NotRequired[str]
+
+
+class KeySources(TypedDict):
+    """Where each provider's key rests; never the key."""
+
+    meta: KeySource
+    anthropic: KeySource
+
+
+class EngineKeyBody(TypedDict):
+    """POST /engine/key: a provider's key, sealed and never sent back (ADR 0033). DELETE takes the
+    provider as `?provider=`. Both default to `meta`."""
+
+    key: str
+    provider: NotRequired[KeyProvider]
+
+
+class LocalOnlyBody(TypedDict):
+    """POST /settings/local-only: on keeps every turn on this computer (ADR 0034)."""
+
+    local_only: bool
 
 
 class Card(TypedDict):
@@ -2233,6 +2292,8 @@ ROUTES = {
     "settings": "/settings",
     "settings_look": "/settings/look",
     "settings_engine": "/settings/engine",
+    "settings_local_only": "/settings/local-only",
+    "space_engine": "/spaces/{id}/engine",
     "conversation": "/conversation",
     "run": "/run",
     "cards": "/cards",

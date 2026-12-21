@@ -144,9 +144,11 @@ def _never(made: Any, extra: dict[str, str]) -> None:
 def test_the_bundle_carries_the_persons_data_and_no_secret(home: tuple[Daemon, str, dict[str, str]]) -> None:
     daemon, space, live = home
     assert daemon.data_dir is not None
-    # The seeds are real: each secret sits in the data folder (a pairing token only as its fingerprint).
+    # The seeds are real: each secret sits in the data folder (a pairing token only as its fingerprint,
+    # the model key encrypted when the system's seal took it, ADR 0033).
     disk = b"".join(p.read_bytes() for p in daemon.data_dir.rglob("*") if p.is_file()).decode("latin-1")
-    assert [s for s in SECRETS if s not in disk] == [PAIR_TOKEN]
+    sealed = KeyStore(daemon.data_dir).source() == "sealed"
+    assert {s for s in SECRETS if s not in disk} == {PAIR_TOKEN, *([MODEL_KEY] if sealed else [])}
     made = export.from_folder(daemon.data_dir)
     _never(made, live)
 

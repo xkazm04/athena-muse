@@ -64,9 +64,19 @@ def _parse(at: str) -> datetime:
 
 
 class Host:
-    def __init__(self, daemon: Daemon, engine: Callable[[], Engine], tick_s: float = TICK_S) -> None:
+    def __init__(
+        self,
+        daemon: Daemon,
+        engine: Callable[[], Engine],
+        tick_s: float = TICK_S,
+        *,
+        engine_for: Callable[[str], Engine] | None = None,
+    ) -> None:
+        """`engine_for` builds the engine for a routine's project, its own when it has one (ADR 0032
+        as amended); without it every routine runs on `engine`."""
         self._daemon = daemon
         self._engine = engine
+        self._engine_for = engine_for
         self._tick_s = tick_s
         self._stop: asyncio.Event | None = None
         self._task: asyncio.Task[None] | None = None
@@ -142,11 +152,17 @@ class Host:
         try:
             if self._daemon.busy.live(routine["space_id"]):
                 return self._skipped(routine, run, "live_turn", "", quiet)
-            ctx = RunContext(self._daemon, routine["space_id"], routine, engine_of=self._engine)
+            ctx = RunContext(self._daemon, routine["space_id"], routine, engine_of=self._engine_of(routine))
             self._work(routine, ctx, run)
             return self._finish(routine, run, quiet)
         finally:
             routines.release(routine_id)
+
+    def _engine_of(self, routine: Routine) -> Callable[[], Engine]:
+        if self._engine_for is None:
+            return self._engine
+        engine_for, space_id = self._engine_for, routine["space_id"]
+        return lambda: engine_for(space_id)
 
     def _work(self, routine: Routine, ctx: RunContext, run: RoutineRun) -> None:
         from athena.routines import kinds, twin

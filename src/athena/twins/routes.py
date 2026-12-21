@@ -64,12 +64,12 @@ def _pieces(body: dict[str, Any]) -> list[str]:
 def routes(daemon: Daemon) -> list[BaseRoute]:
     keys = KeyStore(daemon.data_dir)
 
-    def engine() -> Engine:
+    def engine(twin_id: str) -> Engine:
+        space_id = str(daemon.twins.row(twin_id)["space_id"] or "")
         try:
-            # The turn routes' transport, read per request so tests can inject a mock one.
-            return engine_mod.build_engine(
-                keys, stored=daemon.settings.engine_choice(), transport=routes_turn.TRANSPORT
-            )
+            # The twin's project's own engine when it has one (ADR 0032 as amended); the turn
+            # routes' transport, read per request so tests can inject a mock one.
+            return engine_mod.for_daemon(daemon, keys, space_id=space_id, transport=routes_turn.TRANSPORT)
         except EngineError as e:
             raise ApiError("engine_unavailable", e.reason) from e
 
@@ -92,7 +92,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             raise ApiError("bad_request", "send text, and choice if you picked one, as text")
         twin_id = request.path_params["id"]
         daemon.twins.row(twin_id)  # an unknown twin is a 404 before the engine
-        return await _stream(await run_in_threadpool(setup.say, daemon, engine(), twin_id, text, choice))
+        built = engine(twin_id)
+        return await _stream(await run_in_threadpool(setup.say, daemon, built, twin_id, text, choice))
 
     def change(
         act: Callable[..., None], *, with_engine: bool = False
@@ -103,7 +104,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             body = await _body(request)
             twin_id = request.path_params["id"]
             daemon.twins.row(twin_id)
-            args = (engine(),) if with_engine else ()
+            args = (engine(twin_id),) if with_engine else ()
             await run_in_threadpool(act, daemon, *args, twin_id, body)
             return await detail(twin_id)
 
@@ -113,7 +114,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         body = await _body(request)
         twin_id = request.path_params["id"]
         daemon.twins.row(twin_id)
-        return await _stream(rehearse.rehearse(daemon, engine(), twin_id, body.get("goal")))
+        return await _stream(rehearse.rehearse(daemon, engine(twin_id), twin_id, body.get("goal")))
 
     async def plain(request: Request, act: Callable[[Daemon, str], None]) -> Response:
         twin_id = request.path_params["id"]
@@ -130,7 +131,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         body = await _body(request)
         twin_id = request.path_params["id"]
         daemon.twins.row(twin_id)
-        built = engine()
+        built = engine(twin_id)
         mission_id = await run_in_threadpool(missions.create, daemon, twin_id, body)
         await run_in_threadpool(missions.run, daemon, built, twin_id, mission_id)
         return JSONResponse(
@@ -150,7 +151,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         body = await _body(request)
         twin_id = request.path_params["id"]
         daemon.twins.row(twin_id)
-        return JSONResponse(await run_in_threadpool(threads.goals, daemon, engine(), twin_id, body))
+        return JSONResponse(await run_in_threadpool(threads.goals, daemon, engine(twin_id), twin_id, body))
 
     async def paste(request: Request) -> Response:
         body = await _body(request)
@@ -161,7 +162,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     async def sounds(request: Request) -> Response:
         twin_id = request.path_params["id"]
         daemon.twins.row(twin_id)
-        return JSONResponse(await run_in_threadpool(preview.preview, daemon, engine(), twin_id))
+        return JSONResponse(await run_in_threadpool(preview.preview, daemon, engine(twin_id), twin_id))
 
     return [
         Route(ROUTES["twins"], twins, methods=["GET", "POST"]),

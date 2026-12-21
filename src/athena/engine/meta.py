@@ -1,4 +1,6 @@
-"""Muse over Chat Completions (OpenAI-compatible), streamed, with a non-streamed fallback."""
+"""Chat Completions (OpenAI-compatible), streamed, with a non-streamed fallback: Muse over Meta's API,
+and a local model on this computer (Ollama's `/v1`, ADR 0034). One client; each flavour names itself
+in its errors, so a refusal says who refused."""
 
 from __future__ import annotations
 
@@ -16,12 +18,13 @@ from athena.engine import EngineError, TextDelta, ToolCall, Usage
 TIMEOUT = httpx.Timeout(60.0, connect=10.0)
 
 
-def _http_error(status: int) -> EngineError:
+def _http_error(status: int, who: str = "Meta") -> EngineError:
+    who = who[:1].upper() + who[1:]  # it starts the sentence
     if status in (401, 403):
-        return EngineError("Meta refused the key")
+        return EngineError(f"{who} refused the key")
     if status == 429:
-        return EngineError("Meta is rate limiting; try again in a minute")
-    return EngineError(f"Meta answered with an error ({status})")
+        return EngineError(f"{who} is rate limiting; try again in a minute")
+    return EngineError(f"{who} answered with an error ({status})")
 
 
 def _args(raw: str) -> dict[str, Any]:
@@ -38,13 +41,16 @@ def _usage(raw: Any) -> Usage | None:
     return Usage(int(raw.get("prompt_tokens") or 0), int(raw.get("completion_tokens") or 0))
 
 
-class MuseEngine:
-    id: EngineId = "muse"
+class ChatEngine:
+    """The OpenAI-shaped client both flavours share. `_who` names the far side in every error."""
+
+    id: EngineId
     simulated = False
-    cost_estimated = True
+    cost_estimated: bool
+    _who: str
 
     def __init__(
-        self, key: str, *, model: str, base_url: str, transport: httpx.BaseTransport | None = None
+        self, key: str | None, *, model: str, base_url: str, transport: httpx.BaseTransport | None = None
     ) -> None:
         self._key = key
         self.model = model
@@ -52,13 +58,22 @@ class MuseEngine:
         self._transport = transport
 
     def __repr__(self) -> str:
-        return f"MuseEngine(model={self.model!r}, key=***)"
+        return f"{type(self).__name__}(model={self.model!r}, key=***)"
 
     def _client(self) -> httpx.Client:
         return httpx.Client(timeout=TIMEOUT, transport=self._transport)
 
     def _headers(self) -> dict[str, str]:
-        return {"Authorization": f"Bearer {self._key}", "Content-Type": "application/json"}
+        headers = {"Content-Type": "application/json"}
+        if self._key:
+            headers["Authorization"] = f"Bearer {self._key}"
+        return headers
+
+    def _error(self, status: int) -> EngineError:
+        return _http_error(status, self._who)
+
+    def _unreachable(self) -> str:
+        return f"Could not reach {self._who}"
 
     def complete(
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
@@ -80,20 +95,21 @@ class MuseEngine:
                             text = resp.read().decode("utf-8", "replace")
                             if resp.status_code == 400 and with_usage and "stream_options" in text:
                                 continue  # the API will not take usage on the stream; ask once without
-                            raise _http_error(resp.status_code)
+                            raise self._error(resp.status_code)
                         if "application/json" in resp.headers.get("content-type", ""):
                             yield from self._whole(json.loads(resp.read()))
                         else:
                             yield from self._sse(resp)
                         return
         except httpx.HTTPError as e:
-            raise EngineError("Could not reach Meta") from e
+            raise EngineError(self._unreachable()) from e
 
     def _whole(self, data: Any) -> Iterator[TextDelta | ToolCall | Usage]:
         try:
             message = data["choices"][0]["message"]
         except (KeyError, IndexError, TypeError) as e:
-            raise EngineError("Meta sent a reply Athena could not read") from e
+            who = self._who[:1].upper() + self._who[1:]
+            raise EngineError(f"{who} sent a reply Athena could not read") from e
         if message.get("content"):
             yield TextDelta(str(message["content"]))
         for tc in message.get("tool_calls") or []:
@@ -140,9 +156,44 @@ class MuseEngine:
             with self._client() as client:
                 resp = client.post(f"{self._base}/chat/completions", json=body, headers=self._headers())
             if resp.status_code >= 400:
-                raise _http_error(resp.status_code)
+                raise self._error(resp.status_code)
         except httpx.HTTPError:
-            return {"ok": False, "error": "Could not reach Meta"}
+            return {"ok": False, "error": self._unreachable()}
         except EngineError as e:
             return {"ok": False, "error": e.reason}
         return {"ok": True, "model": self.model, "latency_ms": int((time.monotonic() - started) * 1000)}
+
+
+class MuseEngine(ChatEngine):
+    """Muse over Meta's API, on the person's key; priced from prices.py, an estimate."""
+
+    id: EngineId = "muse"
+    cost_estimated = True
+    _who = "Meta"
+
+    def __init__(
+        self, key: str, *, model: str, base_url: str, transport: httpx.BaseTransport | None = None
+    ) -> None:
+        super().__init__(key, model=model, base_url=base_url, transport=transport)
+
+
+class LocalEngine(ChatEngine):
+    """A model on this computer behind an OpenAI-compatible endpoint (Ollama's `/v1` by default). No
+    key, no bill: its calls are unpriced, never $0. The endpoint is held to loopback where it is
+    built (`build_engine`, the manifest's rule)."""
+
+    id: EngineId = "local"
+    cost_estimated = False
+    _who = "the local model"
+
+    def _error(self, status: int) -> EngineError:
+        if status == 404:  # Ollama answers 404 for a model it has not pulled
+            return EngineError(
+                f"The local model {self.model} is not there; pull it first (ollama pull {self.model})"
+            )
+        return super()._error(status)
+
+    def _unreachable(self) -> str:
+        return (
+            f"Could not reach the local model at {self._base}; is Ollama (or another local server) running?"
+        )

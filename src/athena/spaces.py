@@ -32,6 +32,7 @@ from athena.settings import ACTIVE_SPACE_KEY
 from athena.store import AGENT_TABLES, APP_TABLES, RECORD_TABLES, TWIN_TABLES, Store
 
 _DEFAULT_PORTS = {"http": 80, "https": 443}
+MODEL_MAX = 100  # a project's own model name (ADR 0032 as amended)
 
 #: A project's life: where each phase may go next. Closed goes nowhere (erase still removes it).
 PHASE_NEXT: dict[SpacePhase, tuple[SpacePhase, ...]] = {
@@ -106,6 +107,15 @@ def _apps(v: Any) -> list[str]:
     return out
 
 
+def _model(v: Any) -> str:
+    if not isinstance(v, str):
+        raise _bad("send the model as text")
+    name = v.strip()
+    if len(name) > MODEL_MAX or any(c.isspace() for c in name):
+        raise _bad(f"a model is a name without spaces, at most {MODEL_MAX} characters")
+    return name
+
+
 def _hue(v: Any) -> int:
     if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= HUE_MAX:
         raise _bad(f"hue must be a whole number from 0 to {HUE_MAX}")
@@ -141,6 +151,10 @@ class Spaces:
             summary["core_recall"] = False
         if r["phase"] in ("delivered", "closed"):  # omitted while active
             summary["phase"] = r["phase"]
+        if r["engine"]:  # ADR 0032 as amended: omitted when the project follows Settings
+            summary["engine"] = r["engine"]
+            if r["model"]:
+                summary["model"] = r["model"]
         draft = self._store.query(
             "SELECT id, step, job FROM drafts WHERE space_id = ? AND step != 'saved'"
             " ORDER BY updated DESC, rowid DESC LIMIT 1",
@@ -269,6 +283,34 @@ class Spaces:
         self._store.run(
             "UPDATE spaces SET core_recall = ?, updated = ? WHERE id = ?",
             (1 if on else 0, now_iso(), space_id),
+        )
+        return self.get(space_id)
+
+    def engine_of(self, space_id: str) -> tuple[str, str] | None:
+        """The project's own engine and model ("" for the engine's default), or None when it follows
+        the Settings choice (and for the core, which has no engine of its own)."""
+        if not space_id:
+            return None
+        rows = self._store.query("SELECT engine, model FROM spaces WHERE id = ?", (space_id,))
+        if not rows or not rows[0]["engine"]:
+            return None
+        return str(rows[0]["engine"]), str(rows[0]["model"] or "")
+
+    def set_engine(self, space_id: str, engine: str, model: str = "") -> SpaceSummary:
+        """Stores the project's own engine and model. The engine is checked by the caller (it needs
+        the keys); the model is any name without spaces, up to MODEL_MAX characters."""
+        self.get(space_id)  # unknown_ref first
+        self._store.run(
+            "UPDATE spaces SET engine = ?, model = ?, updated = ? WHERE id = ?",
+            (engine, _model(model), now_iso(), space_id),
+        )
+        return self.get(space_id)
+
+    def clear_engine(self, space_id: str) -> SpaceSummary:
+        """Puts the project back on the Settings choice."""
+        self.get(space_id)
+        self._store.run(
+            "UPDATE spaces SET engine = NULL, model = NULL, updated = ? WHERE id = ?", (now_iso(), space_id)
         )
         return self.get(space_id)
 

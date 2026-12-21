@@ -29,6 +29,7 @@ from athena.store import Store
 
 ACTIVE_SPACE_KEY = "active_space_id"
 ENGINE_KEY = "engine"
+LOCAL_ONLY_KEY = "local_only"
 THEME_KEY = "theme"
 TYPE_SCALE_KEY = "type_scale"
 MOTION_KEY = "motion"
@@ -168,3 +169,11 @@ class Settings:
         """The engine chosen in Settings, or "" when none was (or the row is not an engine)."""
         value = self.get(ENGINE_KEY)
         return value if value in ENGINE_IDS else ""
+
+    def local_only(self) -> bool:
+        """Local-only (ADR 0034): on keeps every turn on this computer. Off when the row is missing
+        or holds anything but "1"."""
+        return self.get(LOCAL_ONLY_KEY) == "1"
+
+    def set_local_only(self, on: bool) -> None:
+        self.set(LOCAL_ONLY_KEY, "1" if on else "0")

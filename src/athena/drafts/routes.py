@@ -116,12 +116,13 @@ def put_notes(daemon: Daemon, draft_id: str, body: dict[str, Any]) -> Draft:
 def routes(daemon: Daemon) -> list[BaseRoute]:
     keys = KeyStore(daemon.data_dir)
 
-    def engine() -> Engine:
+    def engine(draft_id: str) -> Engine:
+        found = daemon.store.query("SELECT space_id FROM drafts WHERE id = ?", (draft_id,))
+        space_id = str(found[0]["space_id"] or "") if found else ""
         try:
-            # The turn routes' transport, read per request so tests can inject a mock one.
-            return engine_mod.build_engine(
-                keys, stored=daemon.settings.engine_choice(), transport=routes_turn.TRANSPORT
-            )
+            # The draft's project's own engine when it has one (ADR 0032 as amended); the turn
+            # routes' transport, read per request so tests can inject a mock one.
+            return engine_mod.for_daemon(daemon, keys, space_id=space_id, transport=routes_turn.TRANSPORT)
         except EngineError as e:
             raise ApiError("engine_unavailable", e.reason) from e
 
@@ -149,7 +150,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         daemon.drafts.get(request.path_params["id"])  # an unknown draft is a 404 before the engine
         draft_id = request.path_params["id"]
         return await _stream(
-            shape.say(daemon, engine(), draft_id, text, choice, cast("StageView | None", view))
+            shape.say(daemon, engine(draft_id), draft_id, text, choice, cast("StageView | None", view))
         )
 
     async def confirm(request: Request) -> Response:
@@ -160,36 +161,37 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         node_ids = _node_ids(await _body(request))
         return JSONResponse(shape.drop(daemon, request.path_params["id"], node_ids))
 
-    def optional_engine() -> Engine | None:
+    def optional_engine(draft_id: str) -> Engine | None:
         try:
-            return engine()
+            return engine(draft_id)
         except ApiError:
             return None  # the key step needs one only for missing and never lines; it says so then
 
     async def write(request: Request) -> Response:
         draft_id = request.path_params["id"]
         daemon.drafts.get(draft_id)
-        work = author.write(daemon, engine(), draft_id)  # validates; nothing runs until the job does
+        work = author.write(daemon, engine(draft_id), draft_id)  # validates; nothing runs until the job does
         return _follow(daemon.jobs.start(daemon, draft_id, "write", work, timeout_s=None), 0)
 
     async def preview_cards(request: Request) -> Response:
         draft_id = request.path_params["id"]
         chore = preview.check(daemon, draft_id)
-        work = preview.work(daemon, engine(), draft_id, chore)
+        work = preview.work(daemon, engine(draft_id), draft_id, chore)
         return _follow(daemon.jobs.start(daemon, draft_id, "preview", work, timeout_s=cli.CLI_TIMEOUT_S), 0)
 
     async def put_key(request: Request) -> Response:
         body = await _body(request)
-        daemon.drafts.get(request.path_params["id"])
+        draft_id = request.path_params["id"]
+        daemon.drafts.get(draft_id)
         draft = await run_in_threadpool(
-            key.put_key, daemon, optional_engine(), request.path_params["id"], cast("KeyBody", body)
+            key.put_key, daemon, optional_engine(draft_id), draft_id, cast("KeyBody", body)
         )
         return JSONResponse(draft)
 
     async def run(request: Request) -> Response:
         draft_id = request.path_params["id"]
         chore = rehearse.check(daemon, draft_id)
-        work = rehearse.work(daemon, engine(), draft_id, chore)
+        work = rehearse.work(daemon, engine(draft_id), draft_id, chore)
         return _follow(daemon.jobs.start(daemon, draft_id, "rehearse", work, timeout_s=cli.CLI_TIMEOUT_S), 0)
 
     async def job(request: Request) -> Response:

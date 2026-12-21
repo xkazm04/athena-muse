@@ -877,11 +877,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         if text is not None and not isinstance(text, str):
             raise ApiError("bad_request", "send text as a string")
         try:
-            engine = engine_mod.build_engine(
-                KeyStore(daemon.data_dir),
-                stored=daemon.settings.engine_choice(),
-                transport=routes_turn.TRANSPORT,
-            )
+            engine = engine_mod.for_daemon(daemon, KeyStore(daemon.data_dir), transport=routes_turn.TRANSPORT)
         except EngineError as e:
             raise ApiError("engine_unavailable", e.reason) from e
         events = run_setup_turn(daemon, engine, text, start=start)

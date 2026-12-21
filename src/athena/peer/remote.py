@@ -299,9 +299,7 @@ def _engine(daemon: Daemon) -> Any:
     from athena.keys import KeyStore
 
     try:
-        return engine_mod.build_engine(
-            KeyStore(daemon.data_dir), stored=daemon.settings.engine_choice(), transport=routes_turn.TRANSPORT
-        )
+        return engine_mod.for_daemon(daemon, KeyStore(daemon.data_dir), transport=routes_turn.TRANSPORT)
     except EngineError as exc:
         raise ApiError("engine_unavailable", exc.reason) from exc
 

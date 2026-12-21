@@ -1,4 +1,5 @@
-"""The engine seam: Muse over its API, Muse Code or Claude Code on the plan, or a scripted stand-in."""
+"""The engine seam: Muse or Claude over their APIs on the person's key, Muse Code or Claude Code on the
+plan, a model on this computer, or a scripted stand-in."""
 
 from __future__ import annotations
 
@@ -7,16 +8,31 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Protocol
 
-from athena.contracts import EngineId, EngineOption, EngineSource, EngineStatus, Probe
+from athena.contracts import (
+    EngineId,
+    EngineOption,
+    EngineReadiness,
+    EngineSource,
+    EngineStatus,
+    KeyProvider,
+    Probe,
+)
 from athena.keys import KeyStore
 
 if TYPE_CHECKING:
     import httpx
 
+    from athena.app import Daemon
     from athena.engine.cli import Runner
 
 DEFAULT_MODEL = "muse-spark-1.3"
 DEFAULT_BASE_URL = "https://api.meta.ai/v1"
+#: Ollama's OpenAI-compatible endpoint; `ATHENA_LOCAL_URL` points elsewhere on this computer.
+DEFAULT_LOCAL_URL = "http://127.0.0.1:11434/v1"
+DEFAULT_LOCAL_MODEL = "llama3.2"
+#: Anthropic's Messages API; `ANTHROPIC_BASE_URL` may only point at another of the manifest's hosts.
+DEFAULT_ANTHROPIC_URL = "https://api.anthropic.com"
+DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5"
 
 
 @dataclass(frozen=True)
@@ -71,17 +87,40 @@ class Engine(Protocol):
     def probe(self) -> Probe: ...
 
 
-ENGINES: tuple[EngineId, ...] = ("muse", "muse_code", "claude_code", "scripted")
+ENGINES: tuple[EngineId, ...] = ("muse", "muse_code", "claude_code", "claude_api", "local", "scripted")
 PROGRAMS: dict[EngineId, str] = {"muse_code": "muse", "claude_code": "claude"}
+#: The engines that run on the person's own key, and whose key (ADR 0033 as amended).
+KEYED: dict[EngineId, KeyProvider] = {"muse": "meta", "claude_api": "anthropic"}
 NO_KEY = "There is no Meta key: add one in Settings or set META_API_KEY"
+NO_KEYS: dict[EngineId, str] = {
+    "muse": NO_KEY,
+    "claude_api": "There is no Anthropic key: add one in Settings or set ANTHROPIC_API_KEY",
+}
 NOT_INSTALLED: dict[EngineId, str] = {
     "muse_code": "Muse Code is not installed: put `muse` on PATH, or set another ATHENA_ENGINE",
     "claude_code": "Claude Code is not installed: put `claude` on PATH, or set another ATHENA_ENGINE",
+}
+LABELS: dict[EngineId, str] = {
+    "muse": "Muse",
+    "muse_code": "Muse Code",
+    "claude_code": "Claude Code",
+    "claude_api": "Claude API",
+    "local": "The local model",
+    "scripted": "Simulated",
+}
+# What a chosen engine lacks, and the fix, for the reason a turn stops on (ADR 0032).
+LACKS: dict[EngineId, tuple[str, str]] = {
+    "muse": ("there is no Meta key", "Add the key in Settings"),
+    "muse_code": ("the `muse` program is not on PATH", "Install Muse Code"),
+    "claude_code": ("the `claude` program is not on PATH", "Install Claude Code"),
+    "claude_api": ("there is no Anthropic key", "Add the Anthropic key in Settings"),
 }
 DEFAULT_MODELS: dict[EngineId, str] = {
     "muse": DEFAULT_MODEL,
     "muse_code": DEFAULT_MODEL,
     "claude_code": "sonnet",
+    "claude_api": DEFAULT_CLAUDE_MODEL,
+    "local": DEFAULT_LOCAL_MODEL,
     "scripted": "scripted",
 }
 
@@ -95,42 +134,125 @@ def _known(raw: str) -> EngineId | None:
 
 
 def decide(keys: KeyStore, stored: str = "") -> tuple[EngineId, EngineSource]:
-    """The one place the engine is chosen, and who chose it (ADR 0006, ADR 0012 as amended).
+    """The one place the engine is chosen, and who chose it (ADR 0006, ADR 0012, ADR 0032).
 
-    Settings is the place to change the engine: the stored choice wins whenever it can run (a key
-    for `muse`, the program on PATH for a CLI). Else `ATHENA_ENGINE`, for the bench, the seams and
-    a fresh data folder. Else the default: `muse` with a key, else the first installed CLI wrapper
-    (Claude Code, then Muse Code), else `scripted`, labelled simulated."""
+    The engine chosen in Settings is the engine, whether or not it can run here: one that cannot
+    stops the turn with the reason (`blocked`), it never hands the turn to another provider. With
+    nothing chosen, `ATHENA_ENGINE` pins one (the bench, the seams, a fresh data folder). With
+    neither, the default: Muse when a key is stored (typing the key into Athena is the choice), else
+    `scripted`, labelled simulated. An installed CLI is never picked for the person."""
     chosen = _known(stored)
-    if chosen is not None and runnable(chosen, keys):
+    if chosen is not None:
         return chosen, "setting"
     raw = os.environ.get("ATHENA_ENGINE", "").strip()
     if raw:
         pinned = _known(raw)
         if pinned is None:
-            raise EngineError("ATHENA_ENGINE must be one of muse, muse_code, claude_code or scripted")
+            raise EngineError(f"ATHENA_ENGINE must be one of {', '.join(ENGINES[:-1])} or {ENGINES[-1]}")
         return pinned, "env"
-    return fallback(keys), "default"
+    return default_engine(keys), "default"
 
 
 def runnable(engine_id: EngineId, keys: KeyStore) -> bool:
-    """Whether an engine can run here, read without calling it: a key for Muse, a program on PATH
-    for a CLI wrapper. Signed in or not is the probe's to say."""
+    """Whether an engine can run here, read without calling it: its provider's key for Muse and the
+    Claude API, a program on PATH for a CLI wrapper. Signed in or not, the key accepted or not, or a
+    local server running or not, is the probe's to say."""
     from athena.engine.cli import which
 
-    if engine_id == "muse":
-        return bool(keys.get())
+    if engine_id in KEYED:
+        return bool(keys.get(KEYED[engine_id]))
     if engine_id in PROGRAMS:
         return which(PROGRAMS[engine_id]) is not None
     return True
 
 
-def fallback(keys: KeyStore) -> EngineId:
-    """The engine with nothing chosen: Muse with a key, else an installed CLI, else simulated."""
-    for engine_id in ("muse", "claude_code", "muse_code"):
-        if runnable(engine_id, keys):
-            return engine_id
-    return "scripted"
+def default_engine(keys: KeyStore) -> EngineId:
+    """The engine with nothing chosen and nothing pinned: Muse with a key, else simulated. A CLI on
+    PATH, or an Anthropic key (one exported for other tools, say), is offered in Settings as ready,
+    but only the person picks it (ADR 0032): nothing spends on a key Athena was not told to use."""
+    return "muse" if runnable("muse", keys) else "scripted"
+
+
+def chosen_blocked(engine_id: EngineId, *, project: bool = False) -> str:
+    """The plain-words stop when the chosen engine cannot run: which engine, why, and where to choose
+    another (Settings, or the project that chose it). Athena does not switch engines on her own."""
+    lacks, fix = LACKS[engine_id]
+    where = "for this project" if project else "in Settings"
+    return (
+        f"{LABELS[engine_id]} is chosen {where} but cannot run here: {lacks}. "
+        f"{fix}, or choose another engine {where}; Athena does not switch engines on her own"
+    )
+
+
+def local_url() -> str:
+    return os.environ.get("ATHENA_LOCAL_URL", "").strip() or DEFAULT_LOCAL_URL
+
+
+def _base_url(engine_id: EngineId) -> tuple[str, str] | None:
+    """The address an HTTP engine is called on and the setting it came from; None for the others."""
+    if engine_id == "muse":
+        return os.environ.get("META_BASE_URL", "").strip() or DEFAULT_BASE_URL, "META_BASE_URL"
+    if engine_id == "claude_api":
+        url = os.environ.get("ANTHROPIC_BASE_URL", "").strip() or DEFAULT_ANTHROPIC_URL
+        return url, "ANTHROPIC_BASE_URL"
+    if engine_id == "local":
+        return local_url(), "ATHENA_LOCAL_URL"
+    return None
+
+
+def leaves_device(engine_id: EngineId) -> bool:
+    """Whether this engine sends the words off this computer, by its manifest (ADR 0034)."""
+    from athena.engine.manifest import manifest
+
+    return manifest(engine_id).destination == "cloud"
+
+
+def local_only_refusal(engine_id: EngineId) -> str:
+    """The plain-words stop when local-only is on and this engine would send the words away."""
+    from athena.engine.manifest import manifest
+
+    return (
+        f"Local-only is on, and {LABELS[engine_id]} sends your words off this computer (to "
+        f"{manifest(engine_id).provider}). Choose an engine that stays on this computer in Settings, or "
+        "turn local-only off; Athena does not switch engines on her own"
+    )
+
+
+def _refusal(engine_id: EngineId, *, local_only: bool) -> str | None:
+    """A rule that says no here whatever is installed: local-only, or an address off the manifest."""
+    from athena.engine.manifest import endpoint_refusal, manifest
+
+    if local_only and leaves_device(engine_id):
+        return local_only_refusal(engine_id)
+    address = _base_url(engine_id)
+    if address is None:
+        return None
+    return endpoint_refusal(manifest(engine_id), *address)
+
+
+def _reason(
+    engine_id: EngineId,
+    keys: KeyStore,
+    *,
+    from_setting: bool,
+    local_only: bool = False,
+    project: bool = False,
+) -> str | None:
+    refused = _refusal(engine_id, local_only=local_only)
+    if refused is not None:
+        return refused
+    if runnable(engine_id, keys):
+        return None
+    if from_setting:
+        return chosen_blocked(engine_id, project=project)
+    return NO_KEYS[engine_id] if engine_id in KEYED else NOT_INSTALLED[engine_id]
+
+
+def blocked(keys: KeyStore, stored: str = "", *, local_only: bool = False) -> str | None:
+    """Why the engine `decide` picks cannot run here, in plain words; None when it can. Settings and
+    the status show it; building the engine raises it. Raises EngineError on a bad ATHENA_ENGINE."""
+    engine_id, source = decide(keys, stored)
+    return _reason(engine_id, keys, from_setting=source == "setting", local_only=local_only)
 
 
 def choose(keys: KeyStore, stored: str = "") -> EngineId:
@@ -139,36 +261,57 @@ def choose(keys: KeyStore, stored: str = "") -> EngineId:
     return decide(keys, stored)[0]
 
 
-def options(keys: KeyStore) -> list[EngineOption]:
-    """Every engine as Settings offers it, read without calling one: a key on file, a program on PATH.
-    Whether the key works or the CLI is signed in is the probe's to say."""
-    from athena.engine.cli import which
+def _readiness(engine_id: EngineId, keys: KeyStore, local_only: bool) -> tuple[EngineReadiness, str | None]:
+    if engine_id == "scripted":
+        return "simulated", None
+    refused = _refusal(engine_id, local_only=local_only)
+    if refused is not None:
+        return "refused", refused
+    if runnable(engine_id, keys):
+        return "ready", None
+    if engine_id in KEYED:
+        return "no_key", NO_KEYS[engine_id]
+    return "not_installed", NOT_INSTALLED[engine_id]
+
+
+def options(keys: KeyStore, *, local_only: bool = False) -> list[EngineOption]:
+    """Every engine as Settings offers it, read without calling one: a key on file, a program on PATH,
+    a rule that refuses it (local-only, an address off its manifest), and its manifest as declared
+    (ADR 0034). Whether the key works, the CLI is signed in or a local server runs is the probe's."""
+    from athena.engine.manifest import CAPABILITIES, manifest
 
     found: list[EngineOption] = []
     for engine_id in ENGINES:
-        if engine_id == "scripted":
-            found.append({"id": engine_id, "readiness": "simulated"})
-        elif engine_id == "muse":
-            found.append(
-                {"id": engine_id, "readiness": "ready"}
-                if keys.get()
-                else {"id": engine_id, "readiness": "no_key", "reason": NO_KEY}
-            )
-        elif which(PROGRAMS[engine_id]) is None:
-            found.append({"id": engine_id, "readiness": "not_installed", "reason": NOT_INSTALLED[engine_id]})
-        else:
-            found.append({"id": engine_id, "readiness": "ready"})
+        readiness, reason = _readiness(engine_id, keys, local_only)
+        m = manifest(engine_id)
+        option: EngineOption = {
+            "id": engine_id,
+            "readiness": readiness,
+            "provider": m.provider,
+            "version": m.version,
+            "destination": m.destination,
+            "billing": m.billing,
+            "auth": m.auth,
+            "capabilities": [c for c in CAPABILITIES if m.can(c)],
+            "hosts": list(m.hosts),
+        }
+        if reason is not None:
+            option["reason"] = reason
+        found.append(option)
     return found
 
 
 def engine_model(engine_id: EngineId) -> str:
-    """`ATHENA_MODEL` overrides any real engine; `META_MODEL` still works for `muse`. The scripted
-    engine is always `scripted`: a label on a simulated row, never a model name."""
+    """`ATHENA_MODEL` overrides any real engine; `META_MODEL` still works for `muse`, and
+    `ATHENA_LOCAL_MODEL` for `local`. The scripted engine is always `scripted`: a label on a simulated
+    row, never a model name."""
     if engine_id == "scripted":
         return "scripted"
     chosen = os.environ.get("ATHENA_MODEL", "").strip()
     if not chosen and engine_id == "muse":
         chosen = os.environ.get("META_MODEL", "").strip()
+    if not chosen and engine_id == "local":
+        chosen = os.environ.get("ATHENA_LOCAL_MODEL", "").strip()
     return chosen or DEFAULT_MODELS[engine_id]
 
 
@@ -181,45 +324,103 @@ def build_engine(
     keys: KeyStore,
     *,
     stored: str = "",
+    model: str = "",
+    project: bool = False,
+    local_only: bool = False,
     transport: httpx.BaseTransport | None = None,
     runner: Runner | None = None,
 ) -> Engine:
-    """Builds the chosen engine, or says in plain words what is missing. `stored` is the Settings
-    choice (ADR 0012); `runner` replaces the CLI subprocess call (tests)."""
+    """Builds the chosen engine, or says in plain words why it cannot. `stored` is the Settings
+    choice (ADR 0012), or with `project` the project's own, and `model` its own model over the
+    environment's (ADR 0032 as amended); `local_only` refuses any engine whose manifest sends the
+    words off this computer (ADR 0034); `runner` replaces the CLI subprocess call (tests). The
+    daemon's surfaces build through `for_daemon`, which reads all of them from its rows."""
+    from athena.engine.claude_api import ClaudeApiEngine
     from athena.engine.claude_code import ClaudeCodeEngine
     from athena.engine.cli import which
-    from athena.engine.meta import MuseEngine
+    from athena.engine.meta import LocalEngine, MuseEngine
     from athena.engine.muse_code import MuseCodeEngine
     from athena.engine.scripted import ScriptedEngine
 
     engine_id = choose(keys, stored)
     if engine_id == "scripted":
         return ScriptedEngine()
-    model = engine_model(engine_id)
+    why = _reason(
+        engine_id, keys, from_setting=_known(stored) is not None, local_only=local_only, project=project
+    )
+    if why is not None:  # it stops the turn; no other engine takes it (ADR 0032, ADR 0034)
+        raise EngineError(why)
+    model = model.strip() or engine_model(engine_id)
     if engine_id in ("muse", "muse_code") and "contributor" in model.lower():
         raise EngineError("That model trains on your content, so Athena will not use it")
-    if engine_id == "muse":
+    address = _base_url(engine_id)
+    if engine_id == "local" and address is not None:  # held to this computer by `_reason` above
+        return LocalEngine(None, model=model, base_url=address[0], transport=transport)
+    if engine_id == "muse" and address is not None:  # on its manifest's hosts, checked above
         key = keys.get()
         if key is None:
             raise EngineError(NO_KEY)
-        base = os.environ.get("META_BASE_URL", "").strip() or DEFAULT_BASE_URL
-        return MuseEngine(key, model=model, base_url=base, transport=transport)
+        return MuseEngine(key, model=model, base_url=address[0], transport=transport)
+    if engine_id == "claude_api" and address is not None:  # on its manifest's hosts, checked above
+        key = keys.get("anthropic")
+        if key is None:
+            raise EngineError(NO_KEYS["claude_api"])
+        return ClaudeApiEngine(key, model=model, base_url=address[0], transport=transport)
     program = which(PROGRAMS[engine_id])
+    if program is None:  # gone between the check and here
+        raise EngineError(NOT_INSTALLED[engine_id])
     if engine_id == "muse_code":
-        if program is None:
-            raise EngineError(NOT_INSTALLED["muse_code"])
         return MuseCodeEngine(program, model=model, runner=runner)
-    if program is None:
-        raise EngineError(NOT_INSTALLED["claude_code"])
     return ClaudeCodeEngine(program, model=model, runner=runner)
 
 
-def status(keys: KeyStore, stored: str = "") -> EngineStatus:
-    """The engine `choose` picks, as the windows show it. Raises EngineError on a bad ATHENA_ENGINE."""
+def status(keys: KeyStore, stored: str = "", *, local_only: bool = False) -> EngineStatus:
+    """The engine `choose` picks, as the windows show it, with why it cannot run when it cannot (the
+    next turn stops on that reason). Raises EngineError on a bad ATHENA_ENGINE."""
     engine_id = choose(keys, stored)
-    return {
+    out: EngineStatus = {
         "engine": engine_id,
         "model": engine_model(engine_id),
         "key": keys.source(),
         "simulated": engine_id == "scripted",
     }
+    why = _reason(engine_id, keys, from_setting=_known(stored) is not None, local_only=local_only)
+    if why is not None:
+        out["blocked"] = why
+    return out
+
+
+def for_daemon(
+    daemon: Daemon,
+    keys: KeyStore,
+    *,
+    space_id: str = "",
+    transport: httpx.BaseTransport | None = None,
+) -> Engine:
+    """The engine a daemon surface runs on: the project's own engine and model when `space_id` has
+    one, else the Settings choice, and local-only either way, read from the daemon's rows at each
+    call (ADR 0032 as amended). A project's engine that cannot run stops that project's turns with
+    the reason; neither the Settings choice nor any other engine takes them. Every surface that
+    builds an engine (turns, the probe, drafts, the report, routines, twins, the peer and setup
+    turns) comes through here, so one rule holds on all of them."""
+    own = daemon.spaces.engine_of(space_id)
+    if own is not None and _known(own[0]) is not None:
+        return build_engine(
+            keys,
+            stored=own[0],
+            model=own[1],
+            project=True,
+            local_only=daemon.settings.local_only(),
+            transport=transport,
+        )
+    return build_engine(
+        keys,
+        stored=daemon.settings.engine_choice(),
+        local_only=daemon.settings.local_only(),
+        transport=transport,
+    )
+
+
+def daemon_status(daemon: Daemon, keys: KeyStore) -> EngineStatus:
+    """`status` for a daemon: its Settings choice and local-only, from its rows."""
+    return status(keys, daemon.settings.engine_choice(), local_only=daemon.settings.local_only())

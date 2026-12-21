@@ -34,17 +34,16 @@ async def _body(request: Request) -> dict[str, Any]:
 def routes(daemon: Daemon) -> list[BaseRoute]:
     keys = KeyStore(daemon.data_dir)
 
-    def engine() -> Engine:
+    def engine(space_id: str) -> Engine:
         try:
-            # The turn routes' transport, read per call so tests can inject a mock one (as drafts do).
-            return engine_mod.build_engine(
-                keys, stored=daemon.settings.engine_choice(), transport=routes_turn.TRANSPORT
-            )
+            # The project's own engine when it has one (ADR 0032 as amended); the turn routes'
+            # transport, read per call so tests can inject a mock one (as drafts do).
+            return engine_mod.for_daemon(daemon, keys, space_id=space_id, transport=routes_turn.TRANSPORT)
         except EngineError as e:
             raise ApiError("engine_unavailable", e.reason) from e
 
     def changed(space_id: str, kind: RecordKind, before: int, after: int) -> None:
-        compose.on_records_changed(daemon, engine, space_id, kind, before, after)
+        compose.on_records_changed(daemon, lambda: engine(space_id), space_id, kind, before, after)
 
     daemon.records.on_change = changed
 
@@ -58,7 +57,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     async def compose_now(request: Request) -> Response:
         space_id = request.path_params["id"]
         await run_in_threadpool(compose.kinds_of, daemon, space_id)  # refusals come before the engine
-        built = engine()
+        built = engine(space_id)
         return JSONResponse(await run_in_threadpool(compose.compose, daemon, built, space_id))
 
     async def pins(request: Request) -> Response:

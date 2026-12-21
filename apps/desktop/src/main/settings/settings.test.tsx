@@ -9,6 +9,7 @@ import { parseHash, toHash } from "../route";
 import { resetMain, useMain } from "../store";
 import type { DevicesView } from "../../lib/fleet";
 import { resetDevicesForTests } from "./devices/store";
+import { option } from "./fixtures";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
@@ -19,7 +20,8 @@ vi.mock("../../lib/daemon", async (importOriginal) => ({
   subscribe: vi.fn(),
 }));
 
-const muse: EngineStatus = { engine: "muse", model: "muse-spark", key: "file", simulated: false };
+// A saved key is sealed by the operating system (ADR 0033).
+const muse: EngineStatus = { engine: "muse", model: "muse-spark", key: "sealed", simulated: false };
 const emptyLedger: LedgerPage = { rows: [], totals: { calls: 0, cost_usd: 0, cost_estimated: true } };
 
 const settings = (over: Partial<SettingsView> = {}): SettingsView => ({
@@ -28,11 +30,13 @@ const settings = (over: Partial<SettingsView> = {}): SettingsView => ({
   memory: {},
   engine: "muse",
   source: "default",
+  local_only: false,
+  keys: { meta: "sealed", anthropic: "absent" },
   engines: [
-    { id: "muse", readiness: "ready" },
-    { id: "muse_code", readiness: "not_installed", reason: "Muse Code is not installed: put `muse` on PATH" },
-    { id: "claude_code", readiness: "ready" },
-    { id: "scripted", readiness: "simulated" },
+    option("muse", "ready"),
+    option("muse_code", "not_installed", "Muse Code is not installed: put `muse` on PATH"),
+    option("claude_code", "ready"),
+    option("scripted", "simulated"),
   ],
   data_dir: "athena-data",
   ...over,
@@ -161,6 +165,12 @@ describe("the engine", () => {
     expect(muse.textContent).toContain("Muse Code is not installed");
     expect(screen.getByRole("radio", { name: /^Muse Meta/ }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByText(/nothing restarts/)).toBeTruthy();
+  });
+
+  it("says where the key rests, and offers to remove a sealed one", async () => {
+    await open("#settings/engine");
+    expect(screen.getByText(/sealed by the operating system/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remove the key" })).toBeTruthy();
   });
 
   it("writes a choice and shows the stored answer", async () => {

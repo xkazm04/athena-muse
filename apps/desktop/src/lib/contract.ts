@@ -64,8 +64,11 @@ export type ErrorWord =
   | "unauthorized"
   | "engine_unavailable"
   | "space_closed";
-export type EngineId = "muse" | "muse_code" | "claude_code" | "scripted";
-export type KeySource = "env" | "file" | "absent";
+export type EngineId = "muse" | "muse_code" | "claude_code" | "claude_api" | "local" | "scripted";
+/** Where the model key rests (ADR 0033): `sealed` is DPAPI or the OS keystore; `file` is not encrypted. */
+export type KeySource = "env" | "sealed" | "file" | "memory" | "absent";
+/** Whose key (ADR 0033 as amended): Meta's for Muse, Anthropic's for the Claude API. */
+export type KeyProvider = "meta" | "anthropic";
 export type MemoryKind = "episode" | "fact";
 /** A project's life (projects.md): grow, close. */
 export type SpacePhase = "active" | "delivered" | "closed";
@@ -176,7 +179,6 @@ export type TypeScale = "standard" | "large";
 export type MotionChoice = "system" | "calm";
 /** Who decided the engine turns run on. */
 export type EngineSource = "env" | "setting" | "default";
-export type EngineReadiness = "ready" | "no_key" | "not_installed" | "simulated";
 // Athena's own manner (ADR 0040): how she speaks to the person, never a twin's voice.
 export type MannerLength = "brief" | "balanced" | "detailed";
 export type MannerWarmth = "plain" | "friendly" | "warm";
@@ -184,6 +186,13 @@ export type MannerWarmth = "plain" | "friendly" | "warm";
 export type MannerChallenge = "rarely" | "sometimes" | "often";
 /** About the work; never an emotional check-in. */
 export type MannerCheckins = "off" | "sometimes" | "often";
+/** `refused`: a rule says no here (local-only, or an address off its manifest), with the reason (ADR 0034). */
+export type EngineReadiness = "ready" | "no_key" | "not_installed" | "refused" | "simulated";
+/** An engine's manifest (ADR 0034): where the words go, who pays, how it signs in, what its adapter does. */
+export type EngineDestination = "device" | "cloud";
+export type EngineBilling = "own_key" | "plan" | "none";
+export type EngineAuth = "api_key" | "cli_sign_in" | "none";
+export type EngineCapability = "tools" | "streaming" | "usage" | "cancellation" | "structured_output";
 
 export const CATALOG: Record<ActionName, ActionClass> = {
   recall: "auto",
@@ -673,6 +682,8 @@ export interface EngineStatus {
   model: string;
   key: KeySource;
   simulated: boolean;
+  /** Plain words: why this engine cannot run here, so the next turn stops instead (ADR 0032). */
+  blocked?: string;
 }
 
 export interface Probe {
@@ -707,6 +718,11 @@ export interface SpaceSummary {
   core_recall?: boolean;
   /** Delivered or closed; omitted while active. */
   phase?: SpacePhase;
+  /** Its own engine, over the Settings choice, on every surface of the project (ADR 0032 as amended);
+   * omitted when it follows Settings. */
+  engine?: EngineId;
+  /** Its own model for that engine; omitted for the engine's default. */
+  model?: string;
 }
 
 /** POST /spaces/{id}/phase: active -> delivered -> active (grow) or closed; closed is final. */
@@ -805,6 +821,16 @@ export interface EngineOption {
   readiness: EngineReadiness;
   /** Plain words: why it cannot be chosen, and the fix. */
   reason?: string;
+  /** Who receives the words ("Meta", "Anthropic, through Claude Code"). Its manifest, as declared (ADR 0034). */
+  provider: string;
+  version: number;
+  destination: EngineDestination;
+  billing: EngineBilling;
+  auth: EngineAuth;
+  /** What Athena's adapter does, in a fixed order. */
+  capabilities: EngineCapability[];
+  /** The only hosts Athena may call for it (beside this computer); empty for none. */
+  hosts: string[];
 }
 
 /**
@@ -847,6 +873,12 @@ export interface SettingsView {
   source: EngineSource;
   /** The stored choice; omitted when none was made. */
   choice?: EngineId;
+  /** Why `engine` cannot run here: the next turn stops on these words (ADR 0032). Omitted when it can. */
+  blocked?: string;
+  /** While on, no engine whose words leave this computer is built, on any surface (ADR 0034). */
+  local_only: boolean;
+  /** Where each provider's key rests (ADR 0033). */
+  keys: KeySources;
   engines: EngineOption[];
   /** Where this daemon keeps its files; omitted when nothing is on disk. */
   data_dir?: string;
@@ -896,6 +928,31 @@ export interface ExportBundle {
   manifest: ExportManifest;
   settings: ExportSettings;
   data: Record<string, Record<string, unknown>[]>;
+}
+
+/** POST /spaces/{id}/engine: the project's own engine, and model (the engine's default when
+ * omitted). DELETE /spaces/{id}/engine puts the project back on the Settings choice. */
+export interface SpaceEngineBody {
+  engine: EngineId;
+  model?: string;
+}
+
+/** Where each provider's key rests; never the key. */
+export interface KeySources {
+  meta: KeySource;
+  anthropic: KeySource;
+}
+
+/** POST /engine/key: a provider's key, sealed and never sent back (ADR 0033). DELETE takes the
+ * provider as `?provider=`. Both default to `meta`. */
+export interface EngineKeyBody {
+  key: string;
+  provider?: KeyProvider;
+}
+
+/** POST /settings/local-only: on keeps every turn on this computer (ADR 0034). */
+export interface LocalOnlyBody {
+  local_only: boolean;
 }
 
 export interface Card {
@@ -2056,6 +2113,8 @@ export const ROUTES = {
   settings: "/settings",
   settings_look: "/settings/look",
   settings_engine: "/settings/engine",
+  settings_local_only: "/settings/local-only",
+  space_engine: "/spaces/{id}/engine",
   conversation: "/conversation",
   run: "/run",
   cards: "/cards",

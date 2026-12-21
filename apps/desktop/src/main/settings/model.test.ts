@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Connection, SettingsView } from "../../lib/contract";
 import type { DevicesView } from "../../lib/fleet";
+import { option } from "./fixtures";
 import { ITEMS, accountsFact, dataFact, devicesFact, engineBlocked, engineFact, isItem, lookFact } from "./model";
 
 const view = (over: Partial<SettingsView> = {}): SettingsView => ({
@@ -9,11 +10,13 @@ const view = (over: Partial<SettingsView> = {}): SettingsView => ({
   memory: {},
   engine: "scripted",
   source: "default",
+  local_only: false,
+  keys: { meta: "absent", anthropic: "absent" },
   engines: [
-    { id: "muse", readiness: "no_key", reason: "There is no Meta key: add one in Settings or set META_API_KEY" },
-    { id: "muse_code", readiness: "not_installed", reason: "Muse Code is not installed: put `muse` on PATH" },
-    { id: "claude_code", readiness: "ready" },
-    { id: "scripted", readiness: "simulated" },
+    option("muse", "no_key", "There is no Meta key: add one in Settings or set META_API_KEY"),
+    option("muse_code", "not_installed", "Muse Code is not installed: put `muse` on PATH"),
+    option("claude_code", "ready"),
+    option("scripted", "simulated"),
   ],
   ...over,
 });
@@ -26,7 +29,11 @@ describe("the engine fact", () => {
   it("says simulated plainly, and names a Muse choice that has no key", () => {
     expect(engineFact(view()).standing).toBe("todo");
     expect(engineFact(view()).line).toMatch(/simulated until you add a Meta key/);
-    expect(engineFact(view({ choice: "muse" }))).toMatchObject({ standing: "missing" });
+    // A Muse choice with no key stays the engine (ADR 0032), and needs you.
+    expect(engineFact(view({ engine: "muse", source: "setting", choice: "muse" }))).toMatchObject({
+      standing: "missing",
+      line: "Muse is chosen. There is no Meta key: add one in Settings or set META_API_KEY.",
+    });
     expect(engineFact(view({ source: "setting", choice: "scripted" })).line).toMatch(/Simulated is chosen/);
   });
 
@@ -46,16 +53,26 @@ describe("the engine fact", () => {
     expect(engineBlocked(pinned, "scripted")).toBeUndefined();
   });
 
-  it("says when the chosen engine cannot run and which one runs instead", () => {
-    const fell = view({ engine: "claude_code", source: "default", choice: "muse" });
-    expect(engineFact(fell).standing).toBe("missing");
-    expect(engineFact(fell).line).toMatch(/^Muse is chosen but cannot run here\..*Claude Code runs her turns until it can\.$/);
+  it("says why the chosen engine cannot run in the daemon's words, and names no stand-in (ADR 0032)", () => {
+    const reason =
+      "Muse is chosen in Settings but cannot run here: there is no Meta key. Add the key in Settings, or choose another engine in Settings; Athena does not switch engines on her own";
+    const stopped = view({ engine: "muse", source: "setting", choice: "muse", blocked: reason });
+    expect(engineFact(stopped)).toMatchObject({ standing: "missing", line: `${reason}.` });
+    const pinned = view({ engine: "muse_code", source: "env", blocked: "Muse Code is not installed: put `muse` on PATH" });
+    expect(engineFact(pinned).line).toBe("ATHENA_ENGINE sets Muse Code. Muse Code is not installed: put `muse` on PATH.");
   });
 
   it("blocks an engine with its own reason, and leaves the simulated one open", () => {
     expect(engineBlocked(view(), "muse")).toMatch(/no Meta key/);
     expect(engineBlocked(view(), "scripted")).toBeUndefined();
     expect(engineBlocked(view(), "claude_code")).toBeUndefined();
+  });
+
+  it("blocks an engine a rule refuses, with the daemon's reason (local-only, ADR 0034)", () => {
+    const reason = "Local-only is on, and Claude Code sends your words off this computer";
+    const local = view({ local_only: true, engines: [option("claude_code", "refused", reason), option("local", "ready")] });
+    expect(engineBlocked(local, "claude_code")).toBe(reason);
+    expect(engineBlocked(local, "local")).toBeUndefined();
   });
 });
 

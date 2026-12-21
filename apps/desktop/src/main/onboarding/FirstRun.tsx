@@ -4,7 +4,7 @@ import { openExternal, toggleAthena } from "../../lib/windows";
 import { useMain } from "../store";
 import { Mark, Rail } from "../shell/Depth";
 import { DESCRIBE_A_NEED } from "../stage/door";
-import { ProbeLine, sealFor, useProbe } from "./probe";
+import { ProbeLine, keptHere, sealFor, useProbe } from "./probe";
 
 export const SKIP_KEY = "athena.firstRun.skipped";
 export const META_DEV_URL = "https://dev.meta.ai";
@@ -131,7 +131,7 @@ function Connect({ onConnected, onSkip }: { onConnected: () => void; onSkip: () 
   const checking = state.phase === "checking";
   const failed = state.phase === "invalid" || state.phase === "network" || state.phase === "failed";
   // A failed probe after a save leaves the key kept; "Try again" re-asks Muse without re-saving.
-  const saved = useMain((s) => s.engine?.key === "file");
+  const saved = useMain((s) => keptHere(s.engine?.key));
 
   const submit = async () => {
     const trimmed = key.trim();

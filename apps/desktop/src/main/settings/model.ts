@@ -65,6 +65,8 @@ export const ENGINE_LABEL: Record<EngineId, string> = {
   muse: "Muse",
   muse_code: "Muse Code",
   claude_code: "Claude Code",
+  claude_api: "Claude API",
+  local: "Local model",
   scripted: "Simulated",
 };
 
@@ -72,6 +74,8 @@ export const ENGINE_HINT: Record<EngineId, string> = {
   muse: "Meta's API, on your key. Every call is metered in the ledger.",
   muse_code: "Muse Code on your own plan, through the `muse` program.",
   claude_code: "Claude Code on your own plan, through the `claude` program.",
+  claude_api: "Anthropic's API, on your Anthropic key. Every call is metered in the ledger.",
+  local: "A model on this computer (Ollama by default). Nothing leaves this computer, and nothing is billed.",
   scripted: "No model at all: replies are simulated and labelled as such.",
 };
 
@@ -104,7 +108,9 @@ export function optionOf(view: SettingsView, id: EngineId): EngineOption | undef
 /** Why an engine cannot be picked here, shown on the control; `undefined` when it can. */
 export function engineBlocked(view: SettingsView, id: EngineId): string | undefined {
   const option = optionOf(view, id);
-  if (option && (option.readiness === "no_key" || option.readiness === "not_installed")) return option.reason;
+  if (option && (option.readiness === "no_key" || option.readiness === "not_installed" || option.readiness === "refused")) {
+    return option.reason;
+  }
   return undefined;
 }
 
@@ -117,17 +123,14 @@ export function engineFact(view: SettingsView | null): Fact {
   const label = ENGINE_LABEL[view.engine];
   const option = optionOf(view, view.engine);
   const blocked = option && option.readiness !== "ready" && option.readiness !== "simulated";
-  if (view.choice && view.choice !== view.engine) {
-    const chosen = optionOf(view, view.choice);
-    return fact(
-      "missing",
-      `${ENGINE_LABEL[view.choice]} is chosen but cannot run here. ${said(chosen?.reason)} ${label} runs her turns until it can.`,
-    );
+  // ADR 0032: an engine that cannot run stops her turns with the daemon's reason; none stands in.
+  if (view.blocked) {
+    return fact("missing", view.source === "env" ? `ATHENA_ENGINE sets ${label}. ${said(view.blocked)}` : said(view.blocked));
   }
   if (view.engine === "scripted") {
     return view.source === "setting"
       ? fact("todo", "Simulated is chosen: no model runs, and every reply says so.")
-      : fact("todo", "No engine yet: replies are simulated until you add a Meta key or install Claude Code or Muse Code.");
+      : fact("todo", "No engine yet: replies are simulated until you add a Meta key or choose an engine here.");
   }
   if (blocked) {
     const who = view.source === "env" ? `ATHENA_ENGINE sets ${label}.` : `${label} is chosen.`;
