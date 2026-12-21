@@ -1,6 +1,6 @@
-"""OpenAI's engines, planned (ADR 0083): Settings offers them with the reason and nothing chooses, pins or
-builds one; an OpenAI key is kept like the others; a plan engine says its sign-in is not read yet; and
-the ledger totals calendar months when asked."""
+"""OpenAI's engines (ADR 0083): Codex is planned, so Settings offers it with the reason and nothing
+chooses, pins or builds it; OpenAI's API is built (ADR 0095); an OpenAI key is kept like the others; a
+plan engine says its sign-in is not read yet; and the ledger totals calendar months when asked."""
 
 from __future__ import annotations
 
@@ -27,23 +27,24 @@ def options(client: TestClient) -> dict[str, dict[str, Any]]:
     return {o["id"]: o for o in client.get("/settings").json()["engines"]}
 
 
-def test_settings_offers_both_as_planned_with_the_reason(client: TestClient) -> None:
+def test_settings_offers_codex_as_planned_with_the_reason(client: TestClient) -> None:
     offered = options(client)
-    for engine in ("openai_api", "codex"):
-        assert offered[engine]["readiness"] == "planned"
-        assert offered[engine]["reason"] == PLANNED[engine]
-        assert offered[engine]["reason"].startswith("Not built yet: the engines track builds")
+    assert list(PLANNED) == ["codex"]  # OpenAI's API is built (ADR 0095)
+    assert offered["codex"]["readiness"] == "planned"
+    assert offered["codex"]["reason"] == PLANNED["codex"]
+    assert offered["codex"]["reason"].startswith("Not built yet: the engines track builds")
     assert (offered["openai_api"]["billing"], offered["openai_api"]["hosts"]) == (
         "own_key",
         ["api.openai.com"],
     )
+    assert offered["openai_api"]["readiness"] == "no_key"
     assert (offered["codex"]["billing"], offered["codex"]["auth"]) == ("plan", "cli_sign_in")
-    assert offered["openai_api"]["capabilities"] == offered["codex"]["capabilities"] == []  # no adapter yet
+    assert offered["codex"]["capabilities"] == []  # no adapter yet
 
 
 def test_planned_comes_before_every_other_rule(client: TestClient) -> None:
     client.post("/settings/local-only", json={"local_only": True})
-    assert options(client)["openai_api"]["readiness"] == "planned"
+    assert options(client)["codex"]["readiness"] == "planned"
 
 
 def test_a_plan_engine_says_its_sign_in_is_not_read_yet(client: TestClient) -> None:
@@ -54,7 +55,7 @@ def test_a_plan_engine_says_its_sign_in_is_not_read_yet(client: TestClient) -> N
         assert "sign_in" not in offered[engine]
 
 
-@pytest.mark.parametrize("engine", ["openai_api", "codex"])
+@pytest.mark.parametrize("engine", ["codex"])
 def test_a_planned_engine_cannot_be_chosen_for_settings_or_a_project(client: TestClient, engine: str) -> None:
     r = client.post("/settings/engine", json={"engine": engine})
     assert r.status_code == 503 and r.json() == {"error": "engine_unavailable", "reason": PLANNED[engine]}
@@ -64,7 +65,7 @@ def test_a_planned_engine_cannot_be_chosen_for_settings_or_a_project(client: Tes
     assert "choice" not in client.get("/settings").json()
 
 
-@pytest.mark.parametrize("engine", ["openai_api", "codex"])
+@pytest.mark.parametrize("engine", ["codex"])
 def test_pinned_by_the_environment_it_stops_the_turn_with_the_reason(
     monkeypatch: pytest.MonkeyPatch, engine: str
 ) -> None:
@@ -82,7 +83,8 @@ def test_an_openai_key_is_kept_like_any_other_and_never_shown(client: TestClient
     assert client.post("/engine/key", json={"key": secret, "provider": "openai"}).status_code == 200
     view = client.get("/settings")
     assert view.json()["keys"]["openai"] == "memory" and secret not in view.text
-    assert options(client)["openai_api"]["readiness"] == "planned"  # a key does not build the engine
+    assert options(client)["openai_api"]["readiness"] == "ready"  # ready to choose, never chosen for you
+    assert "choice" not in client.get("/settings").json()
     assert client.delete("/engine/key?provider=openai").status_code == 200
     assert client.get("/settings").json()["keys"]["openai"] == "absent"
 

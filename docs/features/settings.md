@@ -36,10 +36,14 @@ and the stored choice is shown again.
   dials read from the manner, and talking and hearing at their defaults (text only, the keyboard)
   until the Lumen port's setup and voice tracks store them; `POST /settings/tone` answers 501 until
   then.
-- **OpenAI, planned ([ADR 0083](../adr/0083-openai-engines-are-planned-and-one-cap-covers-every-project.md)).**
-  The engine list names OpenAI API (`openai_api`) and Codex (`codex`) with readiness `planned` and
-  the reason; neither can be chosen, and `ATHENA_ENGINE` naming one stops the turn on that reason.
-  An OpenAI key is kept like the others (`provider: "openai"`, `OPENAI_API_KEY`). Engines that sign
+- **OpenAI ([ADR 0083](../adr/0083-openai-engines-are-planned-and-one-cap-covers-every-project.md),
+  [ADR 0095](../adr/0095-openai-on-the-persons-key-and-an-engine-tried-before-it-is-chosen.md)).**
+  OpenAI API (`openai_api`) is OpenAI's Chat Completions on the person's key
+  (`src/athena/engine/openai_api.py`): ready with an OpenAI key, `no_key` without, refused under
+  local-only, chosen only by the person, `gpt-6.2-sol` unless a model is named; `OPENAI_BASE_URL` may
+  name only `api.openai.com` or this computer. Codex (`codex`) is listed with readiness `planned` and
+  the reason; it cannot be chosen, and `ATHENA_ENGINE` naming it stops the turn on that reason. An
+  OpenAI key is kept like the others (`provider: "openai"`, `OPENAI_API_KEY`). Engines that sign
   in through their program carry `sign_in: "unknown"` until it is read. `GET /ledger?months=N`
   adds each calendar month's totals. `GET /export` answers the person's data as
   one bundle with no secret in it ([Leave with your data](export.md)).

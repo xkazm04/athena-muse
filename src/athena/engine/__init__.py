@@ -1,5 +1,5 @@
-"""The engine seam: Muse or Claude over their APIs on the person's key, Muse Code or Claude Code on the
-plan, a model on this computer, or a scripted stand-in."""
+"""The engine seam: Muse, Claude or OpenAI over their APIs on the person's key, Muse Code or Claude Code
+on the plan, a model on this computer, or a scripted stand-in."""
 
 from __future__ import annotations
 
@@ -34,6 +34,9 @@ DEFAULT_LOCAL_MODEL = "llama3.2"
 #: Anthropic's Messages API; `ANTHROPIC_BASE_URL` may only point at another of the manifest's hosts.
 DEFAULT_ANTHROPIC_URL = "https://api.anthropic.com"
 DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-5"
+#: OpenAI's Chat Completions (ADR 0095); `OPENAI_BASE_URL` may only point at another of the manifest's hosts.
+DEFAULT_OPENAI_URL = "https://api.openai.com/v1"
+DEFAULT_OPENAI_MODEL = "gpt-6.2-sol"
 
 
 @dataclass(frozen=True)
@@ -104,9 +107,8 @@ ENGINES: tuple[EngineId, ...] = (
 )
 #: Engines this version names but has no adapter for (ADR 0083): Settings offers them with the reason,
 #: and nothing chooses, pins or builds one; the reason is the turn's stop when `ATHENA_ENGINE` names
-#: one. The engines track takes a line out when it builds the engine.
+#: one. The engines track takes a line out when it builds the engine (OpenAI's API: ADR 0095).
 PLANNED: dict[EngineId, str] = {
-    "openai_api": "Not built yet: the engines track builds OpenAI's API on your OpenAI key",
     "codex": "Not built yet: the engines track builds Codex on your OpenAI plan",
 }
 PROGRAMS: dict[EngineId, str] = {"muse_code": "muse", "claude_code": "claude", "codex": "codex"}
@@ -149,9 +151,8 @@ DEFAULT_MODELS: dict[EngineId, str] = {
     "muse_code": DEFAULT_MODEL,
     "claude_code": "sonnet",
     "claude_api": DEFAULT_CLAUDE_MODEL,
-    # ADR 0083: the provider's own default until the engines track lists the models
-    "openai_api": "default",
-    "codex": "default",
+    "openai_api": DEFAULT_OPENAI_MODEL,  # ADR 0095
+    "codex": "default",  # ADR 0083: planned
     "local": DEFAULT_LOCAL_MODEL,
     "scripted": "scripted",
 }
@@ -215,9 +216,9 @@ def decide(keys: KeyStore, stored: str = "") -> tuple[EngineId, EngineSource]:
 
 
 def runnable(engine_id: EngineId, keys: KeyStore) -> bool:
-    """Whether an engine can run here, read without calling it: its provider's key for Muse and the
-    Claude API, a program on PATH for a CLI wrapper. Signed in or not, the key accepted or not, or a
-    local server running or not, is the probe's to say."""
+    """Whether an engine can run here, read without calling it: its provider's key for Muse, the
+    Claude API and OpenAI's API, a program on PATH for a CLI wrapper. Signed in or not, the key
+    accepted or not, or a local server running or not, is the probe's to say."""
     from athena.engine.cli import which
 
     if engine_id in KEYED:
@@ -274,6 +275,8 @@ def _base_url(engine_id: EngineId) -> tuple[str, str] | None:
     if engine_id == "claude_api":
         url = os.environ.get("ANTHROPIC_BASE_URL", "").strip() or DEFAULT_ANTHROPIC_URL
         return url, "ANTHROPIC_BASE_URL"
+    if engine_id == "openai_api":
+        return os.environ.get("OPENAI_BASE_URL", "").strip() or DEFAULT_OPENAI_URL, "OPENAI_BASE_URL"
     if engine_id == "local":
         return local_url(), "ATHENA_LOCAL_URL"
     return None
@@ -433,11 +436,6 @@ def build_engine(
     environment's (ADR 0032 as amended); `local_only` refuses any engine whose manifest sends the
     words off this computer (ADR 0034); `runner` replaces the CLI subprocess call (tests). The
     daemon's surfaces build through `for_daemon`, which reads all of them from its rows."""
-    from athena.engine.claude_api import ClaudeApiEngine
-    from athena.engine.claude_code import ClaudeCodeEngine
-    from athena.engine.cli import which
-    from athena.engine.meta import LocalEngine, MuseEngine
-    from athena.engine.muse_code import MuseCodeEngine
     from athena.engine.scripted import ScriptedEngine
 
     unknown = unknown_choice(stored, project=project)
@@ -451,28 +449,51 @@ def build_engine(
     )
     if why is not None:  # it stops the turn; no other engine takes it (ADR 0032, ADR 0034)
         raise EngineError(why)
+    return _construct(engine_id, keys, model, transport=transport, runner=runner)
+
+
+def _construct(
+    engine_id: EngineId,
+    keys: KeyStore,
+    model: str,
+    *,
+    key: str | None = None,
+    transport: httpx.BaseTransport | None = None,
+    runner: Runner | None = None,
+) -> Engine:
+    """The engine itself, once every rule that may refuse it has passed: its model (the engine's
+    default when none), its address, and for a keyed engine `key`, else its provider's stored key."""
+    from athena.engine.claude_api import ClaudeApiEngine
+    from athena.engine.claude_code import ClaudeCodeEngine
+    from athena.engine.cli import which
+    from athena.engine.meta import LocalEngine, MuseEngine
+    from athena.engine.muse_code import MuseCodeEngine
+    from athena.engine.openai_api import OpenAiEngine
+
     model = model.strip() or engine_model(engine_id)
     if engine_id in ("muse", "muse_code") and "contributor" in model.lower():
         raise EngineError("That model trains on your content, so Athena will not use it")
     address = _base_url(engine_id)
-    if engine_id == "local" and address is not None:  # held to this computer by `_reason` above
+    if engine_id == "local" and address is not None:  # held to this computer by the rules before
         return LocalEngine(None, model=model, base_url=address[0], transport=transport)
-    if engine_id == "muse" and address is not None:  # on its manifest's hosts, checked above
-        key = keys.get()
+    if engine_id in KEYED and address is not None:  # on its manifest's hosts, checked before
+        key = key or keys.get(KEYED[engine_id])
         if key is None:
-            raise EngineError(NO_KEY)
-        return MuseEngine(key, model=model, base_url=address[0], transport=transport)
-    if engine_id == "claude_api" and address is not None:  # on its manifest's hosts, checked above
-        key = keys.get("anthropic")
-        if key is None:
-            raise EngineError(NO_KEYS["claude_api"])
-        return ClaudeApiEngine(key, model=model, base_url=address[0], transport=transport)
+            raise EngineError(NO_KEYS[engine_id])
+        if engine_id == "muse":
+            return MuseEngine(key, model=model, base_url=address[0], transport=transport)
+        if engine_id == "claude_api":
+            return ClaudeApiEngine(key, model=model, base_url=address[0], transport=transport)
+        return OpenAiEngine(key, model=model, base_url=address[0], transport=transport)
     program = which(PROGRAMS[engine_id])
     if program is None:  # gone between the check and here
         raise EngineError(NOT_INSTALLED[engine_id])
     if engine_id == "muse_code":
         return MuseCodeEngine(program, model=model, runner=runner)
-    return ClaudeCodeEngine(program, model=model, runner=runner)
+    if engine_id == "claude_code":
+        return ClaudeCodeEngine(program, model=model, runner=runner)
+    # A program with no adapter here (a planned engine) is never run as another engine's (ADR 0059).
+    raise EngineError(PLANNED.get(engine_id) or f"{LABELS[engine_id]} has no adapter in this version")
 
 
 def status(keys: KeyStore, stored: str = "", *, local_only: bool = False) -> EngineStatus:
