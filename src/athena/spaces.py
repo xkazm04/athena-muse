@@ -28,6 +28,7 @@ from athena.contracts import (
 )
 from athena.drafts.store import remove_folder
 from athena.errors import ApiError
+from athena.memory import keep_gone
 from athena.settings import ACTIVE_SPACE_KEY
 from athena.store import (
     AGENT_TABLES,
@@ -346,6 +347,7 @@ class Spaces:
                     "SELECT app_id FROM apps WHERE space_id = ? AND token_sealed IS NOT NULL", (space_id,)
                 )
             ]
+            keep_gone(db, space_id, now_iso())  # ADR 0058: its facts' ids, no words, no project
             kept = ("memory", "memory_trash", "turns", "cards", "page_reads", "drafts", "files", "sites")
             erased = (*RECORD_TABLES, *TWIN_TABLES, *APP_TABLES, *AGENT_TABLES, *AUDIT_TABLES, *REPLAY_TABLES)
             for table in (*kept, *erased):
