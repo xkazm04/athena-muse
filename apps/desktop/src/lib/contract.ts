@@ -1318,6 +1318,8 @@ export interface EngineOption {
   hosts: string[];
   /** An engine that signs in through its program (ADR 0083). */
   sign_in?: PlanSignIn;
+  /** ADR 0095: plain words, why `sign_in` is not `signed_in` and the fix; omitted when it is. */
+  sign_in_reason?: string;
 }
 export interface EngineModel {
   id: string;

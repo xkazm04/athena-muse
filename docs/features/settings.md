@@ -44,7 +44,10 @@ and the stored choice is shown again.
   name only `api.openai.com` or this computer. Codex (`codex`) is listed with readiness `planned` and
   the reason; it cannot be chosen, and `ATHENA_ENGINE` naming it stops the turn on that reason. An
   OpenAI key is kept like the others (`provider: "openai"`, `OPENAI_API_KEY`). Engines that sign
-  in through their program carry `sign_in: "unknown"` until it is read. `GET /ledger?months=N`
+  in through their program carry `sign_in` (`signed_in`, `signed_out`, `unknown`) and, when it is not
+  `signed_in`, `sign_in_reason` with the fix: Claude Code is asked `claude auth status --json` on this
+  computer (no network, no token read; kept 15 s), Codex's `codex login status` is read the same way
+  once it is built, and Muse Code reads `unknown` (`src/athena/engine/sign_in.py`, ADR 0095). `GET /ledger?months=N`
   adds each calendar month's totals. `GET /export` answers the person's data as
   one bundle with no secret in it ([Leave with your data](export.md)).
 - **Athena's manner (ADR 0040).** `src/athena/manner.py` turns the four preferences into a "How to

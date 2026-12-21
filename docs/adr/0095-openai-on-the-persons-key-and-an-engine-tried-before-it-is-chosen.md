@@ -37,11 +37,28 @@ here.
      cache reads at their own rate and a cache write at the higher of the two write rates, all est.
      A model not in the table is unpriced, never guessed, and under a cap it is not called.
    - No CLI child inherits `OPENAI_API_KEY`.
+2. **A plan engine's sign-in is asked of its program, on this computer.** `EngineOption.sign_in` is
+   read, not guessed, and `sign_in_reason` says why it is not `signed_in` and what fixes it.
+   - Claude Code: `claude auth status --json` (measured on 2.1.354, 2026-12-21: 0.3 s with every proxy
+     pointed at a closed port, so it reads local state; signed out, `loggedIn: false` and exit 1).
+     `signed_in` only for `authMethod: claude.ai` on `apiProvider: firstParty`; signed in another way
+     (an API key from a settings helper, a cloud provider) reads `unknown`, because Athena runs Claude
+     Code without the settings that set it. The answer's account details are read past.
+   - Codex (ADR 0067): `codex login status`, matched on "using ChatGPT", "Not logged in" and "API key"
+     (an API-key sign-in reads `signed_out`: it is not the plan). The line, which can quote part of a
+     key, is never kept. The function is ready; while `codex` is planned here, its program is not run.
+   - Muse Code reads `unknown`: no command is known that says it without a run.
+   - The program runs with its engine's environment (no other provider's key; for Codex no `OPENAI_*`
+     or `CODEX_*` variable but its home and certificate), in an empty folder, for at most 15 s. An
+     answer is kept 15 s, so Settings, read often, does not run it each time; `GET /settings` reads it
+     off the event loop.
 
 ## Consequences
 
 - Settings lists seven built engines and Codex as planned. OpenAI's models beyond the eight `gpt-6`
   ones priced here run unpriced: their ledger rows carry no cost, and a project with a cap refuses them
   until the table names them.
+- Settings shows "signed in" only when the program says so. A person who signs in in a terminal sees it
+  within 15 s; the setup can ask again at once by trying the engine (decision 4).
 - Claude Opus 5.6 and Sonnet 5.6 join the price table at Anthropic's rates (cached 2026-12-10), so a
   person who picks them is metered.

@@ -98,7 +98,8 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
     """`announce` publishes the engine status the windows' lamps show (routes_turn owns it)."""
 
     async def settings(_: Request) -> Response:
-        return JSONResponse(view(daemon, keys))
+        # a plan engine's program is asked whether it is signed in (ADR 0095): off the event loop
+        return JSONResponse(await run_in_threadpool(view, daemon, keys))
 
     async def look(request: Request) -> Response:
         chosen = daemon.settings.set_look(await _body(request))

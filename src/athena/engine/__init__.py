@@ -369,14 +369,30 @@ def _readiness(engine_id: EngineId, keys: KeyStore, local_only: bool) -> tuple[E
     return "not_installed", NOT_INSTALLED[engine_id]
 
 
-#: A plan engine's sign-in as Settings shows it until the engines track reads it from the program.
-SIGN_IN_UNREAD: PlanSignIn = "unknown"
+def plan_sign_in(engine_id: EngineId) -> tuple[PlanSignIn, str | None]:
+    """Whether a plan engine's program is signed in, and why not in plain words (ADR 0095): asked of the
+    program on this computer (`sign_in.py`), never of the network. `unknown`, with the reason, for a
+    planned engine, a program not on PATH, or one that cannot say."""
+    from athena.engine import sign_in
+    from athena.engine.cli import which
+
+    if engine_id in PLANNED:
+        return "unknown", PLANNED[engine_id]
+    program = which(PROGRAMS[engine_id]) if engine_id in PROGRAMS else None
+    if program is None:
+        return (
+            "unknown",
+            f"{LABELS[engine_id]} is not installed here, so it cannot say whether it is signed in",
+        )
+    found = sign_in.status(engine_id, program)
+    return found.state, found.reason
 
 
 def options(keys: KeyStore, *, local_only: bool = False) -> list[EngineOption]:
     """Every engine as Settings offers it, read without calling one: a key on file, a program on PATH,
-    a rule that refuses it (local-only, an address off its manifest), and its manifest as declared
-    (ADR 0034). Whether the key works, the CLI is signed in or a local server runs is the probe's."""
+    a rule that refuses it (local-only, an address off its manifest), its manifest as declared (ADR
+    0034), and for a plan engine whether its program says it is signed in (ADR 0095). Whether the key
+    works, or a local server runs, is the probe's."""
     from athena.engine.manifest import CAPABILITIES, manifest
 
     found: list[EngineOption] = []
@@ -397,7 +413,10 @@ def options(keys: KeyStore, *, local_only: bool = False) -> list[EngineOption]:
         if reason is not None:
             option["reason"] = reason
         if m.auth == "cli_sign_in":  # whether its program is signed in is read by its program
-            option["sign_in"] = SIGN_IN_UNREAD
+            state, why = plan_sign_in(engine_id)
+            option["sign_in"] = state
+            if why is not None:
+                option["sign_in_reason"] = why
         found.append(option)
     return found
 

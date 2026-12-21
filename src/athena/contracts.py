@@ -826,6 +826,8 @@ class EngineOption(TypedDict):
     capabilities: list[EngineCapability]  # what Athena's adapter does, in a fixed order
     hosts: list[str]  # the only hosts Athena may call for it (beside this computer); [] for none
     sign_in: NotRequired[PlanSignIn]  # an engine that signs in through its program (ADR 0083)
+    #: ADR 0095: plain words, why `sign_in` is not `signed_in` and the fix; omitted when it is.
+    sign_in_reason: NotRequired[str]
 
 
 class EngineModel(TypedDict):

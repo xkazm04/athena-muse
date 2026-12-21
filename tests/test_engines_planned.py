@@ -47,10 +47,10 @@ def test_planned_comes_before_every_other_rule(client: TestClient) -> None:
     assert options(client)["codex"]["readiness"] == "planned"
 
 
-def test_a_plan_engine_says_its_sign_in_is_not_read_yet(client: TestClient) -> None:
+def test_a_plan_engine_not_installed_says_its_sign_in_cannot_be_read(client: TestClient) -> None:
     offered = options(client)
     for engine in ("muse_code", "claude_code", "codex"):
-        assert offered[engine]["sign_in"] == "unknown"
+        assert offered[engine]["sign_in"] == "unknown" and offered[engine]["sign_in_reason"]
     for engine in ("muse", "claude_api", "openai_api", "local", "scripted"):
         assert "sign_in" not in offered[engine]
 
