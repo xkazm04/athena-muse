@@ -119,7 +119,7 @@ describe("the overview", () => {
   it("shows the welcome again without changing a row", async () => {
     await open("#settings");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Show the welcome again" })));
-    expect(screen.getByRole("button", { name: "Connect Muse" })).toBeTruthy();
+    expect(window.location.hash).toBe("#setup/engine");
     expect(api.setLook).not.toHaveBeenCalled();
     expect(api.chooseEngine).not.toHaveBeenCalled();
   });

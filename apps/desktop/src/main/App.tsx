@@ -6,7 +6,7 @@ import { useAppEvents } from "../ui";
 import { AthenaBook } from "./athena/AthenaBook";
 import { ChoreScene } from "./chores/ChoreScene";
 import { Chores } from "./chores/Chores";
-import { FirstRun, readSkipped } from "./onboarding/FirstRun";
+import { needsSetup } from "./firstRun";
 import { Field } from "./projects/Field";
 import { Level } from "./projects/Level";
 import { CoreLevel, Memory } from "./projects/Memory";
@@ -19,16 +19,13 @@ import { DepthFrame, InBar } from "./shell/Depth";
 import { Surface } from "./shell/Surface";
 import { reasonOf, useMain } from "./store";
 
-type Boot = { phase: "waking" } | { phase: "down"; reason: string } | { phase: "up"; firstRun: boolean };
+type Boot = { phase: "waking" } | { phase: "down"; reason: string } | { phase: "up" };
 
 export function App() {
   const [boot, setBoot] = useState<Boot>({ phase: "waking" });
   const setEngine = useMain((s) => s.setEngine);
   const loadAll = useMain((s) => s.loadAll);
   const navigate = useMain((s) => s.navigate);
-  // Settings' "Show the welcome again": the first run is drawn over the shell; no row changes.
-  const welcome = useMain((s) => s.welcome);
-  const setWelcome = useMain((s) => s.setWelcome);
 
   const wake = useCallback(async () => {
     setBoot({ phase: "waking" });
@@ -36,12 +33,14 @@ export function App() {
       await getConnection();
       const engine = await api.engine();
       setEngine(engine);
-      setBoot({ phase: "up", firstRun: engine.key === "absent" && !readSkipped() });
+      // The first run is the Lumen setup (ADR 0090): it opens at its engine step.
+      if (needsSetup(engine)) navigate({ view: "setup", step: "engine" });
+      setBoot({ phase: "up" });
       void loadAll();
     } catch (e) {
       setBoot({ phase: "down", reason: reasonOf(e, UNREACHABLE) });
     }
-  }, [setEngine, loadAll]);
+  }, [setEngine, loadAll, navigate]);
 
   useEffect(() => {
     void wake();
@@ -68,17 +67,6 @@ export function App() {
           Try again
         </button>
       </Centered>
-    );
-  }
-  if (boot.firstRun || welcome) {
-    return (
-      <FirstRun
-        onDone={(toProjects) => {
-          setWelcome(false);
-          setBoot({ phase: "up", firstRun: false });
-          if (toProjects) navigate({ view: "projects" });
-        }}
-      />
     );
   }
   return <Shell />;
