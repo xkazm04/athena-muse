@@ -418,7 +418,8 @@ class Memory:
     def sweep(self) -> Swept:
         """Ends what the person's rules say has ended: deleted memories past their undo window (their
         ids are kept, no words, so a paired device cannot bring them back) and exchanges older than
-        the retention setting. Never a fact."""
+        the retention setting. Never a fact. When it ended any, the log is checkpointed and emptied
+        (ADR 0058): with secure delete on, the words are then in no byte of the database's files."""
         now = _stamp(self._now())
         days = self._settings.episode_days()
         with self._store.tx() as db:
@@ -433,6 +434,8 @@ class Memory:
                 episodes = db.execute(
                     "DELETE FROM memory WHERE kind = 'episode' AND created < ?", (cutoff,)
                 ).rowcount
+        if trash or episodes:
+            self._store.checkpoint()
         return Swept(trash=trash, episodes=episodes)
 
     def _cutoff(self) -> str | None:
@@ -597,6 +600,27 @@ class Memory:
 def memory_sha(text: str) -> str:
     """The digest two devices compare a memory by."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+#: How many ids `unheld` binds in one query.
+_HELD_BATCH = 500
+
+
+def unheld(store: Store, ids: Collection[str]) -> set[str]:
+    """Of `ids`, those this computer holds nowhere, neither kept nor in the trash (ADR 0058): what a
+    replication conflict kept aside for one of them is about a memory that has gone."""
+    wanted = sorted(set(ids))
+    held: set[str] = set()
+    for at in range(0, len(wanted), _HELD_BATCH):
+        part = wanted[at : at + _HELD_BATCH]
+        marks = ",".join("?" * len(part))
+        rows = store.query(
+            f"SELECT id FROM memory WHERE id IN ({marks}) "
+            f"UNION SELECT id FROM memory_trash WHERE id IN ({marks})",
+            (*part, *part),
+        )
+        held.update(r["id"] for r in rows)
+    return set(wanted) - held
 
 
 def keep_gone(db: sqlite3.Connection, space_id: str, at: str) -> int:

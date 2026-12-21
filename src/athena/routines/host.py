@@ -24,8 +24,13 @@ asked for: a span it could not run in is recorded with the runs each routine mis
 looks again for every signed twin send that went unconfirmed (found in Sent mail, its card ends
 approved and nothing is sent again), puts the twins' routines first on the next tick whether due or
 not (their missions read their conversations again and settle an unconfirmed send before anything
-else), publishes `woke`, and sends each routine that missed runs again as `routine`. Nothing is
-back-filled: an overdue routine still runs once.
+else), sweeps memory (`sweep`, ADR 0058: what ended while it slept goes now, not at the next hour),
+publishes `woke`, and sends each routine that missed runs again as `routine`. Nothing is back-filled:
+an overdue routine still runs once.
+
+Every tick also drops the replication conflicts kept for a memory this computer no longer holds
+(`forget_conflicts`, ADR 0058), whichever sweep or erase ended it: at start, on the hourly timer
+(`server.sweep_memory`), after a retention change or on waking.
 """
 
 from __future__ import annotations
@@ -43,6 +48,8 @@ from athena.clock import now_iso
 from athena.contracts import AsleepSpan, AsleepWhy, Routine, RoutineRun, SkipReason
 from athena.engine import EngineError
 from athena.errors import ApiError
+from athena.memory import Swept, unheld
+from athena.peer.replicate import conflicts_dir, drop_conflicts
 from athena.routines.context import CeilingReached, Partial, RunContext, Skip
 from athena.routines.store import TWIN_PREFIX, new_run
 from athena.wake import Mark, Wake, missed_by, record
@@ -71,6 +78,22 @@ def _note(*parts: str) -> str:
 
 def _parse(at: str) -> datetime:
     return datetime.fromisoformat(at.replace("Z", "+00:00"))
+
+
+def forget_conflicts(daemon: Daemon) -> int:
+    """Drops what replication kept aside for each memory this computer no longer holds (ADR 0058):
+    the peer's words go with the id. Answers how many files went."""
+    if daemon.data_dir is None:
+        return 0
+    return drop_conflicts(conflicts_dir(daemon.data_dir), lambda ids: unheld(daemon.store, ids))
+
+
+def sweep(daemon: Daemon) -> Swept:
+    """The memory sweep and what goes with it (ADR 0039, ADR 0058): deleted memories past their undo
+    window and exchanges past retention, the log emptied after, then the conflicts kept for them."""
+    swept = daemon.memory.sweep()
+    forget_conflicts(daemon)
+    return swept
 
 
 class Host:
@@ -143,9 +166,9 @@ class Host:
         return self.woke(*found, "slept") if found is not None else None
 
     def woke(self, since: datetime, until: datetime, why: AsleepWhy) -> AsleepSpan:
-        """Records the span and reconciles: unconfirmed signed sends are looked for in Sent mail, the
-        twins' routines (on, in open projects) run first on the next tick, the windows hear `woke`, and
-        each routine that missed runs is sent again with what it missed."""
+        """Records the span and reconciles: unconfirmed signed sends are looked for in Sent mail, memory
+        is swept, the twins' routines (on, in open projects) run first on the next tick, the windows
+        hear `woke`, and each routine that missed runs is sent again with what it missed."""
         from athena.twins import missions
 
         daemon = self._daemon
@@ -154,6 +177,10 @@ class Host:
             missions.recheck_all(daemon)
         except Exception as e:  # the routines still run first
             log.warning("unconfirmed sends were not looked for again (%s)", type(e).__name__)
+        try:
+            sweep(daemon)
+        except Exception as e:  # the hourly timer tries again
+            log.warning("memory was not swept on waking (%s)", type(e).__name__)
         first: list[str] = []
         for routine_id in daemon.routines.ids():
             if not routine_id.startswith(TWIN_PREFIX):
@@ -172,8 +199,12 @@ class Host:
     # --- a tick ---------------------------------------------------------------------------------------
 
     def tick(self) -> list[RoutineRun]:
-        """One pass: the defaults of every project with work, then every routine that is on and due.
-        Answers the runs it wrote."""
+        """One pass: the conflicts of memories gone, the defaults of every project with work, then every
+        routine that is on and due. Answers the runs it wrote."""
+        try:
+            forget_conflicts(self._daemon)
+        except Exception as e:  # the next tick tries again
+            log.warning("replication conflicts were not looked at (%s)", type(e).__name__)
         routines = self._daemon.routines
         for space_id in routines.spaces_with_work():
             if self._daemon.spaces.phase(space_id) == "closed":

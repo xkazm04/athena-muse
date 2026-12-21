@@ -28,7 +28,8 @@ from athena.contracts import (
 )
 from athena.drafts.store import remove_folder
 from athena.errors import ApiError
-from athena.memory import keep_gone
+from athena.memory import keep_gone, unheld
+from athena.peer.replicate import conflicts_dir, drop_conflicts
 from athena.settings import ACTIVE_SPACE_KEY
 from athena.store import (
     AGENT_TABLES,
@@ -329,7 +330,8 @@ class Spaces:
         records and the report (business Phase 1), every twin and its parts, its apps and their
         sealed tokens (ADR 0025), the agents it connected and their notes, the receipts of what was
         done in it (ADR 0041), the drafts the person judged (ADR 0053), the composer's draft (ADR 0050),
-        then the space."""
+        then the space. Its facts' ids are kept, no words (ADR 0058); once the rows are gone the log is
+        emptied and the replication conflicts kept for its memories go, so its words are in no file."""
         if space_id == "" or not self.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
         with self._busy.closing(space_id), self._store.tx() as db:
@@ -365,6 +367,9 @@ class Spaces:
         files = space_dir(self._data_dir, space_id)
         if files is not None and files.is_dir():
             shutil.rmtree(files)
+        self._store.checkpoint()  # ADR 0058: secure delete zeroed the rows; the log held them too
+        if self._data_dir is not None:
+            drop_conflicts(conflicts_dir(self._data_dir), lambda ids: unheld(self._store, ids))
         return {
             "id": space_id,
             "episodes": counts.get("episode", 0),

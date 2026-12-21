@@ -17,6 +17,17 @@ The council review of the overnight backend (21 Dec) found that what the person 
   and kept nothing, so the next pull found an id this computer had never seen and filed the paired
   device's copy back into core (`receive` answered `added`). The words of a project the person erased
   were back in core recall.
+- **Deleted words stayed on disk.** The sweep deleted the trash past its undo window, but SQLite
+  leaves deleted content in the page it was in and in pages it frees, FTS5 keeps an index entry until
+  a later merge, and the write-ahead log keeps every page it wrote until a checkpoint. A replication
+  conflict file holds the peer's copy with its words, and nothing removed it. Reproduced: a token
+  written, deleted, past the undo window and swept was still in `athena.db-wal` and in the conflict
+  file, and in `athena.db` once the daemon closed. With the core `secure_delete` on but FTS5's
+  option off, the token was still in `athena.db` (the index).
+- **Waking did not sweep.** The sweep ran at start, on an hourly timer while the app runs
+  (`server.sweep_memory`, ADR 0039) and after a retention change, but not on waking from sleep, so a
+  computer that slept through the undo window kept the words until the next hour. (The review's
+  claim that a daemon that stays up never sweeps was not reproduced: the hourly timer runs.)
 
 ## Decision
 
@@ -32,6 +43,20 @@ The council review of the overnight backend (21 Dec) found that what the person 
   can offer one back. An exchange never leaves the space it was said in, so no exchange id is kept.
 - **The move stays as it was.** Moving a core fact into a project writes no marker; the copies on
   paired devices stay in their core until the person deletes them there.
+- **A delete overwrites what it removes.** The store turns on `PRAGMA secure_delete` for its
+  connection, and FTS5's persistent `secure-delete` option on the memory index when SQLite is 3.42.0
+  or later (`FTS_SECURE_DELETE`): an index with the option set cannot be read by an older FTS5 once
+  a row was deleted, so an older SQLite keeps the index as it was.
+- **A sweep that ended anything empties the log.** `Memory.sweep` checkpoints the write-ahead log
+  with `TRUNCATE` after it removed a row (`Store.checkpoint`, never inside a transaction), and so does
+  erasing a project.
+- **A conflict goes with its id.** A conflict file is about a memory this computer holds. Once the
+  memory is held nowhere here (not kept, not in the trash), its files go: the peer's copy, a
+  withdrawal of other words, and a temporary file a crash left (`peer.replicate.drop_conflicts`).
+  Erasing a project drops them at once; the routine host drops them on every tick (30 s), whichever
+  sweep ended the memory: at start, on the hourly timer or after a retention change.
+- **Waking sweeps.** The routine host's waking (ADR 0051) runs the whole sweep (`routines.host.sweep`:
+  the memory sweep, then the conflicts), after it has looked for unconfirmed sends.
 
 ## Consequences
 
@@ -42,3 +67,16 @@ The council review of the overnight backend (21 Dec) found that what the person 
 - A row whose words were changed before ADR 0052 (no marker then) is marked by its current words
   when it is deleted. A paired device holding the older words sees other words under that id and
   keeps the conflict aside for the person (`differs`).
+- `tests/test_forget_bytes.py` scans every file under the data folder for a unique word after a
+  delete, the undo window and a sweep (direct, on the hourly timer then the next tick, and on
+  waking), after an exchange passes retention and after an erase: the word is in none of them.
+- Write cost of secure delete, measured on this computer (Windows on ARM64, SQLite 3.53.1, WAL, one
+  committed transaction per delete of a memory-shaped row with its index entry, 1000 deletes, median
+  of 5 runs): 1.57 ms per delete with both options, 1.45 ms without. The runs spread from 0.99 to
+  2.53 ms, so the difference is within their noise.
+- Words deleted before this change may still sit in free pages and old index segments until SQLite
+  reuses them; nothing rewrites the file to clear them (a `VACUUM` would).
+- An edit's old words leave the log at the next checkpoint (the next sweep that ends a row, an erase,
+  or SQLite's own at 1000 pages), not at once.
+- A database whose index has the FTS5 option set needs SQLite 3.42.0 or later once a row was deleted;
+  the runtime here bundles 3.53.1 (measured).

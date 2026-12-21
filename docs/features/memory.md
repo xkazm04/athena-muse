@@ -48,7 +48,10 @@ stored before this reads as it did.
 Saving a memory with the same words changes nothing: no `edited` stamp, no marker (ADR 0058).
 
 `{id}` is the space the memory is kept in (`core` for core). A deleted memory can be restored for a
-day (`MEMORY_UNDO_S`), then the sweep ends it; it runs at start, hourly, and when retention changes.
+day (`MEMORY_UNDO_S`), then the sweep ends it; it runs at start, hourly, when retention changes and on
+waking from sleep. What the sweep ends is in no byte of the data folder afterwards: a delete
+overwrites the words in the database and its full-text index, the log is emptied after a sweep that
+ended anything, and a replication conflict kept for that memory goes with it (ADR 0058).
 A signed `forget` card goes to the trash too.
 
 ### On a paired computer (ADR 0039, ADR 0052)
@@ -90,7 +93,11 @@ made core in one call: [projects.md](projects.md#the-review-at-delivery-what-it-
   `core_recall` is `false` when off and omitted while on.
 - Provenance is five nullable `memory` columns; the trash is `memory_trash` (the whole row and its
   old rowid), the ids swept for good are `memory_gone`. `Memory.sweep()` is called by
-  `Daemon.open`, by `server.sweep_memory` every `SWEEP_EVERY_S` and by `POST /settings/memory`.
+  `Daemon.open`, by `server.sweep_memory` every `SWEEP_EVERY_S`, by `POST /settings/memory` and, with
+  the conflicts it leaves (`routines.host.sweep`), by the routine host on waking. It checkpoints the
+  log (`Store.checkpoint`) when it ended a row. The store turns on `secure_delete`, and FTS5's
+  `secure-delete` from SQLite 3.42.0. Each routine tick drops the conflict files of a memory held
+  nowhere here (`peer.replicate.drop_conflicts`); an erase drops them at once.
   `Memory.receive` answers `local` for a row the person changed here; `peer/replicate.py` counts it
   as skipped.
 - Markers are `memory_marks` (`noted` is when this computer took it, the paging key; `restored` when
@@ -128,6 +135,13 @@ made core in one call: [projects.md](projects.md#the-review-at-delivery-what-it-
   into a project and erased, kept or in the project's trash, answers `local` when offered again
   (`added` before the fix); erasing keeps fact ids only, never an exchange's, the words or the project.
 
+- `tests/test_forget_bytes.py` (ADR 0058): a unique word deleted, past its undo window and swept is
+  in no file under the data folder (`athena.db`, its log, the conflicts), with the sweep called
+  directly, on the hourly timer then the next tick, and on waking; likewise an exchange past
+  retention and an erased project, at once; a conflict for a memory still held, or in the trash,
+  stays; the pragmas, an older SQLite, the checkpoint's refusals. Before the fix the word was in the
+  log and the conflict file after the sweep, and in `athena.db` once the daemon closed.
+
 - `tests/test_peer_forget.py` over two and three real peer listeners: a delete and a forget card
   withdraw the copy (markers carry no words; a fresh pull changes nothing); a correction withdraws
   the old words once; a computer that never had the row refuses a later copy; a marker travels on
@@ -146,3 +160,6 @@ made core in one call: [projects.md](projects.md#the-review-at-delivery-what-it-
   computer that already applied the marker (it is in that computer's trash for a day).
 - Moving a core fact into a project leaves the other computers' copies in their core.
 - Nothing writes `by: twin` or a `card_id` yet; the fields are ready for the first writer.
+- Words deleted before ADR 0058 may still sit in free pages or old index segments until SQLite reuses
+  them; nothing rewrites the file (a `VACUUM` would). An edit's old words leave the log at the next
+  checkpoint, not at once.

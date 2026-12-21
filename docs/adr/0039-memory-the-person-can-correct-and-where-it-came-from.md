@@ -1,7 +1,7 @@
 # 0039 - Memory the person can correct, and where each row came from
 
 Status: accepted; deletion markers across devices amended by [0052](0052-forget-reaches-paired-devices-by-deletion-markers.md) (a delete or a correction of a core row withdraws the copies on paired computers)
-Amended: 2026-12-21 by [0058](0058-forget-holds.md): an edit to the same words is a no-op and stamps no `edited`; erasing a project keeps its facts' ids in `memory_gone`, so a moved core fact erased with the project answers `local` when a paired device offers it
+Amended: 2026-12-21 by [0058](0058-forget-holds.md): an edit to the same words is a no-op and stamps no `edited`; erasing a project keeps its facts' ids in `memory_gone`, so a moved core fact erased with the project answers `local` when a paired device offers it; the sweep also runs on waking, and what it ends is overwritten in the database, its index and its log
 Date: 2026-12-21
 
 ## Context

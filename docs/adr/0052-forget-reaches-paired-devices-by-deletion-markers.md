@@ -1,7 +1,7 @@
 # 0052 - Forget reaches paired devices by deletion markers
 
 Status: accepted; amends [0039](0039-memory-the-person-can-correct-and-where-it-came-from.md) ("Deletion markers across devices are out of scope") and the memory replication of [0017](0017-devices-pair-over-a-private-overlay.md)
-Amended: 2026-12-21 by [0058](0058-forget-holds.md): a row is marked whenever no live marker is held for it, not only as it was written; an edit to the same words changes nothing
+Amended: 2026-12-21 by [0058](0058-forget-holds.md): a row is marked whenever no live marker is held for it, not only as it was written; an edit to the same words changes nothing; a conflict file goes once its memory is held nowhere here
 Date: 2026-12-21
 
 ## Context
