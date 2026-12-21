@@ -13,7 +13,6 @@ every call and it opens no browser, so a test must hand in a fake provider to co
 
 from __future__ import annotations
 
-import typing
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -40,7 +39,14 @@ from athena.contracts import (
 from athena.errors import ApiError
 from athena.receipts import Receipts
 
-KINDS: tuple[ConnectorKind, ...] = typing.get_args(ConnectorKind)
+#: The kinds this version connects. The others the contract names are planned (ADR 0084): connecting one
+#: answers 501 with the track that builds it, and the list of connections leaves them out.
+KINDS: tuple[ConnectorKind, ...] = ("gmail", "notion")
+PLANNED_KINDS: dict[ConnectorKind, str] = {
+    "slack": "Not built yet: the channels track builds Slack, on your own workspace's app",
+    "whatsapp": "Not built yet: the channels track builds WhatsApp, on your own WhatsApp Business account",
+    "outlook": "Not built yet: the channels track builds Outlook, beside Gmail, on your own Microsoft client",
+}
 SECRET_MAX = 512  # a pasted key, a client id or a client secret
 
 PHASES: dict[str, ConnectState] = {

@@ -12,7 +12,19 @@ reads this. One never teaches the other.
 
 from __future__ import annotations
 
-from athena.contracts import Manner, MannerChallenge, MannerCheckins, MannerLength, MannerWarmth
+from athena.contracts import (
+    TONE_DIAL_MAX,
+    TONE_DIAL_MIN,
+    HearingTone,
+    Manner,
+    MannerChallenge,
+    MannerCheckins,
+    MannerLength,
+    MannerWarmth,
+    TalkingTone,
+    Tone,
+    WritingTone,
+)
 
 DEFAULT_MANNER: Manner = {"length": "brief", "warmth": "plain", "challenge": "sometimes", "checkins": "off"}
 
@@ -55,3 +67,58 @@ def instructions(manner: Manner) -> str:
         NEVER,
     )
     return "## How to speak to this person\n" + "\n".join(f"- {line}" for line in lines)
+
+
+# --- the tone's writing dials over the manner (ADR 0082) ------------------------------------------------
+# Each of the manner's three steps reads as dial 1, 2 or 3 of 0 to 4; a dial reads back as the low step
+# from 0 to 1, the middle at 2 and the high step from 3 to 4. Brevity runs the other way to length
+# (brief is high brevity), and initiative reads from check-ins.
+
+WARMTH_STEPS: tuple[MannerWarmth, MannerWarmth, MannerWarmth] = ("plain", "friendly", "warm")
+BREVITY_STEPS: tuple[MannerLength, MannerLength, MannerLength] = ("detailed", "balanced", "brief")
+CHALLENGE_STEPS: tuple[MannerChallenge, MannerChallenge, MannerChallenge] = ("rarely", "sometimes", "often")
+INITIATIVE_STEPS: tuple[MannerCheckins, MannerCheckins, MannerCheckins] = ("off", "sometimes", "often")
+
+#: Until the voice and setup tracks store them: text only, and the keyboard hears the person.
+DEFAULT_TALKING: TalkingTone = {"mode": "text", "speed": 1.0, "detail": "short", "delivery": "friendly"}
+DEFAULT_HEARING: HearingTone = {"mode": "type", "hold_key": "ControlRight"}
+
+
+def _dial[W: str](steps: tuple[W, W, W], value: W) -> int:
+    return steps.index(value) + 1
+
+
+def _step[W: str](steps: tuple[W, W, W], dial: int) -> W:
+    if not TONE_DIAL_MIN <= dial <= TONE_DIAL_MAX:
+        raise ValueError(f"a dial runs from {TONE_DIAL_MIN} to {TONE_DIAL_MAX}")
+    return steps[0] if dial <= 1 else steps[1] if dial == 2 else steps[2]
+
+
+def writing_of(manner: Manner) -> WritingTone:
+    """The four writing dials as the stored manner reads."""
+    return {
+        "warmth": _dial(WARMTH_STEPS, manner["warmth"]),
+        "brevity": _dial(BREVITY_STEPS, manner["length"]),
+        "challenge": _dial(CHALLENGE_STEPS, manner["challenge"]),
+        "initiative": _dial(INITIATIVE_STEPS, manner["checkins"]),
+    }
+
+
+def manner_of(writing: WritingTone) -> Manner:
+    """The manner her instructions read for four dials: what storing the dials writes beside them."""
+    return {
+        "length": _step(BREVITY_STEPS, writing["brevity"]),
+        "warmth": _step(WARMTH_STEPS, writing["warmth"]),
+        "challenge": _step(CHALLENGE_STEPS, writing["challenge"]),
+        "checkins": _step(INITIATIVE_STEPS, writing["initiative"]),
+    }
+
+
+def tone_of(manner: Manner) -> Tone:
+    """The tone Settings shows: the writing dials read from the manner, and talking and hearing at
+    their defaults until they are stored."""
+    return {
+        "writing": writing_of(manner),
+        "talking": DEFAULT_TALKING.copy(),
+        "hearing": DEFAULT_HEARING.copy(),
+    }

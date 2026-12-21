@@ -15,6 +15,7 @@ from athena.contracts import (
     EngineSource,
     EngineStatus,
     KeyProvider,
+    PlanSignIn,
     Probe,
 )
 from athena.keys import ENV_NAMES, KeyStore
@@ -91,24 +92,44 @@ class Engine(Protocol):
     def probe(self) -> Probe: ...
 
 
-ENGINES: tuple[EngineId, ...] = ("muse", "muse_code", "claude_code", "claude_api", "local", "scripted")
-PROGRAMS: dict[EngineId, str] = {"muse_code": "muse", "claude_code": "claude"}
+ENGINES: tuple[EngineId, ...] = (
+    "muse",
+    "muse_code",
+    "claude_code",
+    "claude_api",
+    "openai_api",
+    "codex",
+    "local",
+    "scripted",
+)
+#: Engines this version names but has no adapter for (ADR 0083): Settings offers them with the reason,
+#: and nothing chooses, pins or builds one; the reason is the turn's stop when `ATHENA_ENGINE` names
+#: one. The engines track takes a line out when it builds the engine.
+PLANNED: dict[EngineId, str] = {
+    "openai_api": "Not built yet: the engines track builds OpenAI's API on your OpenAI key",
+    "codex": "Not built yet: the engines track builds Codex on your OpenAI plan",
+}
+PROGRAMS: dict[EngineId, str] = {"muse_code": "muse", "claude_code": "claude", "codex": "codex"}
 #: The engines that run on the person's own key, and whose key (ADR 0033 as amended).
-KEYED: dict[EngineId, KeyProvider] = {"muse": "meta", "claude_api": "anthropic"}
+KEYED: dict[EngineId, KeyProvider] = {"muse": "meta", "claude_api": "anthropic", "openai_api": "openai"}
 NO_KEY = "There is no Meta key: add one in Settings or set META_API_KEY"
 NO_KEYS: dict[EngineId, str] = {
     "muse": NO_KEY,
     "claude_api": "There is no Anthropic key: add one in Settings or set ANTHROPIC_API_KEY",
+    "openai_api": "There is no OpenAI key: add one in Settings or set OPENAI_API_KEY",
 }
 NOT_INSTALLED: dict[EngineId, str] = {
     "muse_code": "Muse Code is not installed: put `muse` on PATH, or set another ATHENA_ENGINE",
     "claude_code": "Claude Code is not installed: put `claude` on PATH, or set another ATHENA_ENGINE",
+    "codex": "Codex is not installed: put `codex` on PATH, or set another ATHENA_ENGINE",
 }
 LABELS: dict[EngineId, str] = {
     "muse": "Muse",
     "muse_code": "Muse Code",
     "claude_code": "Claude Code",
     "claude_api": "Claude API",
+    "openai_api": "OpenAI API",
+    "codex": "Codex",
     "local": "The local model",
     "scripted": "Simulated",
 }
@@ -118,14 +139,19 @@ LACKS: dict[EngineId, tuple[str, str]] = {
     "muse_code": ("the `muse` program is not on PATH", "Install Muse Code"),
     "claude_code": ("the `claude` program is not on PATH", "Install Claude Code"),
     "claude_api": ("there is no Anthropic key", "Add the Anthropic key in Settings"),
+    "openai_api": ("there is no OpenAI key", "Add the OpenAI key in Settings"),
+    "codex": ("the `codex` program is not on PATH", "Install Codex"),
 }
 #: Whose key, in the words a reason uses.
-PROVIDER_NAMES: dict[KeyProvider, str] = {"meta": "Meta", "anthropic": "Anthropic"}
+PROVIDER_NAMES: dict[KeyProvider, str] = {"meta": "Meta", "anthropic": "Anthropic", "openai": "OpenAI"}
 DEFAULT_MODELS: dict[EngineId, str] = {
     "muse": DEFAULT_MODEL,
     "muse_code": DEFAULT_MODEL,
     "claude_code": "sonnet",
     "claude_api": DEFAULT_CLAUDE_MODEL,
+    # ADR 0083: the provider's own default until the engines track lists the models
+    "openai_api": "default",
+    "codex": "default",
     "local": DEFAULT_LOCAL_MODEL,
     "scripted": "scripted",
 }
@@ -291,6 +317,8 @@ def _reason(
     local_only: bool = False,
     project: bool = False,
 ) -> str | None:
+    if engine_id in PLANNED:
+        return PLANNED[engine_id]
     refused = _refusal(engine_id, local_only=local_only)
     if refused is not None:
         return refused
@@ -323,6 +351,8 @@ def choose(keys: KeyStore, stored: str = "") -> EngineId:
 def _readiness(engine_id: EngineId, keys: KeyStore, local_only: bool) -> tuple[EngineReadiness, str | None]:
     if engine_id == "scripted":
         return "simulated", None
+    if engine_id in PLANNED:
+        return "planned", PLANNED[engine_id]
     refused = _refusal(engine_id, local_only=local_only)
     if refused is not None:
         return "refused", refused
@@ -334,6 +364,10 @@ def _readiness(engine_id: EngineId, keys: KeyStore, local_only: bool) -> tuple[E
     if engine_id in KEYED:
         return "no_key", NO_KEYS[engine_id]
     return "not_installed", NOT_INSTALLED[engine_id]
+
+
+#: A plan engine's sign-in as Settings shows it until the engines track reads it from the program.
+SIGN_IN_UNREAD: PlanSignIn = "unknown"
 
 
 def options(keys: KeyStore, *, local_only: bool = False) -> list[EngineOption]:
@@ -359,6 +393,8 @@ def options(keys: KeyStore, *, local_only: bool = False) -> list[EngineOption]:
         }
         if reason is not None:
             option["reason"] = reason
+        if m.auth == "cli_sign_in":  # whether its program is signed in is read by its program
+            option["sign_in"] = SIGN_IN_UNREAD
         found.append(option)
     return found
 

@@ -156,7 +156,7 @@ def test_the_bundle_carries_the_persons_data_and_no_secret(home: tuple[Daemon, s
     assert (manifest["format"], manifest["schema"]) == ("athena-export", EXPORT_SCHEMA)
     assert manifest["sections"] == {k: len(v) for k, v in made["data"].items()}
     assert made["settings"] == {
-        "look": {"theme": "dark", "type_scale": "standard", "motion": "system"},
+        "look": {"theme": "dark", "type_scale": "standard", "motion": "system", "palette": "lumen"},
         "manner": {"length": "brief", "warmth": "warm", "challenge": "sometimes", "checkins": "off"},
         "memory": {"episode_days": 90},
         "engine": "scripted",
@@ -214,7 +214,12 @@ def test_the_route_answers_the_same_bundle_as_a_file(home: tuple[Daemon, str, di
 
 def test_an_empty_daemon_exports_its_defaults(client: TestClient) -> None:
     made = client.get("/export").json()
-    assert made["settings"]["look"] == {"theme": "auto", "type_scale": "standard", "motion": "system"}
+    assert made["settings"]["look"] == {
+        "theme": "auto",
+        "type_scale": "standard",
+        "motion": "system",
+        "palette": "lumen",
+    }
     assert "engine" not in made["settings"] and made["settings"]["memory"] == {}
     assert made["data"]["spaces"] == [] and made["data"]["memory"] == []
 

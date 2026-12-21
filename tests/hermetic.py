@@ -46,6 +46,7 @@ from typing import Any
 ENGINE_ENV = (
     "META_API_KEY",
     "ANTHROPIC_API_KEY",
+    "OPENAI_API_KEY",
     "ATHENA_ENGINE",
     "ATHENA_MODEL",
     "META_MODEL",

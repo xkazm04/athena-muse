@@ -30,7 +30,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
 from athena import engine as engine_mod
-from athena import routes_mcp, routes_state, routes_turn
+from athena import routes_mcp, routes_planned, routes_state, routes_turn
 from athena.agents import routes as routes_agents
 from athena.app import Daemon
 from athena.apps import routes as routes_apps
@@ -119,6 +119,7 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_replay.routes(daemon),
         *routes_people.routes(daemon),  # ADR 0066: a project shared with other people
         *peer_wiring.install(daemon),
+        *routes_planned.routes(),  # ADR 0080: last, so a built route always matches first
     ]
 
     async def guard(request: Request, call_next: RequestResponseEndpoint) -> Response:

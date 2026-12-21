@@ -98,6 +98,50 @@ track merges into `port/integration` once its gates pass and its review is done.
 | **locale** | Arabic across the app: the catalog (a draft for a native speaker to review), the locale setting, right-to-left layout checked page by page, Arabic typography (Noto Kufi Arabic, never letter-spaced, Western digits). |
 | **parity** | A browser walk of the ported app against the prototype at 1280 × 720, 1366 × 768, 1440 × 900 and 1920 × 1080: no clipping, no overlap, no text under 12 px, keyboard paths, reduced motion. The golden paths run through buildup-engine with the measures in [FRAMEWORK.md §10](FRAMEWORK.md#10-golden-paths). |
 
+## Contract
+
+Wave 0's contract track laid this down on `port/contract`.
+
+- **Client (built routes).** Every route the daemon serves has its typed function in `api.ts`, except
+  the two streams `daemon.ts` owns and the doors her browser and the engines use
+  (`api.coverage.test.ts` names each with its reason). `chooseEngine` sends `override` (ADR 0055).
+- **Not built yet ([ADR 0080](../../adr/0080-a-project-is-built-up-from-one-sentence-under-one-schema.md)).**
+  A route a track has not built answers `501 not_built`, its reason naming the track; the stubs sit
+  in `src/athena/routes_planned.py`, and a track deletes a line when it builds the route.
+  `isNotBuilt(e)` in `api.ts` tells a planned control from a failure.
+- **buildup-engine, buildup-stage ([ADR 0080](../../adr/0080-a-project-is-built-up-from-one-sentence-under-one-schema.md)).**
+  `GET POST /buildups`, `GET DELETE /buildups/{id}`, `POST /buildups/{id}/say` (NDJSON),
+  `PUT /buildups/{id}/answers/{question}`, `POST .../answers/{question}/decide` and `/assume`,
+  `POST /buildups/{id}/decide-rest`, `POST /buildups/{id}/sign`, `GET /spaces/{id}/workspace`.
+  Types: `BuildUp`, `BuildUpPlan`, `Profile`, `Budget`, `Question`, `QuestionOption`, `PlanPart`,
+  `Blueprint`, `Picture`, `Answer`, `AccessSignature`, `WorkspaceSpec`, `BuildUpEvent`.
+  `tests/test_contract_buildup.py` maps the 50 golden paths onto the plan and back.
+- **develop ([ADR 0081](../../adr/0081-after-delivery-an-outcome-with-receipts-and-one-signed-path.md)).**
+  `GET /spaces/{id}/outcome`, `GET POST /spaces/{id}/develop`, `GET /reuse`,
+  `GET DELETE /reuse/{id}`, `POST /reuse/{id}/start`. Types: `Outcome`, `OutcomeFact`,
+  `DevelopView` (grow, reuse and close previews, a signature each, the delivery review),
+  `DevelopBody`, `DevelopAnswer`, `ReusePlaybook`.
+- **shell, locale ([ADR 0082](../../adr/0082-tone-voice-palette-and-locale-extend-settings-compatibly.md)), built.**
+  `Look.palette` (lumen, pearl, dune) through `POST /settings/look`, painted as `data-palette`;
+  `POST /settings/locale` (en, ar), with `SettingsView.locale` and the `settings` event carrying
+  `{locale, dir}`.
+- **setup, voice ([ADR 0082](../../adr/0082-tone-voice-palette-and-locale-extend-settings-compatibly.md)).**
+  `SettingsView.tone` (writing dials read from the manner, built; talking and hearing at defaults),
+  `POST /settings/tone`; `GET /voice`, `GET /voice/voices`, `POST /voice/install`,
+  `POST /voice/speak` (audio, `requestBlob`), `POST /voice/hear`. Types: `Tone`, `ToneBody`,
+  `VoiceStatus`, `VoiceComponent`, `VoiceOption`, `SpeakBody`, `HearBody`, `Heard`.
+- **engines, setup ([ADR 0083](../../adr/0083-openai-engines-are-planned-and-one-cap-covers-every-project.md)).**
+  Built: `EngineId` `openai_api` and `codex`, offered with readiness `planned` and refused when
+  chosen; `KeyProvider` `openai` (`OPENAI_API_KEY`, sealed like the others); `EngineOption.sign_in`
+  (`unknown` until read); `GET /ledger?months=N`. Stubbed: `POST /engines/{id}/probe`,
+  `GET /engines/{id}/models` (engines), `GET POST /spend` (setup). Types: `EngineModels`,
+  `CandidateProbeBody`, `GlobalSpend`, `GlobalSpendBody`, `LedgerMonth`.
+- **channels, events ([ADR 0084](../../adr/0084-chat-channels-are-named-before-built-and-events-resume.md)).**
+  Built: event ids on `/events` and resume from `Last-Event-ID` or `?last_event_id=` (`resync`
+  when it cannot), which `subscribe()` sends; `twin_changed`, `receipt_filed`, `spend_changed`,
+  `memory_changed` published. Stubbed: `ConnectorKind` and `ChannelKind` `slack`, `whatsapp`,
+  `outlook` (the connector routes answer 501 for the channels track). Named: the `voice` event.
+
 ## Gates for every track
 
 ```bash

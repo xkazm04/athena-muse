@@ -1,4 +1,5 @@
 """Routes over Settings (ADR 0012, ADR 0032, ADR 0034): GET /settings, POST /settings/look,
+POST /settings/locale (ADR 0082),
 POST /settings/engine, POST /settings/local-only, POST /settings/memory (ADR 0039),
 POST /settings/manner (ADR 0040), and GET /export (leaving with your data, export.md).
 
@@ -27,6 +28,7 @@ from athena.contracts import ROUTES, EngineId, EngineStatus, ExportBundle, Setti
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
+from athena.manner import tone_of
 from athena.replay import hold
 from athena.settings import ENGINE_IDS, ENGINE_KEY
 
@@ -69,9 +71,12 @@ def view(daemon: Daemon, keys: KeyStore) -> SettingsView:
         engine_id, source, blocked = "scripted", "setting", e.reason
     except EngineError as e:  # a bad ATHENA_ENGINE: say how to fix it
         raise ApiError("engine_unavailable", e.reason) from e
+    manner = daemon.settings.manner()
     out: SettingsView = {
         "look": daemon.settings.look(),
-        "manner": daemon.settings.manner(),
+        "locale": daemon.settings.locale(),
+        "tone": tone_of(manner),
+        "manner": manner,
         "memory": daemon.settings.memory(),
         "engine": engine_id,
         "source": source,
@@ -100,6 +105,12 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
         daemon.events.publish({"type": "settings", "look": chosen})
         return JSONResponse(view(daemon, keys))
 
+    async def locale(request: Request) -> Response:
+        """ADR 0082: the language of the app's words, and its direction, for both windows at once."""
+        chosen = daemon.settings.set_locale(await _body(request))
+        daemon.events.publish({"type": "settings", "locale": chosen})
+        return JSONResponse(view(daemon, keys))
+
     async def engine(request: Request) -> Response:
         body = await _body(request)
         wanted = runnable_or_refuse(body.get("engine"))
@@ -119,7 +130,7 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
             raise ApiError("bad_request", f"engine must be one of {', '.join(ENGINE_IDS)}")
         offered = engine_mod.options(keys, local_only=daemon.settings.local_only())
         option = next(o for o in offered if o["id"] == wanted)
-        if option["readiness"] in ("no_key", "not_installed", "refused"):
+        if option["readiness"] in ("no_key", "not_installed", "refused", "planned"):
             raise ApiError("engine_unavailable", option.get("reason", "that engine cannot run here"))
         return cast("EngineId", wanted)
 
@@ -186,6 +197,7 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
     return [
         Route(ROUTES["settings"], settings, methods=["GET"]),
         Route(ROUTES["settings_look"], look, methods=["POST"]),
+        Route(ROUTES["settings_locale"], locale, methods=["POST"]),
         Route(ROUTES["settings_engine"], engine, methods=["POST"]),
         Route(ROUTES["settings_local_only"], local_only, methods=["POST"]),
         Route(ROUTES["space_engine"], space_engine, methods=["POST", "DELETE"]),

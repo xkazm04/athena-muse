@@ -13,12 +13,13 @@ from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
-from athena.contracts import ChoreKind, ChorePreset, ConnectorKind
+from athena.connectors.part import KINDS
+from athena.contracts import ChoreKind, ChorePreset
 
 PRESETS_DIR = Path(__file__).resolve().parent / "presets"
 INBOX = "task-inbox"  # the preset that reads a Notion page for new missions (`twins.inbox`)
 _KINDS = frozenset(typing.get_args(ChoreKind))
-_TOOLS = frozenset(typing.get_args(ConnectorKind))
+_TOOLS: frozenset[str] = frozenset(KINDS)  # built kinds only: a planned one stays coming (ADR 0084)
 
 
 @dataclass(frozen=True)

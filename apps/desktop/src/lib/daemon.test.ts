@@ -8,6 +8,7 @@ import {
   request,
   resetConnection,
   streamRun,
+  subscribe,
 } from "./daemon";
 
 const conn = { url: "http://127.0.0.1:5555", token: "tok" };
@@ -103,5 +104,40 @@ describe("backoff", () => {
   it("doubles from 1 s and stops at 10 s", () => {
     expect([1000, 2000, 4000, 8000].map(nextBackoff)).toEqual([2000, 4000, 8000, 10000]);
     expect(nextBackoff(10000)).toBe(10000);
+  });
+});
+
+describe("subscribe resumes from the last event it heard (ADR 0084)", () => {
+  it("names the last event id when it opens the stream again", async () => {
+    vi.useFakeTimers();
+    const opened: FakeSource[] = [];
+    class FakeSource {
+      onopen: (() => void) | null = null;
+      onmessage: ((m: { data: string; lastEventId: string }) => void) | null = null;
+      onerror: (() => void) | null = null;
+      closed = false;
+      constructor(readonly url: string) {
+        opened.push(this);
+      }
+      close() {
+        this.closed = true;
+      }
+    }
+    vi.stubGlobal("EventSource", FakeSource);
+    const heard: unknown[] = [];
+    const stop = subscribe((e) => heard.push(e));
+    await vi.waitFor(() => expect(opened).toHaveLength(1));
+    const first = opened[0]!;
+    expect(first.url).toBe(`${conn.url}/events?token=tok`);
+    first.onmessage?.({ data: '{"type":"resync"}', lastEventId: "b00t.7" });
+    expect(heard).toEqual([{ type: "resync" }]);
+    first.onerror?.();
+    await vi.runOnlyPendingTimersAsync();
+    await vi.waitFor(() => expect(opened).toHaveLength(2));
+    const second = opened[1]!;
+    expect(second.url).toBe(`${conn.url}/events?token=tok&last_event_id=b00t.7`);
+    stop();
+    expect(second.closed).toBe(true);
+    vi.useRealTimers();
   });
 });

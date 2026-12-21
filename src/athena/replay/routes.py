@@ -22,7 +22,7 @@ from starlette.routing import BaseRoute, Route
 
 from athena import routes_turn
 from athena.app import Daemon
-from athena.contracts import ROUTES, ExampleList, ReplayHold, ReplayList
+from athena.contracts import ROUTES, ExampleDeleted, ExampleList, ReplayHold, ReplayList
 from athena.errors import ApiError
 from athena.keys import KeyStore
 from athena.replay import examples, hold, savings
@@ -51,7 +51,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         space_id, ex_id = str(request.path_params["id"]), str(request.path_params["ex_id"])
         if request.method == "DELETE":
             await run_in_threadpool(examples.delete, daemon, space_id, ex_id)
-            return JSONResponse({"id": ex_id, "deleted": True})
+            deleted: ExampleDeleted = {"id": ex_id, "deleted": True}
+            return JSONResponse(deleted)
         return JSONResponse(await run_in_threadpool(examples.one, daemon, space_id, ex_id))
 
     async def runs(request: Request) -> Response:

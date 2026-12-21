@@ -6,7 +6,7 @@ from __future__ import annotations
 import sqlite3
 
 from athena.clock import now_iso
-from athena.contracts import EngineId, LedgerPage, LedgerRow, Surface
+from athena.contracts import EngineId, LedgerMonth, LedgerPage, LedgerRow, Surface
 from athena.store import Store
 
 
@@ -80,9 +80,10 @@ class Ledger:
             row = db.execute("SELECT * FROM ledger WHERE id = ?", (cur.lastrowid,)).fetchone()
         return _row(row)
 
-    def page(self, limit: int, space_id: str | None = None) -> LedgerPage:
+    def page(self, limit: int, space_id: str | None = None, months: int | None = None) -> LedgerPage:
         """Newest first; totals over every row (one project's, when `space_id` is given),
-        `cost_estimated` true if any priced row is."""
+        `cost_estimated` true if any priced row is. With `months`, the same totals for each of the
+        newest that many calendar months (UTC) that have calls, newest first (ADR 0083)."""
         params: tuple[str, ...] = () if space_id is None else (space_id,)
         where = "" if space_id is None else " WHERE space_id = ?"
         rows = self._store.query(f"SELECT * FROM ledger{where} ORDER BY id DESC LIMIT ?", (*params, limit))
@@ -92,7 +93,27 @@ class Ledger:
             f" AS est FROM ledger{where}",
             params,
         )[0]
-        return {
+        out: LedgerPage = {
             "rows": [_row(r) for r in rows],
             "totals": {"calls": t["calls"], "cost_usd": float(t["cost"]), "cost_estimated": bool(t["est"])},
         }
+        if months is not None:
+            out["months"] = self._months(where, params, months)
+        return out
+
+    def _months(self, where: str, params: tuple[str, ...], months: int) -> list[LedgerMonth]:
+        rows = self._store.query(
+            "SELECT substr(ts, 1, 7) AS month, COUNT(*) AS calls, COALESCE(SUM(cost_usd), 0.0) AS cost,"
+            " COALESCE(MAX(CASE WHEN cost_usd IS NOT NULL AND cost_estimated = 1 THEN 1 ELSE 0 END), 0)"
+            f" AS est FROM ledger{where} GROUP BY month ORDER BY month DESC LIMIT ?",
+            (*params, months),
+        )
+        return [
+            {
+                "month": r["month"],
+                "calls": r["calls"],
+                "cost_usd": float(r["cost"]),
+                "cost_estimated": bool(r["est"]),
+            }
+            for r in rows
+        ]

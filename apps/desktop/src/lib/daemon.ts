@@ -115,6 +115,11 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
+/** JSON in, bytes out: audio from the daemon (ADR 0082). A refusal still throws as a DaemonError. */
+export async function requestBlob(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Blob> {
+  return (await send(method, path, body, signal)).blob();
+}
+
 /**
  * Splits a byte stream into NDJSON events. Chunk boundaries fall anywhere, so the unfinished tail
  * of one chunk is held until the next one completes the line.
@@ -194,8 +199,13 @@ export function nextBackoff(ms: number): number {
 }
 
 /** Listen to /events. Reconnects with backoff; returns the function that stops it. */
+/**
+ * The daemon's events, reconnecting with backoff. Each reconnect names the last event heard
+ * (`last_event_id`, ADR 0084), so the daemon sends what was missed, or `resync` when it cannot.
+ */
 export function subscribe(onEvent: (e: AppEvent) => void): () => void {
   let stopped = false;
+  let last = "";
   let source: EventSource | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let wait = RECONNECT_MIN_MS;
@@ -211,12 +221,14 @@ export function subscribe(onEvent: (e: AppEvent) => void): () => void {
     getConnection().then(
       (conn) => {
         if (stopped) return;
-        const es = new EventSource(`${conn.url}/events?token=${encodeURIComponent(conn.token)}`);
+        const resume = last ? `&last_event_id=${encodeURIComponent(last)}` : "";
+        const es = new EventSource(`${conn.url}/events?token=${encodeURIComponent(conn.token)}${resume}`);
         source = es;
         es.onopen = () => {
           wait = RECONNECT_MIN_MS;
         };
         es.onmessage = (m: MessageEvent<string>) => {
+          if (m.lastEventId) last = m.lastEventId;
           try {
             onEvent(JSON.parse(m.data) as AppEvent);
           } catch {

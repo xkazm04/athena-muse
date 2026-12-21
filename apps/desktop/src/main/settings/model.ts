@@ -66,6 +66,8 @@ export const ENGINE_LABEL: Record<EngineId, string> = {
   muse_code: "Muse Code",
   claude_code: "Claude Code",
   claude_api: "Claude API",
+  openai_api: "OpenAI API",
+  codex: "Codex",
   local: "Local model",
   scripted: "Simulated",
 };
@@ -75,6 +77,8 @@ export const ENGINE_HINT: Record<EngineId, string> = {
   muse_code: "Muse Code on your own plan, through the `muse` program.",
   claude_code: "Claude Code on your own plan, through the `claude` program.",
   claude_api: "Anthropic's API, on your Anthropic key. Every call is metered in the ledger.",
+  openai_api: "OpenAI's API, on your OpenAI key. Planned: not built yet.",
+  codex: "Codex on your own OpenAI plan, through the `codex` program. Planned: not built yet.",
   local: "A model on this computer (Ollama by default). Nothing leaves this computer, and nothing is billed.",
   scripted: "No model at all: replies are simulated and labelled as such.",
 };
@@ -108,7 +112,8 @@ export function optionOf(view: SettingsView, id: EngineId): EngineOption | undef
 /** Why an engine cannot be picked here, shown on the control; `undefined` when it can. */
 export function engineBlocked(view: SettingsView, id: EngineId): string | undefined {
   const option = optionOf(view, id);
-  if (option && (option.readiness === "no_key" || option.readiness === "not_installed" || option.readiness === "refused")) {
+  const unpickable = ["no_key", "not_installed", "refused", "planned"];
+  if (option && unpickable.includes(option.readiness)) {
     return option.reason;
   }
   return undefined;
@@ -150,7 +155,14 @@ export function lookFact(look: Look | null): Fact {
   );
 }
 
-const ACCOUNT_LABEL: Record<Connection["kind"], string> = { gmail: "Gmail", notion: "Notion" };
+const ACCOUNT_LABEL: Record<Connection["kind"], string> = {
+  gmail: "Gmail",
+  notion: "Notion",
+  // planned (ADR 0084): never listed until the channels track builds them
+  slack: "Slack",
+  whatsapp: "WhatsApp",
+  outlook: "Outlook",
+};
 
 export function accountLabel(kind: Connection["kind"]): string {
   return ACCOUNT_LABEL[kind];

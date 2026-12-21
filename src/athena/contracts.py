@@ -100,6 +100,7 @@ REVIEW_EPISODES = 20  # the newest exchanges a delivery review lists
 EXPORT_SCHEMA = 1  # the shape of a bundle `GET /export` answers (export.md)
 LAYOUTS_SCHEMA = 1  # the shape of `GET /export/layouts`: layouts and preferences only (report.md)
 LEDGER_LIMIT_DEFAULT = 100
+LEDGER_MONTHS_MAX = 24  # calendar months `GET /ledger?months=` totals (ADR 0083)
 SPEND_CAP_MAX = 10_000.0  # the largest limit a project may set, in US dollars
 RECEIPT_VERSION = 1  # the shape of an action receipt (ADR 0041); a new shape is a new version
 RECEIPTS_PAGE_DEFAULT = 50
@@ -125,14 +126,19 @@ ErrorWord = Literal[
     "space_closed",
     "switch_held",  # ADR 0055: the project replays before switching, and the new engine has not passed
     "review_stale",  # ADR 0058: a delivery review's call names words that changed since, or no revision
+    "not_built",  # ADR 0080: the contract names this route, and the track that builds it has not yet
 ]
-EngineId = Literal["muse", "muse_code", "claude_code", "claude_api", "local", "scripted"]
+#: ADR 0083: `openai_api` (OpenAI's API on the person's key) and `codex` (the Codex CLI on their plan)
+#: are planned until the engines track builds them: offered with the reason, never chosen.
+EngineId = Literal[
+    "muse", "muse_code", "claude_code", "claude_api", "openai_api", "codex", "local", "scripted"
+]
 # Where the model key rests (ADR 0033): the environment, the OS seal (DPAPI or the keystore), a file
 # (the owner-only file seal, or a plain file the seal could not take), the process only, or nowhere.
 # `locked` (ADR 0059): a seal that cannot be read now; a key may rest there, so it is not `absent`.
 KeySource = Literal["env", "sealed", "file", "memory", "absent", "locked"]
-# Whose key (ADR 0033 as amended): Meta's for Muse, Anthropic's for the Claude API.
-KeyProvider = Literal["meta", "anthropic"]
+# Whose key (ADR 0033 as amended): Meta's for Muse, Anthropic's for the Claude API, OpenAI's (ADR 0083).
+KeyProvider = Literal["meta", "anthropic", "openai"]
 MemoryKind = Literal["episode", "fact"]
 SpacePhase = Literal["active", "delivered", "closed"]  # a project's life (projects.md): grow, close
 MemoryBy = Literal["person", "athena", "twin", "agent", "device"]  # who wrote a memory (ADR 0039)
@@ -206,6 +212,13 @@ AppEventType = Literal[
     "app",
     "records_changed",
     "woke",
+    # ADR 0084
+    "twin_changed",
+    "receipt_filed",
+    "spend_changed",
+    "memory_changed",
+    "voice",
+    "resync",
 ]
 #: What waits on the person in a project when they come back to it (vision 3.4): a card to sign, a twin's
 #: draft held for a signature, an action that may have happened, a request or promise past due, a
@@ -296,6 +309,11 @@ SkipReason = Literal[
 ThemeChoice = Literal["auto", "dark", "light"]  # auto follows the system
 TypeScale = Literal["standard", "large"]  # large adds 2 px to every size under the headings
 MotionChoice = Literal["system", "calm"]  # calm stills every animation, whatever the system asks
+#: ADR 0082: the palette over the one token layer; Pearl and Dune are the UAE looks of the setup.
+Palette = Literal["lumen", "pearl", "dune"]
+#: ADR 0082: the language of the app's own words; the direction follows from it.
+Locale = Literal["en", "ar"]
+TextDirection = Literal["ltr", "rtl"]
 EngineSource = Literal["env", "setting", "default"]  # who decided the engine turns run on
 # Athena's own manner (ADR 0040): how she speaks to the person, never a twin's voice.
 MannerLength = Literal["brief", "balanced", "detailed"]
@@ -303,7 +321,12 @@ MannerWarmth = Literal["plain", "friendly", "warm"]
 MannerChallenge = Literal["rarely", "sometimes", "often"]  # how willing she is to push back
 MannerCheckins = Literal["off", "sometimes", "often"]  # about the work; never an emotional check-in
 # `refused`: a rule says no here (local-only, or an address off its manifest), with the reason (ADR 0034).
-EngineReadiness = Literal["ready", "no_key", "not_installed", "refused", "simulated"]
+# `planned`: this version has no adapter for it yet; the reason names who builds it (ADR 0083).
+EngineReadiness = Literal["ready", "no_key", "not_installed", "refused", "simulated", "planned"]
+#: Whether a plan engine's program is signed in (ADR 0083), read by its program; `unknown` until read.
+PlanSignIn = Literal["signed_in", "signed_out", "unknown"]
+#: Where a model list came from: asked of the provider, or Athena's own list when it cannot be asked.
+ModelListSource = Literal["provider", "declared"]
 # An engine's manifest (ADR 0034): where the words go, who pays, how it signs in, what its adapter does.
 EngineDestination = Literal["device", "cloud"]
 EngineBilling = Literal["own_key", "plan", "none"]  # the person's key, their CLI plan, or nothing
@@ -414,10 +437,12 @@ NEED_MAX = 2000
 
 Place = Literal["who", "channels", "voice", "knowledge", "chores", "never", "autonomy", "memory", "mission"]
 #: A connected account (ADR 0008).
-ConnectorKind = Literal["gmail", "notion"]
+#: ADR 0084: Slack, WhatsApp and Outlook are named before the channels track builds them; their connect
+#: routes answer 501 until then.
+ConnectorKind = Literal["gmail", "notion", "slack", "whatsapp", "outlook"]
 #: Where a twin speaks: a connected account, or a web channel through her browser (business Phase 2),
 #: which is never sent alone.
-ChannelKind = Literal["gmail", "notion", "mail_web", "bio", "comment"]
+ChannelKind = Literal["gmail", "notion", "mail_web", "bio", "comment", "slack", "whatsapp", "outlook"]
 Autonomy = Literal["review", "assist", "auto"]
 TwinState = Literal["setting_up", "live", "paused"]
 ChannelStatus = Literal["connected", "needs_sign_in", "disconnected"]
@@ -760,14 +785,30 @@ class Look(TypedDict):
     theme: ThemeChoice
     type_scale: TypeScale
     motion: MotionChoice
+    palette: Palette  # ADR 0082
 
 
 class LookBody(TypedDict):
-    """POST /settings/look: any of the three; an omitted one keeps what is stored."""
+    """POST /settings/look: any of the four; an omitted one keeps what is stored."""
 
     theme: NotRequired[ThemeChoice]
     type_scale: NotRequired[TypeScale]
     motion: NotRequired[MotionChoice]
+    palette: NotRequired[Palette]
+
+
+class LocaleView(TypedDict):
+    """The language of the app's own words (ADR 0082) and the direction it reads in, derived from it:
+    `rtl` for Arabic. Her replies follow the person's words, not this."""
+
+    locale: Locale
+    dir: TextDirection
+
+
+class LocaleBody(TypedDict):
+    """POST /settings/locale."""
+
+    locale: Locale
 
 
 class EngineOption(TypedDict):
@@ -784,6 +825,29 @@ class EngineOption(TypedDict):
     auth: EngineAuth
     capabilities: list[EngineCapability]  # what Athena's adapter does, in a fixed order
     hosts: list[str]  # the only hosts Athena may call for it (beside this computer); [] for none
+    sign_in: NotRequired[PlanSignIn]  # an engine that signs in through its program (ADR 0083)
+
+
+class EngineModel(TypedDict):
+    id: str  # what the provider calls it
+    label: str
+    default: NotRequired[bool]  # the one Athena uses when none is chosen
+    note: NotRequired[str]  # plain words: what it is good at, what it costs (est.)
+
+
+class EngineModels(TypedDict):
+    """GET /engines/{id}/models (ADR 0083)."""
+
+    engine: EngineId
+    models: list[EngineModel]
+    source: ModelListSource
+
+
+class CandidateProbeBody(TypedDict):
+    """POST /engines/{id}/probe (ADR 0083): try an engine before choosing it, answering a `Probe`.
+    Nothing is chosen; local-only and the manifest's hosts hold as for a turn."""
+
+    model: NotRequired[str]
 
 
 class Manner(TypedDict):
@@ -817,10 +881,155 @@ class MemorySettingsBody(TypedDict):
     episode_days: int | None
 
 
+# --- tone: how Athena writes, talks and hears (ADR 0082) --------------------------------------------
+
+TONE_DIAL_MIN = 0
+TONE_DIAL_MAX = 4
+VOICE_SPEED_MIN = 0.8  # the prototype's pace: slow 0.8, normal 1.0, fast 1.2
+VOICE_SPEED_MAX = 1.2
+VOICE_SPEAK_MAX = 2000  # characters one POST /voice/speak reads aloud
+
+#: Text only, summaries read aloud, or talking both ways.
+TalkMode = Literal["text", "summaries", "talk"]
+TalkDetail = Literal["gist", "short", "full"]  # how much of a reply she reads aloud
+TalkDelivery = Literal["plain", "friendly", "warm"]
+#: What hears the person: Whisper on this computer, the system's speech service (its audio goes to
+#: the system vendor's cloud), or the keyboard.
+HearMode = Literal["whisper", "system", "type"]
+
+
+class WritingTone(TypedDict):
+    """Four dials, each TONE_DIAL_MIN to TONE_DIAL_MAX. Until the setup track stores them, they read
+    from Athena's manner (ADR 0040) as ADR 0082 maps it."""
+
+    warmth: int
+    brevity: int
+    challenge: int
+    initiative: int
+
+
+class TalkingTone(TypedDict):
+    mode: TalkMode
+    voice: NotRequired[str]  # a voice id of GET /voice/voices; omitted for none chosen
+    speed: float  # VOICE_SPEED_MIN to VOICE_SPEED_MAX
+    detail: TalkDetail
+    delivery: TalkDelivery
+
+
+class HearingTone(TypedDict):
+    mode: HearMode
+    hold_key: str  # the hold-to-talk key, as KeyboardEvent.code names it ("ControlRight")
+
+
+class Tone(TypedDict):
+    writing: WritingTone
+    talking: TalkingTone
+    hearing: HearingTone
+
+
+class WritingToneBody(TypedDict):
+    warmth: NotRequired[int]
+    brevity: NotRequired[int]
+    challenge: NotRequired[int]
+    initiative: NotRequired[int]
+
+
+class TalkingToneBody(TypedDict):
+    mode: NotRequired[TalkMode]
+    voice: NotRequired[str]
+    speed: NotRequired[float]
+    detail: NotRequired[TalkDetail]
+    delivery: NotRequired[TalkDelivery]
+
+
+class HearingToneBody(TypedDict):
+    mode: NotRequired[HearMode]
+    hold_key: NotRequired[str]
+
+
+class ToneBody(TypedDict):
+    """POST /settings/tone: any part of any of the three; an omitted one keeps what is stored."""
+
+    writing: NotRequired[WritingToneBody]
+    talking: NotRequired[TalkingToneBody]
+    hearing: NotRequired[HearingToneBody]
+
+
+# --- voice on this computer (ADR 0082): Kokoro speaks, Whisper hears; nothing downloads unasked -----
+
+VoiceComponentKind = Literal["speak", "hear"]
+VoiceComponentState = Literal["absent", "installing", "ready", "failed"]
+HeardFormat = Literal["wav", "webm", "ogg"]
+
+
+class VoiceComponent(TypedDict):
+    """One part that has to be on this computer: the speaking voices or a hearing model."""
+
+    id: str  # "kokoro", "whisper-base"
+    kind: VoiceComponentKind
+    label: str
+    size_bytes: int  # what installing downloads, stated before the person asks
+    state: VoiceComponentState
+    progress: NotRequired[float]  # 0 to 1, while installing
+    reason: NotRequired[str]  # why it failed, in plain words
+
+
+class VoiceStatus(TypedDict):
+    """GET /voice: the components and whether each way works now. `system` is the system's speech
+    service, which needs no download but sends the audio to its vendor's cloud."""
+
+    components: list[VoiceComponent]
+    speak: bool
+    hear: bool
+    system: bool
+
+
+class VoiceOption(TypedDict):
+    id: str  # "heart", "bella", "emma", "george"
+    label: str
+    locale: Locale
+    component: str  # the component that has to be ready to use it
+
+
+class VoiceList(TypedDict):
+    voices: list[VoiceOption]
+
+
+class VoiceInstallBody(TypedDict):
+    """POST /voice/install: one component, and the size the person was shown. A size that is not
+    what would download refuses (bad_request), so nothing larger than stated is ever fetched."""
+
+    component: str
+    size_bytes: int
+
+
+class SpeakBody(TypedDict):
+    """POST /voice/speak: audio back (audio/wav), never stored. Voice and speed default to the tone's."""
+
+    text: str  # at most VOICE_SPEAK_MAX
+    voice: NotRequired[str]
+    speed: NotRequired[float]
+
+
+class HearBody(TypedDict):
+    """POST /voice/hear: one recording in, its words out; the audio is never stored."""
+
+    audio_b64: str
+    format: HeardFormat
+
+
+class Heard(TypedDict):
+    text: str
+    seconds: float
+    mode: HearMode  # what heard it
+
+
 class SettingsView(TypedDict):
     """GET /settings: everything the Settings page reads in one answer."""
 
     look: Look
+    locale: LocaleView  # ADR 0082
+    tone: Tone  # ADR 0082: writing read from `manner` until the dials are stored
     manner: Manner
     memory: MemorySettings
     engine: EngineId  # the engine the next turn runs on
@@ -896,6 +1105,7 @@ class KeySources(TypedDict):
 
     meta: KeySource
     anthropic: KeySource
+    openai: KeySource  # ADR 0083
 
 
 class EngineKeyBody(TypedDict):
@@ -1045,6 +1255,9 @@ class LedgerTotals(TypedDict):
 class LedgerPage(TypedDict):
     rows: list[LedgerRow]
     totals: LedgerTotals
+    #: ADR 0083: with `?months=N`, the newest N calendar months that have calls, newest first, over the
+    #: same rows as `totals`. Omitted when not asked.
+    months: NotRequired[list[LedgerMonth]]
 
 
 class SpendCaps(TypedDict):
@@ -1060,6 +1273,40 @@ class SpendCapsBody(TypedDict):
 
     month_usd: NotRequired[float | None]
     turn_usd: NotRequired[float | None]
+
+
+class LedgerMonth(TypedDict):
+    """One calendar month (UTC) of the ledger: its calls and what they cost (est. when any was)."""
+
+    month: str  # YYYY-MM
+    calls: int
+    cost_usd: float
+    cost_estimated: bool
+
+
+class UnmeteredEngine(TypedDict):
+    engine: EngineId
+    why: str  # plain words: on the person's plan, or on this computer
+
+
+class GlobalSpend(TypedDict):
+    """GET /spend (ADR 0083): one cap over every project this calendar month (UTC), and what was spent
+    against it. Only engines on the person's own key are metered; `unmetered` names the others and why.
+    `month_usd` is absent when no cap is set."""
+
+    month: str
+    spent_usd: float
+    held_usd: float
+    cost_estimated: bool  # always true: every figure is an estimate
+    month_usd: NotRequired[float]
+    metered: list[EngineId]
+    unmetered: list[UnmeteredEngine]
+
+
+class GlobalSpendBody(TypedDict):
+    """POST /spend: the cap, 0 < cap <= SPEND_CAP_MAX; null clears it."""
+
+    month_usd: float | None
 
 
 class SpendView(TypedDict):
@@ -1863,6 +2110,12 @@ class AppEvent(TypedDict):
     revisions of a source the person forgot were removed, ADR 0045).
     ADR 0050: `records_changed` and `report` also carry `region` and `region_rev`, the project's revision
     after the change; a window refuses one older than the revision it drew last (`regions.late`).
+    ADR 0084: twin_changed: `twin_id`; receipt_filed: `space_id`, `receipt`; spend_changed: `space_id`
+    (a project's spend or limits), or none (the cap over every project); memory_changed: `space_id`
+    (the person changed what that project remembers); voice: `voice` (a component's install moved);
+    resync: none (this window missed events: read what it shows again).
+    Each message carries an SSE `id`; a window that reconnects sends the last one it had
+    (`Last-Event-ID`, or `?last_event_id=`) and hears what it missed, or `resync` when that is gone.
     """
 
     type: AppEventType
@@ -1872,6 +2125,7 @@ class AppEvent(TypedDict):
     status: NotRequired[EngineStatus]
     turn_id: NotRequired[str]
     look: NotRequired[Look]
+    locale: NotRequired[LocaleView]  # on `settings`, beside `look` (ADR 0082)
     wheel: NotRequired[WheelNote]
     routine: NotRequired[Routine]
     site: NotRequired[Site]
@@ -1882,6 +2136,9 @@ class AppEvent(TypedDict):
     region: NotRequired[Region]
     region_rev: NotRequired[int]
     asleep: NotRequired[AsleepSpan]
+    twin_id: NotRequired[str]  # ADR 0084
+    receipt: NotRequired[Receipt]
+    voice: NotRequired[VoiceComponent]
 
 
 # --- twins (ADR 0008-0010) ------------------------------------------------------------------------
@@ -3103,6 +3360,13 @@ class ExampleList(TypedDict):
     examples: list[JudgedExample]
 
 
+class ExampleDeleted(TypedDict):
+    """DELETE /spaces/{id}/examples/{ex_id}: the example taken out."""
+
+    id: str
+    deleted: Literal[True]
+
+
 # --- side-by-side replay (ADR 0054) ---------------------------------------------------------------------
 
 REPLAY_MAX = 100  # examples one replay reads, every decline first, then the newest judgement first
@@ -3330,6 +3594,633 @@ class InboxAnswer(TypedDict):
     result: ReceiveStatus
 
 
+# --- the project build-up (ADR 0080, docs/concepts/next-gen-ui/FRAMEWORK.md) ---------------------------
+# One sentence becomes a workspace through a few questions, each of which visibly changes the blueprint.
+# Athena writes the plan (the profile, the questions, the parts) under this schema; the daemon computes
+# the budget, the blueprint for any set of answers, the picture's counts and the signature. Any of the
+# 50 golden paths maps onto `BuildUpPlan` and back without loss (tests/test_contract_buildup.py).
+
+BUDGET_MIN = 2  # FRAMEWORK §3: the question budget is capped to 2-9; a ceiling, not a target
+BUDGET_MAX = 9
+BUILDUP_SENTENCE_MAX = 600  # the one sentence a build-up starts from
+BUILDUP_TITLE_MAX = 40  # a plan's title
+PART_LABEL_MAX = 42  # a blueprint part's label, read whole at L0
+OPTION_LABEL_MAX = 64  # an option's label
+
+#: FRAMEWORK §2. `one_off` is the framework's "one-off".
+ProfileRecurrence = Literal["one_off", "recurring", "ongoing"]
+ProfileHorizon = Literal["hours", "weeks", "months"]
+ProfileExpertise = Literal["novice", "practitioner", "expert"]
+ProfileEvidence = Literal["numbers", "documents", "images", "places", "people", "time", "text"]
+#: FRAMEWORK §3: the terms of `2 + stakes + reversibility + unknowns + min(parties, 2) + sensitivity`.
+BudgetTermName = Literal["base", "stakes", "reversibility", "unknowns", "parties", "sensitivity"]
+#: FRAMEWORK §5: how the person answers.
+IntakeMode = Literal["interview", "pick", "calibrate", "sort", "place", "converse", "import"]
+#: FRAMEWORK §6: how the plan is drawn while it forms.
+Archetype = Literal["flow", "pipeline", "matrix", "canvas", "map", "ledger", "timeline"]
+#: FRAMEWORK §4, in the order a build-up asks them; `quality` is the quality bar, `after` after delivery.
+QuestionModule = Literal[
+    "outcome",
+    "evidence",
+    "method",
+    "quality",
+    "privacy",
+    "autonomy",
+    "audience",
+    "cadence",
+    "budget",
+    "after",
+]
+#: The engine's four kinds, then the kinds a project registers for its intake. A registered kind still
+#: resolves to the question's options (their effects are the blueprint's); its stage is `material` and
+#: what the person did there is the answer's `payload`.
+QuestionKind = Literal["choice", "multi", "scale", "assume", "pick", "calibrate", "sort", "place"]
+#: Who answered: the person, Athena when asked to decide, Athena's assumption ("Not sure yet", flagged
+#: in the signature), the person's own words as Athena read them, or an earlier build-up of the project
+#: it grows (asked again only if it changed).
+AnswerSource = Literal["you", "athena", "assumed", "note", "memory"]
+PartRole = Literal["source", "tile", "output"]  # what Athena reads, a panel of the workspace, what you get
+PartSourceKind = Literal["app", "file", "mail", "web", "device", "you"]
+#: A tile's drawing (the glyph library of the prototype's journey.js, viewBox 120 x 64).
+PartGlyph = Literal[
+    "graph", "dist", "list", "spark", "lanes", "map", "image", "triptych", "matrix", "curve", "flow",
+    "doc", "people", "range", "steps", "timeline", "gallery", "check", "gauge", "code", "question",
+]  # fmt: skip
+#: How a part stands now: `set` by an answer; `live` once signed and running; `ghost` a guess from the
+#: sentence alone or an option's preview (drawn dashed); `assumed` from an assumed answer; `warm` when
+#: what it carries leaves this computer; `needs_signature` an output that waits for the person's.
+PartState = Literal["set", "live", "ghost", "assumed", "warm", "needs_signature"]
+#: A condition on an earlier answer: it is the value, includes it (multi), or is not it.
+ConditionOp = Literal["is", "has", "not"]
+DevelopPath = Literal["grow", "reuse", "close"]  # FRAMEWORK §9
+#: `reading`: Athena reads the sentence (no plan yet); `asking`; `ready`: every question answered and the
+#: signature waits; `signed`: the project and its workspace exist.
+BuildUpState = Literal["reading", "asking", "ready", "signed"]
+
+
+class Profile(TypedDict):
+    """How Athena reads the request (FRAMEWORK §2), shown at L1 as "How I read your request"."""
+
+    stakes: int  # 0 low, 1 medium, 2 high, 3 regulated
+    reversibility: int  # 0 drafts only, 1 some outbound, 2 irreversible (money, filings, publication)
+    unknowns: int  # 0 clear, 1 partial, 2 open
+    parties: int  # 0 just me, 1 one other, 2 several, 3 public
+    sensitivity: int  # 0 public, 1 personal, 2 special (health, money, minors, people decisions)
+    recurrence: ProfileRecurrence
+    horizon: ProfileHorizon
+    expertise: ProfileExpertise
+    evidence: list[ProfileEvidence]  # the dominant first
+
+
+class BudgetTerm(TypedDict):
+    term: BudgetTermName
+    value: int  # `parties` counts at most 2
+
+
+class Budget(TypedDict):
+    """The question budget (FRAMEWORK §3), computed by the daemon from the profile, never by a model:
+    `raw` is the sum of `terms`, `ceiling` the raw sum capped to BUDGET_MIN..BUDGET_MAX."""
+
+    ceiling: int
+    raw: int
+    terms: list[BudgetTerm]
+
+
+class Condition(TypedDict):
+    """When a part or a question applies. A list of them holds when every one does; a condition on a
+    question not answered yet does not hold."""
+
+    question: str
+    op: ConditionOp
+    value: str
+
+
+class PartLayout(TypedDict):
+    """Where a part stands, as its archetype reads it; each hint omitted when the archetype places it on
+    its own. `w` and `h` are grid cells (flow, canvas); `group` a stage, row, period or region (pipeline,
+    matrix, ledger, map); `order` its place within it; `at` a date or a place (timeline, map)."""
+
+    w: NotRequired[int]
+    h: NotRequired[int]
+    group: NotRequired[str]
+    order: NotRequired[int]
+    at: NotRequired[str]
+
+
+class PlanPart(TypedDict):
+    """One part of the blueprint as planned. Without `when` and added by no option, it is there from the
+    first sketch; with `when`, while that holds; each chosen option then adds its `adds` and takes away
+    its `drops`, in question order (the golden paths' engine.js)."""
+
+    id: str
+    role: PartRole
+    label: str  # at most PART_LABEL_MAX
+    detail: NotRequired[str]  # its second line
+    kind: NotRequired[PartSourceKind]  # a source's
+    glyph: NotRequired[PartGlyph]  # a tile's
+    gate: NotRequired[bool]  # an output that waits for a signature; omitted when it does not
+    when: NotRequired[list[Condition]]
+    layout: NotRequired[PartLayout]
+
+
+class PartChange(TypedDict):
+    """An option's change to a part that stays: new words, a new size, or now behind a signature."""
+
+    part: str
+    label: NotRequired[str]
+    detail: NotRequired[str]
+    layout: NotRequired[PartLayout]
+    gate: NotRequired[bool]
+
+
+class QuestionOption(TypedDict):
+    """One answer to offer. A locked option shows its rule and changes nothing (FRAMEWORK §8); a required
+    one (multi only) is always chosen and changes nothing."""
+
+    value: str
+    label: str  # at most OPTION_LABEL_MAX
+    short: NotRequired[str]  # its name in the list of answers
+    detail: NotRequired[str]  # its second line
+    says: NotRequired[str]  # what Athena says once it is chosen; the picture's preview on hover
+    required: NotRequired[bool]
+    locked: NotRequired[str]  # the rule, in plain words ("Merging always needs your signature.")
+    adds: NotRequired[list[str]]  # part ids
+    drops: NotRequired[list[str]]
+    changes: NotRequired[list[PartChange]]
+
+
+class MaterialItem(TypedDict):
+    """One thing a registered kind puts on the stage: a candidate to pick, a sample to correct, a card to
+    sort, a place to confirm."""
+
+    id: str
+    label: str
+    detail: NotRequired[str]
+    file: NotRequired[str]  # a project file it shows (a scan, a frame), by name
+    group: NotRequired[str]  # the bucket a card starts in, the set a candidate belongs to
+    fields: NotRequired[dict[str, str]]  # what Athena read on a sample, by field
+    at: NotRequired[list[float]]  # a place: latitude and longitude, or x and y on a plan
+
+
+class KindMaterial(TypedDict):
+    """What a question of a registered kind needs on the stage. Typed for pick, calibrate, sort and
+    place; `extra` carries what a project's own kind adds."""
+
+    items: list[MaterialItem]
+    buckets: NotRequired[list[str]]  # sort: the buckets, in order
+    verdicts: NotRequired[list[str]]  # pick: the verdicts offered ("keep", "borrow", "not here")
+    extra: NotRequired[dict[str, Any]]
+
+
+class MaterialMark(TypedDict):
+    """A point the person marked on an item: the part of a frame that works, a pin on a plan."""
+
+    item: str
+    x: float  # 0 to 1 across the item
+    y: float
+    note: NotRequired[str]
+
+
+class KindPayload(TypedDict):
+    """What the person did in a registered kind, beside the option it came to."""
+
+    order: NotRequired[list[str]]  # sort: item ids in order
+    buckets: NotRequired[dict[str, list[str]]]  # sort: item ids by bucket
+    verdicts: NotRequired[dict[str, str]]  # pick: a verdict by candidate
+    marks: NotRequired[list[MaterialMark]]  # pick, place
+    corrections: NotRequired[dict[str, dict[str, str]]]  # calibrate: by sample, by field, the right value
+    point: NotRequired[float]  # calibrate, scale: where on the trade-off, 0 to 1
+    extra: NotRequired[dict[str, Any]]
+
+
+class Question(TypedDict):
+    """One question of the plan (FRAMEWORK §4). It earns its place only if one of its options changes
+    the blueprint."""
+
+    id: str
+    module: QuestionModule
+    kind: QuestionKind
+    ask: str  # at most ASK_TEXT_MAX
+    short: NotRequired[str]  # its name in the Then list and the answers
+    why: str  # "Why I ask": what the answer changes
+    statement: NotRequired[str]  # assume: what Athena will assume
+    ends: NotRequired[list[str]]  # scale: its two ends
+    suggest: list[str]  # the suggested value; several for multi, each required one among them
+    because: str  # why Athena suggests it
+    options: list[QuestionOption]
+    when: NotRequired[list[Condition]]  # asked only while this holds
+    material: NotRequired[KindMaterial]  # a registered kind's stage
+
+
+class DevelopDefault(TypedDict):
+    """What Athena will suggest after delivery (FRAMEWORK §9), and why."""
+
+    path: DevelopPath
+    why: str
+
+
+class PlanExample(TypedDict):
+    """The golden path a scripted plan replays, so the showcase can label it: its number and id in the
+    catalogue, the persona it is told for, and the research it rests on (source ids)."""
+
+    n: int
+    id: str
+    persona: str
+    basis: list[str]
+
+
+class BuildUpPlan(TypedDict):
+    """What Athena makes of the sentence: the profile and what it sets (the budget, the intake, the
+    archetype), the questions, the parts they choose between, the gates and locks, the develop default
+    and what done means."""
+
+    title: str  # at most BUILDUP_TITLE_MAX
+    request: str  # the sentence as Athena restates it
+    domain: NotRequired[str]  # plain words ("Money & tax")
+    profile: Profile
+    budget: Budget
+    intake: IntakeMode
+    archetype: Archetype
+    questions: list[Question]  # in the framework's module order; at most `budget.ceiling`
+    parts: list[PlanPart]  # sources, tiles and outputs, each role in its own order
+    gates: list[str]  # what always waits for a signature, in plain words
+    locks: list[str]  # every rule a locked option names
+    develop: DevelopDefault
+    done: list[str]  # what "done" means
+    example: NotRequired[PlanExample]  # a scripted replay of a golden path; omitted for a real plan
+
+
+class Answer(TypedDict):
+    question: str
+    values: list[str]  # option values; one but for multi
+    source: AnswerSource
+    note: NotRequired[str]  # the person's own words
+    payload: NotRequired[KindPayload]
+    at: str
+
+
+class BlueprintPart(PlanPart):
+    """A part as the blueprint shows it now."""
+
+    state: PartState
+
+
+#: A line from one part to another (a source into a panel, a panel into an output). `from` is a Python
+#: keyword, hence this form.
+BlueprintLink = TypedDict("BlueprintLink", {"from": str, "to": str, "state": NotRequired[PartState]})
+
+
+class Blueprint(TypedDict):
+    """The blueprint for the answers so far, computed by the daemon from the plan."""
+
+    parts: list[BlueprintPart]
+    links: list[BlueprintLink]
+
+
+class Picture(TypedDict):
+    """Athena's picture in plain words (DESIGN "Athena's picture"): the need, what you get and when, what
+    she does and what you decide, what happens behind the scenes (copies, simulations, sandboxes), and how
+    well she understands the project, in whole percent."""
+
+    need: str
+    get: list[str]
+    when: NotRequired[str]
+    does: list[str]
+    decide: list[str]
+    behind: list[str]
+    understanding: int
+
+
+class BuildUpChange(TypedDict):
+    """What the last answer changed, for "In the blueprint: + Critical path": part ids added, dropped and
+    changed, and the answers taken out because their question no longer applies."""
+
+    question: str
+    added: list[str]
+    dropped: list[str]
+    changed: list[str]
+    pruned: list[str]
+
+
+class AccessGrant(TypedDict):
+    """Read-only access to one source of the blueprint (FRAMEWORK §1.5)."""
+
+    part: str
+    label: str
+    kind: PartSourceKind
+    access: Literal["read"]
+
+
+class AssumedLine(TypedDict):
+    """An answer Athena assumed ("Not sure yet"), as the signature lists it to confirm later."""
+
+    question: str
+    line: str
+
+
+class AccessSignature(TypedDict):
+    """The one signature that builds the workspace: the grants, what was checked, what was assumed, and
+    what will still wait for a signature in the workspace. `rev` is the build-up's revision it shows."""
+
+    grants: list[AccessGrant]
+    checks: list[str]
+    assumptions: list[AssumedLine]
+    gates: list[str]
+    rev: int
+
+
+class CarryLine(TypedDict):
+    """An answer that reaches the workspace, in plain words."""
+
+    question: str
+    line: str
+
+
+class BuildUp(TypedDict):
+    """A build-up session: the sentence, the plan once Athena has read it, the answers and what the
+    daemon computes from them. `rev` grows with every change; a signature names the one it was shown."""
+
+    id: str  # `bld_...`
+    sentence: str
+    state: BuildUpState
+    rev: int
+    plan: NotRequired[BuildUpPlan]  # omitted while reading
+    answers: list[Answer]  # in question order
+    current: NotRequired[str]  # the question to answer next; omitted once none is left
+    blueprint: Blueprint
+    picture: NotRequired[Picture]  # omitted while reading
+    last: NotRequired[BuildUpChange]  # omitted before the first answer
+    signature: NotRequired[AccessSignature]  # once ready
+    carry: list[CarryLine]
+    grows: NotRequired[str]  # the project it grows, asking only what changed
+    reuses: NotRequired[str]  # the Reuse playbook it started from (ADR 0081)
+    space_id: NotRequired[str]  # the project, once signed (the one it grows, when it grows one)
+    engine: EngineId  # the engine that read the sentence
+    simulated: bool  # scripted: a golden path replayed, labelled as simulated
+    stopped: NotRequired[str]  # the engine stopped reading, in plain words; say again to retry
+    created: str
+    updated: str
+
+
+class BuildUpList(TypedDict):
+    """GET /buildups: the open build-ups, newest first (a signed or abandoned one is not listed)."""
+
+    buildups: list[BuildUp]
+
+
+class BuildUpAbandoned(TypedDict):
+    id: str
+    abandoned: Literal[True]
+
+
+class NewBuildUpBody(TypedDict):
+    """POST /buildups: the sentence; `grows` names a project to grow, so only what changed is asked."""
+
+    sentence: str  # at most BUILDUP_SENTENCE_MAX
+    grows: NotRequired[str]
+
+
+class BuildUpSayBody(TypedDict):
+    """POST /buildups/{id}/say (NDJSON, BuildUpEvent): with nothing, Athena reads the sentence and writes
+    the plan (again, after `stopped`); with `question` and `text`, she reads the person's own words as
+    the answer to that question (source `note`)."""
+
+    question: NotRequired[str]
+    text: NotRequired[str]
+
+
+class AnswerBody(TypedDict):
+    """PUT /buildups/{id}/answers/{question}: the person's answer, or a change to it; answers to questions
+    that no longer apply are pruned (`BuildUp.last.pruned`)."""
+
+    values: list[str]
+    note: NotRequired[str]
+    payload: NotRequired[KindPayload]
+
+
+class BuildUpSignBody(TypedDict):
+    """POST /buildups/{id}/sign: the revision whose signature the person was shown. Another answers 409
+    `review_stale`, and nothing is built."""
+
+    rev: int
+
+
+class WorkspaceSpec(TypedDict):
+    """GET /spaces/{id}/workspace: what the signed build-up built, which the workspace composes in place:
+    the blueprint as signed, its grants, gates and locks, the develop default, the answers that carry
+    and what done means."""
+
+    space_id: str
+    buildup_id: str
+    signed: str
+    title: str
+    intake: IntakeMode
+    archetype: Archetype
+    blueprint: Blueprint
+    grants: list[AccessGrant]
+    gates: list[str]
+    locks: list[str]
+    develop: DevelopDefault
+    carry: list[CarryLine]
+    done: list[str]
+
+
+class BuildUpSigned(TypedDict):
+    """The answer to signing: the build-up, the project it created or updated, and its workspace."""
+
+    buildup: BuildUp
+    space: SpaceSummary
+    workspace: WorkspaceSpec
+
+
+class BuildUpSnapshot(TurnStamp):
+    """On the say stream: the build-up as it stands after a step (the plan written, an answer read)."""
+
+    type: Literal["buildup"]
+    buildup: BuildUp
+
+
+#: POST /buildups/{id}/say (NDJSON): her narration as she reads, and the build-up after each step.
+BuildUpEvent = StartEvent | TextEvent | BuildUpSnapshot | DoneEvent | ErrorEvent
+
+
+# --- after delivery: the outcome, and grow, reuse or close (ADR 0081, FRAMEWORK §9) ---------------------
+
+OUTCOME_FACTS_MAX = 4  # the outcome's facts, each backed by receipts or records
+
+#: A step on the grow timeline: done, the one now, the next, and later ones.
+StepState = Literal["done", "now", "next", "later"]
+
+
+class OutcomeFact(TypedDict):
+    """One fact of what was delivered, with what backs it: receipt ids (`rcp_...`), or none when the
+    project's records alone carry it. `estimate` marks a value Athena estimated, shown as "est."."""
+
+    label: str
+    value: str
+    receipts: list[str]
+    estimate: NotRequired[bool]
+
+
+class Outcome(TypedDict):
+    """GET /spaces/{id}/outcome, once the project is delivered: what came of it in one line and a
+    sentence, at most OUTCOME_FACTS_MAX facts, and the receipts they cite, newest first."""
+
+    space_id: str
+    headline: str
+    line: str
+    facts: list[OutcomeFact]
+    receipts: list[Receipt]
+    simulated: bool
+    at: str
+
+
+class NextQuestion(TypedDict):
+    """A question the next build-up will ask: only what changed (grow) or what the playbook leaves open
+    (reuse)."""
+
+    id: str
+    ask: str
+
+
+class GrowStep(TypedDict):
+    when: str  # plain words ("18 Mar", "Q3")
+    label: str
+    detail: NotRequired[str]
+    state: StepState
+
+
+class GrowPreview(TypedDict):
+    """Grow: the same workspace takes the next round, with what carries and what it will ask."""
+
+    timeline: list[GrowStep]
+    carry: list[str]
+    asks: list[NextQuestion]
+
+
+class KitLine(TypedDict):
+    label: str
+    detail: NotRequired[str]
+
+
+class ReuseRun(TypedDict):
+    """One run of the playbook on the preview's measure; `estimate` for a run that has not happened."""
+
+    label: str
+    value: float
+    estimate: bool
+
+
+class ReusePreview(TypedDict):
+    """Reuse: the shape kept as a playbook, without the history or anything personal."""
+
+    title: str
+    kit: list[KitLine]
+    unit: str  # what `runs` measure ("Minutes from first sentence to first forecast")
+    runs: list[ReuseRun]
+    asks: list[NextQuestion]
+    left_out: list[str]
+
+
+class ClosePreview(TypedDict):
+    """Close: what stays, what is deleted, whose access ends, and how long the rest is kept (ADR 0049)."""
+
+    keep: list[str]
+    remove: list[str]
+    revoke: list[str]  # the sources whose read access ends
+    retention: Retention
+
+
+class SignField(TypedDict):
+    label: str
+    value: str
+
+
+class DevelopSignature(TypedDict):
+    """What the one signature for a path shows: its title, the fields and what was checked."""
+
+    title: str
+    fields: list[SignField]
+    checks: list[str]
+
+
+class DevelopView(TypedDict):
+    """GET /spaces/{id}/develop, once delivered: Athena's suggestion and why (FRAMEWORK §9, from how
+    often the work recurs, unless the outcome says otherwise), why each path, a preview and signature
+    for each, and What I'll remember (the review of ADR 0058). `rev` is what a signature names."""
+
+    space_id: str
+    suggest: DevelopPath
+    because: str
+    why: dict[DevelopPath, str]
+    grow: GrowPreview
+    reuse: ReusePreview
+    close: ClosePreview
+    signatures: dict[DevelopPath, DevelopSignature]
+    review: KeepReview
+    rev: int
+    simulated: bool
+
+
+class DevelopBody(KeepBody):
+    """POST /spaces/{id}/develop: the path and the What I'll remember calls, under one signature. Either
+    all of it applies or none: a `rev` other than the view's, or a stale call, answers 409
+    `review_stale`."""
+
+    path: DevelopPath
+    rev: int
+
+
+class ReusePlaybook(TypedDict):
+    """A delivered project's shape without its personal data (ADR 0081): the parts, questions, gates,
+    locks and the answers as option values. Never its records, files, memory, receipts, notes, people
+    or history; `left_out` says what was left, in plain words."""
+
+    id: str  # `rpb_...`
+    title: str
+    made: str
+    made_from: str  # the title of the project it came from, as it was then
+    intake: IntakeMode
+    archetype: Archetype
+    parts: list[PlanPart]
+    questions: list[Question]
+    gates: list[str]
+    locks: list[str]
+    answers: list[Answer]  # without `note` or `payload`
+    left_out: list[str]
+    runs: int  # build-ups started from it
+
+
+class ReuseList(TypedDict):
+    """GET /reuse: the playbooks on this computer, newest first."""
+
+    playbooks: list[ReusePlaybook]
+
+
+class ReuseDeleted(TypedDict):
+    id: str
+    deleted: Literal[True]
+
+
+class ReuseStartBody(TypedDict):
+    """POST /reuse/{id}/start: a build-up from the playbook, asking only what it leaves open. `sentence`
+    is the new request; the playbook's title when omitted."""
+
+    sentence: NotRequired[str]
+
+
+class DevelopAnswer(TypedDict):
+    """The answer to the signature: the project after it, the memory calls applied, and what the path
+    made: the next build-up (grow), the playbook (reuse) or what closing kept and stopped (close)."""
+
+    path: DevelopPath
+    space: SpaceSummary
+    kept: KeepApplied
+    buildup: NotRequired[BuildUp]
+    playbook: NotRequired[ReusePlaybook]
+    retention: NotRequired[Retention]
+
+
 # --- routes ---------------------------------------------------------------------------------------
 
 ROUTES = {
@@ -3479,4 +4370,32 @@ ROUTES = {
     "people_outbox": "/people/outbox",
     "people_bundle_export": "/people/bundles/export",
     "people_bundle_import": "/people/bundles/import",
+    # the project build-up (ADR 0080)
+    "buildups": "/buildups",
+    "buildup": "/buildups/{id}",
+    "buildup_say": "/buildups/{id}/say",
+    "buildup_answer": "/buildups/{id}/answers/{question}",
+    "buildup_decide": "/buildups/{id}/answers/{question}/decide",
+    "buildup_assume": "/buildups/{id}/answers/{question}/assume",
+    "buildup_decide_rest": "/buildups/{id}/decide-rest",
+    "buildup_sign": "/buildups/{id}/sign",
+    "space_workspace": "/spaces/{id}/workspace",
+    # after delivery (ADR 0081)
+    "space_outcome": "/spaces/{id}/outcome",
+    "space_develop": "/spaces/{id}/develop",
+    "reuse": "/reuse",
+    "reuse_one": "/reuse/{id}",
+    "reuse_start": "/reuse/{id}/start",
+    # tone, voice, look and locale (ADR 0082)
+    "settings_locale": "/settings/locale",
+    "settings_tone": "/settings/tone",
+    "voice": "/voice",
+    "voice_voices": "/voice/voices",
+    "voice_install": "/voice/install",
+    "voice_speak": "/voice/speak",
+    "voice_hear": "/voice/hear",
+    # engines and the global cap (ADR 0083)
+    "engine_candidate_probe": "/engines/{id}/probe",
+    "engine_models": "/engines/{id}/models",
+    "spend": "/spend",
 }

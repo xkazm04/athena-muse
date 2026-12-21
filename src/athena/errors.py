@@ -14,6 +14,7 @@ STATUS: dict[ErrorWord, int] = {
     "engine_unavailable": 503,
     "space_closed": 409,  # the project is closed: nothing new starts in it (projects.md)
     "switch_held": 409,  # ADR 0055: the new engine has not passed a replay in a project that asks for one
+    "not_built": 501,  # ADR 0080: a route the contract names before its track builds it
 }
 
 
