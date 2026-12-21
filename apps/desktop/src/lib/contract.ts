@@ -82,7 +82,7 @@ export type SpacePhase = "active" | "delivered" | "closed";
 export type MemoryBy = "person" | "athena" | "twin" | "agent" | "device";
 export type Role = "person" | "athena";
 export type ActionClass = "auto" | "gated";
-export type CardState = "waiting" | "approved" | "declined";
+export type CardState = "waiting" | "approved" | "declined" | "superseded";
 export type Verdict = "approve" | "decline";
 /** What came of an action a receipt records (ADR 0041): `unknown` = it was sent and no answer came, so it
  *  may have happened; never read as failed, which would invite a second send. */
@@ -320,7 +320,17 @@ export type ChannelStatus = "connected" | "needs_sign_in" | "disconnected";
 export type ChannelHealth = "active" | "quiet" | "stale";
 export type MissionState = "open" | "resolved" | "handed_back";
 export type SendDecision = "sent_alone" | "waits";
-export type WaitReason = "review" | "assist" | "first_message" | "below_bar" | "risk" | "paused" | "web_channel";
+/** `auto_expired` / `auto_used_up`: the person's signed limit on sending alone ended (ADR 0036). */
+export type WaitReason =
+  | "review"
+  | "assist"
+  | "first_message"
+  | "below_bar"
+  | "risk"
+  | "paused"
+  | "web_channel"
+  | "auto_expired"
+  | "auto_used_up";
 export type TwinMark = "me" | "edited" | "not_me";
 export type ChoreKind = "outcome" | "inbox" | "test" | "channel";
 export type DialSource = "learned" | "preset" | "you";
@@ -342,6 +352,11 @@ export const BAR_MAX = 99;
 export const BAR_DEFAULT = 80;
 /** Lines on one draft's risk list. */
 export const RISKS_MAX = 5;
+/** Auto is a signed limit (ADR 0036): how long it holds, in hours, and how many messages it may send alone. */
+export const AUTO_HOURS_DEFAULT = 24;
+export const AUTO_HOURS_MAX = 168;
+export const AUTO_SENDS_DEFAULT = 10;
+export const AUTO_SENDS_MAX = 50;
 /** Gmail threads with an open mission are read this often while the daemon runs. */
 export const POLL_SECONDS_DEFAULT = 300;
 /** Recent Gmail conversations the new entry slip offers. */
@@ -1259,7 +1274,7 @@ export interface AppRemoteNew {
 
 /** `waiting` = the ceiling card is not signed yet; `connected` = live; `ended` = expired or revoked. */
 export type AgentState = "waiting" | "connected" | "ended";
-export type CardWord = "waiting" | "approved" | "declined" | "unknown";
+export type CardWord = "waiting" | "approved" | "declined" | "superseded" | "unknown";
 
 export interface AgentCeilingNew {
   tools: string[];
@@ -1470,6 +1485,17 @@ export interface AutonomySplit {
   reply: Autonomy;
 }
 
+/** The person's signed limit on sending alone (ADR 0036); every message sent alone spends one. */
+export interface AutoGrant {
+  /** ISO 8601 UTC: when the person set it. */
+  granted: string;
+  /** ISO 8601 UTC: when it ends. */
+  until: string;
+  /** How many it allowed, 1..AUTO_SENDS_MAX. */
+  sends: number;
+  left: number;
+}
+
 export interface TwinChannel {
   kind: ChannelKind;
   account: string;
@@ -1479,6 +1505,8 @@ export interface TwinChannel {
   bar: number;
   /** When set, it decides the level per kind of message. */
   split?: AutonomySplit;
+  /** While a level is Auto: its signed limit (ADR 0036). */
+  grant?: AutoGrant;
   /** What it may touch there, in plain words ("practice page only"). */
   scope?: string;
   /** Computed from last_at. */
@@ -1780,6 +1808,10 @@ export interface AutonomyBody {
   autonomy: Autonomy;
   bar: number;
   split?: AutonomySplit;
+  /** With Auto: how long it holds, 1..AUTO_HOURS_MAX hours (AUTO_HOURS_DEFAULT). */
+  hours?: number;
+  /** With Auto: how many it may send alone, 1..AUTO_SENDS_MAX (AUTO_SENDS_DEFAULT). */
+  sends?: number;
 }
 
 export interface MemoryBody {

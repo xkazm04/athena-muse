@@ -76,8 +76,9 @@ def test_an_act_is_a_card_that_runs_once_on_the_page_it_was_asked_on(disk: Daemo
         assert not any(c["hand"] == "page_click" for c in shell.calls)
         signed = disk.gate.resolve(first.card["id"], "approve")
         assert signed["outcome"] == "clicked Comment"
+        assert disk.gate.resolve(first.card["id"], "approve") == signed  # recorded, not run again
         with pytest.raises(ApiError, match="already decided"):
-            disk.gate.resolve(first.card["id"], "approve")
+            disk.gate.resolve(first.card["id"], "decline")
         # The click moved the page on: the second card was asked on the old page and is refused.
         with pytest.raises(ApiError, match="changed"):
             disk.gate.resolve(second.card["id"], "approve")

@@ -76,10 +76,12 @@ def test_a_failed_executor_returns_the_card_to_waiting_with_its_problem(daemon: 
     with pytest.raises(ApiError) as info:
         daemon.gate.resolve(card["id"], "approve")
     assert info.value.reason == "It could not be done, so nothing changed. Try again."
-    assert daemon.gate.resolve(card["id"], "approve")["state"] == "approved"
+    signed = daemon.gate.resolve(card["id"], "approve")
+    assert signed["state"] == "approved" and signed["outcome"] == "sent"
     assert daemon.gate.get(card["id"])["args"]["drafted"] == "the draft"
+    assert daemon.gate.resolve(card["id"], "approve") == signed  # the same request: nothing runs
     with pytest.raises(ApiError):
-        daemon.gate.resolve(card["id"], "approve")
+        daemon.gate.resolve(card["id"], "approve", "other words")  # not the words that were signed
     assert len(calls) == 3
 
 

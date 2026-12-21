@@ -155,6 +155,7 @@ def card_status(daemon: Daemon, lease: Lease, args: dict[str, Any]) -> dict[str,
         "waiting": "Still waiting for the person's signature. Nothing has run yet.",
         "approved": "The person signed it.",
         "declined": "The person declined it. Nothing ran.",
+        "superseded": "It was set aside when signed: what it was asked for no longer held. Nothing ran.",
         "unknown": "There is no card of yours with that id.",
     }[status["state"]]
     if "outcome" in status:

@@ -4,6 +4,7 @@ card. The sends through her browser are in test_twins_web_sign.py."""
 from __future__ import annotations
 
 import itertools
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -29,6 +30,8 @@ from twins_web_kit import (
     thread,
     web_twin,
 )
+
+NOW = datetime(2026, 12, 21, 9, 0, tzinfo=UTC)
 
 
 def url(key: str, twin_id: str) -> str:
@@ -246,15 +249,21 @@ def test_every_web_channel_waits_whatever_its_level_and_confidence() -> None:
         channel: TwinChannel = {"kind": kind, "account": "", "status": status, "autonomy": level, "bar": 80}  # type: ignore[typeddict-item]
         for message in ("first_message", "reply"):
             facts = DraftFacts(kind=message, confidence=confidence, risks=("a risk",) if risky else ())  # type: ignore[arg-type]
-            assert decide(channel, facts, twin_live=live) == ("waits", "web_channel")
+            assert decide(channel, facts, twin_live=live, now=NOW) == ("waits", "web_channel")
     gmail: TwinChannel = {
         "kind": "gmail",
         "account": "",
         "status": "connected",
         "autonomy": "auto",
         "bar": 80,
+        "grant": {
+            "granted": "2026-12-21T08:00:00Z",
+            "until": "2026-12-22T08:00:00Z",
+            "sends": 10,
+            "left": 10,
+        },
     }
-    assert decide(gmail, DraftFacts(kind="reply", confidence=90, risks=()), twin_live=True) == (
+    assert decide(gmail, DraftFacts(kind="reply", confidence=90, risks=()), twin_live=True, now=NOW) == (
         "sent_alone",
         None,
     )

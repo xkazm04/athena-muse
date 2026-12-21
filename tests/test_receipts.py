@@ -131,7 +131,8 @@ def test_a_twins_automatic_send_writes_one_twin_receipt_in_its_project(
     assert receipt["target"] == THEM and "card_id" not in receipt
     assert receipt["summary"] == "Gmail: send mail (Re: Feature on Friday?)"
     assert REPLY not in str(receipt) and not BANNED.search(str(receipt))  # never the body
-    assert receipt["key"].startswith("idem_")
+    # the twin names its send (ADR 0035): the receipt keeps that key, and the message carries it
+    assert receipt["key"] and receipt["key"] == world.sent[0]["key"]
 
 
 def test_a_signed_twin_send_is_one_person_receipt_not_two(
@@ -155,8 +156,10 @@ def test_a_signed_twin_send_is_one_person_receipt_not_two(
     assert unknown["outcome"] == "unknown" and "may have gone" in unknown.get("reason", "")
     assert failed["outcome"] == "failed" and failed.get("reason", "").startswith("Gmail did not send it")
     assert went["outcome"] == "ok" and went["reason"] == f"Sent to {THEM}."
+    # every try is the one send the card names (ADR 0035): the same key on each receipt
+    key = daemon.gate.get(card["id"])["args"]["idempotency_key"]
     assert {(r["actor"], r["target"], r["card_id"], r["key"]) for r in (unknown, failed, went)} == {
-        ("person", THEM, card["id"], card["id"])
+        ("person", THEM, card["id"], key)
     }
 
 

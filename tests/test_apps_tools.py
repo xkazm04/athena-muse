@@ -119,8 +119,9 @@ def test_a_gated_tool_files_a_card_that_runs_once_when_signed(signing: Daemon, a
     assert app.calls == []  # nothing until the signature
     signed = signing.gate.resolve(done.card["id"], "approve")
     assert signed["outcome"] == "Done. Queue answered: erase ran with {}"
+    assert signing.gate.resolve(done.card["id"], "approve") == signed  # the same request: recorded
     with pytest.raises(ApiError, match="already decided"):
-        signing.gate.resolve(done.card["id"], "approve")
+        signing.gate.resolve(done.card["id"], "decline")
     assert len(app.calls) == 1
 
 

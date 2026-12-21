@@ -28,7 +28,7 @@ from athena.contracts import (
     TwinSummary,
     TwinWeek,
 )
-from athena.twins import catalogue, preview, style, web
+from athena.twins import catalogue, grants, preview, style, web
 from athena.twins.rubric import coverage, piece, readiness, ready
 from athena.twins.store import Twins
 
@@ -81,6 +81,16 @@ def channels(daemon: Daemon, twin_id: str) -> list[TwinChannel]:
         }
         if row.get("split"):
             channel["split"] = row["split"]
+        if grants.has_auto(row):
+            grant = grants.stored(row)
+            if grant is None:  # Auto stored before it had a limit reads as Review (ADR 0036)
+                channel["autonomy"] = "review" if row["autonomy"] == "auto" else row["autonomy"]
+                if row.get("split"):
+                    channel["split"] = cast(
+                        "Any", {k: "review" if v == "auto" else v for k, v in row["split"].items()}
+                    )
+            else:
+                channel["grant"] = grant
         if row.get("scope"):
             channel["scope"] = row["scope"]
         said = health(row.get("last_at", ""), now)

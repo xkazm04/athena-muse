@@ -470,6 +470,19 @@ def _build(d: Drive) -> dict[str, Any]:
     d.post(family, "twin_pause")
 
     clock.set(datetime(2026, 10, 29, 9, 40, tzinfo=UTC))
+    # Auto is a signed limit (ADR 0036): set up in September, Client desk's ran out long ago, so the
+    # person signs it again this morning, as they set it then (replies Auto at 80, Notion at 60).
+    d.post(
+        desk,
+        "twin_autonomy",
+        {
+            "channel": "gmail",
+            "autonomy": "auto",
+            "bar": 80,
+            "split": {"first_message": "assist", "reply": "auto"},
+        },
+    )
+    d.post(desk, "twin_autonomy", {"channel": "notion", "autonomy": "auto", "bar": 60})
     w.threads["thharbor"] = gmail_thread(
         "Harbor Bakery <accounts@harbor-bakery.example>",
         "Invoice 2026-031",

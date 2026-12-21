@@ -248,7 +248,10 @@ def test_pages_autonomy_and_memory_are_the_persons_ink(world: World) -> None:
     assert any(p["id"] == "p_notion" and p["confirmed"] for p in world.get(twin_id)["pieces"])
     twin = world.post(twin_id, "twin_autonomy", {"channel": "notion", "autonomy": "auto", "bar": 70})
     (piece,) = [p for p in twin["pieces"] if p["place"] == "autonomy"]
-    assert (piece["label"], piece["detail"]) == ("Notion: Auto", "at 70 or more, empty risk list")
+    assert (piece["label"], piece["detail"]) == (
+        "Notion: Auto",
+        "at 70 or more, empty risk list; up to 10 messages in 24 hours, then it asks you again",
+    )
     world.post(twin_id, "twin_autonomy", {"channel": "notion", "autonomy": "auto", "bar": 100}, status=400)
     bad_split = {"channel": "notion", "autonomy": "auto", "bar": 70, "split": {"reply": "auto"}}
     world.post(twin_id, "twin_autonomy", bad_split, status=400)

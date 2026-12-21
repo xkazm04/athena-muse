@@ -25,6 +25,7 @@ from typing import Any, cast
 
 from athena.app import Daemon
 from athena.clock import mint, now_iso
+from athena.clock import now as clock_now
 from athena.connectors.service import THREAD_CAP, fenced
 from athena.contracts import (
     DETAIL_MAX,
@@ -40,7 +41,7 @@ from athena.contracts import (
 from athena.drafts.author import call_model, first_object
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
-from athena.twins import reach, view
+from athena.twins import claims, reach, view
 from athena.twins.decide import DraftFacts, decide, level
 from athena.twins.panels import MONEY
 from athena.twins.reach import Unreachable
@@ -166,6 +167,14 @@ def code_risks(nevers: list[str], their_last: str, draft: str) -> tuple[list[str
     return out, asked_money
 
 
+def sources(daemon: Daemon, twin_id: str, goal: str) -> list[str]:
+    """The person's own words a draft's claims may rest on besides their messages (ADR 0037): the
+    goal, the facts they keep and the titles of the pages they picked."""
+    twins = daemon.twins
+    found = [goal, *(str(r.get("fact", "")) for r in twins.rows("memory", twin_id) if r.get("keep") is True)]
+    return found + [str(r.get("title", "")) for r in twins.rows("pages", twin_id) if r.get("picked")]
+
+
 def merged(found: list[str], theirs: Any) -> list[str]:
     """The code's risks first, then the model's, each once, at most RISKS_MAX."""
     out = list(found)
@@ -255,6 +264,7 @@ def _play(daemon: Daemon, engine: Engine, twin_id: str, space_id: str, goal: str
         nevers = [n["label"] for n in twins.sketch(twin_id)["nodes"] if n["slot"] == "never"]
         system = compile_voice(daemon, twin_id) + "\n\n" + DRAFT_RULES
         channel = _channel(daemon, twin_id)
+        mine = sources(daemon, twin_id, goal)
         turns: list[MissionTurn] = []
         stuck = False
         their_done = False
@@ -262,7 +272,7 @@ def _play(daemon: Daemon, engine: Engine, twin_id: str, space_id: str, goal: str
             for _ in range(TWIN_TURNS_MAX):
                 their_last = next((t["text"] for t in reversed(turns) if t["side"] == "other"), "")
                 turn, stuck = _twin_turn(
-                    daemon, engine, space_id, system, goal, who, turns, nevers, their_last, channel
+                    daemon, engine, space_id, system, goal, who, turns, (nevers, mine), their_last, channel
                 )
                 turns.append(turn)
                 page = _keep(daemon, twin_id, space_id, mission, turn, page)
@@ -315,10 +325,12 @@ def _twin_turn(
     goal: str,
     who: str,
     turns: list[MissionTurn],
-    nevers: list[str],
+    lines: tuple[list[str], list[str]],
     their_last: str,
     channel: TwinChannel,
 ) -> tuple[MissionTurn, bool]:
+    """One twin turn; `lines` is (the never lines, the person's own words its claims may rest on)."""
+    nevers, mine = lines
     kind: TwinMessageKind = "reply" if any(t["side"] == "twin" for t in turns) else "first_message"
     so_far = fenced(_transcript(turns, who), "practice", THREAD_CAP) if turns else "(nothing yet)"
     user = (
@@ -338,8 +350,12 @@ def _twin_turn(
         max(0, min(100, int(raw))) if isinstance(raw, int | float) and not isinstance(raw, bool) else 0
     )
     found, stuck = code_risks(nevers, their_last, text)
+    # its claims, grounded as a mission's are (ADR 0037); the practice has no messages of the person's
+    found += claims.steering(t["text"] for t in turns if t["side"] == "other")
+    found += claims.unsupported(text, claims.grounds(mine, [t["text"] for t in turns], []))
     risks = merged(found, drafted.get("risks"))
-    ruling = decide(channel, DraftFacts(kind=kind, confidence=confidence, risks=tuple(risks)), twin_live=True)
+    facts = DraftFacts(kind=kind, confidence=confidence, risks=tuple(risks))
+    ruling = decide(channel, facts, twin_live=True, now=clock_now())  # shown, never sent: nothing is spent
     turn: MissionTurn = {
         "id": f"t{len(turns) + 1}",
         "side": "twin",

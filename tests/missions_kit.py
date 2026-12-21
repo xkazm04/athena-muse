@@ -4,7 +4,10 @@ twin made through the routes (set up, rehearsed, gone live).
 
 Nothing here reaches a network: `MissionWorld.answer` is the vault's transport, as `twins_kit.World`'s.
 Every send is kept, appended to its thread, and answered as Gmail answers one; every Notion append is
-kept and added to its page as a paragraph.
+kept and added to its page as a paragraph. Sent mail can be searched as a twin's reconcile asks
+(`rfc822msgid:` and `to:`), and a sent message's headers read back. `lost` makes a send go through and
+then answer 503 (it went; nobody heard), and `rewrites_ids` gives a sent message Gmail's own
+Message-ID in place of the one it carried, as old reports say Gmail may.
 """
 
 from __future__ import annotations
@@ -42,15 +45,23 @@ DATE = "Thu, 29 Oct 2026 10:00:00 +0000"
 
 
 def message(
-    mid: str, sender: str, to: str, text: str, *, subject: str = "Feature on Friday?", date: str = DATE
+    mid: str,
+    sender: str,
+    to: str,
+    text: str,
+    *,
+    subject: str = "Feature on Friday?",
+    date: str = DATE,
+    extra: dict[str, str] | None = None,
 ) -> dict[str, Any]:
-    """One message of a Gmail thread, in Gmail's own shape."""
+    """One message of a Gmail thread, in Gmail's own shape. `extra` headers win over the usual ones."""
+    usual = {"Message-ID": f"<{mid}@mail.example>", **(extra or {})}
     headers = [
         {"name": "From", "value": sender},
         {"name": "To", "value": to},
         {"name": "Subject", "value": subject},
         {"name": "Date", "value": date},
-        {"name": "Message-ID", "value": f"<{mid}@mail.example>"},
+        *({"name": k, "value": v} for k, v in usual.items()),
     ]
     return {
         "id": mid,
@@ -58,8 +69,10 @@ def message(
     }
 
 
-def mine(mid: str, text: str, *, date: str = DATE) -> dict[str, Any]:
-    return message(mid, f"Alex <{ACCOUNT}>", f"Lumen Vale <{THEM}>", text, date=date)
+def mine(
+    mid: str, text: str, *, date: str = DATE, to: str = THEM, extra: dict[str, str] | None = None
+) -> dict[str, Any]:
+    return message(mid, f"Alex <{ACCOUNT}>", f"Lumen Vale <{to}>", text, date=date, extra=extra)
 
 
 def theirs(mid: str, text: str, *, date: str = DATE) -> dict[str, Any]:
@@ -81,6 +94,9 @@ class MissionWorld(World):
         self.threads: dict[str, list[dict[str, Any]]] = {}
         self.sent: list[dict[str, Any]] = []
         self.send_status = 200
+        self.lost = False  # a send goes through, then answers 503: it went and nobody heard
+        self.rewrites_ids = False  # a sent message gets Gmail's own Message-ID
+        self.search_status = 200  # what a Sent mail search answers
         self.pages: dict[str, list[dict[str, Any]]] = {}  # Notion page id -> its blocks
         self.notes: list[tuple[str, str]] = []  # every Notion append: (page id, text)
 
@@ -107,6 +123,11 @@ class MissionWorld(World):
                 if tid not in self.threads:
                     return 404, {"error": {"message": "not found"}}
                 return 200, {"id": tid, "messages": self.threads[tid]}
+            query = parse_qs(urlsplit(address).query).get("q", [""])[0]
+            if method == "GET" and path.endswith("/messages") and query != "in:sent":
+                return self._search(query)
+            if method == "GET" and "/messages/sent" in path:
+                return self._sent_headers(path.rsplit("/", 1)[-1])
             if method == "POST" and path.endswith("/messages/send"):
                 if self.send_status >= 300:
                     return self.send_status, {"error": {"message": "refused"}}
@@ -116,18 +137,51 @@ class MissionWorld(World):
                 text = str(sent.get_content()).strip()  # type: ignore[attr-defined]
                 tid = payload.get("threadId") or f"thnew{len(self.sent)}"
                 mid = f"sent{len(self.sent)}"
+                carried = str(sent["Message-ID"] or "")
+                kept = f"<{mid}@mail.example>" if self.rewrites_ids or not carried else carried
+                extra = {"Message-ID": kept}
+                if sent["X-Athena-Key"]:
+                    extra["X-Athena-Key"] = str(sent["X-Athena-Key"])
                 self.sent.append(
                     {
+                        "id": mid,
                         "thread": payload.get("threadId", ""),
+                        "thread_id": tid,
                         "to": str(sent["To"]),
                         "subject": str(sent["Subject"]),
                         "in_reply_to": str(sent["In-Reply-To"] or ""),
                         "text": text,
+                        "message_id": kept,
+                        "key": str(sent["X-Athena-Key"] or ""),
                     }
                 )
-                self.threads.setdefault(tid, []).append(mine(mid, text))
+                self.threads.setdefault(tid, []).append(mine(mid, text, to=str(sent["To"]), extra=extra))
+                if self.lost:
+                    return 503, {"error": {"message": "backend error"}}
                 return 200, {"id": mid, "threadId": tid}
         return super().answer(method, address, headers, body)
+
+    def _search(self, query: str) -> Any:
+        """Sent mail searched the two ways a twin's reconcile asks; any other search is a bug."""
+        if self.search_status >= 300:
+            return self.search_status, {"error": {"message": "search failed"}}
+        assert query.startswith("in:sent "), query
+        if "rfc822msgid:" in query:
+            wanted = query.split("rfc822msgid:", 1)[1].strip()
+            hits = [s for s in self.sent if s["message_id"] == wanted]
+        else:
+            to = query.split("to:", 1)[1].split()[0]
+            hits = [s for s in reversed(self.sent) if to in s["to"]]
+        return 200, {"messages": [{"id": s["id"], "threadId": s["thread_id"]} for s in hits]}
+
+    def _sent_headers(self, mid: str) -> Any:
+        found = next((s for s in self.sent if s["id"] == mid), None)
+        if found is None:
+            return 404, {"error": {"message": "not found"}}
+        headers = [{"name": "Message-ID", "value": found["message_id"]}]
+        if found["key"]:
+            headers.append({"name": "X-Athena-Key", "value": found["key"]})
+        return 200, {"id": mid, "threadId": found["thread_id"], "payload": {"headers": headers}}
 
     def they_write(self, thread: str, text: str) -> None:
         msgs = self.threads.setdefault(thread, [])

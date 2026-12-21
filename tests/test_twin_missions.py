@@ -97,7 +97,9 @@ def test_a_reply_goes_alone_on_auto_sure_and_clear_then_the_yes_files_the_outcom
     )
     assert "reason" not in alone and "draft" not in alone
     (sent,) = world.sent
-    assert sent["thread"] == THREAD and THEM in sent["to"] and sent["text"] == REPLY
+    # sent alone, it says so: the fixed line names the person's assistant (ADR 0036)
+    assert sent["thread"] == THREAD and THEM in sent["to"] and sent["text"] == missions.disclosed(REPLY)
+    assert sent["text"].endswith(f"-- \n{missions.DISCLOSURE}") and alone["text"] == sent["text"]
     assert sent["in_reply_to"] == "<m2@mail.example>" and sent["subject"] == "Re: Feature on Friday?"
     assert waiting(world) == []
     rows = daemon.ledger.page(500)["rows"][: len(daemon.ledger.page(500)["rows"]) - rows_before]
@@ -260,9 +262,12 @@ def test_a_failing_send_returns_the_card_to_waiting_and_never_sends_twice(
     assert "may have gone" in unknown["reason"]
 
     world.send_status = 200
-    assert sign(world, card["id"])["state"] == "approved"
+    signed = sign(world, card["id"])
+    assert signed["state"] == "approved" and signed["outcome"] == f"Sent to {THEM}."
     assert len(world.sent) == 1
-    sign(world, card["id"], status=400)  # already decided: never twice
+    # the same signature again is the same request: it answers what was recorded and sends nothing
+    assert sign(world, card["id"]) == signed
+    assert sign(world, card["id"], "Other words entirely.", status=400)["reason"] == "already decided"
     assert len(world.sent) == 1
 
 
@@ -369,7 +374,8 @@ def test_answering_a_conversation_they_started_is_a_reply_not_first_contact(
     # Gmail first messages wait (Assist); replies may go alone (Auto at 80). A thread the other side
     # opened is answered as a reply, even though the twin has not written in it yet.
     twin_id = live_twin(world, engine)
-    world.threads[THREAD] = [theirs("m1", ASKED)]
+    # the draft says "Friday": the conversation they started must say it too, or the claim waits (ADR 0037)
+    world.threads[THREAD] = [theirs("m1", f"Could you feature my track on Friday? {ASKED}")]
     mission = start(world, twin_id)
     turn = mission["turns"][-1]
     assert turn["kind"] == "reply" and turn["decision"] == "sent_alone"

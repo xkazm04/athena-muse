@@ -86,7 +86,7 @@ SpacePhase = Literal["active", "delivered", "closed"]  # a project's life (proje
 MemoryBy = Literal["person", "athena", "twin", "agent", "device"]  # who wrote a memory (ADR 0039)
 Role = Literal["person", "athena"]
 ActionClass = Literal["auto", "gated"]
-CardState = Literal["waiting", "approved", "declined"]
+CardState = Literal["waiting", "approved", "declined", "superseded"]
 Verdict = Literal["approve", "decline"]
 #: What came of an action a receipt records (ADR 0041): `unknown` = it was sent and no answer came, so it
 #: may have happened; never read as failed, which would invite a second send.
@@ -323,7 +323,18 @@ ChannelStatus = Literal["connected", "needs_sign_in", "disconnected"]
 ChannelHealth = Literal["active", "quiet", "stale"]  # omitted on a channel that has never spoken
 MissionState = Literal["open", "resolved", "handed_back"]
 SendDecision = Literal["sent_alone", "waits"]
-WaitReason = Literal["review", "assist", "first_message", "below_bar", "risk", "paused", "web_channel"]
+#: `auto_expired` / `auto_used_up`: the person's signed limit on sending alone ended (ADR 0036).
+WaitReason = Literal[
+    "review",
+    "assist",
+    "first_message",
+    "below_bar",
+    "risk",
+    "paused",
+    "web_channel",
+    "auto_expired",
+    "auto_used_up",
+]
 TwinMark = Literal["me", "edited", "not_me"]
 ChoreKind = Literal["outcome", "inbox", "test", "channel"]
 DialSource = Literal["learned", "preset", "you"]
@@ -341,6 +352,11 @@ BAR_MIN = 50  # how sure a draft must be, in whole percent, to send alone on Aut
 BAR_MAX = 99
 BAR_DEFAULT = 80
 RISKS_MAX = 5  # lines on one draft's risk list
+#: Auto is a signed limit (ADR 0036): how long it holds and how many messages it may send alone.
+AUTO_HOURS_DEFAULT = 24
+AUTO_HOURS_MAX = 168
+AUTO_SENDS_DEFAULT = 10
+AUTO_SENDS_MAX = 50
 POLL_SECONDS_DEFAULT = 300  # Gmail threads with an open mission, while the daemon runs
 THREADS_MAX = 20  # recent Gmail conversations the new entry slip offers
 SNIPPET_MAX = 200  # characters of a conversation's last message the slip shows
@@ -1390,8 +1406,9 @@ class AppAnswer(TypedDict):
 #: A lease's standing: `waiting` = its ceiling card is not signed yet (the lease works, with cards),
 #: `connected` = live, `ended` = expired or revoked. Never "unknown".
 AgentState = Literal["waiting", "connected", "ended"]
-#: What `card_status` answers for a card this lease filed. `unknown` = not a card of this lease.
-CardWord = Literal["waiting", "approved", "declined", "unknown"]
+#: What `card_status` answers for a card this lease filed. `unknown` = not a card of this lease;
+#: `superseded` = set aside at signing because what it was signed for no longer held (ADR 0035).
+CardWord = Literal["waiting", "approved", "declined", "superseded", "unknown"]
 
 
 class AgentCeilingNew(TypedDict):
@@ -1619,6 +1636,16 @@ class AutonomySplit(TypedDict):
     reply: Autonomy
 
 
+class AutoGrant(TypedDict):
+    """The person's signed limit on sending alone (ADR 0036): Auto holds until `until` and for `left`
+    more messages; every message sent alone spends one."""
+
+    granted: str  # ISO 8601 UTC: when the person set it
+    until: str  # ISO 8601 UTC: when it ends
+    sends: int  # how many it allowed, 1..AUTO_SENDS_MAX
+    left: int  # how many are left
+
+
 class TwinChannel(TypedDict):
     kind: ChannelKind
     account: str
@@ -1626,6 +1653,7 @@ class TwinChannel(TypedDict):
     autonomy: Autonomy
     bar: int  # BAR_MIN..BAR_MAX; kept on every level, it only matters where a level is Auto
     split: NotRequired[AutonomySplit]  # when set, it decides the level per kind of message
+    grant: NotRequired[AutoGrant]  # while a level is Auto: its signed limit (ADR 0036)
     scope: NotRequired[str]  # what it may touch there, in plain words ("practice page only")
     health: NotRequired[ChannelHealth]  # computed from last_at
     last_at: NotRequired[str]
@@ -1890,6 +1918,8 @@ class AutonomyBody(TypedDict):
     autonomy: Autonomy
     bar: int
     split: NotRequired[AutonomySplit]
+    hours: NotRequired[int]  # with Auto: how long it holds, 1..AUTO_HOURS_MAX (AUTO_HOURS_DEFAULT)
+    sends: NotRequired[int]  # with Auto: how many it may send alone, 1..AUTO_SENDS_MAX (AUTO_SENDS_DEFAULT)
 
 
 class MemoryBody(TypedDict):

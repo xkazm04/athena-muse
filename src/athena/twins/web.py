@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, Any, cast
 from athena.browser import sites
 from athena.browser.sites import origin_of
 from athena.clock import mint, now_iso
+from athena.clock import now as clock_now
 from athena.connectors._fence import cut_text, wrap_untrusted
 from athena.connectors.service import THREAD_CAP
 from athena.contracts import (
@@ -402,7 +403,8 @@ def draft(
     risks = merged(code_risks(nevers, context if purpose == "reply" else "", text)[0], found.get("risks"))
     kind: TwinMessageKind = "first_message" if purpose == "offer" else "reply"
     confidence = _percent(found.get("confidence"))
-    ruling = decide(held, DraftFacts(kind=kind, confidence=confidence, risks=tuple(risks)), twin_live=True)
+    facts = DraftFacts(kind=kind, confidence=confidence, risks=tuple(risks))
+    ruling = decide(held, facts, twin_live=True, now=clock_now())
     args: dict[str, Any] = {
         "twin_id": twin_id,
         "channel": channel,
