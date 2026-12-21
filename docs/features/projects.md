@@ -50,7 +50,9 @@ finished by the next close or the next start. A repeated close that stopped some
 kind of row the project holds (facts, exchanges, deleted memories, messages, cards, record revisions,
 files, drafts, receipts, routine runs, agents' notes, its twin), how many and how long each stays,
 what this close stopped, what of it is on paired devices (nothing: only core's memory replicates) and
-what erasing does. `GET /spaces/{id}/retention` reads it again; in a closed project `stopped` says
+what erasing does: it removes all of it at once, but for what its model calls cost (they stay on the
+costs page, under no project, without their tag or error) and the ids of its facts, without their
+words, so a paired computer cannot bring one back (ADR 0058). No row keeps the project's id. `GET /spaces/{id}/retention` reads it again; in a closed project `stopped` says
 what stands stopped, in an open one it is `[]`. Nothing is deleted on close.
 
 Everything else still reads (the conversation, memory, records, the report), and the person can
@@ -83,6 +85,11 @@ tool call whose project was closed or erased, or whose lease was revoked, after 
 runs nothing. A close cut off between the routines and the twin is finished by closing again
 (which states the twin it paused) and by a restart.
 
+`tests/test_erase_complete.py` (ADR 0058): erasing leaves the project's id in no row of any table with
+a `space_id` (read from the schema; another project's rows stay), the ledger keeps the cost under no
+project, the statement says what erasing keeps, and every table is carried by an export or kept out
+by name.
+
 ## The review at delivery: what it keeps
 
 Once a project is delivered (and still once it is closed), `GET /spaces/{id}/review` answers
@@ -93,13 +100,23 @@ kept (an outside agent's with "check it"), an exchange dropped from her recall (
 itself stays readable). The counts say how many of each it keeps in all, and `episode_days` how
 long an exchange stays.
 
-`POST /spaces/{id}/review {drop?, core?}` applies the person's calls: `drop` goes to the trash
-(restorable for a day), `core` moves facts to core (ADR 0038: an exchange never goes there), the
+`POST /spaces/{id}/review {drop?, core?, revs?}` applies the person's calls: `drop` goes to the
+trash (restorable for a day), `core` moves facts to core (ADR 0038: an exchange never goes there), the
 rest is kept. Every id is checked first (this project's own; not in both lists), so a call that does
 not read changes nothing. It answers `KeepApplied {dropped, made_core, review}`. An active project
 (or one grown again) answers "deliver the project first".
 
-Code: `src/athena/delivery.py`. Tests: `tests/test_delivery_review.py`.
+**A call applies to the words reviewed** (ADR 0058). Each `KeepItem` carries `rev`, the revision of
+its words as listed; `revs` names the revision of each id dropped or made core. A call whose words
+changed since, or that names none (an older window), refuses the whole decision with 409
+`review_stale`: a `KeepStale` with the `stale` ids and the review as it stands now. The decision is
+checked and applied in one transaction: it lands whole, or nothing changes.
+
+Code: `src/athena/delivery.py`. Tests: `tests/test_delivery_review.py`, with the revisions: an item's
+revision follows its words and not its stamp; an edit after the review refuses the decision with the
+current review and changes nothing, not even the call that was current (before the fix the edited
+words went to core); a call with no revision is refused the same way; revisions that do not read; a
+decision cut off after its drops leaves every row where it was (before the fix the drops stayed).
 
 ## The rules that hold, shown before they bite
 

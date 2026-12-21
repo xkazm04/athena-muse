@@ -1,6 +1,7 @@
 # 0049 - Closing a project states what it keeps and stops what it ran
 
 Status: accepted; amended 2026-12-21 by [0060](0060-a-project-admits-work-only-while-it-is-open-and-a-share-holds-its-meaning.md) (decision 1: the cleanup runs again on every close and at startup, so a close cut off before it finished is finished, and a repeated close that stopped something states it; one admission check guards every door that starts work)
+Amended: 2026-12-21 by [0058](0058-forget-holds.md): `erase` now says what erasing keeps: what the project's model calls cost, on the costs page under no project, and the ids of its facts without their words
 Date: 2026-12-21
 
 ## Context
@@ -31,7 +32,8 @@ and states what is kept and for how long".
      Counted from the store, never estimated.
    - `stopped`: what this close did, in plain words.
    - `elsewhere`: what of it is on paired devices. Nothing: only core's memory replicates.
-   - `erase`: erasing removes all of it from this computer at once.
+   - `erase`: erasing removes all of it from this computer at once (as amended by ADR 0058: but for
+     the costs of its model calls, under no project, and its facts' ids without their words).
 3. **It can be read again.** `GET /spaces/{id}/retention` answers the same statement at any time.
    For a closed project `stopped` says what stands stopped; for an open one it is `[]`.
 4. **Nothing is deleted on close.** The rows stay until the person erases the project. Exchanges

@@ -44,7 +44,9 @@ manifest from the cursor and files each new row through :meth:`athena.memory.Mem
 Markers are read after the manifest, from their own cursor (``<peer_id>#marks``), and applied before
 the rows through :meth:`athena.memory.Memory.withdraw`: ``withdrawn`` is counted, ``differs`` (the
 words here are not the words withdrawn) is a conflict kept at
-``<data>/peer/conflicts/<id>.withdrawn.<peer_id>.json``, anything else changes nothing.
+``<data>/peer/conflicts/<id>.withdrawn.<peer_id>.json``, anything else changes nothing. A conflict
+lasts while this computer holds the memory: once it has gone (swept, erased, past retention), the
+files go too (:func:`drop_conflicts`, ADR 0058).
 
 **The cursor** (``<data>/peer/cursors.json``, ``{peer_id: iso}``) is the newest ``created`` a pass
 saw, held back to the oldest item it could not finish, minus :data:`SKEW` (ten minutes, two PCs'
@@ -66,7 +68,7 @@ import queue
 import threading
 import time
 import weakref
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
@@ -97,7 +99,9 @@ __all__ = [
     "SKEW",
     "PassResult",
     "Puller",
+    "conflicts_dir",
     "conflicts_view",
+    "drop_conflicts",
     "loopback_routes",
     "manifest",
     "marks",
@@ -689,6 +693,38 @@ class Puller:
         # An unreadable stamp is dropped: that peer is read from the start again, which dedupe by
         # id makes harmless.
         return {str(k): str(v) for k, v in data.items() if isinstance(v, str) and _instant(v) is not None}
+
+
+# --- a conflict goes with its id (ADR 0058) ------------------------------------------------------
+
+
+def conflicts_dir(data_dir: Path) -> Path:
+    """Where a pull keeps its conflicts: under the peer host's root, ``<data>/peer`` (``app._peer_host``)."""
+    return data_dir / "peer" / CONFLICTS_DIRNAME
+
+
+def drop_conflicts(directory: Path, gone: Callable[[set[str]], Collection[str]]) -> int:
+    """Removes what was kept aside for each memory id that ``gone`` names, of the ids with a file here:
+    the copy a peer holds (it carries their words), a withdrawal of other words, and a temporary file a
+    crash left beside them. A conflict is about a memory this computer holds; once that memory has
+    gone (swept, erased, past retention) the peer's words go with it. Answers how many files went; one
+    that will not go is logged by id and tried again next time."""
+    if not directory.is_dir():
+        return 0
+    files: dict[str, list[Path]] = {}
+    for path in [*directory.glob("mem_*.json"), *directory.glob(".mem_*.tmp")]:
+        mem_id = path.name.lstrip(".").split(".", 1)[0]
+        if _is_mem_id(mem_id):
+            files.setdefault(mem_id, []).append(path)
+    dropped = 0
+    for mem_id in sorted(set(gone(set(files))) & set(files)):
+        for path in files[mem_id]:
+            try:
+                path.unlink(missing_ok=True)
+                dropped += 1
+            except OSError:
+                log(f"replication could not remove a conflict kept for {mem_id}")
+    return dropped
 
 
 # --- the window's view (loopback) ----------------------------------------------------------------

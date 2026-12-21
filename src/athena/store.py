@@ -179,6 +179,10 @@ AGENT_TABLES = ("agent_leases", "agent_notes")
 #: The action receipts of a project (ADR 0041): erased with the space, like its cards.
 AUDIT_TABLES = ("receipts",)
 
+#: The space a `ledger` row is filed under once its project is erased (ADR 0058): each model call stays,
+#: so what was spent stays true, under no project and without its tag or error. Never a project's id.
+ERASED_SPACE = "erased"
+
 #: A project's judged examples, the raw context of drafts still waiting for a judgement (ADR 0053) and
 #: its replays (ADR 0054): erased with the space.
 REPLAY_TABLES = ("examples", "example_drafts", "replay_runs")
@@ -262,6 +266,11 @@ CREATE TRIGGER IF NOT EXISTS memory_au AFTER UPDATE OF text ON memory BEGIN
 END;
 """
 
+#: The first SQLite whose FTS5 takes the persistent `secure-delete` option (ADR 0058): a delete removes
+#: its words from the index's pages instead of leaving them until a merge. An index with it set is not
+#: readable by an older FTS5 once a row was deleted, so it is set only from this version on.
+FTS_SECURE_DELETE = (3, 42, 0)
+
 
 class Store:
     """One connection, serialised by a lock; the daemon is the only writer."""
@@ -271,9 +280,13 @@ class Store:
         self._depth = 0
         self._db = sqlite3.connect(str(path), check_same_thread=False, isolation_level=None)
         self._db.row_factory = sqlite3.Row
-        if str(path) != ":memory:":
+        self._logged = str(path) != ":memory:"  # a file keeps a write-ahead log; memory keeps none
+        if self._logged:
             self._db.execute("PRAGMA journal_mode=WAL")
         self._db.execute("PRAGMA foreign_keys=ON")
+        # ADR 0058: a delete overwrites what it removed, in its page and in a page it frees, so deleted
+        # words are not left in the file. It costs some write speed (measured in the ADR).
+        self._db.execute("PRAGMA secure_delete=ON")
         self.fts = False  # set by migrate(): whether FTS5 is compiled in
         self.migrate()
 
@@ -309,6 +322,16 @@ class Store:
         with self.tx() as db:
             return db.execute(sql, params).rowcount
 
+    def checkpoint(self) -> bool:
+        """Copies the write-ahead log into the database file and empties the log (ADR 0058), so the
+        words a delete removed are in neither. Only outside a transaction; False when it did not run
+        to the end (inside one, an in-memory store, or a reader holding the log)."""
+        with self._lock:
+            if self._depth or not self._logged:
+                return False
+            busy = self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
+            return bool(busy == 0)
+
     def migrate(self) -> None:
         with self._lock:
             for stmt in _TABLES.split(";"):
@@ -326,6 +349,8 @@ class Store:
                 self.fts = True
             except sqlite3.OperationalError:  # FTS5 not compiled in: recall falls back to LIKE
                 self.fts = False
+            if self.fts and sqlite3.sqlite_version_info >= FTS_SECURE_DELETE:  # kept by the index itself
+                self._db.execute("INSERT INTO memory_fts(memory_fts, rank) VALUES ('secure-delete', 1)")
             self._db.execute(
                 "INSERT INTO meta(key, value) VALUES ('schema_version', ?) "
                 "ON CONFLICT(key) DO UPDATE SET value = excluded.value",

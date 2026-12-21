@@ -295,11 +295,20 @@ class Memory:
 
     def _mark(self, db: sqlite3.Connection, row: sqlite3.Row, why: str) -> None:
         """A deletion marker for a core episode or fact a paired device may hold (ADR 0052), in the open
-        transaction: its id, kind, stamp and the digest of the words withdrawn, never the words. Only a
-        row as it was written (unedited) is marked: an edited one was marked when it was edited. A
-        marker held before (a peer's, or one this computer restored) becomes this computer's own."""
-        if row["space_id"] != "" or row["kind"] not in REPLICATED_KINDS or row["edited"] is not None:
+        transaction: its id, kind, stamp and the digest of the words withdrawn, never the words. A row
+        is marked whenever no live marker (one not restored) is held for it (ADR 0058): an edited row
+        that holds one was marked when its words changed, and those are the words a paired device
+        holds. An edited row without one (an edit to the same words stamped `edited` and marked
+        nothing before ADR 0058) is marked by its words now. A marker held before (a peer's, or one
+        this computer restored) becomes this computer's own."""
+        if row["space_id"] != "" or row["kind"] not in REPLICATED_KINDS:
             return
+        if row["edited"] is not None:
+            live = db.execute(
+                "SELECT 1 FROM memory_marks WHERE id = ? AND restored IS NULL", (row["id"],)
+            ).fetchone()
+            if live is not None:
+                return
         now = _stamp(self._now())
         db.execute(
             "INSERT INTO memory_marks(id, kind, created, sha256, why, at, device, noted, restored) "
@@ -331,12 +340,14 @@ class Memory:
         """The person's words replace a memory's (episode or fact), in the space it is kept in;
         `edited` is stamped and the update trigger re-indexes it. A core row edited here is this
         computer's own from then on: it stops replicating, and a paired device's copy of the old words
-        is withdrawn by a marker (ADR 0052); the new words stay here."""
+        is withdrawn by a marker (ADR 0052); the new words stay here. The same words again change
+        nothing, not even the stamp (ADR 0058): the row is still the one a paired device holds."""
         clean = _clean_text(text)
         with self._store.tx() as db:
             row = self._own(db, space_id, mem_id)
-            if row["text"] != clean:
-                self._mark(db, row, "corrected")
+            if row["text"] == clean:
+                return _row(row)
+            self._mark(db, row, "corrected")
             db.execute("UPDATE memory SET text = ?, edited = ? WHERE id = ?", (clean, now_iso(), mem_id))
         return self.get(mem_id)
 
@@ -407,7 +418,8 @@ class Memory:
     def sweep(self) -> Swept:
         """Ends what the person's rules say has ended: deleted memories past their undo window (their
         ids are kept, no words, so a paired device cannot bring them back) and exchanges older than
-        the retention setting. Never a fact."""
+        the retention setting. Never a fact. When it ended any, the log is checkpointed and emptied
+        (ADR 0058): with secure delete on, the words are then in no byte of the database's files."""
         now = _stamp(self._now())
         days = self._settings.episode_days()
         with self._store.tx() as db:
@@ -422,6 +434,8 @@ class Memory:
                 episodes = db.execute(
                     "DELETE FROM memory WHERE kind = 'episode' AND created < ?", (cutoff,)
                 ).rowcount
+        if trash or episodes:
+            self._store.checkpoint()
         return Swept(trash=trash, episodes=episodes)
 
     def _cutoff(self) -> str | None:
@@ -437,9 +451,11 @@ class Memory:
         return {"episodes": by.get("episode", 0), "facts": by.get("fact", 0)}
 
     def erase_space(self, space_id: str) -> SpaceCounts:
-        """Deletes every memory stamped with the space, its trash too; answers what went."""
-        with self._store.tx():
+        """Deletes every memory stamped with the space, its trash too, keeping its facts' ids
+        (`keep_gone`); answers what went."""
+        with self._store.tx() as db:
             gone = self.counts(space_id)
+            keep_gone(db, space_id, _stamp(self._now()))
             self._store.run("DELETE FROM memory WHERE space_id = ?", (space_id,))
             self._store.run("DELETE FROM memory_trash WHERE space_id = ?", (space_id,))
         return gone
@@ -584,3 +600,38 @@ class Memory:
 def memory_sha(text: str) -> str:
     """The digest two devices compare a memory by."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+#: How many ids `unheld` binds in one query.
+_HELD_BATCH = 500
+
+
+def unheld(store: Store, ids: Collection[str]) -> set[str]:
+    """Of `ids`, those this computer holds nowhere, neither kept nor in the trash (ADR 0058): what a
+    replication conflict kept aside for one of them is about a memory that has gone."""
+    wanted = sorted(set(ids))
+    held: set[str] = set()
+    for at in range(0, len(wanted), _HELD_BATCH):
+        part = wanted[at : at + _HELD_BATCH]
+        marks = ",".join("?" * len(part))
+        rows = store.query(
+            f"SELECT id FROM memory WHERE id IN ({marks}) "
+            f"UNION SELECT id FROM memory_trash WHERE id IN ({marks})",
+            (*part, *part),
+        )
+        held.update(r["id"] for r in rows)
+    return set(wanted) - held
+
+
+def keep_gone(db: sqlite3.Connection, space_id: str, at: str) -> int:
+    """In the open transaction that erases a project (ADR 0058), before its memory goes: the ids of its
+    facts, kept and in its trash, are kept in `memory_gone` with when, never the words or the project.
+    A core fact moved into the project left its copies on paired devices (ADR 0039), and without its id
+    here a pull would file one back into core (`receive` answers `local` instead). An exchange never
+    leaves the space it was said in, so none is kept. Answers how many ids were new."""
+    return db.execute(
+        "INSERT OR IGNORE INTO memory_gone(id, gone) SELECT id, ? FROM memory "
+        "WHERE space_id = ? AND kind = 'fact' UNION SELECT id, ? FROM memory_trash "
+        "WHERE space_id = ? AND kind = 'fact'",
+        (at, space_id, at, space_id),
+    ).rowcount

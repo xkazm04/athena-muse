@@ -69,6 +69,8 @@ holds any; the bundle carries the projects, memory with provenance, turns, recor
 twin's dials and examples, the settings; the manifest names what was left out; an empty daemon
 exports its defaults; the command line refuses to overwrite and answers 2 without a database.
 `tests/test_contract_parity.py::test_export_shapes_match`.
+`tests/test_erase_complete.py::test_every_table_is_carried_by_an_export_or_kept_out_by_name` (ADR
+0058): every table in the schema is in `TABLES` or `KEPT_OUT`, so a table added later takes a side.
 
 ## Open
 

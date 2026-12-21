@@ -7,8 +7,9 @@ repeated one, and for every closed project at startup (`finish_closes`), which i
 before its cleanup finished is finished (ADR 0060). The closed phase is its record.
 
 `statement` says what the project keeps: `gather` counts each kind of row it holds from the store,
-`build` (pure) turns the counts into plain lines with how long each stays. Erasing still removes
-everything (`Spaces.erase`).
+`build` (pure) turns the counts into plain lines with how long each stays. Erasing (`Spaces.erase`)
+removes everything but what `ERASE` names: the cost of its model calls, under no project, and the ids
+of its facts without their words (ADR 0058).
 """
 
 from __future__ import annotations
@@ -24,7 +25,11 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-ERASE = "Erasing the project removes all of this from this computer at once."
+ERASE = (
+    "Erasing the project removes all of this from this computer at once. What its model calls cost stays "
+    "on the costs page, under no project, and the ids of its facts stay without their words, so a paired "
+    "computer cannot bring one back."
+)
 ELSEWHERE = "Its memory is not on your paired devices: only core's memory is shared between them."
 UNTIL_ERASED = "until you erase the project"
 NOTHING_NEW = "Nothing new starts in it: no turn, signed card, mission, routine run or agent."
