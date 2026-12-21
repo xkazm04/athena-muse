@@ -1,0 +1,972 @@
+/* The calibrate intake (kinds/calibrate.tsx): a sample beside what Athena read on it, the confidence strip
+   with its bar, what she learned, and a trade-off curve to move along. The page is drawn as text, never
+   scaled below the type floor: a long page scrolls inside its box. */
+
+[data-lumen] .jr-cb-why {
+  margin: 0;
+  font-size: var(--lm-fs-ui);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid color-mix(in oklab, var(--lm-a1) 45%, transparent);
+}
+
+[data-lumen] .jr-cb-why b {
+  font-weight: 500;
+  color: var(--lm-ink2);
+}
+
+/* ---------- samples ---------- */
+
+[data-lumen] .jr-cb-s {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(12.5rem, 34%) minmax(0, 1fr);
+  gap: 16px;
+  min-block-size: 0;
+}
+
+@container (inline-size < 560px) {
+  [data-lumen] .jr-cb-s > .jr-cb-lb,
+  [data-lumen] .jr-cb-s > .jr-cb-r {
+    grid-column: 1 / -1;
+  }
+}
+
+[data-lumen] .jr-cb-lb {
+  position: relative;
+  min-block-size: 0;
+  max-block-size: 22rem;
+  overflow: auto;
+  border-radius: var(--lm-r-md);
+  padding: 14px;
+  background:
+    radial-gradient(ellipse at 50% 40%, color-mix(in oklab, var(--lm-a1) 10%, transparent), transparent 70%),
+    var(--lm-bg2);
+  box-shadow: inset 0 0 0 1px var(--lm-line);
+}
+
+[data-lumen] .jr-cb-paper {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 14px 16px;
+  border-radius: 3px;
+  background: var(--lm-raised);
+  color: var(--lm-ink);
+  font: 400 var(--lm-fs-label) / 1.45 var(--lm-mono);
+  box-shadow: var(--lm-shadow-panel);
+}
+
+[data-lumen] .jr-cb-head {
+  font: 600 var(--lm-fs-read) / 1.2 var(--lm-mono);
+  letter-spacing: 0.12em;
+  text-align: center;
+}
+
+[data-lumen] .jr-cb-paper > small {
+  font-size: var(--lm-fs-label);
+  text-align: center;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-cb-paper ul {
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+  border-block: 1px dashed var(--lm-line2);
+  display: grid;
+  gap: 2px;
+}
+
+[data-lumen] .jr-cb-paper li,
+[data-lumen] .jr-cb-paper dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+[data-lumen] .jr-cb-paper dl {
+  margin: 0;
+  display: grid;
+  gap: 2px;
+}
+
+[data-lumen] .jr-cb-paper dt {
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-cb-paper dd {
+  margin: 0;
+  text-align: end;
+}
+
+[data-lumen] .jr-cb-paper dl > div {
+  padding-inline: 4px;
+  border-radius: 3px;
+  outline: 2px solid transparent;
+  outline-offset: 1px;
+  transition:
+    background 0.25s var(--lm-ease),
+    outline-color 0.25s var(--lm-ease);
+}
+
+[data-lumen] .jr-cb-paper dl > div[data-lit] {
+  outline-color: var(--lm-a2);
+  background: color-mix(in oklab, var(--lm-a2) 22%, transparent);
+}
+
+[data-lumen] .jr-cb-paper dl > div[data-ask] {
+  outline-color: var(--lm-warn);
+  background: color-mix(in oklab, var(--lm-warn) 24%, transparent);
+  animation: lm-cb-pulse 1.6s ease-in-out infinite;
+}
+
+[data-lumen] .jr-cb-s[data-still] .jr-cb-paper dl > div[data-ask] {
+  animation: none;
+}
+
+@keyframes lm-cb-pulse {
+  50% {
+    outline-offset: 3px;
+  }
+}
+
+[data-lumen] .jr-cb-foot {
+  text-align: center;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-cb-beam {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  block-size: 2px;
+  z-index: var(--lm-z-in);
+  pointer-events: none;
+  background: var(--lm-a2);
+  box-shadow: 0 0 14px 2px var(--lm-a2);
+  opacity: 0;
+  animation: lm-cb-sweep 1.2s var(--lm-ease) 0.15s;
+}
+
+@keyframes lm-cb-sweep {
+  0% {
+    inset-block-start: 4%;
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    inset-block-start: 96%;
+    opacity: 0;
+  }
+}
+
+[data-lumen] .jr-cb-r {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-cb-hd {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-inline-size: 0;
+  flex-wrap: wrap;
+}
+
+[data-lumen] .jr-cb-trail {
+  display: flex;
+  gap: 5px;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .jr-cb-trail li {
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  border: 1px solid var(--lm-line2);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-cb-trail [data-st="now"] {
+  background: var(--lm-a1);
+  border-color: transparent;
+  color: var(--lm-on-a1);
+}
+
+[data-lumen] .jr-cb-trail [data-st="done"] {
+  color: var(--lm-good);
+  border-color: color-mix(in oklab, var(--lm-good) 45%, transparent);
+}
+
+[data-lumen] .jr-cb-tt {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-inline-size: 0;
+  flex-wrap: wrap;
+}
+
+[data-lumen] .jr-cb-tt b {
+  font-weight: 500;
+  font-size: var(--lm-fs-read);
+}
+
+[data-lumen] .jr-cb-tt span {
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-cb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+[data-lumen] .jr-cb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-block-size: 32px;
+  padding-inline: 10px;
+  border-radius: var(--lm-r-xs);
+  border: 1px solid var(--lm-line);
+  background: var(--lm-wash);
+  transition:
+    border-color 0.2s var(--lm-ease),
+    background 0.2s var(--lm-ease);
+}
+
+[data-lumen] .jr-cb-chip:hover {
+  border-color: color-mix(in oklab, var(--lm-a1) 45%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 6%, transparent);
+}
+
+[data-lumen] .jr-cb-chip small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-cb-chip b {
+  font: 500 var(--lm-fs-body) / 1 var(--lm-mono);
+  color: var(--lm-ink);
+  white-space: nowrap;
+}
+
+[data-lumen] .jr-cb-chip i {
+  font-style: normal;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-cb-chip[data-st="fixed"] {
+  border-color: color-mix(in oklab, var(--lm-a2) 45%, transparent);
+}
+
+[data-lumen] .jr-cb-chip[data-st="fixed"] b {
+  color: var(--lm-a2);
+}
+
+[data-lumen] .jr-cb-s[data-fresh] .jr-cb-chip {
+  animation: lm-cb-rise 0.45s var(--lm-ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 300ms);
+}
+
+@keyframes lm-cb-rise {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+[data-lumen] .jr-cb-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 14px;
+  border-radius: var(--lm-r-md);
+  background: color-mix(in oklab, var(--lm-warn) 6%, transparent);
+  border: 1px solid color-mix(in oklab, var(--lm-warn) 40%, transparent);
+}
+
+[data-lumen] .jr-cb-q {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-cb-q b {
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--lm-warn);
+  margin-inline-end: 4px;
+}
+
+[data-lumen] .jr-cb-q code,
+[data-lumen] .jr-cb-pick code {
+  font: 500 var(--lm-fs-read) / 1 var(--lm-mono);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-cb-ask p {
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.4;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-cb-ch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-lumen] .jr-cb-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 36px;
+  padding-inline: 10px 13px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-wash);
+  transition:
+    border-color 0.2s var(--lm-ease),
+    background 0.2s var(--lm-ease);
+}
+
+[data-lumen] .jr-cb-pick span:not(.jr-key) {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-cb-pick span:empty {
+  display: none;
+}
+
+[data-lumen] .jr-cb-pick[data-rec] {
+  border-color: color-mix(in oklab, var(--lm-a1) 55%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 9%, transparent);
+}
+
+[data-lumen] .jr-cb-pick[data-rec] span:not(.jr-key) {
+  color: var(--lm-a1);
+}
+
+[data-lumen] .jr-cb-pick:hover {
+  border-color: var(--lm-a1);
+}
+
+[data-lumen] .jr-cb-type {
+  display: flex;
+  gap: 6px;
+  margin-inline-start: auto;
+}
+
+[data-lumen] .jr-cb-in {
+  inline-size: 9.5rem;
+  block-size: 34px;
+  padding-inline: 10px;
+  border-radius: var(--lm-r-xs);
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-field);
+  color: var(--lm-ink);
+  font: var(--lm-fs-body) var(--lm-mono);
+  outline: 0;
+}
+
+[data-lumen] .jr-cb-in:focus {
+  border-color: color-mix(in oklab, var(--lm-a1) 55%, transparent);
+}
+
+[data-lumen] .jr-cb-act {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-block-start: auto;
+}
+
+[data-lumen] .jr-cb-act span {
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink3);
+}
+
+/* the confidence strip: each field checked, and the bar above the surest miss */
+[data-lumen] .jr-cb-strip {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-wash);
+  border: 1px solid var(--lm-line);
+}
+
+[data-lumen] .jr-cb-axis {
+  position: relative;
+  block-size: 14px;
+  margin-inline: 6px;
+}
+
+[data-lumen] .jr-cb-axis span {
+  position: absolute;
+  inset-block-start: 0;
+  translate: -50% 0;
+  font: var(--lm-fs-label) / 1 var(--lm-mono);
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .jr-cb-axis span:dir(rtl) {
+  translate: 50% 0;
+}
+
+[data-lumen] .jr-cb-track {
+  position: relative;
+  block-size: 30px;
+  margin-inline: 6px;
+  background: linear-gradient(var(--lm-line2), var(--lm-line2)) 0 50% / 100% 1px no-repeat;
+}
+
+[data-lumen] .jr-cb-track i {
+  position: absolute;
+  inset-block-start: calc(50% + var(--k, 0) * 7px);
+  inline-size: 9px;
+  block-size: 9px;
+  margin-block-start: -4.5px;
+  margin-inline-start: -4.5px;
+  border-radius: 50%;
+  background: var(--lm-ink3);
+  transition: inset-inline-start 0.5s var(--lm-ease);
+}
+
+[data-lumen] .jr-cb-track i[data-st="ok"] {
+  background: var(--lm-good);
+}
+
+[data-lumen] .jr-cb-track i[data-st="bad"] {
+  background: var(--lm-bad);
+  box-shadow: 0 0 10px var(--lm-bad);
+}
+
+[data-lumen] .jr-cb-track i[data-st="todo"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1.5px var(--lm-ink3);
+}
+
+[data-lumen] .jr-cb-bar {
+  position: absolute;
+  inset-block: -8px -4px;
+  inline-size: 0;
+  border-inline-start: 2px solid var(--lm-a1);
+  transition: inset-inline-start 0.6s var(--lm-ease);
+}
+
+[data-lumen] .jr-cb-bar span {
+  position: absolute;
+  inset-inline-end: 6px;
+  inset-block-start: -3px;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  color: var(--lm-a1);
+  white-space: nowrap;
+}
+
+[data-lumen] .jr-cb-key {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-cb-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+[data-lumen] .jr-cb-key i {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--lm-good);
+}
+
+[data-lumen] .jr-cb-key i[data-st="bad"] {
+  background: var(--lm-bad);
+}
+
+[data-lumen] .jr-cb-key i[data-st="todo"] {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--lm-ink3);
+}
+
+[data-lumen] .jr-cb-key em {
+  margin-inline-start: auto;
+  font-style: normal;
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .jr-cb-strip[data-big] {
+  padding: 10px 14px;
+}
+
+[data-lumen] .jr-cb-strip[data-big] .jr-cb-track {
+  block-size: 36px;
+}
+
+/* what Athena learned */
+[data-lumen] .jr-cb-sum {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(16rem, 0.85fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@container (inline-size < 640px) {
+  [data-lumen] .jr-cb-sum > * {
+    grid-column: 1 / -1;
+  }
+}
+
+[data-lumen] .jr-cb-learn {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-cb-lt {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+[data-lumen] .jr-cb-lt .jr-mini {
+  margin-inline-start: auto;
+  align-self: center;
+}
+
+[data-lumen] .jr-cb-lt b {
+  font-weight: 500;
+  font-size: var(--lm-fs-lead);
+}
+
+[data-lumen] .jr-cb-lt span {
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-cb-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 5px;
+}
+
+[data-lumen] .jr-cb-lines li {
+  position: relative;
+  padding-inline-start: 15px;
+  font-size: var(--lm-fs-body);
+  line-height: 1.4;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-cb-lines li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 1px;
+  inset-block-start: 7px;
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: var(--lm-a1);
+}
+
+[data-lumen] .jr-cb-rel {
+  display: grid;
+  gap: 7px;
+}
+
+[data-lumen] .jr-cb-rel > small,
+[data-lumen] .jr-cb-choose > small,
+[data-lumen] .jr-cb-out > small {
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: var(--lm-track-label);
+  text-transform: uppercase;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-cb-rel > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: 8px 14px;
+}
+
+[data-lumen] .jr-cb-rel span {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 5px;
+  align-items: center;
+  gap: 4px 6px;
+}
+
+[data-lumen] .jr-cb-rel span > i {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  block-size: 5px;
+  border-radius: 3px;
+  background: var(--lm-line);
+  overflow: hidden;
+}
+
+[data-lumen] .jr-cb-rel b {
+  font-weight: 400;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-cb-rel em {
+  display: block;
+  block-size: 100%;
+  border-radius: 3px;
+  background: var(--lm-a1);
+}
+
+[data-lumen] .jr-cb-rel code {
+  font: var(--lm-fs-label) var(--lm-mono);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-cb-choose {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-inline-size: 0;
+}
+
+/* ---------- the trade-off curve ---------- */
+
+[data-lumen] .jr-cb-t {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 18.5rem);
+  gap: 16px;
+}
+
+@container (inline-size < 640px) {
+  [data-lumen] .jr-cb-t > * {
+    grid-column: 1 / -1;
+  }
+}
+
+[data-lumen] .jr-cb-cl {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-cb-chart {
+  position: relative;
+  block-size: clamp(11rem, 36vh, 19rem);
+  border-radius: var(--lm-r-md);
+  background: var(--lm-bp-bg);
+  border: 1px solid var(--lm-bp-grid);
+}
+
+[data-lumen] .jr-cb-cv {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+
+[data-lumen] .jr-cb-cv:focus-visible {
+  outline: 2px solid var(--lm-a1);
+  outline-offset: 2px;
+  border-radius: var(--lm-r-md);
+}
+
+[data-lumen] .jr-cb-cv[data-drag] {
+  cursor: grabbing;
+}
+
+[data-lumen] .jr-cb-g {
+  stroke: var(--lm-line);
+}
+
+[data-lumen] .jr-cb-ax {
+  font: var(--lm-fs-label) var(--lm-mono);
+  fill: var(--lm-ink4);
+}
+
+[data-lumen] .jr-cb-axt {
+  font: var(--lm-fs-label) var(--lm-sans);
+  fill: var(--lm-ink3);
+}
+
+[data-lumen] .jr-cb-main,
+[data-lumen] .jr-cb-ghost {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+[data-lumen] .jr-cb-main {
+  stroke: var(--lm-a1);
+  stroke-width: 2.6;
+  filter: drop-shadow(0 0 6px var(--lm-a1));
+}
+
+[data-lumen] .jr-cb-ghost {
+  stroke: var(--lm-ink3);
+  stroke-width: 1.4;
+  stroke-dasharray: 5 5;
+  opacity: 0.75;
+}
+
+[data-lumen] .jr-cb-stop circle {
+  fill: var(--lm-bg);
+  stroke: var(--lm-ink2);
+  stroke-width: 1.5;
+}
+
+[data-lumen] .jr-cb-stop text {
+  font: var(--lm-fs-label) var(--lm-sans);
+  fill: var(--lm-ink3);
+  paint-order: stroke;
+  stroke: var(--lm-bg);
+  stroke-width: 4px;
+}
+
+[data-lumen] .jr-cb-sug {
+  fill: none;
+  stroke: var(--lm-a1);
+  stroke-width: 1.4;
+  stroke-dasharray: 3 3;
+}
+
+[data-lumen] .jr-cb-knob line {
+  stroke: var(--lm-a1);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  opacity: 0.7;
+}
+
+[data-lumen] .jr-cb-halo {
+  fill: color-mix(in oklab, var(--lm-a1) 22%, transparent);
+}
+
+[data-lumen] .jr-cb-dot {
+  fill: var(--lm-ink);
+  stroke: var(--lm-a1);
+  stroke-width: 3;
+}
+
+[data-lumen] .jr-cb-knob text {
+  font: 600 var(--lm-fs-body) var(--lm-mono);
+  fill: var(--lm-ink);
+  paint-order: stroke;
+  stroke: var(--lm-bg);
+  stroke-width: 4px;
+}
+
+[data-lumen] .jr-cb-unk {
+  font: var(--lm-fs-body) var(--lm-sans);
+  fill: var(--lm-warn);
+}
+
+[data-lumen] .jr-cb-leg {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  pointer-events: none;
+}
+
+[data-lumen] .jr-cb-leg span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-a1);
+  white-space: nowrap;
+}
+
+[data-lumen] .jr-cb-leg i {
+  inline-size: 18px;
+  block-size: 0;
+  border-block-start: 2.5px solid var(--lm-a1);
+  border-radius: 2px;
+}
+
+[data-lumen] .jr-cb-leg [data-ghost] {
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-cb-leg [data-ghost] i {
+  border-block-start: 1.5px dashed var(--lm-ink3);
+}
+
+[data-lumen] .jr-cb-stops {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+[data-lumen] .jr-cb-stops > span {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+  margin-inline-end: 2px;
+}
+
+[data-lumen] .jr-cb-stops button {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-block-size: 30px;
+  padding-inline: 11px;
+  border-radius: 999px;
+  border: 1px solid var(--lm-line);
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-cb-stops button b {
+  font-weight: 500;
+}
+
+[data-lumen] .jr-cb-stops button span {
+  font: var(--lm-fs-label) var(--lm-mono);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .jr-cb-stops button:hover {
+  border-color: var(--lm-line3);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-cb-stops button[aria-pressed="true"] {
+  border-color: color-mix(in oklab, var(--lm-a1) 55%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 10%, transparent);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .jr-cb-stops em {
+  margin-inline-start: auto;
+  font-style: normal;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .jr-cb-out {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: var(--lm-r-md);
+  background: var(--lm-wash);
+  border: 1px solid var(--lm-line);
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-cb-big {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+[data-lumen] .jr-cb-big b {
+  font: 300 var(--lm-fs-stat) / 1 var(--lm-sans);
+  letter-spacing: -0.03em;
+  color: var(--lm-warn);
+}
+
+[data-lumen] .jr-cb-big span {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-cb-out ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 5px;
+}
+
+[data-lumen] .jr-cb-out li {
+  position: relative;
+  padding-inline-start: 14px;
+  font-size: var(--lm-fs-body);
+  line-height: 1.4;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-cb-out li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 7px;
+  inline-size: 5px;
+  block-size: 5px;
+  border-radius: 50%;
+  background: var(--lm-ink4);
+}
+
+[data-lumen] .jr-cb-out .jr-go {
+  align-self: flex-start;
+  margin-block-start: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .jr-cb-beam,
+  [data-lumen] .jr-cb-chip,
+  [data-lumen] .jr-cb-paper dl > div,
+  [data-lumen] .jr-cb-track i,
+  [data-lumen] .jr-cb-bar {
+    animation: none;
+    transition: none;
+  }
+
+  [data-lumen] .jr-cb-beam {
+    display: none;
+  }
+}

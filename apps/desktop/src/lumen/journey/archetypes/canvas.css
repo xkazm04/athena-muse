@@ -1,0 +1,181 @@
+/* The canvas archetype (archetypes/Canvas.tsx): sources across the top, the board of candidates beside
+   its references, what you get below. The parts keep the blueprint's own looks (journey.css); this sheet
+   places them. */
+
+[data-lumen] .jr-cv {
+  position: relative;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 12px 10px;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-cv > .jr-cv-h {
+  grid-column: 1;
+  align-self: center;
+  justify-self: center;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  white-space: nowrap;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: var(--lm-track-label);
+  text-transform: uppercase;
+  color: var(--lm-bp-key);
+}
+
+[data-lumen] .jr-cv > .jr-cv-h:dir(rtl) {
+  rotate: none;
+}
+
+[data-lumen] .jr-cv-refs,
+[data-lumen] .jr-cv-board,
+[data-lumen] .jr-cv-outs {
+  grid-column: 2;
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-cv-refs,
+[data-lumen] .jr-cv-outs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+[data-lumen] .jr-cv-board {
+  min-block-size: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(4.75rem, auto);
+  grid-auto-flow: row dense;
+  gap: 8px;
+}
+
+/* Beside the question the board shares the height it is given: its rows shrink, a reference's drawing
+   giving way before its name, so what you get stays in view. */
+[data-lumen] .jr-cv[data-narrow] .jr-cv-board {
+  grid-auto-rows: minmax(36px, 1fr);
+}
+
+[data-lumen] .jr-cv[data-narrow] .jr-cv-board > .jr-tile {
+  min-block-size: 0;
+}
+
+[data-lumen] .jr-cv[data-narrow] .jr-cv-board > .jr-tile .jr-gl {
+  min-block-size: 0;
+}
+
+/* ... and in a short window the board's rows and gaps tighten so what you get keeps its line. */
+@media (max-height: 820px) {
+  [data-lumen] .jr-cv[data-narrow] {
+    row-gap: 8px;
+  }
+
+  [data-lumen] .jr-cv[data-narrow] .jr-cv-board {
+    grid-auto-rows: minmax(28px, 1fr);
+    gap: 6px;
+  }
+
+  [data-lumen] .jr-cv[data-narrow] .jr-cv-board > .jr-tile:not(.jr-cv-cand) {
+    padding-block: 5px;
+  }
+}
+
+[data-lumen] .jr-cv[data-board] .jr-cv-board {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+}
+
+[data-lumen] .jr-cv:not([data-narrow])[data-board] .jr-cv-board {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr);
+}
+
+[data-lumen] .jr-cv:not([data-narrow]):not([data-board]) .jr-cv-board {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+[data-lumen] .jr-cv-cand {
+  grid-column: 1;
+  grid-row: span var(--refs, 1);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-block-size: 7.5rem;
+}
+
+[data-lumen] .jr-cv-board:not(:has(> :nth-child(2))) .jr-cv-cand {
+  grid-column: 1 / -1;
+}
+
+[data-lumen] .jr-cv-ths {
+  flex: 1;
+  min-block-size: 0;
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+
+[data-lumen] .jr-cv-th {
+  flex: 1;
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+[data-lumen] .jr-cv-th i {
+  position: relative;
+  flex: 1;
+  min-block-size: 3rem;
+  border-radius: var(--lm-r-xs);
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--lm-bp-line);
+  transition:
+    filter 0.4s var(--lm-ease),
+    box-shadow 0.4s var(--lm-ease);
+}
+
+[data-lumen] .jr-cv-th .jr-plate > b {
+  display: none;
+}
+
+[data-lumen] .jr-cv-th > b {
+  font: 500 var(--lm-fs-label) / 1 var(--lm-sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--lm-bp-ink);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .jr-cv-th[data-st="keep"] i {
+  box-shadow:
+    0 0 0 2px var(--lm-a1),
+    0 0 18px -4px var(--lm-a1);
+}
+
+[data-lumen] .jr-cv-th[data-st="keep"] > b {
+  color: var(--lm-a1);
+}
+
+[data-lumen] .jr-cv-th[data-st="borrow"] > b {
+  color: var(--lm-bp-new);
+}
+
+[data-lumen] .jr-cv-th[data-st="elsewhere"] i {
+  filter: saturate(0.3) brightness(0.6);
+}
+
+/* beside the question the sources and outputs keep one line each */
+[data-lumen] .jr-cv[data-narrow] .jr-cv-refs small,
+[data-lumen] .jr-cv[data-narrow] .jr-cv-outs small {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .jr-cv-th i {
+    transition: none;
+  }
+}

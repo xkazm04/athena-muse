@@ -20,6 +20,9 @@ Built 2026-12-21 (the port's wave 1, the build stage). Design: the Lumen prototy
 - **What is settled.** The answers, each changeable (changing one removes what depended on it and says
   so); a line with what the last answer put in the blueprint, and Show; the questions still to come;
   "✓ n of m".
+- **Intakes.** Interview (the center column between her picture and the blueprint), and pick and
+  calibrate, which take the panel's width for their material: candidates to pick, and examples to grade
+  on a scale.
 - **The blueprint.** Drawn as the plan's archetype: a flow, a pipeline, a matrix, a canvas or a map
   (ledger and timeline drawn simply); it redraws with each answer, and an output that needs the person
   is marked with a lock. B opens it whole beside her full picture (what you get, when it is done, what
@@ -50,6 +53,7 @@ Built 2026-12-21 (the port's wave 1, the build stage). Design: the Lumen prototy
   rest; the signature, signing and the stale revision; the whole blueprint with B, Enter and Escape; a
   profile correction sent as `say {profile}`; digit keys; planned (501), engine stopped (503),
   unreachable and refused answers.
+- `journey/kinds/*.test.tsx`: each intake's kind answers with values and payload, by mouse and by keys.
 - A browser walk of all five paths, start to signature, at 1280 × 720, 1366 × 768, 1440 × 900 and
   1920 × 1080, against a real daemon on loopback for the project the signature creates: no text under
   12 px, nothing clipped or overlapping, no console errors, no request beyond loopback.

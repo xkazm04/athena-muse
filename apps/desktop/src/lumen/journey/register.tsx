@@ -3,9 +3,13 @@
 // the same way, by name (registry.ts).
 
 import { registerStage } from "../shell/registry";
+import { Canvas } from "./archetypes/Canvas";
 import { Flow } from "./archetypes/Flow";
+import { Pipeline } from "./archetypes/Pipeline";
 import { Ledger, Timeline } from "./archetypes/Simple";
 import { registerArchetype, registerIntake } from "./registry";
+import { registerCalibrate } from "./kinds/calibrate";
+import { registerPick } from "./kinds/pick";
 import { BuildStage } from "./Stage";
 import "./journey.css";
 
@@ -24,5 +28,9 @@ export function registerBuildStage(): void {
   registerArchetype("flow", { Component: Flow });
   registerArchetype("ledger", { Component: Ledger });
   registerArchetype("timeline", { Component: Timeline });
+  registerArchetype("canvas", { Component: Canvas });
+  registerArchetype("pipeline", { Component: Pipeline });
+  registerPick();
+  registerCalibrate();
   // An archetype with no drawing of its own is drawn as a flow (Blueprint.tsx).
 }
