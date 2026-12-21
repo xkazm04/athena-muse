@@ -1,6 +1,6 @@
 """Routes over the daemon's state: spaces, memory, settings, conversation, cards, ledger, receipts, events,
-and the rules that hold in a project, the composer's draft in each project, and the daemon's status
-(when its checks could not run).
+and the rules that hold in a project, the composer's draft in each project, the spending limits (a
+project's and the one over every project), and the daemon's status (when its checks could not run).
 
 Errors are raised as ApiError; server.py turns them into the `{error, reason}` body.
 """
@@ -323,6 +323,15 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             raise ApiError("unknown_ref", "no such project")
         return JSONResponse(daemon.spend.view(space_id))
 
+    async def spend_everywhere(request: Request) -> Response:
+        """ADR 0083: the monthly cap over every project and this month's spend across them (est.); POST
+        sets or clears the cap."""
+        if request.method == "POST":
+            view = daemon.spend.set_global(await _body(request))
+            events.publish({"type": "spend_changed"})  # ADR 0084: no space_id, the cap over every project
+            return JSONResponse(view)
+        return JSONResponse(daemon.spend.global_view())
+
     async def stream(request: Request) -> Response:
         # ADR 0084: a window that reconnects names the last event it had; EventSource sends the header
         # on its own retry, and a window that opens a new one passes it in the query.
@@ -379,5 +388,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/receipts", receipts, methods=["GET"]),
         Route("/spaces/{id}/receipts", space_receipts, methods=["GET"]),
         Route("/spaces/{id}/spend", space_spend, methods=["GET", "POST"]),
+        Route(ROUTES["spend"], spend_everywhere, methods=["GET", "POST"]),
         Route("/events", stream, methods=["GET"]),
     ]

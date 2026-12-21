@@ -1,10 +1,15 @@
 # Spend limits
 
-A project may cap what Athena spends on engines billed per token on the person's own key (the Muse API and the Claude API, read from their manifests): in a calendar month and in one turn. Every model call is estimated, checked and held before it is made. Decisions: [ADR 0043](../adr/0043-spend-limits-are-checked-before-the-call.md), amended by [ADR 0062](../adr/0062-spend-survives.md).
+A project may cap what Athena spends on engines billed per token on the person's own key (the Muse API and the Claude API, read from their manifests): in a calendar month and in one turn. The person may also cap a month over every project. Every model call is estimated, checked and held before it is made. Decisions: [ADR 0043](../adr/0043-spend-limits-are-checked-before-the-call.md), amended by [ADR 0062](../adr/0062-spend-survives.md); the cap over every project, [ADR 0083](../adr/0083-openai-engines-are-planned-and-one-cap-covers-every-project.md) (5) and [ADR 0090](../adr/0090-the-first-run-is-the-lumen-setup.md) (4).
 
 ## How it works
 
 - **Limits.** `POST /spaces/{id}/spend` sets `{month_usd, turn_usd}` in US dollars at list prices (est.); null clears one. `GET /spaces/{id}/spend` answers the limits, this month's spend (UTC), what running calls hold, and `cost_estimated: true`. The limits are columns of the project's row; the core has none.
+- **One cap over every project.**
+  - **Routes.** `POST /spend` sets `{month_usd}` (more than $0, at most $10,000, a number, not a bool) or clears it with null. `GET /spend` answers the month (UTC), what every project spent (`spent_usd`) and holds (`held_usd`), `cost_estimated: true`, `month_usd` when set, the metered engines and the others with why (on the person's plan, or on this computer: never metered and never refused by a limit). A change publishes `spend_changed` with no `space_id`.
+  - **Storage.** It is one row of the `settings` table, `spend_month_usd`; a row that does not read as a cap reads as none.
+  - **The rule.** It counts every metered row of the month, the core's and erased projects' too, plus every running call's hold. A metered call, the core's included, passes its project's caps and this one in the one transaction that writes its hold. When it would pass both monthly limits, the reason names the one with less room left; the cap over every project says so in those words. With this cap set, a model with no listed rate is refused too.
+  - **Speed.** The month over every project is read one project at a time through the ledger's `(space_id, ts)` index. That took 0.30 ms at 300,000 rows in 62 projects with 1,000 rows in the month, where a scan took 11.4 ms (measured on a synthetic in-memory ledger, development machine).
 - **Cache tokens.** Where the engine reports them (the Claude API), the input tokens its prompt cache served and wrote are priced at their own rates from Anthropic's list (`prices.CACHE`; a write at the one-hour rate, the higher of two). Every other input token is priced at the input rate (ADR 0062).
 - **The month.** A month's spend is read as a range of UTC stamps through the ledger's `(space_id, ts)` index: 0.12 ms a check at 300,000 rows, where a scan took 13.0 ms (measured, ADR 0062). Its last second counts in it, and the next month's first second in the next.
 - **The estimate.**
@@ -38,11 +43,18 @@ A project may cap what Athena spends on engines billed per token on the person's
   - the route;
   - a database from before the limits.
 - `tests/test_contract_spend.py`: the shapes, the largest limit and the route on both sides.
+- `tests/test_spend_global.py` (ADR 0083, 0090), the cap over every project:
+  - the route with no cap, set and cleared, each bad body refused with nothing changed, and the event;
+  - the core's and erased projects' rows counted, and the month read through the index;
+  - a call refused by it when its project has no cap, a core turn, and the lower of both caps named;
+  - another project's running call holding its estimate against it;
+  - a plan engine never refused nor counted, and an unknown rate refused.
 - `tests/test_spend_survives.py` (ADR 0062): a reply left mid-stream (one estimated row, and the next call refused at the limit), a call cut off after its first words, one that never connected, a call with no usage read the same by a new `Spend`, a draft's step and a routine's read cut off, a routine charged for a failed call, an agent run left mid-reply; a hold seen from a second connection, a restart mid-reply (one row at the estimate, the limit held, the old run's end writing nothing more), a restart before the first chunk, a call cut off by a restart in the month it ran, and an erase mid-call; cache reads and writes priced at their own rates (Haiku's long-prompt rates too), the Claude API's cache counts at the start, the close and unstreamed, and a cached call on the ledger; the month read through the index (its query plan), and the month's edges in UTC.
 - `tests/test_engine_meta.py` (ADR 0062): a Muse API reply whose usage lacks either count reads as unknown, so the call keeps its estimate rather than costing $0, and a later stream chunk without counts keeps the counts an earlier one reported.
 
 ## Open
 
 - No window sets or shows the limits yet.
-- Core turns have no limit.
+- Core turns have no limit of their own; the cap over every project holds them.
+- A project's rules (`GET /spaces/{id}/rules`) list its own limits, not the cap over every project.
 - The costs page's footnote says every cost is list prices times the words read and written; a row with a cost and no tokens is the call's reserved estimate (ADR 0062), and the page does not say so yet.
