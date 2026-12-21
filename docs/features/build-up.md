@@ -46,6 +46,11 @@ Built 2026-12-21 (the port's wave 1, the build stage). Design: the Lumen prototy
 - The words are in `src/lumen/locale/en.journey.ts`.
 - `journey/testing/`: the prototype's five paths, a fake engine and its wiring, for tests and the
   browser walk only.
+- The daemon's golden paths (`src/athena/buildup/golden.json`) carry the intakes of paths 2 to 5 with
+  their material, from `docs/concepts/next-gen-ui/golden/intakes.js` (ADR 0098). The scripted engine
+  draws pick, calibrate, sort and place with the prototype's candidates, scans, criteria and map. A
+  golden multi drawn by an intake says `material.extra.many`, and the daemon takes several values from
+  it (`buildup/rules.py`, `many`).
 
 ## Verified
 
@@ -55,6 +60,9 @@ Built 2026-12-21 (the port's wave 1, the build stage). Design: the Lumen prototy
   profile correction sent as `say {profile}`; digit keys; planned (501), engine stopped (503),
   unreachable and refused answers.
 - `journey/kinds/*.test.tsx`: each intake's kind answers with values and payload, by mouse and by keys.
+- `tests/test_buildup_golden.py`: each of paths 2 to 5's intake questions passes the daemon's door with
+  its kind, material and view, and takes the golden question's suggestion. A drawn question takes
+  several values, or required options, only when its material says so.
 - A browser walk of all five paths, start to signature, at 1280 × 720, 1366 × 768, 1440 × 900 and
   1920 × 1080, against a real daemon on loopback for the project the signature creates: no text under
   12 px, nothing clipped or overlapping, no console errors, no request beyond loopback.

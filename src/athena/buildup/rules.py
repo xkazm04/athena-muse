@@ -35,6 +35,23 @@ from athena.contracts import (
 MODULES: tuple[QuestionModule, ...] = typing.get_args(QuestionModule)
 INTAKES: tuple[IntakeMode, ...] = typing.get_args(IntakeMode)
 ARCHETYPES: tuple[Archetype, ...] = typing.get_args(Archetype)
+#: The engine's own kinds; the others are registered by an intake and draw `material`.
+OWN_KINDS = ("choice", "multi", "scale", "assume")
+
+
+def many(kind: str, material: object = None) -> bool:
+    """Whether a question of this kind takes several values: a multi, a sort, or a registered kind drawing
+    a multi, which its material says with `extra.many` (a golden intake, ADR 0098)."""
+    if kind in ("multi", "sort"):
+        return True
+    extra = material.get("extra") if isinstance(material, dict) else None
+    return kind not in OWN_KINDS and isinstance(extra, dict) and extra.get("many") is True
+
+
+def takes_many(question: Question) -> bool:
+    """`many` for a question as the plan holds it."""
+    return many(question["kind"], question.get("material"))
+
 
 # --- the budget (§3) ---------------------------------------------------------------------------------
 

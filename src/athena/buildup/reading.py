@@ -185,7 +185,7 @@ def write_plan(
 
 
 def words_messages(question: Question, suggest: list[str], text: str) -> list[dict[str, Any]]:
-    many = "one or more values" if question["kind"] in ("multi", "sort") else "exactly one value"
+    many = "one or more values" if rules.takes_many(question) else "exactly one value"
     lines = [
         WORDS_HEADING,
         "The person answered a question in their own words. Read which options their words choose.",
@@ -214,7 +214,7 @@ def check_values(question: Question, values: list[str]) -> str | None:
             return f"{v[:32]} is not one of the options"
         if "locked" in by_value[v]:
             return str(by_value[v]["locked"])
-    if question["kind"] not in ("multi", "sort") and len(values) != 1:
+    if not rules.takes_many(question) and len(values) != 1:
         return "choose exactly one option"
     if len(set(values)) != len(values):
         return "choose each option once"
@@ -234,7 +234,7 @@ def read_words(
     if not isinstance(values, list) or not all(isinstance(v, str) for v in values):
         raise EngineError("She could not read your words as one of the options; choose one, or say it again")
     values = list(dict.fromkeys(values))
-    if question["kind"] == "multi":
+    if rules.takes_many(question):
         values += [o["value"] for o in question["options"] if o.get("required") and o["value"] not in values]
     why = check_values(question, values)
     if why is not None:

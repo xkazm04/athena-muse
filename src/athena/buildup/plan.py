@@ -61,7 +61,6 @@ SCALES = {
     "sensitivity": (0, 2),
 }
 KINDS: tuple[QuestionKind, ...] = typing.get_args(QuestionKind)
-ONE_VALUE = frozenset(k for k in KINDS if k not in ("multi", "sort"))  # sort may resolve to several
 REQUIRED_TEXT = ("ask", "why", "because")
 
 #: Connected accounts, and the sources each one reads: a mail source from a mailbox, any other source
@@ -318,24 +317,26 @@ def _question(raw: Any, where: str, parts: set[str]) -> dict[str, Any]:
     values = [o["value"] for o in opts]
     if len(set(values)) != len(values):
         raise _Bad(f"{where}.options: each value once")
+    material = _material(raw["material"], f"{where}.material") if raw.get("material") is not None else None
+    several = rules.many(kind, material)  # a multi, a sort, or an intake drawing a multi
     suggest = raw.get("suggest")
     if isinstance(suggest, str):
         suggest = [suggest]
     if not isinstance(suggest, list) or any(v not in values for v in suggest):
         raise _Bad(f"{where}.suggest must name option values")
-    if kind in ONE_VALUE and len(suggest) != 1:
+    if not several and len(suggest) != 1:
         raise _Bad(f"{where}.suggest names exactly one option for a {kind} question")
-    if kind == "multi" and any(o.get("required") and o["value"] not in suggest for o in opts):
+    if several and any(o.get("required") and o["value"] not in suggest for o in opts):
         raise _Bad(f"{where}.suggest must include every required option")
-    if kind != "multi" and any(o.get("required") for o in opts):
-        raise _Bad(f"{where}: only a multi question has required options")
+    if not several and any(o.get("required") for o in opts):
+        raise _Bad(f"{where}: only a question of several values has required options")
     out["suggest"] = list(dict.fromkeys(suggest))
     out["because"] = _text(raw.get("because"), f"{where}.because", TEXT_MAX)
     out["options"] = opts
     if raw.get("when") is not None:
         out["when"] = _conditions(raw["when"], f"{where}.when")
-    if raw.get("material") is not None:
-        out["material"] = _material(raw["material"], f"{where}.material")
+    if material is not None:
+        out["material"] = material
     return out
 
 

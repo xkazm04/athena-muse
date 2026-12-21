@@ -78,7 +78,26 @@ def _question(q: dict[str, Any]) -> dict[str, Any]:
     out.update({k: q[k] for k in ("statement", "ends") if k in q})
     if "when" in q:
         out["when"] = _conditions(q["when"])
+    if "intake" in q:
+        _intake(out, q["intake"], many=q["kind"] == "multi")
     return out
+
+
+def _intake(out: dict[str, Any], intake: dict[str, Any], *, many: bool) -> None:
+    """A question the person answers by looking at material (golden/intakes.js, ADR 0098): its registered
+    kind and material, the intake's own words, and `many` when the golden question is a multi, so the
+    door takes several values from it as it would from the multi."""
+    out["kind"] = intake["kind"]
+    for key in ("statement", "ends"):  # an assumption's and a scale's own words; the intake draws its own
+        out.pop(key, None)
+    out.update({k: intake[k] for k in ("ask", "why", "short") if k in intake})
+    words = intake.get("options", {})
+    for option in out["options"]:
+        option.update(words.get(option["value"], {}))
+    material = json.loads(json.dumps(intake["material"]))  # a copy: the cached paths stay as read
+    if many:
+        material.setdefault("extra", {})["many"] = True
+    out["material"] = material
 
 
 def draft(path: dict[str, Any]) -> dict[str, Any]:

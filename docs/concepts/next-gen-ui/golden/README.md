@@ -21,6 +21,7 @@ People, companies and records are fictional. The research sources are real.
 |---|---|
 | [paths.js](paths.js) | The research sources and the 50 paths, as data |
 | [engine.js](engine.js) | The rules: budget formula, blueprint evaluation, vocabulary, glyphs |
+| [intakes.js](intakes.js) | Paths 2 to 5's questions answered by looking (pick, calibrate, sort, place) and the material each draws; folded into the daemon's copy, `src/athena/buildup/golden.json`, by `scripts/golden_buildup.mjs` (ADR 0098) |
 | [check.cjs](check.cjs) | Checks every rule below; run `node docs/concepts/next-gen-ui/golden/check.cjs` |
 | [index.html](index.html), [golden.css](golden.css), [golden.js](golden.js) | The catalogue page |
 

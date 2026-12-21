@@ -12,7 +12,7 @@ from athena.buildup import golden
 from athena.buildup.reading import GOLDEN_LINE, KEEP_KEY, PLAN_HEADING, WORDS_HEADING
 
 _OPTION = re.compile(r"^- ([a-z][a-z0-9_-]*): (.+?)( \[locked: .*\])?$", re.M)
-_KIND = re.compile(r"^Kind: (\w+)", re.M)
+_MANY = re.compile(r"^Kind: \w+ \(one or more values\)", re.M)  # reading.words_messages
 _SUGGESTED = re.compile(r"^Suggested: (.*)$", re.M)
 _WORD = re.compile(r"[a-z0-9]+")
 
@@ -44,9 +44,9 @@ def plan(system: str, sentence: str) -> dict[str, Any]:
 
 
 def words(system: str, said: str) -> dict[str, Any]:
-    """The option whose label shares most words with what the person said (several, for multi), else the
-    suggestion."""
-    kind = m.group(1) if (m := _KIND.search(system)) else "choice"
+    """The option whose label shares most words with what the person said (several, for a question of
+    several values), else the suggestion."""
+    many = _MANY.search(system) is not None
     suggest = [v.strip() for v in m.group(1).split(",")] if (m := _SUGGESTED.search(system)) else []
     heard = _words(said)
     scored = [
@@ -57,7 +57,7 @@ def words(system: str, said: str) -> dict[str, Any]:
     hits = [s for s in scored if s[0] > 0]
     if not hits:
         values = suggest
-    elif kind in ("multi", "sort"):
+    elif many:
         values = [v for _, v, _ in hits]
     else:
         values = [max(hits, key=lambda s: s[0])[1]]
