@@ -64,10 +64,9 @@ def test_an_auto_tool_runs_and_a_gated_one_files_a_card_that_only_a_signature_ru
     client: TestClient, daemon: Daemon
 ) -> None:
     space, token = _lease(client, daemon)
-    kept = _rpc(
-        client, token, "tools/call", {"name": "remember", "arguments": {"text": "Genres: lo-fi, synthwave"}}
-    )
-    assert kept.json()["result"]["content"][0]["text"] == "Kept."
+    # recall runs at once; a plain lease's remember files a card (ADR 0064, tests/test_taint.py)
+    found = _rpc(client, token, "tools/call", {"name": "recall", "arguments": {"query": "genres"}})
+    assert found.json()["result"]["content"][0]["text"] == "Nothing found."
     asked = _rpc(
         client,
         token,

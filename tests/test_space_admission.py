@@ -145,7 +145,9 @@ def test_an_open_projects_lease_still_runs_its_tools(client: TestClient, daemon:
     token = _plain(client, daemon, space)
     r = _call(client, token, "remember", text="Mara prefers calls after 10")
     assert r.status_code == 200 and r.json()["result"]["isError"] is False
-    assert daemon.store.query("SELECT COUNT(*) FROM memory WHERE space_id = ?", (space,))[0][0] == 1
+    # ADR 0064: admitted, and a plain lease's fact waits on the person's card
+    card_id = r.json()["result"]["structuredContent"]["pending"]["card_id"]
+    assert daemon.gate.get(card_id)["space_id"] == space and daemon.gate.get(card_id)["state"] == "waiting"
 
 
 # --- P3: closing cleans up safely -----------------------------------------------------------------------

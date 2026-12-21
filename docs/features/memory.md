@@ -43,7 +43,10 @@ from one of the project's apps, the project's records or the report parts in her
 chore's portal turn, the chore's page. The door decides, never the words: every door but her own
 memory and the project's own changes (`recall`, `remember`, `forget`, `propose_brief`, `add_app`)
 taints, unless it filed a card instead of answering. Her own rounds and the turn's MCP lease share one
-taint.
+taint. A `remember` no running turn of hers asks for fails closed: an outside agent's lease, a plain
+lease (`POST /mcp/lease`) or a lease that outlived its turn files the card too, naming who asked
+(`It came from an outside agent, and Athena cannot see what it read.`); an agent's signed fact is
+`by: agent`.
 
 A `remember` in a tainted turn writes nothing and files a `remember` card: `Keep this fact?
 "<fact>" It came from a turn that read the page on example.com.` Signing it keeps the fact with
@@ -112,6 +115,7 @@ made core in one call: [projects.md](projects.md#the-review-at-delivery-what-it-
   turn runs (`taint.turn()`, `serves`); `turn.dispatch` raises it by the door an answer came through
   (`turn.OWN` is what does not), and a browser answer names its site (`Dispatched.read`). A tainted
   `remember` files the card (`turn._ask_to_keep`); `turn.execute` keeps it (`_keep`), admitted first.
+  `taint.read_by` fails closed for a source no running turn serves (`AGENT`, `HOST`, `ENDED`).
   Its checker (`operations.checkers`, ADR 0056) finds a signed fact by `Memory.by_card`.
 - `POST /spaces/{id}/core-recall {on: bool}` answers the project's `SpaceSummary`, whose
   `core_recall` is `false` when off and omitted while on.
@@ -160,7 +164,10 @@ made core in one call: [projects.md](projects.md#the-review-at-delivery-what-it-
   taints (a page, the tabs, an app's answer, the records, the report parts, a portal's frame, a door
   no list names), her own memory and the project's changes do not, nor a door that filed a card; the
   sources are named together; the turn's MCP lease shares the taint; a card signed after a close keeps
-  nothing and waits; a core fact is offered to paired computers only once signed.
+  nothing and waits; a core fact is offered to paired computers only once signed. A plain lease, an
+  outside agent's lease (its card says who asks; signed, the fact is the agent's) and a lease that
+  outlived its turn file the card too (before: each kept the fact at once); the lease of a clean
+  running turn keeps at once.
 - `tests/test_taint_crash.py` (ADR 0064 with 0056): a signed fact cut off before its receipt ends
   approved at the next start with one `ok` receipt and one fact (before the checker: back to waiting
   marked interrupted, and signing again kept it twice); one cut off before it ran goes back as it was.
@@ -197,6 +204,8 @@ made core in one call: [projects.md](projects.md#the-review-at-delivery-what-it-
 - Moving a core fact into a project leaves the other computers' copies in their core.
 - Nothing writes `by: twin` yet; the field is ready for the first writer. A signed `remember` card
   (ADR 0064) is the first writer of `card_id`.
+- A host's signed fact on a plain lease is kept `by: athena`, as the lease's calls always were; it
+  names no host yet (ADR 0064).
 - Taint ends with its turn (ADR 0064): a page that gets her to repeat a fact in her reply can have a
   later turn keep it at once, through the history or an exchange recall finds. `read` does not travel
   to paired computers, and no window draws it yet.

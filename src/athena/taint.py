@@ -15,6 +15,10 @@ A `remember` in a tainted turn files a card, "Keep this fact? "<fact>" It came f
 A turn's taint lives while the turn runs, under the person's turn id it serves (`turn()`, `serves`):
 her own rounds carry that id on their `Source`, and her MCP lease carries it as `Lease.turn_id`, so
 both read and raise the same taint.
+
+A `remember` that no running turn of hers asks for (an outside agent's lease, a plain lease an outside
+host asked for, a lease that outlived its turn) comes from words Athena cannot see, so it files the
+card too: it fails closed, and the card names who asked instead of what was read.
 """
 
 from __future__ import annotations
@@ -35,6 +39,11 @@ APP_FILE = "a file an app made"  # `app_fetch`: the file's name and id
 RECORDS = "this project's records"  # `record_list`, `record_put` and the report parts in a reply
 PORTAL = "the page of {}"  # a chore's portal, by its app's name
 TOOL = "a tool's answer"  # any other door: it taints all the same (fail closed)
+#: Who asked, when no running turn of hers did: what it read is out of Athena's sight (ADR 0064).
+AGENT = "an outside agent"  # an agent's lease (ADR 0027): its own reading and other agents' notes
+HOST = "an outside host"  # a plain lease, `POST /mcp/lease`
+ENDED = "a turn that has ended"  # a turn's lease, called after its turn ended
+UNSEEN = frozenset({AGENT, HOST, ENDED})
 #: How many sources a card names; the rest are counted.
 NAMED = 3
 
@@ -108,12 +117,26 @@ def raised(source: Source, read: str) -> None:
 
 
 def read_by(source: Source) -> str | None:
-    """What the turn `source` came from had read from outside when it asks to keep a fact; None when
-    it read nothing, or names no turn running now (an outside agent's or host's lease)."""
+    """What the turn `source` came from had read from outside when it asks to keep a fact; None only
+    when a turn of hers running now read nothing. A source no running turn serves fails closed: it
+    answers who asked (one of UNSEEN), since what that one read is out of sight."""
     live = serving(source.turn_id)
-    return live.said() if live is not None else None
+    if live is not None:
+        return live.said()
+    if source.by == "agent":
+        return AGENT
+    return HOST if source.turn_id is None else ENDED
 
 
 def ask(fact: str, read: str) -> str:
-    """The card a fact from a tainted turn waits on."""
+    """The card a fact from a tainted turn, or from out of sight, waits on."""
+    if read in UNSEEN:
+        return f'Keep this fact? "{fact}" It came from {read}, and Athena cannot see what it read.'
     return f'Keep this fact? "{fact}" It came from a turn that read {read}.'
+
+
+def why(read: str) -> str:
+    """Why a fact waits, in the words the model is answered with."""
+    if read in UNSEEN:
+        return f"it came from {read}, and Athena cannot see what it read"
+    return f"this turn read {read}"

@@ -100,7 +100,8 @@ TOOLS: dict[ActionName, dict[str, Any]] = {
     "remember": _tool(
         "remember",
         "Keep one short fact for later. Runs at once, unless this turn read a page, an app's answer or "
-        "the project's records: then it files a card the person signs before anything is kept.",
+        "the project's records, or the call comes from outside Athena's own turn: then it files a card "
+        "the person signs before anything is kept.",
         {"text": "The fact, in one plain sentence"},
         ["text"],
     ),
@@ -986,8 +987,8 @@ def _ask_to_keep(daemon: Daemon, space_id: str, fact: str, source: Source, read:
     label = taint.ask(_short(fact, ASKED_SHOWN), read)
     card = daemon.gate.file(space_id, "remember", args, label)
     return Dispatched(
-        f"Filed for the person to sign: this turn read {read}, so a fact from it is kept only once "
-        "they sign. Nothing is kept yet.",
+        f"Filed for the person to sign: {taint.why(read)}, so the fact is kept only once they sign. "
+        "Nothing is kept yet.",
         [tool_event("remember", label), {"type": "card", "card": card}],
         card,
     )

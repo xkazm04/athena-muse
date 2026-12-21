@@ -10,7 +10,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from starlette.testclient import TestClient
 
+import agents_kit
 import report_kit
 from apps_fake import HttpApp
 from athena import mcp, taint, turn
@@ -342,3 +344,61 @@ def test_a_core_fact_from_a_tainted_turn_reaches_paired_devices_only_once_signed
     signing.gate.resolve(done.card["id"], "approve")
     (offered,) = signing.memory.replicable_page(None, None, 10)
     assert offered["text"] == FACT and set(offered) == {"id", "kind", "text", "created"}
+
+
+# --- a lease no running turn of hers serves: what it read is out of sight ------------------------
+
+
+def test_an_outside_hosts_remember_waits_on_a_card(signing: Daemon) -> None:
+    """Before: a plain lease (`POST /mcp/lease`) kept a fact at once, whatever its host had read."""
+    space = signing.spaces.create({"name": "Studio"})["id"]
+    out = mcp.run(signing, signing.mcp.mint(space, plain=True), "remember", {"text": FACT})
+    assert out["isError"] is False and out["structuredContent"]["pending"]["card_id"]
+    assert facts(signing, space) == []
+    (card,) = waiting(signing)
+    assert card["label"] == (
+        f'Keep this fact? "{FACT}" It came from an outside host, and Athena cannot see what it read.'
+    )
+    signing.gate.resolve(card["id"], "approve")
+    (kept,) = facts(signing, space)
+    assert (kept["line"], kept["read"], kept["card_id"]) == (FACT, taint.HOST, card["id"])
+
+
+def test_an_outside_agents_remember_waits_and_its_signed_fact_is_the_agents(
+    client: TestClient, signing: Daemon
+) -> None:
+    """Before: an outside agent's lease kept a fact at once, though it reads other agents' notes and
+    whatever it reads on its own."""
+    space = agents_kit.project(signing)
+    made = agents_kit.connect(client, space, tools=["remember"])
+    out = agents_kit.tool(client, made["token"], "remember", text=FACT)
+    assert out["structuredContent"]["pending"]["card_id"]
+    assert facts(signing, space) == []
+    (card,) = waiting(signing)
+    assert card["label"] == (
+        f'Claude asks: Keep this fact? "{FACT}" It came from an outside agent, and Athena cannot see '
+        "what it read."
+    )
+    signed = client.post(f"/decisions/{card['id']}", json={"verdict": "approve"})
+    assert signed.status_code == 200, signed.text
+    (kept,) = facts(signing, space)
+    assert (kept["by"], kept["read"], kept["card_id"]) == ("agent", taint.AGENT, card["id"])
+
+
+def test_a_lease_that_outlived_its_turn_asks_too(daemon: Daemon) -> None:
+    space = daemon.spaces.create({"name": "Studio"})["id"]
+    with live() as source:
+        lease = daemon.mcp.mint(space, turn_id=source.turn_id)
+    mcp.run(daemon, lease, "remember", {"text": FACT})
+    assert facts(daemon, space) == []
+    (card,) = waiting(daemon)
+    assert "It came from a turn that has ended, and Athena cannot see what it read." in card["label"]
+
+
+def test_the_lease_of_a_clean_turn_keeps_at_once(daemon: Daemon) -> None:
+    space = daemon.spaces.create({"name": "Studio"})["id"]
+    with live() as source:
+        lease = daemon.mcp.mint(space, turn_id=source.turn_id)
+        assert mcp.run(daemon, lease, "remember", {"text": FACT})["content"][0]["text"] == "Kept."
+    (kept,) = facts(daemon, space)
+    assert kept["turn_id"] == source.turn_id and "read" not in kept and waiting(daemon) == []
