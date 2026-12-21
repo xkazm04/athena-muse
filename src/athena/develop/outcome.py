@@ -6,6 +6,7 @@ figure, counted from the records), what was done on the person's behalf (receipt
 (cards, with the receipts of what ran), how long it took (from the project's start to its last receipt,
 measured), Athena's work (the ledger's calls and the time they took, measured) and what it cost (est.),
 then how many records it keeps. Each carries its `basis`: how it was counted, measured or estimated.
+The report's answer, when there is one, is the headline instead, its basis leading the sentence.
 What a project lacks for a fuller outcome is said in `missing`, in plain words. A project archived by
 its develop signature answers the outcome as it stood when it was signed.
 """
@@ -141,9 +142,6 @@ def facts(h: History) -> tuple[list[OutcomeFact], list[str]]:
 
 
 def _headline(h: History) -> str:
-    answer = _answer(h)
-    if answer is not None:
-        return f"{answer[0]['title']}: {answer[1]}"
     if h.receipts_ok:
         return f"{words.count(h.receipts_ok, 'action')} done on your behalf"
     if h.records:
@@ -151,15 +149,16 @@ def _headline(h: History) -> str:
     return f"{h.space['name']} is delivered"
 
 
-def _line(h: History) -> str:
-    said = [f"Made on {words.day(h.created)}."]
+def _line(h: History, lead: str = "") -> str:
+    said = [lead] if lead else []
+    said.append(f"Made on {words.day(h.created)}.")
     if h.receipts:
         last = clock.parse_iso(h.receipts[0]["at"])
         if last is not None:
             said.append(f"The last action was on {words.day(last)}: {h.receipts[0]['summary'].rstrip('.')}.")
     if h.signed:
         said.append(f"You signed {words.count(h.signed, 'decision')} along the way.")
-    if len(said) == 1:
+    if not h.receipts and not h.signed:
         said.append("Nothing was done on your behalf yet; what it keeps is below.")
     return " ".join(said)
 
@@ -170,12 +169,18 @@ def build(h: History) -> Outcome:
     if archived is not None:
         return archived
     found, missing = facts(h)
+    # The report's answer, when it has one, is the headline, its basis leading the sentence; the facts
+    # are the others, so the band never says it twice.
+    headline, lead = _headline(h), ""
+    if _answer(h) is not None and found:
+        top = found.pop(0)
+        headline, lead = f"{top['label']}: {top['value']}", top.get("basis", "")
     chosen = found[:OUTCOME_FACTS_MAX]
     cited = {rid for f in chosen for rid in f["receipts"]}
     return {
         "space_id": h.space["id"],
-        "headline": _headline(h),
-        "line": _line(h),
+        "headline": headline,
+        "line": _line(h, lead),
         "facts": chosen,
         "receipts": [r for r in h.receipts if r["id"] in cited],
         "simulated": h.ledger.scripted > 0,

@@ -13,7 +13,8 @@ suggestion comes from for a project that was never built up.
 ## Decision
 
 1. **The outcome is counted, never written.** `src/athena/develop/outcome.py` builds at most four facts,
-   in order, from what the project holds: the first figure of its report, counted from its records; what
+   in order, from what the project holds: the first figure of its report, counted from its records (the
+   headline when there is one, its basis leading the sentence, so the band never says it twice); what
    was done on the person's behalf (receipts by outcome); what they decided (signature cards, with the
    receipts of what ran); the time from the project's start to its last receipt (measured); Athena's
    model calls and their summed latency (the ledger, measured); what it cost (the ledger, est. when the
@@ -39,7 +40,7 @@ suggestion comes from for a project that was never built up.
    on her browser's list. After commit, what ran stops as ADR 0049 closes it, and the apps the project
    used are removed with their tokens. Its cards, receipts, files, its own records and the memories kept
    stay until it is erased. The outcome as it stood is kept with it (`develop_state`), so a closed
-   project shows what was signed.
+   project shows what was signed, with what its closing kept, removed and revoked as it was then.
 6. **A playbook keeps the shape, built from the project**: from a build-up's workspace spec when there
    is one (its parts without their state, its questions without their material, its gates and locks,
    the answers as option values without notes or payloads), else from history (the kinds of source

@@ -177,7 +177,9 @@ def test_the_outcome_states_what_the_project_holds_each_fact_with_what_backs_it(
     assert decided["value"] == "1 signed, 1 declined" and len(decided["receipts"]) == 1
     took = next(f for f in out["facts"] if f["label"] == "From start to last action")
     assert took["value"] == "10.3 days" and "Measured" in took["basis"]
-    assert "Made on 1 Mar 2026" in out["line"]
+    assert out["headline"] == "Creators followed: 2"  # the report's answer, not repeated as a fact
+    assert out["line"].startswith("Counted now from its creator records. Made on 1 Mar 2026")
+    assert all(f["label"] != "Creators followed" for f in out["facts"])
     assert out["simulated"] is True  # its report was composed by the scripted engine tests run on
 
 
@@ -362,6 +364,8 @@ def test_close_keeps_decisions_and_receipts_removes_copies_and_ends_access(
     assert after == before  # the outcome as it stood when it was signed
     v = view(client, space)
     assert v["signed"]["path"] == "close"
+    assert v["close"]["revoke"] == ["Fitters: her browser's access"]  # as signed, not what is left now
+    assert any("copied from connected accounts" in line for line in v["close"]["remove"])
     with pytest.raises(ApiError) as refused:
         admission.admit(daemon, space, "no turn runs in it")
     assert refused.value.error == "space_closed"

@@ -103,7 +103,7 @@ class History:
     spec: WorkspaceSpec | None
     buildup: BuildUp | None
     reuses: dict[str, str] | None  # {id, title} of the playbook this project started from
-    archive: dict[str, Any] | None  # {path, signed, outcome, playbook?} once a path that archives was signed
+    archive: dict[str, Any] | None  # {path, signed, outcome, close, playbook?} once a path archived it
     files: int = 0
     turns: int = 0
     report_versions: int = 0

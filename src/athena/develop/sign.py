@@ -83,7 +83,14 @@ def apply(daemon: Daemon, space_id: str, body: dict[str, Any]) -> DevelopAnswer:
             archived = outcome.build(h)
             daemon.spaces.set_phase(space_id, "closed")  # first, so nothing recomposes over the removal
             close.remove(daemon, h)
-            state["archive"] = {"path": path, "signed": signed, "outcome": archived}
+            shut = current["close"]
+            state["archive"] = {
+                "path": path,
+                "signed": signed,
+                "outcome": archived,
+                # what the signature showed it would keep, remove and revoke, as it was done
+                "close": {"keep": shut["keep"], "remove": shut["remove"], "revoke": shut["revoke"]},
+            }
             if book is not None:
                 state["archive"]["playbook"] = book["id"]
         history.put_state(daemon, space_id, state)

@@ -377,6 +377,9 @@ def build(h: History) -> DevelopView:
     path, because, basis = suggestion(h)
     book = make(h, playbook_id="", made=clock.iso(h.now))
     parts: dict[str, Any] = {"grow": grow(h), "reuse": reuse(h, book), "close": close.preview(h)}
+    if h.archive is not None and isinstance(h.archive.get("close"), dict):
+        # An archived project shows what its signature kept, removed and revoked, not what is left now.
+        parts["close"] = {**parts["close"], **h.archive["close"]}
     parts["signatures"] = signatures(h, parts, book)
     missing = [] if parts["reuse"]["runs"] else [NO_RUN]
     out: DevelopView = {
