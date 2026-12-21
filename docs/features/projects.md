@@ -181,6 +181,8 @@ The vision: "Resume each with its own goals, permissions and pending decisions."
 ## Open
 
 - **Pending, in the windows.** No window shows the pending list or the counts yet.
+- **An `unknown` cannot be marked checked.** It stays on the list until an `ok` with its key, and a declined card's send is not looked for again on waking (ADR 0061).
+- **The list at scale.** Its cost is measured at 200 projects on an in-memory store; 500 projects with years of history, a store on disk and peak memory are not measured yet.
 - **Results in place, in the windows.** The desktop's stores keep one draft and do not apply the rule yet. A card filed or decided does not move the revision.
 - **Reuse** (a playbook from a delivered project, without its personal data) is not built.
 - **Deleting on close** is not built: a closed project keeps all its rows until it is erased (the

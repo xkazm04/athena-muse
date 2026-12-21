@@ -57,7 +57,7 @@ every project:
    - a key is one line, its newest `unknown` receipt;
    - a waiting card of the project that carries the key says it instead, as before. Declined, the card
      says nothing any more, and the receipt is listed: the first try may still have gone, and the
-     person is told so once, with "check before trying again";
+     person is told so in one line, with "check before trying again";
    - a twin's automatic send keeps its rule (ADR 0056): listed while a mission keeps its key pending.
 
    So the open case is coherent: while the card waits it is the one line and says the send may have

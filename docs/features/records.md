@@ -88,3 +88,4 @@ Decision: [ADR 0061](../adr/0061-complete-records-and-fast-lists.md).
 - The desktop shows neither origin nor unit yet. No block draws a currency from `BlockValue.unit`.
 - A due date alone is read in UTC, not in the person's time zone.
 - No routine finds requests or promises yet: the inbox could file them as cards.
+- The routines' own reads (outreach, inbox, watch) and a twin's web drafts still read `Records.latest`, one page of 500: past it they decide on the newest page only (ADR 0061 moved pending, the report and forgetting a source).
