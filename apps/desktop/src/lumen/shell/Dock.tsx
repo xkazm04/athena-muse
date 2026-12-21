@@ -1,0 +1,211 @@
+// The dock: her words in the corner (when the Replies chip says so), the question box with its
+// suggestions in the middle, and the card for the trusted frame at the end. `/` focuses the box; Alt and
+// click on the stage points at a thing, and the question carries it.
+
+import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import type { Card, SpaceSummary } from "../../lib/contract";
+import { useMain } from "../../main/store";
+import { t } from "../locale/t";
+import { Icon } from "./parts";
+import { dropRef, openSheet, closeSheet, setPointing, takeRefs, useSheet, usePoint, useStageHooks } from "./state";
+import { runTurn } from "./turn";
+import type { Prompt } from "./types";
+import { Corner } from "./Voice";
+import type { ReplyPlacement } from "../prefs";
+
+export interface AskHandle {
+  focus: () => void;
+}
+
+/** The shell's own suggestions for a project; a stage gives its own with `usePrompts`. */
+export function defaultPrompts(project: SpaceSummary | null): Prompt[] {
+  if (!project) return [{ label: t("ask.suggest.setup") }];
+  return [{ label: t("ask.suggest.waiting") }, { label: t("ask.suggest.where") }, { label: t("ask.suggest.next") }];
+}
+
+/** The question as her turn reads it: pointed references first, in brackets, as the prototype sends them. */
+export function withRefs(text: string, refs: string[]): string {
+  return refs.length ? `[${refs.join(", ")}] ${text}`.trim() : text;
+}
+
+export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(function Ask({ project }, handle) {
+  const input = useRef<HTMLInputElement>(null);
+  const [text, setText] = useState("");
+  const refs = usePoint((s) => s.refs);
+  const pointing = usePoint((s) => s.pointing);
+  const stagePrompts = useStageHooks((s) => s.prompts);
+  const [ran, setRan] = useState<string[]>([]);
+  useImperativeHandle(handle, () => ({ focus: () => input.current?.focus() }), []);
+
+  const prompts = (stagePrompts ?? defaultPrompts(project)).filter((p) => !ran.includes(p.label) && (!p.when || p.when())).slice(0, 3);
+
+  const ask = async (words: string) => {
+    const pointed = takeRefs();
+    const q = withRefs(words, pointed.map((r) => r.label));
+    if (!q) return;
+    const own = useStageHooks.getState().ask;
+    if (own && (await own(words, pointed))) return;
+    await runTurn(q, project?.id);
+  };
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const words = text.trim();
+    if (!words && !refs.length) return;
+    setText("");
+    void ask(words);
+  };
+
+  return (
+    <form className="lm-ask" data-lm-ask="" onSubmit={submit} aria-label={t("ask.label")}>
+      <Suggestions
+        prompts={prompts}
+        onRun={(p) => {
+          setRan((r) => [...r, p.label]);
+          if (p.run) void p.run();
+          else void ask(p.label);
+        }}
+      />
+      <div className="lm-field">
+        {refs.length ? (
+          <span className="lm-refs">
+            {refs.map((r) => (
+              <button key={r.label} type="button" className="lm-ref" title={t("ask.ref.drop")} onClick={() => dropRef(r.label)}>
+                {Icon.point}
+                {r.label}
+              </button>
+            ))}
+          </span>
+        ) : null}
+        <input
+          ref={input}
+          type="text"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={t("ask.placeholder")}
+          aria-label={t("ask.input")}
+          autoComplete="off"
+        />
+        <button
+          type="button"
+          className="lm-point"
+          aria-pressed={pointing}
+          aria-label={t("ask.point")}
+          title={t("ask.point.title")}
+          onClick={() => setPointing(!pointing)}
+        >
+          {Icon.point}
+        </button>
+        <button type="submit" className="lm-send" aria-label={t("ask.send")}>
+          {Icon.send}
+        </button>
+      </div>
+    </form>
+  );
+});
+
+/** Whole chips only: the last suggestion steps aside rather than be cut mid-word. */
+function Suggestions({ prompts, onRun }: { prompts: Prompt[]; onRun: (p: Prompt) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [shown, setShown] = useState(prompts.length);
+  const key = prompts.map((p) => p.label).join("|");
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const fit = () => {
+      const all = [...el.children] as HTMLElement[];
+      all.forEach((b) => (b.hidden = false));
+      const room = el.clientWidth;
+      if (!room) return;
+      const w = all.map((b) => b.offsetWidth);
+      let n = all.length;
+      while (n > 1 && w.slice(0, n).reduce((a, x) => a + x, 0) + 6 * (n - 1) > room) n--;
+      all.forEach((b, i) => (b.hidden = i >= n));
+      setShown(n);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [key]);
+  return (
+    <div className="lm-suggest" ref={ref} data-shown={shown}>
+      {prompts.map((p) => (
+        <button key={p.label} type="button" title={p.label} onClick={() => onRun(p)}>
+          <span aria-hidden="true">↗</span>
+          {p.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** What waits for a signature in the project on the stage: its cards and what a track holds. */
+export function usePending(project: SpaceSummary | null) {
+  const waiting = useMain((s) => s.waiting);
+  const local = useSheet((s) => s.local);
+  const receipts = useSheet((s) => s.receipts);
+  const cards: Card[] = project ? waiting.filter((c) => c.space_id === project.id) : waiting;
+  const held = local.filter((i) => !receipts[i.id]);
+  return { cards, held, count: cards.length + held.length };
+}
+
+function SigCard({ project }: { project: SpaceSummary | null }) {
+  const { cards, held, count } = usePending(project);
+  const open = useSheet((s) => s.open);
+  const pulse = useSheet((s) => s.pulse);
+  const receipts = useSheet((s) => s.receipts);
+  // A card the gate just filed: the card pulses (twice, in dock.css), each time one arrives.
+  const [pulsing, setPulsing] = useState(false);
+  useEffect(() => {
+    if (!pulse) return;
+    setPulsing(true);
+    const tm = setTimeout(() => setPulsing(false), 2500);
+    return () => clearTimeout(tm);
+  }, [pulse]);
+  const last = Object.entries(receipts).sort((a, b) => b[1].at.localeCompare(a[1].at))[0];
+  const first = held[0] ?? null;
+  const card = first ? null : (cards[0] ?? null);
+  const title = first?.title ?? card?.label ?? (last ? t("sig.signed.title") : t("sig.none.title"));
+  const meta = first?.meta ?? (card ? t("sig.card.meta", { when: clock(card.created) }) : last ? t("sig.signed.meta", { when: clock(last[1].at) }) : t("sig.none.meta"));
+  return (
+    <div className="lm-sigdock">
+      <div className="lm-siglabel">{count ? t("sig.waiting") : t("sig.nothing")}</div>
+      <button
+        type="button"
+        className="lm-sigcard"
+        data-empty={count ? undefined : ""}
+        data-pulse={pulsing ? "" : undefined}
+        aria-expanded={open}
+        aria-label={count ? t("sig.open", { n: count }) : t("sig.open.none")}
+        title={`${title}\n${meta}`}
+        onClick={() => (open ? closeSheet() : openSheet())}
+      >
+        <span className="lm-lock" aria-hidden="true">
+          {Icon.lock}
+        </span>
+        <span className="lm-sigcard__text">
+          <span className="lm-sigcard__t">{title}</span>
+          <span className="lm-sigcard__m">{meta}</span>
+        </span>
+        {count ? <span className="lm-sigcard__n">{count}</span> : null}
+      </button>
+    </div>
+  );
+}
+
+/** A time of day in the reader's locale. */
+export function clock(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(d);
+}
+
+export const Dock = forwardRef<AskHandle, { project: SpaceSummary | null; reply: ReplyPlacement }>(function Dock({ project, reply }, handle) {
+  return (
+    <footer className="lm-dock" data-lm-dock="">
+      <div className="lm-dock__voice">{reply === "corner" ? <Corner /> : null}</div>
+      <Ask ref={handle} project={project} />
+      <SigCard project={project} />
+    </footer>
+  );
+});

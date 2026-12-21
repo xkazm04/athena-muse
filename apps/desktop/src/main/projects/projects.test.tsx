@@ -60,8 +60,10 @@ describe("projects field", () => {
     const rows = screen.getAllByRole("row").slice(1).map((r) => r.textContent);
     expect(rows).toEqual(["Core-47", "Taxes032", "Garden132"]);
     expect(screen.getByRole("link", { name: "Core" }).getAttribute("href")).toBe("#projects/core");
+    // a project opens in Lumen (ADR 0085); its classic page is one of Lumen's pages
+    expect(screen.getByRole("link", { name: "Garden" }).getAttribute("href")).toBe("#p/spc_b2");
     await act(async () => fireEvent.click(screen.getByRole("link", { name: "Garden" })));
-    expect(useMain.getState().route).toEqual({ view: "project", id: "spc_b2" });
+    expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_b2", phase: null });
     expect(api.setActiveSpace).toHaveBeenCalledWith("spc_b2");
   });
 
@@ -72,9 +74,10 @@ describe("projects field", () => {
     expect(screen.getByRole("heading", { name: "Garden" })).toBeTruthy();
     expect(screen.getByText("No brief yet.")).toBeTruthy();
     await act(async () => fireEvent.click(garden));
-    expect(useMain.getState().route).toEqual({ view: "project", id: "spc_b2" });
+    expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_b2", phase: null });
     expect(api.setActiveSpace).toHaveBeenCalledWith("spc_b2");
-    expect((screen.getByLabelText("Project name") as HTMLInputElement).value).toBe("Garden");
+    expect(screen.getByRole("navigation", { name: "Your projects" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Garden");
   });
 
   it("creating a project round-trips through the daemon and lands on its level", async () => {

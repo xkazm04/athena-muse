@@ -1,0 +1,661 @@
+/* The dock and Athena's voice in its three places (DESIGN.md "Where her replies appear"): the corner cell,
+ * the question box with its suggestions, and the card for the trusted frame; the floating bubble with its
+ * tail; the island in the bar. Logical properties only (ADR 0087); the bubble and its tail are placed by
+ * measured, physical coordinates in Voice.tsx, so nothing here anchors them. */
+
+[data-lumen] .lm-dock {
+  position: relative;
+  z-index: var(--lm-z-dock);
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(460px, 600px) minmax(300px, 1fr);
+  align-items: end;
+  gap: 20px;
+  min-inline-size: 0;
+  padding: 0 var(--lm-gutter) 20px;
+}
+
+[data-lumen] .lm-dock__voice {
+  grid-column: 1;
+  align-self: end;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-ask {
+  grid-column: 2;
+  position: relative;
+  align-self: end;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-sigdock {
+  grid-column: 3;
+  justify-self: end;
+  align-self: end;
+  inline-size: 100%;
+  max-inline-size: 360px;
+}
+
+/* ---------- her voice ---------- */
+
+[data-lumen] .lm-voice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-voice > .lm-seal {
+  margin-block-start: 2px;
+}
+
+[data-lumen] .lm-say {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-block-end: 7px;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: var(--lm-track-label);
+  text-transform: uppercase;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-who button:hover {
+  color: var(--lm-a1);
+}
+
+[data-lumen] .lm-who__sim {
+  color: var(--lm-warn);
+}
+
+[data-lumen] .lm-who__doing {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--lm-a1);
+}
+
+[data-lumen] .lm-line {
+  display: -webkit-box;
+  min-block-size: 41px;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--lm-fs-read);
+  line-height: 1.42;
+  color: var(--lm-ink);
+  text-wrap: pretty;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+[data-lumen] .lm-line[data-failed] {
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-you {
+  display: block;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+/* The rest of the reply holds its place unseen, so the words never reflow while she types. */
+[data-lumen] .lm-rest {
+  visibility: hidden;
+}
+
+[data-lumen] .lm-voice[data-speaking] .lm-line::after {
+  content: "";
+  display: inline-block;
+  inline-size: 7px;
+  block-size: 15px;
+  margin-inline-start: 3px;
+  vertical-align: -2px;
+  border-radius: 2px;
+  background: var(--lm-a1);
+  animation: lm-blink 0.8s steps(2) infinite;
+}
+
+@keyframes lm-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ---------- Corner: the dock's first cell ---------- */
+
+[data-lumen] .lm-corner .lm-line {
+  -webkit-line-clamp: 3;
+}
+
+/* ---------- Floating: the bubble ---------- */
+
+[data-lumen] .lm-bubble {
+  position: absolute;
+  z-index: var(--lm-z-bubble);
+  inline-size: var(--lm-bubble-w);
+  padding-block: 12px;
+  padding-inline: 12px 34px;
+  border-radius: var(--lm-r-md);
+  background: var(--lm-bubble);
+  border: 1px solid var(--lm-line2);
+  backdrop-filter: blur(18px);
+  box-shadow:
+    var(--lm-shadow-bubble),
+    0 0 0 1px color-mix(in oklab, var(--lm-a1) 12%, transparent);
+  transition:
+    left 0.5s var(--lm-ease),
+    top 0.5s var(--lm-ease),
+    opacity 0.3s;
+  animation: lm-materialize 0.4s var(--lm-ease);
+}
+
+[data-lumen] .lm-bubble[data-closed] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-lumen] .lm-bubble .lm-who {
+  margin-block-end: 6px;
+}
+
+[data-lumen] .lm-bubble .lm-line {
+  min-block-size: 0;
+  font-size: var(--lm-fs-body);
+  -webkit-line-clamp: 7;
+}
+
+/* A turned square; Voice.tsx places it and data-side shows the half outside the bubble. */
+[data-lumen] .lm-tail {
+  position: absolute;
+  inline-size: 12px;
+  block-size: 12px;
+  background: var(--lm-bubble-tail);
+  border: 1px solid var(--lm-line2);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+[data-lumen] .lm-bubble[data-side="l"] .lm-tail {
+  clip-path: polygon(0 0, 0 100%, 100% 100%);
+}
+
+[data-lumen] .lm-bubble[data-side="r"] .lm-tail {
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+[data-lumen] .lm-bubble[data-side="t"] .lm-tail {
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+[data-lumen] .lm-bubble[data-side="b"] .lm-tail {
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+[data-lumen] .lm-bubble:not([data-side]) .lm-tail,
+[data-lumen] .lm-bubble[data-side="none"] .lm-tail,
+[data-lumen] .lm-bubble[data-folded] .lm-tail {
+  display: none;
+}
+
+/* Above the question box with nothing to point at, a finished reply folds to one line. Hovering or
+ * focusing it opens it again; so does her next reply. */
+[data-lumen] .lm-bubble[data-folded] {
+  inline-size: auto;
+  max-inline-size: var(--lm-bubble-w);
+  padding-block: 4px;
+  padding-inline: 7px 30px;
+  border-radius: 999px;
+  animation: lm-fold 0.35s var(--lm-ease);
+}
+
+/* While open above the question box, this strip keeps the pointer inside as the line opens under it. */
+[data-lumen] .lm-bubble[data-side="none"]:not([data-folded])::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  block-size: 9px;
+}
+
+[data-lumen] .lm-bubble[data-folded] .lm-voice {
+  align-items: center;
+  gap: 8px;
+}
+
+[data-lumen] .lm-bubble[data-folded] .lm-seal {
+  inline-size: 18px;
+  block-size: 18px;
+  margin: 0;
+}
+
+[data-lumen] .lm-bubble[data-folded] .lm-who,
+[data-lumen] .lm-bubble[data-folded] .lm-you {
+  display: none;
+}
+
+[data-lumen] .lm-bubble[data-folded] .lm-line {
+  display: block;
+  overflow: hidden;
+  font-size: var(--lm-fs-ui);
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-bubble[data-folded] .lm-rest {
+  display: none;
+}
+
+@keyframes lm-fold {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+[data-lumen] .lm-bx {
+  position: absolute;
+  inset-inline-end: 8px;
+  inset-block-start: 8px;
+  display: grid;
+  place-items: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: 6px;
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .lm-bx i {
+  font-style: normal;
+}
+
+[data-lumen] .lm-bx i::before {
+  content: "×";
+  font: 400 var(--lm-fs-lead) / 1 var(--lm-sans);
+}
+
+[data-lumen] .lm-bx:hover {
+  color: var(--lm-ink);
+  background: var(--lm-hover);
+}
+
+[data-lumen] .lm-bubble[data-folded] .lm-bx {
+  inset-block-start: 50%;
+  inset-inline-end: 5px;
+  margin-block-start: -11px;
+}
+
+[data-lumen] .lm-bubble:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--lm-a1) 70%, transparent);
+  outline-offset: 2px;
+}
+
+/* A stage's own place for her words, at the top of the panel that asks. */
+[data-lumen] .lm-vslot:empty {
+  display: none;
+}
+
+[data-lumen] .lm-vslot .lm-who {
+  display: none;
+}
+
+[data-lumen] .lm-vslot .lm-line {
+  display: block;
+  min-block-size: 0;
+  overflow: visible;
+}
+
+/* ---------- Header: the island in the bar ---------- */
+
+[data-lumen] .lm-island {
+  position: relative;
+  flex: 1;
+  align-self: stretch;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-island > .lm-voice {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 9px;
+  align-items: center;
+  gap: 10px;
+  max-inline-size: 640px;
+  min-block-size: calc(var(--lm-bar) - 18px);
+  margin-inline: auto;
+  padding-block: 5px;
+  padding-inline: 8px 12px;
+  border-radius: 23px;
+  background: var(--lm-island);
+  border: 1px solid var(--lm-line2);
+  backdrop-filter: blur(16px);
+  transition:
+    box-shadow 0.3s,
+    border-color 0.3s,
+    background 0.3s;
+}
+
+[data-lumen] .lm-island .lm-voice > .lm-seal {
+  margin: 0;
+}
+
+[data-lumen] .lm-island .lm-say {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+}
+
+[data-lumen] .lm-island .lm-who {
+  grid-area: 1 / 2;
+  margin: 0;
+}
+
+[data-lumen] .lm-island .lm-who > span:first-child {
+  display: none;
+}
+
+[data-lumen] .lm-island .lm-line {
+  grid-area: 1 / 1;
+  min-block-size: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.36;
+  -webkit-line-clamp: 2;
+}
+
+[data-lumen] .lm-island .lm-line--idle {
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .lm-island[data-open] > .lm-voice {
+  background: var(--lm-island-open);
+  border-color: color-mix(in oklab, var(--lm-a1) 32%, transparent);
+  box-shadow:
+    var(--lm-shadow-bubble),
+    0 0 40px -18px var(--lm-a1);
+}
+
+[data-lumen] .lm-island[data-open] .lm-line {
+  -webkit-line-clamp: 8;
+}
+
+/* ---------- the question box ---------- */
+
+[data-lumen] .lm-suggest {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: safe center;
+  gap: 6px;
+  margin-block-end: 10px;
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+[data-lumen] .lm-suggest button {
+  flex: none;
+  block-size: var(--lm-chip-h);
+  padding-inline: 12px;
+  border-radius: 999px;
+  border: 1px solid var(--lm-line);
+  background: var(--lm-wash);
+  backdrop-filter: blur(10px);
+  font-size: var(--lm-fs-meta);
+  white-space: nowrap;
+  color: var(--lm-ink2);
+  transition: all 0.25s var(--lm-ease);
+}
+
+[data-lumen] .lm-suggest button:hover {
+  border-color: color-mix(in oklab, var(--lm-a1) 45%, transparent);
+  color: var(--lm-ink);
+  transform: translateY(-1px);
+}
+
+[data-lumen] .lm-suggest button span {
+  margin-inline-end: 6px;
+  color: var(--lm-a1);
+}
+
+[data-lumen] .lm-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  block-size: var(--lm-field-h);
+  padding-inline: 16px 8px;
+  border-radius: 18px;
+  background: var(--lm-field);
+  border: 1px solid var(--lm-line2);
+  backdrop-filter: blur(20px);
+  box-shadow: var(--lm-shadow-field);
+}
+
+[data-lumen] .lm-field::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+  background: linear-gradient(90deg, var(--lm-a1), var(--lm-a2));
+  -webkit-mask:
+    linear-gradient(var(--lm-mask) 0 0) content-box,
+    linear-gradient(var(--lm-mask) 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+[data-lumen] .lm-field:focus-within::before {
+  opacity: 0.8;
+}
+
+[data-lumen] .lm-field input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: var(--lm-fs-read);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-field input::placeholder {
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-refs {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  max-inline-size: 50%;
+  overflow: hidden;
+}
+
+[data-lumen] .lm-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  block-size: 26px;
+  padding-inline: 9px;
+  border-radius: var(--lm-r-xs);
+  background: color-mix(in oklab, var(--lm-a1) 16%, transparent);
+  font-size: var(--lm-fs-label);
+  white-space: nowrap;
+  color: var(--lm-a1);
+}
+
+[data-lumen] .lm-ref svg {
+  inline-size: 12px;
+  block-size: 12px;
+}
+
+[data-lumen] .lm-point,
+[data-lumen] .lm-send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  border-radius: 12px;
+  transition: transform 0.2s;
+}
+
+[data-lumen] .lm-point {
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-point:hover,
+[data-lumen] .lm-point[aria-pressed="true"] {
+  color: var(--lm-a1);
+  background: color-mix(in oklab, var(--lm-a1) 10%, transparent);
+}
+
+[data-lumen] .lm-send {
+  background: var(--lm-send-bg);
+  color: var(--lm-send-ink);
+}
+
+[data-lumen] .lm-send:hover {
+  transform: scale(1.06);
+}
+
+[data-lumen] .lm-point svg,
+[data-lumen] .lm-send svg {
+  inline-size: 16px;
+  block-size: 16px;
+  stroke-width: 2;
+}
+
+/* ---------- the card for the trusted frame: another material on purpose ---------- */
+
+[data-lumen] .lm-siglabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 0 8px;
+  margin-inline: 4px 0;
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: var(--lm-track-label);
+  text-transform: uppercase;
+  color: var(--lm-sigcard-label);
+}
+
+[data-lumen] .lm-sigcard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  inline-size: 100%;
+  padding: 12px 14px;
+  border-radius: var(--lm-r-md);
+  background: var(--lm-sigcard-bg);
+  border: 1px solid var(--lm-sigcard-line);
+  box-shadow: var(--lm-sigcard-shadow);
+  text-align: start;
+  transition:
+    transform 0.3s var(--lm-ease),
+    border-color 0.3s;
+}
+
+[data-lumen] .lm-sigcard:hover {
+  transform: translateY(-2px);
+  border-color: var(--lm-sigcard-line-hover);
+}
+
+[data-lumen] .lm-sigcard[data-empty] {
+  opacity: var(--lm-sigcard-empty);
+}
+
+[data-lumen] .lm-sigcard[aria-expanded="true"] {
+  border-color: var(--lm-sigcard-line-hover);
+}
+
+[data-lumen] .lm-lock {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  border-radius: 10px;
+  background: var(--lm-sigcard-lock-bg);
+  color: var(--lm-sigcard-lock-ink);
+}
+
+[data-lumen] .lm-lock svg {
+  inline-size: 17px;
+  block-size: 17px;
+}
+
+[data-lumen] .lm-sigcard__text {
+  display: grid;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-sigcard__t {
+  overflow: hidden;
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--lm-sigcard-ink);
+}
+
+[data-lumen] .lm-sigcard__m {
+  overflow: hidden;
+  font-size: var(--lm-fs-label);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--lm-sigcard-ink2);
+}
+
+[data-lumen] .lm-sigcard__n {
+  flex: none;
+  margin-inline-start: auto;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: var(--lm-sigcard-n-bg);
+  font: 600 var(--lm-fs-label) / 1 var(--lm-mono);
+  color: var(--lm-sigcard-n-ink);
+}
+
+/* A card the gate just filed: the trusted frame's card pulses twice. */
+[data-lumen] .lm-sigcard[data-pulse] {
+  animation: lm-sigpulse 1.2s var(--lm-ease) 2;
+}
+
+@keyframes lm-sigpulse {
+  50% {
+    box-shadow:
+      0 0 0 6px var(--lm-sigcard-pulse),
+      0 0 40px var(--lm-sigcard-pulse);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-bubble,
+  [data-lumen] .lm-bubble[data-folded],
+  [data-lumen] .lm-voice[data-speaking] .lm-line::after,
+  [data-lumen] .lm-sigcard {
+    animation: none;
+  }
+
+  [data-lumen] .lm-bubble,
+  [data-lumen] .lm-island > .lm-voice,
+  [data-lumen] .lm-suggest button,
+  [data-lumen] .lm-field::before,
+  [data-lumen] .lm-send,
+  [data-lumen] .lm-point,
+  [data-lumen] .lm-sigcard {
+    transition: none;
+  }
+}

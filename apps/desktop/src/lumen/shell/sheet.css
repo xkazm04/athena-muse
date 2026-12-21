@@ -1,0 +1,302 @@
+/* The trusted frame: the signature sheet over the dock's end. Its warm dark (--lm-sig-*) is set once
+ * outside every palette, so it looks the same in Lumen, Pearl and Dune: what asks for a signature always
+ * looks like this. Logical properties only (ADR 0087). */
+
+[data-lumen] .lm-sheet {
+  position: absolute;
+  inset-inline-end: var(--lm-gutter);
+  inset-block-end: calc(var(--lm-dock) - 8px);
+  z-index: var(--lm-z-sheet);
+  display: flex;
+  flex-direction: column;
+  inline-size: min(var(--lm-sheet-w), calc(100% - 2 * var(--lm-gutter)));
+  max-block-size: calc(100% - var(--lm-dock) - var(--lm-bar) - 10px);
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--lm-sig-bg);
+  border: 1px solid var(--lm-sig-line2);
+  box-shadow: var(--lm-sig-shadow);
+  color: var(--lm-sig-ink);
+  color-scheme: dark;
+  transform-origin: 90% 100%;
+  animation: lm-sheet-in 0.45s var(--lm-ease);
+}
+
+[data-lumen] .lm-sheet:dir(rtl) {
+  transform-origin: 10% 100%;
+}
+
+@keyframes lm-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+}
+
+[data-lumen] .lm-sheet :focus-visible {
+  outline-color: var(--lm-sig-gold);
+}
+
+[data-lumen] .lm-sh {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 20px;
+  border-block-end: 1px solid var(--lm-sig-line);
+}
+
+[data-lumen] .lm-sh__t {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  font-weight: 500;
+  font-size: var(--lm-fs-lead);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-badge {
+  flex: none;
+  padding: 5px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--lm-sig-line2);
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--lm-sig-badge);
+}
+
+[data-lumen] .lm-sheet .lm-x {
+  inline-size: 30px;
+  block-size: 30px;
+  border-radius: 9px;
+  color: var(--lm-sig-ink3);
+}
+
+[data-lumen] .lm-sheet .lm-x:hover {
+  background: var(--lm-sig-hover);
+  color: var(--lm-sig-ink-strong);
+}
+
+[data-lumen] .lm-sb {
+  display: grid;
+  gap: 14px;
+  min-block-size: 0;
+  overflow: auto;
+  padding: 16px 20px;
+}
+
+[data-lumen] .lm-sheet__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+[data-lumen] .lm-sheet__tabs button {
+  max-inline-size: 100%;
+  padding: 5px 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 1px solid var(--lm-sig-line2);
+  font-size: var(--lm-fs-label);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--lm-sig-ink3);
+}
+
+[data-lumen] .lm-sheet__tabs button[aria-selected="true"] {
+  border-color: var(--lm-sig-line3);
+  background: var(--lm-sig-wash);
+  color: var(--lm-sig-ink-strong);
+}
+
+[data-lumen] .lm-meta {
+  display: grid;
+  grid-template-columns: minmax(72px, auto) minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+  font-size: var(--lm-fs-ui);
+}
+
+[data-lumen] .lm-meta > div {
+  display: contents;
+}
+
+[data-lumen] .lm-meta dt {
+  color: var(--lm-sig-ink4);
+}
+
+[data-lumen] .lm-meta dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--lm-sig-ink);
+}
+
+[data-lumen] .lm-sheet textarea {
+  inline-size: 100%;
+  min-block-size: 118px;
+  padding: 12px 14px;
+  resize: vertical;
+  border-radius: 12px;
+  border: 1px solid var(--lm-sig-line2);
+  background: var(--lm-sig-field);
+  outline: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.5;
+  color: var(--lm-sig-ink-strong);
+}
+
+[data-lumen] .lm-sheet textarea:focus {
+  border-color: var(--lm-sig-line3);
+}
+
+[data-lumen] .lm-checks {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-sig-ink2);
+}
+
+[data-lumen] .lm-checks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+[data-lumen] .lm-checks li::before {
+  content: "";
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  margin-block-start: 2px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--lm-sig-good) 0 3px, transparent 3.5px),
+    var(--lm-sig-good-wash);
+}
+
+[data-lumen] .lm-checks li[data-warn]::before {
+  background:
+    radial-gradient(circle, var(--lm-sig-warn) 0 3px, transparent 3.5px),
+    var(--lm-sig-warn-wash);
+}
+
+[data-lumen] .lm-sheet__empty,
+[data-lumen] .lm-sheet__problem {
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.5;
+  color: var(--lm-sig-ink2);
+}
+
+[data-lumen] .lm-sheet__problem {
+  color: var(--lm-sig-bad);
+}
+
+[data-lumen] .lm-sf {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px 18px;
+  border-block-start: 1px solid var(--lm-sig-line);
+}
+
+[data-lumen] .lm-note {
+  flex: 1;
+  font-size: var(--lm-fs-label);
+  line-height: 1.4;
+  color: var(--lm-sig-ink4);
+}
+
+[data-lumen] .lm-decline {
+  flex: none;
+  block-size: 46px;
+  padding-inline: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--lm-sig-line2);
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-sig-ink2);
+}
+
+[data-lumen] .lm-decline:hover:not(:disabled) {
+  background: var(--lm-sig-hover);
+  color: var(--lm-sig-ink-strong);
+}
+
+/* Hold to sign: the fill grows in the reading direction while held (--lm-p, 0 to 1). */
+[data-lumen] .lm-hold {
+  position: relative;
+  flex: none;
+  block-size: 46px;
+  padding-inline: 22px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--lm-sig-gold);
+  font-weight: 600;
+  font-size: var(--lm-fs-body);
+  white-space: nowrap;
+  color: var(--lm-sig-gold-ink);
+  user-select: none;
+  touch-action: none;
+}
+
+[data-lumen] .lm-hold::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: calc(var(--lm-p, 0) * 100%);
+  background: var(--lm-sig-gold-hot);
+  opacity: 0.9;
+}
+
+[data-lumen] .lm-hold span {
+  position: relative;
+}
+
+[data-lumen] .lm-hold[data-held] {
+  background: var(--lm-sig-good);
+}
+
+[data-lumen] .lm-hold[data-held]::before {
+  opacity: 0;
+}
+
+[data-lumen] .lm-hold:disabled:not([data-held]) {
+  opacity: 0.6;
+}
+
+[data-lumen] .lm-receipt {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--lm-sig-good-line);
+  background: var(--lm-sig-good-wash);
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-sig-ink2);
+  animation: lm-stamp 0.5s var(--lm-spring) both;
+}
+
+[data-lumen] .lm-receipt > span {
+  color: var(--lm-sig-good);
+}
+
+@keyframes lm-stamp {
+  from {
+    transform: scale(1.04);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-sheet,
+  [data-lumen] .lm-receipt {
+    animation: none;
+  }
+}

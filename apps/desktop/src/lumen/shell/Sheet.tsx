@@ -1,0 +1,237 @@
+// The trusted frame (DESIGN.md "The shared bar"): anything that leaves the computer or changes something
+// outside the conversation waits here for a signature. It lists the project's waiting cards (`/cards`)
+// and what a track holds (`sign()`), says what was checked and, where the engine is scripted, that her
+// words are simulated, and signs only on a full hold (`/decisions/{card_id}`). Its warm dark is the same
+// in every palette, so it always looks the same.
+
+import { useEffect, useMemo, useState } from "react";
+import * as api from "../../lib/api";
+import type { Card, EngineStatus, SpaceSummary } from "../../lib/contract";
+import { reasonOf, useMain, whereName } from "../../main/store";
+import { t } from "../locale/t";
+import { clock, usePending } from "./Dock";
+import { HoldButton, Icon } from "./parts";
+import { closeSheet, receipt, useSheet } from "./state";
+import type { SignItem } from "./types";
+
+/** One item on the sheet, whether a card or a track's. */
+interface SheetItem {
+  id: string;
+  title: string;
+  fields: [string, string][];
+  body?: string;
+  checks: { text: string; warn?: boolean }[];
+  note: string;
+  action: string;
+  sign: (body?: string) => Promise<string>;
+  decline?: () => Promise<string>;
+}
+
+const ARG_SHOWN = 4;
+const ARG_CHARS = 140;
+
+function argText(v: unknown): string {
+  const s = typeof v === "string" ? v : JSON.stringify(v);
+  return s.length > ARG_CHARS ? `${s.slice(0, ARG_CHARS - 1)}…` : s;
+}
+
+/** The words a twin's draft carries, which the person may change before signing (ADR 0009). */
+function draftText(card: Card): string | undefined {
+  if (card.action !== "twin_send" && card.action !== "twin_send_web") return undefined;
+  const v = card.args.text ?? card.args.body;
+  return typeof v === "string" ? v : undefined;
+}
+
+export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatus | null): SheetItem {
+  const simulated = !!engine?.simulated;
+  const body = draftText(card);
+  const args = Object.entries(card.args)
+    .filter(([k]) => !(body !== undefined && (k === "text" || k === "body")))
+    .slice(0, ARG_SHOWN)
+    .map(([k, v]) => [k, argText(v)] as [string, string]);
+  const checks: SheetItem["checks"] = [
+    { text: t("sheet.check.gated") },
+    { text: t("sheet.check.filed", { where: whereName(spaces, card.space_id), when: clock(card.created) }) },
+    { text: t("sheet.check.decline") },
+  ];
+  if (simulated) checks.push({ text: t("sheet.check.simulated"), warn: true });
+  return {
+    id: card.id,
+    title: card.label,
+    fields: [[t("sheet.field.project"), whereName(spaces, card.space_id)], [t("sheet.field.action"), card.action], ...args],
+    body,
+    checks,
+    note: simulated ? t("sheet.note.simulated") : t("sheet.note.card"),
+    action: t("sheet.hold"),
+    sign: async (edited) => {
+      const answer = await api.decide(card.id, "approve", edited !== undefined && edited !== body ? { text: edited } : undefined);
+      void useMain.getState().loadCards();
+      return answer.outcome ?? t("sheet.signed.card");
+    },
+    decline: async () => {
+      await api.decide(card.id, "decline");
+      void useMain.getState().loadCards();
+      return t("sheet.declined");
+    },
+  };
+}
+
+function localItem(item: SignItem): SheetItem {
+  const checks = [...(item.checks ?? [])];
+  if (item.simulated) checks.push({ text: t("sheet.check.simulatedLocal"), warn: true });
+  return {
+    id: item.id,
+    title: item.title,
+    fields: item.fields ?? [],
+    body: item.body,
+    checks,
+    note: item.simulated ? t("sheet.note.simulatedLocal") : t("sheet.note.local"),
+    action: item.action ?? t("sheet.hold"),
+    sign: async (body) => (await item.onSign(item, body)) || t("sheet.signed.local"),
+  };
+}
+
+export function Sheet({ project }: { project: SpaceSummary | null }) {
+  const open = useSheet((s) => s.open);
+  if (!open) return null;
+  return <SheetOpen project={project} />;
+}
+
+function SheetOpen({ project }: { project: SpaceSummary | null }) {
+  const at = useSheet((s) => s.at);
+  const receipts = useSheet((s) => s.receipts);
+  const spaces = useMain((s) => s.spaces);
+  const engine = useMain((s) => s.engine);
+  const { cards, held } = usePending(project);
+  // What was decided here stays on the sheet with its receipt until the sheet closes.
+  const [kept, setKept] = useState<Record<string, SheetItem>>({});
+
+  const items = useMemo(() => {
+    const live = [...held.map(localItem), ...cards.map((c) => cardItem(c, spaces, engine))];
+    const ids = new Set(live.map((i) => i.id));
+    return [...live, ...Object.values(kept).filter((i) => !ids.has(i.id))];
+  }, [held, cards, spaces, engine, kept]);
+
+  const item = items.find((i) => i.id === at) ?? items[0] ?? null;
+
+  return (
+    <section className="lm-sheet" data-lm-sheet="" role="dialog" aria-label={t("sheet.label")}>
+      <header className="lm-sh">
+        <span className="lm-badge">{t("sheet.badge")}</span>
+        <span className="lm-sh__t">{item?.title ?? t("sheet.empty.title")}</span>
+        <button type="button" className="lm-x" aria-label={t("sheet.close")} onClick={closeSheet}>
+          {Icon.x}
+        </button>
+      </header>
+      {item ? (
+        <ItemView
+          key={item.id}
+          item={item}
+          items={items}
+          done={receipts[item.id] ?? null}
+          onDone={(it) => setKept((k) => ({ ...k, [it.id]: it }))}
+        />
+      ) : (
+        <div className="lm-sb">
+          <p className="lm-sheet__empty">{t("sheet.empty")}</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ItemView({
+  item,
+  items,
+  done,
+  onDone,
+}: {
+  item: SheetItem;
+  items: SheetItem[];
+  done: { at: string; words: string; declined?: boolean } | null;
+  onDone: (item: SheetItem) => void;
+}) {
+  const [body, setBody] = useState(item.body ?? "");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  // A refused signature is held again from the start: a new hold button each try.
+  const [tries, setTries] = useState(0);
+  useEffect(() => setBody(item.body ?? ""), [item.body]);
+
+  const finish = async (how: "sign" | "decline") => {
+    setBusy(true);
+    setProblem("");
+    try {
+      const words = how === "sign" ? await item.sign(item.body !== undefined ? body : undefined) : await item.decline!();
+      onDone(item);
+      receipt(item.id, words, how === "decline");
+      useSheet.setState({ at: item.id });
+    } catch (e) {
+      setProblem(reasonOf(e, t("sheet.problem")));
+      setTries((n) => n + 1);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="lm-sb">
+        {items.length > 1 ? (
+          <div className="lm-sheet__tabs" role="tablist" aria-label={t("sheet.tabs")}>
+            {items.map((i) => (
+              <button key={i.id} type="button" role="tab" aria-selected={i.id === item.id} onClick={() => useSheet.setState({ at: i.id })}>
+                {i.title}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {item.fields.length ? (
+          <dl className="lm-meta">
+            {item.fields.map(([k, v], i) => (
+              <div key={i}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+        {item.body !== undefined ? (
+          <textarea aria-label={t("sheet.body")} spellCheck={false} value={body} readOnly={!!done} onChange={(e) => setBody(e.target.value)} />
+        ) : null}
+        <ul className="lm-checks" aria-label={t("sheet.checks")}>
+          {item.checks.map((c, i) => (
+            <li key={i} data-warn={c.warn ? "" : undefined}>
+              {c.text}
+            </li>
+          ))}
+        </ul>
+        {problem ? (
+          <p className="lm-sheet__problem" role="alert">
+            {problem}
+          </p>
+        ) : null}
+      </div>
+      <footer className="lm-sf">
+        {done ? (
+          <div className="lm-receipt" role="status">
+            <span aria-hidden="true">{done.declined ? "×" : "✓"}</span>
+            {done.declined ? t("sheet.receipt.declined", { when: clock(done.at), words: done.words }) : t("sheet.receipt", { when: clock(done.at), words: done.words })}
+          </div>
+        ) : (
+          <>
+            <span className="lm-note">{item.note}</span>
+            {item.decline ? (
+              <button type="button" className="lm-decline" disabled={busy} onClick={() => void finish("decline")}>
+                {t("sheet.decline")}
+              </button>
+            ) : null}
+            <HoldButton key={tries} disabled={busy} onDone={() => void finish("sign")}>
+              {item.action}
+            </HoldButton>
+          </>
+        )}
+      </footer>
+    </>
+  );
+}

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { NAME_MAX, SPACES_MAX, type SpaceCounts, type SpaceSummary } from "../../lib/contract";
 import { Seal } from "../../theme";
 import { hueColor } from "../../ui";
+import { lumenRoute, toHash } from "../route";
 import { reasonOf, useMain } from "../store";
 import { DescribeDoor } from "../stage/door";
 import { DraftBadge } from "./DraftBadge";
@@ -69,7 +70,8 @@ export function Field() {
   const marquee = shown.find((s) => s.id === focused) ?? shown.find((s) => s.id === active);
 
   const enter = (s: SpaceSummary) => {
-    navigate({ view: "project", id: s.id });
+    // A project opens in Lumen (ADR 0085); its classic page stays reachable from Lumen's Pages.
+    navigate(lumenRoute(s.id));
     void setActive(s.id);
   };
 
@@ -222,7 +224,7 @@ export function Field() {
                       <div className="m-rowline">
                         <a
                           className="m-rowname"
-                          href={`#projects/${encodeURIComponent(s.id)}`}
+                          href={toHash(lumenRoute(s.id))}
                           style={{ ["--tone" as string]: hueColor(s.hue) }}
                           onClick={(e) => (e.preventDefault(), enter(s))}
                         >

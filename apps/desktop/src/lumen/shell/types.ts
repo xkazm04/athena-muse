@@ -1,0 +1,172 @@
+// The shell's public types: what a wave 1 track builds on (README.md beside this file).
+
+import type { ComponentType, ReactNode } from "react";
+import type { Block, BlockValue, SpaceSummary } from "../../lib/contract";
+
+/** A project's three phases, in the stepper's order (DESIGN.md "The journey"). */
+export type Phase = "build" | "use" | "develop";
+export const PHASES: readonly Phase[] = ["build", "use", "develop"];
+
+/** What can own the stage: one of a project's phases, or the first-run setup. */
+export type StageKey = Phase | "setup";
+
+/**
+ * A panel's state. `pending` is the dashed outline reserved before anything is asked; `loading` is
+ * asked and not answered; `empty` answered with nothing; `error` refused or unreachable (with a retry);
+ * `partial` shows what came and says what did not; `ready` shows it all.
+ */
+export type PanelState = "pending" | "loading" | "empty" | "error" | "partial" | "ready";
+
+/** How a panel came to be there (Blueprint mode; ADR 0045's `made` for a report's parts). */
+export interface PanelBlueprint {
+  origin: "composed" | "reused" | "edited";
+  /** The component that draws it (a block's kind). */
+  component: string;
+  /** What it binds (a record kind and its aggregate). */
+  binds?: string;
+  /** Where its data comes from. */
+  source?: string;
+}
+
+/** One panel on the stage, at every layer. Every string is already in the reader's language (`t()`). */
+export interface PanelDef {
+  id: string;
+  title: string;
+  /** One line beside the title; it steps aside when it would be cut and reads whole at L1. */
+  sub?: string;
+  /** A small mono tag at the header's end ("Simulation", a source). */
+  tag?: string;
+  /** Columns of the stage's 12 it spans at L0 (default 4). */
+  span?: number;
+  /** Rows it spans at L0 (default 1). */
+  rows?: number;
+  state: PanelState;
+  /** The reserved outline's words while `pending` or `loading` ("Composing…"). */
+  wait?: string;
+  /** What `empty` says. */
+  empty?: string;
+  /** What `error` says, verbatim from the daemon where it came from there. */
+  problem?: string;
+  /** Offered with `error`, and with `partial` when a retry can complete it. */
+  retry?: () => void;
+  /** What `partial` could not show. */
+  partial?: string;
+  /** L0: one figure or graphic and a line of words. */
+  body?: ReactNode;
+  /** L1: the column beside the panel when it takes the stage; it explains the figure and shows its data. */
+  more?: () => ReactNode;
+  /** False keeps it at L0 (no expand button, no click-in). */
+  focusable?: boolean;
+  blueprint?: PanelBlueprint;
+  /** Point-and-ask: the words a pointed reference to this panel carries (Alt and click). */
+  pointAs?: string;
+}
+
+/** A suggestion above the question box. With `run`, it is the track's own; without, its label is asked of her. */
+export interface Prompt {
+  label: string;
+  run?: () => void | Promise<void>;
+  /** Offered only while this holds. */
+  when?: () => boolean;
+}
+
+/** A pointed reference in the question box: its words and the element it names. */
+export interface PointedRef {
+  label: string;
+  el: Element;
+}
+
+/** A track's own reading of a question; true when it answered it, so nothing goes to her turn. */
+export type AskHandler = (text: string, refs: PointedRef[]) => boolean | Promise<boolean>;
+
+/** A track's own key; true when it used it, so the shell's keymap does not. */
+export type KeyHandler = (e: KeyboardEvent) => boolean;
+
+/** A track's own layer inside a focused panel; true when it stepped back itself. */
+export type BackHandler = (panelId: string) => boolean;
+
+/** Something a track holds for the trusted frame (an access signature, a brief); cards come from `/cards`. */
+export interface SignItem {
+  id: string;
+  title: string;
+  /** One line on the dock's card. */
+  meta: string;
+  /** Label and value rows at the sheet's top. */
+  fields?: [string, string][];
+  /** Words the person may edit before signing. */
+  body?: string;
+  /** What was checked; `warn` marks what the person should know before signing. */
+  checks?: { text: string; warn?: boolean }[];
+  /** The hold button's words (default "Hold to sign"). */
+  action?: string;
+  /** Said on the sheet's foot: nothing leaves this computer. */
+  simulated: boolean;
+  /** Runs once the hold completes; answers what happened, in plain words, for the receipt. */
+  onSign: (item: SignItem, body?: string) => Promise<string | void> | string | void;
+}
+
+export type Side = "l" | "r" | "t" | "b";
+
+export interface LookOptions {
+  /** Design px from the target's centre. */
+  offset?: [number, number];
+  /** A panel she presents as a whole: a floating reply keeps clear of all of it. */
+  clear?: Element | null;
+  /** The glide's length; 0 jumps. Calm motion always jumps. */
+  ms?: number;
+}
+
+export interface ThreadOptions {
+  from?: Side;
+  to?: Side;
+  /** A dashed line that flows, for a live link. */
+  flow?: boolean;
+  /** A dot that runs the thread. */
+  dot?: boolean;
+  /** Kept when the next step clears the threads. */
+  keep?: boolean;
+}
+
+export type Target = Element | string | [number, number];
+
+export interface StageProps {
+  /** The open project; null on the setup, and while the projects are being read. */
+  project: SpaceSummary | null;
+  phase: Phase | null;
+  /** The setup's step, from `#setup/<step>`. */
+  step: string | null;
+}
+
+/** One step of a stage that names its own steps (the setup: engine, tone, twin, ready). */
+export interface StageStep {
+  id: string;
+  label: string;
+  sub?: string;
+  done?: boolean;
+}
+
+/** Who draws a phase's stage. The shell keeps the bar, the dock, the lens, the replies and the sheet. */
+export interface StageOwner {
+  key: StageKey;
+  Component: ComponentType<StageProps>;
+  /** Draws the whole stage (the setup, a build-up): the shell draws no head and no panel grid. */
+  whole?: boolean;
+  /** Its own steps for the stepper, in place of Build-up, Use and Develop (the setup's). */
+  steps?: (props: StageProps) => readonly StageStep[];
+  /** Wears the palette the person chose (the setup); every other stage keeps Lumen, as the prototype does. */
+  palette?: boolean;
+  /** What the Blueprint chip does: show how each panel was made (`panels`), hand B to the stage (`key`), or nothing. */
+  blueprint?: "panels" | "key" | "none";
+  /** A stand-in the shell draws until a wave 1 track registers the real owner. */
+  planned?: boolean;
+}
+
+/** How the default Use stage draws one kind of report part; the use track registers these. */
+export interface BlockRenderer {
+  /** L0. */
+  body: (block: Block, value: BlockValue | undefined) => ReactNode;
+  /** L1's column; the shell's default lists the part's records. */
+  more?: (block: Block, value: BlockValue | undefined) => ReactNode;
+  /** The header's one line. */
+  sub?: (block: Block, value: BlockValue | undefined) => string | undefined;
+}

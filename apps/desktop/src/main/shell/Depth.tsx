@@ -33,6 +33,7 @@ export function placeOf(route: Route): PlaceKey | null {
   switch (route.view) {
     case "home":
     case "lumen":
+    case "setup":
       return null;
     case "chores":
     case "chore":

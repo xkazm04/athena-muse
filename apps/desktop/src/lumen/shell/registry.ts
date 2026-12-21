@@ -1,0 +1,42 @@
+// Who draws what: the owner of each stage (a phase of a project, or the setup) and the renderer of each
+// kind of report part. `src/lumen/stages.tsx` registers the shell's stand-ins; a wave 1 track registers
+// its own there in their place. A later registration for the same key wins.
+
+import { create } from "zustand";
+import type { BlockKind } from "../../lib/contract";
+import type { BlockRenderer, StageKey, StageOwner } from "./types";
+
+interface Registry {
+  stages: Partial<Record<StageKey, StageOwner>>;
+  blocks: Partial<Record<BlockKind, BlockRenderer>>;
+}
+
+export const useRegistry = create<Registry>()(() => ({ stages: {}, blocks: {} }));
+
+/** Registers the owner of a stage; answers the function that takes it back (tests, hot reload). */
+export function registerStage(owner: StageOwner): () => void {
+  const before = useRegistry.getState().stages[owner.key];
+  useRegistry.setState({ stages: { ...useRegistry.getState().stages, [owner.key]: owner } });
+  return () => {
+    if (useRegistry.getState().stages[owner.key] !== owner) return;
+    useRegistry.setState({ stages: { ...useRegistry.getState().stages, [owner.key]: before } });
+  };
+}
+
+/** Registers how the Use stage draws one kind of report part. */
+export function registerBlock(kind: BlockKind, renderer: BlockRenderer): () => void {
+  const before = useRegistry.getState().blocks[kind];
+  useRegistry.setState({ blocks: { ...useRegistry.getState().blocks, [kind]: renderer } });
+  return () => {
+    if (useRegistry.getState().blocks[kind] !== renderer) return;
+    useRegistry.setState({ blocks: { ...useRegistry.getState().blocks, [kind]: before } });
+  };
+}
+
+export function useStageOwner(key: StageKey): StageOwner | undefined {
+  return useRegistry((s) => s.stages[key]);
+}
+
+export function useBlockRenderer(kind: BlockKind): BlockRenderer | undefined {
+  return useRegistry((s) => s.blocks[kind]);
+}

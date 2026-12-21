@@ -1,0 +1,331 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "../../lib/api";
+import type { Card, EngineStatus, RecordItem, ReportView, SpaceSummary, TurnEvent } from "../../lib/contract";
+import * as daemon from "../../lib/daemon";
+import { DaemonError } from "../../lib/daemon";
+import { Shell } from "../../main/App";
+import { parseHash, toHash } from "../../main/route";
+import { resetMain, useMain } from "../../main/store";
+import { FIXTURE } from "../../preview/reportStates";
+import { setLocale } from "../locale/t";
+import { PREF_KEYS, useLocalPrefs } from "../prefs";
+import { resetShell } from "./state";
+import { resetTurn } from "./turn";
+import { resetVoice } from "./words";
+
+vi.mock("../../lib/api");
+vi.mock("../../lib/windows");
+vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
+vi.mock("../../lib/daemon", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/daemon")>()),
+  getConnection: vi.fn(),
+  subscribe: vi.fn(() => () => undefined),
+  streamRun: vi.fn(),
+}));
+
+const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
+
+const space = (over: Partial<SpaceSummary> = {}): SpaceSummary => ({
+  id: "spc_a",
+  name: "Music channel",
+  brief: "A channel that releases a track a week",
+  apps: [],
+  hue: 210,
+  created: "2026-12-01T10:00:00Z",
+  updated: "2026-12-01T10:00:00Z",
+  counts: { episodes: 0, facts: 0 },
+  kinds: ["creator", "track", "thread", "file", "stat"],
+  ...over,
+});
+
+const A = space();
+const B = space({ id: "spc_b", name: "Shop", brief: "", hue: 30, kinds: [] });
+
+const card = (over: Partial<Card> = {}): Card => ({
+  id: "card_1",
+  space_id: "spc_a",
+  action: "twin_send",
+  label: "Reply to Mara",
+  args: { to: "Mara", text: "Thanks, the mix is on its way." },
+  state: "waiting",
+  created: "2026-12-21T10:00:00Z",
+  ...over,
+});
+
+const track = (id: string, title: string): RecordItem => ({
+  id,
+  space_id: "spc_a",
+  kind: "track",
+  key: id,
+  rev: 2,
+  body: { title, genre: "lo-fi" },
+  by: "athena",
+  created: "2026-12-20T09:00:00Z",
+});
+
+function deferred<T>() {
+  let resolve!: (v: T) => void;
+  let reject!: (e: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+async function open(hash: string, over: Partial<ReturnType<typeof useMain.getState>> = {}) {
+  window.location.hash = hash;
+  resetMain();
+  useMain.setState({ spaces: [A, B], spacesLoad: "ready", engine, active: "spc_a", waiting: [], ...over });
+  await act(async () => {
+    render(<Shell />);
+  });
+}
+
+const frame = () => document.querySelector<HTMLElement>("[data-lumen]")!;
+const press = (key: string, target: Window | Element = window) => act(() => void fireEvent.keyDown(target, { key }));
+
+beforeEach(() => {
+  localStorage.clear();
+  useLocalPrefs.getState().reread();
+  resetShell();
+  resetVoice();
+  resetTurn();
+  vi.mocked(api.spaceReport).mockResolvedValue(FIXTURE);
+  vi.mocked(api.spaceRecords).mockResolvedValue([track("rec_1", "Night drive"), track("rec_2", "Rain on tin")]);
+  vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));
+  vi.mocked(api.cards).mockResolvedValue([]);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+  vi.unstubAllGlobals();
+  setLocale("en");
+  document.documentElement.removeAttribute("data-motion");
+  document.documentElement.removeAttribute("dir");
+  document.documentElement.removeAttribute("lang");
+});
+
+describe("Lumen's addresses", () => {
+  it("reads and writes a project's phase and the setup's step", () => {
+    expect(parseHash("#p/spc_a/develop")).toEqual({ view: "lumen", id: "spc_a", phase: "develop" });
+    expect(parseHash("#p/spc_a")).toEqual({ view: "lumen", id: "spc_a", phase: null });
+    expect(parseHash("#p/spc_a/sideways")).toEqual({ view: "lumen", id: "spc_a", phase: null });
+    expect(parseHash("#setup/tone")).toEqual({ view: "setup", step: "tone" });
+    expect(parseHash("#lumen")).toEqual({ view: "lumen", id: null, phase: null });
+    expect(toHash({ view: "lumen", id: "spc_a", phase: "use" })).toBe("#p/spc_a/use");
+    expect(toHash({ view: "setup", step: null })).toBe("#setup");
+  });
+});
+
+describe("Lumen in the booted app", () => {
+  it("opens a project: the bar names it, the stepper stands on Use, the report's parts stand as panels", async () => {
+    await open("#p/spc_a/use");
+    const parts = await screen.findByRole("region", { name: "The report's parts" });
+    for (const b of FIXTURE.spec.blocks) expect(within(parts).getByRole("region", { name: b.title })).toBeTruthy();
+    expect(api.spaceReport).toHaveBeenCalledWith("spc_a");
+
+    const rail = screen.getByRole("navigation", { name: "Your projects" });
+    expect(within(rail).getByRole("button", { name: /Music channel/ }).getAttribute("aria-current")).toBe("page");
+    expect(within(rail).getByRole("button", { name: /Shop/ }).getAttribute("aria-current")).toBeNull();
+
+    const steps = screen.getByRole("navigation", { name: "Project phases" });
+    expect(within(steps).getByRole("button", { name: /Use/ }).getAttribute("aria-current")).toBe("step");
+    expect(within(steps).getAllByRole("button").map((b) => b.textContent)).toEqual([
+      expect.stringContaining("Build-up"),
+      expect.stringContaining("Use"),
+      expect.stringContaining("Develop"),
+    ]);
+    // the scripted engine is said in the bar
+    expect(screen.getByTitle(/scripted engine/)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(FIXTURE.spec.title);
+    expect(frame().dataset.palette).toBe("lumen");
+  });
+
+  it("reserves dashed outlines while it reads, says a refusal with a retry, and offers to arrange an empty report", async () => {
+    const first = deferred<ReportView>();
+    vi.mocked(api.spaceReport).mockReturnValueOnce(first.promise);
+    await open("#p/spc_a/use");
+    const parts = screen.getByRole("region", { name: "The report's parts" });
+    expect(parts.querySelectorAll('[data-state="loading"]').length).toBe(4);
+    expect(within(parts).getAllByText("Reading the report…").length).toBe(4);
+
+    await act(async () => first.reject(new DaemonError(500, "bad_request", "The report could not be read")));
+    expect(within(parts).getByRole("alert").textContent).toContain("The report could not be read");
+
+    vi.mocked(api.spaceReport).mockResolvedValueOnce({ ...FIXTURE, spec: { ...FIXTURE.spec, blocks: [] }, values: {} });
+    await act(async () => void fireEvent.click(within(parts).getByRole("button", { name: "Try again" })));
+    const arrange = await within(parts).findByRole("button", { name: "Ask Athena to arrange it" });
+    vi.mocked(api.composeReport).mockResolvedValue(FIXTURE);
+    await act(async () => void fireEvent.click(arrange));
+    expect(api.composeReport).toHaveBeenCalledWith("spc_a");
+    await within(parts).findByRole("region", { name: "Latest tracks" });
+  });
+
+  it("says plainly when a project keeps no records, and reads no report for it", async () => {
+    await open("#p/spc_b/use");
+    expect(await screen.findByText(/keeps no records yet/)).toBeTruthy();
+    expect(api.spaceReport).not.toHaveBeenCalled();
+  });
+
+  it("steps through the layers and back with Escape: a panel at L1 with its records, one record at L2", async () => {
+    await open("#p/spc_a/use");
+    await screen.findByRole("region", { name: "Tracks waiting for you" });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Open Tracks waiting for you" })));
+
+    const crumbs = screen.getByRole("navigation", { name: "Layers" });
+    expect(within(crumbs).getByRole("button", { name: "Overview" })).toBeTruthy();
+    const column = screen.getByRole("complementary", { name: "About Tracks waiting for you" });
+    const row = await within(column).findByRole("button", { name: /Night drive/ });
+    expect(api.spaceRecords).toHaveBeenCalledWith("spc_a", "track");
+
+    await act(async () => void fireEvent.click(row));
+    const record = screen.getByRole("region", { name: "Night drive" });
+    expect(within(record).getByText("lo-fi")).toBeTruthy();
+    expect(within(screen.getByRole("navigation", { name: "Layers" })).getByText("Night drive").getAttribute("aria-current")).toBe("location");
+
+    await press("Escape");
+    expect(screen.queryByRole("region", { name: "Night drive" })).toBeNull();
+    expect(screen.getByRole("navigation", { name: "Layers" })).toBeTruthy();
+    await press("Escape");
+    expect(screen.queryByRole("navigation", { name: "Layers" })).toBeNull();
+  });
+
+  it("lists the project's waiting card on the sheet, says what was checked and that it is simulated, and signs only on a full hold", async () => {
+    document.documentElement.setAttribute("data-motion", "calm");
+    const signed = { ...card(), state: "approved" as const, outcome: "Sent to Mara." };
+    vi.mocked(api.decide).mockResolvedValue(signed);
+    await open("#p/spc_a/use", { waiting: [card(), card({ id: "card_2", space_id: "spc_b", label: "Elsewhere" })] });
+
+    const sig = screen.getByRole("button", { name: "1 waiting for your signature: review and sign" });
+    await act(async () => void fireEvent.click(sig));
+    const sheet = screen.getByRole("dialog", { name: "Review and sign" });
+    expect(within(sheet).getByText("Reply to Mara")).toBeTruthy();
+    expect(within(sheet).queryByText("Elsewhere")).toBeNull();
+    const checks = within(sheet).getByRole("list", { name: "What was checked" });
+    expect(checks.textContent).toContain("Athena stopped and asked");
+    expect(checks.textContent).toContain("Simulated");
+    expect((within(sheet).getByRole("textbox", { name: "Message text" }) as HTMLTextAreaElement).value).toBe("Thanks, the mix is on its way.");
+    expect(api.decide).not.toHaveBeenCalled();
+
+    const hold = within(sheet).getByRole("button", { name: "Hold to sign" });
+    await act(async () => {
+      fireEvent.pointerDown(hold);
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    await waitFor(() => expect(api.decide).toHaveBeenCalledWith("card_1", "approve", undefined));
+    expect((await within(sheet).findByRole("status")).textContent).toContain("Sent to Mara.");
+
+    await press("Escape");
+    expect(screen.queryByRole("dialog", { name: "Review and sign" })).toBeNull();
+  });
+
+  it("streams a question's reply into the floating bubble, with the project's id, and refuses another turn's words", async () => {
+    vi.mocked(daemon.streamRun).mockImplementation(async (_body, on) => {
+      const ev = (e: TurnEvent) => on(e);
+      ev({ type: "start", turn_id: "t1", engine: "scripted", simulated: true, seq: 1 });
+      ev({ type: "text", delta: "Two tracks wait ", turn_id: "t1", seq: 2 });
+      ev({ type: "text", delta: "for your verdict.", turn_id: "t1", seq: 3 });
+      ev({ type: "text", delta: " Not mine.", turn_id: "t0", seq: 4 });
+      ev({ type: "text", delta: " Again.", turn_id: "t1", seq: 3 });
+      ev({ type: "done", turn_id: "t1", waiting: false, seq: 5 });
+    });
+    await open("#p/spc_a/use");
+    const box = screen.getByRole("textbox", { name: "Ask Athena" });
+    fireEvent.change(box, { target: { value: "What waits on me?" } });
+    await act(async () => void fireEvent.submit(box.closest("form")!));
+
+    expect(daemon.streamRun).toHaveBeenCalledWith({ text: "What waits on me?", space_id: "spc_a" }, expect.any(Function), expect.any(AbortSignal));
+    const bubble = screen.getByRole("status", { name: "Athena's reply" });
+    expect(bubble.textContent).toContain("You: What waits on me?");
+    expect(bubble.textContent).toContain("Two tracks wait for your verdict.");
+    expect(bubble.textContent).not.toContain("Not mine");
+    expect(bubble.textContent).not.toContain("Again");
+    expect(within(bubble).getByText("Simulated")).toBeTruthy();
+  });
+
+  it("says why when her turn cannot be reached", async () => {
+    vi.mocked(daemon.streamRun).mockRejectedValue(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));
+    await open("#p/spc_a/use");
+    const box = screen.getByRole("textbox", { name: "Ask Athena" });
+    fireEvent.change(box, { target: { value: "Hello?" } });
+    await act(async () => void fireEvent.submit(box.closest("form")!));
+    expect(screen.getByRole("status", { name: "Athena's reply" }).textContent).toContain("not reachable");
+  });
+
+  it("moves her replies where the Replies chip says, and keeps the choice on this computer", async () => {
+    await open("#p/spc_a/use");
+    expect(frame().dataset.reply).toBe("float");
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Replies: Floating" })));
+    const pop = screen.getByRole("dialog", { name: "Where Athena's replies appear" });
+    await act(async () => void fireEvent.click(within(pop).getByRole("button", { name: /Corner/ })));
+    expect(frame().dataset.reply).toBe("corner");
+    expect(localStorage.getItem(PREF_KEYS.reply)).toBe("corner");
+    expect(document.querySelector(".lm-corner")).toBeTruthy();
+
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Replies: Corner" })));
+    await act(async () => void fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Header/ })));
+    expect(frame().dataset.reply).toBe("header");
+    expect(document.querySelector("[data-lm-bar] .lm-island")).toBeTruthy();
+  });
+
+  it("shows the Look chip only on the setup, where the palette applies; projects keep Lumen", async () => {
+    await open("#p/spc_a/use");
+    expect(screen.queryByRole("button", { name: /^Look:/ })).toBeNull();
+
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Setup" })));
+    expect(window.location.hash).toBe("#setup");
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Look: Lumen" })));
+    await act(async () => void fireEvent.click(within(screen.getByRole("dialog", { name: "Look of the setup" })).getByRole("button", { name: /Pearl/ })));
+    expect(frame().dataset.palette).toBe("pearl");
+    expect(screen.getByRole("navigation", { name: "Setup steps" })).toBeTruthy();
+    expect(screen.getByText("Planned", { selector: ".lm-planned__tag" })).toBeTruthy();
+
+    await act(async () => useMain.getState().navigate({ view: "lumen", id: "spc_a", phase: "use" }));
+    expect(frame().dataset.palette).toBe("lumen");
+  });
+
+  it("owns the keys: B, U and D step the phases, / focuses the question box, a field keeps its own keys", async () => {
+    await open("#p/spc_a/use");
+    await press("d");
+    expect(window.location.hash).toBe("#p/spc_a/develop");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("After delivery");
+    await press("b");
+    expect(window.location.hash).toBe("#p/spc_a/build");
+    await press("u");
+    expect(window.location.hash).toBe("#p/spc_a/use");
+
+    await press("/");
+    const box = screen.getByRole("textbox", { name: "Ask Athena" });
+    expect(document.activeElement).toBe(box);
+    await press("d", box);
+    expect(window.location.hash).toBe("#p/spc_a/use");
+  });
+
+  it("opens the active project at #lumen, and says so when the project in the address is gone", async () => {
+    await open("#lumen", { active: "spc_b" });
+    expect(window.location.hash).toBe("#p/spc_b");
+    cleanup();
+    await open("#p/spc_gone/use");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("This project is gone");
+    expect(screen.getByRole("button", { name: "All projects" })).toBeTruthy();
+  });
+
+  it("reaches the older pages from the bar", async () => {
+    await open("#p/spc_a/use");
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Pages" })));
+    const pages = screen.getByRole("dialog", { name: "Pages" });
+    await act(async () => void fireEvent.click(within(pages).getByRole("button", { name: "This project's classic page" })));
+    expect(useMain.getState().route).toEqual({ view: "project", id: "spc_a" });
+  });
+
+  it("sets lang and dir on the root from the chosen locale", async () => {
+    localStorage.setItem(PREF_KEYS.locale, "ar");
+    useLocalPrefs.getState().reread();
+    await open("#p/spc_a/use");
+    expect(document.documentElement.getAttribute("dir")).toBe("rtl");
+    expect(document.documentElement.getAttribute("lang")).toBe("ar");
+  });
+});

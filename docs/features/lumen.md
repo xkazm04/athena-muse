@@ -1,0 +1,69 @@
+# Lumen - the main window's view of a project
+
+Built 2026-12-21 (the port's wave 0, the shell). Design: the Lumen prototype in
+`docs/concepts/next-gen-ui/` (`DESIGN.md`, `PORT.md`). Decisions: ADRs 0085 (the shell in the booted
+app), 0086 (palettes over one token layer), 0087 (the locale layer and logical properties), 0088 (the
+responsive stage and the 1280 × 720 minimum).
+
+## What it does
+
+A project opens in Lumen, from the projects list or the bar's Lumen button, at `#p/<id>/<phase>`.
+
+- **The bar.** Athena's brand and seal (resting, working while she answers, waiting while a card waits).
+  The person's projects, the open one named, the rest by name or, when the rail would not fit, by
+  coloured dot, and "N more" beyond five. Chips: Simulated whenever the engine is scripted, Setup,
+  Blueprint, Replies (where her replies appear), Look (only on the setup) and Pages, the older pages
+  until each has a place in Lumen.
+- **The stage.** A head with the project and phase, the question the stage answers, its tools and
+  sources, and the stepper: 1 Build-up, 2 Use, 3 Develop, bound to the project's phase (B, U, D).
+  Below it, panels on a twelve-column grid in layers: L0 the overview; L1 one panel over the stage with
+  the breadcrumb "Overview › Name" and a column beside it; L2 a record in that column. Escape steps back
+  one layer. Every panel reserves a dashed outline before its data arrives, and says reading, empty,
+  refused (with Try again) or partly shown.
+- **Use, live.** The project's report from the daemon, each part a panel: its kind and figure, labelled
+  as a placeholder until the workspace draws it; at L1 what it binds, how it came to be and its records,
+  each opening at L2. An empty report offers "Ask Athena to arrange it"; a project that keeps no records
+  says so.
+- **Build-up, Develop and the setup** are drawn as planned stages: what each will be, why it is not here
+  yet, and where its work is done today.
+- **The dock.** The question box (`/` focuses it) streams her turn from `/run` with the project's id;
+  suggestions above it, whole chips only; Alt and click on the stage adds a thing to the question.
+- **Her replies,** in one of three places behind the Replies chip: Floating (default) beside what she
+  looks at, folding to one line when idle and at once when a panel or the sheet opens; Header, an island
+  in the bar; Corner, three lines in the dock with the whole reply as a tooltip. Her lens and caption
+  show where her attention is; threads tie a claim to its evidence.
+- **The trusted frame.** The dock's card counts what waits for a signature in this project; the sheet
+  lists the waiting cards with their fields, a twin's draft editable, what was checked, and Simulated
+  where her words came from a scripted engine. Holding the button signs (`/decisions`); Decline runs
+  nothing; a receipt says what happened. The sheet keeps its warm dark in every palette.
+- **Looks and languages.** Lumen, Pearl and Dune for the setup; projects keep Lumen. The locale sets
+  `lang` and `dir` on the window, and the whole frame mirrors under Arabic.
+
+## How it works
+
+- `apps/desktop/src/lumen/shell/`: the shell (`LumenShell.tsx`, `Bar`, `Head`, `Panel`, `Dock`, `Voice`,
+  `Sheet`, `keys.ts`, `attention.ts`, `turn.ts`); its API for the stages is in
+  [the shell's README](../../apps/desktop/src/lumen/shell/README.md).
+- `src/lumen/stages.tsx`: who draws each stage; a wave 1 track replaces its line.
+- `src/lumen/theme/`: tokens, the three palettes, the faces (Geist, Geist Mono, Instrument Serif, Noto
+  Kufi Arabic; SIL OFL 1.1, licences beside the files in `lumen/fonts/`).
+- `src/lumen/locale/`: `t()`, the English catalog, `applyLocale`.
+- `src/lumen/prefs.ts`: the palette, locale and reply placement, read from the settings once the contract
+  carries them, kept in the window until then.
+- The main window's minimum is 1280 × 720.
+
+## Verified
+
+- `lumen/shell/shell.test.tsx`: a project opening with its report's parts as panels, the rail and the
+  stepper; reserved outlines, a refusal with its retry, an empty report arranged on request; a project
+  with no records; L1 and L2 and Escape back; the sheet's card, its checks and Simulated, signing only on
+  the hold; a question streamed into the bubble with the project's id, another turn's words refused; an
+  unreachable turn's reason; the three reply placements kept on this computer; the Look chip only on the
+  setup; B, U, D and `/`; `#lumen` and a project that is gone; the Pages menu; `lang` and `dir`.
+- `lumen/gates/sheets.test.ts` and `lumen/gates/literals.test.ts`: every sheet's tokens, floor, colours,
+  layers, scope, reduced motion and logical properties; no English typed into Lumen's JSX.
+- Driven in Chromium against a scripted daemon on a simulated music channel project at 1280 × 720,
+  1366 × 768, 1440 × 900 and 1920 × 1080: the report's parts, L1, L2, a question that filed a card, the
+  sheet and its signature, the three reply placements, the setup in all three palettes, Arabic's
+  mirrored frame, and Develop. No text under 12 px, nothing clipped or overlapping, no console error,
+  no request beyond loopback.
