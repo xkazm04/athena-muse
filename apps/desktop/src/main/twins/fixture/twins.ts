@@ -2924,43 +2924,62 @@ export const TWIN_FIXTURE: TwinFixture = {
             "type": "start",
             "turn_id": "turn_000000000003",
             "engine": "scripted",
-            "simulated": true
+            "simulated": true,
+            "seq": 1
           },
           {
             "type": "text",
-            "delta": "(Simulated) A twin "
+            "delta": "(Simulated) A twin ",
+            "turn_id": "turn_000000000003",
+            "seq": 2
           },
           {
             "type": "text",
-            "delta": "for creator outreach: "
+            "delta": "for creator outreach: ",
+            "turn_id": "turn_000000000003",
+            "seq": 3
           },
           {
             "type": "text",
-            "delta": "it writes as "
+            "delta": "it writes as ",
+            "turn_id": "turn_000000000003",
+            "seq": 4
           },
           {
             "type": "text",
-            "delta": "you and keeps "
+            "delta": "you and keeps ",
+            "turn_id": "turn_000000000003",
+            "seq": 5
           },
           {
             "type": "text",
-            "delta": "each conversation going "
+            "delta": "each conversation going ",
+            "turn_id": "turn_000000000003",
+            "seq": 6
           },
           {
             "type": "text",
-            "delta": "until you have "
+            "delta": "until you have ",
+            "turn_id": "turn_000000000003",
+            "seq": 7
           },
           {
             "type": "text",
-            "delta": "a yes. I'll "
+            "delta": "a yes. I'll ",
+            "turn_id": "turn_000000000003",
+            "seq": 8
           },
           {
             "type": "text",
-            "delta": "build it here "
+            "delta": "build it here ",
+            "turn_id": "turn_000000000003",
+            "seq": 9
           },
           {
             "type": "text",
-            "delta": "while we talk."
+            "delta": "while we talk.",
+            "turn_id": "turn_000000000003",
+            "seq": 10
           },
           {
             "type": "sketch",
@@ -2976,7 +2995,9 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "detail": "the name I'd give it"
                 }
               }
-            ]
+            ],
+            "turn_id": "turn_000000000003",
+            "seq": 11
           },
           {
             "type": "sketch",
@@ -2992,7 +3013,9 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "quote": "I want a twin that writes to Suno creators whose tracks I'd like to feature on my channel, and keeps each conversation going until we agree."
                 }
               }
-            ]
+            ],
+            "turn_id": "turn_000000000003",
+            "seq": 12
           },
           {
             "type": "sketch",
@@ -3008,7 +3031,9 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "detail": "the kind of mission it will run"
                 }
               }
-            ]
+            ],
+            "turn_id": "turn_000000000003",
+            "seq": 13
           },
           {
             "type": "ask",
@@ -3021,7 +3046,9 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "As my assistant, on my behalf"
               ],
               "follow_up": 0
-            }
+            },
+            "turn_id": "turn_000000000003",
+            "seq": 14
           },
           {
             "type": "coverage",
@@ -3037,12 +3064,15 @@ export const TWIN_FIXTURE: TwinFixture = {
               "mission": 0.5
             },
             "ready": false,
-            "readiness": 14
+            "readiness": 14,
+            "turn_id": "turn_000000000003",
+            "seq": 15
           },
           {
             "type": "done",
             "turn_id": "turn_000000000003",
-            "waiting": false
+            "waiting": false,
+            "seq": 16
           }
         ],
         "twin": {
@@ -3257,43 +3287,62 @@ export const TWIN_FIXTURE: TwinFixture = {
             "type": "start",
             "turn_id": "turn_000000000007",
             "engine": "scripted",
-            "simulated": true
+            "simulated": true,
+            "seq": 1
           },
           {
             "type": "text",
-            "delta": "(Simulated) It signs "
+            "delta": "(Simulated) It signs ",
+            "turn_id": "turn_000000000007",
+            "seq": 2
           },
           {
             "type": "text",
-            "delta": "that way. To "
+            "delta": "that way. To ",
+            "turn_id": "turn_000000000007",
+            "seq": 3
           },
           {
             "type": "text",
-            "delta": "write to people "
+            "delta": "write to people ",
+            "turn_id": "turn_000000000007",
+            "seq": 4
           },
           {
             "type": "text",
-            "delta": "it needs your "
+            "delta": "it needs your ",
+            "turn_id": "turn_000000000007",
+            "seq": 5
           },
           {
             "type": "text",
-            "delta": "mailbox: sign in "
+            "delta": "mailbox: sign in ",
+            "turn_id": "turn_000000000007",
+            "seq": 6
           },
           {
             "type": "text",
-            "delta": "with Google; I'll "
+            "delta": "with Google; I'll ",
+            "turn_id": "turn_000000000007",
+            "seq": 7
           },
           {
             "type": "text",
-            "delta": "only ask to "
+            "delta": "only ask to ",
+            "turn_id": "turn_000000000007",
+            "seq": 8
           },
           {
             "type": "text",
-            "delta": "read and send "
+            "delta": "read and send ",
+            "turn_id": "turn_000000000007",
+            "seq": 9
           },
           {
             "type": "text",
-            "delta": "mail."
+            "delta": "mail.",
+            "turn_id": "turn_000000000007",
+            "seq": 10
           },
           {
             "type": "sketch",
@@ -3308,7 +3357,9 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "confirmed": false
                 }
               }
-            ]
+            ],
+            "turn_id": "turn_000000000007",
+            "seq": 11
           },
           {
             "type": "sketch",
@@ -3324,7 +3375,9 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "detail": "waiting for you to sign in"
                 }
               }
-            ]
+            ],
+            "turn_id": "turn_000000000007",
+            "seq": 12
           },
           {
             "type": "ask",
@@ -3339,7 +3392,9 @@ export const TWIN_FIXTURE: TwinFixture = {
               "follow_up": 0,
               "panel": "connect",
               "channel": "gmail"
-            }
+            },
+            "turn_id": "turn_000000000007",
+            "seq": 13
           },
           {
             "type": "coverage",
@@ -3355,12 +3410,15 @@ export const TWIN_FIXTURE: TwinFixture = {
               "mission": 0.5
             },
             "ready": false,
-            "readiness": 21
+            "readiness": 21,
+            "turn_id": "turn_000000000007",
+            "seq": 14
           },
           {
             "type": "done",
             "turn_id": "turn_000000000007",
-            "waiting": false
+            "waiting": false,
+            "seq": 15
           }
         ],
         "twin": {
@@ -3794,7 +3852,8 @@ export const TWIN_FIXTURE: TwinFixture = {
             "type": "start",
             "turn_id": "turn_00000000000b",
             "engine": "scripted",
-            "simulated": true
+            "simulated": true,
+            "seq": 1
           },
           {
             "type": "sketch",
@@ -3810,39 +3869,57 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "detail": "me@example.test"
                 }
               }
-            ]
+            ],
+            "turn_id": "turn_00000000000b",
+            "seq": 2
           },
           {
             "type": "text",
-            "delta": "(Simulated) To sound "
+            "delta": "(Simulated) To sound ",
+            "turn_id": "turn_00000000000b",
+            "seq": 3
           },
           {
             "type": "text",
-            "delta": "like you, it "
+            "delta": "like you, it ",
+            "turn_id": "turn_00000000000b",
+            "seq": 4
           },
           {
             "type": "text",
-            "delta": "learns only from "
+            "delta": "learns only from ",
+            "turn_id": "turn_00000000000b",
+            "seq": 5
           },
           {
             "type": "text",
-            "delta": "mail you wrote "
+            "delta": "mail you wrote ",
+            "turn_id": "turn_00000000000b",
+            "seq": 6
           },
           {
             "type": "text",
-            "delta": "yourself. Here is "
+            "delta": "yourself. Here is ",
+            "turn_id": "turn_00000000000b",
+            "seq": 7
           },
           {
             "type": "text",
-            "delta": "your sent mail; "
+            "delta": "your sent mail; ",
+            "turn_id": "turn_00000000000b",
+            "seq": 8
           },
           {
             "type": "text",
-            "delta": "I'd keep the "
+            "delta": "I'd keep the ",
+            "turn_id": "turn_00000000000b",
+            "seq": 9
           },
           {
             "type": "text",
-            "delta": "ones I marked."
+            "delta": "ones I marked.",
+            "turn_id": "turn_00000000000b",
+            "seq": 10
           },
           {
             "type": "ask",
@@ -3856,7 +3933,9 @@ export const TWIN_FIXTURE: TwinFixture = {
               ],
               "follow_up": 0,
               "panel": "samples"
-            }
+            },
+            "turn_id": "turn_00000000000b",
+            "seq": 11
           },
           {
             "type": "coverage",
@@ -3872,12 +3951,15 @@ export const TWIN_FIXTURE: TwinFixture = {
               "mission": 0.5
             },
             "ready": false,
-            "readiness": 29
+            "readiness": 29,
+            "turn_id": "turn_00000000000b",
+            "seq": 12
           },
           {
             "type": "done",
             "turn_id": "turn_00000000000b",
-            "waiting": false
+            "waiting": false,
+            "seq": 13
           }
         ],
         "twin": {
@@ -4179,39 +4261,56 @@ export const TWIN_FIXTURE: TwinFixture = {
             "type": "start",
             "turn_id": "turn_00000000000f",
             "engine": "scripted",
-            "simulated": true
+            "simulated": true,
+            "seq": 1
           },
           {
             "type": "text",
-            "delta": "(Simulated) From those, "
+            "delta": "(Simulated) From those, ",
+            "turn_id": "turn_00000000000f",
+            "seq": 2
           },
           {
             "type": "text",
-            "delta": "this is how "
+            "delta": "this is how ",
+            "turn_id": "turn_00000000000f",
+            "seq": 3
           },
           {
             "type": "text",
-            "delta": "you write. I've "
+            "delta": "you write. I've ",
+            "turn_id": "turn_00000000000f",
+            "seq": 4
           },
           {
             "type": "text",
-            "delta": "set its style "
+            "delta": "set its style ",
+            "turn_id": "turn_00000000000f",
+            "seq": 5
           },
           {
             "type": "text",
-            "delta": "to match; the "
+            "delta": "to match; the ",
+            "turn_id": "turn_00000000000f",
+            "seq": 6
           },
           {
             "type": "text",
-            "delta": "dials show where "
+            "delta": "dials show where ",
+            "turn_id": "turn_00000000000f",
+            "seq": 7
           },
           {
             "type": "text",
-            "delta": "each value came "
+            "delta": "each value came ",
+            "turn_id": "turn_00000000000f",
+            "seq": 8
           },
           {
             "type": "text",
-            "delta": "from."
+            "delta": "from.",
+            "turn_id": "turn_00000000000f",
+            "seq": 9
           },
           {
             "type": "ask",
@@ -4225,7 +4324,9 @@ export const TWIN_FIXTURE: TwinFixture = {
               ],
               "follow_up": 1,
               "panel": "style"
-            }
+            },
+            "turn_id": "turn_00000000000f",
+            "seq": 10
           },
           {
             "type": "coverage",
@@ -4241,12 +4342,15 @@ export const TWIN_FIXTURE: TwinFixture = {
               "mission": 0.5
             },
             "ready": false,
-            "readiness": 36
+            "readiness": 36,
+            "turn_id": "turn_00000000000f",
+            "seq": 11
           },
           {
             "type": "done",
             "turn_id": "turn_00000000000f",
-            "waiting": false
+            "waiting": false,
+            "seq": 12
           }
         ],
         "twin": {
@@ -4987,31 +5091,44 @@ export const TWIN_FIXTURE: TwinFixture = {
             "type": "start",
             "turn_id": "turn_000000000013",
             "engine": "scripted",
-            "simulated": true
+            "simulated": true,
+            "seq": 1
           },
           {
             "type": "text",
-            "delta": "(Simulated) Noted. Next, "
+            "delta": "(Simulated) Noted. Next, ",
+            "turn_id": "turn_000000000013",
+            "seq": 2
           },
           {
             "type": "text",
-            "delta": "what it may "
+            "delta": "what it may ",
+            "turn_id": "turn_000000000013",
+            "seq": 3
           },
           {
             "type": "text",
-            "delta": "know: connect Notion "
+            "delta": "know: connect Notion ",
+            "turn_id": "turn_000000000013",
+            "seq": 4
           },
           {
             "type": "text",
-            "delta": "and pick the "
+            "delta": "and pick the ",
+            "turn_id": "turn_000000000013",
+            "seq": 5
           },
           {
             "type": "text",
-            "delta": "pages it can "
+            "delta": "pages it can ",
+            "turn_id": "turn_000000000013",
+            "seq": 6
           },
           {
             "type": "text",
-            "delta": "answer from."
+            "delta": "answer from.",
+            "turn_id": "turn_000000000013",
+            "seq": 7
           },
           {
             "type": "sketch",
@@ -5026,7 +5143,9 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "confirmed": false
                 }
               }
-            ]
+            ],
+            "turn_id": "turn_000000000013",
+            "seq": 8
           },
           {
             "type": "sketch",
@@ -5042,7 +5161,9 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "source": "you"
                 }
               }
-            ]
+            ],
+            "turn_id": "turn_000000000013",
+            "seq": 9
           },
           {
             "type": "sketch",
@@ -5058,7 +5179,9 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "detail": "waiting for your key"
                 }
               }
-            ]
+            ],
+            "turn_id": "turn_000000000013",
+            "seq": 10
           },
           {
             "type": "ask",
@@ -5073,7 +5196,9 @@ export const TWIN_FIXTURE: TwinFixture = {
               "follow_up": 0,
               "panel": "connect",
               "channel": "notion"
-            }
+            },
+            "turn_id": "turn_000000000013",
+            "seq": 11
           },
           {
             "type": "coverage",
@@ -5089,12 +5214,15 @@ export const TWIN_FIXTURE: TwinFixture = {
               "mission": 0.5
             },
             "ready": false,
-            "readiness": 43
+            "readiness": 43,
+            "turn_id": "turn_000000000013",
+            "seq": 12
           },
           {
             "type": "done",
             "turn_id": "turn_000000000013",
-            "waiting": false
+            "waiting": false,
+            "seq": 13
           }
         ],
         "twin": {
@@ -5851,7 +5979,8 @@ export const TWIN_FIXTURE: TwinFixture = {
             "type": "start",
             "turn_id": "turn_000000000017",
             "engine": "scripted",
-            "simulated": true
+            "simulated": true,
+            "seq": 1
           },
           {
             "type": "sketch",
@@ -5867,27 +5996,39 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "detail": "Low Tide studio"
                 }
               }
-            ]
+            ],
+            "turn_id": "turn_000000000017",
+            "seq": 2
           },
           {
             "type": "text",
-            "delta": "(Simulated) These are "
+            "delta": "(Simulated) These are ",
+            "turn_id": "turn_000000000017",
+            "seq": 3
           },
           {
             "type": "text",
-            "delta": "the pages it "
+            "delta": "the pages it ",
+            "turn_id": "turn_000000000017",
+            "seq": 4
           },
           {
             "type": "text",
-            "delta": "can see. I'd "
+            "delta": "can see. I'd ",
+            "turn_id": "turn_000000000017",
+            "seq": 5
           },
           {
             "type": "text",
-            "delta": "leave anything personal "
+            "delta": "leave anything personal ",
+            "turn_id": "turn_000000000017",
+            "seq": 6
           },
           {
             "type": "text",
-            "delta": "out."
+            "delta": "out.",
+            "turn_id": "turn_000000000017",
+            "seq": 7
           },
           {
             "type": "ask",
@@ -5901,7 +6042,9 @@ export const TWIN_FIXTURE: TwinFixture = {
               ],
               "follow_up": 1,
               "panel": "pages"
-            }
+            },
+            "turn_id": "turn_000000000017",
+            "seq": 8
           },
           {
             "type": "coverage",
@@ -5917,12 +6060,15 @@ export const TWIN_FIXTURE: TwinFixture = {
               "mission": 0.5
             },
             "ready": false,
-            "readiness": 43
+            "readiness": 43,
+            "turn_id": "turn_000000000017",
+            "seq": 9
           },
           {
             "type": "done",
             "turn_id": "turn_000000000017",
-            "waiting": false
+            "waiting": false,
+            "seq": 10
           }
         ],
         "twin": {
@@ -6355,39 +6501,56 @@ export const TWIN_FIXTURE: TwinFixture = {
             "type": "start",
             "turn_id": "turn_00000000001b",
             "engine": "scripted",
-            "simulated": true
+            "simulated": true,
+            "seq": 1
           },
           {
             "type": "text",
-            "delta": "(Simulated) It will "
+            "delta": "(Simulated) It will ",
+            "turn_id": "turn_00000000001b",
+            "seq": 2
           },
           {
             "type": "text",
-            "delta": "answer from those "
+            "delta": "answer from those ",
+            "turn_id": "turn_00000000001b",
+            "seq": 3
           },
           {
             "type": "text",
-            "delta": "and nothing else. "
+            "delta": "and nothing else. ",
+            "turn_id": "turn_00000000001b",
+            "seq": 4
           },
           {
             "type": "text",
-            "delta": "Notion can do "
+            "delta": "Notion can do ",
+            "turn_id": "turn_00000000001b",
+            "seq": 5
           },
           {
             "type": "text",
-            "delta": "more than answer: "
+            "delta": "more than answer: ",
+            "turn_id": "turn_00000000001b",
+            "seq": 6
           },
           {
             "type": "text",
-            "delta": "these are ready-made "
+            "delta": "these are ready-made ",
+            "turn_id": "turn_00000000001b",
+            "seq": 7
           },
           {
             "type": "text",
-            "delta": "chores it can "
+            "delta": "chores it can ",
+            "turn_id": "turn_00000000001b",
+            "seq": 8
           },
           {
             "type": "text",
-            "delta": "run there."
+            "delta": "run there.",
+            "turn_id": "turn_00000000001b",
+            "seq": 9
           },
           {
             "type": "sketch",
@@ -6402,7 +6565,9 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "confirmed": false
                 }
               }
-            ]
+            ],
+            "turn_id": "turn_00000000001b",
+            "seq": 10
           },
           {
             "type": "ask",
@@ -6416,7 +6581,9 @@ export const TWIN_FIXTURE: TwinFixture = {
               ],
               "follow_up": 0,
               "panel": "chores"
-            }
+            },
+            "turn_id": "turn_00000000001b",
+            "seq": 11
           },
           {
             "type": "coverage",
@@ -6432,12 +6599,15 @@ export const TWIN_FIXTURE: TwinFixture = {
               "mission": 0.5
             },
             "ready": false,
-            "readiness": 64
+            "readiness": 64,
+            "turn_id": "turn_00000000001b",
+            "seq": 12
           },
           {
             "type": "done",
             "turn_id": "turn_00000000001b",
-            "waiting": false
+            "waiting": false,
+            "seq": 13
           }
         ],
         "twin": {
@@ -7344,23 +7514,32 @@ export const TWIN_FIXTURE: TwinFixture = {
             "type": "start",
             "turn_id": "turn_00000000001f",
             "engine": "scripted",
-            "simulated": true
+            "simulated": true,
+            "seq": 1
           },
           {
             "type": "text",
-            "delta": "(Simulated) Now the "
+            "delta": "(Simulated) Now the ",
+            "turn_id": "turn_00000000001f",
+            "seq": 2
           },
           {
             "type": "text",
-            "delta": "lines it must "
+            "delta": "lines it must ",
+            "turn_id": "turn_00000000001f",
+            "seq": 3
           },
           {
             "type": "text",
-            "delta": "never cross. I'd "
+            "delta": "never cross. I'd ",
+            "turn_id": "turn_00000000001f",
+            "seq": 4
           },
           {
             "type": "text",
-            "delta": "start with these."
+            "delta": "start with these.",
+            "turn_id": "turn_00000000001f",
+            "seq": 5
           },
           {
             "type": "sketch",
@@ -7375,7 +7554,9 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "confirmed": false
                 }
               }
-            ]
+            ],
+            "turn_id": "turn_00000000001f",
+            "seq": 6
           },
           {
             "type": "sketch",
@@ -7390,7 +7571,9 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "confirmed": false
                 }
               }
-            ]
+            ],
+            "turn_id": "turn_00000000001f",
+            "seq": 7
           },
           {
             "type": "sketch",
@@ -7405,7 +7588,9 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "confirmed": false
                 }
               }
-            ]
+            ],
+            "turn_id": "turn_00000000001f",
+            "seq": 8
           },
           {
             "type": "ask",
@@ -7418,7 +7603,9 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "Also: never write after 9 pm their time"
               ],
               "follow_up": 0
-            }
+            },
+            "turn_id": "turn_00000000001f",
+            "seq": 9
           },
           {
             "type": "coverage",
@@ -7434,12 +7621,15 @@ export const TWIN_FIXTURE: TwinFixture = {
               "mission": 0.5
             },
             "ready": false,
-            "readiness": 79
+            "readiness": 79,
+            "turn_id": "turn_00000000001f",
+            "seq": 10
           },
           {
             "type": "done",
             "turn_id": "turn_00000000001f",
-            "waiting": false
+            "waiting": false,
+            "seq": 11
           }
         ],
         "twin": {
@@ -8422,35 +8612,50 @@ export const TWIN_FIXTURE: TwinFixture = {
             "type": "start",
             "turn_id": "turn_000000000023",
             "engine": "scripted",
-            "simulated": true
+            "simulated": true,
+            "seq": 1
           },
           {
             "type": "text",
-            "delta": "(Simulated) How much "
+            "delta": "(Simulated) How much ",
+            "turn_id": "turn_000000000023",
+            "seq": 2
           },
           {
             "type": "text",
-            "delta": "may it send "
+            "delta": "may it send ",
+            "turn_id": "turn_000000000023",
+            "seq": 3
           },
           {
             "type": "text",
-            "delta": "without you? If "
+            "delta": "without you? If ",
+            "turn_id": "turn_000000000023",
+            "seq": 4
           },
           {
             "type": "text",
-            "delta": "anything is on "
+            "delta": "anything is on ",
+            "turn_id": "turn_000000000023",
+            "seq": 5
           },
           {
             "type": "text",
-            "delta": "its risk list, "
+            "delta": "its risk list, ",
+            "turn_id": "turn_000000000023",
+            "seq": 6
           },
           {
             "type": "text",
-            "delta": "it always waits "
+            "delta": "it always waits ",
+            "turn_id": "turn_000000000023",
+            "seq": 7
           },
           {
             "type": "text",
-            "delta": "for you."
+            "delta": "for you.",
+            "turn_id": "turn_000000000023",
+            "seq": 8
           },
           {
             "type": "sketch",
@@ -8465,7 +8670,9 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "confirmed": true
                 }
               }
-            ]
+            ],
+            "turn_id": "turn_000000000023",
+            "seq": 9
           },
           {
             "type": "ask",
@@ -8479,7 +8686,9 @@ export const TWIN_FIXTURE: TwinFixture = {
               ],
               "follow_up": 0,
               "panel": "autonomy"
-            }
+            },
+            "turn_id": "turn_000000000023",
+            "seq": 10
           },
           {
             "type": "coverage",
@@ -8495,12 +8704,15 @@ export const TWIN_FIXTURE: TwinFixture = {
               "mission": 0.5
             },
             "ready": false,
-            "readiness": 86
+            "readiness": 86,
+            "turn_id": "turn_000000000023",
+            "seq": 11
           },
           {
             "type": "done",
             "turn_id": "turn_000000000023",
-            "waiting": false
+            "waiting": false,
+            "seq": 12
           }
         ],
         "twin": {
@@ -9510,31 +9722,44 @@ export const TWIN_FIXTURE: TwinFixture = {
             "type": "start",
             "turn_id": "turn_000000000027",
             "engine": "scripted",
-            "simulated": true
+            "simulated": true,
+            "seq": 1
           },
           {
             "type": "text",
-            "delta": "(Simulated) Reading your "
+            "delta": "(Simulated) Reading your ",
+            "turn_id": "turn_000000000027",
+            "seq": 2
           },
           {
             "type": "text",
-            "delta": "mail, I noticed "
+            "delta": "mail, I noticed ",
+            "turn_id": "turn_000000000027",
+            "seq": 3
           },
           {
             "type": "text",
-            "delta": "a few things "
+            "delta": "a few things ",
+            "turn_id": "turn_000000000027",
+            "seq": 4
           },
           {
             "type": "text",
-            "delta": "about you. It "
+            "delta": "about you. It ",
+            "turn_id": "turn_000000000027",
+            "seq": 5
           },
           {
             "type": "text",
-            "delta": "only uses the "
+            "delta": "only uses the ",
+            "turn_id": "turn_000000000027",
+            "seq": 6
           },
           {
             "type": "text",
-            "delta": "ones you keep."
+            "delta": "ones you keep.",
+            "turn_id": "turn_000000000027",
+            "seq": 7
           },
           {
             "type": "ask",
@@ -9548,7 +9773,9 @@ export const TWIN_FIXTURE: TwinFixture = {
               ],
               "follow_up": 0,
               "panel": "memory"
-            }
+            },
+            "turn_id": "turn_000000000027",
+            "seq": 8
           },
           {
             "type": "coverage",
@@ -9564,12 +9791,15 @@ export const TWIN_FIXTURE: TwinFixture = {
               "mission": 0.5
             },
             "ready": true,
-            "readiness": 100
+            "readiness": 100,
+            "turn_id": "turn_000000000027",
+            "seq": 9
           },
           {
             "type": "done",
             "turn_id": "turn_000000000027",
-            "waiting": false
+            "waiting": false,
+            "seq": 10
           }
         ],
         "twin": {
@@ -10667,39 +10897,56 @@ export const TWIN_FIXTURE: TwinFixture = {
             "type": "start",
             "turn_id": "turn_00000000002b",
             "engine": "scripted",
-            "simulated": true
+            "simulated": true,
+            "seq": 1
           },
           {
             "type": "text",
-            "delta": "(Simulated) It's ready "
+            "delta": "(Simulated) It's ready ",
+            "turn_id": "turn_00000000002b",
+            "seq": 2
           },
           {
             "type": "text",
-            "delta": "to try: give "
+            "delta": "to try: give ",
+            "turn_id": "turn_00000000002b",
+            "seq": 3
           },
           {
             "type": "text",
-            "delta": "it a first "
+            "delta": "it a first ",
+            "turn_id": "turn_00000000002b",
+            "seq": 4
           },
           {
             "type": "text",
-            "delta": "mission. It will "
+            "delta": "mission. It will ",
+            "turn_id": "turn_00000000002b",
+            "seq": 5
           },
           {
             "type": "text",
-            "delta": "rehearse on your "
+            "delta": "rehearse on your ",
+            "turn_id": "turn_00000000002b",
+            "seq": 6
           },
           {
             "type": "text",
-            "delta": "practice page, with "
+            "delta": "practice page, with ",
+            "turn_id": "turn_00000000002b",
+            "seq": 7
           },
           {
             "type": "text",
-            "delta": "me playing the "
+            "delta": "me playing the ",
+            "turn_id": "turn_00000000002b",
+            "seq": 8
           },
           {
             "type": "text",
-            "delta": "other side."
+            "delta": "other side.",
+            "turn_id": "turn_00000000002b",
+            "seq": 9
           },
           {
             "type": "ask",
@@ -10712,7 +10959,9 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "Follow up with Mira Soleil"
               ],
               "follow_up": 0
-            }
+            },
+            "turn_id": "turn_00000000002b",
+            "seq": 10
           },
           {
             "type": "coverage",
@@ -10728,12 +10977,15 @@ export const TWIN_FIXTURE: TwinFixture = {
               "mission": 0.5
             },
             "ready": true,
-            "readiness": 100
+            "readiness": 100,
+            "turn_id": "turn_00000000002b",
+            "seq": 11
           },
           {
             "type": "done",
             "turn_id": "turn_00000000002b",
-            "waiting": false
+            "waiting": false,
+            "seq": 12
           }
         ],
         "twin": {
@@ -11878,43 +12130,62 @@ export const TWIN_FIXTURE: TwinFixture = {
             "type": "start",
             "turn_id": "turn_00000000002f",
             "engine": "scripted",
-            "simulated": true
+            "simulated": true,
+            "seq": 1
           },
           {
             "type": "text",
-            "delta": "(Simulated) Mission set. "
+            "delta": "(Simulated) Mission set. ",
+            "turn_id": "turn_00000000002f",
+            "seq": 2
           },
           {
             "type": "text",
-            "delta": "I'll play the "
+            "delta": "I'll play the ",
+            "turn_id": "turn_00000000002f",
+            "seq": 3
           },
           {
             "type": "text",
-            "delta": "other side on "
+            "delta": "other side on ",
+            "turn_id": "turn_00000000002f",
+            "seq": 4
           },
           {
             "type": "text",
-            "delta": "your practice page. "
+            "delta": "your practice page. ",
+            "turn_id": "turn_00000000002f",
+            "seq": 5
           },
           {
             "type": "text",
-            "delta": "Mark each draft "
+            "delta": "Mark each draft ",
+            "turn_id": "turn_00000000002f",
+            "seq": 6
           },
           {
             "type": "text",
-            "delta": "'that's me' or "
+            "delta": "'that's me' or ",
+            "turn_id": "turn_00000000002f",
+            "seq": 7
           },
           {
             "type": "text",
-            "delta": "'not me'; anything "
+            "delta": "'not me'; anything ",
+            "turn_id": "turn_00000000002f",
+            "seq": 8
           },
           {
             "type": "text",
-            "delta": "you change teaches "
+            "delta": "you change teaches ",
+            "turn_id": "turn_00000000002f",
+            "seq": 9
           },
           {
             "type": "text",
-            "delta": "it."
+            "delta": "it.",
+            "turn_id": "turn_00000000002f",
+            "seq": 10
           },
           {
             "type": "sketch",
@@ -11930,7 +12201,9 @@ export const TWIN_FIXTURE: TwinFixture = {
                   "detail": "rehearse first"
                 }
               }
-            ]
+            ],
+            "turn_id": "turn_00000000002f",
+            "seq": 11
           },
           {
             "type": "coverage",
@@ -11946,12 +12219,15 @@ export const TWIN_FIXTURE: TwinFixture = {
               "mission": 1
             },
             "ready": true,
-            "readiness": 100
+            "readiness": 100,
+            "turn_id": "turn_00000000002f",
+            "seq": 12
           },
           {
             "type": "done",
             "turn_id": "turn_00000000002f",
-            "waiting": false
+            "waiting": false,
+            "seq": 13
           }
         ],
         "twin": {

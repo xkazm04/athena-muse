@@ -277,9 +277,13 @@ def test_a_gated_step_files_a_card_and_runs_nothing_until_it_is_signed(
         and card["state"] == "waiting"
         and card["args"] == {"tool": "install_overlay"}
     )
-    assert events[-1] == {"type": "done", "turn_id": events[0]["turn_id"], "waiting": True} | (
-        {"cost_usd": events[-1]["cost_usd"]} if "cost_usd" in events[-1] else {}
-    )
+    # ADR 0050: every event names its turn and its place in the stream.
+    assert events[-1] == {
+        "type": "done",
+        "turn_id": events[0]["turn_id"],
+        "waiting": True,
+        "seq": len(events),
+    } | ({"cost_usd": events[-1]["cost_usd"]} if "cost_usd" in events[-1] else {})
     # the same step is not filed twice while it waits
     again = Script([[ToolCall("c3", "install_overlay", {})]])
     list(setup.run_setup_turn(setup_daemon, again, "go on", start=False))  # type: ignore[arg-type]

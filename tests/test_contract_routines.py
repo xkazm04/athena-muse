@@ -16,6 +16,8 @@ ENUMS = (
     "ConnectorKind",
     "ChannelKind",
     "WaitReason",
+    "AsleepWhy",  # ADR 0051
+    "PendingKind",  # vision 3.4
 )
 SHAPES = (
     "RoutineRun",
@@ -26,8 +28,16 @@ SHAPES = (
     "PasteBody",
     "CreatorBody",
     "AppEvent",
+    "RoutineAsleep",  # ADR 0051
+    "AsleepSpan",
+    "DaemonStatus",
+    "PendingItem",  # vision 3.4
+    "PendingCounts",
+    "PendingView",
+    "SpaceSummary",
 )
 CAPS = ("CADENCE_MIN_S", "ROUTINE_CEILING_CENTS", "RUNS_KEPT", "PASTE_MAX")
+CAPS += ("ASLEEP_MIN_S", "ASLEEP_SHOWN_S", "ASLEEP_KEPT", "ASLEEP_LISTED", "PENDING_MAX")
 
 
 def test_routine_enums_match() -> None:

@@ -21,7 +21,8 @@ def test_space_records_lists_the_latest_and_filters_by_kind_and_key(
     daemon.records.put(space, "track", track(note="again"), "athena")
     daemon.records.put(space, "stat", stat(3), "routine")
     listed = client.get(f"/spaces/{space}/records").json()
-    assert list(listed) == ["records"] and len(listed["records"]) == 3
+    # ADR 0050: the list carries the project's revision it was read at.
+    assert list(listed) == ["records", "region_rev"] and len(listed["records"]) == 3
     assert listed["records"][0]["kind"] == "stat"
     tracks = client.get(f"/spaces/{space}/records", params={"kind": "track"}).json()["records"]
     assert len(tracks) == 1 and tracks[0]["rev"] == 2 and tracks[0]["key"] == found["key"]

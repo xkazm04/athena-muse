@@ -60,6 +60,22 @@ export const PASTE_MAX = 4000;
 export const SPACES_MAX = 100;
 export const HUE_MAX = 359;
 export const TEXT_MAX = 8000;
+/** References one composer selection keeps (ADR 0050). */
+export const SELECTION_MAX = 24;
+/** Characters of one selected reference. */
+export const SELECTION_REF_MAX = 120;
+/** A gap longer than this, beyond what was waited for, is sleep (ADR 0051). */
+export const ASLEEP_MIN_S = 300;
+/** A routine says what it missed while asleep for a day after waking. */
+export const ASLEEP_SHOWN_S = 86400;
+/** The asleep spans kept; the oldest go. */
+export const ASLEEP_KEPT = 50;
+/** The spans the daemon's status lists, newest first. */
+export const ASLEEP_LISTED = 10;
+/** Items one pending list shows, most urgent first; its counts count them all. */
+export const PENDING_MAX = 100;
+/** Memory conflicts with a paired device one read lists, newest first (ADR 0052). */
+export const CONFLICTS_LISTED = 200;
 /** A memory in the person's own words (ADR 0039). */
 export const MEMORY_TEXT_MAX = 2000;
 /** A deleted memory can be restored for a day, then it is swept (ADR 0039). */
@@ -104,6 +120,8 @@ export type SpacePhase = "active" | "delivered" | "closed";
 export type MemoryBy = "person" | "athena" | "twin" | "agent" | "device";
 /** How a memory went into her instructions (ADR 0048): a fact kept for the space, or one recall found. */
 export type RecallHow = "kept" | "found";
+/** Why a paired device withdrew a core memory (ADR 0052): the person deleted it there, or changed its words. */
+export type MarkWhy = "deleted" | "corrected";
 export type Role = "person" | "athena";
 export type ActionClass = "auto" | "gated";
 export type CardState = "waiting" | "approved" | "declined" | "superseded";
@@ -166,7 +184,31 @@ export type AppEventType =
   | "routine"
   | "draft_job"
   | "app"
-  | "records_changed";
+  | "records_changed"
+  | "woke";
+/**
+ * What waits on the person in a project when they come back to it (vision 3.4): a card to sign, a twin's
+ * draft held for a signature, an action that may have happened, a request or promise past due, a routine
+ * whose last run failed, or one that missed runs while the daemon was asleep.
+ */
+export type PendingKind =
+  | "card"
+  | "twin_draft"
+  | "unknown"
+  | "overdue_request"
+  | "overdue_commitment"
+  | "routine_failing"
+  | "routine_missed";
+/**
+ * Why the daemon could not run its checks (ADR 0051): the computer slept (the wall clock jumped against
+ * the steady clock, or a wait took far longer than asked), or the daemon was not running at all.
+ */
+export type AsleepWhy = "slept" | "stopped";
+/**
+ * A part of a project's window whose results carry the project's revision (ADR 0050): its records, and
+ * its report's arrangement. Report parts in a reply carry the records revision they were counted at.
+ */
+export type Region = "records" | "report";
 /** Her browser's answer when a hand did not run (ADR 0013). */
 export type HandReason = "no_browser" | "no_tab" | "moved" | "refused" | "timeout" | "failed" | "unknown_ref";
 export type WheelState = "back" | "closed" | "timeout";
@@ -815,6 +857,64 @@ export interface SpaceSummary {
   engine?: EngineId;
   /** Its own model for that engine; omitted for the engine's default. */
   model?: string;
+  /** What waits on the person there (GET /spaces and GET /spaces/{id} only); omitted when nothing does. */
+  pending?: PendingCounts;
+}
+
+/** One thing waiting on the person in a project, in plain words, with what it is about. */
+export interface PendingItem {
+  kind: PendingKind;
+  /** The card, receipt, record or routine it is about. */
+  ref: string;
+  /** Plain words, never a message body. */
+  line: string;
+  /** When it began to wait: filed, done, due, run, or woken. */
+  since?: string;
+}
+
+export interface PendingCounts {
+  total: number;
+  /** Cards to sign, other than a twin's. */
+  cards: number;
+  /** A twin's drafts and notes held for a signature. */
+  drafts: number;
+  /** Actions that may have happened: nobody heard whether they went. */
+  unknown: number;
+  /** Requests and promises past due. */
+  overdue: number;
+  /** Routines whose last run failed, or that missed runs while the daemon was asleep. */
+  routines: number;
+}
+
+/** GET /spaces/{id}/pending: what waits on the person in a project when they come back to it. */
+export interface PendingView {
+  space_id: string;
+  /** The most urgent kind first, oldest first within it; at most PENDING_MAX. */
+  items: PendingItem[];
+  /** Every item, shown or not. */
+  counts: PendingCounts;
+  /** When it was read. */
+  at: string;
+}
+
+/**
+ * GET /spaces/{id}/draft (ADR 0050): what the person is writing to Athena in this project and what they
+ * have selected, kept by the daemon so switching projects never loses or mixes a draft. Empty words and
+ * selection, without `updated`, when nothing is kept.
+ */
+export interface ComposerDraft {
+  space_id: string;
+  /** At most TEXT_MAX. */
+  text: string;
+  /** References the window made (a record, a block, a card), at most SELECTION_MAX. */
+  selection: string[];
+  updated?: string;
+}
+
+/** POST /spaces/{id}/draft: replaces what it names and keeps what it leaves out; nothing at all clears it. */
+export interface ComposerDraftBody {
+  text?: string;
+  selection?: string[];
 }
 
 /** POST /spaces/{id}/phase: active -> delivered -> active (grow) or closed; closed is final. */
@@ -885,6 +985,31 @@ export interface MemoryRow {
   device?: string;
   /** When the person last changed its words; it no longer replicates. */
   edited?: string;
+}
+
+/**
+ * A core memory a paired device holds otherwise (ADR 0017, ADR 0052): its copy has other words under
+ * the same id (`theirs`), or it withdrew its copy while the words here differ (`withdrawn`). The words
+ * here stay until the person changes them.
+ */
+export interface MemoryConflict {
+  id: string;
+  peer_id: string;
+  kind: MemoryKind;
+  created: string;
+  /** When this computer kept it aside. */
+  filed: string;
+  /** Their words, on one line. */
+  theirs?: string;
+  withdrawn?: MarkWhy;
+  /** The words kept here, on one line, while they are kept as written. */
+  ours?: string;
+}
+
+/** GET /devices/memory/conflicts: newest first, at most CONFLICTS_LISTED; `total` counts them all. */
+export interface MemoryConflicts {
+  conflicts: MemoryConflict[];
+  total: number;
 }
 
 export interface MemoryPage {
@@ -1339,21 +1464,34 @@ export interface ReceiptPage {
   next?: string;
 }
 
-export type TurnEvent =
-  | { type: "start"; turn_id: string; engine: EngineId; simulated: boolean }
-  | { type: "text"; delta: string }
-  | { type: "tool"; name: ActionName; label: string; class: ActionClass }
-  | { type: "card"; card: Card }
-  | { type: "done"; turn_id: string; waiting: boolean; cost_usd?: number }
-  | { type: "error"; error: ErrorWord; reason: string }
-  // chat turns only (ADR 0022): report parts she chose to show, in place among her words
-  | { type: "blocks"; shown: ShownBlocks }
-  // chat turns only (ADR 0048): the memories that went into her instructions, before her reply
-  | { type: "recalled"; items: RecalledItem[] }
-  // stage turns only (ADR 0007)
-  | { type: "sketch"; ops: SketchOp[] }
-  | { type: "ask"; ask: Ask }
-  | { type: "coverage"; coverage: Coverage; agreed: boolean };
+/**
+ * On every event of a turn's stream (ADR 0050): the turn it belongs to and its place in it, 1 for
+ * `start`. A window drawing a turn refuses an event of another turn, or one at or below the last `seq`
+ * it applied. Always sent by the daemon; optional here so a recorded event without it still reads.
+ */
+export interface TurnStamp {
+  turn_id?: string;
+  seq?: number;
+}
+
+export type TurnEvent = TurnStamp &
+  (
+    | { type: "start"; turn_id: string; engine: EngineId; simulated: boolean }
+    | { type: "text"; delta: string }
+    | { type: "tool"; name: ActionName; label: string; class: ActionClass }
+    | { type: "card"; card: Card }
+    | { type: "done"; turn_id: string; waiting: boolean; cost_usd?: number }
+    | { type: "error"; error: ErrorWord; reason: string }
+    // chat turns only (ADR 0022): report parts she chose to show, in place among her words; `region_rev`
+    // is the records revision their figures were counted at (ADR 0050)
+    | { type: "blocks"; shown: ShownBlocks; region?: Region; region_rev?: number }
+    // chat turns only (ADR 0048): the memories that went into her instructions, before her reply
+    | { type: "recalled"; items: RecalledItem[] }
+    // stage turns only (ADR 0007)
+    | { type: "sketch"; ops: SketchOp[] }
+    | { type: "ask"; ask: Ask }
+    | { type: "coverage"; coverage: Coverage; agreed: boolean }
+  );
 
 export interface AppEvent {
   type: AppEventType;
@@ -1372,6 +1510,11 @@ export interface AppEvent {
    *  how many a forgotten source's removal took (ADR 0045). */
   kinds?: RecordKind[];
   revisions?: number;
+  /** ADR 0050: on records_changed and report, the region and the project's revision after the change. */
+  region?: Region;
+  region_rev?: number;
+  /** woke: the span the daemon could not run its checks in (ADR 0051). */
+  asleep?: AsleepSpan;
 }
 
 /**
@@ -2082,17 +2225,19 @@ export interface PieceOp {
   dial?: StyleDial;
 }
 
-/** POST /twins/{id}/say: a turn stream, with the twin's own sketch, ask and coverage lines. */
-export type TwinSetupEvent =
-  | { type: "start"; turn_id: string; engine: EngineId; simulated: boolean }
-  | { type: "text"; delta: string }
-  | { type: "tool"; name: ActionName; label: string; class: ActionClass }
-  | { type: "card"; card: Card }
-  | { type: "done"; turn_id: string; waiting: boolean; cost_usd?: number }
-  | { type: "error"; error: ErrorWord; reason: string }
-  | { type: "sketch"; ops: PieceOp[] }
-  | { type: "ask"; ask: TwinAsk }
-  | { type: "coverage"; coverage: PlaceCoverage; ready: boolean; readiness: number };
+/** POST /twins/{id}/say: a turn stream, with the twin's own sketch, ask and coverage lines; each stamped (ADR 0050). */
+export type TwinSetupEvent = TurnStamp &
+  (
+    | { type: "start"; turn_id: string; engine: EngineId; simulated: boolean }
+    | { type: "text"; delta: string }
+    | { type: "tool"; name: ActionName; label: string; class: ActionClass }
+    | { type: "card"; card: Card }
+    | { type: "done"; turn_id: string; waiting: boolean; cost_usd?: number }
+    | { type: "error"; error: ErrorWord; reason: string }
+    | { type: "sketch"; ops: PieceOp[] }
+    | { type: "ask"; ask: TwinAsk }
+    | { type: "coverage"; coverage: PlaceCoverage; ready: boolean; readiness: number }
+  );
 
 /** POST /twins/{id}/rehearse: each turn as it is played, then the outcome. */
 export type TwinRehearsalEvent =
@@ -2305,6 +2450,8 @@ export interface RecordItem {
 }
 export interface RecordList {
   records: RecordItem[];
+  /** The project's revision the list was read at (ADR 0050); omitted on a record's history. */
+  region_rev?: number;
 }
 export interface RecordPutBody {
   kind: RecordKind;
@@ -2409,6 +2556,8 @@ export interface ReportView {
   version?: number;
   /** ADR 0045: by block id, how each part came to be there. */
   made?: { [blockId: string]: BlockMade };
+  /** The project's revision it was read at (ADR 0050); an older one is refused. */
+  region_rev?: number;
 }
 export interface PinsBody {
   pinned: string[];
@@ -2631,6 +2780,44 @@ export interface Routine {
   next_at?: string;
   /** The page it reads (an inbox, an analytics page); watch reads each creator's. */
   url?: string;
+  /** ADR 0051: the latest span the daemon slept through in which it missed runs, for a day after waking. */
+  asleep?: RoutineAsleep;
+}
+/**
+ * What a routine missed while the daemon was asleep (ADR 0051): the runs its cadence would have started
+ * in the span. One run caught up after waking, never more (no back-fill).
+ */
+export interface RoutineAsleep {
+  since: string;
+  until: string;
+  why: AsleepWhy;
+  /** At least 1. */
+  missed: number;
+}
+/** A span the daemon could not run its checks in (ADR 0051), recorded when it woke. */
+export interface AsleepSpan {
+  /** `slp_...` */
+  id: string;
+  /** The last moment it was known awake. */
+  since: string;
+  /** When it woke. */
+  until: string;
+  why: AsleepWhy;
+  /** Runs its routines missed in it, all together; each caught up once. */
+  missed: number;
+  /** How many routines missed one or more. */
+  routines: number;
+  /** Plain words: "Asleep from ... to ... UTC (the computer slept); 9 routine runs missed ...". */
+  line: string;
+}
+/** GET /status (ADR 0051): whether the daemon's checks ran, and when they could not. */
+export interface DaemonStatus {
+  /** Newest first, at most ASLEEP_LISTED. */
+  asleep: AsleepSpan[];
+  /** When its routine host last started; omitted when it never ran here. */
+  started?: string;
+  /** The host's last heartbeat (after every wait, and when it stops). */
+  alive_at?: string;
 }
 export interface RoutineList {
   routines: Routine[];
@@ -2894,6 +3081,8 @@ export const ROUTES = {
   memory_core: "/spaces/{id}/memory/{mem_id}/core",
   space_core_recall: "/spaces/{id}/core-recall",
   space_phase: "/spaces/{id}/phase",
+  space_draft: "/spaces/{id}/draft",
+  space_pending: "/spaces/{id}/pending",
   memory_item: "/spaces/{id}/memory/{mem_id}",
   memory_move: "/spaces/{id}/memory/{mem_id}/move",
   memory_forgotten: "/spaces/{id}/forgotten",
@@ -2975,6 +3164,7 @@ export const ROUTES = {
   device_app: "/apps/{app_id}",
   device_app_probe: "/apps/{app_id}/probe",
   peer_offers: "/devices/{peer_id}/apps",
+  memory_conflicts: "/devices/memory/conflicts",
   space_site_check: "/spaces/{id}/sites/check",
   space_site_sign_in: "/spaces/{id}/sites/sign_in",
   draft_access: "/drafts/{id}/access",
@@ -3005,6 +3195,7 @@ export const ROUTES = {
   routine: "/routines/{id}",
   routine_run: "/routines/{id}/run",
   routine_runs: "/routines/{id}/runs",
+  status: "/status",
   twin_paste: "/twins/{id}/paste",
   space_examples: "/spaces/{id}/examples",
   space_example: "/spaces/{id}/examples/{ex_id}",

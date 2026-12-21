@@ -18,6 +18,7 @@ from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import urlsplit
 
+from athena import wake
 from athena.clock import mint, now_iso
 from athena.contracts import (
     CADENCE_MIN_S,
@@ -130,6 +131,9 @@ class Routines:
             out["last_success"] = success
         if out["state"] == "on":
             out["next_at"] = _iso(self.due_at(r["id"], int(r["cadence_s"]), r["created"]))
+        asleep = wake.routine_asleep(self._store, r["id"])  # ADR 0051: what it missed while asleep
+        if asleep is not None:
+            out["asleep"] = asleep
         return out
 
     def of_space(self, space_id: str) -> list[Routine]:

@@ -337,7 +337,17 @@ def test_forgetting_a_source_takes_its_records_and_the_parts_that_read_only_them
         assert view["values"]["all"] == {"count": 1} and view["pinned"] == []
         assert view["made"] == {"all": "composed", "p": "edited"}
         assert listing(daemon.store, sid)[0]["saved"] == "forgot"
-        assert {"type": "records_changed", "space_id": sid, "kinds": ["stat"], "revisions": 2} in seen
+        # the removal and the report each move the project on (ADR 0050), records first
+        changed, arranged = seen
+        assert changed == {
+            "type": "records_changed",
+            "space_id": sid,
+            "kinds": ["stat"],
+            "revisions": 2,
+            "region": "records",
+            "region_rev": arranged["region_rev"] - 1,
+        }
+        assert (arranged["type"], arranged["region"]) == ("report", "report")
         # Nothing more came from it; an origin that is not one is refused.
         with pytest.raises(ApiError) as e:
             forget_source(daemon, sid, {"origin": SITE})  # type: ignore[typeddict-item]

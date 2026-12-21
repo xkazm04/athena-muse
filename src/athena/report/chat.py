@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
+from athena import regions
 from athena.browser.actions import Dispatched
 from athena.contracts import CHAT_BLOCKS_MAX, Block, BlockKind, RecordKind, ShownBlocks
 from athena.mcp_views import part_lines
@@ -174,6 +175,8 @@ def act(daemon: Daemon, space_id: str, args: dict[str, Any]) -> Dispatched:
             raw = None
     if not isinstance(raw, list) or not raw:
         return Dispatched(f"Send 1 to {CHAT_BLOCKS_MAX} parts in blocks.", refused=True)
+    rev = regions.rev_of(daemon.store, space_id)  # ADR 0050: the revision its figures were counted at
     result = shown(daemon, space_id, raw)
+    event = {"type": "blocks", "shown": result, "region": "records", "region_rev": rev}
     # Every part dropped: the disclosure still streams, and the call is refused (ADR 0023).
-    return Dispatched(_said(result), [{"type": "blocks", "shown": result}], refused=not result["blocks"])
+    return Dispatched(_said(result), [event], refused=not result["blocks"])

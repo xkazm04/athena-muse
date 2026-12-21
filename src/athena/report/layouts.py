@@ -15,6 +15,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
+from athena import regions
 from athena.clock import now_iso
 from athena.contracts import (
     BLOCKS_MAX,
@@ -100,7 +101,7 @@ def pin_part(daemon: Daemon, space_id: str, body: PinPartBody) -> ReportView:
         )
         marks: dict[str, BlockMade] = {b["id"]: made.get(b["id"], "composed") for b in spec["blocks"]}
         versions.save(db, space_id, spec, by="person", saved="pinned", made=marks, pinned=True)
-    daemon.events.publish({"type": "report", "space_id": space_id})
+    regions.report_arranged(daemon.events, daemon.store, space_id)
     return compose._view(daemon, space_id, kinds)
 
 

@@ -18,6 +18,7 @@ import copy
 from collections.abc import Iterator
 from typing import Any, ClassVar, cast
 
+from athena import regions
 from athena.app import Daemon
 from athena.connectors._fence import wrap_untrusted
 from athena.contracts import (
@@ -476,7 +477,8 @@ def say(
     inked = sync(daemon, twin_id)
     design = TwinDesign(daemon, twin_id)
     turn = run_turn(daemon, engine, words, row["space_id"], design=design, picked=bool(picked))
-    return _after_start(turn, inked)
+    # ADR 0050: numbered again with the channels' line in it, so the stream counts every line it sends.
+    return regions.stamp(_after_start(turn, inked))
 
 
 def _after_start(events: Iterator[dict[str, Any]], inked: list[PieceOp]) -> Iterator[dict[str, Any]]:

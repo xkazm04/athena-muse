@@ -4,7 +4,8 @@ Built 2026-12-21. Decisions: [ADR 0003](../adr/0003-projects-are-walled-spaces.m
 walled), [ADR 0038](../adr/0038-core-chat-stays-in-core-and-a-project-chooses-core-facts.md) (core
 chat stays in core), [ADR 0039](../adr/0039-memory-the-person-can-correct-and-where-it-came-from.md)
 (corrections, provenance, retention), [ADR 0048](../adr/0048-her-instructions-memories-are-shown-and-can-be-left-out.md)
-(what a turn recalled, shown; "not this one"). Daemon only: no window draws these controls yet.
+(what a turn recalled, shown; "not this one"), [ADR 0052](../adr/0052-forget-reaches-paired-devices-by-deletion-markers.md)
+(forget reaches paired devices). Daemon only: no window draws these controls yet.
 
 ## What it does
 
@@ -48,11 +49,20 @@ stored before this reads as it did.
 day (`MEMORY_UNDO_S`), then the sweep ends it; it runs at start, hourly, and when retention changes.
 A signed `forget` card goes to the trash too.
 
-### On a paired computer
+### On a paired computer (ADR 0039, ADR 0052)
 
-Corrections are local. An edited core row stops replicating; a row edited, moved, deleted or past
-retention here is not filed again when the other computer offers it, and is never a conflict. The
-other computer keeps its copy until it is corrected there too.
+A row edited, moved, deleted or past retention here is not filed again when the other computer
+offers it, and is never a conflict. An edited core row stops replicating.
+
+**Forget reaches the others.** Deleting a core episode or fact (the route or a signed `forget` card),
+or changing its words, writes a deletion marker: its id, kind, stamp, why (`deleted`, `corrected`)
+and the digest of the words withdrawn, never the words. A paired computer that holds those words
+moves its copy to its own trash at its next pull (restorable there for a day); one that never had it
+keeps the marker, so no later copy brings the row back; markers are passed on, so a computer paired
+only through another hears too. The person's own change on the other computer stands: a copy edited
+or moved there stays, and a restore there keeps it. A correction withdraws the old words only; the
+new ones stay where they were written. Copies with other words are kept aside and listed by
+`GET /devices/memory/conflicts` (see [Devices](devices.md#memory)).
 
 ### What a turn recalled, and "not this one" (ADR 0048)
 
@@ -79,6 +89,10 @@ made core in one call: [projects.md](projects.md#the-review-at-delivery-what-it-
   `Daemon.open`, by `server.sweep_memory` every `SWEEP_EVERY_S` and by `POST /settings/memory`.
   `Memory.receive` answers `local` for a row the person changed here; `peer/replicate.py` counts it
   as skipped.
+- Markers are `memory_marks` (`noted` is when this computer took it, the paging key; `restored` when
+  the person restored the row here). `Memory._mark` writes this computer's own in the delete's or the
+  edit's transaction; `Memory.marks_page` serves them; `Memory.withdraw` applies a peer's; `restore`
+  stops serving the marker for the words it brings back. Kept out of an export.
 
 ## Verified
 
@@ -103,11 +117,21 @@ made core in one call: [projects.md](projects.md#the-review-at-delivery-what-it-
   no message of the turn and the next fact takes its place, for that turn only; her recall tool and
   the turn's MCP lease leave it out; the route's refusals.
 
+- `tests/test_peer_forget.py` over two and three real peer listeners: a delete and a forget card
+  withdraw the copy (markers carry no words; a fresh pull changes nothing); a correction withdraws
+  the old words once; a computer that never had the row refuses a later copy; a marker travels on
+  through a computer in the middle; an edit, a move or a restore on the paired computer stands; a
+  restore where it was forgotten stops the marker; other words are a conflict listed through the
+  route, counted once; the grant, a bad query and an older device without markers; paging; strict
+  shapes; an older database; left out of an export.
+
 ## Open
 
 - No window shows the switch, the provenance or the correction controls yet, nor what a turn
   recalled (the desktop accepts the event and the part and draws nothing), nor "not this one".
 - Design turns, a chore's portal and the twin's setup do not say what they recalled, and take no
   `exclude`.
-- A deletion does not reach a paired computer (no deletion markers across devices).
+- A correction's new words do not travel (the old ones are withdrawn); a restore does not reach a
+  computer that already applied the marker (it is in that computer's trash for a day).
+- Moving a core fact into a project leaves the other computers' copies in their core.
 - Nothing writes `by: twin` or a `card_id` yet; the fields are ready for the first writer.

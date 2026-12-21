@@ -56,6 +56,8 @@ def test_caps_match() -> None:
         "CARD_WAIT_MAX_S",
         "HUE_MAX",
         "TEXT_MAX",
+        "SELECTION_MAX",
+        "SELECTION_REF_MAX",
         *drafts,
         *twins,
     ):
@@ -95,6 +97,7 @@ def test_enums_match() -> None:
         "Surface",
         "ActionName",
         "AppEventType",
+        "Region",
         *chores,
         *drafts,
         *twins,
@@ -265,7 +268,11 @@ def test_memory_shapes_match() -> None:
     for name in ("MemorySettings", "MemorySettingsBody", "CoreRecallBody", "SpaceSummary"):
         assert _ts_interface_keys(name) == _py_keys(name), name
     assert _ts_union("MemoryBy") == set(typing.get_args(contracts.MemoryBy))
-    for cap in ("MEMORY_TEXT_MAX", "MEMORY_UNDO_S", "EPISODE_DAYS_MAX"):
+    # ADR 0052: what a paired device withdrew, and the conflicts kept aside.
+    for name in ("MemoryConflict", "MemoryConflicts"):
+        assert _ts_interface_keys(name) == _py_keys(name), name
+    assert _ts_union("MarkWhy") == set(typing.get_args(contracts.MarkWhy))
+    for cap in ("MEMORY_TEXT_MAX", "MEMORY_UNDO_S", "EPISODE_DAYS_MAX", "CONFLICTS_LISTED"):
         m = re.search(rf"export const {cap} = (\d+);", TS)
         assert m and int(m.group(1)) == getattr(contracts, cap), cap
 
@@ -282,6 +289,8 @@ def test_project_phase_matches() -> None:
     # A project's life (docs/features/projects.md): the phase, its body and the error a closed one answers.
     assert _ts_union("SpacePhase") == set(typing.get_args(contracts.SpacePhase))
     assert _ts_interface_keys("PhaseBody") == _py_keys("PhaseBody")
+    for name in ("ComposerDraft", "ComposerDraftBody"):  # ADR 0050
+        assert _ts_interface_keys(name) == _py_keys(name), name
     assert "space_closed" in _ts_union("ErrorWord")
 
 

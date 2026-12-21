@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
+from athena import regions
 from athena.contracts import (
     VOCAB,
     BlockMade,
@@ -170,7 +171,7 @@ def reuse(
         made: dict[str, BlockMade] = {b["id"]: "reused" for b in spec["blocks"]}
         reused: ReportReuse = {"space_id": hit.space_id, "version": hit.version, "fit": hit.fit}
         versions.save(db, space_id, spec, by=by, saved="reused", made=made, reused=reused)
-    daemon.events.publish({"type": "report", "space_id": space_id})
+    regions.report_arranged(daemon.events, daemon.store, space_id)
     return compose._view(daemon, space_id, kinds)
 
 

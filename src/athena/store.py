@@ -1,6 +1,7 @@
 """One SQLite file (WAL) is the truth for spaces, memory, conversations, ledger, cards, settings, drafts,
 twins, files, sites, apps, the outside agents a project connected, the receipts of what was done and
-the drafts the person judged."""
+the drafts the person judged, the composer's draft in each project, and the spans the daemon could
+not run its checks in."""
 
 from __future__ import annotations
 
@@ -28,6 +29,10 @@ CREATE TABLE IF NOT EXISTS memory_trash (
   until TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS memory_trash_space ON memory_trash (space_id, until);
 CREATE TABLE IF NOT EXISTS memory_gone (id TEXT PRIMARY KEY, gone TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS memory_marks (
+  id TEXT PRIMARY KEY, kind TEXT NOT NULL, created TEXT NOT NULL, sha256 TEXT NOT NULL, why TEXT NOT NULL,
+  at TEXT NOT NULL, device TEXT, noted TEXT NOT NULL, restored TEXT);
+CREATE INDEX IF NOT EXISTS memory_marks_noted ON memory_marks (noted, id);
 CREATE TABLE IF NOT EXISTS turns (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, role TEXT NOT NULL, text TEXT NOT NULL,
   created TEXT NOT NULL, cost_usd REAL, card_id TEXT);
@@ -125,6 +130,11 @@ CREATE TABLE IF NOT EXISTS replay_runs (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, state TEXT NOT NULL, started TEXT NOT NULL, ended TEXT,
   body TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS replay_runs_space ON replay_runs (space_id, started);
+CREATE TABLE IF NOT EXISTS composer_drafts (
+  space_id TEXT PRIMARY KEY, text TEXT NOT NULL, selection TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS asleep (
+  id TEXT PRIMARY KEY, since TEXT NOT NULL, until TEXT NOT NULL, why TEXT NOT NULL, missed TEXT NOT NULL,
+  created TEXT NOT NULL);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.
@@ -231,6 +241,7 @@ _ADDED = (
     ("reports", "saved", "TEXT"),
     ("reports", "pinned", "INTEGER"),
     ("reports", "reused", "TEXT"),
+    ("spaces", "rev", "INTEGER"),  # ADR 0050: the project's revision its regions carry; NULL is 0
 )
 
 # External-content index over memory.text, kept current by triggers so a delete anywhere stays honest.

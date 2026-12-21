@@ -327,7 +327,8 @@ class Spaces:
         cards, drafts (rows, then their folders once the rows are gone), files, sites (ADR 0014),
         records and the report (business Phase 1), every twin and its parts, its apps and their
         sealed tokens (ADR 0025), the agents it connected and their notes, the receipts of what was
-        done in it (ADR 0041), the drafts the person judged (ADR 0053), then the space."""
+        done in it (ADR 0041), the drafts the person judged (ADR 0053), the composer's draft (ADR 0050),
+        then the space."""
         if space_id == "" or not self.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
         with self._busy.closing(space_id), self._store.tx() as db:
@@ -349,6 +350,7 @@ class Spaces:
             erased = (*RECORD_TABLES, *TWIN_TABLES, *APP_TABLES, *AGENT_TABLES, *AUDIT_TABLES, *REPLAY_TABLES)
             for table in (*kept, *erased):
                 db.execute(f"DELETE FROM {table} WHERE space_id = ?", (space_id,))
+            db.execute("DELETE FROM composer_drafts WHERE space_id = ?", (space_id,))  # ADR 0050
             db.execute("DELETE FROM spaces WHERE id = ?", (space_id,))
             db.execute(
                 "UPDATE settings SET value = '' WHERE key = ? AND value = ?", (ACTIVE_SPACE_KEY, space_id)

@@ -347,6 +347,14 @@ class Receipts:
             out["next"] = out["receipts"][-1]["id"]
         return out
 
+    def unknown(self, space_id: str) -> list[Receipt]:
+        """One project's receipts whose outcome is `unknown`, oldest first: what may have happened."""
+        rows = self._store.query(
+            "SELECT * FROM receipts WHERE space_id = ? AND outcome = 'unknown' ORDER BY at, rowid",
+            (space_id,),
+        )
+        return [_row(r) for r in rows]
+
     def by_key(self, key: str) -> list[Receipt]:
         """Every receipt with this idempotency key, oldest first: whether an action already went, or
         may have (`unknown`), before it is tried again."""

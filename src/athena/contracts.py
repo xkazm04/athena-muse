@@ -79,6 +79,14 @@ RECEIPT_VERSION = 1  # the shape of an action receipt (ADR 0041); a new shape is
 RECEIPTS_PAGE_DEFAULT = 50
 RECEIPTS_PAGE_MAX = 200
 TOOL_ROUNDS_MAX = 6  # model calls per turn
+SELECTION_MAX = 24  # references one composer selection keeps (ADR 0050)
+SELECTION_REF_MAX = 120  # characters of one selected reference
+ASLEEP_MIN_S = 300  # a gap longer than this, beyond what was waited for, is sleep (ADR 0051)
+ASLEEP_SHOWN_S = 86400  # a routine says what it missed while asleep for a day after waking
+ASLEEP_KEPT = 50  # the asleep spans kept; the oldest go
+ASLEEP_LISTED = 10  # the spans the daemon's status lists, newest first
+PENDING_MAX = 100  # items one pending list shows, most urgent first; its counts count them all
+CONFLICTS_LISTED = 200  # memory conflicts with a paired device one read lists, newest first (ADR 0052)
 
 # --- enums ----------------------------------------------------------------------------------------
 
@@ -102,6 +110,8 @@ SpacePhase = Literal["active", "delivered", "closed"]  # a project's life (proje
 MemoryBy = Literal["person", "athena", "twin", "agent", "device"]  # who wrote a memory (ADR 0039)
 #: How a memory went into her instructions (ADR 0048): a fact kept for the space, or one recall found.
 RecallHow = Literal["kept", "found"]
+#: Why a paired device withdrew a core memory (ADR 0052): the person deleted it there, or changed its words.
+MarkWhy = Literal["deleted", "corrected"]
 Role = Literal["person", "athena"]
 ActionClass = Literal["auto", "gated"]
 CardState = Literal["waiting", "approved", "declined", "superseded"]
@@ -166,7 +176,26 @@ AppEventType = Literal[
     "draft_job",
     "app",
     "records_changed",
+    "woke",
 ]
+#: What waits on the person in a project when they come back to it (vision 3.4): a card to sign, a twin's
+#: draft held for a signature, an action that may have happened, a request or promise past due, a
+#: routine whose last run failed, or one that missed runs while the daemon was asleep.
+PendingKind = Literal[
+    "card",
+    "twin_draft",
+    "unknown",
+    "overdue_request",
+    "overdue_commitment",
+    "routine_failing",
+    "routine_missed",
+]
+#: Why the daemon could not run its checks (ADR 0051): the computer slept (the wall clock jumped against
+#: the steady clock, or a wait took far longer than asked), or the daemon was not running at all.
+AsleepWhy = Literal["slept", "stopped"]
+#: A part of a project's window whose results carry the project's revision (ADR 0050): its records, and
+#: its report's arrangement. Report parts in a reply carry the records revision they were counted at.
+Region = Literal["records", "report"]
 #: Her browser's answer when a hand did not run (ADR 0013).
 HandReason = Literal["no_browser", "no_tab", "moved", "refused", "timeout", "failed", "unknown_ref"]
 WheelState = Literal["back", "closed", "timeout"]
@@ -467,6 +496,54 @@ class SpaceSummary(TypedDict):
     #: omitted when it follows Settings.
     engine: NotRequired[EngineId]
     model: NotRequired[str]  # its own model for that engine; omitted for the engine's default
+    #: What waits on the person there (GET /spaces and GET /spaces/{id} only); omitted when nothing does.
+    pending: NotRequired[PendingCounts]
+
+
+class PendingItem(TypedDict):
+    """One thing waiting on the person in a project, in plain words, with what it is about."""
+
+    kind: PendingKind
+    ref: str  # the card, receipt, record or routine it is about
+    line: str  # plain words, never a message body
+    since: NotRequired[str]  # when it began to wait: filed, done, due, run, or woken
+
+
+class PendingCounts(TypedDict):
+    total: int
+    cards: int  # cards to sign, other than a twin's
+    drafts: int  # a twin's drafts and notes held for a signature
+    unknown: int  # actions that may have happened: nobody heard whether they went
+    overdue: int  # requests and promises past due
+    routines: int  # routines whose last run failed, or that missed runs while the daemon was asleep
+
+
+class PendingView(TypedDict):
+    """GET /spaces/{id}/pending: what waits on the person in a project when they come back to it."""
+
+    space_id: str
+    items: list[PendingItem]  # the most urgent kind first, oldest first within it; at most PENDING_MAX
+    counts: PendingCounts  # every item, shown or not
+    at: str  # when it was read
+
+
+class ComposerDraft(TypedDict):
+    """GET /spaces/{id}/draft (ADR 0050): what the person is writing to Athena in this project and what
+    they have selected, kept by the daemon so switching projects never loses or mixes a draft. Empty
+    words and selection, without `updated`, when nothing is kept."""
+
+    space_id: str
+    text: str  # at most TEXT_MAX
+    selection: list[str]  # references the window made (a record, a block, a card), at most SELECTION_MAX
+    updated: NotRequired[str]
+
+
+class ComposerDraftBody(TypedDict):
+    """POST /spaces/{id}/draft: replaces what it names and keeps what it leaves out. No words and nothing
+    selected clears the draft."""
+
+    text: NotRequired[str]
+    selection: NotRequired[list[str]]
 
 
 class PhaseBody(TypedDict):
@@ -531,6 +608,28 @@ class MemoryRow(TypedDict):
     card_id: NotRequired[str]  # the signed card that wrote it
     device: NotRequired[str]  # the paired device it was received from; omitted for this computer
     edited: NotRequired[str]  # when the person last changed its words; it no longer replicates
+
+
+class MemoryConflict(TypedDict):
+    """A core memory a paired device holds otherwise (ADR 0017, ADR 0052): its copy has other words
+    under the same id (`theirs`), or it withdrew its copy while the words here differ (`withdrawn`).
+    The words here stay until the person changes them."""
+
+    id: str
+    peer_id: str
+    kind: MemoryKind
+    created: str
+    filed: str  # when this computer kept it aside
+    theirs: NotRequired[str]  # their words, on one line
+    withdrawn: NotRequired[MarkWhy]
+    ours: NotRequired[str]  # the words kept here, on one line, while they are kept as written
+
+
+class MemoryConflicts(TypedDict):
+    """GET /devices/memory/conflicts: newest first, at most CONFLICTS_LISTED; `total` counts them all."""
+
+    conflicts: list[MemoryConflict]
+    total: int
 
 
 class MemoryPage(TypedDict):
@@ -1294,38 +1393,50 @@ class AccessBody(TypedDict):
 # --- the turn stream (NDJSON, one object per line) ------------------------------------------------
 
 
-class StartEvent(TypedDict):
-    type: Literal["start"]
+class TurnStamp(TypedDict):
+    """On every event of a turn's stream (ADR 0050): the turn it belongs to and its place in it, 1 for
+    `start`. A window drawing a turn refuses an event of another turn, or one at or below the last
+    `seq` it applied (`regions.turn_late`)."""
+
     turn_id: str
+    seq: int
+
+
+class StartEvent(TurnStamp):
+    type: Literal["start"]
     engine: EngineId
     simulated: bool
 
 
-class TextEvent(TypedDict):
+class TextEvent(TurnStamp):
     type: Literal["text"]
     delta: str
 
 
-class ToolEvent(TypedDict):
+class ToolEvent(TurnStamp):
     type: Literal["tool"]
     name: ActionName
     label: str
     # `class` is a Python keyword; the wire key is "class" (see tool_event()).
 
 
-class CardEvent(TypedDict):
+class CardEvent(TurnStamp):
     type: Literal["card"]
     card: Card
 
 
-class BlocksEvent(TypedDict):
-    """Chat turns only (ADR 0022): report parts she chose to show, in place among her words."""
+class BlocksEvent(TurnStamp):
+    """Chat turns only (ADR 0022): report parts she chose to show, in place among her words. `region_rev`
+    is the project's revision their figures were counted at (ADR 0050): never refused, since they
+    belong to their turn, but older than the records once the window has drawn a newer revision."""
 
     type: Literal["blocks"]
     shown: ShownBlocks
+    region: Region  # always "records"
+    region_rev: int
 
 
-class RecalledEvent(TypedDict):
+class RecalledEvent(TurnStamp):
     """Chat turns only (ADR 0048): the memories that went into her instructions, before her reply
     streams. Sent when there is at least one."""
 
@@ -1342,32 +1453,31 @@ class RunBody(TypedDict):
     exclude: NotRequired[list[str]]  # memory ids, at most RECALL_EXCLUDE_MAX
 
 
-class DoneEvent(TypedDict):
+class DoneEvent(TurnStamp):
     type: Literal["done"]
-    turn_id: str
     waiting: bool
     cost_usd: NotRequired[float]
 
 
-class ErrorEvent(TypedDict):
+class ErrorEvent(TurnStamp):
     type: Literal["error"]
     error: ErrorWord
     reason: str
 
 
-class SketchEvent(TypedDict):
+class SketchEvent(TurnStamp):
     """Stage turns only: the sketch changes this reply made, in order."""
 
     type: Literal["sketch"]
     ops: list[SketchOp]
 
 
-class AskEvent(TypedDict):
+class AskEvent(TurnStamp):
     type: Literal["ask"]
     ask: Ask
 
 
-class CoverageEvent(TypedDict):
+class CoverageEvent(TurnStamp):
     type: Literal["coverage"]
     coverage: Coverage
     agreed: bool
@@ -1698,9 +1808,13 @@ class AppEvent(TypedDict):
     report: `space_id` (Athena arranged that project's report again);
     routine: `space_id`, `routine` (a routine ran, skipped or changed);
     draft_job: `space_id`, `draft_id`, `job` (a draft's job started or ended);
+    woke: `asleep` (the daemon woke from a span it could not run in, ADR 0051: what it missed and what it
+    checked again; each routine that missed runs is sent again as `routine`);
     records_changed: `space_id`, `kinds`, `revisions` (revisions were appended to that project's records:
     once per put, or once per project at the end of a batch such as a routine's run; or, once, the
     revisions of a source the person forgot were removed, ADR 0045).
+    ADR 0050: `records_changed` and `report` also carry `region` and `region_rev`, the project's revision
+    after the change; a window refuses one older than the revision it drew last (`regions.late`).
     """
 
     type: AppEventType
@@ -1717,6 +1831,9 @@ class AppEvent(TypedDict):
     job: NotRequired[DraftJob]
     kinds: NotRequired[list[RecordKind]]
     revisions: NotRequired[int]
+    region: NotRequired[Region]
+    region_rev: NotRequired[int]
+    asleep: NotRequired[AsleepSpan]
 
 
 # --- twins (ADR 0008-0010) ------------------------------------------------------------------------
@@ -2176,7 +2293,7 @@ class DecisionBody(TypedDict):
 
 # The setup stream (POST /twins/{id}/say) is a turn stream: start, text, tool, card, done and error as
 # on /run, with the twin's own sketch, ask and coverage lines (the same names as a draft's stage turn,
-# twin payloads).
+# twin payloads). Every line carries the turn's id and its place (TurnStamp, ADR 0050).
 
 
 class PieceOp(TypedDict):
@@ -2188,17 +2305,17 @@ class PieceOp(TypedDict):
     dial: NotRequired[StyleDial]
 
 
-class TwinSketchEvent(TypedDict):
+class TwinSketchEvent(TurnStamp):
     type: Literal["sketch"]
     ops: list[PieceOp]
 
 
-class TwinAskEvent(TypedDict):
+class TwinAskEvent(TurnStamp):
     type: Literal["ask"]
     ask: TwinAsk
 
 
-class TwinCoverageEvent(TypedDict):
+class TwinCoverageEvent(TurnStamp):
     type: Literal["coverage"]
     coverage: PlaceCoverage
     ready: bool
@@ -2458,6 +2575,9 @@ class RecordItem(TypedDict):
 
 class RecordList(TypedDict):
     records: list[RecordItem]
+    #: The project's revision the list was read at (ADR 0050); a window refuses a list older than the
+    #: revision it drew. Omitted on a record's history, which no revision orders.
+    region_rev: NotRequired[int]
 
 
 class RecordPutBody(TypedDict):
@@ -2569,6 +2689,7 @@ class ReportView(TypedDict):
     composed_at: NotRequired[str]
     version: NotRequired[int]  # ADR 0045: the stored version shown; omitted on the default layout
     made: NotRequired[dict[str, BlockMade]]  # ADR 0045: by block id, how each part came to be there
+    region_rev: NotRequired[int]  # the project's revision it was read at (ADR 0050); always sent
 
 
 class PinsBody(TypedDict):
@@ -2793,6 +2914,36 @@ class RoutineRun(TypedDict):
     spent_usd: NotRequired[float]  # est.; omitted when the engine gives no price
 
 
+class RoutineAsleep(TypedDict):
+    """What a routine missed while the daemon was asleep (ADR 0051): the runs its cadence would have
+    started in the span. One run caught up after waking, never more (no back-fill)."""
+
+    since: str
+    until: str
+    why: AsleepWhy
+    missed: int  # >= 1
+
+
+class AsleepSpan(TypedDict):
+    """A span the daemon could not run its checks in (ADR 0051), recorded when it woke."""
+
+    id: str  # `slp_...`
+    since: str  # the last moment it was known awake
+    until: str  # when it woke
+    why: AsleepWhy
+    missed: int  # runs its routines missed in it, all together; each caught up once
+    routines: int  # how many routines missed one or more
+    line: str  # plain words: "Asleep from ... to ... UTC (the computer slept); 9 routine runs missed ..."
+
+
+class DaemonStatus(TypedDict):
+    """GET /status (ADR 0051): whether the daemon's checks ran, and when they could not."""
+
+    asleep: list[AsleepSpan]  # newest first, at most ASLEEP_LISTED
+    started: NotRequired[str]  # when its routine host last started; omitted when it never ran here
+    alive_at: NotRequired[str]  # the host's last heartbeat (after every wait, and when it stops)
+
+
 class Routine(TypedDict):
     id: str  # `rtn_...`; `twin:<twin_id>` routines are a twin's missions
     space_id: str
@@ -2805,6 +2956,8 @@ class Routine(TypedDict):
     last_success: NotRequired[RoutineRun]  # the newest run that ran whole (`ran`); omitted when none did
     next_at: NotRequired[str]  # omitted while paused
     url: NotRequired[str]  # the page it reads (an inbox, an analytics page); watch reads each creator's
+    #: ADR 0051: the latest span the daemon slept through in which it missed runs, for a day after waking.
+    asleep: NotRequired[RoutineAsleep]
 
 
 class RoutineList(TypedDict):
@@ -3047,6 +3200,8 @@ ROUTES = {
     "memory_core": "/spaces/{id}/memory/{mem_id}/core",
     "space_core_recall": "/spaces/{id}/core-recall",
     "space_phase": "/spaces/{id}/phase",
+    "space_draft": "/spaces/{id}/draft",
+    "space_pending": "/spaces/{id}/pending",
     "memory_item": "/spaces/{id}/memory/{mem_id}",
     "memory_move": "/spaces/{id}/memory/{mem_id}/move",
     "memory_forgotten": "/spaces/{id}/forgotten",
@@ -3128,6 +3283,7 @@ ROUTES = {
     "device_app": "/apps/{app_id}",
     "device_app_probe": "/apps/{app_id}/probe",
     "peer_offers": "/devices/{peer_id}/apps",
+    "memory_conflicts": "/devices/memory/conflicts",
     "space_site_check": "/spaces/{id}/sites/check",
     "space_site_sign_in": "/spaces/{id}/sites/sign_in",
     "draft_access": "/drafts/{id}/access",
@@ -3158,6 +3314,7 @@ ROUTES = {
     "routine": "/routines/{id}",
     "routine_run": "/routines/{id}/run",
     "routine_runs": "/routines/{id}/runs",
+    "status": "/status",
     "twin_paste": "/twins/{id}/paste",
     "space_examples": "/spaces/{id}/examples",
     "space_example": "/spaces/{id}/examples/{ex_id}",

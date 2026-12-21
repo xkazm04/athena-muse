@@ -47,6 +47,10 @@ _COLUMNS = "id, kind, text, space_id, created, by, turn_id, card_id, device, edi
 #: What `receive` answers for a row this computer changed on purpose: edited, moved into a project,
 #: deleted (in the trash or for good) or, for an exchange, older than the retention setting.
 LOCAL = "local"
+#: Why a core episode or fact was withdrawn from paired devices (ADR 0052): the person deleted it, or
+#: changed its words (the old words go; the new ones stay on the computer they were written on).
+MARK_WHY = ("deleted", "corrected")
+_SHA = re.compile(r"^[0-9a-f]{64}$")
 
 
 @dataclass(frozen=True)
@@ -103,7 +107,8 @@ class Scope:
         return f"({alias}.space_id = ? OR {core_facts})", (self.space_id,)
 
 
-def _line(text: str) -> str:
+def line(text: str) -> str:
+    """A memory's words on one line, LINE_MAX at most: how a row is shown."""
     one = " ".join(text.split())
     return one if len(one) <= LINE_MAX else one[: LINE_MAX - 1].rstrip() + "…"
 
@@ -115,7 +120,7 @@ def _row(r: sqlite3.Row) -> MemoryRow:
     out: MemoryRow = {
         "id": r["id"],
         "kind": r["kind"],
-        "line": _line(r["text"]),
+        "line": line(r["text"]),
         "created": r["created"],
         "space_id": r["space_id"],
     }
@@ -288,9 +293,30 @@ class Memory:
             raise ApiError("unknown_ref", "no such memory here")
         return row
 
-    def _trash(self, db: sqlite3.Connection, mem_id: str) -> ForgottenRow:
+    def _mark(self, db: sqlite3.Connection, row: sqlite3.Row, why: str) -> None:
+        """A deletion marker for a core episode or fact a paired device may hold (ADR 0052), in the open
+        transaction: its id, kind, stamp and the digest of the words withdrawn, never the words. Only a
+        row as it was written (unedited) is marked: an edited one was marked when it was edited. A
+        marker held before (a peer's, or one this computer restored) becomes this computer's own."""
+        if row["space_id"] != "" or row["kind"] not in REPLICATED_KINDS or row["edited"] is not None:
+            return
+        now = _stamp(self._now())
+        db.execute(
+            "INSERT INTO memory_marks(id, kind, created, sha256, why, at, device, noted, restored) "
+            "VALUES (?,?,?,?,?,?,NULL,?,NULL) ON CONFLICT(id) DO UPDATE SET kind = excluded.kind, "
+            "created = excluded.created, sha256 = excluded.sha256, why = excluded.why, at = excluded.at, "
+            "device = NULL, noted = excluded.noted, restored = NULL",
+            (row["id"], row["kind"], row["created"], memory_sha(row["text"]), why, now, now),
+        )
+
+    def _trash(self, db: sqlite3.Connection, mem_id: str, *, mark: bool = True) -> ForgottenRow:
         """Moves a row into the trash in the open transaction. The delete trigger drops it from the
-        index, so recall stops finding it at once."""
+        index, so recall stops finding it at once. A core row is marked deleted for paired devices
+        unless `mark` is False (a paired device's marker is being applied)."""
+        if mark:
+            row = db.execute("SELECT * FROM memory WHERE id = ?", (mem_id,)).fetchone()
+            if row is not None:
+                self._mark(db, row, "deleted")
         now = self._now()
         until = now + timedelta(seconds=MEMORY_UNDO_S)
         db.execute(
@@ -304,10 +330,13 @@ class Memory:
     def edit(self, space_id: str, mem_id: str, text: Any) -> MemoryRow:
         """The person's words replace a memory's (episode or fact), in the space it is kept in;
         `edited` is stamped and the update trigger re-indexes it. A core row edited here is this
-        computer's own from then on: it stops replicating, and a paired device keeps its copy."""
+        computer's own from then on: it stops replicating, and a paired device's copy of the old words
+        is withdrawn by a marker (ADR 0052); the new words stay here."""
         clean = _clean_text(text)
         with self._store.tx() as db:
-            self._own(db, space_id, mem_id)
+            row = self._own(db, space_id, mem_id)
+            if row["text"] != clean:
+                self._mark(db, row, "corrected")
             db.execute("UPDATE memory SET text = ?, edited = ? WHERE id = ?", (clean, now_iso(), mem_id))
         return self.get(mem_id)
 
@@ -345,6 +374,13 @@ class Memory:
                 f"INSERT INTO memory({columns}) SELECT {picked} FROM memory_trash WHERE id = ?", (mem_id,)
             )
             db.execute("DELETE FROM memory_trash WHERE id = ?", (mem_id,))
+            # The person wants these words here: a marker withdrawing them, this computer's or a peer's,
+            # is no longer served, and one offered again is not applied (ADR 0052). A marker for words
+            # an edit replaced stands.
+            db.execute(
+                "UPDATE memory_marks SET restored = ? WHERE id = ? AND sha256 = ?",
+                (_stamp(self._now()), mem_id, memory_sha(row["text"])),
+            )
         return self.get(mem_id)
 
     def move(self, space_id: str, mem_id: str, to: Any) -> MemoryRow:
@@ -468,8 +504,9 @@ class Memory:
                     return LOCAL
                 return "same" if have["text"] == text and have["kind"] == kind else "differs"
             deleted = db.execute(
-                "SELECT 1 FROM memory_trash WHERE id = ? UNION ALL SELECT 1 FROM memory_gone WHERE id = ?",
-                (mem_id, mem_id),
+                "SELECT 1 FROM memory_trash WHERE id = ? UNION ALL SELECT 1 FROM memory_gone WHERE id = ? "
+                "UNION ALL SELECT 1 FROM memory_marks WHERE id = ?",
+                (mem_id, mem_id, mem_id),
             ).fetchone()
             if deleted is not None or (cutoff is not None and created < cutoff):
                 return LOCAL
@@ -478,6 +515,70 @@ class Memory:
                 (mem_id, kind, text, "", created, "device", peer_id),
             )
         return "added"
+
+    # --- deletion markers (ADR 0052) ------------------------------------------------------------------
+
+    def marks_page(self, since: str | None, after: str | None, limit: int) -> list[dict[str, Any]]:
+        """The markers this computer serves from `since` (inclusive; past `after` when given), by when
+        they were noted here, then id: its own and those it took from a paired device, so a marker
+        reaches a computer paired only through another. A restored one is not served."""
+        where, params = "restored IS NULL", []
+        if since is not None and after is not None:
+            where += " AND (noted > ? OR (noted = ? AND id > ?))"
+            params += [since, since, after]
+        elif since is not None:
+            where += " AND noted >= ?"
+            params.append(since)
+        rows = self._store.query(
+            "SELECT id, kind, created, sha256, why, at, noted FROM memory_marks "
+            f"WHERE {where} ORDER BY noted, id LIMIT ?",
+            (*params, limit),
+        )
+        return [dict(r) for r in rows]
+
+    def withdraw(self, mark: Mapping[str, Any], *, peer_id: str | None = None) -> str:
+        """Apply a paired device's deletion marker: `withdrawn`, `absent`, `local`, `differs` or `same`.
+
+        Idempotent; the same checks as `receive` (ValueError for anything out of shape). The copy here,
+        core and as it was written, with the same words (by digest), goes to the trash, restorable for a
+        day like a deletion here: `withdrawn`. Never here, or already deleted here: `absent`. Changed
+        here on purpose (edited, moved into a project) or restored here after a marker: `local`, the
+        person's change stands. Other words under the same id: `differs`, the copy here stays. Held
+        already: `same`. The marker is kept in every case but `differs`, so a later copy is refused
+        (`receive` answers `local`) and the marker is served on to the next computer."""
+        mem_id, kind, created, digest, why, at = (
+            mark.get(k) for k in ("id", "kind", "created", "sha256", "why", "at")
+        )
+        if not (isinstance(mem_id, str) and _MEM_ID.match(mem_id)):
+            raise ValueError("not a memory id")
+        if kind not in REPLICATED_KINDS or why not in MARK_WHY:
+            raise ValueError("only an episode or a fact is withdrawn, deleted or corrected")
+        if not (isinstance(digest, str) and _SHA.match(digest)):
+            raise ValueError("a marker carries a digest")
+        if not all(isinstance(s, str) and _STAMP.match(s) for s in (created, at)):
+            raise ValueError("created and at are UTC stamps")
+        with self._store.tx() as db:
+            held = db.execute("SELECT sha256, restored FROM memory_marks WHERE id = ?", (mem_id,)).fetchone()
+            if held is not None and held["restored"] is not None:
+                return LOCAL
+            if held is not None:
+                return "same"
+            row = db.execute("SELECT * FROM memory WHERE id = ?", (mem_id,)).fetchone()
+            outcome = "withdrawn"
+            if row is None:
+                outcome = "absent"
+            elif row["space_id"] != "" or row["edited"] is not None:
+                outcome = LOCAL
+            elif memory_sha(row["text"]) != digest or row["kind"] != kind:
+                return "differs"
+            db.execute(
+                "INSERT INTO memory_marks(id, kind, created, sha256, why, at, device, noted) "
+                "VALUES (?,?,?,?,?,?,?,?)",
+                (mem_id, kind, created, digest, why, at, peer_id, _stamp(self._now())),
+            )
+            if outcome == "withdrawn":
+                self._trash(db, mem_id, mark=False)
+        return outcome
 
 
 def memory_sha(text: str) -> str:

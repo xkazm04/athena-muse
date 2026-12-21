@@ -71,9 +71,9 @@ def test_a_toy_rubric_runs_a_scripted_design_turn_end_to_end(daemon: Daemon) -> 
     assert drawn["quote"] == NEED  # proved verbatim against the person's own words
     ask = of(events, "ask")[0]["ask"]
     assert ask["slot"] == "pantry" and ask["text"] == "What about what is already in the cupboard?"
-    assert of(events, "coverage") == [
-        {"type": "coverage", "coverage": {"dish": 1, "pantry": 0, "guests": 0}, "agreed": False}
-    ]
+    (covered,) = of(events, "coverage")
+    assert (covered["coverage"], covered["agreed"]) == ({"dish": 1, "pantry": 0, "guests": 0}, False)
+    assert covered["turn_id"] == events[0]["turn_id"]  # ADR 0050: every line names its turn
     rows = daemon.ledger.page(10)["rows"]
     assert rows and {r["surface"] for r in rows} == {"twin"} and {r["space_id"] for r in rows} == {space}
 

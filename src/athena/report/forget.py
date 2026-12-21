@@ -13,6 +13,7 @@ from __future__ import annotations
 import typing
 from typing import TYPE_CHECKING, Any, cast
 
+from athena import regions
 from athena.contracts import (
     Binding,
     Block,
@@ -103,5 +104,5 @@ def forget_source(daemon: Daemon, space_id: str, body: ForgetSourceBody) -> Sour
             out["dropped"] = dropped
     out["revisions"] = daemon.records.forget_source(space_id, origin)
     if "version" in out:
-        daemon.events.publish({"type": "report", "space_id": space_id})
+        regions.report_arranged(daemon.events, daemon.store, space_id)
     return out

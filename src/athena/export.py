@@ -81,12 +81,14 @@ TABLES: dict[str, dict[str, str]] = {
     "receipts": {},  # what was done for the person (ADR 0041): targets and summaries, never a body
     "examples": {},  # the drafts the person judged (ADR 0053), redacted
     "replay_runs": {},  # replays of those examples on two engines (ADR 0054): redacted drafts and figures
+    "composer_drafts": {},  # what the person was writing in each project, and what they selected (ADR 0050)
 }
 
 #: Tables kept out on purpose, and why.
 KEPT_OUT: dict[str, str] = {
     "memory_trash": "deleted memories waiting to be swept: what was deleted is not taken along",
     "memory_gone": "the ids of memories deleted for good (no words)",
+    "memory_marks": "deletion markers paired computers trade (ADR 0052): ids and digests, no words",
     "page_reads": "what her browser read on a chore's practice pages, a cache",
     "app_remotes": "a paired computer's copy of an app: pairing belongs to this computer",
     "meta": "the database's own version (the manifest carries it)",
@@ -94,6 +96,7 @@ KEPT_OUT: dict[str, str] = {
         "what a twin's draft read before the person judged it, not yet redacted: only the judged, "
         "redacted examples are taken along"
     ),
+    "asleep": "when this computer's daemon could not run its checks: about this computer, not your work",
 }
 #: Tables of the store's machinery, left out without a line.
 _MACHINERY = re.compile(r"^(sqlite_|memory_fts)")

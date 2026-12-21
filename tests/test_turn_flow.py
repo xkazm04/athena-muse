@@ -129,7 +129,13 @@ def test_engine_error_mid_turn(client: TestClient, daemon: Daemon) -> None:
     routes_turn.TRANSPORT = httpx.MockTransport(lambda _: httpx.Response(401))
     client.post("/engine/key", json={"key": "sk-live-abc"}, headers=H)
     events = run(client, "hi")
-    assert events[-1] == {"type": "error", "error": "engine_unavailable", "reason": "Meta refused the key"}
+    assert events[-1] == {
+        "type": "error",
+        "error": "engine_unavailable",
+        "reason": "Meta refused the key",
+        "turn_id": events[0]["turn_id"],  # ADR 0050: every event names its turn and its place
+        "seq": len(events),
+    }
     # ADR 0024: the stopped try is kept with its reason, and the model's history leaves it out
     person, athena = daemon.conversation.list("")
     assert (person["role"], athena["role"], athena["stopped"]) == ("person", "athena", "Meta refused the key")

@@ -28,6 +28,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+from athena import regions
 from athena.clock import mint, now_iso
 from athena.contracts import (
     BLOCKS_MAX,
@@ -142,6 +143,7 @@ def _current(daemon: Daemon, space_id: str, kinds: list[RecordKind]) -> tuple[Re
 def _view(
     daemon: Daemon, space_id: str, kinds: list[RecordKind], reasons: list[str] | None = None
 ) -> ReportView:
+    rev = regions.rev_of(daemon.store, space_id)  # ADR 0050: read before what it shows is
     spec, default, render_reasons = _current(daemon, space_id, kinds)
     reasons = render_reasons if reasons is None else reasons
     cards = [c for c in daemon.gate.list("waiting") if c["space_id"] == space_id]
@@ -154,6 +156,7 @@ def _view(
         "reasons": reasons,
         "values": {b["id"]: compute.value(daemon.records, space_id, b, cards) for b in spec["blocks"]},
         "pinned": [b["id"] for b in spec["blocks"] if b["id"] in pins],  # in the report's order
+        "region_rev": rev,
     }
     stored = _stored(daemon, space_id)
     if stored is not None:
@@ -307,7 +310,7 @@ def compose(
         spec = _carry_pins(checked.spec, current, _pins(daemon, space_id))
         made = versions.marks(spec, current, _made_now(daemon, space_id, current), "composed")
         versions.save(db, space_id, spec, by="athena", saved="composed", made=made)
-    daemon.events.publish({"type": "report", "space_id": space_id})
+    regions.report_arranged(daemon.events, daemon.store, space_id)
     return _view(daemon, space_id, kinds, checked.reasons)
 
 
@@ -399,7 +402,7 @@ def set_pins(daemon: Daemon, space_id: str, body: PinsBody) -> ReportView:
         if set(pinned) - before and _stored(daemon, space_id) is not None:
             made = _made_now(daemon, space_id, spec)
             versions.save(db, space_id, spec, by="person", saved="pinned", made=made, pinned=True)
-    daemon.events.publish({"type": "report", "space_id": space_id})
+    regions.report_arranged(daemon.events, daemon.store, space_id)
     return _view(daemon, space_id, kinds)
 
 
@@ -440,7 +443,7 @@ def rollback(daemon: Daemon, space_id: str, version: int) -> ReportView:
             made=made,
             reused={"space_id": space_id, "version": version, "fit": "exact"},
         )
-    daemon.events.publish({"type": "report", "space_id": space_id})
+    regions.report_arranged(daemon.events, daemon.store, space_id)
     return _view(daemon, space_id, kinds, checked.reasons)
 
 
@@ -467,7 +470,7 @@ def edit(daemon: Daemon, space_id: str, body: ReportEditBody) -> ReportView:
         current, _, _ = _current(daemon, space_id, kinds)
         made = versions.marks(checked.spec, current, _made_now(daemon, space_id, current), "edited")
         versions.save(db, space_id, checked.spec, by="person", saved="edited", made=made)
-    daemon.events.publish({"type": "report", "space_id": space_id})
+    regions.report_arranged(daemon.events, daemon.store, space_id)
     return _view(daemon, space_id, kinds)
 
 

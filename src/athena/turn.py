@@ -17,7 +17,7 @@ from contextlib import ExitStack
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 from urllib.parse import urlsplit
 
-from athena import clock, manner
+from athena import clock, manner, regions
 from athena.app import Daemon
 from athena.apps import tools as apps_tools
 from athena.apps.client import is_loopback_url
@@ -229,7 +229,8 @@ def run_turn(
     `exclude`: memory ids left out of this turn (ADR 0048)."""
     text = validate(daemon, text, space_id)
     hidden = hidden_ids(exclude)
-    return _stream(daemon, engine, text, space_id, portal, design, picked, hidden)
+    # ADR 0050: every event carries the turn's id and its place in the stream.
+    return regions.stamp(_stream(daemon, engine, text, space_id, portal, design, picked, hidden))
 
 
 def _episode(text: str, reply: str) -> str:
