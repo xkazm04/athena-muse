@@ -16,6 +16,13 @@ Measured on 2.1.355 with Sonnet, 22 Dec 2026: a model that writes its answer and
 write the same answer again once the tool has answered (2 of 3 need turns). A message whose words were
 already said in the run, word for word, is not said again.
 
+Measured on 2.1.356 with Sonnet, 22 Dec 2026: `--include-partial-messages` (tools on only) adds
+`stream_event` lines carrying the API's streaming events. A text block's `text_delta`s come as it is
+written; its whole `assistant` line follows the last of them (0.15 s later for one sentence, 0.9 s for
+three paragraphs), before `content_block_stop`. `agent()` hands the deltas over and skips the whole line.
+While a block could still be a repeat of words already said, its deltas are held back; a whole repeat
+is dropped unseen, and a block that turns out to differ is said from its start.
+
 The person may have more than one Claude account, each signed in by Claude Code in a folder of its own
 (ADR 0072). An engine built for one names that folder in the environment of its calls and reads nothing in
 it; with none named, the calls run on the computer's own sign-in, exactly as before.
@@ -98,6 +105,7 @@ def agent_argv(program: str, model: str, system_file: Path, config_file: Path, t
         "--no-session-persistence",
         "--max-turns",
         str(AGENT_TURNS_MAX),
+        "--include-partial-messages",
     ]
 
 
@@ -137,6 +145,85 @@ def read_stream(lines: list[str]) -> tuple[str, Usage | None, str | None]:
     return "\n".join(t for t in texts if t), usage, error
 
 
+class _Speech:
+    """What one run says, line by line (see the notes above): a text block's words as they are written,
+    held back while they could still be a repeat, and a message already said, word for word, said once.
+    A stream with no partial messages is read message by message, as before."""
+
+    def __init__(self) -> None:
+        self.said: set[str] = set()
+        self.spoke = False
+        self.index: int | None = None  # the text block being written, if any
+        self.block = ""
+        self.shown = 0  # how much of `block` was handed over
+
+    def hear(self, line: str, text: str) -> Iterator[str]:
+        """The words to hand over for one stream-json line; `text` is its whole message's (`read_stream`)."""
+        if text:
+            yield from self._whole(text)
+            return
+        try:
+            event = json.loads(line)
+        except ValueError:
+            return
+        inner = (
+            event.get("event") if isinstance(event, dict) and event.get("type") == "stream_event" else None
+        )
+        if isinstance(inner, dict):
+            yield from self._partial(inner)
+
+    def _partial(self, event: dict[str, Any]) -> Iterator[str]:
+        kind, index = event.get("type"), event.get("index")
+        block = event.get("content_block") or {}
+        delta = event.get("delta") or {}
+        if kind == "content_block_start" and isinstance(block, dict) and block.get("type") == "text":
+            if self.index is not None:
+                yield from self._settle(self.block)
+            self.index = index if isinstance(index, int) else 0
+            yield from self._written(str(block.get("text") or ""))
+        elif self.index is None or index != self.index:
+            return
+        elif kind == "content_block_delta" and isinstance(delta, dict) and delta.get("type") == "text_delta":
+            yield from self._written(str(delta.get("text") or ""))
+        elif kind == "content_block_stop":
+            yield from self._settle(self.block)
+
+    def _written(self, piece: str) -> Iterator[str]:
+        self.block += piece
+        if self.shown == 0:
+            key = self.block.strip()
+            if not key or any(s.startswith(key) for s in self.said):
+                return  # it could still be words already said
+        yield from self._say(self.block[self.shown :], self.shown == 0)
+        self.shown = len(self.block)
+
+    def _settle(self, text: str) -> Iterator[str]:
+        """The block is whole: hand over what is left of it, or nothing if it was said before."""
+        shown = self.block[: self.shown]
+        self.index, self.block, self.shown = None, "", 0
+        key = text.strip()
+        if not shown:
+            if key and key not in self.said:
+                yield from self._say(text, True)
+        elif text.startswith(shown):
+            yield from self._say(text[len(shown) :], False)
+        if key:
+            self.said.add(key)
+
+    def _whole(self, text: str) -> Iterator[str]:
+        if self.index is not None:  # its words came as it was written
+            yield from self._settle(text)
+        elif text.strip() not in self.said:
+            self.said.add(text.strip())
+            yield from self._say(text, True)
+
+    def _say(self, words: str, first: bool) -> Iterator[str]:
+        if not words:
+            return
+        yield ("\n\n" if first and self.spoke else "") + words
+        self.spoke = True
+
+
 def account_env(env: dict[str, str], folder: Path | None) -> dict[str, str]:
     """`env` for one account (ADR 0072). A named folder is the account, so a sign-in in the environment is
     left out: every account would otherwise be that one. None changes nothing: the computer's own stays."""
@@ -169,8 +256,9 @@ class ClaudeCodeEngine(OpLineEngine):
         return account_env(child_env(), self._folder)
 
     def agent(self, messages: list[dict[str, Any]], access: McpAccess) -> Iterator[TextDelta | Usage]:
-        """One Claude Code run with Athena's tools on: its words as they come, then the run's usage.
-        The tools run in the daemon, through the MCP server, while this reads the stream."""
+        """One Claude Code run with Athena's tools on: its words as they are written (partial messages),
+        never the same message twice, then the run's usage. The tools run in the daemon, through the MCP
+        server, while this reads the stream."""
         with tempfile.TemporaryDirectory(prefix="athena-agent-") as tmp:
             work = Path(tmp)
             system_file = work / "system.md"
@@ -187,15 +275,12 @@ class ClaudeCodeEngine(OpLineEngine):
             prompt = transcript(messages, include_system=False)
             usage: Usage | None = None
             error: str | None = None
-            spoke = False
-            # Words said again after a tool call, word for word, are said once (see the note above).
-            said: set[str] = set()
+            # Words said again after a tool call, word for word, are said once (see the notes above).
+            speech = _Speech()
             for line in self._streamer(CliCall(argv, prompt, self._env(), work)):
                 text, line_usage, line_error = read_stream([line])
-                if text and text.strip() not in said:
-                    said.add(text.strip())
-                    yield TextDelta(("\n\n" if spoke else "") + text)
-                    spoke = True
+                for words in speech.hear(line, text):
+                    yield TextDelta(words)
                 if line_usage is not None:
                     usage = line_usage
                 if line_error is not None:

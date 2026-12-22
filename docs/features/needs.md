@@ -114,6 +114,8 @@ asks. What it changed:
   now says what each word and each life is for. First asks re-played, offer against the owner's table:
   before 1 of 5 as expected (wedding open, café open, dinners none, flat open, survey none), after 4 of 5
   (all static; the survey, which expects none, is now a one-off of weeks and offered static).
+- Her first words now come as they are written: Claude Code's engine reads its partial messages, and
+  holds a block back only while it could still be a repeat, which is then dropped unseen.
 
 - A flat's price range came as three parts of one assumed number each ("the latest reading"), which said
   less than the sentence beside them. A stat or a gauge that only repeats the last reading of a record she
