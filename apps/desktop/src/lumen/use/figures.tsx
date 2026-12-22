@@ -48,6 +48,37 @@ function Row({ name, meta, value, id, dataRef }: { name: string; meta?: string; 
   );
 }
 
+let pen: CanvasRenderingContext2D | null | undefined;
+
+/** How wide a name is drawn at the graph's label (12 px, weight 500), measured; null where nothing can
+ *  measure (a test's document), so the caller estimates by characters. */
+function widthOf(text: string): number | null {
+  if (pen === undefined) {
+    pen = null;
+    if (typeof navigator !== "undefined" && !/jsdom/i.test(navigator.userAgent)) {
+      pen = document.createElement("canvas").getContext("2d");
+      const at = document.querySelector("[data-lumen]") ?? document.documentElement;
+      if (pen) pen.font = `500 12px ${getComputedStyle(at).getPropertyValue("--lm-sans").trim() || "sans-serif"}`;
+    }
+  }
+  return pen ? pen.measureText(text).width : null;
+}
+
+/** A name that fits `room` pixels: whole, or cut at a word's end with an ellipsis; "" when not even its
+ *  first word fits. */
+export function nameTo(text: string, room: number): string {
+  const whole = widthOf(text);
+  if (whole === null) return wordsTo(text, Math.max(4, Math.floor(room / 6.8)));
+  if (whole <= room) return text;
+  let out = "";
+  for (const word of text.split(/\s+/)) {
+    const next = out ? `${out} ${word}` : word;
+    if ((widthOf(`${next}…`) ?? Infinity) > room) break;
+    out = next;
+  }
+  return out ? `${out}…` : "";
+}
+
 /** Words cut at a word's end to about `chars` characters, with an ellipsis when any were left out. */
 export function wordsTo(text: string, chars: number): string {
   if (text.length <= chars) return text;
@@ -119,7 +150,7 @@ export function Web({ graph, size, name, detail = false }: { graph: GraphValue; 
   const cellSide = side / widest;
   const r = Math.max(7, Math.min(15, cellAlong * 0.16, cellSide * 0.2));
   const labelRoom = tall ? cellSide : cellAlong;
-  const chars = Math.max(4, Math.floor(labelRoom / 6.8)); // about 6.8 px a character at the label's 12 px
+  const room = labelRoom - 10; // its halo, and a little air between two names
   // a name sits under its disc: where the next disc down would stand on it, the discs go unnamed (each keeps its title)
   const below = tall ? cellAlong : widest > 1 ? cellSide : side;
   const named = detail || below >= 2 * r + 34;
@@ -149,7 +180,7 @@ export function Web({ graph, size, name, detail = false }: { graph: GraphValue; 
       {graph.nodes.map((n) => {
         const p = at.get(n.key);
         if (!p) return null;
-        const label = named ? wordsTo(n.label, chars) : "";
+        const label = named ? nameTo(n.label, room) : "";
         return (
           <g
             key={n.key}
