@@ -4884,6 +4884,8 @@ export interface AccessSignature {
   assumptions: AssumedLine[];
   gates: string[];
   rev: number;
+  /** A folder's onboarding only: the commands a run will execute, whole; an option's label may be cut. */
+  commands?: string[];
 }
 export interface CarryLine {
   question: string;

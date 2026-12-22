@@ -35,6 +35,8 @@ are contained (none or sandbox). Choosing none asks one more question, the conse
 consequence: without a sandbox a command, the project's own tests included, runs with the person's full
 rights and can reach files outside the project. **Only the person's own pick agrees**: not "Decide for me",
 not "Not sure", not words typed in.
+A command too long for its option's label stands whole on the option's second line, and the signature
+lists every command whole, one to a line.
 
 One signature makes the roadmap, the project's brief and its workspace spec. The scripted engine writes
 the questions' answers and the roadmap by rule from the folder's own files, and the screens say Simulated.

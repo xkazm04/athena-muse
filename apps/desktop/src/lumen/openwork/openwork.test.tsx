@@ -325,6 +325,13 @@ describe("the onboarding", () => {
     expect(adoptItem(mine, "", vi.fn(), vi.fn())!.checks!.map((c) => c.text)).toContain(t("openwork.sign.fullRights"));
   });
 
+  it("puts every command on the signature whole, one to a line", () => {
+    const b = buildup([["checks", ["c1"], "you"]]);
+    const long = "uv run ruff check src tests && uv run ruff format --check src tests && uv run mypy";
+    b.signature = { ...b.signature!, commands: ["npm test", long] };
+    expect(adoptItem(b, "", vi.fn(), vi.fn())!.fields).toContainEqual(["Runs", `npm test\n${long}`]);
+  });
+
   it("says the fixed lines in the reader's language and leaves what was read", () => {
     setLocale("ar");
     const worded = wordedBuildUp(buildup([]));

@@ -366,8 +366,10 @@ def plan_of(found: facts_mod.Facts, read: Reading, repo: reader.Repo) -> tuple[B
     commands = []
     for i, c in enumerate(found["commands"], 1):
         value = f"c{i}"
-        offered["commands"][value] = c["command"]
-        commands.append(_option(value, c["command"], detail=c["source"], adds=["checks"]))
+        command = offered["commands"][value] = c["command"]
+        # a command too long for its label stands whole on the second line, after where it was declared
+        detail = c["source"] if len(command) <= OPTION_LABEL_MAX else f"{c['source']}: {command}"
+        commands.append(_option(value, command, detail=detail, adds=["checks"]))
     checked_by = [o["value"] for o in commands]
     commands.append(_option("none", "No command: I check each branch myself"))
 
@@ -702,7 +704,10 @@ def dress(kept: dict[str, Any], out: dict[str, Any]) -> None:
             if agreed_unsandboxed(answers)
             else "Unsandboxed runs not turned on: no run starts"
         )
-    out["signature"] = {**out["signature"], "checks": checks}
+    offered = kept["offered"]["commands"]
+    chosen = bp.given_of(answers).get("checks") or []
+    commands = [offered[v] for v in chosen if v in offered]  # "none" is no command
+    out["signature"] = {**out["signature"], "checks": checks, "commands": commands}
 
 
 def picture(plan: BuildUpPlan, answers: list[Any], shown: Any, engine: str) -> Picture:

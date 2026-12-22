@@ -4745,6 +4745,8 @@ class AccessSignature(TypedDict):
     assumptions: list[AssumedLine]
     gates: list[str]
     rev: int
+    #: A folder's onboarding only: the commands a run will execute, whole; an option's label may be cut.
+    commands: NotRequired[list[str]]
 
 
 class CarryLine(TypedDict):

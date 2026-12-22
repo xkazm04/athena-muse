@@ -120,7 +120,8 @@ export function AdoptReady({ b, wide }: { b: BuildUp; wide: boolean }) {
 export function adoptItem(b: BuildUp, folder: string, onSigned: (s: BuildUpSigned) => void, onStale: () => void, project?: string): SignItem | null {
   const sig = b.signature;
   if (!sig || b.state === "signed") return null;
-  const checks = labels(b, "checks");
+  // the commands whole, one to a line: what runs on their computer is never cut in what they sign
+  const checks = sig.commands ?? labels(b, "checks");
   const sandbox = chosen(b, "containment").includes("sandbox");
   const full = !sandbox && unsandboxedOn(b);
   return {
@@ -130,7 +131,7 @@ export function adoptItem(b: BuildUp, folder: string, onSigned: (s: BuildUpSigne
     fields: [
       [t("openwork.sign.project"), project ?? b.plan?.title ?? b.sentence],
       ...(folder ? ([[t("openwork.sign.folder"), folder]] as [string, string][]) : []),
-      [t("openwork.sign.checks"), checks.join(comma()) || t("openwork.sign.noChecks")],
+      [t("openwork.sign.checks"), checks.join("\n") || t("openwork.sign.noChecks")],
       [t("openwork.sign.night"), labels(b, "autonomy").join(comma())],
       [t("openwork.sign.agents"), labels(b, "agents").join(comma())],
       [t("openwork.sign.containment"), sandbox ? t("openwork.sign.sandbox") : t("openwork.sign.none")],

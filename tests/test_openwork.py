@@ -261,6 +261,19 @@ def test_signing_makes_the_project_open_with_a_roadmap_and_the_consent_recorded(
     assert "Take an order" in written and "Done when:" in written
 
 
+def test_the_signature_says_every_command_whole(home: tuple[Daemon, TestClient], repo: Path) -> None:
+    # a label is cut at OPTION_LABEL_MAX; what runs on the person's computer is not cut in what they sign
+    _, client = home
+    _, buildup_id, _ = _start(client, repo)
+    long = "pytest -q " + " ".join(f"tests/test_part_{n}.py" for n in range(6))
+    built = _say(client, buildup_id, {"question": "checks", "text": long})[-2]["buildup"]
+    option = next(o for o in built["plan"]["questions"] if o["id"] == "checks")["options"]
+    assert any(o["label"].endswith("…") for o in option)
+    _agree(client, buildup_id)
+    ready = client.post(f"/buildups/{buildup_id}/decide-rest").json()
+    assert ready["signature"]["commands"] == ["npm test", "npm run lint", long]
+
+
 def test_she_never_turns_unsandboxed_runs_on_herself(home: tuple[Daemon, TestClient], repo: Path) -> None:
     _, client = home
     space_id, buildup_id, _ = _start(client, repo)
