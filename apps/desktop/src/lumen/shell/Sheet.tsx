@@ -4,13 +4,13 @@
 // words are simulated, and signs only on a full hold (`/decisions/{card_id}`). Its warm dark is the same
 // in every palette, so it always looks the same.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as api from "../../lib/api";
 import type { Card, EngineStatus, SpaceSummary } from "../../lib/contract";
 import { reasonOf, useMain, whereName } from "../../main/store";
 import { t } from "../locale/t";
 import { clock, usePending } from "./Dock";
-import { HoldButton, Icon } from "./parts";
+import { HoldButton, Icon, useCutTip } from "./parts";
 import { useRegistry } from "./registry";
 import { closeSheet, receipt, useSheet } from "./state";
 import type { SignItem } from "./types";
@@ -100,6 +100,17 @@ function localItem(item: SignItem): SheetItem {
   };
 }
 
+/** The item's title in the sheet's head; cut short at 1280 wide, its whole is the tooltip. */
+function SheetTitle({ text }: { text: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useCutTip(ref, text);
+  return (
+    <span ref={ref} className="lm-sh__t" dir="auto">
+      {text}
+    </span>
+  );
+}
+
 export function Sheet({ project }: { project: SpaceSummary | null }) {
   const open = useSheet((s) => s.open);
   if (!open) return null;
@@ -127,9 +138,7 @@ function SheetOpen({ project }: { project: SpaceSummary | null }) {
     <section className="lm-sheet" data-lm-sheet="" role="dialog" aria-label={t("sheet.label")}>
       <header className="lm-sh">
         <span className="lm-badge">{t("sheet.badge")}</span>
-        <span className="lm-sh__t" dir="auto">
-          {item?.title ?? t("sheet.empty.title")}
-        </span>
+        <SheetTitle text={item?.title ?? t("sheet.empty.title")} />
         <button type="button" className="lm-x" aria-label={t("sheet.close")} onClick={closeSheet}>
           {Icon.x}
         </button>

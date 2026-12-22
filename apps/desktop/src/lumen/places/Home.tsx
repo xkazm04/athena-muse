@@ -13,7 +13,7 @@ import { PanelGrid } from "../shell/Panel";
 import { openSheet, type HeadSpec } from "../shell/state";
 import type { PanelDef, Prompt } from "../shell/types";
 import { usd } from "./load";
-import { Fit, Go, Hue, lifeOf, openProject, waitingOf } from "./parts";
+import { ClampLine, Fit, Go, Hue, lifeOf, openProject, waitingOf } from "./parts";
 
 /** How many projects the home lists before "All projects". */
 export const HOME_PROJECTS = 6;
@@ -132,7 +132,7 @@ export function HomePlace() {
           <span className="lm-pl-meta">{ledger ? t("places.home.book.cost", { n: ledger.totals.calls, cost: usd(ledger.totals.cost_usd) }) : ""}</span>
           <Go to={{ view: "athena" }} label={t("places.home.book.open")} />
         </div>
-        <p className="lm-pl-line lm-pl-clamp">{activeName ? t("places.home.book.line", { name: activeName }) : t("places.home.book.none")}</p>
+        <ClampLine text={activeName ? t("places.home.book.line", { name: activeName }) : t("places.home.book.none")} />
       </div>
     ),
   };
@@ -149,9 +149,7 @@ export function HomePlace() {
           <span className="lm-figure">{coreCounts ? coreCounts.facts : ""}</span>
           <Go to={{ view: "core" }} label={t("places.home.memory.open")} />
         </div>
-        <p className="lm-pl-line lm-pl-clamp">
-          {coreCounts ? t("places.home.memory.line", { facts: coreCounts.facts, episodes: coreCounts.episodes }) : t("places.home.memory.unknown")}
-        </p>
+        <ClampLine text={coreCounts ? t("places.home.memory.line", { facts: coreCounts.facts, episodes: coreCounts.episodes }) : t("places.home.memory.unknown")} />
       </div>
     ),
   };
@@ -171,7 +169,7 @@ export function HomePlace() {
           <span className="lm-figure">{chores.length}</span>
           <Go to={{ view: "chores" }} label={t("places.home.chores.open")} />
         </div>
-        <p className="lm-pl-line lm-pl-clamp">{t("places.home.chores.line", { n: chores.length })}</p>
+        <ClampLine text={t("places.home.chores.line", { n: chores.length })} />
       </div>
     ),
   };
@@ -189,7 +187,7 @@ export function HomePlace() {
           <Go to={{ view: "settings", item: "devices" }} label={t("pages.devices")} />
           <Go to={{ view: "settings", item: null }} label={t("pages.settings")} />
         </div>
-        <p className="lm-pl-line lm-pl-clamp">{t("places.home.elsewhere.line")}</p>
+        <ClampLine text={t("places.home.elsewhere.line")} />
       </div>
     ),
   };

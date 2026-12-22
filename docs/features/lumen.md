@@ -24,7 +24,9 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   Below it, panels on a twelve-column grid in layers: L0 the overview; L1 one panel over the stage with
   the breadcrumb "Overview › Name" and a column beside it; L2 a record in that column. Escape steps back
   one layer. Every panel reserves a dashed outline before its data arrives, and says reading, empty,
-  refused (with Try again) or partly shown.
+  refused (with Try again) or partly shown. A name cut short by its box (a panel's name in a narrow
+  panel, the sheet's title, a setup node's words, a place's two-line clamp, the place intake's own floor,
+  a twin's purpose) keeps its whole as the tooltip (the parity walk).
 - **Use, live.** The project's report from the daemon, each part a panel in three layers, drawn by the
   Use workspace ([lumen-use.md](lumen-use.md)). An empty report offers "Ask Athena to arrange it"; a
   project that keeps no records says so.
@@ -46,7 +48,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 - **Her replies,** in one of three places behind the Replies chip: Floating (default) beside what she
   looks at while she speaks, its whole line read (seven lines, then it scrolls), coming to rest in the
   dock's first cell beside the question box when finished, after a while and at once when a panel or the
-  sheet opens, its whole line read there too; Header, an island in the bar that opens over the head, never
+  sheet opens, its whole line read there too, in whole lines (the cell's height floored to them; the last
+  line shown is never cut through, the rest scrolls); Header, an island in the bar that opens over the head, never
   past it; Corner, three lines in the dock
   with the whole reply as a tooltip. Her lens and caption
   show where her attention is (near the window's edge the caption turns to the lens's other side, so it
@@ -76,7 +79,7 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   bar at every stage, 1280 to 1440 wide, in English and Arabic, touching no other item of the bar
   (measured). Open, as in the prototype, it drops over the stage's head while she speaks and for a moment
   after; it no longer opens past the head (eight lines reached the panels), and a longer reply scrolls in
-  it. For the owner: it still covers the head's stepper and tools at 1280 and 1366 while open.
+  it, shown in whole lines (the parity walk). For the owner: it still covers the head's stepper and tools at 1280 and 1366 while open.
 
 ## How it works
 

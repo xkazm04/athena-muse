@@ -2,7 +2,7 @@
 // - Floating: a bubble beside what she points at, its tail reaching the lens, clear of the lens, its
 //   caption and any panel she presents whole; with nothing to point at, above the question box. A finished
 //   reply comes to rest after a while, and at once when a panel or the sheet opens: in the dock's first cell,
-//   beside the question box, its whole line read there (it scrolls when longer), over no panel. A stage
+//   beside the question box, its line read there in whole lines (it scrolls when longer), over no panel. A stage
 //   that asks (the setup, a build-up) puts a <VoiceSlot/> at the top of its panel, and her words stand there.
 // - Header: an island in the bar, two lines, opening downward while she speaks or while hovered.
 // - Corner: the dock's first cell, three lines; a longer reply keeps the whole of itself as the tooltip.
@@ -13,6 +13,7 @@ import { create } from "zustand";
 import { getLocale, dirOf, t } from "../locale/t";
 import { useAim, type Aim } from "./attention";
 import { Seal } from "./parts";
+import { fitWholeLines } from "./lines";
 import { useLayers, useSheet } from "./state";
 import { finishTyping, useVoice } from "./words";
 import { ReadControls } from "../voice/Mic";
@@ -202,6 +203,8 @@ export function Bubble() {
         el.style.removeProperty("--lm-rest-w");
         el.style.removeProperty("--lm-rest-h");
       }
+      // the dock's height rarely holds a whole number of lines: the last one shown is never cut through
+      fitWholeLines(el.querySelector<HTMLElement>(".lm-line"));
       const w = el.offsetWidth;
       let end = f.width - 20;
       if (sheet) end = rtl ? end : Math.max(20 + w, Math.min(end, sheet.left - f.left - 12));
@@ -281,8 +284,18 @@ export function Island() {
     return () => clearTimeout(tm);
   }, [speaking, seq]);
   const open = speaking || hover || lingering;
+  // Open, its line ends above the panels in whole lines (the bar and the head rarely hold a whole number);
+  // closed, its two-line clamp stands as it is.
+  const ref = useRef<HTMLDivElement>(null);
+  const full = useVoice((s) => s.full);
+  useLayoutEffect(() => {
+    const fit = () => fitWholeLines(ref.current?.querySelector<HTMLElement>(".lm-line"));
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [open, full, empty]);
   return (
-    <div className="lm-island" data-open={open ? "" : undefined} data-empty={empty ? "" : undefined} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+    <div ref={ref} className="lm-island" data-open={open ? "" : undefined} data-empty={empty ? "" : undefined} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
       {empty ? (
         <div className="lm-voice" data-compact="">
           <Seal small />

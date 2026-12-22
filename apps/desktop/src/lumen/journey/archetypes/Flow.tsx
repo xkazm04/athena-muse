@@ -136,6 +136,13 @@ const spanOf = (p: ShownPart, narrow: boolean) => {
   return narrow ? (w >= 4 ? 2 : 1) : Math.max(1, Math.min(6, w));
 };
 
+/** The workspace's rows. They share the height; in the narrow wing a row never goes under its tiles'
+ *  names (the wing scrolls instead, journey.css), where opened whole a tile's drawing gives way first. */
+export function tileRows(rows: number, narrow: boolean): string {
+  const least = narrow ? "min-content" : "0";
+  return rows === 1 ? `minmax(${least}, min(100%, 230px))` : `repeat(${rows}, minmax(${least}, 1fr))`;
+}
+
 export function Flow({ parts, links, narrow, preview, fresh }: ArchetypeProps) {
   const host = useRef<HTMLDivElement>(null);
   const { sources, tiles, outputs, stilled } = useRoles(parts, preview);
@@ -160,7 +167,7 @@ export function Flow({ parts, links, narrow, preview, fresh }: ArchetypeProps) {
       </span>
       <div
         className="jr-tiles"
-        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: rows === 1 ? "minmax(0, min(100%, 230px))" : `repeat(${rows}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: tileRows(rows, narrow) }}
       >
         {tiles.map((p) => (
           <Tile key={p.id} p={p} fresh={fresh} style={{ gridColumn: `span ${spanOf(p, narrow)}`, gridRow: `span ${p.layout?.h ?? 1}` }} />

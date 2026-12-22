@@ -17,7 +17,7 @@ import { drill, useLayers, type HeadSpec } from "../shell/state";
 import type { PanelDef, StageProps } from "../shell/types";
 import { AREAS, ENGINE, SENSE, STATUS, VERDICT, areaWord, arrange, benchCommand, dollars, jobWord, passTone, tally } from "./choreWords";
 import { stamp, useRead } from "./load";
-import { Fit, Go } from "./parts";
+import { ClampLine, Fit, Go } from "./parts";
 import { RoutineRow, useNow } from "./project/Routines";
 
 export function ChoresPlace({ step }: StageProps) {
@@ -141,7 +141,7 @@ export function ChoresPlace({ step }: StageProps) {
         <div className="lm-pl-actions">
           <Go to={{ view: "buildup", id: null }} label={t("places.start")} primary />
         </div>
-        <p className="lm-pl-line lm-pl-clamp">{t("places.chores.yours.line")}</p>
+        <ClampLine text={t("places.chores.yours.line")} />
       </div>
     ),
   };

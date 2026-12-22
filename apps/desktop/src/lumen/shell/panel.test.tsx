@@ -37,3 +37,44 @@ describe("a panel's body across its states", () => {
     }
   });
 });
+
+describe("a panel's name", () => {
+  /** Widths as a narrow panel lays them out: the name's box `box` px wide, its words `words` px. */
+  function widths(words: number, box: number) {
+    const was = {
+      scroll: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollWidth"),
+      client: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth"),
+    };
+    const of = (n: number) =>
+      function (this: HTMLElement) {
+        return this.classList.contains("lm-pt") ? n : 0;
+      };
+    Object.defineProperty(HTMLElement.prototype, "scrollWidth", { configurable: true, get: of(words) });
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: of(box) });
+    return () => {
+      if (was.scroll) Object.defineProperty(HTMLElement.prototype, "scrollWidth", was.scroll);
+      if (was.client) Object.defineProperty(HTMLElement.prototype, "clientWidth", was.client);
+    };
+  }
+  const named = (title: string): PanelDef => ({ ...def("ready"), title });
+
+  it("cut short by a narrow panel, keeps its whole as the tooltip (a project's memory page at 1280 x 720)", () => {
+    const restore = widths(300, 120);
+    try {
+      render(<Panel def={named("Core's facts reach this project")} />);
+      expect(document.querySelector(".lm-pt")?.getAttribute("title")).toBe("Core's facts reach this project");
+    } finally {
+      restore();
+    }
+  });
+
+  it("read whole, has no tooltip of its own", () => {
+    const restore = widths(80, 120);
+    try {
+      render(<Panel def={named("Apps")} />);
+      expect(document.querySelector(".lm-pt")?.hasAttribute("title")).toBe(false);
+    } finally {
+      restore();
+    }
+  });
+});

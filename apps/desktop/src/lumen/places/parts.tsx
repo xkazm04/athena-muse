@@ -6,7 +6,7 @@ import type { SpaceSummary } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import type { Route } from "../../main/route";
 import { t, type MessageKey } from "../locale/t";
-import { HoldButton } from "../shell/parts";
+import { HoldButton, useCutTip } from "../shell/parts";
 import { defaultPhase } from "../shell/Head";
 
 /** A project's colour as a dot, as the bar's pills draw it. */
@@ -33,6 +33,17 @@ export function openProject(project: SpaceSummary): void {
 }
 
 /** A button that goes to another place. */
+/** A line that gives way after two (.lm-pl-clamp); cut, its whole is the tooltip. */
+export function ClampLine({ text }: { text: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useCutTip(ref, text);
+  return (
+    <p ref={ref} className="lm-pl-line lm-pl-clamp">
+      {text}
+    </p>
+  );
+}
+
 export function Go({ to, label, primary = false }: { to: Route; label: string; primary?: boolean }) {
   return (
     <button type="button" className="lm-btn" data-primary={primary ? "" : undefined} onClick={() => useMain.getState().navigate(to)}>
