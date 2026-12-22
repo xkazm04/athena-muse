@@ -1,0 +1,108 @@
+# Needs - answered first, forgotten unless kept
+
+Built 2026-12-22. Design: [LIFECYCLE.md](../concepts/next-gen-ui/LIFECYCLE.md), sections 1 to 4 and 9.
+This is the first of the three lives a need can have; a kept need is a project.
+
+## What it does
+
+What the person types on home is a need. Athena answers it on its own page, with nothing asked first and
+nothing signed. The depth follows the question: a definition gets words; a decision with figures gets the
+parts of a report. Beside the answer stand at most three asks that would change it, and at most one offer
+to keep it.
+
+| Route | Does |
+|---|---|
+| `POST /needs` `{text}` | a need from the person's first words; nothing is answered yet |
+| `GET /needs` | the needs not kept yet, the one last talked to first, each with when it goes |
+| `DELETE /needs/{id}` | forgets it now |
+| `POST /needs/{id}/keep` `{life, name?}` | makes it a project, `static` or `open` |
+| `POST /run` `{text, space_id, answers?}` | a turn in it; `answers` are the asks the person picked (ask id to option id). The stream carries `shape` and `offer` before `done` |
+
+## A need is a space that is not yet a project
+
+It is a row in `spaces` with `life = once` and `expires`, so parts, records, files and cards work in it as
+they do in a project. It is left out of `GET /spaces` and the cap on projects, has nothing under "waiting
+on you" of its own, runs no routine, cannot be shared, and writes nothing to memory: no exchange and no
+fact (memory refuses a write to a need).
+
+Its turn is offered: looking memory up, her browser and apps, `record_list`, `record_put`, report parts,
+and `shape_need`. It is not offered `remember`, `forget` or `propose_brief`.
+
+**Figures are computed from records.** In a need `record_put` is kept at once whatever its kind, since
+nothing leaves the computer and the need is thrown away. Each record says where it came from, and the
+daemon decides that, not the model:
+
+| `source` the model names | The record is kept as | When |
+|---|---|---|
+| `you` | from the person | every figure in it is in what the person typed or picked in this need; with no figure, every claim in it is |
+| `read` | from that page or app | the same, against what the turn read |
+| anything else | assumed | the check failed or no source was named |
+
+A part that draws from an assumed record says **Assumed** (`BlockValue.assumed`), on the need's page and
+after it is kept, and the record's own page says "assumed by Athena".
+
+**The offer.** `shape_need` also says how often the need comes back and how long it lasts. The model may
+offer or decline itself; otherwise the daemon reads those two: a one-off of hours, no offer; ongoing and
+months, an open-ended project; anything else, a static one. Not said, no offer. The person can keep any
+need from the quiet list, offer or none.
+
+**Filling a gap.** The page takes a text file (read in the window) or pasted words and sends them as the
+person's own message, so what she draws from them is theirs. Other file types cannot be read yet.
+
+**Keeping** makes the space a project and keeps the page as it stands: the parts she last drew become its
+report, pinned, and the answer it was kept with stays beside them. Nothing was signed to run, so no
+default routine starts in it. Kept as open-ended, it still shows that page, not the roadmap of
+[open-work.md](open-work.md): it has no folder for runs to work in.
+
+**Forgetting.** A turn pushes the expiry out again by `need_keep_days` (7 by default, 1 to 90, changeable
+in chat like any setting; a change reaches the needs already there). A sweep at start and every hour
+erases what is past it, as does reading the list. Erasing takes the conversation, records, files and
+cards; what a paid key cost stays on the ledger. "Forget now" is the same, at once.
+
+## In the window
+
+Home's question box starts a need and opens it. The quiet list on home shows each with when it goes, to
+open, keep or forget. A need's page is `#p/<id>`: her answer, the parts, "Shape it", "Keep this?", and
+"Add what you have"; the head keeps it or forgets it on a hold. It has no phases, and is not in the bar's
+projects. Her reply is already in the page, so a floating reply rests in the corner there. Forgetting a
+need takes its words off the screen too.
+
+## Simulated
+
+The scripted engine answers the 29 golden paths the owner kept with a first pass from `golden.json`: up to
+three assumed notes, the page's part, the path's own choices as asks, and its recurrence and horizon, so
+the daemon's rule makes the offer. Six plain asks get words alone. Everything it says starts with
+"(Simulated)" and the window says Simulated. The offer expected for each path is a table in
+`tests/test_needs_offers.py`: none for `survey-themes` (a one-off of hours), open for `literature-review`
+and `learn-spanish`, static for the other 26, none for the plain asks.
+
+## How it was verified
+
+`tests/test_needs.py` and `tests/test_needs_offers.py` over the daemon and the scripted engine: parts with
+no project, nothing in memory, gone after its days, kept with its page, the exclusions, the marking of
+records. `apps/desktop/src/lumen/needs/needs.test.tsx` for the window. Screens walked in a browser at
+1366×768 and 1920×1080, in English and Arabic, on the scripted engine: no page scroll, no text under
+12 px, no panels overlapping. No real model has answered a need yet.
+
+## Decisions
+
+- **ADR NEXT-b: a need keeps records without a signature, and the daemon marks them** (22 December 2026).
+  Records are otherwise kept behind a card when they are not a routine's own reading. A need is thrown
+  away and nothing from it leaves the computer, and a card for each figure would make "answer first"
+  false. The price is that a model's figure looks like a figure, so the mark is computed, never taken
+  from the model: a figure that is not in the words it is said to come from is assumed. The check reads
+  numbers, not their meaning, so a number the person typed about something else would pass.
+- **ADR NEXT-c: a need is a space** (22 December 2026). One table and one set of doors, filtered where a
+  project differs (the list, the cap, memory, routines, sharing, the report's own recompose), rather than
+  a second store that every record, part and file would need a twin of.
+- **A one-off that lasts weeks or months is offered as static.** The design says "a one-off of hours,
+  none"; a flat sale or a claim will be come back to.
+
+## Open
+
+- Only text can fill a gap: there is no upload of a PDF or a photo.
+- A card a need files (an app to add, a page step) stands among the waiting cards like any other.
+- A project kept from a need gets no default routines; its person adds what should run.
+- A need kept as open-ended has no way to its roadmap yet.
+- The golden paths' own words (tile names, choices) are in English only, so an Arabic window shows them in
+  English inside the Arabic page.

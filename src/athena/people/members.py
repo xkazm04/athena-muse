@@ -24,7 +24,7 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from athena import clock
-from athena.codes import closed
+from athena.codes import closed, said
 from athena.contracts import NAME_MAX
 from athena.errors import ApiError
 from athena.gate import SetAside
@@ -134,6 +134,8 @@ def share(store: Store, keys: Keys, space_id: str, my_name: str, reach: str | No
     if not space_id:
         raise ApiError("bad_request", "Core is yours alone; share a project instead.")
     _ensure_open(store, space_id, "it cannot be shared")
+    if store.query("SELECT 1 FROM spaces WHERE id = ? AND life = 'once'", (space_id,)):
+        raise ApiError("bad_request", said("needs.not_shared"))
     with store.tx() as db:
         held = roster.project_of_space(store, space_id)
         if held is not None:

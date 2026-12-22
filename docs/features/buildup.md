@@ -27,7 +27,8 @@ one read-only signature.
 
 1. **Reading.** The engine writes the plan under a strict schema (`buildup/reading.py`), with one repair
    round. The door (`buildup/plan.py`) checks it and applies the framework's rules: the budget by formula
-   (2 to 9), the intake and archetype the evidence admits, the develop path by recurrence, the §8 locks
+   (2 to 9), the intake and archetype the evidence admits, the develop path by recurrence (the person's
+   answer about afterwards replaces it, Decisions below), the §8 locks
    and the gates, a question that changes nothing dropped, the budget as a ceiling (Athena answers the
    rest herself and says so), and what a connected account reads made required: read, not asked. The
    questions stand in module order, and the intake's own questions lead (Decisions below).
@@ -153,6 +154,14 @@ the first overview, signatures declined) wait for real use.
   that would follow it keeps its place, so every `when` still names an earlier question. The budget's
   ceiling is applied after, so the intake's questions are the last Athena decides herself. An intake
   that is not a kind of question (interview, converse, import) changes nothing.
+
+- **ADR NEXT-a: the answer about afterwards decides the develop path** (22 December 2026). The path the
+  Develop stage suggests was always the profile's reading by recurrence: what the person answered to the
+  question about afterwards changed the blueprint and nothing else. Now that answer decides it, over the
+  profile, which stays the default. The option's value says which path it means (`close` or `once`:
+  close; `reuse`, `keep` or `weekly`: reuse; `grow`: grow, `rules.AFTER_PATHS`), the plan's reading asks
+  for those values, and an option that says none of them leaves the plan's path. A workspace signed
+  before this keeps the path it was signed with.
 
 ## Open
 

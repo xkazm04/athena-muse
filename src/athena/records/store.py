@@ -476,6 +476,15 @@ class Records:
         )
         return int(rows[0]["n"])
 
+    def has_origin(self, space_id: str, origin: RecordOrigin) -> bool:
+        """Whether any revision in the project came from that source."""
+        return bool(
+            self._store.query(
+                "SELECT 1 FROM records WHERE space_id = ? AND origin_kind = ? AND origin_ref = ? LIMIT 1",
+                (space_id, origin["kind"], origin["ref"]),
+            )
+        )
+
     def has_file(self, space_id: str, file_id: str) -> bool:
         return self._file_row(space_id, file_id)
 

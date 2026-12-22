@@ -1,0 +1,146 @@
+/* A need's page, the answer it was kept with, and the quiet list on home (docs/features/needs.md). Lumen
+   tokens only, logical properties, nothing under 12 px. */
+
+[data-lumen] .lm-on-words {
+  margin: 0;
+  max-inline-size: 70ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--lm-fs-read);
+  line-height: 1.6;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-on-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-block-start: 14px;
+}
+
+[data-lumen] .lm-on-quiet {
+  margin: 0;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-on-warn {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-warn);
+}
+
+[data-lumen] .lm-on-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-lumen] .lm-on-ask {
+  min-inline-size: 0;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+
+[data-lumen] .lm-on-ask legend {
+  margin-block-end: 4px;
+  padding: 0;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-on-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+[data-lumen] .lm-on-why {
+  margin: 0 0 10px;
+  font-size: var(--lm-fs-ui);
+  line-height: 1.5;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-on-add {
+  display: grid;
+  gap: 14px;
+  max-inline-size: 640px;
+}
+
+[data-lumen] .lm-on-field {
+  display: grid;
+  gap: 6px;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-on-field small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-on-field textarea {
+  inline-size: 100%;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid var(--lm-line);
+  border-radius: var(--lm-r-sm);
+  background: transparent;
+  font: inherit;
+  color: var(--lm-ink);
+}
+
+/* The quiet list on home: each need with when it goes, and what can be done with it. */
+[data-lumen] .lm-on-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-on-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--lm-line);
+  border-radius: var(--lm-r-sm);
+}
+
+[data-lumen] .lm-on-item > button:first-child {
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  color: var(--lm-ink);
+  cursor: pointer;
+}
+
+[data-lumen] .lm-on-item b {
+  display: block;
+  overflow: hidden;
+  font-weight: 500;
+  font-size: var(--lm-fs-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-on-item small {
+  display: block;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] :is(.lm-on-acts, .lm-on-item) * {
+    transition: none;
+  }
+}

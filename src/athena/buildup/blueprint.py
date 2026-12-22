@@ -39,6 +39,7 @@ from athena.contracts import (
     BuildUpPlan,
     CarryLine,
     Condition,
+    DevelopDefault,
     PartChange,
     PartState,
     Picture,
@@ -78,6 +79,23 @@ def applies(question: Question, given: Given) -> bool:
 
 def applicable(plan: BuildUpPlan, given: Given) -> list[Question]:
     return [q for q in plan["questions"] if applies(q, given)]
+
+
+def develop_of(plan: BuildUpPlan, answers: Iterable[Answer]) -> DevelopDefault:
+    """How the project lives on: what the person answered about afterwards decides it, over the plan's
+    own reading of the profile."""
+    given = given_of(answers)
+    for question in applicable(plan, given):
+        if question["module"] != "after":
+            continue
+        for value in given.get(question["id"], []):
+            path = rules.AFTER_PATHS.get(value)
+            if path is None or path == plan["develop"]["path"]:
+                continue
+            chosen = option(question, value)
+            label = chosen["label"] if chosen else value
+            return {"path": path, "why": f"Your answer about afterwards: {label}."}
+    return plan["develop"].copy()
 
 
 def option(question: Question, value: str) -> QuestionOption | None:

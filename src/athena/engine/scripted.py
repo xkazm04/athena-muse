@@ -10,6 +10,7 @@ from typing import Any
 from athena import language, spoken
 from athena.contracts import LABEL_MAX, EngineId, Probe, TalkDetail
 from athena.engine import TextDelta, ToolCall, Usage, showcase
+from athena.needs import scripted as need_scripted
 
 URL = re.compile(r"https?://[^\s,;)\"']+", re.IGNORECASE)
 
@@ -576,9 +577,15 @@ class ScriptedEngine:
             yield Usage(input_tokens=prompt, output_tokens=_words(answer))
             return
         call: ToolCall | None = None
-        said = SAID_AR if language.asks_arabic(system) else SAID  # ADR 0089: the language her frame asks for
+        arabic = language.asks_arabic(system)  # ADR 0089: the language her frame asks for
+        said = SAID_AR if arabic else SAID
+        # a need's turn (LIFECYCLE.md §9): a kept golden path or a plain ask
+        need = need_scripted.turn(messages, arabic=arabic) if "shape_need" in offered else None
         played = showcase.turn(system, person, offered) if last.get("role") != "tool" else None
-        if last.get("role") == "tool":
+        more: list[ToolCall] = []
+        if need is not None:
+            reply, more = need
+        elif last.get("role") == "tool":
             body = str(last.get("content") or "").strip().splitlines()
             first = body[0][:120] if body else "done"
             reply = showcase.after(system, person, messages) or said["done"].format(first=first)
@@ -586,15 +593,17 @@ class ScriptedEngine:
             reply, call = played[0], ToolCall(showcase.CALL_ID, "show_blocks", played[1])
         else:
             reply, call = self._reply(person, offered, said)
-        if (detail := spoken.asked(system)) is not None:  # voicelines: her spoken line, labelled too
+        detail = spoken.asked(system) if reply else None
+        if detail is not None:  # voicelines: her spoken line, labelled too
             # after a call, the line says the whole reply, the words before the call included (the last wins)
             before = _before(messages) if last.get("role") == "tool" else ""
             aloud = _aloud(f"{before} {reply}", detail, said["aloud"])
             reply += f"\n\n{spoken.OPEN}{aloud}{spoken.CLOSE}"
-        for chunk in _chunks(reply):
+        for chunk in _chunks(reply) if reply else ():
             yield TextDelta(chunk)
         if call is not None:
             yield call
+        yield from more
         yield Usage(input_tokens=prompt, output_tokens=_words(reply))
 
     @staticmethod

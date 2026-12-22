@@ -329,10 +329,13 @@ class Routines:
         stats: stat; outreach: agreement+thread) and one `twin:<id>` routine per live twin; idempotent."""
         from athena.routines.kinds import CADENCE_S
 
-        rows = self._store.query("SELECT kinds FROM spaces WHERE id = ?", (space_id,))
+        rows = self._store.query("SELECT kinds, life, kept_turn FROM spaces WHERE id = ?", (space_id,))
         if not rows or space_id == "":
             raise ApiError("unknown_ref", "no such project")
-        kept = set(json.loads(rows[0]["kinds"] or "[]"))
+        if rows[0]["life"] == "once":  # LIFECYCLE.md §1: nothing runs in a need between visits
+            return []
+        # A project kept from a need was never signed to run anything, so its kinds bring no routine.
+        kept = set() if rows[0]["kept_turn"] is not None else set(json.loads(rows[0]["kinds"] or "[]"))
         have = {
             r["kind"]: r for r in self._store.query("SELECT * FROM routines WHERE space_id = ?", (space_id,))
         }
@@ -371,7 +374,8 @@ class Routines:
     def spaces_with_work(self) -> list[str]:
         """Every project that keeps a kind, has a twin, or already has routines: what a tick ensures."""
         rows = self._store.query(
-            "SELECT id FROM spaces WHERE id != '' AND ((kinds IS NOT NULL AND kinds != '[]') "
+            "SELECT id FROM spaces WHERE id != '' AND COALESCE(life, '') != 'once' AND "
+            "((kinds IS NOT NULL AND kinds != '[]') "
             "OR id IN (SELECT space_id FROM twins) OR id IN (SELECT space_id FROM routines)) "
             "ORDER BY created, rowid"
         )

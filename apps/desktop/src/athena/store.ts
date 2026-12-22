@@ -72,6 +72,9 @@ export function addPart(parts: LivePart[], p: TurnPart): LivePart[] {
       return [...parts, { kind: "blocks", shown: p.shown, ...moment(p.at_ms) }];
     case "recalled":
       return parts; // what her instructions recalled (ADR 0048): kept by the daemon, not drawn yet
+    case "shape":
+    case "offer":
+      return parts; // a need's asks and offer: its own page draws them (lumen/needs)
     default:
       // A part from a newer daemon: a visible row, never nothing (version skew must not edit the record).
       return [...parts, { kind: "unknown", what: String((p as { kind?: unknown }).kind ?? "") }];

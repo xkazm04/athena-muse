@@ -264,6 +264,8 @@ def counts(items: list[PendingItem]) -> PendingCounts:
 
 
 def view(daemon: Daemon, space_id: str, now: datetime) -> PendingView:
+    if daemon.spaces.is_need(space_id):  # LIFECYCLE.md §1: a need is no project and nothing waits in it
+        return build(Inputs(space_id), now)
     return build(gather(daemon, space_id, now), now)
 
 

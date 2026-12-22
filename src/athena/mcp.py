@@ -244,6 +244,10 @@ def chat_tools(daemon: Daemon, space_id: str, *, hers: bool = False) -> list[dic
     from athena.turn import TOOLS
     from athena.usage import tools as usage_tools
 
+    if daemon.spaces.is_need(space_id):  # a need keeps nothing in memory and has no project to change
+        from athena.needs import turn as need_turn
+
+        return need_turn.tools(daemon, space_id, hers=hers)
     names = ["recall", "remember", "forget"]
     if space_id != "":
         names += ["propose_brief", "add_app"]

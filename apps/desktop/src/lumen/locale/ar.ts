@@ -4,6 +4,7 @@
 // `node apps/desktop/scripts/locale-missing.mjs` lists the keys Arabic does not have yet.
 
 import { codes } from "./ar.codes";
+import { once } from "./ar.once";
 import { develop } from "./ar.develop";
 import { figures } from "./ar.figures";
 import { golden } from "./ar.golden";
@@ -24,7 +25,7 @@ import type { MessageKey } from "./en";
 import type { ArEntry } from "./entry";
 
 /** Each Arabic file, by the English file it mirrors (the catalog test and the missing-key list read it). */
-export const AR_FILES = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, runs, openwork, codes } as const;
+export const AR_FILES = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, once, runs, openwork, codes } as const;
 
 export const ar: Partial<Record<MessageKey, ArEntry>> = {
   ...shell,
@@ -41,6 +42,7 @@ export const ar: Partial<Record<MessageKey, ArEntry>> = {
   ...golden,
   ...locale,
   ...figures,
+  ...once,
   ...openwork,
   ...runs,
   ...codes,

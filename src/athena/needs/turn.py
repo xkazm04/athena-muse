@@ -1,0 +1,203 @@
+"""A turn in a need (LIFECYCLE.md §2, §3): the tools it is offered, what she is told, and what she sets
+beside her answer.
+
+The asks and the offer are held for the turn while it runs, from her own rounds and from her MCP lease
+alike, and sent once, as `shape` and `offer`, before `done`. What the turn read from outside is held with
+them, so a record that says it was read can be checked against it."""
+
+from __future__ import annotations
+
+import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
+from typing import TYPE_CHECKING, Any
+
+from athena.browser.actions import Dispatched
+from athena.contracts import ASK_TEXT_MAX, OfferPart, ShapeAsk
+from athena.needs import offer as offers
+from athena.needs import records as need_records
+
+if TYPE_CHECKING:
+    from athena.app import Daemon
+    from athena.memory import Source
+
+NAMES: frozenset[str] = frozenset({"shape_need"})
+
+SHAPE_NEED: dict[str, Any] = {
+    "type": "function",
+    "function": {
+        "name": "shape_need",
+        "description": "Set beside your answer what would shape it, and say how long this need matters. "
+        "Call it once, after your answer. Asking is never a condition of answering.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "asks": {
+                    "type": "array",
+                    "maxItems": offers.ASKS_MAX,
+                    "description": "Only what would change the answer; none for a plain question.",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "id": {"type": "string"},
+                            "ask": {"type": "string", "description": f"At most {ASK_TEXT_MAX} characters"},
+                            "why": {"type": "string", "description": "What the reply would change"},
+                            "options": {
+                                "type": "array",
+                                "minItems": offers.OPTIONS_MIN,
+                                "maxItems": offers.OPTIONS_MAX,
+                                "items": {
+                                    "type": "object",
+                                    "properties": {"id": {"type": "string"}, "label": {"type": "string"}},
+                                    "required": ["id", "label"],
+                                },
+                            },
+                        },
+                        "required": ["id", "ask", "options"],
+                    },
+                },
+                "recurrence": {"type": "string", "enum": list(offers.RECURRENCE)},
+                "horizon": {"type": "string", "enum": list(offers.HORIZON)},
+                "offer": {
+                    "type": "object",
+                    "description": "Only when your judgement differs from the usual: nothing for a one-off "
+                    "of hours, open for an ongoing need of months, static for anything else.",
+                    "properties": {
+                        "life": {"type": "string", "enum": ["static", "open", "none"]},
+                        "why": {"type": "string", "description": "One sentence the person reads"},
+                    },
+                    "required": ["life"],
+                },
+            },
+            "required": ["recurrence", "horizon"],
+        },
+    },
+}
+
+FRAME = (
+    "## This is a need, not a project\n"
+    "The person asked this from Athena's home. Answer it now, on this page. Never hold the answer back to "
+    "ask something first, and never ask for a signature to answer. Let the depth follow the question: a "
+    "short one gets a short answer in words, and words alone is a fine answer. Only when figures or a "
+    "comparison would help, keep them with record_put (kept at once, no signature) and show them with "
+    "show_blocks. A figure you did not take from the person or from something you read is assumed, and "
+    "the page says so. Name record_put's `source` only when the figures are there.\n"
+    "After your answer, call shape_need once: at most three things that would change the answer (none for "
+    "a plain question), and how often and how long this need matters.\n"
+    "Nothing from this need is remembered. Asked to remember something, say it stays with this need, and "
+    "that keeping the need makes it a project."
+)
+
+
+class Drawn:
+    """What one turn sets beside its answer, and what it read from outside."""
+
+    def __init__(self) -> None:
+        self.asks: list[ShapeAsk] = []
+        self.offer: OfferPart | None = None
+        self.read: list[tuple[str, str]] = []
+        self._serves: list[str] = []
+
+    def serves(self, turn_id: str) -> None:
+        with _LOCK:
+            _LIVE[turn_id] = self
+        self._serves.append(turn_id)
+
+    def events(self) -> list[dict[str, Any]]:
+        """The turn's `shape` and `offer` events, when there is something in them."""
+        out: list[dict[str, Any]] = []
+        if self.asks:
+            out.append({"type": "shape", "asks": self.asks})
+        if self.offer is not None:
+            out.append({**self.offer, "type": "offer"})
+        for event in out:
+            event.pop("kind", None)
+        return out
+
+
+_LOCK = threading.Lock()
+_LIVE: dict[str, Drawn] = {}
+
+
+@contextmanager
+def drawing() -> Iterator[Drawn]:
+    """One turn's, live until the turn ends (or its stream is closed early)."""
+    held = Drawn()
+    try:
+        yield held
+    finally:
+        with _LOCK:
+            for turn_id in held._serves:
+                if _LIVE.get(turn_id) is held:
+                    del _LIVE[turn_id]
+
+
+def _serving(turn_id: str | None) -> Drawn | None:
+    with _LOCK:
+        return _LIVE.get(turn_id or "")
+
+
+def saw(turn_id: str | None, where: str, text: str) -> None:
+    """A need's turn read `text` from `where`; nothing for any other turn."""
+    if held := _serving(turn_id):
+        held.read.append((where, text))
+
+
+def act(daemon: Daemon, space_id: str, args: dict[str, Any], source: Source) -> Dispatched:
+    """One `shape_need` call: kept for the turn that asked; the last call of a turn stands."""
+    held = _serving(source.turn_id)
+    if held is None or not daemon.spaces.is_need(space_id):
+        return Dispatched("That is only for a need, while you answer it.", refused=True)
+    held.asks = offers.asks(args.get("asks"))
+    held.offer = offers.offer(args)
+    return Dispatched("Set beside your answer.")
+
+
+def put_record(daemon: Daemon, space_id: str, args: dict[str, Any], source: Source) -> Dispatched:
+    """`record_put` in a need: kept at once and marked by where its figures stand."""
+    held = _serving(source.turn_id)
+    return need_records.put(daemon, space_id, args, held.read if held else [])
+
+
+def tools(daemon: Daemon, space_id: str, *, hers: bool = True) -> list[dict[str, Any]]:
+    """What a need's turn is offered: looking memory up (never writing it), her browser and the need's
+    apps, records of every kind kept at once, report parts, and `shape_need`. `hers`: a turn of the
+    person's own, which also has their plans and budgets."""
+    from athena.apps import tools as apps_tools
+    from athena.browser import actions as browser
+    from athena.records import actions as records
+    from athena.report import chat as report_parts
+    from athena.turn import TOOLS
+    from athena.usage import tools as usage_tools
+
+    out = [TOOLS["recall"], TOOLS["add_app"]]
+    out += browser.offered(daemon, space_id)
+    out += [records.TOOLS["record_list"], need_records.tool()]
+    if hers:
+        out += usage_tools.offered()
+    out += report_parts.offered(daemon, space_id) + apps_tools.offered(daemon, space_id)
+    return [*out, SHAPE_NEED]
+
+
+def answered(daemon: Daemon, space_id: str, answers: dict[str, str]) -> list[str]:
+    """The person's picks in words, read from the asks on the page: each `ask → option`. A pick of an ask
+    that is no longer there says nothing; their own words are in the turn's text."""
+    for turn in reversed(daemon.conversation.list(space_id)):
+        for part in turn.get("parts") or []:
+            if part["kind"] == "shape":
+                return [
+                    f"- {ask['ask']} → {option['label']}"
+                    for ask in part["asks"]
+                    for option in ask["options"]
+                    if answers.get(ask["id"]) == option["id"]
+                ]
+    return []
+
+
+def frame(daemon: Daemon, space_id: str, answers: dict[str, str]) -> str:
+    """What she is told in a need's turn, with what the person just picked."""
+    lines = answered(daemon, space_id, answers) if answers else []
+    if not lines:
+        return FRAME
+    picked = "\n".join(lines)
+    return f"{FRAME}\n\n## They answered what you asked\n{picked}\nRedraw the page with these."

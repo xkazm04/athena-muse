@@ -8,6 +8,7 @@ import { CORE, type SpaceSummary } from "../../lib/contract";
 import { isTwinRoute, lumenRoute, type Route } from "../../main/route";
 import { useMain } from "../../main/store";
 import { applyLocale, setLocale, t, useLocale } from "../locale/t";
+import { loadNeeds, useNeeds } from "../needs/store";
 import { persistToSettings, resolvePrefs, setPrefsPersist, useLocalPrefs } from "../prefs";
 import "../stages";
 import { DEFAULT_PALETTE } from "../theme/palette";
@@ -125,9 +126,17 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   const twins = isTwinRoute(route);
   const place = placeOf(route);
   const id = route.view === "lumen" ? route.id : isPlaceRoute(route) ? placeProject(route) : null;
-  const project: SpaceSummary | null = id ? (spaces.find((s) => s.id === id) ?? null) : null;
+  // A need not kept yet stands on the Use stage like a project, but is in none of the projects' lists.
+  const needs = useNeeds((s) => s.needs);
+  const needsLoad = useNeeds((s) => s.load);
+  const project: SpaceSummary | null = id ? (spaces.find((s) => s.id === id) ?? needs.find((s) => s.id === id) ?? null) : null;
+  const once = project?.life === "once";
+  const unknown = !!id && spacesLoad === "ready" && !project;
+  useEffect(() => {
+    if (unknown && useNeeds.getState().load === "idle") void loadNeeds();
+  }, [unknown]);
   const phase: Phase | null =
-    setup || inSettings || twins || place ? null : building ? "build" : route.view === "lumen" && route.phase ? route.phase : project ? defaultPhase(project) : null;
+    setup || inSettings || twins || place ? null : building ? "build" : once ? "use" : route.view === "lumen" && route.phase ? route.phase : project ? defaultPhase(project) : null;
   const stage: StageKey = place ?? (setup ? "setup" : inSettings ? "settings" : twins ? "twins" : (phase ?? "use"));
   const owner = useStageOwner(stage);
   const step = route.view === "setup" ? (route.step ?? SETUP_FIRST) : route.view === "settings" ? route.item : isPlaceRoute(route) ? placeStep(route) : null;
@@ -181,19 +190,21 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   const askRef = useRef<AskHandle>(null);
   const keyOwner: KeyboardOwner = useMemo(
     () => ({
-      onPhase: setup || inSettings || twins || !project ? null : (p: Phase) => navigate(lumenRoute(project.id, p)),
+      onPhase: setup || inSettings || twins || !project || once ? null : (p: Phase) => navigate(lumenRoute(project.id, p)),
       focusAsk: () => askRef.current?.focus(),
     }),
-    [setup, inSettings, twins, project, navigate],
+    [setup, inSettings, twins, project, once, navigate],
   );
   useKeyboardOwner(keyOwner);
   // Her voice (ADR 0096): the voice is read once, and her replies are read out while speaking is on.
   useVoiceFront();
 
   const palette = owner?.palette ? prefs.palette : DEFAULT_PALETTE;
+  // A need's page holds her reply in its own panel, so a floating one rests in the corner there.
+  const reply = once && prefs.reply === "float" ? "corner" : prefs.reply;
   const frame: LumenFrame = useMemo(
-    () => ({ project, phase, stage, step, palette, chosenPalette: prefs.palette, locale, reply: prefs.reply }),
-    [project, phase, stage, step, palette, prefs.palette, locale, prefs.reply],
+    () => ({ project, phase, stage, step, palette, chosenPalette: prefs.palette, locale, reply }),
+    [project, phase, stage, step, palette, prefs.palette, locale, reply],
   );
 
   const props: StageProps = { project, phase, step };
@@ -212,7 +223,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
       : null
     : building
       ? { steps: projectSteps(null), current: "build", label: t("stepper.label"), onStep: () => undefined }
-      : project
+      : project && !once
       ? {
           steps: projectSteps(project),
           current: phase,
@@ -244,7 +255,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
     askRef.current?.focus();
   };
 
-  const missing = route.view === "lumen" && !!route.id && spacesLoad === "ready" && !project;
+  const missing = route.view === "lumen" && !!route.id && unknown && (needsLoad === "ready" || needsLoad === "problem");
   const fallback = setup
     ? { kicker: [t("setup.kicker")], title: t("setup.title") }
     : inSettings
@@ -266,7 +277,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
         className="lm-frame"
         data-lumen=""
         data-palette={palette}
-        data-reply={prefs.reply}
+        data-reply={reply}
         data-stage={stage}
         // A project's own stages wear its tint, the accent from its hue (palettes.css), as the prototype
         // tints each project; the setup, Settings, the twins and the other places keep the palette's own.
@@ -288,7 +299,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
         {/* A part keyed on the locale reads its words again, memoized ones too, when the language changes. */}
         <Bar
           key={`bar:${locale}`}
-          project={project}
+          project={once ? null : project}
           stage={stage}
           reply={prefs.reply}
           palette={palette}
@@ -322,8 +333,8 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
           <i className="lm-lens__core" />
           <span ref={captionRef} className="lm-caption" />
         </div>
-        {prefs.reply === "float" ? <Bubble /> : null}
-        <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={prefs.reply} />
+        {reply === "float" ? <Bubble /> : null}
+        <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={reply} />
         <Sheet key={`sheet:${locale}`} project={project} />
         <div className="lm-grain" aria-hidden="true" />
       </div>

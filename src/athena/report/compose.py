@@ -549,8 +549,8 @@ def on_records_changed(
     try:
         if not ((before == 0 and after >= 1) or (before >= 1 and after == 0)):
             return False
-        if not daemon.records.kinds(space_id):
-            return False
+        if not daemon.records.kinds(space_id) or daemon.spaces.is_need(space_id):
+            return False  # a need is never composed on its own: that would spend a model call unasked
         stored = _stored(daemon, space_id)
         if stored is not None and _age_s(stored.at) < RECOMPOSE_MIN_S:
             return False

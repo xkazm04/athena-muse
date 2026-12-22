@@ -33,7 +33,7 @@ from __future__ import annotations
 import statistics
 from collections.abc import Mapping
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
 from athena import clock
 from athena.contracts import (
@@ -62,6 +62,7 @@ from athena.contracts import (
     MatrixValue,
     RangeValue,
     RecordItem,
+    RecordOrigin,
     SeriesPoint,
     SideCost,
     StageCount,
@@ -495,6 +496,34 @@ def gallery(
     return {"frames": shown, "other": other, "more": len(frames) - len(shown)}
 
 
+#: The origin of a record Athena assumed or estimated (a need's, LIFECYCLE.md §2); every part that draws
+#: from one says so.
+ASSUMED: RecordOrigin = {"kind": "model", "ref": "assumed"}
+
+
+def _draws_on(block: Block) -> list[Binding]:
+    """Every binding a part reads: its own, its stages', its sides', its rows' and its whole."""
+    config = block["config"]
+    found = [block.get("binding"), config.get("of")]
+    for key in ("stages", "sides", "rows"):
+        found.extend(part.get("binding") for part in config.get(key, []) if isinstance(part, dict))
+    return [cast(Binding, b) for b in found if isinstance(b, dict) and "kind" in b]
+
+
+def assumed_in(records: Records, space_id: str, block: Block, now: datetime) -> int:
+    """How many of the records a part draws from Athena assumed."""
+    if not records.has_origin(space_id, ASSUMED):  # most projects hold none: nothing to read twice
+        return 0
+    return len(
+        {
+            item["id"]
+            for binding in _draws_on(block)
+            for item in matching(records, space_id, binding, now)
+            if item.get("origin") == ASSUMED
+        }
+    )
+
+
 def value(
     records: Records,
     space_id: str,
@@ -582,4 +611,6 @@ def value(
                     out["value"] = sum(v for _, v, _ in figures)
                     if unit is not None:
                         out["unit"] = unit
+    if n := assumed_in(records, space_id, block, at):
+        out["assumed"] = n
     return out

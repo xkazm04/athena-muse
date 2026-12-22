@@ -371,6 +371,9 @@ _ADDED = (
     ("spaces", "life", "TEXT"),  # LIFECYCLE.md: once or open; NULL = static
     ("spaces", "engine", "TEXT"),  # ADR 0032 as amended: the project's own engine; empty follows Settings
     ("spaces", "model", "TEXT"),  # the model for that engine; empty is the engine's default
+    ("spaces", "life", "TEXT"),  # LIFECYCLE.md: once or open; NULL is static, the default
+    ("spaces", "expires", "TEXT"),  # a once-need only: when it is forgotten
+    ("spaces", "kept_turn", "TEXT"),  # kept from a need: the answer it was kept with; "" for none
     ("turns", "parts", "TEXT"),  # an Athena turn's parts in emitted order, JSON list (her window)
     ("turns", "duration_ms", "INTEGER"),  # ADR 0024: how long an Athena turn took, start to stored
     ("turns", "stopped", "TEXT"),  # ADR 0024: why the engine stopped the turn, in plain words
