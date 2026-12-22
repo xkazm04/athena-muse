@@ -301,7 +301,6 @@ export function waitingPanel(info: TileInfo, spec: WorkspaceSpec): PanelDef {
     id: info.part.id,
     title: info.part.label,
     sub: feeds.length ? t("golden.wait.feeds", { list: fewNames(feeds) }) : undefined,
-    tag: t("golden.wait.tag"),
     state: "ready",
     glyph: info.part.glyph ?? "question",
     body: <WaitingBody info={info} />,

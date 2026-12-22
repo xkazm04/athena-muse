@@ -40,7 +40,9 @@ Use is its signed blueprint, below. It needs an ADR number, which the Director a
     - "Will show …";
     - "Not read yet · from" its sources.
 
-    Nothing in it is a figure. In a wide band the words stand beside the drawing. A drawing of many
+    Nothing in it is a figure, and its dashed border says it waits, so it wears no tag. Its name, the
+    blueprint's, wraps to a second line whole rather than ending in an ellipsis. In a wide band the
+    words stand beside the drawing. A drawing of many
     like things (milestones, a grid, frames, rows) repeats across the room; one of lines stretches.
   - **L1.** The column says what the panel will show and what it reads and feeds, with each gate
     marked. It gives the answers that put the panel in the plan, read from the build-up, and when it

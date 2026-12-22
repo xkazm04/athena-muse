@@ -113,6 +113,22 @@
   opacity: 0.7;
 }
 
+/* a blueprint panel's name is the person's own word for it: it wraps to a second line, whole, rather
+   than ending in an ellipsis; its dashed border and its line say it waits, so it wears no tag */
+[data-lumen] .lm-panel[data-glyph]:not([data-focus]) > .lm-ph {
+  align-items: flex-start;
+}
+
+[data-lumen] .lm-panel[data-glyph]:not([data-focus]) > .lm-ph > .lm-pt {
+  flex: 0 1 auto;
+  max-inline-size: none;
+  min-inline-size: 0;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
 /* ---------- its column (L1) ---------- */
 
 [data-lumen] .lm-w-h {

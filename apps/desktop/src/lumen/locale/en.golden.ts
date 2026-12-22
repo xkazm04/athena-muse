@@ -12,7 +12,6 @@ export const golden = {
   "golden.wait.from": "Not read yet · from {list}",
   "golden.wait.none": "Not read yet · from what you tell Athena",
   "golden.wait.what": "Will show {what}",
-  "golden.wait.tag": "Waiting",
   "golden.wait.feeds": "Feeds {list}",
   // its column (L1)
   "golden.more.lead": "{label} will show {what} once Athena has read {list}. Nothing is read yet, so nothing is drawn: no figure here is guessed.",
