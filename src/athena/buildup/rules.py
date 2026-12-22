@@ -87,6 +87,18 @@ DEVELOP_WHY: dict[DevelopPath, str] = {
 }
 
 
+#: What an option of the question about afterwards (module `after`) means for how the project lives on.
+#: The golden paths' own values are read; an option that says none of them leaves the plan's path.
+AFTER_PATHS: dict[str, DevelopPath] = {
+    "close": "close",
+    "once": "close",
+    "reuse": "reuse",
+    "keep": "reuse",
+    "weekly": "reuse",
+    "grow": "grow",
+}
+
+
 def develop_path(profile: Profile) -> DevelopPath:
     """One-off closes, recurring is reused, ongoing grows (the golden engine's `developDefault`)."""
     return DEVELOP[profile["recurrence"]]

@@ -107,7 +107,8 @@ def view(kept: Kept) -> BuildUp:
         q = bp.question_of(plan, qid)
         if q is not None and how.get(qid) == "athena":
             picture["does"].append(f"{why}: {q.get('short') or q['ask']}")
-    out.update(plan=plan, blueprint=blue, picture=picture, carry=bp.carry(plan, answers))
+    shown = {**plan, "develop": bp.develop_of(plan, answers)}  # their answer about afterwards stands
+    out.update(plan=shown, blueprint=blue, picture=picture, carry=bp.carry(plan, answers))
     current = _current(plan, answers)
     if current is not None and not signed:
         out["current"] = current["id"]
@@ -558,7 +559,7 @@ def sign(daemon: Daemon, keys: KeyStore, buildup_id: str, rev: Any) -> BuildUpSi
             "grants": signed["signature"]["grants"],
             "gates": plan["gates"],
             "locks": plan["locks"],
-            "develop": plan["develop"],
+            "develop": signed["plan"]["develop"],
             "carry": signed["carry"],
             "done": plan["done"],
         }

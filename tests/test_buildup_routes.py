@@ -492,3 +492,40 @@ def test_a_simulated_signature_keeps_the_default_report(
     space_id = client.post(f"/buildups/{b['id']}/sign", json={"rev": b["rev"]}).json()["space"]["id"]
     assert spawned == []
     assert client.get(f"/spaces/{space_id}/report").json()["default"] is True
+
+
+def test_the_answer_about_afterwards_decides_how_the_project_lives_on(
+    client: TestClient, daemon: Daemon, written: Callable[[dict[str, Any]], None]
+) -> None:
+    after = {
+        "id": "after",
+        "module": "after",
+        "kind": "choice",
+        "ask": "Once it is done, what happens?",
+        "why": "It decides what I keep.",
+        "suggest": ["close"],
+        "because": "A deposit comes back once.",
+        "options": [
+            {"value": "close", "label": "Close it", "adds": ["form"]},
+            {"value": "grow", "label": "Keep watching the landlord", "adds": ["remind"]},
+        ],
+    }
+    plan = draft()
+    plan["questions"].append(after)
+    written(plan)
+    b = started(client)
+    assert b["plan"]["develop"]["path"] == "close"  # the profile's reading, until the person says
+    b = put(client, b, "after", "grow").json()
+    assert b["plan"]["develop"] == {
+        "path": "grow",
+        "why": "Your answer about afterwards: Keep watching the landlord.",
+    }
+    b = put(client, b, "after", "close").json()
+    assert b["plan"]["develop"]["why"] == "A deposit comes back once."
+    put(client, b, "after", "grow")
+    b = client.post(f"/buildups/{b['id']}/decide-rest").json()
+    signed = client.post(f"/buildups/{b['id']}/sign", json={"rev": b["rev"]}).json()
+    assert signed["workspace"]["develop"]["path"] == "grow"
+    space = signed["space"]["id"]
+    assert client.post(f"/spaces/{space}/phase", json={"phase": "delivered"}).status_code == 200
+    assert client.get(f"/spaces/{space}/develop").json()["suggest"] == "grow"

@@ -89,6 +89,8 @@ Rules:
   drop or change a part), or a later part or question depends on its answer. Colour is not a question.
 - Order the questions by module: {", ".join(rules.MODULES)}. A question may depend on an earlier answer
   (`when`).
+- A question of module `after` asks how the project lives on once it is delivered; its option values are
+  `close`, `reuse` or `grow`, and the person's pick decides that path.
 - A part without `when` that no option adds is there from the first sketch; a part an option adds
   appears when that option is chosen; options apply in question order.
 - Suggest one option per question (several for multi, each required one among them), with the reason.
