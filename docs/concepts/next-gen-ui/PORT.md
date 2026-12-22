@@ -46,23 +46,28 @@ page of the main window is Lumen, and the older frame's code is gone.
 Measured on c3078df's tree (the parity track's last commit has the same one): 3,200 Python tests and
 1,059 desktop tests pass, with every gate in [Gates for every track](#gates-for-every-track) green.
 
-**Decisions waiting for the owner**
+**The owner's answers (22 Dec 2026, second round)**, each built in its own track from b15baa0:
 
-1. A report part bound to a blueprint tile, and new kinds (graph, gauge with a target, evidence matrix,
-   map, gallery), so a built-up project's panels can show figures. A contract change.
-2. The daemon's own words under Arabic (Develop's outcome and paths, card titles and fields, refusal
-   reasons): codes the window words through the catalog, or Arabic tables in the daemon.
-3. A `target` for the distribution, to show a marker and the chance of meeting it.
-4. Whether the setup reads her lines aloud once speaking is on.
-5. The showcase: "(simulated)" on every person; a project being grown opening on its build-up; whether
-   it ever leaves dev mode.
-6. Her finished reply resting in the dock's first cell (the prototype folds it to one line over the
-   suggestions), and the header placement's open island covering the head at 1280 and 1366.
-7. The parity walk's differences: each project's own tint, an accented key word in the stage head, a
-   signed action's body as its fields rather than raw JSON, Develop's memory as her decisions with
-   switches, the setup's matrix and summary on a window 768 px tall, and the outcome asked before the
-   intake's own question ([lumen-parity](../../features/lumen-parity.md) has each with its
-   recommendation).
+1. **Figures in panels: approved.** A report part can fill a named blueprint tile, and the report gains
+   kinds for a graph, a gauge, an evidence matrix, a map and a gallery. A contract change (track
+   `figures`).
+2. **The daemon's own words: codes.** The daemon sends a code with its values, and the window words it
+   through the catalog, in English and Arabic alike. A contract change (track `codes`).
+3. **No target for the distribution for now.** Nothing is hard-coded; a reference line is drawn only
+   from the part's own data.
+4. **Her voice lines differ from her text.** What she says aloud is shorter and more direct than what
+   she writes, worded by the talking tone the setup keeps, as her text is by the writing tone. The setup
+   reads her voice lines once speaking is on (track `voicelines`).
+5. **The showcase stays in dev mode only.** The rest is undecided while the system of project design is
+   not final.
+6. **Reply placement: approved as built.** The finished reply rests in the dock's first cell; the header
+   island may cover the head while open.
+7. **The parity walk's differences: approved**, built as the prototype has them: each project's tint,
+   the stage head's accented key word, a structured body shown as its fields, the setup at 768 px tall,
+   Develop's lens at the headline's end, Develop's memory as her decisions with switches, and the
+   intake's own question first (track `differences`). The setup at 1920 keeps its type sizes.
+8. **The golden paths** are listed for the owner to shortlist a smaller sample and adjust the scenarios
+   before any more golden work.
 
 **ADRs to number when the port reaches `main`** (the 0080 to 0099 range is used up): Settings as a Lumen
 place, a try previewed first, no erase-everything, people limited until phase 2
