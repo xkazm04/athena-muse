@@ -1,7 +1,7 @@
 """The shapes of rules and attention are the same on both sides of the wire: the rules that hold in a
 project (`GET /spaces/{id}/rules`), with their sources and their route; what a turn recalled and the
 memories it may leave out (ADR 0048); the review of what a delivered project keeps; what a project
-keeps and what closing it stopped (ADR 0049)."""
+keeps and what closing it stopped (ADR 0049); the decisions a delivered project carries (projects.md)."""
 
 from __future__ import annotations
 
@@ -13,8 +13,9 @@ from test_contract_parity import TS, _py_keys, _ts_interface_keys, _ts_union
 
 SHAPES = ("SpaceRule", "SpaceRules", "RecalledItem", "RecalledPart", "RunBody")
 SHAPES += ("KeepItem", "KeepReview", "KeepBody", "KeepApplied", "RetentionLine", "Retention", "PhaseAnswer")
-ENUMS = ("RuleSource", "RecallHow")
-CAPS = ("RECALL_EXCLUDE_MAX", "REVIEW_FACTS_MAX", "REVIEW_EPISODES")
+SHAPES += ("KeepDecision",)
+ENUMS = ("RuleSource", "RecallHow", "DecisionSource")
+CAPS = ("RECALL_EXCLUDE_MAX", "REVIEW_FACTS_MAX", "REVIEW_EPISODES", "REVIEW_CARDS")
 ROUTES = {
     "space_rules": "/spaces/{id}/rules",
     "space_review": "/spaces/{id}/review",

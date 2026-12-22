@@ -98,6 +98,7 @@ EPISODE_DAYS_MAX = 3650  # the longest retention an exchange can be given, in da
 RECALL_EXCLUDE_MAX = 50  # memories one turn may leave out of her instructions (ADR 0048)
 REVIEW_FACTS_MAX = 200  # facts a delivery review lists, newest first (projects.md)
 REVIEW_EPISODES = 20  # the newest exchanges a delivery review lists
+REVIEW_CARDS = 20  # the newest signed or declined cards a delivery review lists as decisions
 EXPORT_SCHEMA = 1  # the shape of a bundle `GET /export` answers (export.md)
 LAYOUTS_SCHEMA = 1  # the shape of `GET /export/layouts`: layouts and preferences only (report.md)
 LEDGER_LIMIT_DEFAULT = 100
@@ -723,20 +724,50 @@ class KeepItem(TypedDict):
     rev: str  # ADR 0058: the revision of its words as listed (16 hex of their digest); a call names it
 
 
+#: Where a decision a delivered project remembers comes from: an answer of its signed build-up, a card the
+#: person signed or declined, or a rule its signed plan keeps (a gate or a lock).
+DecisionSource = Literal["answer", "card", "rule"]
+
+
+class KeepDecision(TypedDict):
+    """One decision a delivered project carries (What I'll remember): an answer of its signed build-up, a
+    card the person signed or declined (the newest REVIEW_CARDS), or a rule its plan keeps. Its words are
+    data, as the plan and the card hold them; the window words what kind of decision it is.
+
+    An answer is the person's to forget: forgotten, it no longer carries into the next build-up when the
+    project grows, nor into a playbook as a default. A card and a rule are `fixed`: a signature stays on
+    record and a rule is enforced, never only remembered. `forgotten` marks an answer switched off at an
+    earlier signature."""
+
+    id: str  # "answer:<question id>", "card:<card id>" or "rule:<n>"; a call names it in `drop`
+    source: DecisionSource
+    label: str  # an answer: its question's short name, else its ask; a card: its label; a rule: its words
+    values: NotRequired[list[str]]  # an answer: the labels of the options chosen, in the question's order
+    by: NotRequired[AnswerSource]  # an answer: who gave it
+    state: NotRequired[CardState]  # a card: approved or declined
+    at: NotRequired[str]  # an answer or a card: when it was decided
+    fixed: bool
+    forgotten: bool
+    rev: str  # ADR 0058's revision of what it says (16 hex of a digest); a call names it
+
+
 class KeepReview(TypedDict):
     """GET /spaces/{id}/review, once the project is delivered: its facts (newest first, at most
-    REVIEW_FACTS_MAX) then its newest exchanges (REVIEW_EPISODES), and how many it keeps of each."""
+    REVIEW_FACTS_MAX) then its newest exchanges (REVIEW_EPISODES), and how many it keeps of each; and the
+    decisions it carries (answers, cards, rules), each worded by the window as a decision."""
 
     space_id: str
     items: list[KeepItem]
     facts: int
     episodes: int
     episode_days: NotRequired[int]  # how long an exchange is kept; omitted while kept until deleted
+    decisions: list[KeepDecision]
 
 
 class KeepBody(TypedDict):
     """POST /spaces/{id}/review: the person's calls. `drop` goes to the trash (restorable for a day,
-    ADR 0039); `core` moves facts to core (ADR 0038: never an exchange); the rest is kept as it is."""
+    ADR 0039); `core` moves facts to core (ADR 0038: never an exchange); the rest is kept as it is.
+    `drop` names decisions too (KeepDecision.id, never a fixed one): a dropped answer is forgotten."""
 
     drop: NotRequired[list[str]]
     core: NotRequired[list[str]]
@@ -3116,6 +3147,9 @@ class ReportSpec(TypedDict):
     # ADR 0044: the one question the report answers, words only. A composition must name it; a spec
     # stored before questions were kept has none and reads as an untitled question.
     question: NotRequired[str]
+    # The question's key words, as they stand in it ("18 March"), for the stage's head to accent; omitted
+    # when the composition names none or its words are not in the question.
+    question_key: NotRequired[str]
 
 
 class SeriesPoint(TypedDict):
@@ -4055,6 +4089,9 @@ class BuildUpPlan(TypedDict):
     and what done means."""
 
     title: str  # at most BUILDUP_TITLE_MAX
+    # the title's key words, as they stand in it ("the target date"), for the stage's head to accent;
+    # omitted when the plan names none or its words are not in the title
+    title_key: NotRequired[str]
     request: str  # the sentence as Athena restates it
     domain: NotRequired[str]  # plain words ("Money & tax")
     profile: Profile
@@ -4243,6 +4280,8 @@ class WorkspaceSpec(TypedDict):
     buildup_id: str
     signed: str
     title: str
+    title_key: NotRequired[str]  # the plan's key words of the title, for the stage's head to accent
+    domain: NotRequired[str]  # the plan's domain in plain words, the head's line of facts names it
     intake: IntakeMode
     archetype: Archetype
     blueprint: Blueprint

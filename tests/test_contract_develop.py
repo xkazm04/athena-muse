@@ -15,7 +15,7 @@ from test_contract_parity import _py_keys, _ts_interface_keys
 from test_contract_port import _ts_union_in_order
 
 AT = "2026-03-25T09:00:00Z"
-REVIEW: KeepReview = {"space_id": "spc_relay", "items": [], "facts": 5, "episodes": 12}
+REVIEW: KeepReview = {"space_id": "spc_relay", "items": [], "facts": 5, "episodes": 12, "decisions": []}
 RETENTION: Retention = {
     "space_id": "spc_relay",
     "kept": [{"what": "decisions", "count": 7, "kept": "until you erase the project"}],

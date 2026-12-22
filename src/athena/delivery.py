@@ -121,6 +121,7 @@ def review(daemon: Daemon, space_id: str) -> KeepReview:
         "items": [_item(r, words) for r in facts["rows"]] + [_item(r, words) for r in episodes["rows"]],
         "facts": facts["total"],
         "episodes": episodes["total"],
+        "decisions": [],
     }
     days = daemon.settings.episode_days()
     if days is not None:

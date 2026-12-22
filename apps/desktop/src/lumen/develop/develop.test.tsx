@@ -123,7 +123,7 @@ const VIEW: DevelopView = {
     reuse: { title: "Save Window quotes playbook and archive Window quotes", fields: [{ label: "Playbook", value: "Window quotes playbook" }], checks: ["The playbook holds no person."] },
     close: { title: "Archive Window quotes", fields: [{ label: "Removes", value: "1 kind of copy" }], checks: ["Every access ends now."] },
   },
-  review: { space_id: "spc_a", items: [item("mem_1", "Mara wants a date by Friday", "keep"), item("mem_2", "We spoke about the attic", "drop", "episode")], facts: 1, episodes: 1, episode_days: 30 },
+  review: { space_id: "spc_a", items: [item("mem_1", "Mara wants a date by Friday", "keep"), item("mem_2", "We spoke about the attic", "drop", "episode")], facts: 1, episodes: 1, episode_days: 30, decisions: [] },
   rev: 123456,
   simulated: false,
   basis: "history",
