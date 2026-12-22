@@ -11,19 +11,25 @@ read literally. The window says so wherever the language is chosen (`locale.ar.d
 
 - **The language is chosen in the setup's Look menu.** It sits under Languages, with the draft note
   under العربية. It is stored by the daemon (`POST /settings/locale`, ADR 0082) and sets `lang` and `dir`
-  on the window. The Settings page shows the key `locale.ar.draft` beside Arabic.
-- **Every word of Lumen reads Arabic.** That is 1762 of 1762 keys, in the files below. A key added
+  on the window. Settings' Look offers it too, with the same sentence (`locale.ar.draft`) under
+  العربية; both write the same local key and the same daemon setting (`prefs.ts`, `persistToSettings`).
+- **Every word of Lumen reads Arabic.** That is 3497 of 3497 keys, in the files below. A key added
   later reads English until it is translated.
 
   | file | keys |
   |---|---|
-  | `ar.shell.ts` | 188 |
-  | `ar.setup.ts` | 686 |
+  | `ar.shell.ts` | 140 |
+  | `ar.setup.ts` | 684 |
   | `ar.journey.ts` | 395 |
   | `ar.use.ts` | 331 |
   | `ar.develop.ts` | 154 |
+  | `ar.places.ts` (home, projects, a project's page, memory, her book, chores) | 468 |
+  | `ar.settings.ts` | 491 |
+  | `ar.settings.devices.ts` | 274 |
+  | `ar.settings.people.ts` | 140 |
+  | `ar.twins.ts` | 353 |
+  | `ar.voice.ts` | 59 |
   | `ar.locale.ts` | 8 |
-  | `ar.voice.ts` | 0 (the voice track's file is empty on this branch) |
 
 - **Type.** Arabic is set in Noto Kufi Arabic, bundled, with no CDN.
   - It is never letter-spaced or upper-cased.
@@ -94,11 +100,15 @@ read literally. The window says so wherever the language is chosen (`locale.ar.d
 - **The daemon's words for the window.** These stay English under Arabic, in their own direction:
   - Develop's outcome, paths, timeline and carry list (`develop/view.py`, `develop/outcome.py`);
   - a card's title and fields (for example "Change this project's brief to: …");
-  - a refusal's reason.
+  - a refusal's reason;
+  - what erasing a project removes (`retention.py`), a routine's note (`routines/`), an engine's
+    missing key and a plan engine's reason (`engine/`, `spend.py`), a connector's reason
+    (`connectors/part.py`), and a twin's mission notes and pause reason (`twins/`).
 
   Translating them needs either Arabic in the daemon or codes the window translates. That is a
   decision still to make.
-- **The voices.** They speak English, so the samples play English.
+- **The voices.** They speak English, so the samples play English, the setup's and Settings' alike;
+  under Arabic both say so beside the button (`locale.voice.english`).
 - **The scripted engine's build-up golden paths.** They are English and labelled Simulated. A model
   told to write Arabic answers in Arabic.
 
@@ -208,6 +218,27 @@ every file) passed before this was committed.
 | intake: interview / pick / calibrate / sort / place | مقابلة / الاختيار من أمثلة / تصحيح عينات / فرز ما يهم / التحديد على خريطة |
 | archetypes: flow / pipeline / matrix / canvas / map / ledger / timeline | تدفق / خط مراحل / مصفوفة / لوحة رسم / خريطة / دفتر / خط زمني |
 | Try again / Back / Close / Send / Change / Start / Cancel / Save | إعادة المحاولة / رجوع / إغلاق / إرسال / تغيير / البدء / إلغاء / حفظ |
+| home | الرئيسية |
+| chore / chores | عمل جاهز / أعمال جاهزة |
+| the library / area / proven | المكتبة / مجال / مُجرَّب |
+| her book / page | كتابها / صفحة |
+| core (the place outside projects) / core memory | المساحة الأساسية / الذاكرة الأساسية |
+| mission (a twin's) | مهمة (a routine stays مهمة دورية) |
+| device / paired / pair / unpair | جهاز / مقترن / إقران / إلغاء الإقران |
+| revoke (a device, an agent) | إلغاء الوصول |
+| person / people / share / invite / withdraw | شخص / أشخاص / مشاركة / دعوة / سحب |
+| outbox / inbox | الصادر / الوارد |
+| site / app / outside agents | موقع / تطبيق / الوكلاء الخارجيون |
+| erase / forget / restore | حذف / نسيان / استعادة |
+| a priced model call / an app's tool call | اتصال / استدعاء |
+| hold to talk / read aloud / a voice conversation | اضغط مطولًا للتحدث / القراءة بصوت مسموع / محادثة صوتية |
+| microphone / speaker | الميكروفون / مكبر الصوت |
+| account / budget / cost / usage | حساب / الميزانية / التكلفة / الاستخدام |
+| backup / export / storage / data folder | نسخة احتياطية / تصدير / التخزين / مجلد البيانات |
+| sealed / ledger | مختوم / دفتر الحسابات |
+| live / paused (a twin) / level: Review, Assist, Auto | نشط / متوقف مؤقتًا / المستوى: مراجعة، مساعدة، تلقائي |
+| bar (a twin's) / dress rehearsal / practice page | العتبة / تجربة تمهيدية / صفحة تدريب |
+| a chore's bench / rehearse it | المنصة / اختبار |
 
 ### Notes for the native pass
 
@@ -229,6 +260,24 @@ every file) passed before this was committed.
   - The rain sample in the tone step.
   - WhatsApp's menu labels («تصدير الدردشة»، «بدون وسائط») should match the Arabic app.
 - **Agreement.** `setup.twin.m.chip.asks` needs a check.
+- **The tracks merged later** (places, Settings, devices, people, the twins, voice). These need a
+  native ear first:
+  - `places.core` (المساحة الأساسية), a new place name; `places.book.title` (حديثك في {name}) beside
+    محادثة for memory's exchanges; `places.chore.unproven` (لم يُجرَّب بعد);
+  - `twins.live.go` (إصداره, the wallet's "issue"; تفعيل is the alternative), `twins.practice`
+    (تجربة تمهيدية; بروفة is the everyday word), `twins.doc.sub` (the pencil and the ink),
+    `twins.mark.me` (تشبهني);
+  - `settings.refused.what` reads well only because every `{what}` is a noun phrase;
+    `settings.engine.about.never`; a second-person verb that looks like Athena's "she" when
+    unvocalised (تتذكر), told apart with «أنت», «هي» or the passive;
+  - `settings.devices.room.*` (سعة كافية / محدودة / لا سعة), `settings.devices.never` inside
+    `mem.last`, `settings.people.member.state.removed` (أُزيل, masculine generic);
+  - `voice.key.*`: the Windows keys as «مفتاح Windows الأيمن».
+- **Counts the English does not inflect.** `settings.people.member.removed`, `twins.auto.ends`,
+  `twins.sample.meta` and `places.agents.p.long` carry a number outside a plural entry; the Arabic
+  says them as «label: {n}», so any number reads right.
+- **Type.** Noto Kufi Arabic draws a final ي without its dots, as Kufi does («ينبغى»). A reader in the
+  UAE may read it as ى; if the reviewer prefers the dots, Noto Sans Arabic is the alternative.
 - **Fixed in the own review pass.**
   - "let go" for memories now reads نُسيت. It read تُركت, and the zero form could be read as "none
     left".
@@ -239,3 +288,6 @@ every file) passed before this was committed.
   - The forgetting note is now النسيان يجري على هذا الحاسوب، ولا رجعة فيه.
   - Calques with يتم were rewritten, for example تعذّر ربط Gmail.
   - The blueprint's first sketch is now تصوّر أولي, so it does not clash with a twin's مسودة.
+  - Across the later files: "erase" is حذف everywhere (Settings had محو), a priced call is اتصال
+    everywhere (Settings had طلب), "sealed" is مختوم (two lines had محفوظ بإحكام), a twin drafts
+    بأسلوبك in the setup too (it had بصوتك), and a routine that ran reads نُفّذت (it had عملت).

@@ -393,7 +393,7 @@ function Sent({ probe, after }: { probe: CandidateProbe; after: boolean }) {
           </>
         ) : null}
         <dt>{t("settings.try.size")}</dt>
-        <dd>{t("settings.try.sizeWords", { chars: s.characters, tokens: s.tokens })}</dd>
+        <dd>{t("settings.try.sizeWords", { n: s.tokens, chars: s.characters, tokens: s.tokens })}</dd>
         <dt>{t("settings.try.cost")}</dt>
         <dd>{s.cost_usd !== undefined ? usd(s.cost_usd, true) : s.cost}</dd>
         {s.not_sent ? (

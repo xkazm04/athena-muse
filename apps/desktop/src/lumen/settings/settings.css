@@ -311,6 +311,11 @@
   overflow-wrap: anywhere;
 }
 
+/* What must be said beside a choice: the Arabic is a draft (ADR 0089), as the bar's Look menu says it. */
+[data-lumen] .lm-st-opt__words small.lm-st-opt__note {
+  color: var(--lm-a2);
+}
+
 [data-lumen] .lm-st-opt[aria-checked="true"] .lm-st-opt__words b::before {
   content: "";
   inline-size: 6px;

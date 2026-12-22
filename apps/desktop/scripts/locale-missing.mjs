@@ -55,7 +55,7 @@ function entries(path) {
 }
 
 const tracks = readdirSync(dir)
-  .map((f) => /^en\.([\w-]+)\.ts$/.exec(f)?.[1])
+  .map((f) => /^en\.([\w.-]+)\.ts$/.exec(f)?.[1])
   .filter(Boolean)
   .sort();
 

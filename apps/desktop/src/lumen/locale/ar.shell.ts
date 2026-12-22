@@ -80,7 +80,7 @@ export const shell = {
   "shell.missing": "هذا المشروع لم يعد موجودًا",
   "shell.missing.why": "المشروع الوارد في العنوان ليس من مشاريعك: إما أنه حُذف، وإما أن الرابط من حاسوب آخر.",
   "shell.noProjects": "لا مشاريع بعد",
-  "shell.noProjects.why": "يمكنك بدء مشروع من قائمة المشاريع، وسيُفتح هنا.",
+  "shell.noProjects.why": "يكفي لبدء مشروع جملة واحدة: تسأل Athena عمّا تحتاج إليه، ثم يُفتح المشروع هنا.",
 
   // layers
   "layers.overview": "نظرة عامة",

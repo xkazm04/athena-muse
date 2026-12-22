@@ -34,9 +34,10 @@ const REPLY: Record<ReplyPlacement, [MessageKey, MessageKey]> = {
   header: ["replies.header", "replies.header.sub"],
   corner: ["replies.corner", "replies.corner.sub"],
 };
-const LANGUAGE: Record<Locale, { name: MessageKey; hint: MessageKey; native: string; lang: string; draft?: boolean }> = {
+/** Each language named in its own script; Arabic says it is a draft, in the words the bar's Languages group uses (ADR 0089). */
+const LANGUAGE: Record<Locale, { name: MessageKey; hint: MessageKey; native: string; lang: string; draft?: MessageKey }> = {
   en: { name: "settings.look.lang.en", hint: "settings.look.lang.en.hint", native: "English", lang: "en" },
-  ar: { name: "settings.look.lang.ar", hint: "settings.look.lang.ar.hint", native: "العربية", lang: "ar", draft: true },
+  ar: { name: "settings.look.lang.ar", hint: "settings.look.lang.ar.hint", native: "العربية", lang: "ar", draft: "locale.ar.draft" },
 };
 
 export function Swatch({ palette }: { palette: Palette }) {
@@ -119,7 +120,7 @@ function LookDetail() {
     label: LANGUAGE[l].native,
     lang: LANGUAGE[l].lang,
     hint: `${t(LANGUAGE[l].name)} · ${t(LANGUAGE[l].hint)}`,
-    tag: LANGUAGE[l].draft ? t("settings.look.lang.draft") : undefined,
+    note: LANGUAGE[l].draft ? t(LANGUAGE[l].draft!) : undefined,
   }));
   return (
     <>
@@ -129,7 +130,6 @@ function LookDetail() {
       </Section>
       <Section title={t("settings.look.lang")} hint={t("settings.look.lang.hint")}>
         <Options label={t("settings.look.lang")} value={prefs.locale} options={languages} cols={2} busy={writes.busy === "locale"} onChoose={chooseLocale} />
-        {prefs.locale === "ar" ? <p className="lm-st-warn">{t("settings.look.lang.arNote")}</p> : null}
         <Refused reason={writes.refused.locale} what={t("settings.look.lang")} />
       </Section>
       <Section title={t("settings.look.replies")} hint={t("settings.look.replies.hint")}>

@@ -59,7 +59,7 @@ screens are plain on purpose: the owner's real-account runs come later.
   editor (`Channels.tsx`), the connect and import forms (`connect.tsx`), the setup's slips (`Slips.tsx`),
   her conversation and the rehearsal streamed into the dock's voice (`converse.ts`), the reads
   (`store.ts`), the trusted frame's words for a draft (`card.ts`), and the sheet (`twins.css`). Words are
-  `twins.*` in `lumen/locale/en.twins.ts`.
+  `twins.*` in `lumen/locale/en.twins.ts`, and in Arabic in `ar.twins.ts` ([Arabic](arabic.md)).
 - The shell gains the `twins` stage key, and `registerCard(action, describe)` so a track can say in
   words what its card does in the trusted frame: a twin's draft shows to whom, on which line, how sure
   against its bar, why it waits and each risk, and a WhatsApp draft adds Copy.

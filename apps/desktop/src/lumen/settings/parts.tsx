@@ -55,8 +55,10 @@ export interface Choice<T extends string | number> {
   blocked?: string;
   /** A drawing before the words (a swatch, a brand mark). */
   mark?: ReactNode;
-  /** A small tag after the name ("draft", "est."). */
+  /** A small tag after the name ("est."). */
   tag?: string;
+  /** A second line under the hint, for what must be said beside the choice (the Arabic is a draft). */
+  note?: string;
   lang?: string;
 }
 
@@ -103,6 +105,7 @@ export function Options<T extends string | number>({
               {o.tag ? <em className="lm-st-tag">{o.tag}</em> : null}
             </b>
             {o.blocked ?? o.hint ? <small>{o.blocked ?? o.hint}</small> : null}
+            {o.note ? <small className="lm-st-opt__note">{o.note}</small> : null}
           </span>
         </button>
       ))}
