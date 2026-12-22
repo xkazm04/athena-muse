@@ -135,6 +135,8 @@ Athena's.
   - The agent has the person's rights, so it can read `daemon.json` (the local token) and call the daemon as
     the window does, or write her database, the roadmap's commands included. No check in the daemon can
     hold against that; only a sandbox does.
+  - Git goes through a Windows junction as through a folder. Before it restores or takes anything in a copy,
+    a run whose folder became a link fails: what lies behind it is not the copy's.
 - `sandbox` runs Codex in its workspace-write sandbox without network, the setup and the checks too, so a
   setup that has to download fails the run. Claude Code on
   Windows has no command sandbox and is refused with that reason. **This path has never been run**: its

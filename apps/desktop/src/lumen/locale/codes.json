@@ -2135,6 +2135,12 @@
       "pct"
     ]
   },
+  "runs.linked": {
+    "en": "A folder of the run's working copy became a link to somewhere else ({path}), so nothing was restored or taken from it.",
+    "slots": [
+      "path"
+    ]
+  },
   "runs.local_only": {
     "en": "Local-only is on, and a coding agent sends your code to its provider.",
     "slots": []

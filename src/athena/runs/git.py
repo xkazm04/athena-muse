@@ -32,6 +32,14 @@ class GitError(Exception):
     """A git command that did not go: its first line of complaint."""
 
 
+class LinkedFolder(GitError):
+    """A folder of a working copy that is a link to somewhere else."""
+
+    def __init__(self, path: str) -> None:
+        super().__init__("a folder of the working copy is a link")
+        self.path = path
+
+
 @dataclass(frozen=True)
 class Copy:
     """A working copy: its folder, and the folder git keeps about it inside the repository."""
@@ -201,6 +209,7 @@ class Git:
         changed (a lockfile rewritten, say) and answers what it left that git does not ignore, a whole
         new folder as one path, so none of it is taken as the run's work."""
         self._out(["reset", "-q"], cwd=copy.root, copy=copy)
+        self._unlinked(copy, self._listed(copy, "--cached"))  # before anything is written back
         self._out(["checkout", "-q", "--", "."], cwd=copy.root, copy=copy)
         listed = self._run(
             ["ls-files", "-z", "--others", "--exclude-standard", "--directory", "--no-empty-directory"],
@@ -214,6 +223,9 @@ class Git:
     def stage(self, copy: Copy, leave: list[str], scratch: Path) -> bool:
         """Stages everything git does not ignore but `leave` and the submodules; whether anything is
         staged. The paths to leave go in a file in `scratch`: a command line holds only so many."""
+        left = tuple(path.rstrip("/") + "/" for path in leave)
+        taken = self._listed(copy, "--cached", "--others", "--exclude-standard")
+        self._unlinked(copy, [path for path in taken if not path.startswith(left)])
         add = ["add", "-A"]
         leave = [*leave, *self._submodules(copy)]
         if leave:
@@ -223,6 +235,28 @@ class Git:
             add += [f"--pathspec-from-file={spec}", "--pathspec-file-nul"]
         self._out(add, cwd=copy.root, copy=copy)
         return self._run(["diff", "--cached", "--quiet"], cwd=copy.root, copy=copy).returncode != 0
+
+    def _listed(self, copy: Copy, *which: str) -> list[str]:
+        listed = self._run(["ls-files", "-z", *which], cwd=copy.root, copy=copy)
+        if listed.returncode != 0:
+            raise GitError("git ls-files")
+        return [path for path in listed.stdout.split("\0") if path]
+
+    def _unlinked(self, copy: Copy, paths: list[str]) -> None:
+        """Raises LinkedFolder when the way to one of `paths` goes through a link. Git goes through a
+        Windows junction as through a folder, so what it restores or stages there is outside the copy,
+        wherever a command in it pointed the junction."""
+        if _is_link(copy.root):
+            raise LinkedFolder(".")
+        seen = {""}
+        for path in paths:
+            parts = path.rstrip("/").split("/")[:-1]
+            for above in ("/".join(parts[: i + 1]) for i in range(len(parts))):
+                if above in seen:
+                    continue
+                if _is_link(copy.root / above):
+                    raise LinkedFolder(above)
+                seen.add(above)
 
     def _submodules(self, copy: Copy) -> list[str]:
         """The submodules of the copy. To see whether one changed, git goes into its folder and runs what
@@ -285,10 +319,15 @@ def _is_link(path: Path) -> bool:
 
 
 def delete_tree(path: Path) -> bool:
-    """Deletes a folder, deep paths and read-only files included; a link inside is removed, never
-    followed. False when something stayed (a program still holds it)."""
+    """Deletes a folder, deep paths and read-only files included; a link, the folder itself being one
+    included, is removed, never followed. False when something stayed (a program still holds it)."""
     if not os.path.lexists(path):
         return True
+    if _is_link(path):
+        with contextlib.suppress(OSError):
+            # a junction, and a folder's link on Windows, go as an empty folder does
+            os.rmdir(path) if sys.platform == "win32" and os.path.isdir(path) else os.unlink(path)
+        return not os.path.lexists(path)
     target = str(path.resolve())
     if sys.platform == "win32" and not target.startswith("\\\\"):
         target = "\\\\?\\" + target  # past 260 characters, as a node_modules tree is

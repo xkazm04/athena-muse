@@ -5,6 +5,7 @@ Claude Code and Codex really said (`runs_fake.py`)."""
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -20,7 +21,7 @@ from athena.errors import ApiError
 from athena.export import from_folder
 from athena.runs import service
 from athena.runs.agents import ClaudeCode, Codex, check_rules, run_env
-from athena.runs.git import Git, delete_tree
+from athena.runs.git import Git, LinkedFolder, delete_tree
 from athena.runs.process import Program, watched
 from athena.server import create_app
 from runs_kit import CHECK, Kit, alive, git, goal, kit, make_repo, road
@@ -850,6 +851,63 @@ def test_a_program_planted_in_the_copy_does_not_stand_in_for_a_check(
     with watched(program, threading.Event(), time.monotonic() + 30):
         assert program.wait() != 0
     assert not (tmp_path / "marker.txt").exists()
+
+
+def link_to(target: Path, at: Path) -> None:
+    """A junction on Windows, as a package manager makes them; elsewhere a symbolic link."""
+    if sys.platform == "win32":
+        import _winapi
+
+        _winapi.CreateJunction(str(target), str(at))
+    else:
+        at.symlink_to(target, target_is_directory=True)
+
+
+def test_setup_that_links_a_folder_away_has_nothing_written_through_it(kit: Kit, tmp_path: Path) -> None:
+    (kit.repo / "src").mkdir()
+    (kit.repo / "src" / "a.txt").write_text("the project's\n", encoding="utf-8", newline="\n")
+    git(kit.repo, "add", "-A")
+    git(kit.repo, "commit", "-q", "-m", "a folder")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "a.txt").write_text("the person's\n", encoding="utf-8", newline="\n")
+    make = (
+        "import _winapi; _winapi.CreateJunction(r'{0}', 'src')"
+        if sys.platform == "win32"
+        else "import os; os.symlink(r'{0}', 'src')"
+    )
+    kit.road["setup"] = [py("import shutil; shutil.rmtree('src'); " + make.format(outside))]
+    run = kit.run()
+    assert run["status"] == "failed" and reason(run) == "runs.linked", run.get("reason")
+    assert run["reason_code"]["values"] == {"path": "src"}
+    assert (outside / "a.txt").read_text(encoding="utf-8") == "the person's\n"
+    assert kit.fakes.seen() == [] and copies(kit) == []
+
+
+def test_a_folder_linked_away_has_nothing_taken_through_it(tmp_path: Path) -> None:
+    top = make_repo(tmp_path / "repo")
+    taking = Git(tmp_path / "no-hooks")
+    copy = taking.add_copy(top, tmp_path / "data" / "copy", "athena/x", git(top, "rev-parse", "HEAD"))
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "mine.txt").write_text("not the project's", encoding="utf-8")
+    link_to(outside, copy.root / "notes")
+    (tmp_path / "scratch").mkdir()
+    with pytest.raises(LinkedFolder) as no:
+        taking.stage(copy, [], tmp_path / "scratch")
+    assert no.value.path == "notes"
+    assert git(copy.root, "diff", "--cached", "--name-only") == ""
+    # what setup left, and the run does not take, may link wherever it likes
+    assert not taking.stage(copy, ["notes/"], tmp_path / "scratch")
+
+
+def test_removing_a_copy_that_is_itself_a_link_removes_the_link_only(tmp_path: Path) -> None:
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "keep.txt").write_text("mine", encoding="utf-8")
+    link_to(outside, tmp_path / "copy")
+    assert delete_tree(tmp_path / "copy") and not os.path.lexists(tmp_path / "copy")
+    assert (outside / "keep.txt").read_text(encoding="utf-8") == "mine"
 
 
 def test_removing_a_copy_never_follows_a_link_out_of_it(tmp_path: Path) -> None:

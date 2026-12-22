@@ -48,6 +48,10 @@ CODES: dict[str, Entry] = {
     "runs.nothing_changed": "It changed nothing.",
     "runs.left_branch": "The agent left its branch, so nothing was taken from its working copy.",
     "runs.broke": "Something went wrong in Athena while this ran.",
+    "runs.linked": (
+        "A folder of the run's working copy became a link to somewhere else ({path}), "
+        "so nothing was restored or taken from it."
+    ),
     "runs.moved_branch": (
         "{branch} already holds commits of this run, though you have not signed them. "
         "Look at {branch} before you go on."

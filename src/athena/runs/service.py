@@ -38,7 +38,7 @@ from athena.openwork import store as openwork
 from athena.runs import night as nights
 from athena.runs.agents import Agent, Job, Result, Session, default_agents, run_env
 from athena.runs.brief import branch_name, brief
-from athena.runs.git import Copy, Git, GitError, delete_tree
+from athena.runs.git import Copy, Git, GitError, LinkedFolder, delete_tree
 from athena.runs.limits import PlanReadings
 from athena.runs.process import Program, watched
 from athena.runs.store import Run, RunTable
@@ -448,7 +448,10 @@ class Runs:
         reason = self._commands(live, run, chosen, job, "setup", deadline, minutes)
         if reason is not None or live.stop.is_set():
             return reason, []
-        left = self._git().after_setup(copy)
+        try:
+            left = self._git().after_setup(copy)
+        except LinkedFolder as e:
+            return said("runs.linked", path=_shown(e.path)), []
         self._table().save(run)  # the window reads what was set up while the agent works
         self._changed(run.space_id)
         return None, left
@@ -472,7 +475,10 @@ class Runs:
         branch, base = run.body["branch"], run.place["base"]
         if not git.on_branch(copy, branch, base):
             return said("runs.left_branch")
-        staged = git.stage(copy, left, job.scratch)
+        try:
+            staged = git.stage(copy, left, job.scratch)
+        except LinkedFolder as e:
+            return said("runs.linked", path=_shown(e.path))
         if reason is None and not staged and git.tip(copy) == base:
             return said("runs.nothing_changed")
         if reason is None:
