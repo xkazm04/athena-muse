@@ -17,7 +17,9 @@ and a roadmap file, from a fixed list, and the last commit subjects. Limits are 
 
 **What she never reads:** `.env` files, keys, credential and secret files (by name), and anything a link
 leads to outside the folder. A value that looks like a key or a password inside a file she may read is held
-back before it is kept or sent.
+back before it is kept or sent: a header's token, a password in an address, the common providers' key shapes,
+and what is assigned to a name that says it is one. It goes by shape, so a secret written another way gets
+through.
 
 **Nothing is written inside the folder.** git is only asked for its log and top, with optional locks and
 the file-system monitor off, so the tree and `git status` are as they were.

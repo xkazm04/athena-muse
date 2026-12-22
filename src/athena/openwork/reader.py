@@ -72,13 +72,26 @@ _SECRETS = (
         r"\b(?:sk|pk|rk)-[\w-]{8,}|\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{8,}|\bgithub_pat_\w{8,}"
         r"|\bxox[abprs]-[\w-]{8,}|\bAKIA[0-9A-Z]{12,}|\bAIza[\w-]{20,}"
         r"|\beyJ[\w-]{10,}\.[\w-]+(?:\.[\w-]*)?"
+        r"|\b(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{8,}|\bwhsec_[A-Za-z0-9]{8,}"
     ),
 )
-_ASSIGNED = re.compile(
-    r"(?i)\b([\w.-]*(?:password|passwd|secret|token|api[_-]?key|access[_-]?key|authorization)[\w.-]*"
-    r"[\"']?\s*[:=]\s*)(?![\"']?(?:\$|<|\{|\[|x{3}|\*{3}|your\b))([\"']?)([^\s\"',}{]{6,})\2"
+#: What follows "Bearer" or an Authorization header's scheme. A bare "Bearer" counts only before a value
+#: with a digit in it, so that prose about bearer tokens stays.
+_HEADER = re.compile(
+    r"(\b(?i:authorization)[\"']?\s*[:=]\s*[\"']?(?i:bearer|basic|token|apikey)\s+(?![$<{])"
+    r"|\b[Bb]earer\s+(?=[\w.~+/=-]*\d))[\w.~+/=-]{8,}"
 )
-_URL_USER = re.compile(r"(\b[a-z][a-z0-9+.-]*://)[^/\s:@]+:[^/\s@]+@", re.I)
+#: A name that says it holds a secret, up to where its value starts; a value that is plainly a
+#: placeholder is none.
+_NAMED = (
+    r"(?i)\b([\w.-]*(?:password|passwd|secret|token|api[_-]?key|access[_-]?key|authorization"
+    r"|(?<![a-z])(?:pass|pwd)(?![a-z]))[\w.-]*[\"']?\s*[:=]\s*)"
+    r"(?![\"']?(?:\$|<|\{|\[|x{3}|\*{3}|your\b))"
+)
+_ASSIGNED = re.compile(_NAMED + r"([\"']?)([^\s\"',}{]{6,})\2")
+#: A quoted value, spaces and all.
+_QUOTED = re.compile(_NAMED + r"([\"'])(?:(?!\2)[^\n]){6,}\2")
+_URL_USER = re.compile(r"(\b[a-z][a-z0-9+.-]*://)[^/\s:@]*:[^/\s@]+@", re.I)
 
 
 def secret_name(name: str) -> bool:
@@ -89,7 +102,9 @@ def redact(text: str) -> str:
     """`text` with anything that looks like a key or a password held back."""
     for pattern in _SECRETS:
         text = pattern.sub(HELD_BACK, text)
-    text = _ASSIGNED.sub(lambda m: f"{m.group(1)}{HELD_BACK}", text)
+    # the header first: its scheme would else be taken for the value, and the token left standing
+    for pattern in (_HEADER, _QUOTED, _ASSIGNED):
+        text = pattern.sub(lambda m: f"{m.group(1)}{HELD_BACK}", text)
     return _URL_USER.sub(lambda m: f"{m.group(1)}{HELD_BACK}@", text)
 
 

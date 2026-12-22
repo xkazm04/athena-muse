@@ -201,6 +201,40 @@ def test_what_looks_like_a_key_is_held_back() -> None:
     assert SENTINEL not in held and "ghp_" not in held and reader.HELD_BACK in held
 
 
+@pytest.mark.parametrize(
+    ("line", "secret"),
+    [
+        ('curl -H "Authorization: Bearer 9f8e7d6c5b4a39281706"', "9f8e7d6c5b4a39281706"),
+        ("Authorization: Basic bm90OmFyZWFsb25l", "bm90OmFyZWFsb25l"),
+        ("send `Bearer 0000aaaa1111bbbb` with it", "0000aaaa1111bbbb"),
+        ("REDIS_URL=redis://:NotARealOne1@db.local:6379", "NotARealOne1"),
+        ("STRIPE_KEY=sk_" + "live_" + "notarealkey12345", "notarealkey12345"),
+        ("hook: whsec_" + "notarealsecret1234", "notarealsecret1234"),
+        ('password: "correct horse battery staple"', "horse"),
+        ("DB_PASS=hunter2hunter2", "hunter2hunter2"),
+        ("MYSQL_PWD: hunter2hunter2", "hunter2hunter2"),
+    ],
+)
+def test_a_key_or_password_in_a_readable_file_is_held_back(line: str, secret: str) -> None:
+    held = reader.redact(line)
+    assert secret not in held and reader.HELD_BACK in held
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "compass: northwest",
+        "bypass: disabled",
+        "The API uses Bearer authentication and Basic authorization.",
+        "password: ${DB_PASSWORD}",
+        'token = "<your token here>"',
+        "see https://example.com/a:b and mail team@example.com",
+    ],
+)
+def test_words_that_only_look_near_a_secret_stay(line: str) -> None:
+    assert reader.redact(line) == line
+
+
 def test_the_onboarding_asks_one_thing_at_a_time_each_answered_from_the_folder(
     home: tuple[Daemon, TestClient], repo: Path
 ) -> None:
