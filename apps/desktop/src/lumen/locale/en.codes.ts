@@ -413,6 +413,12 @@ export const codes = {
   "codes.report.map.kind": "a map draws readings, which name their place",
   "codes.report.gallery.kind": "a gallery shows the project's files",
   "codes.report.gallery.limit": "it asks to show {asked} pictures; a gallery shows 1 to {most}",
+  "codes.report.table.columns": "a table shows 1 to {most} columns, each named in words",
+  "codes.report.table.column": "{kind} entries have no {field} to show as a column",
+  "codes.report.table.heads": "a table's heads are words, one over each column",
+  "codes.report.table.sort": "a table sorts by one of its columns, up or down",
+  "codes.report.checklist.kind": "a checklist ticks the items of one list",
+  "codes.report.timeline.kind": "a timeline draws the items of one list, or events",
   // needs
   "codes.needs.why.static": "You will likely come back to this, and a project keeps the figures and the parts.",
   "codes.needs.why.open": "This goes on for months, with more to do than one answer holds.",

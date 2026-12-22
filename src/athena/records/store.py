@@ -50,6 +50,7 @@ from athena.contracts import (
     RecordItem,
     RecordKind,
     RecordOrigin,
+    TickBody,
     TrackVerdict,
     TrackVerdictBody,
 )
@@ -356,6 +357,23 @@ class Records:
         cleaned = validate("track", merged)
         return self._append(
             record["space_id"], "track", record["key"], cleaned, "person", origin_for("person", None)
+        )
+
+    def tick(self, record_id: str, body: TickBody) -> RecordItem:
+        """An item ticked or its tick taken back, as a new revision by the person over its latest one; the
+        words stay whoever's they were, so the revision keeps their origin."""
+        record = self.get(record_id)
+        if record["kind"] != "item":
+            raise ApiError("bad_request", "only an item is ticked")
+        if not isinstance(body, dict) or not isinstance(body.get("done"), bool):
+            raise ApiError("bad_request", "done must be true or false")
+        latest = self.latest(record["space_id"], "item", record["key"])
+        if not latest:
+            raise ApiError("unknown_ref", "that item is no longer kept")
+        merged = {**latest[0]["body"], "done": body["done"]}
+        origin = latest[0].get("origin") or origin_for("person", None)
+        return self._append(
+            record["space_id"], "item", record["key"], validate("item", merged), "person", origin
         )
 
     # --- reading ------------------------------------------------------------------------------------

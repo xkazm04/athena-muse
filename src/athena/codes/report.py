@@ -54,4 +54,10 @@ CODES: dict[str, Entry] = {
     "report.map.kind": "a map draws readings, which name their place",
     "report.gallery.kind": "a gallery shows the project's files",
     "report.gallery.limit": "it asks to show {asked} pictures; a gallery shows 1 to {most}",
+    "report.table.columns": "a table shows 1 to {most} columns, each named in words",
+    "report.table.column": "{kind} entries have no {field} to show as a column",
+    "report.table.heads": "a table's heads are words, one over each column",
+    "report.table.sort": "a table sorts by one of its columns, up or down",
+    "report.checklist.kind": "a checklist ticks the items of one list",
+    "report.timeline.kind": "a timeline draws the items of one list, or events",
 }

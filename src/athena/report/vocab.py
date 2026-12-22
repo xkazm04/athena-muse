@@ -12,7 +12,9 @@ from athena.contracts import (
     BINS_MAX,
     BLOCKS_MAX,
     CALLOUT_MAX,
+    COLUMNS_MAX,
     FRAMES_MAX,
+    LINES_MAX,
     QUESTION_MAX,
     REPORT_TITLE_MAX,
     SIDES_MAX,
@@ -233,13 +235,46 @@ BLOCKS: dict[BlockKind, BlockSpec] = {
             "limit": f"optional; pictures shown, 1 to {FRAMES_MAX}",
         },
     },
+    # What a real model wrote as markdown, drawn from records so the person can sort, tick and keep it.
+    "table": {
+        "kind": "table",
+        "answers": False,
+        "description": "Rows side by side in columns, which the person can sort: a budget split, a plan by "
+        f"day, options against their costs. Choose it for three or more rows of two or more columns; it "
+        f"shows {LINES_MAX} rows at most.",
+        "needs_binding": True,
+        "config": {
+            "binding": "any kind, no `agg`; `item` records of one `list` for a table of their own",
+            "columns": f"optional; 1 to {COLUMNS_MAX} fields of the bound kind, or of an item `text`, "
+            "`when` or a column of its `cells` (every column, the item's `text` first, by default)",
+            "heads": "optional; the words over each column, as many as the columns",
+            "sort": 'optional; `{"by": <a column>, "dir": "asc" or "desc"}` (by default the rows\' own '
+            "order, else the newest first)",
+        },
+    },
+    "checklist": {
+        "kind": "checklist",
+        "answers": False,
+        "description": "Things to do, bring or check, each ticked by the person; their ticks are kept. "
+        "Choose it for papers to gather, steps to take, things to pack.",
+        "needs_binding": True,
+        "config": {"binding": "kind `item`, filtered to one `list`, no `agg`"},
+    },
+    "timeline": {
+        "kind": "timeline",
+        "answers": False,
+        "description": "Steps in order, each with when it happens: by date when every step names one, else "
+        "as listed. Choose it for a plan over weeks or months, or what happens when.",
+        "needs_binding": True,
+        "config": {"binding": "kind `item` filtered to one `list`, or kind `event`; no `agg`"},
+    },
 }
 
 #: The parts that fit a blueprint tile's drawing, for the composer: a tile is filled by one of these.
 GLYPH_FITS: dict[PartGlyph, tuple[BlockKind, ...]] = {
     "graph": ("graph",),
     "dist": ("distribution", "range"),
-    "list": ("list", "thread", "queue"),
+    "list": ("list", "table", "thread", "queue"),
     "spark": ("trend",),
     "lanes": ("pipeline", "list"),
     "map": ("map",),
@@ -248,13 +283,13 @@ GLYPH_FITS: dict[PartGlyph, tuple[BlockKind, ...]] = {
     "matrix": ("matrix",),
     "curve": ("trend",),
     "flow": ("pipeline",),
-    "doc": ("list",),
+    "doc": ("list", "table"),
     "people": ("thread", "list"),
     "range": ("range",),
-    "steps": ("list", "pipeline"),
-    "timeline": ("list",),
+    "steps": ("timeline", "checklist", "list", "pipeline"),
+    "timeline": ("timeline", "list"),
     "gallery": ("gallery",),
-    "check": ("matrix", "list"),
+    "check": ("checklist", "matrix", "list"),
     "gauge": ("gauge", "stat"),
     "code": ("list",),
     "question": ("stat", "list"),

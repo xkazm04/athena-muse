@@ -15,6 +15,8 @@ signature controls (the reply's own cards already stand in place), so both stay 
 project that keeps records (the rule `record_list` follows), never to an outside agent, which has
 `show_report` (ADR 0021).
 
+In a need a table, a checklist or a timeline may come with its lines (`needs/parts.py`).
+
 In a project built up from one sentence a part may fill one of the blueprint's tiles (`tile`), through
 the same door: the window then draws it in that tile's place for as long as the reply stands, and
 pinning it puts it there on the report.
@@ -27,7 +29,14 @@ from typing import TYPE_CHECKING, Any
 
 from athena import regions
 from athena.browser.actions import Dispatched
-from athena.contracts import CHAT_BLOCKS_MAX, Block, BlockKind, BlueprintPart, RecordKind, ShownBlocks
+from athena.contracts import (
+    CHAT_BLOCKS_MAX,
+    Block,
+    BlockKind,
+    BlueprintPart,
+    RecordKind,
+    ShownBlocks,
+)
 from athena.mcp_views import part_lines
 from athena.records.kinds import KINDS
 from athena.report import compute, tiles, vocab
@@ -51,6 +60,22 @@ CHAT_KINDS: tuple[BlockKind, ...] = (
     "matrix",
     "map",
     "gallery",
+    "table",
+    "checklist",
+    "timeline",
+)
+
+#: What a table, a checklist or a timeline may carry in place of a binding, in a need (needs/parts.py).
+LINES = ("rows", "columns", "markdown", "items", "steps", "source")
+
+#: Taught in a need, after the vocabulary: a table, a checklist or a timeline brings its lines.
+WHEN_LINES = (
+    "In this need a table, a checklist or a timeline brings its own lines in place of a binding: they are "
+    "kept as `item` records of a list named by the part's title, at once. A table: `columns` (the words "
+    "over each column) and `rows` (one array of cells per row, in the columns' order; a figure as a "
+    "number), or `markdown`, the same table as a pipe table. A checklist: `items`, each words or "
+    '`{"text", "when"}`. A timeline: `steps`, each `{"when", "text"}` (`when` a date like 2027-03-01 or a '
+    "few words). `source` as in record_put. Your words then say only what the part does not show."
 )
 
 #: Why each other part of the kit stays on the report, said when one is asked for.
@@ -83,13 +108,35 @@ WHEN_TILES = (
 )
 
 
-def _tool(kinds: list[RecordKind], blueprint: list[BlueprintPart] | None = None) -> dict[str, Any]:
+def _tool(
+    kinds: list[RecordKind], blueprint: list[BlueprintPart] | None = None, *, lines: bool = False
+) -> dict[str, Any]:
     when = WHEN + ("\n\n" + WHEN_TILES if blueprint else "")
+    docs = vocab.parts_docs(list(CHAT_KINDS), list(kinds), blueprint) + ("\n\n" + WHEN_LINES if lines else "")
+    item: dict[str, Any] = {
+        "kind": {"type": "string", "enum": list(CHAT_KINDS)},
+        "title": {"type": "string", "description": "Words only, no digits"},
+        "binding": {"type": "object", "description": "See the binding above"},
+        "config": {"type": "object", "description": "The part's settings above"},
+        "tile": {
+            "type": "string",
+            "description": "Optional: the id of the blueprint tile it fills",
+        },
+    }
+    if lines:
+        item |= {
+            "columns": {"type": "array", "items": {"type": "string"}, "description": "A table's heads"},
+            "rows": {"type": "array", "items": {"type": "array"}, "description": "A table's rows of cells"},
+            "markdown": {"type": "string", "description": "A table as a pipe table, in place of rows"},
+            "items": {"type": "array", "description": "A checklist's things to tick"},
+            "steps": {"type": "array", "description": "A timeline's steps"},
+            "source": {"type": "string", "enum": ["you", "read"], "description": "As in record_put"},
+        }
     return {
         "type": "function",
         "function": {
             "name": "show_blocks",
-            "description": when + "\n\n" + vocab.parts_docs(list(CHAT_KINDS), list(kinds), blueprint),
+            "description": when + "\n\n" + docs,
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -99,20 +146,7 @@ def _tool(kinds: list[RecordKind], blueprint: list[BlueprintPart] | None = None)
                         "maxItems": CHAT_BLOCKS_MAX,
                         "description": "The parts, in the order they read: each has a kind, a title in "
                         "words, a binding (except a pipeline, whose stages each carry one) and its config.",
-                        "items": {
-                            "type": "object",
-                            "properties": {
-                                "kind": {"type": "string", "enum": list(CHAT_KINDS)},
-                                "title": {"type": "string", "description": "Words only, no digits"},
-                                "binding": {"type": "object", "description": "See the binding above"},
-                                "config": {"type": "object", "description": "The part's settings above"},
-                                "tile": {
-                                    "type": "string",
-                                    "description": "Optional: the id of the blueprint tile it fills",
-                                },
-                            },
-                            "required": ["kind", "title"],
-                        },
+                        "items": {"type": "object", "properties": item, "required": ["kind", "title"]},
                     }
                 },
                 "required": ["blocks"],
@@ -133,7 +167,8 @@ def offered(daemon: Daemon, space_id: str) -> list[dict[str, Any]]:
     if space_id == "" or not daemon.spaces.exists(space_id):
         return []
     kinds = _kinds(daemon, space_id)
-    return [_tool(kinds, tiles.of(daemon, space_id))] if kinds else []
+    need = daemon.spaces.is_need(space_id)
+    return [_tool(kinds, tiles.of(daemon, space_id), lines=need)] if kinds else []
 
 
 def _a(kind: Any) -> str:
@@ -162,6 +197,13 @@ def shown(daemon: Daemon, space_id: str, raw: Any) -> ShownBlocks:
         if isinstance(kind, str) and kind in NOT_IN_CHAT:
             reasons.append(f"{_a(kind)}: {NOT_IN_CHAT[kind]}.")
             continue
+        if item.get("binding") is None and any(k in item for k in LINES):
+            reasons.append(
+                f"{_a(kind)}: its lines are kept only in a need; here keep them with record_put first "
+                "and tie the part to them."
+            )
+            continue
+        item = {k: v for k, v in item.items() if k not in LINES}
         # The id and the width are the daemon's: one part per row at chat width (ADR 0022).
         checked = check({"v": 1, "blocks": [{**item, "id": f"part-{n + 1}", "span": 12}]}, kinds, name, held)
         if checked.default:

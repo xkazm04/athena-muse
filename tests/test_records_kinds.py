@@ -89,6 +89,11 @@ CASES: dict[RecordKind, tuple[dict[str, Any], str, tuple[str, Any]]] = {
     ),
     "rsvp": ({"event_key": "dinner", "answer": "yes"}, "event_key", ("answer", "perhaps")),
     "note": ({"title": "Food", "text": "Bo brings salad", "tags": ["menu"]}, "text", ("url", "ftp://x")),
+    "item": (
+        {"list": "Papers", "text": "Payslips", "when": "by March", "cells": {"€": 12}},
+        "list",
+        ("done", "yes"),
+    ),
 }
 
 

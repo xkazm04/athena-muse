@@ -98,6 +98,7 @@ import {
   type TwinPreview,
   type TwinRehearsalEvent,
   type TwinSayBody,
+  type TickBody,
   type TrackVerdictBody,
   type TwinSetupEvent,
   type UsageAccountBody,
@@ -496,6 +497,9 @@ export const setReportPins = (id: string, pinned: string[]) =>
   request<ReportView>("PUT", path(ROUTES.space_report_pins, { id }), { pinned } satisfies PinsBody);
 export const trackVerdict = (recordId: string, body: TrackVerdictBody) =>
   request<RecordItem>("POST", path(ROUTES.record_verdict, { id: recordId }), body);
+/** An item ticked, or its tick taken back: a revision by the person. */
+export const tickRecord = (recordId: string, done: boolean) =>
+  request<RecordItem>("POST", path(ROUTES.record_tick, { id: recordId }), { done } satisfies TickBody);
 export const spaceRecords = async (id: string, kind?: RecordKind) =>
   (await request<RecordList>("GET", path(ROUTES.space_records, { id }) + query({ kind }))).records;
 /** Every revision of one record, oldest first, with where each came from (ADR 0042). */

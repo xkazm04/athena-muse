@@ -96,13 +96,16 @@ FRAME = (
     "short one gets a short answer in words, and words alone is a fine answer. When something the answer "
     "needs is missing (their file, their figures, a detail of their situation), answer anyway: a first pass "
     "from what is usual, what you assumed in a few words, and what of theirs would replace it. Never answer "
-    "only with what you would need. Only when figures or a "
-    "comparison would help, keep them with record_put (kept at once, no signature) and show them with "
-    "show_blocks. A figure you did not take from the person or from something you read is assumed, and "
-    "the page says so. Name record_put's `source` only when the figures are there.\n"
+    "only with what you would need.\n"
+    "A table (rows compared in columns), a checklist (things to do, bring or check) or a timeline (steps "
+    "by date or in order) goes on the page as a show_blocks part with its lines, never in your words as "
+    "markdown: the person can sort it, tick it and keep it. Other figures you keep with record_put (kept "
+    "at once, no signature) and show with show_blocks only when a comparison would help. A figure you "
+    "did not take from the person or from something you read is assumed, and the page says so. Name "
+    "`source` only when the figures are there.\n"
     "Before you write your answer, call shape_need once: at most three things that would change the answer "
-    "(none for a plain question), and how often and how long this need matters. Then write the answer: it "
-    "is the last thing you write, and nothing follows it.\n"
+    "(none for a plain question), and how often and how long this need matters. Then show any part. Then "
+    "write the answer: only what the parts do not show, the last thing you write, and nothing follows it.\n"
     "Nothing from this need is remembered. Asked to remember something, say it stays with this need, and "
     "that keeping the need makes it a project."
 )
@@ -176,6 +179,14 @@ def put_record(daemon: Daemon, space_id: str, args: dict[str, Any], source: Sour
     """`record_put` in a need: kept at once and marked by where its figures stand."""
     held = _serving(source.turn_id)
     return need_records.put(daemon, space_id, args, held.read if held else [])
+
+
+def show_parts(daemon: Daemon, space_id: str, args: dict[str, Any], source: Source) -> Dispatched:
+    """`show_blocks` in a need: a table, a checklist or a timeline may bring its lines (needs/parts.py)."""
+    from athena.needs import parts
+
+    held = _serving(source.turn_id)
+    return parts.act(daemon, space_id, args, held.read if held else [])
 
 
 def tools(daemon: Daemon, space_id: str, *, hers: bool = True) -> list[dict[str, Any]]:

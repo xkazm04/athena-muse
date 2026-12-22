@@ -115,6 +115,19 @@ asks. What it changed:
   before 1 of 5 as expected (wedding open, café open, dinners none, flat open, survey none), after 4 of 5
   (all static; the survey, which expects none, is now a one-off of weeks and offered static).
 
+## Tables, checklists and timelines
+
+What a real model wrote as markdown (a budget split, a week of dinners, papers for the bank, a wedding's
+months) is now three parts of the report's own kit, drawn from `item` records: a **table** the person sorts
+by any head, a **checklist** whose ticks are kept (each a revision by the person, `POST /records/{id}/tick`)
+and taken back by ticking again, and a **timeline** in order, with today marked among dated steps. In a
+need `show_blocks` takes the part's lines in place of a binding (`needs/parts.py`): a table's `columns`
+and `rows`, or the same table as a `markdown` pipe table, the fallback a model writes anyway; a
+checklist's `items`; a timeline's `steps`. Each line is kept at once as an item of a list named by the
+part's title, marked assumed as `record_put` marks it; drawn again, the list holds the new lines and a
+line with the same words keeps its tick. In a project the part ties to records kept the usual way. She is
+told these go in a part, never in her words, and her words then say only what the parts do not show.
+
 ## Decisions
 
 - **ADR NEXT-b: a need keeps records without a signature, and the daemon marks them** (22 December 2026).
@@ -128,6 +141,13 @@ asks. What it changed:
   a second store that every record, part and file would need a twin of.
 - **A one-off that lasts weeks or months is offered as static.** The design says "a one-off of hours,
   none"; a flat sale or a claim will be come back to.
+
+- **ADR NEXT-d: a table, a checklist and a timeline are parts, over `item` records** (22 December
+  2026). A real model wrote these as markdown in 8 of 9 answers on four paths; the person could neither
+  sort nor tick them, and nothing of them was kept. One new record kind (`item`: a list's line, its
+  order, when, a tick and a row's cells) carries all three, so a kept project holds them and a tick is a
+  revision. A column's name and a head may hold digits: they are the table's own words, never a figure
+  of the model's. Vocabulary 4.
 
 ## Open
 

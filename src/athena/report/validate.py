@@ -13,6 +13,7 @@ from athena.contracts import (
     BINS_MAX,
     BLOCKS_MAX,
     CALLOUT_MAX,
+    COLUMNS_MAX,
     FRAMES_MAX,
     QUESTION_MAX,
     REPORT_TITLE_MAX,
@@ -368,9 +369,64 @@ def _block(raw: dict[str, Any], kinds: list[RecordKind], tiles: Collection[str] 
             if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= FRAMES_MAX:
                 raise _Drop(said("report.gallery.limit", asked=repr(n), most=FRAMES_MAX))
             out["limit"] = n
+    elif bk == "table":
+        _only(config, bk, {"columns", "heads", "sort"})
+        assert b is not None
+        b.pop("agg", None)
+        b.pop("field", None)
+        _table(config, out, b["kind"])
+    elif bk in ("checklist", "timeline"):
+        _only(config, bk, set())
+        assert b is not None
+        if b["kind"] != "item" and not (bk == "timeline" and b["kind"] == "event"):
+            raise _Drop(said(f"report.{bk}.kind"))
+        b.pop("agg", None)
+        b.pop("field", None)
     else:  # cards, callout
         _only(config, bk, set())
     return block
+
+
+#: An item's own fields a table may show as a column, beside the columns of its `cells`.
+ITEM_COLUMNS = ("text", "when", "order", "note")
+
+
+def _column(raw: Any, kind: str) -> str:
+    """One column of a table: a field of the bound kind, or of an item its text, when or one of its cells
+    (any name, digits too: a column's name is the table's own word, never a figure of the model's)."""
+    if not isinstance(raw, str) or not raw.strip() or len(raw.strip()) > vocab.LABEL_MAX:
+        raise _Drop(said("report.table.columns", most=COLUMNS_MAX))
+    name = raw.strip()
+    known = vocab.fields(kind)
+    if kind != "item" and known is not None and name not in known:
+        raise _Drop(said("report.table.column", kind=kind, field=_cut(name, 40)))
+    return name
+
+
+def _table(config: dict[str, Any], out: dict[str, Any], kind: str) -> None:
+    """A table's columns, the words over them and its sort; columns read at draw time when none."""
+    columns = config.get("columns")
+    if columns is not None:
+        if not isinstance(columns, list) or not 1 <= len(columns) <= COLUMNS_MAX:
+            raise _Drop(said("report.table.columns", most=COLUMNS_MAX))
+        out["columns"] = [_column(c, kind) for c in columns]
+    heads = config.get("heads")
+    if heads is not None:
+        n = len(out.get("columns", []))
+        if (
+            not isinstance(heads, list)
+            or len(heads) != n
+            or not all(isinstance(h, str) and h.strip() and len(h) <= vocab.LABEL_MAX for h in heads)
+        ):
+            raise _Drop(said("report.table.heads"))
+        out["heads"] = [h.strip() for h in heads]
+    sort = config.get("sort")
+    if sort is not None:
+        by = sort.get("by") if isinstance(sort, dict) else None
+        way = sort.get("dir", "asc") if isinstance(sort, dict) else None
+        if not isinstance(by, str) or by not in out.get("columns", [by]) or way not in ("asc", "desc"):
+            raise _Drop(said("report.table.sort"))
+        out["sort"] = {"by": by, "dir": way}
 
 
 def check(raw: Any, kinds: list[RecordKind], name: str = "", tiles: Collection[str] | None = None) -> Checked:

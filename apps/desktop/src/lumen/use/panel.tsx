@@ -26,6 +26,9 @@ const KIND_WORDS: Record<Block["kind"], MessageKey> = {
   matrix: "figures.kind.matrix",
   map: "figures.kind.map",
   gallery: "figures.kind.gallery",
+  table: "figures.kind.table",
+  checklist: "figures.kind.checklist",
+  timeline: "figures.kind.timeline",
 };
 export const partWord = (k: Block["kind"]) => t(KIND_WORDS[k]);
 

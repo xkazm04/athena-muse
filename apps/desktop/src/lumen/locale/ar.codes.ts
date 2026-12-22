@@ -670,6 +670,12 @@ export const codes = {
   "codes.report.map.kind": "الخريطة ترسم القراءات، فهي تذكر مكانها",
   "codes.report.gallery.kind": "معرض الصور يعرض ملفات المشروع",
   "codes.report.gallery.limit": "يطلب عرض {asked} من الصور؛ معرض الصور يعرض من 1 إلى {most}",
+  "codes.report.table.columns": "الجدول يعرض من 1 إلى {most} أعمدة، لكل منها اسم بالكلمات",
+  "codes.report.table.column": "سجلات {kind} ليس فيها {field} لتُعرض عمودًا",
+  "codes.report.table.heads": "رؤوس الجدول كلمات، رأس فوق كل عمود",
+  "codes.report.table.sort": "الجدول يُرتَّب حسب أحد أعمدته، تصاعديًا أو تنازليًا",
+  "codes.report.checklist.kind": "قائمة التحقق تؤشّر بنود قائمة واحدة",
+  "codes.report.timeline.kind": "الخط الزمني يرسم بنود قائمة واحدة، أو المواعيد",
   // needs: why the offer to keep one, and what a need refuses
   "codes.needs.why.static": "ستعود إلى هذا غالبًا، والمشروع يحفظ الأرقام والأجزاء.",
   "codes.needs.why.open": "هذا يمتد أشهرًا، وفيه ما يتجاوز إجابة واحدة.",

@@ -22,8 +22,8 @@ from athena.report.compute import ASSUMED
 if TYPE_CHECKING:
     from athena.app import Daemon
 
-#: Fields that place a reading, so their numbers are no claim of the source's.
-_PLACING = frozenset(("lat", "lon"))
+#: Fields that place a reading or a line, so their numbers are no claim of the source's.
+_PLACING = frozenset(("lat", "lon", "order"))
 #: Fields that hold a choice, a time, a key or a label of the writer's own: no claim to look for.
 _NOT_CLAIMS = frozenset(
     {
@@ -51,6 +51,8 @@ _NOT_CLAIMS = frozenset(
         "track_key",
         "thread_key",
         "file_id",
+        "list",
+        "when",
     }
 )
 _PLAIN = re.compile(r"\d+(?:\.\d+)?")

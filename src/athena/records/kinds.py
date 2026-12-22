@@ -58,7 +58,7 @@ UNITS: tuple[QuantityUnit, ...] = typing.get_args(QuantityUnit)
 AS_OF: dict[RecordKind, str] = {"thread": "last_at"}
 #: Kinds keyed by the short name their writer gives (`body["key"]`), as a conversation is; each has a
 #: fallback in `key_of` when none is given.
-NAMED_KEY: frozenset[RecordKind] = frozenset({"thread", "request", "commitment", "event", "note"})
+NAMED_KEY: frozenset[RecordKind] = frozenset({"thread", "request", "commitment", "event", "note", "item"})
 #: The instants a record's time may name (ADR 0061), in UTC: a day inside each end of the calendar the
 #: code computes in, so a day added to a due date, or a zone read in UTC, never leaves it.
 EARLIEST = datetime(1, 1, 2, tzinfo=UTC)
@@ -293,7 +293,26 @@ CATALOG: dict[RecordKind, KindSpec] = {
         },
         "numeric": [],
     },
+    "item": {
+        "kind": "item",
+        "description": "One line of something the person works through or compares: a table's row, a thing "
+        "to tick, a step. Keyed by the key it was given, else its list and its text.",
+        "fields": {
+            "list": "The table, checklist or timeline it belongs to, by name",
+            "text": "The row's name, the thing to do or bring, or the step",
+            "order": "Optional: its place in the list (a number)",
+            "when": "Optional: when it is due or happens: a date (ISO 8601) or a few words",
+            "done": "Optional: true once ticked",
+            "cells": "Optional: a table row's other columns, as {column: words or a number}",
+            "note": "Optional: a note",
+        },
+        "numeric": [],
+    },
 }
+
+#: Columns an item's `cells` holds at most, and the length of a column's name.
+CELLS_MAX = 12
+CELL_NAME_MAX = 40
 
 
 # --- field checks ---------------------------------------------------------------------------------
@@ -687,6 +706,44 @@ def _note(b: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _cells(b: dict[str, Any]) -> dict[str, str | float] | None:
+    value = b.get("cells")
+    if value is None:
+        return None
+    if not isinstance(value, dict) or len(value) > CELLS_MAX:
+        raise _bad(f"cells must be an object of at most {CELLS_MAX} columns")
+    out: dict[str, str | float] = {}
+    for name, cell in value.items():
+        column = str(name).strip()
+        if not column or len(column) > CELL_NAME_MAX:
+            raise _bad(f"a column's name is 1 to {CELL_NAME_MAX} characters")
+        if isinstance(cell, bool) or cell is None:
+            continue
+        if isinstance(cell, int | float):
+            if math.isfinite(cell):
+                out[column] = float(cell)
+            continue
+        text = str(cell).strip()[:TEXT_MAX]
+        if text:
+            out[column] = text
+    return out or None
+
+
+def _item(b: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "list": _text(b, "list", required=True),
+        "text": _text(b, "text", required=True),
+    }
+    if b.get("order") is not None:
+        out["order"] = _number(b, "order")
+    _put(out, "when", _text(b, "when", required=False))
+    if b.get("done") is not None:
+        out["done"] = _flag(b, "done")
+    _put(out, "cells", _cells(b))
+    _put(out, "note", _text(b, "note", required=False))
+    return out
+
+
 _VALIDATORS = {
     "creator": _creator,
     "track": _track,
@@ -702,6 +759,7 @@ _VALIDATORS = {
     "event": _event,
     "rsvp": _rsvp,
     "note": _note,
+    "item": _item,
 }
 
 
@@ -732,7 +790,7 @@ def key_of(kind: RecordKind, body: dict[str, Any], qualifier: str = "") -> str:
     `body` is a cleaned body; a NAMED_KEY kind's key is not one of its fields and comes in
     `body["key"]` (record_put carries it), else: a thread's address when it has one, a request's
     `<asked_by>@<received_at>`, a commitment's `<promised_by>@<made_at>`, an event's
-    `<title>@<starts_at>`, a note's title.
+    `<title>@<starts_at>`, a note's title, an item's `<list>/<text>`.
 
     `qualifier`: another person's records are keyed `<qualifier>:<key>`, the qualifier being the first
     eight characters of their key's fingerprint (ADR 0066), so the same key from two people is two
@@ -772,6 +830,8 @@ def key_of(kind: RecordKind, body: dict[str, Any], qualifier: str = "") -> str:
         key = normalise_ref(str(body["title"]))
     elif kind == "rsvp":
         key = str(body["event_key"])
+    elif kind == "item":
+        key = normalise_ref(f"{body['list']}/{body['text']}")
     else:
         raise _bad(f"there is no record kind {kind!r}")
     if len(key) > KEY_MAX:

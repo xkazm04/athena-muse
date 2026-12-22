@@ -88,6 +88,7 @@ const KIND_WORDS: Record<RecordKind, MessageKey> = {
   event: "use.kinds.event",
   rsvp: "use.kinds.rsvp",
   note: "use.kinds.note",
+  item: "use.kinds.item",
 };
 
 /** A record kind as a noun for `n` of it: "track", "tracks". */
@@ -189,6 +190,11 @@ const FIELD_WORDS: Record<string, MessageKey> = {
   text: "use.field.text",
   tags: "use.field.tags",
   files: "use.field.files",
+  list: "figures.field.list",
+  order: "figures.field.order",
+  when: "figures.field.when",
+  done: "figures.field.done",
+  cells: "figures.field.cells",
 };
 
 /** A body field's name in words; a field the catalog does not name is shown as it is (data). */

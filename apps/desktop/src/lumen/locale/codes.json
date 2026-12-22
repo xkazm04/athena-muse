@@ -1735,6 +1735,10 @@
     "en": "that project is not there",
     "slots": []
   },
+  "report.checklist.kind": {
+    "en": "a checklist ticks the items of one list",
+    "slots": []
+  },
   "report.gallery.kind": {
     "en": "a gallery shows the project's files",
     "slots": []
@@ -1804,6 +1808,27 @@
     "en": "each of a trend's rows draws a series",
     "slots": []
   },
+  "report.table.column": {
+    "en": "{kind} entries have no {field} to show as a column",
+    "slots": [
+      "field",
+      "kind"
+    ]
+  },
+  "report.table.columns": {
+    "en": "a table shows 1 to {most} columns, each named in words",
+    "slots": [
+      "most"
+    ]
+  },
+  "report.table.heads": {
+    "en": "a table's heads are words, one over each column",
+    "slots": []
+  },
+  "report.table.sort": {
+    "en": "a table sorts by one of its columns, up or down",
+    "slots": []
+  },
   "report.tile.no_blueprint": {
     "en": "it fills the tile “{tile}”, but this project has no blueprint",
     "slots": [
@@ -1839,6 +1864,10 @@
     "slots": [
       "tile"
     ]
+  },
+  "report.timeline.kind": {
+    "en": "a timeline draws the items of one list, or events",
+    "slots": []
   },
   "report.who.callout": {
     "en": "A callout part",

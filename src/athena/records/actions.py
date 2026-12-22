@@ -215,6 +215,8 @@ def label_of(daemon: Daemon, space_id: str, kind: RecordKind, key: str, body: di
         what = f"your answer to {event}: {body['answer']}"
     elif kind == "note":
         what = f"note {body['title']}"
+    elif kind == "item":
+        what = f"{body['list']}: {body['text']}"
     else:
         what = f"{body['metric']} {body['value']:g} at {body['measured_at']}"
     return _short(f"Keep: {what}", LABEL_MAX)

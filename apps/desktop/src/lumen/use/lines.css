@@ -1,0 +1,148 @@
+/* A table, a checklist and a timeline in a panel (lines.tsx): lines that read at a glance, scroll inside
+   their own panel when there are more than it holds, and keep each line's own direction. */
+
+[data-lumen] .lm-l-table,
+[data-lumen] .lm-l-checks,
+[data-lumen] .lm-l-steps {
+  min-block-size: 0;
+  max-block-size: 100%;
+  overflow: auto;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink);
+}
+
+/* ---------- table ---------- */
+
+[data-lumen] .lm-l-table table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+[data-lumen] .lm-l-table th,
+[data-lumen] .lm-l-table td {
+  padding-block: 0.35em;
+  padding-inline: 0 1em;
+  text-align: start;
+  border-block-end: 1px solid var(--lm-line);
+  vertical-align: top;
+}
+[data-lumen] .lm-l-table td[data-figure] {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+[data-lumen] .lm-l-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  background: var(--lm-bg2);
+}
+[data-lumen] .lm-l-table th button {
+  all: unset;
+  cursor: pointer;
+  font: 500 var(--lm-fs-label) / 1.3 var(--lm-mono);
+  color: var(--lm-ink2);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+[data-lumen] .lm-l-table th button:focus-visible {
+  outline: 2px solid var(--lm-a1);
+  outline-offset: 2px;
+}
+[data-lumen] .lm-l-table th[aria-sort] button {
+  color: var(--lm-a1);
+}
+[data-lumen] .lm-l-table th[aria-sort="ascending"] button::after {
+  content: " ↑";
+}
+[data-lumen] .lm-l-table th[aria-sort="descending"] button::after {
+  content: " ↓";
+}
+[data-lumen] .lm-l-table tr[data-assumed] td {
+  color: var(--lm-ink2);
+}
+
+/* ---------- checklist ---------- */
+
+[data-lumen] .lm-l-checks ul,
+[data-lumen] .lm-l-steps ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-lumen] .lm-l-checks li + li {
+  border-block-start: 1px solid var(--lm-line);
+}
+[data-lumen] .lm-l-checks label {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: 0.6em;
+  padding-block: 0.4em;
+  cursor: pointer;
+}
+[data-lumen] .lm-l-checks input {
+  inline-size: 1em;
+  block-size: 1em;
+  accent-color: var(--lm-a1);
+}
+[data-lumen] .lm-l-checks li[data-done] span {
+  color: var(--lm-ink3);
+  text-decoration: line-through;
+}
+[data-lumen] .lm-l-when {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+/* ---------- timeline ---------- */
+
+[data-lumen] .lm-l-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(6em, max-content) 1fr;
+  gap: 0.8em;
+  padding-block: 0.4em;
+  padding-inline-start: 1.1em;
+}
+[data-lumen] .lm-l-steps li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0.2em;
+  inset-block: 0;
+  border-inline-start: 1px solid var(--lm-line2);
+}
+[data-lumen] .lm-l-steps li::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: calc(0.2em - 3px);
+  inset-block-start: 0.85em;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--lm-a1);
+}
+[data-lumen] .lm-l-steps li[data-past]::after,
+[data-lumen] .lm-l-steps li[data-done]::after {
+  background: var(--lm-ink3);
+}
+[data-lumen] .lm-l-steps li[data-past] > span:last-child,
+[data-lumen] .lm-l-steps li[data-done] > span:last-child {
+  color: var(--lm-ink2);
+}
+[data-lumen] .lm-l-steps .lm-l-today {
+  display: block;
+  padding-block: 0.2em;
+  font: 500 var(--lm-fs-label) / 1.3 var(--lm-mono);
+  color: var(--lm-a1);
+  text-transform: uppercase;
+  border-block-start: 1px dashed var(--lm-a1);
+}
+[data-lumen] .lm-l-steps .lm-l-today::after {
+  content: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-l-table,
+  [data-lumen] .lm-l-checks,
+  [data-lumen] .lm-l-steps {
+    scroll-behavior: auto;
+  }
+}
