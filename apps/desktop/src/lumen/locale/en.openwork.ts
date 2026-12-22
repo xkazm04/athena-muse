@@ -28,6 +28,7 @@ export const openwork = {
 
   // the signature
   "openwork.sign.title": "Let Athena work on this folder",
+  "openwork.sign.freshCopy": "A run works in a fresh copy of the folder, without what git does not track, installed packages included. A check that needs them has to install them first.",
   "openwork.sign.meta": "A roadmap; nothing is written into the folder",
   "openwork.sign.project": "Project",
   "openwork.sign.folder": "Folder",

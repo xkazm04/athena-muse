@@ -30,6 +30,7 @@ export const openwork = {
   "openwork.ready.review": "المراجعة والتوقيع",
   "openwork.ready.preparing": "جارٍ التحضير…",
 
+  "openwork.sign.freshCopy": "يعمل التشغيل في نسخة جديدة من المجلد، من غير ما لا يتتبعه git، ومنه الحزم المثبتة. والفحص الذي يحتاجها عليه أن يثبتها أولاً.",
   "openwork.sign.title": "السماح لـ Athena بالعمل على هذا المجلد",
   "openwork.sign.meta": "خريطة طريق؛ لا يُكتب شيء في المجلد",
   "openwork.sign.project": "المشروع",

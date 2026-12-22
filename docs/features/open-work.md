@@ -36,7 +36,8 @@ consequence: without a sandbox a command, the project's own tests included, runs
 rights and can reach files outside the project. **Only the person's own pick agrees**: not "Decide for me",
 not "Not sure", not words typed in.
 A command too long for its option's label stands whole on the option's second line, and the signature
-lists every command whole, one to a line.
+lists every command whole, one to a line. With a command listed, it also says that a run works in a fresh
+copy without untracked files, installed packages included: no step installs them.
 
 One signature makes the roadmap, the project's brief and its workspace spec. The scripted engine writes
 the questions' answers and the roadmap by rule from the folder's own files, and the screens say Simulated.
@@ -159,6 +160,8 @@ web, screen and app tools off, and only on a ChatGPT sign-in (ADR 0067).
 - A real engine's onboarding (its one call and repair are tested on a fake).
 - A native folder picker.
 - Changing the folder of an adopted project, or adopting a folder into a project that exists.
+- Preparing a run's copy: nothing installs packages before the checks. Tried on this repository: a check
+  that needs `node_modules` fails in a fresh copy (`tsc` is not found) until it installs them itself.
 - The sandbox path of a run (above).
 - macOS and Linux: the process group ends on Stop, but a daemon that is killed there leaves its agent
   running. On Windows the job object ends it.

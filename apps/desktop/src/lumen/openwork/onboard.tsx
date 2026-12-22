@@ -139,6 +139,7 @@ export function adoptItem(b: BuildUp, folder: string, onSigned: (s: BuildUpSigne
     checks: [
       { text: t("openwork.sign.nothingWritten") },
       { text: t("openwork.sign.noPush") },
+      ...(checks.length ? [{ text: t("openwork.sign.freshCopy"), warn: true }] : []),
       { text: b.simulated ? t("openwork.sign.byRule") : t("openwork.sign.readBy") },
       sandbox ? { text: t("openwork.sign.sandboxNote"), warn: true } : { text: full ? t("openwork.sign.fullRights") : t("openwork.sign.notAgreed"), warn: true },
       ...sig.assumptions.map((a) => ({ text: t("journey.sign.assumed", { line: a.line }), warn: true })),
