@@ -257,7 +257,12 @@ export function ConversationSwitch() {
   );
 }
 
-/** Stop and Read again on her reply, and a mark when part of it is on screen only. */
+/**
+ * Stop and Read again on her reply, and a mark when part of it is on screen only. When she said her spoken
+ * line, the mark says so instead and holds the line whole (voicelines): no words of the text are marked as
+ * read, because the spoken line is not a part of the text but her own shorter words, and the text stays
+ * whole and still while she speaks. The line is there to check what was heard against what is written.
+ */
 export function ReadControls() {
   const seq = useWords((s) => s.seq);
   const speaking = useWords((s) => s.speaking);
@@ -267,6 +272,7 @@ export function ReadControls() {
   const mine = reading.seq === seq && reading.phase !== "idle";
   const live = mine && (reading.phase === "making" || reading.phase === "reading");
   const skipped = mine ? reading.lines.filter((l) => l.state === "skipped" || l.state === "inexact") : [];
+  const said = reading.lines.map((l) => l.text).join(" ");
   return (
     <>
       {live ? (
@@ -289,7 +295,11 @@ export function ReadControls() {
           <i className="lm-read__again" aria-hidden="true" />
         </button>
       ) : null}
-      {mine && reading.heldBack ? (
+      {mine && reading.heard === "spoken" ? (
+        <span className="lm-read__held" data-spoken="" title={t("voice.read.spoken.title", { line: said })} aria-label={t("voice.read.spoken.title", { line: said })}>
+          {t("voice.read.spoken")}
+        </span>
+      ) : mine && reading.heldBack ? (
         <span className="lm-read__held" title={t("voice.read.heldBack.title")}>
           {t("voice.read.heldBack")}
         </span>

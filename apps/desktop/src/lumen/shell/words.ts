@@ -1,6 +1,11 @@
 // Athena's words: one voice, said in one of three places (Voice.tsx). A track says a line with `say()`,
 // which types it in; her turn from `/run` streams into the same voice. The full line is known before it
 // is typed (`full`), so a reply takes its final size first and never jumps while she types.
+//
+// Beside her text, her spoken line (voicelines): what she says aloud once speaking is on, her own words for
+// the ear, shorter and more direct than the text, which stays whole on screen. A line of the window's own
+// comes with its voice line from the catalog (`lumen/voice/lines.ts`); her turn's comes from the daemon
+// (`spoken`). The reading (`lumen/voice/readout.ts`) speaks it, and reads the text as before without one.
 
 import { create } from "zustand";
 import { motionStilled } from "../../ui/look";
@@ -22,9 +27,28 @@ export interface VoiceState {
   failed: boolean;
   /** A new number per reply: a folded or hidden reply opens again with the next one. */
   seq: number;
+  /** Her spoken line for this reply, "" when it has none (the reading then reads `full`); read it with `spokenOf`. */
+  spoken: Spoken;
 }
 
-const EMPTY: VoiceState = { full: "", shown: 0, you: null, speaking: false, doing: "", simulated: false, failed: false, seq: 0 };
+/**
+ * A voice line, or how to word it when it is said: a line from the catalog follows the talking tone she keeps
+ * at that moment (`lumen/voice/lines.ts`), which may arrive after the line is shown (a stage's first line).
+ */
+export type Spoken = string | (() => string);
+
+/** A line of hers as it is shown and as it is said aloud. */
+export interface Line {
+  text: string;
+  spoken: Spoken;
+}
+
+/** The voice line as it is said now. */
+export function spokenOf({ spoken }: { spoken: Spoken }): string {
+  return typeof spoken === "function" ? spoken() : spoken;
+}
+
+const EMPTY: VoiceState = { full: "", shown: 0, you: null, speaking: false, doing: "", simulated: false, failed: false, seq: 0, spoken: "" };
 
 export const useVoice = create<VoiceState>()(() => ({ ...EMPTY }));
 
@@ -42,14 +66,15 @@ const sleep = (ms: number, signal: AbortSignal) =>
     });
   });
 
-/** She says a line. Calm motion or reduced motion shows it at once. Resolves when it is typed. */
-export async function say(text: string, { you }: { you?: string } = {}): Promise<void> {
+/** She says a line, with its voice line when it is a `Line`. Calm motion or reduced motion shows it at once. Resolves when it is typed. */
+export async function say(line: string | Line, { you }: { you?: string } = {}): Promise<void> {
   typing?.abort();
   const ctl = new AbortController();
   typing = ctl;
   const seq = useVoice.getState().seq + 1;
   const still = motionStilled();
-  useVoice.setState({ full: text, shown: still ? text.length : 0, you: you ?? null, speaking: !still, doing: "", failed: false, seq });
+  const { text, spoken } = typeof line === "string" ? { text: line, spoken: "" } : line;
+  useVoice.setState({ full: text, shown: still ? text.length : 0, you: you ?? null, speaking: !still, doing: "", failed: false, seq, spoken });
   if (still) return;
   // A few characters per frame-sized step, so a long line still types at CPS without a render per character.
   const step = 3;
@@ -67,7 +92,7 @@ export async function say(text: string, { you }: { you?: string } = {}): Promise
 export function beginTurn(you: string): void {
   typing?.abort();
   typing = null;
-  useVoice.setState({ full: "", shown: 0, you, speaking: true, doing: "", simulated: false, failed: false, seq: useVoice.getState().seq + 1 });
+  useVoice.setState({ full: "", shown: 0, you, speaking: true, doing: "", simulated: false, failed: false, seq: useVoice.getState().seq + 1, spoken: "" });
 }
 
 export function turnSimulated(on: boolean): void {
@@ -77,6 +102,11 @@ export function turnSimulated(on: boolean): void {
 export function turnText(delta: string): void {
   const full = useVoice.getState().full + delta;
   useVoice.setState({ full, shown: full.length, doing: "" });
+}
+
+/** Her turn's spoken line (`spoken`, before `done`). */
+export function turnSpoken(line: string): void {
+  useVoice.setState({ spoken: line });
 }
 
 export function turnDoing(label: string): void {

@@ -23,7 +23,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 from urllib.parse import urlsplit
 
-from athena import admission, clock, language, manner, regions, taint
+from athena import admission, clock, language, manner, regions, spoken, taint
 from athena.app import Daemon
 from athena.apps import tools as apps_tools
 from athena.apps.client import is_loopback_url
@@ -285,13 +285,17 @@ def _frame(
     history: list[Turn],
     hidden: AbstractSet[str] = frozenset(),
     by_app: Asked | None = None,
+    aloud: str | None = None,
 ) -> tuple[str, list[RecalledItem]]:
     """Her instructions for one turn, and the memories they hold (ADR 0048). A memory in `hidden` is
     not in them; the next one takes its place. A turn a connected app asked for holds the project's own
-    memory only: the app reaches projects by name, and core is none of them."""
+    memory only: the app reaches projects by name, and core is none of them. `aloud` is the section
+    asking for her spoken line (`spoken.section`), given while speaking is on."""
     parts = [LAW, manner.instructions(daemon.settings.manner())]
     if (words := language.reply_lines(language.of(daemon.settings))) is not None:  # ADR 0089
         parts.append(words)
+    if aloud is not None:  # voicelines: what she says aloud follows the talking tone
+        parts.append(aloud)
     kept = daemon.memory.kept(space_id, skip=hidden)
     if space_id != "":
         space = daemon.spaces.get(space_id)
@@ -345,13 +349,14 @@ def _framed(
     text: str,
     hidden: AbstractSet[str] = frozenset(),
     by_app: Asked | None = None,
+    aloud: str | None = None,
 ) -> tuple[list[dict[str, Any]], list[RecalledItem]]:
     """The turn's messages, and the memories her instructions hold (ADR 0048)."""
     # The turn asked is already stored, so it closes the history. Only an app's own ask reads an app's
     # words, and only that app's.
     who = by_app.label if by_app is not None else None
     history = daemon.conversation.said(space_id, HISTORY_TURNS, app=who)
-    system, items = _frame(daemon, space_id, text, history, hidden, by_app)
+    system, items = _frame(daemon, space_id, text, history, hidden, by_app, aloud)
     if who is not None:
         system += "\n\n" + APP_ASKS.format(who=who)
     elif names := daemon.conversation.asked_by(space_id, HISTORY_TURNS):
@@ -837,7 +842,12 @@ def _stream(
         outside.serves(asked["id"])  # ADR 0064: her rounds and her MCP lease read and raise it
         if who is not None:
             outside.read(taint.ASKED.format(who))  # its words are outside words, from the first round
-        messages, held = _framed(daemon, space_id, text, hidden, by_app)
+        # voicelines: a chat turn the person asked asks for her spoken line while speaking is on; the
+        # line is taken out of her words as they stream and sent once, as `spoken`, before `done`
+        chat = design is None and portal is None and by_app is None
+        aloud = spoken.section(daemon.settings) if chat else None
+        split = spoken.Split() if aloud is not None else None
+        messages, held = _framed(daemon, space_id, text, hidden, by_app, aloud)
         if design is None and portal is None and held:  # before her reply (ADR 0048)
             recalled: dict[str, Any] = {"type": "recalled", "items": held}
             seen.see(recalled)
@@ -865,28 +875,25 @@ def _stream(
         agentic = design is None and portal is None and daemon.mcp_url is not None
         budget = Budget(space_id)  # the per-turn spending limit counts this turn's calls together
         if agentic and getattr(engine, "tools_on", False):
-            outcome = yield from seen.watch(
-                _agent(
-                    daemon, engine, messages, tools, space_id, surface, asked["id"], budget, hidden, by_app
-                )
+            words = _agent(
+                daemon, engine, messages, tools, space_id, surface, asked["id"], budget, hidden, by_app
             )
         else:
-            outcome = yield from seen.watch(
-                _rounds(
-                    daemon,
-                    engine,
-                    messages,
-                    tools,
-                    space_id,
-                    surface,
-                    portal,
-                    design,
-                    source,
-                    budget,
-                    hidden,
-                    by_app,
-                )
+            words = _rounds(
+                daemon,
+                engine,
+                messages,
+                tools,
+                space_id,
+                surface,
+                portal,
+                design,
+                source,
+                budget,
+                hidden,
+                by_app,
             )
+        outcome = yield from seen.watch(spoken.through(words, split) if split is not None else words)
         if outcome is None:
             if design is None and portal is None and seen.stopped is not None:
                 # ADR 0024: the stopped turn is kept, with what streamed before it and why it stopped,
@@ -905,6 +912,8 @@ def _stream(
         reply_parts, cards, cost_total = outcome
 
         reply = "".join(reply_parts).strip()
+        if split is not None:
+            reply = spoken.without(reply)
         closing: list[dict[str, Any]] = []
         if design is not None:
             if not reply and not design.progressed:
@@ -950,6 +959,8 @@ def _stream(
             daemon.memory.append_episode(space_id, _episode(text, reply), source=exchange)
         daemon.events.publish({"type": "turn_done", "space_id": space_id, "turn_id": turn_id})
         yield from closing
+        if split is not None and (line := spoken.clean(split.line)):
+            yield {"type": "spoken", "line": line}
         done: dict[str, Any] = {"type": "done", "turn_id": turn_id, "waiting": bool(cards)}
         if cost_total is not None:
             done["cost_usd"] = cost_total

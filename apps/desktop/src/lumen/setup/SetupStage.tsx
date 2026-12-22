@@ -14,7 +14,8 @@ import { Hello, Layer, openLayer, Pill, QuestionCard, rememberShorts, Summary } 
 import { loadSetup, useSetupData, cellOf } from "./daemon";
 import { loadVoice } from "./voice";
 import { cellLabel, engineLinks, engineParts, enginePhase } from "./engine";
-import { bindLumen, currentStep, finishOrSave, startRun, stepsOf, useRun } from "./run";
+import { bindLumen, currentStep, finishOrSave, speak, startRun, stepsOf, useRun } from "./run";
+import { line } from "../voice/lines";
 import { toneLinks, toneName, toneParts, tonePhase, dials } from "./tone";
 import { Mirror, twinLinks, twinParts, twinPhase, chans } from "./twin";
 import type { Mode, PartDef, PhaseDef } from "./types";
@@ -96,17 +97,16 @@ export function SetupStage({ step }: StageProps) {
     const review = !!w.done[phase] && stepsOf(def).every((s) => w.a[phase][s.id] !== undefined);
     startRun(phase, review);
     const cur = currentStep(def);
-    if (cur) void lm.say(def.hi(cur.id === stepsOf(def)[0]?.id && !review, cur));
+    if (cur) void speak(def.hi(cur.id === stepsOf(def)[0]?.id && !review, cur));
     else void finishOrSave(def);
     useWalk.setState({ exposed: false, layer: null });
-    // a new phase starts once; the shell's api is read through `lm()` after that
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // a new phase starts once; she speaks through the runner (`speak`), which reads the shell's api then
   }, [phase]);
 
   useEffect(() => {
     if (view !== "ready") return;
     useWalk.setState({ exposed: false, layer: null });
-    void lm.say(walk.done.engine ? (walk.done.twin ? t("setup.ready.say.all") : t("setup.ready.say.one")) : t("setup.ready.say.first"));
+    void speak(walk.done.engine ? (walk.done.twin ? line("setup.ready.say.all") : line("setup.ready.say.one")) : line("setup.ready.say.first"));
     // said once when the summary opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view]);

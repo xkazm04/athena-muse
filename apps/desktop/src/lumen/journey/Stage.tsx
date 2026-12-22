@@ -17,6 +17,7 @@ import { phaseLabel } from "../shell/Head";
 import { closeSheet, focusPanel, unfocus, useLayers, type HeadSpec } from "../shell/state";
 import type { Prompt, StageProps } from "../shell/types";
 import { say } from "../shell/words";
+import { line } from "../voice/lines";
 import { Answers, answerWords } from "./Answers";
 import { AskPanel, counts, Ready, Then, Ways } from "./Ask";
 import { Blueprint, BP_PANEL } from "./Blueprint";
@@ -360,7 +361,7 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
     readySaid.current = true;
     const parts = b.blueprint.parts;
     void say(
-      t("journey.say.ready", {
+      line("journey.say.ready", {
         panels: t("journey.ready.panels", { n: parts.filter((p) => p.role === "tile").length }),
         sources: t("journey.ready.sources", { n: parts.filter((p) => p.role === "source").length }),
       }),
@@ -420,7 +421,7 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
     void decideRest().then((done) => {
       if (!done) return;
       setReopened(null);
-      void say(t("journey.say.rest", { n: Math.max(0, done.answers.length - before) }));
+      void say(line("journey.say.rest", { n: Math.max(0, done.answers.length - before) }));
     });
   }, []);
   const reopen = (x: Question) => {
@@ -428,7 +429,7 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
     setPv(null);
     setNoteOpen(false);
     unfocus();
-    void say(t("journey.say.reopen", { name: x.short || x.ask }));
+    void say(line("journey.say.reopen", { name: x.short || x.ask }));
   };
 
   // ----- the whole blueprint (L1) -----
@@ -445,13 +446,13 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
     if (next && !signed) list.push({ label: t("journey.prompt.rest"), run: onRest });
     list.push({
       label: t("journey.prompt.why"),
-      run: () => void say(t("journey.say.why", { n: qs.length || plan?.budget.ceiling || 0 })),
+      run: () => void say(line("journey.say.why", { n: qs.length || plan?.budget.ceiling || 0 })),
     });
     list.push({
       label: t("journey.prompt.access"),
       run: () => {
         const src = b.blueprint.parts.filter((p) => p.role === "source").map((p) => p.label);
-        void say(src.length ? t("journey.say.access", { list: src.join(comma()) }) : t("journey.say.accessNone"));
+        void say(src.length ? line("journey.say.access", { list: src.join(comma()) }) : line("journey.say.accessNone"));
       },
     });
     if (plan) list.push({ label: t("journey.prompt.profile"), run: () => setWhole(true, "profile") });
