@@ -2050,6 +2050,8 @@ export interface AgentRun {
   ended?: string;
   status: RunStatus;
   summary?: string;
+  /** The commit Athena made of its work, short; shown above the agent's own words. */
+  committed?: string;
   reason?: string;
   reason_code?: Phrase;
   checks: RunCheck[];

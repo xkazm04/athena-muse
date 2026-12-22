@@ -74,8 +74,11 @@ def test_a_run_works_on_its_own_branch_checks_commits_and_asks_to_merge(kit: Kit
     assert run["changed"] == {"files": 1, "added": 1, "removed": 0}
     assert "README" in run["summary"] and run["used"]["output_tokens"] > 0
     assert ("cost_usd" in run["used"]) is (agent == "claude_code")  # Codex names no cost
-    # one commit on the branch, and the person's checkout as it was
+    # one commit on the branch, Athena's, named on the run above the agent's words; the checkout as it was
     assert git(kit.repo, "rev-list", "--count", f"main..{run['branch']}") == "1"
+    assert (
+        git(kit.repo, "rev-parse", run["branch"]).startswith(run["committed"]) and len(run["committed"]) >= 7
+    )
     assert "A tiny project." in git(kit.repo, "show", f"{run['branch']}:README.md")
     assert git(kit.repo, "rev-parse", "HEAD") == before
     assert (kit.repo / "README.md").read_text(encoding="utf-8") == "# Tiny\n"
@@ -155,6 +158,8 @@ def test_the_brief_holds_only_the_roadmaps_words(kit: Kit) -> None:
     for said in ("Describe the project", "it says so", "people start at the README", f"- {CHECK}"):
         assert said in brief
     assert "SECRET" not in brief and "OTHER-GOAL" not in brief
+    # Athena commits after it: its summary must not tell the person that nothing is committed
+    assert "Athena commits what you changed on this branch after you finish" in brief
 
 
 def test_nothing_is_pushed(kit: Kit, tmp_path: Path) -> None:

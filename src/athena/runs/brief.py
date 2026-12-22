@@ -16,7 +16,8 @@ _RULES = (
     "Change only what this goal needs.",
     "Do not commit, push or merge, and leave git's remotes and branches as they are: that is done for you.",
     "Work only inside this folder.",
-    "End with a short summary: what you changed, what you checked and what is left.",
+    "End with a short summary: what you changed, what you checked and what is left. Athena commits what you "
+    "changed on this branch after you finish, so do not say that nothing is committed.",
 )
 
 

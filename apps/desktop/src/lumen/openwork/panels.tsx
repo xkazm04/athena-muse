@@ -115,9 +115,18 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
                 {said(run.reason, run.reason_code)}
               </p>
             ) : null}
+            {run.committed ? (
+              // hers, above the agent's own words: the agent works before she commits, and may say otherwise
+              <p className="ow-meta">
+                {t("openwork.runs.committed")}{" "}
+                <bdi dir="ltr" className="ow-code">
+                  {run.committed}
+                </bdi>
+              </p>
+            ) : null}
             {run.summary ? (
               <p className="ow-summary" dir="auto" title={run.summary}>
-                {run.summary}
+                {t("openwork.runs.said", { words: run.summary })}
               </p>
             ) : null}
             {run.card && run.status === "review" ? <p className="ow-warn">{t("openwork.runs.merge")}</p> : null}

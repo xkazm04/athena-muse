@@ -291,6 +291,29 @@ describe("the work view", () => {
     await waitFor(() => expect(within(runs).getByText("It changed nothing.")).toBeTruthy());
   });
 
+  it("names the commit Athena made above the agent's own words, whatever they say of commits", async () => {
+    const run: AgentRun = {
+      id: "run_3",
+      goal: "goal_1",
+      agent: "claude_code",
+      sandboxed: false,
+      branch: "athena/keep-the-basket-3",
+      started: "2026-12-20T22:05:00Z",
+      status: "review",
+      committed: "5f3405a",
+      summary: "Nothing is committed.",
+      checks: [{ command: "npm test", ok: true }],
+    };
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [run] });
+    await open();
+    const runs = await screen.findByRole("region", { name: "Runs" });
+    const mine = await within(runs).findByText(/Athena committed its work as/);
+    expect(mine.textContent).toContain("5f3405a");
+    const theirs = within(runs).getByText(/Nothing is committed/);
+    expect(mine.compareDocumentPosition(theirs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(theirs.textContent).toMatch(/^In its words: /);
+  });
+
   it("says what is left of a watched plan and the line she stops at", async () => {
     vi.mocked(api.usage).mockResolvedValue({
       plans: [{ source: "plan:codex", engine: "codex", label: "Codex plan", state: "ok", watched: true, active: true, windows: [{ id: "week", label: "Week", state: "ok", read_at: "2026-12-20T10:00:00Z", used_pct: 81, pace: "unknown" }] }],

@@ -178,6 +178,8 @@ export const openwork = {
     many: "+{added} −{removed} في {n} ملفًا",
     other: "+{added} −{removed} في {n} ملف",
   },
+  "openwork.runs.committed": "أودعت Athena عمله في الإيداع",
+  "openwork.runs.said": "بكلماته: {words}",
   "openwork.runs.stop": "إيقاف",
   "openwork.runs.merge": "دمجٌ ينتظر توقيعك.",
   "openwork.runs.started": "بدأ {when}",

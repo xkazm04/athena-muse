@@ -115,8 +115,9 @@ started. After setup, tracked files it changed are put back and what it left tha
 kept out of the commit. The run is then `review`, or `failed` with the reason (setup or a check did not
 pass, the agent erred, it
 changed nothing, it left its branch, it ran past `run_max_minutes`); the Runs panel says the reason above the
-agent's own words. The person's checkout is not touched
-and nothing is pushed.
+agent's own words. The commit Athena made (`committed`, its short id) stands above them too, and the brief tells
+the agent that Athena commits after it: on a real run, Claude Code had ended with "Nothing is committed".
+The person's checkout is not touched and nothing is pushed.
 
 **The merge** is a card (`run_merge`). Signing merges with `--no-ff` only when the checkout is on the
 branch the run started from and has no uncommitted changes to tracked files; otherwise the card stays, with

@@ -2159,6 +2159,7 @@ class AgentRun(TypedDict):
     ended: NotRequired[str]
     status: RunStatus
     summary: NotRequired[str]  # the agent's own last words
+    committed: NotRequired[str]  # the commit Athena made of its work, short; shown above `summary`
     reason: NotRequired[str]  # why it failed or was stopped, in Athena's words
     reason_code: NotRequired[Phrase]
     checks: list[RunCheck]

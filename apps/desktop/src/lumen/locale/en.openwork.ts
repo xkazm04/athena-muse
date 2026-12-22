@@ -134,6 +134,8 @@ export const openwork = {
   "openwork.runs.noChecks": "No checks ran",
   "openwork.runs.setup": { one: "{ok} of {n} setup command passed", other: "{ok} of {n} setup commands passed" },
   "openwork.runs.changed": { one: "+{added} −{removed} in {n} file", other: "+{added} −{removed} in {n} files" },
+  "openwork.runs.committed": "Athena committed its work as",
+  "openwork.runs.said": "In its words: {words}",
   "openwork.runs.stop": "Stop",
   "openwork.runs.merge": "A merge waits for your signature.",
   "openwork.runs.started": "Started {when}",
