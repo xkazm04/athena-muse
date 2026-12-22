@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import * as api from "../../lib/api";
 import type { Block, ReportPatternList, ReportSaved, ReportVersionList, ReportView } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
+import { comma } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 import { HoldButton } from "../shell/parts";
 import { unfocus } from "../shell/state";
@@ -81,7 +82,7 @@ export function Versions({ spaceId, view, closed }: { spaceId: string; view: Rep
               <button key={`${p.question}-${p.version}`} type="button" className="lm-row" disabled={closed || change.busy} onClick={() => void arrange(p.question)} title={p.question}>
                 <span>
                   <b>{p.question}</b>
-                  <small>{t("use.patterns.meta", { n: p.spec.blocks.length, version: p.version, kinds: p.kinds.map((k) => kindWord(k)).join(", ") })}</small>
+                  <small>{t("use.patterns.meta", { n: p.spec.blocks.length, version: p.version, kinds: p.kinds.map((k) => kindWord(k)).join(comma()) })}</small>
                 </span>
                 <i className="lm-chev" aria-hidden="true" />
               </button>

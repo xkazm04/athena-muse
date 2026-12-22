@@ -3,20 +3,14 @@
 // for money, its currency. A record's own words (a title, a name) are data and shown as they are.
 
 import type { Binding, BlockValue, RecordBy, RecordItem, RecordKind, RecordOrigin } from "../../lib/contract";
-import { getLocale, t, type MessageKey } from "../locale/t";
+import { comma, dateFormat, numberFormat } from "../locale/format";
+import { t, type MessageKey } from "../locale/t";
 
 const CURRENCY = /^[A-Z]{3}$/;
 
-/** The reader's number format: Western digits in every locale (DESIGN.md). */
-function nf(opts?: Intl.NumberFormatOptions): Intl.NumberFormat {
-  const locale = getLocale();
-  return new Intl.NumberFormat(locale === "ar" ? "ar-u-nu-latn" : locale, opts);
-}
-
-const dtf = (opts: Intl.DateTimeFormatOptions) => {
-  const locale = getLocale();
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-u-nu-latn" : locale, opts);
-};
+/** The reader's number format: Western digits in every locale (ADR 0089). */
+const nf = (opts?: Intl.NumberFormatOptions) => numberFormat(opts);
+const dtf = (opts: Intl.DateTimeFormatOptions) => dateFormat(opts);
 
 /** A plain number, at most two decimals. */
 export function num(n: number): string {
@@ -93,7 +87,12 @@ const KIND_WORDS: Record<RecordKind, MessageKey> = {
 };
 
 /** A record kind as a noun for `n` of it: "track", "tracks". */
-export const kindWord = (kind: RecordKind, n = 2) => t(KIND_WORDS[kind], { n });
+/**
+ * A count that reads as a plain plural in every locale, for a noun that stands without its number
+ * ("tracks"): English's "other" and Arabic's "few" (2 would pick Arabic's dual, 11 its singular).
+ */
+const PLURAL = 3;
+export const kindWord = (kind: RecordKind, n = PLURAL) => t(KIND_WORDS[kind], { n });
 
 /** A record kind counted: "1 track", "3 tracks". */
 export const kindCount = (kind: RecordKind, n: number) => t("use.count", { n, what: kindWord(kind, n) });
@@ -184,7 +183,7 @@ export function fieldValue(r: RecordItem, field: string): string {
     if (typeof m.amount === "number" && typeof m.currency === "string") return figure(m.amount, m.currency);
     return JSON.stringify(v);
   }
-  if (Array.isArray(v)) return v.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(", ");
+  if (Array.isArray(v)) return v.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(comma());
   const s = String(v);
   if ((field.endsWith("_at") || field === "due") && !Number.isNaN(new Date(s).getTime())) return s.length > 10 ? when(s) : day(s);
   if (field.endsWith("_key") || field.endsWith("_url") || field === "url") return handle(s);

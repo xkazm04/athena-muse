@@ -1,0 +1,181 @@
+// Arabic for the shell (the bar, the stage, the dock, her voice and the sheet): a draft in Modern Standard
+// Arabic for a native speaker to review (ADR 0089). A key left out reads the English; locale-missing.mjs lists them.
+
+import type { shell as en } from "./en.shell";
+import type { ArEntry } from "./entry";
+
+export const shell = {
+  // the brand
+  "brand.name": "Athena",
+  "brand.home": "الواجهة: كل الأماكن في Athena",
+
+  // the bar
+  "bar.projects": "مشاريعك",
+  "bar.more": { zero: "لا مزيد", one: "مشروع آخر", two: "مشروعان آخران", few: "{n} أخرى", many: "{n} أخرى", other: "{n} أخرى" },
+  "bar.more.label": "مشاريع أخرى",
+  "bar.clock": "{day} · {time}",
+  "project.delivered": "تم التسليم",
+  "project.closed": "مغلق",
+  "chip.simulated": "محاكاة",
+  "chip.simulated.title": "ردودها من محرك بردود مكتوبة مسبقًا. أما المشاريع والسجلات والبطاقات فهي لك حقًا.",
+  "chip.setup": "التهيئة",
+  "chip.setup.title": "تهيئة Athena: المحرك والأسلوب والتوأم",
+  "chip.blueprint": "المخطط",
+  "chip.blueprint.title": "عرض كيف بُنيت كل لوحة",
+  "chip.blueprint.key": "عرض المخطط كاملًا (B)",
+  "chip.blueprint.none": "لا مخطط يُعرض في مرحلة التطوير",
+  "chip.replies.label": "الردود: {name}",
+  "chip.replies.title": "الردود: {name}. أين تظهر ردود Athena",
+  "chip.look.label": "المظهر: {name}",
+  "chip.look.title": "المظهر: {name}. ألوان التهيئة",
+  "chip.pages": "الصفحات",
+  "chip.pages.title": "الصفحات التي لم تجد مكانها في Lumen بعد",
+  "pop.close": "إغلاق",
+
+  // replies
+  "replies.head": "أين تظهر ردود Athena",
+  "replies.sub": "ثلاثة أماكن للمقارنة. يُحفظ اختيارك على هذا الحاسوب.",
+  "replies.float": "عائمة",
+  "replies.float.sub": "بجوار ما تشير إليه، أو أعلى اللوحة التي تطرح السؤال",
+  "replies.header": "في الشريط العلوي",
+  "replies.header.sub": "في وسط الشريط العلوي؛ والرد الطويل ينفتح تحته",
+  "replies.corner": "في الزاوية",
+  "replies.corner.sub": "بجوار خانة السؤال، في المكان نفسه دائمًا",
+
+  // looks
+  "look.head": "مظهر التهيئة",
+  "look.sub":
+    "مجموعتا ألوان لمشاهدي الإمارات إلى جانب المظهر الافتراضي: لؤلؤ أولًا، وكثبان للمقارنة. تبقى المشاريع على Lumen. يُحفظ اختيارك على هذا الحاسوب.",
+  "look.lumen": "Lumen",
+  "look.lumen.sub": "الافتراضي: ليل أزرق عميق",
+  "look.pearl": "لؤلؤ",
+  "look.pearl.sub": "ضوء النهار: عاجي، وأزرق بحري مخضرّ، وبرونزي",
+  "look.dune": "كثبان",
+  "look.dune.sub": "الصحراء ليلًا: ذهبي، وفيروزي، وعناوين بخط ذي زوائد",
+
+  // the older pages
+  "pages.head": "الصفحات",
+  "pages.sub": "ما زالت هذه الصفحات في التصميم القديم، إلى أن تجد كل منها مكانها هنا.",
+  "pages.twins": "التوائم",
+  "pages.devices": "الأجهزة",
+  "pages.settings": "الإعدادات",
+
+  // the stage and its head
+  "stage.label": "مساحة العرض",
+  "stage.panels": "اللوحات",
+  "stepper.label": "مراحل المشروع",
+  "stepper.key": "{name} ({key})",
+  "phase.build": "البناء",
+  "phase.build.sub": "أسئلة",
+  "phase.build.done": "اكتمل البناء",
+  "phase.use": "الاستخدام",
+  "phase.use.sub": "قيد الاستخدام",
+  "phase.use.done": "تم التسليم",
+  "phase.develop": "التطوير",
+  "phase.develop.sub": "بعد التسليم",
+  "phase.develop.delivered": "ما التالي",
+  "phase.develop.closed": "مؤرشف",
+  "head.sources.more": { zero: "+{n}", one: "+{n} آخر", two: "+{n} آخران", few: "+{n} أخرى", many: "+{n} أخرى", other: "+{n} أخرى" },
+  "shell.reading": "قراءة مشاريعك…",
+  "shell.missing": "هذا المشروع لم يعد موجودًا",
+  "shell.missing.why": "المشروع الوارد في العنوان ليس من مشاريعك: إما أنه حُذف، وإما أن الرابط من حاسوب آخر.",
+  "shell.noProjects": "لا مشاريع بعد",
+  "shell.noProjects.why": "يمكنك بدء مشروع من قائمة المشاريع، وسيُفتح هنا.",
+
+  // layers
+  "layers.overview": "نظرة عامة",
+  "layers.crumbs": "الطبقات",
+  "layers.open": "فتح {name}",
+  "layers.open.title": "فتح هذه اللوحة",
+  "layers.close": "العودة من {name} إلى النظرة العامة",
+  "layers.close.title": "العودة إلى النظرة العامة (Esc)",
+  "layers.column": "عن {name}",
+  "layers.back": "رجوع",
+
+  // panels
+  "panel.composing": "قيد التكوين…",
+  "panel.reading": "قيد القراءة…",
+  "panel.empty": "لا شيء هنا بعد.",
+  "panel.problem": "تعذّرت قراءة هذا.",
+  "panel.partial": "تعذّر عرض جزء من هذا.",
+  "panel.retry": "إعادة المحاولة",
+
+  // blueprint mode
+  "bp.label": "طريقة بناء {name}",
+  "bp.origin.composed": "صُمّمت لهذا السؤال",
+  "bp.origin.reused": "عرض محفوظ · أُعيد استخدامه",
+  "bp.origin.edited": "تعديلك",
+  "bp.component": "المكوّن",
+  "bp.binds": "البيانات المرتبطة",
+  "bp.source": "المصدر",
+  "bp.none": "لا شيء",
+
+  // the shell's stand-in Use stage (shell/UseStage.tsx), superseded by src/lumen/use; its words are in en.use.ts
+  // planned stages
+  // the dock
+  "ask.label": "اسأل Athena",
+  "ask.input": "اسأل Athena",
+  "ask.placeholder": "اطرح سؤال متابعة، أو أشر إلى شيء أولًا",
+  "ask.point": "الإشارة إلى شيء في مساحة العرض",
+  "ask.point.title": "الإشارة إلى شيء في مساحة العرض (أو اضغط Alt مع النقر)",
+  "ask.ref.drop": "استبعاد هذا من السؤال",
+  "ask.send": "إرسال",
+  "ask.unreachable": "تعذّر الوصول إلى خدمة Athena في الخلفية",
+  "ask.suggest.waiting": "ما الذي ينتظرني هنا؟",
+  "ask.suggest.where": "أين وصل هذا المشروع؟",
+  "ask.suggest.next": "ما خطوتي التالية؟",
+  "ask.suggest.setup": "عمّ تسأل التهيئة؟",
+
+  // her voice
+  "voice.you": "أنت: {text}",
+  "voice.simulated": "محاكاة",
+  "voice.skip": "تخطي",
+  "voice.bubble": "رد Athena",
+  "voice.hide": "إخفاء هذا الرد",
+  "voice.hide.title": "إخفاء (يعود مع ردها التالي)",
+
+  // the trusted frame
+  "sig.waiting": "بانتظار توقيعك",
+  "sig.nothing": "لا شيء ينتظرك",
+  "sig.none.title": "لا شيء للتوقيع بعد",
+  "sig.none.meta": "كل إرسال أو نشر أو دفع يتوقف هنا",
+  "sig.signed.title": "وُقّع كل شيء",
+  "sig.signed.meta": "آخر توقيع في {when}",
+  "sig.card.meta": "قدّمتها Athena في {when}",
+  "sig.open": {
+    zero: "لا شيء بانتظار توقيعك",
+    one: "عنصر واحد بانتظار توقيعك: للمراجعة والتوقيع",
+    two: "عنصران بانتظار توقيعك: للمراجعة والتوقيع",
+    few: "{n} عناصر بانتظار توقيعك: للمراجعة والتوقيع",
+    many: "{n} عنصرًا بانتظار توقيعك: للمراجعة والتوقيع",
+    other: "{n} عنصر بانتظار توقيعك: للمراجعة والتوقيع",
+  },
+  "sig.open.none": "الإطار الموثوق: لا شيء بالانتظار",
+  "sheet.label": "المراجعة والتوقيع",
+  "sheet.badge": "الإطار الموثوق",
+  "sheet.close": "إغلاق",
+  "sheet.tabs": "العناصر المنتظرة",
+  "sheet.empty.title": "لا شيء للتوقيع",
+  "sheet.empty": "لا شيء ينتظر توقيعك في هذا المشروع.",
+  "sheet.body": "نص الرسالة",
+  "sheet.checks": "ما جرى التحقق منه",
+  "sheet.field.project": "المشروع",
+  "sheet.field.action": "الإجراء",
+  "sheet.check.gated": "هذا يغيّر شيئًا خارج محادثتك، لذا توقفت Athena وسألتك.",
+  "sheet.check.filed": "قُدّمت في {where} في {when}.",
+  "sheet.check.decline": "لا يُنفَّذ شيء قبل توقيعك؛ والرفض لا يُنفّذ شيئًا.",
+  "sheet.check.simulated": "محاكاة: كلماتها من محرك بردود مكتوبة مسبقًا. أما البطاقة فحقيقية، والتوقيع يُنفّذها.",
+  "sheet.check.simulatedLocal": "محاكاة: لا شيء يغادر هذا الحاسوب.",
+  "sheet.note.card": "التوقيع لك وحدك. والتوقيع يُنفّذها على هذا الحاسوب.",
+  "sheet.note.simulated": "التوقيع لك وحدك. كلماتها محاكاة؛ والتوقيع يُنفّذ البطاقة على هذا الحاسوب.",
+  "sheet.note.local": "التوقيع لك وحدك.",
+  "sheet.note.simulatedLocal": "التوقيع لك وحدك. محاكاة: لا شيء يغادر هذا الحاسوب.",
+  "sheet.hold": "اضغط مطولًا للتوقيع",
+  "sheet.decline": "رفض",
+  "sheet.declined": "رُفضت. لم يُنفَّذ شيء.",
+  "sheet.signed.card": "وُقّعت، ونُفّذت على هذا الحاسوب.",
+  "sheet.signed.local": "وُقّعت. وهي محفوظة على هذا الحاسوب.",
+  "sheet.receipt": "وُقّعت في {when}. {words}",
+  "sheet.receipt.declined": "رُفضت في {when}. {words}",
+  "sheet.problem": "تعذّر التوقيع",
+} as const satisfies Partial<Record<keyof typeof en, ArEntry>>;

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { en } from "./en";
-import { applyLocale, dirOf, getLocale, setLocale, swapCatalogForTest, t, translate } from "./t";
+import { applyLocale, dirOf, getLocale, ISOLATE, setLocale, swapCatalogForTest, t, translate } from "./t";
 
 afterEach(() => {
   setLocale("en");
@@ -27,6 +27,17 @@ describe("the locale layer", () => {
       expect(translate("ar", "use.dropped", { n: 2 })).toBe("جزآن");
       expect(translate("ar", "use.dropped", { n: 5 })).toBe("5 أجزاء");
       expect(translate("ar", "use.dropped", { n: 11 })).toBe("11 جزءًا");
+    } finally {
+      undo();
+    }
+  });
+
+  it("isolates a word slot under Arabic, so an English name keeps its order and its stops", () => {
+    const undo = swapCatalogForTest("ar", { "voice.you": "أنت: {text}" });
+    try {
+      expect(translate("ar", "voice.you", { text: "Where are we?" })).toBe(`أنت: ${ISOLATE[0]}Where are we?${ISOLATE[1]}`);
+      expect(translate("ar", "use.dropped", { n: 3 })).not.toContain(ISOLATE[0]);
+      expect(translate("en", "voice.you", { text: "Where are we?" })).toBe("You: Where are we?");
     } finally {
       undo();
     }

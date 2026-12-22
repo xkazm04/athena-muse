@@ -92,7 +92,9 @@ export function Panel({ def }: { def: PanelDef }) {
     >
       <i className="lm-shimmer" aria-hidden="true" />
       <header className="lm-ph">
-        {focused ? <Crumbs title={def.title} record={record?.title ?? null} /> : <span className="lm-pt">{def.title}</span>}
+        {focused ? <Crumbs title={def.title} record={record?.title ?? null} /> : <span className="lm-pt" dir="auto">
+            {def.title}
+          </span>}
         {def.sub ? <Sub text={def.sub} /> : null}
         <span className="lm-sp" />
         {def.tag ? <span className="lm-tag">{def.tag}</span> : null}
@@ -208,14 +210,18 @@ function Crumbs({ title, record }: { title: string; record: string | null }) {
       <i className="lm-chev" aria-hidden="true" />
       {record ? (
         <>
-          <button type="button" onClick={() => back()}>
+          <button type="button" onClick={() => back()} dir="auto">
             {title}
           </button>
           <i className="lm-chev" aria-hidden="true" />
-          <b aria-current="location">{record}</b>
+          <b aria-current="location" dir="auto">
+            {record}
+          </b>
         </>
       ) : (
-        <b aria-current="location">{title}</b>
+        <b aria-current="location" dir="auto">
+          {title}
+        </b>
       )}
     </nav>
   );

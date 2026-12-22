@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import type { Answer, AnswerSource, BuildUp, Question } from "../../lib/contract";
+import { comma } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 import { answersOf, optionLabel, questionsNow } from "./rules";
 
@@ -17,8 +18,8 @@ const HOW: Partial<Record<AnswerSource, MessageKey>> = {
 /** Long multi answers read as "Tracker, CI and 3 more"; the whole list stays as the tooltip. */
 export function answerWords(q: Question, a: Answer, full = false): string {
   const l = a.values.map((v) => optionLabel(q, v));
-  if (full || l.length <= 3) return l.join(", ");
-  return t("journey.answers.andMore", { list: l.slice(0, 2).join(", "), n: l.length - 2 });
+  if (full || l.length <= 3) return l.join(comma());
+  return t("journey.answers.andMore", { list: l.slice(0, 2).join(comma()), n: l.length - 2 });
 }
 
 export function Answers({

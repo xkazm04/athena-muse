@@ -23,14 +23,18 @@ function Line({ clampRef }: { clampRef?: Ref<HTMLParagraphElement> }) {
   const you = useVoice((s) => s.you);
   const failed = useVoice((s) => s.failed);
   return (
-    <p className="lm-line" ref={clampRef} aria-live="polite" data-failed={failed ? "" : undefined}>
+    <p className="lm-line" ref={clampRef} aria-live="polite" dir="auto" data-failed={failed ? "" : undefined}>
       {you ? <span className="lm-you">{t("voice.you", { text: you })}</span> : null}
-      <span>{full.slice(0, shown)}</span>
-      {shown < full.length ? (
-        <span className="lm-rest" aria-hidden="true">
-          {full.slice(shown)}
-        </span>
-      ) : null}
+      {/* her words take their direction from themselves (ADR 0089): a reply in another script than the
+          page still reads whole, its stops at its own end */}
+      <bdi>
+        <span>{full.slice(0, shown)}</span>
+        {shown < full.length ? (
+          <span className="lm-rest" aria-hidden="true">
+            {full.slice(shown)}
+          </span>
+        ) : null}
+      </bdi>
     </p>
   );
 }
