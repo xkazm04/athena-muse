@@ -29,6 +29,18 @@ const PARTS_SHOWN = 3;
 /** Rows each shown part takes of the page's three, by how many there are. */
 const ROWS: readonly (readonly number[])[] = [[], [3], [2, 1], [1, 1, 1]];
 const NO_PROMPTS: Prompt[] = [];
+/** Parts that show one figure: beside a part with rows they take the shorter slot. */
+const ONE_FIGURE: ReadonlySet<string> = new Set(["stat", "gauge"]);
+
+/** Each shown part's rows, in their order: the taller slots go to parts with rows to show (a real model
+ *  drew a budget's one figure first and its nine lines second, and the lines got one row). */
+function rowsOf(kinds: readonly string[]): number[] {
+  const sizes = [...(ROWS[kinds.length] ?? [])].sort((a, b) => b - a);
+  const order = kinds.map((kind, n) => ({ n, small: ONE_FIGURE.has(kind) })).sort((a, b) => Number(a.small) - Number(b.small));
+  const out: number[] = kinds.map(() => 1);
+  order.forEach((o, i) => (out[o.n] = sizes[i] ?? 1));
+  return out;
+}
 
 export function NeedStage({ project }: StageProps) {
   const id = project?.id ?? "";
@@ -166,13 +178,14 @@ export function NeedStage({ project }: StageProps) {
       ),
     };
 
+    const rows = rowsOf(parts.slice(0, shownParts).map((p) => p.block.kind));
     const drawn = parts.map((p, n): PanelDef => ({
       ...partPanel(
         p.block,
         p.value,
         renderers[p.block.kind],
         { spaceId: project.id, on: "reply", view: null, panelId: p.id, reload: () => void load() },
-        { span: side ? 4 : 8, rows: ROWS[shownParts]?.[n] ?? 1, tag: simulated ? t("chip.simulated") : undefined },
+        { span: side ? 4 : 8, rows: rows[n] ?? 1, tag: simulated ? t("chip.simulated") : undefined },
       ),
       spare: n >= PARTS_SHOWN,
     }));

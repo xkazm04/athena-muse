@@ -170,6 +170,18 @@ describe("a need's page", () => {
     expect(within(panel("The answer you kept")).getByText("this").tagName).toBe("STRONG");
   });
 
+  it("gives the taller slot to the part with rows, not to the one that shows one figure", async () => {
+    // Sonnet drew a wedding's budget as one figure, then the nine-line split (22 Dec 2026): the split got
+    // the short slot and showed one line and "+8 more" under an almost empty panel of one figure.
+    const stat = { id: "part-1", kind: "stat" as const, title: "Venue", span: 12, binding: { kind: "stat" as const, agg: "last" as const, field: "value" }, config: {} };
+    const list = { id: "part-2", kind: "list" as const, title: "Full split", span: 12, binding: { kind: "stat" as const }, config: { fields: ["metric", "value"] } };
+    const drew: Turn = { ...reply, parts: [{ kind: "blocks", shown: { blocks: [stat, list], values: {}, dropped: 0, reasons: [] } }, ...(reply.parts ?? []).slice(1)] };
+    vi.mocked(api.conversation).mockResolvedValue([person, drew]);
+    await open("#p/spc_n/use");
+    const rows = (name: string) => panel(name).style.getPropertyValue("--lm-rows");
+    expect([rows("Venue"), rows("Full split")]).toEqual(["1", "2"]);
+  });
+
   it("sends a pick back as an answer", async () => {
     await open("#p/spc_n/use");
     await click(within(panel("Shape it")).getByRole("button", { name: "No hurry" }));
