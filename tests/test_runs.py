@@ -941,6 +941,19 @@ def test_removing_a_copy_that_is_itself_a_link_removes_the_link_only(tmp_path: P
     assert (outside / "keep.txt").read_text(encoding="utf-8") == "mine"
 
 
+def test_a_run_installs_copies_of_packages_not_links_to_the_persons(monkeypatch: pytest.MonkeyPatch) -> None:
+    # a hard link to the shared cache is the same file as in the person's own folder
+    monkeypatch.setenv("UV_LINK_MODE", "hardlink")
+    monkeypatch.setenv("NPM_CONFIG_PACKAGE_IMPORT_METHOD", "hardlink")
+    env = run_env()
+    named = sorted((k.upper(), v) for k, v in env.items() if k.upper().endswith(("LINK_MODE", "IMPORT_METHOD")))
+    assert named == [
+        ("NPM_CONFIG_PACKAGE_IMPORT_METHOD", "copy"),
+        ("PNPM_CONFIG_PACKAGE_IMPORT_METHOD", "copy"),
+        ("UV_LINK_MODE", "copy"),
+    ]
+
+
 def test_removing_a_copy_never_follows_a_link_out_of_it(tmp_path: Path) -> None:
     outside = tmp_path / "outside"
     outside.mkdir()

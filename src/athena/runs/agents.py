@@ -65,6 +65,15 @@ GIT_POINTERS = frozenset(
 )
 
 
+#: What makes uv, pnpm 9 and pnpm 11 install copies. Their default is a hard link to a cache the person's
+#: own folder links to as well, so a file edited in a run's copy would change theirs.
+COPIED_PACKAGES = (
+    ("UV_LINK_MODE", "copy"),
+    ("npm_config_package_import_method", "copy"),
+    ("pnpm_config_package_import_method", "copy"),
+)
+
+
 def run_env() -> dict[str, str]:
     """What an agent and a check start with: the computer's environment less every key and variable of
     Athena's, her own Python, and git's network transports (`file` stays, for a project's own tests).
@@ -92,6 +101,8 @@ def run_env() -> dict[str, str]:
     set_in(out, "GIT_ALLOW_PROTOCOL", "file")
     set_in(out, "GIT_TERMINAL_PROMPT", "0")
     set_in(out, "NoDefaultCurrentDirectoryInExePath", "1")
+    for name, value in COPIED_PACKAGES:
+        set_in(out, name, value)
     return out
 
 

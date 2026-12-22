@@ -191,7 +191,9 @@ web, screen and app tools off, and only on a ChatGPT sign-in (ADR 0067).
 no installed packages, so every check failed on a real repository. The commands are proposed by rule from
 lockfiles, never by a model, shown whole in the signature and editable beside the checks. They run before
 the agent so it can use the tools too. A rejected alternative: copying or linking the person's own
-`node_modules` and `.venv`, which would let a run write into the person's checkout.
+`node_modules` and `.venv`, which would let a run write into the person's checkout. For the same reason uv
+and pnpm are told to copy from their caches rather than hard-link: a linked file is one file in every folder
+that installed it.
 
 ## Verified
 
