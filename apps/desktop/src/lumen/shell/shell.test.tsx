@@ -230,6 +230,49 @@ describe("Lumen in the booted app", () => {
     expect(screen.queryByRole("dialog", { name: "Review and sign" })).toBeNull();
   });
 
+  it("shows a structured body on the sheet as its fields, every key and value as signed, in order, nothing cut", async () => {
+    const long = "Pay the deposit back within thirty days of the keys being returned, as the lease says. ".repeat(3).trim();
+    const body = {
+      promised_by: "You",
+      promised_to: "Buyer (simulated)",
+      what: long,
+      due: "2026-12-31",
+      amount: 1250.5,
+      signed: false,
+      note: null,
+      blank: "",
+      papers: ["Energy certificate", "Floor plan"],
+      source: { kind: "mail", thread: "buyer-1" },
+    };
+    const commitment = card({ id: "card_9", action: "record_put", label: "Keep a promise", args: { kind: "commitment", key: "deposit", body } });
+    await open("#p/spc_a/use", { waiting: [commitment] });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "1 waiting for your signature: review and sign" })));
+    const sheet = screen.getByRole("dialog", { name: "Review and sign" });
+    const meta = sheet.querySelector<HTMLElement>(".lm-meta")!;
+    // no JSON of the body anywhere, and the body as its own fields
+    expect(meta.textContent).not.toContain('{"');
+    const inner = meta.querySelector<HTMLElement>(".lm-meta--in")!;
+    const keys = [...inner.querySelectorAll(":scope > div > dt")].map((d) => d.textContent);
+    expect(keys).toEqual(Object.keys(body));
+    // every value appears whole, as the wire carries it, in the body's order
+    const leaves: string[] = [];
+    const walk = (v: unknown): void => {
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (v !== null && typeof v === "object") Object.entries(v).forEach(([k, x]) => (leaves.push(k), walk(x)));
+      else leaves.push(typeof v === "string" ? (v === "" ? '""' : v) : JSON.stringify(v));
+    };
+    walk(commitment.args);
+    let at = 0;
+    const text = meta.textContent!;
+    for (const leaf of leaves) {
+      const found = text.indexOf(leaf, at);
+      expect(found, leaf).toBeGreaterThanOrEqual(0);
+      at = found + leaf.length;
+    }
+    expect(within(sheet).getByText(long)).toBeTruthy();
+    expect(within(inner).getByRole("list").querySelectorAll("li")).toHaveLength(2);
+  });
+
   it("streams a question's reply into the floating bubble, with the project's id, and refuses another turn's words", async () => {
     vi.mocked(daemon.streamRun).mockImplementation(async (_body, on) => {
       const ev = (e: TurnEvent) => on(e);
@@ -318,6 +361,17 @@ describe("Lumen in the booted app", () => {
 
     await act(async () => useMain.getState().navigate({ view: "lumen", id: "spc_a", phase: "use" }));
     expect(frame().dataset.palette).toBe("lumen");
+  });
+
+  it("tints a project's own stages with its hue, and leaves the setup the palette's own", async () => {
+    await open("#p/spc_a/use");
+    expect(frame().dataset.tint).toBe("");
+    expect(frame().style.getPropertyValue("--lm-hue")).toBe("210");
+    await act(async () => useMain.getState().navigate({ view: "lumen", id: "spc_b", phase: "develop" }));
+    expect(frame().style.getPropertyValue("--lm-hue")).toBe("30");
+    await act(async () => useMain.getState().navigate({ view: "setup", step: null }));
+    expect(frame().dataset.tint).toBeUndefined();
+    expect(frame().style.getPropertyValue("--lm-hue")).toBe("");
   });
 
   it("owns the keys: B, U and D step the phases, / focuses the question box, a field keeps its own keys", async () => {

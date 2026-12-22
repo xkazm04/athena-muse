@@ -160,9 +160,22 @@
   --lm-look-dune-2: #7fd3c0;
 }
 
-/* A project's own colour, from its hue (SpaceSummary.hue). */
+/* A project's own colour, from its hue (SpaceSummary.hue): its dot in the bar and the places. */
 [data-lumen] [data-hue] {
   --lm-project: hsl(var(--lm-hue, 200) 85% 70%);
+}
+
+/* A project's tint, from the same hue: on its own stages the accents are the project's, as the prototype
+ * tints each project (lumen/scenes: Relay cyan, Eldervale amber, Papertrail violet, Forma magenta,
+ * Vinohrady green). Three tokens per project in each palette: the accent (--lm-tint), a second one 40
+ * degrees on for the gradients (--lm-tint-2) and a deep one for the aurora's glow (--lm-tint-deep). Each
+ * palette's lightness keeps any hue as legible as the palette's own accent, up to AAA (7:1): 7.38:1 or more
+ * on Lumen's night, 4.86:1 or more on Pearl's daylight (its bronze reads 4.40 to 4.82:1), 7.58:1 or more on
+ * Dune (gates/tint.test.ts). The dots keep their own colour above. */
+[data-lumen][data-tint] {
+  --lm-tint: hsl(var(--lm-hue, 200) 100% 79%);
+  --lm-tint-2: hsl(calc(var(--lm-hue, 200) + 40) 100% 79%);
+  --lm-tint-deep: hsl(var(--lm-hue, 200) 65% 24%);
 }
 
 /* ---------- Pearl: daylight ---------- */
@@ -275,6 +288,12 @@
   --lm-project: hsl(var(--lm-hue, 200) 55% 36%);
 }
 
+[data-lumen][data-palette="pearl"][data-tint] {
+  --lm-tint: hsl(var(--lm-hue, 200) 72% 23%);
+  --lm-tint-2: hsl(calc(var(--lm-hue, 200) + 40) 72% 23%);
+  --lm-tint-deep: hsl(var(--lm-hue, 200) 60% 80%);
+}
+
 /* ---------- Dune: the desert at night ---------- */
 [data-lumen][data-palette="dune"] {
   --lm-bg: #0b0806;
@@ -364,6 +383,25 @@
 
 [data-lumen][data-palette="dune"] [data-hue] {
   --lm-project: hsl(var(--lm-hue, 40) 70% 72%);
+}
+
+[data-lumen][data-palette="dune"][data-tint] {
+  --lm-tint: hsl(var(--lm-hue, 40) 80% 78%);
+  --lm-tint-2: hsl(calc(var(--lm-hue, 40) + 40) 80% 78%);
+  --lm-tint-deep: hsl(var(--lm-hue, 40) 60% 22%);
+}
+
+/* On a project's own stages (its phases, its page, its memory) the frame wears its tint: the accents are
+ * the project's, in whichever palette is on. The sheet keeps its warm dark; Pearl's primary stays sea teal
+ * and Dune's gold, Lumen's is its accent. */
+[data-lumen][data-tint] {
+  --lm-a1: var(--lm-tint);
+  --lm-a2: var(--lm-tint-2);
+  --lm-a3: var(--lm-tint-deep);
+}
+
+[data-lumen][data-palette="lumen"][data-tint] {
+  --lm-primary-bg: var(--lm-tint);
 }
 
 /* Palettes move nothing; the block is here because every Lumen sheet carries one. */

@@ -60,6 +60,19 @@ def test_the_question_is_kept_in_words_and_a_figure_in_it_is_refused() -> None:
     assert "question" not in check(spec(CARDS, question="  "), MUSIC).spec
 
 
+def test_the_questions_key_words_are_kept_only_as_they_stand_in_it() -> None:
+    # The stage's head accents them; words not in the question, the whole question or no question at all
+    # keep none, and say nothing (the accent is the head's, never a reason to refuse a report).
+    asked = "Where do the tracks stand?"
+    kept = check({**spec(CARDS, question=asked), "question_key": " the  tracks "}, MUSIC)
+    assert kept.spec["question_key"] == "the tracks" and kept.reasons == []
+    for odd in ("the songs", asked, "", 7, None):
+        got = check({**spec(CARDS, question=asked), "question_key": odd}, MUSIC)
+        assert "question_key" not in got.spec and got.reasons == [], odd
+    figure = check({**spec(CARDS, question="Did we pass 1000 views?"), "question_key": "1000 views"}, MUSIC)
+    assert "question_key" not in figure.spec
+
+
 def test_the_design_rules_ask_for_a_question_and_the_answer_first() -> None:
     assert ANSWER_KINDS == ("stat", "range")  # a range opens a view too (ADR 0046)
     good = check(answer(QUEUE, CARDS), MUSIC).spec

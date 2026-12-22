@@ -4,7 +4,7 @@
 // words are simulated, and signs only on a full hold (`/decisions/{card_id}`). Its warm dark is the same
 // in every palette, so it always looks the same.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { Card, EngineStatus, SpaceSummary } from "../../lib/contract";
 import { reasonOf, useMain, whereName } from "../../main/store";
@@ -19,7 +19,8 @@ import type { SignItem } from "./types";
 interface SheetItem {
   id: string;
   title: string;
-  fields: [string, string][];
+  /** Each field's name and value: words, or a structure shown as its own fields (`Signed`). */
+  fields: [string, ReactNode][];
   body?: string;
   checks: { text: string; warn?: boolean }[];
   note: string;
@@ -30,12 +31,42 @@ interface SheetItem {
   copy?: { label: string; done: string };
 }
 
-const ARG_SHOWN = 4;
-const ARG_CHARS = 140;
-
-function argText(v: unknown): string {
-  const s = typeof v === "string" ? v : JSON.stringify(v);
-  return s.length > ARG_CHARS ? `${s.slice(0, ARG_CHARS - 1)}…` : s;
+/**
+ * A value of a card's arguments exactly as it is signed: words whole, a figure or a yes or no as JSON
+ * writes it, a list as its items in order, and a structure (a record's body) as its own fields, named
+ * by their keys, in order, to any depth. Nothing is cut, hidden or reworded: the sheet scrolls instead.
+ */
+export function Signed({ value }: { value: unknown }): ReactNode {
+  if (Array.isArray(value)) {
+    if (!value.length) return <code dir="ltr">[]</code>;
+    return (
+      <ol className="lm-meta__list">
+        {value.map((v, i) => (
+          <li key={i} dir="auto">
+            <Signed value={v} />
+          </li>
+        ))}
+      </ol>
+    );
+  }
+  if (value !== null && typeof value === "object") {
+    const entries = Object.entries(value);
+    if (!entries.length) return <code dir="ltr">{"{}"}</code>;
+    return (
+      <dl className="lm-meta lm-meta--in">
+        {entries.map(([k, v]) => (
+          <div key={k}>
+            <dt dir="auto">{k}</dt>
+            <dd dir="auto">
+              <Signed value={v} />
+            </dd>
+          </div>
+        ))}
+      </dl>
+    );
+  }
+  if (value === "") return <code dir="ltr">""</code>;
+  return typeof value === "string" ? value : <code dir="ltr">{JSON.stringify(value) ?? String(value)}</code>;
 }
 
 /** The words a twin's draft carries, which the person may change before signing (ADR 0009). */
@@ -50,12 +81,11 @@ export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatu
   const body = draftText(card);
   // A track that files this kind of card says what its args mean; any other card shows its args.
   const own = useRegistry.getState().cards[card.action]?.(card) ?? null;
-  const args = own
+  const args: [string, ReactNode][] = own
     ? own.fields
     : Object.entries(card.args)
         .filter(([k]) => !(body !== undefined && (k === "text" || k === "body")))
-        .slice(0, ARG_SHOWN)
-        .map(([k, v]) => [k, argText(v)] as [string, string]);
+        .map(([k, v]) => [k, <Signed key={k} value={v} />]);
   const checks: SheetItem["checks"] = [
     ...(own?.checks ?? []),
     { text: t("sheet.check.gated") },
@@ -66,7 +96,7 @@ export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatu
   return {
     id: card.id,
     title: card.label,
-    fields: [[t("sheet.field.project"), whereName(spaces, card.space_id)], ...(own ? [] : [[t("sheet.field.action"), card.action] as [string, string]]), ...args],
+    fields: [[t("sheet.field.project"), whereName(spaces, card.space_id)], ...(own ? [] : [[t("sheet.field.action"), card.action] as [string, ReactNode]]), ...args],
     body,
     checks,
     note: simulated ? t("sheet.note.simulated") : t("sheet.note.card"),

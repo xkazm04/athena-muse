@@ -29,7 +29,8 @@ one read-only signature.
    round. The door (`buildup/plan.py`) checks it and applies the framework's rules: the budget by formula
    (2 to 9), the intake and archetype the evidence admits, the develop path by recurrence, the §8 locks
    and the gates, a question that changes nothing dropped, the budget as a ceiling (Athena answers the
-   rest herself and says so), and what a connected account reads made required: read, not asked.
+   rest herself and says so), and what a connected account reads made required: read, not asked. The
+   questions stand in module order, and the intake's own questions lead (Decisions below).
 2. **Asking.** Each answer carries its source (`you`, `athena`, `assumed`, `note`, `memory`). A changed
    answer prunes the answers whose question no longer applies. Each build-up carries the blueprint
    (sources, panels, outputs, each with its state, and their links), what the last answer changed, what
@@ -40,7 +41,9 @@ one read-only signature.
    one access signature: a read-only grant per source, the checks, the assumptions, the outputs that still
    wait for a signature. Signing creates the project (or updates the one it grows), keeps its brief,
    record kinds and workspace spec, makes it active (`space_changed`, `active_space`), and on a real
-   engine composes the first report; a simulated one keeps the default layout.
+   engine composes the first report; a simulated one keeps the default layout. The workspace spec
+   carries the plan's title, its key words (`title_key`, which the door keeps only as they stand in the
+   title, for the stage's head to accent) and its domain (the head's role).
 4. **Growing.** A build-up that grows a project carries the earlier plan and answers; the answers that
    still hold come back as `memory`, and only what changed is asked.
 
@@ -65,7 +68,15 @@ the concept and `--check` fails on drift.
 - `tests/test_buildup_routes.py`: the door's rules on plans written for the case (each §8 rule, a
   question that changes nothing, the ceiling, connected sources), pruning with `when`, own words,
   Decide the rest, a corrected profile, an engine that stops (fail closed, then read again), signing,
-  growing, abandoning, payloads, and the first report composed on a real engine only.
+  growing, abandoning, payloads, and the first report composed on a real engine only; the title's key
+  words kept only as they stand in it, and the domain on the workspace spec.
+- The intake's own questions first (`tests/test_buildup_golden.py`): the four intake paths' orders
+  (calibrate and place moved: before, the outcome and the scope came first), a path with none keeps
+  its order, and a question whose `when` names one that follows keeps its place. Of the 50 golden
+  paths, 2 change order (vat-expenses, sell-flat); the 50 replays, the measures above and `node
+  scripts/golden_buildup.mjs --check` pass unchanged (the daemon's copy of the paths is not touched:
+  the door orders the plan). Walked on the showcase daemon (22 December 2026, Chromium): the calibrate
+  build-up opens on its samples, the place one on its pin, the pick one on its decision, as before.
 
 ## Measures (FRAMEWORK §10)
 
@@ -130,6 +141,18 @@ the first overview, signatures declined) wait for real use.
 | 50 | product-video | 3 / 4 | 1 | 2 | 0 | 0 | 0 | 3 | 5 → 10 |
 
 50 paths: 229 questions asked against a budget of 318 (72%); none over its budget: True; 33 locked options, 56 outputs waiting for a signature.
+
+## Decisions
+
+- **The intake's own question first** (the differences track, 22 December 2026; the owner approved the
+  parity walk's difference). The prototype starts with the question the person answers by looking at
+  the material (the pick, the calibration, the sort, the place); the door asked in module order, so a
+  calibrate build-up asked for the outcome first and a place one for the scope. Now, once the intake is
+  the daemon's, the plan's questions of the intake's own kind lead, each in its order, and the rest
+  follow in module order (`plan.intake_first`). A question of that kind whose `when` names a question
+  that would follow it keeps its place, so every `when` still names an earlier question. The budget's
+  ceiling is applied after, so the intake's questions are the last Athena decides herself. An intake
+  that is not a kind of question (interview, converse, import) changes nothing.
 
 ## Open
 

@@ -37,6 +37,7 @@ from athena.contracts import (
     RecordKind,
     WorkspaceSpec,
 )
+from athena.develop import decisions
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
@@ -151,7 +152,9 @@ def start(daemon: Daemon, keys: KeyStore, sentence: Any, grows: Any = None) -> B
                 earlier = None
             if earlier is not None and earlier.get("plan") is not None:
                 kept["earlier"] = earlier["plan"]
-                kept["memory"] = earlier.get("answers", [])
+                # an answer the person forgot at delivery is asked again, never carried (develop/decisions.py)
+                gone = decisions.forgotten(daemon, grows, spec["buildup_id"])
+                kept["memory"] = [a for a in earlier.get("answers", []) if a["question"] not in gone]
     engine_id = _engine_id(daemon, keys, grows or "")
     kept.update(engine=engine_id, simulated=engine_id == "scripted")
     return view(store(daemon).create(kept))
@@ -559,6 +562,10 @@ def sign(daemon: Daemon, keys: KeyStore, buildup_id: str, rev: Any) -> BuildUpSi
             "carry": signed["carry"],
             "done": plan["done"],
         }
+        if "title_key" in plan:
+            spec["title_key"] = plan["title_key"]  # the head's accent
+        if "domain" in plan:
+            spec["domain"] = plan["domain"]  # the head's role
         store(daemon).put_workspace(spec)
         daemon.settings.set(ACTIVE_SPACE_KEY, space_id)
     daemon.events.publish({"type": "space_changed", "space_id": space_id})

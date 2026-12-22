@@ -236,6 +236,7 @@ _EXAMPLE = {
     "v": 1,
     "vocab": VOCAB,
     "question": "<the one question this report answers, in words>",
+    "question_key": "<optional: the question's key words, exactly as they stand in it>",
     "title": "<the report's title>",
     "callout": "<optional, one sentence>",
     "blocks": [

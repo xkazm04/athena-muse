@@ -164,8 +164,11 @@ line of its own, written to be heard, worded by the talking tone as her text is 
 - **Elsewhere in the window.** The build-up's own lines (the end, deciding the rest, reopening a question,
   why it asks, what it reads) have voice lines. Its acknowledgements are already a few words ("{name}.
   Noted.") or carry the daemon's words (why she chose an answer, a locked option's reason, a scan read), and
-  Develop's lines are the daemon's words too: they keep the readout, which reads them as before. Develop is
-  being redrawn by the differences track; a voice line for its one catalog line ("forget") waits for it.
+  Develop's lines that carry the daemon's words (the outcome, why she suggests a path, the three paths
+  compared) keep the readout, which reads them as before. Develop's own lines have voice lines (the
+  differences track, 22 December 2026): what she would forget ("I'd forget … The rest stays on this
+  computer."), that nothing is, a path already signed, and the three signatures done ("Archived. Its
+  access has ended."), the project's name left to the screen.
   Settings' sample says its voice line in the tone's delivery, whole whatever the detail, in English as
   before; the setup's tone samples are voice lines already, never shown, and play as they did.
 
@@ -219,6 +222,8 @@ small.
   longer, with no bracket, symbol, list or figure, filling only its text's slots, with its Arabic; a full
   variant or delivery variants, never both; gist, short, full, plain and warm each pick their line; the
   build-up's lines and Settings' sample have theirs; the sample in the tone's delivery and in English.
+- `apps/desktop/src/lumen/develop/develop.test.tsx`: Develop's "What exactly would you forget?" and a
+  signature done each say their voice line while the text shows whole (the differences track).
 - Driven in Chromium at 1366 × 768 and 1280 × 720 with speaking on (voicelines, 22 December 2026), against
   the daemon's own routes with a stand-in for Kokoro and the audio player stubbed, every line asked of
   `POST /voice/say` recorded against the words shown: on Use, her scripted reply's spoken line said once,

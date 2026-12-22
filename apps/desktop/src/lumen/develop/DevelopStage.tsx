@@ -7,7 +7,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import * as api from "../../lib/api";
-import type { DevelopAnswer, DevelopPath, DevelopView, KeepItem, Outcome, SpaceSummary } from "../../lib/contract";
+import type { DevelopAnswer, DevelopPath, DevelopView, KeepDecision, KeepItem, Outcome, SpaceSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { reasonOf, useMain } from "../../main/store";
 import { semicolon } from "../locale/format";
@@ -17,8 +17,9 @@ import { phaseLabel } from "../shell/Head";
 import { PanelGrid } from "../shell/Panel";
 import type { HeadSpec } from "../shell/state";
 import type { PanelDef, Prompt, SignItem, StageProps } from "../shell/types";
+import { line } from "../voice/lines";
 import { jumped, setSigned, useLoad, useSigned, type GrowNext, type Signed } from "./load";
-import { Memory, MemoryColumn, OutcomeBand, OutcomeColumn, PATHS, Paths, PathsColumn, pathLabel } from "./parts";
+import { decisionLine, Memory, MemoryColumn, OutcomeBand, OutcomeColumn, PATHS, Paths, PathsColumn, pathLabel } from "./parts";
 import "./develop.css";
 
 /** One signature per project: a project signed earlier in the session keeps its receipt on the sheet. */
@@ -37,6 +38,27 @@ function useTall(): boolean {
     },
     () => typeof window.matchMedia === "function" && window.matchMedia(TALL).matches,
   );
+}
+
+/**
+ * Where a headline's words end, as an offset from its centre (the lens's `offset`): past its last letter
+ * in its own reading direction, at the upper part of its last line, as the prototype's lens stands at the
+ * end of "All 1,184 scans drafted". Where that point would leave `within` (an English headline ends at the
+ * panel's edge on an Arabic page), the lens stands at the line's other end, where the page reads on.
+ */
+function headlineEnd(el: HTMLElement, within: HTMLElement, gap = 16): [number, number] {
+  const box = el.getBoundingClientRect();
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  // the lines shown: a headline clamped to two lines still has boxes for the lines it hides
+  const lines = typeof range.getClientRects === "function" ? [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0 && r.top + r.height / 2 <= box.bottom) : [];
+  const last = lines[lines.length - 1] ?? box;
+  const room = within.getBoundingClientRect();
+  const after = getComputedStyle(el).direction === "rtl" ? last.left - gap : last.right + gap;
+  const before = getComputedStyle(el).direction === "rtl" ? last.right + gap : last.left - gap;
+  const x = after > room.left + 2 * gap && after < room.right - 2 * gap ? after : before;
+  const y = last.top + last.height * 0.3;
+  return [x - (box.left + box.width / 2), y - (box.top + box.height / 2)];
 }
 
 export function DevelopStage({ project }: StageProps) {
@@ -185,6 +207,8 @@ function Delivered({ project }: { project: SpaceSummary }) {
     setForget((was) => {
       const next: Record<string, boolean> = {};
       for (const i of view.review.items) next[i.memory.id] = i.memory.id in was ? was[i.memory.id]! : i.suggest === "drop";
+      // her decisions start kept; one forgotten at an earlier signature stays forgotten
+      for (const d of view.review.decisions ?? []) if (!d.fixed) next[d.id] = d.forgotten || (d.id in was ? was[d.id]! : false);
       return next;
     });
   }, [view]);
@@ -192,6 +216,10 @@ function Delivered({ project }: { project: SpaceSummary }) {
   const path: DevelopPath = chosen ?? view?.suggest ?? "grow";
   const items = useMemo<KeepItem[]>(() => view?.review.items ?? [], [view]);
   const dropped = items.filter((i) => forget[i.memory.id]);
+  // the answers she would forget with this signature (a card or a rule is never forgotten)
+  const decisions = useMemo<KeepDecision[]>(() => view?.review.decisions ?? [], [view]);
+  const unsaid = decisions.filter((d) => !d.fixed && !d.forgotten && forget[d.id]);
+  const answers = decisions.filter((d) => !d.fixed && !d.forgotten).length;
 
   // The showcase's time jump: only where the engine is scripted, once per project, never under calm motion.
   const [jump, setJump] = useState(false);
@@ -203,7 +231,7 @@ function Delivered({ project }: { project: SpaceSummary }) {
     return () => window.clearTimeout(timer);
   }, [out?.simulated, id, lm]);
 
-  // She presents the outcome as a whole, the lens beside its name and her reply clear of the panel; then
+  // She presents the outcome as a whole, the lens at the headline's end and her reply clear of the panel; then
   // her suggestion, the lens on the card's corner and the reply clear of the three paths (the prototype's).
   // Choosing a path or signing ends it: what she says next is about that.
   const intro = useRef({ id: "", live: false });
@@ -211,11 +239,12 @@ function Delivered({ project }: { project: SpaceSummary }) {
     if (!out || !view || intro.current.id === id) return;
     const me = { id, live: true };
     intro.current = me;
-    const suggest = view.signed ? t("develop.say.signed", { path: pathLabel(view.signed.path) }) : t("develop.say.suggest", { path: pathLabel(view.suggest), because: view.because });
+    // the suggestion carries the daemon's words and keeps the readout; a signed path has its voice line
+    const suggest = view.signed ? line("develop.say.signed", { path: pathLabel(view.signed.path) }) : t("develop.say.suggest", { path: pathLabel(view.suggest), because: view.because });
     void (async () => {
       const panel = document.querySelector<HTMLElement>('[data-lm-panel="outcome"]');
-      const name = panel?.querySelector<HTMLElement>(".lm-ph .lm-pt");
-      if (panel && name?.offsetWidth) await lm.look(name, undefined, { offset: [name.offsetWidth / 2 + 22, 0], clear: panel });
+      const big = panel?.querySelector<HTMLElement>(".lm-dv-big");
+      if (panel && big?.offsetWidth) await lm.look(big, undefined, { offset: headlineEnd(big, panel), clear: panel });
       if (me.live) await lm.say(`${out.headline}. ${out.line}`);
       if (!me.live) return;
       const card = document.querySelector<HTMLElement>(".lm-dv-path[aria-pressed='true']");
@@ -241,15 +270,16 @@ function Delivered({ project }: { project: SpaceSummary }) {
   const signItem = useMemo<SignItem | null>(() => {
     if (!view || archived || view.signed) return null;
     const sig = view.signatures[path];
-    const kept = items.length - dropped.length;
+    const kept = items.length + answers - dropped.length - unsaid.length;
+    const gone = dropped.length + unsaid.length;
     return {
       id: signId(id),
       title: sig.title,
       meta: t("develop.sign.meta", { path: pathLabel(path) }),
-      fields: [...sig.fields.map((f) => [f.label, f.value] as [string, string]), [t("develop.sign.memories"), t("develop.sign.memories.value", { kept, dropped: dropped.length })]],
+      fields: [...sig.fields.map((f) => [f.label, f.value] as [string, string]), [t("develop.sign.memories"), t("develop.sign.memories.value", { kept, dropped: gone })]],
       checks: [
         ...sig.checks.map((text) => ({ text })),
-        ...(dropped.length ? [{ text: t("develop.sign.forget", { n: dropped.length }), warn: true }] : []),
+        ...(gone ? [{ text: t("develop.sign.forget", { n: gone }), warn: true }] : []),
       ],
       action: t(path === "grow" ? "develop.sign.hold.grow" : path === "reuse" ? "develop.sign.hold.reuse" : "develop.sign.hold.close"),
       simulated: view.simulated,
@@ -259,8 +289,8 @@ function Delivered({ project }: { project: SpaceSummary }) {
           answer = await api.develop(id, {
             path,
             rev: view.rev,
-            drop: dropped.map((i) => i.memory.id),
-            revs: Object.fromEntries(dropped.map((i) => [i.memory.id, i.rev])),
+            drop: [...dropped.map((i) => i.memory.id), ...unsaid.map((d) => d.id)],
+            revs: Object.fromEntries([...dropped.map((i) => [i.memory.id, i.rev]), ...unsaid.map((d) => [d.id, d.rev])]),
           });
         } catch (e) {
           if (e instanceof DaemonError && e.error === "review_stale") {
@@ -279,12 +309,12 @@ function Delivered({ project }: { project: SpaceSummary }) {
           reloadOutcome();
         }
         void loadSpaces();
-        const words = t(answer.path === "grow" ? "develop.signed.grow" : answer.path === "reuse" ? "develop.signed.reuse" : "develop.signed.close", { name: project.name });
+        const words = line(answer.path === "grow" ? "develop.signed.grow" : answer.path === "reuse" ? "develop.signed.reuse" : "develop.signed.close", { name: project.name });
         void lm.say(words);
-        return words;
+        return words.text;
       },
     };
-  }, [view, archived, path, items, dropped, id, project, reloadView, reloadOutcome, loadSpaces, lm]);
+  }, [view, archived, path, items, dropped, unsaid, answers, id, project, reloadView, reloadOutcome, loadSpaces, lm]);
 
   useEffect(() => {
     if (signItem) lm.sign(signItem);
@@ -312,20 +342,38 @@ function Delivered({ project }: { project: SpaceSummary }) {
       { label: t("develop.prompt.compare"), run: () => lm.say(PATHS.map((p) => `${pathLabel(p)}: ${view.why[p]}`).join(" ")) },
       {
         label: t("develop.prompt.forget"),
-        run: () => lm.say(dropped.length ? t("develop.say.forget", { lines: dropped.map((i) => i.memory.line).join(semicolon()) }) : t("develop.say.forgetNone")),
+        run: () =>
+          lm.say(
+            dropped.length + unsaid.length
+              ? line("develop.say.forget", { lines: [...unsaid.map(decisionLine), ...dropped.map((i) => i.memory.line)].join(semicolon()) })
+              : line("develop.say.forgetNone"),
+          ),
         when: () => !archived,
       },
       { label: t("develop.prompt.receipts"), run: () => lm.focus("outcome"), when: () => (out?.receipts.length ?? 0) > 0 },
       { label: t("develop.prompt.use"), run: () => lm.go("use") },
     ];
-  }, [view, dropped, archived, out, lm]);
+  }, [view, dropped, unsaid, archived, out, lm]);
   usePrompts(prompts);
 
   const rows = useTall() ? 3 : 2;
   const panels: PanelDef[] = [
     outcomePanel(outcome, reloadOutcome),
     { ...pathsPanel(project, develop, reloadView, path, choose, archived, after), rows },
-    { ...memoryPanel(develop, reloadView, items, forget, archived ? null : (mid) => setForget((f) => ({ ...f, [mid]: !f[mid] })), path, archived), rows },
+    {
+      ...memoryPanel(
+        develop,
+        reloadView,
+        items,
+        decisions,
+        forget,
+        archived ? null : (mid) => setForget((f) => ({ ...f, [mid]: !f[mid] })),
+        archived ? null : (ids, off) => setForget((f) => ({ ...f, ...Object.fromEntries(ids.map((i) => [i, off])) })),
+        path,
+        archived,
+      ),
+      rows,
+    },
   ];
   return (
     <PanelGrid panels={panels} label={t("develop.panels")}>
@@ -415,20 +463,22 @@ function memoryPanel(
   develop: Read<DevelopView>,
   retry: () => void,
   items: KeepItem[],
+  decisions: KeepDecision[],
   forget: Record<string, boolean>,
   toggle: ((id: string) => void) | null,
+  setMany: ((ids: string[], off: boolean) => void) | null,
   chosen: DevelopPath,
   archived: boolean,
 ): PanelDef {
   const base = { id: "memory", title: t("develop.mem.title"), sub: archived ? t("develop.mem.sub.archived") : t("develop.mem.sub"), span: 4, rows: 2 } as const;
   if (develop.state === "reading") return { ...base, state: "loading", wait: t("develop.mem.reading") };
   if (develop.state === "problem") return { ...base, state: "error", problem: develop.reason, retry, focusable: false };
-  if (!items.length) return { ...base, state: "empty", empty: t("develop.mem.none"), focusable: false };
+  if (!items.length && !decisions.length) return { ...base, state: "empty", empty: t("develop.mem.none"), focusable: false };
   return {
     ...base,
     state: "ready",
-    body: <Memory items={items} forget={forget} onToggle={toggle} chosen={chosen} archived={archived} />,
-    more: () => <MemoryColumn days={develop.data.review.episode_days} />,
+    body: <Memory items={items} decisions={decisions} forget={forget} onToggle={toggle} onSetMany={setMany} chosen={chosen} archived={archived} />,
+    more: () => <MemoryColumn days={develop.data.review.episode_days} answers={decisions.some((d) => d.source === "answer")} />,
     pointAs: base.title,
   };
 }

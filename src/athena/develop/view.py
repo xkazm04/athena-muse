@@ -360,6 +360,7 @@ def rev_of(view: dict[str, Any]) -> int:
     shown = {
         "phase": view["phase"],
         "review": [(i["memory"]["id"], i["rev"]) for i in view["review"]["items"]],
+        "decisions": [(d["id"], d["rev"], d["forgotten"]) for d in view["review"].get("decisions", [])],
         "signatures": view["signatures"],
         "remove": view["close"]["remove"],
         "revoke": view["close"]["revoke"],

@@ -132,6 +132,28 @@
   color: var(--lm-sig-ink);
 }
 
+/* A structured value (a record's body) as its own fields, inside the field that carries it, in order. */
+[data-lumen] .lm-meta--in {
+  grid-template-columns: minmax(48px, auto) minmax(0, 1fr);
+  gap: 4px 10px;
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid var(--lm-sig-line2);
+  font-size: inherit;
+}
+
+[data-lumen] .lm-meta__list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-inline-start: 18px;
+}
+
+[data-lumen] .lm-meta code {
+  font: inherit;
+  font-family: var(--lm-mono);
+  color: var(--lm-sig-ink);
+}
+
 [data-lumen] .lm-sheet textarea {
   inline-size: 100%;
   min-block-size: 118px;

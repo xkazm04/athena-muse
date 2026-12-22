@@ -174,6 +174,9 @@ export interface HeadSpec {
   title?: ReactNode;
   /** The title's plain words, for its tooltip when it is cut. */
   titleText?: string;
+  /** The title is data (a question, a plan's title) with its key words accented: it reads in its own
+   * direction, as a plain string title does. */
+  titleData?: boolean;
   tools?: ReactNode;
   sources?: HeadSource[];
 }

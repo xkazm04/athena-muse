@@ -90,6 +90,8 @@ export const RECALL_EXCLUDE_MAX = 50;
 export const REVIEW_FACTS_MAX = 200;
 /** The newest exchanges a delivery review lists. */
 export const REVIEW_EPISODES = 20;
+/** The newest signed or declined cards a delivery review lists as decisions. */
+export const REVIEW_CARDS = 20;
 /** The shape of a bundle `GET /export` answers (export.md). */
 export const EXPORT_SCHEMA = 1;
 /** The shape of `GET /export/layouts`: layouts and preferences only. */
@@ -1091,8 +1093,45 @@ export interface KeepItem {
 }
 
 /**
+ * Where a decision a delivered project remembers comes from: an answer of its signed build-up, a card the
+ * person signed or declined, or a rule its signed plan keeps (a gate or a lock).
+ */
+export type DecisionSource = "answer" | "card" | "rule";
+
+/**
+ * One decision a delivered project carries (What I'll remember): an answer of its signed build-up, a card
+ * the person signed or declined (the newest REVIEW_CARDS), or a rule its plan keeps. Its words are data, as
+ * the plan and the card hold them; the window words what kind of decision it is.
+ *
+ * An answer is the person's to forget: forgotten, it no longer carries into the next build-up when the
+ * project grows, nor into a playbook as a default. A card and a rule are `fixed`: a signature stays on
+ * record and a rule is enforced, never only remembered. `forgotten` marks an answer switched off at an
+ * earlier signature.
+ */
+export interface KeepDecision {
+  /** "answer:<question id>", "card:<card id>" or "rule:<n>"; a call names it in `drop`. */
+  id: string;
+  source: DecisionSource;
+  /** An answer: its question's short name, else its ask; a card: its label; a rule: its words. */
+  label: string;
+  /** An answer: the labels of the options chosen, in the question's order. */
+  values?: string[];
+  /** An answer: who gave it. */
+  by?: AnswerSource;
+  /** A card: approved or declined. */
+  state?: CardState;
+  /** An answer or a card: when it was decided. */
+  at?: string;
+  fixed: boolean;
+  forgotten: boolean;
+  /** ADR 0058's revision of what it says (16 hex of a digest); a call names it. */
+  rev: string;
+}
+
+/**
  * GET /spaces/{id}/review, once the project is delivered: its facts (newest first, at most
- * REVIEW_FACTS_MAX) then its newest exchanges (REVIEW_EPISODES), and how many it keeps of each.
+ * REVIEW_FACTS_MAX) then its newest exchanges (REVIEW_EPISODES), and how many it keeps of each; and the
+ * decisions it carries (answers, cards, rules), each worded by the window as a decision.
  */
 export interface KeepReview {
   space_id: string;
@@ -1101,11 +1140,13 @@ export interface KeepReview {
   episodes: number;
   /** How long an exchange is kept; omitted while kept until deleted. */
   episode_days?: number;
+  decisions: KeepDecision[];
 }
 
 /**
  * POST /spaces/{id}/review: the person's calls. `drop` goes to the trash (restorable for a day, ADR
- * 0039); `core` moves facts to core (ADR 0038: never an exchange); the rest is kept as it is.
+ * 0039); `core` moves facts to core (ADR 0038: never an exchange); the rest is kept as it is. `drop`
+ * names decisions too (KeepDecision.id, never a fixed one): a dropped answer is forgotten.
  */
 export interface KeepBody {
   drop?: string[];
@@ -2988,6 +3029,11 @@ export interface ReportSpec {
   callout?: string;
   /** ADR 0044: the one question the report answers; absent on a spec stored before questions were kept. */
   question?: string;
+  /**
+   * The question's key words, as they stand in it ("18 March"), for the stage's head to accent; omitted
+   * when the composition names none or its words are not in the question.
+   */
+  question_key?: string;
 }
 export interface SeriesPoint {
   t: string;
@@ -4066,6 +4112,11 @@ export interface PlanExample {
 }
 export interface BuildUpPlan {
   title: string;
+  /**
+   * The title's key words, as they stand in it ("the target date"), for the stage's head to accent;
+   * omitted when the plan names none or its words are not in the title.
+   */
+  title_key?: string;
   request: string;
   domain?: string;
   profile: Profile;
@@ -4206,6 +4257,10 @@ export interface WorkspaceSpec {
   buildup_id: string;
   signed: string;
   title: string;
+  /** The plan's key words of the title, for the stage's head to accent. */
+  title_key?: string;
+  /** The plan's domain in plain words; the head's line of facts names it. */
+  domain?: string;
   intake: IntakeMode;
   archetype: Archetype;
   blueprint: Blueprint;

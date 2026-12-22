@@ -159,36 +159,41 @@ the column, which scrolls).
 
 Each is a matter of taste or of a decision already pending, judged on both screenshots side by side.
 
-- **Each project's own colour.** The prototype tints a project (Eldervale amber, Papertrail violet,
-  Forma magenta, Vinohrady green); the app keeps Lumen's cyan for every project ("projects keep the
-  default look"). Recommendation: an accent token from the project's hue, which the bar's dot already
-  carries, if the owner wants the prototype's tint.
+- **Each project's own colour.** Built (approved; the differences track): a project's stages wear an
+  accent from its hue, in each palette, at least as legible as the palette's own accent
+  ([lumen.md](lumen.md), Decisions). Was: the app kept Lumen's cyan for every project.
 - **Use's figures.** The prototype draws each project's own figures (a critical path, a map, photos, an
   evidence matrix); the app draws the report's parts as they are, and a built-up project's panels wait
   for data with their outline ("Will show ..."). Building figures for built-up panels is the owner's
   pending decision.
 - **The bar's projects.** The prototype names every project with its role; with five projects the app
   shows dots with counts and names the open one (the polish track's rule).
-- **The stage's head.** The prototype's head reads a line of facts (role, date, counts) and accents the
-  question's key word; the app's head reads the project, phase, panels and version, and the question
-  without an accent. Recommendation: accent the key word when the daemon gives one.
-- **The sheet's body.** A card whose action carries a structured body shows it as raw JSON on the sheet
-  (Vinohrady's commitment); the prototype shows the message as text. Recommendation: show a structured
-  body as its fields; left as it is, since the trusted frame shows exactly what is signed.
-- **The setup at 768 px tall and less.** The prototype scales its stage to the window; the app keeps its
-  type sizes (12 px floor), so the engine's matrix and the Ready summary scroll inside the card.
-  Recommendation: at 768 px tall and less, "Why I ask" on one line and the option's second line hidden.
+- **The stage's head.** Built (approved; the differences track): the daemon names the question's key
+  words (`question_key`, a plan's `title_key`), the head accents them, isolated under Arabic, and its
+  line of facts reads the project, its role, the day and its counts ([lumen-use.md](lumen-use.md),
+  Decisions). Was: the project, phase, panels and version, and the question without an accent.
+- **The sheet's body.** Built (approved; the differences track): a structured body shows as its fields,
+  labelled by its keys and in order, every value whole ([lumen.md](lumen.md), Decisions). Was: raw JSON,
+  cut at 140 characters (Vinohrady's commitment).
+- **The setup at 768 px tall and less.** Built (approved; the differences track): "Why I ask" on one
+  line, the option's second line hidden from sight, the card's spacing given up, no type size changed;
+  the engine's matrix and the Ready summary fit whole at 1280 × 720 and 1366 × 768
+  ([lumen-setup.md](lumen-setup.md), Decisions). Was: both scrolled inside the card.
 - **The setup at 1920 × 1080.** The prototype scales its stage up, its type with it; the app keeps its
   type sizes and spreads the stage, so the setup's card reads smaller in a wider field (ADR 0088: laid
   out at the window's own size). Recommendation: keep; a larger type scale is the Look's own setting.
-- **Develop's lens.** While she presents the outcome the lens stands right of "OUTCOME", over the first
-  letters of its subtitle; the prototype's stands at the end of the headline.
-- **Develop's memory.** The prototype lists her decisions to keep, each with a switch; the app lists the
-  conversation's exchanges as the daemon words them ("Person: ... Athena: ..."), struck through while
-  switched off.
+- **Develop's lens.** Built (approved; the differences track): while she presents the outcome the lens
+  stands at the end of the headline, as the prototype's does ([projects.md](projects.md), After delivery,
+  Decisions). Was: right of "OUTCOME", over the first letters of its subtitle.
+- **Develop's memory.** Built (approved; the differences track): What I'll remember lists her decisions
+  first, each answer of the signed build-up worded as a decision with a switch, the signed cards and
+  the rules with a lock, then the facts, and the conversation as one switch ([projects.md](projects.md),
+  The review at delivery, and After delivery, Decisions). Was: the conversation's exchanges as the
+  daemon words them ("Person: ... Athena: ..."), struck through while switched off.
 - **Header placement.** Open, the island covers the head's stepper and tools at 1280 and 1366 (already
   the polish track's owner item).
-- **The build-up's first question.** The daemon's plan asks for the outcome first in pick, calibrate and
-  place; the prototype starts with the intake's own question.
+- **The build-up's first question.** Built (approved; the differences track): the plan's questions of
+  the intake's own kind lead, as the prototype starts with them ([buildup.md](buildup.md), Decisions).
+  Was: the outcome first in calibrate, the scope first in place (pick and sort led already).
 - **Replies pop-over and the sheet.** With the sheet open, the Replies pop-over draws under it: the
   trusted frame stays on top.

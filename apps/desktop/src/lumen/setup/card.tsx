@@ -4,10 +4,10 @@
 // and the phase's way out. The greeting and the summary are cards of their own. L1 and L2 open over the
 // stage; B gives the blueprint the whole stage and the pill names the way back.
 
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { comma } from "../locale/format";
 import { t } from "../locale/t";
-import { Icon, Seal } from "../shell/parts";
+import { Icon, Seal, useCutTip } from "../shell/parts";
 import { VoiceSlot } from "../shell/Voice";
 import { ARABIC } from "./arabic";
 import { cellOf, useSetupData } from "./daemon";
@@ -121,12 +121,7 @@ export function QuestionCard({ P }: { P: PhaseDef }) {
             <BlueprintButton />
           </header>
           <h3>{s.q}</h3>
-          {s.why ? (
-            <p className="lm-su-whyl">
-              <b>{t("setup.why")}</b>
-              {s.why}
-            </p>
-          ) : null}
+          {s.why ? <WhyLine why={s.why} /> : null}
         </div>
         <div className="lm-su-body">
           {s.kind === "sign" ? (
@@ -287,6 +282,18 @@ export function Hello({ onBegin, onSkip }: { onBegin: () => void; onSkip: () => 
 
 // ---------- the summary ----------
 
+/** Why she asks, on one line where the window is short (setup.css), whole in its tooltip when cut. */
+function WhyLine({ why }: { why: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useCutTip(ref, why);
+  return (
+    <p ref={ref} className="lm-su-whyl">
+      <b>{t("setup.why")}</b>
+      {why}
+    </p>
+  );
+}
+
 export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: SetupPhase) => void; onTwin: () => void; onStart: () => void; onSkip: () => void }) {
   const walk = useWalk((s) => s.walk);
   const spend = useSetupData((d) => d.spend);
@@ -297,7 +304,7 @@ export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: S
   const row = (id: SetupPhase, mark: ReactNode, name: string, need: string, value: string, sub: string, act: ReactNode) => (
     <div key={id} className="lm-su-orow" data-id={id} data-done={walk.done[id] ? "" : undefined}>
       <span className="lm-su-oic">{walk.done[id] ? Glyph.check : mark}</span>
-      <span className="lm-su-otx">
+      <span className="lm-su-otx" title={sub ? `${value} · ${sub}` : undefined}>
         <small>{`${name} · ${need}`}</small>
         <b>{value}</b>
         {sub ? <span>{sub}</span> : null}

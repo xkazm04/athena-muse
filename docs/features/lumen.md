@@ -56,10 +56,14 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   is read whole); threads tie a claim to its evidence.
 - **The trusted frame.** The dock's card counts what waits for a signature in this project, the first
   card's title on two lines at most (whole in the card's tooltip and on the sheet); the sheet
-  lists the waiting cards with their fields, a twin's draft editable, what was checked, and Simulated
+  lists the waiting cards with their fields (a structured value, such as a record's body, as its own
+  fields, every key and value as signed, in order, nothing cut), a twin's draft editable, what was checked, and Simulated
   where her words came from a scripted engine. Holding the button signs (`/decisions`); Decline runs
   nothing; a receipt says what happened. The sheet keeps its warm dark in every palette.
-- **Looks and languages.** Lumen, Pearl and Dune for the setup; projects keep Lumen. English or Arabic
+- **Looks and languages.** Lumen, Pearl and Dune for the setup; projects keep Lumen, each in its own
+  tint: on a project's phases, its page and its memory the accents are the project's, from its hue (the
+  hue its dot in the bar carries), as the prototype tints Relay cyan, Eldervale amber, Papertrail violet,
+  Forma magenta and Vinohrady green. English or Arabic
   is chosen in the setup's Look menu, Arabic labelled a draft (`locale.ar.draft`). The locale sets
   `lang` and `dir` on the window: under Arabic every word reads Arabic, the frame mirrors whole, figures
   keep Western digits, data keeps its own direction, and she answers in Arabic
@@ -80,6 +84,26 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   (measured). Open, as in the prototype, it drops over the stage's head while she speaks and for a moment
   after; it no longer opens past the head (eight lines reached the panels), and a longer reply scrolls in
   it, shown in whole lines (the parity walk). For the owner: it still covers the head's stepper and tools at 1280 and 1366 while open.
+
+- **A project's own tint** (the differences track, 22 December 2026; the owner approved the parity walk's
+  difference). "Projects keep the default look" (DESIGN.md, Looks for viewers in the UAE) now reads: the
+  palette stays Lumen, the accent is the project's. The frame carries `data-tint` and the project's hue on
+  its phases, its page and its memory, never on the setup, Settings, the twins or home; `palettes.css`
+  turns the hue into three tokens per palette (`--lm-tint`, `--lm-tint-2` 40 degrees on for the gradients,
+  `--lm-tint-deep` for the aurora's glow) and sets the accents from them. The prototype picks a second
+  accent per scene by hand (Relay's violet, Eldervale's coral); one rule from the hue stands in for it.
+  Each palette's lightness is fixed so any hue reads at least as well as the palette's own accent, up to
+  AAA: on Lumen's night 7.38:1 or more (its cyan reads 13.3 to 13.8:1), on Pearl's daylight 4.86:1 or more
+  (its bronze reads 4.40 to 4.82:1), on Dune 7.58:1 or more. The bar's dots keep their colour (the owner
+  kept them as they are), and the sheet its warm dark. The showcase gives its five projects the
+  prototype's hues (189, 32, 256, 342, 89).
+- **A structured body on the sheet** (the differences track, 22 December 2026; the owner approved the
+  parity walk's difference). A card's arguments showed at most four, each cut to 140 characters of JSON,
+  so Vinohrady's commitment read `{"promised_by":"You",...` and lost its end. Each argument now shows
+  whole: words as words, a figure or a yes or no as JSON writes it, a list as its items in order, and an
+  object as its own fields, named by their keys as signed (never reworded), to any depth; the sheet
+  scrolls rather than cuts. The prototype shows the message as prose; the keys stay the wire's, since
+  the trusted frame shows exactly what is signed.
 
 ## How it works
 
@@ -112,6 +136,9 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   on the bar kept; every project in a rail of dots labelled with its name, and the name shown on hover
   and keyboard focus; `#lumen` and a project that is gone; the Pages menu (twins, devices, Settings)
   and the stepper's Its page; `lang` and `dir`. The places have their own tests ([the places](lumen-places.md)).
+- `lumen/shell/shell.test.tsx` (the sheet): a record's body as its own fields, every key and every value
+  of it (a long sentence, a figure, false, null, an empty string, a list, a nested object) on the sheet
+  whole and in the body's order, no JSON of it.
 - `lumen/shell/attention.test.ts`: the caption after the lens and below it where it fits, turned at the
   window's end edge in either reading direction, above the lens near the foot.
 - `lumen/shell/panel.test.tsx`: a panel's body keeps its own state from empty to ready to partial and back,
@@ -122,6 +149,10 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   ChatGPT plan ([voice](voice.md)).
 - `lumen/locale/catalog.test.ts` and `lumen/gates/formatters.test.ts`: the Arabic catalog against the
   English one, and no formatter or list join outside the locale layer (ADR 0089).
+- `lumen/gates/tint.test.ts`: a project's tint at every one of 360 hues against each palette's
+  backgrounds and the ink set on it, at least the palette's own accent's contrast up to 7:1; the accents
+  set from the tint tokens; the dots' own colour unchanged. `shell.test.tsx`: the frame tinted on a
+  project's stages, with its hue, and not on the setup.
 - `lumen/gates/sheets.test.ts` and `lumen/gates/literals.test.ts`: every sheet's tokens, floor, colours,
   layers, scope, reduced motion and logical properties; no English typed into Lumen's JSX.
 - Driven in Chromium against a scripted daemon on a simulated music channel project at 1280 × 720,
