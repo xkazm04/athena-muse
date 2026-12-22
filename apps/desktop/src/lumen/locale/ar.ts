@@ -1,0 +1,39 @@
+// Lumen's Arabic catalog (ADR 0089): a draft in Modern Standard Arabic for a native speaker to review
+// before anyone outside the team sees it. One file per English file, joined here; a key left out reads
+// the English (t.ts). `catalog.test.ts` holds every entry to a key English has and to its `{slots}`;
+// `node apps/desktop/scripts/locale-missing.mjs` lists the keys Arabic does not have yet.
+
+import { develop } from "./ar.develop";
+import { golden } from "./ar.golden";
+import { journey } from "./ar.journey";
+import { locale } from "./ar.locale";
+import { setup } from "./ar.setup";
+import { shell } from "./ar.shell";
+import { places } from "./ar.places";
+import { settings } from "./ar.settings";
+import { settingsDevices } from "./ar.settings.devices";
+import { settingsPeople } from "./ar.settings.people";
+import { twins } from "./ar.twins";
+import { use } from "./ar.use";
+import { voice } from "./ar.voice";
+import type { MessageKey } from "./en";
+import type { ArEntry } from "./entry";
+
+/** Each Arabic file, by the English file it mirrors (the catalog test and the missing-key list read it). */
+export const AR_FILES = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale } as const;
+
+export const ar: Partial<Record<MessageKey, ArEntry>> = {
+  ...shell,
+  ...setup,
+  ...journey,
+  ...use,
+  ...develop,
+  ...voice,
+  ...settings,
+  ...settingsDevices,
+  ...settingsPeople,
+  ...twins,
+  ...places,
+  ...golden,
+  ...locale,
+};

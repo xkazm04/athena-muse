@@ -23,7 +23,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 from urllib.parse import urlsplit
 
-from athena import admission, clock, manner, regions, taint
+from athena import admission, clock, language, manner, regions, taint
 from athena.app import Daemon
 from athena.apps import tools as apps_tools
 from athena.apps.client import is_loopback_url
@@ -290,6 +290,8 @@ def _frame(
     not in them; the next one takes its place. A turn a connected app asked for holds the project's own
     memory only: the app reaches projects by name, and core is none of them."""
     parts = [LAW, manner.instructions(daemon.settings.manner())]
+    if (words := language.reply_lines(language.of(daemon.settings))) is not None:  # ADR 0089
+        parts.append(words)
     kept = daemon.memory.kept(space_id, skip=hidden)
     if space_id != "":
         space = daemon.spaces.get(space_id)

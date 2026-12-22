@@ -1,6 +1,6 @@
 // Home, every project and the old addresses as Lumen places (ADR 0099), over a mocked daemon: home's count of
 // what waits with the first cards and the signing sheet, its doors to her book, core memory, the chores and
-// the pages the older frame still holds; the newest projects with their life and what waits; every project
+// the twins, devices and Settings; the newest projects with their life and what waits; every project
 // newest first with its facts, its column one layer up and Work here; the name form closed at the most
 // projects; and the addresses: an empty one lands home, and a stage address is rewritten in place.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -164,7 +164,7 @@ describe("home", () => {
     expect(within(panel("Chores")).queryByRole("alert")).toBeNull();
   });
 
-  it("reaches the twins, the devices and Settings, which the older frame held", async () => {
+  it("reaches the twins, the devices and Settings, each on a page of its own", async () => {
     await open("#home");
     const elsewhere = panel("Twins and Settings");
     await act(async () => void fireEvent.click(within(elsewhere).getByRole("button", { name: "Devices" })));

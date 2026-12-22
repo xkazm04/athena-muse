@@ -28,13 +28,14 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, NamedTuple
 
-from athena import regions
+from athena import language, regions
 from athena.clock import mint, now_iso
 from athena.contracts import (
     BLOCKS_MAX,
     RECOMPOSE_MIN_S,
     REJECTIONS_KEPT,
     BlockMade,
+    Locale,
     PinsBody,
     RecordKind,
     ReportEditBody,
@@ -205,6 +206,7 @@ def _prompt(
         _pins(daemon, space_id),
         refused=refused["reasons"] if refused is not None else None,
         question=question,
+        locale=language.of(daemon.settings),
     )
 
 
@@ -219,9 +221,11 @@ def prompt_for(
     *,
     refused: list[str] | None = None,
     question: str | None = None,
+    locale: Locale = "en",
 ) -> list[dict[str, Any]]:
     """The composer's messages for a project in this state: with the reasons its last answer was
-    refused (ADR 0044) and the question the person named, when there are. Pure."""
+    refused (ADR 0044) and the question the person named, when there are, and its words in the person's
+    language (ADR 0089). Pure."""
     pinned = set(pins)
     marked = dict(spec)
     marked["blocks"] = [{**b, "pinned": True} if b["id"] in pinned else dict(b) for b in spec["blocks"]]
@@ -251,7 +255,10 @@ def prompt_for(
         lines += [f"The owner asks: {question}", "Make that the report's question, word for word.", ""]
     lines.append("Arrange the report for where this project stands now. Answer with the JSON object only.")
     user = "\n".join(lines)
-    return [{"role": "system", "content": composer_docs(list(kinds))}, {"role": "user", "content": user}]
+    system = composer_docs(list(kinds))
+    if (words := language.json_lines(locale)) is not None:
+        system += "\n\n" + words
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
 def _carry_pins(fresh: ReportSpec, current: ReportSpec, pinned: list[str]) -> ReportSpec:

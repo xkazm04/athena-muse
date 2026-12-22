@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import * as api from "../../../lib/api";
 import type { Site, SpaceSummary } from "../../../lib/contract";
 import { reasonOf, useMain } from "../../../main/store";
+import { comma } from "../../locale/format";
 import { t } from "../../locale/t";
 import type { PanelDef } from "../../shell/types";
 import { ago } from "../load";
@@ -71,7 +72,7 @@ export function useSitesPanel(project: SpaceSummary): PanelDef {
         <p className="lm-lead">{t("places.sites.lead")}</p>
         {sites.map((s) => (
           <div key={s.origin} className="lm-pl-stack">
-            <b>{s.label}</b>
+            <b dir="auto">{s.label}</b>
             <dl className="lm-fields">
               <div>
                 <dt>{t("places.sites.f.address")}</dt>
@@ -87,12 +88,12 @@ export function useSitesPanel(project: SpaceSummary): PanelDef {
               </div>
               <div>
                 <dt>{t("places.sites.f.blocks")}</dt>
-                <dd>{s.blocks.length ? s.blocks.join(", ") : t("places.sites.blocks.none")}</dd>
+                <dd>{s.blocks.length ? s.blocks.join(comma()) : t("places.sites.blocks.none")}</dd>
               </div>
               {s.reason ? (
                 <div>
                   <dt>{t("places.sites.f.found")}</dt>
-                  <dd>{s.reason}</dd>
+                  <dd dir="auto">{s.reason}</dd>
                 </div>
               ) : null}
             </dl>
@@ -153,11 +154,11 @@ function SiteRow({ spaceId, site }: { spaceId: string; site: Site }) {
   return (
     <li className="lm-pl-site" data-tone={state.tone}>
       <div>
-        <b>{site.label}</b>
+        <b dir="auto">{site.label}</b>
         <small>
           {hostOf(site.origin)} · <span className="lm-pl-state">{state.words}</span>
         </small>
-        {out ? <small>{t("places.sites.blocks", { what: site.blocks.length ? site.blocks.join(", ") : t("places.sites.blocks.none") })}</small> : null}
+        {out ? <small>{t("places.sites.blocks", { what: site.blocks.length ? site.blocks.join(comma()) : t("places.sites.blocks.none") })}</small> : null}
         {phase.at === "signing" ? <small>{t("places.sites.signing")}</small> : null}
       </div>
       <div className="lm-pl-actions">

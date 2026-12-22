@@ -47,7 +47,7 @@ export const places = {
   "places.home.chores.line": { one: "{n} chore in the library, each with where it stands.", other: "{n} chores in the library, each with where it stands." },
   "places.home.chores.open": "Open the chores",
   "places.home.elsewhere": "Twins and Settings",
-  "places.home.elsewhere.line": "Your twins, your devices and Settings still open in the older frame.",
+  "places.home.elsewhere.line": "Your twins, your devices and Settings, each on a page of its own.",
   "places.home.prompt.waiting": "What waits on me?",
   "places.home.prompt.start": "Start a project",
   "places.home.prompt.know": "What do you know about me?",

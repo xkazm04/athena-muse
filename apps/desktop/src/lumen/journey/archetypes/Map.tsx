@@ -62,7 +62,7 @@ export function MapArchetype({ parts, narrow, preview, plan, buildup, fresh }: A
             )}
             {place && !place.pin ? <span className="jr-mapa__q" aria-hidden="true">?</span> : null}
             <div className="jr-mapa__pl">
-              <span className="jr-mapa__tk">
+              <span className="jr-mapa__tk" dir="auto">
                 {placeTile.label}
                 {placeTile.gate ? <Lock /> : null}
               </span>
@@ -72,7 +72,7 @@ export function MapArchetype({ parts, narrow, preview, plan, buildup, fresh }: A
         ) : null}
         {rest.map((p) => (
           <div key={p.id} className="jr-tile jr-mapa__t" {...partData(p, fresh)} title={partTitle(p)} data-ref={p.label}>
-            <span className="jr-mapa__tk">
+            <span className="jr-mapa__tk" dir="auto">
               {p.label}
               {p.gate ? <Lock /> : null}
             </span>
@@ -92,11 +92,11 @@ export function MapArchetype({ parts, narrow, preview, plan, buildup, fresh }: A
             return (
               <li key={p.id} className="jr-mapa__tn" {...partData(p, fresh)} data-needs={needs ? "" : undefined} title={partTitle(p)} data-ref={p.label}>
                 <i aria-hidden="true" />
-                <b>
+                <b dir="auto">
                   {p.label}
                   {needs ? <Lock title={t("journey.bp.needsYou")} /> : null}
                 </b>
-                {p.detail ? <small>{p.detail}</small> : null}
+                {p.detail ? <small dir="auto">{p.detail}</small> : null}
               </li>
             );
           })}

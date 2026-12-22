@@ -28,7 +28,7 @@ function Board({ p, fresh, items, verdicts, extra }: { p: ShownPart & { gone?: b
   return (
     <div className="jr-tile jr-cv-cand" {...partData(p, fresh)} title={partTitle(p)} data-ref={p.label}>
       <div className="jr-th">
-        <b>{p.label}</b>
+        <b dir="auto">{p.label}</b>
         {p.gate ? <Lock /> : null}
       </div>
       <div className="jr-cv-ths">

@@ -212,8 +212,6 @@ export const settings = {
   "settings.look.lang.en.hint": "Complete",
   "settings.look.lang.ar": "Arabic",
   "settings.look.lang.ar.hint": "Right to left",
-  "settings.look.lang.draft": "Draft",
-  "settings.look.lang.arNote": "The Arabic is a draft: no native speaker has reviewed it yet. Words not yet translated show in English.",
   "settings.look.replies": "Her replies",
   "settings.look.replies.hint": "Where her answers appear. The same choice as the Replies chip in the bar; it stays on this computer.",
   "settings.look.theme": "Theme",

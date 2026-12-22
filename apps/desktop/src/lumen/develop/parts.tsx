@@ -15,6 +15,7 @@ import type {
   ReusePreview,
 } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
+import { comma, stampOf } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 import { drill, focusPanel } from "../shell/state";
 import { useLoad } from "./load";
@@ -29,7 +30,7 @@ const PATH_WORDS: Record<DevelopPath, { label: MessageKey; sub: MessageKey; stam
 
 export const pathLabel = (p: DevelopPath) => t(PATH_WORDS[p].label);
 
-const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+const when = (iso: string) => stampOf(iso);
 
 // ---------- the outcome ----------
 
@@ -38,16 +39,18 @@ export function OutcomeBand({ outcome }: { outcome: Outcome }) {
   return (
     <div className="lm-dv-out">
       <div className="lm-dv-oh">
-        <b className="lm-dv-big" title={outcome.headline}>
+        <b className="lm-dv-big" title={outcome.headline} dir="auto">
           {outcome.headline}
         </b>
-        <p title={outcome.line}>{outcome.line}</p>
+        <p title={outcome.line} dir="auto">
+          {outcome.line}
+        </p>
       </div>
       {!outcome.facts.length && outcome.missing.length ? (
         <ul className="lm-dv-list lm-dv-missing" aria-label={t("develop.out.missing")}>
           {outcome.missing.map((m) => (
             <li key={m} title={m}>
-              {m}
+              <bdi>{m}</bdi>
             </li>
           ))}
         </ul>
@@ -56,8 +59,8 @@ export function OutcomeBand({ outcome }: { outcome: Outcome }) {
         <dl className="lm-dv-facts">
           {outcome.facts.map((f) => (
             <div key={f.label} className="lm-dv-fact" title={f.basis ? `${f.label}: ${f.value}. ${f.basis}` : `${f.label}: ${f.value}`}>
-              <dt>{f.label}</dt>
-              <dd>
+              <dt dir="auto">{f.label}</dt>
+              <dd dir="auto">
                 {f.value}
                 {f.estimate ? <em className="lm-dv-est">{t("develop.est")}</em> : null}
               </dd>
@@ -230,7 +233,7 @@ export function Paths({ view, chosen, onChoose, locked, after }: PathsProps) {
       </div>
       <p className="lm-dv-why">
         <b>{chosen === signed ? t("develop.why.signed") : chosen === view.suggest ? t("develop.why.suggest") : t("develop.why.instead")}</b>
-        {chosen === view.suggest && chosen !== signed ? view.because : view.why[chosen]}
+        <bdi>{chosen === view.suggest && chosen !== signed ? view.because : view.why[chosen]}</bdi>
       </p>
       <div className="lm-dv-viz" key={chosen}>
         {chosen === "grow" ? <GrowViz grow={view.grow} /> : chosen === "reuse" ? <ReuseViz reuse={view.reuse} missing={view.missing} /> : <CloseViz shut={view.close} />}
@@ -259,9 +262,9 @@ export function GrowViz({ grow }: { grow: GrowPreview }) {
         {grow.timeline.map((s, i) => (
           <li key={`${s.label}-${i}`} className="lm-dv-node" data-st={s.state} style={{ "--i": i } as CSSProperties} aria-label={`${s.when}, ${s.label}, ${t(STEP_WORDS[s.state] ?? "develop.step.later")}`}>
             <i aria-hidden="true" />
-            <small>{s.when}</small>
-            <b>{s.label}</b>
-            {s.detail ? <span>{s.detail}</span> : null}
+            <small dir="auto">{s.when}</small>
+            <b dir="auto">{s.label}</b>
+            {s.detail ? <span dir="auto">{s.detail}</span> : null}
           </li>
         ))}
       </ol>
@@ -270,7 +273,9 @@ export function GrowViz({ grow }: { grow: GrowPreview }) {
           <h6>{t("develop.grow.carry")}</h6>
           <ul className="lm-dv-list lm-dv-carry">
             {grow.carry.map((c) => (
-              <li key={c}>{c}</li>
+              <li key={c}>
+                <bdi>{c}</bdi>
+              </li>
             ))}
           </ul>
         </section>
@@ -280,7 +285,7 @@ export function GrowViz({ grow }: { grow: GrowPreview }) {
             {grow.asks.map((a) => (
               <li key={a.id}>
                 <span>{t("develop.grow.askAgain")}</span>
-                <b>{a.ask}</b>
+                <b dir="auto">{a.ask}</b>
               </li>
             ))}
           </ul>
@@ -378,14 +383,16 @@ export function PathsColumn({ view, chosen }: { view: DevelopView; chosen: Devel
   const sig = view.signatures[chosen];
   return (
     <>
-      <p className="lm-lead">{view.because}</p>
+      <p className="lm-lead" dir="auto">
+        {view.because}
+      </p>
       <h5>{t("develop.col.why")}</h5>
       <div className="lm-rows">
         {PATHS.map((p) => (
           <div key={p} className="lm-row lm-dv-basis">
             <span>
               <b>{pathLabel(p)}</b>
-              <small>{view.why[p]}</small>
+              <small dir="auto">{view.why[p]}</small>
             </span>
           </div>
         ))}
@@ -394,14 +401,16 @@ export function PathsColumn({ view, chosen }: { view: DevelopView; chosen: Devel
       <dl className="lm-fields">
         {sig.fields.map((f) => (
           <div key={f.label}>
-            <dt>{f.label}</dt>
-            <dd>{f.value}</dd>
+            <dt dir="auto">{f.label}</dt>
+            <dd dir="auto">{f.value}</dd>
           </div>
         ))}
       </dl>
       <ul className="lm-dv-list lm-dv-checks">
         {sig.checks.map((c) => (
-          <li key={c}>{c}</li>
+          <li key={c}>
+            <bdi>{c}</bdi>
+          </li>
         ))}
       </ul>
       {chosen === "close" || chosen === "reuse" ? (
@@ -516,7 +525,7 @@ export function PlaybookView({ book, onGone }: { book: ReusePlaybook; onGone: ()
           .map(([r, labels]) => (
             <div key={r}>
               <dt>{t(ROLE_WORDS[r])}</dt>
-              <dd>{labels.join(", ")}</dd>
+              <dd>{labels.join(comma())}</dd>
             </div>
           ))}
         {book.gates.length ? (

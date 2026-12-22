@@ -6,7 +6,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { ConnectBody, Connection, ConnectorKind } from "../../lib/contract";
-import { t, type MessageKey } from "../locale/t";
+import { comma } from "../locale/format";
+import { t, wordsDir, type MessageKey } from "../locale/t";
 import { Brand, Glyph } from "../setup/marks";
 import { Field, Glance, Refused, Section, when } from "./parts";
 import { createRead, panelState, reasonOf, useWrites } from "./reads";
@@ -94,7 +95,7 @@ export function useAccountsItem(): ItemDef {
         }
         line={
           lapsed.length
-            ? t("settings.accounts.lapsed", { names: lapsed.map((c) => t(NAME[c.kind])).join(", ") })
+            ? t("settings.accounts.lapsed", { names: lapsed.map((c) => t(NAME[c.kind])).join(comma()) })
             : on
               ? t("settings.accounts.some", { n: on, of: list.length })
               : t("settings.accounts.none")
@@ -126,7 +127,7 @@ function AccountsDetail() {
                 {t(NAME.whatsapp)}
                 <span className="lm-st-state">{t("settings.accounts.nothing")}</span>
               </b>
-              <small>{why || t(HOW.whatsapp)}</small>
+              <small dir={wordsDir(why)}>{why || t(HOW.whatsapp)}</small>
             </span>
             <span />
           </li>

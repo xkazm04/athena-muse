@@ -26,6 +26,7 @@ import {
   type RemoveAnswer,
 } from "../../../lib/contract";
 import { useMain } from "../../../main/store";
+import { comma } from "../../locale/format";
 import { t, type MessageKey } from "../../locale/t";
 import { openSheet } from "../../shell/state";
 import { Glyph } from "../../setup/marks";
@@ -937,7 +938,7 @@ function OutboxSection() {
                 <p className="lm-st-hint">{t("settings.people.outbox.empty")}</p>
               )}
               {troubled ? <p className="lm-st-hint">{t("settings.people.outbox.refusedNote")}</p> : null}
-              {o.too_large?.length ? <p className="lm-st-warn">{t("settings.people.outbox.tooLarge", { names: o.too_large.join(", ") })}</p> : null}
+              {o.too_large?.length ? <p className="lm-st-warn">{t("settings.people.outbox.tooLarge", { names: o.too_large.join(comma()) })}</p> : null}
             </>
           );
         }}

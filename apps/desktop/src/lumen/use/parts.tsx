@@ -37,7 +37,7 @@ function useFocused(): boolean {
 /** The figure the panel stands for: large, pointable, and the end of every thread from its records. */
 function Figure({ text, title }: { text: string; title: string }) {
   return (
-    <b className="lm-figure lm-u-figure" data-lm-figure="" data-ref={t("use.figure.ref", { name: title, value: text })} title={text}>
+    <b className="lm-figure lm-u-figure" data-lm-figure="" dir="auto" data-ref={t("use.figure.ref", { name: title, value: text })} title={text}>
       {text}
     </b>
   );
@@ -184,14 +184,16 @@ function ItemsBody({ block, value }: { block: Block; value: BlockValue | undefin
     <div className="lm-u-items">
       <div className="lm-u-said">
         <Figure text={capped(items.length, block)} title={block.title} />
-        {kind ? <FitLine text={t(ITEMS_WORD[block.kind] ?? "use.list.line", { what: kindWord(kind, items.length) })} /> : null}
+        {kind ? <FitLine text={t(ITEMS_WORD[block.kind] ?? "use.list.line", { what: kindWord(kind, items.length === 1 ? 1 : undefined) })} /> : null}
       </div>
       <FitList>
         {items.map((r) => {
           const { name, meta } = itemLine(r, block);
           return (
             <button key={r.id} type="button" className="lm-u-item" title={meta ? `${name} · ${meta}` : name} data-ref={t("use.records.ref", { kind: kindWord(r.kind, 1), name })} onClick={() => drill(name, <RecordCard record={r} />, panelId)}>
-              <b data-whole="">{name}</b>
+              <b data-whole="" dir="auto">
+                {name}
+              </b>
               {meta ? <small>{meta}</small> : null}
             </button>
           );

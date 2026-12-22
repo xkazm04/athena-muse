@@ -19,7 +19,7 @@ to the previous and next one. The old addresses (`#settings/engine`, `look`, `ac
 |---|---|---|
 | Engine | Every engine with its readiness, its plan's sign-in and the daemon's reason; choose one (a switch a project holds can be made anyway); try one first: its models, then what a try would send, with nothing sent, then the real try with its cost stated before it goes; each provider's key (where it rests, add, replace, remove: never shown back); keep everything on this computer | `GET /settings`, `POST /settings/engine`, `GET /engines/{id}/models`, `POST /engines/{id}/probe` (`preview` first), `POST DELETE /engine/key`, `POST /settings/local-only` |
 | Monthly cap | This month's spend on the person's keys at list prices (est. where a call reported no tokens), against a cap: 5, 10 (suggested), 20, 50, their own or none; what is counted and what is not, with why | `GET /spend`, `POST /spend` |
-| Look and language | The palette (Lumen, Pearl, Dune), the language (English; Arabic labelled Draft, awaiting a native speaker's review), where her replies appear (Floating, Header, Corner: the bar's Replies chip, kept on this computer), and the theme, text size and motion of her window and the classic pages | `POST /settings/look`, `POST /settings/locale`; the reply placement stays local (`lumen/prefs.ts`) |
+| Look and language | The palette (Lumen, Pearl, Dune), the language (English; Arabic with the locale's own draft sentence `locale.ar.draft` under it, as the bar's Look menu says it), where her replies appear (Floating, Header, Corner: the bar's Replies chip, kept on this computer), and the theme, text size and motion of her window and the classic pages | `POST /settings/look`, `POST /settings/locale`; the reply placement stays local (`lumen/prefs.ts`) |
 | Manner | A style (three presets or her own mix) on four writing dials, a sample reply that changes as they move and is kept only when asked; check-ins | `POST /settings/tone`, `POST /settings/manner` |
 | Voice | Reading her out and hearing you, each off, on this computer or on the ChatGPT plan; a download's size shown before it starts, its progress, stop and remove; the voice, the pace, what she reads out and how; the hold-to-talk key; a sample | `GET /voice`, `POST /settings/voice`, `POST DELETE /voice/install`, `POST /voice/say`, `POST /settings/tone` |
 | Accounts | Gmail and Outlook (sign in with the person's own client), Notion and Slack (a pasted key): connect, check, disconnect, for which account and when last checked; WhatsApp's reason, in the daemon's words, for having nothing to connect | `GET /connectors`, `POST /connectors/{kind}/connect`, `GET .../flow`, `POST .../probe`, `POST .../disconnect` |
@@ -94,9 +94,8 @@ These need an ADR number from the Director:
 
 ## Open
 
-- Words for Arabic: Settings has none yet, so it shows English under Arabic's mirrored frame, where a
-  sentence's leading number or closing full stop lands on the wrong side ("project 1"). The Arabic
-  catalog is the locale track's.
+- Words for Arabic: Settings, devices and people read Arabic, as a labelled draft ([Arabic](arabic.md)).
+  The daemon's own words (a refusal, an engine's reason) stay English, in their own direction.
 - Not tried: a real try on a key or a plan (billed), a connector signed in, a download, a second device
   or person, an erase held to the end.
 - People phase 2's list routes, then the page lists every share.

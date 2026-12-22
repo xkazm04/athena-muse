@@ -64,11 +64,11 @@ function MissionView({ twin, m }: { twin: TwinDetail; m: Mission }) {
           <dl className="lm-fields">
             <div>
               <dt>{t("twins.mission.goal")}</dt>
-              <dd>{m.goal}</dd>
+              <dd dir="auto">{m.goal}</dd>
             </div>
             <div>
               <dt>{t("twins.mission.with")}</dt>
-              <dd>{m.with}</dd>
+              <dd dir="auto">{m.with}</dd>
             </div>
             <div>
               <dt>{t("twins.card.channel")}</dt>
@@ -89,11 +89,11 @@ function MissionView({ twin, m }: { twin: TwinDetail; m: Mission }) {
             {m.beats.map((b, i) => (
               <li key={i} data-done={b.done ? "" : undefined}>
                 <span aria-hidden="true">{b.done ? "✓" : "○"}</span>
-                {b.label}
+                <bdi>{b.label}</bdi>
               </li>
             ))}
           </ol>
-          {m.state === "handed_back" ? <p className="lm-tw-problem">{t("twins.mission.handed", { note: m.note ?? "" })}</p> : m.note ? <p className="lm-tw-note">{m.note}</p> : null}
+          {m.state === "handed_back" ? <p className="lm-tw-problem">{t("twins.mission.handed", { note: m.note ?? "" })}</p> : m.note ? <p className="lm-tw-note" dir="auto">{m.note}</p> : null}
           {m.filed ? <p className="lm-tw-note">{t("twins.mission.filed", { where: m.filed.where })}</p> : null}
         </div>
       ),

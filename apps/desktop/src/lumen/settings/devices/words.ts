@@ -4,7 +4,8 @@
 
 import type { DeviceKind, Grant, LinkState, OverlayState, PeerView, Presence } from "../../../lib/fleet";
 import { parseStamp } from "../../../lib/time";
-import { getLocale, t, type MessageKey } from "../../locale/t";
+import { comma, dateFormat } from "../../locale/format";
+import { t, type MessageKey } from "../../locale/t";
 
 export const KIND_WORD: Readonly<Record<DeviceKind, MessageKey>> = {
   pc: "settings.devices.kind.pc",
@@ -41,7 +42,7 @@ const OVERLAY_WORD: Readonly<Record<OverlayState, MessageKey>> = {
 export const overlayWords = (state: OverlayState): string => t(OVERLAY_WORD[state]);
 
 export const grantsWords = (grants: readonly Grant[]): string =>
-  grants.length ? grants.map((g) => t(GRANT_WORD[g])).join(", ") : t("settings.devices.f.nothing");
+  grants.length ? grants.map((g) => t(GRANT_WORD[g])).join(comma()) : t("settings.devices.f.nothing");
 
 /**
  * How a peer stands: a presence, or what the link state says where a presence cannot: the other side
@@ -84,20 +85,16 @@ export function ago(raw: string | null | undefined, now: number): string {
   if (hours < 24) return t("settings.devices.ago.hour", { n: hours });
   const days = Math.round(hours / 24);
   if (days < 30) return t("settings.devices.ago.day", { n: days });
-  return new Intl.DateTimeFormat(intlLocale(), { day: "numeric", month: "short", year: "numeric" }).format(at);
+  return dateFormat({ day: "numeric", month: "short", year: "numeric" }).format(at);
 }
 
 /** The clock time in the reader's zone, `HH:MM`; the raw string when unreadable. */
 export function clock(raw: string): string {
   const at = parseStamp(raw);
   if (at === null) return raw;
-  return new Intl.DateTimeFormat(intlLocale(), { hour: "2-digit", minute: "2-digit", hour12: false }).format(at);
+  return dateFormat({ hour: "2-digit", minute: "2-digit", hour12: false }).format(at);
 }
 
-/** Western digits in every locale (DESIGN.md: Arabic is set with Western digits). */
-export function intlLocale(): string {
-  return getLocale() === "ar" ? "ar-u-nu-latn" : getLocale();
-}
 
 /** The node's caption: how it stands, in a few words. A phone is never probed, so it says when it was seen. */
 export function presenceCaption(peer: PeerView, now: number): string {

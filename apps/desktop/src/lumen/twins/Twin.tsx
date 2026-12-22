@@ -157,10 +157,10 @@ function LiveView({ twin }: { twin: TwinDetail }) {
           {missions.map((m) => (
             <li key={m.id} className="lm-tw-item">
               <button type="button" className="lm-tw-item__main" onClick={() => go({ view: "twin_mission", id: twin.id, mission: m.id })}>
-                <b>{m.title || m.goal}</b>
+                <b dir="auto">{m.title || m.goal}</b>
                 <small>
-                  {m.with} · {channelName(m.channel)}
-                  {m.note ? ` · ${m.note}` : ""}
+                  <bdi>{m.with}</bdi> · {channelName(m.channel)}
+                  {m.note ? <> · <bdi>{m.note}</bdi></> : null}
                 </small>
               </button>
               <span className="lm-tw-item__end">

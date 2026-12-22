@@ -11,7 +11,8 @@ import { useEffect, useState } from "react";
 import * as api from "../../lib/api";
 import type { TalkDelivery, TalkDetail, TalkMode, HearMode, TalkingTone, WritingTone } from "../../lib/contract";
 import { useMain } from "../../main/store";
-import { t, type MessageKey } from "../locale/t";
+import { comma } from "../locale/format";
+import { getLocale, t, translate, type MessageKey, type Vars } from "../locale/t";
 import { putView, reasonOf } from "./daemon";
 import { Glyph } from "./marks";
 import { OptButton } from "./kinds";
@@ -73,7 +74,7 @@ export const toneName = (d: WritingTone) => {
   return p ? t(p.name) : t("setup.tone.p.own");
 };
 const dialWord = (k: DialKey, n: number) => t(DIALS.find((d) => d.k === k)!.words[n]!);
-export const toneWords = (d: WritingTone) => [dialWord("brevity", d.brevity), dialWord("challenge", d.challenge), dialWord("initiative", d.initiative)].map((w) => w.toLowerCase()).join(", ");
+export const toneWords = (d: WritingTone) => [dialWord("brevity", d.brevity), dialWord("challenge", d.challenge), dialWord("initiative", d.initiative)].map((w) => w.toLowerCase()).join(comma());
 
 /** A reply to one moment in the style the dials describe (the prototype's generator). */
 export function reply(d: WritingTone): string {
@@ -288,6 +289,15 @@ function Wave({ n = 22, seed = 3, on = false }: { n?: number; seed?: number; on?
   );
 }
 
+/**
+ * What a sample says aloud: the English words, whatever the locale. The voices on this computer speak
+ * English only (ADR 0089), so an Arabic page shows the Arabic and plays the English, and says so.
+ */
+const spoken = (key: MessageKey, vars?: Vars) => translate("en", key, vars);
+
+/** Under Arabic, the note that the samples play in English. */
+const englishNote = () => (getLocale() === "ar" ? ` ${t("locale.voice.english")}` : "");
+
 function PlayButton({ text, voice, speed, why, label }: { text: string; voice?: string; speed: number; why: string; label: string }) {
   const [on, setOn] = useState(false);
   const closed = !!why;
@@ -467,7 +477,7 @@ export function ToneVoiceKind({ cur, rec, pick, preview }: KindProps) {
             <span className="lm-su-k" aria-hidden="true">
               {i + 1}
             </span>
-            <PlayButton text={t("setup.tone.voice.sample", { name: o.label })} voice={o.v} speed={speed} why={cantPlay} label={t("setup.tone.play", { name: o.label })} />
+            <PlayButton text={spoken("setup.tone.voice.sample", { name: o.label })} voice={o.v} speed={speed} why={cantPlay} label={t("setup.tone.play", { name: o.label })} />
             <span className="lm-su-ot">
               <b>{o.label}</b>
               {o.sub ? <small>{o.sub}</small> : null}
@@ -480,7 +490,7 @@ export function ToneVoiceKind({ cur, rec, pick, preview }: KindProps) {
           </div>
         );
       })}
-      {why ? null : <p className="lm-su-note">{t("setup.tone.voice.note")}</p>}
+      {why ? null : <p className="lm-su-note">{t("setup.tone.voice.note") + englishNote()}</p>}
     </div>
   );
 }
@@ -498,7 +508,7 @@ export function ToneListenKind({ s, pick }: KindProps) {
       w.x["tone.moment"] = n;
     });
   if (r >= LISTEN.length) {
-    const line = t("setup.tone.listen.line");
+    const line = spoken("setup.tone.listen.line");
     return (
       <div className="lm-su-listen">
         <div className="lm-su-name">
@@ -579,14 +589,14 @@ export function ToneListenKind({ s, pick }: KindProps) {
           <span className="lm-su-k" aria-hidden="true">
             {i + 1}
           </span>
-          <PlayButton text={t(m[side][0])} voice={voice} speed={side === "a" ? 1.1 : 0.9} why={why} label={t("setup.tone.play", { name: t(m[side][2]) })} />
+          <PlayButton text={spoken(m[side][0])} voice={voice} speed={side === "a" ? 1.1 : 0.9} why={why} label={t("setup.tone.play", { name: t(m[side][2]) })} />
           <span className="lm-su-ot">
             <b>{t(m[side][2])}</b>
             <small>{t(m[side][0])}</small>
           </span>
         </div>
       ))}
-      <p className="lm-su-note">{why ? t("setup.tone.voice.planned", { why }) : t("setup.tone.listen.note", { name })}</p>
+      <p className="lm-su-note">{why ? t("setup.tone.voice.planned", { why }) : t("setup.tone.listen.note", { name }) + englishNote()}</p>
     </div>
   );
 }

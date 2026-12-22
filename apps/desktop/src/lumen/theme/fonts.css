@@ -66,10 +66,27 @@
   unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200F;
 }
 
-/* Arabic is never letter-spaced, whatever the label it stands in asks. */
+/* Arabic (ADR 0089), wherever it stands: the whole window under the Arabic locale, or a sign beside the
+ * English. Every face's stack names Noto Kufi Arabic (tokens.css), so Arabic in a mono kicker or a serif
+ * heading still sets in it. It is never letter-spaced and never upper-cased, whatever the label it stands
+ * in asks: tracking breaks the joins between its letters, and it has no capitals. This outranks every
+ * label's own tracking, in any sheet, in any order. */
+[data-lumen]:lang(ar),
 [data-lumen] :lang(ar) {
-  font-family: var(--lm-arabic);
-  letter-spacing: 0;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  font-kerning: normal;
+}
+
+/* Arabic sets taller than Latin at one size (its marks and descenders), so the window's text takes more
+ * leading under the Arabic locale; a component's own tighter line keeps its own. */
+[data-lumen]:lang(ar) {
+  line-height: 1.6;
+}
+
+/* Kufi's marks stand taller than Latin caps: a figure set solid would lose them under its clip. */
+[data-lumen]:lang(ar) .lm-figure {
+  line-height: 1.3;
 }
 
 /* This sheet moves nothing; the block is here because every Lumen sheet carries one. */

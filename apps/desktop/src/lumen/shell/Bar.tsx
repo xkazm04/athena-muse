@@ -8,7 +8,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import type { SpaceSummary } from "../../lib/contract";
 import { lumenRoute, type Route } from "../../main/route";
 import { useMain } from "../../main/store";
-import { t, useLocale, type MessageKey } from "../locale/t";
+import { dateFormat } from "../locale/format";
+import { dirOf, LOCALES, t, useLocale, type Locale, type MessageKey } from "../locale/t";
 import { REPLY_PLACEMENTS, useLocalPrefs, type ReplyPlacement } from "../prefs";
 import { PALETTES, PALETTE_INFO, type Palette } from "../theme/palette";
 import { ARABIC } from "../setup/arabic";
@@ -39,6 +40,7 @@ export interface BarProps {
 
 export function Bar({ project, stage, reply, palette, seal, blueprint, onBlueprintKey }: BarProps) {
   const engine = useMain((s) => s.engine);
+  const locale = useLocale();
   const navigate = useMain((s) => s.navigate);
   const bpOn = useLayers((s) => s.blueprint);
   const setup = stage === "setup";
@@ -49,7 +51,7 @@ export function Bar({ project, stage, reply, palette, seal, blueprint, onBluepri
       <a className="lm-brand" href="#home" title={t("brand.home")}>
         <Seal state={seal} />
         <span>{t("brand.name")}</span>
-        {setup ? (
+        {setup && locale !== "ar" ? (
           <span className="lm-brand__ar" lang="ar" dir="rtl">
             {ARABIC.brand}
           </span>
@@ -155,7 +157,9 @@ function Projects({ project }: { project: SpaceSummary | null }) {
             onClick={() => go(s)}
           >
             <i aria-hidden="true" />
-            <span className="lm-proj__nm">{s.name}</span>
+            <span className="lm-proj__nm" dir="auto">
+              {s.name}
+            </span>
             {s.pending?.total ? (
               <b className="lm-proj__n" aria-hidden="true">
                 {s.pending.total}
@@ -174,8 +178,8 @@ function Projects({ project }: { project: SpaceSummary | null }) {
                 {more.map((s) => (
                   <button key={s.id} type="button" className="lm-popitem" data-hue="" style={{ "--lm-hue": s.hue } as CSSProperties} onClick={() => go(s)}>
                     <i aria-hidden="true" />
-                    <b>{s.name}</b>
-                    {s.brief ? <small>{s.brief}</small> : null}
+                    <b dir="auto">{s.name}</b>
+                    {s.brief ? <small dir="auto">{s.brief}</small> : null}
                   </button>
                 ))}
                 <button
@@ -267,6 +271,7 @@ function Replies({ reply }: { reply: ReplyPlacement }) {
 function Look({ palette }: { palette: Palette }) {
   const open = usePop((s) => s.open === "look");
   const set = useLocalPrefs((s) => s.set);
+  const locale = useLocale();
   return (
     <span className="lm-popwrap">
       <button
@@ -305,7 +310,7 @@ function Look({ palette }: { palette: Palette }) {
               <span>
                 <b>
                   {t(PALETTE_INFO[v].name)}
-                  {PALETTE_INFO[v].native ? (
+                  {PALETTE_INFO[v].native && locale !== "ar" ? (
                     <span className="lm-native" lang="ar" dir="rtl">
                       {PALETTE_INFO[v].native}
                     </span>
@@ -315,14 +320,59 @@ function Look({ palette }: { palette: Palette }) {
               </span>
             </button>
           ))}
+          <Languages locale={locale} />
         </Pop>
       ) : null}
     </span>
   );
 }
 
-/** The pages the older frame still holds (ADR 0099): the twins, devices and Settings, until their own tracks
- *  give them a home in Lumen. Every other place is Lumen's own. */
+const LANGUAGE_WORDS: Record<Locale, [MessageKey, MessageKey]> = {
+  en: ["locale.en", "locale.en.sub"],
+  ar: ["locale.ar", "locale.ar.sub"],
+};
+
+/**
+ * The language, under the looks (ADR 0089): kept with the settings, and the whole window follows. A
+ * language is named in its own script; Arabic says it is a draft waiting for a native speaker's review.
+ */
+function Languages({ locale }: { locale: Locale }) {
+  const set = useLocalPrefs((s) => s.set);
+  return (
+    <div className="lm-pop__group" role="group" aria-label={t("locale.head")}>
+      <h5>{t("locale.head")}</h5>
+      <p className="lm-pop__sub">{t("locale.sub")}</p>
+      {LOCALES.map((v) => (
+        <button
+          key={v}
+          type="button"
+          className="lm-opt lm-opt--lang"
+          aria-pressed={v === locale}
+          onClick={() => {
+            set("locale", v);
+            closePop();
+          }}
+        >
+          <span className="lm-lang" aria-hidden="true">
+            {v.toUpperCase()}
+          </span>
+          <span>
+            <b>
+              {/* the name in its own language and direction, isolated so the row keeps the page's side */}
+              <bdi lang={v} dir={dirOf(v)}>
+                {t(LANGUAGE_WORDS[v][0])}
+              </bdi>
+            </b>
+            <small>{t(LANGUAGE_WORDS[v][1])}</small>
+            {v === "ar" ? <small className="lm-draft">{t("locale.ar.draft")}</small> : null}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The pages beyond a project (ADR 0099): the twins, devices and Settings, each a place in Lumen. */
 function Pages() {
   const open = usePop((s) => s.open === "pages");
   const navigate = useMain((s) => s.navigate);
@@ -367,8 +417,8 @@ function Clock() {
     const id = setInterval(() => setNow(new Date()), 15_000);
     return () => clearInterval(id);
   }, []);
-  const day = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" }).format(now);
-  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(now);
+  const day = dateFormat({ weekday: "short", day: "numeric", month: "short" }, locale).format(now);
+  const time = dateFormat({ hour: "2-digit", minute: "2-digit" }, locale).format(now);
   return (
     <span className="lm-clock" aria-hidden="true">
       {t("bar.clock", { day, time })}

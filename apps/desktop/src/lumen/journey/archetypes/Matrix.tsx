@@ -6,6 +6,7 @@
 
 import { useMemo, useRef } from "react";
 import type { Question } from "../../../lib/contract";
+import { comma } from "../../locale/format";
 import { t } from "../../locale/t";
 import { bucketsOf, suggestedBoard, type Board } from "../kinds/sort";
 import { Glyph, Lock, partTitle, useReflow } from "../parts";
@@ -93,7 +94,7 @@ export function Matrix({ parts, narrow, preview, plan, buildup, answers, fresh }
       {big ? (
         <div className="jr-tile jr-mx__t" {...partData(big, fresh)} title={partTitle(big)} data-ref={big.label}>
           <div className="jr-th">
-            <b>{big.label}</b>
+            <b dir="auto">{big.label}</b>
             {big.gate ? <Lock /> : null}
             {big.detail ? <span className="jr-mx__sub">{big.detail}</span> : null}
           </div>
@@ -150,7 +151,7 @@ export function Matrix({ parts, narrow, preview, plan, buildup, answers, fresh }
             <div className="jr-mx__foot">
               {off.length ? (
                 <span>
-                  <b>{t("journey.matrix.off")}</b> <em>{off.join(", ")}</em>
+                  <b>{t("journey.matrix.off")}</b> <em>{off.join(comma())}</em>
                 </span>
               ) : null}
               {locked.length ? (
@@ -170,7 +171,7 @@ export function Matrix({ parts, narrow, preview, plan, buildup, answers, fresh }
               <span className="jr-gl">
                 <Glyph name={p.state === "ghost" && !p.pv ? "question" : p.glyph} />
               </span>
-              <b>{p.label}</b>
+              <b dir="auto">{p.label}</b>
               {p.gate ? <Lock /> : null}
             </div>
           ))}

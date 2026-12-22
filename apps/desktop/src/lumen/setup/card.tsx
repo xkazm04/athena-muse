@@ -5,6 +5,7 @@
 // stage; B gives the blueprint the whole stage and the pill names the way back.
 
 import type { ReactNode } from "react";
+import { comma } from "../locale/format";
 import { t } from "../locale/t";
 import { Icon, Seal } from "../shell/parts";
 import { VoiceSlot } from "../shell/Voice";
@@ -361,7 +362,7 @@ export function Summary({ onChange, onTwin, onStart, onSkip }: { onChange: (p: S
           <div className="lm-su-later">
             <b>{t("setup.later.head")}</b>
             <span>{t("setup.later.private")}</span>
-            {notSure.length ? <span>{t("setup.later.unsure", { list: notSure.map(([p, id]) => `${t(`setup.${p}` as const)}: ${stepShort(p, id)}`).join(", ") })}</span> : null}
+            {notSure.length ? <span>{t("setup.later.unsure", { list: notSure.map(([p, id]) => `${t(`setup.${p}` as const)}: ${stepShort(p, id)}`).join(comma()) })}</span> : null}
           </div>
           <div className="lm-su-row">
             <button type="button" className="lm-su-btn" data-primary="" data-enter="" data-big="" disabled={!ok} onClick={onStart}>

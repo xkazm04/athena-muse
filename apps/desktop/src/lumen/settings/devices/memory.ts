@@ -2,6 +2,7 @@
 // numbers come from `GET /devices` `peers[].memory`, `null` until the first pull.
 
 import type { MemoryState, PeerView } from "../../../lib/fleet";
+import { comma } from "../../locale/format";
 import { t, type MessageKey } from "../../locale/t";
 import { ago } from "./words";
 
@@ -30,5 +31,5 @@ export function memoryWords(peer: PeerView, now: number): string | null {
   ];
   if (memory.deferred > 0) parts.push(t("settings.devices.mem.waiting", { n: memory.deferred }));
   if (memory.conflicts > 0) parts.push(t("settings.devices.mem.conflicts", { n: memory.conflicts }));
-  return parts.join(", ");
+  return parts.join(comma());
 }

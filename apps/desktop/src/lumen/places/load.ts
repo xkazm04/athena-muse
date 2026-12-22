@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { reasonOf } from "../../main/store";
-import { getLocale } from "../locale/t";
+import { dateFormat, dollarsOf, numberFormat, relativeFormat } from "../locale/format";
 
 /** One read: under way, answered, or refused in the daemon's own words. */
 export type Load<T> = { state: "reading" } | { state: "ready"; data: T } | { state: "problem"; reason: string };
@@ -62,7 +62,7 @@ export function ago(iso: string | undefined, now: Date = new Date()): string {
   const at = new Date(iso);
   if (Number.isNaN(at.getTime())) return "";
   const ms = at.getTime() - now.getTime();
-  const rtf = new Intl.RelativeTimeFormat(getLocale(), { numeric: "auto" });
+  const rtf = relativeFormat({ numeric: "auto" });
   for (const [unit, size] of UNITS) {
     if (Math.abs(ms) >= size || unit === "minute") {
       const n = Math.round(ms / size);
@@ -77,7 +77,7 @@ export function ago(iso: string | undefined, now: Date = new Date()): string {
 export function day(iso: string | undefined): string {
   if (!iso) return "";
   const at = new Date(iso);
-  return Number.isNaN(at.getTime()) ? "" : new Intl.DateTimeFormat(getLocale(), { day: "numeric", month: "short" }).format(at);
+  return Number.isNaN(at.getTime()) ? "" : dateFormat({ day: "numeric", month: "short" }).format(at);
 }
 
 /** "22 Dec, 14:05", in the reader's locale. */
@@ -86,18 +86,18 @@ export function stamp(iso: string | undefined): string {
   const at = new Date(iso);
   return Number.isNaN(at.getTime())
     ? ""
-    : new Intl.DateTimeFormat(getLocale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(at);
+    : dateFormat({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(at);
 }
 
 /** Money as the daemon priced it, always an estimate: "$0.0012" under a dollar, "$2.50" above. */
 export function usd(n: number): string {
-  if (n > 0 && n < 0.0001) return "<$0.0001";
-  return `$${n < 1 ? n.toFixed(4) : n.toFixed(2)}`;
+  if (n > 0 && n < 0.0001) return dollarsOf("<$0.0001");
+  return dollarsOf(`$${n < 1 ? n.toFixed(4) : n.toFixed(2)}`);
 }
 
 /** A whole number in the reader's locale (Western digits under Arabic too, as the locale track decided). */
 export function num(n: number): string {
-  return new Intl.NumberFormat(getLocale() === "ar" ? "ar-u-nu-latn" : getLocale()).format(n);
+  return numberFormat().format(n);
 }
 
 /** The first line of a text with words on it. */
