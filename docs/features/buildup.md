@@ -21,7 +21,7 @@ one read-only signature.
 | `POST .../answers/{question}/decide` / `.../assume` | Decide for me; Not sure yet (flagged, and shown again in the signature) |
 | `POST /buildups/{id}/decide-rest` | every open question takes her suggestion |
 | `POST /buildups/{id}/sign` `{rev}` | builds the project on the revision seen; another revision is `409 review_stale` |
-| `GET /spaces/{id}/workspace` | the workspace spec the signature built |
+| `GET /spaces/{id}/workspace` | the workspace spec the signature built; a project built up is listed with `built_up`, and the window asks only of those |
 
 ## How a build-up runs
 

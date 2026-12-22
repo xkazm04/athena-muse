@@ -260,6 +260,7 @@ const P: SpaceSummary = {
   created: "2026-12-21T10:00:00Z",
   updated: "2026-12-21T10:00:00Z",
   counts: { episodes: 0, facts: 0 },
+  built_up: true,
   kinds: ["commitment", "stat"],
 };
 

@@ -416,12 +416,15 @@ def test_signing_builds_the_project_on_the_revision_seen(
     assert out["workspace"]["grants"] == out["buildup"]["signature"]["grants"]
     assert out["workspace"]["domain"] == "Housing" and "title_key" not in out["workspace"]
     assert client.get(f"/spaces/{space['id']}/workspace").json() == out["workspace"]
+    assert out["space"]["built_up"] is True  # the window asks for a workspace only of these
+    assert [s.get("built_up") for s in daemon.spaces.list()] == [True]
     assert client.delete(f"/buildups/{b['id']}").status_code == 400  # it made the project
     assert put(client, out["buildup"], "goal", "claim").status_code == 400
 
 
 def test_a_project_not_built_up_has_no_workspace_spec(client: TestClient, daemon: Daemon) -> None:
     space = daemon.spaces.create({"name": "By hand"})
+    assert "built_up" not in space and "built_up" not in daemon.spaces.get(space["id"])
     assert client.get(f"/spaces/{space['id']}/workspace").status_code == 404
     assert client.get("/spaces/sp_none/workspace").status_code == 404
 

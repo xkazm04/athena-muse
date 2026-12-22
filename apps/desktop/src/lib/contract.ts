@@ -987,6 +987,8 @@ export interface SpaceSummary {
   expires?: string;
   /** Kept from a need: the reply it was kept with, whose words stay on its page ("" when there was none). */
   kept_turn?: string;
+  /** A signed build-up made it, so it has a workspace (GET /spaces/{id}/workspace); omitted otherwise. */
+  built_up?: boolean;
 }
 
 /** One thing waiting on the person in a project, in plain words, with what it is about. */

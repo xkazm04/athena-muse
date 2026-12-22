@@ -667,6 +667,8 @@ class SpaceSummary(TypedDict):
     expires: NotRequired[str]  # a once-need only: when it is forgotten (ISO 8601 UTC)
     #: Kept from a need: the reply it was kept with, whose words stay on its page ("" when there was none).
     kept_turn: NotRequired[str]
+    #: A signed build-up made it, so it has a workspace (GET /spaces/{id}/workspace); omitted otherwise.
+    built_up: NotRequired[bool]
 
 
 class PendingItem(TypedDict):

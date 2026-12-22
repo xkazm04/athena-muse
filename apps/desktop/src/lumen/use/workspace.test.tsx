@@ -37,6 +37,7 @@ const P: SpaceSummary = {
   created: "2026-12-21T10:00:00Z",
   updated: "2026-12-21T10:00:00Z",
   counts: { episodes: 0, facts: 0 },
+  built_up: true,
   kinds: ["request", "commitment", "stat"],
 };
 
@@ -120,10 +121,10 @@ const BUILDUP = {
   },
 } as unknown as BuildUp;
 
-async function open() {
+async function open(project: SpaceSummary = P) {
   window.location.hash = "#p/spc_r/use";
   resetMain();
-  useMain.setState({ spaces: [P], spacesLoad: "ready", engine, active: "spc_r", waiting: [] });
+  useMain.setState({ spaces: [project], spacesLoad: "ready", engine, active: "spc_r", waiting: [] });
   await act(async () => {
     render(<Shell />);
   });
@@ -243,7 +244,14 @@ describe("a built-up project's workspace", () => {
     expect(forecast.querySelector(".lm-w-ghost")).toBeNull();
   });
 
-  it("keeps the report's own arrangement for a project that was not built up", async () => {
+  it("keeps the report's own arrangement for a project that was not built up, and asks for no workspace", async () => {
+    await open({ ...P, built_up: undefined });
+    const parts = await screen.findByRole("region", { name: "The report's parts" });
+    expect(await within(parts).findByRole("region", { name: "Requests" })).toBeTruthy();
+    expect(api.spaceWorkspace).not.toHaveBeenCalled();
+  });
+
+  it("keeps the report's own arrangement when the daemon has no spec to give", async () => {
     vi.mocked(api.spaceWorkspace).mockRejectedValue(new DaemonError(404, "unknown_ref", "not built up"));
     await open();
     const parts = await screen.findByRole("region", { name: "The report's parts" });

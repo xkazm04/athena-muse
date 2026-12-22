@@ -25,11 +25,12 @@ export type WorkspaceLoad = { status: "reading" } | { status: "none" } | { statu
 const known = new Map<string, WorkspaceSpec | null>();
 
 /** The workspace the project's signed build-up made; `none` for a project that was not built up (or a
- *  daemon that cannot say), which keeps the report's own arrangement. */
-export function useWorkspace(spaceId: string): WorkspaceLoad {
+ *  daemon that cannot say), which keeps the report's own arrangement. The daemon is asked only of a
+ *  project it lists as built up. */
+export function useWorkspace(spaceId: string, builtUp: boolean): WorkspaceLoad {
   const [load, setLoad] = useState<WorkspaceLoad>(() => seen(spaceId));
   useEffect(() => {
-    if (!spaceId) return;
+    if (!spaceId || !builtUp) return;
     let live = true;
     setLoad(seen(spaceId));
     Promise.resolve()
@@ -49,9 +50,11 @@ export function useWorkspace(spaceId: string): WorkspaceLoad {
     return () => {
       live = false;
     };
-  }, [spaceId]);
-  return load;
+  }, [spaceId, builtUp]);
+  return builtUp ? load : NONE;
 }
+
+const NONE: WorkspaceLoad = { status: "none" };
 
 function seen(spaceId: string): WorkspaceLoad {
   if (!known.has(spaceId)) return { status: "reading" };

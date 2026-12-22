@@ -166,7 +166,7 @@ export function UseStage({ project }: StageProps) {
   }, [id, composeReport]);
 
   const view = report.view;
-  const ws = useWorkspace(id);
+  const ws = useWorkspace(id, project?.built_up === true);
   const spec = ws.status === "ready" ? ws.spec : null;
   // the rows the stage's height holds, so the panels are arranged to fit it whole (arrange.ts)
   const [maxRows, setMaxRows] = useState<number | null>(null);

@@ -55,7 +55,7 @@ from athena.store import (
 _DEFAULT_PORTS = {"http": 80, "https": 443}
 MODEL_MAX = 100  # a project's own model name (ADR 0032 as amended)
 #: Every project's memory counts and newest open draft, read once for the list (ADR 0061).
-Grouped = tuple[dict[str, SpaceCounts], dict[str, sqlite3.Row]]
+Grouped = tuple[dict[str, SpaceCounts], dict[str, sqlite3.Row], set[str]]
 
 #: A project's life: where each phase may go next. Closed goes nowhere (erase still removes it).
 PHASE_NEXT: dict[SpacePhase, tuple[SpacePhase, ...]] = {
@@ -177,10 +177,16 @@ class Spaces:
         )
         return {r["space_id"]: r for r in rows}
 
+    def _built(self, space_id: str | None) -> set[str]:
+        """The projects a signed build-up made a workspace for: one project's, or all in one read."""
+        where, params = (" WHERE space_id = ?", (space_id,)) if space_id is not None else ("", ())
+        return {r["space_id"] for r in self._store.query(f"SELECT space_id FROM workspaces{where}", params)}
+
     def _summary(self, r: sqlite3.Row, grouped: Grouped | None = None) -> SpaceSummary:
-        """One project's summary. `grouped`: every project's memory counts and open drafts, read once for
-        the list (ADR 0061); without it, this project's are read."""
-        counted, drafts = grouped if grouped is not None else (self._counts(r["id"]), self._drafts(r["id"]))
+        """One project's summary. `grouped`: every project's memory counts, open drafts and build-ups,
+        read once for the list (ADR 0061); without it, this project's are read."""
+        one = r["id"]
+        counted, drafts, built = grouped or (self._counts(one), self._drafts(one), self._built(one))
         counts: SpaceCounts = counted.get(r["id"]) or {"episodes": 0, "facts": 0}
         summary: SpaceSummary = {
             "id": r["id"],
@@ -205,6 +211,8 @@ class Spaces:
                 summary["expires"] = r["expires"]
         if r["kept_turn"] is not None:  # kept from a need: the answer it was kept with, "" for none
             summary["kept_turn"] = r["kept_turn"]
+        if r["id"] in built:  # omitted for a project no build-up made: its workspace is not asked for
+            summary["built_up"] = True
         if r["engine"]:  # ADR 0032 as amended: omitted when the project follows Settings
             summary["engine"] = r["engine"]
             if r["model"]:
@@ -219,7 +227,7 @@ class Spaces:
         return summary
 
     def list(self) -> list[SpaceSummary]:
-        """Ordered by `updated` desc. Three reads, however many projects (ADR 0061). A need not kept
+        """Ordered by `updated` desc. Four reads, however many projects (ADR 0061). A need not kept
         yet is no project and is not listed (`needs` lists those)."""
         return self._listed(f"WHERE {PROJECT}")
 
@@ -229,7 +237,7 @@ class Spaces:
 
     def _listed(self, where: str) -> builtins.list[SpaceSummary]:
         rows = self._store.query(f"SELECT * FROM spaces {where} ORDER BY updated DESC, rowid DESC")
-        grouped = (self._counts(None), self._drafts(None))
+        grouped = (self._counts(None), self._drafts(None), self._built(None))
         return [self._summary(r, grouped) for r in rows]
 
     def is_need(self, space_id: str) -> bool:
