@@ -11,6 +11,7 @@ import { setLocale } from "../locale/t";
 import { PanelGrid } from "../shell/Panel";
 import { focusPanel, resetShell, useSheet } from "../shell/state";
 import { SinceStrip } from "./SinceStrip";
+import { BackstopOffer } from "./Backstop";
 import { useSchedulesPanel } from "./Schedules";
 import { useStanding } from "./state";
 
@@ -139,6 +140,16 @@ describe("what changed, above a project", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add the Task Scheduler entry" })));
     expect(api.answerBackstop).toHaveBeenCalledWith(true);
     expect(screen.queryByRole("region", { name: "Running after you quit" })).toBeNull();
+  });
+});
+
+describe("the Task Scheduler offer for night work", () => {
+  it("is made with no schedule at all, and not when nothing is scheduled", () => {
+    useStanding.setState({ view: standing({}, 0) });
+    const view = render(<BackstopOffer />);
+    expect(view.container.textContent).toBe("");
+    act(() => useStanding.setState({ view: { ...standing({}, 0), night: 1 } }));
+    expect(screen.getByRole("region", { name: "Running after you quit" }).textContent).toContain("the night's work begins");
   });
 });
 

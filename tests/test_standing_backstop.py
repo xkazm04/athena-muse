@@ -1,5 +1,5 @@
-"""LIFECYCLE.md, 5: the Windows Task Scheduler entry is made only on a yes, follows the schedules and
-goes with the last one. No test runs `schtasks`: a fake stands in for it."""
+"""LIFECYCLE.md, 5 and 6: the Windows Task Scheduler entry is made only on a yes, follows the schedules and
+the night work and goes when there is neither. No test runs `schtasks`: a fake stands in for it."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from athena.standing import backstop, schedules
 from browser_kit import ORIGIN
 from conftest import TOKEN
 from standing_kit import Lister, Tasks, schedule, static_project
+from test_standing_night import Open, road
 
 EXE = "C:\\Apps\\Athena & co\\athena-desktop.exe"
 NS = {"t": "http://schemas.microsoft.com/windows/2004/02/mit/task"}
@@ -122,6 +123,53 @@ def test_the_entry_starts_the_app_hidden_at_the_times_the_schedules_have(
     assert root.findtext("t:Actions/t:Exec/t:Command", namespaces=NS) == EXE
     assert root.findtext("t:Actions/t:Exec/t:Arguments", namespaces=NS) == "--background"
     assert root.findtext("t:Principals/t:Principal/t:RunLevel", namespaces=NS) == "LeastPrivilege"
+
+
+def starts(tasks: Tasks) -> list[str]:
+    """The times of day the entry wakes her."""
+    assert tasks.xml is not None
+    root = ET.fromstring(tasks.xml.replace('encoding="UTF-16"', 'encoding="UTF-8"').encode())
+    found = root.findall("t:Triggers/t:CalendarTrigger/t:StartBoundary", NS)
+    return [(e.text or "")[11:16] for e in found]
+
+
+def test_night_work_alone_is_offered_and_wakes_her_as_the_night_begins(
+    at_home: Daemon, tasks: Tasks, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = web(at_home)
+    opened = Open(monkeypatch, at_home)
+    space = opened.project(at_home, road(("p1", "queued")))
+    assert client.get("/standing").json()["night"] == 1 and tasks.calls == []  # nothing before a yes
+    said = client.post("/standing/backstop", json={"agree": True}).json()
+    assert said["backstop"] == {"available": True, "registered": True, "answer": "yes"}
+    assert starts(tasks) == ["22:00"]
+    host = Host(at_home, Lister)
+    # nothing left to run: the entry goes, and the yes stays with the project
+    opened.roads[space] = road(("p1", "done"))
+    host.tick()
+    assert tasks.xml is None and at_home.settings.get(backstop.ANSWER_KEY) == "yes"
+    opened.roads[space] = road(("p1", "queued"))
+    at_home.usage.params.set("night_from_hour", 23)
+    host.tick()
+    assert starts(tasks) == ["23:00"]
+    # with no open-ended project and no schedule left, the yes is forgotten too
+    at_home.store.run("UPDATE spaces SET phase = 'closed' WHERE id = ?", (space,))
+    host.tick()
+    assert tasks.xml is None and at_home.settings.get(backstop.ANSWER_KEY) == ""
+
+
+def test_schedules_and_the_night_share_one_entry(
+    at_home: Daemon, tasks: Tasks, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    client = web(at_home)
+    opened = Open(monkeypatch, at_home)
+    opened.project(at_home, road(("p1", "queued")))
+    routine = add(client, static_project(at_home, ORIGIN), at="07:30")
+    client.post("/standing/backstop", json={"agree": True})
+    assert starts(tasks) == ["07:30", "22:00"]
+    client.delete(f"/routines/{routine}")
+    assert starts(tasks) == ["22:00"]
+    assert client.get("/standing").json()["backstop"]["answer"] == "yes"
 
 
 def test_many_times_of_day_become_one_interval() -> None:

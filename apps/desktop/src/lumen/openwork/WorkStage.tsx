@@ -9,6 +9,8 @@ import { reasonOf } from "../../main/store";
 import { t } from "../locale/t";
 import { usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
+import { BackstopLine, BackstopOffer } from "../standing/Backstop";
+import { useStanding } from "../standing/state";
 import type { HeadSpec } from "../shell/state";
 import type { PanelDef, StageProps } from "../shell/types";
 import { usePlans, useRoadmap, useRuns } from "./data";
@@ -55,6 +57,13 @@ function Work({ project }: { project: SpaceSummary }) {
   useStageHead(head);
   usePrompts(null);
   useEffect(() => setRefused(""), [project.updated]);
+
+  // what she would run tonight decides whether she stays on, and whether the Task Scheduler is offered
+  const loadStanding = useStanding((s) => s.load);
+  const scheduled = plan ? [plan.autonomy, plan.containment, plan.unsandboxed_agreed, plan.agents, plan.goals.map((g) => g.status)].join() : "";
+  useEffect(() => {
+    if (scheduled) void loadStanding();
+  }, [scheduled, loadStanding]);
 
   const { reload: reloadRoadmap } = handle;
   const act = useCallback(
@@ -118,6 +127,8 @@ function Work({ project }: { project: SpaceSummary }) {
     span: 3,
     ...fromPlan(),
     body: plan ? <TonightBody plan={plan} handle={handle} closed={closed} settings={settings} /> : undefined,
+    // the tray and the Task Scheduler entry, where night work is looked at
+    more: plan ? () => <BackstopLine /> : undefined,
   };
 
   const runsPanel: PanelDef = {
@@ -157,5 +168,10 @@ function Work({ project }: { project: SpaceSummary }) {
     more: plan ? () => <HowControls plan={plan} handle={handle} closed={closed} /> : undefined,
   };
 
-  return <PanelGrid panels={[roadmap, tonightPanel, runsPanel, plansPanel, how]} label={t("openwork.panels")} rows={2} />;
+  return (
+    <>
+      {closed ? null : <BackstopOffer />}
+      <PanelGrid panels={[roadmap, tonightPanel, runsPanel, plansPanel, how]} label={t("openwork.panels")} rows={2} />
+    </>
+  );
 }

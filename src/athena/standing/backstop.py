@@ -1,9 +1,11 @@
-"""The backstop for schedules when Athena has been quit: one Windows Task Scheduler entry,
-`Athena\\Schedules`, that starts the desktop app hidden in the tray at the times they are due.
+"""The backstop for schedules and night work when Athena has been quit: one Windows Task Scheduler entry,
+`Athena\\Schedules`, that starts the desktop app hidden in the tray as they come due.
 
-It is made only after the person said yes, and it follows the schedules: its triggers are theirs, it is
-made again when they change, and it goes when none is on. When the last schedule is removed, the yes is
-forgotten with it, so the next one is asked about again; a no is kept, so she does not ask twice.
+It is made only after the person said yes, and it follows what is scheduled: its triggers are the
+schedules' times and, while a project can run at night, the night's start hour. It is made again when
+they change, and it goes when no schedule is on and no project can run at night. When the last schedule
+is removed and no open-ended project is left, the yes is forgotten, so the next one is asked about
+again; a no is kept, so she does not ask twice.
 
 The entry starts the program the desktop shell named in `ATHENA_SHELL_EXE`. Without that (a daemon run
 by hand, a test, a run on a data folder of its own) or off Windows there is nothing to start and
@@ -28,7 +30,8 @@ from xml.sax.saxutils import escape
 from athena.codes import said
 from athena.contracts import BackstopState, Routine
 from athena.errors import ApiError
-from athena.standing import schedules
+from athena.standing import night, schedules
+from athena.usage.params import Params
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -107,10 +110,11 @@ def _interval(minutes: int) -> str:
     )
 
 
-def task_xml(exe: str, on: list[Routine]) -> str:
-    """The entry for these schedules: a daily trigger per time of day, and one repeating at the
-    shortest interval any of the others has (Task Scheduler repeats within a day at most)."""
-    times = sorted({r["at"] for r in on if "at" in r})
+def task_xml(exe: str, on: list[Routine], night_at: str | None = None) -> str:
+    """The entry for these schedules and the night's start (`night_at`, HH:00, when a project can run at
+    night): a daily trigger per time of day, and one repeating at the shortest interval any of the other
+    schedules has (Task Scheduler repeats within a day at most)."""
+    times = sorted({r["at"] for r in on if "at" in r} | ({night_at} if night_at else set()))
     every = [r["cadence_s"] // 60 for r in on if "at" not in r]
     if len(times) > TIMES_MAX:
         times, every = [], [*every, schedules.EVERY_MIN]
@@ -121,8 +125,8 @@ def task_xml(exe: str, on: list[Routine]) -> str:
         '<?xml version="1.0" encoding="UTF-16"?>\n'
         '<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">\n'
         "  <RegistrationInfo>\n"
-        "    <Description>Starts Athena in the tray for the schedules you set. Athena removes this "
-        "entry when no schedule needs it.</Description>\n"
+        "    <Description>Starts Athena in the tray for the schedules and night work you set. Athena "
+        "removes this entry when nothing needs it.</Description>\n"
         "  </RegistrationInfo>\n"
         f"  <Triggers>\n{triggers}  </Triggers>\n"
         '  <Principals>\n    <Principal id="Author">\n'
@@ -188,19 +192,29 @@ def _drop(daemon: Daemon) -> None:
     daemon.settings.set(PROBLEM_KEY, "")
 
 
+def _night_start(daemon: Daemon) -> str | None:
+    """HH:00 of the night's start, while some project can run at night."""
+    if not night.projects(daemon):
+        return None
+    return f"{int(Params(daemon.settings).number('night_from_hour')):02d}:00"
+
+
 def reconcile(daemon: Daemon, *, again: bool = False) -> None:
-    """Makes the entry match the answer and the schedules. `again` makes it anew even when nothing
+    """Makes the entry match the answer and what is scheduled. `again` makes it anew even when nothing
     changed (at start, and when the person answers): they may have removed it themselves."""
     if not available() or daemon.data_dir is None:
         return
     with _LOCK:
-        if daemon.settings.get(ANSWER_KEY) == "yes" and not schedules.held(daemon):
-            daemon.settings.set(ANSWER_KEY, "")  # it went with the last schedule
-        on = schedules.active(daemon) if daemon.settings.get(ANSWER_KEY) == "yes" else []
-        if not on:
+        agreed = daemon.settings.get(ANSWER_KEY) == "yes"
+        if agreed and not schedules.held(daemon) and not night.open_projects(daemon):
+            daemon.settings.set(ANSWER_KEY, "")  # it went with the last thing that was scheduled
+            agreed = False
+        on = schedules.active(daemon) if agreed else []
+        night_at = _night_start(daemon) if agreed else None
+        if not on and night_at is None:
             _drop(daemon)
             return
-        xml = task_xml(app_exe(), on)
+        xml = task_xml(app_exe(), on, night_at)
         mark = hashlib.sha256(xml.encode("utf-8")).hexdigest()
         if not again and mark in (daemon.settings.get(TASK_KEY), daemon.settings.get(REFUSED_KEY)):
             return

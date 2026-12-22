@@ -27,6 +27,15 @@ def waiting_work(road: Roadmap, worked: Collection[str] = ()) -> bool:
     return nights.pick(road, worked) is not None
 
 
+def open_projects(daemon: Daemon) -> list[str]:
+    """The open-ended projects that are not closed: those that may have night work, now or later."""
+    return [
+        s["id"]
+        for s in daemon.spaces.list()
+        if s["id"] and s.get("life") == "open" and daemon.spaces.phase(s["id"]) != "closed"
+    ]
+
+
 def projects(daemon: Daemon) -> int:
     """How many open-ended projects keep her on: one with a run going (closing would end it), or one a
     night run could start in."""
@@ -35,10 +44,7 @@ def projects(daemon: Daemon) -> int:
         hours.number("night_from_hour") != hours.number("night_until_hour")  # equal: the night never opens
     )
     found = 0
-    for space in daemon.spaces.list():
-        space_id = space["id"]
-        if not space_id or space.get("life") != "open" or daemon.spaces.phase(space_id) == "closed":
-            continue
+    for space_id in open_projects(daemon):
         try:
             road = openwork.roadmap(daemon, space_id)
             if any(g["status"] == "running" for g in road["goals"]) or (

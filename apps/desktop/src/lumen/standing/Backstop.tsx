@@ -1,5 +1,5 @@
-// The Windows Task Scheduler entry that starts Athena for schedules after she was quit (LIFECYCLE.md, 5):
-// offered with the first schedule, made only on a yes, and said as it stands afterwards.
+// The Windows Task Scheduler entry that starts Athena for schedules and night work after she was quit
+// (LIFECYCLE.md, 5): offered when the first is set, made only on a yes, and said as it stands afterwards.
 
 import { useState } from "react";
 import { reasonOf } from "../../main/store";
@@ -7,6 +7,7 @@ import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { Refusal } from "../places/parts";
 import { useStanding } from "./state";
+import "./standing.css";
 
 /** The yes or no, under way or refused. */
 function useAnswer() {
@@ -27,11 +28,12 @@ function useAnswer() {
   return { busy, refusal, give };
 }
 
-/** Asked once: shown while a schedule is on and the person has not said. */
+/** Asked once: shown while something is scheduled (a schedule on, or night work) and the person has not
+ *  said. */
 export function BackstopOffer() {
   const view = useStanding((s) => s.view);
   const { busy, refusal, give } = useAnswer();
-  if (!view || !view.active || !view.backstop.available || view.backstop.answer) return null;
+  if (!view || (!view.active && !view.night) || !view.backstop.available || view.backstop.answer) return null;
   return (
     <section className="lm-st-offer" aria-label={t("standing.offer.label")}>
       <div className="lm-st-offer__words">
