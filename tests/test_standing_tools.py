@@ -165,3 +165,32 @@ def test_a_real_engine_is_offered_it_too_and_an_app_never(daemon: Daemon) -> Non
     hers = [t["function"]["name"] for t in mcp.chat_tools(daemon, trusted, hers=True)]
     assert sorted(hers) == sorted(engine.tools[0])
     assert "schedule_fetch" not in [t["function"]["name"] for t in mcp.chat_tools(daemon, trusted)]
+
+
+def test_a_turn_in_the_project_is_told_its_schedules_and_how_many_finds_they_kept(daemon: Daemon) -> None:
+    """Played on Sonnet (22 Dec 2026): asked how a price compared with the listings its schedule had found,
+    it said it had found none, and never read the notes."""
+    from athena.records.actions import put_as
+
+    space = static_project(daemon, ORIGIN)
+    bare: Any = Engine("Fine.")
+    list(turn.run_turn(daemon, bare, "How does my price compare?", space))
+    assert "## Schedules here" not in bare.prompts[0][0]["content"]  # none yet: nothing said
+    ask(daemon, space, at="07:30")
+    for n in (1, 2):
+        body = {"title": f"Flat {n}", "text": "2+kk, 54 m²"}
+        put_as(
+            daemon,
+            space,
+            "note",
+            body,
+            key=f"k{n}",
+            by="routine",
+            finds=frozenset({"note"}),
+            origin={"kind": "site", "ref": ORIGIN},
+        )
+    engine: Any = Engine("Fine.")
+    list(turn.run_turn(daemon, engine, "How does my price compare?", space))
+    system = engine.prompts[0][0]["content"]
+    assert "## Schedules here" in system and "New listings" in system and "every day at 07:30" in system
+    assert "2 notes" in system and "record_list" in system

@@ -60,6 +60,30 @@ def offered(daemon: Daemon, space_id: str) -> list[dict[str, Any]]:
     return [_tool([s["origin"] for s in daemon.sites.list(space_id)])]
 
 
+#: What a turn in the project is told of its schedules. Played on Sonnet (22 Dec 2026): asked how a price
+#: compared with the listings its schedule had found, it said it had found none and read nothing.
+FRAME = (
+    "## Schedules here\n"
+    "Each reads a page again and again and keeps what is new as notes from that site: {finds} so far. "
+    "record_list (kind note) reads them; read them before you say what was or was not found.\n{rows}"
+)
+
+
+def frame(daemon: Daemon, space_id: str) -> str:
+    """The project's schedules and how many finds they kept, for a turn of the person's; "" with none."""
+    routines = schedules.of_space(daemon, space_id)
+    if not routines:
+        return ""
+    rows = daemon.store.query(
+        "SELECT COUNT(DISTINCT key) AS n FROM records"
+        " WHERE space_id = ? AND kind = 'note' AND origin_kind = 'site'",
+        (space_id,),
+    )
+    n = int(rows[0]["n"])
+    listed = "\n".join(f"- {r['name']}: {r['url']}, {_words(r)}; keeps {r['ask']}" for r in routines)
+    return "\n\n" + FRAME.format(finds=f"{n} note" + ("" if n == 1 else "s"), rows=listed)
+
+
 def _words(routine: Routine) -> str:
     return schedules.when_said(routine["cadence_s"], routine.get("at")).text
 

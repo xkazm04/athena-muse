@@ -923,6 +923,7 @@ def _stream(
                     tools += report_parts.offered(daemon, space_id)
                     tools += usage_tools.offered()  # the person's plans are no app's business
                     tools += standing_tools.offered(daemon, space_id)
+                    messages[0]["content"] += standing_tools.frame(daemon, space_id)
                 tools += apps_tools.offered(daemon, space_id)
         if portal is not None:
             tools += portal.tools()

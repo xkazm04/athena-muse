@@ -47,6 +47,10 @@ simulated listings page served on loopback, its site signed, run twice (3 kept, 
 
 - `schedule_fetch` was never offered to a real model: Claude Code reaches Athena's tools through the MCP
   server, whose list for a chat turn left it out. It is offered there now, in the person's own turns only.
+- Asked in the kept project how the price compared with "the listings you found", she said she had found
+  none, and read nothing. A turn of the person's in a project with schedules is now told them, and how
+  many notes they kept, with `record_list` named. Asked again: she read the five finds and set them side
+  by side with a price per m², and narrowed her own estimate. A project with no schedule is told nothing.
 
 ## Open
 
