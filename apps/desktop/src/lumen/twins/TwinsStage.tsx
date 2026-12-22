@@ -5,6 +5,7 @@
 import { useEffect } from "react";
 import { useMain } from "../../main/store";
 import { useAppEvents } from "../../ui";
+import { unfocus } from "../shell/state";
 import { DraftPage } from "./Draft";
 import { EntryPage } from "./Entry";
 import { MissionPage } from "./Mission";
@@ -21,6 +22,9 @@ export function TwinsStage() {
   useEffect(() => {
     void loadConnections();
   }, []);
+  // Every twin page is one stage to the shell, so a page opened from another starts with nothing focused.
+  const at = JSON.stringify(route);
+  useEffect(() => unfocus(), [at]);
   switch (route.view) {
     case "twins":
       return <Overview />;

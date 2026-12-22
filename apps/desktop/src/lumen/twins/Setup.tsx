@@ -159,22 +159,27 @@ export function SetupView({ twin }: { twin: TwinDetail }) {
       id: "document",
       title: t("twins.doc.title"),
       sub: t("twins.doc.sub"),
-      span: 5,
+      span: ask?.panel ? 5 : 9,
       rows: 2,
       state: twin.pieces.length ? "ready" : "empty",
       empty: t("twins.doc.empty"),
       body: <Document twin={twin} />,
       more: () => <Document twin={twin} />,
     },
-    {
-      id: "slip",
-      title: ask?.panel ? t("twins.slip.title", { place: placeName(ask.place) }) : t("twins.slip.none.title"),
-      span: 4,
-      rows: 2,
-      state: "ready",
-      body: <Slip twin={twin} />,
-      more: () => <Slip twin={twin} />,
-    },
+    // Her slip stands beside the document only while her question opens one.
+    ...(ask?.panel
+      ? [
+          {
+            id: "slip",
+            title: t("twins.slip.title", { place: placeName(ask.place) }),
+            span: 4,
+            rows: 2,
+            state: "ready" as const,
+            body: <Slip twin={twin} />,
+            more: () => <Slip twin={twin} />,
+          },
+        ]
+      : []),
     {
       id: "rehearsal",
       title: t("twins.reh.title"),

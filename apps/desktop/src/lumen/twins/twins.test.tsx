@@ -265,6 +265,17 @@ describe("a twin's channels", () => {
     await waitFor(() => expect(api.twinChannel).toHaveBeenCalledWith("tw_1", "slack"));
   });
 
+  it("a page opened from a focused panel starts with nothing focused", async () => {
+    vi.mocked(api.twinThreads).mockResolvedValue([]);
+    await open("#twin/tw_1");
+    const channels = await screen.findByRole("region", { name: "Channels" });
+    await act(async () => void fireEvent.click(within(channels).getByRole("button", { name: /^Gmail as/ })));
+    expect(screen.getByRole("region", { name: "Twins" }).hasAttribute("data-focusing")).toBe(true);
+    await act(async () => void fireEvent.click(screen.getAllByRole("button", { name: "Give it a mission" })[0]!));
+    expect(useMain.getState().route).toEqual({ view: "twin_entry", id: "tw_1" });
+    expect(screen.getByRole("region", { name: "Twins" }).hasAttribute("data-focusing")).toBe(false);
+  });
+
   it("WhatsApp works at Review or Assist only; Slack's rules name topics, never people", async () => {
     vi.mocked(api.twin).mockResolvedValue(detail({ channels: [channel("whatsapp", { account: "Mara (chat)" }), channel("slack")] }));
     vi.mocked(api.twinRules).mockResolvedValue(detail());

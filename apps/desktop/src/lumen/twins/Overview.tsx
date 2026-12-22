@@ -121,7 +121,7 @@ export function Overview() {
 
 function Stat({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
   return (
-    <div className="lm-tw-stat" data-warn={warn ? "" : undefined}>
+    <div className="lm-tw-stat" data-warn={warn ? "" : undefined} data-none={value === t("twins.unmeasured") ? "" : undefined}>
       <dt>{label}</dt>
       <dd>{value}</dd>
     </div>

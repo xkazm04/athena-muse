@@ -79,15 +79,24 @@ screens are plain on purpose: the owner's real-account runs come later.
 
 ## Verified
 
-- `lumen/twins/twins.test.tsx` (14): the overview's figures, queue, missions and a refusal read again,
+- `lumen/twins/twins.test.tsx` (15): the overview's figures, queue, missions and a refusal read again,
   with none a new twin; the setup's question answered and her pencil kept; going live only through the
-  frame; a new twin; Slack added with its token and read; WhatsApp without Auto and Slack's rules
-  without people; Auto through the frame; a WhatsApp chat dropped in; the voice; a new mission; a
-  mission's script; a WhatsApp draft with Copy; the frame's words for a draft.
+  frame; a new twin; Slack added with its token and read; a page opened from a focused panel starts
+  with nothing focused; WhatsApp without Auto and Slack's rules without people; Auto through the frame;
+  a WhatsApp chat dropped in; the voice; a new mission; a mission's script; a WhatsApp draft with Copy;
+  the frame's words for a draft.
 - `tests/test_twin_channels.py`: a line added to a live twin, refusals, an unreadable line.
 - The stylesheet and literal gates (`lumen/gates/`), the catalogue (`lumen/locale/catalog.test.ts`).
-- Walked in a browser on a seeded daemon (scripted engine, simulated) at 1280 × 720, 1366 × 768,
-  1440 × 900 and 1920 × 1080; the channel screens at 1366 × 768.
+- Walked with Playwright on a throwaway daemon seeded by `scripts/twin_fixture.py`'s own drive (scripted
+  engine, the twin tests' fakes of Gmail, Notion, Outlook and Slack, an invented WhatsApp export; all
+  simulated and labelled so). The twin pages (overview, new, setup, live, paused, voice, new mission, an
+  open and a handed-back mission, a draft, and the setup's twin step) at 1280 × 720, 1366 × 768,
+  1440 × 900 and 1920 × 1080: 44 views. The channels once at 1366 × 768: Outlook's client id, its
+  sign-in played on the loopback and the line added; Slack's token and the line added; WhatsApp's
+  export, the names, what was kept, its editor without Auto; Slack's rules; Auto in the frame; a draft
+  held to send in the frame; the setup's accounts: 17 states. Measured in the page on every view: 0 text
+  under 12 px (computed font size), 0 clipped (overflow cut without an ellipsis), 0 controls overlapping
+  on the same layer, 0 page scroll, 0 console errors, 0 requests beyond loopback.
 
 ## Open
 

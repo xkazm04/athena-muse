@@ -146,7 +146,6 @@ export const twins = {
   "twins.piece.yours": "Yours",
   "twins.piece.kept": "Kept",
   "twins.slip.title": "For {place}",
-  "twins.slip.none.title": "Nothing to fill in",
   "twins.slip.none": "Her question needs only your answer.",
   "twins.slip.whatsapp": "WhatsApp comes in as a chat you export: add it from the twin's channels once it is set up.",
   "twins.slip.chosen": { one: "{n} chosen", other: "{n} chosen" },

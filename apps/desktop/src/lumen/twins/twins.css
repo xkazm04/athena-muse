@@ -123,10 +123,9 @@
 
 [data-lumen] .lm-tw-item__main small {
   font-size: var(--lm-fs-label);
+  line-height: 1.4;
   color: var(--lm-ink3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 [data-lumen] button.lm-tw-item__main:hover,
@@ -146,6 +145,11 @@
   padding-inline-end: 10px;
   font-size: var(--lm-fs-label);
   color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-tw-item__end small {
+  font-size: var(--lm-fs-label);
+  white-space: nowrap;
 }
 
 [data-lumen] .lm-tw-item > .lm-link {
@@ -209,6 +213,15 @@
   font-family: inherit;
   font-weight: 500;
   font-size: var(--lm-fs-body);
+}
+
+/* A figure the daemon has not measured says so in words, at reading size. */
+[data-lumen] .lm-tw-stat[data-none] dd {
+  font-family: inherit;
+  font-weight: 400;
+  font-size: var(--lm-fs-ui);
+  line-height: 1.4;
+  color: var(--lm-ink3);
 }
 
 [data-lumen] .lm-tw-stat[data-warn] dd {
