@@ -95,9 +95,15 @@ and a review for anything that runs or merges without the person. Feature pages:
 [open-ended work](../../features/open-work.md). Every `ADR NEXT-*` in those pages and in
 [buildup](../../features/buildup.md) is numbered when it reaches `main`; the letters repeat across pages.
 
-**Not tried:** a real chat engine on the need, shaping and offer turns; the Codex sandbox; a real Task
-Scheduler entry; a night of runs; macOS and Linux. Agent runs were tried with real Claude Code and Codex
-only in a throwaway repository, before the review's fixes.
+**Real-engine round (22 Dec, evening).** Twelve golden paths, three plain asks and an adopted clone of this
+repository played on Claude Code (Sonnet), in two lanes merged as b6de6b6 and 21649ce. A real model wrote
+structure as markdown, so needs gained table, checklist and timeline parts (drawn in 11 of 11 answers on four
+paths, 2 of 9 before); onboarding drafts goals from the answers and the planning documents; any open-ended
+project gets a roadmap, a folder or not; a chat can mark a goal done, with undo. One real Claude Code run in a
+throwaway repository passed after the review's fixes.
+
+**Not tried:** the other kept golden paths; a real website for a schedule; the Codex sandbox; a real Task
+Scheduler entry; a night of runs; macOS and Linux; any agent run on this repository.
 
 **Open for the owner**
 
@@ -105,10 +111,11 @@ only in a throwaway repository, before the review's fixes.
   Only the sandbox closes this.
 - While setup and checks run, a change the person makes to the repository's git config or hooks is undone.
 - Stopping a run discards its work. Only a git repository's top folder with a commit can be adopted.
-- A need kept as open-ended has no folder, so no roadmap. Kept needs get no default routines. A one-off
-  that lasts weeks is offered as static.
+- Kept needs get no default routines. A one-off that lasts weeks is offered as static.
 - The home box starts a need; only its "What do you know about me?" prompt asks core memory.
 - With a cloud engine, what she reads of an adopted folder is sent after a notice, with no separate confirm.
+- Write first or draw first: her first words wait for the asks and parts she sets before writing (streaming
+  changed nothing). Onboarding's approach options are fixed. A redraw keeps renamed lines as records.
 
 ## Principles
 
