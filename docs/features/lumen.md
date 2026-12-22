@@ -67,6 +67,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 - `src/lumen/voice/`: talking in the dock and her words read out ([voice](voice.md)).
 - A new stage clears the layers, the threads, the lens and the last turn in a layout effect, before the
   stage's own effects run, so a stage that opens what its address names (her book's costs, a chore) keeps it.
+  When the focused thing went with the old stage, the frame takes and drops the focus there, so Tab starts
+  again at the bar (brand, projects, chips), then the stage, then the dock.
 - The main window's minimum is 1280 × 720.
 
 ## Verified
@@ -76,7 +78,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   with no records; L1 and L2 and Escape back; the sheet's card, its checks and Simulated, signing only on
   the hold; a question streamed into the bubble with the project's id, another turn's words refused; an
   unreachable turn's reason; the three reply placements kept on this computer; the Look chip only on the
-  setup; B, U, D and `/`; `#lumen` and a project that is gone; the Pages menu (twins, devices, Settings)
+  setup; B, U, D and `/`; Tab starting at the bar again after the focused thing went with its stage, and a focus
+  on the bar kept; `#lumen` and a project that is gone; the Pages menu (twins, devices, Settings)
   and the stepper's Its page; `lang` and `dir`. The places have their own tests ([the places](lumen-places.md)).
 - `lumen/shell/hold.test.tsx`: a hold whose action was refused can be held again; one whose action
   answers nothing stays done until its caller arms it.

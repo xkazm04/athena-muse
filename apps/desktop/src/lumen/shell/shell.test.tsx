@@ -310,6 +310,28 @@ describe("Lumen in the booted app", () => {
     expect(window.location.hash).toBe("#p/spc_a/use");
   });
 
+  it("starts Tab at the bar again when the focused thing went with its stage, and leaves a focus that stayed alone", async () => {
+    await open("#p/spc_a/use");
+    const root = document.querySelector<HTMLElement>(".lm-frame")!;
+    const restarts = vi.fn();
+    root.addEventListener("focus", restarts);
+    // a click in the stage that opens another stage: the focused button goes with the stage it stood in
+    const inStage = document.querySelector<HTMLElement>("[data-lm-panel] button")!;
+    inStage.focus();
+    await act(async () => useMain.getState().navigate({ view: "lumen", id: "spc_b", phase: "use" }));
+    expect(inStage.isConnected).toBe(false);
+    expect(restarts).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(document.body);
+    expect(root.hasAttribute("tabindex")).toBe(false);
+    // a stage opened from the bar keeps the focus on the bar
+    const rail = screen.getByRole("button", { name: /^Music channel/ });
+    rail.focus();
+    await act(async () => void fireEvent.click(rail));
+    expect(window.location.hash).toMatch(/^#p\/spc_a/);
+    expect(document.activeElement).toBe(rail);
+    expect(restarts).toHaveBeenCalledTimes(1);
+  });
+
   it("opens the active project at #lumen, and says so when the project in the address is gone", async () => {
     await open("#lumen", { active: "spc_b" });
     expect(window.location.hash).toBe("#p/spc_b");

@@ -83,6 +83,18 @@ function placeStep(route: PlaceRoute): string | null {
   }
 }
 
+/**
+ * Moves the place sequential focus starts from to the frame's start, leaving nothing focused: after the
+ * focused element went with its stage, a browser would otherwise go on from where it stood.
+ */
+function restartTabs(frame: HTMLElement): void {
+  const had = frame.hasAttribute("tabindex");
+  if (!had) frame.tabIndex = -1;
+  frame.focus({ preventScroll: true });
+  frame.blur();
+  if (!had) frame.removeAttribute("tabindex");
+}
+
 /** The project a place is about: a project's own page, or its memory. */
 function placeProject(route: PlaceRoute): string | null {
   if (route.view === "project") return route.id;
@@ -137,17 +149,20 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   // place's own address (the memory's project, the chore) is part of it: another one is another stage.
   // It is cleared before the new stage's own effects run (a layout effect runs before every passive one), so a
   // stage that opens what its address names (her book's `#athena/costs`, a chore) is not undone after it.
+  // When the focus was in the stage that went, Tab starts again at the bar, not where the old stage stood.
   const stageId = `${stage}:${project?.id ?? ""}:${place && place !== "chores" && place !== "book" ? (step ?? "") : ""}`;
+  const frameRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     unfocus();
     setBlueprint(false);
     clearThreads(true);
     rest();
     closePop();
+    const lost = document.activeElement;
+    if (frameRef.current && (!lost || lost === document.body || !lost.isConnected)) restartTabs(frameRef.current);
     return () => abortTurn();
   }, [stageId]);
 
-  const frameRef = useRef<HTMLDivElement>(null);
   const lensRef = useRef<HTMLDivElement>(null);
   const captionRef = useRef<HTMLSpanElement>(null);
   const threadsRef = useRef<SVGSVGElement>(null);
