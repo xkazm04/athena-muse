@@ -6,8 +6,9 @@ import { describe, expect, it } from "vitest";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const css = readFileSync(join(here, "main.css"), "utf8");
-/** The main window's other sheets (ADR 0016) hold to the same rules as main.css. */
-const SHEETS = ["shell/depth.css", "shell/idiom.css", "report/report.css"];
+/** The main window's other sheet holds to the same rules as main.css (Lumen's sheets have their own gate,
+ *  lumen/gates/sheets.test.ts). */
+const SHEETS = ["report/report.css"];
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -37,8 +38,9 @@ describe("main window type sizes", () => {
     for (const file of sources(here)) expect(readFileSync(file, "utf8")).not.toMatch(/fontSize|font-size=/);
   });
 
-  it("stills its own motion under reduced motion", () => {
-    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+  it("moves nothing, or stills its motion under reduced motion", () => {
+    if (/\b(animation|transition)\s*:/.test(css)) expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+    else expect(css).not.toMatch(/@keyframes/);
   });
 
   it.each(SHEETS)("%s: sizes from --fs-* tokens only, none under 12 px, and a reduced-motion block", (name) => {

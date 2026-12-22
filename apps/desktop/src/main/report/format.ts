@@ -2,9 +2,29 @@
 // and the screen only formats it.
 
 import type { RecordItem, ReportView, ThreadChannel, TrackVerdict } from "../../lib/contract";
-import { day, rel } from "../twins/format";
 
-export { day, rel };
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "26 Sep"; the text as given when it is not a time. */
+export function day(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
+
+/** Relative words against `now`: "just now", "28 min ago", "2 h ago", "yesterday", "26 Sep"; "-" when absent. */
+export function rel(iso: string | undefined, now: Date): string {
+  if (!iso) return "-";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "-";
+  const min = Math.round((now.getTime() - d.getTime()) / 60000);
+  if (min < 1) return "just now";
+  if (min < 60) return `${min} min ago`;
+  if (d.toDateString() === now.toDateString()) return `${Math.round(min / 60)} h ago`;
+  const y = new Date(now);
+  y.setDate(y.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return "yesterday";
+  return day(iso);
+}
 
 /** How old a report may be before each part says "as of ...". */
 export const STALE_MS = 30 * 60 * 1000;

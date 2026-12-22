@@ -63,8 +63,8 @@ screens are plain on purpose: the owner's real-account runs come later.
 - The shell gains the `twins` stage key, and `registerCard(action, describe)` so a track can say in
   words what its card does in the trusted frame: a twin's draft shows to whom, on which line, how sure
   against its bar, why it waits and each risk, and a WhatsApp draft adds Copy.
-- The old twin views (`apps/desktop/src/main/twins/*.tsx` and their sheets) are retired; the old store
-  stays for the main window's places that still read it.
+- The old twin views (`apps/desktop/src/main/twins/*.tsx` and their sheets) are retired, and so is the
+  old store (2026-12-22, the retire track); the generated fixture moved to `lumen/twins/fixture/`.
 
 ## Decisions for the Director to number
 
@@ -85,6 +85,10 @@ screens are plain on purpose: the owner's real-account runs come later.
   with nothing focused; WhatsApp without Auto and Slack's rules without people; Auto through the frame;
   a WhatsApp chat dropped in; the voice; a new mission; a mission's script; a WhatsApp draft with Copy;
   the frame's words for a draft.
+- `lumen/twins/fixture.test.tsx` (8): the stage over the daemon's own answers (`scripts/twin_fixture.py`'s
+  fixture): the overview's three twins, what waits and every mission, each opening its page; a live twin;
+  a paused one going live again with one press, its entry saying no mission starts; a twin being set up
+  asking from a frame; a draft that no longer waits; its voice from the daemon's preview.
 - `tests/test_twin_channels.py`: a line added to a live twin, refusals, an unreadable line.
 - The stylesheet and literal gates (`lumen/gates/`), the catalogue (`lumen/locale/catalog.test.ts`).
 - Walked with Playwright on a throwaway daemon seeded by `scripts/twin_fixture.py`'s own drive (scripted

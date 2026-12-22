@@ -86,8 +86,8 @@ Played as staged on the scripted engine, readiness runs 14 -> 100 and is ready a
 **Code.** Daemon: `src/athena/twins/` (store, rubric, setup, voice compiler, `decide`, rehearsal,
 missions, poller), `src/athena/connectors/`. Pages: the Lumen stage in `apps/desktop/src/lumen/twins/`
 ([Twins in Lumen](../lumen-twins.md)) at `#twins`, `#twin/<id>`, `#twin/<id>/voice`, `#twin/<id>/entry`,
-`#twin/<id>/mission/<mid>`, `#twin/<id>/draft/<did>`; the old views in `apps/desktop/src/main/twins/` are
-retired and its store stays for the places that read it. One twin per Project; its tables
+`#twin/<id>/mission/<mid>`, `#twin/<id>/draft/<did>`; the old views in `apps/desktop/src/main/twins/` and
+their store are retired. One twin per Project; its tables
 are erased with the Project.
 
 **Wire.** Enums `Place`, `ChannelKind`, `Autonomy`, `TwinState`, `ChannelStatus`, `ChannelHealth`,
@@ -108,12 +108,15 @@ are erased with the Project.
 
 ## Verified
 
-- `scripts/twin_seam.py` drove the retired page end to end (its selectors are the old page's; it waits
-  to be pointed at the Lumen stage) against a throwaway daemon on the scripted
+- `scripts/twin_seam.py` drove the retired page end to end (its selectors are still the old page's: it
+  is kept, not ported, as porting its walk is not cheap and the owner put projects and golden paths
+  before the communication connectors on 22 Dec) against a throwaway daemon on the scripted
   engine, with Gmail and Notion faked in the daemon's own process (simulated, labelled): setup,
   rehearsal, go live, a mission from the page and one from the task inbox. Screenshots: [`shots/`](shots/).
 - `scripts/twin_fixture.py` generates the invented example through the daemon's own rules
-  (byte-identical); `tests/test_twin_fixture.py` fails when it is stale.
+  (byte-identical) into `apps/desktop/src/lumen/twins/fixture/twins.ts`; `tests/test_twin_fixture.py`
+  fails when it is stale, and `lumen/twins/fixture.test.tsx` draws the overview, a live twin, a twin
+  being set up and its voice from it.
 - Fidelity against the Passport prototype: 0 deviations on 15 roles in four states ([`fidelity/`](fidelity/)).
 - In the rehearsal, t3 is held (77 against a bar of 80, plus one risk) and t5 is sent alone (91).
 

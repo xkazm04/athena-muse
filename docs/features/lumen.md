@@ -10,13 +10,13 @@ locale layer and logical properties), 0088 (the responsive stage and the 1280 ×
 
 The main window is Lumen after boot. A project opens at `#p/<id>/<phase>`; home, every project, a
 project's own page, memory, her book and the chores are its places ([the places](lumen-places.md)).
-The twins and Settings still open in the older frame until their tracks move them (ADR 0099).
+The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](lumen-settings.md)) are places of their own; nothing draws in the older frame any more.
 
 - **The bar.** Athena's brand and seal (resting, working while she answers, waiting while a card waits).
   The person's projects, the open one named, the rest by name or, when the rail would not fit, by
   coloured dot, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
   Simulated whenever the engine is scripted, Setup, Blueprint, Replies (where her replies appear), Look
-  (only on the setup) and Pages: the twins, devices and Settings, which the older frame still draws.
+  (only on the setup) and Pages: the twins, devices and Settings.
 - **The stage.** A head with the project and phase, the question the stage answers, its tools and
   sources, and the stepper: 1 Build-up, 2 Use, 3 Develop, bound to the project's phase (B, U, D), then
   Its page, the project's own page.

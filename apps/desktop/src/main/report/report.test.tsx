@@ -7,7 +7,7 @@ import type { TrackVerdictBody } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import type { ReportState } from "../store";
 import { Block, type BlockContext } from "./Block";
-import { creatorName, isStale, rel, youtubeId } from "./format";
+import { creatorName, day, isStale, rel, youtubeId } from "./format";
 import { FIXTURE, FIXTURE_LATER, FIXTURE_NOW, REPORT_STATES, emptyQueueView, playerView } from "./reportStates";
 
 vi.mock("../../lib/api");
@@ -146,5 +146,18 @@ describe("a report's parts", () => {
     expect(youtubeId("https://www.youtube.com/watch?v=short")).toBeNull();
     expect(youtubeId("not a url")).toBeNull();
     expect(creatorName("https://youtube.example/@paper-orbit-sim")).toBe("@paper-orbit-sim");
+  });
+
+  it("words a time against now: minutes, hours today, yesterday, then the day; an absent or unreadable one is a dash", () => {
+    const now = new Date(2026, 11, 22, 15, 0);
+    const at = (d: number, h: number, m: number) => new Date(2026, 11, d, h, m).toISOString();
+    expect(rel(at(22, 14, 59), now)).toBe("1 min ago");
+    expect(rel(at(22, 15, 0), now)).toBe("just now");
+    expect(rel(at(22, 12, 0), now)).toBe("3 h ago");
+    expect(rel(at(21, 9, 0), now)).toBe("yesterday");
+    expect(rel(at(20, 9, 0), now)).toBe("20 Dec");
+    expect(rel(undefined, now)).toBe("-");
+    expect(rel("not a time", now)).toBe("-");
+    expect(day("not a time")).toBe("not a time");
   });
 });

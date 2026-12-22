@@ -14,8 +14,8 @@ again. A place's blueprint chip says nothing on it was composed for the person.
 
 - **Home** (`#home`). The head says what waits on the person's signature. Panels: the six newest
   projects with Start a project and All projects; what waits, opening the signing sheet; her book with
-  what it cost (est.); core memory's counts; the chores; and the twins, devices and Settings, which
-  the older frame still draws.
+  what it cost (est.); core memory's counts; the chores; and the twins, devices and Settings, each
+  a place of its own.
 - **Every project** (`#projects`). One panel per project, newest first: its brief, what she keeps,
   when it changed, what waits, Open (its phase) and Its page; L1 lists its fields. Start a project goes
   to the build-up (`#start`); a name alone makes an empty project and opens its page. Core memory has
@@ -80,7 +80,7 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   an agent's tool names and request body, and an app's request body.
 - `main/App.test.tsx`: live events (projects reloaded, an erased project's page left for all projects,
   the active project, a filed card, the engine), `turn_done` re-reading the book's costs, the round
-  trips of the old hashes, and `#stage` rewritten to `#start`. `lumen/shell/shell.test.tsx`: the Pages
+  trips of the old hashes and the twins' nested pages, and `#stage` rewritten to `#start`. `lumen/shell/shell.test.tsx`: the Pages
   menu and the stepper's Its page. `lumen/setup/setup.test.tsx`: the ready step opens the build-up.
 - Driven in Chromium on a scripted daemon seeded with the business fixture (the simulated music channel,
   its routines and site) and six more simulated projects, at 1280 × 720, 1366 × 768, 1440 × 900 and

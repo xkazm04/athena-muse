@@ -178,7 +178,22 @@ describe("routes", () => {
     "#athena/p3",
     "#chores",
     "#start",
+    "#twins",
+    "#twin/new",
+    "#twin/tw_1",
+    "#twin/tw_1/voice",
+    "#twin/tw_1/entry",
+    "#twin/tw_1/mission/ms_1",
+    "#twin/tw_1/draft/dr_1",
   ])("%s round-trips", (hash) => expect(toHash(parseHash(hash))).toBe(hash));
+
+  it("reads a twin's nested pages and a new twin; a nested page with nothing after it is the twin itself", () => {
+    expect(parseHash("#twin/new")).toEqual({ view: "twin", id: null });
+    expect(parseHash("#/twin/tw_1/mission/ms_3")).toEqual({ view: "twin_mission", id: "tw_1", mission: "ms_3" });
+    expect(parseHash("#twin/tw_1/draft/dr_2")).toEqual({ view: "twin_draft", id: "tw_1", draft: "dr_2" });
+    expect(parseHash("#twin")).toEqual({ view: "twins" });
+    expect(parseHash("#twin/tw_1/mission")).toEqual({ view: "twin", id: "tw_1" });
+  });
 
   it("sends the stage's old addresses to the build-up, which superseded it (ADR 0099)", () => {
     for (const hash of ["#stage", "#stage/new", "#/stage/drf_1"]) {
