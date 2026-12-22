@@ -16,11 +16,13 @@ layers.
   - the cards that wait on the person;
   - the report's note;
   - a range's median over its spread (lowest, middle half, highest);
-  - a distribution's bins;
+  - a distribution: where most readings fall, over its bins, that bar marked, and how many readings it
+    rests on;
   - what being wrong costs, side by side.
 
   A line that would be cut steps aside whole, its words kept as the tooltip. A list shows the items
-  that fit and counts the rest.
+  that fit and counts the rest; an item's details stand under its name, whole, when they do not fit
+  beside it.
 - **L1, a panel and its column.** The panel takes the stage. A trend and a distribution gain their axes.
   The column explains the figure and shows all of its data: a lead, the stats, then the records behind
   the figure, newest first, each with its own figure. A pipeline's column and an error cost's column

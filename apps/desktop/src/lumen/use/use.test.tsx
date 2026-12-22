@@ -145,8 +145,9 @@ describe("the Use workspace's renderers", () => {
         })}
       </>,
     );
-    expect(screen.getByText("10")).toBeTruthy();
-    expect(screen.getByText("Most between 10 and 20")).toBeTruthy();
+    // the answer is where most readings fall, the most of them marked; the count is what it rests on
+    expect(screen.getByText("10 to 20")).toBeTruthy();
+    expect(screen.getByText("where most of 10 readings fall")).toBeTruthy();
   });
 
   it("shows the report's note and the cards that wait on the person", () => {

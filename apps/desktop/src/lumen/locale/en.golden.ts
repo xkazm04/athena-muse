@@ -64,4 +64,6 @@ export const golden = {
   "golden.spare.line": "Open one to read it at full size",
   "golden.spare.open": "Open {name}",
   "golden.list.more": "+{n}",
+  // a distribution's answer: where most readings fall, then what it rests on
+  "golden.bins.line": { one: "where most of {n} reading falls", other: "where most of {n} readings fall" },
 } as const satisfies Record<string, Entry>;

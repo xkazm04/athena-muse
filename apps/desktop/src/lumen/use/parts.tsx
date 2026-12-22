@@ -424,11 +424,12 @@ function BinsBody({ block, value }: { block: Block; value: BlockValue | undefine
   const total = bins.reduce((a, b) => a + b.count, 0);
   const peak = bins.reduce((a, b) => (b.count > a.count ? b : a), bins[0] ?? { low: 0, high: 0, count: 0 });
   const f = (v: number) => figure(v, value?.unit, word);
+  // the answer is where most readings fall, not how many there are; the count says what it rests on
   return (
     <Glance
-      figure={num(total)}
+      figure={bins.length ? t("use.bins.span", { low: f(peak.low), high: f(peak.high) }) : null}
       title={block.title}
-      line={bins.length ? t("use.bins.line", { low: f(peak.low), high: f(peak.high), n: total }) : undefined}
+      line={bins.length ? t("golden.bins.line", { n: total }) : undefined}
       wide
       graphic={(size) => (bins.length ? <Bins bins={bins} unit={value?.unit} word={word} size={size} axis={focused} name={block.title} /> : null)}
     />

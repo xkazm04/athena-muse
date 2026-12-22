@@ -137,6 +137,29 @@
   flex: 1;
 }
 
+/* ---------- a list's or a thread's row: its words whole ----------
+   The name stays on one line (a row whose name would be cut steps aside and is counted); what it says
+   about the item goes beside it when there is room and under it when not, whole words either way,
+   never cut where the row ends. */
+
+[data-lumen] .lm-u-item {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+[data-lumen] .lm-u-item small {
+  flex: 1 1 auto;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+/* ---------- a distribution's answer: the bar where most readings fall stands out ---------- */
+
+[data-lumen] .lm-u-bins .lm-u-bar[data-peak] {
+  fill: var(--lm-a1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] .lm-w-tile[data-waiting] .lm-w-ghost {
     animation: none;

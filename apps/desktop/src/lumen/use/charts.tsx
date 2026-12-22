@@ -83,6 +83,7 @@ export function Bins({ bins, unit, word, size, axis = false, name }: { bins: Bin
   const bottom = axis ? 22 : 2;
   const top = axis ? 18 : 4;
   const max = Math.max(1, ...bins.map((b) => b.count));
+  const peak = bins.findIndex((b) => b.count === max);
   const gap = bins.length > 6 ? 3 : 5;
   const bw = (w - gap * (bins.length - 1)) / bins.length;
   const say = (b: BinCount) => t("use.chart.bin", { name, low: figure(b.low, unit, word), high: figure(b.high, unit, word), n: b.count });
@@ -94,7 +95,7 @@ export function Bins({ bins, unit, word, size, axis = false, name }: { bins: Bin
         return (
           <g key={i} data-ref={say(b)}>
             <title>{say(b)}</title>
-            <rect className="lm-u-bar" x={x} y={h - bottom - bh} width={Math.max(1, bw)} height={Math.max(b.count ? 2 : 0, bh)} rx={3} />
+            <rect className="lm-u-bar" data-peak={i === peak ? "" : undefined} x={x} y={h - bottom - bh} width={Math.max(1, bw)} height={Math.max(b.count ? 2 : 0, bh)} rx={3} />
             {axis ? (
               <>
                 <text className="lm-u-ax lm-u-ax--n" x={x + bw / 2} y={h - bottom - bh - 5} textAnchor="middle">
