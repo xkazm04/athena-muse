@@ -3,7 +3,7 @@
 // a scaled stage (ADR 0088): the bar, the stage with its head and panels, the dock, and over them the lens,
 // the threads, the floating reply and the trusted frame.
 
-import { useEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from "react";
 import { CORE, type SpaceSummary } from "../../lib/contract";
 import { isTwinRoute, lumenRoute, type Route } from "../../main/route";
 import { useMain } from "../../main/store";
@@ -135,8 +135,10 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
 
   // A new stage starts with nothing focused, no threads, no lens, and no turn of the last one drawing. A
   // place's own address (the memory's project, the chore) is part of it: another one is another stage.
+  // It is cleared before the new stage's own effects run (a layout effect runs before every passive one), so a
+  // stage that opens what its address names (her book's `#athena/costs`, a chore) is not undone after it.
   const stageId = `${stage}:${project?.id ?? ""}:${place && place !== "chores" && place !== "book" ? (step ?? "") : ""}`;
-  useEffect(() => {
+  useLayoutEffect(() => {
     unfocus();
     setBlueprint(false);
     clearThreads(true);

@@ -264,6 +264,22 @@ describe("whose book, and the book's addresses", () => {
     expect(screen.getByRole("dialog", { name: "Review and sign" })).toBeTruthy();
   });
 
+  it("#athena/costs from outside the book, on a reload or from another place, focuses what it cost", async () => {
+    // a reload, or a link: the shell's new stage is reset before the book's own effects, not after them
+    await open("#athena/costs");
+    expect(useLayers.getState().focused).toBe("costs");
+    expect(screen.getByRole("complementary", { name: "About What it cost" })).toBeTruthy();
+    cleanup();
+    resetShell();
+    // arriving from another place
+    await open("#projects");
+    expect(useLayers.getState().focused).toBeNull();
+    await act(async () => useMain.getState().navigate({ view: "athena", page: "costs" }));
+    expect(window.location.hash).toBe("#athena/costs");
+    expect(useLayers.getState().focused).toBe("costs");
+    expect(screen.getByRole("complementary", { name: "About What it cost" })).toBeTruthy();
+  });
+
   it("#athena/report opens the book's project in Use, which holds its report", async () => {
     await open("#athena/report", { active: "spc_a" });
     expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_a", phase: "use" });

@@ -79,7 +79,8 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   whole; an empty book and costs; the library narrowed to an area and its retry; the taxonomy's names,
   an agent's tool names and request body, and an app's request body.
 - What the retired frame's tests guarded, now held against the places (2026-12-22, the retire track):
-  `memory.test.tsx` (16), `book.test.tsx` (12), `chores.test.tsx` (16) and `home.test.tsx` (16) beside
+  `memory.test.tsx` (16), `book.test.tsx` (13: `#athena/costs` reached from outside the book, on a reload, a
+  link or from another place, opens what it cost at L1), `chores.test.tsx` (16) and `home.test.tsx` (16) beside
   the places, and `project/page.test.tsx` (16), `project/apps.test.tsx` (18), `project/agents.test.tsx`
   (17) and `project/routines.test.tsx` (11) beside a project's page, each over a mocked daemon.
 - `main/App.test.tsx`: live events (projects reloaded, an erased project's page left for all projects,

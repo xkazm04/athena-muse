@@ -65,6 +65,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 - `src/lumen/prefs.ts`: the palette, locale and reply placement, read from the settings once the contract
   carries them, kept in the window until then.
 - `src/lumen/voice/`: talking in the dock and her words read out ([voice](voice.md)).
+- A new stage clears the layers, the threads, the lens and the last turn in a layout effect, before the
+  stage's own effects run, so a stage that opens what its address names (her book's costs, a chore) keeps it.
 - The main window's minimum is 1280 × 720.
 
 ## Verified
