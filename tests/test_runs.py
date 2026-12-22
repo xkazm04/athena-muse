@@ -243,6 +243,33 @@ def test_what_setup_and_checks_write_into_the_repository_is_put_back(kit: Kit) -
     assert (hooks / "pre-push").read_text(encoding="utf-8") == "theirs\n"
 
 
+def test_putting_hooks_back_never_goes_through_a_link(kit: Kit, tmp_path: Path) -> None:
+    hooks = kit.repo / ".git" / "hooks"
+    (hooks / "pre-push").write_text("theirs\n", encoding="utf-8", newline="\n")
+    git(kit.repo, "config", "alias.dash", "-v")
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "mine.txt").write_text("mine", encoding="utf-8")
+    swap = (
+        "import _winapi; _winapi.CreateJunction(r'{0}', r'{1}')"
+        if sys.platform == "win32"
+        else "import os; os.symlink(r'{0}', r'{1}')"
+    )
+    kit.road["setup"] = [
+        py(
+            "import shutil, subprocess as s; s.run(['git', 'config', 'alias.dash', 'log']); "
+            f"shutil.rmtree(r'{hooks}'); " + swap.format(outside, hooks)
+        )
+    ]
+    run = kit.run()
+    assert run["status"] == "review", run.get("reason")
+    assert (outside / "mine.txt").read_text(encoding="utf-8") == "mine"
+    assert sorted(p.name for p in outside.iterdir()) == ["mine.txt"]  # nothing written there either
+    assert not hooks.is_symlink() and not os.path.isjunction(hooks)
+    assert (hooks / "pre-push").read_text(encoding="utf-8") == "theirs\n"
+    assert configured(kit.repo, "alias.dash") == "-v"
+
+
 def test_a_run_whose_agent_only_left_what_setup_left_changed_nothing(kit: Kit) -> None:
     kit.road["setup"] = [INSTALL]
     kit.fakes.set("claude_code", fixture="runs_claude.jsonl", files={})

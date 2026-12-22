@@ -365,25 +365,37 @@ class Git:
         return {"files": files, "added": added, "removed": removed}
 
 
-def _files(folder: Path) -> dict[str, tuple[bytes, int]]:
-    """The files right in a folder of the repository's (hooks, info), each with its mode."""
+def _files(folder: Path) -> dict[str, tuple[bytes, int]] | None:
+    """The files right in a folder of the repository's (hooks, info), each with its mode; None when the
+    folder is a link, the person's own arrangement, which nothing here goes through."""
+    if _is_link(folder):
+        return None
     if not folder.is_dir():
         return {}
     return {p.name: (p.read_bytes(), p.stat().st_mode) for p in folder.iterdir() if p.is_file()}
 
 
-def _put_back_files(folder: Path, before: dict[str, tuple[bytes, int]]) -> bool:
-    """Makes the folder's files what they were; whether anything had changed."""
-    after = _files(folder)
-    if after == before:
+def _put_back_files(folder: Path, before: dict[str, tuple[bytes, int]] | None) -> bool:
+    """Makes the folder's files what they were; whether anything had changed. A link a command put where a
+    folder or a file was is removed as a link: nothing behind it is deleted or written."""
+    if before is None:
         return False
+    replaced = _is_link(folder)
+    if replaced:
+        delete_tree(folder)
+    after = _files(folder) or {}
+    if after == before and not replaced:
+        return False
+    folder.mkdir(exist_ok=True)
     for name in after.keys() - before.keys():
         (folder / name).unlink(missing_ok=True)
     for name, (data, mode) in before.items():
         if after.get(name) != (data, mode):
-            folder.mkdir(exist_ok=True)
-            (folder / name).write_bytes(data)
-            os.chmod(folder / name, mode)
+            path = folder / name
+            if _is_link(path) or path.is_dir():
+                delete_tree(path)
+            path.write_bytes(data)
+            os.chmod(path, mode)
     return True
 
 
