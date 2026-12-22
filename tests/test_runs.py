@@ -158,8 +158,12 @@ def test_the_brief_holds_only_the_roadmaps_words(kit: Kit) -> None:
     for said in ("Describe the project", "it says so", "people start at the README", f"- {CHECK}"):
         assert said in brief
     assert "SECRET" not in brief and "OTHER-GOAL" not in brief
-    # Athena commits after it: its summary must not tell the person that nothing is committed
+    # Athena commits after it: its summary must not tell the person that nothing is committed. A real
+    # haiku run told "Do not commit", and at the end not to say so, still wrote "Nothing is committed, as
+    # you asked"
     assert "Athena commits what you changed on this branch after you finish" in brief
+    assert "Do not commit" not in brief and "Leave git to Athena" in brief
+    assert "Say nothing about committing" in brief
 
 
 def test_nothing_is_pushed(kit: Kit, tmp_path: Path) -> None:
