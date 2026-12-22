@@ -4,11 +4,26 @@
 [data-lumen] .lm-on-words {
   margin: 0;
   max-inline-size: 70ch;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: var(--lm-fs-read);
   line-height: 1.6;
   color: var(--lm-ink);
+}
+
+/* her words come through the prose door: blocks keep their space, a table takes Lumen's ink and lines */
+[data-lumen] .lm-on-words .prose > * + * {
+  margin-block-start: 0.75em;
+}
+[data-lumen] .lm-on-words .prose-table th {
+  color: var(--lm-ink2);
+}
+[data-lumen] .lm-on-words .prose-table th,
+[data-lumen] .lm-on-words .prose-table td {
+  border-block-end-color: var(--lm-line);
+}
+[data-lumen] .lm-on-words .prose > blockquote {
+  border-inline-start-color: var(--lm-line);
+  color: var(--lm-ink2);
 }
 
 [data-lumen] .lm-on-foot {

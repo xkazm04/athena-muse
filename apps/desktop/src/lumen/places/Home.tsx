@@ -239,6 +239,13 @@ export function HomePlace() {
   return <PanelGrid panels={[projects, quiet, waiting, book, memory, library, elsewhere]} label={t("places.home.panels")} />;
 }
 
+/** What a project holds, in a word: its facts, or, with none (a project kept from a need remembers none),
+ *  the records it keeps. */
+function heldWord(project: SpaceSummary): string {
+  const { facts, records = 0 } = project.counts;
+  return !facts && records ? t("places.projects.records", { n: records }) : t("places.projects.facts", { n: facts });
+}
+
 function ProjectRow({ project, active }: { project: SpaceSummary; active: boolean }) {
   const waiting = waitingOf(project);
   return (
@@ -253,7 +260,7 @@ function ProjectRow({ project, active }: { project: SpaceSummary; active: boolea
           </small>
         </span>
       </span>
-      {waiting ? <span className="lm-pl-waiting">{waiting}</span> : <span className="lm-pl-meta">{t("places.projects.facts", { n: project.counts.facts })}</span>}
+      {waiting ? <span className="lm-pl-waiting">{waiting}</span> : <span className="lm-pl-meta">{heldWord(project)}</span>}
     </button>
   );
 }

@@ -69,10 +69,41 @@ describe("markup blocks", () => {
   });
 
   it("leaves what is not the subset as a paragraph of its own characters", () => {
-    expect(kinds("#### Deep\n\n> quote\n\n| a | b |\n\n---\n\n* * *")).toEqual(["p", "p", "p", "p", "p"]);
+    expect(kinds("#### Deep\n\n| a | b |\n\n---\n\n* * *")).toEqual(["p", "p", "p", "p"]);
     expect(inline("#### Deep")).toEqual(["#### Deep"]);
     expect(inline("#hashtag and #5")).toEqual(["#hashtag and #5"]);
     expect(inline("<script>alert(1)</script>")).toEqual(["<script>alert(1)</script>"]);
+  });
+
+  it("reads a pipe table: a header, a rule of as many cells, then rows cut or filled to the header", () => {
+    // What Sonnet wrote for a week of dinners on a need's page (22 Dec 2026), shortened.
+    const text = "Seven dinners:\n| Day | Dinner | About |\n|---|:---|---:|\n| 1 | **Bolognese** | €11 |\n| 2 | Traybake |\n\nThe rest.";
+    expect(kinds(text)).toEqual(["p", "table", "p"]);
+    const table = blocks(text)[1]!;
+    if (table.kind !== "table") throw new Error(table.kind);
+    const cell = (s: { lines: { text: string }[] }) => s.lines.map((l) => l.text).join("");
+    expect(table.head.map(cell)).toEqual(["Day", "Dinner", "About"]);
+    expect(table.rows.map((r) => r.map(cell))).toEqual([["1", "**Bolognese**", "€11"], ["2", "Traybake", ""]]);
+    expect(strip(parseInline(table.rows[0]![1]!))).toEqual([{ strong: ["Bolognese"] }]);
+    // Each cell's words keep their place in the source.
+    const at = table.head[1]!.lines[0]!.at;
+    expect(text.slice(at, at + "Dinner".length)).toBe("Dinner");
+  });
+
+  it("reads > lines as a quote of their words, the marks dropped", () => {
+    // Sonnet set the message to send each practice as a quote, on 2 of 2 turns (22 Dec 2026).
+    const text = "Send this:\n\n> I'd like to book **an eye test**.\n> I work shifts.\n\nThen wait.";
+    expect(kinds(text)).toEqual(["p", "quote", "p"]);
+    const quote = blocks(text)[1]!;
+    if (quote.kind !== "quote") throw new Error(quote.kind);
+    expect(strip(parseInline(quote.body))).toEqual(["I'd like to book ", { strong: ["an eye test"] }, ".", "<br>", "I work shifts."]);
+    expect(kinds(">no space\n>still quoted")).toEqual(["quote"]);
+  });
+
+  it("leaves pipes without a rule under them, or a rule of another width, as a paragraph", () => {
+    expect(kinds("| a | b |\n| c | d |")).toEqual(["p"]);
+    expect(kinds("| a | b |\n|---|")).toEqual(["p"]);
+    expect(kinds("a | b\n---|---")).toEqual(["p"]);
   });
 
   it("reads # to ### as a heading of its words, one level for every depth", () => {

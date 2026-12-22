@@ -41,8 +41,8 @@ export const REPORT_TITLE_MAX = 80;
 export const CALLOUT_MAX = 280;
 export const RECOMPOSE_MIN_S = 3600;
 /** 2: range, distribution and error_cost (ADR 0046). 3: graph, gauge, matrix, map, gallery, a trend's rows,
- *  and a part that fills a blueprint tile. */
-export const VOCAB = 3;
+ *  and a part that fills a blueprint tile. 4: table, checklist and timeline, over `item` records. */
+export const VOCAB = 4;
 /** Bars a distribution draws at most, and by default (ADR 0046). */
 export const BINS_MAX = 8;
 export const BINS_DEFAULT = 5;
@@ -57,6 +57,10 @@ export const MATRIX_SOURCES_MAX = 12;
 export const MATRIX_CLAIMS_MAX = 8;
 /** Places a map part draws; past it they are counted. */
 export const PLACES_MAX = 60;
+/** Rows a table, things a checklist or steps a timeline shows; past it they are counted. */
+export const LINES_MAX = 30;
+/** Columns a table part shows. */
+export const COLUMNS_MAX = 6;
 /** Pictures a gallery part shows; past it they are counted. */
 export const FRAMES_MAX = 12;
 /** Records one answer about a figure lists, newest first; its total counts them all (ADR 0093). */
@@ -293,7 +297,8 @@ export type RecordKind =
   | "finding"
   | "event"
   | "rsvp"
-  | "note";
+  | "note"
+  | "item";
 /** Who wrote a revision. `member`: a person the project is shared with (ADR 0066), as their Athena sent it. */
 export type RecordBy = "person" | "athena" | "routine" | "daemon" | "member";
 /** Where a request stands: waiting on someone, answered, or turned down. */
@@ -333,7 +338,10 @@ export type BlockKind =
   | "gauge"
   | "matrix"
   | "map"
-  | "gallery";
+  | "gallery"
+  | "table"
+  | "checklist"
+  | "timeline";
 export type BindingAgg = "count" | "sum" | "last" | "series";
 /** Where a piece of work in a graph stands: still open, open past its due time, done, or dropped. */
 export type GraphNodeState = "open" | "late" | "done" | "dropped";
@@ -954,6 +962,8 @@ export interface Probe {
 export interface SpaceCounts {
   episodes: number;
   facts: number;
+  /** Records it keeps (one per key): a project kept from a need holds no facts. */
+  records?: number;
 }
 
 export interface SpaceSummary {
@@ -3339,6 +3349,23 @@ export interface NoteBody {
   /** `fil_...` of this project. */
   files?: string[];
 }
+/** One line of something the person works through or compares: a table's row, a thing to tick, a step. */
+export interface ItemBody {
+  /** The table, checklist or timeline it belongs to, by name. */
+  list: string;
+  text: string;
+  order?: number;
+  /** A date (ISO 8601) or a few words: when it is due or happens. */
+  when?: string;
+  done?: boolean;
+  /** A row's other columns, by column name. */
+  cells?: { [column: string]: string | number };
+  note?: string;
+}
+/** POST /records/{id}/tick: an item ticked, or the tick taken back. */
+export interface TickBody {
+  done: boolean;
+}
 export interface TrackVerdictBody {
   verdict: TrackVerdict;
   genre?: string;
@@ -3508,6 +3535,49 @@ export interface GalleryValue {
   /** Pictures past FRAMES_MAX, not shown. */
   more: number;
 }
+export interface TableRow {
+  record_id: string;
+  /** One per column, in the part's order; null where the record has none. */
+  cells: (string | number | null)[];
+  assumed?: boolean;
+}
+export interface TableValue {
+  /** The fields (or an item's cells) each column reads. */
+  columns: string[];
+  heads: string[];
+  rows: TableRow[];
+  /** Rows past LINES_MAX, not shown. */
+  more: number;
+}
+export interface CheckItem {
+  record_id: string;
+  key: string;
+  text: string;
+  done: boolean;
+  when?: string;
+}
+export interface ChecklistValue {
+  items: CheckItem[];
+  /** Of all the items, shown or not. */
+  done: number;
+  total: number;
+  more: number;
+}
+export interface TimelineStep {
+  record_id: string;
+  text: string;
+  /** As written: a date, or a few words. */
+  when?: string;
+  /** The instant it names (ISO 8601, UTC), when it names one. */
+  at?: string;
+  done?: boolean;
+}
+export interface TimelineValue {
+  /** By the instant each names when every one names one, else by their order. */
+  steps: TimelineStep[];
+  dated: boolean;
+  more: number;
+}
 export interface BlockValue {
   count?: number;
   value?: number;
@@ -3527,6 +3597,9 @@ export interface BlockValue {
   matrix?: MatrixValue;
   map?: MapValue;
   gallery?: GalleryValue;
+  table?: TableValue;
+  checklist?: ChecklistValue;
+  timeline?: TimelineValue;
   /** How many of the records it draws from Athena assumed (a need's); omitted when none. */
   assumed?: number;
 }
@@ -5335,6 +5408,7 @@ export const ROUTES = {
   record: "/records/{id}",
   record_history: "/records/{id}/history",
   record_verdict: "/records/{id}/verdict",
+  record_tick: "/records/{id}/tick",
   space_kinds: "/spaces/{id}/kinds",
   space_report: "/spaces/{id}/report",
   space_report_compose: "/spaces/{id}/report/compose",

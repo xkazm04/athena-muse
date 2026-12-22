@@ -1,5 +1,5 @@
 """The records routes: space_records (read, and the person's own put), record (its removal),
-record_history, record_verdict, space_kinds."""
+record_history, record_verdict, record_tick (an item ticked, or not), space_kinds."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
 from athena import admission, regions
-from athena.contracts import ROUTES, KindsBody, RecordItem, RecordList, TrackVerdictBody
+from athena.contracts import ROUTES, KindsBody, RecordItem, RecordList, TickBody, TrackVerdictBody
 from athena.errors import ApiError
 from athena.records.kinds import check_kind
 
@@ -85,6 +85,18 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         # The shape is checked by Records.verdict.
         return JSONResponse(daemon.records.verdict(record_id, cast("TrackVerdictBody", data)))
 
+    async def record_tick(request: Request) -> Response:
+        record_id = str(request.path_params["id"])
+        space_id = daemon.records.get(record_id)["space_id"]  # unknown_ref before the body is read
+        data = await _body(request)
+
+        def run() -> RecordItem:
+            admission.admit(daemon, space_id, "nothing is ticked in it")
+            # The shape is checked by Records.tick.
+            return daemon.records.tick(record_id, cast("TickBody", data))
+
+        return JSONResponse(await run_in_threadpool(run))
+
     async def space_kinds(request: Request) -> Response:
         space_id = _space(request)
         data = await _body(request)
@@ -97,5 +109,6 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route(ROUTES["record"], record_remove, methods=["DELETE"]),
         Route(ROUTES["record_history"], record_history, methods=["GET"]),
         Route(ROUTES["record_verdict"], record_verdict, methods=["POST"]),
+        Route(ROUTES["record_tick"], record_tick, methods=["POST"]),
         Route(ROUTES["space_kinds"], space_kinds, methods=["PUT"]),
     ]

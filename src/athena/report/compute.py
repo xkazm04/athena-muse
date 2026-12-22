@@ -26,7 +26,12 @@ reading strays past), a count on 0 to the whole it is counted of, any other read
 and highest, with its first reading as a mark. An evidence matrix sets findings out, sources down and
 claims across, in the order each was first found. A map draws the latest reading of each subject at the
 place it names; a reading with no place is counted, not drawn. A gallery shows the project's files that
-are pictures, as the files store keeps them on this computer."""
+are pictures, as the files store keeps them on this computer.
+
+A table, a checklist and a timeline draw lines: `item` records of one list (a table any kind's), in
+their own order (`order`, then as they were kept); a table may sort by one of its columns, figures
+before words and nothing last. A timeline goes by the instant each step names when every one names
+one, else as listed. A checklist counts what is ticked among all its items, shown or not."""
 
 from __future__ import annotations
 
@@ -38,8 +43,10 @@ from typing import Any, cast
 from athena import clock
 from athena.contracts import (
     BINS_DEFAULT,
+    COLUMNS_MAX,
     FRAMES_MAX,
     GRAPH_NODES_MAX,
+    LINES_MAX,
     MATRIX_CLAIMS_MAX,
     MATRIX_SOURCES_MAX,
     PLACES_MAX,
@@ -48,6 +55,8 @@ from athena.contracts import (
     Block,
     BlockValue,
     Card,
+    CheckItem,
+    ChecklistValue,
     FileItem,
     GalleryFrame,
     GalleryValue,
@@ -66,6 +75,10 @@ from athena.contracts import (
     SeriesPoint,
     SideCost,
     StageCount,
+    TableRow,
+    TableValue,
+    TimelineStep,
+    TimelineValue,
     TrendRow,
 )
 from athena.money import CURRENCIES
@@ -496,6 +509,148 @@ def gallery(
     return {"frames": shown, "other": other, "more": len(frames) - len(shown)}
 
 
+def _in_order(items: list[RecordItem]) -> list[RecordItem]:
+    """Lines in their own order: by `order`, those with none after, each as it was first kept."""
+    kept = sorted(items, key=lambda i: _instant_of(i["created"], i))
+    return sorted(
+        kept, key=lambda i: (_number(i["body"].get("order")) is None, _number(i["body"].get("order")) or 0)
+    )
+
+
+def _cell(item: RecordItem, column: str) -> str | float | None:
+    """What one column of a table reads from a record: an item's own field or one of its cells, any other
+    kind's field; money as its amount and currency, a list as its words; anything else nothing."""
+    body = item["body"]
+    raw = body.get(column)
+    if item["kind"] == "item" and column not in ("text", "when", "order", "note"):
+        cells = body.get("cells")
+        raw = cells.get(column) if isinstance(cells, dict) else None
+    if isinstance(raw, bool) or raw is None:
+        return None
+    if isinstance(raw, int | float):
+        return float(raw)
+    if isinstance(raw, dict) and "amount" in raw and "currency" in raw:
+        return f"{raw['amount']:g} {raw['currency']}"
+    if isinstance(raw, list):
+        return ", ".join(str(v) for v in raw) or None
+    return str(raw) if isinstance(raw, str) and raw else None
+
+
+def _sorted_by(rows: list[TableRow], at: int, way: str) -> list[TableRow]:
+    """Rows by one column: figures before words, nothing last; up or down."""
+
+    def key(row: TableRow) -> tuple[int, float, str]:
+        v = row["cells"][at]
+        if isinstance(v, float):
+            return (0, v, "")
+        return (1, 0.0, v.casefold()) if isinstance(v, str) else (2, 0.0, "")
+
+    filled = [r for r in rows if r["cells"][at] is not None]
+    empty = [r for r in rows if r["cells"][at] is None]
+    return sorted(filled, key=key, reverse=way == "desc") + empty
+
+
+def table(records: Records, space_id: str, block: Block, now: datetime) -> TableValue | None:
+    """A table's rows: its columns (an item list's text and every cell column, by default), each row in
+    its own order or the part's sort."""
+    binding = block.get("binding")
+    if binding is None:
+        return None
+    items = matching(records, space_id, binding, now)
+    if not items:
+        return None
+    items = _in_order(items) if binding["kind"] == "item" else items
+    config = block["config"]
+    columns: list[str] = list(config.get("columns") or [])
+    if not columns:
+        named: list[str] = []
+        for item in items:
+            cells = item["body"].get("cells")
+            named.extend(c for c in (cells if isinstance(cells, dict) else {}) if c not in named)
+        columns = ["text", *named][:COLUMNS_MAX] if binding["kind"] == "item" else []
+    if not columns:
+        return None
+    heads = list(config.get("heads") or columns)
+    rows: list[TableRow] = []
+    for item in items:
+        row: TableRow = {"record_id": item["id"], "cells": [_cell(item, c) for c in columns]}
+        if item.get("origin") == ASSUMED:
+            row["assumed"] = True
+        rows.append(row)
+    sort = config.get("sort")
+    if isinstance(sort, dict) and sort.get("by") in columns:
+        rows = _sorted_by(rows, columns.index(sort["by"]), str(sort.get("dir", "asc")))
+    return {
+        "columns": columns,
+        "heads": heads,
+        "rows": rows[:LINES_MAX],
+        "more": max(0, len(rows) - LINES_MAX),
+    }
+
+
+def checklist(records: Records, space_id: str, block: Block, now: datetime) -> ChecklistValue | None:
+    """Things to tick in their order, and how many of all of them are ticked."""
+    binding = block.get("binding")
+    if binding is None:
+        return None
+    items = _in_order(matching(records, space_id, binding, now))
+    if not items:
+        return None
+    out: list[CheckItem] = []
+    for item in items:
+        line: CheckItem = {
+            "record_id": item["id"],
+            "key": item["key"],
+            "text": str(item["body"].get("text", "")),
+            "done": item["body"].get("done") is True,
+        }
+        if isinstance(item["body"].get("when"), str):
+            line["when"] = item["body"]["when"]
+        out.append(line)
+    shown = out[:LINES_MAX]
+    return {
+        "items": shown,
+        "done": sum(1 for i in out if i["done"]),
+        "total": len(out),
+        "more": len(out) - len(shown),
+    }
+
+
+def timeline(records: Records, space_id: str, block: Block, now: datetime) -> TimelineValue | None:
+    """Steps by the instant each names when every one names one, else as listed; an event is a step at
+    its start, a cancelled one is not drawn."""
+    binding = block.get("binding")
+    if binding is None:
+        return None
+    items = matching(records, space_id, binding, now)
+    if binding["kind"] == "event":
+        items = [i for i in items if i["body"].get("status") != "cancelled"]
+    if not items:
+        return None
+    steps: list[tuple[TimelineStep, datetime | None]] = []
+    for item in _in_order(items):
+        body = item["body"]
+        event = item["kind"] == "event"
+        when = body.get("starts_at") if event else body.get("when")
+        step: TimelineStep = {
+            "record_id": item["id"],
+            "text": str(body.get("title" if event else "text", "")),
+        }
+        named = instant(when) if isinstance(when, str) else None
+        if isinstance(when, str) and when:
+            step["when"] = when
+        if named is not None:
+            step["at"] = named.isoformat().replace("+00:00", "Z")
+        if not event and body.get("done") is True:
+            step["done"] = True
+        steps.append((step, named))
+    dated = all(at is not None for _, at in steps)
+    if dated:
+        steps.sort(key=lambda s: s[1] or EARLIEST)
+    drawn = [s for s, _ in steps]
+    return {"steps": drawn[:LINES_MAX], "dated": dated, "more": max(0, len(drawn) - LINES_MAX)}
+
+
 #: The origin of a record Athena assumed or estimated (a need's, LIFECYCLE.md §2); every part that draws
 #: from one says so.
 ASSUMED: RecordOrigin = {"kind": "model", "ref": "assumed"}
@@ -564,6 +719,18 @@ def value(
         shown = gallery(records, space_id, block, files or {}, at)
         if shown is not None:
             out["gallery"] = shown
+    elif kind == "table":
+        tabled = table(records, space_id, block, at)
+        if tabled is not None:
+            out["table"] = tabled
+    elif kind == "checklist":
+        ticked = checklist(records, space_id, block, at)
+        if ticked is not None:
+            out["checklist"] = ticked
+    elif kind == "timeline":
+        timed = timeline(records, space_id, block, at)
+        if timed is not None:
+            out["timeline"] = timed
     elif kind == "cards":
         out["cards"] = [c for c in cards if c["space_id"] == space_id and c["state"] == "waiting"]
     elif kind == "pipeline":

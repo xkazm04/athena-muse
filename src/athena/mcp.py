@@ -256,10 +256,16 @@ def chat_tools(daemon: Daemon, space_id: str, *, hers: bool = False) -> list[dic
         names += ["propose_brief", "add_app"]
     tools = [TOOLS[n] for n in names]  # type: ignore[index]
     tools += browser.offered(daemon, space_id) + records.offered(daemon, space_id)
+    # the person's plans, a schedule they ask for (LIFECYCLE.md, 5) and a roadmap's goal: never an app's
     if hers:
         from athena.openwork import done as goal_done
+        from athena.standing import tools as standing_tools
 
-        tools += usage_tools.offered() + goal_done.offered(daemon, space_id)  # a roadmap's goal, hers alone
+        tools += (
+            usage_tools.offered()
+            + standing_tools.offered(daemon, space_id)
+            + goal_done.offered(daemon, space_id)
+        )
     # A project's app tools (ADR 0025): named for the app, classed by the app's own annotations.
     return tools + report_parts.offered(daemon, space_id) + apps_tools.offered(daemon, space_id)
 

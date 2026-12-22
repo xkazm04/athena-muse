@@ -84,7 +84,8 @@ CALLOUT_MAX = 280
 RECOMPOSE_MIN_S = 3600  # a shape change recomposes at most this often
 #: The report's block vocabulary version. 2: range, distribution, error_cost (ADR 0046). 3: graph, gauge,
 #: matrix, map, gallery, a trend's rows, and a part that fills a blueprint tile (golden-walks "Figures").
-VOCAB = 3
+#: 4: table, checklist and timeline, over `item` records (what a real model wrote as markdown).
+VOCAB = 4
 BINS_MAX = 8  # bars a distribution draws at most (ADR 0046)
 BINS_DEFAULT = 5
 SIDES_MAX = 3  # ways of being wrong an error-cost part weighs (ADR 0046)
@@ -93,6 +94,8 @@ GRAPH_NODES_MAX = 24  # pieces of work a graph part draws; past it they are coun
 MATRIX_SOURCES_MAX = 12  # sources (rows) an evidence matrix holds; past it they are counted
 MATRIX_CLAIMS_MAX = 8  # claims (columns) an evidence matrix holds; past it they are counted
 PLACES_MAX = 60  # places a map part draws; past it they are counted
+LINES_MAX = 30  # rows a table, things a checklist or steps a timeline shows; past it they are counted
+COLUMNS_MAX = 6  # columns a table part shows
 FRAMES_MAX = 12  # pictures a gallery part shows; past it they are counted
 EVIDENCE_MAX = 60  # records one answer about a figure lists; its total counts them all (ADR 0093)
 QUESTION_MAX = 120  # the one question a report answers (ADR 0044), words only
@@ -298,6 +301,7 @@ RecordKind = Literal[
     "event",
     "rsvp",
     "note",
+    "item",
 ]
 #: Who wrote a revision. `member`: a person the project is shared with (ADR 0066), as their Athena sent it.
 RecordBy = Literal["person", "athena", "routine", "daemon", "member"]
@@ -342,6 +346,10 @@ BlockKind = Literal[
     "matrix",
     "map",
     "gallery",
+    # What a real model wrote as markdown, drawn from `item` records: rows, things to tick, steps.
+    "table",
+    "checklist",
+    "timeline",
 ]
 BindingAgg = Literal["count", "sum", "last", "series"]
 #: Where a piece of work in a graph stands: still open, open past its due time, done, or dropped.
@@ -640,6 +648,7 @@ class Probe(TypedDict):
 class SpaceCounts(TypedDict):
     episodes: int
     facts: int
+    records: NotRequired[int]  # records it keeps (one per key): a project kept from a need holds no facts
 
 
 class SpaceSummary(TypedDict):
@@ -3525,6 +3534,19 @@ class NoteBody(TypedDict):
     files: NotRequired[list[str]]  # `fil_...` of this project
 
 
+class ItemBody(TypedDict):
+    """One line of something the person works through or compares: a table's row, a thing to tick, a
+    step. Keyed by the key it was given, else its list and its text."""
+
+    list: str  # the table, checklist or timeline it belongs to, by name
+    text: str  # the row's name, the thing to do or bring, the step
+    order: NotRequired[float]  # its place in the list
+    when: NotRequired[str]  # a date (ISO 8601) or a few words: when it is due or happens
+    done: NotRequired[bool]  # ticked
+    cells: NotRequired[dict[str, str | float]]  # a row's other columns, by column name
+    note: NotRequired[str]
+
+
 class RecordOrigin(TypedDict):
     """Where a revision came from (ADR 0042). `ref` is the source's identity: a connector's id, an app's
     id, a site's origin (`https://host`), a file's id; empty for the person, the model, or a source that
@@ -3567,6 +3589,12 @@ class TrackVerdictBody(TypedDict):
     verdict: TrackVerdict
     genre: NotRequired[str]
     note: NotRequired[str]
+
+
+class TickBody(TypedDict):
+    """POST /records/{id}/tick: an item ticked, or the tick taken back."""
+
+    done: bool
 
 
 class KindsBody(TypedDict):
@@ -3735,6 +3763,54 @@ class GalleryValue(TypedDict):
     more: int  # pictures past FRAMES_MAX, not shown
 
 
+class TableRow(TypedDict):
+    record_id: str
+    cells: list[str | float | None]  # one per column, in the part's order; None where the record has none
+    assumed: NotRequired[bool]  # a row Athena assumed
+
+
+class TableValue(TypedDict):
+    """A table: its columns and their heads, and its rows in the part's order."""
+
+    columns: list[str]  # the fields (or an item's cells) each column reads
+    heads: list[str]  # the words over each column
+    rows: list[TableRow]
+    more: int  # rows past LINES_MAX, not shown
+
+
+class CheckItem(TypedDict):
+    record_id: str
+    key: str
+    text: str
+    done: bool
+    when: NotRequired[str]
+
+
+class ChecklistValue(TypedDict):
+    """Things to tick, in their order; the person's ticks are revisions of the items."""
+
+    items: list[CheckItem]
+    done: int  # of all the items, shown or not
+    total: int
+    more: int  # items past LINES_MAX, not shown
+
+
+class TimelineStep(TypedDict):
+    record_id: str
+    text: str
+    when: NotRequired[str]  # as written: a date, or a few words
+    at: NotRequired[str]  # the instant it names (ISO 8601, UTC), when it names one
+    done: NotRequired[bool]
+
+
+class TimelineValue(TypedDict):
+    """Steps in order: by the instant each names when every one names one, else by their order."""
+
+    steps: list[TimelineStep]
+    dated: bool
+    more: int  # steps past LINES_MAX, not shown
+
+
 class BlockValue(TypedDict):
     count: NotRequired[int]
     value: NotRequired[float]
@@ -3752,6 +3828,9 @@ class BlockValue(TypedDict):
     matrix: NotRequired[MatrixValue]
     map: NotRequired[MapValue]
     gallery: NotRequired[GalleryValue]
+    table: NotRequired[TableValue]
+    checklist: NotRequired[ChecklistValue]
+    timeline: NotRequired[TimelineValue]
     #: How many of the records it draws from Athena assumed (a need's, LIFECYCLE.md §2); omitted when none.
     assumed: NotRequired[int]
 
@@ -5462,6 +5541,7 @@ ROUTES = {
     "record": "/records/{id}",
     "record_history": "/records/{id}/history",
     "record_verdict": "/records/{id}/verdict",
+    "record_tick": "/records/{id}/tick",
     "space_kinds": "/spaces/{id}/kinds",
     "space_report": "/spaces/{id}/report",
     "space_report_compose": "/spaces/{id}/report/compose",

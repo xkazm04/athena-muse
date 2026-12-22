@@ -97,6 +97,10 @@ export const phaseLabel = (p: Phase) => t(PHASE_LABEL[p]);
 /** An open-ended project's Use stage is its work view (use/LifeStage.tsx); one kept from a need has its own (openwork/own.tsx). */
 export const onWorkView = (project: SpaceSummary): boolean => project.life === "open";
 
+/** A project kept from a need to wait for the person (LIFECYCLE.md): it was never built up, and it is not
+ *  delivered, so it has no Build-up and, while in use, no Develop. */
+export const keptToWait = (project: SpaceSummary): boolean => project.kept_turn !== undefined && project.life !== "open";
+
 /**
  * A project's phases, bound to its own: an open project has been set up; delivered and closed are past Use.
  * One that is worked on without an end has no Develop step while it is in use, unless that is where the
@@ -114,8 +118,9 @@ export function projectSteps(project: SpaceSummary | null, current: Phase | null
       done: life === "closed",
     },
   ];
-  const endless = !!project && onWorkView(project) && life === "active" && current !== "develop";
-  return endless ? steps.filter((s) => s.id !== "develop") : steps;
+  const endless = !!project && (onWorkView(project) || keptToWait(project)) && life === "active" && current !== "develop";
+  const kept = !!project && keptToWait(project) && current !== "build";
+  return steps.filter((s) => !(endless && s.id === "develop") && !(kept && s.id === "build"));
 }
 
 /** Where a project opens when the address names no phase. */

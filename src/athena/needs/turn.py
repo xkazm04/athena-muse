@@ -28,7 +28,7 @@ SHAPE_NEED: dict[str, Any] = {
     "function": {
         "name": "shape_need",
         "description": "Set beside your answer what would shape it, and say how long this need matters. "
-        "Call it once, after your answer. Asking is never a condition of answering.",
+        "Call it once, before you write your answer. Asking is never a condition of answering.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -56,12 +56,27 @@ SHAPE_NEED: dict[str, Any] = {
                         "required": ["id", "ask", "options"],
                     },
                 },
-                "recurrence": {"type": "string", "enum": list(offers.RECURRENCE)},
-                "horizon": {"type": "string", "enum": list(offers.HORIZON)},
+                "recurrence": {
+                    "type": "string",
+                    "enum": list(offers.RECURRENCE),
+                    "description": "one_off: done once, however long it takes (a sale, a trip, a wedding, a "
+                    "claim, a hire). recurring: the same need comes back on a rhythm (each week's dinners, "
+                    "reordering stock, a monthly report). ongoing: work that is never finished and keeps "
+                    "growing (software, research, a business).",
+                },
+                "horizon": {
+                    "type": "string",
+                    "enum": list(offers.HORIZON),
+                    "description": "How long the person will come back to it: hours when today's answer "
+                    "is the end of it.",
+                },
                 "offer": {
                     "type": "object",
                     "description": "Only when your judgement differs from the usual: nothing for a one-off "
-                    "of hours, open for an ongoing need of months, static for anything else.",
+                    "of hours, open for an ongoing need of months, static for anything else. Static is a "
+                    "project that waits for the person: what they know, an overview, and schedules that "
+                    "fetch. Open is for work you do on your own between visits, goal by goal, with their "
+                    "coding agents.",
                     "properties": {
                         "life": {"type": "string", "enum": ["static", "open", "none"]},
                         "why": {"type": "string", "description": "One sentence the person reads"},
@@ -78,12 +93,19 @@ FRAME = (
     "## This is a need, not a project\n"
     "The person asked this from Athena's home. Answer it now, on this page. Never hold the answer back to "
     "ask something first, and never ask for a signature to answer. Let the depth follow the question: a "
-    "short one gets a short answer in words, and words alone is a fine answer. Only when figures or a "
-    "comparison would help, keep them with record_put (kept at once, no signature) and show them with "
-    "show_blocks. A figure you did not take from the person or from something you read is assumed, and "
-    "the page says so. Name record_put's `source` only when the figures are there.\n"
-    "After your answer, call shape_need once: at most three things that would change the answer (none for "
-    "a plain question), and how often and how long this need matters.\n"
+    "short one gets a short answer in words, and words alone is a fine answer. When something the answer "
+    "needs is missing (their file, their figures, a detail of their situation), answer anyway: a first pass "
+    "from what is usual, what you assumed in a few words, and what of theirs would replace it. Never answer "
+    "only with what you would need.\n"
+    "A table (rows compared in columns), a checklist (things to do, bring or check) or a timeline (steps "
+    "by date or in order) goes on the page as a show_blocks part with its lines, never in your words as "
+    "markdown: the person can sort it, tick it and keep it. Other figures you keep with record_put (kept "
+    "at once, no signature) and show with show_blocks only when a comparison would help; one figure you "
+    "assumed is said in a sentence, not drawn. A figure you did not take from the person or from "
+    "something you read is assumed, and the page says so. Name `source` only when the figures are there.\n"
+    "Before you write your answer, call shape_need once: at most three things that would change the answer "
+    "(none for a plain question), and how often and how long this need matters. Then show any part. Then "
+    "write the answer: only what the parts do not show, the last thing you write, and nothing follows it.\n"
     "Nothing from this need is remembered. Asked to remember something, say it stays with this need, and "
     "that keeping the need makes it a project."
 )
@@ -94,6 +116,7 @@ class Drawn:
 
     def __init__(self) -> None:
         self.asks: list[ShapeAsk] = []
+        self.carried: list[ShapeAsk] = []
         self.offer: OfferPart | None = None
         self.read: list[tuple[str, str]] = []
         self._serves: list[str] = []
@@ -103,11 +126,24 @@ class Drawn:
             _LIVE[turn_id] = self
         self._serves.append(turn_id)
 
+    def carry(self, asks: list[ShapeAsk]) -> None:
+        """Asks the person has not answered yet, which stay beside this turn's answer (after a pick)."""
+        self.carried = asks
+
     def events(self) -> list[dict[str, Any]]:
-        """The turn's `shape` and `offer` events, when there is something in them."""
+        """The turn's `shape` and `offer` events, when there is something in them. Asks carried from the
+        last answer come first, unless she asked them again (by id or words); then hers, at most ASKS_MAX."""
         out: list[dict[str, Any]] = []
-        if self.asks:
-            out.append({"type": "shape", "asks": self.asks})
+        ids = {a["id"] for a in self.asks}
+        words = {" ".join(a["ask"].casefold().split()) for a in self.asks}
+        kept = [
+            a
+            for a in self.carried
+            if a["id"] not in ids and " ".join(a["ask"].casefold().split()) not in words
+        ]
+        asks = [*kept, *self.asks][: offers.ASKS_MAX]
+        if asks:
+            out.append({"type": "shape", "asks": asks})
         if self.offer is not None:
             out.append({**self.offer, "type": "offer"})
         for event in out:
@@ -159,6 +195,14 @@ def put_record(daemon: Daemon, space_id: str, args: dict[str, Any], source: Sour
     return need_records.put(daemon, space_id, args, held.read if held else [])
 
 
+def show_parts(daemon: Daemon, space_id: str, args: dict[str, Any], source: Source) -> Dispatched:
+    """`show_blocks` in a need: a table, a checklist or a timeline may bring its lines (needs/parts.py)."""
+    from athena.needs import parts
+
+    held = _serving(source.turn_id)
+    return parts.act(daemon, space_id, args, held.read if held else [])
+
+
 def tools(daemon: Daemon, space_id: str, *, hers: bool = True) -> list[dict[str, Any]]:
     """What a need's turn is offered: looking memory up (never writing it), her browser and the need's
     apps, records of every kind kept at once, report parts, and `shape_need`. `hers`: a turn of the
@@ -194,10 +238,33 @@ def answered(daemon: Daemon, space_id: str, answers: dict[str, str]) -> list[str
     return []
 
 
+def unanswered(daemon: Daemon, space_id: str, answers: dict[str, str]) -> list[ShapeAsk]:
+    """After a pick, the asks beside her last answer that the person has not answered: they stay on the
+    page until answered or dismissed. Words of the person's own are no pick, and carry none."""
+    if not answers:
+        return []
+    for turn in reversed(daemon.conversation.list(space_id)):
+        if turn["role"] != "athena":
+            continue
+        for part in turn.get("parts") or []:
+            if part["kind"] == "shape":
+                return [a for a in part["asks"] if a["id"] not in answers]
+        return []
+    return []
+
+
 def frame(daemon: Daemon, space_id: str, answers: dict[str, str]) -> str:
     """What she is told in a need's turn, with what the person just picked."""
     lines = answered(daemon, space_id, answers) if answers else []
     if not lines:
         return FRAME
     picked = "\n".join(lines)
-    return f"{FRAME}\n\n## They answered what you asked\n{picked}\nRedraw the page with these."
+    out = f"{FRAME}\n\n## They answered what you asked\n{picked}\nRedraw the page with these."
+    left = unanswered(daemon, space_id, answers)
+    if left:
+        still = "\n".join(f"- {a['ask']}" for a in left)
+        out += (
+            "\n\n## Still asked beside your answer\nNot answered yet; they stay on the page as they are, so "
+            f"do not ask them again, in any words. Ask only what they do not.\n{still}"
+        )
+    return out

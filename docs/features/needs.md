@@ -85,6 +85,81 @@ records. `apps/desktop/src/lumen/needs/needs.test.tsx` for the window. Screens w
 1366×768 and 1920×1080, in English and Arabic, on the scripted engine: no page scroll, no text under
 12 px, no panels overlapping. No real model has answered a need yet.
 
+## On a real model
+
+Played on Claude Code with Sonnet on the owner's plan, 22 Dec 2026: ten kept golden paths and three plain
+asks. What it changed:
+
+- A model that answered and then called `shape_need` wrote the same answer again once the tool answered
+  (2 of 3 such turns); the page showed it twice. Claude Code's engine now says a message it already said,
+  word for word, once.
+- Her words are markdown: bold, lists and pipe tables (a week of dinners came as a seven-row table). The
+  page showed the markers as characters, worse than any chat reply. The answer, and the answer a project
+  was kept with, are read through the window's one prose door (`ui/Prose.tsx`), which now reads pipe
+  tables and `>` quotes too (the message to send each practice came as a quote, 2 of 2 times).
+- With the survey answers not given, she answered only with what she would need ("I can't tell yet").
+  She is now told to answer anyway when something is missing: a first pass from what is usual, what she
+  assumed, and what of theirs would replace it. Re-played: the survey got five usual themes, said to be a
+  guess, and how the file would change them; the dinner plan, which had all it needed, was unchanged in
+  kind.
+- Told in `shape_need`'s answer to end the turn, she still wrote a line after it ("The plan above comes to
+  about €73"), 2 of 2 times, so that wording was not kept; a repeat with a word changed also slipped past
+  the engine's check. She is now asked to call `shape_need` before she writes the answer, which is then
+  the last thing she writes: 3 of 3 re-played turns had the answer once and nothing after it. Measured,
+  seconds to first words and to the finished page, before → after: a plain hello 1.5/3.3 → 2.7/3.5; a
+  survey pick 8.0/12.8 → 9.9/10.4; the dinner plan 9.4/14.1 → 13.5/14.0. The page is whole as soon as or
+  sooner than before; her first words come 1 to 4 s later, since Claude Code hands over each message whole.
+- The offer. Told only the words `one_off`, `recurring`, `ongoing`, she called a wedding, a café's stock
+  and a flat sale "ongoing" for "months", so they were offered as open-ended, the life for work she does
+  alone between visits; a week of dinners was a one-off of hours, so it was offered nothing. `shape_need`
+  now says what each word and each life is for. First asks re-played, offer against the owner's table:
+  before 1 of 5 as expected (wedding open, café open, dinners none, flat open, survey none), after 4 of 5
+  (all static; the survey, which expects none, is now a one-off of weeks and offered static).
+- Her first words now come as they are written: Claude Code's engine reads its partial messages, and
+  holds a block back only while it could still be a repeat, which is then dropped unseen.
+
+- A flat's price range came as three parts of one assumed number each ("the latest reading"), which said
+  less than the sentence beside them. A stat or a gauge that only repeats the last reading of a record she
+  assumed is now dropped with that reason, and she is told one assumed figure is said in a sentence; a
+  count or a sum she computed, and a figure of the person's own, are still drawn.
+- Her floating reply showed `**Venue:**`, `- ` and pipes as characters. Its words now come through the
+  same prose door as one run of lines (`ProseLines`), so the bubble's whole-line fit and the header's and
+  corner's clamps still count every line; a table in it is a line per row, cells joined by " · ", the
+  header row bold, because a grid does not fit its width. While she types, the whole reply is already
+  read and the rest holds its place unseen.
+- A routine read "in 1 minute · ran" right after a run: its row's clock ticks once a minute and the run
+  ended after the tick. A run, or a change since the person last looked, now says "just now" when it is
+  under a minute old or stamped ahead of the window's clock, never a future time.
+- A wedding budget showed "€700.00 · EUR" beside "€1,200". A whole amount of money has no decimals (€700),
+  one with cents keeps two (€12.50), and a list row leaves out a currency `unit` when its `value` already
+  shows it.
+- After one pick she redrew with a new ask, and the ask not answered yet was gone. After a pick, the asks
+  beside her last answer that the person has not answered now stay, first, unless she asks them again
+  (by id or in the same words), until answered or skipped; words of the person's own carry none. She is
+  told which still stand, and not to ask them again in other words: on Sonnet the mortgage pick had
+  carried "What is the mortgage for?" beside her new "Is this a purchase or a remortgage?"; told, she
+  asked something new (mortgage and trip picks, one run each).
+- At 1920 the wedding answer filled a third of its three rows while its three parts shared a row each.
+  The answer now keeps the rows its words need: two, beside two or more parts and the asks, when they fit
+  (measured in the window), and the parts take the row it leaves, a part with rows first
+  (`apps/desktop/src/lumen/needs/slots.ts`).
+- The kept wedding stood its budget, checklist and steps a row each, the budget showing one of its ten
+  lines, half the stage empty below. On the page a project was kept with, a part with lines now takes the
+  rows the stage has left, in order, while every part still finds its place (`keptRows`).
+
+## Tables, checklists and timelines
+
+What a real model wrote as markdown (a budget split, a week of dinners, papers for the bank, a wedding's
+months) is now three parts of the report's own kit, drawn from `item` records: a **table** the person sorts
+by any head, a **checklist** whose ticks are kept (each a revision by the person, `POST /records/{id}/tick`)
+and taken back by ticking again, and a **timeline** in order, with today marked among dated steps. In a
+need `show_blocks` takes the part's lines in place of a binding (`needs/parts.py`): a table's `columns`
+and `rows`, or the same table as a `markdown` pipe table, the fallback a model writes anyway; a
+checklist's `items`; a timeline's `steps`. Each line is kept at once as an item of a list named by the
+part's title, marked assumed as `record_put` marks it; drawn again, the list holds the new lines and a
+line with the same words keeps its tick. In a project the part ties to records kept the usual way. She is
+told these go in a part, never in her words, and her words then say only what the parts do not show.
+
 ## Decisions
 
 - **ADR NEXT-b: a need keeps records without a signature, and the daemon marks them** (22 December 2026).
@@ -98,6 +173,13 @@ records. `apps/desktop/src/lumen/needs/needs.test.tsx` for the window. Screens w
   a second store that every record, part and file would need a twin of.
 - **A one-off that lasts weeks or months is offered as static.** The design says "a one-off of hours,
   none"; a flat sale or a claim will be come back to.
+
+- **ADR NEXT-d: a table, a checklist and a timeline are parts, over `item` records** (22 December
+  2026). A real model wrote these as markdown in 8 of 9 answers on four paths; the person could neither
+  sort nor tick them, and nothing of them was kept. One new record kind (`item`: a list's line, its
+  order, when, a tick and a row's cells) carries all three, so a kept project holds them and a tick is a
+  revision. A column's name and a head may hold digits: they are the table's own words, never a figure
+  of the model's. Vocabulary 4.
 
 ## Open
 

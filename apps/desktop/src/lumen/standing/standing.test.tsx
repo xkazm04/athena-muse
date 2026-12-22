@@ -4,7 +4,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { ChangeItem, Routine, SinceAnswer, SpaceSummary, StandingView } from "../../lib/contract";
+import type { ChangeItem, RecordItem, Routine, SinceAnswer, SpaceSummary, StandingView } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { resetMain, useMain } from "../../main/store";
 import { setLocale } from "../locale/t";
@@ -13,6 +13,7 @@ import { focusPanel, resetShell, useSheet } from "../shell/state";
 import { SinceStrip } from "./SinceStrip";
 import { BackstopOffer } from "./Backstop";
 import { describeTrustCard } from "./card";
+import { useFindsPanel } from "./Finds";
 import { useSchedulesPanel } from "./Schedules";
 import { useStanding } from "./state";
 
@@ -238,5 +239,58 @@ describe("the schedules on a project's page", () => {
       await new Promise((r) => setTimeout(r, 40));
     });
     expect(api.removeRoutine).toHaveBeenCalledWith("rtn_1");
+  });
+});
+
+function Finds() {
+  const panel = useFindsPanel(project);
+  return panel ? <PanelGrid panels={[panel]} /> : <p>none</p>;
+}
+
+const note = (key: string, title: string, created: string, ref: string, tags = ["found"]): RecordItem => ({
+  id: `rec_${key}`,
+  space_id: "spc_a",
+  kind: "note",
+  key,
+  rev: 1,
+  body: { title, text: title, tags },
+  by: "routine",
+  created,
+  origin: { kind: "site", ref },
+});
+
+describe("the schedules and their finds on a static project's own report", () => {
+  it("shows each schedule with when it runs and its latest finds, newest first, and only its own", async () => {
+    // Played on Sonnet (22 Dec 2026): a kept flat sale's schedule and what it found stood only on "Its
+    // page"; the page the person kept showed neither.
+    const ran = { id: "run_1", routine_id: "rtn_1", started: "2026-12-22T09:00:00Z", ended: "2026-12-22T09:00:30Z", outcome: "ran" as const, found: 3, kept: 2, cards: 0 };
+    vi.mocked(api.spaceRoutines).mockResolvedValue([routine({ last_run: ran })]);
+    vi.mocked(api.spaceRecords).mockResolvedValue([
+      note("b", "Flat by the park", "2026-12-22T09:00:20Z", SITE),
+      note("x", "From elsewhere", "2026-12-22T09:00:10Z", "https://other.example"),
+      note("m", "My own note", "2026-12-22T08:00:00Z", SITE, []),
+      note("a", "Attic flat", "2026-12-21T09:00:00Z", SITE),
+    ]);
+    await act(async () => {
+      render(<Finds />);
+    });
+    await act(async () => {
+      await useMain.getState().loadRoutines("spc_a");
+    });
+    const box = screen.getByRole("region", { name: "What the schedules found" });
+    expect(box.textContent).toContain("New listings");
+    expect(box.textContent).toContain("Every 60 minutes");
+    expect([...box.querySelectorAll(".lm-st-find b")].map((b) => b.textContent)).toEqual(["Flat by the park", "Attic flat"]);
+    expect(api.spaceRecords).toHaveBeenCalledWith("spc_a", "note");
+  });
+
+  it("is absent while the project has no schedule", async () => {
+    await act(async () => {
+      render(<Finds />);
+    });
+    await act(async () => {
+      await useMain.getState().loadRoutines("spc_a");
+    });
+    expect(screen.getByText("none")).toBeTruthy();
   });
 });

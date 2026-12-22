@@ -61,6 +61,11 @@ export const standing = {
   "standing.card.site": "الموقع",
   "standing.card.page": "الصفحة",
   "standing.card.schedule": "الجدول",
+  "standing.finds.title": "ما وجدته الجداول",
+  "standing.finds.sum": { zero: "لا شيء", one: "شيء واحد", two: "شيئان", few: "{n} أشياء", many: "{n} شيئًا", other: "{n} شيء" },
+  "standing.finds.reading": "تقرأ ما وجدته",
+  "standing.finds.problem": "تعذّرت قراءة ما وجدته الجداول.",
+  "standing.finds.none": "لم يُعثر على شيء بعد.",
   "standing.since.title": "منذ آخر مرة نظرتَ",
   "standing.since.first": "الجديد هنا",
   "standing.since.count": {

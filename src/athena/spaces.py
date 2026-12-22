@@ -156,7 +156,8 @@ class Spaces:
         self._data_dir = data_dir  # where a draft's folder lives (ADR 0007); None = nothing on disk
 
     def _counts(self, space_id: str | None) -> dict[str, SpaceCounts]:
-        """Memory counts per project: one project's, or every project's in one read (ADR 0061)."""
+        """Memory and record counts per project: one project's, or every project's in one read each
+        (ADR 0061)."""
         where, params = ("WHERE space_id = ? ", (space_id,)) if space_id is not None else ("", ())
         out: dict[str, SpaceCounts] = {}
         for c in self._store.query(
@@ -164,6 +165,11 @@ class Spaces:
         ):
             counts = out.setdefault(c["space_id"], {"episodes": 0, "facts": 0})
             counts["episodes" if c["kind"] == "episode" else "facts"] = c["n"]
+        for c in self._store.query(
+            f"SELECT space_id, COUNT(DISTINCT kind || '/' || key) AS n FROM records {where}GROUP BY space_id",
+            params,
+        ):
+            out.setdefault(c["space_id"], {"episodes": 0, "facts": 0})["records"] = c["n"]
         return out
 
     def _drafts(self, space_id: str | None) -> dict[str, sqlite3.Row]:

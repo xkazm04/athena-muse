@@ -10,6 +10,8 @@ import { worded } from "../locale/said";
 import { t } from "../locale/t";
 import { useKeptPanel } from "../needs/kept";
 import { withTheWay } from "../openwork/view";
+import { keptRows, linesOf } from "../needs/slots";
+import { useFindsPanel } from "../standing/Finds";
 import { useLumen, useStageHead } from "../shell/api";
 import { accented, headDay, phaseLabel } from "../shell/Head";
 import { PanelGrid } from "../shell/Panel";
@@ -180,6 +182,7 @@ export function UseStage({ project }: StageProps) {
   const turnPanels = useTurnPanels(project, view, renderers, reload);
   useLensFollows(view, turnPanels);
   const kept = withTheWay(useKeptPanel(project), project ?? null, false); // a kept need's answer; open-ended: the way back
+  const finds = useFindsPanel(project); // its schedules and what they found, absent with none
 
   const drawers = useMemo<Drawer[]>(() => {
     if (!project || !view) return [];
@@ -277,7 +280,7 @@ export function UseStage({ project }: StageProps) {
       return [[...placed([...head, ...drawn, ...extra], fit, at), ...open], fit.rows];
     }
     if (!keeps) {
-      if (kept) return [[{ ...kept, span: 12 }, ...turnPanels], undefined];
+      if (kept) return [[{ ...kept, span: finds ? 8 : 12 }, ...(finds ? [finds] : []), ...turnPanels], undefined];
       return [[{ id: "no-records", title: t("use.none.title"), span: 12, state: "empty", empty: t("use.none"), focusable: false }], undefined];
     }
     if (!view) {
@@ -315,11 +318,21 @@ export function UseStage({ project }: StageProps) {
       ];
     // Any other report keeps its parts' own sizes, and the rows the stage holds: whole parts only, the
     // rest counted in the last place (arrange.ts fitParts).
-    const parts = [...(kept ? [kept] : []), ...turnPanels, ...view.spec.blocks.map((block) => partOf(block))];
+    let parts = [...(kept ? [kept] : []), ...(finds ? [finds] : []), ...turnPanels, ...view.spec.blocks.map((block) => partOf(block))];
     if (maxRows === null) return [[...parts, ...open], undefined]; // not measured yet: as the report says
+    if (kept) {
+      // the page a project was kept with: a part with lines takes the rows the stage has left
+      const lines = Object.fromEntries(view.spec.blocks.map((b) => [b.id, linesOf(view.values[b.id])]));
+      const grown = keptRows(
+        parts.map((p) => ({ id: p.id, span: p.span ?? 4, rows: p.rows })),
+        lines,
+        maxRows,
+      );
+      parts = parts.map((p) => (grown[p.id] ? { ...p, rows: grown[p.id] } : p));
+    }
     const fit = fitParts(parts.map((p) => ({ id: p.id, span: p.span ?? 4, rows: p.rows })), maxRows);
     return [[...placed(parts, fit), ...open], fit.rows];
-  }, [project, keeps, view, spec, maxRows, report.load, report.problem, report.composing, renderers, reload, compose, closed, drawers, focused, turnPanels, kept]);
+  }, [project, keeps, view, spec, maxRows, report.load, report.problem, report.composing, renderers, reload, compose, closed, drawers, focused, turnPanels, kept, finds]);
 
   return <PanelGrid panels={panels} label={t("use.panels")} rows={rows} onHeight={onHeight} />;
 }

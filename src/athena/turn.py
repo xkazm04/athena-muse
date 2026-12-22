@@ -529,6 +529,8 @@ def _door(
         return need_turn.act(daemon, space_id, call.arguments, source)
     if name == "record_put" and daemon.spaces.is_need(space_id):  # kept at once, marked by the daemon
         return need_turn.put_record(daemon, space_id, call.arguments, source)
+    if name in report_parts.NAMES and daemon.spaces.is_need(space_id):  # a part may bring its lines
+        return need_turn.show_parts(daemon, space_id, call.arguments, source)
     if name in browser.NAMES:
         return browser.act(daemon, space_id, name, call.arguments)
     if name in records.NAMES:  # a put of a non-find files a card whatever the class says
@@ -922,6 +924,7 @@ def _stream(
         elif once:  # nothing is remembered from a need, and there is no project to set up
             tools = need_turn.tools(daemon, space_id)
             messages[0]["content"] += "\n\n" + need_turn.frame(daemon, space_id, answers or {})
+            drawn.carry(need_turn.unanswered(daemon, space_id, answers or {}))
         else:
             tools = [TOOLS[n] for n in ("recall", "remember", "forget")]
             if space_id != "":
@@ -933,6 +936,7 @@ def _stream(
                     tools += usage_tools.offered()  # the person's plans are no app's business
                     tools += standing_tools.offered(daemon, space_id)
                     tools += goal_done.offered(daemon, space_id)
+                    messages[0]["content"] += standing_tools.frame(daemon, space_id)
                 tools += apps_tools.offered(daemon, space_id)
         if portal is not None:
             tools += portal.tools()

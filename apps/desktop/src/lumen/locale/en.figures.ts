@@ -11,6 +11,9 @@ export const figures = {
   "figures.kind.matrix": "An evidence matrix",
   "figures.kind.map": "A map",
   "figures.kind.gallery": "A gallery",
+  "figures.kind.table": "A table",
+  "figures.kind.checklist": "A checklist",
+  "figures.kind.timeline": "A timeline",
 
   // what each says when its records hold nothing for it
   "figures.empty.graph": "No work to draw yet.",
@@ -18,6 +21,9 @@ export const figures = {
   "figures.empty.matrix": "No findings yet.",
   "figures.empty.map": "No reading names its place yet.",
   "figures.empty.gallery": "No pictures yet.",
+  "figures.empty.table": "No rows yet.",
+  "figures.empty.checklist": "Nothing to tick yet.",
+  "figures.empty.timeline": "No steps yet.",
 
   // the record kind and its fields
   "figures.kinds.finding": { one: "finding", other: "findings" },
@@ -30,6 +36,11 @@ export const figures = {
   "figures.field.caption": "Caption",
   "figures.field.lat": "Latitude",
   "figures.field.lon": "Longitude",
+  "figures.field.list": "List",
+  "figures.field.order": "Place",
+  "figures.field.when": "When",
+  "figures.field.done": "Ticked",
+  "figures.field.cells": "Columns",
 
   // a graph of work
   "figures.graph.open": "Open",
@@ -99,4 +110,18 @@ export const figures = {
   "figures.rows.ref": "{name}: {value}",
   "figures.rows.lead": { one: "{n} reading over time, its latest beside it.", other: "{n} readings over time side by side, each with its latest." },
   "figures.rows.sub": { one: "{n} signal", other: "{n} signals" },
+
+  // a table, a checklist and a timeline: lines the person sorts, ticks and keeps
+  "figures.table.sub": { one: "{n} row", other: "{n} rows" },
+  "figures.table.sort": "Sort by {column}",
+  "figures.table.lead": { one: "{n} row in {m} columns; a head sorts by its column.", other: "{n} rows in {m} columns; a head sorts by its column." },
+  "figures.table.assumed": "Assumed by Athena",
+  "figures.check.sub": "{done} of {total} ticked",
+  "figures.check.lead": "{done} of {total} ticked. A tick is kept; tick again to take it back.",
+  "figures.check.problem": "That tick was not kept. Try again.",
+  "figures.steps.sub": { one: "{n} step", other: "{n} steps" },
+  "figures.steps.dated": { one: "{n} step, by date.", other: "{n} steps, by date." },
+  "figures.steps.listed": { one: "{n} step, in order.", other: "{n} steps, in order." },
+  "figures.steps.today": "Today",
+  "figures.steps.done": "done",
 } as const satisfies Record<string, Entry>;

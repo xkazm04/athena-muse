@@ -26,6 +26,21 @@ describe("Prose, the one door", () => {
     expect(screen.getByText("sh").className).toBe("prose-code__lang");
   });
 
+  it("renders a pipe table as a table, its cells read inline, and nothing of its pipes", () => {
+    const { container } = render(<Prose text={"| Day | Dinner |\n|---|---|\n| 1 | **Bolognese** |"} />);
+    expect([...container.querySelectorAll("thead th")].map((th) => th.textContent)).toEqual(["Day", "Dinner"]);
+    expect(screen.getByText("Bolognese").tagName).toBe("STRONG");
+    expect(screen.getByText("Bolognese").closest("td")).toBeTruthy();
+    expect(container.textContent).not.toContain("|");
+  });
+
+  it("renders > lines as a blockquote with no marks left", () => {
+    const { container } = render(<Prose text={"> Book **me** in.\n> Thanks."} />);
+    expect(container.querySelector("blockquote")!.textContent).toBe("Book me in.Thanks.");
+    expect(screen.getByText("me").tagName).toBe("STRONG");
+    expect(container.textContent).not.toContain(">");
+  });
+
   it("renders a # to ### heading as a bold paragraph, the same at every depth", () => {
     const { container } = render(<Prose text={"# Where it stands\n\n### Next\nThe rest."} />);
     expect(container.querySelector("h1, h2, h3")).toBeNull();

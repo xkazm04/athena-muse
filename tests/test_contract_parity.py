@@ -58,6 +58,9 @@ def test_caps_match() -> None:
         "TEXT_MAX",
         "SELECTION_MAX",
         "SELECTION_REF_MAX",
+        "VOCAB",
+        "LINES_MAX",
+        "COLUMNS_MAX",
         *drafts,
         *twins,
     ):
@@ -94,6 +97,8 @@ def test_enums_match() -> None:
     for name in (
         *names,
         "Verdict",
+        "RecordKind",
+        "BlockKind",
         "Surface",
         "ActionName",
         "AppEventType",

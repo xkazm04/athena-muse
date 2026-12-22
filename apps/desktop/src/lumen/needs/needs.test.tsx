@@ -146,6 +146,81 @@ describe("a need's page", () => {
     expect(daemon.streamRun).not.toHaveBeenCalled(); // coming back asks nothing
   });
 
+  it("reads her words as a real model writes them: bold, a list and a table, with no marker left", async () => {
+    // Sonnet's words on a need's page (22 Dec 2026), shortened: markdown, not plain sentences.
+    const words = "About **€80** in all.\n\n- Batch cook twice\n- No fish\n\n| Day | Dinner |\n|---|---|\n| 1 | Bolognese |";
+    vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, text: words }]);
+    await open("#p/spc_n/use");
+    const answer = panel("Answer");
+    expect(within(answer).getByText("€80").tagName).toBe("STRONG");
+    expect(within(answer).getByText("No fish").tagName).toBe("LI");
+    expect(within(answer).getByRole("columnheader", { name: "Dinner" })).toBeTruthy();
+    expect(answer.textContent).not.toMatch(/\*\*|\||^- /m);
+  });
+
+  it("reads the answer a project was kept with the same way", async () => {
+    vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, text: "Keep **this** in mind." }]);
+    await open("#home");
+    const kept: SpaceSummary = { ...need, life: "static", expires: undefined, kept_turn: "turn_a" };
+    await act(async () => {
+      useMain.setState({ spaces: [kept] });
+      window.location.hash = "#p/spc_n/use";
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(within(panel("The answer you kept")).getByText("this").tagName).toBe("STRONG");
+  });
+
+  it("kept as a project, stands without build-up or develop phases and offers no delivery", async () => {
+    // Played on Sonnet (22 Dec 2026): a kept flat sale showed Build-up, Use and Develop and "It's
+    // delivered. What next?", the steps of a project built up for software, on a page kept to wait.
+    await open("#home");
+    const kept: SpaceSummary = { ...need, life: "static", expires: undefined, kept_turn: "turn_a" };
+    await act(async () => {
+      useMain.setState({ spaces: [kept] });
+      window.location.hash = "#p/spc_n/use";
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(panel("The answer you kept")).toBeTruthy();
+    expect(screen.queryByText("Build-up")).toBeNull();
+    expect(screen.queryByText("Develop")).toBeNull();
+    expect(screen.queryByText("It's delivered. What next?")).toBeNull();
+    expect(screen.getByText("Its page")).toBeTruthy(); // its schedules and finds stay a step away
+  });
+
+  it("kept as a project, shows its schedules and what they found beside the answer", async () => {
+    // Played on Sonnet (22 Dec 2026): the schedule set on a kept flat sale, and its finds, stood only on
+    // "Its page".
+    vi.mocked(api.spaceRoutines).mockResolvedValue([
+      { id: "rtn_1", space_id: "spc_n", kind: "fetch", name: "New listings", cadence_s: 3600, ceiling_usd: 0.25, state: "on", can_wait: false, url: "http://127.0.0.1:8792/flats", ask: "two-room flats" },
+    ]);
+    vi.mocked(api.spaceRecords).mockResolvedValue([
+      { id: "rec_f", space_id: "spc_n", kind: "note", key: "f", rev: 1, body: { title: "Flat by the park", tags: ["found"] }, by: "routine", created: "2026-12-22T10:00:00Z", origin: { kind: "site", ref: "http://127.0.0.1:8792" } },
+    ]);
+    await open("#home");
+    const kept: SpaceSummary = { ...need, life: "static", expires: undefined, kept_turn: "turn_a" };
+    await act(async () => {
+      useMain.setState({ spaces: [kept] });
+      window.location.hash = "#p/spc_n/use";
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    const finds = panel("What the schedules found");
+    expect(finds.textContent).toContain("New listings");
+    expect(finds.textContent).toContain("Flat by the park");
+    expect(panel("The answer you kept")).toBeTruthy();
+  });
+
+  it("gives the taller slot to the part with rows, not to the one that shows one figure", async () => {
+    // Sonnet drew a wedding's budget as one figure, then the nine-line split (22 Dec 2026): the split got
+    // the short slot and showed one line and "+8 more" under an almost empty panel of one figure.
+    const stat = { id: "part-1", kind: "stat" as const, title: "Venue", span: 12, binding: { kind: "stat" as const, agg: "last" as const, field: "value" }, config: {} };
+    const list = { id: "part-2", kind: "list" as const, title: "Full split", span: 12, binding: { kind: "stat" as const }, config: { fields: ["metric", "value"] } };
+    const drew: Turn = { ...reply, parts: [{ kind: "blocks", shown: { blocks: [stat, list], values: {}, dropped: 0, reasons: [] } }, ...(reply.parts ?? []).slice(1)] };
+    vi.mocked(api.conversation).mockResolvedValue([person, drew]);
+    await open("#p/spc_n/use");
+    const rows = (name: string) => panel(name).style.getPropertyValue("--lm-rows");
+    expect([rows("Venue"), rows("Full split")]).toEqual(["1", "2"]);
+  });
+
   it("sends a pick back as an answer", async () => {
     await open("#p/spc_n/use");
     await click(within(panel("Shape it")).getByRole("button", { name: "No hurry" }));

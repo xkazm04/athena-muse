@@ -127,6 +127,71 @@ def test_a_pick_redraws_and_is_the_persons_picked_words(client: TestClient, daem
         assert r.status_code == 400
 
 
+def _ask(ask_id: str, words: str) -> dict[str, Any]:
+    return {"id": ask_id, "ask": words, "options": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}]}
+
+
+def test_asks_not_answered_stay_after_a_pick_until_answered(daemon: Daemon) -> None:
+    """Played on Sonnet (22 Dec 2026): after one pick she redrew with one new ask, and the second ask, not
+    answered yet, was gone from the page."""
+    need = lifecycle.start(daemon, "Write a job ad")["id"]
+    shaped = {
+        "asks": [_ask("tone", "Which tone?"), _ask("pay", "Show the pay?")],
+        "recurrence": "one_off",
+        "horizon": "weeks",
+    }
+    list(
+        turn.run_turn(
+            daemon, Engine([ToolCall("c1", "shape_need", shaped)], "A draft."), "Write a job ad", need
+        )
+    )  # type: ignore[arg-type]
+
+    def asks_after(engine: Engine, words: str, answers: dict[str, str]) -> list[str]:
+        events = list(turn.run_turn(daemon, engine, words, need, answers=answers))  # type: ignore[arg-type]
+        shape = [e for e in events if e["type"] == "shape"]
+        return [a["ask"] for a in shape[0]["asks"]] if shape else []
+
+    again = {**shaped, "asks": [_ask("where", "Where is the job?")]}
+    assert asks_after(
+        Engine([ToolCall("c2", "shape_need", again)], "Redrawn."), "Which tone? A", {"tone": "a"}
+    ) == [
+        "Show the pay?",
+        "Where is the job?",
+    ]
+    # asked again in the model's own words, it is one ask; with no shape_need at all, it still stays
+    same = {**shaped, "asks": [_ask("pay2", "show the pay?")]}
+    assert asks_after(
+        Engine([ToolCall("c3", "shape_need", same)], "Redrawn."), "Where is the job? A", {"where": "a"}
+    ) == ["show the pay?"]
+    assert asks_after(Engine("Redrawn."), "Which tone? B", {"tone": "b"}) == ["show the pay?"]
+    assert asks_after(Engine("Redrawn."), "Show the pay? A", {"pay2": "a"}) == []  # answered, it goes
+    # words of their own are no pick: what she sets then is what stands
+    list(turn.run_turn(daemon, Engine([ToolCall("c4", "shape_need", shaped)], "Again."), "Start over", need))  # type: ignore[arg-type]
+    assert asks_after(Engine("Fine."), "Make it shorter", {}) == []
+
+
+def test_she_is_told_which_asks_still_stand_so_she_does_not_ask_them_again(daemon: Daemon) -> None:
+    """Played on Sonnet (22 Dec 2026): with "What is the mortgage for?" carried after a pick, she asked
+    "Is this a purchase or a remortgage?" beside it."""
+    need = lifecycle.start(daemon, "Mortgage papers")["id"]
+    shaped = {
+        "asks": [_ask("paid", "How are the borrowers paid?"), _ask("for", "What is the mortgage for?")],
+        "recurrence": "one_off",
+        "horizon": "weeks",
+    }
+    list(
+        turn.run_turn(
+            daemon, Engine([ToolCall("c1", "shape_need", shaped)], "A list."), "Mortgage papers", need
+        )
+    )  # type: ignore[arg-type]
+    second = Engine("Redrawn.")
+    list(turn.run_turn(daemon, second, "How are the borrowers paid? A", need, answers={"paid": "a"}))  # type: ignore[arg-type]
+    system = second.sent[0][0][0]["content"]
+    assert "- How are the borrowers paid? → A" in system
+    still = system.split("## Still asked beside your answer")[1]
+    assert "- What is the mortgage for?" in still and "How are the borrowers paid?" not in still
+
+
 def test_the_model_is_told_the_picks_and_offered_no_memory_writes(daemon: Daemon) -> None:
     need = lifecycle.start(daemon, "Price my flat")["id"]
     shaping = {
@@ -148,6 +213,12 @@ def test_the_model_is_told_the_picks_and_offered_no_memory_writes(daemon: Daemon
     messages, tools = second.sent[0]
     system = messages[0]["content"]
     assert "- How fast? → Now" in system and "## This is a need" in system
+    # Played on Sonnet (22 Dec 2026): with the survey answers not given, it answered only with what it would
+    # need ("I can't tell yet, because I don't have the answers").
+    assert "Never answer only with what you would need" in system
+    # Asked to answer, then shape it, Sonnet wrote the answer again after the call, or a line on it (3 of 3
+    # turns), whatever the tool answered; asked to shape it first, it wrote the answer once (3 of 3).
+    assert system.index("call shape_need once") < system.index("Then write the answer")
     assert {"shape_need", "record_put", "record_list", "show_blocks", "recall", "add_app"} <= set(tools)
     assert not {"remember", "forget", "propose_brief"} & set(tools)
     assert [t["function"]["name"] for t in mcp.chat_tools(daemon, need, hers=True)] == tools
@@ -264,6 +335,17 @@ def test_a_put_in_a_need_is_kept_at_once_whatever_its_kind(daemon: Daemon) -> No
     bad = need_records.put(daemon, need, {"kind": "stat", "body": {"metric": "x"}}, [])
     assert bad.refused and daemon.records.kinds(need) == ["finding"]  # a refused put adds no kind
     assert need_records.put(daemon, need, {"kind": "nothing", "body": {}}, []).refused
+
+
+def test_shape_need_says_what_each_life_is_for() -> None:
+    """Played on Sonnet (22 Dec 2026), told only the enums: a wedding, a café's stock and a flat sale were
+    "ongoing" for "months", so offered open-ended, the life for work she does alone between visits; a
+    week of dinners was a one-off of hours, so offered nothing. The owner's table says static for all four."""
+    params = need_turn.SHAPE_NEED["function"]["parameters"]["properties"]
+    recurrence = params["recurrence"]["description"]
+    assert "a wedding" in recurrence and "each week's dinners" in recurrence and "software" in recurrence
+    assert "come back to it" in params["horizon"]["description"]
+    assert "between visits" in params["offer"]["description"]
 
 
 def test_shape_need_is_only_for_a_need_being_answered(daemon: Daemon) -> None:

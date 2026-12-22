@@ -22,6 +22,43 @@
   margin-top: var(--sp-1);
 }
 
+/* a quote: a message to send, set apart by a rule at its start */
+.prose > blockquote {
+  margin: 0;
+  padding-inline-start: var(--sp-3);
+  border-inline-start: 2px solid var(--border-default);
+}
+.prose blockquote > p {
+  margin: 0;
+}
+
+/* a pipe table: rows under a quiet header, scrolling inside itself when wider than the column */
+.prose > .prose-table {
+  margin: 0;
+}
+.prose-table {
+  min-width: 0;
+  overflow-x: auto;
+}
+.prose-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: inherit;
+}
+.prose-table th,
+.prose-table td {
+  padding-block: var(--sp-1);
+  padding-inline: 0 var(--sp-3);
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: normal;
+}
+.prose-table th {
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
 /* inline code stays inline and literal, wrapping only when a token is wider than the column */
 .prose-ic {
   padding: 0 var(--sp-1);

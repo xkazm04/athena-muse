@@ -162,6 +162,32 @@
   overflow-wrap: anywhere;
 }
 
+/* a schedule's finds, under it: a step in from its row */
+[data-lumen] .lm-st-find {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-inline-size: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--lm-line2);
+}
+
+[data-lumen] .lm-st-find b {
+  overflow: hidden;
+  font-size: var(--lm-fs-body);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-st-find small,
+[data-lumen] .lm-st-find--none {
+  flex: none;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
 [data-lumen] .lm-st-detail {
   display: flex;
   flex-direction: column;

@@ -120,6 +120,14 @@ describe("home", () => {
     expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_7", phase: "use" });
   });
 
+  it("says what a project kept from a need holds, which is records, not facts", async () => {
+    // Played on Sonnet (22 Dec 2026): a kept wedding with its budget and checklist read "0 facts" on home.
+    const kept = space({ id: "spc_w", name: "Wedding", kept_turn: "turn_w", life: "static", counts: { episodes: 0, facts: 0, records: 12 } });
+    await open("#home", { spaces: [kept, B] });
+    const rows = [...panel("Your projects").querySelectorAll<HTMLElement>(".lm-pl-project")];
+    expect(rows.map((r) => r.querySelector(".lm-pl-meta")!.textContent)).toEqual(["1 fact", "12 things kept"]);
+  });
+
   it("opens a project on its own phase: Use while open, Develop once delivered or closed", () => {
     resetMain();
     openProject(space({ phase: "delivered" }));

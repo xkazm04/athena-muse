@@ -17,25 +17,25 @@ import { fitWholeLines } from "./lines";
 import { useLayers, useSheet } from "./state";
 import { finishTyping, useAway, useVoice } from "./words";
 import { ReadControls } from "../voice/Mic";
+import { ProseLines, proseText } from "../../ui/Prose";
 
-/** The words, typed so far and the rest held in place, so the reply never changes size while she types. */
+/** The words, typed so far and the rest held in place, so the reply never changes size while she types.
+ *  They come through the prose door (ui/Prose.tsx) as one run of lines in this paragraph: no mark of
+ *  markdown shows, a table reads a line per row, and a clamp or a whole-line fit counts every line. */
 function Line({ clampRef }: { clampRef?: Ref<HTMLParagraphElement> }) {
   const full = useVoice((s) => s.full);
   const shown = useVoice((s) => s.shown);
   const you = useVoice((s) => s.you);
   const failed = useVoice((s) => s.failed);
+  // a streaming turn's words are all shown as they come: its last block is read provisionally
+  const live = useVoice((s) => s.speaking && s.shown >= s.full.length);
   return (
     <p className="lm-line" ref={clampRef} aria-live="polite" dir="auto" data-failed={failed ? "" : undefined}>
       {you ? <span className="lm-you">{t("voice.you", { text: you })}</span> : null}
       {/* her words take their direction from themselves (ADR 0089): a reply in another script than the
           page still reads whole, its stops at its own end */}
       <bdi>
-        <span>{full.slice(0, shown)}</span>
-        {shown < full.length ? (
-          <span className="lm-rest" aria-hidden="true">
-            {full.slice(shown)}
-          </span>
-        ) : null}
+        <ProseLines text={full} shown={shown} live={live} restClass="lm-rest" />
       </bdi>
     </p>
   );
@@ -321,7 +321,7 @@ export function Corner() {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (el.scrollHeight > el.clientHeight + 2) el.title = full;
+    if (el.scrollHeight > el.clientHeight + 2) el.title = proseText(full);
     else el.removeAttribute("title");
   }, [full, shown]);
   return <div className="lm-corner">{empty ? null : <VoiceBody clampRef={ref} />}</div>;

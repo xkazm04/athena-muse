@@ -105,6 +105,24 @@
   color: var(--lm-ink3);
 }
 
+/* Her words come through the prose door as one run of lines (Voice.tsx, ui/Prose.tsx ProseLines): emphasis,
+ * code and an address stay inline at the line's own size, so a clamp and a whole-line fit count them. */
+[data-lumen] .lm-line strong {
+  font-weight: 600;
+}
+
+[data-lumen] .lm-line .prose-ic {
+  padding-inline: 3px;
+  border-radius: 4px;
+  background: var(--lm-hover);
+  font-family: var(--lm-mono);
+  font-size: inherit;
+}
+
+[data-lumen] .lm-line .prose-url {
+  color: var(--lm-ink3);
+}
+
 /* The rest of the reply holds its place unseen, so the words never reflow while she types. */
 [data-lumen] .lm-rest {
   visibility: hidden;

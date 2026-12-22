@@ -7,6 +7,7 @@ import { RENDERERS } from "./parts";
 import { LifeStage } from "./LifeStage";
 import "./use.css";
 import "./figures.css";
+import "./lines.css";
 import "./workspace.css";
 
 /** Registers the Use stage and every part's renderer; answers the function that takes them back. */

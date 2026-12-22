@@ -7,6 +7,7 @@ A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), se
 - **A schedule** reads one page on a site the project trusts, keeps what the person asked for as notes, only what is new, and sends nothing. It is set on the project's page (the Schedules panel) or by asking Athena.
 - **A site not yet trusted.** A schedule may name one, as a project kept from a need must: it is there, reads nothing, and says it waits on your signature. The card trusts that site for that project; her browser may then open and read it, and clicking or sending there still files its own card.
 - **Since you last looked.** Above the project's overview: new finds, what routine runs came to and the dates that came due, newest first. A check that found nothing new is not a change. It is absent when there is nothing. It is seen when the person presses Mark as seen, leaves the project or puts the window away.
+- **What the schedules found.** On a static project's own report too, not only on its page: each schedule with when it runs, how its last run went and when the next is, then the notes it found on its site, newest first (`standing/Finds.tsx`). It stands beside the answer a project was kept with. Absent while the project has no schedule.
 - **With the window closed.** While a schedule is on, or an open-ended project has night work, closing the window hides Athena to a tray icon (Open Athena, Quit Athena) and her background service keeps running. Quit ends both. With neither, closing quits as before.
 - **After she was quit.** With the first schedule, or the first night work, she offers a Windows Task Scheduler entry, `Athena\Schedules`, that starts her hidden as a schedule comes due or at the night's start hour. It is made only on a yes.
 
@@ -39,6 +40,18 @@ A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), se
 - `tests/test_standing_*.py`: the rules of a schedule; two runs over a page really served on loopback that keep only new finds and only read it; the taint of what was fetched; the strip's answers; the chat tool, clean and tainted; the signature for a site, signed, declined and withdrawn; what counts as night work, with `openwork`'s two calls faked; the task entry against a fake runner (never `schtasks`).
 - `apps/desktop/src/lumen/standing/standing.test.tsx`; `tray.rs`'s unit tests.
 - By hand on Windows 11, the built shell on a scratch data folder: with a schedule on, closing the window left the service answering and a tray window up, and the tray's Quit ended both; with none, closing quit; `--background` started with no window. A second launch was tried with a build that forced one instance on: `--background` left the window hidden, a plain launch showed it, and the same service kept answering. The task XML was parsed by Windows' Task Scheduler without being registered.
+
+## On a real model
+
+Played on Claude Code with Sonnet, 22 Dec 2026, on a flat sale kept from a need: a daily schedule on a
+simulated listings page served on loopback, its site signed, run twice (3 kept, then 5 found and 2 kept).
+
+- `schedule_fetch` was never offered to a real model: Claude Code reaches Athena's tools through the MCP
+  server, whose list for a chat turn left it out. It is offered there now, in the person's own turns only.
+- Asked in the kept project how the price compared with "the listings you found", she said she had found
+  none, and read nothing. A turn of the person's in a project with schedules is now told them, and how
+  many notes they kept, with `record_list` named. Asked again: she read the five finds and set them side
+  by side with a price per m², and narrowed her own estimate. A project with no schedule is told nothing.
 
 ## Open
 

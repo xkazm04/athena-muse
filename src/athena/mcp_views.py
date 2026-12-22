@@ -264,6 +264,28 @@ def _figure_rows(block: Block, value: BlockValue) -> list[str] | None:
     if kind == "gallery":
         gl = value.get("gallery")
         return [f.get("caption", f["name"]) for f in (gl["frames"] if gl else [])]
+    if kind == "table":
+        tb = value.get("table")
+        if not tb:
+            return []
+        head = " · ".join(tb["heads"])
+        rows = [
+            " · ".join("" if c is None else _fig(c) if isinstance(c, float) else c for c in r["cells"])
+            for r in tb["rows"]
+        ]
+        return [head, *rows]
+    if kind == "checklist":
+        cl = value.get("checklist")
+        return [
+            f"[{'x' if i['done'] else ' '}] {i['text']}" + (f" ({i['when']})" if "when" in i else "")
+            for i in (cl["items"] if cl else [])
+        ]
+    if kind == "timeline":
+        tl = value.get("timeline")
+        return [
+            (f"{s['when']}: " if "when" in s else "") + s["text"] + (" (done)" if s.get("done") else "")
+            for s in (tl["steps"] if tl else [])
+        ]
     return None
 
 

@@ -70,6 +70,7 @@ export const use = {
   "use.kinds.event": { zero: "فعاليات", one: "فعالية", two: "فعاليات", few: "فعاليات", many: "فعالية", other: "فعالية" },
   "use.kinds.rsvp": { zero: "ردود", one: "رد", two: "ردود", few: "ردود", many: "ردًّا", other: "رد" },
   "use.kinds.note": { zero: "ملاحظات", one: "ملاحظة", two: "ملاحظات", few: "ملاحظات", many: "ملاحظة", other: "ملاحظة" },
+  "use.kinds.item": { zero: "أسطر", one: "سطر", two: "سطران", few: "أسطر", many: "سطرًا", other: "سطر" },
 
   // figures and units
   "use.unit.code": "{v} {code}",
