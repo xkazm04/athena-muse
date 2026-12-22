@@ -263,7 +263,7 @@ def signatures(h: History, view: dict[str, Any], book: ReusePlaybook) -> dict[De
     grow_asks = len(view["grow"]["asks"])
     return {
         "grow": {
-            "title": f"Grow {name}",
+            "title": "Grow this project",
             "fields": [
                 _field("Project", name),
                 _field("Next", f"A build-up that asks {words.count(grow_asks, 'question')}"),
@@ -276,7 +276,7 @@ def signatures(h: History, view: dict[str, Any], book: ReusePlaybook) -> dict[De
             ],
         },
         "reuse": {
-            "title": f"Save {book['title']} and archive {name}",
+            "title": "Save as a playbook and archive",
             "fields": [
                 _field("Playbook", book["title"]),
                 _field("Keeps", "Sources, panels, signatures, limits"),
@@ -291,7 +291,7 @@ def signatures(h: History, view: dict[str, Any], book: ReusePlaybook) -> dict[De
             ],
         },
         "close": {
-            "title": f"Archive {name}",
+            "title": "Archive this project",
             "fields": [
                 _field("Project", name),
                 _field(
