@@ -142,6 +142,9 @@ asks. What it changed:
   The answer now keeps the rows its words need: two, beside two or more parts and the asks, when they fit
   (measured in the window), and the parts take the row it leaves, a part with rows first
   (`apps/desktop/src/lumen/needs/slots.ts`).
+- The kept wedding stood its budget, checklist and steps a row each, the budget showing one of its ten
+  lines, half the stage empty below. On the page a project was kept with, a part with lines now takes the
+  rows the stage has left, in order, while every part still finds its place (`keptRows`).
 
 ## Tables, checklists and timelines
 

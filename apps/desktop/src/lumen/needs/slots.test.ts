@@ -1,7 +1,7 @@
 // The rows a need's page gives its answer and its parts (needs/slots.ts): the answer keeps only the rows
 // its words need, and the parts take the rest.
 import { describe, expect, it } from "vitest";
-import { answerRows, partOrder, rowsOf } from "./slots";
+import { answerRows, keptRows, partOrder, rowsOf } from "./slots";
 
 describe("the rows of a need's page", () => {
   it("gives the answer two rows when its words fit them, beside two or more parts and the asks", () => {
@@ -23,5 +23,18 @@ describe("the rows of a need's page", () => {
     expect(partOrder(["stat", "list", "table"], 3)).toEqual([0, 1, 2]);
     // the trip at 1366: a checklist of 7 took the tall slot and a 14-day route got one row
     expect(partOrder(["checklist", "timeline"], 2, [7, 14])).toEqual([1, 0]);
+  });
+
+  it("on a kept page, gives a part with lines the rows the stage has left, in order", () => {
+    // The kept wedding at 1366: its budget, checklist and steps a row each, half the stage empty below.
+    const parts = [
+      { id: "kept-answer", span: 4, rows: 2 },
+      { id: "kept-1", span: 4 },
+      { id: "kept-2", span: 4 },
+      { id: "kept-3", span: 4 },
+    ];
+    expect(keptRows(parts, { "kept-1": 10, "kept-2": 7, "kept-3": 8 }, 3)).toEqual({ "kept-1": 3, "kept-2": 3 });
+    // one figure keeps its row
+    expect(keptRows(parts, { "kept-1": 1, "kept-2": 1, "kept-3": 1 }, 3)).toEqual({});
   });
 });

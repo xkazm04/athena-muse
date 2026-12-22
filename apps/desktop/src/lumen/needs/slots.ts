@@ -3,6 +3,7 @@
 // leaves (the grid places them in order: the answer, the first part, the asks, the rest, the offer).
 
 import type { BlockValue } from "../../lib/contract";
+import { fitParts } from "../use/arrange";
 
 /** Rows each shown part takes beside an answer of three rows, by how many there are. */
 const ROWS: readonly (readonly number[])[] = [[], [3], [2, 1], [1, 1, 1]];
@@ -46,5 +47,31 @@ export function rowsOf(kinds: readonly string[], answer: number): number[] {
   const order = kinds.map((kind, n) => ({ n, small: ONE_FIGURE.has(kind) })).sort((a, b) => Number(a.small) - Number(b.small));
   const out: number[] = kinds.map(() => 1);
   order.forEach((o, i) => (out[o.n] = sizes[i] ?? 1));
+  return out;
+}
+
+/** On the page a project was kept with, the rows each part with lines grows to: in order, as many as the
+ *  stage has left (`maxRows` down to two) while every part still finds its place. A part that shows one
+ *  figure, or that says its own rows, keeps them. Ids of the parts that grow, with their rows. */
+export function keptRows(
+  parts: readonly { id: string; span: number; rows?: number }[],
+  lines: Readonly<Record<string, number>>,
+  maxRows: number,
+): Record<string, number> {
+  const out: Record<string, number> = {};
+  let current = parts.map((p) => ({ ...p }));
+  const base = fitParts(current, maxRows).spare.length;
+  for (let i = 0; i < current.length; i++) {
+    const part = current[i]!;
+    if ((lines[part.id] ?? 0) <= 1 || part.rows) continue;
+    for (let rows = maxRows; rows > 1; rows--) {
+      const next = current.map((p, j) => (j === i ? { ...p, rows } : p));
+      if (fitParts(next, maxRows).spare.length <= base) {
+        current = next;
+        out[part.id] = rows;
+        break;
+      }
+    }
+  }
   return out;
 }
