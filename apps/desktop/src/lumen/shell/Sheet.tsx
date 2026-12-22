@@ -272,12 +272,13 @@ function ItemView({
             </li>
           ))}
         </ul>
-        {problem ? (
-          <p className="lm-sheet__problem" role="alert">
-            {problem}
-          </p>
-        ) : null}
       </div>
+      {/* Outside the scrolling body: a refused signature says why beside the button, never below the fold. */}
+      {problem ? (
+        <p className="lm-sheet__problem" role="alert" dir="auto">
+          {problem}
+        </p>
+      ) : null}
       <footer className="lm-sf">
         {done ? (
           <div className="lm-receipt" role="status">

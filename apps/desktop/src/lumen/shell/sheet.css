@@ -228,6 +228,9 @@
 }
 
 [data-lumen] .lm-sheet__problem {
+  flex: none;
+  padding: 12px 20px;
+  border-block-start: 1px solid var(--lm-sig-line);
   color: var(--lm-sig-bad);
 }
 

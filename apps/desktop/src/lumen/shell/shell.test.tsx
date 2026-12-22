@@ -230,6 +230,22 @@ describe("Lumen in the booted app", () => {
     expect(screen.queryByRole("dialog", { name: "Review and sign" })).toBeNull();
   });
 
+  it("says why a signature was refused beside the button, outside the sheet's scrolling body", async () => {
+    document.documentElement.setAttribute("data-motion", "calm");
+    vi.mocked(api.decide).mockRejectedValue(new DaemonError(400, "bad_request", "Your folder has changes that are not committed."));
+    await open("#p/spc_a/use", { waiting: [card()] });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "1 waiting for your signature: review and sign" })));
+    const sheet = screen.getByRole("dialog", { name: "Review and sign" });
+    await act(async () => {
+      fireEvent.pointerDown(within(sheet).getByRole("button", { name: "Hold to send" }));
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    const why = await within(sheet).findByRole("alert");
+    expect(why.textContent).toContain("not committed");
+    expect(why.closest(".lm-sb")).toBeNull();
+    expect(within(sheet).getByRole("button", { name: "Hold to send" })).toBeTruthy();
+  });
+
   it("shows a structured body on the sheet as its fields, every key and value as signed, in order, nothing cut", async () => {
     const long = "Pay the deposit back within thirty days of the keys being returned, as the lease says. ".repeat(3).trim();
     const body = {
