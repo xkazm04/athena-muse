@@ -222,6 +222,7 @@ ActionName = Literal[
     "usage_set",
     "run_merge",
     "schedule_fetch",
+    "goal_done",
     "site_trust",
 ]
 AppEventType = Literal[
@@ -484,6 +485,7 @@ CATALOG: dict[ActionName, ActionClass] = {
     # A static project's schedule (LIFECYCLE.md, 5): it reads a trusted site and sends nothing, so it is
     # set at once; in a turn that read outside words it files a card the person signs.
     "schedule_fetch": "auto",
+    "goal_done": "auto",
     # Trusting the site a schedule reads, for its project. Filed by the daemon, never offered as a tool.
     "site_trust": "gated",
 }

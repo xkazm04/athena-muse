@@ -117,6 +117,14 @@ Tonight of agent runs, no agents or checks: Run now and How she works are only w
 and the daemon refuses a run without one. The answer it was kept with stays beside the roadmap; its button
 opens the whole kept page, whose own button comes back, and the choice is remembered per project.
 
+**Done from a chat** (`openwork/done.py`). She marks a goal done with `goal_done`, the way a schedule is set:
+one closed action that only moves a goal to done, offered in a project whose roadmap has a goal still open,
+naming the goal by its title. At once in a turn that read nothing from outside; in one that read a page, an
+app's answer or the records, or asked for by no running turn of hers, it files a card and nothing moves
+until the person signs (checked again at the signature). Never for a goal that is running or in review, or
+that a run holds: its review decides it. Never from a connected app's turn. The roadmap's Reopen undoes it.
+Her frame says a goal is done only once `goal_done` recorded it.
+
 ## Agent runs
 
 A run is one goal of the roadmap, worked by the person's own Claude Code or Codex (`athena.runs`). The work
@@ -249,6 +257,13 @@ reading call, before any answer, ignored them (on this repository the owner's pr
 not fit it). The reading keeps only what the questions need, and a second call drafts the goals from the
 answers while the person answers the rest. Rejected: drafting at the signature (the person would wait at
 the last step) and drafting after every answer (it costs a call per click; the goals rest on three).
+
+**ADR NEXT-h: a chat marks a goal done with one closed action.** In a project without a folder the person
+works the goals with her in chats; a real engine, asked what to do next, said a goal "completes" with
+nothing recorded. `goal_done` follows `schedule_fetch`: at once when the turn read nothing outside, a card
+when it did, never over a run's review. Rejected: letting her change the roadmap from words (no turn reaches
+the commands, priorities or order) and marking from a chat only by card (a clean turn is the person's
+word).
 
 ## Verified
 

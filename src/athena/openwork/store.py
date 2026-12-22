@@ -345,6 +345,8 @@ def for_turn(daemon: Daemon, space_id: str) -> str | None:
         if folder
         else "It has no folder: the person works its goals, and you with them in these chats; no coding "
         "agent does. A planned goal is one the person means to work on today or tonight.",
+        "Say a goal is done only once it is: when the person says it is finished, or this chat shows its "
+        "done-when met, record it with goal_done, and say it is done only once goal_done recorded it.",
     ]
     for n, p in enumerate(body["priorities"], 1):
         lines.append(f"{n}. {p['title']}" + (f": {p['why']}" if p.get("why") else ""))

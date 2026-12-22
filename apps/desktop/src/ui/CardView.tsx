@@ -70,6 +70,7 @@ export const ACTION_WORDS: Record<Card["action"], string> = {
   usage_set: "Change a usage setting",
   run_merge: "Merge an agent's work",
   schedule_fetch: "Set a schedule",
+  goal_done: "Mark a goal done",
   site_trust: "Trust a site",
 };
 

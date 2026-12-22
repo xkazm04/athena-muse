@@ -229,6 +229,7 @@ export const codes = {
   "codes.action.portal_act": "Acting in a chore's practice app",
   "codes.action.run_merge": "Merging an agent's work into your code",
   "codes.action.schedule_fetch": "Setting a schedule that reads a page",
+  "codes.action.goal_done": "Marking a goal of the roadmap done",
   "codes.action.site_trust": "Trusting the site a schedule reads",
   "codes.action.twin_send": "A twin's message (Gmail, Outlook, Slack) its channel does not let go alone",
   "codes.action.twin_note": "A twin's Notion note its channel does not let go alone",

@@ -215,6 +215,7 @@ export type ActionName =
   | "usage_set"
   | "run_merge"
   | "schedule_fetch"
+  | "goal_done"
   | "site_trust";
 export type AppEventType =
   | "card_filed"
@@ -453,6 +454,7 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   usage_set: "auto",
   run_merge: "gated",
   schedule_fetch: "auto",
+  goal_done: "auto",
   site_trust: "gated",
 };
 

@@ -15,6 +15,10 @@
     "en": "Forgetting something she was told",
     "slots": []
   },
+  "action.goal_done": {
+    "en": "Marking a goal of the roadmap done",
+    "slots": []
+  },
   "action.link_grant": {
     "en": "Letting an app on this computer reach Athena",
     "slots": []

@@ -62,6 +62,7 @@ from athena.errors import ApiError
 from athena.memory import Source
 from athena.needs import lifecycle as need_life
 from athena.needs import turn as need_turn
+from athena.openwork import done as goal_done
 from athena.openwork import store as roadmaps
 from athena.people import roster
 from athena.records import actions as records
@@ -476,6 +477,7 @@ OWN: frozenset[str] = frozenset(
     | usage_tools.NAMES
     | need_turn.NAMES
     | standing_tools.NAMES
+    | goal_done.NAMES
 )
 
 
@@ -543,6 +545,10 @@ def _door(
         if not core:
             return Dispatched(NOT_OFFERED, refused=True)
         return standing_tools.act(daemon, space_id, call.arguments, source)
+    if name in goal_done.NAMES:  # LIFECYCLE.md, 6: a goal marked done, never from a connected app's turn
+        if not core:
+            return Dispatched(NOT_OFFERED, refused=True)
+        return goal_done.act(daemon, space_id, call.arguments, source)
     if name not in CATALOG:
         return Dispatched("There is no such action.", refused=True)
     if CATALOG[name] == "auto":
@@ -926,6 +932,7 @@ def _stream(
                     tools += report_parts.offered(daemon, space_id)
                     tools += usage_tools.offered()  # the person's plans are no app's business
                     tools += standing_tools.offered(daemon, space_id)
+                    tools += goal_done.offered(daemon, space_id)
                 tools += apps_tools.offered(daemon, space_id)
         if portal is not None:
             tools += portal.tools()
@@ -1210,6 +1217,8 @@ def execute(daemon: Daemon, card: Card) -> str:
         return usage_tools.sign(daemon, card)
     if card["action"] == "schedule_fetch":  # a schedule such a turn asked for
         return standing_tools.sign(daemon, card)
+    if card["action"] == "goal_done":  # a goal such a turn said was finished
+        return goal_done.sign(daemon, card)
     if card["action"] == "site_trust":  # LIFECYCLE.md, 5: the site a schedule waits to read
         return standing_trust.sign(daemon, card)
     if card["action"] == "portal_act":

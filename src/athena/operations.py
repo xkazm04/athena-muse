@@ -194,6 +194,7 @@ def _row(r: Any) -> Operation:
 
 def checkers(daemon: Daemon) -> dict[str, Checker]:
     """The actions whose runs can be checked after the fact (ADR 0056)."""
+    from athena.openwork import done as goal_done
     from athena.records.kinds import NAMED_KEY
     from athena.standing import tools as standing_tools
     from athena.standing import trust as standing_trust
@@ -237,6 +238,10 @@ def checkers(daemon: Daemon) -> dict[str, Checker]:
         said = standing_tools.signed(daemon, card)
         return Checked("ok", said) if said is not None else None
 
+    def finished(card: Card, _op: Operation) -> Checked | None:
+        said = goal_done.signed(daemon, card)
+        return Checked("ok", said) if said is not None else None
+
     def trusted(card: Card, _op: Operation) -> Checked | None:
         said = standing_trust.signed(daemon, card)
         return Checked("ok", said) if said is not None else None
@@ -261,6 +266,7 @@ def checkers(daemon: Daemon) -> dict[str, Checker]:
         "remember": remembered,
         "usage_set": changed,
         "schedule_fetch": scheduled,
+        "goal_done": finished,
         "site_trust": trusted,
         "record_put": kept,
         "twin_send": lambda card, op: missions.checked(daemon, card, op),

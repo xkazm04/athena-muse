@@ -460,6 +460,7 @@ export const codes = {
   "codes.action.portal_act": "إجراء في تطبيق التدريب لمهمة",
   "codes.action.run_merge": "دمج عمل وكيل في شيفرتك",
   "codes.action.schedule_fetch": "إعداد جدول يقرأ صفحة",
+  "codes.action.goal_done": "وضع علامة «أُنجز» على هدف في خارطة الطريق",
   "codes.action.site_trust": "الوثوق بالموقع الذي يقرأه جدول",
   "codes.action.twin_send": "رسالة من التوأم (Gmail، Outlook، Slack) لا تسمح قناتها بإرسالها وحدها",
   "codes.action.twin_note": "ملاحظة من التوأم في Notion لا تسمح قناتها بكتابتها وحدها",
