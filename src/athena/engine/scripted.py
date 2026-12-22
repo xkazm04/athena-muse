@@ -539,6 +539,27 @@ def _showcase_json(system: str, user: str) -> str | None:
     return showcase.report(system, user)
 
 
+def _fetch_json(system: str, user: str) -> str | None:
+    """A schedule's listing (LIFECYCLE.md, 5). No model judges what matches what the person asked to keep,
+    so every link of the page is an item, its title and address as the page has them, labelled simulated."""
+    from athena.routines.context import LINKS_HEADING
+    from athena.routines.fetch import TASK  # imported here: the routines call this engine
+
+    if TASK not in system:
+        return None
+    page, _, links = user.partition(LINKS_HEADING)
+    lines = [line.strip() for line in page.splitlines() if line.strip()]
+    items = []
+    for row in links.splitlines():
+        label, _, address = row.strip().rpartition("  ")  # the count and the fence have no such gap
+        label = label.strip()
+        if not label or label == "(no label)":
+            continue
+        line = next((ln for ln in lines if label in ln), label)
+        items.append({"title": label, "url": address, "text": f"(Simulated) {line}"})
+    return json.dumps({"items": items})
+
+
 class ScriptedEngine:
     id: EngineId = "scripted"
     model = "scripted"
@@ -569,7 +590,10 @@ class ScriptedEngine:
             None
             if offered
             else (
-                _twin_json(system, person) or _buildup_json(system, person) or _showcase_json(system, person)
+                _twin_json(system, person)
+                or _buildup_json(system, person)
+                or _showcase_json(system, person)
+                or _fetch_json(system, person)
             )
         )
         if answer is not None:  # a twin's, a build-up's or a showcase report's JSON call

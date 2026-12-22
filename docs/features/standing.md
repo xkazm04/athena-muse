@@ -13,6 +13,7 @@ A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), se
 ## How it works
 
 - **The routine** is kind `fetch` (`routines/fetch.py`): every 15 minutes or more, or daily at HH:MM on this computer's clock. A run reads the page in her browser (a trusted site, ADR 0014), lists the matching items with one model call that has no tools, and keeps each new one as a `note` tagged `found`, keyed by its address, else its title, with the site as its origin. It runs under a routine's spending ceiling, and Pause, Resume and Run now are a routine's.
+- **On the simulated engine** no model judges what matches what you asked to keep: every link of the page is an item, its text marked `(Simulated)`.
 - **Only new.** A digest of each key is kept (`standing_found`), so a find the person removed does not come back. A run keeps at most `fetch_max_items`; the rest come with the next one.
 - **Another's words.** The page reaches the model only inside its fence. A turn that later reads the notes is tainted like any turn that reads records (ADR 0064): what it wants remembered or scheduled waits on a signature.
 - **By asking.** `schedule_fetch` is offered in the person's own chat turns, in an open project, never to a connected app. In a turn that read outside words it files a card and sets nothing until signed; where the site is not trusted, that one card says it trusts the site and signing it does both.

@@ -32,6 +32,8 @@ if TYPE_CHECKING:
 
 #: The most parts of one long page a read follows (each part is one packet of her browser's).
 READ_PARTS_MAX = 8
+#: Heads a page's links in the text a routine reads; `label  address`, one per line, follows.
+LINKS_HEADING = "Links on the page (label, then address):"
 #: An unpriced call counts as this share of the ceiling.
 UNPRICED_SHARE = 10
 _EPS = 1e-9
@@ -212,7 +214,7 @@ class RunContext:
         output = str(found.get("output", "")).strip()
         if not found.get("ok") or not output or output == "no links":
             return ""
-        return "\n\nLinks on the page (label, then address):\n" + output
+        return f"\n\n{LINKS_HEADING}\n{output}"
 
     def extract(self, system: str, user: str, key: str) -> dict[str, Any]:
         """One tool-less model call (surface `routine`, one ledger row), answered as the JSON object under

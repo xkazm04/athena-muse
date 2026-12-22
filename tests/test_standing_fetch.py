@@ -10,6 +10,7 @@ import pytest
 from athena import taint, turn
 from athena.app import Daemon
 from athena.engine import ToolCall
+from athena.engine.scripted import ScriptedEngine
 from athena.routines.host import Host
 from athena.standing import schedules
 from standing_kit import Lister, LoopbackShell, Pages, schedule, static_project
@@ -71,6 +72,22 @@ def test_two_runs_keep_only_what_is_new_and_send_nothing(daemon: Daemon, pages: 
     }
     assert set(pages.methods) == {"GET"}
     assert daemon.store.query("SELECT * FROM cards") == []
+
+
+def test_the_simulated_engine_lists_the_pages_links_and_says_so(daemon: Daemon, pages: Pages) -> None:
+    space, routine = made(daemon, pages)
+    host = Host(daemon, ScriptedEngine)
+    with LoopbackShell(daemon.relay):
+        pages.listings = [A, B]
+        first = host.run_now(routine)
+        assert (first["outcome"], first["found"], first["kept"]) == ("ran", 2, 2)
+        pages.listings = [C, A, B]
+        second = host.run_now(routine)
+        assert (second["outcome"], second["found"], second["kept"]) == ("ran", 3, 1)
+    assert titles(daemon, space) == ["Attic flat", "Flat by the park", "Flat on Long Street"]
+    [note] = [r for r in daemon.records.every(space) if r["body"]["title"] == A[1]]
+    assert note["body"]["url"] == f"{pages.origin}/flat/1"
+    assert note["body"]["text"].startswith("(Simulated) ")
 
 
 def test_a_find_the_person_removed_does_not_come_back(daemon: Daemon, pages: Pages) -> None:
