@@ -12,6 +12,7 @@ import json
 import typing
 from typing import Any
 
+from athena import language
 from athena.buildup import plan as plans
 from athena.buildup import rules
 from athena.contracts import (
@@ -21,6 +22,7 @@ from athena.contracts import (
     PART_LABEL_MAX,
     Answer,
     BuildUpPlan,
+    Locale,
     PartGlyph,
     PartSourceKind,
     Profile,
@@ -104,8 +106,11 @@ def _frame(
     profile: Profile | None,
     earlier: BuildUpPlan | None,
     memory: list[Answer] | None,
+    locale: Locale = "en",
 ) -> str:
     lines = [RULES, ""]
+    if (words := language.json_lines(locale)) is not None:  # ADR 0089: her questions in the person's language
+        lines += [words, ""]
     lines.append("Connected accounts you can read: " + (", ".join(connected) if connected else "none") + ".")
     if profile is not None:
         lines += [
@@ -136,8 +141,9 @@ def plan_messages(
     profile: Profile | None = None,
     earlier: BuildUpPlan | None = None,
     memory: list[Answer] | None = None,
+    locale: Locale = "en",
 ) -> list[dict[str, Any]]:
-    frame = _frame(connected=connected, profile=profile, earlier=earlier, memory=memory)
+    frame = _frame(connected=connected, profile=profile, earlier=earlier, memory=memory, locale=locale)
     return [{"role": "system", "content": frame}, {"role": "user", "content": sentence}]
 
 
@@ -160,7 +166,14 @@ def write_plan(
 ) -> tuple[plans.Read, list[str]]:
     """The plan, and for a grown one the questions it keeps; EngineError when the engine fails or the
     door refuses the plan after the repair round."""
-    messages = plan_messages(sentence, connected=connected, profile=profile, earlier=earlier, memory=memory)
+    messages = plan_messages(
+        sentence,
+        connected=connected,
+        profile=profile,
+        earlier=earlier,
+        memory=memory,
+        locale=language.of(daemon.settings),
+    )
     for attempt in range(REPAIRS + 1):
         text = call_model(daemon, engine, space_id, messages, "design", "buildup:plan")
         raw = first_object(text, "questions")
@@ -184,7 +197,9 @@ def write_plan(
     raise EngineError("She could not write a plan")  # pragma: no cover - the loop returns or raises
 
 
-def words_messages(question: Question, suggest: list[str], text: str) -> list[dict[str, Any]]:
+def words_messages(
+    question: Question, suggest: list[str], text: str, locale: Locale = "en"
+) -> list[dict[str, Any]]:
     many = "one or more values" if question["kind"] in ("multi", "sort") else "exactly one value"
     lines = [
         WORDS_HEADING,
@@ -201,6 +216,8 @@ def words_messages(question: Question, suggest: list[str], text: str) -> list[di
         'Answer with one JSON object only: {"values": ["an option value", ...], "line": "one plain sentence: '
         'how you read their words"}'
     )
+    if (words := language.json_lines(locale)) is not None:  # ADR 0089: her line in the person's language
+        lines.append(words)
     return [{"role": "system", "content": "\n".join(lines)}, {"role": "user", "content": text}]
 
 
@@ -227,7 +244,12 @@ def read_words(
     """The options the person's words choose, and her line about it; EngineError when the engine fails
     or its answer is not an answer to the question."""
     answer = call_model(
-        daemon, engine, space_id, words_messages(question, suggest, text), "design", "buildup:words"
+        daemon,
+        engine,
+        space_id,
+        words_messages(question, suggest, text, language.of(daemon.settings)),
+        "design",
+        "buildup:words",
     )
     found = next((v for v in json_values(answer, "values") if isinstance(v, dict) and "values" in v), None)
     values = found.get("values") if found is not None else None
