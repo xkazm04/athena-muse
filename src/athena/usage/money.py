@@ -42,7 +42,11 @@ if TYPE_CHECKING:
 PROVIDERS: tuple[UsageProvider, ...] = typing.get_args(UsageProvider)
 #: Whose key pays for each metered engine: the one place that says so. A test fails when a metered engine
 #: (`spend.METERED`) is not here, since its spend would show under nobody.
-PROVIDER_OF: dict[EngineId, UsageProvider] = {"muse": "meta", "claude_api": "anthropic", "openai_api": "openai"}
+PROVIDER_OF: dict[EngineId, UsageProvider] = {
+    "muse": "meta",
+    "claude_api": "anthropic",
+    "openai_api": "openai",
+}
 
 #: The ledger's index starts with the project, so a month across all of them is one short range a project.
 #: The recursion steps from one project id to the next through that index, so it finds the ids no project
