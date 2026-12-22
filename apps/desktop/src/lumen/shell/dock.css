@@ -165,10 +165,15 @@
   margin-block-end: 6px;
 }
 
+/* Her whole line reads in the bubble: up to seven lines, then it scrolls, never cut. */
 [data-lumen] .lm-bubble .lm-line {
+  display: block;
   min-block-size: 0;
+  max-block-size: calc(7 * 1.42em);
+  overflow-y: auto;
   font-size: var(--lm-fs-body);
-  -webkit-line-clamp: 7;
+  scrollbar-width: thin;
+  -webkit-line-clamp: none;
 }
 
 /* A turned square; Voice.tsx places it and data-side shows the half outside the bubble. */
@@ -204,14 +209,14 @@
   display: none;
 }
 
-/* Above the question box with nothing to point at, a finished reply folds to one line. Hovering or
- * focusing it opens it again; so does her next reply. */
+/* A finished reply with nothing to point at comes to rest in the dock's first cell (Voice.tsx measures
+ * it: --lm-rest-w, --lm-rest-h), beside the question box and over no panel. Its whole line reads there,
+ * scrolling when longer; her next reply opens it again. */
 [data-lumen] .lm-bubble[data-folded] {
-  inline-size: auto;
-  max-inline-size: var(--lm-bubble-w);
-  padding-block: 4px;
-  padding-inline: 7px 30px;
-  border-radius: 999px;
+  inline-size: var(--lm-rest-w, var(--lm-bubble-w));
+  max-block-size: var(--lm-rest-h, 96px);
+  padding-block: 8px;
+  padding-inline: 10px 30px;
   animation: lm-fold 0.35s var(--lm-ease);
 }
 
@@ -225,7 +230,7 @@
 }
 
 [data-lumen] .lm-bubble[data-folded] .lm-voice {
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
 }
 
@@ -241,12 +246,9 @@
 }
 
 [data-lumen] .lm-bubble[data-folded] .lm-line {
-  display: block;
-  overflow: hidden;
+  max-block-size: calc(var(--lm-rest-h, 96px) - 18px);
   font-size: var(--lm-fs-ui);
   line-height: 18px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
   color: var(--lm-ink2);
 }
 
@@ -288,9 +290,8 @@
 }
 
 [data-lumen] .lm-bubble[data-folded] .lm-bx {
-  inset-block-start: 50%;
+  inset-block-start: 6px;
   inset-inline-end: 5px;
-  margin-block-start: -11px;
 }
 
 [data-lumen] .lm-bubble:focus-visible {

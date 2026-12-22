@@ -44,8 +44,10 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   a card or a draft, with quotes, code, addresses and keys held back and marked; Stop and Read again
   beside her name; one voice at a time.
 - **Her replies,** in one of three places behind the Replies chip: Floating (default) beside what she
-  looks at, folding to one line when idle and at once when a panel or the sheet opens; Header, an island
-  in the bar; Corner, three lines in the dock with the whole reply as a tooltip. Her lens and caption
+  looks at while she speaks, its whole line read (seven lines, then it scrolls), coming to rest in the
+  dock's first cell beside the question box when finished, after a while and at once when a panel or the
+  sheet opens, its whole line read there too; Header, an island in the bar; Corner, three lines in the dock
+  with the whole reply as a tooltip. Her lens and caption
   show where her attention is; threads tie a claim to its evidence.
 - **The trusted frame.** The dock's card counts what waits for a signature in this project, the first
   card's title on two lines at most (whole in the card's tooltip and on the sheet); the sheet
@@ -57,6 +59,17 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   `lang` and `dir` on the window: under Arabic every word reads Arabic, the frame mirrors whole, figures
   keep Western digits, data keeps its own direction, and she answers in Arabic
   ([Arabic](arabic.md), ADR 0089).
+
+## Decisions
+
+- **A finished floating reply rests in the dock's first cell** (the polish track, 22 December 2026). The
+  prototype folds it to one line above the suggestions, over the panels' bottom padding. In the port the
+  panels reach the dock at 1280 × 720 and 1366 × 768, so that line covered them, and one line cut her words
+  ("I suggest: Reuse. Expenses arrive every month; …"). It now rests where the Corner placement stands,
+  beside the question box, its whole line wrapping to the cell's height and scrolling past it; it rests
+  even while the lens still marks what she pointed at, so the bubble covers a panel only while she speaks.
+  Hovering it no longer opens it (its words are already whole); her next reply opens it again. For the
+  owner to confirm: it differs from the prototype's fold.
 
 ## How it works
 
