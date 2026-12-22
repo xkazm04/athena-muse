@@ -429,6 +429,7 @@ export const codes = {
   "codes.openwork.adopt.commit": "That repository has no commit yet. Make one, then point her at it.",
   "codes.openwork.adopt.taken": "That folder is already the project {name}.",
   "codes.openwork.onboard.consent": "Choose one of the two. She never takes this one from words.",
+  "codes.openwork.onboard.drafting": "She is drafting the goals from your answers. Sign when they are there.",
   "codes.openwork.roadmap.running": "A run is working on that goal. Stop the run first.",
   "codes.openwork.roadmap.orphan": "A priority still has goals under it. Move or drop them first.",
   "codes.openwork.roadmap.stale": "The roadmap changed since you read it. Read it again.",

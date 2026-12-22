@@ -24,6 +24,7 @@ export const openwork = {
   "openwork.ready.change": "Change any answer on the left, then sign.",
   "openwork.ready.changeAbove": "Change any answer above, then sign.",
   "openwork.ready.review": "Review and sign",
+  "openwork.ready.drafting": "Drafting the goals from your answers…",
   "openwork.ready.preparing": "Preparing…",
 
   // the signature
@@ -52,6 +53,8 @@ export const openwork = {
   "openwork.sign.notAgreed": "Unsandboxed runs not turned on: no run starts without a sandbox.",
   "openwork.sign.sandboxNote": "On Windows Codex has a sandbox, not yet tried here. Claude Code has none, so it will not run.",
   "openwork.sign.readBy": "What she read of the folder was sent to the engine that read it.",
+  "openwork.sign.goalsDrafted": "Its goals were drafted from your answers and its planning documents",
+  "openwork.sign.goalsByRule": "She could not draft the goals from your answers: these are by rule, one per feature",
   "openwork.sign.byRule": "The folder was read by rule, on this computer (simulated).",
   "openwork.sign.action": "Hold to sign",
   "openwork.sign.done": "The roadmap is made.",

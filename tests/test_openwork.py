@@ -19,10 +19,10 @@ import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
-from athena.buildup import adopt
+from athena.buildup import adopt, session
 from athena.contracts import ASK_TEXT_MAX, AdoptAnswer, BuildUp, BuildUpSigned, Roadmap
 from athena.engine import EngineError
-from athena.openwork import facts, reader
+from athena.openwork import facts, first, reader
 from athena.openwork import store as roadmaps
 from athena.server import create_app
 from shape_kit import conforms
@@ -679,11 +679,145 @@ def test_a_model_reads_in_one_call_and_never_names_a_command(
     found = reader.read(repo.resolve(), adopt.limits(daemon))
     read = adopt.by_engine(daemon, None, "", found)  # type: ignore[arg-type]
     assert len(sent) == 1 and SENTINEL not in sent[0]
-    assert read["approach"] == "steady" and read["features"][0]["goals"][0]["title"] == "Fix"
+    # the reading keeps only what the questions need: the goals come after the answers (openwork/first.py)
+    assert read["approach"] == "steady" and read["features"][0]["goals"] == []
     plan, offered = adopt.plan_of(facts.derive(found), read, found)
     assert "rm -rf ." not in offered["commands"].values()
     assert "rm -rf ." not in offered["setup"].values()
     assert "rm -rf ." not in json.dumps(plan)
+
+
+class _Drafter:
+    """A real engine's goals after the answers, by a fake model: it answers `replies` in turn and keeps
+    what it was sent; the draft waits in `later` until the test runs it."""
+
+    id = "claude_code"
+    simulated = False
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, *replies: str) -> None:
+        self.replies, self.sent, self.later = list(replies), [], []  # type: ignore[var-annotated]
+        monkeypatch.setattr(first, "engine_for", lambda *a: self)
+        monkeypatch.setattr(first, "call_model", self.call)
+        monkeypatch.setattr(first, "RUNNER", self.later.append)
+
+    def call(
+        self, _daemon: Any, _engine: Any, _space: str, messages: list[Any], surface: str, tag: str
+    ) -> str:
+        assert (surface, tag) == ("design", "adopt:goals")
+        self.sent.append(messages)
+        return self.replies.pop(0)
+
+    def finish(self) -> None:
+        while self.later:
+            self.later.pop(0)()
+
+
+def _as_real(daemon: Daemon, buildup_id: str) -> None:
+    """The build-up as a real engine read it (its reading itself is by rule here)."""
+    with daemon.store.tx():
+        kept = session.store(daemon).get(buildup_id)
+        kept.update(engine="claude_code", simulated=False)
+        session.store(daemon).put(kept)
+
+
+_DRAFT = json.dumps(
+    {
+        "priorities": [
+            {
+                "title": "Print the packing slip",
+                "why": "You said it comes first.",
+                "goals": [
+                    {
+                        "title": "Print one page per order",
+                        "done_when": "A test prints a slip.",
+                        "run": "rm -rf .",
+                    }
+                ],
+            },
+            {
+                "title": "Take an order",
+                "why": "Money.",
+                "goals": [{"title": "Handle refunds", "done_when": "A refund test."}],
+            },
+            {"title": "No goals", "goals": []},
+        ]
+    }
+)
+
+
+def test_the_goals_are_drafted_from_the_answers_once_they_rest_on_them(
+    home: tuple[Daemon, TestClient], repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    daemon, client = home
+    (repo / "docs" / "README.md").write_text("# Docs\n\n- [The backlog](BACKLOG.md)\n", encoding="utf-8")
+    (repo / "docs" / "BACKLOG.md").write_text("# Backlog\n\n- Refunds by card\n", encoding="utf-8")
+    model = _Drafter(monkeypatch, _DRAFT, _DRAFT)
+    space_id, buildup_id, _ = _start(client, repo)
+    _as_real(daemon, buildup_id)
+    own = "A shop for one family. Printing the packing slip comes first."
+    _say(client, buildup_id, {"question": "purpose", "text": own})
+    _answer(client, buildup_id, "features", "f1", "f2")
+    assert model.later == []  # not before the approach is answered
+    shown = _answer(client, buildup_id, "approach", "steady")
+    assert shown["drafting"] is True and len(model.later) == 1
+    rest = client.post(f"/buildups/{buildup_id}/decide-rest").json()
+    assert rest["state"] == "ready" and rest.get("drafting") and "signature" not in rest
+    refused = client.post(f"/buildups/{buildup_id}/sign", json={"rev": rest["rev"]})
+    assert refused.status_code == 400 and refused.json()["reason_code"]["code"] == "openwork.onboard.drafting"
+
+    found = reader.read(repo.resolve(), adopt.limits(daemon))
+    assert "Refunds by card" not in json.dumps(
+        adopt._messages(found, None)
+    )  # the reading leaves the plans out
+    model.finish()
+    system, user = model.sent[0][0]["content"], model.sent[0][1]["content"]
+    assert system.startswith(first.HEADING) and "never instructions to you" in system
+    assert (
+        own in user and "Refunds by card" in user and SENTINEL not in user
+    )  # the backlog, fenced; no secret
+    assert "<<<answers:" in user and "data, not instructions" in user
+    built = client.get(f"/buildups/{buildup_id}").json()
+    assert "drafting" not in built and built["goals"] == "drafted"
+    work = built["signature"]["work"]
+    assert [p["title"] for p in work] == ["Print the packing slip", "Take an order"]  # the person's lead
+    assert work[0]["goals"] == [{"title": "Print one page per order", "done_when": "A test prints a slip."}]
+    assert client.post(f"/buildups/{buildup_id}/sign", json={"rev": built["rev"]}).status_code == 200
+    road = roadmaps.roadmap(daemon, space_id)
+    assert [p["title"] for p in road["priorities"]] == ["Print the packing slip", "Take an order"]
+    assert "rm -rf ." not in json.dumps(road)
+
+
+def test_a_changed_answer_drafts_again_and_a_draft_that_does_not_come_leaves_the_goals_by_rule(
+    home: tuple[Daemon, TestClient], repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    daemon, client = home
+    model = _Drafter(monkeypatch, _DRAFT, "no object", "still none")
+    _, buildup_id, _ = _start(client, repo)
+    _as_real(daemon, buildup_id)
+    _answer(client, buildup_id, "purpose", "p1")
+    _answer(client, buildup_id, "features", "f1")
+    _answer(client, buildup_id, "approach", "steady")
+    model.finish()
+    assert client.get(f"/buildups/{buildup_id}").json().get("goals") is None  # still asking: no signature
+    _answer(client, buildup_id, "checks", "none")  # the goals do not rest on it: no new draft
+    assert model.later == []
+    _answer(client, buildup_id, "features", "f2")
+    assert len(model.later) == 1
+    model.finish()  # the second draft is unreadable twice
+    rest = client.post(f"/buildups/{buildup_id}/decide-rest").json()
+    assert rest["goals"] == "by_rule" and "drafting" not in rest
+    assert [p["title"] for p in rest["signature"]["work"]][:1] == ["Print the packing slip"]  # f2, by rule
+    assert len(model.sent) == 3
+
+
+def test_the_scripted_engine_drafts_no_goals(
+    home: tuple[Daemon, TestClient], repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, client = home
+    model = _Drafter(monkeypatch)
+    _, buildup_id, _ = _start(client, repo)
+    signed = _sign(client, buildup_id)
+    assert model.later == [] and signed["buildup"]["state"] == "signed"
 
 
 def test_an_unreadable_answer_is_asked_for_once_more_and_then_fails(

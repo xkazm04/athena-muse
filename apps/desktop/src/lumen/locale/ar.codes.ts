@@ -688,6 +688,7 @@ export const codes = {
   "codes.openwork.roadmap.running": "تشغيلٌ يعمل على هذا الهدف. أوقف التشغيل أولًا.",
   "codes.openwork.roadmap.orphan": "ما زالت تحت إحدى الأولويات أهداف. انقلها أو استبعدها أولًا.",
   "codes.openwork.roadmap.stale": "تغيّرت خريطة الطريق منذ قراءتها. اقرأها مرة أخرى.",
+  "codes.openwork.onboard.drafting": "تصوغ الأهداف من إجاباتك. وقّع حين تظهر.",
   "codes.openwork.draft.not_open": "لا تكون خريطة طريق إلا لمشروع مفتوح.",
   "codes.openwork.draft.folder": "خريطة طريقه تأتي من قراءة مجلده، حين اعتمدته.",
   "codes.openwork.draft.has": "له خريطة طريق بالفعل. غيّرها في مكانها.",

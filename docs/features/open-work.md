@@ -55,7 +55,16 @@ checks and no setup, the signature says the checks will not find installed packa
 
 One signature makes the roadmap, the project's brief and its workspace spec. The scripted engine writes
 the questions' answers and the roadmap by rule from the folder's own files, and the screens say Simulated.
-A model is asked once, with one repair. It never supplies a command: checks and setup come from the
+A model reads the folder once, with one repair, for what the questions need: the purposes, the features
+(what its documents say is being worked on first) and the approach, not the goals and not the planning
+documents. **The goals follow the answers** (`openwork/first.py`): once the purpose, the features and the
+approach are answered she drafts the priorities and goals in one more call, from the answers (the person's
+own words with them) and the folder read again with its planning documents, in the background while the
+rest is asked; one repair. The features they chose lead in their order, or the one their words put first;
+one more priority may hold what the planning documents list as open. Until it lands the build-up says
+`drafting` and offers no signature, and signing is refused; a later change to one of those three answers
+drafts again. A draft that does not come leaves the goals by rule, and the signature says which it holds
+(`goals`: drafted or by rule). It never supplies a command: checks and setup come from the
 folder's own files or from the person. Checks are read from the folder's ai-manifest, else from the shell blocks of
 its agent instructions and README (a line that runs tests, Python's `unittest` included, a linter or a type
 check), else from its manifests.
@@ -233,6 +242,13 @@ the person has; its goals are the person's work or chat work, never a purchase, 
 "Queued" reads as planned, and a planned goal is worked with her in a chat turn, not by a coding agent.
 Rejected: keeping the kept page as the only view (the roadmap was unreachable), and drafting on every
 visit (it would write over the person's order).
+
+**ADR NEXT-g: an adopted folder's goals are drafted after the answers, not with the reading.** The
+questionnaire exists to find the purpose, the critical features and the approach; goals written in the
+reading call, before any answer, ignored them (on this repository the owner's priority got one goal that did
+not fit it). The reading keeps only what the questions need, and a second call drafts the goals from the
+answers while the person answers the rest. Rejected: drafting at the signature (the person would wait at
+the last step) and drafting after every answer (it costs a call per click; the goals rest on three).
 
 ## Verified
 

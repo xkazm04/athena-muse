@@ -4809,6 +4809,11 @@ class BuildUp(TypedDict):
     space_id: NotRequired[str]  # the project, once signed (the one it grows, when it grows one)
     #: LIFECYCLE.md, 6: the onboarding of a folder (POST /adopt), by the project it sets up.
     adopts: NotRequired[str]
+    #: An adopted folder's goals are being drafted from the answers (openwork/first.py): no signature yet.
+    drafting: NotRequired[bool]
+    #: Where the goals a folder's signature holds come from: drafted from the answers by the engine, or
+    #: by rule (the scripted engine, or a draft that did not come).
+    goals: NotRequired[Literal["drafted", "by_rule"]]
     engine: EngineId  # the engine that read the sentence
     simulated: bool  # scripted: a golden path replayed, labelled as simulated
     stopped: NotRequired[str]  # the engine stopped reading, in plain words; say again to retry

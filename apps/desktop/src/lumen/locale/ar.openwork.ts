@@ -28,6 +28,7 @@ export const openwork = {
   "openwork.ready.change": "غيّر أي إجابة على الجانب، ثم وقّع.",
   "openwork.ready.changeAbove": "غيّر أي إجابة أعلاه، ثم وقّع.",
   "openwork.ready.review": "المراجعة والتوقيع",
+  "openwork.ready.drafting": "تصوغ الأهداف من إجاباتك…",
   "openwork.ready.preparing": "جارٍ التحضير…",
 
   "openwork.sign.freshCopy": "يعمل التشغيل في نسخة جديدة مما هو مُودَع. يجري الإعداد فيها أولاً، فيجد الوكيل والفحوص ما يثبته.",
@@ -55,6 +56,8 @@ export const openwork = {
   "openwork.sign.notAgreed": "التشغيل دون عزل غير مفعّل: لا يبدأ أي تشغيل دون بيئة معزولة.",
   "openwork.sign.sandboxNote": "على Windows لدى Codex بيئة معزولة لم تُجرَّب هنا بعد. وليس لدى Claude Code أي منها، فلن يعمل.",
   "openwork.sign.readBy": "أُرسل ما قرأته من المجلد إلى المحرك الذي قرأه.",
+  "openwork.sign.goalsDrafted": "صيغت أهدافه من إجاباتك ومن وثائق التخطيط فيه",
+  "openwork.sign.goalsByRule": "لم تستطع صياغة الأهداف من إجاباتك: هذه بقاعدة ثابتة، هدف لكل ميزة",
   "openwork.sign.byRule": "قُرئ المجلد بالقواعد على هذا الحاسوب (محاكاة).",
   "openwork.sign.action": "اضغط مطوّلًا للتوقيع",
   "openwork.sign.done": "أُعدّت خريطة الطريق.",

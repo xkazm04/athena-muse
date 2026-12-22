@@ -200,6 +200,7 @@ FENCES: dict[str, Fence] = {
     "athena.browser.actions.act": THE_PAGE,
     "athena.browser.actions.execute": AN_OUTCOME,
     "athena.buildup.adopt._messages": A_FOLDER,  # LIFECYCLE.md, 6: a folder she is pointed at
+    "athena.openwork.first._messages": A_FOLDER,  # its goals, drafted from the answers and the folder
     "athena.chores.portal": THE_PORTAL,
     "athena.chores.portal.Portal.frame": THE_PORTAL,
     "athena.chores.portal.Portal._fenced": THE_PORTAL,

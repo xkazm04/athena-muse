@@ -26,6 +26,7 @@ CODES: dict[str, Entry] = {
     "openwork.adopt.taken": "That folder is already the project {name}.",
     # the onboarding
     "openwork.onboard.consent": "Choose one of the two. She never takes this one from words.",
+    "openwork.onboard.drafting": "She is drafting the goals from your answers. Sign when they are there.",
     # GET and POST /spaces/{id}/roadmap
     "openwork.roadmap.running": "A run is working on that goal. Stop the run first.",
     "openwork.roadmap.orphan": "A priority still has goals under it. Move or drop them first.",

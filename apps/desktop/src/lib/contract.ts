@@ -4940,6 +4940,11 @@ export interface BuildUp {
   space_id?: string;
   /** LIFECYCLE.md, 6: the onboarding of a folder (POST /adopt), by the project it sets up. */
   adopts?: string;
+  /** An adopted folder's goals are being drafted from the answers (openwork/first.py): no signature yet. */
+  drafting?: boolean;
+  /** Where the goals a folder's signature holds come from: drafted from the answers by the engine, or by
+   *  rule (the scripted engine, or a draft that did not come). */
+  goals?: "drafted" | "by_rule";
   engine: EngineId;
   /** scripted: a golden path replayed, labelled as simulated */
   simulated: boolean;

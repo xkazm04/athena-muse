@@ -8,9 +8,10 @@ containment, and, for none, a consent she never gives on the person's behalf. Th
 project open-ended and writes its first roadmap.
 
 On the scripted engine the purpose, features and goals are derived by rule (openwork/facts.py); a real
-engine reads the same files in one call with no tools. The check commands are only ever the ones the
-folder declares, and the setup only ever what its lockfiles call for, never a model's. Nothing is written
-inside the folder."""
+engine reads the same files in one call with no tools, for what the questions need (the purpose, the
+features, the approach), and drafts the goals in another once those are answered (openwork/first.py). The
+check commands are only ever the ones the folder declares, and the setup only ever what its lockfiles call
+for, never a model's. Nothing is written inside the folder."""
 
 from __future__ import annotations
 
@@ -49,7 +50,7 @@ from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
 from athena.openwork import facts as facts_mod
-from athena.openwork import reader
+from athena.openwork import first, reader
 from athena.openwork import store as roadmaps
 from athena.settings import ACTIVE_SPACE_KEY
 from athena.usage.params import Params
@@ -60,7 +61,6 @@ if TYPE_CHECKING:
 READ_HEADING = "## Reading a folder into a first roadmap"
 #: How many of the named features are ticked before the person looks: the ones the folder leads with.
 FEATURES_SUGGESTED = 3
-GOALS_PER_FEATURE = 3
 REPAIRS = 1
 APPROACHES = ("steady", "stabilise", "deliver")
 PROFILE: Profile = {
@@ -190,20 +190,19 @@ def by_rule(found: facts_mod.Facts) -> Reading:
 _SCHEMA = """{
   "reading": "one or two plain sentences: what you make of the folder",
   "purposes": ["what the project is for, one sentence; one to three readings"],
-  "features": [{"name": "at most 60 characters", "why": "why it is critical",
-    "goals": [{"title": "one piece of work, small enough for one branch", "done_when": "checkable"}]}],
+  "features": [{"name": "at most 60 characters", "why": "why it is critical"}],
   "approach": "steady | stabilise | deliver"
 }"""
 _RULES = f"""{READ_HEADING}
 The person pointed you at the folder of a project. From the files and commits below, say what it is for,
-the features it must deliver and for each up to {GOALS_PER_FEATURE} first goals. Answer with one JSON
-object only, in this shape:
+the features it must deliver and how its work should be approached: the person answers each, and the goals
+are drafted from their answers afterwards. Answer with one JSON object only, in this shape:
 
 {_SCHEMA}
 
 Rules:
-- Name only features the folder has or promises. Two to eight, the most critical first.
-- A goal is work on this repository that one branch can hold, with a done-when somebody can check.
+- Name only features the folder has or promises. Two to eight, the most critical first: what its own
+  documents say is being worked on now comes before what is done.
 - `stabilise` when its checks are missing or broken, `deliver` when it is young and unfinished, else
   `steady`.
 - Never name a command to run.
@@ -211,12 +210,14 @@ Rules:
 
 
 def _messages(repo: reader.Repo, words: str | None) -> list[dict[str, Any]]:
-    """The one call's messages. Everything the folder holds is fenced: commit subjects and files may
-    carry words somebody else wrote."""
+    """The reading's messages: only what the questions need, so not the planning documents (the goals'
+    draft reads those). Everything the folder holds is fenced: commit subjects and files may carry words
+    somebody else wrote."""
     commits = "\n".join(f"- {c}" for c in repo.commits)
     parts = [f"Folder: {repo.name}", "Last commits:", wrap_untrusted(commits, "commits")]
     for doc in repo.docs:
-        parts += [f"\nFile {doc.path}:", wrap_untrusted(doc.text, "file")]
+        if doc.kind != "plan":
+            parts += [f"\nFile {doc.path}:", wrap_untrusted(doc.text, "file")]
     system = _RULES if words is None else f"{_RULES}\n\n{words}"
     return [{"role": "system", "content": system}, {"role": "user", "content": "\n".join(parts)}]
 
@@ -242,15 +243,8 @@ def checked(raw: Any) -> Reading | None:
     for f in _list(raw.get("features")):
         if not isinstance(f, dict) or not (name := _line(f.get("name"), facts_mod.NAME_CHARS)):
             continue
-        goals = [
-            {"title": title, "done_when": done}
-            for g in _list(f.get("goals"))
-            if isinstance(g, dict)
-            and (title := _line(g.get("title"), roadmaps.TITLE_MAX))
-            and (done := _line(g.get("done_when"), roadmaps.TEXT_MAX))
-        ]
-        if all(name.casefold() != x["name"].casefold() for x in features):
-            features.append({"name": name, "why": _line(f.get("why"), roadmaps.TEXT_MAX), "goals": goals[:3]})
+        if all(name.casefold() != x["name"].casefold() for x in features):  # its goals come after the answers
+            features.append({"name": name, "why": _line(f.get("why"), roadmaps.TEXT_MAX), "goals": []})
     approach = raw.get("approach")
     if not purposes or not features:
         return None
@@ -726,10 +720,20 @@ def _words(
 # --- her picture and the signature -----------------------------------------------------------------------
 
 
+def after_answer(daemon: Daemon, kept: dict[str, Any]) -> dict[str, Any]:
+    """After an answer: the goals are drafted once what they rest on is answered (openwork/first.py)."""
+    return first.after_answer(daemon, kept)
+
+
 def dress(kept: dict[str, Any], out: dict[str, Any]) -> None:
     """Puts an adopted project's own picture, and what its signature says was checked, on the wire view."""
     plan, answers = cast("BuildUpPlan", kept["plan"]), list(kept.get("answers", []))
     out["picture"] = picture(plan, answers, out["blueprint"], kept["engine"])
+    if first.drafting(kept):  # the goals are being drafted from the answers: nothing to sign yet
+        out["drafting"] = True
+        out.pop("signature", None)
+    elif "signature" in out:  # where the goals it signs come from
+        out["goals"] = "drafted" if first.drafted(kept) is not None else "by_rule"
     if "signature" not in out:
         return
     how = [a["source"] for a in answers]
@@ -861,6 +865,11 @@ def roadmap_of(kept: dict[str, Any]) -> tuple[list[Priority], list[Goal], str]:
             roadmaps.new_goal(priority["id"], one_line(g["title"]), one_line(g["done_when"])) for g in work
         )
 
+    if (written := first.drafted(kept)) is not None:  # drafted from the answers (openwork/first.py)
+        for p in written:
+            add(p["title"], p["why"], p["goals"])
+        purpose = offered["purposes"].get(given["purpose"][0], "")
+        return priorities, goals, purpose
     if approach == "stabilise" and commands:
         add(
             "Checks green before new work",
@@ -910,6 +919,8 @@ def sign(daemon: Daemon, buildup_id: str, rev: Any) -> BuildUpSigned:
             raise ApiError(
                 "bad_request", "a question is still open; answer it, or let Athena decide the rest"
             )
+        if first.drafting(kept):
+            raise ApiError("bad_request", said("openwork.onboard.drafting"))
         space_id = str(kept["adopts"])
         daemon.spaces.ensure_open(space_id, "it cannot grow")
         priorities, goals, purpose = roadmap_of(kept)

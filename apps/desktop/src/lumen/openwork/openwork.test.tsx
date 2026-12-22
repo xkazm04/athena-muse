@@ -15,7 +15,7 @@ import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
 import { inOrder, moved, tonight } from "./model";
 import { counted } from "../journey/rules";
-import { adoptItem, unsandboxedOn } from "./onboard";
+import { AdoptReady, adoptItem, unsandboxedOn } from "./onboard";
 import { wordedBuildUp } from "./words";
 
 vi.mock("../../lib/api");
@@ -484,6 +484,19 @@ describe("the onboarding", () => {
       "Priority 1",
       "Orders\nWhy: Money\nGoal: Fetch the price list\nDone when: It is stored.",
     ]);
+  });
+
+  it("waits for the goals drafted from the answers, and says on the signature where its goals came from", () => {
+    const b = { ...buildup([["checks", ["c1"], "you"]]), state: "ready" as const, signature: undefined, drafting: true };
+    render(<AdoptReady b={b} wide={false} />);
+    const wait = screen.getByRole("button", { name: t("openwork.ready.drafting") });
+    expect((wait as HTMLButtonElement).disabled).toBe(true);
+    cleanup();
+    const drafted = { ...buildup([["checks", ["c1"], "you"]]), goals: "drafted" as const, simulated: false };
+    expect(adoptItem(drafted, "", vi.fn(), vi.fn())!.checks!.map((c) => c.text)).toContain(t("openwork.sign.goalsDrafted"));
+    const byRule = { ...drafted, goals: "by_rule" as const };
+    const line = adoptItem(byRule, "", vi.fn(), vi.fn())!.checks!.find((c) => c.text === t("openwork.sign.goalsByRule"));
+    expect(line?.warn).toBe(true);
   });
 
   it("puts every command on the signature whole, one to a line", () => {

@@ -1587,6 +1587,10 @@
     "en": "Choose one of the two. She never takes this one from words.",
     "slots": []
   },
+  "openwork.onboard.drafting": {
+    "en": "She is drafting the goals from your answers. Sign when they are there.",
+    "slots": []
+  },
   "openwork.roadmap.orphan": {
     "en": "A priority still has goals under it. Move or drop them first.",
     "slots": []
