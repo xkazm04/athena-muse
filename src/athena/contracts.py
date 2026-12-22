@@ -1722,6 +1722,16 @@ class RecalledEvent(TurnStamp):
     items: list[RecalledItem]
 
 
+class SpokenEvent(TurnStamp):
+    """Chat turns the person asked only, while speaking is on (voicelines): her spoken line, her own words
+    for the ear, shorter and more direct than her text, which stays whole on screen. Sent once, before
+    `done`, when she wrote one; without it a window reads her text as before. Never holds a draft, a
+    quote, code, an address or anything like a key (`spoken.clean`); at most SPOKEN_MAX characters."""
+
+    type: Literal["spoken"]
+    line: str
+
+
 class RunBody(TypedDict):
     """POST /run: one chat turn. `exclude` names memories to leave out of this turn only ("not this
     one"): they are not in her instructions, and her recall tool does not find them in this turn."""
@@ -2091,6 +2101,9 @@ VoiceState = Literal["off", "absent", "installing", "ready", "broken", "refused"
 VoiceDirection = Literal["hear", "speak"]
 VoiceMoment = Literal["heard", "said", "ended"]
 VOICE_SAY_MAX = 1200  # characters one `say` may hold
+#: Characters of her spoken line on a turn (`SpokenEvent`): about 31 s of speech (est., from 1,200 characters
+#: measured at 63 s of speech on this computer, docs/features/voice.md).
+SPOKEN_MAX = 600
 VOICE_HEAR_MAX_S = 60  # seconds of speech one `hear` may hold
 
 

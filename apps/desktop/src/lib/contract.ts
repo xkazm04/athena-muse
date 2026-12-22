@@ -1736,6 +1736,10 @@ export type TurnEvent = TurnStamp &
     | { type: "blocks"; shown: ShownBlocks; region?: Region; region_rev?: number }
     // chat turns only (ADR 0048): the memories that went into her instructions, before her reply
     | { type: "recalled"; items: RecalledItem[] }
+    // chat turns the person asked only, while speaking is on (voicelines): her spoken line, her own words for
+    // the ear, shorter than her text, which stays whole; once, before `done`, when she wrote one. Never a
+    // draft, a quote, code, an address or a key; at most SPOKEN_MAX characters
+    | { type: "spoken"; line: string }
     // stage turns only (ADR 0007)
     | { type: "sketch"; ops: SketchOp[] }
     | { type: "ask"; ask: Ask }
@@ -1787,6 +1791,8 @@ export type VoiceDirection = "hear" | "speak";
 export type VoiceMoment = "heard" | "said" | "ended";
 /** characters one `say` may hold */
 export const VOICE_SAY_MAX = 1200;
+/** Characters of her spoken line on a turn (`spoken`): about 31 s of speech (est., from 1,200 characters measured at 63 s of speech on this computer, docs/features/voice.md). */
+export const SPOKEN_MAX = 600;
 /** seconds of speech one `hear` may hold */
 export const VOICE_HEAR_MAX_S = 60;
 
