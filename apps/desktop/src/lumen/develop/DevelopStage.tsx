@@ -39,6 +39,27 @@ function useTall(): boolean {
   );
 }
 
+/**
+ * Where a headline's words end, as an offset from its centre (the lens's `offset`): past its last letter
+ * in its own reading direction, at the upper part of its last line, as the prototype's lens stands at the
+ * end of "All 1,184 scans drafted". Where that point would leave `within` (an English headline ends at the
+ * panel's edge on an Arabic page), the lens stands at the line's other end, where the page reads on.
+ */
+function headlineEnd(el: HTMLElement, within: HTMLElement, gap = 16): [number, number] {
+  const box = el.getBoundingClientRect();
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  // the lines shown: a headline clamped to two lines still has boxes for the lines it hides
+  const lines = typeof range.getClientRects === "function" ? [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0 && r.top + r.height / 2 <= box.bottom) : [];
+  const last = lines[lines.length - 1] ?? box;
+  const room = within.getBoundingClientRect();
+  const after = getComputedStyle(el).direction === "rtl" ? last.left - gap : last.right + gap;
+  const before = getComputedStyle(el).direction === "rtl" ? last.right + gap : last.left - gap;
+  const x = after > room.left + 2 * gap && after < room.right - 2 * gap ? after : before;
+  const y = last.top + last.height * 0.3;
+  return [x - (box.left + box.width / 2), y - (box.top + box.height / 2)];
+}
+
 export function DevelopStage({ project }: StageProps) {
   const signed = useSigned((s) => (project ? s.by[project.id] : undefined));
   if (!project) return <PanelGrid panels={[]} />;
@@ -203,7 +224,7 @@ function Delivered({ project }: { project: SpaceSummary }) {
     return () => window.clearTimeout(timer);
   }, [out?.simulated, id, lm]);
 
-  // She presents the outcome as a whole, the lens beside its name and her reply clear of the panel; then
+  // She presents the outcome as a whole, the lens at the headline's end and her reply clear of the panel; then
   // her suggestion, the lens on the card's corner and the reply clear of the three paths (the prototype's).
   // Choosing a path or signing ends it: what she says next is about that.
   const intro = useRef({ id: "", live: false });
@@ -214,8 +235,8 @@ function Delivered({ project }: { project: SpaceSummary }) {
     const suggest = view.signed ? t("develop.say.signed", { path: pathLabel(view.signed.path) }) : t("develop.say.suggest", { path: pathLabel(view.suggest), because: view.because });
     void (async () => {
       const panel = document.querySelector<HTMLElement>('[data-lm-panel="outcome"]');
-      const name = panel?.querySelector<HTMLElement>(".lm-ph .lm-pt");
-      if (panel && name?.offsetWidth) await lm.look(name, undefined, { offset: [name.offsetWidth / 2 + 22, 0], clear: panel });
+      const big = panel?.querySelector<HTMLElement>(".lm-dv-big");
+      if (panel && big?.offsetWidth) await lm.look(big, undefined, { offset: headlineEnd(big, panel), clear: panel });
       if (me.live) await lm.say(`${out.headline}. ${out.line}`);
       if (!me.live) return;
       const card = document.querySelector<HTMLElement>(".lm-dv-path[aria-pressed='true']");

@@ -215,12 +215,28 @@ project shows its archive as signed; the "four weeks later" jump plays only wher
   A playbook has its own name (its title, given when it is saved): erasing the project leaves it and
   `made_from` as they were (the owner's decision of 22 Dec 2026, for now).
 
+### Decisions
+
+- **Her lens while she presents the outcome** (the differences track, 22 December 2026; the owner
+  approved the parity walk's difference). It stood right of the panel's name, over the first letters of
+  its subtitle ("OUTCOME ⊙hat came of it"), and in Arabic past the name at the panel's edge. It now stands
+  at the end of the headline, as in the prototype: 16 px past its last letter, in the headline's own
+  direction, at the upper part of its last shown line (a two-line clamp's hidden line does not count).
+  Where that point would leave the panel (an English headline on an Arabic page ends at the panel's
+  edge), it stands at the line's other end, where the page reads on.
+
 Code: `src/athena/develop/`. Tests: `tests/test_develop.py` (the outcome's facts and their receipts, a
 partial outcome, an estimate, the suggestion from history and from a build-up, a stale signature that
 changes nothing, grow, close keeping decisions and removing copies and access, a playbook holding
 nothing of the person, playbooks listed, started and deleted, erase), `tests/test_contract_develop.py`,
 `tests/test_develop_reads_the_buildup.py` (a built-up project's suggestion, and its outcome not led by
 the default layout's counts).
+
+Verified in the differences walk (22 December 2026, Chromium on the showcase daemon, Papertrail):
+while she presents the outcome the lens stands 16 px past the headline's last letter at 1280 × 720,
+1366 × 768 and 1920 × 1080 (before: at 1366 × 768 it stood at x 131 over the subtitle's first letters
+while the headline spans x 43 to 498; after: at x 443, its last letter at 427), and in Arabic at
+1366 × 768 at the English headline's left end, inside the panel (before: at x 1345, the panel's edge).
 
 ## Open
 

@@ -182,8 +182,9 @@ Each is a matter of taste or of a decision already pending, judged on both scree
 - **The setup at 1920 × 1080.** The prototype scales its stage up, its type with it; the app keeps its
   type sizes and spreads the stage, so the setup's card reads smaller in a wider field (ADR 0088: laid
   out at the window's own size). Recommendation: keep; a larger type scale is the Look's own setting.
-- **Develop's lens.** While she presents the outcome the lens stands right of "OUTCOME", over the first
-  letters of its subtitle; the prototype's stands at the end of the headline.
+- **Develop's lens.** Built (approved; the differences track): while she presents the outcome the lens
+  stands at the end of the headline, as the prototype's does ([projects.md](projects.md), After delivery,
+  Decisions). Was: right of "OUTCOME", over the first letters of its subtitle.
 - **Develop's memory.** The prototype lists her decisions to keep, each with a switch; the app lists the
   conversation's exchanges as the daemon words them ("Person: ... Athena: ..."), struck through while
   switched off.
