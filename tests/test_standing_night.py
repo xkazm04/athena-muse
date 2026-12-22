@@ -13,6 +13,7 @@ from starlette.testclient import TestClient
 from athena.app import Daemon
 from athena.contracts import Roadmap
 from athena.openwork import store as openwork
+from athena.runs.store import Run, RunTable
 from athena.standing import night
 from standing_kit import kept_project
 
@@ -106,6 +107,23 @@ def test_where_no_run_would_start_she_is_not_kept_on_unless_one_is_going(
     assert night.projects(daemon) == 0
     opened.roads[space] = road(("p1", "running"), agents=[])
     assert night.projects(daemon) == 1  # closing would end the run
+
+
+def test_the_tray_stays_only_for_a_goal_the_night_host_would_take(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opened = Open(monkeypatch, daemon)
+    space = opened.project(daemon, road(("p1", "proposed"), autonomy="picks"))
+    assert night.projects(daemon) == 1
+    # a run has worked that goal already (stopped or declined): the host will not take it again
+    worked = Run("agrun_1", space, "stopped", "2026-12-20T23:00:00Z", None, body={"goal": "g0"}, place={})
+    RunTable(daemon.store).insert(worked)
+    assert night.projects(daemon) == 0
+    # in a sandbox the host cannot start Claude Code, which has none; Codex it can
+    opened.roads[space] = road(("p1", "queued"), containment="sandbox")
+    assert night.projects(daemon) == 0
+    opened.roads[space]["agents"] = ["claude_code", "codex"]
+    assert night.projects(daemon) == 1
 
 
 def test_a_roadmap_that_cannot_be_read_does_not_stop_the_answer(

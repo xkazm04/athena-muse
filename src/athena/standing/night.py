@@ -1,14 +1,16 @@
 """Whether an open-ended project has night work (LIFECYCLE.md, 6): with the window closed it keeps
-Athena in the tray, as a schedule does. It reads the roadmap as the night host will and starts nothing;
-which goal runs, and when, is that host's."""
+Athena in the tray, as a schedule does. It starts nothing; which goal a night run would take is asked of
+the night host's own rule (`athena.runs.night.pick`), so the two cannot disagree."""
 
 from __future__ import annotations
 
 import logging
+from collections.abc import Collection
 from typing import TYPE_CHECKING
 
 from athena.contracts import Roadmap
 from athena.openwork import store as openwork
+from athena.runs import night as nights
 from athena.usage.params import Params
 
 if TYPE_CHECKING:
@@ -17,19 +19,12 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 
-def waiting_work(road: Roadmap) -> bool:
-    """A night run could start on this roadmap: an agent is chosen, the containment can be used, and a
-    goal is one she may take under the level agreed. Under `approves` and `written` that is a queued goal;
-    under `picks` also a proposed one of the first priority."""
+def waiting_work(road: Roadmap, worked: Collection[str] = ()) -> bool:
+    """A night run could start on this roadmap: an agent is chosen, the containment can be used, and the
+    host would take a goal of it (`worked`: ids of the goals a run has worked already)."""
     if not road["agents"] or (road["containment"] == "none" and not road["unsandboxed_agreed"]):
         return False
-    goals = road["goals"]
-    if any(g["status"] == "queued" for g in goals):
-        return True
-    if road["autonomy"] != "picks" or not road["priorities"]:
-        return False
-    first = road["priorities"][0]["id"]
-    return any(g["status"] == "proposed" and g["priority"] == first for g in goals)
+    return nights.pick(road, worked) is not None
 
 
 def projects(daemon: Daemon) -> int:
@@ -47,7 +42,10 @@ def projects(daemon: Daemon) -> int:
         try:
             road = openwork.roadmap(daemon, space_id)
             if any(g["status"] == "running" for g in road["goals"]) or (
-                starts and openwork.folder_of(daemon, space_id) is not None and waiting_work(road)
+                starts
+                and openwork.folder_of(daemon, space_id) is not None
+                and waiting_work(road, daemon.runs.worked(space_id))
+                and daemon.runs.containable(road)
             ):
                 found += 1
         except Exception as e:  # one unreadable roadmap never quits her while a schedule is on

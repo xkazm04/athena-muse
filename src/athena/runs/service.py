@@ -239,6 +239,18 @@ class Runs:
         if live is not None and live.thread is not None:
             live.thread.join(timeout)
 
+    def worked(self, space_id: str) -> set[str]:
+        """The goals of a project some run has worked, so none is taken by itself again."""
+        return {run.body["goal"] for run in self._table().of_space(space_id)}
+
+    def containable(self, road: Roadmap) -> bool:
+        """An agent of the roadmap's can work contained as it asks (`begin` refuses one that cannot)."""
+        sandboxed = road["containment"] == "sandbox"
+        return any(
+            (agent := self.agents.get(name)) is not None and agent.refusal(sandboxed) is None
+            for name in road["agents"]
+        )
+
     # --- the night host -------------------------------------------------------------------------------
 
     def tick(self, now: datetime | None = None) -> AgentRun | None:
@@ -263,7 +275,7 @@ class Runs:
                 if openwork.folder_of(daemon, space_id) is None:
                     continue
                 road = openwork.roadmap(daemon, space_id)
-                goal = nights.pick(road, {r.body["goal"] for r in table.of_space(space_id)})
+                goal = nights.pick(road, self.worked(space_id))
                 if goal is None:
                     continue
                 return self.begin(space_id, goal["id"], night=night)
