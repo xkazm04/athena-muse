@@ -49,7 +49,7 @@ class Git:
         self, args: list[str], *, cwd: Path, copy: Copy | None = None
     ) -> subprocess.CompletedProcess[str]:
         argv = ["git", "-c", f"core.hooksPath={self._no_hooks}", "-c", "core.fsmonitor=false"]
-        argv += ["-c", "core.longpaths=true", "-c", "core.quotepath=false"]
+        argv += ["-c", "core.longpaths=true", "-c", "core.quotepath=false", "-c", "submodule.recurse=false"]
         if copy is not None:
             argv += [f"--git-dir={copy.gitdir}", f"--work-tree={copy.root}"]
             cwd = copy.root
@@ -212,9 +212,10 @@ class Git:
         return [path for path in listed.stdout.split("\0") if path]
 
     def stage(self, copy: Copy, leave: list[str], scratch: Path) -> bool:
-        """Stages everything git does not ignore but `leave`; whether anything is staged. The paths to
-        leave go in a file in `scratch`: a command line holds only so many."""
+        """Stages everything git does not ignore but `leave` and the submodules; whether anything is
+        staged. The paths to leave go in a file in `scratch`: a command line holds only so many."""
         add = ["add", "-A"]
+        leave = [*leave, *self._submodules(copy)]
         if leave:
             spec = scratch / "leave-out"
             paths = [".", *(f":(exclude,literal){p}" for p in leave)]
@@ -222,6 +223,21 @@ class Git:
             add += [f"--pathspec-from-file={spec}", "--pathspec-file-nul"]
         self._out(add, cwd=copy.root, copy=copy)
         return self._run(["diff", "--cached", "--quiet"], cwd=copy.root, copy=copy).returncode != 0
+
+    def _submodules(self, copy: Copy) -> list[str]:
+        """The submodules of the copy. To see whether one changed, git goes into its folder and runs what
+        that folder's own settings name, which in a working copy is whatever was written there. So none is
+        staged: a run never moves a submodule."""
+        found: dict[str, None] = {}
+        for args in (["ls-files", "-s", "-z"], ["ls-tree", "-r", "-z", "HEAD"]):
+            listed = self._run(args, cwd=copy.root, copy=copy)
+            if listed.returncode != 0:
+                raise GitError(f"git {args[0]}")
+            for entry in listed.stdout.split("\0"):
+                meta, _, path = entry.partition("\t")
+                if meta.startswith("160000 ") and path:  # a commit of another repository
+                    found[path] = None
+        return list(found)
 
     def commit(self, copy: Copy, message: str) -> None:
         """Commits what is staged, unsigned: nobody is there to sign it, and nobody has read it yet."""

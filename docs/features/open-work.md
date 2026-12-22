@@ -161,7 +161,8 @@ writes a check or setup command.
 
 **ADR NEXT-c: a run gets a working copy, and the merge is the person's.** The agent never works in the
 person's checkout. Athena commits what is in the copy (before the checks run, so what a check writes stays
-out), with hooks off and unsigned. A merge happens only from a signed card, only into a clean checkout of
+out), with hooks off and unsigned, and never a submodule (looking into one runs what its own settings
+name). A merge happens only from a signed card, only into a clean checkout of
 the branch the run grew from, with `--no-ff`, hooks off; a conflict is aborted and the branch kept.
 An agent without a sandbox can move the branch itself; a run whose commits are on it unsigned fails, says so and
 gets no card (noticed, not prevented). Untracked files do not count as unclean, but the merge is refused while it would write over one, ignored ones

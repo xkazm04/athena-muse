@@ -807,6 +807,32 @@ def test_her_environment_is_not_the_runs(monkeypatch: pytest.MonkeyPatch, tmp_pa
     assert not any(k.upper().startswith(("CODEX_", "OPENAI_")) for k in Codex().env() if k != "CODEX_HOME")
 
 
+def test_taking_the_work_runs_nothing_a_submodules_settings_name(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # a submodule's folder in the copy is the agent's to write, its own `.git` included; git asks such a
+    # folder whether it changed, and runs what its settings name to find out
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
+    (tmp_path / "gitconfig").write_text("[user]\nname=t\nemail=t@example.invalid\n", encoding="utf-8")
+    lib, top = make_repo(tmp_path / "lib"), make_repo(tmp_path / "repo")
+    git(top, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(lib), "vendor")
+    git(top, "commit", "-q", "-m", "with a submodule")
+    taking = Git(tmp_path / "no-hooks")
+    copy = taking.add_copy(top, tmp_path / "data" / "copy", "athena/x", git(top, "rev-parse", "HEAD"))
+    sub, marker = copy.root / "vendor", tmp_path / "ran.txt"
+    git(tmp_path, "clone", "-q", str(lib), str(sub))
+    git(sub, "config", "filter.e.clean", f"echo ran > '{marker.as_posix()}'; cat")
+    (sub / ".gitattributes").write_text("* filter=e\n", encoding="utf-8")
+    (sub / "README.md").write_text("changed\n", encoding="utf-8")
+    (copy.root / "README.md").write_text("# Tiny\nMore.\n", encoding="utf-8", newline="\n")
+    (tmp_path / "scratch").mkdir()
+
+    assert taking.stage(copy, [], tmp_path / "scratch")
+    taking.commit(copy, "work")
+    assert not marker.exists()
+    assert taking.paths(top, "main", taking.tip(copy)) == ["README.md"]
+
+
 def test_removing_a_copy_never_follows_a_link_out_of_it(tmp_path: Path) -> None:
     outside = tmp_path / "outside"
     outside.mkdir()
