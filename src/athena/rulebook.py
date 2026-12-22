@@ -86,6 +86,10 @@ SIGNED: dict[ActionName, tuple[str, str]] = {
         "Starting a project a connected app asked for",
         "An app can ask; only you start a project",
     ),
+    "site_trust": (
+        "Trusting the site a schedule reads",
+        "Her browser then opens and reads it without asking",
+    ),
 }
 
 LEVEL_RULES = {

@@ -213,7 +213,8 @@ export type ActionName =
   | "usage_status"
   | "usage_settings"
   | "usage_set"
-  | "schedule_fetch";
+  | "schedule_fetch"
+  | "site_trust";
 export type AppEventType =
   | "card_filed"
   | "card_resolved"
@@ -450,6 +451,7 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   usage_settings: "auto",
   usage_set: "auto",
   schedule_fetch: "auto",
+  site_trust: "gated",
 };
 
 // --- chores (ADR 0005) ---------------------------------------------------------------------------
@@ -1934,6 +1936,7 @@ export interface BackstopState {
 }
 /** GET /standing and POST /standing/backstop: what keeps running with the window closed. */
 export interface StandingView {
+  /** Schedules that are on, on trusted sites, in projects that are not closed. */
   active: number;
   backstop: BackstopState;
 }
@@ -3747,6 +3750,11 @@ export interface Routine {
   ask?: string;
   /** A `fetch` set for one time of day: HH:MM on this computer's clock. */
   at?: string;
+  /** A `fetch` whose site the project does not trust, so it reads nothing: `waiting` on the signature of
+   * `trust_card`, or `missing` (declined, or the trust is gone). Omitted once the site is trusted. */
+  trust?: "waiting" | "missing";
+  /** Its `site_trust` card, while waiting. */
+  trust_card?: string;
   /** ADR 0051: the latest span the daemon slept through in which it missed runs, for a day after waking. */
   asleep?: RoutineAsleep;
 }

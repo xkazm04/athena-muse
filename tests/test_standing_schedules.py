@@ -63,7 +63,6 @@ def test_the_next_daily_time_is_strictly_after() -> None:
     [
         ({"name": " "}, "name"),
         ({"url": "file:///c:/x"}, "http"),
-        ({"url": "https://elsewhere.example/listings"}, "elsewhere.example is not one of this project's"),
         ({"ask": ""}, "what to keep"),
         ({"every_minutes": 14}, "every 15 minutes"),
         ({"every_minutes": "60"}, "every 15 minutes"),

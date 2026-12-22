@@ -2,8 +2,9 @@
 taking one away. The page's form and Athena's `schedule_fetch` both come through `plan` and `create`,
 so both are held to the same rules.
 
-A schedule reads only a site the project already trusts (ADR 0014: trust comes from a chore's
-onboarding); nothing here grants trust."""
+A schedule reads only a site the project trusts (ADR 0014). It may name a site the project does not
+trust yet: the routine is then there, reads nothing, and a card for that site waits for the person
+(`trust.py`)."""
 
 from __future__ import annotations
 
@@ -13,9 +14,10 @@ from typing import TYPE_CHECKING, Any
 
 from athena.browser import sites
 from athena.codes import Said, said
-from athena.contracts import CADENCE_MIN_S, NAME_MAX, Routine
+from athena.contracts import CADENCE_MIN_S, NAME_MAX, SITES_MAX, Routine
 from athena.errors import ApiError
 from athena.routines.store import URL_MAX
+from athena.standing import trust
 from athena.usage.params import Params
 
 if TYPE_CHECKING:
@@ -33,6 +35,7 @@ class Plan:
 
     name: str
     url: str
+    origin: str
     ask: str
     cadence_s: int
     at: str | None
@@ -79,8 +82,8 @@ def plan(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Plan:
         origin, url = sites.probe_address(raw if len(raw) <= URL_MAX else "")
     except (ApiError, ValueError):
         raise _bad("standing.url", max=URL_MAX) from None
-    if not daemon.sites.trusted(space_id, origin):
-        raise _bad("standing.site", site=sites.host_of(origin))
+    if not daemon.sites.trusted(space_id, origin) and len(daemon.sites.list(space_id)) >= SITES_MAX:
+        raise _bad("standing.sites_full", max=SITES_MAX)
     ask = _text(body, "ask", ASK_MAX)
     if not ask:
         raise _bad("standing.ask", max=ASK_MAX)
@@ -99,16 +102,21 @@ def plan(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Plan:
     have = len(of_space(daemon, space_id))
     if have >= most:
         raise _bad("standing.full", n=have)
-    return Plan(name, url, ask, cadence, at if every is None else None)
+    return Plan(name, url, origin, ask, cadence, at if every is None else None)
 
 
-def create(daemon: Daemon, space_id: str, checked: Plan) -> Routine:
-    """Sets a checked schedule. The project starts keeping notes, which is where the finds go."""
+def create(daemon: Daemon, space_id: str, checked: Plan, *, signed: bool = False) -> Routine:
+    """Sets a checked schedule. The project starts keeping notes, which is where the finds go. On a site
+    the project does not trust yet the routine reads nothing until that site's card is signed; `signed`
+    when the signature just given named the site, so it is trusted now."""
     from athena.standing import backstop
 
     kinds = daemon.records.kinds(space_id)
     if "note" not in kinds:
         daemon.records.set_kinds(space_id, {"kinds": [*kinds, "note"]})
+    if not daemon.sites.trusted(space_id, checked.origin):
+        grant = trust.trust if signed else trust.ask  # before the routine, so it is never said without it
+        grant(daemon, space_id, checked.origin, checked.url, checked.name)
     routine = daemon.routines.add_fetch(
         space_id, checked.name, checked.url, checked.ask, checked.cadence_s, checked.at
     )
@@ -125,25 +133,27 @@ def find(daemon: Daemon, space_id: str, args: dict[str, Any]) -> Routine | None:
 
 
 def remove(daemon: Daemon, routine_id: str) -> None:
-    """Takes a schedule away, and the Task Scheduler entry with the last one that needed it. What it
-    found stays."""
+    """Takes a schedule away: with the last one that wanted its site, the card that would trust it, and
+    with the last one that needed it, the Task Scheduler entry. What it found stays."""
     from athena.standing import backstop
 
-    if daemon.routines.get(routine_id)["kind"] != "fetch":
+    routine = daemon.routines.get(routine_id)
+    if routine["kind"] != "fetch":
         raise _bad("standing.not_schedule")
     daemon.routines.remove(routine_id)
+    trust.withdraw(daemon, routine["space_id"], sites.origin_of(routine.get("url", "")))
     backstop.reconcile(daemon)
 
 
 def active(daemon: Daemon) -> list[Routine]:
-    """Every schedule that is on, in a project that is open: what keeps her running with the window
-    closed."""
+    """Every schedule that is on, may read its site and is in a project that is not closed: what keeps
+    her running with the window closed. One waiting on a signature reads nothing, so it is not counted."""
     rows = daemon.store.query(
         "SELECT r.id FROM routines r JOIN spaces s ON s.id = r.space_id"
         " WHERE r.kind = 'fetch' AND r.state = 'on' AND COALESCE(s.phase, '') != 'closed'"
         " ORDER BY r.created, r.rowid"
     )
-    return [daemon.routines.get(r["id"]) for r in rows]
+    return [routine for routine in (daemon.routines.get(r["id"]) for r in rows) if "trust" not in routine]
 
 
 def held(daemon: Daemon) -> int:

@@ -20,6 +20,20 @@ CODES: dict[str, Entry] = {
         'Add the schedule "{name}": read {url} {when} and keep "{ask}"? It came from {read}, and '
         "Athena cannot see what it read."
     ),
+    # The same where the project does not trust the site yet: the one signature does both.
+    "cards.schedule.site": (
+        'Add the schedule "{name}" and let Athena open and read {site} in this project: read {url} {when} '
+        'and keep "{ask}"? It came from a turn that read {read}.'
+    ),
+    "cards.schedule.site.unseen": (
+        'Add the schedule "{name}" and let Athena open and read {site} in this project: read {url} {when} '
+        'and keep "{ask}"? It came from {read}, and Athena cannot see what it read.'
+    ),
+    # A schedule on a site the project does not trust yet (standing/trust.py).
+    "cards.site.trust": (
+        'Let Athena open and read {site} in this project, so the schedule "{name}" can run? Clicking, '
+        "filling in and sending there still wait for your signature."
+    ),
     "cards.forget": "Forget: {line}",
     "cards.app.site": "Add {origin} to this project",
     "cards.app.tools": "Add the app answering at {address} to this project",
@@ -59,6 +73,7 @@ CODES: dict[str, Entry] = {
     "action.forget": "Forgetting something she was told",
     "action.portal_act": "Acting in a chore's practice app",
     "action.schedule_fetch": "Setting a schedule that reads a page",
+    "action.site_trust": "Trusting the site a schedule reads",
     "action.twin_send": "A twin's message (Gmail, Outlook, Slack) its channel does not let go alone",
     "action.twin_note": "A twin's Notion note its channel does not let go alone",
     "action.page_click": "Clicking on a page in her browser",

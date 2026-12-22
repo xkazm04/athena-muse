@@ -18,6 +18,7 @@ import hashlib
 from typing import Any
 from urllib.parse import urljoin
 
+from athena.browser.sites import origin_of
 from athena.clock import now_iso
 from athena.contracts import RecordKind
 from athena.errors import ApiError
@@ -39,6 +40,7 @@ TAG = "found"
 FINDS: frozenset[RecordKind] = frozenset({"note"})
 NO_NOTES = "This project keeps no notes any more, so nothing was kept."
 CAPPED = "Only the first ones were kept; the limit for one run is a setting."
+UNTRUSTED = "This project does not trust that site, so nothing was read."
 
 
 def digest_of(key: str) -> str:
@@ -69,6 +71,8 @@ def run(ctx: RunContext) -> None:
     if not url or not ask:
         raise Skip("nothing_to_do", "This schedule names no page or nothing to keep.")
     daemon, space = ctx.daemon, ctx.space_id
+    if not daemon.sites.trusted(space, origin_of(url)):
+        raise Skip("nothing_to_do", UNTRUSTED)  # asked by hand: a tick does not admit it
     if "note" not in daemon.records.kinds(space):
         raise Partial(NO_NOTES)  # the person took the kind away: theirs to give back
     page = pages.checked(ctx.read(url))

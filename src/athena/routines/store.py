@@ -148,7 +148,9 @@ class Routines:
         success = last if last is not None and last["outcome"] == SUCCESS else self.last_success(r["id"])
         if success is not None:
             out["last_success"] = success
-        if out["state"] == "on":
+        if r["kind"] == "fetch":
+            self._mark_untrusted(r["space_id"], r["url"] or "", out)
+        if out["state"] == "on" and "trust" not in out:
             out["next_at"] = _iso(self.due_at(r["id"], int(r["cadence_s"]), r["created"]))
         asleep = wake.routine_asleep(self._store, r["id"], now)  # ADR 0051: what it missed while asleep
         if asleep is not None:
@@ -230,6 +232,8 @@ class Routines:
         rows = self._store.query("SELECT * FROM routines WHERE id = ?", (routine_id,))
         if not rows or rows[0]["state"] != "on":
             return False
+        if rows[0]["kind"] == "fetch" and not self._trusted(rows[0]["space_id"], rows[0]["url"] or ""):
+            return False  # it waits on the signature for its site
         at = self.due_at(routine_id, int(rows[0]["cadence_s"]), rows[0]["created"])
         return at <= (now or datetime.now(UTC))
 
@@ -293,6 +297,22 @@ class Routines:
             origin
             and self._store.query("SELECT 1 FROM sites WHERE space_id = ? AND origin = ?", (space_id, origin))
         )
+
+    def _mark_untrusted(self, space_id: str, url: str, out: Routine) -> None:
+        """A `fetch` whose site the project does not trust reads nothing (LIFECYCLE.md, 2 and 5): said on
+        the routine, with the card that would trust the site while one waits."""
+        from athena.browser.sites import origin_of
+
+        if self._trusted(space_id, url):
+            return
+        cards = self._store.query(
+            "SELECT id FROM cards WHERE space_id = ? AND action = 'site_trust' AND state = 'waiting'"
+            " AND json_extract(args, '$.origin') = ? ORDER BY created, rowid LIMIT 1",
+            (space_id, origin_of(url)),
+        )
+        out["trust"] = "waiting" if cards else "missing"
+        if cards:
+            out["trust_card"] = cards[0]["id"]
 
     def add_fetch(
         self, space_id: str, name: str, url: str, ask: str, cadence_s: int, at: str | None

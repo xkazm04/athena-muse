@@ -175,6 +175,12 @@
   text-align: start;
 }
 
+/* The signature a schedule waits for, lined up with the words beside it. */
+[data-lumen] .lm-st-sign {
+  padding-inline: 0;
+  font-size: var(--lm-fs-label);
+}
+
 [data-lumen] .lm-st-form {
   padding-block-start: 4px;
 }

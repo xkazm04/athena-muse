@@ -12,7 +12,7 @@ CODES: dict[str, Entry] = {
     "standing.once": "Keep this need as a project first; nothing runs for a need answered once.",
     "standing.name": "Give the schedule a name of at most {max} characters.",
     "standing.url": "Give the page's address, at most {max} characters, starting with http:// or https://.",
-    "standing.site": "{site} is not one of this project's trusted sites, so no schedule reads it.",
+    "standing.sites_full": "This project already trusts {max} sites, the most it may hold.",
     "standing.ask": "Say what to keep, in at most {max} characters.",
     "standing.when": "Choose one: every so many minutes, or a time of day.",
     "standing.every": "A schedule runs at most every {least} minutes.",
@@ -22,6 +22,9 @@ CODES: dict[str, Entry] = {
         "This project already has {n} schedules, the most it may hold.",
     ),
     "standing.not_schedule": "Only a schedule can be removed; this routine belongs to the project.",
+    # the signature for a schedule's site
+    "standing.trust.done": "{site} is trusted in this project; its schedules run from now.",
+    "standing.trust.unneeded": "No schedule reads this site any more, so nothing was changed.",
     # when a schedule runs
     "standing.when.every": ("every minute", "every {n} minutes"),
     "standing.when.at": "every day at {at}",

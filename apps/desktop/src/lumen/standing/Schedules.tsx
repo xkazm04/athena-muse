@@ -1,5 +1,6 @@
-// A project's schedules on its page (LIFECYCLE.md, 5): each reads one page on a trusted site and keeps
-// what is new. At L0 the schedules and when each runs next; one layer up, the form that adds one, removing
+// A project's schedules on its page (LIFECYCLE.md, 5): each reads one page on a site the project trusts
+// and keeps what is new; one on a site it does not trust yet waits for that signature and says so. At L0
+// the schedules and when each runs next; one layer up, the form that adds one, removing
 // (held), and what keeps running with the window closed. Pause, Resume and Run now are the routines
 // panel's, where each schedule stands too.
 
@@ -13,7 +14,7 @@ import { Fit, Hold, Refusal } from "../places/parts";
 import { nextLine } from "../places/project/routineWords";
 import { useNow } from "../places/project/Routines";
 import { hostOf } from "../places/project/Sites";
-import { focusPanel, useLayers } from "../shell/state";
+import { focusPanel, openSheet, useLayers } from "../shell/state";
 import type { PanelDef } from "../shell/types";
 import { BackstopLine, BackstopOffer } from "./Backstop";
 import { useStanding } from "./state";
@@ -32,33 +33,33 @@ export function whenLine(routine: Routine): string {
 export function useSchedulesPanel(project: SpaceSummary): PanelDef {
   const routines = useMain((s) => s.routines[project.id]) ?? ROUTINES_IDLE;
   const loadRoutines = useMain((s) => s.loadRoutines);
-  // the sites panel beside this one reads them; until it has, a schedule may be tried and the daemon says
+  // the sites panel beside this one reads them; the form only names them, so it never waits for them
   const sites = useMain((s) => s.sites[project.id]);
   const loadStanding = useStanding((s) => s.load);
   const now = useNow();
   const focused = useLayers((s) => s.focused === PANEL);
   const mine = routines.list.filter((r) => r.kind === "fetch");
-  const on = mine.filter((r) => r.state === "on").length;
-  // a schedule added, removed, paused or resumed changes what keeps running
-  const shape = mine.map((r) => `${r.id}:${r.state}`).join(" ");
+  const on = mine.filter((r) => r.state === "on" && !r.trust).length;
+  const waiting = mine.filter((r) => r.trust === "waiting").length;
+  // a schedule added, removed, paused, resumed or signed for changes what keeps running
+  const shape = mine.map((r) => `${r.id}:${r.state}:${r.trust ?? ""}`).join(" ");
   useEffect(() => {
     void loadStanding();
   }, [loadStanding, shape]);
 
   const closed = project.phase === "closed";
-  const untrusted = sites !== undefined && !sites.length;
   const failed = routines.load === "problem" && !routines.list.length;
   const reading = routines.load === "idle" || (routines.load === "reading" && !routines.list.length);
   return {
     id: PANEL,
     title: t("standing.title"),
-    sub: mine.length ? t("standing.sum", { n: on }) : undefined,
+    sub: mine.length ? t("standing.sum", { n: on }) + (waiting ? ` · ${t("standing.sum.waiting", { n: waiting })}` : "") : undefined,
     span: 12,
     state: failed ? "error" : reading ? "loading" : mine.length ? "ready" : "empty",
     wait: t("standing.reading"),
     problem: routines.problem || t("standing.problem"),
     retry: () => void loadRoutines(project.id),
-    empty: closed ? t("standing.closed") : untrusted ? t("standing.untrusted") : t("standing.none"),
+    empty: closed ? t("standing.closed") : t("standing.none"),
     body: focused ? (
       // one layer up: each schedule whole, beside the form that adds one
       <div className="lm-pl-stack">
@@ -78,11 +79,12 @@ export function useSchedulesPanel(project: SpaceSummary): PanelDef {
                 <small>
                   {whenLine(r)} · <bdi>{hostOf(originOf(r.url))}</bdi> · {nextLine(r, now)}
                 </small>
+                <SignIt routine={r} />
               </li>
             ))}
           </Fit>
         ) : null}
-        {!closed && !untrusted ? (
+        {!closed ? (
           <div className="lm-pl-actions">
             <button type="button" className="lm-btn" onClick={() => focusPanel(PANEL)}>
               {t("standing.add")}
@@ -95,11 +97,7 @@ export function useSchedulesPanel(project: SpaceSummary): PanelDef {
       <div className="lm-pl-stack">
         <p className="lm-lead">{closed ? t("standing.closed") : t("standing.lead")}</p>
         {mine.length ? <BackstopOffer /> : null}
-        {closed ? null : untrusted ? (
-          <p className="lm-pl-line">{t("standing.untrusted")}</p>
-        ) : (
-          <ScheduleForm spaceId={project.id} origins={(sites ?? []).map((s) => s.origin)} />
-        )}
+        {closed ? null : <ScheduleForm spaceId={project.id} origins={(sites ?? []).map((s) => s.origin)} />}
       </div>
     ),
   };
@@ -112,6 +110,16 @@ function originOf(url: string | undefined): string {
   } catch {
     return url ?? "";
   }
+}
+
+/** The signature a schedule waits for, on the sheet; nothing once its site is trusted. */
+function SignIt({ routine }: { routine: Routine }) {
+  if (!routine.trust_card) return null;
+  return (
+    <button type="button" className="lm-link lm-st-sign" onClick={() => openSheet(routine.trust_card)}>
+      {t("standing.sign")}
+    </button>
+  );
 }
 
 function ScheduleRow({ routine }: { routine: Routine }) {
@@ -139,6 +147,10 @@ function ScheduleRow({ routine }: { routine: Routine }) {
       <small dir="ltr" className="lm-st-url">
         {routine.url}
       </small>
+      {routine.trust === "missing" ? (
+        <p className="lm-pl-line">{t("standing.row.missing.help", { site: hostOf(originOf(routine.url)) })}</p>
+      ) : null}
+      <SignIt routine={routine} />
       {routine.ask ? (
         <p className="lm-pl-line" dir={wordsDir(routine.ask)}>
           {t("standing.row.keeps", { ask: routine.ask })}
@@ -196,7 +208,9 @@ function ScheduleForm({ spaceId, origins }: { spaceId: string; origins: string[]
       <label className="lm-pl-field">
         <span className="lm-pl-label">{t("standing.form.url")}</span>
         <input className="lm-pl-input" dir="ltr" type="url" list="lm-st-sites" value={url} placeholder={origins[0]} onChange={(e) => setUrl(e.target.value)} />
-        {origins.length ? <small>{t("standing.form.url.help", { sites: origins.map(hostOf).join(comma()) })}</small> : null}
+        <small>
+          {origins.length ? t("standing.form.url.help", { sites: origins.map(hostOf).join(comma()) }) : t("standing.form.url.first")}
+        </small>
       </label>
       <datalist id="lm-st-sites">
         {origins.map((o) => (

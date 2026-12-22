@@ -196,6 +196,7 @@ def checkers(daemon: Daemon) -> dict[str, Checker]:
     """The actions whose runs can be checked after the fact (ADR 0056)."""
     from athena.records.kinds import NAMED_KEY
     from athena.standing import tools as standing_tools
+    from athena.standing import trust as standing_trust
     from athena.twins import missions  # the twins package runs its setup turn through the gate
     from athena.usage import tools as usage_tools
 
@@ -236,6 +237,10 @@ def checkers(daemon: Daemon) -> dict[str, Checker]:
         said = standing_tools.signed(daemon, card)
         return Checked("ok", said) if said is not None else None
 
+    def trusted(card: Card, _op: Operation) -> Checked | None:
+        said = standing_trust.signed(daemon, card)
+        return Checked("ok", said) if said is not None else None
+
     def linked(card: Card, _op: Operation) -> Checked | None:
         said = daemon.links.signed(card)
         return Checked("ok", said) if said is not None else None
@@ -251,6 +256,7 @@ def checkers(daemon: Daemon) -> dict[str, Checker]:
         "remember": remembered,
         "usage_set": changed,
         "schedule_fetch": scheduled,
+        "site_trust": trusted,
         "record_put": kept,
         "twin_send": lambda card, op: missions.checked(daemon, card, op),
     }

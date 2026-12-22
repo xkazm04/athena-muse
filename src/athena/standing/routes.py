@@ -31,7 +31,10 @@ async def _body(request: Request) -> dict[str, Any]:
 
 def routes(daemon: Daemon) -> list[BaseRoute]:
     def view() -> StandingView:
-        return {"active": len(schedules.active(daemon)), "backstop": backstop.state(daemon)}
+        return {
+            "active": len(schedules.active(daemon)),
+            "backstop": backstop.state(daemon),
+        }
 
     def add(space_id: str, body: dict[str, Any]) -> dict[str, Routine]:
         return {"routine": schedules.create(daemon, space_id, schedules.plan(daemon, space_id, body))}

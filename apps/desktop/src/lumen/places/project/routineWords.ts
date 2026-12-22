@@ -64,6 +64,7 @@ export function runLine(routine: Routine, run: RoutineRun): string {
 /** "Next in 4 hours", "Paused", read from the daemon's next_at only. */
 export function nextLine(routine: Routine, now: Date): string {
   if (routine.state === "paused") return t("places.rt.paused");
+  if (routine.trust) return t(routine.trust === "waiting" ? "standing.row.waiting" : "standing.row.missing"); // a schedule's site
   if (!routine.next_at || Number.isNaN(new Date(routine.next_at).getTime())) return t("places.rt.next.none");
   if (new Date(routine.next_at).getTime() <= now.getTime()) return t("places.rt.next.soon");
   return t("places.rt.next", { when: ago(routine.next_at, now) });

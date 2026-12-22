@@ -79,6 +79,10 @@
     "en": "A step that changes a machine while devices are set up",
     "slots": []
   },
+  "action.site_trust": {
+    "en": "Trusting the site a schedule reads",
+    "slots": []
+  },
   "action.twin_note": {
     "en": "A twin's Notion note its channel does not let go alone",
     "slots": []
@@ -249,6 +253,28 @@
       "when"
     ]
   },
+  "cards.schedule.site": {
+    "en": "Add the schedule \"{name}\" and let Athena open and read {site} in this project: read {url} {when} and keep \"{ask}\"? It came from a turn that read {read}.",
+    "slots": [
+      "ask",
+      "name",
+      "read",
+      "site",
+      "url",
+      "when"
+    ]
+  },
+  "cards.schedule.site.unseen": {
+    "en": "Add the schedule \"{name}\" and let Athena open and read {site} in this project: read {url} {when} and keep \"{ask}\"? It came from {read}, and Athena cannot see what it read.",
+    "slots": [
+      "ask",
+      "name",
+      "read",
+      "site",
+      "url",
+      "when"
+    ]
+  },
   "cards.schedule.unseen": {
     "en": "Add the schedule \"{name}\": read {url} {when} and keep \"{ask}\"? It came from {read}, and Athena cannot see what it read.",
     "slots": [
@@ -257,6 +283,13 @@
       "read",
       "url",
       "when"
+    ]
+  },
+  "cards.site.trust": {
+    "en": "Let Athena open and read {site} in this project, so the schedule \"{name}\" can run? Clicking, filling in and sending there still wait for your signature.",
+    "slots": [
+      "name",
+      "site"
     ]
   },
   "cards.twin.copy.first": {
@@ -1937,6 +1970,10 @@
     "en": "This project keeps no notes any more, so nothing was kept.",
     "slots": []
   },
+  "routines.fetch.untrusted": {
+    "en": "This project does not trust that site, so nothing was read.",
+    "slots": []
+  },
   "routines.skip.live_turn": {
     "en": "A conversation with Athena was open in this project; it runs when that ends.",
     "slots": []
@@ -2077,11 +2114,21 @@
     "en": "Could not run: the site asked to sign in again",
     "slots": []
   },
-  "standing.site": {
-    "en": "{site} is not one of this project's trusted sites, so no schedule reads it.",
+  "standing.sites_full": {
+    "en": "This project already trusts {max} sites, the most it may hold.",
+    "slots": [
+      "max"
+    ]
+  },
+  "standing.trust.done": {
+    "en": "{site} is trusted in this project; its schedules run from now.",
     "slots": [
       "site"
     ]
+  },
+  "standing.trust.unneeded": {
+    "en": "No schedule reads this site any more, so nothing was changed.",
+    "slots": []
   },
   "standing.url": {
     "en": "Give the page's address, at most {max} characters, starting with http:// or https://.",

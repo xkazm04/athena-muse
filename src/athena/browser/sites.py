@@ -1,9 +1,10 @@
 """A project's sites (ADR 0014): the real web apps its chores need, the browser's trust list, and the
 look that says whether the person is still signed in to each.
 
-A site is written only by a chore's onboarding (the access step, `drafts/access.py`): no other path
-grants her browser trust. A look changes only what it found (`access`, `checked_at`, `reason`), and a
-change is published as the `site` app event, so the overview follows it live. Erasing a project
+A site is written by a chore's onboarding (the access step, `drafts/access.py`) and by a signed
+`site_trust` card for a schedule's site (`standing/trust.py`): no other path grants her browser trust.
+A look changes only what it found (`access`, `checked_at`, `reason`), and a change is published
+as the `site` app event, so the overview follows it live. Erasing a project
 erases its sites (the `sites` table is in `spaces.erase`).
 
 The look (`check`) is one function used by onboarding, the overview and her hands: it opens the
@@ -173,7 +174,7 @@ def stale(site: Site) -> bool:
 
 
 class Sites:
-    """The `sites` table. `add` is the onboarding's alone; `looked` is the look's alone."""
+    """The `sites` table. `add` follows a signature or a sign-in; `looked` is the look's alone."""
 
     def __init__(self, store: Store) -> None:
         self._store = store
@@ -199,8 +200,8 @@ class Sites:
         )
 
     def add(self, space_id: str, origin: str, label: str, probe_url: str, chore: str) -> Site:
-        """Onboarding only (the access step): keeps the site, and the chore that needs it. A site the
-        project already has keeps what the last look found."""
+        """The onboarding's access step, or a signed `site_trust`: keeps the site, and the chore or schedule
+        that needs it. A site the project already has keeps what the last look found."""
         label = " ".join(label.split())[:LABEL_MAX] or host_of(origin)
         chore = " ".join(chore.split())[:LABEL_MAX]
         with self._store.tx() as db:

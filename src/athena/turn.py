@@ -66,6 +66,7 @@ from athena.report import chat as report_parts
 from athena.spaces import normalise_origin
 from athena.spend import Budget, Hold, SpendRefused
 from athena.standing import tools as standing_tools
+from athena.standing import trust as standing_trust
 from athena.usage import tools as usage_tools
 
 if TYPE_CHECKING:
@@ -1162,6 +1163,8 @@ def execute(daemon: Daemon, card: Card) -> str:
         return usage_tools.sign(daemon, card)
     if card["action"] == "schedule_fetch":  # a schedule such a turn asked for
         return standing_tools.sign(daemon, card)
+    if card["action"] == "site_trust":  # LIFECYCLE.md, 5: the site a schedule waits to read
+        return standing_trust.sign(daemon, card)
     if card["action"] == "portal_act":
         return _portal_for(daemon, args).execute(args)
     if card["action"] in browser.NAMES:

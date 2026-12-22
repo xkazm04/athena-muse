@@ -9,7 +9,7 @@ import { DaemonError } from "../../lib/daemon";
 import { resetMain, useMain } from "../../main/store";
 import { setLocale } from "../locale/t";
 import { PanelGrid } from "../shell/Panel";
-import { focusPanel, resetShell } from "../shell/state";
+import { focusPanel, resetShell, useSheet } from "../shell/state";
 import { SinceStrip } from "./SinceStrip";
 import { useSchedulesPanel } from "./Schedules";
 import { useStanding } from "./state";
@@ -179,6 +179,27 @@ describe("the schedules on a project's page", () => {
     await act(async () => fireEvent.submit(form));
     expect(api.addSchedule).toHaveBeenLastCalledWith("spc_a", { name: "New listings", url: `${SITE}/flats`, ask: "two-room flats", at: "07:30" });
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("");
+  });
+
+  it("says one waits on a signature and opens its card", async () => {
+    await page([routine({ trust: "waiting", trust_card: "card_9" })]);
+    expect(document.body.textContent).toContain("Waiting on your signature");
+    expect(document.body.textContent).toContain("1 waiting on you");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Review and sign" })));
+    expect(useSheet.getState()).toMatchObject({ open: true, at: "card_9" });
+  });
+
+  it("says one whose site is not trusted reads nothing, and takes a site not yet trusted", async () => {
+    await page([routine({ trust: "missing" })]);
+    expect(document.body.textContent).toContain("This project does not trust listings.example, so nothing is read.");
+    expect(screen.queryByRole("button", { name: "Review and sign" })).toBeNull();
+    useMain.setState({ sites: { spc_a: [] } });
+    vi.mocked(api.addSchedule).mockResolvedValue({ routine: routine() });
+    type("Name", "Flats");
+    type(/^Page address/, "https://other.example/flats");
+    type("What to keep", "two-room flats");
+    await act(async () => fireEvent.submit(screen.getByRole("form", { name: "Add a schedule" })));
+    expect(api.addSchedule).toHaveBeenCalledWith("spc_a", expect.objectContaining({ url: "https://other.example/flats" }));
   });
 
   it("lists each with when it runs, removes it on a hold, and says what closing does", async () => {

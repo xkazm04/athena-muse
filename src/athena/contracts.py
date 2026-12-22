@@ -221,6 +221,7 @@ ActionName = Literal[
     "usage_settings",
     "usage_set",
     "schedule_fetch",
+    "site_trust",
 ]
 AppEventType = Literal[
     "card_filed",
@@ -479,6 +480,8 @@ CATALOG: dict[ActionName, ActionClass] = {
     # A static project's schedule (LIFECYCLE.md, 5): it reads a trusted site and sends nothing, so it is
     # set at once; in a turn that read outside words it files a card the person signs.
     "schedule_fetch": "auto",
+    # Trusting the site a schedule reads, for its project. Filed by the daemon, never offered as a tool.
+    "site_trust": "gated",
 }
 
 # --- chores (ADR 0005) ---------------------------------------------------------------------------
@@ -2016,7 +2019,8 @@ class BackstopState(TypedDict):
 class StandingView(TypedDict):
     """GET /standing and POST /standing/backstop: what keeps running with the window closed."""
 
-    active: int  # schedules that are on, in projects that are open; above 0 closing hides to the tray
+    active: int  # schedules that are on, on trusted sites, in projects that are not closed; above 0 closing
+    # hides to the tray
     backstop: BackstopState
 
 
@@ -4012,6 +4016,10 @@ class Routine(TypedDict):
     url: NotRequired[str]  # the page it reads (an inbox, an analytics page); watch reads each creator's
     ask: NotRequired[str]  # a `fetch` only: what it keeps from the page
     at: NotRequired[str]  # a `fetch` set for one time of day only: HH:MM on this computer's clock
+    #: a `fetch` whose site the project does not trust, so it reads nothing: `waiting` on the signature
+    #: of `trust_card`, or `missing` (declined, or the trust is gone). Omitted once the site is trusted.
+    trust: NotRequired[Literal["waiting", "missing"]]
+    trust_card: NotRequired[str]  # its `site_trust` card, while waiting
     #: ADR 0051: the latest span the daemon slept through in which it missed runs, for a day after waking.
     asleep: NotRequired[RoutineAsleep]
 

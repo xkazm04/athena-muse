@@ -121,7 +121,8 @@ def test_a_site_no_longer_trusted_is_not_read(daemon: Daemon, pages: Pages) -> N
     daemon.store.run("DELETE FROM sites WHERE space_id = ?", (space,))
     with LoopbackShell(daemon.relay) as shell:
         run = Host(daemon, Lister).run_now(routine)
-    assert run["outcome"] == "partial" and shell.calls == [] and pages.methods == []
+    assert (run["outcome"], run["reason"]) == ("skipped", "nothing_to_do")
+    assert shell.calls == [] and pages.methods == []
 
 
 def test_what_a_schedule_fetched_is_a_listed_fence() -> None:

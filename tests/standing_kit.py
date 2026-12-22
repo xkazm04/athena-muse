@@ -149,6 +149,12 @@ def static_project(daemon: Daemon, origin: str, name: str = "Flat hunting") -> s
     return space
 
 
+def kept_project(daemon: Daemon, name: str = "Flat hunting") -> str:
+    """A project kept from a need: it trusts no site yet."""
+    space: str = daemon.spaces.create({"name": name})["id"]
+    return space
+
+
 def schedule(origin: str, **extra: Any) -> dict[str, Any]:
     body: dict[str, Any] = {"name": "New listings", "url": f"{origin}/listings", "ask": "two-room flats"}
     if "at" not in extra:

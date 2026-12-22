@@ -16,4 +16,5 @@ CODES: dict[str, Entry] = {
     "routines.skip.no_engine": "Athena has no engine to work with.",
     "routines.fetch.capped": "Only the first ones were kept; the limit for one run is a setting.",
     "routines.fetch.no_notes": "This project keeps no notes any more, so nothing was kept.",
+    "routines.fetch.untrusted": "This project does not trust that site, so nothing was read.",
 }
