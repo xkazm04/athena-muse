@@ -66,8 +66,9 @@ CODES: dict[str, Entry] = {
     "cards.twin.web.mail": "Send to {who} by mail",
     "cards.twin.web.comment": "Comment on {who}",
     "cards.twin.web.bio": "Message {who} through their bio link",
-    # The action a card signs, as the sheet names it: rulebook.SIGNED's own words, and the three cards
-    # filed outside its catalog (a fact from a tainted turn, a page off the project's sites, a record).
+    # The action a card signs, as the sheet names it: rulebook.SIGNED's own words, and the cards filed
+    # outside its catalog (a fact or a setting from a tainted turn, a page off the project's sites, a
+    # record, a schedule).
     "action.propose_brief": "Changing the project's brief",
     "action.add_app": "Adding an app to the project",
     "action.forget": "Forgetting something she was told",
@@ -94,4 +95,5 @@ CODES: dict[str, Entry] = {
     "action.remember": "Keeping a fact from a turn that read something outside",
     "action.page_open": "Opening a page that is not one of this project's sites",
     "action.record_put": "Keeping a record in this project",
+    "action.usage_set": "Changing one of your settings",
 }

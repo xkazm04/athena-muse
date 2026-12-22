@@ -249,6 +249,7 @@ export const codes = {
   "codes.action.remember": "Keeping a fact from a turn that read something outside",
   "codes.action.page_open": "Opening a page that is not one of this project's sites",
   "codes.action.record_put": "Keeping a record in this project",
+  "codes.action.usage_set": "Changing one of your settings",
   // refusals
   "codes.refusals.closed": "This project is closed, so {doing}. A closed project can only be erased.",
   "codes.refusals.doing.turns": "Athena takes no new turns in it",

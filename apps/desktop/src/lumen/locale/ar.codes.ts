@@ -480,6 +480,7 @@ export const codes = {
   "codes.action.remember": "حفظ معلومة من دور قرأ شيئًا من الخارج",
   "codes.action.page_open": "فتح صفحة ليست من مواقع هذا المشروع",
   "codes.action.record_put": "حفظ سجل في هذا المشروع",
+  "codes.action.usage_set": "تغيير أحد إعداداتك",
   "codes.refusals.closed": "هذا المشروع مغلق، لذا {doing}. المشروع المغلق لا يمكن إلا حذفه.",
   "codes.refusals.doing.turns": "لا تأخذ Athena فيه أدوارًا جديدة",
   "codes.refusals.doing.start": "لا يبدأ فيه شيء",

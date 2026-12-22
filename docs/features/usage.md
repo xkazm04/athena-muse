@@ -30,7 +30,7 @@ Built 2026-12-22, without screens. Decisions: [ADR 0071](../adr/0071-what-is-lef
 - **A key's month.** The ledger's metered rows and running holds, across all projects and the core, in UTC. A call whose price is not known is counted beside the sum, not hidden in it. With an admin key, what the provider says the whole organisation spent is shown apart.
 - **Holding.** `can_wait` on a routine (`POST /routines/{id}`). The run is skipped with `plan_low` or `budget_reached` and stays due. Nothing is held for a plan whose use is not known now, or while another account is about to take over.
 - **Accounts.** At most 10, the computer's own among them. A folder Athena made is signed out and deleted when its account is removed; one the person named is left alone.
-- **In a chat.** `usage_status`, `usage_settings` and `usage_set`. A change asked for in a turn that read a page, an app or the records waits for a signature.
+- **In a chat.** `usage_status`, `usage_settings` and `usage_set`. A change asked for in a turn that read a page, an app or the records waits for a signature. Its card names what it signs as changing one of your settings.
 - **Notices.** `plan_low`, `runs_out_early`, `unused_near_reset`, `budget_near`, `budget_reached`, `switched`. A system notification, in front of the window too, since no screen shows it yet.
 - **Code.** `src/athena/usage/`: `params.py` (the settings), `readers.py`, `pace.py`, `plans.py`, `accounts.py`, `money.py`, `costs.py`, `admin_keys.py`, `acting.py` (holds, the switch, notices), `tools.py` (chat), `part.py` (the round, every minute), `routes.py`.
 

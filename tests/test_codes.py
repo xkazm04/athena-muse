@@ -253,7 +253,7 @@ def test_her_browser_names_the_element_and_the_site_in_its_card(disk: Daemon) ->
 def test_each_action_a_card_signs_has_its_name_in_the_registry() -> None:
     for name, (covers, _reason) in rulebook.SIGNED.items():
         assert english(phrase(f"action.{name}")) == covers, name
-    filed_outside = {"remember", "page_open", "record_put", "schedule_fetch"}
+    filed_outside = {"remember", "page_open", "record_put", "schedule_fetch", "usage_set"}
     assert {c.removeprefix("action.") for c in REGISTRY if c.startswith("action.")} == set(
         rulebook.SIGNED
     ) | filed_outside

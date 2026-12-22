@@ -99,6 +99,10 @@
     "en": "A twin's message on a web channel (mail, a bio link, a comment)",
     "slots": []
   },
+  "action.usage_set": {
+    "en": "Changing one of your settings",
+    "slots": []
+  },
   "action.wheel_handoff": {
     "en": "Handing her browser to you",
     "slots": []
