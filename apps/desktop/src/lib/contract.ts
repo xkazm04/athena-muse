@@ -960,6 +960,8 @@ export interface Probe {
 export interface SpaceCounts {
   episodes: number;
   facts: number;
+  /** Records it keeps (one per key): a project kept from a need holds no facts. */
+  records?: number;
 }
 
 export interface SpaceSummary {

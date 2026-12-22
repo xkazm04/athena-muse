@@ -246,3 +246,16 @@ def test_a_need_is_told_its_structures_go_in_parts_with_their_lines(daemon: Daem
             "properties"
         ]
     )
+
+
+def test_a_project_says_how_many_records_it_keeps_beside_its_facts(
+    daemon: Daemon, client: TestClient
+) -> None:
+    """A kept need remembers no facts (LIFECYCLE.md §2), so home read "0 facts" for a project holding a whole
+    budget and a checklist; its summary now counts its records too."""
+    need = lifecycle.start(daemon, "Plan our wedding")["id"]
+    _show(daemon, need, {"kind": "checklist", "title": "Papers", "items": ["Passports", "Certificates"]})
+    client.post(f"/needs/{need}/keep", json={"life": "static"})
+    listed = {s["id"]: s for s in client.get("/spaces").json()["spaces"]}
+    assert listed[need]["counts"] == {"episodes": 0, "facts": 0, "records": 2}
+    assert client.get(f"/spaces/{need}").json()["counts"]["records"] == 2

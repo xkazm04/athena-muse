@@ -646,6 +646,7 @@ class Probe(TypedDict):
 class SpaceCounts(TypedDict):
     episodes: int
     facts: int
+    records: NotRequired[int]  # records it keeps (one per key): a project kept from a need holds no facts
 
 
 class SpaceSummary(TypedDict):

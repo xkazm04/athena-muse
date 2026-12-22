@@ -67,6 +67,7 @@ export const places = {
   "places.projects.nobrief": "No brief yet.",
   "places.projects.kept": "{facts} facts, {episodes} exchanges",
   "places.projects.facts": { one: "{n} fact", other: "{n} facts" },
+  "places.projects.records": { one: "{n} thing kept", other: "{n} things kept" },
   "places.projects.updated": "changed {when}",
   "places.projects.open": "Open",
   "places.projects.nothing": "Nothing",
