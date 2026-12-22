@@ -126,6 +126,15 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   sheet and its signature, the three reply placements, the setup in all three palettes, Arabic's
   mirrored frame, and Develop. No text under 12 px, nothing clipped or overlapping, no console error,
   no request beyond loopback.
-- The polish walk (22 December 2026, Chromium on the showcase daemon at 1280 × 720 and 1366 × 768, English
-  and Arabic): the stage's title no longer overflows its box (before: by 2 px on every stage; after: 0 px,
-  the words where they stood).
+- The polish walk (22 December 2026, Chromium on the showcase daemon at 1280 × 720 and 1366 × 768, and
+  1920 × 1080 for the reply placements; once more in Arabic, right to left, at 1366 × 768): the stage's
+  title no longer overflows its box (before: by 2 px on every stage; after: 0 px, the words where they
+  stood); `#athena/costs` on a reload focuses what it cost (before: nothing focused); Tab after a click
+  that changed the stage goes brand, then the projects (before: into the new stage); a finished reply rests
+  in the dock's first cell over no panel (before: a one-line fold over the panels by 12 to 28 px, its line
+  cut); the open header island ends 19 px or more above the panels; a two-line signature title cut nowhere;
+  a dot's name shown on hover and keyboard focus inside the window. No console error, no request beyond
+  loopback, no text under 12 px. The Corner's three-line cut (its whole reply in the tooltip, as designed)
+  is the only text the walk's checker counts past the window's foot. The golden walks 1, 2, 3 and 8
+  (`scripts/golden/run.py`, scripted engine, Simulated) before and after: cut text 1, 4, 2 and 6 per path
+  before (her folded line, the Ready card's caption), 0 after; the caption past the window's edge, 0 after.
