@@ -6,11 +6,13 @@ import { BAR_DEFAULT, type MissionTurn, type Piece, type Sample, type TwinChanne
 import { TWIN_FIXTURE } from "./fixture/twins";
 import type { TwinFixture } from "./fixture/types";
 import { initialSetup, initialTwins, reduceSetup } from "./store";
-import type { TwinRoute } from "./Twins";
+import type { Route } from "../route";
 import type { RehearsalState, SetupState, TwinsState } from "./types";
 import { WEB_SCOPE } from "./words";
 import type { TwinsIo } from "./io";
 import { DaemonError } from "../../lib/daemon";
+
+type TwinRoute = Extract<Route, { view: "twins" | "twin" | "twin_voice" | "twin_entry" | "twin_mission" | "twin_draft" }>;
 
 export const TWIN_STATES = [
   "overview-loading",

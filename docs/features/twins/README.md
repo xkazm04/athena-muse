@@ -84,9 +84,10 @@ task inbox every 5 minutes while the daemon runs. Off with `ATHENA_TWIN_POLL=0` 
 Played as staged on the scripted engine, readiness runs 14 -> 100 and is ready at frame 9.
 
 **Code.** Daemon: `src/athena/twins/` (store, rubric, setup, voice compiler, `decide`, rehearsal,
-missions, poller), `src/athena/connectors/`. Page: `apps/desktop/src/main/twins/` at `#twins`,
-`#twin/<id>`, `#twin/<id>/voice`, `#twin/<id>/entry`, `#twin/<id>/mission/<mid>`,
-`#twin/<id>/draft/<did>`. `StatStrip` and `Ledger` live in `src/ui/`. One twin per Project; its tables
+missions, poller), `src/athena/connectors/`. Pages: the Lumen stage in `apps/desktop/src/lumen/twins/`
+([Twins in Lumen](../lumen-twins.md)) at `#twins`, `#twin/<id>`, `#twin/<id>/voice`, `#twin/<id>/entry`,
+`#twin/<id>/mission/<mid>`, `#twin/<id>/draft/<did>`; the old views in `apps/desktop/src/main/twins/` are
+retired and its store stays for the places that read it. One twin per Project; its tables
 are erased with the Project.
 
 **Wire.** Enums `Place`, `ChannelKind`, `Autonomy`, `TwinState`, `ChannelStatus`, `ChannelHealth`,
@@ -107,7 +108,8 @@ are erased with the Project.
 
 ## Verified
 
-- `scripts/twin_seam.py` drives the built page end to end against a throwaway daemon on the scripted
+- `scripts/twin_seam.py` drove the retired page end to end (its selectors are the old page's; it waits
+  to be pointed at the Lumen stage) against a throwaway daemon on the scripted
   engine, with Gmail and Notion faked in the daemon's own process (simulated, labelled): setup,
   rehearsal, go live, a mission from the page and one from the task inbox. Screenshots: [`shots/`](shots/).
 - `scripts/twin_fixture.py` generates the invented example through the daemon's own rules
@@ -126,7 +128,9 @@ disk) and its shared data, schema and states in [`reference/shared/`](reference/
 
 ## Open: the real-account run (owner present)
 
-Not run yet: it needs the owner's own Google client and Notion key, and it sends one real email.
+Not run yet: it needs the owner's own Google client and Notion key, and it sends one real email. The
+same waits for Outlook (the owner's Microsoft app), Slack (the owner's app token) and a WhatsApp export of
+the owner's own chat.
 
 1. Start the app on Claude Code (`ATHENA_ENGINE=claude_code`) with a fresh `--data` dir.
 2. Twins -> New twin -> say what it is for.
