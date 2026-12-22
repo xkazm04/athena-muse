@@ -160,7 +160,8 @@ writes a check or setup command.
 person's checkout. Athena commits what is in the copy (before the checks run, so what a check writes stays
 out), with hooks off and unsigned. A merge happens only from a signed card, only into a clean checkout of
 the branch the run grew from, with `--no-ff`, hooks off; a conflict is aborted and the branch kept.
-Untracked files do not count as unclean, but the merge is refused while it would write over one, ignored ones
+An agent without a sandbox can move the branch itself; a run whose commits are on it unsigned fails, says so and
+gets no card (noticed, not prevented). Untracked files do not count as unclean, but the merge is refused while it would write over one, ignored ones
 included (git keeps only those it does not ignore); the card names every file it writes. A stopped run keeps nothing:
 it is taken off the queue (`proposed`) so it is not started again by itself. A declined one keeps its
 branch.

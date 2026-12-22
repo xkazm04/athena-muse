@@ -24,6 +24,8 @@ from athena.runs.agents import run_env
 GIT_TIMEOUT_S = 120.0
 #: Who commits when this computer's git names nobody.
 FALLBACK_NAME, FALLBACK_EMAIL = "Athena", "athena@localhost"
+#: What a reflog says of a HEAD that moved to a commit already there, not one made where it is.
+_MOVED = ("checkout:", "reset:", "rebase (start)", "rebase (finish)", "rebase (abort)")
 
 
 class GitError(Exception):
@@ -96,8 +98,18 @@ class Git:
     def has(self, top: Path, sha: str) -> bool:
         return self._run(["cat-file", "-e", f"{sha}^{{commit}}"], cwd=top).returncode == 0
 
-    def merged(self, top: Path, sha: str) -> bool:
-        return self._run(["merge-base", "--is-ancestor", sha, "HEAD"], cwd=top).returncode == 0
+    def _holds(self, top: Path, ref: str, sha: str) -> bool:
+        return self._run(["merge-base", "--is-ancestor", sha, ref], cwd=top).returncode == 0
+
+    def merged(self, top: Path, sha: str, branch: str) -> bool:
+        """Whether `branch` holds `sha`, whatever is checked out."""
+        return self._holds(top, f"refs/heads/{branch}", sha)
+
+    def reached(self, top: Path, branch: str, base: str, shas: list[str]) -> bool:
+        """Whether `branch` now holds one of `shas` that it did not hold at `base`."""
+        return any(
+            not self._holds(top, base, sha) and self.merged(top, sha, branch) for sha in dict.fromkeys(shas)
+        )
 
     def unclean(self, top: Path) -> str | None:
         """`busy` while a merge or rebase is under way, `dirty` with changes to tracked files that are not
@@ -222,6 +234,19 @@ class Git:
 
     def tip(self, copy: Copy) -> str:
         return self._out(["rev-parse", "HEAD"], cwd=copy.root, copy=copy)
+
+    def made(self, copy: Copy) -> list[str]:
+        """The commits made in the copy, by its HEAD's reflog: not one it only moved to (a checkout, a
+        reset, a fast-forward), which may be the person's own."""
+        done = self._run(["log", "-g", "--format=%H%x09%gs", "HEAD"], cwd=copy.root, copy=copy)
+        entries = [line.partition("\t") for line in done.stdout.splitlines()]
+        if done.returncode != 0 or not entries:
+            return [self.tip(copy)]
+        return [
+            sha
+            for sha, _, what in entries
+            if not what.startswith(_MOVED) and not what.endswith(": Fast-forward")
+        ]
 
     def changed(self, copy: Copy, base: str, head: str) -> RunChanged:
         out = self._out(

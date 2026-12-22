@@ -718,6 +718,7 @@ export const codes = {
   "codes.runs.nothing_changed": "لم يغيّر شيئًا.",
   "codes.runs.left_branch": "غادر الوكيل فرعه، فلم يُؤخذ شيء من نسخة عمله.",
   "codes.runs.broke": "حدث خطأ في Athena أثناء هذا التشغيل.",
+  "codes.runs.moved_branch": "في {branch} إيداعات من هذا التشغيل مع أنك لم توقّع عليها. انظر في {branch} قبل أن تتابع.",
   "codes.runs.merge_card": "دمج «{goal}» في {branch}",
   "codes.runs.merge_branch": "انتقل إلى الفرع {branch} أولًا: منه بدأ التشغيل.",
   "codes.runs.merge_dirty": "في مجلدك تغييرات غير مُودَعة. أودِعها أو نحِّها جانبًا، ثم وقّع من جديد.",

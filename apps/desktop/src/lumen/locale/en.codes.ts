@@ -463,6 +463,7 @@ export const codes = {
   "codes.runs.nothing_changed": "It changed nothing.",
   "codes.runs.left_branch": "The agent left its branch, so nothing was taken from its working copy.",
   "codes.runs.broke": "Something went wrong in Athena while this ran.",
+  "codes.runs.moved_branch": "{branch} already holds commits of this run, though you have not signed them. Look at {branch} before you go on.",
   "codes.runs.merge_card": "Merge \"{goal}\" into {branch}",
   "codes.runs.merge_branch": "Check out {branch} first: the run started from it.",
   "codes.runs.merge_dirty": "Your folder has changes that are not committed. Commit them or set them aside, then sign again.",

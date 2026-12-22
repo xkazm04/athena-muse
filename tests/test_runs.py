@@ -624,6 +624,64 @@ def test_a_merge_cut_off_after_it_went_is_found_done(kit: Kit) -> None:
     assert kit.daemon.runs.view(kit.space)["runs"][0]["status"] == "done"
 
 
+_MOVE = ["update-ref", "refs/heads/main", "HEAD"]
+
+
+@pytest.mark.parametrize("then", [[], [["reset", "-q", "--hard", "HEAD~1"]]], ids=["left", "put back"])
+def test_a_run_whose_commits_reach_the_branch_unsigned_gets_no_card(
+    kit: Kit, then: list[list[str]]
+) -> None:
+    kit.fakes.set(
+        "claude_code",
+        fixture="runs_claude.jsonl",
+        files={"README.md": "# Tiny\nA tiny project.\n"},
+        git=[["add", "-A"], ["commit", "-q", "-m", "mine now"], _MOVE, *then],
+    )
+    run = kit.run()
+    assert run["status"] == "failed" and reason(run) == "runs.moved_branch"
+    assert run["reason_code"]["values"] == {"branch": "main"}
+    assert "card" not in run and kit.work.status(kit.space) == "failed"
+
+
+def test_a_stopped_run_still_says_the_branch_was_moved(kit: Kit, tmp_path: Path) -> None:
+    kit.fakes.set(
+        "claude_code",
+        files={"README.md": "# Tiny\nA tiny project.\n"},
+        git=[["add", "-A"], ["commit", "-q", "-m", "mine now"], _MOVE],
+        hang=str(tmp_path / "pids"),
+    )
+    started = kit.daemon.runs.begin(kit.space)
+    deadline = time.monotonic() + 30
+    while not (tmp_path / "pids").exists() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    stopped = kit.daemon.runs.stop(started["id"])
+    assert stopped["status"] == "failed" and reason(stopped) == "runs.moved_branch"
+
+
+def test_what_the_person_commits_during_a_run_is_not_taken_for_the_runs(kit: Kit) -> None:
+    kit.fakes.set(
+        "claude_code",
+        fixture="runs_claude.jsonl",
+        files={"README.md": "# Tiny\nA tiny project.\n"},
+        git=[
+            ["-C", str(kit.repo), "commit", "-q", "--allow-empty", "-m", "the person's own"],
+            ["merge", "-q", "main"],  # the agent takes it in: a fast-forward
+        ],
+    )
+    run = kit.run()
+    assert run["status"] == "review", run.get("reason")
+
+
+def test_a_branch_grown_from_the_runs_is_not_taken_for_the_merge(kit: Kit) -> None:
+    run = kit.run()
+    git(kit.repo, "checkout", "-q", "-b", "other", run["branch"])
+    with pytest.raises(ApiError) as no:
+        sign(kit, run)
+    assert no.value.code is not None and no.value.code["code"] == "runs.merge_branch"
+    assert kit.daemon.runs.signed(card_of(kit, run)) is None
+    assert kit.daemon.runs.view(kit.space)["runs"][0]["status"] == "review"
+
+
 def test_a_declined_merge_drops_the_copy_and_keeps_the_branch(kit: Kit) -> None:
     run = kit.run()
     assert copies(kit)

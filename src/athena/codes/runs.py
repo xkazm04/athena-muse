@@ -48,6 +48,10 @@ CODES: dict[str, Entry] = {
     "runs.nothing_changed": "It changed nothing.",
     "runs.left_branch": "The agent left its branch, so nothing was taken from its working copy.",
     "runs.broke": "Something went wrong in Athena while this ran.",
+    "runs.moved_branch": (
+        "{branch} already holds commits of this run, though you have not signed them. "
+        "Look at {branch} before you go on."
+    ),
     # The merge card, and why a signed merge does not go.
     "runs.merge_card": 'Merge "{goal}" into {branch}',
     "runs.merge_branch": "Check out {branch} first: the run started from it.",

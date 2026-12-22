@@ -2200,6 +2200,12 @@
       "agent"
     ]
   },
+  "runs.moved_branch": {
+    "en": "{branch} already holds commits of this run, though you have not signed them. Look at {branch} before you go on.",
+    "slots": [
+      "branch"
+    ]
+  },
   "runs.no_agent": {
     "en": "No coding agent is chosen for this project.",
     "slots": []

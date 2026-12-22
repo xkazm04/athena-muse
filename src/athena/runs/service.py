@@ -190,6 +190,7 @@ class Runs:
                 place={
                     "repo": str(top),
                     "work": str(copy.root),
+                    "gitdir": str(copy.gitdir),
                     "base": base,
                     "base_branch": base_branch,
                     "was": goal["status"],
@@ -304,7 +305,7 @@ class Runs:
                 raise ApiError("bad_request", said("runs.merge_no_folder"))
             if not git.has(top, head):
                 raise SetAside(said("runs.merge_gone").text)
-            if git.merged(top, head):
+            if git.merged(top, head, wanted):
                 self._merged(run)
                 return said("runs.merged_before").text
             try:
@@ -327,7 +328,7 @@ class Runs:
         run = self._table().get(str(card["args"].get("run", "")))
         if run is None or not run.place.get("head") or not Path(run.place["repo"]).is_dir():
             return None
-        if not self._git().merged(Path(run.place["repo"]), run.place["head"]):
+        if not self._git().merged(Path(run.place["repo"]), run.place["head"], run.place["base_branch"]):
             return None
         self._merged(run)
         return said("runs.merged", branch=run.place["base_branch"]).text
@@ -399,7 +400,7 @@ class Runs:
             log.warning("a run broke (%s)", type(e).__name__)
             reason = said("runs.broke")
         try:
-            self._finish(live, run, chosen, result, reason, int((time.monotonic() - began) * 1000))
+            self._finish(live, run, copy, chosen, result, reason, int((time.monotonic() - began) * 1000))
             delete_tree(job.scratch)
         except Exception as e:
             log.warning("a run could not be written down (%s)", type(e).__name__)
@@ -529,13 +530,16 @@ class Runs:
         self,
         live: _Live,
         run: Run,
+        copy: Copy,
         chosen: _Chosen,
         result: Result,
         reason: Said | None,
         latency_ms: int,
     ) -> None:
         daemon = self._need()
-        if live.stop.is_set():
+        if self._landed(run, copy):  # said whatever else happened: the branch needs a look
+            run.status, reason = "failed", said("runs.moved_branch", branch=run.place["base_branch"])
+        elif live.stop.is_set():
             run.status, reason = "stopped", said(live.why or "runs.stopped")
         else:
             run.status = "review" if reason is None else "failed"
@@ -574,6 +578,16 @@ class Runs:
         if run.status == "review":
             self._file_card(run)
         self._changed(run.space_id)
+
+    def _landed(self, run: Run, copy: Copy) -> bool:
+        """Whether a commit of the run's is already on the branch it started from, which nobody signed: an
+        agent without a sandbox can move the branch itself. It is noticed, not prevented."""
+        git = self._git()
+        try:
+            top, branch, base = Path(run.place["repo"]), run.place["base_branch"], run.place["base"]
+            return git.reached(top, branch, base, git.made(copy))
+        except GitError:
+            return False
 
     def _file_card(self, run: Run) -> None:
         daemon = self._need()
@@ -675,14 +689,17 @@ class Runs:
         table = self._table()
         for run in table.with_status("running"):
             try:
-                run.status = "stopped"
+                copy = Copy(Path(run.place["work"]), Path(run.place.get("gitdir", "")))
+                moved = bool(run.place.get("gitdir")) and self._landed(run, copy)
+                run.status = "failed" if moved else "stopped"
                 run.body["ended"] = clock.now_iso()
-                _why(run, said("runs.stopped_closing"))
+                branch = run.place["base_branch"]
+                _why(run, said("runs.moved_branch", branch=branch) if moved else said("runs.stopped_closing"))
                 table.save(run)
                 self._drop_copy(run)
                 if daemon.data_dir is not None:
                     delete_tree(daemon.data_dir / "spaces" / run.space_id / "work" / f"{run.id}.scratch")
-                self._goal(run, run.place["was"])
+                self._goal(run, "failed" if moved else run.place["was"])
             except Exception as e:
                 log.warning("a run left open was not settled (%s)", type(e).__name__)
         for run in table.with_status("review"):
