@@ -51,7 +51,8 @@ person's own message, so what she draws from them is theirs. Other file types ca
 
 **Keeping** makes the space a project and keeps the page as it stands: the parts she last drew become its
 report, pinned, and the answer it was kept with stays beside them. Nothing was signed to run, so no
-default routine starts in it.
+default routine starts in it. Kept as open-ended, it still shows that page, not the roadmap of
+[open-work.md](open-work.md): it has no folder for runs to work in.
 
 **Forgetting.** A turn pushes the expiry out again by `need_keep_days` (7 by default, 1 to 90, changeable
 in chat like any setting; a change reaches the needs already there). A sweep at start and every hour
@@ -102,5 +103,6 @@ records. `apps/desktop/src/lumen/needs/needs.test.tsx` for the window. Screens w
 - Only text can fill a gap: there is no upload of a PDF or a photo.
 - A card a need files (an app to add, a page step) stands among the waiting cards like any other.
 - A project kept from a need gets no default routines; its person adds what should run.
+- A need kept as open-ended has no way to its roadmap yet.
 - The golden paths' own words (tile names, choices) are in English only, so an Arabic window shows them in
   English inside the Arabic page.

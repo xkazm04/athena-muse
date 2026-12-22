@@ -163,6 +163,18 @@ describe("a need's page", () => {
     expect(api.keepNeed).toHaveBeenCalledWith("spc_n", { life: "static" });
   });
 
+  it("kept as open-ended, stays the page that was kept and not an empty roadmap", async () => {
+    await open("#home");
+    const kept: SpaceSummary = { ...need, life: "open", expires: undefined, kept_turn: "turn_a" };
+    await act(async () => {
+      useMain.setState({ spaces: [kept] });
+      window.location.hash = "#p/spc_n/use";
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(within(panel("The answer you kept")).getByText(reply.text)).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Roadmap" })).toBeNull();
+  });
+
   it("says when the need is gone", async () => {
     vi.mocked(api.needs).mockResolvedValue({ needs: [] });
     await open("#p/spc_gone/use");
