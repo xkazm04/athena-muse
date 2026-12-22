@@ -91,6 +91,15 @@ def test_the_five_projects_are_seeded_labelled_at_their_phases(seeded: tuple[Dae
         summary = d.spaces.get(space)
         assert summary["brief"].startswith(showcase.MARK), name
         assert d.spaces.engine_of(space) == ("scripted", ""), name
+        assert summary["hue"] == FIXTURE.HUES[name], name  # the prototype's accent, its stages' tint
+    hues = {name: FIXTURE.HUES[name] for name in showcase.NAMES}
+    assert hues == {
+        showcase.RELAY: 189,  # cyan, #5be7ff
+        showcase.ELDERVALE: 32,  # amber, #ffb867
+        showcase.PAPERTRAIL: 256,  # violet, #b69cff
+        showcase.FORMA: 342,  # magenta, #ff8fb1
+        showcase.VINOHRADY: 89,  # green, #b9f27c
+    }
     assert d.spaces.get(ids[showcase.PAPERTRAIL])["phase"] == "delivered"
     signed = [s for s in ids.values() if session.store(d).workspace(s) is not None]
     assert len(signed) == 4 and session.store(d).workspace(ids[showcase.ELDERVALE]) is None

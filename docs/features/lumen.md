@@ -59,7 +59,10 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   lists the waiting cards with their fields, a twin's draft editable, what was checked, and Simulated
   where her words came from a scripted engine. Holding the button signs (`/decisions`); Decline runs
   nothing; a receipt says what happened. The sheet keeps its warm dark in every palette.
-- **Looks and languages.** Lumen, Pearl and Dune for the setup; projects keep Lumen. English or Arabic
+- **Looks and languages.** Lumen, Pearl and Dune for the setup; projects keep Lumen, each in its own
+  tint: on a project's phases, its page and its memory the accents are the project's, from its hue (the
+  hue its dot in the bar carries), as the prototype tints Relay cyan, Eldervale amber, Papertrail violet,
+  Forma magenta and Vinohrady green. English or Arabic
   is chosen in the setup's Look menu, Arabic labelled a draft (`locale.ar.draft`). The locale sets
   `lang` and `dir` on the window: under Arabic every word reads Arabic, the frame mirrors whole, figures
   keep Western digits, data keeps its own direction, and she answers in Arabic
@@ -80,6 +83,19 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   (measured). Open, as in the prototype, it drops over the stage's head while she speaks and for a moment
   after; it no longer opens past the head (eight lines reached the panels), and a longer reply scrolls in
   it, shown in whole lines (the parity walk). For the owner: it still covers the head's stepper and tools at 1280 and 1366 while open.
+
+- **A project's own tint** (the differences track, 22 December 2026; the owner approved the parity walk's
+  difference). "Projects keep the default look" (DESIGN.md, Looks for viewers in the UAE) now reads: the
+  palette stays Lumen, the accent is the project's. The frame carries `data-tint` and the project's hue on
+  its phases, its page and its memory, never on the setup, Settings, the twins or home; `palettes.css`
+  turns the hue into three tokens per palette (`--lm-tint`, `--lm-tint-2` 40 degrees on for the gradients,
+  `--lm-tint-deep` for the aurora's glow) and sets the accents from them. The prototype picks a second
+  accent per scene by hand (Relay's violet, Eldervale's coral); one rule from the hue stands in for it.
+  Each palette's lightness is fixed so any hue reads at least as well as the palette's own accent, up to
+  AAA: on Lumen's night 7.38:1 or more (its cyan reads 13.3 to 13.8:1), on Pearl's daylight 4.86:1 or more
+  (its bronze reads 4.40 to 4.82:1), on Dune 7.58:1 or more. The bar's dots keep their colour (the owner
+  kept them as they are), and the sheet its warm dark. The showcase gives its five projects the
+  prototype's hues (189, 32, 256, 342, 89).
 
 ## How it works
 
@@ -122,6 +138,10 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   ChatGPT plan ([voice](voice.md)).
 - `lumen/locale/catalog.test.ts` and `lumen/gates/formatters.test.ts`: the Arabic catalog against the
   English one, and no formatter or list join outside the locale layer (ADR 0089).
+- `lumen/gates/tint.test.ts`: a project's tint at every one of 360 hues against each palette's
+  backgrounds and the ink set on it, at least the palette's own accent's contrast up to 7:1; the accents
+  set from the tint tokens; the dots' own colour unchanged. `shell.test.tsx`: the frame tinted on a
+  project's stages, with its hue, and not on the setup.
 - `lumen/gates/sheets.test.ts` and `lumen/gates/literals.test.ts`: every sheet's tokens, floor, colours,
   layers, scope, reduced motion and logical properties; no English typed into Lumen's JSX.
 - Driven in Chromium against a scripted daemon on a simulated music channel project at 1280 × 720,

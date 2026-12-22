@@ -159,10 +159,9 @@ the column, which scrolls).
 
 Each is a matter of taste or of a decision already pending, judged on both screenshots side by side.
 
-- **Each project's own colour.** The prototype tints a project (Eldervale amber, Papertrail violet,
-  Forma magenta, Vinohrady green); the app keeps Lumen's cyan for every project ("projects keep the
-  default look"). Recommendation: an accent token from the project's hue, which the bar's dot already
-  carries, if the owner wants the prototype's tint.
+- **Each project's own colour.** Built (approved; the differences track): a project's stages wear an
+  accent from its hue, in each palette, at least as legible as the palette's own accent
+  ([lumen.md](lumen.md), Decisions). Was: the app kept Lumen's cyan for every project.
 - **Use's figures.** The prototype draws each project's own figures (a critical path, a map, photos, an
   evidence matrix); the app draws the report's parts as they are, and a built-up project's panels wait
   for data with their outline ("Will show ..."). Building figures for built-up panels is the owner's

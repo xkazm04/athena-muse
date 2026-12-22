@@ -320,6 +320,17 @@ describe("Lumen in the booted app", () => {
     expect(frame().dataset.palette).toBe("lumen");
   });
 
+  it("tints a project's own stages with its hue, and leaves the setup the palette's own", async () => {
+    await open("#p/spc_a/use");
+    expect(frame().dataset.tint).toBe("");
+    expect(frame().style.getPropertyValue("--lm-hue")).toBe("210");
+    await act(async () => useMain.getState().navigate({ view: "lumen", id: "spc_b", phase: "develop" }));
+    expect(frame().style.getPropertyValue("--lm-hue")).toBe("30");
+    await act(async () => useMain.getState().navigate({ view: "setup", step: null }));
+    expect(frame().dataset.tint).toBeUndefined();
+    expect(frame().style.getPropertyValue("--lm-hue")).toBe("");
+  });
+
   it("owns the keys: B, U and D step the phases, / focuses the question box, a field keeps its own keys", async () => {
     await open("#p/spc_a/use");
     await press("d");
