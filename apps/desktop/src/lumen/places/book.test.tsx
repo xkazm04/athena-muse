@@ -4,6 +4,7 @@
 // `#athena/<page>` opening a page, the costs, the signing sheet or the report, whose conversation it reads,
 // an ask going to that project, a refused read with a retry, and the pages read again when a turn ends.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { AppEvent, Card, EngineStatus, LedgerPage, SpaceSummary, Turn } from "../../lib/contract";
@@ -61,12 +62,20 @@ const card = (over: Partial<Card> = {}): Card => ({
 
 const LEDGER: LedgerPage = { rows: [], totals: { calls: 0, cost_usd: 0, cost_estimated: true } };
 
-async function open(hash: string, over: Partial<ReturnType<typeof useMain.getState>> = {}) {
+async function open(hash: string, over: Partial<ReturnType<typeof useMain.getState>> = {}, strict = false) {
   window.location.hash = hash;
   resetMain();
   useMain.setState({ spaces: [A, B], spacesLoad: "ready", engine, active: "", waiting: [], ...over });
   await act(async () => {
-    render(<Shell />);
+    render(
+      strict ? (
+        <StrictMode>
+          <Shell />
+        </StrictMode>
+      ) : (
+        <Shell />
+      ),
+    );
   });
 }
 
@@ -262,6 +271,27 @@ describe("whose book, and the book's addresses", () => {
     resetShell();
     await open("#athena/waiting", { waiting: [card()] });
     expect(screen.getByRole("dialog", { name: "Review and sign" })).toBeTruthy();
+  });
+
+  it("#athena/costs from outside the book, on a reload or from another place, focuses what it cost", async () => {
+    // a reload, or a link: the shell's new stage is reset before the book's own effects, not after them
+    await open("#athena/costs");
+    expect(useLayers.getState().focused).toBe("costs");
+    expect(screen.getByRole("complementary", { name: "About What it cost" })).toBeTruthy();
+    cleanup();
+    resetShell();
+    // arriving from another place
+    await open("#projects");
+    expect(useLayers.getState().focused).toBeNull();
+    await act(async () => useMain.getState().navigate({ view: "athena", page: "costs" }));
+    expect(window.location.hash).toBe("#athena/costs");
+    expect(useLayers.getState().focused).toBe("costs");
+    expect(screen.getByRole("complementary", { name: "About What it cost" })).toBeTruthy();
+    cleanup();
+    resetShell();
+    // under React's development check, which runs every effect twice on mount
+    await open("#athena/costs", {}, true);
+    expect(useLayers.getState().focused).toBe("costs");
   });
 
   it("#athena/report opens the book's project in Use, which holds its report", async () => {

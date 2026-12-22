@@ -1,7 +1,8 @@
 // Where Athena's replies appear (DESIGN.md), behind the Replies chip, Floating by default:
 // - Floating: a bubble beside what she points at, its tail reaching the lens, clear of the lens, its
-//   caption and any panel she presents whole; with nothing to point at, above the question box, where a
-//   finished reply folds to one line after a while, and at once when a panel or the sheet opens. A stage
+//   caption and any panel she presents whole; with nothing to point at, above the question box. A finished
+//   reply comes to rest after a while, and at once when a panel or the sheet opens: in the dock's first cell,
+//   beside the question box, its whole line read there (it scrolls when longer), over no panel. A stage
 //   that asks (the setup, a build-up) puts a <VoiceSlot/> at the top of its panel, and her words stand there.
 // - Header: an island in the bar, two lines, opening downward while she speaks or while hovered.
 // - Corner: the dock's first cell, three lines; a longer reply keeps the whole of itself as the tooltip.
@@ -100,7 +101,9 @@ interface Place {
 /**
  * Beside the point she looks at (after it in the reading direction, before it, below, above: the first
  * place that fits between the bar and the question box and lets the tail reach the lens), else above the
- * question box with no tail. While the sheet is open the bubble keeps to the sheet's start side.
+ * question box with no tail. While the sheet is open the bubble keeps to the sheet's start side. A reply at
+ * rest (`folded`) stands in the dock's first cell (`rest`: its start and the question box's bottom), where it
+ * covers no panel; with no such cell, just above the question box.
  */
 export function placeBubble(
   frame: { w: number },
@@ -109,10 +112,12 @@ export function placeBubble(
   aim: Aim | null,
   folded: boolean,
   rtl = false,
+  rest?: { x: number; bottom: number },
 ): Place {
   const { w, h } = bubble;
   const { top, bottom, end } = bounds;
   const cl = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+  if (folded && rest) return { x: rest.x, y: rest.bottom - h, side: "none", tail: 0 };
   const T = folded ? null : aim;
   if (T) {
     const fits = (s: Place["side"], px: number, py: number) =>
@@ -160,19 +165,21 @@ export function Bubble() {
     setClosed(false);
   }, [seq]);
 
-  // A finished reply with nothing to point at folds to one line; the longer the reply, the later.
+  // A finished reply comes to rest in the dock after a while, the longer the reply the later, even while
+  // the lens still marks what she pointed at: the bubble covers a panel only while she speaks.
   useEffect(() => {
-    if (speaking || aim || empty || hover) return;
+    if (speaking || empty || hover) return;
     const tm = setTimeout(() => setFolded(true), foldAfter(full));
     return () => clearTimeout(tm);
-  }, [speaking, aim, empty, hover, full, seq]);
+  }, [speaking, empty, hover, full, seq]);
 
   // Opening a layer or the signature sheet is the reader's own move: a finished reply steps aside at once.
   useEffect(() => {
-    if ((layered || sheetOpen) && !speaking && !aim) setFolded(true);
-  }, [layered, sheetOpen, speaking, aim]);
+    if ((layered || sheetOpen) && !speaking) setFolded(true);
+  }, [layered, sheetOpen, speaking]);
 
-  const isFolded = folded && !hover && !speaking && !aim;
+  // At rest in the dock its whole line reads there, so hovering or focusing it no longer opens it.
+  const isFolded = folded && !speaking;
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -184,6 +191,17 @@ export function Bubble() {
       const ask = frame.querySelector("[data-lm-ask]")?.getBoundingClientRect();
       const sheet = sheetOpen ? frame.querySelector("[data-lm-sheet]")?.getBoundingClientRect() : undefined;
       const rtl = dirOf(getLocale()) === "rtl";
+      // At rest: the dock's first cell, as wide as it is and as tall as the dock above the question box's foot.
+      const cell = isFolded ? frame.querySelector(".lm-dock__voice")?.getBoundingClientRect() : undefined;
+      const dock = isFolded ? frame.querySelector("[data-lm-dock]")?.getBoundingClientRect() : undefined;
+      const rest = cell && dock && ask && cell.width > 0 ? { x: cell.left - f.left, bottom: ask.bottom - f.top } : undefined;
+      if (rest && cell && dock && ask) {
+        el.style.setProperty("--lm-rest-w", `${Math.round(cell.width)}px`);
+        el.style.setProperty("--lm-rest-h", `${Math.round(ask.bottom - dock.top - 6)}px`);
+      } else {
+        el.style.removeProperty("--lm-rest-w");
+        el.style.removeProperty("--lm-rest-h");
+      }
       const w = el.offsetWidth;
       let end = f.width - 20;
       if (sheet) end = rtl ? end : Math.max(20 + w, Math.min(end, sheet.left - f.left - 12));
@@ -194,6 +212,7 @@ export function Bubble() {
         aim,
         isFolded,
         rtl,
+        rest,
       );
       el.style.left = `${p.x}px`;
       el.style.top = `${p.y}px`;

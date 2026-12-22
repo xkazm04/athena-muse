@@ -189,6 +189,19 @@ function SigCard({ project }: { project: SpaceSummary | null }) {
     const tm = setTimeout(() => setPulsing(false), 2500);
     return () => clearTimeout(tm);
   }, [pulse]);
+  // A long title takes two lines (then it is cut, and the tooltip and the sheet keep it whole); the card
+  // then sits tighter so it stays inside the dock.
+  const titleRef = useRef<HTMLSpanElement>(null);
+  const [twoLines, setTwoLines] = useState(false);
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const fit = () => setTwoLines(el.clientHeight > (parseFloat(getComputedStyle(el).lineHeight) || 20) * 1.5);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const last = Object.entries(receipts).sort((a, b) => b[1].at.localeCompare(a[1].at))[0];
   const first = held[0] ?? null;
   const card = first ? null : (cards[0] ?? null);
@@ -202,6 +215,7 @@ function SigCard({ project }: { project: SpaceSummary | null }) {
         className="lm-sigcard"
         data-empty={count ? undefined : ""}
         data-pulse={pulsing ? "" : undefined}
+        data-two={twoLines ? "" : undefined}
         aria-expanded={open}
         aria-label={count ? t("sig.open", { n: count }) : t("sig.open.none")}
         title={`${title}\n${meta}`}
@@ -211,7 +225,7 @@ function SigCard({ project }: { project: SpaceSummary | null }) {
           {Icon.lock}
         </span>
         <span className="lm-sigcard__text">
-          <span className="lm-sigcard__t" dir="auto">
+          <span className="lm-sigcard__t" dir="auto" ref={titleRef}>
             {title}
           </span>
           <span className="lm-sigcard__m">{meta}</span>

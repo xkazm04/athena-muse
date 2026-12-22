@@ -8,18 +8,23 @@ import { useLedger } from "./costs";
 import { useLinks } from "./links";
 import { reloadPeople } from "./people/item";
 import { useSpend } from "./spend";
-import { useVoiceStatus } from "./voice";
+import { loadVoice, takeStatus, useVoiceStatus } from "../voice/status";
 
 /** Reads again only what was read before: an item never opened is read when it is. */
 function reread(store: { getState: () => { state: string; load: () => Promise<void> } }) {
   if (store.getState().state !== "idle") void store.getState().load();
 }
 
+/** The voice is the window's one read (lumen/voice/status.ts), shared with the dock and the setup. */
+function rereadVoice() {
+  if (useVoiceStatus.getState().loaded) void loadVoice();
+}
+
 export function onSettingsEvent(e: AppEvent): void {
   switch (e.type) {
     case "voice":
-      if (e.voice) useVoiceStatus.getState().put(e.voice);
-      else reread(useVoiceStatus);
+      if (e.voice) takeStatus(e.voice);
+      else rereadVoice();
       return;
     case "links":
       reread(useLinks);
@@ -35,7 +40,7 @@ export function onSettingsEvent(e: AppEvent): void {
     case "settings":
       // A key saved or removed, or local-only switched, changes what an account or a voice can do.
       reread(useConnections);
-      reread(useVoiceStatus);
+      rereadVoice();
       return;
     case "card_filed":
     case "card_resolved":
@@ -44,7 +49,8 @@ export function onSettingsEvent(e: AppEvent): void {
       void reloadPeople();
       return;
     case "resync":
-      for (const s of [useVoiceStatus, useLinks, useSpend, useLedger, useConnections]) reread(s);
+      for (const s of [useLinks, useSpend, useLedger, useConnections]) reread(s);
+      rereadVoice();
       void reloadPeople();
       return;
     default:

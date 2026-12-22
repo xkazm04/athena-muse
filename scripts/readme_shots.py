@@ -524,6 +524,15 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
 
             return go
 
+        def opened(panel: str) -> Any:
+            """Waits for the panel the address names to stand at its first layer (L1), as the address asks."""
+
+            def go(pg: Any) -> None:
+                pg.wait_for_selector(f'[data-lm-panel="{panel}"][data-focus]', timeout=10000)
+                settled(pg)
+
+            return go
+
         def twin_draft(pg: Any) -> None:
             pg.locator('[data-lm-panel="queue"] .lm-tw-item__main').first.click()
             pg.wait_for_function("() => location.hash.includes('/draft/')", timeout=20000)
@@ -576,7 +585,7 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
         attempt("13-devices", lambda n: lumen("settings/devices", "settings", n))
         attempt("14-device", lambda n: lumen("settings/devices", "settings", n, device))
         attempt("15-book", lambda n: lumen("athena/p2", "book", n))
-        attempt("16-book-costs", lambda n: lumen("athena/costs", "book", n, open_panel("costs")))
+        attempt("16-book-costs", lambda n: lumen("athena/costs", "book", n, opened("costs")))
         attempt("17-her-window", her_window)
         attempt("18-settings", lambda n: lumen("settings", "settings", n))
         attempt("19-business-report", lambda n: lumen(f"p/{space}/use", "use", n, settle_ms=2000))

@@ -1,4 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { Card, EngineStatus, RecordItem, ReportView, SpaceSummary, TurnEvent } from "../../lib/contract";
@@ -277,6 +279,31 @@ describe("Lumen in the booted app", () => {
     expect(document.querySelector("[data-lm-bar] .lm-island")).toBeTruthy();
   });
 
+  it("names every project in the rail: a dot has its project's name as its label, and shows it while hovered or focused", async () => {
+    localStorage.setItem(PREF_KEYS.reply, "header");
+    useLocalPrefs.getState().reread();
+    const C = space({ id: "spc_c", name: "Ledger", brief: "", hue: 90 });
+    await open("#p/spc_a/use", { spaces: [A, B, C] });
+    expect(frame().dataset.reply).toBe("header");
+    const rail = screen.getByRole("navigation", { name: "Your projects" });
+    const names = within(rail)
+      .getAllByRole("button")
+      .map((b) => [b.getAttribute("aria-label"), b.getAttribute("aria-current")]);
+    expect(names).toEqual([
+      ["Music channel", "page"],
+      ["Shop", null],
+      ["Ledger", null],
+    ]);
+    // a dot (replies in the header, or a rail too narrow for the names) shows its name as a tag on hover and on keyboard focus
+    const css = readFileSync(resolve(process.cwd(), "src/lumen/shell/frame.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const shown = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .filter(([, sel, body]) => sel!.includes(".lm-proj__nm") && /display:\s*block/.test(body!))
+      .flatMap(([, sel]) => sel!.split(/,\s*\n/).map((x) => x.trim()));
+    for (const dots of [".lm-rail[data-compact]", '[data-reply="header"]']) {
+      expect(shown.some((sel) => sel.includes(dots) && sel.includes(":hover") && sel.includes(":focus-visible")), dots).toBe(true);
+    }
+  });
+
   it("shows the Look chip only on the setup, where the palette applies; projects keep Lumen", async () => {
     await open("#p/spc_a/use");
     expect(screen.queryByRole("button", { name: /^Look:/ })).toBeNull();
@@ -308,6 +335,28 @@ describe("Lumen in the booted app", () => {
     expect(document.activeElement).toBe(box);
     await press("d", box);
     expect(window.location.hash).toBe("#p/spc_a/use");
+  });
+
+  it("starts Tab at the bar again when the focused thing went with its stage, and leaves a focus that stayed alone", async () => {
+    await open("#p/spc_a/use");
+    const root = document.querySelector<HTMLElement>(".lm-frame")!;
+    const restarts = vi.fn();
+    root.addEventListener("focus", restarts);
+    // a click in the stage that opens another stage: the focused button goes with the stage it stood in
+    const inStage = document.querySelector<HTMLElement>("[data-lm-panel] button")!;
+    inStage.focus();
+    await act(async () => useMain.getState().navigate({ view: "lumen", id: "spc_b", phase: "use" }));
+    expect(inStage.isConnected).toBe(false);
+    expect(restarts).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(document.body);
+    expect(root.hasAttribute("tabindex")).toBe(false);
+    // a stage opened from the bar keeps the focus on the bar
+    const rail = screen.getByRole("button", { name: /^Music channel/ });
+    rail.focus();
+    await act(async () => void fireEvent.click(rail));
+    expect(window.location.hash).toMatch(/^#p\/spc_a/);
+    expect(document.activeElement).toBe(rail);
+    expect(restarts).toHaveBeenCalledTimes(1);
   });
 
   it("opens the active project at #lumen, and says so when the project in the address is gone", async () => {

@@ -13,8 +13,9 @@ project's own page, memory, her book and the chores are its places ([the places]
 The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](lumen-settings.md)) are places of their own; nothing draws in the older frame any more.
 
 - **The bar.** Athena's brand and seal (resting, working while she answers, waiting while a card waits).
-  The person's projects, the open one named, the rest by name or, when the rail would not fit, by
-  coloured dot, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
+  The person's projects, the open one named, the rest by name or, when the rail would not fit (or her
+  replies stand in the header), by coloured dot that shows its name as a tag while hovered or focused from
+  the keyboard and is labelled with it all along, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
   Simulated whenever the engine is scripted, Setup, Blueprint, Replies (where her replies appear), Look
   (only on the setup) and Pages: the twins, devices and Settings.
 - **The stage.** A head with the project and phase, the question the stage answers, its tools and
@@ -43,10 +44,15 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   a card or a draft, with quotes, code, addresses and keys held back and marked; Stop and Read again
   beside her name; one voice at a time.
 - **Her replies,** in one of three places behind the Replies chip: Floating (default) beside what she
-  looks at, folding to one line when idle and at once when a panel or the sheet opens; Header, an island
-  in the bar; Corner, three lines in the dock with the whole reply as a tooltip. Her lens and caption
-  show where her attention is; threads tie a claim to its evidence.
-- **The trusted frame.** The dock's card counts what waits for a signature in this project; the sheet
+  looks at while she speaks, its whole line read (seven lines, then it scrolls), coming to rest in the
+  dock's first cell beside the question box when finished, after a while and at once when a panel or the
+  sheet opens, its whole line read there too; Header, an island in the bar that opens over the head, never
+  past it; Corner, three lines in the dock
+  with the whole reply as a tooltip. Her lens and caption
+  show where her attention is (near the window's edge the caption turns to the lens's other side, so it
+  is read whole); threads tie a claim to its evidence.
+- **The trusted frame.** The dock's card counts what waits for a signature in this project, the first
+  card's title on two lines at most (whole in the card's tooltip and on the sheet); the sheet
   lists the waiting cards with their fields, a twin's draft editable, what was checked, and Simulated
   where her words came from a scripted engine. Holding the button signs (`/decisions`); Decline runs
   nothing; a receipt says what happened. The sheet keeps its warm dark in every palette.
@@ -55,6 +61,22 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   `lang` and `dir` on the window: under Arabic every word reads Arabic, the frame mirrors whole, figures
   keep Western digits, data keeps its own direction, and she answers in Arabic
   ([Arabic](arabic.md), ADR 0089).
+
+## Decisions
+
+- **A finished floating reply rests in the dock's first cell** (the polish track, 22 December 2026). The
+  prototype folds it to one line above the suggestions, over the panels' bottom padding. In the port the
+  panels reach the dock at 1280 × 720 and 1366 × 768, so that line covered them, and one line cut her words
+  ("I suggest: Reuse. Expenses arrive every month; …"). It now rests where the Corner placement stands,
+  beside the question box, its whole line wrapping to the cell's height and scrolling past it; it rests
+  even while the lens still marks what she pointed at, so the bubble covers a panel only while she speaks.
+  Hovering it no longer opens it (its words are already whole); her next reply opens it again. For the
+  owner to confirm: it differs from the prototype's fold.
+- **The header's island, open, ends above the panels** (the polish track). Closed it stands inside the
+  bar at every stage, 1280 to 1440 wide, in English and Arabic, touching no other item of the bar
+  (measured). Open, as in the prototype, it drops over the stage's head while she speaks and for a moment
+  after; it no longer opens past the head (eight lines reached the panels), and a longer reply scrolls in
+  it. For the owner: it still covers the head's stepper and tools at 1280 and 1366 while open.
 
 ## How it works
 
@@ -70,6 +92,10 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 - `src/lumen/prefs.ts`: the palette, locale and reply placement, read from the settings once the contract
   carries them, kept in the window until then.
 - `src/lumen/voice/`: talking in the dock and her words read out ([voice](voice.md)).
+- A new stage clears the layers, the threads, the lens and the last turn in a layout effect, before the
+  stage's own effects run, so a stage that opens what its address names (her book's costs, a chore) keeps it.
+  When the focused thing went with the old stage, the frame takes and drops the focus there, so Tab starts
+  again at the bar (brand, projects, chips), then the stage, then the dock.
 - The main window's minimum is 1280 × 720.
 
 ## Verified
@@ -79,8 +105,14 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   with no records; L1 and L2 and Escape back; the sheet's card, its checks and Simulated, signing only on
   the hold; a question streamed into the bubble with the project's id, another turn's words refused; an
   unreachable turn's reason; the three reply placements kept on this computer; the Look chip only on the
-  setup; B, U, D and `/`; `#lumen` and a project that is gone; the Pages menu (twins, devices, Settings)
+  setup; B, U, D and `/`; Tab starting at the bar again after the focused thing went with its stage, and a focus
+  on the bar kept; every project in a rail of dots labelled with its name, and the name shown on hover
+  and keyboard focus; `#lumen` and a project that is gone; the Pages menu (twins, devices, Settings)
   and the stepper's Its page; `lang` and `dir`. The places have their own tests ([the places](lumen-places.md)).
+- `lumen/shell/attention.test.ts`: the caption after the lens and below it where it fits, turned at the
+  window's end edge in either reading direction, above the lens near the foot.
+- `lumen/shell/panel.test.tsx`: a panel's body keeps its own state from empty to ready to partial and back,
+  the empty words before it (the body stands in one slot in every one of the three).
 - `lumen/shell/hold.test.tsx`: a hold whose action was refused can be held again; one whose action
   answers nothing stays done until its caller arms it.
 - `lumen/voice/voice.test.tsx`: hold to talk and every state, her replies read out, conversation on the
@@ -94,3 +126,15 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   sheet and its signature, the three reply placements, the setup in all three palettes, Arabic's
   mirrored frame, and Develop. No text under 12 px, nothing clipped or overlapping, no console error,
   no request beyond loopback.
+- The polish walk (22 December 2026, Chromium on the showcase daemon at 1280 × 720 and 1366 × 768, and
+  1920 × 1080 for the reply placements; once more in Arabic, right to left, at 1366 × 768): the stage's
+  title no longer overflows its box (before: by 2 px on every stage; after: 0 px, the words where they
+  stood); `#athena/costs` on a reload focuses what it cost (before: nothing focused); Tab after a click
+  that changed the stage goes brand, then the projects (before: into the new stage); a finished reply rests
+  in the dock's first cell over no panel (before: a one-line fold over the panels by 12 to 28 px, its line
+  cut); the open header island ends 19 px or more above the panels; a two-line signature title cut nowhere;
+  a dot's name shown on hover and keyboard focus inside the window. No console error, no request beyond
+  loopback, no text under 12 px. The Corner's three-line cut (its whole reply in the tooltip, as designed)
+  is the only text the walk's checker counts past the window's foot. The golden walks 1, 2, 3 and 8
+  (`scripts/golden/run.py`, scripted engine, Simulated) before and after: cut text 1, 4, 2 and 6 per path
+  before (her folded line, the Ready card's caption), 0 after; the caption past the window's edge, 0 after.

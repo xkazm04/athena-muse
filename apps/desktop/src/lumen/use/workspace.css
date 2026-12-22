@@ -7,13 +7,13 @@
 
 /* ---------- a panel waiting for its first reading (L0) ---------- */
 
-[data-lumen] .lm-panel:has(> .lm-pb > .lm-w-tile[data-waiting]):not([data-focus]) {
+[data-lumen] .lm-panel:has(> .lm-pb > .lm-pb__body > .lm-w-tile[data-waiting]):not([data-focus]) {
   background: color-mix(in oklab, var(--lm-glass) 55%, transparent);
   border-style: dashed;
   border-color: var(--lm-pending-line);
 }
 
-[data-lumen] .lm-panel:has(> .lm-pb > .lm-w-tile[data-waiting]) > .lm-pb {
+[data-lumen] .lm-panel:has(> .lm-pb > .lm-pb__body > .lm-w-tile[data-waiting]) > .lm-pb {
   overflow: hidden;
 }
 

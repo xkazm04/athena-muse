@@ -79,8 +79,9 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   whole; an empty book and costs; the library narrowed to an area and its retry; the taxonomy's names,
   an agent's tool names and request body, and an app's request body.
 - What the retired frame's tests guarded, now held against the places (2026-12-22, the retire track):
-  `memory.test.tsx` (16), `book.test.tsx` (12), `chores.test.tsx` (16) and `home.test.tsx` (16) beside
-  the places, and `project/page.test.tsx` (16), `project/apps.test.tsx` (18), `project/agents.test.tsx`
+  `memory.test.tsx` (16), `book.test.tsx` (13: `#athena/costs` reached from outside the book, on a reload, a
+  link or from another place, opens what it cost at L1), `chores.test.tsx` (16) and `home.test.tsx` (16) beside
+  the places, and `project/page.test.tsx` (16), `project/apps.test.tsx` (19: the first app on a project with none keeps the line that says what was found), `project/agents.test.tsx`
   (17) and `project/routines.test.tsx` (11) beside a project's page, each over a mocked daemon.
 - `main/App.test.tsx`: live events (projects reloaded, an erased project's page left for all projects,
   the active project, a filed card, the engine), `turn_done` re-reading the book's costs, the stored
@@ -99,3 +100,7 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   32 answers of 500 it forced on core memory to show the error and its retry, one refused app address
   (400), and 24 reads of conflicts with paired computers on a daemon run without its peer layer (404),
   which the memory reads as none.
+- The polish walk (22 December 2026, Chromium at 1280 × 720 and 1366 × 768, on the showcase daemon):
+  an agent's name of 60 characters with nowhere to break, and its client's name as long, wrap inside their
+  column (before: 62 px past it at 1280 and 19 px at 1366; after: none past it); names with spaces or
+  hyphens wrapped before and still do.

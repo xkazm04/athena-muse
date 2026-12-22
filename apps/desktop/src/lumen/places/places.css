@@ -536,11 +536,13 @@
   background: var(--lm-wash);
 }
 
+/* A name or an address with nowhere to break (a client's long name, a long host) still wraps in its column. */
 [data-lumen] .lm-pl-site b,
 [data-lumen] .lm-pl-agent b {
   font-weight: 500;
   font-size: var(--lm-fs-body);
   color: var(--lm-ink);
+  overflow-wrap: anywhere;
 }
 
 [data-lumen] .lm-pl-site[data-tone="warn"] {

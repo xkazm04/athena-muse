@@ -71,3 +71,7 @@ again" opens it too; nothing already set changes.
 - `main/firstRun.test.ts`, `main/App.test.tsx`: the first run opens the setup, Skip keeps it shut, a
   signed engine step keeps it shut; Settings' Show the welcome again opens it ([lumen-settings.md](lumen-settings.md)).
 - The stylesheet gates (`lumen/gates/`): logical properties, palette tokens, type of 12 px and over.
+- The polish walk (22 December 2026, Chromium on the showcase daemon, the voice on this computer stood in
+  with six voices): at 1280 × 720 the fifth and sixth voice samples stood 39 px under the card's sticky foot,
+  and reaching the fifth from the keyboard left it there; the card now scrolls what the keyboard reaches
+  clear of the foot (0 px under it at 1280 × 720 and 1366 × 768), and tabbing on into the foot keeps it in place.

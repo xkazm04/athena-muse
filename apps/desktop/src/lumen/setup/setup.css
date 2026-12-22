@@ -511,6 +511,8 @@
   scrollbar-color: var(--lm-scroll) transparent;
   padding-block: 20px 16px;
   padding-inline: 24px;
+  /* what the keyboard reaches scrolls clear of the sticky foot below, not under it */
+  scroll-padding-block-end: 88px;
   border-radius: var(--lm-r);
   background: var(--lm-su-panel);
   border: 1px solid var(--lm-su-panel-line);

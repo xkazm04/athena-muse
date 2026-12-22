@@ -243,6 +243,11 @@
   color: var(--lm-ink4);
 }
 
+/* A ready or partial panel's body: its slot draws nothing of its own, so the body lays out in the panel. */
+[data-lumen] .lm-pb__body {
+  display: contents;
+}
+
 [data-lumen] .lm-empty,
 [data-lumen] .lm-problem {
   display: flex;
@@ -698,6 +703,24 @@
 
 [data-lumen] .lm-caption:empty {
   display: none;
+}
+
+/* Near the window's edge the caption turns to the lens's other side (attention.ts). */
+[data-lumen] .lm-caption[data-flip] {
+  inset-inline: auto 16px;
+  border-end-start-radius: 999px;
+  border-end-end-radius: 4px;
+}
+
+[data-lumen] .lm-caption[data-up] {
+  inset-block: auto 10px;
+  border-end-start-radius: 999px;
+  border-start-start-radius: 4px;
+}
+
+[data-lumen] .lm-caption[data-flip][data-up] {
+  border-start-start-radius: 999px;
+  border-start-end-radius: 4px;
 }
 
 [data-lumen] .lm-caption[data-on] {

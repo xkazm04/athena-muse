@@ -191,6 +191,11 @@ export function Panel({ def }: { def: PanelDef }) {
   );
 }
 
+/**
+ * What a panel shows in its state. Empty, partial and ready hold the body in the same place (the one slot,
+ * its empty words before it), so the body keeps its own state when the panel's state changes: the first
+ * app added to a project with none keeps the line that says what was found.
+ */
 function Body({ def }: { def: PanelDef }) {
   switch (def.state) {
     case "pending":
@@ -199,13 +204,6 @@ function Body({ def }: { def: PanelDef }) {
         <span className="lm-wait" role={def.state === "loading" ? "status" : undefined}>
           {def.wait ?? (def.state === "loading" ? t("panel.reading") : t("panel.composing"))}
         </span>
-      );
-    case "empty":
-      return (
-        <div className="lm-empty">
-          <p>{def.empty ?? t("panel.empty")}</p>
-          {def.body}
-        </div>
       );
     case "error":
       return (
@@ -218,22 +216,27 @@ function Body({ def }: { def: PanelDef }) {
           ) : null}
         </div>
       );
-    case "partial":
+    default: {
+      const empty = def.state === "empty";
       return (
         <>
-          {def.body}
-          <p className="lm-partial">
-            <span>{def.partial ?? t("panel.partial")}</span>
-            {def.retry ? (
-              <button type="button" className="lm-link" onClick={def.retry}>
-                {t("panel.retry")}
-              </button>
-            ) : null}
-          </p>
+          <div className={empty ? "lm-empty" : "lm-pb__body"}>
+            {empty ? <p>{def.empty ?? t("panel.empty")}</p> : null}
+            {def.body}
+          </div>
+          {def.state === "partial" ? (
+            <p className="lm-partial">
+              <span>{def.partial ?? t("panel.partial")}</span>
+              {def.retry ? (
+                <button type="button" className="lm-link" onClick={def.retry}>
+                  {t("panel.retry")}
+                </button>
+              ) : null}
+            </p>
+          ) : null}
         </>
       );
-    default:
-      return <>{def.body}</>;
+    }
   }
 }
 

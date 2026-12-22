@@ -90,8 +90,8 @@ export function SettingsStage({ step }: StageProps) {
   }, [loadSettings]);
   useAppEvents(onSettingsEvent);
 
-  // The address and the open item follow each other. The shell clears the layers when a stage opens, after
-  // this stage's own effects, so the address's item is opened once that has run.
+  // The address and the open item follow each other. The address's item is opened once this stage's first
+  // effects have run, so the address does not first follow the layers as they were before it opened.
   const live = useRef(false);
   useEffect(() => {
     const id = setTimeout(() => {
