@@ -120,6 +120,38 @@ def test_a_card_signed_after_its_schedule_went_another_way_trusts_nothing(
     assert signed["state"] == "superseded" and signing.sites.list(space) == []
 
 
+def test_trust_a_schedule_was_given_goes_with_the_last_one_that_needed_it(
+    signing: Daemon, client: TestClient
+) -> None:
+    space = kept_project(signing)
+    first = add(client, space)
+    signing.gate.resolve(waiting(signing)[0]["id"], "approve")
+    second = add(client, space, name="Second")  # trusted by now: no second card
+    assert signing.sites.trusted(space, ORIGIN) and waiting(signing) == []
+    client.delete(f"/routines/{first['id']}")
+    assert signing.sites.trusted(space, ORIGIN)  # another schedule still reads it
+    client.delete(f"/routines/{second['id']}")
+    assert not signing.sites.trusted(space, ORIGIN) and signing.sites.list(space) == []
+    # asked for again, it waits on a signature again
+    assert add(client, space, name="Third")["trust"] == "waiting"
+
+
+def test_a_site_onboarding_trusted_stays_when_its_schedules_are_removed(
+    signing: Daemon, client: TestClient
+) -> None:
+    space = kept_project(signing)
+    signing.sites.add(space, ORIGIN, "Fixture", f"{ORIGIN}/account", "A chore")
+    client.delete(f"/routines/{add(client, space)['id']}")
+    assert signing.sites.trusted(space, ORIGIN)
+    # trusted for a schedule first, then added by onboarding too: it is onboarding's now
+    other = kept_project(signing, "Another")
+    routine = add(client, other)
+    signing.gate.resolve(waiting(signing)[0]["id"], "approve")
+    signing.sites.add(other, ORIGIN, "Fixture", f"{ORIGIN}/account", "A chore")
+    client.delete(f"/routines/{routine['id']}")
+    assert signing.sites.trusted(other, ORIGIN)
+
+
 def test_a_project_that_trusts_all_it_may_is_refused_in_words(client: TestClient, daemon: Daemon) -> None:
     space = kept_project(daemon)
     for n in range(24):

@@ -418,6 +418,7 @@ _ADDED = (
     # ADR 0070: NULL until a shared project considered sending this row to the people it is shared with
     ("records", "shared", "INTEGER"),
     ("files", "shared", "INTEGER"),
+    ("sites", "for_schedule", "INTEGER"),  # 1: trusted only for a schedule, and goes with the last one
 )
 
 #: Indexes over columns `_ADDED` brings: what a shared project has not considered yet, in order written.

@@ -8,7 +8,7 @@ something there still files its own card. The card is filed by the daemon and of
 outside client as a tool.
 
 Declined, the schedules stay and read nothing; adding one again asks again. Removing the last schedule
-that wanted the site takes the card with it."""
+that wanted the site takes the card with it, and takes back the trust the signature gave."""
 
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ def ask(daemon: Daemon, space_id: str, origin: str, url: str, name: str) -> Card
 
 def trust(daemon: Daemon, space_id: str, origin: str, url: str, name: str) -> None:
     """Puts the site on the project's trust list, for a signature just given. `name`: what needs it."""
-    site = daemon.sites.add(space_id, origin, "", url, name)
+    site = daemon.sites.add(space_id, origin, "", url, name, for_schedule=True)
     sites.publish(daemon, space_id, site)
     sites.refresh(daemon, space_id)  # whether she is signed in there, when her browser is open
 
@@ -84,6 +84,13 @@ def withdraw(daemon: Daemon, space_id: str, origin: str) -> None:
     card = waiting(daemon, space_id, origin)
     if card is not None and not _wanting(daemon, space_id, origin):
         daemon.gate.withdraw(card["id"], said("standing.trust.unneeded").text)
+
+
+def revoke(daemon: Daemon, space_id: str, origin: str) -> None:
+    """Takes back the trust a schedule was given, once no routine of the project reads its site. A site
+    trusted in onboarding is never touched."""
+    if not any(sites.origin_of(r.get("url", "")) == origin for r in daemon.routines.of_space(space_id)):
+        daemon.sites.release(space_id, origin)
 
 
 def start(daemon: Daemon) -> None:

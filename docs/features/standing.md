@@ -17,7 +17,7 @@ A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), se
 - **Only new.** A digest of each key is kept (`standing_found`), so a find the person removed does not come back. A run keeps at most `fetch_max_items`; the rest come with the next one.
 - **Another's words.** The page reaches the model only inside its fence. A turn that later reads the notes is tainted like any turn that reads records (ADR 0064): what it wants remembered or scheduled waits on a signature.
 - **By asking.** `schedule_fetch` is offered in the person's own chat turns, in an open project, never to a connected app. In a turn that read outside words it files a card and sets nothing until signed; where the site is not trusted, that one card says it trusts the site and signing it does both.
-- **The signature for a site** (`standing/trust.py`): action `site_trust`, one waiting card per project and site, filed by the daemon and offered to no model or outside client. The routine says where it stands (`trust`: `waiting` or `missing`, and `trust_card`), is never due, and is counted neither for the tray nor for the task entry. Declined, it stays and reads nothing; adding it again asks again. Removing the last schedule that wanted the site takes the waiting card with it.
+- **The signature for a site** (`standing/trust.py`): action `site_trust`, one waiting card per project and site, filed by the daemon and offered to no model or outside client. The routine says where it stands (`trust`: `waiting` or `missing`, and `trust_card`), is never due, and is counted neither for the tray nor for the task entry. Declined, it stays and reads nothing; adding it again asks again. Removing the last schedule that wanted the site takes the waiting card with it, or the trust the signature gave (`sites.for_schedule`). A site onboarding trusted, before or since, is never touched.
 - **What keeps running** is `GET /standing`: `active`, the schedules that may run; `night`, the open-ended projects with a run going or one a night run could start (`standing/night.py`: an adopted folder, an agent chosen that can work contained as asked, and a goal the night host itself would take, `runs/night.pick`: a queued one, or under `picks` a proposed one of the first priority that no run has worked; none while engines are local only or the night hours are equal). The shell asks it when the window is closed (`apps/desktop/src-tauri/src/tray.rs`). A second launch reaches the running Athena; `--background` starts hidden and ends again if nothing keeps her.
 - **The task entry** (`standing/backstop.py`) has a daily trigger per time of day and one repeating at the shortest interval. It starts the program the shell names (`ATHENA_SHELL_EXE`), which it does only on the person's own data folder, so a daemon run by hand, a test or an `ATHENA_DATA_DIR` run never touches the computer's tasks. It is made again when the times change and at each start, and removed when no schedule is on. A yes lasts until the last schedule is removed; a no is kept.
 
@@ -42,7 +42,6 @@ A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), se
 
 ## Open
 
-- A site trusted for a schedule stays trusted after the schedule is removed, and the window has no way to take trust back.
 - Nothing starts her for night work after Quit: the task entry follows schedules only.
 - Not tried: a schedule reading a real site with a real model; the task entry registered for real.
 - The computer is not kept awake during a run; a run missed in sleep is caught up once (ADR 0051).
@@ -51,7 +50,7 @@ A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), se
 
 ### ADR NEXT-a: a schedule's site is trusted by the person's signature (amends ADR 0014)
 
-ADR 0014 let only a chore's onboarding trust a site. A project kept from a need has had none, so a schedule there files a card that trusts its site for that project ([LIFECYCLE.md](../concepts/next-gen-ui/LIFECYCLE.md), section 2: a signature is asked when she would read something that needs a grant). Nothing but the signature grants it: an address typed, asked for in a chat or suggested by a page only names the card. Considered: refusing the schedule until a chore signs in, which leaves a kept need with no schedules; and trusting the named site at once, which lets a suggested address widen what she opens.
+ADR 0014 let only a chore's onboarding trust a site. A project kept from a need has had none, so a schedule there files a card that trusts its site for that project ([LIFECYCLE.md](../concepts/next-gen-ui/LIFECYCLE.md), section 2: a signature is asked when she would read something that needs a grant). Nothing but the signature grants it: an address typed, asked for in a chat or suggested by a page only names the card. The grant lasts as long as something needs it: with the last schedule on that site it is taken back. Considered: refusing the schedule until a chore signs in, which leaves a kept need with no schedules; and trusting the named site at once, which lets a suggested address widen what she opens.
 
 ### ADR NEXT-b: she stays on only while there is something to run
 

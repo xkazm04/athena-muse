@@ -124,6 +124,7 @@ function SignIt({ routine }: { routine: Routine }) {
 
 function ScheduleRow({ routine }: { routine: Routine }) {
   const loadRoutines = useMain((s) => s.loadRoutines);
+  const loadSites = useMain((s) => s.loadSites);
   const [refusal, setRefusal] = useState("");
   const [busy, setBusy] = useState(false);
   const now = useNow();
@@ -132,7 +133,8 @@ function ScheduleRow({ routine }: { routine: Routine }) {
     setRefusal("");
     try {
       await api.removeRoutine(routine.id);
-      await loadRoutines(routine.space_id);
+      // with the last schedule on a site goes the trust its signature gave
+      await Promise.all([loadRoutines(routine.space_id), loadSites(routine.space_id)]);
     } catch (e) {
       setRefusal(reasonOf(e, t("standing.remove.problem")));
       setBusy(false);

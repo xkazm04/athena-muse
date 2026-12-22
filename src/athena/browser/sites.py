@@ -3,6 +3,7 @@ look that says whether the person is still signed in to each.
 
 A site is written by a chore's onboarding (the access step, `drafts/access.py`) and by a signed
 `site_trust` card for a schedule's site (`standing/trust.py`): no other path grants her browser trust.
+Trust that only a schedule asked for is taken back with the last schedule that needed it.
 A look changes only what it found (`access`, `checked_at`, `reason`), and a change is published
 as the `site` app event, so the overview follows it live. Erasing a project
 erases its sites (the `sites` table is in `spaces.erase`).
@@ -199,9 +200,20 @@ class Sites:
             self._store.query("SELECT 1 FROM sites WHERE space_id = ? AND origin = ?", (space_id, origin))
         )
 
-    def add(self, space_id: str, origin: str, label: str, probe_url: str, chore: str) -> Site:
-        """The onboarding's access step, or a signed `site_trust`: keeps the site, and the chore or schedule
-        that needs it. A site the project already has keeps what the last look found."""
+    def add(
+        self,
+        space_id: str,
+        origin: str,
+        label: str,
+        probe_url: str,
+        chore: str,
+        *,
+        for_schedule: bool = False,
+    ) -> Site:
+        """The onboarding's access step, or a signed `site_trust` (`for_schedule`): keeps the site, and the
+        chore or schedule that needs it. A site the project already has keeps what the last look found.
+        One only a schedule asked for goes with the last schedule (`release`); once onboarding adds it
+        too, it stays."""
         label = " ".join(label.split())[:LABEL_MAX] or host_of(origin)
         chore = " ".join(chore.split())[:LABEL_MAX]
         with self._store.tx() as db:
@@ -215,8 +227,8 @@ class Sites:
                 ):
                     raise ApiError("bad_request", f"a project holds at most {SITES_MAX} sites")
                 db.execute(
-                    "INSERT INTO sites(space_id, origin, label, probe_url, access, blocks, created) "
-                    "VALUES (?,?,?,?,?,?,?)",
+                    "INSERT INTO sites(space_id, origin, label, probe_url, access, blocks, created,"
+                    " for_schedule) VALUES (?,?,?,?,?,?,?,?)",
                     (
                         space_id,
                         origin,
@@ -225,6 +237,7 @@ class Sites:
                         "unknown",
                         json.dumps([chore] if chore else []),
                         now_iso(),
+                        int(for_schedule),
                     ),
                 )
             else:
@@ -235,11 +248,22 @@ class Sites:
                     "UPDATE sites SET label = ?, probe_url = ?, blocks = ? WHERE space_id = ? AND origin = ?",
                     (label, probe_url, json.dumps(blocks), space_id, origin),
                 )
+                if not for_schedule:
+                    db.execute(
+                        "UPDATE sites SET for_schedule = 0 WHERE space_id = ? AND origin = ?",
+                        (space_id, origin),
+                    )
         return self.get(space_id, origin)
 
     def remove(self, space_id: str, origin: str) -> None:
         """Onboarding only: a site replaced by the one its look moved to (`use_moved`)."""
         self._store.run("DELETE FROM sites WHERE space_id = ? AND origin = ?", (space_id, origin))
+
+    def release(self, space_id: str, origin: str) -> None:
+        """Takes back trust that only a schedule asked for; a site of onboarding's stays."""
+        self._store.run(
+            "DELETE FROM sites WHERE space_id = ? AND origin = ? AND for_schedule = 1", (space_id, origin)
+        )
 
     def looked(self, space_id: str, origin: str, access: SiteAccess, reason: str) -> tuple[Site, bool]:
         """Stores what a look found: (the site, whether what it found changed)."""

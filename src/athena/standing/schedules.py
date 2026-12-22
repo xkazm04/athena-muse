@@ -133,15 +133,18 @@ def find(daemon: Daemon, space_id: str, args: dict[str, Any]) -> Routine | None:
 
 
 def remove(daemon: Daemon, routine_id: str) -> None:
-    """Takes a schedule away: with the last one that wanted its site, the card that would trust it, and
-    with the last one that needed it, the Task Scheduler entry. What it found stays."""
+    """Takes a schedule away: with the last one that wanted its site, the card that would trust it or the
+    trust a signature gave, and with the last one of all, the Task Scheduler entry. What it found
+    stays."""
     from athena.standing import backstop
 
     routine = daemon.routines.get(routine_id)
     if routine["kind"] != "fetch":
         raise _bad("standing.not_schedule")
     daemon.routines.remove(routine_id)
-    trust.withdraw(daemon, routine["space_id"], sites.origin_of(routine.get("url", "")))
+    origin = sites.origin_of(routine.get("url", ""))
+    trust.withdraw(daemon, routine["space_id"], origin)
+    trust.revoke(daemon, routine["space_id"], origin)
     backstop.reconcile(daemon)
 
 
