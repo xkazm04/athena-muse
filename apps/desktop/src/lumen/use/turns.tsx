@@ -93,8 +93,11 @@ function Recalled() {
   );
 }
 
+/** A panel of her reply; `tile` is the blueprint tile a part fills, whose place it takes on the stage. */
+export type TurnPanel = PanelDef & { tile?: string };
+
 /** The parts of her reply as panels (newest first), and what she recalled, for the open project. */
-export function useTurnPanels(project: SpaceSummary | null, _view: ReportView | null, renderers: Partial<Record<string, BlockRenderer>>, reload: () => void): PanelDef[] {
+export function useTurnPanels(project: SpaceSummary | null, _view: ReportView | null, renderers: Partial<Record<string, BlockRenderer>>, reload: () => void): TurnPanel[] {
   const turnId = useTurn((s) => s.turnId);
   const turnSpace = useTurn((s) => s.spaceId);
   const shown = useTurn((s) => s.blocks);
@@ -102,21 +105,26 @@ export function useTurnPanels(project: SpaceSummary | null, _view: ReportView | 
   const exclude = useTurn((s) => s.exclude);
   return useMemo(() => {
     if (!project || turnSpace !== project.id || !turnId) return [];
-    const out: PanelDef[] = [];
+    const out: TurnPanel[] = [];
+    const filled = new Set<string>();
     shown.forEach((s, i) => {
       const round = shown.length - i;
       for (const block of s.blocks) {
         const scope: PartScope = { spaceId: project.id, on: "reply", view: null, panelId: `reply-${turnId}-${round}-${block.id}`, reload };
-        out.push(
-          partPanel(
-            block,
-            s.values[block.id],
-            renderers[block.kind],
-            scope,
-            { span: 6, tag: t("use.reply.tag") },
-            <PinPart spaceId={project.id} turnId={turnId} partId={block.id} />,
-          ),
+        const panel: TurnPanel = partPanel(
+          block,
+          s.values[block.id],
+          renderers[block.kind],
+          scope,
+          { span: 6, tag: t("use.reply.tag") },
+          <PinPart spaceId={project.id} turnId={turnId} partId={block.id} />,
         );
+        // the newest part that fills a tile takes it; an older one stays at the head
+        if (block.tile && !filled.has(block.tile)) {
+          filled.add(block.tile);
+          panel.tile = block.tile;
+        }
+        out.push(panel);
       }
     });
     if (recalled.length)

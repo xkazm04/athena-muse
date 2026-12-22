@@ -1,0 +1,411 @@
+/* The figures in panels (figures.tsx): a graph of work, a gauge, an evidence matrix, a map, a gallery and a
+   trend's rows. Scoped under [data-lumen], logical properties only, type through the --lm-fs-* tokens
+   (12 px floor), colours through the palette's tokens. A graph, a gauge and a map are data drawn left to
+   right under Arabic (set on the SVG); a matrix's rows and a gallery's frames mirror with the page. */
+
+/* ---------- a graph of work ---------- */
+
+[data-lumen] .lm-f-edges path {
+  fill: none;
+  stroke: var(--lm-line3);
+  stroke-width: 1.5;
+}
+
+[data-lumen] .lm-f-edges path[data-crit] {
+  stroke: var(--lm-a1);
+  stroke-width: 3;
+  stroke-dasharray: 100;
+  animation: lm-f-draw 900ms ease-out both;
+}
+
+[data-lumen] .lm-f-node {
+  cursor: pointer;
+  outline: none;
+}
+
+[data-lumen] .lm-f-disc {
+  fill: var(--lm-bg2);
+  stroke: var(--lm-ink3);
+  stroke-width: 2;
+}
+
+[data-lumen] .lm-f-node[data-crit] .lm-f-disc {
+  stroke: var(--lm-a1);
+  stroke-width: 3;
+  fill: color-mix(in oklab, var(--lm-a1) 18%, var(--lm-bg2));
+}
+
+[data-lumen] .lm-f-node[data-state="late"] .lm-f-disc {
+  stroke: var(--lm-warn);
+}
+
+[data-lumen] .lm-f-node[data-state="done"] .lm-f-disc {
+  stroke: var(--lm-good);
+  fill: color-mix(in oklab, var(--lm-good) 14%, var(--lm-bg2));
+}
+
+[data-lumen] .lm-f-node[data-state="dropped"] {
+  opacity: 0.5;
+}
+
+[data-lumen] .lm-f-node[data-state="dropped"] .lm-f-disc {
+  stroke-dasharray: 3 3;
+}
+
+[data-lumen] .lm-f-node:hover .lm-f-disc,
+[data-lumen] .lm-f-node:focus-visible .lm-f-disc {
+  stroke-width: 4;
+}
+
+[data-lumen] .lm-f-tick {
+  fill: none;
+  stroke: var(--lm-good);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-lumen] .lm-f-name {
+  font: 500 var(--lm-fs-label) / 1 var(--lm-sans);
+  fill: var(--lm-ink);
+}
+
+[data-lumen] .lm-f-when {
+  font: 400 var(--lm-fs-label) / 1 var(--lm-mono);
+  fill: var(--lm-ink3);
+}
+
+[data-lumen] .lm-f-node[data-crit] .lm-f-when {
+  fill: var(--lm-a1);
+}
+
+/* ---------- a gauge ---------- */
+
+[data-lumen] .lm-f-track,
+[data-lumen] .lm-f-value {
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 10;
+}
+
+[data-lumen] .lm-f-track {
+  stroke: var(--lm-line2);
+}
+
+[data-lumen] .lm-f-value {
+  stroke: var(--lm-a1);
+  stroke-dasharray: 100;
+  animation: lm-f-draw 900ms ease-out both;
+}
+
+[data-lumen] .lm-f-first {
+  fill: var(--lm-bg);
+  stroke: var(--lm-ink2);
+  stroke-width: 2;
+}
+
+/* ---------- an evidence matrix ---------- */
+
+[data-lumen] .lm-f-matrix {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-f-matrix--open {
+  block-size: auto;
+  margin-block: 10px;
+}
+
+[data-lumen] .lm-f-grid {
+  display: grid;
+  align-content: start;
+  column-gap: 4px;
+  row-gap: 2px;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+[data-lumen] .lm-f-grow {
+  display: contents;
+}
+
+[data-lumen] .lm-f-claim {
+  align-self: end;
+  padding-block-end: 4px;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+  text-align: center;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+[data-lumen] .lm-f-source {
+  align-self: center;
+  padding-inline-end: 8px;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink);
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-f-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-block-size: 26px;
+  min-inline-size: 0;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: var(--lm-r);
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+[data-lumen] button.lm-f-cell {
+  cursor: pointer;
+}
+
+[data-lumen] button.lm-f-cell:hover,
+[data-lumen] button.lm-f-cell:focus-visible {
+  border-color: var(--lm-line2);
+  background: color-mix(in oklab, var(--lm-a1) 8%, transparent);
+}
+
+[data-lumen] .lm-f-cell small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+  text-align: center;
+}
+
+[data-lumen] .lm-f-mark {
+  display: inline-block;
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  border: 2px solid var(--lm-ink4);
+  flex: none;
+}
+
+[data-lumen] .lm-f-mark[data-holds="shown"] {
+  border-color: var(--lm-a1);
+  background: var(--lm-a1);
+}
+
+[data-lumen] .lm-f-mark[data-holds="said"] {
+  border-color: var(--lm-a1);
+  background: linear-gradient(to top, var(--lm-a1) 50%, transparent 50%);
+}
+
+[data-lumen] .lm-f-mark[data-holds="missing"] {
+  border-color: var(--lm-warn);
+  border-style: dashed;
+}
+
+[data-lumen] .lm-f-mark[data-holds="none"] {
+  border-color: var(--lm-line2);
+  inline-size: 6px;
+  block-size: 6px;
+}
+
+[data-lumen] .lm-f-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-f-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- a map ---------- */
+
+[data-lumen] .lm-f-mapped {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  block-size: 100%;
+}
+
+[data-lumen] .lm-f-room {
+  block-size: 100%;
+  min-block-size: 60px;
+}
+
+[data-lumen] .lm-f-mapopen {
+  block-size: 300px;
+  margin-block: 10px;
+}
+
+[data-lumen] .lm-f-ground {
+  fill: color-mix(in oklab, var(--lm-a1) 4%, transparent);
+  stroke: var(--lm-line);
+}
+
+[data-lumen] .lm-f-place {
+  cursor: pointer;
+  outline: none;
+}
+
+[data-lumen] .lm-f-pill {
+  fill: color-mix(in oklab, var(--lm-a1) calc(18% + var(--k, 0.5) * 50%), var(--lm-bg2));
+  stroke: color-mix(in oklab, var(--lm-a1) 60%, transparent);
+}
+
+[data-lumen] .lm-f-place:hover .lm-f-pill,
+[data-lumen] .lm-f-place:focus-visible .lm-f-pill {
+  stroke: var(--lm-ink);
+}
+
+[data-lumen] .lm-f-pilltext {
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  fill: var(--lm-ink);
+}
+
+[data-lumen] .lm-f-dot {
+  fill: var(--lm-a1);
+  stroke: var(--lm-bg);
+  stroke-width: 1.5;
+}
+
+[data-lumen] .lm-f-scale path {
+  fill: none;
+  stroke: var(--lm-ink3);
+  stroke-width: 1.5;
+}
+
+[data-lumen] .lm-f-scale text {
+  font: 400 var(--lm-fs-label) / 1 var(--lm-mono);
+  fill: var(--lm-ink3);
+}
+
+/* ---------- a gallery ---------- */
+
+[data-lumen] .lm-f-gallery {
+  display: grid;
+  gap: 10px;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-f-gallery--open {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  block-size: auto;
+  margin-block: 10px;
+}
+
+[data-lumen] .lm-f-frame {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 6px;
+  min-block-size: 0;
+  margin: 0;
+}
+
+[data-lumen] .lm-f-frame[data-open] {
+  grid-template-rows: 220px auto;
+}
+
+[data-lumen] .lm-f-pic {
+  display: block;
+  min-block-size: 0;
+  padding: 0;
+  border: 1px solid var(--lm-line);
+  border-radius: var(--lm-r);
+  overflow: hidden;
+  background: var(--lm-bg2);
+  cursor: zoom-in;
+}
+
+[data-lumen] .lm-f-pic img,
+[data-lumen] .lm-f-plate {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+[data-lumen] .lm-f-pic:hover,
+[data-lumen] .lm-f-pic:focus-visible {
+  border-color: var(--lm-a1);
+}
+
+[data-lumen] .lm-f-frame figcaption {
+  min-inline-size: 0;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-f-big {
+  display: block;
+  inline-size: 100%;
+  max-block-size: 60vh;
+  object-fit: contain;
+  margin-block-end: 12px;
+  border-radius: var(--lm-r);
+}
+
+/* ---------- a trend's rows ---------- */
+
+[data-lumen] .lm-f-sigs {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+[data-lumen] .lm-f-sig {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(48px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 28px;
+}
+
+[data-lumen] .lm-f-siglabel {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-f-spark {
+  position: relative;
+  display: block;
+  block-size: 24px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-f-spark > svg {
+  position: absolute;
+  inset: 0;
+}
+
+[data-lumen] .lm-f-sig .lm-u-mono {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink);
+  text-align: end;
+}
+
+@keyframes lm-f-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-f-edges path[data-crit],
+  [data-lumen] .lm-f-value {
+    animation: none;
+    stroke-dasharray: none;
+  }
+}

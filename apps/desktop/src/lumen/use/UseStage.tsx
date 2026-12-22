@@ -234,7 +234,7 @@ export function UseStage({ project }: StageProps) {
       .filter((d) => d.id === focused)
       .map((d) => ({ id: d.id, title: d.title, sub: d.sub, span: 12, state: "ready", body: d.body, focusable: true }));
     const partOf = (block: NonNullable<typeof view>["spec"]["blocks"][number], over: Partial<PanelDef> = {}) => {
-      const scope: PartScope = { spaceId: project.id, on: "report", view, panelId: block.id, reload };
+      const scope: PartScope = { spaceId: project.id, on: "report", view, panelId: over.id ?? block.id, reload };
       return partPanel(
         block,
         view?.values[block.id],
@@ -245,21 +245,32 @@ export function UseStage({ project }: StageProps) {
       );
     };
     // A project built up from one sentence stands as its signed blueprint: its panels, in its
-    // archetype's arrangement, each drawn by the report's part of the same id or waiting for its first
-    // reading. Parts a composition added beyond the blueprint follow; the default layout's counts do not.
+    // archetype's arrangement, each drawn by the report's part that fills that tile (the daemon's door
+    // checked the tile against the blueprint) or waiting for its first reading. A part of her reply that
+    // fills a tile takes its place while the reply stands, keeping its own id so the lens follows it.
+    // Parts a composition added beyond the blueprint follow; the default layout's counts do not.
     if (spec) {
       const tiles = tilesOf(spec);
       const ids = new Set(tiles.map((x) => x.part.id));
       const blocks = view?.spec.blocks ?? [];
+      const fills = (b: (typeof blocks)[number], tile: string) => (b.tile ? b.tile === tile : b.id === tile);
+      const replyOn = new Map(turnPanels.filter((p) => p.tile && ids.has(p.tile)).map((p) => [p.tile!, p] as const));
+      const at = new Map<string, PanelDef>();
       const drawn = tiles.map((x) => {
-        const block = blocks.find((b) => b.id === x.part.id);
-        return block ? partOf(block, { title: x.part.label, glyph: x.part.glyph }) : waitingPanel(x, spec);
+        const reply = replyOn.get(x.part.id);
+        if (reply) {
+          at.set(x.part.id, reply);
+          return reply;
+        }
+        const block = blocks.find((b) => fills(b, x.part.id));
+        return block ? partOf(block, { id: x.part.id, title: x.part.label, glyph: x.part.glyph }) : waitingPanel(x, spec);
       });
-      const extra = view && !view.default ? blocks.filter((b) => !ids.has(b.id)).map((b) => partOf(b)) : [];
+      const extra = view && !view.default ? blocks.filter((b) => !(b.tile && ids.has(b.tile)) && !ids.has(b.id)).map((b) => partOf(b)) : [];
+      const head = turnPanels.filter((p) => !(p.tile && at.get(p.tile) === p));
       const order = [...tiles.map((x) => ({ id: x.part.id, glyph: x.part.glyph })), ...extra.map((p) => ({ id: p.id }))];
       let fit = arrange(spec.archetype, order, maxRows ?? 3);
-      if (turnPanels.length) fit = fitParts([...turnPanels.map((p) => ({ id: p.id, span: p.span ?? 4 })), ...fit.slots.filter((x) => x.id !== MORE)], maxRows ?? 3);
-      return [[...placed([...turnPanels, ...drawn, ...extra], fit), ...open], fit.rows];
+      if (head.length) fit = fitParts([...head.map((p) => ({ id: p.id, span: p.span ?? 4 })), ...fit.slots.filter((x) => x.id !== MORE)], maxRows ?? 3);
+      return [[...placed([...head, ...drawn, ...extra], fit, at), ...open], fit.rows];
     }
     if (!keeps) return [[{ id: "no-records", title: t("use.none.title"), span: 12, state: "empty", empty: t("use.none"), focusable: false }], undefined];
     if (!view) {
@@ -308,8 +319,8 @@ export function UseStage({ project }: StageProps) {
 
 /** The panels in the arrangement's order and sizes: a spare one stays off the overview (it opens at L1
  *  from the panel that counts it), and that panel takes the last place. */
-function placed(all: PanelDef[], fit: Arrangement): PanelDef[] {
-  const by = new Map(all.map((p) => [p.id, p]));
+function placed(all: PanelDef[], fit: Arrangement, at: Map<string, PanelDef> = new Map()): PanelDef[] {
+  const by = new Map([...all.map((p) => [p.id, p] as const), ...at]);
   const spare = fit.spare.map((id) => by.get(id)).filter((p): p is PanelDef => !!p);
   const shown: PanelDef[] = [];
   for (const x of fit.slots) {

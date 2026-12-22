@@ -6,6 +6,7 @@ import { registerBlock, registerStage } from "../shell/registry";
 import { RENDERERS } from "./parts";
 import { UseStage } from "./UseStage";
 import "./use.css";
+import "./figures.css";
 import "./workspace.css";
 
 /** Registers the Use stage and every part's renderer; answers the function that takes them back. */
