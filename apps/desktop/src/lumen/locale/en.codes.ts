@@ -1,6 +1,6 @@
 // English words for the daemon's codes (the decision "The daemon's words travel as codes",
 // docs/features/arabic.md): each key is "codes." and a code the daemon sends, worded with the same English
-// the daemon writes beside it (`athena.codes`, exported to codes.json; said.test.ts holds the two together).
+// the daemon writes beside it. Written by `uv run python -m athena.codes` from the registry: do not edit.
 // Keys start with "codes." so no two files can claim the same one.
 
 import type { Entry } from "./entry";
@@ -70,22 +70,14 @@ export const codes = {
   "codes.figure.bytes": "{n} bytes",
   "codes.figure.unit": "{n} {unit}",
   "codes.figure.range": "{low} to {high}",
-  "codes.develop.suggest.waiting": {
-    one: "{n} thing still waits on you here (a card to sign, an action that may have gone, a promise past due), so keep it going until they settle.",
-    other: "{n} things still wait on you here (a card to sign, an action that may have gone, a promise past due), so keep it going until they settle.",
-  },
-  "codes.develop.suggest.reuse":
-    "It was not built up with an answer about after delivery, so I read its history: it started from the playbook {title}, so this work repeats.",
-  "codes.develop.suggest.grow":
-    "It was not built up with an answer about after delivery, so I read its history: work still runs in it on its own (a routine, its twin), so it carries on.",
-  "codes.develop.suggest.close":
-    "It was not built up with an answer about after delivery, so I read its history: nothing in it repeats or still runs, so it looks done for good.",
+  "codes.develop.suggest.waiting": { one: "{n} thing still waits on you here (a card to sign, an action that may have gone, a promise past due), so keep it going until they settle.", other: "{n} things still wait on you here (a card to sign, an action that may have gone, a promise past due), so keep it going until they settle." },
+  "codes.develop.suggest.reuse": "It was not built up with an answer about after delivery, so I read its history: it started from the playbook {title}, so this work repeats.",
+  "codes.develop.suggest.grow": "It was not built up with an answer about after delivery, so I read its history: work still runs in it on its own (a routine, its twin), so it carries on.",
+  "codes.develop.suggest.close": "It was not built up with an answer about after delivery, so I read its history: nothing in it repeats or still runs, so it looks done for good.",
   "codes.develop.why.grow": "If the work carries on: it goes on with its history, and the next build-up asks only what changed.",
   "codes.develop.why.grow.held": "If the work carries on: it goes on with its history, {facts} and {sources}, and the next build-up asks only what changed.",
-  "codes.develop.why.reuse":
-    "If the work repeats: keep its shape as a playbook (where it reads, its panels) without its records or people, and archive this one.",
-  "codes.develop.why.reuse.gates":
-    "If the work repeats: keep its shape as a playbook (where it reads, its panels, {signatures}) without its records or people, and archive this one.",
+  "codes.develop.why.reuse": "If the work repeats: keep its shape as a playbook (where it reads, its panels) without its records or people, and archive this one.",
+  "codes.develop.why.reuse.gates": "If the work repeats: keep its shape as a playbook (where it reads, its panels, {signatures}) without its records or people, and archive this one.",
   "codes.develop.why.close": "If it is done for good: the decisions and receipts stay, nothing copied needs removing.",
   "codes.develop.why.close.remove": "If it is done for good: the decisions and receipts stay, {removed}.",
   "codes.develop.why.close.revoke": "If it is done for good: the decisions and receipts stay, nothing copied needs removing and {revoked}.",
@@ -125,10 +117,8 @@ export const codes = {
   "codes.develop.run.unit.days": "Days from the first sentence to the last action",
   "codes.develop.run.this": "This run",
   "codes.develop.run.next": "Next run",
-  "codes.develop.run.next.share":
-    "est.: this run's time from its first action to its last ({doing}), plus its setting up ({setup}) scaled to the {ask} of {questions} questions the playbook leaves open.",
-  "codes.develop.run.next.doing":
-    "est.: this run's time from its first action to its last ({doing}). The setting up before it ({setup}) is what the playbook shortens; how much is not known yet, so it is left out.",
+  "codes.develop.run.next.share": "est.: this run's time from its first action to its last ({doing}), plus its setting up ({setup}) scaled to the {ask} of {questions} questions the playbook leaves open.",
+  "codes.develop.run.next.doing": "est.: this run's time from its first action to its last ({doing}). The setting up before it ({setup}) is what the playbook shortens; how much is not known yet, so it is left out.",
   "codes.develop.missing.run": "No receipts: nothing was done here yet, so the reuse bars have no run to measure.",
   "codes.develop.left.records": { one: "Its {n} record revision, and where each came from.", other: "Its {n} record revisions, and where each came from." },
   "codes.develop.left.files": { one: "Its {n} file.", other: "Its {n} files." },
@@ -171,10 +161,7 @@ export const codes = {
   "codes.develop.check.close.access": "Every access the project had ends now.",
   "codes.develop.check.close.closed": "A closed project stays closed: reopening it means a new build-up and new access.",
   "codes.develop.check.close.erase": "Erasing it later removes the archive too.",
-  "codes.develop.keep.decisions": {
-    one: "{n} decision you signed or declined, with what each was",
-    other: "{n} decisions you signed or declined, with what each was",
-  },
+  "codes.develop.keep.decisions": { one: "{n} decision you signed or declined, with what each was", other: "{n} decisions you signed or declined, with what each was" },
   "codes.develop.keep.receipts": { one: "{n} receipt of what was done", other: "{n} receipts of what was done" },
   "codes.develop.keep.outcome": "The outcome as it stands, with its facts",
   "codes.develop.keep.turns": { one: "The conversation: {n} message", other: "The conversation: {n} messages" },
@@ -182,10 +169,7 @@ export const codes = {
   "codes.develop.keep.files": { one: "{n} file, on this computer", other: "{n} files, on this computer" },
   "codes.develop.keep.versions": { one: "The report's {n} version", other: "The report's {n} versions" },
   "codes.develop.keep.memories": "The memories you keep in What I'll remember",
-  "codes.develop.remove.copied": {
-    one: "{n} record revision copied from {origin} ({sources})",
-    other: "{n} record revisions copied from {origin} ({sources})",
-  },
+  "codes.develop.remove.copied": { one: "{n} record revision copied from {origin} ({sources})", other: "{n} record revisions copied from {origin} ({sources})" },
   "codes.develop.origin.connector": "connected accounts",
   "codes.develop.origin.app": "apps",
   "codes.develop.origin.site": "web pages",
@@ -208,12 +192,12 @@ export const codes = {
   "codes.cards.app.site": "Add {origin} to this project",
   "codes.cards.app.tools": "Add the app answering at {address} to this project",
   "codes.cards.app.command": "Let this project start a tool with the command: {command}",
-  "codes.cards.element.named": '"{expect}"',
+  "codes.cards.element.named": "\"{expect}\"",
   "codes.cards.element.any": "an element",
   "codes.cards.page.open": "Open {url} in her browser ({site} is not one of this project's sites)",
   "codes.cards.page.click": "Click {element} on {site}",
-  "codes.cards.page.fill": 'Type into {element} on {site}: "{value}"',
-  "codes.cards.page.select": 'Choose "{value}" in {element} on {site}',
+  "codes.cards.page.fill": "Type into {element} on {site}: \"{value}\"",
+  "codes.cards.page.select": "Choose \"{value}\" in {element} on {site}",
   "codes.cards.page.submit": "Send the form at {element} on {site}",
   "codes.cards.page.download": "Download from {element} on {site} into this project's files",
   "codes.cards.page.upload": "Upload {name} ({size} bytes) into {element} on {site}",
@@ -296,8 +280,7 @@ export const codes = {
   "codes.refusals.busy.someone": "Athena is answering someone in that project now; try again in a minute",
   "codes.refusals.busy.last": "Athena is still working on the last thing you asked; wait for it",
   // retention
-  "codes.retention.erase":
-    "Erasing the project removes all of this from this computer at once. What its model calls cost stays on the costs page, under no project, and the ids of its facts stay without their words, so a paired computer cannot bring one back.",
+  "codes.retention.erase": "Erasing the project removes all of this from this computer at once. What its model calls cost stays on the costs page, under no project, and the ids of its facts stay without their words, so a paired computer cannot bring one back.",
   "codes.retention.elsewhere": "Its memory is not on your paired devices: only core's memory is shared between them.",
   "codes.retention.what.facts": "facts",
   "codes.retention.what.episodes": "exchanges in her memory",
@@ -338,8 +321,7 @@ export const codes = {
   "codes.engines.not_installed.codex": "Codex is not installed: put `codex` on PATH, or set another ATHENA_ENGINE",
   "codes.engines.signed_out.claude": "Claude Code is not signed in: run `claude auth login` and sign in with your Claude plan",
   "codes.engines.signed_out.codex": "Codex is not signed in: run `codex login` and sign in with ChatGPT",
-  "codes.engines.codex_key":
-    "Codex is signed in with an API key, which is billed per use, not your ChatGPT plan: run `codex logout`, then `codex login` and sign in with ChatGPT",
+  "codes.engines.codex_key": "Codex is signed in with an API key, which is billed per use, not your ChatGPT plan: run `codex logout`, then `codex login` and sign in with ChatGPT",
   "codes.engines.muse_unread": "Muse Code says whether it is signed in only when it runs; try it to find out",
   "codes.connectors.waiting": "Finish signing in with {who} in your browser.",
   "codes.connectors.exchanging": "{who} said yes. Checking the account.",
@@ -348,8 +330,7 @@ export const codes = {
   "codes.connectors.no_seal": "This computer has no safe place to keep a sign-in, so nothing was connected.",
   "codes.connectors.key.refused": "{who} did not accept that key. Check that you copied all of it.",
   "codes.connectors.unreachable": "{who} could not be reached. Check the internet connection and try again.",
-  "codes.connectors.refused.microsoft":
-    "Microsoft did not accept the sign-in. Check the client id, and that the app's redirect is http://localhost/callback for a public client, then try again.",
+  "codes.connectors.refused.microsoft": "Microsoft did not accept the sign-in. Check the client id, and that the app's redirect is http://localhost/callback for a public client, then try again.",
   "codes.connectors.refused.google": "Google did not accept the sign-in. Check the client id and secret, then try again.",
   "codes.connectors.unread.microsoft": "Microsoft signed you in, but Outlook would not let Athena read your mail.",
   "codes.connectors.unread.google": "Google signed you in, but Gmail would not let Athena in. Check that Gmail is on in your project.",
@@ -366,10 +347,8 @@ export const codes = {
   "codes.twins.beat.file": "File the outcome to Notion",
   "codes.twins.paused.you": "You paused it.",
   "codes.twins.paused.closed": "The project is closed.",
-  "codes.twins.note.unconfirmed":
-    "Gmail did not confirm its message; it may have gone. It looks for it in your Sent mail before it does anything else here, and never sends it again on its own.",
-  "codes.twins.note.resend":
-    "Gmail did not confirm its message, and it is not in your Sent mail yet. It never sends it again on its own: it waits for your signature.",
+  "codes.twins.note.unconfirmed": "Gmail did not confirm its message; it may have gone. It looks for it in your Sent mail before it does anything else here, and never sends it again on its own.",
+  "codes.twins.note.resend": "Gmail did not confirm its message, and it is not in your Sent mail yet. It never sends it again on its own: it waits for your signature.",
   "codes.twins.note.moved": "The conversation moved on while it was writing, so it sent nothing. It answers what was said since on its next check.",
   "codes.twins.note.found": "Gmail had sent its message after all: it found it in your Sent mail and did not send it again.",
   "codes.twins.note.notion_unconfirmed": "Notion did not confirm it; check the page before you sign again.",

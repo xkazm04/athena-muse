@@ -231,11 +231,48 @@ def export_text() -> str:
     return json.dumps(export(), ensure_ascii=False, indent=2) + "\n"
 
 
+#: The window's English for the codes, written from the registry (`said.test.ts` holds it to `EXPORT`).
+CATALOG = Path("apps/desktop/src/lumen/locale/en.codes.ts")
+
+_CATALOG_HEAD = """// English words for the daemon's codes (the decision "The daemon's words travel as codes",
+// docs/features/arabic.md): each key is "codes." and a code the daemon sends, worded with the same English
+// the daemon writes beside it. Written by `uv run python -m athena.codes` from the registry: do not edit.
+// Keys start with "codes." so no two files can claim the same one.
+
+import type { Entry } from "./entry";
+
+export const codes = {
+"""
+
+
+def catalog_text() -> str:
+    """en.codes.ts: every area's codes in the registry's own order, each with its English."""
+
+    def lit(text: str) -> str:
+        return json.dumps(text, ensure_ascii=False)
+
+    out = [_CATALOG_HEAD]
+    for area, entries in AREAS.items():
+        if not entries:
+            continue
+        out.append(f"  // {area}\n")
+        for code, entry in entries.items():
+            key = lit("codes." + code)
+            if isinstance(entry, str):
+                out.append(f"  {key}: {lit(entry)},\n")
+            else:
+                out.append(f"  {key}: {{ one: {lit(entry[0])}, other: {lit(entry[1])} }},\n")
+    out.append("} as const satisfies Record<string, Entry>;\n")
+    return "".join(out)
+
+
 __all__ = [
+    "CATALOG",
     "EXPORT",
     "REGISTRY",
     "Entry",
     "Said",
+    "catalog_text",
     "codes",
     "day",
     "english",
