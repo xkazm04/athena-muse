@@ -1,8 +1,9 @@
 """The README's screenshots: the BUILT desktop against a throwaway daemon on a scratch data folder,
 seeded with the repo's own fixtures, driven by Playwright, every shot 1280x800 (her window at its own
-400x620) in the app's default dark look. Nothing reaches a network and nothing spends: the daemon runs
-the scripted engine, Gmail and Notion are the twin tests' fakes inside its process, and the other
-paired computers are peer hosts on the loopback. Everything shown is invented and labelled simulated.
+400x620) in the app's default dark look. The main window is Lumen (ADR 0099): each shot is one of its
+places or stages, by its address. Nothing reaches a network and nothing spends: the daemon runs the
+scripted engine, Gmail and Notion are the twin tests' fakes inside its process, and the other paired
+computers are peer hosts on the loopback. Everything shown is invented and labelled simulated.
 
     uv run python scripts/readme_shots.py               # build, seed, serve on 5196, drive, write the shots
     uv run python scripts/readme_shots.py --no-build    # reuse apps/desktop/dist
@@ -14,14 +15,15 @@ What is seeded, through the daemon's own code (`--serve`, a flag only this scrip
   card left waiting for a signature; its routines run once against the simulated browser
   (scripts/routines_fixture.py); its apps, one per kind, with a paired computer's copy attached;
 - the staged chore need (athena.drafts.demo) taken to its test-run verdict on the drafts tests' stand-in
-  engine (tests/drafts_kit.Fake), and a second one kept so the shelf holds one of yours;
+  engine (tests/drafts_kit.Fake), and a second one kept so the library holds one of yours (the stage
+  that drew a draft is retired, ADR 0099; the drafts stay in the daemon);
 - two twins set up, rehearsed and gone live as scripts/twin_fixture.py does, one working missions;
 - devices: this computer, a second computer paired over the loopback (online), a phone, and a request
   waiting for approval.
 
-The first run's probe answer is the only thing the page is told by the script rather than the daemon
-(a key check would ask Meta): the two engine-key calls are answered in the browser, labelled here.
-It ends every process it started and prints one JSON report; exit 1 when a shot has a problem.
+The first run is the Lumen setup as the scripted engine without a key opens it; nothing is answered
+in the browser. It ends every process it started and prints one JSON report; exit 1 when a shot has a
+problem.
 """
 
 from __future__ import annotations
@@ -47,9 +49,8 @@ VITE_PORT = 5196
 TOKEN = "shots"
 ENGINE = "scripted"
 VIEW = {"width": 1280, "height": 800}
+BUILD_UP = "Please file my 2026 expense scans for the VAT return. There are about 1,200."
 HER = {"width": 400, "height": 620}
-
-FAKE_KEY = "muse-readme-shot-not-a-real-key-000000"  # typed into the first run; never sent anywhere
 
 
 def app_url(port: int) -> str:
@@ -435,21 +436,29 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
     with sync_playwright() as p:
         browser = p.chromium.launch()
 
-        def context(skip: bool = True, viewport: dict[str, int] = VIEW, view: str = "drawing") -> Any:
+        def context(skip: bool = True, viewport: dict[str, int] = VIEW) -> Any:
             ctx = browser.new_context(viewport=viewport, color_scheme="dark", reduced_motion="reduce")
-            init = f"try{{localStorage.setItem('athena.stage.view','{view}');"
             if skip:
-                init += "localStorage.setItem('athena.firstRun.skipped','1');"
-            ctx.add_init_script(init + "}catch(e){}")
+                ctx.add_init_script("try{localStorage.setItem('athena.firstRun.skipped','1');}catch(e){}")
             return ctx
 
         def page(ctx: Any) -> Any:
             pg = ctx.new_page()
             errors: list[str] = []
             pg.on("pageerror", lambda e: errors.append(str(e)))
-            pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+            pg.on("console", lambda m: None if m.type != "error" or planned(m) else errors.append(m.text))
             pg.errors = errors  # type: ignore[attr-defined]
             return pg
+
+        def planned(m: Any) -> bool:
+            """A route the daemon answers 501 is planned, not broken (WhatsApp's connect, on Settings)."""
+            return "status of 501" in m.text
+
+        def settled(pg: Any) -> None:
+            """Every panel on the stage has read: none still says it is reading."""
+            pg.wait_for_function(
+                "() => !document.querySelector('[data-lm-panel][data-state=\"loading\"]')", timeout=30000
+            )
 
         def shot(pg: Any, name: str, settle_ms: int = 900) -> None:
             pg.wait_for_timeout(settle_ms)
@@ -481,74 +490,45 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
                 print(f"{name} failed: {e}", flush=True)
 
         def first_run(name: str) -> None:
+            # the scripted engine without a key opens the setup at its engine step (ADR 0090)
             ctx = context(skip=False)
             pg = page(ctx)
-            engine = {"engine": "muse", "model": "muse-spark-1.3", "key": "file", "simulated": False}
-            probe = {"ok": True, "model": "muse-spark-1.3", "latency_ms": 840}
-            cors = {
-                "access-control-allow-origin": app_url(page_port),
-                "access-control-allow-headers": "*",
-                "access-control-allow-methods": "*",
-                "content-type": "application/json",
-            }
-
-            def answer(body: Any) -> Any:
-                def handle(route: Any) -> None:
-                    if route.request.method == "OPTIONS":
-                        route.fulfill(status=204, headers=cors)
-                    else:
-                        route.fulfill(status=200, headers=cors, body=json.dumps(body))
-
-                return handle
-
-            # Staged: the key check would ask Meta. The page is answered here, in the browser only.
-            pg.route(f"{base}/engine/key", answer(engine))
-            pg.route(f"{base}/engine/probe", answer(probe))
             pg.goto(f"{app_url(page_port)}/{q}")
-            pg.wait_for_selector(".m-firstrun", timeout=30000)
-            pg.click('button:has-text("Connect Muse")')
-            pg.fill("#fr-key", FAKE_KEY)
-            pg.locator("form.m-row button[type=submit]").first.click()
-            pg.wait_for_selector('.m-probe .badge[data-tone="success"]', timeout=15000)
-            shot(pg, name)
+            pg.wait_for_selector('[data-lumen][data-stage="setup"]', timeout=30000)
+            shot(pg, name, 1500)
             ctx.close()
 
-        def main_page(hash_: str, ready: str, name: str, before: Any = None, settle_ms: int = 1200) -> None:
+        def lumen(hash_: str, stage: str, name: str, before: Any = None, settle_ms: int = 1200) -> None:
+            """One Lumen address, once its stage has drawn and every panel has read."""
             ctx = context()
             pg = page(ctx)
             pg.goto(f"{app_url(page_port)}/{q}#{hash_}")
-            pg.wait_for_selector(ready, timeout=30000)
+            pg.wait_for_selector(f'[data-lumen][data-stage="{stage}"]', timeout=30000)
+            if stage != "build":
+                pg.wait_for_selector("[data-lm-panel]", timeout=30000)
+                settled(pg)
             if before:
                 before(pg)
             shot(pg, name, settle_ms)
             ctx.close()
 
-        def to_top(selector: str) -> Any:
-            def scroll(pg: Any) -> None:
-                pg.locator(selector).first.evaluate("el => el.scrollIntoView({block: 'start'})")
-                pg.wait_for_timeout(500)
+        def open_panel(panel: str) -> Any:
+            """Opens one panel to its first layer (L1), as a click on its head does."""
 
-            return scroll
+            def go(pg: Any) -> None:
+                if pg.locator(f'[data-lm-panel="{panel}"][data-focus]').count():
+                    return
+                pg.locator(f'[data-lm-panel="{panel}"] button[aria-label^="Open "]').first.click()
+                pg.wait_for_selector(f'[data-lm-panel="{panel}"][data-focus]', timeout=10000)
+                settled(pg)
 
-        def apps_list(pg: Any) -> None:
-            to_top("[data-role=apps]")(pg)
-            gt = pg.locator('[data-role="app"][data-kind="mcp_http"]').first
-            gt.locator("summary").first.click()
-            gt.evaluate(
-                "el => { const list = el.closest('.m-apps');"
-                " list.scrollTop = el.offsetTop - list.offsetTop; }"
-            )
-            pg.wait_for_timeout(400)
+            return go
 
-        def twin_draft(name: str) -> None:
-            ctx = context()
-            pg = page(ctx)
-            pg.goto(f"{app_url(page_port)}/{q}#twins")
-            pg.wait_for_selector('[data-role="waiting-card"]', timeout=30000)
-            pg.locator('[data-role="waiting-card"]').first.click()
-            pg.wait_for_selector('[data-role="draft-page"]', timeout=20000)
-            shot(pg, name)
-            ctx.close()
+        def twin_draft(pg: Any) -> None:
+            pg.locator('[data-lm-panel="queue"] .lm-tw-item__main').first.click()
+            pg.wait_for_function("() => location.hash.includes('/draft/')", timeout=20000)
+            pg.wait_for_selector("[data-lm-panel]", timeout=20000)
+            settled(pg)
 
         def her_window(name: str) -> None:
             ctx = context(viewport=HER)
@@ -569,50 +549,40 @@ def drive(base: str, page_port: int, seeded: dict[str, Any], only: list[str]) ->
             shot(pg, name, 1500)
             ctx.close()
 
-        def drawer(pg: Any) -> None:
-            pg.locator('.m-sky__nodes button:has-text("Studio-PC")').first.click()
-            pg.wait_for_selector(".m-cdrawer", timeout=10000)
-            pg.wait_for_timeout(1500)
-            pg.locator(".m-cdrawer").first.evaluate(SCROLL_INTO_VIEW, "end")
-            pg.wait_for_timeout(500)
+        def build_up(pg: Any) -> None:
+            # golden path 3's request (src/athena/buildup/golden.json), which the scripted engine replays
+            pg.fill("form.jr-startf textarea, form.jr-startf input", BUILD_UP)
+            pg.locator("form.jr-startf button[type=submit]").click()
+            pg.wait_for_selector("section.jr-ask", timeout=30000)
+
+        def device(pg: Any) -> None:
+            pg.get_by_role("button", name="Show Studio-PC's details").click()
+            pg.wait_for_selector("li.lm-st-item[data-open]", timeout=10000)
 
         desk = seeded["twins"][0]
         mission = seeded.get("mission", "")
         attempt("01-first-run", first_run)
-        attempt("02-surface", lambda n: main_page("home", ".m-bar", n))
-        attempt("03-projects", lambda n: main_page("projects", ".m-bar", n))
-        attempt(
-            "04-project",
-            lambda n: main_page(f"projects/{space}", "#level-brief", n, to_top("section:has(#level-brief)")),
-        )
-        attempt("05-apps", lambda n: main_page(f"projects/{space}", ".m-bar", n, apps_list))
-        attempt("06-chores", lambda n: main_page("chores", ".m-bar", n))
-        attempt("07-chore-scene", lambda n: main_page("chores/prior-auth-denial-appeal", ".m-bar", n))
-        attempt("10-twins", lambda n: main_page("twins", ".ov", n))
-        attempt(
-            "11-twin-mission",
-            lambda n: main_page(f"twin/{desk}/mission/{mission}", '[data-role="mission-page"]', n),
-        )
-        attempt("12-twin-draft", twin_draft)
-        attempt("13-devices", lambda n: main_page("settings/devices", ".m-sky__nodes", n))
-        attempt("14-devices-drawer", lambda n: main_page("settings/devices", ".m-sky__nodes", n, drawer))
-        attempt("15-spread", lambda n: main_page("athena/p2", "[data-spread]", n))
-        attempt("16-spread-costs", lambda n: main_page("athena/costs", "[data-spread]", n))
+        attempt("02-home", lambda n: lumen("home", "home", n))
+        attempt("03-projects", lambda n: lumen("projects", "projects", n))
+        attempt("04-project", lambda n: lumen(f"projects/{space}", "project", n))
+        attempt("05-apps", lambda n: lumen(f"projects/{space}", "project", n, open_panel("apps")))
+        attempt("06-chores", lambda n: lumen("chores", "chores", n))
+        attempt("07-chore", lambda n: lumen("chores/prior-auth-denial-appeal", "chores", n))
+        attempt("08-build-up", lambda n: lumen("start", "build", n, build_up, settle_ms=2500))
+        attempt("09-memory", lambda n: lumen("projects/core", "memory", n))
+        attempt("10-twins", lambda n: lumen("twins", "twins", n))
+        attempt("11-twin-mission", lambda n: lumen(f"twin/{desk}/mission/{mission}", "twins", n))
+        attempt("12-twin-draft", lambda n: lumen("twins", "twins", n, twin_draft))
+        attempt("13-devices", lambda n: lumen("settings/devices", "settings", n))
+        attempt("14-device", lambda n: lumen("settings/devices", "settings", n, device))
+        attempt("15-book", lambda n: lumen("athena/p2", "book", n))
+        attempt("16-book-costs", lambda n: lumen("athena/costs", "book", n, open_panel("costs")))
         attempt("17-her-window", her_window)
-        attempt("18-settings", lambda n: main_page("settings", ".m-bar", n))
-        attempt("19-business-report", lambda n: main_page(f"projects/{space}", ".m-bar", n))
+        attempt("18-settings", lambda n: lumen("settings", "settings", n))
+        attempt("19-business-report", lambda n: lumen(f"p/{space}/use", "use", n, settle_ms=2000))
         attempt(
             "20-business-routines",
-            lambda n: main_page(f"projects/{space}", ".m-bar", n, to_top("[data-role=routines]")),
-        )
-        # the stage last: a draft's stage makes its project the active one
-        attempt(
-            "08-chore-drawing",
-            lambda n: main_page(f"stage/{seeded['drafts']['shaping']}", "[data-stage-view]", n),
-        )
-        attempt(
-            "09-chore-test-run",
-            lambda n: main_page(f"stage/{seeded['drafts']['verdict']}", "[data-stage-view]", n),
+            lambda n: lumen(f"projects/{space}", "project", n, open_panel("routines")),
         )
         browser.close()
     return result

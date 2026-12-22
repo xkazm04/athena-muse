@@ -5,8 +5,9 @@ Built 2026-10-29. Decisions: [ADR 0007](../adr/0007-a-chore-is-written-in-conver
 **Since 2026-12-22 the stage's screen is retired** (ADR 0099): the main window starts a need in the
 build-up (`#start`, [the build-up](build-up.md)), and `#stage` addresses land there. The draft routes,
 their jobs and the rules below stand in the daemon; the screens described here, their tests and the
-staged fixture are gone, and the seams that drove them (`scripts/stage_seam.py`, `scripts/parity/drive.py`)
-still aim at the old screen until they are ported or retired.
+staged fixture are gone, and so are the seams that walked them (`scripts/stage_seam.py` and the parity
+runner `scripts/parity/`, retired on 2026-12-22 with the screen they drove; the build-up's golden paths
+are its walk now). The measurements below are history, kept as they were taken.
 
 ## What it does
 
@@ -57,8 +58,8 @@ on the written files, so what the person confirms is the real chore.
 
 **Two views behind one switch.** The contest verdict (2026-10-28) kept both winners: **Drawing**
 (lanes, a never-fence, the question pinned as a note) and **Orbit** (the question card at the centre,
-six zones, coverage arcs). One store and one set of shared parts under `apps/desktop/src/main/stage/`,
-each view's CSS scoped under its own `[data-stage-view]` root. The choice is kept per device
+six zones, coverage arcs). One store and one set of shared parts under `apps/desktop/src/main/stage/`
+(history: removed on 2026-12-22), each view's CSS scoped under its own `[data-stage-view]` root. The choice is kept per device
 (`athena.stage.view`, default Drawing); `Draft.views` counts turns per view as the evidence for which
 proves better. Pencil (dashed violet) is her guess, ink is agreed, a pink edge is the person's words.
 A node is the person's only when its label and detail are words they typed, quoted; an answer they
@@ -125,10 +126,8 @@ of Sonnet's, turns to agreed within Sonnet + 2, test run at least 4 of 5, no cal
 ## Run it
 
 ```bash
-ATHENA_ENGINE=claude_code pnpm -C apps/desktop app   # then "Describe a need"
-SEAM_PORT=8767 python scripts/stage_seam.py drawing claude_code runs/seam-drawing   # the live seam; or orbit / scripted
+ATHENA_ENGINE=claude_code pnpm -C apps/desktop app   # then Start a project: the build-up (the drafts' routes stand in the daemon)
 uv run python scripts/access_seam.py   # the access step and the overview's blocker on the built shell, simulated sites
-python scripts/parity/run.py --engines claude_code,muse_code --cases 1-10 --model muse_code=muse-spark-1.3 --out runs/parity/<stamp>   # then grade blind, then scripts/parity/report.py
 ```
 
 ## Known gaps (none blocks use)

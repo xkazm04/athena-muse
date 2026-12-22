@@ -1,4 +1,5 @@
-"""The twins page's fixture (apps/desktop/src/main/twins/fixture/twins.ts) is what the daemon answers:
+"""The twins' fixture (apps/desktop/src/lumen/twins/fixture/twins.ts, read by the Lumen twins stage's
+test) is what the daemon answers:
 the generator drives it in-process on the scripted engine over the fake Gmail and Notion, every object
 is checked against contracts.py, and the committed file is never out of date."""
 

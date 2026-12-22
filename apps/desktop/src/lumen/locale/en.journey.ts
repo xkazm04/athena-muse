@@ -246,7 +246,7 @@ export const journey = {
   "journey.module.after": "After delivery",
 
   // the signature
-  "journey.sign.title": { one: "Allow read-only access to {n} source", other: "Allow read-only access to {n} sources" },
+  "journey.sign.title": { one: "Read-only access to {n} source", other: "Read-only access to {n} sources" },
   "journey.sign.meta": "The build-up's one signature",
   "journey.sign.project": "Project",
   "journey.sign.access": "Access",

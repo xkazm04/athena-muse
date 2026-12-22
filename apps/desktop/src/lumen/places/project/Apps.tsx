@@ -229,7 +229,7 @@ function AppDetail({ spaceId, app: first, pcs, onChanged, onRemoved }: { spaceId
         <button type="button" className="lm-btn" disabled={looking} onClick={() => void look()}>
           {looking ? t("places.apps.looking") : t("places.apps.look")}
         </button>
-        <Hold label={t("places.apps.remove", { name: app.label })} onDone={() => void remove()} />
+        <Hold label={t("places.apps.remove", { name: app.label })} onDone={remove} />
       </div>
       <Refusal text={refusal} />
     </div>
@@ -257,7 +257,7 @@ function Remote({ spaceId, app, remote, onChanged }: { spaceId: string; app: App
           {remote.reason ? <> · <bdi>{remote.reason}</bdi></> : null}
         </small>
       </span>
-      <Hold label={t("places.apps.detach")} onDone={() => void detach()} />
+      <Hold label={t("places.apps.detach")} onDone={detach} />
       <Refusal text={refusal} />
     </div>
   );

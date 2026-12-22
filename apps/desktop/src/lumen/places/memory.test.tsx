@@ -1,0 +1,325 @@
+// Memory as a Lumen place (ADR 0039, ADR 0099), over a mocked daemon: core's and a project's lists with where
+// each memory came from, a fact told in the person's words, words changed in place, a memory forgotten on a
+// hold and restored from Forgotten, a core fact moved back into a project, what paired computers hold
+// otherwise, the core-recall switch, the select that changes whose memory, and a read again on a change.
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "../../lib/api";
+import type { AppEvent, EngineStatus, ForgottenRow, MemoryKind, MemoryRow, SpaceSummary } from "../../lib/contract";
+import { DaemonError } from "../../lib/daemon";
+import { Shell } from "../../main/App";
+import { resetMain, useMain } from "../../main/store";
+import { setLocale } from "../locale/t";
+import { useLocalPrefs } from "../prefs";
+import { resetShell } from "../shell/state";
+import { resetTurn } from "../shell/turn";
+import { resetVoice } from "../shell/words";
+
+vi.mock("../../lib/api");
+vi.mock("../../lib/windows");
+vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
+vi.mock("../../lib/daemon", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/daemon")>()),
+  getConnection: vi.fn(),
+  subscribe: vi.fn(() => () => undefined),
+  streamRun: vi.fn(),
+}));
+
+// --- fixtures (invented) ---
+
+const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
+
+const space = (over: Partial<SpaceSummary> = {}): SpaceSummary => ({
+  id: "spc_a",
+  name: "Taxes",
+  brief: "File the year's return",
+  apps: [],
+  hue: 210,
+  created: "2026-12-01T10:00:00Z",
+  updated: "2026-12-10T10:00:00Z",
+  counts: { episodes: 2, facts: 3 },
+  ...over,
+});
+const A = space();
+const B = space({ id: "spc_b", name: "Garden", brief: "", hue: 120, updated: "2026-12-20T10:00:00Z" });
+
+const row = (id: string, line: string, over: Partial<MemoryRow> = {}): MemoryRow => ({ id, kind: "fact", line, created: "2026-12-20T10:00:00Z", space_id: "", by: "person", ...over });
+const page = (rows: MemoryRow[], total = rows.length) => ({ rows, showing: rows.length, total });
+
+/** The daemon's memory, per kind: what `api.memory(ref, kind)` answers. */
+function remembers(facts: MemoryRow[], episodes: MemoryRow[] = [], totals: Partial<Record<MemoryKind, number>> = {}) {
+  vi.mocked(api.memory).mockImplementation(async (_ref, kind) => (kind === "fact" ? page(facts, totals.fact) : page(episodes, totals.episode)));
+}
+
+async function open(hash: string, over: Partial<ReturnType<typeof useMain.getState>> = {}) {
+  window.location.hash = hash;
+  resetMain();
+  useMain.setState({ spaces: [A, B], spacesLoad: "ready", engine, active: "", waiting: [], ...over });
+  await act(async () => {
+    render(<Shell />);
+  });
+}
+
+const h1 = () => screen.getByRole("heading", { level: 1 }).textContent;
+const panel = (name: string) => screen.getByRole("region", { name });
+
+/** Holds a hold button to its end (motion is calm in these tests, so one frame fills it). */
+async function hold(button: HTMLElement) {
+  await act(async () => {
+    fireEvent.pointerDown(button);
+    await new Promise((r) => setTimeout(r, 40));
+  });
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  useLocalPrefs.getState().reread();
+  resetShell();
+  resetVoice();
+  resetTurn();
+  document.documentElement.setAttribute("data-motion", "calm");
+  vi.mocked(api.cards).mockResolvedValue([]);
+  vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
+  vi.mocked(api.forgotten).mockResolvedValue([]);
+  vi.mocked(api.memoryConflicts).mockResolvedValue({ conflicts: [], total: 0 });
+  vi.mocked(api.spaces).mockResolvedValue([A, B]);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+  setLocale("en");
+  document.documentElement.removeAttribute("data-motion");
+});
+
+describe("core's memory and a project's", () => {
+  it("reads facts and exchanges apart, up to the daemon's most, each with where it came from, and says when only the newest show", async () => {
+    remembers(
+      [
+        row("mem_1", "Prefers mornings", { by: "person", edited: "2026-12-21T10:00:00Z" }),
+        row("mem_2", "Pays by card", { by: "device", device: "Studio PC" }),
+      ],
+      [row("ep_1", "Talked about the move", { kind: "episode", by: "athena" })],
+      { fact: 5 },
+    );
+    await open("#projects/core");
+    expect(h1()).toBe("What Athena knows in every project");
+    expect(api.memory).toHaveBeenCalledWith("", "fact", 200);
+    expect(api.memory).toHaveBeenCalledWith("", "episode", 200);
+    const facts = panel("Facts");
+    expect(within(facts).getByText("the newest 2 of 5")).toBeTruthy();
+    expect(within(facts).getByRole("button", { name: /Prefers mornings/ }).textContent).toMatch(/you told her · .* · your words/);
+    expect(within(facts).getByRole("button", { name: /Pays by card/ }).textContent).toContain("from Studio PC");
+    const episodes = panel("Exchanges");
+    expect(within(episodes).getByText("1 exchange")).toBeTruthy();
+    expect(within(episodes).getByRole("button", { name: /Talked about the move/ }).textContent).toContain("she noted it");
+  });
+
+  it("says so when nothing is kept yet", async () => {
+    await open("#projects/spc_a/memory");
+    expect(h1()).toBe("What Athena keeps in Taxes");
+    expect(within(panel("Facts")).getByText("No facts yet.")).toBeTruthy();
+    expect(within(panel("Exchanges")).getByText("No exchanges kept yet.")).toBeTruthy();
+    expect(within(panel("Forgotten")).getByText("Nothing forgotten in the last day.")).toBeTruthy();
+  });
+
+  it("switches whose memory it reads from one select: core's or any project's", async () => {
+    await open("#projects/spc_a/memory");
+    const whose = within(panel("Whose memory")).getByRole("combobox", { name: "Whose memory" }) as HTMLSelectElement;
+    expect([...whose.options].map((o) => o.textContent)).toEqual(["Core", "Taxes", "Garden"]);
+    expect(whose.value).toBe("spc_a");
+    await act(async () => void fireEvent.change(whose, { target: { value: "spc_b" } }));
+    expect(useMain.getState().route).toEqual({ view: "memory", id: "spc_b" });
+    expect(h1()).toBe("What Athena keeps in Garden");
+    await act(async () => void fireEvent.change(screen.getByRole("combobox", { name: "Whose memory" }), { target: { value: "" } }));
+    expect(useMain.getState().route).toEqual({ view: "core" });
+    expect(h1()).toBe("What Athena knows in every project");
+  });
+
+  it("reads again when a memory changes or a turn ends", async () => {
+    await open("#projects/spc_a/memory");
+    const reads = vi.mocked(api.memory).mock.calls.length;
+    remembers([row("mem_9", "The accountant is Ana", { space_id: "spc_a" })]);
+    await act(async () => useMain.getState().handleEvent({ type: "memory_changed", space_id: "spc_a" } as AppEvent));
+    expect(vi.mocked(api.memory).mock.calls.length).toBeGreaterThan(reads);
+    expect(within(panel("Facts")).getByRole("button", { name: /The accountant is Ana/ })).toBeTruthy();
+    const after = vi.mocked(api.memory).mock.calls.length;
+    await act(async () => useMain.getState().handleEvent({ type: "turn_done", space_id: "spc_a", turn_id: "turn_1" } as AppEvent));
+    expect(vi.mocked(api.memory).mock.calls.length).toBeGreaterThan(after);
+  });
+
+  it("names a project that is not among the person's", async () => {
+    await open("#projects/spc_gone/memory");
+    expect(h1()).toBe("This project is gone");
+  });
+});
+
+describe("telling Athena something", () => {
+  it("keeps a fact only with words in it, reads the list again, and keeps a refusal beside the form", async () => {
+    await open("#projects/core");
+    const facts = panel("Facts");
+    const box = within(facts).getByRole("textbox", { name: "Tell Athena something to keep" });
+    const keep = within(facts).getByRole("button", { name: "Keep" }) as HTMLButtonElement;
+    fireEvent.change(box, { target: { value: "   " } });
+    expect(keep.disabled).toBe(true);
+    vi.mocked(api.addMemory).mockRejectedValueOnce(new DaemonError(400, "bad_request", "A fact has at most 500 characters."));
+    fireEvent.change(box, { target: { value: "Prefers mornings" } });
+    await act(async () => void fireEvent.click(keep));
+    expect(api.addMemory).toHaveBeenCalledWith("", "Prefers mornings");
+    expect(within(facts).getByRole("alert").textContent).toBe("A fact has at most 500 characters.");
+    expect((box as HTMLInputElement).value).toBe("Prefers mornings");
+    vi.mocked(api.addMemory).mockResolvedValueOnce(row("mem_3", "Prefers mornings"));
+    remembers([row("mem_3", "Prefers mornings")]);
+    await act(async () => void fireEvent.click(keep));
+    expect((box as HTMLInputElement).value).toBe("");
+    expect(within(panel("Facts")).queryByRole("alert")).toBeNull();
+    expect(within(panel("Facts")).getByRole("button", { name: /Prefers mornings/ })).toBeTruthy();
+  });
+});
+
+describe("one memory, one layer down", () => {
+  const openFact = async (hash: string, fact: MemoryRow) => {
+    remembers([fact]);
+    await open(hash);
+    await act(async () => void fireEvent.click(within(panel("Facts")).getByRole("button", { name: new RegExp(fact.line) })));
+    return screen.getByRole("region", { name: "A fact" });
+  };
+
+  it("changes its words in place, saving only new words, and says a refusal in the daemon's words", async () => {
+    const record = await openFact("#projects/spc_a/memory", row("mem_1", "Files in April", { space_id: "spc_a" }));
+    const save = within(record).getByRole("button", { name: "Save the words" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    const words = within(record).getByRole("textbox", { name: "Its words" });
+    fireEvent.change(words, { target: { value: "  " } });
+    expect(save.disabled).toBe(true);
+    vi.mocked(api.editMemory).mockRejectedValueOnce(new DaemonError(409, "bad_request", "That memory was forgotten meanwhile."));
+    fireEvent.change(words, { target: { value: " Files in May " } });
+    await act(async () => void fireEvent.click(save));
+    expect(api.editMemory).toHaveBeenCalledWith("spc_a", "mem_1", "Files in May");
+    expect(within(record).getByRole("alert").textContent).toBe("That memory was forgotten meanwhile.");
+    vi.mocked(api.editMemory).mockResolvedValueOnce(row("mem_1", "Files in May", { edited: "2026-12-22T10:00:00Z" }));
+    await act(async () => void fireEvent.click(save));
+    expect(within(record).getByRole("status").textContent).toBe("Saved.");
+    expect(within(record).queryByRole("alert")).toBeNull();
+  });
+
+  it("forgets it on a hold and steps back to the list; Forgotten restores it within the day", async () => {
+    const fact = row("mem_1", "Files in April", { space_id: "spc_a" });
+    const record = await openFact("#projects/spc_a/memory", fact);
+    vi.mocked(api.deleteMemory).mockResolvedValue(undefined as never);
+    const gone: ForgottenRow = { ...fact, deleted: "2026-12-22T09:00:00Z", restore_until: "2026-12-23T09:00:00Z" };
+    remembers([]);
+    vi.mocked(api.forgotten).mockResolvedValue([gone]);
+    await hold(within(record).getByRole("button", { name: "Hold to forget" }));
+    expect(api.deleteMemory).toHaveBeenCalledWith("spc_a", "mem_1");
+    expect(screen.queryByRole("region", { name: "A fact" })).toBeNull();
+    const forgotten = panel("Forgotten");
+    expect(within(forgotten).getByText("1 can be restored")).toBeTruthy();
+    expect(within(forgotten).getByText("Files in April")).toBeTruthy();
+    vi.mocked(api.restoreMemory).mockResolvedValue(undefined as never);
+    remembers([fact]);
+    vi.mocked(api.forgotten).mockResolvedValue([]);
+    await act(async () => void fireEvent.click(within(forgotten).getByRole("button", { name: "Restore" })));
+    expect(api.restoreMemory).toHaveBeenCalledWith("spc_a", "mem_1");
+    expect(within(panel("Forgotten")).getByText("Nothing forgotten in the last day.")).toBeTruthy();
+    expect(within(panel("Facts")).getByRole("button", { name: /Files in April/ })).toBeTruthy();
+  });
+
+  it("a restore the daemon refuses says why, and the row stays", async () => {
+    const gone: ForgottenRow = { ...row("mem_1", "Files in April"), deleted: "2026-12-22T09:00:00Z", restore_until: "2026-12-23T09:00:00Z" };
+    vi.mocked(api.forgotten).mockResolvedValue([gone]);
+    vi.mocked(api.restoreMemory).mockRejectedValue(new DaemonError(404, "unknown_ref", "It was swept for good."));
+    await open("#projects/core");
+    const forgotten = panel("Forgotten");
+    await act(async () => void fireEvent.click(within(forgotten).getByRole("button", { name: "Restore" })));
+    expect(within(forgotten).getByRole("alert").textContent).toBe("It was swept for good.");
+    expect(within(forgotten).getByText("Files in April")).toBeTruthy();
+  });
+
+  it("says where it came from and when it was kept", async () => {
+    const record = await openFact("#projects/core", row("mem_1", "Pays by card", { by: "device", device: "Studio PC", read: "a scanned invoice" } as Partial<MemoryRow>));
+    const fields = [...record.querySelectorAll("dt")].map((d) => d.textContent);
+    expect(fields).toEqual(["Where it came from", "Kept", "Read from"]);
+    expect(within(record).getByText(/from Studio PC/)).toBeTruthy();
+    expect(within(record).getByText("a scanned invoice")).toBeTruthy();
+  });
+
+  it("moves a core fact back into a project picked by name, and offers no make-core there", async () => {
+    const record = await openFact("#projects/core", row("mem_1", "Pays by card"));
+    expect(within(record).queryByRole("button", { name: "Make it core" })).toBeNull();
+    const to = within(record).getByRole("combobox", { name: "Back into a project" }) as HTMLSelectElement;
+    expect([...to.options].map((o) => o.textContent)).toEqual(["Taxes", "Garden"]);
+    fireEvent.change(to, { target: { value: "spc_b" } });
+    vi.mocked(api.moveMemory).mockResolvedValue(undefined as never);
+    await act(async () => void fireEvent.click(within(record).getByRole("button", { name: "Move it" })));
+    expect(api.moveMemory).toHaveBeenCalledWith("mem_1", "spc_b");
+    expect(screen.queryByRole("region", { name: "A fact" })).toBeNull();
+  });
+
+  it("a project's fact made core is asked of the daemon once, and a refusal keeps the record open", async () => {
+    const record = await openFact("#projects/spc_a/memory", row("mem_1", "Files in April", { space_id: "spc_a" }));
+    expect(within(record).queryByRole("combobox", { name: "Back into a project" })).toBeNull();
+    vi.mocked(api.makeCore).mockRejectedValueOnce(new DaemonError(409, "bad_request", "Core already holds these words."));
+    await act(async () => void fireEvent.click(within(record).getByRole("button", { name: "Make it core" })));
+    expect(api.makeCore).toHaveBeenCalledTimes(1);
+    expect(within(screen.getByRole("region", { name: "A fact" })).getByRole("alert").textContent).toBe("Core already holds these words.");
+  });
+
+  it("an exchange can be changed and forgotten but not made core", async () => {
+    vi.mocked(api.memory).mockImplementation(async (_ref, kind) => (kind === "episode" ? page([row("ep_1", "Talked about the move", { kind: "episode", space_id: "spc_a" })]) : page([])));
+    await open("#projects/spc_a/memory");
+    await act(async () => void fireEvent.click(within(panel("Exchanges")).getByRole("button", { name: /Talked about the move/ })));
+    const record = screen.getByRole("region", { name: "An exchange" });
+    expect(within(record).getByRole("button", { name: "Hold to forget" })).toBeTruthy();
+    expect(within(record).queryByRole("button", { name: "Make it core" })).toBeNull();
+  });
+});
+
+describe("what reaches where", () => {
+  it("core lists what paired computers hold otherwise: their words, a forgotten one, a changed one", async () => {
+    vi.mocked(api.memoryConflicts).mockResolvedValue({
+      total: 3,
+      conflicts: [
+        { id: "mem_1", peer_id: "dev_1", kind: "fact", created: "2026-12-20T10:00:00Z", filed: "2026-12-21T10:00:00Z", ours: "Pays by card", theirs: "Pays in cash" },
+        { id: "mem_2", peer_id: "dev_1", kind: "fact", created: "2026-12-20T10:00:00Z", filed: "2026-12-21T10:00:00Z", ours: "Files in April", withdrawn: "deleted" },
+        { id: "mem_3", peer_id: "dev_2", kind: "fact", created: "2026-12-20T10:00:00Z", filed: "2026-12-21T10:00:00Z", ours: "Lives in Lyon", withdrawn: "corrected" },
+      ],
+    });
+    await open("#projects/core");
+    const held = panel("Held otherwise elsewhere");
+    const lines = [...held.querySelectorAll("li")].map((li) => li.textContent);
+    expect(lines).toEqual(["Pays by cardanother computer has: Pays in cash", "Files in Aprilanother computer forgot it", "Lives in Lyonanother computer changed its words"]);
+    expect(screen.queryByRole("region", { name: "Core's facts reach this project" })).toBeNull();
+  });
+
+  it("a daemon without its pairing layer reads as no conflicts; another refusal says why with a retry", async () => {
+    vi.mocked(api.memoryConflicts).mockRejectedValueOnce(new DaemonError(404, "unknown_ref", "Not found"));
+    await open("#projects/core");
+    expect(within(panel("Held otherwise elsewhere")).getByText("No paired computer holds any of these otherwise.")).toBeTruthy();
+    cleanup();
+    vi.mocked(api.memoryConflicts).mockRejectedValueOnce(new DaemonError(500, "bad_request", "The pairing layer stopped."));
+    await open("#projects/core");
+    const held = panel("Held otherwise elsewhere");
+    expect(within(held).getByRole("alert").textContent).toContain("The pairing layer stopped.");
+    await act(async () => void fireEvent.click(within(held).getByRole("button", { name: "Try again" })));
+    expect(within(panel("Held otherwise elsewhere")).queryByRole("alert")).toBeNull();
+  });
+
+  it("a project says whether core's facts reach it, and the switch asks the daemon, then reads the projects again", async () => {
+    await open("#projects/spc_a/memory");
+    expect(screen.queryByRole("region", { name: "Held otherwise elsewhere" })).toBeNull();
+    const recall = panel("Core's facts reach this project");
+    const sw = within(recall).getByRole("switch");
+    expect(sw.getAttribute("aria-checked")).toBe("true");
+    vi.mocked(api.setCoreRecall).mockResolvedValue(undefined as never);
+    vi.mocked(api.spaces).mockResolvedValue([space({ core_recall: false }), B]);
+    await act(async () => void fireEvent.click(sw));
+    expect(api.setCoreRecall).toHaveBeenCalledWith("spc_a", false);
+    expect(api.spaces).toHaveBeenCalled();
+    expect(within(panel("Core's facts reach this project")).getByRole("switch").getAttribute("aria-checked")).toBe("false");
+    expect(within(panel("Core's facts reach this project")).getByText("Kept out: only this project's own memory")).toBeTruthy();
+    vi.mocked(api.setCoreRecall).mockRejectedValueOnce(new DaemonError(409, "bad_request", "A closed project changes nothing."));
+    await act(async () => void fireEvent.click(within(panel("Core's facts reach this project")).getByRole("switch")));
+    expect(within(panel("Core's facts reach this project")).getByRole("alert").textContent).toBe("A closed project changes nothing.");
+  });
+});

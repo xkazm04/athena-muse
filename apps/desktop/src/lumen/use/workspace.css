@@ -1,0 +1,184 @@
+/* A built-up project's workspace (src/lumen/use/workspace.tsx, arrange.ts): the blueprint's panels on the
+   stage. A panel waiting for its first reading keeps the blueprint's drawing, grown to fill it, as an
+   outline (nothing drawn that was not read), with one line of where it reads; its border is the
+   reserved panel's dashed line. Scoped under [data-lumen], logical properties only, type through the
+   --lm-fs-* tokens (12 px floor), colours through the palette's tokens. Kept apart from use.css so the
+   locale track's edits there never meet these. */
+
+/* ---------- a panel waiting for its first reading (L0) ---------- */
+
+[data-lumen] .lm-panel:has(> .lm-pb > .lm-w-tile[data-waiting]):not([data-focus]) {
+  background: color-mix(in oklab, var(--lm-glass) 55%, transparent);
+  border-style: dashed;
+  border-color: var(--lm-pending-line);
+}
+
+[data-lumen] .lm-panel:has(> .lm-pb > .lm-w-tile[data-waiting]) > .lm-pb {
+  overflow: hidden;
+}
+
+[data-lumen] .lm-w-tile {
+  container-type: size;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-w-in {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 8px;
+  block-size: 100%;
+}
+
+/* a band (wide and short): its words beside the drawing, so the drawing keeps the panel's height */
+@container (min-aspect-ratio: 4 / 1) {
+  [data-lumen] .lm-w-in {
+    grid-template-columns: minmax(0, 17em) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: end;
+    column-gap: 24px;
+  }
+
+  [data-lumen] .lm-w-in > .lm-w-said {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  [data-lumen] .lm-w-in > .lm-w-art {
+    grid-row: 1;
+    grid-column: 2;
+    block-size: 100%;
+  }
+}
+
+[data-lumen] .lm-w-art {
+  position: relative;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-w-ghost {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  fill: none;
+  stroke: var(--lm-bp-line);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 4 5;
+  opacity: 0.85;
+}
+
+[data-lumen] .lm-w-ghost * {
+  vector-effect: non-scaling-stroke;
+}
+
+/* the drawing breathes once, slowly, while it waits: what it shows is not read yet */
+[data-lumen] .lm-w-tile[data-waiting] .lm-w-ghost {
+  animation: lm-w-wait 3.2s var(--lm-ease) infinite alternate;
+}
+
+@keyframes lm-w-wait {
+  from {
+    opacity: 0.55;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+
+[data-lumen] .lm-w-said {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-w-what {
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.35;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-w-tile .lm-u-line {
+  flex: none;
+}
+
+/* at L1 the drawing takes the panel's height beside its column, at a calmer weight */
+[data-lumen] .lm-panel[data-focus] .lm-w-ghost {
+  stroke-width: 1.8;
+  opacity: 0.7;
+}
+
+/* a blueprint panel's name is the person's own word for it: it wraps to a second line, whole, rather
+   than ending in an ellipsis; its dashed border and its line say it waits, so it wears no tag */
+[data-lumen] .lm-panel[data-glyph]:not([data-focus]) > .lm-ph {
+  align-items: flex-start;
+}
+
+[data-lumen] .lm-panel[data-glyph]:not([data-focus]) > .lm-ph > .lm-pt {
+  flex: 0 1 auto;
+  max-inline-size: none;
+  min-inline-size: 0;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+/* ---------- its column (L1) ---------- */
+
+[data-lumen] .lm-w-h {
+  margin: 14px 0 4px;
+  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
+  letter-spacing: var(--lm-track-label);
+  text-transform: uppercase;
+  color: var(--lm-ink4);
+}
+
+/* ---------- the panel that counts what did not fit ---------- */
+
+[data-lumen] .lm-w-spare {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-w-spare .lm-u-fit {
+  flex: 1;
+}
+
+/* ---------- a list's or a thread's row: its words whole ----------
+   The name stays on one line (a row whose name would be cut steps aside and is counted); what it says
+   about the item goes beside it when there is room and under it when not, whole words either way,
+   never cut where the row ends. */
+
+[data-lumen] .lm-u-item {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+[data-lumen] .lm-u-item small {
+  flex: 1 1 auto;
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+/* ---------- a distribution's answer: the bar where most readings fall stands out ---------- */
+
+[data-lumen] .lm-u-bins .lm-u-bar[data-peak] {
+  fill: var(--lm-a1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-w-tile[data-waiting] .lm-w-ghost {
+    animation: none;
+    opacity: 0.8;
+  }
+}

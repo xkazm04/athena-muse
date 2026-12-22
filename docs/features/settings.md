@@ -184,8 +184,8 @@ and the stored choice is shown again.
   and `data-motion` on the document; `ui/look.css` holds the large-text sizes and the calm rule. The
   backdrop's current treats calm as reduced motion. Each window reads `/settings` at boot; a write
   publishes `{type: "settings", look}` and both windows repaint.
-- **Page.** `apps/desktop/src/lumen/settings/` ([lumen-settings.md](lumen-settings.md)). The old shell keeps
-  `main/settings/model.ts` only for its engine names until it is retired.
+- **Page.** `apps/desktop/src/lumen/settings/` ([lumen-settings.md](lumen-settings.md)). The old shell's
+  `main/settings/model.ts` is retired with it (2026-12-22); each setting's standing is the Lumen page's.
 
 ## Verified
 
@@ -261,9 +261,12 @@ and the stored choice is shown again.
   wins; a newer sealed key survives an old file that could not be deleted; the file goes once the
   seal holds its key, stays beside a different one and behind a locked seal; a delete that leaves
   the file or cannot confirm the seal says so.
-- Desktop: `lumen/settings/settings.test.tsx` (see [lumen-settings.md](lumen-settings.md)),
-  `main/settings/model.test.ts` (the facts), `ui/look.test.ts` (the attributes, large sizes checked
-  against `tokens.css`, the calm rule), her window wearing the look (`athena/App.test.tsx`), and the
+- Desktop: `lumen/settings/settings.test.tsx` (see [lumen-settings.md](lumen-settings.md); each setting's
+  standing), `lumen/settings/engine.test.ts` (the engine's standing from the view alone: unknown,
+  simulated, set by `ATHENA_ENGINE` or blocked there, a chosen engine that cannot run with no stand-in,
+  a signed-out plan), `ui/look.test.ts` (the attributes, large sizes checked
+  against `tokens.css`, the calm rule), the main window painting the stored look at boot and a look
+  changed elsewhere (`main/App.test.tsx`), her window wearing the look (`athena/App.test.tsx`), and the
   three API paths (`lib/api.test.ts`).
 - Not yet seen in a running Tauri window; the gates above are the evidence.
 

@@ -7,13 +7,13 @@ import { Glyph, Lock, partTitle, useReflow } from "../parts";
 import type { ArchetypeProps } from "../registry";
 import { Links, Output, partData, Source, useRoles } from "./Flow";
 
-function Frame({ host, children, links, parts, sources, outputs, fresh }: { host: RefObject<HTMLDivElement> } & Pick<ArchetypeProps, "links" | "parts" | "fresh"> & {
+function Frame({ host, children, links, parts, sources, outputs, fresh, narrow }: { host: RefObject<HTMLDivElement> } & Pick<ArchetypeProps, "links" | "parts" | "fresh" | "narrow"> & {
   children: ReactNode;
   sources: ReturnType<typeof useRoles>["sources"];
   outputs: ReturnType<typeof useRoles>["outputs"];
 }) {
   return (
-    <div ref={host} className="jr-flow jr-simple">
+    <div ref={host} className="jr-flow jr-simple" data-narrow={narrow ? "" : undefined}>
       <Links host={host} links={links} parts={parts} />
       <span className="jr-colh" data-at="in">
         {t("journey.bp.reads")}

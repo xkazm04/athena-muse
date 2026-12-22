@@ -72,11 +72,26 @@ export const Icon = {
 /**
  * Press and hold to sign: a pointer, Enter or Space held for `ms`. Letting go early signs nothing. Calm
  * or reduced motion signs on the first frame of the hold. The fill is `--lm-p`, 0 to 1.
+ *
+ * A hold is done once. When `onDone` answers a promise, the button arms again after it settles, if it is
+ * still on screen: an action that was refused can be held again (an action that worked usually takes its
+ * row away). When it answers nothing, the caller re-arms it (the sheet keys it by its tries).
  */
-export function HoldButton({ ms = 1100, onDone, disabled, children }: { ms?: number; onDone: () => void; disabled?: boolean; children: ReactNode }) {
+export function HoldButton({
+  ms = 1100,
+  onDone,
+  disabled,
+  children,
+}: {
+  ms?: number;
+  onDone: () => void | Promise<unknown>;
+  disabled?: boolean;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLButtonElement>(null);
   const raf = useRef(0);
   const done = useRef(false);
+  const mounted = useRef(true);
   const [held, setHeld] = useState(false);
 
   const paint = (p: number) => ref.current?.style.setProperty("--lm-p", String(p));
@@ -94,12 +109,27 @@ export function HoldButton({ ms = 1100, onDone, disabled, children }: { ms?: num
       if (p >= 1) {
         done.current = true;
         setHeld(true);
-        onDone();
+        const settled = onDone();
+        if (settled instanceof Promise) {
+          const arm = () => {
+            if (!mounted.current) return;
+            done.current = false;
+            setHeld(false);
+            paint(0);
+          };
+          settled.then(arm, arm);
+        }
       } else raf.current = requestAnimationFrame(tick);
     };
     raf.current = requestAnimationFrame(tick);
   };
-  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      cancelAnimationFrame(raf.current);
+    };
+  }, []);
 
   return (
     <button

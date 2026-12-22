@@ -4,7 +4,7 @@
 // tools open drawers over the stage (L1): the report's versions, and the shared bar's promises.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import type { ReportView, SpaceSummary } from "../../lib/contract";
+import type { ReportView, SpaceSummary, WorkspaceSpec } from "../../lib/contract";
 import { REPORT_IDLE, useMain } from "../../main/store";
 import { t } from "../locale/t";
 import { useLumen, useStageHead } from "../shell/api";
@@ -14,6 +14,7 @@ import { Icon } from "../shell/parts";
 import { useRegistry } from "../shell/registry";
 import { focusPanel, useLayers, type HeadSpec } from "../shell/state";
 import type { PanelDef, StageProps } from "../shell/types";
+import { arrange, fitParts, MORE, rowsFor, type Arrangement } from "./arrange";
 import { Arrange, Versions } from "./blueprint";
 import type { PartScope } from "./context";
 import { useUsePrompts } from "./deliver";
@@ -21,6 +22,7 @@ import { Receipts, Rules, Sources, Waiting } from "./promises";
 import { useLensFollows, useTurnPanels } from "./turns";
 import { kindWord } from "./format";
 import { partPanel } from "./panel";
+import { sparePanel, tilesOf, useWorkspace, waitingPanel } from "./workspace";
 
 /** The outlines reserved before the report is read: the prototype's usual arrangement. */
 const RESERVED = [8, 4, 6, 6];
@@ -63,7 +65,14 @@ function useShortHead(probe: RefObject<HTMLElement | null>, ready: boolean): boo
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(head);
-    return () => ro.disconnect();
+    // the title can change without the head changing size (a built-up project's title arrives after
+    // its report): measure again when its words do
+    const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(fit);
+    mo?.observe(title, { childList: true, subtree: true, characterData: true });
+    return () => {
+      ro.disconnect();
+      mo?.disconnect();
+    };
   }, [probe, ready]);
   return short;
 }
@@ -78,6 +87,7 @@ function Tools({
   onCompose,
   onRetry,
   closed,
+  arrange = true,
 }: {
   view: ReportView | null;
   chips: ToolChip[];
@@ -88,6 +98,8 @@ function Tools({
   onCompose: () => void;
   onRetry: () => void;
   closed: boolean;
+  /** Offer to arrange the report: not for a built-up project, whose archetype arranges its panels. */
+  arrange?: boolean;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const short = useShortHead(ref, view !== null);
@@ -121,9 +133,11 @@ function Tools({
           {c.short ? <b className="lm-u-tool__s">{c.short}</b> : null}
         </button>
       ))}
-      <button type="button" className="lm-btn" onClick={onCompose} disabled={composing || closed} title={closed ? t("use.closed.compose") : t("use.recompose.title")}>
-        {composing ? t("use.composing") : view.default ? t("use.compose") : t("use.recompose")}
-      </button>
+      {arrange ? (
+        <button type="button" className="lm-btn" onClick={onCompose} disabled={composing || closed} title={closed ? t("use.closed.compose") : t("use.recompose.title")}>
+          {composing ? t("use.composing") : view.default ? t("use.compose") : t("use.recompose")}
+        </button>
+      ) : null}
     </span>
   );
 }
@@ -150,6 +164,13 @@ export function UseStage({ project }: StageProps) {
   }, [id, composeReport]);
 
   const view = report.view;
+  const ws = useWorkspace(id);
+  const spec = ws.status === "ready" ? ws.spec : null;
+  // the rows the stage's height holds, so the panels are arranged to fit it whole (arrange.ts)
+  const [maxRows, setMaxRows] = useState<number | null>(null);
+  const onHeight = useCallback((h: number, gap: number) => {
+    if (h > 0) setMaxRows(rowsFor(h, gap));
+  }, []);
   const lm = useLumen();
   const [refused, setRefused] = useState("");
   useUsePrompts(project ?? null, lm.go, setRefused);
@@ -189,6 +210,7 @@ export function UseStage({ project }: StageProps) {
             project,
             view,
             report.load,
+            spec,
             <Tools
               view={view}
               chips={chips}
@@ -198,64 +220,119 @@ export function UseStage({ project }: StageProps) {
               onCompose={compose}
               onRetry={reload}
               closed={closed}
+              arrange={!spec}
             />,
           )
         : null,
-    [project, view, chips, report.load, report.composing, report.composeProblem, report.problem, refused, compose, reload, closed],
+    [project, view, spec, chips, report.load, report.composing, report.composeProblem, report.problem, refused, compose, reload, closed],
   );
   useStageHead(head);
 
-  const panels: PanelDef[] = useMemo(() => {
-    if (!project) return [];
-    if (!keeps) return [{ id: "no-records", title: t("use.none.title"), span: 12, state: "empty", empty: t("use.none"), focusable: false }];
-    if (!view) {
-      if (report.load === "problem") return [{ id: "report", title: t("use.report"), span: 12, state: "error", problem: report.problem, retry: reload, focusable: false }];
-      return RESERVED.map((span, i) => ({
-        id: `reserved-${i}`,
-        title: t("use.reserved"),
-        span,
-        state: report.load === "reading" ? "loading" : "pending",
-        wait: report.load === "reading" ? t("use.reading") : t("panel.composing"),
-      }));
-    }
+  const [panels, rows]: [PanelDef[], number | undefined] = useMemo(() => {
+    if (!project) return [[], undefined];
     const open: PanelDef[] = drawers
       .filter((d) => d.id === focused)
       .map((d) => ({ id: d.id, title: d.title, sub: d.sub, span: 12, state: "ready", body: d.body, focusable: true }));
-    if (!view.spec.blocks.length)
-      return [
-        {
-          id: "report",
-          title: t("use.report"),
-          span: 12,
-          state: "empty",
-          empty: t("use.empty"),
-          focusable: false,
-          body: (
-            <button type="button" className="lm-btn" onClick={compose} disabled={report.composing || closed}>
-              {report.composing ? t("use.composing") : t("use.compose")}
-            </button>
-          ),
-        },
-        ...open,
-      ];
-    const parts = view.spec.blocks.map((block) => {
+    const partOf = (block: NonNullable<typeof view>["spec"]["blocks"][number], over: Partial<PanelDef> = {}) => {
       const scope: PartScope = { spaceId: project.id, on: "report", view, panelId: block.id, reload };
       return partPanel(
         block,
-        view.values[block.id],
+        view?.values[block.id],
         renderers[block.kind],
         scope,
-        { tag: view.pinned.includes(block.id) ? t("use.pinned") : undefined },
-        <Arrange spaceId={project.id} view={view} block={block} closed={closed} />,
+        { tag: view?.pinned.includes(block.id) ? t("use.pinned") : undefined, ...over },
+        view ? <Arrange spaceId={project.id} view={view} block={block} closed={closed} /> : undefined,
       );
-    });
-    return [...turnPanels, ...parts, ...open];
-  }, [project, keeps, view, report.load, report.problem, report.composing, renderers, reload, compose, closed, drawers, focused, turnPanels]);
+    };
+    // A project built up from one sentence stands as its signed blueprint: its panels, in its
+    // archetype's arrangement, each drawn by the report's part of the same id or waiting for its first
+    // reading. Parts a composition added beyond the blueprint follow; the default layout's counts do not.
+    if (spec) {
+      const tiles = tilesOf(spec);
+      const ids = new Set(tiles.map((x) => x.part.id));
+      const blocks = view?.spec.blocks ?? [];
+      const drawn = tiles.map((x) => {
+        const block = blocks.find((b) => b.id === x.part.id);
+        return block ? partOf(block, { title: x.part.label, glyph: x.part.glyph }) : waitingPanel(x, spec);
+      });
+      const extra = view && !view.default ? blocks.filter((b) => !ids.has(b.id)).map((b) => partOf(b)) : [];
+      const order = [...tiles.map((x) => ({ id: x.part.id, glyph: x.part.glyph })), ...extra.map((p) => ({ id: p.id }))];
+      let fit = arrange(spec.archetype, order, maxRows ?? 3);
+      if (turnPanels.length) fit = fitParts([...turnPanels.map((p) => ({ id: p.id, span: p.span ?? 4 })), ...fit.slots.filter((x) => x.id !== MORE)], maxRows ?? 3);
+      return [[...placed([...turnPanels, ...drawn, ...extra], fit), ...open], fit.rows];
+    }
+    if (!keeps) return [[{ id: "no-records", title: t("use.none.title"), span: 12, state: "empty", empty: t("use.none"), focusable: false }], undefined];
+    if (!view) {
+      if (report.load === "problem") return [[{ id: "report", title: t("use.report"), span: 12, state: "error", problem: report.problem, retry: reload, focusable: false }], undefined];
+      return [
+        RESERVED.map((span, i) => ({
+          id: `reserved-${i}`,
+          title: t("use.reserved"),
+          span,
+          state: report.load === "reading" ? "loading" : "pending",
+          wait: report.load === "reading" ? t("use.reading") : t("panel.composing"),
+        })),
+        undefined,
+      ];
+    }
+    if (!view.spec.blocks.length)
+      return [
+        [
+          {
+            id: "report",
+            title: t("use.report"),
+            span: 12,
+            state: "empty",
+            empty: t("use.empty"),
+            focusable: false,
+            body: (
+              <button type="button" className="lm-btn" onClick={compose} disabled={report.composing || closed}>
+                {report.composing ? t("use.composing") : t("use.compose")}
+              </button>
+            ),
+          },
+          ...open,
+        ],
+        undefined,
+      ];
+    // Any other report keeps its parts' own sizes, and the rows the stage holds: whole parts only, the
+    // rest counted in the last place (arrange.ts fitParts).
+    const parts = [...turnPanels, ...view.spec.blocks.map((block) => partOf(block))];
+    if (maxRows === null) return [[...parts, ...open], undefined]; // not measured yet: as the report says
+    const fit = fitParts(parts.map((p) => ({ id: p.id, span: p.span ?? 4, rows: p.rows })), maxRows);
+    return [[...placed(parts, fit), ...open], fit.rows];
+  }, [project, keeps, view, spec, maxRows, report.load, report.problem, report.composing, renderers, reload, compose, closed, drawers, focused, turnPanels]);
 
-  return <PanelGrid panels={panels} label={t("use.panels")} />;
+  return <PanelGrid panels={panels} label={t("use.panels")} rows={rows} onHeight={onHeight} />;
 }
 
-function headOf(project: SpaceSummary, view: ReportView | null, load: string, tools: ReactNode): HeadSpec {
+/** The panels in the arrangement's order and sizes: a spare one stays off the overview (it opens at L1
+ *  from the panel that counts it), and that panel takes the last place. */
+function placed(all: PanelDef[], fit: Arrangement): PanelDef[] {
+  const by = new Map(all.map((p) => [p.id, p]));
+  const spare = fit.spare.map((id) => by.get(id)).filter((p): p is PanelDef => !!p);
+  const shown: PanelDef[] = [];
+  for (const x of fit.slots) {
+    const p = x.id === MORE ? sparePanel(MORE, spare) : by.get(x.id);
+    if (p) shown.push({ ...p, span: x.span, rows: x.rows });
+  }
+  return [...shown, ...spare.map((p) => ({ ...p, spare: true }))];
+}
+
+function headOf(project: SpaceSummary, view: ReportView | null, load: string, spec: WorkspaceSpec | null, tools: ReactNode): HeadSpec {
+  if (spec) {
+    // a built-up project: its plan's question, its panels, and the sources it was signed to read
+    const tiles = spec.blueprint.parts.filter((p) => p.role === "tile");
+    const composed = view && !view.default;
+    const title = (composed && view.spec.question) || spec.title || project.name;
+    return {
+      kicker: [project.name, phaseLabel("use"), t("golden.kicker.panels", { n: tiles.length }), ...(view?.version ? [t("use.kicker.version", { n: view.version })] : [])],
+      title,
+      titleText: title,
+      tools,
+      sources: spec.grants.map((g) => ({ id: g.part, label: g.label, state: "idle" as const, meta: t("golden.source.unread") })),
+    };
+  }
   const kinds = project.kinds ?? [];
   const title = view?.spec.question || view?.spec.title || project.brief || project.name;
   return {

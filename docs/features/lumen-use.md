@@ -16,11 +16,13 @@ layers.
   - the cards that wait on the person;
   - the report's note;
   - a range's median over its spread (lowest, middle half, highest);
-  - a distribution's bins;
+  - a distribution: where most readings fall, over its bins, that bar marked, and how many readings it
+    rests on;
   - what being wrong costs, side by side.
 
   A line that would be cut steps aside whole, its words kept as the tooltip. A list shows the items
-  that fit and counts the rest.
+  that fit and counts the rest; an item's details stand under its name, whole, when they do not fit
+  beside it.
 - **L1, a panel and its column.** The panel takes the stage. A trend and a distribution gain their axes.
   The column explains the figure and shows all of its data: a lead, the stats, then the records behind
   the figure, newest first, each with its own figure. A pipeline's column and an error cost's column
@@ -59,6 +61,10 @@ layers.
   reason as the tooltip.
 - **Pointing.** Every figure, chart mark, list item and record row carries `data-ref`, so Alt+click adds
   it to the question.
+- **A built-up project** (22 Dec 2026, [golden-walks.md](golden-walks.md)). It stands as its signed
+  blueprint: one panel per tile in the archetype's arrangement, drawn by the report's part of the same id
+  or waiting for its first reading with its drawing and its sources, never a guessed figure. Every stage
+  keeps whole panels in the rows its height holds and counts the rest in the last place.
 
 ## How it works
 
@@ -103,6 +109,8 @@ layers.
 - `src/lumen/use/deliver.test.tsx` checks that delivery opens Develop, that a refusal stays on Use,
   and that the offer shows only while the project is active.
 - `src/lumen/shell/shell.test.tsx` walks L0, L1 and L2 and back with Escape.
+- `src/lumen/use/arrange.test.ts` and `src/lumen/use/workspace.test.tsx` check a built-up project's
+  arrangement and its waiting panels (see [golden-walks.md](golden-walks.md)).
 - A browser walk ran on 2026-12-21 against a daemon seeded with `scripts/business_fixture.py`, plus
   invented fees, requests, a promise, watch time and two memories, and a range, a distribution and an
   error cost added to the report. It used the scripted engine, taught for the walk alone to show

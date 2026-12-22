@@ -2386,3 +2386,88 @@
     transition: none;
   }
 }
+
+/* ---------- whole words (golden walks) ----------
+   A name in the blueprint and an answer's value wrap rather than end in an ellipsis: the fit rules keep
+   items whole. The summary's lines of what carries over scroll with its steps, so its action stays in
+   view however many there are. */
+
+[data-lumen] .jr-th b,
+[data-lumen] .jr-src b,
+[data-lumen] .jr-out b,
+[data-lumen] .jr-dec__v {
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+[data-lumen] .jr-th {
+  align-items: start;
+}
+
+[data-lumen] .jr-src b,
+[data-lumen] .jr-out b,
+[data-lumen] .jr-dec__v {
+  line-height: 1.25;
+}
+
+[data-lumen] .jr-ready > .jr-carry {
+  flex: 0 1 auto;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  align-content: start;
+}
+
+/* the steps give way too, so the head and the action always fit the panel; both scroll */
+[data-lumen] .jr-ready > .jr-steps {
+  min-block-size: 0;
+}
+
+[data-lumen] p.jr-seedh {
+  margin: 0;
+}
+
+[data-lumen] .jr-decs[data-compact] .jr-dec__k {
+  flex: none;
+  overflow: visible;
+}
+
+/* A timeline in the narrow wing: its milestones two to a row, each a dot and its whole name, rather
+   than as many slivers as it has milestones. */
+[data-lumen] .jr-flow[data-narrow] .jr-timeline {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+[data-lumen] .jr-flow[data-narrow] .jr-mile {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-block: 7px;
+  padding-inline: 9px;
+}
+
+[data-lumen] .jr-flow[data-narrow] .jr-mile > i {
+  flex: none;
+}
+
+[data-lumen] .jr-flow[data-narrow] .jr-mile > b {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  font-weight: 500;
+  overflow-wrap: break-word;
+}
+
+[data-lumen] .jr-flow[data-narrow] .jr-mile .jr-gl {
+  display: none;
+}
+
+/* What she understood reads whole: the box grows a line rather than cutting her sentence. */
+[data-lumen] .jr-needl {
+  display: block;
+  -webkit-line-clamp: none;
+  overflow: visible;
+}

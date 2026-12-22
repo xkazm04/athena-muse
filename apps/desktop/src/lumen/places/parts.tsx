@@ -108,7 +108,7 @@ export function Switch({ on, label, sub, busy, onToggle }: { on: boolean; label:
 }
 
 /** Hold to do what cannot be undone, or can only be undone for a day: the fill grows while held. */
-export function Hold({ label, onDone, disabled }: { label: string; onDone: () => void; disabled?: boolean }) {
+export function Hold({ label, onDone, disabled }: { label: string; onDone: () => void | Promise<unknown>; disabled?: boolean }) {
   return (
     <span className="lm-pl-hold">
       <HoldButton onDone={onDone} disabled={disabled}>

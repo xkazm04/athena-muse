@@ -193,11 +193,16 @@ project shows its archive as signed; the "four weeks later" jump plays only wher
   the project holds (its report's first figure, receipts by outcome, signed and declined cards, the time
   from start to last receipt, the ledger's calls and cost, est. when estimated), each with its `basis` and
   the receipts behind it. `missing` says what it could not count; a scripted engine marks it `simulated`.
+  A built-up project's answer is its signed blueprint's panels, so while its report is still the default
+  layout the outcome does not lead with that layout's generic counts: it says its panels have read
+  nothing yet (the golden walks of 22 Dec 2026, [golden-walks.md](golden-walks.md)).
 - **The develop view** (`GET /spaces/{id}/develop`): the suggestion from the build-up's answer (`basis:
   "buildup"`) or the project's history (`"history"`), unless something still waits on the person; the
   grow timeline and what carries over; the playbook's kit, what it leaves out and the run bars (this run
   measured, the next est.); what closing keeps, removes and revokes with the retention statement; a
-  signature per path; What I'll remember (the review above); `rev`.
+  signature per path, titled by what it does ("Grow this project", "Save as a playbook and archive",
+  "Archive this project"), the project named among its fields; What I'll remember (the review above);
+  `rev`.
 - **One signature** (`POST /spaces/{id}/develop {path, rev, drop?, core?, revs?}`): checked and applied in
   one transaction, 409 `review_stale` when what it showed changed. Grow reopens the project; close and
   reuse close it, remove the record copies from outside, the pages read, the twin's example drafts and
@@ -213,7 +218,9 @@ project shows its archive as signed; the "four weeks later" jump plays only wher
 Code: `src/athena/develop/`. Tests: `tests/test_develop.py` (the outcome's facts and their receipts, a
 partial outcome, an estimate, the suggestion from history and from a build-up, a stale signature that
 changes nothing, grow, close keeping decisions and removing copies and access, a playbook holding
-nothing of the person, playbooks listed, started and deleted, erase), `tests/test_contract_develop.py`.
+nothing of the person, playbooks listed, started and deleted, erase), `tests/test_contract_develop.py`,
+`tests/test_develop_reads_the_buildup.py` (a built-up project's suggestion, and its outcome not led by
+the default layout's counts).
 
 ## Open
 

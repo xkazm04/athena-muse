@@ -13,8 +13,9 @@ import type { SignItem } from "../shell/types";
 
 export const signId = (b: BuildUp) => `access:${b.id}`;
 
-/** The access signature as the trusted frame shows it; null until the build-up has one. */
-export function accessItem(b: BuildUp, onSigned: (s: BuildUpSigned) => void, onStale: () => void): SignItem | null {
+/** The access signature as the trusted frame shows it; null until the build-up has one. A build-up that
+ *  grows a project names that project (`project`), not the plan it replayed. */
+export function accessItem(b: BuildUp, onSigned: (s: BuildUpSigned) => void, onStale: () => void, project?: string): SignItem | null {
   const sig = b.signature;
   if (!sig || b.state === "signed") return null;
   const tiles = b.blueprint.parts.filter((p) => p.role === "tile");
@@ -24,7 +25,7 @@ export function accessItem(b: BuildUp, onSigned: (s: BuildUpSigned) => void, onS
     title: t("journey.sign.title", { n }),
     meta: t("journey.sign.meta"),
     fields: [
-      [t("journey.sign.project"), b.plan?.title ?? b.sentence],
+      [t("journey.sign.project"), project ?? b.plan?.title ?? b.sentence],
       [t("journey.sign.access"), t("journey.sign.readOnly")],
       [t("journey.sign.sources"), sig.grants.map((g) => g.label).join(comma()) || t("journey.sign.none")],
       [t("journey.sign.builds"), t("journey.sign.panels", { n: tiles.length })],

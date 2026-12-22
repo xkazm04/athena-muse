@@ -1,4 +1,5 @@
-"""Generate the twins page's fixture in wire shape, through the daemon itself (Passport, WP5b).
+"""Generate the twins' fixture in wire shape, through the daemon itself (Passport, WP5b; read by the
+Lumen twins stage's test, `apps/desktop/src/lumen/twins/fixture.test.tsx`).
 
 Drives a daemon in-process on the scripted engine, over the fake Gmail and Notion of the twin tests
 (`tests/twins_kit.py`, `tests/missions_kit.py`; nothing leaves the process), the way the page does:
@@ -15,7 +16,7 @@ Drives a daemon in-process on the scripted engine, over the fake Gmail and Notio
   is offered, and the goals Athena suggests for Client desk on one of them.
 
 The clock and the ids are pinned, so the output is byte-identical run to run, and writes
-`apps/desktop/src/main/twins/fixture/twins.ts`. Every object is checked against the `contracts.py`
+`apps/desktop/src/lumen/twins/fixture/twins.ts`. Every object is checked against the `contracts.py`
 TypedDicts (required keys present, no unknown key, an absent value omitted, never null) and every
 string against the banned words of SCHEMA.md "Words".
 
@@ -61,7 +62,7 @@ from athena.twins import view as view_mod  # noqa: E402
 from missions_kit import MissionWorld, mine, theirs  # noqa: E402
 from twins_kit import FRAMES, NEED, PAGES, events  # noqa: E402
 
-TARGET = ROOT / "apps/desktop/src/main/twins/fixture/twins.ts"
+TARGET = ROOT / "apps/desktop/src/lumen/twins/fixture/twins.ts"
 REGENERATE = "uv run python scripts/twin_fixture.py"
 TOKEN = "fixture"
 INVENTED = (
