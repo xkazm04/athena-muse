@@ -16,7 +16,8 @@ import { getLocale, t, translate, type MessageKey, type Vars } from "../locale/t
 import { putView, reasonOf } from "./daemon";
 import { Glyph } from "./marks";
 import { OptButton } from "./kinds";
-import { lm, sleep, useRun, decideRest } from "./run";
+import { lm, sleep, speak, useRun, decideRest } from "./run";
+import { line } from "../voice/lines";
 import type { KindProps, LinkDef, PartDef, PhaseDef, StepDef } from "./types";
 import { has, isPv, pulse, useWalk, val, type Json } from "./walk";
 import { holdKey, keyLabel } from "../voice/keys";
@@ -646,7 +647,7 @@ export function tonePhase(): PhaseDef {
         return "default";
       },
       label: (v) => (v === "default" ? t("setup.tone.p.calm") : toneName(dials())),
-      said: (v) => (v === "default" ? t("setup.tone.write.said.default") : t("setup.tone.write.said", { name: toneName(dials()) })),
+      said: (v) => (v === "default" ? line("setup.tone.write.said.default") : line("setup.tone.write.said", { name: toneName(dials()) })),
       more: () => (
         <>
           <p className="lm-su-lead">{t("setup.tone.write.more.lead")}</p>
@@ -670,7 +671,7 @@ export function tonePhase(): PhaseDef {
       decide: async () => ({ ...dials() }) as unknown as Json,
       assume: () => ({ ...dials() }) as unknown as Json,
       label: () => toneName(dials()),
-      said: () => t("setup.tone.style.said"),
+      said: () => line("setup.tone.style.said"),
       commit: async (v) => {
         const w = isWriting(v) ? v : dials();
         setDials(w);
@@ -706,7 +707,7 @@ export function tonePhase(): PhaseDef {
       rec: "text",
       because: t("setup.tone.talk.because"),
       resets: ["voice", "speech", "hear"],
-      said: (v) => (v === "text" ? t("setup.tone.talk.said.text") : t("setup.tone.talk.said.voice")),
+      said: (v) => (v === "text" ? line("setup.tone.talk.said.text") : line("setup.tone.talk.said.voice")),
       commit: async (v) => {
         await storeTone({ talking: { ...talkingBody(), mode: talkMode(v) } });
       },
@@ -733,7 +734,7 @@ export function tonePhase(): PhaseDef {
       opts: voiceOptions().map((o) => ({ v: o.v, label: o.label })),
       rec: VOICE_REC,
       label: (v) => t("setup.tone.voice.label", { name: voiceLabel(v) }),
-      said: (v) => t("setup.tone.voice.said", { name: voiceLabel(v) }),
+      said: (v) => line("setup.tone.voice.said", { name: voiceLabel(v) }),
       commit: async (v) => {
         if (typeof v !== "string") return;
         await storeTone({ talking: { ...talkingBody(), voice: v } });
@@ -755,7 +756,7 @@ export function tonePhase(): PhaseDef {
         return { ...TALK0 } as unknown as Json;
       },
       label: () => `${t(PACE[talkDials().pace]![0])} · ${t(DETAIL[talkDials().detail]![1]).toLowerCase()}`,
-      said: () => (T().talk === "talk" ? t("setup.tone.speech.said.hear") : t("setup.tone.speech.said")),
+      said: () => (T().talk === "talk" ? line("setup.tone.speech.said.hear") : line("setup.tone.speech.said")),
       commit: async (v) => {
         if (isTalk(v)) setTalk(v);
         await storeTone({ talking: talkingBody() });
@@ -782,7 +783,7 @@ export function tonePhase(): PhaseDef {
       opts: HEAR.map((o) => ({ v: o.v, label: t(o.label), short: t(o.short), later: hearClosed(o) })),
       rec: "whisper",
       because: t("setup.tone.hear.because"),
-      said: (v) => (v === "chatgpt" ? t("setup.tone.hear.said.chatgpt") : t("setup.saved")),
+      said: (v) => (v === "chatgpt" ? line("setup.tone.hear.said.chatgpt") : line("setup.saved")),
       commit: async (v) => {
         const h = HEAR.find((x) => x.v === v);
         if (!h?.engine || !h.mode) throw new Error(t("setup.tone.hear.system.planned"));
@@ -806,7 +807,7 @@ export function tonePhase(): PhaseDef {
     need: t("setup.optional"),
     head: { kicker: [t("setup.kicker"), t("setup.firstRun"), t("setup.tone.kicker")], title: t("setup.tone.title"), em: t("setup.tone.title.em") },
     steps,
-    hi: (first, cur) => (first ? t("setup.tone.hi") : t("setup.resume", { step: (cur?.short ?? "").toLowerCase() })),
+    hi: (first, cur) => (first ? line("setup.tone.hi") : line("setup.resume", { step: (cur?.short ?? "").toLowerCase() })),
     skip: { label: t("setup.tone.skip"), run: () => void skipTone() },
     more: () => (
       <>
@@ -819,7 +820,7 @@ export function tonePhase(): PhaseDef {
         w.done.tone = true;
       });
       const twin = !useWalk.getState().walk.done.twin;
-      void lm().say(twin ? t("setup.tone.finish.twin") : t("setup.tone.finish"));
+      void speak(twin ? line("setup.tone.finish.twin") : line("setup.tone.finish"));
       await sleep(1400);
       if (useRun.getState().phase === "tone") lm().goSetup(twin ? "twin" : "ready");
     },
@@ -828,10 +829,10 @@ export function tonePhase(): PhaseDef {
         label: t("setup.tone.prompt.direct"),
         run: () => {
           setDials(PRESETS[1]!.d);
-          void lm().say(t("setup.tone.prompt.direct.a"), { you: t("setup.tone.prompt.direct") });
+          void speak(line("setup.tone.prompt.direct.a"), { you: t("setup.tone.prompt.direct") });
         },
       },
-      { label: t("setup.tone.prompt.talk"), run: () => void lm().say(t("setup.tone.prompt.talk.a"), { you: t("setup.tone.prompt.talk") }) },
+      { label: t("setup.tone.prompt.talk"), run: () => void speak(line("setup.tone.prompt.talk.a"), { you: t("setup.tone.prompt.talk") }) },
       { label: t("setup.tone.prompt.rest"), run: () => decideRest(tonePhase()) },
     ],
   };

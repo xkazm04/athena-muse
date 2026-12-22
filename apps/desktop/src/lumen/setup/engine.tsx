@@ -26,7 +26,8 @@ import {
   type Provider,
 } from "./daemon";
 import { Brand, Glyph } from "./marks";
-import { answer, currentStep, decideRest, lm, sleep, useRun } from "./run";
+import { answer, currentStep, decideRest, lm, sleep, speak, useRun } from "./run";
+import { line } from "../voice/lines";
 import { Icon } from "../shell/parts";
 import type { KindProps, LinkDef, Opt, PartDef, PhaseDef, StepDef } from "./types";
 import { has, isPv, stateOf, useWalk, val } from "./walk";
@@ -230,7 +231,7 @@ export function TestKind({ pick }: KindProps) {
   const run = async () => {
     if (!id) return;
     setSt({ s: "running" });
-    void lm().say(t("setup.engine.test.saying"));
+    void speak(line("setup.engine.test.saying"));
     useWalk.setState({ pulse: { slot: "test", n: (useWalk.getState().pulse?.n ?? 0) + 1 } });
     try {
       const probe = await api.probeCandidate(id);
@@ -446,8 +447,8 @@ function accountStep(): StepDef {
       const c = cellOf(v);
       if (!c) return null;
       return accessOf(c) === "plan"
-        ? t("setup.engine.account.said.plan", { name: cellLabel(c), program: PROGRAM[CELL_ENGINE[c]] ?? "" })
-        : t("setup.engine.account.said.key", { provider: PROVIDER_LABEL[providerOf(c)]() });
+        ? line("setup.engine.account.said.plan", { name: cellLabel(c), program: PROGRAM[CELL_ENGINE[c]] ?? "" })
+        : line("setup.engine.account.said.key", { provider: PROVIDER_LABEL[providerOf(c)]() });
     },
     more: () => (
       <>
@@ -478,7 +479,7 @@ export function enginePhase(): PhaseDef {
       q: t("setup.engine.signin.q", { name: cellLabel(c) }),
       why: t("setup.engine.signin.why", { program }),
       label: () => t("setup.engine.signin.label", { program }),
-      said: () => t("setup.engine.signin.said"),
+      said: () => line("setup.engine.signin.said"),
     },
     {
       id: "key",
@@ -490,7 +491,7 @@ export function enginePhase(): PhaseDef {
       q: t("setup.engine.key.q", { provider: c ? PROVIDER_LABEL[providerOf(c)]() : "" }),
       why: t("setup.engine.key.why"),
       label: () => t("setup.engine.key.label.done"),
-      said: () => t("setup.engine.key.said"),
+      said: () => line("setup.engine.key.said"),
     },
     {
       id: "cap",
@@ -505,7 +506,7 @@ export function enginePhase(): PhaseDef {
       rec: CAP_SUGGESTED,
       because: t("setup.engine.cap.because"),
       label: (v) => t("setup.engine.cap.short", { n: Number(v) }),
-      said: (v) => t("setup.engine.cap.said", { n: Number(v) }),
+      said: (v) => line("setup.engine.cap.said", { n: Number(v) }),
     },
     {
       id: "test",
@@ -529,7 +530,7 @@ export function enginePhase(): PhaseDef {
         }
       },
       label: (v) => (v === "ok" ? t("setup.engine.test.label.ok") : v === "after" ? t("setup.engine.test.label.after") : t("setup.engine.test.label.bad")),
-      said: (v) => (v === "after" ? t("setup.engine.test.said.after") : t("setup.engine.test.said")),
+      said: (v) => (v === "after" ? line("setup.engine.test.said.after") : line("setup.engine.test.said")),
       more: () => (
         <>
           <p className="lm-su-lead">{t("setup.engine.test.more.lead")}</p>
@@ -557,7 +558,7 @@ export function enginePhase(): PhaseDef {
     need: t("setup.required"),
     head: { kicker: [t("setup.kicker"), t("setup.firstRun"), t("setup.engine.kicker")], title: t("setup.engine.title"), em: t("setup.engine.title.em") },
     steps,
-    hi: (first, cur) => (first ? t("setup.engine.hi") : t("setup.resume", { step: (cur?.short ?? "").toLowerCase() })),
+    hi: (first, cur) => (first ? line("setup.engine.hi") : line("setup.resume", { step: (cur?.short ?? "").toLowerCase() })),
     more: () => (
       <>
         <p className="lm-su-lead">{t("setup.engine.more.lead")}</p>
@@ -575,22 +576,22 @@ export function enginePhase(): PhaseDef {
           useWalk.getState().set((w) => {
             w.x["engine.test"] = { ok: !!p?.ok, ...(p?.model ? { model: p.model } : {}), ...(p?.latency_ms !== undefined ? { latency_ms: p.latency_ms } : {}), ...(p?.error ? { error: p.error } : {}) };
           });
-          void lm().say(p?.ok ? t("setup.engine.finish.tested", { name: cellLabel(cellOf(E().account)) }) : t("setup.engine.finish.testBad", { why: p?.error ?? "" }));
+          void speak(p?.ok ? line("setup.engine.finish.tested", { name: cellLabel(cellOf(E().account)) }) : line("setup.engine.finish.testBad", { why: p?.error ?? "" }));
           await sleep(1800);
         } catch (e) {
-          void lm().say(t("setup.engine.finish.testBad", { why: reasonOf(e, t("setup.problem.unknown")) }));
+          void speak(line("setup.engine.finish.testBad", { why: reasonOf(e, t("setup.problem.unknown")) }));
           await sleep(1800);
         }
       }
       const done = useWalk.getState().walk.done;
-      void lm().say(t("setup.engine.finish"));
+      void speak(line("setup.engine.finish"));
       await sleep(1500);
       if (useRun.getState().phase === "engine") lm().goSetup(done.tone ? (done.twin ? "ready" : "twin") : "tone");
     },
     prompts: [
       { label: t("setup.engine.prompt.rest"), run: () => decideRest(enginePhase()) },
-      { label: t("setup.engine.prompt.leave"), run: () => void lm().say(t("setup.engine.prompt.leave.a"), { you: t("setup.engine.prompt.leave") }) },
-      { label: t("setup.engine.prompt.why"), run: () => void lm().say(t("setup.engine.prompt.why.a"), { you: t("setup.engine.prompt.why") }) },
+      { label: t("setup.engine.prompt.leave"), run: () => void speak(line("setup.engine.prompt.leave.a"), { you: t("setup.engine.prompt.leave") }) },
+      { label: t("setup.engine.prompt.why"), run: () => void speak(line("setup.engine.prompt.why.a"), { you: t("setup.engine.prompt.why") }) },
     ],
   };
 }

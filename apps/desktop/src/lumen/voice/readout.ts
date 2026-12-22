@@ -349,7 +349,10 @@ let started = 0;
 export function followReplies(): () => void {
   started++;
   const mine = started;
-  let last = useWords.getState().seq;
+  // A reply still being typed as the following starts (a stage's first line, said before the shell's own
+  // effects run) is read once it settles; one already settled is not read again.
+  const now = useWords.getState();
+  let last = now.speaking ? now.seq - 1 : now.seq;
   const offWords = useWords.subscribe((s) => {
     if (mine !== started) return;
     // Her next reply begins: the one before it stops being read.

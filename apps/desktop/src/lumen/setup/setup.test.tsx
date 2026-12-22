@@ -10,7 +10,9 @@ import { setLocale } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
 import { resetShell } from "../shell/state";
 import { resetTurn } from "../shell/turn";
-import { resetVoice } from "../shell/words";
+import { resetVoice, useVoice as useWords } from "../shell/words";
+import { resetReading, useReading } from "../voice/readout";
+import { resetVoiceStatus } from "../voice/status";
 import { useSetupData } from "./daemon";
 import { useRun } from "./run";
 import { useVoice, type VoiceStatus } from "./voice";
@@ -283,5 +285,85 @@ describe("the twin's channels (ADR 0097, through channels.ts)", () => {
     await act(async () => void fireEvent.change(input, { target: { files: [new File(["x"], "chat.txt")] } }));
     await waitFor(() => expect(within(card()).getByRole("alert").textContent).toContain("this is not a chat exported from WhatsApp"));
     expect(api.twinSamples).not.toHaveBeenCalled();
+  });
+});
+
+describe("her voice lines in the setup (voicelines)", () => {
+  const speaking: VoiceStatus = { ...status, speak: { engine: "on_device", state: "ready" } };
+  const talking = (detail: string, delivery: string) =>
+    ({ ...view, tone: { ...view.tone, talking: { mode: "summaries", speed: 1, voice: "af_heart", detail, delivery } } }) as unknown as SettingsView;
+  /** Every line she said while the test ran: its text and its voice line. */
+  let said: { text: string; spoken: string }[] = [];
+  let off: () => void = () => undefined;
+
+  beforeEach(() => {
+    resetVoiceStatus();
+    resetReading();
+    said = [];
+    off = useWords.subscribe((s, before) => {
+      if (s.seq !== before.seq) said.push({ text: s.full, spoken: s.spoken });
+    });
+    vi.mocked(api.voiceStatus).mockResolvedValue(speaking);
+    // the voice is read before the setup opens, as the shell reads it at boot
+    useVoice.setState({ status: speaking, why: "", loaded: true });
+    vi.mocked(api.say).mockImplementation(async (text) => new Blob([text], { type: "audio/wav" }));
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:x"), revokeObjectURL: vi.fn() }));
+    vi.spyOn(window.HTMLMediaElement.prototype, "play").mockImplementation(function (this: HTMLMediaElement) {
+      setTimeout(() => this.onended?.(new Event("ended")), 5);
+      return Promise.resolve();
+    });
+  });
+
+  afterEach(() => {
+    off();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  async function openTalking(hash: string, settings: SettingsView) {
+    window.location.hash = hash;
+    resetMain();
+    useMain.setState({ spaces: [], spacesLoad: "ready", engine, settings, active: undefined, waiting: [] });
+    await act(async () => {
+      render(<Shell />);
+    });
+  }
+
+  it("speaks the voice line once speaking is on, and shows the text whole", async () => {
+    setWalk((w) => void (w.seen = true));
+    await openTalking("#setup/engine", talking("short", "friendly"));
+    await waitFor(() => expect(useReading.getState().phase).toBe("done"));
+    expect(vi.mocked(api.say).mock.calls.map((c) => c[0])).toEqual(["First, the engine, the account I think with."]);
+    expect(document.querySelector(".lm-line")?.textContent).toContain("First, the engine. Hover an option to see where it goes.");
+    expect(useReading.getState().heard).toBe("spoken");
+    expect(screen.getByText("Said in short").getAttribute("title")).toContain("First, the engine, the account I think with.");
+  });
+
+  it("says as much as the tone's detail asks, in its delivery", async () => {
+    setWalk((w) => void (w.seen = true));
+    await openTalking("#setup/engine", talking("full", "warm"));
+    await waitFor(() => expect(useReading.getState().phase).toBe("done"));
+    expect(vi.mocked(api.say).mock.calls.map((c) => c[0])).toEqual(["Let's begin with the engine, the account I think with."]);
+    cleanup();
+    vi.mocked(api.say).mockClear();
+    resetReading();
+    await openTalking("#setup/engine", talking("gist", "plain"));
+    await waitFor(() => expect(useReading.getState().phase).toBe("done"));
+    expect(vi.mocked(api.say).mock.calls.map((c) => c[0])).toEqual(["First, the engine."]);
+  });
+
+  it("gives every line she says a voice line of its own, shorter than its text", async () => {
+    setWalk((w) => void (w.seen = true));
+    await openTalking("#setup/engine", talking("short", "friendly"));
+    // she greets, decides the account for the person, and answers a suggestion from the dock
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Decide for me" })));
+    await waitFor(() => expect(useWalk.getState().walk.a.engine.account).toBe("anthropic:plan"));
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Why do you need an engine?" })));
+    await waitFor(() => expect(said.length).toBeGreaterThanOrEqual(3));
+    for (const line of said) {
+      expect(line.spoken, line.text).not.toBe("");
+      expect(line.spoken.length, line.text).toBeLessThanOrEqual(line.text.length);
+    }
+    expect(said.map((l) => l.spoken)).toContain("I have no model of my own. I think with the one you choose.");
   });
 });
