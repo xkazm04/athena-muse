@@ -21,7 +21,7 @@ import { DaemonError } from "../../lib/daemon";
 import { VOICE_SAY_MAX, type TalkDetail } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { t } from "../locale/t";
-import { useVoice as useWords } from "../shell/words";
+import { spokenOf, useVoice as useWords } from "../shell/words";
 import { onConversation, useConversation } from "./conversation";
 import { claim, playBlob, stopSound } from "./player";
 import { openSession, silentTrack, SessionEnded, type Session } from "./realtime";
@@ -337,8 +337,8 @@ export function stopReading(to: ReadPhase = "stopped"): void {
 
 /** Replay: the reply read again from its start. */
 export function replay(): void {
-  const { full, seq, spoken } = useWords.getState();
-  if (full) void readReply(seq, full, spoken);
+  const s = useWords.getState();
+  if (s.full) void readReply(s.seq, s.full, spokenOf(s));
 }
 
 // ---------- following her words ----------
@@ -359,7 +359,7 @@ export function followReplies(): () => void {
     if (reading && useReading.getState().seq !== s.seq) stopReading("idle");
     if (s.speaking || s.seq === last || !s.full || s.failed) return;
     last = s.seq;
-    if (canRead()) void readReply(s.seq, s.full, s.spoken);
+    if (canRead()) void readReply(s.seq, s.full, spokenOf(s));
   });
   const offTalk = onConversation((on) => {
     if (on) {

@@ -45,10 +45,12 @@ export function voiceLine(key: SpokenKey, vars?: Vars, talking?: Partial<Talking
   return talking?.detail === "gist" ? (sentences(words)[0] ?? words) : words;
 }
 
-/** Her line from the catalog: its text, and its voice line under the talking tone she keeps now. */
+/**
+ * Her line from the catalog: its text, and its voice line under the talking tone she keeps when it is said.
+ * Worded then, not now: a stage's first line is shown before her settings arrive.
+ */
 export function line(key: SpokenKey, vars?: Vars): Line {
-  const talking = useMain.getState().settings?.tone?.talking;
-  return { text: t(key, vars), spoken: voiceLine(key, vars, talking) };
+  return { text: t(key, vars), spoken: () => voiceLine(key, vars, useMain.getState().settings?.tone?.talking) };
 }
 
 /**

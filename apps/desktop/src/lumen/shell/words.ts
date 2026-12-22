@@ -27,14 +27,25 @@ export interface VoiceState {
   failed: boolean;
   /** A new number per reply: a folded or hidden reply opens again with the next one. */
   seq: number;
-  /** Her spoken line for this reply, "" when it has none (the reading then reads `full`). */
-  spoken: string;
+  /** Her spoken line for this reply, "" when it has none (the reading then reads `full`); read it with `spokenOf`. */
+  spoken: Spoken;
 }
+
+/**
+ * A voice line, or how to word it when it is said: a line from the catalog follows the talking tone she keeps
+ * at that moment (`lumen/voice/lines.ts`), which may arrive after the line is shown (a stage's first line).
+ */
+export type Spoken = string | (() => string);
 
 /** A line of hers as it is shown and as it is said aloud. */
 export interface Line {
   text: string;
-  spoken: string;
+  spoken: Spoken;
+}
+
+/** The voice line as it is said now. */
+export function spokenOf({ spoken }: { spoken: Spoken }): string {
+  return typeof spoken === "function" ? spoken() : spoken;
 }
 
 const EMPTY: VoiceState = { full: "", shown: 0, you: null, speaking: false, doing: "", simulated: false, failed: false, seq: 0, spoken: "" };

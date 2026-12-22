@@ -8,6 +8,7 @@ import { ar } from "../locale/ar";
 import { slotsOf } from "../locale/check";
 import { en, type MessageKey } from "../locale/en";
 import { setLocale } from "../locale/t";
+import { spokenOf } from "../shell/words";
 import { line, sampleLine, voiceKey, voiceLine, type SpokenKey } from "./lines";
 
 const VOICE = /\.say(?:\.(full|plain|warm))?$/;
@@ -94,15 +95,26 @@ describe("the talking tone picks the voice line", () => {
     useMain.setState({
       settings: { tone: { talking: { mode: "summaries", speed: 1, detail: "short", delivery: "friendly" } } } as unknown as SettingsView,
     });
-    expect(line("setup.engine.cap.said" as SpokenKey, { n: 25 })).toEqual({
-      text: "A $25 limit. I'll show the estimate before anything long.",
-      spoken: "25 dollars a month. I'll warn you before anything long.",
-    });
+    const cap = line("setup.engine.cap.said" as SpokenKey, { n: 25 });
+    expect([cap.text, spokenOf(cap)]).toEqual([
+      "A $25 limit. I'll show the estimate before anything long.",
+      "25 dollars a month. I'll warn you before anything long.",
+    ]);
     useMain.setState({
       settings: { tone: { talking: { mode: "summaries", speed: 1, detail: "gist", delivery: "warm" } } } as unknown as SettingsView,
     });
-    expect(line("setup.twin.hi" as SpokenKey).spoken).toBe("A twin drafts in your voice, and it never sends on its own.");
-    expect(line("setup.ready.say.one" as SpokenKey).spoken).toBe("You're all set.");
+    expect(spokenOf(line("setup.twin.hi" as SpokenKey))).toBe("A twin drafts in your voice, and it never sends on its own.");
+    expect(spokenOf(line("setup.ready.say.one" as SpokenKey))).toBe("You're all set.");
+  });
+
+  it("is worded when it is said: a line shown before her settings arrive follows the tone they bring", () => {
+    useMain.setState({ settings: null });
+    const hi = line("setup.engine.hi" as SpokenKey);
+    expect(spokenOf(hi)).toBe("First, the engine, the account I think with.");
+    useMain.setState({
+      settings: { tone: { talking: { mode: "summaries", speed: 1, detail: "gist", delivery: "plain" } } } as unknown as SettingsView,
+    });
+    expect(spokenOf(hi)).toBe("First, the engine.");
   });
 
   it("says Settings' sample in the tone's delivery, whole whatever the detail, and in English", () => {
@@ -116,7 +128,8 @@ describe("the talking tone picks the voice line", () => {
 
   it("follows the locale, as her text does", () => {
     setLocale("ar");
-    expect(line("setup.saved" as SpokenKey)).toEqual({ text: "تم الحفظ.", spoken: "تم الحفظ." });
+    const saved = line("setup.saved" as SpokenKey);
+    expect([saved.text, spokenOf(saved)]).toEqual(["تم الحفظ.", "تم الحفظ."]);
     expect(voiceLine("setup.engine.hi" as SpokenKey)).toBe((ar as Record<MessageKey, string>)["setup.engine.hi.say" as MessageKey]);
   });
 });

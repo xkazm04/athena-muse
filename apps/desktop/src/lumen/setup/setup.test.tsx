@@ -10,7 +10,7 @@ import { setLocale } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
 import { resetShell } from "../shell/state";
 import { resetTurn } from "../shell/turn";
-import { resetVoice, useVoice as useWords } from "../shell/words";
+import { resetVoice, spokenOf, useVoice as useWords } from "../shell/words";
 import { resetReading, useReading } from "../voice/readout";
 import { resetVoiceStatus } from "../voice/status";
 import { useSetupData } from "./daemon";
@@ -301,7 +301,7 @@ describe("her voice lines in the setup (voicelines)", () => {
     resetReading();
     said = [];
     off = useWords.subscribe((s, before) => {
-      if (s.seq !== before.seq) said.push({ text: s.full, spoken: s.spoken });
+      if (s.seq !== before.seq) said.push({ text: s.full, spoken: spokenOf(s) });
     });
     vi.mocked(api.voiceStatus).mockResolvedValue(speaking);
     // the voice is read before the setup opens, as the shell reads it at boot

@@ -38,8 +38,8 @@ again" opens it too; nothing already set changes.
   first project.
 - **Her voice lines** (voicelines). Every line she says in the setup has a voice line beside its text,
   shorter and more direct, written to be heard. Once speaking is on, the setup speaks the voice line and
-  shows the text whole; the bubble says "Said in short" with the line as its tooltip
-  ([voice](voice.md)). How much she says and how follow the talking tone: the gist is the voice line's first
+  shows the text whole ([voice](voice.md)). Her words stand in the panel's slot without her name row, so
+  without the reading controls and the "Said in short" mark the bubble has elsewhere, as before. How much she says and how follow the talking tone: the gist is the voice line's first
   sentence, "full" says a longer voice line where the text holds more, and plain or warm change the words
   of her greetings and the ends of a phase. The voice samples in the tone step play as they did.
 - **Looks.** Lumen, Pearl and Dune. Pearl and Dune draw the blueprint's grid as an eight-point star
@@ -90,7 +90,9 @@ decision). In the setup:
   gave; it now says "That's chat. Now email, which usually reads differently." when email follows, else
   "That's its voice. Now the limits: what it should never do alone.", as the prototype has it.
 - **A stage's first line is read** once it settles, also when the stage opens before the shell follows her
-  replies, so the setup's greeting is heard on a window that opens straight into the setup.
+  replies, so the setup's greeting is heard on a window that opens straight into the setup. Its voice line
+  is worded when it is said, not when it is shown: the setup greets before her settings arrive, and a
+  greeting worded then said the friendly line whatever the tone (seen in the walk).
 
 ## Verified
 
@@ -99,6 +101,13 @@ decision). In the setup:
   gist, short, full, plain and warm pick the line they should, in the locale.
 - `lumen/setup/lines.test.ts`: the setup speaks only through `speak()`, and every key it says has its voice
   line in English and Arabic.
+- Driven in Chromium at 1366 × 768 and 1280 × 720 with speaking on (voicelines), the audio player stubbed and
+  each line asked of `POST /voice/say` recorded against the words shown: the engine's greeting, deciding
+  for the person, a dock prompt, the tone's and the twin's greetings each said as their voice line, shorter
+  than the text and with no bracket, symbol or list; the twin's greeting at gist and plain ("A twin drafts
+  as you.") and at full and warm, read from the tone the daemon keeps although the setup greets before it
+  arrives (the walk found it said the friendly line; fixed). Nothing under 12 px, nothing cut or outside
+  the window, 0 console errors from the app, 0 requests beyond loopback.
 - `lumen/setup/setup.test.tsx`, her voice lines: the voice line spoken and the text shown whole with
   "Said in short"; full and warm, gist and plain; every line said in a walk with a voice line no longer
   than its text.
