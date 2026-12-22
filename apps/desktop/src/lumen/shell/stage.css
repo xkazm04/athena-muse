@@ -115,7 +115,9 @@
 }
 
 [data-lumen] .lm-pt {
-  flex: none;
+  /* gives way to the tags and the expand button beside it, cut with an ellipsis and whole in the tooltip */
+  flex: 0 1 auto;
+  min-inline-size: 0;
   max-inline-size: 70%;
   overflow: hidden;
   text-overflow: ellipsis;
