@@ -148,6 +148,34 @@ def test_lines_are_kept_only_in_a_need(daemon: Daemon) -> None:
     assert daemon.records.every(space, "item") == []
 
 
+def test_one_assumed_figure_is_said_in_words_and_a_counted_one_is_drawn(daemon: Daemon) -> None:
+    need = lifecycle.start(daemon, "Sell my flat")["id"]
+    with need_turn.drawing() as drawn:
+        drawn.serves("turn_x")
+        for value in (9_500_000, 14_250_000):
+            body = {
+                "metric": "price",
+                "value": value,
+                "measured_at": f"2026-12-22T10:0{value % 7}:00Z",
+                "unit": "CZK",
+            }
+            turn.dispatch(
+                daemon,
+                need,
+                ToolCall("c", "record_put", {"kind": "stat", "body": body}),
+                source=Source(turn_id="turn_x"),
+            )
+    last = {
+        "kind": "stat",
+        "title": "Highest price",
+        "binding": {"kind": "stat", "filter": {"metric": "price"}, "agg": "last", "field": "value"},
+    }
+    count = {"kind": "stat", "title": "Prices read", "binding": {"kind": "stat", "agg": "count"}}
+    shown = chat.shown(daemon, need, [last, count])
+    assert [b["title"] for b in shown["blocks"]] == ["Prices read"]
+    assert shown["dropped"] == 1 and "assumed reading" in shown["reasons"][0]
+
+
 def test_a_table_reads_any_kinds_fields_and_sorts_by_a_column(daemon: Daemon) -> None:
     space = daemon.spaces.create({"name": "Flat"})["id"]
     daemon.records.set_kinds(space, {"kinds": ["note"]})

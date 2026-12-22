@@ -15,7 +15,9 @@ signature controls (the reply's own cards already stand in place), so both stay 
 project that keeps records (the rule `record_list` follows), never to an outside agent, which has
 `show_report` (ADR 0021).
 
-In a need a table, a checklist or a timeline may come with its lines (`needs/parts.py`).
+A part of one figure (a stat, a gauge) shows the person's own figure or one counted or added up from
+records; the last reading of an assumed record is said in words, and such a part is dropped with that
+reason. In a need a table, a checklist or a timeline may come with its lines (`needs/parts.py`).
 
 In a project built up from one sentence a part may fill one of the blueprint's tiles (`tile`), through
 the same door: the window then draws it in that tile's place for as long as the reply stands, and
@@ -33,6 +35,7 @@ from athena.contracts import (
     CHAT_BLOCKS_MAX,
     Block,
     BlockKind,
+    BlockValue,
     BlueprintPart,
     RecordKind,
     ShownBlocks,
@@ -216,7 +219,25 @@ def shown(daemon: Daemon, space_id: str, raw: Any) -> ShownBlocks:
         blocks.extend(checked.spec["blocks"])
     files = files_of(daemon, space_id, list(blocks))
     values = {b["id"]: compute.value(daemon.records, space_id, b, [], files=files) for b in blocks}
+    for b in [b for b in blocks if _one_assumed(b, values[b["id"]])]:
+        blocks.remove(b)
+        del values[b["id"]]
+        reasons.append(f"{_a(b['kind'])}: {ONE_ASSUMED}")
     return {"blocks": blocks, "values": values, "dropped": len(reasons), "reasons": reasons}
+
+
+#: Why a part of one assumed figure is not drawn.
+ONE_ASSUMED = (
+    "its one figure is an assumed reading, which a sentence says as well; a part of one figure shows the "
+    "person's own figure, or one counted or added up from records."
+)
+
+
+def _one_assumed(block: Block, value: BlockValue) -> bool:
+    """A stat or a gauge that only repeats the last reading of a record Athena assumed."""
+    binding: dict[str, Any] = dict(block.get("binding") or {})
+    last = binding.get("agg", "last" if block["kind"] == "gauge" else "count") == "last"
+    return block["kind"] in ("stat", "gauge") and last and bool(value.get("assumed"))
 
 
 def _said(result: ShownBlocks) -> str:

@@ -115,6 +115,11 @@ asks. What it changed:
   before 1 of 5 as expected (wedding open, café open, dinners none, flat open, survey none), after 4 of 5
   (all static; the survey, which expects none, is now a one-off of weeks and offered static).
 
+- A flat's price range came as three parts of one assumed number each ("the latest reading"), which said
+  less than the sentence beside them. A stat or a gauge that only repeats the last reading of a record she
+  assumed is now dropped with that reason, and she is told one assumed figure is said in a sentence; a
+  count or a sum she computed, and a figure of the person's own, are still drawn.
+
 ## Tables, checklists and timelines
 
 What a real model wrote as markdown (a budget split, a week of dinners, papers for the bank, a wedding's
