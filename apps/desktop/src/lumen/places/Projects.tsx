@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { NAME_MAX, SPACES_MAX, type SpaceSummary } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
 import { t } from "../locale/t";
+import { AdoptStart } from "../openwork/onboard";
 import { usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
 import type { HeadSpec } from "../shell/state";
@@ -61,6 +62,7 @@ export function ProjectsPlace() {
       state: "ready",
       body: <Start count={spaces.length} />,
     },
+    { id: "adopt", title: t("openwork.adopt.title"), span: 4, rows: 2, focusable: false, state: "ready", body: <AdoptStart full={spaces.length >= SPACES_MAX} /> },
     ...sorted.map((s) => projectPanel(s, s.id === active)),
     {
       id: "core",

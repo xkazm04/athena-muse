@@ -1,0 +1,127 @@
+// What the work view reads: the roadmap (and the person's changes to it), the agent runs, and what is left
+// of the plans. Nothing is computed here; a change shows at once when it only rearranges what is on
+// screen, and is taken back when the daemon refuses it.
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import * as api from "../../lib/api";
+import type { AgentRun, Roadmap, RoadmapBody, UsagePlan, UsageSetting } from "../../lib/contract";
+import { reasonOf } from "../../main/store";
+import { t } from "../locale/t";
+import { useRead, type Load } from "../places/load";
+
+export interface RoadmapHandle {
+  load: Load<Roadmap>;
+  /** Why the last change was not saved; "" when it was. */
+  refusal: string;
+  saving: boolean;
+  /** `now` shows the change before the daemon answers (a new order, a goal's status). */
+  save: (body: RoadmapBody, now?: boolean) => Promise<boolean>;
+  reload: () => void;
+}
+
+/** The roadmap of `id`, read again whenever the project changes (`updated`: a run moved a goal). */
+export function useRoadmap(id: string, updated: string): RoadmapHandle {
+  const [load, setLoad] = useState<Load<Roadmap>>({ state: "reading" });
+  const [refusal, setRefusal] = useState("");
+  const [saving, setSaving] = useState(false);
+  const turn = useRef(0);
+  const reload = useCallback(() => {
+    const n = ++turn.current;
+    api.roadmap(id).then(
+      (data) => {
+        if (n === turn.current) setLoad({ state: "ready", data });
+      },
+      (e: unknown) => {
+        if (n !== turn.current) return;
+        const reason = reasonOf(e, t("openwork.roadmap.problem"));
+        setLoad((l) => (l.state === "ready" ? l : { state: "problem", reason }));
+      },
+    );
+  }, [id]);
+  useEffect(reload, [reload, updated]);
+  const save = useCallback(
+    async (body: RoadmapBody, now = false) => {
+      setRefusal("");
+      setSaving(true);
+      const n = ++turn.current;
+      if (now) setLoad((l) => (l.state === "ready" ? { state: "ready", data: { ...l.data, ...body } } : l));
+      try {
+        const data = await api.changeRoadmap(id, body);
+        if (n === turn.current) setLoad({ state: "ready", data });
+        return true;
+      } catch (e) {
+        setRefusal(reasonOf(e, t("openwork.roadmap.problem")));
+        reload(); // what she holds, not what was tried
+        return false;
+      } finally {
+        setSaving(false);
+      }
+    },
+    [id, reload],
+  );
+  return { load, refusal, saving, save, reload };
+}
+
+/** How often a run under way is looked at again. */
+const RUNNING_EVERY_MS = 5000;
+
+export interface Runs {
+  /** False while this version of the daemon cannot run agents (501). */
+  built: boolean;
+  runs: AgentRun[];
+}
+
+export function useRuns(id: string, updated: string): [Load<Runs>, () => void] {
+  const [load, reload] = useRead<Runs>(
+    () =>
+      api.agentRuns(id).then(
+        (r) => ({ built: true, runs: [...r.runs].sort((a, b) => b.started.localeCompare(a.started)) }),
+        (e: unknown) => {
+          if (api.isNotBuilt(e)) return { built: false, runs: [] };
+          throw e;
+        },
+      ),
+    `runs:${id}`,
+    t("openwork.runs.problem"),
+  );
+  // the project changed: read again, keeping what is on screen until the answer
+  const seen = useRef(updated);
+  useEffect(() => {
+    if (seen.current === updated) return;
+    seen.current = updated;
+    reload();
+  }, [updated, reload]);
+  useEffect(() => {
+    if (load.state !== "ready" || !load.data.runs.some((r) => r.status === "running")) return;
+    const timer = setTimeout(reload, RUNNING_EVERY_MS);
+    return () => clearTimeout(timer);
+  }, [load, reload]);
+  return [load, reload];
+}
+
+export interface Plans {
+  plans: UsagePlan[];
+  settings: UsageSetting[];
+}
+
+export function usePlans(): [Load<Plans>, () => void] {
+  const [load, reload] = useRead<Plans>(
+    () => Promise.all([api.usage(), api.usageSettings()]).then(([view, settings]) => ({ plans: view.plans.filter((p) => p.watched), settings })),
+    "plans",
+    t("openwork.plans.problem"),
+  );
+  return [load, reload];
+}
+
+/** A setting's number, or `fallback` while the settings are not read. */
+export function setting(settings: readonly UsageSetting[] | undefined, key: string, fallback: number): number {
+  const found = settings?.find((s) => s.key === key);
+  const value = found?.value ?? found?.default;
+  return typeof value === "number" ? value : fallback;
+}
+
+export function choice(settings: readonly UsageSetting[] | undefined, key: string, fallback: string): string {
+  const found = settings?.find((s) => s.key === key);
+  const value = found?.value ?? found?.default;
+  return typeof value === "string" ? value : fallback;
+}
