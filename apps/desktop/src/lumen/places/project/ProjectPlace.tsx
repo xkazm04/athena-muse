@@ -243,7 +243,7 @@ function useErasePanel(project: SpaceSummary): PanelDef {
     state: "ready",
     body: (
       <div className="lm-pl-stack">
-        <Hold label={t("places.erase.hold", { name: project.name })} disabled={busy} onDone={() => void erase()} />
+        <Hold label={t("places.erase.hold", { name: project.name })} disabled={busy} onDone={erase} />
         <Refusal text={refusal} />
         <p className="lm-pl-line lm-pl-clamp" title={words}>
           {words}

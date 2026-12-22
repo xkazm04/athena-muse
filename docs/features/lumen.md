@@ -76,6 +76,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   unreachable turn's reason; the three reply placements kept on this computer; the Look chip only on the
   setup; B, U, D and `/`; `#lumen` and a project that is gone; the Pages menu (twins, devices, Settings)
   and the stepper's Its page; `lang` and `dir`. The places have their own tests ([the places](lumen-places.md)).
+- `lumen/shell/hold.test.tsx`: a hold whose action was refused can be held again; one whose action
+  answers nothing stays done until its caller arms it.
 - `lumen/voice/voice.test.tsx`: hold to talk and every state, her replies read out, conversation on the
   ChatGPT plan ([voice](voice.md)).
 - `lumen/gates/sheets.test.ts` and `lumen/gates/literals.test.ts`: every sheet's tokens, floor, colours,

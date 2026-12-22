@@ -296,7 +296,7 @@ function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; 
         >
           {t("places.mem.save")}
         </button>
-        <Hold label={t("places.mem.forget")} disabled={busy} onDone={() => void act(() => api.deleteMemory(spaceRef, row.id), t("places.mem.forgot"), t("places.mem.forget.problem"), true)} />
+        <Hold label={t("places.mem.forget")} disabled={busy} onDone={() => act(() => api.deleteMemory(spaceRef, row.id), t("places.mem.forgot"), t("places.mem.forget.problem"), true)} />
       </div>
       {fact && project ? (
         <div className="lm-pl-actions">
