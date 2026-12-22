@@ -683,3 +683,12 @@ def test_the_window_has_every_fixed_line_the_onboarding_writes(
             lines += [option["label"], *([option["detail"]] if "detail" in option else [])]
     missing = sorted({line for line in lines if line not in known} - {"Claude Code", "Codex"})  # names
     assert not missing, missing
+
+
+def test_python_s_own_test_runner_is_a_check(repo: Path) -> None:
+    # seen on a real run: a folder checked with `python -m unittest` got no check, so the agent was refused
+    # every shell command and its run went to review with nothing run
+    block = "# Greet\n\n```sh\nuv run python -m unittest -q\npython -m unittest discover\nuv sync\n```\n"
+    doc = reader.Doc("AGENTS.md", "agents", block)
+    found = facts.commands(reader.Repo(root=repo, docs=[doc]))
+    assert [c["command"] for c in found] == ["uv run python -m unittest -q", "python -m unittest discover"]

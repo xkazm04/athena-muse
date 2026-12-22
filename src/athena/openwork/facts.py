@@ -273,7 +273,7 @@ def open_items(repo: Repo) -> list[Sourced]:
 # --- the commands that check it ----------------------------------------------------------------------
 
 _CHECKS = re.compile(
-    r"(?<![\w-])(test|tests|pytest|vitest|jest|lint|eslint|ruff|mypy|tsc|typecheck|type-check|clippy|check)"
+    r"(?<![\w-])(test|tests|pytest|unittest|vitest|jest|lint|eslint|ruff|mypy|tsc|typecheck|type-check|clippy|check)"
     r"(?![\w-])|check\.\w+\b|-check\b",
     re.I,
 )

@@ -50,7 +50,9 @@ checks and no setup, the signature says the checks will not find installed packa
 One signature makes the roadmap, the project's brief and its workspace spec. The scripted engine writes
 the questions' answers and the roadmap by rule from the folder's own files, and the screens say Simulated.
 A model is asked once, with one repair. It never supplies a command: checks and setup come from the
-folder's own files or from the person.
+folder's own files or from the person. Checks are read from the folder's ai-manifest, else from the shell blocks of
+its agent instructions and README (a line that runs tests, Python's `unittest` included, a linter or a type
+check), else from its manifests.
 
 **Who can write a command:** the signature (`POST /buildups/{id}/sign`) and the person's change (`POST
 /spaces/{id}/roadmap`), both of them routes that take the window's token. No chat turn, chat tool, MCP
