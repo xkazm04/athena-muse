@@ -2009,6 +2009,11 @@ export interface Roadmap {
   folder?: string;
   /** Its priorities and goals were written by the scripted engine. */
   simulated?: boolean;
+  /** A project kept from a need has no folder: she is drafting its first roadmap from what was said in it. */
+  drafting?: boolean;
+  /** Why her last draft did not come, in plain words. */
+  draft_problem?: string;
+  draft_problem_code?: Phrase;
 }
 export interface RoadmapBody {
   priorities?: Priority[];
@@ -5210,6 +5215,7 @@ export const ROUTES = {
   standing_backstop: "/standing/backstop",
   adopt: "/adopt",
   space_roadmap: "/spaces/{id}/roadmap",
+  space_roadmap_draft: "/spaces/{id}/roadmap/draft",
   space_runs: "/spaces/{id}/runs",
   run_stop: "/runs/{id}/stop",
   health: "/health",

@@ -2109,6 +2109,11 @@ class Roadmap(TypedDict):
     unsandboxed_agreed: bool  # without it no run starts while containment is `none`
     folder: NotRequired[str]  # the folder it was adopted from; omitted when it has none
     simulated: NotRequired[bool]  # its priorities and goals were written by the scripted engine
+    #: A project kept from a need has no folder: she drafts its first roadmap from what was said in it
+    #: (POST /spaces/{id}/roadmap/draft). True while she is; the project changes when she is done.
+    drafting: NotRequired[bool]
+    draft_problem: NotRequired[str]  # why her last draft did not come, in plain words
+    draft_problem_code: NotRequired[Phrase]
 
 
 class RoadmapBody(TypedDict):
@@ -5336,6 +5341,9 @@ ROUTES = {
     "standing_backstop": "/standing/backstop",
     "adopt": "/adopt",
     "space_roadmap": "/spaces/{id}/roadmap",
+    # POST: draft the first roadmap of a project kept from a need (no folder), from what was said in it;
+    # answers the Roadmap with `drafting`. Refused with a folder, with a priority already, or closed.
+    "space_roadmap_draft": "/spaces/{id}/roadmap/draft",
     "space_runs": "/spaces/{id}/runs",
     "run_stop": "/runs/{id}/stop",
     "health": "/health",
