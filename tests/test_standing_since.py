@@ -97,6 +97,8 @@ def test_only_what_a_person_should_hear_of_a_run(client: TestClient, daemon: Dae
     ran(daemon, space, ids[0], "skipped", reason="signed_out")
     ran(daemon, space, ids[1], "skipped", reason="paused")
     ran(daemon, space, ids[2], "failed")
+    quiet = client.post(f"/spaces/{space}/schedules", json=schedule(ORIGIN, name="Nothing new"))
+    ran(daemon, space, quiet.json()["routine"]["id"], kept=0)  # it looked, and nothing had changed
     got = {c["title"]: c["code"]["code"] for c in client.get(f"/spaces/{space}/since").json()["changes"]}
     assert got == {"Signed out": "standing.since.signed_out", "Broke": "standing.since.failed"}
 

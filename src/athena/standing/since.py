@@ -93,7 +93,10 @@ def _runs(daemon: Daemon, space_id: str, mark: str) -> list[ChangeItem]:
                 continue
             words = said(code)
         elif last["outcome"] == "ran":
-            words = said("standing.since.ran", n=len(worked), new=sum(r["kept"] for r in worked))
+            new = sum(r["kept"] for r in worked)
+            if not new:  # it looked and found nothing: nothing changed
+                continue
+            words = said("standing.since.ran", n=len(worked), new=new)
         else:
             words = said(f"standing.since.{last['outcome']}")
         out.append(_change(last.get("ended") or last["started"], "run", name, words))
