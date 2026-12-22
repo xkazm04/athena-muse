@@ -437,7 +437,7 @@ export const setup = {
   "setup.tone.voice.sample": "Hi, I'm {name}. This is how I'd read you the morning.",
   "setup.tone.voice.note": "Samples play with the voice on this computer.",
   "setup.tone.voice.planned": "Samples cannot play yet. {why}",
-  "setup.tone.voice.kept": "Your choice is kept as part of your tone and used once voice arrives. {why}",
+  "setup.tone.voice.kept": "Your choice is kept, and used once the voice can be read. {why}",
   "setup.tone.v.heart": "Heart",
   "setup.tone.v.heart.sub": "Warm, expressive · US English",
   "setup.tone.v.bella": "Bella",
@@ -508,7 +508,6 @@ export const setup = {
   "setup.tone.hear.more.whisper": "On this computer: Whisper runs here and your audio never leaves.",
   "setup.tone.hear.more.chatgpt": "Your ChatGPT plan: no model to download, but your audio goes to OpenAI through Codex.",
   "setup.tone.hear.more.system": "Your computer's own speech service is planned, not built.",
-  "setup.voice.notHere": "Not built yet: voice on this computer is not in this build.",
   "setup.voice.unread": "Voice could not be read just now.",
   "setup.voice.speakOff": "Speaking is off, so samples cannot play.",
   "setup.voice.absent": "Not downloaded · {n} MB",
@@ -522,7 +521,6 @@ export const setup = {
   "setup.voice.cancel": "Cancel",
   "setup.tone.hears": "hears you: {how}",
   "setup.tone.hold": "Hold to talk, anywhere",
-  "setup.tone.holdKey": "Right Ctrl",
   "setup.tone.holdChange": "Change the key in Settings",
 
   // the tone's parts of the blueprint

@@ -1217,7 +1217,7 @@ export interface WritingTone {
 }
 export interface TalkingTone {
   mode: TalkMode;
-  /** a voice id of GET /voice's `voices` (ADR 0069); omitted for none chosen */
+  /** a voice id of GET /voice's `voices` (ADR 0069); omitted while speaking is off */
   voice?: string;
   /** VOICE_SPEED_MIN to VOICE_SPEED_MAX */
   speed: number;

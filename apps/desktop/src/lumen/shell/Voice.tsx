@@ -14,6 +14,7 @@ import { useAim, type Aim } from "./attention";
 import { Seal } from "./parts";
 import { useLayers, useSheet } from "./state";
 import { finishTyping, useVoice } from "./words";
+import { ReadControls } from "../voice/Mic";
 
 /** The words, typed so far and the rest held in place, so the reply never changes size while she types. */
 function Line({ clampRef }: { clampRef?: Ref<HTMLParagraphElement> }) {
@@ -53,6 +54,7 @@ export function VoiceBody({ compact = false, clampRef }: { compact?: boolean; cl
               {t("voice.skip")}
             </button>
           ) : null}
+          <ReadControls />
         </div>
         <Line clampRef={clampRef} />
       </div>

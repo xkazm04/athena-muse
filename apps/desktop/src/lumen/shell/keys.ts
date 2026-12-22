@@ -4,10 +4,14 @@
 //   B U D   a project's phases (Build-up, Use, Develop), after the stage's own handler has had them
 //   /       focuses the question box
 //   Alt     held, points: Alt and click on the stage names a thing for the question (Dock)
+//   the hold key (Right Ctrl until the tone says otherwise), held alone: hold to talk (voice/holdkey.ts);
+//           Escape first cancels a hold, or closes what it said
 // A key typed into a field belongs to the field; Escape there only leaves it.
 
 import { useEffect } from "react";
 import { typingIn } from "../../ui/keys";
+import { cancelHold } from "../voice/hold";
+import { holdKeyBlur, holdKeyDown, holdKeyUp } from "../voice/holdkey";
 import { back, closePop, closeSheet, setPointing, usePoint, useSheet, useStageHooks } from "./state";
 import type { Phase } from "./types";
 
@@ -21,6 +25,9 @@ export interface KeyboardOwner {
 
 /** What a key does; true when Lumen used it. Exported for tests of the keymap itself. */
 export function handleKey(e: KeyboardEvent, owner: KeyboardOwner): boolean {
+  // A hold to talk, or what it said, goes first: Escape ends it and nothing is sent.
+  if (e.key === "Escape" && cancelHold()) return true;
+  if (holdKeyDown(e)) return true;
   if (e.key === "Alt") {
     setPointing(true);
     return false;
@@ -63,9 +70,13 @@ export function useKeyboardOwner(owner: KeyboardOwner): void {
       if (handleKey(e, owner)) e.preventDefault();
     };
     const up = (e: KeyboardEvent) => {
+      if (holdKeyUp(e)) e.preventDefault();
       if (e.key === "Alt") setPointing(false);
     };
-    const blur = () => setPointing(false);
+    const blur = () => {
+      holdKeyBlur();
+      setPointing(false);
+    };
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
     window.addEventListener("blur", blur);

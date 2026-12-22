@@ -112,9 +112,15 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
         return JSONResponse(view(daemon, keys))
 
     async def tone(request: Request) -> Response:
-        """ADR 0082, ADR 0090: how Athena writes, talks and hears. Dials write the manner beside them, so
-        her next turn reads them. No event: the `settings` event carries the look and the locale only."""
-        tone_mod.set_tone(daemon.settings, await _body(request))
+        """ADR 0082, ADR 0090, ADR 0096: how Athena writes, talks and hears. Dials write the manner beside
+        them, so her next turn reads them. Talking and hearing are the voice's own choice (ADR 0069):
+        local-only refuses ChatGPT here as there, and a change ends what a side had live and is told as
+        `voice`."""
+        body = await _body(request)
+        before = daemon.settings.voice()
+        tone_mod.set_tone(daemon.settings, body, daemon.voice.refuse)
+        if daemon.settings.voice() != before:
+            await run_in_threadpool(daemon.voice.settled, before)
         return JSONResponse(view(daemon, keys))
 
     async def engine(request: Request) -> Response:

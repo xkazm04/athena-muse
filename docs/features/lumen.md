@@ -30,6 +30,14 @@ A project opens in Lumen, from the projects list or the bar's Lumen button, at `
   **Settings** is a place of its own at `#settings/<item>`, in the person's palette: [Settings in Lumen](lumen-settings.md).
 - **The dock.** The question box (`/` focuses it) streams her turn from `/run` with the project's id;
   suggestions above it, whole chips only; Alt and click on the stage adds a thing to the question.
+  **Talking** ([voice](voice.md), ADR 0096): the microphone in the box, or the hold key alone (Right Ctrl by
+  default), records while held, shows a level meter and puts her transcript of it in the box, never
+  sent. Off, not downloaded (with the size and Download), downloading, listening, writing it down and
+  refused each say so in a strip where the suggestions stand; Escape cancels. On the ChatGPT plan a
+  Conversation switch, off at each start, says what it costs before anything goes to OpenAI.
+- **Her words read out** while speaking is on: each reply as it settles, never the question, the sheet,
+  a card or a draft, with quotes, code, addresses and keys held back and marked; Stop and Read again
+  beside her name; one voice at a time.
 - **Her replies,** in one of three places behind the Replies chip: Floating (default) beside what she
   looks at, folding to one line when idle and at once when a panel or the sheet opens; Header, an island
   in the bar; Corner, three lines in the dock with the whole reply as a tooltip. Her lens and caption
@@ -52,6 +60,7 @@ A project opens in Lumen, from the projects list or the bar's Lumen button, at `
 - `src/lumen/locale/`: `t()`, the English catalog, `applyLocale`.
 - `src/lumen/prefs.ts`: the palette, locale and reply placement, read from the settings once the contract
   carries them, kept in the window until then.
+- `src/lumen/voice/`: talking in the dock and her words read out ([voice](voice.md)).
 - The main window's minimum is 1280 × 720.
 
 ## Verified
@@ -62,6 +71,8 @@ A project opens in Lumen, from the projects list or the bar's Lumen button, at `
   the hold; a question streamed into the bubble with the project's id, another turn's words refused; an
   unreachable turn's reason; the three reply placements kept on this computer; the Look chip only on the
   setup; B, U, D and `/`; `#lumen` and a project that is gone; the Pages menu; `lang` and `dir`.
+- `lumen/voice/voice.test.tsx`: hold to talk and every state, her replies read out, conversation on the
+  ChatGPT plan ([voice](voice.md)).
 - `lumen/gates/sheets.test.ts` and `lumen/gates/literals.test.ts`: every sheet's tokens, floor, colours,
   layers, scope, reduced motion and logical properties; no English typed into Lumen's JSX.
 - Driven in Chromium against a scripted daemon on a simulated music channel project at 1280 × 720,

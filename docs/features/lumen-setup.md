@@ -51,16 +51,18 @@ again" opens it too; nothing already set changes.
 - The daemon keeps every setting: the engine, the key, the cap (`GET POST /spend`), the tone
   (`POST /settings/tone`) and the twin. Only the walk itself (who decided, what was marked Not sure yet)
   stays in the window.
-- Voice (ADR 0069) is reached through `voice.ts` by main's names: `GET /voice`, `POST /settings/voice`,
-  `POST DELETE /voice/install` (the size stated before anything is fetched) and `POST /voice/say`. Until
-  voice is merged here those answer 404, so choices are kept in the tone, samples do not play, and the
-  reason is shown.
+- Voice (ADR 0069) is reached through `lib/api.ts`, its state kept in one store with the dock
+  (`lumen/voice/status.ts`, ADR 0096): `GET /voice`, `POST DELETE /voice/install` (the size stated before
+  anything is fetched) and `POST /voice/say` for a sample. The tone step's talking and hearing go to
+  `POST /settings/tone` only; the daemon stores them in the voice's own rows. A side that cannot run yet
+  keeps the choice and shows the reason.
 - `apps/desktop/src/main/firstRun.ts` decides when the first run opens; `FirstRun.tsx` is retired.
 
 ## Verified
 
 - `lumen/setup/setup.test.tsx`: the greeting, the engine matrix with a planned cell and its reason,
-  Decide for me, B and the pill, hearing through voice's names with the system service planned, voice's
+  Decide for me, B and the pill, hearing through the tone, stored once in the voice, with the system
+  service planned, voice's
   download with its size, the summary's Revisit later; the accounts `GET /connectors` lists (one it does
   not list says so), Slack's token, Slack's examples read by adding Slack to the twin, WhatsApp's import
   (who is in the chat, then the person's own messages), an export the daemon refuses.

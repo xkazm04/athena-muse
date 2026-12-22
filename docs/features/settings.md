@@ -46,13 +46,19 @@ and the stored choice is shown again.
     working.
   - `GET /settings` answers the stored dials only while the manner still maps from them. Before any
     are stored, or once the manner was changed on its own, they read from the manner.
-  - Talking and hearing are rows `tone_talk_mode`, `tone_talk_voice`, `tone_talk_speed`,
-    `tone_talk_detail`, `tone_talk_delivery`, `tone_hear_mode` and `tone_hold_key`. A missing or
-    unknown row reads as the default: text only, the keyboard, `ControlRight`.
-  - Only `tone.voice_of` and `tone.set_voice` read or write them; at the voice feature's merge those
-    two point at its choice, mapped as their docstrings say.
-  - A voice is a short id (null or "" clears it), the speed 0.8 to 1.2, and the hold key as
-    `KeyboardEvent.code` names it.
+  - Talking and hearing are stored once, in the voice's own rows (`voice_speak`, `voice_name`,
+    `voice_rate`, `voice_hear`; [voice](voice.md), [ADR 0096](../adr/0096-the-voice-front-end-holds-to-talk-in-the-dock-and-reads-her-words-from-one-store.md)):
+    text only is speaking off, summaries and talk keep a speaking side that is on (else this
+    computer's), the speed is the pace over 100, and hearing by this computer, the ChatGPT plan or
+    typing only is `on_device`, `chatgpt` or `off`. The tone keeps only what the voice has no setting
+    for: `tone_talk_mode` (summaries or talk), `tone_talk_detail`, `tone_talk_delivery` and
+    `tone_hold_key`. A missing or unknown row reads as the default: short, friendly, `ControlRight`.
+  - Only `tone.voice_of` and `tone.set_voice` read or write them. A change through the tone is held to
+    the voice's rules (local-only refuses ChatGPT with the same words), ends what a changed side had
+    live, and is told as `voice`.
+  - A voice is one of the ids `GET /voice` lists (ADR 0090's short ids are still taken; null or ""
+    clears it), the speed 0.8 to 1.2, and the hold key as `KeyboardEvent.code` names it. A voice named
+    while speaking is off is kept for when it is on.
 - **OpenAI ([ADR 0083](../adr/0083-openai-engines-are-planned-and-one-cap-covers-every-project.md),
   [ADR 0095](../adr/0095-openai-on-the-persons-key-and-an-engine-tried-before-it-is-chosen.md)).**
   OpenAI API (`openai_api`) is OpenAI's Chat Completions on the person's key

@@ -3,8 +3,9 @@
 // differently. Three rounds of "which reply sounds right?" move four writing dials, a sample reply shows
 // the result, and the dials store with the manner they map to (ADR 0082, 0090). How much she says aloud,
 // her delivery and the hold-to-talk key are tone settings; whether she speaks, in which voice and at what
-// pace, and what hears the person, are voice's (voice.ts, ADR 0069 on main). Until voice answers, its
-// reason is shown beside each of those choices, never a play button that does nothing.
+// pace, and what hears the person, are the voice's (ADR 0069), stored once: storing the tone writes them
+// there (the daemon's seam, ADR 0096). While the voice cannot be read, its reason is shown beside each of
+// those choices, never a play button that does nothing.
 
 import { useEffect, useState } from "react";
 import * as api from "../../lib/api";
@@ -17,7 +18,8 @@ import { OptButton } from "./kinds";
 import { lm, sleep, useRun, decideRest } from "./run";
 import type { KindProps, LinkDef, PartDef, PhaseDef, StepDef } from "./types";
 import { has, isPv, pulse, useWalk, val, type Json } from "./walk";
-import { applyVoice, cancelVoice, installVoice, loadVoice, sampleVoice, sideWhy, useVoice, type VoiceDirection, type VoiceEngine } from "./voice";
+import { holdKey, keyLabel } from "../voice/keys";
+import { cancelVoice, installVoice, loadVoice, sampleVoice, sideWhy, useVoice, type VoiceDirection, type VoiceEngine } from "./voice";
 
 // ---------- writing ----------
 
@@ -136,9 +138,6 @@ const HEAR: { v: HearChoice; engine: VoiceEngine | null; mode: HearMode | null; 
 ];
 /** Why a hearing choice cannot be picked, or undefined: only the one with no engine. */
 const hearClosed = (h: (typeof HEAR)[number]): string | undefined => (h.engine ? undefined : t("setup.tone.hear.system.planned"));
-/** The tone's short id for a voice ("af_heart" is kept as "heart", ADR 0090, 3); others as they are. */
-const toneVoice = (v: string) => VOICES.find((o) => o.v === v)?.v.replace(/^[a-z]{2}_/, "") ?? v;
-export const HOLD_KEY = "ControlRight";
 const LISTEN: { moment: MessageKey; a: [MessageKey, Partial<Talk>, MessageKey]; b: [MessageKey, Partial<Talk>, MessageKey] }[] = [
   { moment: "setup.tone.l1.moment", a: ["setup.tone.l1.a", { pace: 1, detail: -1, warmth: -1 }, "setup.tone.l1.a.l"], b: ["setup.tone.l1.b", { pace: -1, detail: 1, warmth: 1 }, "setup.tone.l1.b.l"] },
   { moment: "setup.tone.l2.moment", a: ["setup.tone.l2.a", { detail: -1 }, "setup.tone.l2.a.l"], b: ["setup.tone.l2.b", { detail: 1 }, "setup.tone.l2.b.l"] },
@@ -190,15 +189,17 @@ export function talkingBody(): TalkingTone {
   const voice = T().voice;
   return {
     mode: talkMode(T().talk),
-    ...(typeof voice === "string" ? { voice: toneVoice(voice) } : {}),
+    ...(typeof voice === "string" ? { voice } : {}),
     speed: PACE[d.pace]![1],
     detail: DETAIL[d.detail]![0],
     delivery: DELIVERY[d.warmth]![0],
   };
 }
 
+/** Stores the tone; talking and hearing land in the voice (the daemon's seam), so the voice is read again. */
 async function storeTone(body: Parameters<typeof api.setTone>[0]): Promise<void> {
   putView(await api.setTone(body));
+  if (body.talking || body.hearing) void loadVoice();
 }
 
 export const talkLine = () => {
@@ -610,7 +611,7 @@ export function ToneHearKind({ cur, rec, pick, preview }: KindProps) {
       {why ? <p className="lm-su-note">{t("setup.tone.voice.kept", { why })}</p> : <VoiceSideRow side="hear" />}
       <div className="lm-su-key">
         <span>{t("setup.tone.hold")}</span>
-        <kbd>{t("setup.tone.holdKey")}</kbd>
+        <kbd>{keyLabel(holdKey())}</kbd>
         <small>{t("setup.tone.holdChange")}</small>
       </div>
     </div>
@@ -698,7 +699,6 @@ export function tonePhase(): PhaseDef {
       said: (v) => (v === "text" ? t("setup.tone.talk.said.text") : t("setup.tone.talk.said.voice")),
       commit: async (v) => {
         await storeTone({ talking: { ...talkingBody(), mode: talkMode(v) } });
-        await applyVoice({ speak: v === "text" ? "off" : "on_device" });
       },
       more: () => (
         <>
@@ -726,8 +726,7 @@ export function tonePhase(): PhaseDef {
       said: (v) => t("setup.tone.voice.said", { name: voiceLabel(v) }),
       commit: async (v) => {
         if (typeof v !== "string") return;
-        await storeTone({ talking: { ...talkingBody(), voice: toneVoice(v) } });
-        await applyVoice({ voice: v });
+        await storeTone({ talking: { ...talkingBody(), voice: v } });
       },
     },
     {
@@ -750,7 +749,6 @@ export function tonePhase(): PhaseDef {
       commit: async (v) => {
         if (isTalk(v)) setTalk(v);
         await storeTone({ talking: talkingBody() });
-        await applyVoice({ rate: Math.round(PACE[talkDials().pace]![1] * 100) });
       },
       more: () => (
         <>
@@ -778,8 +776,7 @@ export function tonePhase(): PhaseDef {
       commit: async (v) => {
         const h = HEAR.find((x) => x.v === v);
         if (!h?.engine || !h.mode) throw new Error(t("setup.tone.hear.system.planned"));
-        await storeTone({ hearing: { mode: h.mode, hold_key: HOLD_KEY } });
-        await applyVoice({ hear: h.engine });
+        await storeTone({ hearing: { mode: h.mode, hold_key: holdKey() } });
       },
       more: () => (
         <>
@@ -925,7 +922,7 @@ export function toneParts(): PartDef[] {
           mark: hr?.v === "chatgpt" ? "cloud" : "mic",
           label: t("setup.part.hears"),
           value: !on ? t("setup.part.hears.keyboard") : hr ? t(hr.short) : t("setup.part.hears.none"),
-          extra: on && mode !== "all" ? <kbd className="lm-su-kbd">{t("setup.tone.holdKey")}</kbd> : null,
+          extra: on && mode !== "all" ? <kbd className="lm-su-kbd">{keyLabel(holdKey())}</kbd> : null,
         };
       },
       open: () => {

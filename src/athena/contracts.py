@@ -959,7 +959,7 @@ class WritingTone(TypedDict):
 
 class TalkingTone(TypedDict):
     mode: TalkMode
-    voice: NotRequired[str]  # a voice id of GET /voice's `voices` (ADR 0069); omitted for none chosen
+    voice: NotRequired[str]  # a voice id of GET /voice's `voices` (ADR 0069); omitted while speaking is off
     speed: float  # VOICE_SPEED_MIN to VOICE_SPEED_MAX
     detail: TalkDetail
     delivery: TalkDelivery
