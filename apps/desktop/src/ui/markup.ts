@@ -1,10 +1,11 @@
 // The one door model-authored prose comes through (the chat-transcript technique "one sanitizing
 // door"): a small, dependency-free reader of a markdown SUBSET - paragraphs, line breaks, **bold**,
-// *italic*, `inline code`, fenced code blocks, bulleted and numbered lists, links, and `#` to `###`
-// headings (read as one bold line: a chat column is not a document, so there is no size scale). It
+// *italic*, `inline code`, fenced code blocks, bulleted and numbered lists, links, `#` to `###`
+// headings (read as one bold line: a chat column is not a document, so there is no size scale), and
+// pipe tables (a header row, a `---` row, then rows: what a real model writes for a comparison). It
 // returns a plain tree; `Prose.tsx` turns the tree into React elements, so every string reaches the
 // page as a React text node and nothing is ever parsed as HTML. Whatever is not the subset (deeper
-// headings, tables, quotes, raw HTML, images) stays literal text.
+// headings, quotes, raw HTML, images) stays literal text.
 //
 // The text may be a streaming prefix. Blocks are read line by line from the top, and every block but
 // the last is final once the next one starts, so a later delta re-reads only the last block (the
@@ -32,7 +33,9 @@ export type Block =
   /** A `#`, `##` or `###` line: one emphasis level whatever its depth. */
   | { kind: "h"; start: number; end: number; body: Span }
   | { kind: "list"; start: number; end: number; ordered: boolean; first: number; items: Span[] }
-  | { kind: "code"; start: number; end: number; lang: string; text: string; closed: boolean };
+  | { kind: "code"; start: number; end: number; lang: string; text: string; closed: boolean }
+  /** A pipe table: each cell a span; every row has as many cells as the header. */
+  | { kind: "table"; start: number; end: number; head: Span[]; rows: Span[][] };
 
 export interface Parsed {
   text: string;
@@ -59,6 +62,33 @@ function headingOf(line: Line): Span | null {
   if (!words.trim()) return null;
   const lead = m[2]!.length - m[2]!.trimStart().length;
   return { lines: [{ text: words.trim(), at: line.at + m[1]!.length + lead }] };
+}
+
+/** A table's second line: cells of at least three dashes, each with an optional colon at either end. */
+const TABLE_RULE = /^ {0,3}\|?[ \t]*:?-{3,}:?[ \t]*(\|[ \t]*:?-{3,}:?[ \t]*)*\|?[ \t]*$/;
+const TABLE_ROW = /^ {0,3}\|/;
+
+/** A row's cells, split on pipes that are not escaped, the outer pipes dropped. */
+function cellsOf(line: Line): Span[] {
+  const cells: Span[] = [];
+  const text = line.text;
+  let from = text.indexOf("|") + 1;
+  for (let k = from; k <= text.length; k++) {
+    if (k < text.length && (text[k] !== "|" || text[k - 1] === "\\")) continue;
+    const raw = text.slice(from, k);
+    const lead = raw.length - raw.trimStart().length;
+    if (k < text.length || raw.trim()) cells.push({ lines: [{ text: raw.trim(), at: line.at + from + lead }] });
+    from = k + 1;
+  }
+  return cells;
+}
+
+/** Whether a table starts at `lines[i]`: a row that starts with a pipe, then a rule with as many cells. */
+function tableAt(lines: Line[], i: number): boolean {
+  const head = lines[i];
+  const rule = lines[i + 1];
+  if (!head || !rule || !TABLE_ROW.test(head.text) || !TABLE_RULE.test(rule.text)) return false;
+  return cellsOf(head).length === cellsOf(rule).length;
 }
 
 function linesOf(text: string, from: number): Line[] {
@@ -147,6 +177,20 @@ function readBlocks(text: string, from: number): Block[] {
       continue;
     }
 
+    if (tableAt(lines, i)) {
+      const head = cellsOf(line);
+      const rows: Span[][] = [];
+      let j = i + 2;
+      while (j < lines.length && TABLE_ROW.test(lines[j]!.text)) {
+        const cells = cellsOf(lines[j]!);
+        rows.push(head.map((_, k) => cells[k] ?? { lines: [{ text: "", at: endOf(lines[j]!) }] }));
+        j++;
+      }
+      blocks.push({ kind: "table", start: line.at, end: endOf(lines[j - 1]!), head, rows });
+      i = j;
+      continue;
+    }
+
     const heading = headingOf(line);
     if (heading) {
       blocks.push({ kind: "h", start: line.at, end: endOf(line), body: heading });
@@ -196,7 +240,7 @@ function readBlocks(text: string, from: number): Block[] {
     let j = i + 1;
     while (j < lines.length) {
       const next = lines[j]!;
-      if (BLANK.test(next.text) || FENCE_OPEN.test(next.text) || headingOf(next)) break;
+      if (BLANK.test(next.text) || FENCE_OPEN.test(next.text) || headingOf(next) || tableAt(lines, j)) break;
       const item = itemOf(next, j === lines.length - 1);
       if (item && interrupts(item)) break;
       body.lines.push(trimmed(next));

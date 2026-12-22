@@ -75,6 +75,27 @@ describe("markup blocks", () => {
     expect(inline("<script>alert(1)</script>")).toEqual(["<script>alert(1)</script>"]);
   });
 
+  it("reads a pipe table: a header, a rule of as many cells, then rows cut or filled to the header", () => {
+    // What Sonnet wrote for a week of dinners on a need's page (22 Dec 2026), shortened.
+    const text = "Seven dinners:\n| Day | Dinner | About |\n|---|:---|---:|\n| 1 | **Bolognese** | €11 |\n| 2 | Traybake |\n\nThe rest.";
+    expect(kinds(text)).toEqual(["p", "table", "p"]);
+    const table = blocks(text)[1]!;
+    if (table.kind !== "table") throw new Error(table.kind);
+    const cell = (s: { lines: { text: string }[] }) => s.lines.map((l) => l.text).join("");
+    expect(table.head.map(cell)).toEqual(["Day", "Dinner", "About"]);
+    expect(table.rows.map((r) => r.map(cell))).toEqual([["1", "**Bolognese**", "€11"], ["2", "Traybake", ""]]);
+    expect(strip(parseInline(table.rows[0]![1]!))).toEqual([{ strong: ["Bolognese"] }]);
+    // Each cell's words keep their place in the source.
+    const at = table.head[1]!.lines[0]!.at;
+    expect(text.slice(at, at + "Dinner".length)).toBe("Dinner");
+  });
+
+  it("leaves pipes without a rule under them, or a rule of another width, as a paragraph", () => {
+    expect(kinds("| a | b |\n| c | d |")).toEqual(["p"]);
+    expect(kinds("| a | b |\n|---|")).toEqual(["p"]);
+    expect(kinds("a | b\n---|---")).toEqual(["p"]);
+  });
+
   it("reads # to ### as a heading of its words, one level for every depth", () => {
     expect(kinds("# One\n## Two\n### Three")).toEqual(["h", "h", "h"]);
     const [h] = blocks("##  Where it stands ##") as [Extract<Block, { kind: "h" }>];

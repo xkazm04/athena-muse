@@ -62,6 +62,32 @@ const BlockView = memo(function BlockView({ block, open, starts }: { block: Bloc
       ));
       return block.ordered ? <ol start={block.first === 1 ? undefined : block.first}>{items}</ol> : <ul>{items}</ul>;
     }
+    case "table":
+      // A comparison a model wrote as a pipe table; it scrolls inside itself when wider than the column.
+      return (
+        <div className="prose-table">
+          <table>
+            <thead>
+              <tr>
+                {block.head.map((cell, k) => (
+                  <th key={k} scope="col">
+                    {render(parseInline(cell, false), NONE)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, r) => (
+                <tr key={r}>
+                  {row.map((cell, k) => (
+                    <td key={k}>{render(parseInline(cell, open && r === block.rows.length - 1), NONE)}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
   }
 });
 
