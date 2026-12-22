@@ -666,9 +666,7 @@ _MOVE = ["update-ref", "refs/heads/main", "HEAD"]
 
 
 @pytest.mark.parametrize("then", [[], [["reset", "-q", "--hard", "HEAD~1"]]], ids=["left", "put back"])
-def test_a_run_whose_commits_reach_the_branch_unsigned_gets_no_card(
-    kit: Kit, then: list[list[str]]
-) -> None:
+def test_a_run_whose_commits_reach_the_branch_unsigned_gets_no_card(kit: Kit, then: list[list[str]]) -> None:
     kit.fakes.set(
         "claude_code",
         fixture="runs_claude.jsonl",
@@ -946,7 +944,9 @@ def test_a_run_installs_copies_of_packages_not_links_to_the_persons(monkeypatch:
     monkeypatch.setenv("UV_LINK_MODE", "hardlink")
     monkeypatch.setenv("NPM_CONFIG_PACKAGE_IMPORT_METHOD", "hardlink")
     env = run_env()
-    named = sorted((k.upper(), v) for k, v in env.items() if k.upper().endswith(("LINK_MODE", "IMPORT_METHOD")))
+    named = sorted(
+        (k.upper(), v) for k, v in env.items() if k.upper().endswith(("LINK_MODE", "IMPORT_METHOD"))
+    )
     assert named == [
         ("NPM_CONFIG_PACKAGE_IMPORT_METHOD", "copy"),
         ("PNPM_CONFIG_PACKAGE_IMPORT_METHOD", "copy"),
