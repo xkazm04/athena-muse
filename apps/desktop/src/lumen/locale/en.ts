@@ -7,8 +7,9 @@ import { journey } from "./en.journey";
 import { setup } from "./en.setup";
 import { shell } from "./en.shell";
 import { use } from "./en.use";
+import { twins } from "./en.twins";
 import { voice } from "./en.voice";
 
-export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice } as const;
+export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...twins } as const;
 
 export type MessageKey = keyof typeof en;

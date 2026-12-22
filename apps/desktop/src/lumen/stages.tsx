@@ -1,10 +1,11 @@
 // Who draws each stage: each stage's owner registers it here (setup, build-up, use with its block
-// renderers, develop). See shell/README.md.
+// renderers, develop, the twins). See shell/README.md.
 
 import { DevelopStage } from "./develop/DevelopStage";
 import { registerBuildStage } from "./journey/register";
 import { registerStage } from "./shell/registry";
 import { SetupStage, setupSteps } from "./setup/SetupStage";
+import { registerTwins } from "./twins/register";
 import { registerUse } from "./use/register";
 
 /** The setup's own steps, in its order (DESIGN.md "First run"). */
@@ -15,6 +16,7 @@ export function registerShellStages(): void {
   registerBuildStage();
   registerStage({ key: "develop", Component: DevelopStage, blueprint: "none" });
   registerStage({ key: "setup", Component: SetupStage, steps: setupSteps, palette: true, blueprint: "key" });
+  registerTwins();
 }
 
 registerShellStages();

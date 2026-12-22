@@ -150,6 +150,19 @@
   border-color: var(--lm-sig-line3);
 }
 
+/* A message the person sends themselves (a WhatsApp draft): its words copied out, on the sheet's own dark. */
+[data-lumen] .lm-sheet .lm-sheet__copy {
+  justify-self: start;
+  border-color: var(--lm-sig-line2);
+  background: var(--lm-sig-wash);
+  color: var(--lm-sig-ink-strong);
+}
+
+[data-lumen] .lm-sheet .lm-sheet__copy:hover:not(:disabled) {
+  background: var(--lm-sig-hover);
+  border-color: var(--lm-sig-line3);
+}
+
 [data-lumen] .lm-checks {
   display: grid;
   gap: 6px;

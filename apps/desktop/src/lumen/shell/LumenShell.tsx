@@ -5,7 +5,7 @@
 
 import { useEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from "react";
 import type { SpaceSummary } from "../../lib/contract";
-import { lumenRoute, type Route } from "../../main/route";
+import { isTwinRoute, lumenRoute, type Route } from "../../main/route";
 import { useMain } from "../../main/store";
 import { applyLocale, setLocale, t, useLocale } from "../locale/t";
 import { persistToSettings, resolvePrefs, setPrefsPersist, useLocalPrefs } from "../prefs";
@@ -29,7 +29,10 @@ import "./stage.css";
 import "./dock.css";
 import "./sheet.css";
 
-type LumenRouteT = Extract<Route, { view: "lumen" | "setup" | "buildup" }>;
+/** The routes the Lumen shell draws: a project, the setup, a build-up, and the twins with their pages. */
+export type LumenRouteT = Extract<Route, { view: "lumen" | "setup" | "buildup" | "twins" | `twin${string}` }>;
+
+export const isLumenRoute = (r: Route): r is LumenRouteT => r.view === "lumen" || r.view === "setup" || r.view === "buildup" || isTwinRoute(r);
 
 const SETUP_FIRST = "engine";
 
@@ -50,10 +53,12 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   const setup = route.view === "setup";
   // A build-up before its project exists (`#start`, `#build/<id>`, ADR 0092) stands on the Build stage.
   const building = route.view === "buildup";
+  // The twins and their pages stand on a stage of their own: a twin is not a project's phase.
+  const twins = isTwinRoute(route);
   const id = route.view === "lumen" ? route.id : null;
   const project: SpaceSummary | null = id ? (spaces.find((s) => s.id === id) ?? null) : null;
-  const phase: Phase | null = setup ? null : building ? "build" : route.view === "lumen" && route.phase ? route.phase : project ? defaultPhase(project) : null;
-  const stage: StageKey = setup ? "setup" : (phase ?? "use");
+  const phase: Phase | null = setup || twins ? null : building ? "build" : route.view === "lumen" && route.phase ? route.phase : project ? defaultPhase(project) : null;
+  const stage: StageKey = setup ? "setup" : twins ? "twins" : (phase ?? "use");
   const owner = useStageOwner(stage);
   const step = setup ? (route.step ?? SETUP_FIRST) : null;
 
@@ -94,10 +99,10 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   const askRef = useRef<AskHandle>(null);
   const keyOwner: KeyboardOwner = useMemo(
     () => ({
-      onPhase: setup || !project ? null : (p: Phase) => navigate(lumenRoute(project.id, p)),
+      onPhase: setup || twins || !project ? null : (p: Phase) => navigate(lumenRoute(project.id, p)),
       focusAsk: () => askRef.current?.focus(),
     }),
-    [setup, project, navigate],
+    [setup, twins, project, navigate],
   );
   useKeyboardOwner(keyOwner);
 
@@ -148,12 +153,14 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   const missing = route.view === "lumen" && !!route.id && spacesLoad === "ready" && !project;
   const fallback = setup
     ? { kicker: [t("setup.kicker")], title: t("setup.title") }
+    : twins
+      ? { kicker: [t("pages.twins")], title: t("shell.reading") }
     : project
       ? { kicker: [project.name, phaseLabel(phase ?? "use")], title: project.brief || project.name }
       : { kicker: [t("brand.name")], title: missing ? t("shell.missing") : spacesLoad === "ready" && !spaces.length ? t("shell.noProjects") : t("shell.reading") };
 
   const Stage = owner?.Component;
-  const showStage = setup || building || !!project;
+  const showStage = setup || building || twins || !!project;
 
   return (
     <LumenContext.Provider value={frame}>

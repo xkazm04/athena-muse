@@ -1,0 +1,700 @@
+/* The twins stage: the overview's figures, twins and ledger; a twin's channels, setup document, slips and
+   rehearsal; its voice; a new mission; a mission as a script; a draft beside what it answers. Classes use
+   the lm-tw- prefix. */
+
+/* ---------- shared ---------- */
+
+[data-lumen] .lm-tw-chip {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--lm-line2);
+  font-size: var(--lm-fs-label);
+  line-height: 1.3;
+  color: var(--lm-ink2);
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-tw-chip[data-tone="good"] {
+  border-color: color-mix(in oklab, var(--lm-good) 45%, transparent);
+  color: var(--lm-good);
+}
+
+[data-lumen] .lm-tw-chip[data-tone="warn"] {
+  border-color: color-mix(in oklab, var(--lm-warn) 45%, transparent);
+  color: var(--lm-warn);
+}
+
+[data-lumen] .lm-tw-chip[data-tone="bad"] {
+  border-color: color-mix(in oklab, var(--lm-bad) 45%, transparent);
+  color: var(--lm-bad);
+}
+
+[data-lumen] .lm-tw-chip[data-tone="quiet"] {
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-btn[data-primary] {
+  background: var(--lm-primary-bg);
+  color: var(--lm-primary-ink);
+  border-color: transparent;
+}
+
+[data-lumen] .lm-btn[aria-pressed="true"] {
+  border-color: color-mix(in oklab, var(--lm-a1) 60%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 12%, transparent);
+}
+
+[data-lumen] .lm-tw-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-lumen] .lm-tw-foot {
+  margin-block-start: 4px;
+}
+
+[data-lumen] .lm-tw-note,
+[data-lumen] .lm-tw-problem {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.5;
+  color: var(--lm-ink3);
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-tw-problem {
+  color: var(--lm-bad);
+}
+
+[data-lumen] .lm-tw-lead {
+  margin: 0;
+  font-size: var(--lm-fs-read);
+  line-height: 1.5;
+  color: var(--lm-ink);
+  text-wrap: pretty;
+}
+
+/* ---------- lists ---------- */
+
+[data-lumen] .lm-tw-list {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-tw-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-wash);
+  border: 1px solid transparent;
+}
+
+[data-lumen] .lm-tw-item__main {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+  min-inline-size: 0;
+  padding: 8px 12px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid transparent;
+  text-align: start;
+  font-size: var(--lm-fs-body);
+  line-height: 1.4;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-tw-item__main b {
+  font-weight: 500;
+  color: var(--lm-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-tw-item__main small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] button.lm-tw-item__main:hover,
+[data-lumen] .lm-tw-item__main[data-on] {
+  border-color: color-mix(in oklab, var(--lm-a1) 40%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 6%, transparent);
+}
+
+[data-lumen] .lm-tw-item__main[data-pencil] b {
+  white-space: normal;
+}
+
+[data-lumen] .lm-tw-item__end {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline-end: 10px;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-tw-item > .lm-link {
+  margin-inline-end: 8px;
+}
+
+[data-lumen] .lm-tw-pick {
+  display: grid;
+  gap: 6px;
+}
+
+[data-lumen] .lm-tw-pick .lm-tw-item__main {
+  background: var(--lm-wash);
+}
+
+/* ---------- the overview ---------- */
+
+[data-lumen] .lm-tw-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 14px;
+  margin: 0;
+  block-size: 100%;
+  align-content: center;
+}
+
+[data-lumen] .lm-tw-stats[data-small] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  align-content: start;
+}
+
+[data-lumen] .lm-tw-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--lm-line2);
+}
+
+[data-lumen] .lm-tw-stat dt {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-tw-stat dd {
+  margin: 0;
+  font-family: var(--lm-heading);
+  font-weight: 300;
+  font-size: var(--lm-fs-stat);
+  line-height: 1.1;
+  color: var(--lm-ink);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-tw-stats[data-small] .lm-tw-stat dd {
+  font-family: inherit;
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+}
+
+[data-lumen] .lm-tw-stat[data-warn] dd {
+  color: var(--lm-warn);
+}
+
+[data-lumen] .lm-tw-wallet {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+[data-lumen] .lm-tw-card {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-inline-size: 0;
+  padding: 14px 16px;
+  border-radius: var(--lm-r-md);
+  border: 1px solid var(--lm-line);
+  background: var(--lm-wash);
+  text-align: start;
+  color: var(--lm-ink2);
+  font-size: var(--lm-fs-body);
+}
+
+[data-lumen] .lm-tw-card:hover {
+  border-color: color-mix(in oklab, var(--lm-a1) 40%, transparent);
+}
+
+[data-lumen] .lm-tw-card__h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-tw-card__h b {
+  font-size: var(--lm-fs-lead);
+  font-weight: 500;
+  color: var(--lm-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-tw-card__p {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.45;
+}
+
+[data-lumen] .lm-tw-card__ch,
+[data-lumen] .lm-tw-card__f {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+/* ---------- forms ---------- */
+
+[data-lumen] .lm-tw-form,
+[data-lumen] .lm-tw-editor,
+[data-lumen] .lm-tw-ask,
+[data-lumen] .lm-tw-channels {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-tw-form p {
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.5;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-tw-form p.lm-tw-note,
+[data-lumen] .lm-tw-form p.lm-tw-problem {
+  font-size: var(--lm-fs-meta);
+}
+
+[data-lumen] .lm-tw-form p.lm-tw-note {
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-tw-form p.lm-tw-problem {
+  color: var(--lm-bad);
+}
+
+[data-lumen] .lm-tw-form label:not(.lm-tw-check, .lm-tw-tick, .lm-tw-file),
+[data-lumen] .lm-tw-ask label {
+  display: grid;
+  gap: 5px;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-tw-grow {
+  flex: 1;
+  min-inline-size: 180px;
+}
+
+[data-lumen] .lm-tw-input {
+  inline-size: 100%;
+  min-block-size: 34px;
+  padding: 7px 12px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-field);
+  font-size: var(--lm-fs-body);
+  line-height: 1.45;
+  color: var(--lm-ink);
+  outline: 0;
+}
+
+[data-lumen] textarea.lm-tw-input {
+  resize: vertical;
+}
+
+[data-lumen] .lm-tw-input:focus {
+  border-color: color-mix(in oklab, var(--lm-a1) 60%, transparent);
+}
+
+[data-lumen] .lm-tw-file {
+  display: inline-grid;
+  justify-self: start;
+  padding: 8px 14px;
+  border-radius: var(--lm-r-sm);
+  border: 1px dashed var(--lm-line3);
+  background: var(--lm-wash);
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink);
+  cursor: pointer;
+}
+
+[data-lumen] .lm-tw-file input {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-tw-sec {
+  display: grid;
+  gap: 8px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-tw-sec h4,
+[data-lumen] .lm-tw-place h4 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--lm-fs-ui);
+  font-weight: 500;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-tw-place h4 small {
+  font-size: var(--lm-fs-label);
+  font-weight: 400;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-tw-seg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-tw-seg > span {
+  min-inline-size: 96px;
+}
+
+[data-lumen] .lm-tw-seg button {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--lm-line2);
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-tw-seg button[aria-pressed="true"] {
+  border-color: color-mix(in oklab, var(--lm-a1) 60%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 14%, transparent);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-tw-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-tw-bar b {
+  min-inline-size: 28px;
+  text-align: center;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-tw-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-tw-tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid transparent;
+  background: var(--lm-wash);
+  cursor: pointer;
+}
+
+[data-lumen] .lm-tw-tick[data-on] {
+  border-color: color-mix(in oklab, var(--lm-a1) 40%, transparent);
+}
+
+[data-lumen] .lm-tw-tick[data-off] {
+  opacity: 0.6;
+  cursor: default;
+}
+
+[data-lumen] .lm-tw-tick input {
+  margin-block-start: 3px;
+}
+
+[data-lumen] .lm-tw-tick > span {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-tw-tick b {
+  font-size: var(--lm-fs-body);
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--lm-ink);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-tw-tick small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-tw-tick small[data-why] {
+  color: var(--lm-warn);
+}
+
+[data-lumen] .lm-tw-dial {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+}
+
+[data-lumen] .lm-tw-dial > span:first-child {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-tw-dial small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-tw-dial__p {
+  display: flex;
+  gap: 4px;
+}
+
+[data-lumen] .lm-tw-dial__p button {
+  inline-size: 18px;
+  block-size: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--lm-line3);
+}
+
+[data-lumen] .lm-tw-dial__p button[data-on] {
+  background: var(--lm-a1);
+  border-color: transparent;
+}
+
+/* ---------- the setup's document ---------- */
+
+[data-lumen] .lm-tw-doc {
+  display: grid;
+  gap: 12px;
+}
+
+[data-lumen] .lm-tw-place {
+  display: grid;
+  gap: 6px;
+}
+
+[data-lumen] .lm-tw-piece {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line);
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-tw-piece > span:first-child {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-tw-piece b {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-tw-piece small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+/* Her pencil: dashed and lighter until the person keeps it. */
+[data-lumen] .lm-tw-piece[data-origin="athena"]:not([data-confirmed]) {
+  border-style: dashed;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-tw-steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-inline-start: 20px;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink2);
+}
+
+/* ---------- conversations ---------- */
+
+[data-lumen] .lm-tw-turns {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-tw-turn {
+  display: grid;
+  gap: 6px;
+  max-inline-size: 86%;
+  padding: 10px 14px;
+  border-radius: var(--lm-r-md);
+  border: 1px solid var(--lm-line);
+  background: var(--lm-wash);
+}
+
+[data-lumen] .lm-tw-turn[data-side="twin"] {
+  justify-self: end;
+  border-color: color-mix(in oklab, var(--lm-a1) 30%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 6%, transparent);
+}
+
+[data-lumen] .lm-tw-turn__h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-tw-turn__h b {
+  font-weight: 500;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-tw-turn__t {
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.5;
+  color: var(--lm-ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-tw-turn__m {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-tw-turn__m [data-warn] {
+  color: var(--lm-warn);
+}
+
+[data-lumen] .lm-tw-beats {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-tw-beats li {
+  display: flex;
+  gap: 8px;
+}
+
+[data-lumen] .lm-tw-beats li[data-done] {
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-tw-beats li[data-done] > span {
+  color: var(--lm-good);
+}
+
+[data-lumen] .lm-tw-sounds {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+[data-lumen] .lm-tw-them,
+[data-lumen] .lm-tw-me {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--lm-r-md);
+  font-size: var(--lm-fs-body);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-tw-them {
+  border: 1px solid var(--lm-line);
+  background: var(--lm-record-bg);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-tw-me {
+  border: 1px solid color-mix(in oklab, var(--lm-a1) 30%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 6%, transparent);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-tw-risks {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-inline-start: 18px;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-warn);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-tw-card,
+  [data-lumen] .lm-tw-item__main {
+    transition: none;
+  }
+}

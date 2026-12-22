@@ -1,14 +1,14 @@
 // The shell's public types: what a wave 1 track builds on (README.md beside this file).
 
 import type { ComponentType, ReactNode } from "react";
-import type { Block, BlockValue, SpaceSummary } from "../../lib/contract";
+import type { Block, BlockValue, Card, SpaceSummary } from "../../lib/contract";
 
 /** A project's three phases, in the stepper's order (DESIGN.md "The journey"). */
 export type Phase = "build" | "use" | "develop";
 export const PHASES: readonly Phase[] = ["build", "use", "develop"];
 
-/** What can own the stage: one of a project's phases, or the first-run setup. */
-export type StageKey = Phase | "setup";
+/** What can own the stage: one of a project's phases, the first-run setup, or the twins (no project). */
+export type StageKey = Phase | "setup" | "twins";
 
 /**
  * A panel's state. `pending` is the dashed outline reserved before anything is asked; `loading` is
@@ -160,6 +160,20 @@ export interface StageOwner {
   /** A stand-in the shell draws until a wave 1 track registers the real owner. */
   planned?: boolean;
 }
+
+/** How the trusted frame shows one kind of card, from its args: a track that files the card knows its args. */
+export interface CardView {
+  /** Label and value rows after the project's, in place of the raw args. */
+  fields: [string, string][];
+  /** What the person should know before signing, before the frame's own checks. */
+  checks?: { text: string; warn?: boolean }[];
+  /** The hold button's words. */
+  action?: string;
+  /** The words may be copied out (a message the person sends themselves): the button's words. */
+  copy?: { label: string; done: string };
+}
+
+export type CardDescriber = (card: Card) => CardView | null;
 
 /** How the default Use stage draws one kind of report part; the use track registers these. */
 export interface BlockRenderer {

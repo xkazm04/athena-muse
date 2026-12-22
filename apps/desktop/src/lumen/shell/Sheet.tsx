@@ -11,6 +11,7 @@ import { reasonOf, useMain, whereName } from "../../main/store";
 import { t } from "../locale/t";
 import { clock, usePending } from "./Dock";
 import { HoldButton, Icon } from "./parts";
+import { useRegistry } from "./registry";
 import { closeSheet, receipt, useSheet } from "./state";
 import type { SignItem } from "./types";
 
@@ -25,6 +26,8 @@ interface SheetItem {
   action: string;
   sign: (body?: string) => Promise<string>;
   decline?: () => Promise<string>;
+  /** The words may be copied out: the button's words, and what it says once copied. */
+  copy?: { label: string; done: string };
 }
 
 const ARG_SHOWN = 4;
@@ -45,11 +48,16 @@ function draftText(card: Card): string | undefined {
 export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatus | null): SheetItem {
   const simulated = !!engine?.simulated;
   const body = draftText(card);
-  const args = Object.entries(card.args)
-    .filter(([k]) => !(body !== undefined && (k === "text" || k === "body")))
-    .slice(0, ARG_SHOWN)
-    .map(([k, v]) => [k, argText(v)] as [string, string]);
+  // A track that files this kind of card says what its args mean; any other card shows its args.
+  const own = useRegistry.getState().cards[card.action]?.(card) ?? null;
+  const args = own
+    ? own.fields
+    : Object.entries(card.args)
+        .filter(([k]) => !(body !== undefined && (k === "text" || k === "body")))
+        .slice(0, ARG_SHOWN)
+        .map(([k, v]) => [k, argText(v)] as [string, string]);
   const checks: SheetItem["checks"] = [
+    ...(own?.checks ?? []),
     { text: t("sheet.check.gated") },
     { text: t("sheet.check.filed", { where: whereName(spaces, card.space_id), when: clock(card.created) }) },
     { text: t("sheet.check.decline") },
@@ -58,11 +66,12 @@ export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatu
   return {
     id: card.id,
     title: card.label,
-    fields: [[t("sheet.field.project"), whereName(spaces, card.space_id)], [t("sheet.field.action"), card.action], ...args],
+    fields: [[t("sheet.field.project"), whereName(spaces, card.space_id)], ...(own ? [] : [[t("sheet.field.action"), card.action] as [string, string]]), ...args],
     body,
     checks,
     note: simulated ? t("sheet.note.simulated") : t("sheet.note.card"),
-    action: t("sheet.hold"),
+    action: own?.action ?? t("sheet.hold"),
+    copy: own?.copy,
     sign: async (edited) => {
       const answer = await api.decide(card.id, "approve", edited !== undefined && edited !== body ? { text: edited } : undefined);
       void useMain.getState().loadCards();
@@ -154,6 +163,7 @@ function ItemView({
   const [body, setBody] = useState(item.body ?? "");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
+  const [copied, setCopied] = useState(false);
   // A refused signature is held again from the start: a new hold button each try.
   const [tries, setTries] = useState(0);
   useEffect(() => setBody(item.body ?? ""), [item.body]);
@@ -198,6 +208,20 @@ function ItemView({
         ) : null}
         {item.body !== undefined ? (
           <textarea aria-label={t("sheet.body")} spellCheck={false} value={body} readOnly={!!done} onChange={(e) => setBody(e.target.value)} />
+        ) : null}
+        {item.copy && item.body !== undefined ? (
+          <button
+            type="button"
+            className="lm-btn lm-sheet__copy"
+            onClick={() =>
+              void navigator.clipboard?.writeText(body).then(
+                () => setCopied(true),
+                () => setCopied(false),
+              )
+            }
+          >
+            {copied ? item.copy.done : item.copy.label}
+          </button>
         ) : null}
         <ul className="lm-checks" aria-label={t("sheet.checks")}>
           {item.checks.map((c, i) => (
