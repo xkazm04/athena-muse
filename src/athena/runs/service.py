@@ -16,7 +16,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from athena import clock
 from athena.admission import admit
@@ -185,6 +185,7 @@ class Runs:
                     "sandboxed": sandboxed,
                     "branch": branch,
                     "checks": [],
+                    **({"setup": []} if road["setup"] else {}),
                 },
                 place={
                     "repo": str(top),
@@ -200,10 +201,11 @@ class Runs:
             except Exception:
                 self._drop_copy(run)
                 raise
-            checks = tuple(road["checks"])
+            checks, setup = tuple(road["checks"]), tuple(road["setup"])
             job = Job(
-                brief=brief(goal, priority, checks),
+                brief=brief(goal, priority, checks, setup),
                 checks=checks,
+                setup=setup,
                 sandboxed=sandboxed,
                 model=chosen.model,
                 cwd=_inside(copy, top, folder),
@@ -386,9 +388,11 @@ class Runs:
         reason: Said | None = None
         try:
             job.scratch.mkdir(parents=True, exist_ok=True)
-            result, reason = self._agent(live, chosen, job, deadline, minutes)
-            if not live.stop.is_set():
-                reason = self._take(live, run, chosen, job, copy, deadline, minutes, reason)
+            reason, left = self._setup(live, run, chosen, job, copy, deadline, minutes)
+            if reason is None:  # a copy that could not be set up gets no agent
+                result, reason = self._agent(live, chosen, job, deadline, minutes)
+                if not live.stop.is_set():
+                    reason = self._take(live, run, chosen, job, copy, left, deadline, minutes, reason)
         except Exception as e:
             log.warning("a run broke (%s)", type(e).__name__)
             reason = said("runs.broke")
@@ -424,7 +428,7 @@ class Runs:
             return result, said("runs.agent_failed", agent=name, why=result.error)
         return result, None
 
-    def _take(
+    def _setup(
         self,
         live: _Live,
         run: Run,
@@ -433,19 +437,43 @@ class Runs:
         copy: Copy,
         deadline: float,
         minutes: float,
+    ) -> tuple[Said | None, list[str]]:
+        """The roadmap's setup, in the copy, before the agent: why the run fails of it, and what it left
+        there that git does not ignore. Tracked files it changed are put back as they were."""
+        if not job.setup:
+            return None, []
+        reason = self._commands(live, run, chosen, job, "setup", deadline, minutes)
+        if reason is not None or live.stop.is_set():
+            return reason, []
+        left = self._git().after_setup(copy)
+        self._table().save(run)  # the window reads what was set up while the agent works
+        self._changed(run.space_id)
+        return None, left
+
+    def _take(
+        self,
+        live: _Live,
+        run: Run,
+        chosen: _Chosen,
+        job: Job,
+        copy: Copy,
+        left: list[str],
+        deadline: float,
+        minutes: float,
         reason: Said | None,
     ) -> Said | None:
         """Takes the work from the copy: the checks, then the commit of what was there before them (so
-        what a check writes is not committed), then the count. Answers why the run fails."""
+        what a check writes is not committed, nor what setup left), then the count. Answers why the run
+        fails."""
         git = self._git()
         branch, base = run.body["branch"], run.place["base"]
         if not git.on_branch(copy, branch, base):
             return said("runs.left_branch")
-        staged = git.stage(copy)
+        staged = git.stage(copy, left, job.scratch)
         if reason is None and not staged and git.tip(copy) == base:
             return said("runs.nothing_changed")
         if reason is None:
-            reason = self._checks(live, run, chosen, job, deadline, minutes)
+            reason = self._commands(live, run, chosen, job, "checks", deadline, minutes)
         if live.stop.is_set():
             return reason
         if staged:
@@ -457,11 +485,19 @@ class Runs:
             run.body["changed"] = git.changed(copy, base, head)
         return reason
 
-    def _checks(
-        self, live: _Live, run: Run, chosen: _Chosen, job: Job, deadline: float, minutes: float
+    def _commands(
+        self,
+        live: _Live,
+        run: Run,
+        chosen: _Chosen,
+        job: Job,
+        part: Literal["setup", "checks"],
+        deadline: float,
+        minutes: float,
     ) -> Said | None:
-        """The roadmap's checks, each to its end, within what is left of the run's time."""
-        for number, command in enumerate(job.checks):
+        """The roadmap's setup or checks, each to its end, within what is left of the run's time. Setup
+        ends at the first that fails; every check is run."""
+        for number, command in enumerate(job.setup if part == "setup" else job.checks):
             if live.stop.is_set():
                 break
             if time.monotonic() >= deadline:
@@ -479,11 +515,13 @@ class Runs:
                 with watched(program, live.stop, deadline) as watch:
                     code = program.wait()
                 ok, timed_out = watch.why is None and code == 0, watch.why == "timeout"
-            run.body["checks"].append({"command": command, "ok": ok})
+            run.body[part].append({"command": command, "ok": ok})
             if timed_out:
                 return said("runs.too_long", n=int(minutes))
-        failed = next((c["command"] for c in run.body["checks"] if not c["ok"]), None)
-        return said("runs.check_failed", command=failed) if failed is not None else None
+            if part == "setup" and not ok and not live.stop.is_set():
+                return said("runs.setup_failed", command=command)
+        failed = next((c["command"] for c in run.body.get(part, []) if not c["ok"]), None)
+        return said("runs.check_failed", command=failed) if failed is not None and part == "checks" else None
 
     def _finish(
         self,

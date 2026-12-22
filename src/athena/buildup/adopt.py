@@ -1,14 +1,16 @@
 """The onboarding of a folder (LIFECYCLE.md, 6): a build-up whose questions come from what Athena read.
 
-`begin` (POST /adopt) makes the project and keeps a build-up that grows it; reading it (`say`) opens
-the folder within the person's limits and writes eight questions, each already answered from what was
-read: what it is for, the features it must deliver, the approach, the commands that check it, how much
-she decides at night, which agents, the containment, and, for none, a consent she never gives on the
-person's behalf. The signature makes the project open-ended and writes its first roadmap.
+`begin` (POST /adopt) makes the project and keeps a build-up that grows it; reading it (`say`) opens the
+folder within the person's limits and writes its questions, each already answered from what was read: what
+it is for, the features it must deliver, the approach, what a fresh copy needs installed (only when it
+holds lockfiles), the commands that check it, how much she decides at night, which agents, the
+containment, and, for none, a consent she never gives on the person's behalf. The signature makes the
+project open-ended and writes its first roadmap.
 
 On the scripted engine the purpose, features and goals are derived by rule (openwork/facts.py); a real
 engine reads the same files in one call with no tools. The check commands are only ever the ones the
-folder declares, never a model's. Nothing is written inside the folder."""
+folder declares, and the setup only ever what its lockfiles call for, never a model's. Nothing is written
+inside the folder."""
 
 from __future__ import annotations
 
@@ -337,7 +339,13 @@ def _sources(found: facts_mod.Facts, repo: reader.Repo) -> list[dict[str, Any]]:
 
 def plan_of(found: facts_mod.Facts, read: Reading, repo: reader.Repo) -> tuple[BuildUpPlan, dict[str, Any]]:
     """The questions and the blueprint, and what each offered value stands for."""
-    offered: dict[str, Any] = {"features": {}, "commands": {}, "purposes": {}, "open": read["open"]}
+    offered: dict[str, Any] = {
+        "features": {},
+        "commands": {},
+        "setup": {},
+        "purposes": {},
+        "open": read["open"],
+    }
     parts = _sources(found, repo)
 
     purposes = []
@@ -363,15 +371,12 @@ def plan_of(found: facts_mod.Facts, read: Reading, repo: reader.Repo) -> tuple[B
         features.append(_option("none", "None yet: I add priorities myself"))
     named = [o["value"] for o in features][:FEATURES_SUGGESTED]
 
-    commands = []
-    for i, c in enumerate(found["commands"], 1):
-        value = f"c{i}"
-        command = offered["commands"][value] = c["command"]
-        # a command too long for its label stands whole on the second line, after where it was declared
-        detail = c["source"] if len(command) <= OPTION_LABEL_MAX else f"{c['source']}: {command}"
-        commands.append(_option(value, command, detail=detail, adds=["checks"]))
+    commands = _command_options(found["commands"], offered["commands"], "c", "checks")
     checked_by = [o["value"] for o in commands]
     commands.append(_option("none", "No command: I check each branch myself"))
+    installs = _command_options(found["setup"], offered["setup"], "s", "setup")
+    if installs:
+        parts.append(_part("setup", "tile", "Setup before each run", glyph="check"))
 
     parts += [
         _part("checks", "tile", "Checks after each run", glyph="check"),
@@ -519,6 +524,9 @@ def plan_of(found: facts_mod.Facts, read: Reading, repo: reader.Repo) -> tuple[B
             when=[{"question": "containment", "op": "is", "value": "none"}],
         ),
     ]
+    if installs:  # beside the checks it is there for
+        at = next(i for i, q in enumerate(questions) if q["id"] == "checks")
+        questions.insert(at, _setup_question(installs))
     title = facts_mod.cut(f"Work on {found['name']}", 40)
     plan: dict[str, Any] = {
         "title": title,
@@ -536,6 +544,34 @@ def plan_of(found: facts_mod.Facts, read: Reading, repo: reader.Repo) -> tuple[B
         "done": ["A roadmap you agreed, worked goal by goal.", "Each run passes the checks you agreed."],
     }
     return cast("BuildUpPlan", plan), offered
+
+
+def _command_options(
+    found: list[facts_mod.Command], offered: dict[str, str], prefix: str, part: str
+) -> list[dict[str, Any]]:
+    """One option per command read, under `prefix`; `offered` keeps each command whole."""
+    out = []
+    for i, c in enumerate(found, 1):
+        value = f"{prefix}{i}"
+        command = offered[value] = c["command"]
+        # a command too long for its label stands whole on the second line, after where it was read
+        detail = c["source"] if len(command) <= OPTION_LABEL_MAX else f"{c['source']}: {command}"
+        out.append(_option(value, command, detail=detail, adds=[part]))
+    return out
+
+
+def _setup_question(installs: list[dict[str, Any]]) -> dict[str, Any]:
+    return _question(
+        "setup",
+        "quality",
+        "multi",
+        "Setup",
+        "What must be installed before a run starts?",
+        "A run works in a fresh copy. These run in it first, as written, before the agent starts.",
+        [*installs, _option("none", "Nothing: the copy is used as it is")],
+        [o["value"] for o in installs],
+        "From the lockfiles the folder holds.",
+    )
 
 
 # --- say -------------------------------------------------------------------------------------------------
@@ -604,7 +640,7 @@ def _pieces(text: str, separators: str) -> list[str]:
 
 
 def _take_words(kept: dict[str, Any], question: Question, text: str, lines: str) -> list[str] | None:
-    """For a question the person may answer with words of their own (the purpose, a feature, a check),
+    """For a question the person may answer with words of their own (the purpose, a feature, a command),
     the options added to the plan for them and the values they come to; None for any other question."""
     qid = question["id"]
     plan, offered = kept["plan"], kept["offered"]
@@ -615,12 +651,12 @@ def _take_words(kept: dict[str, Any], question: Question, text: str, lines: str)
         q["options"] = [o for o in q["options"] if o["value"] != "own"]
         q["options"].insert(0, _option("own", said_so, detail=said_so, says=said_so))
         return ["own"]
-    if qid not in ("features", "checks"):
+    if qid not in ("features", "checks", "setup"):
         return None
     given = bp.given_of(kept["answers"]).get(qid) or bp.suggested(question)
     chosen = [v for v in given if v != "none"]
     feature = qid == "features"
-    prefix, kind = ("f", "features") if feature else ("c", "commands")
+    prefix, kind = {"features": ("f", "features"), "checks": ("c", "commands"), "setup": ("s", "setup")}[qid]
     pieces = _pieces(text, r"[;,\n]") if feature else _pieces(lines, r"[;\n]")
     for piece in pieces:
         name = facts_mod.cut(piece, facts_mod.NAME_CHARS) if feature else piece[: roadmaps.COMMAND_MAX]
@@ -639,7 +675,7 @@ def _take_words(kept: dict[str, Any], question: Question, text: str, lines: str)
                 added = _option(value, name, detail="You named it", adds=[value])
             else:
                 offered[kind][value] = name
-                added = _option(value, name, detail="You wrote it", adds=["checks"])
+                added = _option(value, name, detail="You wrote it", adds=[qid])
             at = next((i for i, o in enumerate(q["options"]) if o["value"] == "none"), len(q["options"]))
             q["options"].insert(at, added)
         if value not in chosen:
@@ -704,10 +740,20 @@ def dress(kept: dict[str, Any], out: dict[str, Any]) -> None:
             if agreed_unsandboxed(answers)
             else "Unsandboxed runs not turned on: no run starts"
         )
-    offered = kept["offered"]["commands"]
-    chosen = bp.given_of(answers).get("checks") or []
-    commands = [offered[v] for v in chosen if v in offered]  # "none" is no command
-    out["signature"] = {**out["signature"], "checks": checks, "commands": commands}
+    given = bp.given_of(answers)
+    out["signature"] = {
+        **out["signature"],
+        "checks": checks,
+        "commands": _chosen(kept["offered"], given, "checks"),
+        "setup": _chosen(kept["offered"], given, "setup"),
+    }
+
+
+def _chosen(offered: dict[str, Any], given: dict[str, list[str]], question: str) -> list[str]:
+    """The commands an answer picked, whole; "none" is no command, and a folder with no lockfile was
+    never asked about setup."""
+    held = offered.get("commands" if question == "checks" else question, {})
+    return [held[v] for v in given.get(question) or [] if v in held]
 
 
 def picture(plan: BuildUpPlan, answers: list[Any], shown: Any, engine: str) -> Picture:
@@ -868,7 +914,8 @@ def sign(daemon: Daemon, buildup_id: str, rev: Any) -> BuildUpSigned:
                 "autonomy": given["autonomy"][0],
                 "containment": given["containment"][0],
                 "agents": [a for a in roadmaps.AGENTS if a in given["agents"]],
-                "checks": [offered["commands"][v] for v in given["checks"] if v != "none"],
+                "checks": _chosen(offered, given, "checks"),
+                "setup": _chosen(offered, given, "setup"),
                 "unsandboxed_agreed": given["containment"] == ["none"] and agreed_unsandboxed(answers),
                 "simulated": kept["simulated"],
             },

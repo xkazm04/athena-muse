@@ -55,6 +55,7 @@ const roadmap = (over: Partial<Roadmap> = {}): Roadmap => ({
   containment: "none",
   agents: ["claude_code", "codex"],
   checks: ["npm test"],
+  setup: [],
   unsandboxed_agreed: false,
   folder: "C:/code/shop",
   simulated: true,
@@ -190,6 +191,18 @@ describe("the work view", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Done when" }), { target: { value: "A page comes out." } });
     await act(async () => void fireEvent.click(within(panel("Roadmap")).getByRole("button", { name: "Add" })));
     expect(held.goals[2]).toEqual({ id: "", priority: "pri_c", title: "Print it", done_when: "A page comes out.", status: "proposed" });
+  });
+
+  it("changes the setup where the checks are changed", async () => {
+    await open();
+    await act(async () => void fireEvent.click(await within(panel("How she works")).findByRole("button", { name: "Open How she works" })));
+    const box = screen.getByRole("textbox", { name: "Add a setup command" });
+    fireEvent.change(box, { target: { value: "uv sync" } });
+    await act(async () => void fireEvent.submit(box.closest("form")!));
+    expect(held.setup).toEqual(["uv sync"]);
+    expect(held.checks).toEqual(["npm test"]);
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Remove uv sync" })));
+    expect(held.setup).toEqual([]);
   });
 
   it("turns unsandboxed runs on only by a held button, with the consequence said beside it", async () => {
@@ -350,6 +363,20 @@ describe("the onboarding", () => {
     const long = "uv run ruff check src tests && uv run ruff format --check src tests && uv run mypy";
     b.signature = { ...b.signature!, commands: ["npm test", long] };
     expect(adoptItem(b, "", vi.fn(), vi.fn())!.fields).toContainEqual(["Runs", `npm test\n${long}`]);
+  });
+
+  it("puts the setup before the checks on the signature, and says when a fresh copy has none", () => {
+    const b = buildup([["checks", ["c1"], "you"]]);
+    const said = (item: ReturnType<typeof adoptItem>) => item!.checks!.map((c) => c.text);
+    const bare = adoptItem(b, "", vi.fn(), vi.fn());
+    expect(said(bare)).toContain(t("openwork.sign.noSetup"));
+    b.signature = { ...b.signature!, setup: ["pnpm install --frozen-lockfile", "uv sync"] };
+    const set = adoptItem(b, "", vi.fn(), vi.fn())!;
+    const names = set.fields!.map((f) => f[0]);
+    expect(names.indexOf("Setup")).toBe(names.indexOf("Runs") - 1);
+    expect(set.fields).toContainEqual(["Setup", "pnpm install --frozen-lockfile\nuv sync"]);
+    expect(said(set)).toContain(t("openwork.sign.freshCopy"));
+    expect(said(set)).not.toContain(t("openwork.sign.noSetup"));
   });
 
   it("says the fixed lines in the reader's language and leaves what was read", () => {

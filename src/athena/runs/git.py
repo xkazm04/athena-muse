@@ -147,9 +147,31 @@ class Git:
         ancestor = self._run(["merge-base", "--is-ancestor", base, "HEAD"], cwd=copy.root, copy=copy)
         return ancestor.returncode == 0
 
-    def stage(self, copy: Copy) -> bool:
-        """Stages everything git does not ignore; whether anything is staged."""
-        self._out(["add", "-A"], cwd=copy.root, copy=copy)
+    def after_setup(self, copy: Copy) -> list[str]:
+        """Right after setup, before anyone has worked in the copy: puts back every tracked file it
+        changed (a lockfile rewritten, say) and answers what it left that git does not ignore, a whole
+        new folder as one path, so none of it is taken as the run's work."""
+        self._out(["reset", "-q"], cwd=copy.root, copy=copy)
+        self._out(["checkout", "-q", "--", "."], cwd=copy.root, copy=copy)
+        listed = self._run(
+            ["ls-files", "-z", "--others", "--exclude-standard", "--directory", "--no-empty-directory"],
+            cwd=copy.root,
+            copy=copy,
+        )
+        if listed.returncode != 0:
+            raise GitError("git ls-files")
+        return [path for path in listed.stdout.split("\0") if path]
+
+    def stage(self, copy: Copy, leave: list[str], scratch: Path) -> bool:
+        """Stages everything git does not ignore but `leave`; whether anything is staged. The paths to
+        leave go in a file in `scratch`: a command line holds only so many."""
+        add = ["add", "-A"]
+        if leave:
+            spec = scratch / "leave-out"
+            paths = [".", *(f":(exclude,literal){p}" for p in leave)]
+            spec.write_bytes("\0".join(paths).encode("utf-8"))
+            add += [f"--pathspec-from-file={spec}", "--pathspec-file-nul"]
+        self._out(add, cwd=copy.root, copy=copy)
         return self._run(["diff", "--cached", "--quiet"], cwd=copy.root, copy=copy).returncode != 0
 
     def commit(self, copy: Copy, message: str) -> None:

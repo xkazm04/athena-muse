@@ -107,6 +107,7 @@ class Job:
     cwd: Path  # inside the working copy
     scratch: Path  # outside it, for the agent's own settings
     account: Path | None = None  # the Claude account's folder (ADR 0072); None is the computer's own
+    setup: tuple[str, ...] = ()  # run in the copy before the agent starts
 
 
 @dataclass(frozen=True)

@@ -1,9 +1,9 @@
 """A project's roadmap and folder (LIFECYCLE.md, 6): the one true copy, and the seam agent runs read.
 
-One row per open-ended project: the folder it was adopted from ("" for none) and, as JSON, its
-priorities and goals in the person's order, how much she decides at night, the containment, the agents,
-the checks and whether unsandboxed runs were turned on. A readable copy, `roadmap.md`, is rewritten
-under the data folder on every change. Nothing is ever written into the project's own folder.
+One row per open-ended project: the folder it was adopted from ("" for none) and, as JSON, its priorities
+and goals in the person's order, how much she decides at night, the containment, the agents, the setup and
+the checks, and whether unsandboxed runs were turned on. A readable copy, `roadmap.md`, is rewritten under
+the data folder on every change. Nothing is ever written into the project's own folder.
 """
 
 from __future__ import annotations
@@ -58,6 +58,7 @@ def empty() -> dict[str, Any]:
         "containment": "none",
         "agents": [],
         "checks": [],
+        "setup": [],
         "unsandboxed_agreed": False,
     }
 
@@ -99,7 +100,7 @@ def point_at(daemon: Daemon, space_id: str, folder: Path) -> None:
 
 
 def _view(folder: str, body: dict[str, Any]) -> Roadmap:
-    out: dict[str, Any] = {k: body[k] for k in empty()}
+    out: dict[str, Any] = {k: body.get(k, v) for k, v in empty().items()}  # an older row has no setup
     if folder:
         out["folder"] = folder
     if body.get("simulated"):
@@ -249,13 +250,13 @@ def _one(value: Any, allowed: tuple[str, ...], where: str) -> str:
     return cast("str", value)
 
 
-def _commands(value: Any) -> list[str]:
+def _commands(value: Any, where: str) -> list[str]:
     if not isinstance(value, list) or len(value) > CHECKS_MAX:
-        raise _bad(f"checks is a list of at most {CHECKS_MAX} commands")
+        raise _bad(f"{where} is a list of at most {CHECKS_MAX} commands")
     out: list[str] = []
     for item in value:
         if not isinstance(item, str) or not item.strip() or len(item) > COMMAND_MAX or "\n" in item.strip():
-            raise _bad(f"a check is one command of 1 to {COMMAND_MAX} characters")
+            raise _bad(f"each of {where} is one command of 1 to {COMMAND_MAX} characters")
         out.append(item.strip())
     return list(dict.fromkeys(out))
 
@@ -286,8 +287,9 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
             if not isinstance(agents, list) or any(a not in AGENTS for a in agents):
                 raise _bad(f"agents is a list of {', '.join(AGENTS)}, preferred first")
             kept["agents"] = list(dict.fromkeys(agents))
-        if "checks" in body:
-            kept["checks"] = _commands(body["checks"])
+        for part in ("checks", "setup"):  # commands: only this route and the signature write them
+            if part in body:
+                kept[part] = _commands(body[part], part)
         if "unsandboxed_agreed" in body:
             if not isinstance(body["unsandboxed_agreed"], bool):
                 raise _bad("unsandboxed_agreed is true or false")
@@ -328,6 +330,8 @@ def markdown(name: str, plan: Roadmap) -> str:
     if plan.get("simulated"):
         lines += ["", "Simulated: the scripted engine wrote its priorities and goals."]
     lines += ["", f"- At night: {night[plan['autonomy']]}", f"- Containment: {held}", f"- Agents: {agents}"]
+    lines.append("- Setup, before each run:" if plan["setup"] else "- Setup: none")
+    lines += [f"  - `{c}`" for c in plan["setup"]]
     lines.append("- Checks:" if plan["checks"] else "- Checks: none agreed")
     lines += [f"  - `{c}`" for c in plan["checks"]]
     for i, p in enumerate(plan["priorities"], 1):

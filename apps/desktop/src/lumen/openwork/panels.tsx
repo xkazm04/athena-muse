@@ -73,6 +73,7 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
     <ul className="ow-runs" data-lm-stay="">
       {runs.map((run) => {
         const ok = run.checks.filter((c) => c.ok).length;
+        const setup = run.setup ?? [];
         return (
           <li key={run.id} data-status={run.status}>
             <div className="ow-run__head">
@@ -91,7 +92,8 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
                 {run.branch}
               </bdi>
             </p>
-            <p className="ow-meta" title={run.checks.map((c) => `${c.ok ? "✓" : "✗"} ${c.command}`).join("\n")}>
+            <p className="ow-meta" title={[...setup, ...run.checks].map((c) => `${c.ok ? "✓" : "✗"} ${c.command}`).join("\n")}>
+              {setup.length ? `${t("openwork.runs.setup", { ok: setup.filter((c) => c.ok).length, n: setup.length })} · ` : ""}
               {run.checks.length ? t("openwork.runs.checks", { ok, n: run.checks.length }) : t("openwork.runs.noChecks")}
               {run.changed ? ` · ${t("openwork.runs.changed", { n: run.changed.files, added: run.changed.added, removed: run.changed.removed })}` : ""}
             </p>
@@ -149,7 +151,73 @@ export function PlansBody({ plans, settings }: { plans: UsagePlan[]; settings: r
 const containmentWords = (plan: Roadmap) =>
   plan.containment === "sandbox" ? t("openwork.how.sandbox") : plan.unsandboxed_agreed ? t("openwork.how.consent.on") : t("openwork.how.consent.off");
 
-/** L0: how she works, in four short rows. */
+// one line each, cut at the panel's edge: the whole command is in its title and one level in
+const oneLines = (commands: string[]) =>
+  commands.map((command) => (
+    <bdi dir="ltr" className="ow-code ow-oneline" title={command} key={command}>
+      {command}
+    </bdi>
+  ));
+
+/** The roadmap's setup or checks, to change: each command whole, with its removal, and a line for one more. */
+function Commands({
+  legend,
+  none,
+  add,
+  commands,
+  off,
+  closed,
+  save,
+}: {
+  legend: string;
+  none: string;
+  add: string;
+  commands: string[];
+  off: boolean;
+  closed: boolean;
+  save: (next: string[]) => Promise<boolean>;
+}) {
+  const [command, setCommand] = useState("");
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const words = command.trim();
+    if (!words || off) return;
+    void save([...commands, words]).then((ok) => ok && setCommand(""));
+  };
+  return (
+    <fieldset className="ow-field">
+      <legend>{legend}</legend>
+      {commands.length ? (
+        <ul className="ow-checks">
+          {commands.map((c) => (
+            <li key={c}>
+              <bdi dir="ltr" className="ow-code">
+                {c}
+              </bdi>
+              {closed ? null : (
+                <button type="button" className="ow-x" disabled={off} aria-label={t("openwork.how.checks.remove", { name: c })} onClick={() => void save(commands.filter((x) => x !== c))}>
+                  <span aria-hidden="true">×</span>
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="ow-meta">{none}</p>
+      )}
+      {closed ? null : (
+        <form className="ow-form" onSubmit={submit}>
+          <input className="lm-pl-input" dir="ltr" maxLength={500} aria-label={add} placeholder={add} value={command} onChange={(e) => setCommand(e.target.value)} />
+          <button type="submit" className="ow-mini" disabled={off || !command.trim()}>
+            {t("openwork.roadmap.add")}
+          </button>
+        </form>
+      )}
+    </fieldset>
+  );
+}
+
+/** L0: how she works, in a few short rows. */
 export function HowSummary({ plan }: { plan: Roadmap }) {
   return (
     <dl className="ow-how">
@@ -159,34 +227,22 @@ export function HowSummary({ plan }: { plan: Roadmap }) {
       <dd data-warn={mayRun(plan) ? undefined : ""}>{containmentWords(plan)}</dd>
       <dt>{t("openwork.how.agents")}</dt>
       <dd>{plan.agents.length ? plan.agents.map(agentName).join(" · ") : t("openwork.how.agents.none")}</dd>
+      {plan.setup.length ? (
+        <>
+          <dt>{t("openwork.how.setup")}</dt>
+          <dd>{oneLines(plan.setup)}</dd>
+        </>
+      ) : null}
       <dt>{t("openwork.how.checks")}</dt>
-      <dd>
-        {plan.checks.length ? (
-          // one line each, cut at the panel's edge: the whole command is in its title and one level in
-          plan.checks.map((command) => (
-            <bdi dir="ltr" className="ow-code ow-oneline" title={command} key={command}>
-              {command}
-            </bdi>
-          ))
-        ) : (
-          t("openwork.how.checks.none")
-        )}
-      </dd>
+      <dd>{plan.checks.length ? oneLines(plan.checks) : t("openwork.how.checks.none")}</dd>
     </dl>
   );
 }
 
 /** L1: the same, to change. */
 export function HowControls({ plan, handle, closed }: { plan: Roadmap; handle: RoadmapHandle; closed: boolean }) {
-  const [command, setCommand] = useState("");
   const off = closed || handle.saving;
   const toggle = (agent: CodingAgent) => void handle.save({ agents: plan.agents.includes(agent) ? plan.agents.filter((a) => a !== agent) : [...plan.agents, agent] }, true);
-  const addCheck = (e: FormEvent) => {
-    e.preventDefault();
-    const words = command.trim();
-    if (!words || off) return;
-    void handle.save({ checks: [...plan.checks, words] }).then((ok) => ok && setCommand(""));
-  };
   return (
     <div className="ow-stack ow-controls">
       <label className="ow-field">
@@ -241,35 +297,8 @@ export function HowControls({ plan, handle, closed }: { plan: Roadmap; handle: R
           </div>
         ))}
       </fieldset>
-      <fieldset className="ow-field">
-        <legend>{t("openwork.how.checks")}</legend>
-        {plan.checks.length ? (
-          <ul className="ow-checks">
-            {plan.checks.map((c) => (
-              <li key={c}>
-                <bdi dir="ltr" className="ow-code">
-                  {c}
-                </bdi>
-                {closed ? null : (
-                  <button type="button" className="ow-x" disabled={off} aria-label={t("openwork.how.checks.remove", { name: c })} onClick={() => void handle.save({ checks: plan.checks.filter((x) => x !== c) }, true)}>
-                    <span aria-hidden="true">×</span>
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="ow-meta">{t("openwork.how.checks.none")}</p>
-        )}
-        {closed ? null : (
-          <form className="ow-form" onSubmit={addCheck}>
-            <input className="lm-pl-input" dir="ltr" maxLength={500} aria-label={t("openwork.how.checks.add")} placeholder={t("openwork.how.checks.add")} value={command} onChange={(e) => setCommand(e.target.value)} />
-            <button type="submit" className="ow-mini" disabled={off || !command.trim()}>
-              {t("openwork.roadmap.add")}
-            </button>
-          </form>
-        )}
-      </fieldset>
+      <Commands legend={t("openwork.how.setup")} none={t("openwork.how.setup.none")} add={t("openwork.how.setup.add")} commands={plan.setup} off={off} closed={closed} save={(setup) => handle.save({ setup }, true)} />
+      <Commands legend={t("openwork.how.checks")} none={t("openwork.how.checks.none")} add={t("openwork.how.checks.add")} commands={plan.checks} off={off} closed={closed} save={(checks) => handle.save({ checks }, true)} />
     </div>
   );
 }

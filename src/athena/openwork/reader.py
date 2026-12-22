@@ -1,7 +1,8 @@
 """What Athena reads of a folder she is pointed at (LIFECYCLE.md, 6), and nothing else.
 
 Only files on a short list are opened (the README, agent instructions, manifests, the docs index and a
-roadmap), each resolved and required to stay inside the folder, so a link cannot lead her elsewhere. A
+roadmap), each resolved and required to stay inside the folder, so a link cannot lead her elsewhere (of
+its lockfiles only the names are asked of git). A
 file or folder whose name says it holds secrets is never opened, whatever links to it. What is read is
 cut to the person's limits (`adopt_file_kb`, `adopt_read_kb`, `adopt_commits`), and anything in it
 that looks like a key or a password is held back before it is kept or sent to a model. Nothing is
@@ -49,6 +50,8 @@ ALLOWED: tuple[tuple[FileKind, str], ...] = (
     ("docs", "ROADMAP.md"),
     ("docs", "TODO.md"),
 )
+#: The lockfiles setup is proposed from (facts.setup), pnpm's before npm's.
+LOCKFILES = ("pnpm-lock.yaml", "package-lock.json", "uv.lock")
 #: Folders one `*` of a pattern looks into, at most.
 FOLDERS_MAX = 12
 GIT_TIMEOUT_S = 20
@@ -103,6 +106,8 @@ class Repo:
     root: Path
     docs: list[Doc] = field(default_factory=list)
     commits: list[str] = field(default_factory=list)
+    #: The lockfiles git tracks, so a run's fresh copy has them: their paths only, none is opened.
+    locks: list[str] = field(default_factory=list)
     #: Allowed files that were there and not read, with why: `size` (the total was used up).
     skipped: list[str] = field(default_factory=list)
 
@@ -220,4 +225,6 @@ def read(root: Path, limits: Limits) -> Repo:
             repo.docs.append(Doc(path=rel, kind=kind, text=redact(text), cut=cut))
     log = git(root, "log", "--no-show-signature", "--no-decorate", "-n", str(limits.commits), "--format=%s")
     repo.commits = [redact(line.strip()) for line in (log or "").splitlines() if line.strip()]
+    tracked = git(root, "ls-files", "-z", "--", *(f"*{name}" for name in LOCKFILES))
+    repo.locks = [p for p in (tracked or "").split("\0") if p.rpartition("/")[2] in LOCKFILES]
     return repo

@@ -180,6 +180,62 @@ def test_a_check_that_fails_fails_the_run_and_keeps_the_branch(kit: Kit) -> None
     assert "card" not in run and copies(kit) == [] and kit.work.status(kit.space) == "failed"
 
 
+def py(code: str) -> str:
+    """One command that runs `code` in this Python; `code` holds no double quote."""
+    return f'"{sys.executable}" -c "{code}"'
+
+
+# A stand-in for an install: a folder git does not ignore, a new file at the top and a tracked file
+# rewritten, as an install rewrites a lockfile.
+INSTALL = py(
+    "import os; os.makedirs('deps'); open('deps/lib.txt', 'w').write('x'); "
+    "open('stamp', 'w').write('x'); open('check.py', 'a').write('raise SystemExit(9)')"
+)
+
+
+def test_setup_runs_before_the_agent_and_none_of_it_is_taken_as_work(kit: Kit) -> None:
+    needs_it = py("open('deps/lib.txt').read()")
+    kit.road["setup"] = [INSTALL]
+    kit.road["checks"] = [CHECK, needs_it]  # CHECK passes only with check.py put back as it was
+    run = kit.run()
+    assert run["status"] == "review", run.get("reason")
+    assert run["setup"] == [{"command": INSTALL, "ok": True}]
+    assert run["checks"] == [{"command": CHECK, "ok": True}, {"command": needs_it, "ok": True}]
+    assert git(kit.repo, "show", "--name-only", "--format=", run["branch"]) == "README.md"
+    assert f"- {INSTALL}" in kit.fakes.seen()[0]["brief"]
+
+
+def test_a_run_whose_agent_only_left_what_setup_left_changed_nothing(kit: Kit) -> None:
+    kit.road["setup"] = [INSTALL]
+    kit.fakes.set("claude_code", fixture="runs_claude.jsonl", files={})
+    run = kit.run()
+    assert run["status"] == "failed" and reason(run) == "runs.nothing_changed"
+
+
+def test_a_setup_that_fails_fails_the_run_and_starts_no_agent(kit: Kit) -> None:
+    fails = py("raise SystemExit(3)")
+    kit.road["setup"] = [fails, py("open('never', 'w')")]
+    run = kit.run()
+    assert run["status"] == "failed" and reason(run) == "runs.setup_failed"
+    assert run["reason_code"]["values"] == {"command": fails}
+    assert run["setup"] == [{"command": fails, "ok": False}] and run["checks"] == []
+    assert kit.fakes.seen() == [] and copies(kit) == [] and branches(kit) == ["main"]
+    assert kit.work.status(kit.space) == "failed"
+
+
+def test_setup_counts_within_the_runs_time(kit: Kit, monkeypatch: pytest.MonkeyPatch) -> None:
+    number = kit.daemon.usage.params.number
+    monkeypatch.setattr(
+        kit.daemon.usage.params,
+        "number",
+        lambda key: 0.02 if key == "run_max_minutes" else number(key),
+    )
+    kit.road["setup"] = [py("import time; time.sleep(60)")]
+    run = kit.run()
+    assert run["status"] == "failed" and reason(run) == "runs.too_long"
+    assert kit.fakes.seen() == []
+
+
 def test_what_a_check_writes_is_not_committed(kit: Kit) -> None:
     kit.road["checks"] = [f"\"{sys.executable}\" -c \"open('built.txt', 'w').write('x')\""]
     run = kit.run()

@@ -53,6 +53,7 @@ def road(**over: Any) -> Roadmap:
         "containment": "none",
         "agents": ["claude_code"],
         "checks": [CHECK],
+        "setup": [],
         "unsandboxed_agreed": True,
     }
     base.update(over)  # type: ignore[typeddict-item]

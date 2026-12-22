@@ -713,6 +713,7 @@ export const codes = {
   "codes.runs.too_long": { zero: "تجاوز {n} دقيقة.", one: "تجاوز دقيقته الواحدة.", two: "تجاوز دقيقتيه.", few: "تجاوز {n} دقائق.", many: "تجاوز {n} دقيقة.", other: "تجاوز {n} دقيقة." },
   "codes.runs.no_start": "تعذّر تشغيل {agent}.",
   "codes.runs.agent_failed": "توقف {agent} بخطأ: {why}",
+  "codes.runs.setup_failed": "لم ينجح الإعداد، فلم يبدأ أي وكيل: {command}",
   "codes.runs.check_failed": "لم ينجح فحص: {command}",
   "codes.runs.nothing_changed": "لم يغيّر شيئًا.",
   "codes.runs.left_branch": "غادر الوكيل فرعه، فلم يُؤخذ شيء من نسخة عمله.",

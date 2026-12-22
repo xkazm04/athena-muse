@@ -2002,6 +2002,8 @@ export interface Roadmap {
   containment: Containment;
   agents: CodingAgent[];
   checks: string[];
+  /** Run in a run's fresh copy before its agent starts. */
+  setup: string[];
   unsandboxed_agreed: boolean;
   /** The folder it was adopted from; omitted when it has none. */
   folder?: string;
@@ -2015,6 +2017,7 @@ export interface RoadmapBody {
   containment?: Containment;
   agents?: CodingAgent[];
   checks?: string[];
+  setup?: string[];
   unsandboxed_agreed?: boolean;
 }
 export interface RunCheck {
@@ -2045,6 +2048,8 @@ export interface AgentRun {
   reason?: string;
   reason_code?: Phrase;
   checks: RunCheck[];
+  /** What ran before the agent; omitted when nothing was listed. */
+  setup?: RunCheck[];
   changed?: RunChanged;
   used?: RunUsed;
   card?: string;
@@ -4886,6 +4891,8 @@ export interface AccessSignature {
   rev: number;
   /** A folder's onboarding only: the commands a run will execute, whole; an option's label may be cut. */
   commands?: string[];
+  /** The same, for what runs in a run's fresh copy before its agent starts. */
+  setup?: string[];
 }
 export interface CarryLine {
   question: string;

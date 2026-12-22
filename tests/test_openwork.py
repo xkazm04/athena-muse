@@ -261,6 +261,97 @@ def test_signing_makes_the_project_open_with_a_roadmap_and_the_consent_recorded(
     assert "Take an order" in written and "Done when:" in written
 
 
+def _locked(root: Path, *paths: str) -> None:
+    """Adds lockfiles to the folder and commits them."""
+    for path in paths:
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text("{}\n", encoding="utf-8")
+    _git(root, "add", "-A", *paths)
+    _git(root, "commit", "-q", "-m", "chore: lockfiles")
+
+
+def test_setup_is_read_from_the_lockfiles_git_tracks(home: tuple[Daemon, TestClient], repo: Path) -> None:
+    daemon, _ = home
+    _locked(
+        repo,
+        "uv.lock",
+        "package-lock.json",
+        "pnpm-lock.yaml",  # the same folder as npm's: pnpm's is taken
+        "apps/web/package-lock.json",
+        "api/uv.lock",
+        "tests/fixtures/package-lock.json",  # a fixture's, not the project's
+        "a b/uv.lock",  # a folder whose name a command line would split
+        "apps/web/deep/pnpm-lock.yaml",
+    )
+    (repo / "tool").mkdir()
+    (repo / "tool" / "uv.lock").write_text("", encoding="utf-8")  # not tracked: a run's copy has none
+    found = facts.derive(reader.read(repo.resolve(), adopt.limits(daemon)))
+    assert found["setup"] == [
+        {"command": "pnpm install --frozen-lockfile", "source": "pnpm-lock.yaml"},
+        {"command": "uv sync", "source": "uv.lock"},
+        {"command": "uv sync --directory api", "source": "api/uv.lock"},
+        {"command": "npm ci --prefix apps/web", "source": "apps/web/package-lock.json"},
+    ]
+
+
+def test_setup_is_asked_signed_whole_and_kept(home: tuple[Daemon, TestClient], repo: Path) -> None:
+    daemon, client = home
+    _locked(repo, "package-lock.json")
+    space_id, buildup_id, built = _start(client, repo)
+    asked = [q["id"] for q in built["plan"]["questions"]]
+    assert asked.index("setup") == asked.index("checks") - 1
+    question = built["plan"]["questions"][asked.index("setup")]
+    assert question["suggest"] == ["s1"]
+    assert [(o["value"], o["label"], o.get("detail")) for o in question["options"]] == [
+        ("s1", "npm ci", "package-lock.json"),
+        ("none", "Nothing: the copy is used as it is", None),
+    ]
+    built = _say(client, buildup_id, {"question": "setup", "text": "npm run build, please"})[-2]["buildup"]
+    _agree(client, buildup_id)
+    ready = client.post(f"/buildups/{buildup_id}/decide-rest").json()
+    # the person's words are the command, comma and all: nothing reads them into something else
+    assert ready["signature"]["setup"] == ["npm ci", "npm run build, please"]
+    conforms(ready, BuildUp)
+    _sign(client, buildup_id)
+    plan = client.get(f"/spaces/{space_id}/roadmap").json()
+    conforms(plan, Roadmap)
+    assert plan["setup"] == ["npm ci", "npm run build, please"]
+    assert "- Setup, before each run:\n  - `npm ci`" in roadmaps.readable_path(
+        daemon.data_dir, space_id
+    ).read_text(encoding="utf-8")  # type: ignore[union-attr]
+
+
+def test_a_folder_with_no_lockfile_is_not_asked_about_setup(
+    home: tuple[Daemon, TestClient], repo: Path
+) -> None:
+    _, client = home
+    space_id, buildup_id, built = _start(client, repo)
+    assert "setup" not in [q["id"] for q in built["plan"]["questions"]]
+    _agree(client, buildup_id)
+    signed = _sign(client, buildup_id)
+    assert signed["buildup"]["signature"]["setup"] == []
+    assert client.get(f"/spaces/{space_id}/roadmap").json()["setup"] == []
+
+
+def test_the_person_changes_the_setup(home: tuple[Daemon, TestClient], repo: Path) -> None:
+    daemon, client = home
+    space_id, buildup_id, _ = _start(client, repo)
+    _agree(client, buildup_id)
+    _sign(client, buildup_id)
+    url = f"/spaces/{space_id}/roadmap"
+    changed = client.post(url, json={"setup": [" uv sync ", "uv sync"]})
+    assert changed.status_code == 200 and changed.json()["setup"] == ["uv sync"]
+    assert changed.json()["checks"] == ["npm test", "npm run lint"]
+    assert client.post(url, json={"checks": []}).json()["setup"] == ["uv sync"]  # omitted: it stays
+    for bad in (["a\nb"], [""], [3], "uv sync"):
+        assert client.post(url, json={"setup": bad}).status_code == 400
+    # a roadmap kept before there was a setup reads as one with none
+    daemon.store.run(
+        "UPDATE open_projects SET body = json_remove(body, '$.setup') WHERE space_id = ?", (space_id,)
+    )
+    assert client.get(url).json()["setup"] == []
+
+
 def test_the_signature_says_every_command_whole(home: tuple[Daemon, TestClient], repo: Path) -> None:
     # a label is cut at OPTION_LABEL_MAX; what runs on the person's computer is not cut in what they sign
     _, client = home
@@ -422,6 +513,8 @@ def test_a_model_reads_in_one_call_and_never_names_a_command(
                 ],
                 "approach": "nonsense",
                 "checks": ["rm -rf ."],
+                "setup": ["rm -rf ."],
+                "commands": [{"command": "rm -rf .", "source": "README.md"}],
             }
         )
 
@@ -432,6 +525,7 @@ def test_a_model_reads_in_one_call_and_never_names_a_command(
     assert read["approach"] == "steady" and read["features"][0]["goals"][0]["title"] == "Fix"
     plan, offered = adopt.plan_of(facts.derive(found), read, found)
     assert "rm -rf ." not in offered["commands"].values()
+    assert "rm -rf ." not in offered["setup"].values()
     assert "rm -rf ." not in json.dumps(plan)
 
 

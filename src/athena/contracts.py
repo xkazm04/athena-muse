@@ -2105,6 +2105,7 @@ class Roadmap(TypedDict):
     containment: Containment
     agents: list[CodingAgent]  # preferred first
     checks: list[str]  # the commands a run must pass, as the person agreed them
+    setup: list[str]  # run in a run's fresh copy before its agent starts, as the person agreed them
     unsandboxed_agreed: bool  # without it no run starts while containment is `none`
     folder: NotRequired[str]  # the folder it was adopted from; omitted when it has none
     simulated: NotRequired[bool]  # its priorities and goals were written by the scripted engine
@@ -2119,6 +2120,7 @@ class RoadmapBody(TypedDict):
     containment: NotRequired[Containment]
     agents: NotRequired[list[CodingAgent]]
     checks: NotRequired[list[str]]
+    setup: NotRequired[list[str]]
     unsandboxed_agreed: NotRequired[bool]
 
 
@@ -2155,6 +2157,7 @@ class AgentRun(TypedDict):
     reason: NotRequired[str]  # why it failed or was stopped, in Athena's words
     reason_code: NotRequired[Phrase]
     checks: list[RunCheck]
+    setup: NotRequired[list[RunCheck]]  # what ran before the agent; omitted when nothing was listed
     changed: NotRequired[RunChanged]
     used: NotRequired[RunUsed]
     card: NotRequired[str]  # its merge card, when one is filed (action `run_merge`)
@@ -4747,6 +4750,8 @@ class AccessSignature(TypedDict):
     rev: int
     #: A folder's onboarding only: the commands a run will execute, whole; an option's label may be cut.
     commands: NotRequired[list[str]]
+    #: The same, for what runs in a run's fresh copy before its agent starts.
+    setup: NotRequired[list[str]]
 
 
 class CarryLine(TypedDict):

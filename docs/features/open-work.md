@@ -29,24 +29,35 @@ reads and signs.
 ## The onboarding
 
 A build-up (`buildup/adopt.py`), one question at a time, each answered already from what she read: what the
-project is for, the critical features to deliver, how to approach the work, which commands check it, how
-much she may decide at night (picks, approves, written), which agents (Claude Code, Codex), and how runs
+project is for, the critical features to deliver, how to approach the work, what a fresh copy needs
+installed, which commands check it, how much she may decide at night (picks, approves, written), which agents (Claude Code, Codex), and how runs
 are contained (none or sandbox). Choosing none asks one more question, the consent, which names the
 consequence: without a sandbox a command, the project's own tests included, runs with the person's full
 rights and can reach files outside the project. **Only the person's own pick agrees**: not "Decide for me",
 not "Not sure", not words typed in.
 A command too long for its option's label stands whole on the option's second line, and the signature
-lists every command whole, one to a line. With a command listed, it also says that a run works in a fresh
-copy without untracked files, installed packages included: no step installs them.
+lists every command whole, one to a line, setup before checks.
+
+**Setup.** A run works in a fresh copy of what is committed, so nothing installed is there. The setup
+question is asked when git tracks a lockfile at the top, one folder down, or under `apps/` or `packages/`
+(folders named like tests, fixtures or examples are left out, and so is a folder whose name a command line
+would split): `pnpm-lock.yaml` gives `pnpm install --frozen-lockfile`, `package-lock.json` gives `npm ci`
+(pnpm's wins in one folder), `uv.lock` gives `uv sync`. The person keeps, drops or adds commands. With
+checks and no setup, the signature says the checks will not find installed packages.
 
 One signature makes the roadmap, the project's brief and its workspace spec. The scripted engine writes
 the questions' answers and the roadmap by rule from the folder's own files, and the screens say Simulated.
-A model is asked once, with one repair. It never supplies a check command: those come from the folder's own
-files or from the person.
+A model is asked once, with one repair. It never supplies a command: checks and setup come from the
+folder's own files or from the person.
+
+**Who can write a command:** the signature (`POST /buildups/{id}/sign`) and the person's change (`POST
+/spaces/{id}/roadmap`), both of them routes that take the window's token. No chat turn, chat tool, MCP
+operation, connected app, voice line or peer message reaches a roadmap, and the model that reads a folder
+returns nothing that becomes a command. An unsandboxed agent is the exception (below).
 
 ## The roadmap
 
-Priorities, goals with a "done when", the checks, the agents and the containment are Athena's, in the
+Priorities, goals with a "done when", the setup, the checks, the agents and the containment are Athena's, in the
 table `open_projects`. `GET /spaces/{id}/roadmap` reads it; `POST` changes it (a list given replaces the
 list). A goal being worked cannot be changed, an id that is no longer there is refused, and a goal cannot
 lose its priority. A readable copy, `<data folder>/spaces/<id>/roadmap.md`, is rewritten on every change;
@@ -58,7 +69,7 @@ Five panels on the project's Use stage (`lumen/openwork`): **Roadmap** (prioriti
 the handle or with the arrow keys; goals under them with their status and what can be done next),
 **Tonight** (what she would work on under the chosen autonomy, and the night's hours and count),
 **Runs**, **Your plans** (what is left, from `GET /usage`) and **How she works** (autonomy, containment and
-its consent, agents, checks). Detail opens in place. Until a version can start runs, Runs says
+its consent, agents, setup, checks). Detail opens in place. Until a version can start runs, Runs says
 "Not available yet".
 
 ## Agent runs
@@ -67,9 +78,12 @@ A run is one goal of the roadmap, worked by the person's own Claude Code or Code
 view's goals have **Run now**, and a running run has **Stop**.
 
 Athena adds a git working copy under `<data folder>/spaces/<id>/work/<run>` on a new branch
-`athena/<goal>-<id>`, starts the agent there, runs the roadmap's checks, commits on that branch and
-reports: the agent's last words, each check, the files and lines changed, the tokens the program said it
-used. The run is then `review`, or `failed` with the reason (a check did not pass, the agent erred, it
+`athena/<goal>-<id>`, runs the roadmap's setup there, starts the agent, runs the roadmap's checks, commits
+on that branch and reports: the agent's last words, each setup command and check, the files and lines
+changed, the tokens the program said it used. A setup command that fails ends the run there: no agent is
+started. After setup, tracked files it changed are put back and what it left that git does not ignore is
+kept out of the commit. The run is then `review`, or `failed` with the reason (setup or a check did not
+pass, the agent erred, it
 changed nothing, it left its branch, it ran past `run_max_minutes`); the Runs panel says the reason above the
 agent's own words. The person's checkout is not touched
 and nothing is pushed.
@@ -88,7 +102,7 @@ and quitting Athena end the whole process tree at once.
 `limit_near` decides: `pause` starts nothing, `switch` takes the roadmap's other agent, `essential` starts
 only goals of the first priority. A plan that cannot be read holds nothing back.
 
-**The brief** is the goal, its "done when", its priority's why, the checks and a few fixed rules. Nothing
+**The brief** is the goal, its "done when", its priority's why, the setup, the checks and a few fixed rules. Nothing
 from memory, records, the conversation or a page goes into it. The agent's environment holds no key of
 Athena's.
 
@@ -104,8 +118,12 @@ Athena's.
   - git's network transports are switched off in the agent's environment (`GIT_ALLOW_PROTOCOL=file`), so a
     `git push` to a network remote is refused. It is not a wall: an unsandboxed program can unset it, and a
     push to a folder on this computer still works.
-  - The checks run what the agent wrote.
-- `sandbox` runs Codex in its workspace-write sandbox without network, the checks too. Claude Code on
+  - Setup and checks run with the same rights. Setup runs what the committed files say (an install script
+    of a package, say); the checks run what the agent wrote.
+  - The agent has the person's rights, so it can read the file holding Athena's local token and call the
+    daemon as the window does, the roadmap's commands included. Only a sandbox stops that.
+- `sandbox` runs Codex in its workspace-write sandbox without network, the setup and the checks too, so a
+  setup that has to download fails the run. Claude Code on
   Windows has no command sandbox and is refused with that reason. **This path has never been run**: its
   first run may set up Windows accounts and firewall rules.
 - Every run says whether it was sandboxed, on its report and on the merge card.
@@ -118,7 +136,9 @@ Athena's.
 | `adopt_file_kb` | 24 | how much of one file |
 | `adopt_commits` | 30 | how many of the last commits |
 
-Night hours, runs per night, minutes per run and the plan limits are settings of their own.
+Night hours, runs per night, minutes per run and the plan limits are settings of their own. A run's
+minutes cover its setup, the agent and the checks. A roadmap holds at most 12 setup commands and 12 checks,
+of 500 characters each.
 
 ## Decisions
 
@@ -129,7 +149,7 @@ checkout cannot be taken for a project.
 
 **ADR NEXT-b: the person's own pick is the consent, and the folder names the commands.** A command runs
 with the person's rights, so no model, default or "decide for me" turns unsandboxed runs on, and no model
-writes a check command.
+writes a check or setup command.
 
 **ADR NEXT-c: a run gets a working copy, and the merge is the person's.** The agent never works in the
 person's checkout. Athena commits what is in the copy (before the checks run, so what a check writes stays
@@ -146,6 +166,12 @@ branch.
 servers, plugins and auto memory have no part. Codex runs `exec --json` with `--ignore-user-config`, its
 web, screen and app tools off, and only on a ChatGPT sign-in (ADR 0067).
 
+**ADR NEXT-e: a run's copy is set up by commands the person signed, before the agent.** A fresh copy has
+no installed packages, so every check failed on a real repository. The commands are proposed by rule from
+lockfiles, never by a model, shown whole in the signature and editable beside the checks. They run before
+the agent so it can use the tools too. A rejected alternative: copying or linking the person's own
+`node_modules` and `.venv`, which would let a run write into the person's checkout.
+
 ## Verified
 
 - `tests/test_openwork.py`: the adopted tree and `git status` unchanged, `.git` included; a planted `.env`,
@@ -161,8 +187,9 @@ web, screen and app tools off, and only on a ChatGPT sign-in (ADR 0067).
 - A real engine's onboarding (its one call and repair are tested on a fake).
 - A native folder picker.
 - Changing the folder of an adopted project, or adopting a folder into a project that exists.
-- Preparing a run's copy: nothing installs packages before the checks. Tried on this repository: a check
-  that needs `node_modules` fails in a fresh copy (`tsc` is not found) until it installs them itself.
+- Setup for other ecosystems (yarn, poetry, cargo, go): none is proposed; the person can type one. A git
+  dependency fetched over the network fails in setup, since git's network transports are switched off in a
+  run.
 - The sandbox path of a run (above).
 - macOS and Linux: the process group ends on Stop, but a daemon that is killed there leaves its agent
   running. On Windows the job object ends it.

@@ -122,6 +122,7 @@ export function adoptItem(b: BuildUp, folder: string, onSigned: (s: BuildUpSigne
   if (!sig || b.state === "signed") return null;
   // the commands whole, one to a line: what runs on their computer is never cut in what they sign
   const checks = sig.commands ?? labels(b, "checks");
+  const setup = sig.setup ?? [];
   const sandbox = chosen(b, "containment").includes("sandbox");
   const full = !sandbox && unsandboxedOn(b);
   return {
@@ -131,6 +132,7 @@ export function adoptItem(b: BuildUp, folder: string, onSigned: (s: BuildUpSigne
     fields: [
       [t("openwork.sign.project"), project ?? b.plan?.title ?? b.sentence],
       ...(folder ? ([[t("openwork.sign.folder"), folder]] as [string, string][]) : []),
+      ...(setup.length ? ([[t("openwork.sign.setup"), setup.join("\n")]] as [string, string][]) : []),
       [t("openwork.sign.checks"), checks.join("\n") || t("openwork.sign.noChecks")],
       [t("openwork.sign.night"), labels(b, "autonomy").join(comma())],
       [t("openwork.sign.agents"), labels(b, "agents").join(comma())],
@@ -139,7 +141,8 @@ export function adoptItem(b: BuildUp, folder: string, onSigned: (s: BuildUpSigne
     checks: [
       { text: t("openwork.sign.nothingWritten") },
       { text: t("openwork.sign.noPush") },
-      ...(checks.length ? [{ text: t("openwork.sign.freshCopy"), warn: true }] : []),
+      ...(setup.length ? [{ text: t("openwork.sign.freshCopy") }] : checks.length ? [{ text: t("openwork.sign.noSetup"), warn: true }] : []),
+      ...(setup.length && sandbox ? [{ text: t("openwork.sign.sandboxSetup"), warn: true }] : []),
       { text: b.simulated ? t("openwork.sign.byRule") : t("openwork.sign.readBy") },
       sandbox ? { text: t("openwork.sign.sandboxNote"), warn: true } : { text: full ? t("openwork.sign.fullRights") : t("openwork.sign.notAgreed"), warn: true },
       ...sig.assumptions.map((a) => ({ text: t("journey.sign.assumed", { line: a.line }), warn: true })),

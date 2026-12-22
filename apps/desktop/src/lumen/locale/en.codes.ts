@@ -458,6 +458,7 @@ export const codes = {
   "codes.runs.too_long": { one: "It ran past its {n} minute.", other: "It ran past its {n} minutes." },
   "codes.runs.no_start": "{agent} could not be started.",
   "codes.runs.agent_failed": "{agent} stopped with an error: {why}",
+  "codes.runs.setup_failed": "Setup did not pass, so no agent was started: {command}",
   "codes.runs.check_failed": "A check did not pass: {command}",
   "codes.runs.nothing_changed": "It changed nothing.",
   "codes.runs.left_branch": "The agent left its branch, so nothing was taken from its working copy.",

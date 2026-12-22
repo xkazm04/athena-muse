@@ -1,7 +1,7 @@
 """What the files of a folder say, derived by rule: what it is for, the features it names, the commands
 that check it and what its own documents list as open. No model is called here; a model's reading
-(buildup/adopt.py) starts from the same files, and the commands are only ever the ones read here, never
-a model's."""
+(buildup/adopt.py) starts from the same files, and the commands, the checks and the setup alike, are only
+ever the ones found here, never a model's."""
 
 from __future__ import annotations
 
@@ -38,6 +38,7 @@ class Facts(TypedDict):
     purposes: list[Sourced]
     features: list[Sourced]
     commands: list[Command]
+    setup: list[Command]
     open: list[Sourced]
     commits: int
     read: list[str]
@@ -377,6 +378,35 @@ def commands(repo: Repo) -> list[Command]:
     return out[:COMMANDS_MAX]
 
 
+#: A lockfile's folder is offered only when its name can go into a command as it is written.
+_PLAIN_FOLDER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+#: A lockfile in one of these is some fixture's or example's, not the project's.
+_NOT_OURS = ("test", "tests", "fixtures", "example", "examples", "vendor", "third_party", "docs")
+#: The install that takes a lockfile as it is: at the folder's top, and in a folder of it.
+_INSTALLS = {
+    "pnpm-lock.yaml": ("pnpm install --frozen-lockfile", "pnpm -C {at} install --frozen-lockfile"),
+    "package-lock.json": ("npm ci", "npm ci --prefix {at}"),
+    "uv.lock": ("uv sync", "uv sync --directory {at}"),
+}
+
+
+def setup(repo: Repo) -> list[Command]:
+    """What a fresh copy needs before anything in it works, by rule from the lockfiles git tracks: at the
+    top, one folder down, or under apps/ or packages/. Never a model's words."""
+    found: dict[tuple[str, str], Command] = {}  # by folder and ecosystem; pnpm sorts after npm, and wins
+    for path in sorted(repo.locks, key=lambda p: (p.count("/"), p.rpartition("/")[0], p.rpartition("/")[2])):
+        folder, _, name = path.rpartition("/")
+        steps = folder.split("/") if folder else []
+        if not all(_PLAIN_FOLDER.fullmatch(x) and x.lower() not in _NOT_OURS for x in steps):
+            continue
+        if len(steps) > 2 or (len(steps) == 2 and steps[0] not in ("apps", "packages")):
+            continue
+        top, below = _INSTALLS[name]
+        command = below.format(at=folder) if folder else top
+        found[folder, "python" if name == "uv.lock" else "node"] = {"command": command, "source": path}
+    return list(found.values())[:COMMANDS_MAX]
+
+
 def installed_agents() -> list[str]:
     """The coding agents installed on this computer, in the order they are preferred."""
     return [agent for agent, exe in (("claude_code", "claude"), ("codex", "codex")) if shutil.which(exe)]
@@ -388,6 +418,7 @@ def derive(repo: Repo) -> Facts:
         "purposes": purposes(repo),
         "features": features(repo),
         "commands": commands(repo),
+        "setup": setup(repo),
         "open": open_items(repo),
         "commits": len(repo.commits),
         "read": [d.path for d in repo.docs],

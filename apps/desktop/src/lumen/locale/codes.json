@@ -2242,6 +2242,12 @@
     "en": "No goal is queued.",
     "slots": []
   },
+  "runs.setup_failed": {
+    "en": "Setup did not pass, so no agent was started: {command}",
+    "slots": [
+      "command"
+    ]
+  },
   "runs.stopped": {
     "en": "You stopped it.",
     "slots": []
