@@ -53,7 +53,9 @@ Built 2026-12-21 (the port's wave 1, the build stage). Design: the Lumen prototy
   (`Picture.tsx`), the signature (`sign.ts`), the registry of kinds, intakes and archetypes
   (`registry.ts`, `register.tsx`), and the plan's rules for previews the daemon did not send
   (`rules.ts`).
-- The words are in `src/lumen/locale/en.journey.ts`.
+- The words are in `src/lumen/locale/en.journey.ts`. Her own lines at the end, on deciding the rest, on
+  reopening a question, on why she asks and on what she reads have voice lines beside them (`.say`), said
+  once speaking is on while the text shows whole ([voice](voice.md#decisions)).
 - `journey/testing/`: the prototype's five paths, a fake engine and its wiring, for tests and the
   browser walk only.
 - The daemon's golden paths (`src/athena/buildup/golden.json`) carry the intakes of paths 2 to 5 with

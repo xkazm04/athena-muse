@@ -59,6 +59,18 @@ Every change is sent as `voice` on `/events`; a session's moments as `voice_sess
   with no words. Speaking is English only.
 - **Downloads** (`install.py`, pins in `manifest.py`). See decision 9 of the ADR. `size_mb` must be the size
   `GET /voice` showed.
+- **Her spoken line** (`spoken.py`, voicelines). While speaking is on, a chat turn the person asked has one
+  more section in her instructions, `## Said aloud`, worded by the talking tone: how much (`detail`: the gist
+  in one sentence, one to three short sentences, or everything that matters) and how (`delivery`: plain,
+  friendly or warm). She writes the line after her reply between `<spoken>` and `</spoken>`; the turn takes
+  it out of her words as they stream (a tag broken across deltas included), so it is never shown, stored or
+  kept in her memory as text, and sends it once as `spoken` (`SpokenEvent`) before `done`. A sentence of it
+  holding a draft or a quoted message, code, an address or anything like a key is dropped whole, and the
+  line is cut at a sentence by `SPOKEN_MAX` (600 characters, about 31 s of speech, est. from the 63 s
+  measured for 1,200). Speaking off adds nothing: her instructions are exactly what they were. A stage's or
+  a chore's turn and a turn a connected app asked for never ask for one. The scripted engine writes one
+  too, starting "Simulated." ("محاكاة." under Arabic), as long as the frame's detail asks; after a call it
+  says the whole reply, the words before the call included.
 
 ### What a window has to do
 
@@ -87,13 +99,22 @@ The dock in Lumen ([lumen](lumen.md)) is where the person talks; her replies are
   downloaded: the size, and Download for the person to press (then the progress). The daemon's refusal in
   its own words, and the window's for a microphone that was not allowed, is missing or is busy.
 - **Her replies read out** while speaking is on and ready: as each reply settles (a turn, or a line of hers
-  in the setup or a stage), in lines of a sentence or two, as much as the tone's detail says. Quotes, drafts, code, addresses and anything shaped like a key
-  are held back and marked "Part on screen only". Stop and Read again sit on the reply. One voice at a
-  time: a new reply, a sample, or holding to talk stops her.
+  in the setup or a stage), in lines of a sentence or two. What is heard is her **spoken line** when the reply
+  has one (her turn's `spoken`, or a line of the window's own with its voice line, `voice/lines.ts`), and
+  her text stays whole on screen; the bubble says "Said in short", with the line whole as its tooltip. A
+  reply without one is read as before, the fallback: as much of the text as the tone's detail says, with
+  quotes, drafts, code, addresses and anything shaped like a key held back and marked "Part on screen
+  only". A spoken line passes the same hold-back. Stop and Read again sit on the reply; Read again says
+  the spoken line again. One voice at a time: a new reply, a sample, or holding to talk stops her.
 - **On the ChatGPT plan**, the dock shows Conversation, off at each start. Turning it on says what it costs
   (no added price; it counts toward the plan's voice use; the voice and her words go to OpenAI). Until then
   nothing is sent. While on, holding to talk opens a `hear` session and her replies are read through a
   `speak` session, as "What a window has to do" says.
+- **Her lines from the catalog** are a text and a voice line (`line(key)` gives both). The voice line is
+  worded when it is said, by the tone she keeps then: a stage's first line shows before her settings
+  arrive. The setup speaks
+  the voice line of every line she says; so does the build-up for its own lines, and Settings' sample is a
+  voice line in the tone's delivery. A line given as a string is read as before.
 - **The setup and Settings** read and write the same choice (`lib/api.ts`'s voice calls); the setup's tone
   step is these four rows.
 - **The platforms.** The microphone is asked for by the platform the first time the person holds to talk,
@@ -106,8 +127,47 @@ The dock in Lumen ([lumen](lumen.md)) is where the person talks; her replies are
 
 Code: `apps/desktop/src/lumen/voice/` (`status.ts` the one store, read by Settings' Voice too; a read in
 flight is shared, and a failed read keeps the last status with why beside it; `hold.ts` and `holdkey.ts` the hold,
-`recorder.ts` and `wav.ts` the recording, `readout.ts` and `player.ts` the reading, `realtime.ts` and
+`recorder.ts` and `wav.ts` the recording, `readout.ts` and `player.ts` the reading, `lines.ts` her voice
+lines from the catalog, `realtime.ts` and
 `conversation.ts` ChatGPT, `Mic.tsx` and `voice.css`). Words: `voice.*` in `lumen/locale/en.voice.ts`.
+
+## Decisions
+
+**Her voice lines are her own, shorter than her text** (22 December 2026, the owner: "voice words are always
+shorter and have more direct nature than text"). What she says aloud is never her text cut short: it is a
+line of its own, written to be heard, worded by the talking tone as her text is by the writing tone.
+
+- **Her replies.** The model writes the spoken line in the same call, after her reply, rather than in a
+  second call: no added cost or wait, and the line is written knowing the whole reply. A tag in her words,
+  not a tool, so every engine can write it, the CLI engines with their own tools off included. The window
+  speaks it when there is one and reads the text as before when there is none (a model that did not write
+  one, a reply that stopped, a reloaded reply: the line is for the moment she says it and is not kept).
+- **What is never in it is enforced, not only asked.** Her instructions say a draft, a quote, code, an
+  address or a key is never in it; the daemon drops any sentence that still holds one, with a shorter
+  quotation (24 characters) than the text's readout allows (60), and the window holds the line to the
+  text's rules once more.
+- **The bubble marks that the spoken line was said, not which part.** No words of the text are lit as
+  read: the spoken line is not a part of the text, so marking a part would claim words were said that
+  were not, and the text stays whole and still while she speaks. The mark ("Said in short") holds the line
+  whole as its tooltip and its accessible name, to check what was heard against what is written. The
+  setup's panel shows her words without her name row, and so without the mark, as it shows no reading
+  controls: its voice lines are fixed, written beside their text in the catalog, and the person is
+  answering a question there, not reading a reply.
+- **Language.** The spoken line is in her language, as her text is; the voice on this computer speaks
+  English only and skips a line in another alphabet, marked "Not read aloud", as it did before.
+- **Her lines in the window** are written in the catalog beside their text (`key.say`, `lumen/voice/lines.ts`),
+  one voice line written for "short" with its point first, so the gist is its first sentence; a longer
+  `.say.full` only where the text holds more, and `.say.plain` or `.say.warm` only where warmth changes the
+  words (greetings, the end of a phase, Settings' sample). Variants for all nine pairs on every line would be
+  hundreds of lines in each language for differences no one hears. The setup's are in
+  [the setup](lumen-setup.md#decisions).
+- **Elsewhere in the window.** The build-up's own lines (the end, deciding the rest, reopening a question,
+  why it asks, what it reads) have voice lines. Its acknowledgements are already a few words ("{name}.
+  Noted.") or carry the daemon's words (why she chose an answer, a locked option's reason, a scan read), and
+  Develop's lines are the daemon's words too: they keep the readout, which reads them as before. Develop is
+  being redrawn by the differences track; a voice line for its one catalog line ("forget") waits for it.
+  Settings' sample says its voice line in the tone's delivery, whole whatever the detail, in English as
+  before; the setup's tone samples are voice lines already, never shown, and play as they did.
 
 ## Measured
 
@@ -127,6 +187,14 @@ small.
 
 ## Verified by
 
+- `tests/test_spoken.py`: speaking off leaves her instructions exactly as they were; speaking on adds one
+  section worded by each of the nine detail and delivery pairs, and nothing else moves; the line is taken
+  out of her words wherever a delta breaks the tag, never stored, and sent once just before `done`; no line,
+  no event; a key, an address, code, a draft and a quote never reach it, and a line of nothing else is not
+  sent; markdown flattened and the cap kept at a sentence; an app's turn never asks; the scripted engine's
+  line is labelled Simulated (in Arabic under Arabic), as long as each detail asks, and after a call says
+  the whole reply with its label once.
+
 - `tests/test_voice_realtime.py`: the daemon's routes with a stand-in `codex` program that runs as a real child
   process and plays back captured answers (`tests/voice_codex_fake.py`): order, one line at a time, `heard` then
   `ended`, `exact`, a thread that tries to run something, the locked-down start, every way it can stop working,
@@ -138,13 +206,28 @@ small.
   engine; a voice chosen while speaking is off waits; a change through the tone is told and ends what was
   live; local-only refuses ChatGPT there too.
 - `apps/desktop/src/lumen/voice/voice.test.tsx`: the WAV (16 kHz, mono, 16-bit, cut at 60 s); what of a reply
-  may be heard; hold to talk by key and by the microphone, words in the box and never sent, a shortcut,
+  may be heard; her turn's spoken line said while her text shows whole, "Said in short" with the line as
+  its tooltip, Read again, and her text read as the fallback without one; a spoken line held to the
+  text's rules; hold to talk by key and by the microphone, words in the box and never sent, a shortcut,
   Escape, too short, nothing heard, a sound with no words, a refusal, a microphone not allowed, off, not
   downloaded and its download; her reply read line by line, Read again from memory, Stop, a new sound and a
   hold stopping her, nothing read while speaking is off or before conversation is on; Stop and Read again in
   the Corner; one sound at a time;
   conversation's consent and cost, a `hear` session (early notes held, silence after letting go, the words),
   a session that fails.
+- `apps/desktop/src/lumen/voice/lines.test.ts`: every voice line in the catalog beside its text, never
+  longer, with no bracket, symbol, list or figure, filling only its text's slots, with its Arabic; a full
+  variant or delivery variants, never both; gist, short, full, plain and warm each pick their line; the
+  build-up's lines and Settings' sample have theirs; the sample in the tone's delivery and in English.
+- Driven in Chromium at 1366 × 768 and 1280 × 720 with speaking on (voicelines, 22 December 2026), against
+  the daemon's own routes with a stand-in for Kokoro and the audio player stubbed, every line asked of
+  `POST /voice/say` recorded against the words shown: on Use, her scripted reply's spoken line said once,
+  as many sentences as gist, short and full ask, her text shown whole, "Said in short" in the bubble with
+  the line as its tooltip, on a line of its own when it does not fit beside her name (it ran under the
+  bubble's close before, and now wraps); in the setup, the voice lines below. Nothing under 12 px, nothing
+  cut or outside the window, 0 console errors from the app, 0 requests beyond loopback (the only other
+  console lines are the browser's own for the daemon's 404 on `/spaces/{id}/workspace`, a project not built
+  up from a sentence). 128 of 128 checks.
 - Driven in Chromium at 1280 × 720, 1366 × 768, 1440 × 900 and 1920 × 1080 against the daemon's own routes,
   with stand-ins for Whisper, Kokoro, the downloads and ChatGPT's session, and a fake microphone playing a
   recorded voice-like sound: off, not downloaded, downloading, listening (the meter moving), writing it
