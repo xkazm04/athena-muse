@@ -1,8 +1,7 @@
 // The bar: the brand and her seal, which lead home; the person's projects, the open one named, the rest
 // under "N more" with every project at its foot; her island when replies stand in the header; and the
 // chips: Simulated whenever the engine is scripted, Setup, Blueprint, Replies, Look (only while the setup
-// is on the stage, as in the prototype) and the pages the older frame still holds (the twins, devices and
-// Settings), until their own tracks give them a home in Lumen (ADR 0099).
+// is on the stage, as in the prototype) and Pages: the twins, devices and Settings, each a place of its own.
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { SpaceSummary } from "../../lib/contract";

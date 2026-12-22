@@ -1,5 +1,4 @@
-// Lumen's one keyboard owner. Nothing else in the main window listens for these keys while Lumen is
-// on screen (the older pages' keymaps are not mounted here):
+// Lumen's one keyboard owner. Nothing else in the main window listens for these keys:
 //   Escape  steps back one thing: the sheet, a popover, then a layer (L2 to L1 to L0), then pointing
 //   B U D   a project's phases (Build-up, Use, Develop), after the stage's own handler has had them
 //   /       focuses the question box

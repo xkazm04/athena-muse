@@ -1,5 +1,5 @@
-// The places (ADR 0099): every page of the older shell, each with its home in Lumen. A place owns the
-// stage like a phase does; none has a blueprint of its own.
+// The places (ADR 0099): home, every project, a project's own page, memory, her book and the chores. A
+// place owns the stage like a phase does; none has a blueprint of its own.
 
 import { registerStage } from "../shell/registry";
 import { BookPlace } from "./Book";
