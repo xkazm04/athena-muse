@@ -18,6 +18,7 @@ import type { PanelDef, StageProps } from "../../shell/types";
 import { useRead } from "../load";
 import { Go, Hold, lifeOf, Refusal, Switch, waitingOf } from "../parts";
 import { useAgentsPanel } from "./Agents";
+import { useSchedulesPanel } from "../../standing/Schedules";
 import { useAppsPanel } from "./Apps";
 import { useRoutinesPanel } from "./Routines";
 import { useSitesPanel } from "./Sites";
@@ -69,7 +70,9 @@ function Page({ project }: { project: SpaceSummary }) {
   const erase = useErasePanel(project);
   const apps = useAppsPanel(project);
   const agents = useAgentsPanel(project);
-  return <PanelGrid panels={[about, routines, memory, sites, erase, apps, agents]} label={t("places.page.panels")} />;
+  const schedules = useSchedulesPanel(project);
+  const standing = project.life === "once" ? [] : [schedules]; // nothing runs for a need answered once
+  return <PanelGrid panels={[about, routines, ...standing, memory, sites, erase, apps, agents]} label={t("places.page.panels")} />;
 }
 
 // ---------- its name and brief ----------

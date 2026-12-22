@@ -177,7 +177,11 @@ def record(daemon: Daemon, since: datetime, until: datetime, why: AsleepWhy) -> 
             routine = daemon.routines.get(routine_id)
         except Exception:  # gone between the list and the read
             continue
-        if routine["state"] != "on" or daemon.spaces.phase(routine["space_id"]) == "closed":
+        if (
+            routine["state"] != "on"
+            or "trust" in routine
+            or daemon.spaces.phase(routine["space_id"]) == "closed"
+        ):
             continue
         rows = daemon.store.query("SELECT created FROM routines WHERE id = ?", (routine_id,))
         if not rows:

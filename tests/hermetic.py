@@ -74,6 +74,7 @@ DAEMON_ENV = (
     "ATHENA_TOKEN",
     "ATHENA_EXTRA_ORIGINS",
     "ATHENA_DATA_DIR",
+    "ATHENA_SHELL_EXE",
 )
 
 #: Proxies and certificate stores, which httpx and urllib read from the environment. Windows treats

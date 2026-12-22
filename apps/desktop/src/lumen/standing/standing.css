@@ -1,0 +1,223 @@
+/* Static projects (src/lumen/standing): the strip of what changed and the backstop offer above a
+   project's overview, and the schedules panel on its page. Scoped under [data-lumen], logical properties
+   only, type through the --lm-fs-* tokens (12 px floor), colours through the palette's tokens. */
+
+/* The stage holds the strip and then the overview, which takes the height that is left. */
+[data-lumen] .lm-stage__body:has(> :is(.lm-since, .lm-st-offer, .lm-st-problem)) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lm-gap);
+}
+
+[data-lumen] .lm-stage__body:has(> :is(.lm-since, .lm-st-offer, .lm-st-problem)) > .lm-canvas {
+  flex: 1 1 0;
+  min-block-size: 0;
+  block-size: auto;
+}
+
+[data-lumen] .lm-since,
+[data-lumen] .lm-st-offer {
+  flex: none;
+  padding: 8px 14px;
+  border-radius: var(--lm-r);
+  background: var(--lm-glass);
+  border: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-since {
+  animation: lm-st-in 0.3s ease both;
+}
+
+[data-lumen] .lm-since header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-lumen] .lm-since header b {
+  font-size: var(--lm-fs-body);
+}
+
+[data-lumen] .lm-since header > span {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-since header > .lm-since__sp {
+  flex: 1;
+}
+
+[data-lumen] .lm-since header .lm-btn {
+  min-block-size: 28px;
+  padding-block: 2px;
+}
+
+[data-lumen] .lm-since ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  max-block-size: 30vh;
+  overflow-y: auto;
+}
+
+[data-lumen] .lm-since li {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+  padding-block: 2px;
+  font-size: var(--lm-fs-body);
+  line-height: 1.45;
+}
+
+[data-lumen] .lm-since li + li {
+  border-block-start: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-since li b {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  font-weight: 500;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-since li span {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  color: var(--lm-ink2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[data-lumen] .lm-since li time {
+  flex: none;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-st-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+[data-lumen] .lm-st-offer__words {
+  flex: 1 1 320px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-st-offer__words p {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-st-offer__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+[data-lumen] .lm-st-problem {
+  flex: none;
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-bad);
+}
+
+/* ---------- the schedules panel ---------- */
+
+[data-lumen] .lm-st-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-st-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-st-row b {
+  font-size: var(--lm-fs-body);
+  font-weight: 500;
+}
+
+[data-lumen] .lm-st-row small,
+[data-lumen] .lm-st-detail small {
+  font-size: var(--lm-fs-label);
+  line-height: 1.4;
+  color: var(--lm-ink3);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-st-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding-block: 8px;
+  border-block-end: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-st-url {
+  text-align: start;
+}
+
+/* The signature a schedule waits for, lined up with the words beside it. */
+[data-lumen] .lm-st-sign {
+  padding-inline: 0;
+  font-size: var(--lm-fs-label);
+}
+
+[data-lumen] .lm-st-form {
+  padding-block-start: 4px;
+}
+
+[data-lumen] .lm-st-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--lm-fs-body);
+}
+
+[data-lumen] .lm-st-when label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 28px;
+}
+
+[data-lumen] .lm-st-backstop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+@keyframes lm-st-in {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-since {
+    animation: none;
+  }
+}

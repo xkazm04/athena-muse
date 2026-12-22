@@ -221,6 +221,8 @@ ActionName = Literal[
     "usage_settings",
     "usage_set",
     "run_merge",
+    "schedule_fetch",
+    "site_trust",
 ]
 AppEventType = Literal[
     "card_filed",
@@ -479,6 +481,11 @@ CATALOG: dict[ActionName, ActionClass] = {
     # An agent's run (LIFECYCLE.md, 6): merging its branch into the person's checkout. Filed by the run,
     # never offered to a model.
     "run_merge": "gated",
+    # A static project's schedule (LIFECYCLE.md, 5): it reads a trusted site and sends nothing, so it is
+    # set at once; in a turn that read outside words it files a card the person signs.
+    "schedule_fetch": "auto",
+    # Trusting the site a schedule reads, for its project. Filed by the daemon, never offered as a tool.
+    "site_trust": "gated",
 }
 
 # --- chores (ADR 0005) ---------------------------------------------------------------------------
@@ -2017,6 +2024,38 @@ class SinceAnswer(TypedDict):
 
     since: NotRequired[str]
     changes: list[ChangeItem]
+    lines: NotRequired[int]  # how many the strip shows before folding the rest (a setting)
+
+
+BackstopAnswerWord = Literal["yes", "no"]
+
+
+class BackstopState(TypedDict):
+    """The Windows Task Scheduler entry that starts Athena for her schedules after she was quit."""
+
+    available: bool  # false off Windows, and in a run the desktop app did not start
+    registered: bool  # the entry is there now
+    answer: NotRequired[BackstopAnswerWord]  # omitted until the person says
+    problem: NotRequired[str]  # why Windows did not take or drop it, in plain words
+    problem_code: NotRequired[Phrase]
+
+
+class StandingView(TypedDict):
+    """GET /standing and POST /standing/backstop: what keeps running with the window closed."""
+
+    active: int  # schedules that are on, on trusted sites, in projects that are not closed
+    night: int  # open-ended projects a night run can work; `active` or `night` above 0 keeps the tray
+    backstop: BackstopState
+
+
+class BackstopBody(TypedDict):
+    agree: bool
+
+
+class RoutineRemoved(TypedDict):
+    """DELETE /routines/{id}: a schedule removed (a `fetch` only). What it found stays."""
+
+    ok: Literal[True]
 
 
 # --- open-ended projects: adopting, the roadmap and agent runs ----------------------------------------
@@ -4015,6 +4054,12 @@ class Routine(TypedDict):
     last_success: NotRequired[RoutineRun]  # the newest run that ran whole (`ran`); omitted when none did
     next_at: NotRequired[str]  # omitted while paused
     url: NotRequired[str]  # the page it reads (an inbox, an analytics page); watch reads each creator's
+    ask: NotRequired[str]  # a `fetch` only: what it keeps from the page
+    at: NotRequired[str]  # a `fetch` set for one time of day only: HH:MM on this computer's clock
+    #: a `fetch` whose site the project does not trust, so it reads nothing: `waiting` on the signature
+    #: of `trust_card`, or `missing` (declined, or the trust is gone). Omitted once the site is trusted.
+    trust: NotRequired[Literal["waiting", "missing"]]
+    trust_card: NotRequired[str]  # its `site_trust` card, while waiting
     #: ADR 0051: the latest span the daemon slept through in which it missed runs, for a day after waking.
     asleep: NotRequired[RoutineAsleep]
 
@@ -5261,6 +5306,8 @@ ROUTES = {
     "space_schedules": "/spaces/{id}/schedules",
     "space_seen": "/spaces/{id}/seen",
     "space_since": "/spaces/{id}/since",
+    "standing": "/standing",
+    "standing_backstop": "/standing/backstop",
     "adopt": "/adopt",
     "space_roadmap": "/spaces/{id}/roadmap",
     "space_runs": "/spaces/{id}/runs",

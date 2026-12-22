@@ -182,6 +182,16 @@ class Gate:
         self._events.publish({"type": "card_filed", "card": card})
         return card
 
+    def withdraw(self, card_id: str, why: str) -> None:
+        """Ends a waiting card nothing needs any more: `superseded`, with why. Nothing runs."""
+        changed = self._store.run(
+            "UPDATE cards SET state = 'superseded', resolved = ?, outcome = ?"
+            " WHERE id = ? AND state = 'waiting'",
+            (now_iso(), why, card_id),
+        )
+        if changed:
+            self._events.publish({"type": "card_resolved", "card": self.get(card_id)})
+
     def resolve(self, card_id: str, verdict: Verdict, edited: str | None = None) -> Card:
         """One conditional UPDATE (`WHERE state = 'waiting'`), committed with the operation it authorizes
         (ADR 0056). Approve runs the executor once, after the UPDATE won. A signature that arrives

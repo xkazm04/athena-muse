@@ -101,6 +101,8 @@ WRITES: dict[ActionName, bool] = {
     "usage_status": False,
     "usage_settings": False,
     "usage_set": True,
+    "schedule_fetch": True,
+    "site_trust": True,
 }
 
 

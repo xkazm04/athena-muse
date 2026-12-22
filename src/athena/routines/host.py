@@ -55,6 +55,7 @@ from athena.memory import Swept, unheld
 from athena.peer.replicate import conflicts_dir, drop_conflicts
 from athena.routines.context import CeilingReached, Partial, RunContext, Skip
 from athena.routines.store import TWIN_PREFIX, new_run
+from athena.standing import backstop
 from athena.wake import Mark, Wake, missed_by, record
 
 if TYPE_CHECKING:
@@ -161,6 +162,7 @@ class Host:
     def on_start(self) -> AsleepSpan | None:
         """On starting: the span since the last heartbeat, when there is one, and what waking does."""
         found = self.wake.started()
+        self._backstop(again=True)
         return self.woke(*found, "stopped") if found is not None else None
 
     def after_wait(self, mark: Mark) -> AsleepSpan | None:
@@ -227,7 +229,14 @@ class Host:
                 continue
             if written:
                 wrote.append(run)
+        self._backstop()  # a schedule paused, a project closed or erased reaches the task entry
         return wrote
+
+    def _backstop(self, *, again: bool = False) -> None:
+        try:
+            backstop.reconcile(self._daemon, again=again)
+        except Exception as e:  # the next tick tries again
+            log.warning("the schedules' task entry was not looked at (%s)", type(e).__name__)
 
     def run_now(self, routine_id: str) -> RoutineRun:
         """Admit and run one routine now (the person's Run now, or a tick). Admission is the one

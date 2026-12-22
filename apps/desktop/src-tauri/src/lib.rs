@@ -3,6 +3,7 @@
 
 mod browser;
 mod daemon;
+mod tray;
 
 use tauri::{AppHandle, Manager, RunEvent, State, WindowEvent};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
@@ -39,7 +40,18 @@ pub fn run() {
     let shared = daemon::new_shared();
     let shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space);
 
-    let app = tauri::Builder::default()
+    let mut builder = tauri::Builder::default();
+    // One Athena on the person's own data: a second launch (the Task Scheduler entry, a second double
+    // click) reaches the running one. A run on a data folder of its own (ADR 0065) stays apart.
+    if daemon::own_data() {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _| {
+            if !tray::wants_background(args) {
+                tray::open_main(app);
+            }
+        }));
+    }
+
+    let app = builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(
@@ -52,7 +64,13 @@ pub fn run() {
                 .build(),
         )
         .manage(shared.clone())
-        .invoke_handler(tauri::generate_handler![daemon_info, toggle_athena, browser::browser_reply])
+        .manage(tray::words())
+        .invoke_handler(tauri::generate_handler![
+            daemon_info,
+            toggle_athena,
+            browser::browser_reply,
+            tray::tray_words
+        ])
         .on_window_event(|window, event| {
             if let WindowEvent::Destroyed = event {
                 browser::forget(window.app_handle(), window.label());
@@ -65,8 +83,9 @@ pub fn run() {
                     api.prevent_close();
                     let _ = window.hide();
                 } else {
-                    // Her hidden window would otherwise keep the process alive after the main one closes.
-                    window.app_handle().exit(0);
+                    // Quits, unless a schedule is on: then she stays in the tray (`tray.rs`).
+                    api.prevent_close();
+                    tray::closing(window.app_handle());
                 }
             }
         })
@@ -79,6 +98,13 @@ pub fn run() {
             // Another app may own the chord; Athena still works from the button.
             if let Err(e) = app.global_shortcut().register(shortcut) {
                 eprintln!("could not register Ctrl+Shift+Space: {e}");
+            }
+            // The main window is made hidden, so a background start never flashes it.
+            if tray::wants_background(std::env::args()) {
+                tray::started_hidden(app.handle());
+            } else if let Some(main) = app.get_webview_window("main") {
+                let _ = main.show();
+                let _ = main.set_focus();
             }
             Ok(())
         })

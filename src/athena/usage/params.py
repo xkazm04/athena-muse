@@ -87,6 +87,11 @@ CATALOGUE: tuple[Param, ...] = (
         "pause",
         choices=("pause", "switch", "essential"),
     ),
+    Param("schedules_max", "Schedules one project may hold, at most", "number", 10.0, 1, 40, "schedules"),
+    Param(
+        "fetch_max_items", "Keep at most this many new finds from one fetch", "number", 30.0, 1, 200, "finds"
+    ),
+    Param("since_lines", "Changes shown above a project before the rest fold", "number", 3.0, 1, 12, "lines"),
     Param("notices", "Tell you about limits and budgets", "flag", True),
     Param(
         "notify_budget_pct",

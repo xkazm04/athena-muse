@@ -213,7 +213,9 @@ export type ActionName =
   | "usage_status"
   | "usage_settings"
   | "usage_set"
-  | "run_merge";
+  | "run_merge"
+  | "schedule_fetch"
+  | "site_trust";
 export type AppEventType =
   | "card_filed"
   | "card_resolved"
@@ -450,6 +452,8 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   usage_settings: "auto",
   usage_set: "auto",
   run_merge: "gated",
+  schedule_fetch: "auto",
+  site_trust: "gated",
 };
 
 // --- chores (ADR 0005) ---------------------------------------------------------------------------
@@ -1936,6 +1940,32 @@ export interface ChangeItem {
 export interface SinceAnswer {
   since?: string;
   changes: ChangeItem[];
+  /** How many the strip shows before folding the rest (a setting). */
+  lines?: number;
+}
+export type BackstopAnswerWord = "yes" | "no";
+/** The Windows Task Scheduler entry that starts Athena for her schedules after she was quit. */
+export interface BackstopState {
+  available: boolean;
+  registered: boolean;
+  answer?: BackstopAnswerWord;
+  problem?: string;
+  problem_code?: Phrase;
+}
+/** GET /standing and POST /standing/backstop: what keeps running with the window closed. */
+export interface StandingView {
+  /** Schedules that are on, on trusted sites, in projects that are not closed. */
+  active: number;
+  /** Open-ended projects a night run can work; `active` or `night` above 0 keeps the tray. */
+  night: number;
+  backstop: BackstopState;
+}
+export interface BackstopBody {
+  agree: boolean;
+}
+/** DELETE /routines/{id}: a schedule removed (a `fetch` only). */
+export interface RoutineRemoved {
+  ok: true;
 }
 
 export interface AdoptBody {
@@ -3751,6 +3781,15 @@ export interface Routine {
   next_at?: string;
   /** The page it reads (an inbox, an analytics page); watch reads each creator's. */
   url?: string;
+  /** A `fetch` only: what it keeps from the page. */
+  ask?: string;
+  /** A `fetch` set for one time of day: HH:MM on this computer's clock. */
+  at?: string;
+  /** A `fetch` whose site the project does not trust, so it reads nothing: `waiting` on the signature of
+   * `trust_card`, or `missing` (declined, or the trust is gone). Omitted once the site is trusted. */
+  trust?: "waiting" | "missing";
+  /** Its `site_trust` card, while waiting. */
+  trust_card?: string;
   /** ADR 0051: the latest span the daemon slept through in which it missed runs, for a day after waking. */
   asleep?: RoutineAsleep;
 }
@@ -5143,6 +5182,8 @@ export const ROUTES = {
   space_schedules: "/spaces/{id}/schedules",
   space_seen: "/spaces/{id}/seen",
   space_since: "/spaces/{id}/since",
+  standing: "/standing",
+  standing_backstop: "/standing/backstop",
   adopt: "/adopt",
   space_roadmap: "/spaces/{id}/roadmap",
   space_runs: "/spaces/{id}/runs",

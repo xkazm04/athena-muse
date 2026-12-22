@@ -33,6 +33,7 @@ CODES: dict[str, Entry] = {
     "refusals.doing.rehearse": "its twin starts nothing new: no rehearsal",
     "refusals.doing.live": "its twin cannot go live",
     "refusals.doing.twin": "its twin starts nothing new",
+    "refusals.doing.schedules": "no schedule is set in it",
     "refusals.closed.stays": "A closed project stays closed; it can only be erased.",
     "refusals.closed.develop": (
         "This project is closed, and a closed project stays closed. It can only be erased."

@@ -75,8 +75,16 @@
     "en": "Merging an agent's work into your code",
     "slots": []
   },
+  "action.schedule_fetch": {
+    "en": "Setting a schedule that reads a page",
+    "slots": []
+  },
   "action.setup_act": {
     "en": "A step that changes a machine while devices are set up",
+    "slots": []
+  },
+  "action.site_trust": {
+    "en": "Trusting the site a schedule reads",
     "slots": []
   },
   "action.twin_note": {
@@ -236,6 +244,55 @@
   "cards.page.wait": {
     "en": "Let her wait the page on {site}",
     "slots": [
+      "site"
+    ]
+  },
+  "cards.schedule": {
+    "en": "Add the schedule \"{name}\": read {url} {when} and keep \"{ask}\"? It came from a turn that read {read}.",
+    "slots": [
+      "ask",
+      "name",
+      "read",
+      "url",
+      "when"
+    ]
+  },
+  "cards.schedule.site": {
+    "en": "Add the schedule \"{name}\" and let Athena open and read {site} in this project: read {url} {when} and keep \"{ask}\"? It came from a turn that read {read}.",
+    "slots": [
+      "ask",
+      "name",
+      "read",
+      "site",
+      "url",
+      "when"
+    ]
+  },
+  "cards.schedule.site.unseen": {
+    "en": "Add the schedule \"{name}\" and let Athena open and read {site} in this project: read {url} {when} and keep \"{ask}\"? It came from {read}, and Athena cannot see what it read.",
+    "slots": [
+      "ask",
+      "name",
+      "read",
+      "site",
+      "url",
+      "when"
+    ]
+  },
+  "cards.schedule.unseen": {
+    "en": "Add the schedule \"{name}\": read {url} {when} and keep \"{ask}\"? It came from {read}, and Athena cannot see what it read.",
+    "slots": [
+      "ask",
+      "name",
+      "read",
+      "url",
+      "when"
+    ]
+  },
+  "cards.site.trust": {
+    "en": "Let Athena open and read {site} in this project, so the schedule \"{name}\" can run? Clicking, filling in and sending there still wait for your signature.",
+    "slots": [
+      "name",
       "site"
     ]
   },
@@ -1638,6 +1695,10 @@
     "en": "no agent runs in it",
     "slots": []
   },
+  "refusals.doing.schedules": {
+    "en": "no schedule is set in it",
+    "slots": []
+  },
   "refusals.doing.sends": {
     "en": "its twin drafts and sends nothing",
     "slots": []
@@ -1979,6 +2040,18 @@
     "en": "twin, with its voice, missions and messages",
     "slots": []
   },
+  "routines.fetch.capped": {
+    "en": "Only the first ones were kept; the limit for one run is a setting.",
+    "slots": []
+  },
+  "routines.fetch.no_notes": {
+    "en": "This project keeps no notes any more, so nothing was kept.",
+    "slots": []
+  },
+  "routines.fetch.untrusted": {
+    "en": "This project does not trust that site, so nothing was read.",
+    "slots": []
+  },
   "routines.skip.live_turn": {
     "en": "A conversation with Athena was open in this project; it runs when that ends.",
     "slots": []
@@ -2216,6 +2289,140 @@
   "span.under_minute": {
     "en": "under a minute",
     "slots": []
+  },
+  "standing.ask": {
+    "en": "Say what to keep, in at most {max} characters.",
+    "slots": [
+      "max"
+    ]
+  },
+  "standing.at": {
+    "en": "Give the time of day as HH:MM, like 09:00.",
+    "slots": []
+  },
+  "standing.backstop.kept": {
+    "en": "Windows did not remove the entry: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "standing.backstop.refused": {
+    "en": "Windows did not take the entry: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "standing.backstop.unavailable": {
+    "en": "Windows Task Scheduler is not available to Athena here.",
+    "slots": []
+  },
+  "standing.every": {
+    "en": "A schedule runs at most every {least} minutes.",
+    "slots": [
+      "least"
+    ]
+  },
+  "standing.full": {
+    "en": {
+      "one": "This project already has {n} schedule, the most it may hold.",
+      "other": "This project already has {n} schedules, the most it may hold."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "standing.name": {
+    "en": "Give the schedule a name of at most {max} characters.",
+    "slots": [
+      "max"
+    ]
+  },
+  "standing.not_schedule": {
+    "en": "Only a schedule can be removed; this routine belongs to the project.",
+    "slots": []
+  },
+  "standing.once": {
+    "en": "Keep this need as a project first; nothing runs for a need answered once.",
+    "slots": []
+  },
+  "standing.since.commitment": {
+    "en": "A promise came due",
+    "slots": []
+  },
+  "standing.since.event": {
+    "en": "On the calendar",
+    "slots": []
+  },
+  "standing.since.failed": {
+    "en": "Its last run did not work",
+    "slots": []
+  },
+  "standing.since.no_browser": {
+    "en": "Could not run: her browser was closed",
+    "slots": []
+  },
+  "standing.since.partial": {
+    "en": "Its last run stopped part way",
+    "slots": []
+  },
+  "standing.since.ran": {
+    "en": {
+      "one": "Checked once, new: {new}",
+      "other": "Checked {n} times, new: {new}"
+    },
+    "slots": [
+      "n",
+      "new"
+    ]
+  },
+  "standing.since.request": {
+    "en": "A request came due",
+    "slots": []
+  },
+  "standing.since.signed_out": {
+    "en": "Could not run: the site asked to sign in again",
+    "slots": []
+  },
+  "standing.sites_full": {
+    "en": "This project already trusts {max} sites, the most it may hold.",
+    "slots": [
+      "max"
+    ]
+  },
+  "standing.trust.done": {
+    "en": "{site} is trusted in this project; its schedules run from now.",
+    "slots": [
+      "site"
+    ]
+  },
+  "standing.trust.unneeded": {
+    "en": "No schedule reads this site any more, so nothing was changed.",
+    "slots": []
+  },
+  "standing.url": {
+    "en": "Give the page's address, at most {max} characters, starting with http:// or https://.",
+    "slots": [
+      "max"
+    ]
+  },
+  "standing.when": {
+    "en": "Choose one: every so many minutes, or a time of day.",
+    "slots": []
+  },
+  "standing.when.at": {
+    "en": "every day at {at}",
+    "slots": [
+      "at"
+    ]
+  },
+  "standing.when.every": {
+    "en": {
+      "one": "every minute",
+      "other": "every {n} minutes"
+    },
+    "slots": [
+      "n"
+    ]
   },
   "twins.beat.file": {
     "en": "File the outcome to Notion",

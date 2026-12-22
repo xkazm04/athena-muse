@@ -34,6 +34,7 @@ from athena.runs.service import Runs
 from athena.settings import Settings
 from athena.spaces import Spaces
 from athena.spend import Spend
+from athena.standing import trust as standing_trust
 from athena.store import Store
 from athena.twins.store import Twins
 from athena.usage.part import Usage
@@ -138,6 +139,7 @@ class Daemon:
         daemon.runs.bind(daemon)  # before the gate, whose checkers ask whether a merge went
         daemon.gate.start(checkers(daemon))  # ADR 0056: settles each action the app closed in the middle of
         daemon.links.start(daemon)  # hears its cards decided; one declined as the app closed goes now
+        standing_trust.start(daemon)  # a schedule waiting on its site's card says when it is decided
         finish_closes(daemon)  # ADR 0060: a close cut off before its cleanup finished is finished
         daemon.runs.start()  # a run the app closed on is stopped; a finished one gets its card
         daemon.memory.sweep()  # ADR 0039: deleted memories past their undo window, old exchanges

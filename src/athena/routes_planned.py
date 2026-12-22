@@ -24,11 +24,7 @@ class Planned(NamedTuple):
     what: str  # what it will do, in plain words, after "builds"
 
 
-PLANNED: dict[str, Planned] = {
-    "space_schedules": Planned(("POST",), "static", "schedules that fetch"),
-    "space_seen": Planned(("POST",), "static", "when you last looked"),
-    "space_since": Planned(("GET",), "static", "what changed since you last looked"),
-}
+PLANNED: dict[str, Planned] = {}
 
 
 def reason(key: str) -> str:
