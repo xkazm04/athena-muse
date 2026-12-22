@@ -493,6 +493,26 @@
   min-inline-size: 0;
 }
 
+/* ---------- a project kept from a need: the person's plan, and the answer it was kept with ---------- */
+
+[data-lumen] .ow-plan li {
+  gap: 2px;
+  padding-block-end: 8px;
+  border-block-end: 1px solid var(--lm-line);
+}
+
+[data-lumen] .ow-plan .ow-acts {
+  margin-block-start: 4px;
+}
+
+[data-lumen] .ow-kept {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] .ow-priority,
   [data-lumen] .ow-meter > i {

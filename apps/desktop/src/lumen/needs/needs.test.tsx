@@ -4,7 +4,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { EngineStatus, SpaceSummary, Turn, TurnEvent } from "../../lib/contract";
+import type { EngineStatus, Roadmap, SpaceSummary, Turn, TurnEvent } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
 import { Shell } from "../../main/App";
 import { resetMain, useMain } from "../../main/store";
@@ -163,7 +163,9 @@ describe("a need's page", () => {
     expect(api.keepNeed).toHaveBeenCalledWith("spc_n", { life: "static" });
   });
 
-  it("kept as open-ended, stays the page that was kept and not an empty roadmap", async () => {
+  it("kept as open-ended, opens on its roadmap beside the answer it was kept with, and on the page when asked", async () => {
+    const roadmap: Roadmap = { priorities: [], goals: [], autonomy: "written", containment: "none", agents: [], checks: [], setup: [], unsandboxed_agreed: false, drafting: true };
+    vi.mocked(api.roadmap).mockResolvedValue(roadmap);
     await open("#home");
     const kept: SpaceSummary = { ...need, life: "open", expires: undefined, kept_turn: "turn_a" };
     await act(async () => {
@@ -171,8 +173,12 @@ describe("a need's page", () => {
       window.location.hash = "#p/spc_n/use";
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     });
+    expect(screen.getByRole("region", { name: "Roadmap" })).toBeTruthy();
     expect(within(panel("The answer you kept")).getByText(reply.text)).toBeTruthy();
+    await click(within(panel("The answer you kept")).getByRole("button", { name: "Open the whole page you kept" }));
     expect(screen.queryByRole("region", { name: "Roadmap" })).toBeNull();
+    await click(within(panel("The answer you kept")).getByRole("button", { name: "Back to the roadmap" }));
+    expect(screen.getByRole("region", { name: "Roadmap" })).toBeTruthy();
   });
 
   it("says when the need is gone", async () => {

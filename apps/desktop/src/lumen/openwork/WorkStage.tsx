@@ -16,11 +16,14 @@ import type { PanelDef, StageProps } from "../shell/types";
 import { usePlans, useRoadmap, useRuns } from "./data";
 import { mayRun } from "./model";
 import { HowControls, HowSummary, PlansBody, RunsBody, RunsOff, TonightBody } from "./panels";
+import { OwnWork } from "./own";
 import { RoadmapBody } from "./roadmap";
 import "./openwork.css";
 
 export function WorkStage({ project }: StageProps) {
-  return project ? <Work key={project.id} project={project} /> : null;
+  if (!project) return null;
+  // kept from a need: no folder, so the person's own roadmap and plan, and no run
+  return project.kept_turn !== undefined ? <OwnWork key={project.id} project={project} /> : <Work key={project.id} project={project} />;
 }
 
 function Work({ project }: { project: SpaceSummary }) {

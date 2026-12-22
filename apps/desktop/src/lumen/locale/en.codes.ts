@@ -432,6 +432,10 @@ export const codes = {
   "codes.openwork.roadmap.running": "A run is working on that goal. Stop the run first.",
   "codes.openwork.roadmap.orphan": "A priority still has goals under it. Move or drop them first.",
   "codes.openwork.roadmap.stale": "The roadmap changed since you read it. Read it again.",
+  "codes.openwork.draft.not_open": "Only an open-ended project has a roadmap.",
+  "codes.openwork.draft.folder": "Its roadmap comes from reading its folder, when you adopted it.",
+  "codes.openwork.draft.has": "It has a roadmap already. Change it in place.",
+  "codes.openwork.draft.failed": "She could not draft a roadmap: {reason}",
   // runs
   "codes.runs.no_folder": "Athena has no data folder to work in.",
   "codes.runs.local_only": "Local-only is on, and a coding agent sends your code to its provider.",

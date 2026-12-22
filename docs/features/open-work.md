@@ -88,6 +88,20 @@ a goal gets to Run now. An open-ended project is worked on, not delivered, so wh
 stepper has no Develop step, nor has its onboarding; its own page offers the way there, to deliver and then
 archive it.
 
+## Without a folder
+
+An open-ended project kept from a need has no folder, and is research, learning or business as often as
+software. It has the same roadmap, worked by the person: when it is kept she drafts its first priorities
+and goals from what was said in the need (one call with no tools, the conversation fenced as material,
+cut to `roadmap_draft_priorities` priorities of `roadmap_draft_goals` goals, read from at most
+`roadmap_draft_kb` of the conversation; one repair; `POST /spaces/{id}/roadmap/draft` drafts again, and
+refuses a project with a folder or a roadmap of its own). The scripted engine drafts by rule and says so.
+A goal planned for today or tonight is the person's plan: **Your plan** lists them, each to work on with
+her in a chat turn ("Work on it with Athena", which reads the roadmap as above) or to mark done. No run, no
+Tonight of agent runs, no agents or checks: Run now and How she works are only where a folder was adopted,
+and the daemon refuses a run without one. The answer it was kept with stays beside the roadmap; its button
+opens the whole kept page, whose own button comes back, and the choice is remembered per project.
+
 ## Agent runs
 
 A run is one goal of the roadmap, worked by the person's own Claude Code or Codex (`athena.runs`). The work
@@ -160,6 +174,9 @@ Athena's.
 | `adopt_read_kb` | 96 | how much of a folder she reads, altogether |
 | `adopt_file_kb` | 24 | how much of one file |
 | `adopt_commits` | 30 | how many of the last commits |
+| `roadmap_draft_priorities` | 4 | priorities in a roadmap drafted for a kept need (1 to 8) |
+| `roadmap_draft_goals` | 3 | goals under each of them (1 to 6) |
+| `roadmap_draft_kb` | 24 | how much of the need's conversation the draft reads (4 to 96) |
 
 Night hours, runs per night, minutes per run and the plan limits are settings of their own. A run's
 minutes cover its setup, the agent and the checks. A roadmap holds at most 12 setup commands and 12 checks,
@@ -202,13 +219,24 @@ the agent so it can use the tools too. A rejected alternative: copying or linkin
 and pnpm are told to copy from their caches rather than hard-link: a linked file is one file in every folder
 that installed it.
 
+**ADR NEXT-f: a project without a folder has a roadmap the person works, drafted once from the need.**
+The point of an open-ended project is a roadmap steered by priorities and the day's goals, whether or not
+an agent can work it. She drafts it when the need is kept, from what was said there, never over a roadmap
+the person has; its goals are the person's work or chat work, never a purchase, booking or message sent.
+"Queued" reads as planned, and a planned goal is worked with her in a chat turn, not by a coding agent.
+Rejected: keeping the kept page as the only view (the roadmap was unreachable), and drafting on every
+visit (it would write over the person's order).
+
 ## Verified
 
 - `tests/test_openwork.py`: the adopted tree and `git status` unchanged, `.git` included; a planted `.env`,
   `credentials.json` and `secrets/` never opened; the onboarding's questions, the consent, the signature,
   the roadmap and its copy; reorder and the protected changes; erase; the reading limits.
 - `lumen/openwork/openwork.test.tsx`: the way in, the signature, every state of the panels, reorder by key
-  and by drag.
+  and by drag; a project kept from a need: its roadmap and plan without runs, planning and working a goal in
+  a chat, drafting, a draft refused and drafted again.
+- `tests/test_openwork_own.py`: a draft by rule and by a model (cut, fenced, repaired once, refused over the
+  person's roadmap, refused with a folder), keeping static drafts nothing, and no run without a folder.
 - In a browser at 1366 × 768 and 1920 × 1080, on the scripted engine: this repository adopted, signed,
   reordered by key and by drag and kept after a reload; `git status` unchanged.
 

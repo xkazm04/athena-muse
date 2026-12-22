@@ -326,6 +326,70 @@ describe("the work view", () => {
   });
 });
 
+describe("a project kept from a need", () => {
+  const KEPT = { kept_turn: "turn_k" } as const;
+  const own = (over: Partial<Roadmap> = {}) => ({ folder: undefined, simulated: undefined, agents: [], checks: [], ...over });
+
+  beforeEach(() => {
+    vi.mocked(api.conversation).mockResolvedValue([
+      { id: "turn_k", space_id: "spc_shop", role: "athena", text: "Aim for A2 by June.", created: "2026-12-20T10:00:00Z" },
+    ]);
+  });
+
+  it("is the person's roadmap and plan beside the answer it was kept with, with no run and no agent", async () => {
+    await open(own(), KEPT);
+    await waitFor(() => expect(priorities()).toEqual(["Take an order", "Count the stock", "Print the slip"]));
+    expect(within(panel("Your plan")).getByText("Keep the basket")).toBeTruthy();
+    expect(within(panel("The answer you kept")).getByText("Aim for A2 by June.")).toBeTruthy();
+    for (const gone of ["Tonight", "Runs", "Your plans", "How she works"]) expect(screen.queryByRole("region", { name: gone })).toBeNull();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: /Count after an order/ })));
+    const acts = within(panel("Roadmap")).getAllByRole("button").map((b) => b.textContent);
+    expect(acts).toEqual(expect.arrayContaining(["Plan it", "Mark done", "Drop"]));
+    expect(acts).not.toContain("Queue");
+    expect(acts).not.toContain("Run now");
+    expect(within(panel("Roadmap")).getAllByText("Planned").length).toBe(1);
+  });
+
+  it("plans a goal for today, and works it with her in a chat, not with an agent", async () => {
+    const { streamRun } = await import("../../lib/daemon");
+    await open(own(), KEPT);
+    await act(async () => void fireEvent.click(await screen.findByRole("button", { name: /Count after an order/ })));
+    await act(async () => void fireEvent.click(within(panel("Roadmap")).getByRole("button", { name: "Plan it" })));
+    expect(held.goals[1]!.status).toBe("queued");
+    await waitFor(() => expect(within(panel("Your plan")).getByText("Count after an order")).toBeTruthy());
+    const work = within(panel("Your plan")).getAllByRole("button", { name: "Work on it with Athena" })[1]!;
+    await act(async () => void fireEvent.click(work));
+    expect(vi.mocked(streamRun).mock.calls[0]![0]).toEqual({
+      text: "Let's work on this goal: Count after an order. It is done when: The count drops by one.",
+      space_id: "spc_shop",
+    });
+    expect(api.startRun).not.toHaveBeenCalled();
+    await act(async () => void fireEvent.click(within(panel("Your plan")).getAllByRole("button", { name: "Mark done" })[0]!));
+    expect(held.goals[0]!.status).toBe("done");
+  });
+
+  it("says while she drafts it, and why a draft did not come, with the way to draft again", async () => {
+    vi.mocked(api.draftRoadmap).mockImplementation(async () => (held = { ...held, draft_problem: undefined, drafting: true }));
+    await open(own({ priorities: [], goals: [], drafting: true }), KEPT);
+    expect(within(panel("Roadmap")).getByText("She is drafting a roadmap from what you said…")).toBeTruthy();
+    expect(within(panel("Your plan")).getByText("Nothing to plan until the roadmap has a goal.")).toBeTruthy();
+    cleanup();
+    await open(own({ priorities: [], goals: [], draft_problem: "She could not draft a roadmap: the engine stopped" }), KEPT);
+    const roadmap = panel("Roadmap");
+    expect(roadmap.textContent).toContain("the engine stopped");
+    await act(async () => void fireEvent.click(within(roadmap).getByRole("button", { name: /retry|try again/i })));
+    expect(api.draftRoadmap).toHaveBeenCalledWith("spc_shop");
+  });
+
+  it("offers a draft on an empty roadmap, and the person's own priority", async () => {
+    vi.mocked(api.draftRoadmap).mockImplementation(async () => held);
+    await open(own({ priorities: [], goals: [] }), KEPT);
+    await act(async () => void fireEvent.click(await within(panel("Roadmap")).findByRole("button", { name: "Draft it from what we said" })));
+    expect(api.draftRoadmap).toHaveBeenCalledWith("spc_shop");
+    expect(within(panel("Roadmap")).getByRole("button", { name: "Add a priority" })).toBeTruthy();
+  });
+});
+
 describe("the way in", () => {
   it("opens the onboarding for a folder, and keeps a refusal by the form", async () => {
     vi.mocked(api.adoptFolder).mockRejectedValueOnce(new DaemonError(400, "bad_request", "That folder is not the top of a git repository."));

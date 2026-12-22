@@ -181,6 +181,9 @@ AN_OUTCOME = Fence(
 A_FOLDER = Fence(
     None, "a folder's onboarding call: it offers no tools; its answer is a roadmap the person reads and signs"
 )
+A_KEPT_NEED = Fence(
+    None, "a kept need's roadmap call: it offers no tools; its answer is a roadmap the person steers"
+)
 THE_FENCE = Fence(None, "the fence itself, or a reader looking for one: it fences no new text")
 
 #: Every place in `src/athena` that fences outside text, by module and qualified name (the module alone
@@ -207,6 +210,7 @@ FENCES: dict[str, Fence] = {
     "athena.connectors.service.Service._attempt": A_TWIN,
     "athena.engine.scripted._twin_json": THE_FENCE,
     "athena.mcp_views.as_text": AN_OUTSIDE_LEASE,  # the views an outside host reads
+    "athena.openwork.draft._messages": A_KEPT_NEED,  # LIFECYCLE.md, 6: a need kept as open-ended
     "athena.records.actions._fence": THE_RECORDS,
     "athena.records.actions._list": THE_RECORDS,
     "athena.report.chat._said": THE_RECORDS,

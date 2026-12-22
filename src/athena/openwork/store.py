@@ -138,6 +138,31 @@ def agree(daemon: Daemon, space_id: str, agreed: dict[str, Any]) -> Roadmap:
     return _view(folder, body)
 
 
+def drafted(
+    daemon: Daemon, space_id: str, priorities: list[Priority], goals: list[Goal], *, simulated: bool
+) -> bool:
+    """A first roadmap she drafted for a project kept from a need: kept only while the project still has
+    no folder and no priority (the person's own comes first). Whether it was kept."""
+    with daemon.store.tx():
+        daemon.spaces.get(space_id)  # unknown_ref when it was erased meanwhile
+        row = _row(daemon, space_id)
+        folder, body = row if row is not None else ("", empty())
+        if folder or body["priorities"]:
+            return False
+        body = {**body, "priorities": priorities, "goals": goals}
+        if simulated:
+            body["simulated"] = True
+        _put(daemon, space_id, folder, body)
+    return True
+
+
+def announce(daemon: Daemon, space_id: str) -> None:
+    """The project's roadmap, or what is said of it, changed: the window reads it again."""
+    with contextlib.suppress(ApiError):  # erased meanwhile: nothing to read again
+        _touch(daemon, space_id)
+        _announce(daemon, space_id)
+
+
 def new_priority(title: str, why: str = "") -> Priority:
     out: Priority = {"id": mint(PRIORITY_PREFIX), "title": title[:TITLE_MAX]}
     if why:

@@ -51,8 +51,9 @@ person's own message, so what she draws from them is theirs. Other file types ca
 
 **Keeping** makes the space a project and keeps the page as it stands: the parts she last drew become its
 report, pinned, and the answer it was kept with stays beside them. Nothing was signed to run, so no
-default routine starts in it. Kept as open-ended, it still shows that page, not the roadmap of
-[open-work.md](open-work.md): it has no folder for runs to work in.
+default routine starts in it. Kept as open-ended, it opens on a roadmap she drafts from what was said,
+beside the answer it was kept with, and the whole page is a press away
+([open-work.md](open-work.md#without-a-folder)): it has no folder for runs to work in.
 
 **Forgetting.** A turn pushes the expiry out again by `need_keep_days` (7 by default, 1 to 90, changeable
 in chat like any setting; a change reaches the needs already there). A sweep at start and every hour

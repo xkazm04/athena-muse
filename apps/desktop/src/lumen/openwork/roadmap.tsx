@@ -6,7 +6,7 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import type { Goal, Priority, Roadmap } from "../../lib/contract";
 import { t } from "../locale/t";
-import { ACTS, AFTER, goalsOf, moved, withStatus, type GoalAct } from "./model";
+import { ACTS, AFTER, goalsOf, moved, OWN_ACTS, withStatus, type GoalAct } from "./model";
 import type { RoadmapHandle } from "./data";
 
 export interface RoadmapProps {
@@ -16,9 +16,11 @@ export interface RoadmapProps {
   /** A run can be asked for now: agents run on this version, and the roadmap lets one start. */
   canRun: boolean;
   onRun: (goal: Goal) => void;
+  /** A project with no folder: its goals are the person's, planned for a day and worked with her in a chat. */
+  own?: { onWork: (goal: Goal) => void };
 }
 
-export function RoadmapBody({ plan, handle, closed, canRun, onRun }: RoadmapProps) {
+export function RoadmapBody({ plan, handle, closed, canRun, onRun, own }: RoadmapProps) {
   const [drag, setDrag] = useState<{ id: string; to: number } | null>(null);
   const [said, setSaid] = useState("");
   const list = useRef<HTMLOListElement>(null);
@@ -86,6 +88,7 @@ export function RoadmapBody({ plan, handle, closed, canRun, onRun }: RoadmapProp
             closed={closed}
             canRun={canRun}
             onRun={onRun}
+            own={own}
             dragged={drag?.id === p.id}
             onKey={(e) => onKey(e, p.id, i)}
             onDown={(e) => onDown(e, p.id, i)}
@@ -113,6 +116,7 @@ function PriorityItem({
   closed,
   canRun,
   onRun,
+  own,
   dragged,
   onKey,
   onDown,
@@ -157,7 +161,7 @@ function PriorityItem({
       {goals.length ? (
         <ul className="ow-goals">
           {goals.map((g) => (
-            <GoalRow key={g.id} goal={g} plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} />
+            <GoalRow key={g.id} goal={g} plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} own={own} />
           ))}
         </ul>
       ) : (
@@ -175,13 +179,15 @@ function PriorityItem({
   );
 }
 
-function GoalRow({ goal, plan, handle, closed, canRun, onRun }: RoadmapProps & { goal: Goal }) {
+function GoalRow({ goal, plan, handle, closed, canRun, onRun, own }: RoadmapProps & { goal: Goal }) {
   const [open, setOpen] = useState(false);
   const act = (a: GoalAct) => {
     if (a === "run") onRun(goal);
+    else if (a === "work") own?.onWork(goal);
     else void handle.save({ goals: withStatus(plan.goals, new Set([goal.id]), AFTER[a]) }, true);
   };
-  const acts = closed ? [] : ACTS[goal.status].filter((a) => a !== "run" || canRun);
+  const acts = closed ? [] : own ? OWN_ACTS[goal.status] : ACTS[goal.status].filter((a) => a !== "run" || canRun);
+
   return (
     <li className="ow-goal" data-status={goal.status} data-open={open ? "" : undefined}>
       <button type="button" className="ow-goal__head" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -189,7 +195,7 @@ function GoalRow({ goal, plan, handle, closed, canRun, onRun }: RoadmapProps & {
           {goal.title}
         </span>
         <span className="ow-status" data-status={goal.status}>
-          {t(`openwork.status.${goal.status}`)}
+          {own && goal.status === "queued" ? t("openwork.own.status.queued") : t(`openwork.status.${goal.status}`)}
         </span>
       </button>
       {open ? (
@@ -201,7 +207,7 @@ function GoalRow({ goal, plan, handle, closed, canRun, onRun }: RoadmapProps & {
             <div className="ow-acts">
               {acts.map((a) => (
                 <button key={a} type="button" className="ow-mini" onClick={() => act(a)}>
-                  {t(`openwork.act.${a}`)}
+                  {actWord(a, !!own)}
                 </button>
               ))}
             </div>
@@ -210,6 +216,13 @@ function GoalRow({ goal, plan, handle, closed, canRun, onRun }: RoadmapProps & {
       ) : null}
     </li>
   );
+}
+
+/** An act in words; a project with no folder plans its goals for a day rather than queueing them for a run. */
+function actWord(a: GoalAct, own: boolean): string {
+  if (a === "work") return t("openwork.own.act.work");
+  if (own && (a === "queue" || a === "unqueue" || a === "requeue")) return t(`openwork.own.act.${a}`);
+  return t(`openwork.act.${a}`);
 }
 
 /** A button that opens in place into one or two fields and keeps them until the daemon takes them. */

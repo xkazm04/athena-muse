@@ -1565,6 +1565,24 @@
     "en": "That is a whole drive or your home folder. Point at one project's folder.",
     "slots": []
   },
+  "openwork.draft.failed": {
+    "en": "She could not draft a roadmap: {reason}",
+    "slots": [
+      "reason"
+    ]
+  },
+  "openwork.draft.folder": {
+    "en": "Its roadmap comes from reading its folder, when you adopted it.",
+    "slots": []
+  },
+  "openwork.draft.has": {
+    "en": "It has a roadmap already. Change it in place.",
+    "slots": []
+  },
+  "openwork.draft.not_open": {
+    "en": "Only an open-ended project has a roadmap.",
+    "slots": []
+  },
   "openwork.onboard.consent": {
     "en": "Choose one of the two. She never takes this one from words.",
     "slots": []

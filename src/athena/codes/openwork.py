@@ -30,4 +30,9 @@ CODES: dict[str, Entry] = {
     "openwork.roadmap.running": "A run is working on that goal. Stop the run first.",
     "openwork.roadmap.orphan": "A priority still has goals under it. Move or drop them first.",
     "openwork.roadmap.stale": "The roadmap changed since you read it. Read it again.",
+    # POST /spaces/{id}/roadmap/draft, and its draft in the background
+    "openwork.draft.not_open": "Only an open-ended project has a roadmap.",
+    "openwork.draft.folder": "Its roadmap comes from reading its folder, when you adopted it.",
+    "openwork.draft.has": "It has a roadmap already. Change it in place.",
+    "openwork.draft.failed": "She could not draft a roadmap: {reason}",
 }
