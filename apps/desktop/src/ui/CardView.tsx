@@ -68,6 +68,7 @@ export const ACTION_WORDS: Record<Card["action"], string> = {
   usage_status: "Look at your plans and budgets",
   usage_settings: "List the usage settings",
   usage_set: "Change a usage setting",
+  schedule_fetch: "Set a schedule",
 };
 
 /** A twin's draft (ADR 0009) carries its text, which the person may rewrite before signing. */

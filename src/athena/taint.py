@@ -206,6 +206,7 @@ FENCES: dict[str, Fence] = {
     "athena.records.actions._fence": THE_RECORDS,
     "athena.records.actions._list": THE_RECORDS,
     "athena.report.chat._said": THE_RECORDS,
+    "athena.routines.fetch.run": A_ROUTINE,
     "athena.routines.inbox._context": A_TWIN,  # a creator's message, handed to a twin's draft
     "athena.routines.inbox.run": A_ROUTINE,
     "athena.routines.pages.fenced": A_ROUTINE,

@@ -1,0 +1,41 @@
+"""The words of a static project's schedules (LIFECYCLE.md, 5): the refusals of a schedule that cannot
+be set, the lines of what changed since the person looked, and what Windows would not do."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from athena.codes import Entry
+
+CODES: dict[str, Entry] = {
+    "standing.once": "Keep this need as a project first; nothing runs for a need answered once.",
+    "standing.name": "Give the schedule a name of at most {max} characters.",
+    "standing.url": "Give the page's address, at most {max} characters, starting with http:// or https://.",
+    "standing.site": "{site} is not one of this project's trusted sites, so no schedule reads it.",
+    "standing.ask": "Say what to keep, in at most {max} characters.",
+    "standing.when": "Choose one: every so many minutes, or a time of day.",
+    "standing.every": "A schedule runs at most every {least} minutes.",
+    "standing.at": "Give the time of day as HH:MM, like 09:00.",
+    "standing.full": (
+        "This project already has {n} schedule, the most it may hold.",
+        "This project already has {n} schedules, the most it may hold.",
+    ),
+    "standing.not_schedule": "Only a schedule can be removed; this routine belongs to the project.",
+    # when a schedule runs
+    "standing.when.every": ("every minute", "every {n} minutes"),
+    "standing.when.at": "every day at {at}",
+    # what changed since the person looked: a schedule's or a routine's runs, and dates come due
+    "standing.since.ran": ("Checked once, new: {new}", "Checked {n} times, new: {new}"),
+    "standing.since.partial": "Its last run stopped part way",
+    "standing.since.failed": "Its last run did not work",
+    "standing.since.signed_out": "Could not run: the site asked to sign in again",
+    "standing.since.no_browser": "Could not run: her browser was closed",
+    "standing.since.request": "A request came due",
+    "standing.since.commitment": "A promise came due",
+    "standing.since.event": "On the calendar",
+    # the Windows Task Scheduler entry
+    "standing.backstop.unavailable": "Windows Task Scheduler is not available to Athena here.",
+    "standing.backstop.refused": "Windows did not take the entry: {why}",
+    "standing.backstop.kept": "Windows did not remove the entry: {why}",
+}

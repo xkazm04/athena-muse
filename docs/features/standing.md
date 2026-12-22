@@ -1,0 +1,49 @@
+# Static projects
+
+A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), section 5). Three things wake it: the person, a schedule, a date that comes due.
+
+## What it does
+
+- **A schedule** reads one page on a site the project trusts, keeps what the person asked for as notes, only what is new, and sends nothing. It is set on the project's page (the Schedules panel) or by asking Athena.
+- **Since you last looked.** Above the project's overview: new finds, what routine runs came to and the dates that came due, newest first. It is absent when there is nothing. It is seen when the person presses Mark as seen, leaves the project or puts the window away.
+- **After she was quit.** With the first schedule she offers a Windows Task Scheduler entry, `Athena\Schedules`, that starts her hidden as a schedule comes due. It is made only on a yes.
+
+## How it works
+
+- **The routine** is kind `fetch` (`routines/fetch.py`): every 15 minutes or more, or daily at HH:MM on this computer's clock. A run reads the page in her browser (a trusted site, ADR 0014), lists the matching items with one model call that has no tools, and keeps each new one as a `note` tagged `found`, keyed by its address, else its title, with the site as its origin. It runs under a routine's spending ceiling, and Pause, Resume and Run now are a routine's.
+- **Only new.** A digest of each key is kept (`standing_found`), so a find the person removed does not come back. A run keeps at most `fetch_max_items`; the rest come with the next one.
+- **Another's words.** The page reaches the model only inside its fence. A turn that later reads the notes is tainted like any turn that reads records (ADR 0064): what it wants remembered or scheduled waits on a signature.
+- **By asking.** `schedule_fetch` is offered in the person's own chat turns, in an open project with a trusted site, never to a connected app. In a turn that read outside words it files a card and sets nothing until signed.
+- **What keeps running** is `GET /standing`: the schedules that are on in open projects.
+- **The task entry** (`standing/backstop.py`) has a daily trigger per time of day and one repeating at the shortest interval. It starts the program the shell names (`ATHENA_SHELL_EXE`), which it does only on the person's own data folder, so a daemon run by hand, a test or an `ATHENA_DATA_DIR` run never touches the computer's tasks. It is made again when the times change and at each start, and removed when no schedule is on. A yes lasts until the last schedule is removed; a no is kept.
+
+## Routes
+
+| Route | What |
+| --- | --- |
+| `POST /spaces/{id}/schedules` | a new `fetch` routine |
+| `DELETE /routines/{id}` | removes a schedule (only a `fetch`); what it found stays |
+| `POST /spaces/{id}/seen`, `GET /spaces/{id}/since` | looking, and what changed since |
+| `GET /standing`, `POST /standing/backstop` | what keeps running; the yes or no to the task entry |
+
+## Settings
+
+`schedules_max` (10 per project), `fetch_max_items` (30 per run), `since_lines` (3 rows before the strip folds). They change in a chat like every other usage setting.
+
+## Verified by
+
+- `tests/test_standing_*.py`: the rules of a schedule; two runs over a page really served on loopback that keep only new finds and only read it; the taint of what was fetched; the strip's answers; the chat tool, clean and tainted; the task entry against a fake runner (never `schtasks`).
+- `apps/desktop/src/lumen/standing/standing.test.tsx`.
+- The task XML was parsed by Windows' Task Scheduler without being registered.
+
+## Open
+
+- No project can get a trusted site except through a chore's onboarding, so a project kept from a one-time need cannot have a schedule yet.
+- Not tried: a schedule reading a real site with a real model; the task entry registered for real.
+- The computer is not kept awake during a run; a run missed in sleep is caught up once (ADR 0051).
+
+## Decisions
+
+### ADR NEXT-a: a schedule reads only a site the project already trusts
+
+Trust still comes only from onboarding (ADR 0014). A schedule is refused for any other site, in words, and the page says when a project has none. Considered: trusting the site named in the schedule. It would let an address typed, or suggested by a page, widen what Athena opens on her own.

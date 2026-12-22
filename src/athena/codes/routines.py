@@ -14,4 +14,6 @@ CODES: dict[str, Entry] = {
     "routines.skip.running": "It was already running.",
     "routines.skip.live_turn": "A conversation with Athena was open in this project; it runs when that ends.",
     "routines.skip.no_engine": "Athena has no engine to work with.",
+    "routines.fetch.capped": "Only the first ones were kept; the limit for one run is a setting.",
+    "routines.fetch.no_notes": "This project keeps no notes any more, so nothing was kept.",
 }

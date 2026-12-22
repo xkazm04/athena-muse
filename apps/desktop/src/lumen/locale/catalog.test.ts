@@ -14,12 +14,13 @@ import { places } from "./en.places";
 import { locale } from "./en.locale";
 import { setup } from "./en.setup";
 import { shell } from "./en.shell";
+import { standing } from "./en.standing";
 import { use } from "./en.use";
 import { twins } from "./en.twins";
 import { voice } from "./en.voice";
 import { translate, type MessageKey } from "./t";
 
-const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, codes };
+const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, codes };
 
 describe("the English catalog's files", () => {
   it("never define one key twice, so no file silently overrides another", () => {

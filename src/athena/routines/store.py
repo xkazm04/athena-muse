@@ -79,6 +79,17 @@ def _run(r: Any) -> RoutineRun:
     return run
 
 
+def next_daily(after: datetime, hhmm: str) -> datetime:
+    """The first `hhmm` on this computer's clock strictly after `after`, in UTC."""
+    hour, minute = int(hhmm[:2]), int(hhmm[3:])
+    day = after.astimezone().date()
+    while True:
+        at = datetime(day.year, day.month, day.day, hour, minute).astimezone()  # naive: local time
+        if at > after:
+            return at.astimezone(UTC)
+        day += timedelta(days=1)
+
+
 def min_cadence(kind: RoutineKind) -> int:
     """The shortest cadence a person may set: CADENCE_MIN_S, or the kind's own default when that is
     shorter (a twin's 300 s, so it can be set back to what it was)."""
@@ -127,6 +138,10 @@ class Routines:
         }
         if r["url"]:
             out["url"] = r["url"]
+        if r["ask"]:
+            out["ask"] = r["ask"]
+        if r["at_time"]:
+            out["at"] = r["at_time"]
         last = self.last(r["id"])
         if last is not None:
             out["last_run"] = last
@@ -201,8 +216,12 @@ class Routines:
         return _run(rows[0]) if rows else None
 
     def due_at(self, routine_id: str, cadence_s: int, created: str) -> datetime:
-        """A cadence after the last completed run; at once (its creation) when it never completed."""
+        """A cadence after the last completed run; at once (its creation) when it never completed. One
+        set for a time of day (`fetch`) is due at the first such time after either."""
         done = self.last_completed(routine_id)
+        rows = self._store.query("SELECT at_time FROM routines WHERE id = ?", (routine_id,))
+        if rows and rows[0]["at_time"]:
+            return next_daily(_parse(done["started"] if done else created), rows[0]["at_time"])
         if done is None:
             return _parse(created)
         return _parse(done["started"]) + timedelta(seconds=cadence_s)
@@ -253,7 +272,11 @@ class Routines:
                 raise ApiError(
                     "bad_request", "a routine's page is a web address starting with http:// or https://"
                 )
+            if found["kind"] == "fetch" and not self._trusted(found["space_id"], url):
+                raise ApiError("bad_request", "a schedule reads only a site this project trusts")
             sets["url"] = url
+        if "cadence_s" in sets and found["kind"] == "fetch":
+            sets["at_time"] = None  # an interval replaces a time of day
         if sets:
             assigns = ", ".join(f"{k} = ?" for k in sets)
             self._store.run(f"UPDATE routines SET {assigns} WHERE id = ?", (*sets.values(), routine_id))
@@ -261,6 +284,35 @@ class Routines:
         if sets:
             self.publish(after)
         return after
+
+    def _trusted(self, space_id: str, url: str) -> bool:
+        from athena.browser.sites import origin_of
+
+        origin = origin_of(url)
+        return bool(
+            origin
+            and self._store.query("SELECT 1 FROM sites WHERE space_id = ? AND origin = ?", (space_id, origin))
+        )
+
+    def add_fetch(
+        self, space_id: str, name: str, url: str, ask: str, cadence_s: int, at: str | None
+    ) -> Routine:
+        """A static project's schedule (LIFECYCLE.md, 5), checked by `athena.standing.schedules`."""
+        routine_id = mint(ROUTINE_PREFIX)
+        self._store.run(
+            "INSERT INTO routines(id, space_id, kind, name, cadence_s, ceiling_usd, state, url, created,"
+            " ask, at_time) VALUES (?,?,'fetch',?,?,?,'on',?,?,?,?)",
+            (routine_id, space_id, name, cadence_s, ROUTINE_CEILING_CENTS / 100, url, now_iso(), ask, at),
+        )
+        routine = self.get(routine_id)
+        self.publish(routine)
+        return routine
+
+    def remove(self, routine_id: str) -> None:
+        """Takes a routine and its runs away; the records it kept stay."""
+        with self._store.tx() as db:
+            db.execute("DELETE FROM routine_runs WHERE routine_id = ?", (routine_id,))
+            db.execute("DELETE FROM routines WHERE id = ?", (routine_id,))
 
     def write_run(self, run: RoutineRun) -> bool:
         """Appends a finished run and prunes the routine's oldest past RUNS_KEPT, never its newest

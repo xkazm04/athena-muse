@@ -1,0 +1,197 @@
+// Static projects (LIFECYCLE.md, 5): the strip of what changed is absent when there is nothing, newest
+// first, folds past its lines and clears once seen; the backstop is asked once; a schedule is added and
+// removed (held) from the project's page, and a refusal is said in the daemon's words.
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "../../lib/api";
+import type { ChangeItem, Routine, SinceAnswer, SpaceSummary, StandingView } from "../../lib/contract";
+import { DaemonError } from "../../lib/daemon";
+import { resetMain, useMain } from "../../main/store";
+import { setLocale } from "../locale/t";
+import { PanelGrid } from "../shell/Panel";
+import { focusPanel, resetShell } from "../shell/state";
+import { SinceStrip } from "./SinceStrip";
+import { useSchedulesPanel } from "./Schedules";
+import { useStanding } from "./state";
+
+vi.mock("../../lib/api");
+
+// --- fixtures (invented) ---
+
+const SITE = "https://listings.example";
+const project: SpaceSummary = {
+  id: "spc_a",
+  name: "Flat hunting",
+  brief: "",
+  apps: [],
+  hue: 210,
+  created: "2026-12-01T10:00:00Z",
+  updated: "2026-12-10T10:00:00Z",
+  counts: { episodes: 0, facts: 0 },
+};
+const routine = (over: Partial<Routine> = {}): Routine => ({
+  id: "rtn_1",
+  space_id: "spc_a",
+  kind: "fetch",
+  name: "New listings",
+  cadence_s: 3600,
+  ceiling_usd: 0.25,
+  state: "on",
+  can_wait: false,
+  url: `${SITE}/flats`,
+  ask: "two-room flats",
+  ...over,
+});
+const changes: ChangeItem[] = [
+  { at: "2026-12-22T10:00:00Z", kind: "note", title: "Flat by the park" },
+  { at: "2026-12-22T09:00:00Z", kind: "run", title: "New listings", code: { code: "standing.since.ran", values: { n: 2, new: 1 } } },
+  { at: "2026-12-21T09:00:00Z", kind: "due", title: "Viewing", code: { code: "standing.since.event", values: {} } },
+  { at: "2026-12-20T09:00:00Z", kind: "note", title: "Attic flat" },
+];
+const standing = (over: Partial<StandingView["backstop"]> = {}, active = 1): StandingView => ({
+  active,
+  backstop: { available: true, registered: false, ...over },
+});
+
+const answer = (over: Partial<SinceAnswer> = {}): SinceAnswer => ({ since: "2026-12-19T09:00:00Z", changes, lines: 3, ...over });
+
+async function strip() {
+  let view!: ReturnType<typeof render>;
+  await act(async () => {
+    view = render(<SinceStrip spaceId="spc_a" />);
+  });
+  return view;
+}
+
+beforeEach(() => {
+  resetMain();
+  resetShell();
+  useStanding.setState({ view: null });
+  document.documentElement.setAttribute("data-motion", "calm");
+  vi.mocked(api.spaceRoutines).mockResolvedValue([]);
+  vi.mocked(api.changesSince).mockResolvedValue(answer());
+  vi.mocked(api.markSeen).mockResolvedValue({});
+  vi.mocked(api.standing).mockResolvedValue(standing({}, 0));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+  setLocale("en");
+  document.documentElement.removeAttribute("data-motion");
+});
+
+describe("what changed, above a project", () => {
+  it("is absent when there is nothing", async () => {
+    vi.mocked(api.changesSince).mockResolvedValue(answer({ changes: [] }));
+    const view = await strip();
+    expect(view.container.textContent).toBe("");
+    await act(async () => view.unmount());
+    expect(api.markSeen).not.toHaveBeenCalled();
+  });
+
+  it("shows the newest first, folds past its lines, and clears once marked", async () => {
+    await strip();
+    const region = screen.getByRole("region", { name: "Since you last looked" });
+    const titles = () => [...region.querySelectorAll("li b")].map((b) => b.textContent);
+    expect(titles()).toEqual(["Flat by the park", "New listings", "Viewing"]);
+    expect(region.textContent).toContain("Checked 2 times, new: 1");
+    expect(region.textContent).toContain("On the calendar");
+    expect(region.textContent).toContain("New find");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "1 more" })));
+    expect(titles()).toHaveLength(4);
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Mark as seen" })));
+    expect(api.markSeen).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("region", { name: "Since you last looked" })).toBeNull();
+  });
+
+  it("is seen on leaving the project and on putting the window away, once", async () => {
+    const view = await strip();
+    await act(async () => window.dispatchEvent(new Event("athena:away")));
+    await act(async () => view.unmount());
+    expect(api.markSeen).toHaveBeenCalledTimes(1);
+    expect(api.markSeen).toHaveBeenCalledWith("spc_a");
+  });
+
+  it("reads again when the window comes back", async () => {
+    await strip();
+    await act(async () => window.dispatchEvent(new Event("athena:back")));
+    expect(api.changesSince).toHaveBeenCalledTimes(2);
+  });
+
+  it("says a read that failed, with a retry", async () => {
+    vi.mocked(api.changesSince).mockRejectedValueOnce(new DaemonError(500, "engine_unavailable", "down"));
+    await strip();
+    expect(screen.getByRole("alert").textContent).toContain("What changed could not be read.");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Try again" })));
+    expect(screen.getByRole("region", { name: "Since you last looked" })).toBeTruthy();
+  });
+
+  it("asks once about the Task Scheduler entry, and takes the answer", async () => {
+    vi.mocked(api.spaceRoutines).mockResolvedValue([routine()]);
+    vi.mocked(api.standing).mockResolvedValue(standing());
+    vi.mocked(api.answerBackstop).mockResolvedValue(standing({ answer: "yes", registered: true }));
+    vi.mocked(api.changesSince).mockResolvedValue(answer({ changes: [] }));
+    await strip();
+    const offer = screen.getByRole("region", { name: "Running after you quit" });
+    expect(offer.textContent).toContain("closing the window keeps Athena running in the tray");
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add the Task Scheduler entry" })));
+    expect(api.answerBackstop).toHaveBeenCalledWith(true);
+    expect(screen.queryByRole("region", { name: "Running after you quit" })).toBeNull();
+  });
+});
+
+function Page() {
+  const panel = useSchedulesPanel(project);
+  return <PanelGrid panels={[panel]} />;
+}
+
+async function page(list: Routine[]) {
+  vi.mocked(api.spaceRoutines).mockResolvedValue(list);
+  useMain.setState({ sites: { spc_a: [{ origin: SITE, label: "Listings", probe_url: `${SITE}/me`, access: "signed_in", blocks: [] }] } });
+  await act(async () => {
+    render(<Page />);
+  });
+  await act(async () => {
+    await useMain.getState().loadRoutines("spc_a");
+  });
+  await act(async () => focusPanel("schedules"));
+}
+
+const type = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+describe("the schedules on a project's page", () => {
+  it("adds one with what the form holds, and shows a refusal in the daemon's words", async () => {
+    await page([]);
+    vi.mocked(api.addSchedule).mockRejectedValueOnce(
+      new DaemonError(400, "bad_request", "A schedule runs at most every 15 minutes.", { code: "standing.every", values: { least: 15 } }),
+    );
+    type("Name", "New listings");
+    type(/^Page address/, `${SITE}/flats`);
+    type("What to keep", "two-room flats");
+    type(/^Minutes/, "5");
+    const form = screen.getByRole("form", { name: "Add a schedule" });
+    await act(async () => fireEvent.submit(form));
+    expect(screen.getByRole("alert").textContent).toBe("A schedule runs at most every 15 minutes.");
+    vi.mocked(api.addSchedule).mockResolvedValue({ routine: routine() });
+    fireEvent.click(screen.getByRole("radio", { name: "Every day at a time" }));
+    type("Time", "07:30");
+    await act(async () => fireEvent.submit(form));
+    expect(api.addSchedule).toHaveBeenLastCalledWith("spc_a", { name: "New listings", url: `${SITE}/flats`, ask: "two-room flats", at: "07:30" });
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("");
+  });
+
+  it("lists each with when it runs, removes it on a hold, and says what closing does", async () => {
+    vi.mocked(api.standing).mockResolvedValue(standing({ answer: "no" }));
+    vi.mocked(api.removeRoutine).mockResolvedValue({ ok: true });
+    await page([routine({ at: "09:00" })]);
+    expect(document.body.textContent).toContain("Every day at 09:00");
+    expect(document.body.textContent).toContain("Keeps: two-room flats");
+    expect(document.body.textContent).toContain("No Task Scheduler entry");
+    await act(async () => {
+      fireEvent.pointerDown(screen.getByRole("button", { name: "Hold to remove" }));
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    expect(api.removeRoutine).toHaveBeenCalledWith("rtn_1");
+  });
+});

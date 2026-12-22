@@ -19,6 +19,7 @@ import {
   type AppRemoteNew,
   type AuthorEvent,
   type AutonomyBody,
+  type BackstopBody,
   type Card,
   type CardList,
   type ChannelKind,
@@ -75,6 +76,7 @@ import {
   type ReportView,
   type Routine,
   type RoutineBody,
+  type RoutineRemoved,
   type RoutineList,
   type RoutineRun,
   type RunList,
@@ -240,6 +242,7 @@ import {
   type ScheduleBody,
   type SeenAnswer,
   type SinceAnswer,
+  type StandingView,
   type AdoptBody,
   type AdoptAnswer,
   type Roadmap,
@@ -864,6 +867,10 @@ export const markSeen = (spaceId: string) =>
   request<SeenAnswer>("POST", path(ROUTES.space_seen, { id: spaceId }), {});
 export const changesSince = (spaceId: string) =>
   request<SinceAnswer>("GET", path(ROUTES.space_since, { id: spaceId }));
+export const removeRoutine = (id: string) => request<RoutineRemoved>("DELETE", path(ROUTES.routine, { id }));
+export const standing = () => request<StandingView>("GET", ROUTES.standing);
+export const answerBackstop = (agree: boolean) =>
+  request<StandingView>("POST", ROUTES.standing_backstop, { agree } satisfies BackstopBody);
 export const adoptFolder = (body: AdoptBody) => request<AdoptAnswer>("POST", ROUTES.adopt, body);
 export const roadmap = (spaceId: string) => request<Roadmap>("GET", path(ROUTES.space_roadmap, { id: spaceId }));
 export const changeRoadmap = (spaceId: string, body: RoadmapBody) =>

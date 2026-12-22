@@ -212,7 +212,8 @@ export type ActionName =
   | "project_start"
   | "usage_status"
   | "usage_settings"
-  | "usage_set";
+  | "usage_set"
+  | "schedule_fetch";
 export type AppEventType =
   | "card_filed"
   | "card_resolved"
@@ -448,6 +449,7 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   usage_status: "auto",
   usage_settings: "auto",
   usage_set: "auto",
+  schedule_fetch: "auto",
 };
 
 // --- chores (ADR 0005) ---------------------------------------------------------------------------
@@ -1918,6 +1920,29 @@ export interface ChangeItem {
 export interface SinceAnswer {
   since?: string;
   changes: ChangeItem[];
+  /** How many the strip shows before folding the rest (a setting). */
+  lines?: number;
+}
+export type BackstopAnswerWord = "yes" | "no";
+/** The Windows Task Scheduler entry that starts Athena for her schedules after she was quit. */
+export interface BackstopState {
+  available: boolean;
+  registered: boolean;
+  answer?: BackstopAnswerWord;
+  problem?: string;
+  problem_code?: Phrase;
+}
+/** GET /standing and POST /standing/backstop: what keeps running with the window closed. */
+export interface StandingView {
+  active: number;
+  backstop: BackstopState;
+}
+export interface BackstopBody {
+  agree: boolean;
+}
+/** DELETE /routines/{id}: a schedule removed (a `fetch` only). */
+export interface RoutineRemoved {
+  ok: true;
 }
 
 export interface AdoptBody {
@@ -3718,6 +3743,10 @@ export interface Routine {
   next_at?: string;
   /** The page it reads (an inbox, an analytics page); watch reads each creator's. */
   url?: string;
+  /** A `fetch` only: what it keeps from the page. */
+  ask?: string;
+  /** A `fetch` set for one time of day: HH:MM on this computer's clock. */
+  at?: string;
   /** ADR 0051: the latest span the daemon slept through in which it missed runs, for a day after waking. */
   asleep?: RoutineAsleep;
 }
@@ -5108,6 +5137,8 @@ export const ROUTES = {
   space_schedules: "/spaces/{id}/schedules",
   space_seen: "/spaces/{id}/seen",
   space_since: "/spaces/{id}/since",
+  standing: "/standing",
+  standing_backstop: "/standing/backstop",
   adopt: "/adopt",
   space_roadmap: "/spaces/{id}/roadmap",
   space_runs: "/spaces/{id}/runs",

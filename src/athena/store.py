@@ -95,6 +95,8 @@ CREATE TABLE IF NOT EXISTS routines (
   cadence_s INTEGER NOT NULL, ceiling_usd REAL NOT NULL, state TEXT NOT NULL, url TEXT,
   created TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS routines_space ON routines (space_id);
+CREATE TABLE IF NOT EXISTS standing_found (
+  space_id TEXT NOT NULL, digest TEXT NOT NULL, created TEXT NOT NULL, PRIMARY KEY (space_id, digest));
 CREATE TABLE IF NOT EXISTS usage_sources (
   id TEXT PRIMARY KEY, last_ok TEXT, last_error TEXT, error_kind TEXT, checked TEXT, body TEXT);
 CREATE TABLE IF NOT EXISTS usage_readings (
@@ -265,6 +267,7 @@ RECORD_TABLES = (
     "report_shares",
     "routines",
     "routine_runs",
+    "standing_found",  # what a schedule found before, as digests (standing, LIFECYCLE.md)
 )
 
 #: A project's process apps and their instances on paired devices (ADR 0025, 0026): erased with the space.
@@ -390,6 +393,9 @@ _ADDED = (
     # block id; NULL on a share kept before, which withholds every part until chosen again.
     ("report_shares", "meaning", "TEXT"),
     ("routines", "can_wait", "INTEGER"),  # ADR 0072: 1 is held while a plan is low; NULL or 0 never waits
+    ("routines", "ask", "TEXT"),  # LIFECYCLE.md, 5: what a `fetch` keeps from its page
+    ("routines", "at_time", "TEXT"),  # HH:MM for a `fetch` set for one time of day; NULL: every cadence_s
+    ("spaces", "seen_at", "TEXT"),  # LIFECYCLE.md, 5: when the person last looked at what changed
     ("spaces", "rev", "INTEGER"),  # ADR 0050: the project's revision its regions carry; NULL is 0
     # ADR 0070: NULL until a shared project considered sending this row to the people it is shared with
     ("records", "shared", "INTEGER"),
