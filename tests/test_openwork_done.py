@@ -76,6 +76,23 @@ def test_she_is_offered_it_only_where_a_goal_is_open_and_refused_what_does_not_f
         assert call(daemon, space, source).refused
 
 
+def test_a_turn_on_an_engine_that_calls_her_tools_itself_has_it_through_its_lease(daemon: Daemon) -> None:
+    """Claude Code calls her tools through the MCP lease of the turn: a real one said it had no way to mark
+    the goal done, because the lease listed only what `mcp.chat_tools` lists."""
+    space, ids = _project(daemon)
+    engine: Any = Engine("Fine.")
+    list(turn.run_turn(daemon, engine, "I took the test", space))
+    with live() as source:
+        lease = daemon.mcp.mint(space, turn_id=source.turn_id, tools=frozenset(engine.tools[0]))
+        listed: Any = mcp.handle(daemon, lease, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+        assert "goal_done" in {t["name"] for t in listed["result"]["tools"]}
+        out = mcp.call_tool(daemon, lease, "goal_done", {"goal": "Take a placement test"})
+    assert out["isError"] is False and _status(daemon, space, ids["Take a placement test"]) == "done"
+    outside = daemon.mcp.mint(space)  # an outside host's lease, not a turn of hers
+    listed = mcp.handle(daemon, outside, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+    assert "goal_done" not in {t["name"] for t in listed["result"]["tools"]}
+
+
 @pytest.mark.parametrize("held", ["running", "review"])
 def test_never_for_a_goal_a_run_holds(daemon: Daemon, held: str) -> None:
     space, ids = _project(daemon)
