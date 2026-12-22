@@ -167,7 +167,11 @@ layers.
   - the empty and partial states;
   - a name cut only at a word's end;
   - a tile drawn by the part that names it while the others wait;
-  - a reply's part in its tile's slot.
+  - a reply's part in its tile's slot;
+  - a part left out worded by its code under Arabic, and an older reason as written.
+- The figures were walked in a browser on the showcase on 2026-12-22 at the four sizes, at L0, L1 and
+  L2, under Arabic and with reduced motion ([dev-modes.md](dev-modes.md#verified)): no text under 12 px,
+  nothing overlapping, no console error and no request beyond loopback.
 - A browser walk ran on 2026-12-21 against a daemon seeded with `scripts/business_fixture.py`, plus
   invented fees, requests, a promise, watch time and two memories, and a range, a distribution and an
   error cost added to the report. It used the scripted engine, taught for the walk alone to show

@@ -149,6 +149,20 @@ engine's usual reply. `browser` serves the daemon on loopback port 8790 and the 
   - Every size: 0 console errors, 0 requests beyond loopback, no text under 12 px, no panels
     overlapping at L0, and the Simulated chip on every screen.
 - **Build:** a production build holds no overlay chunk, no `data-loc` and no inspect flag.
+- **The figures in panels, in a browser** (22 Dec 2026, Playwright, a freshly seeded folder served by
+  `--serve` and the window on Vite with `VITE_ATHENA_SHOWCASE=1`). At 1280 × 720, 1366 × 768,
+  1440 × 900 and 1920 × 1080, 26 scenes a size (104 in all): each project's Use at L0; L1 of every panel a
+  figure fills (Relay's critical path, forecast, levers, signals, agents and chance; Eldervale's frames,
+  once its round was signed; Papertrail's accuracy and queue; Forma's evidence map and who is waiting;
+  Vinohrady's map, estimate, photos and listing); one record at L2 in each; and "Show me what sets the
+  date" in Relay. Then the same 26 at 1366 under Arabic, and again with reduced motion.
+  - Every scene: 0 console errors from the app, 0 requests beyond loopback, no text under 12 px, no
+    text overlapping or covered, and the page never scrolls.
+  - What the check still lists is by design: a line half shown at a scrolling column's edge (29 in the
+    104), the pin's "Hold to take it off" hint above its button (28), and a panel title cut with an
+    ellipsis and its full words as its tooltip (20, in four panels: Papertrail's two scan panels, Forma's
+    questions, Relay's reply graph; the sign card's empty line at 1280). The stage head's accented key
+    word overhangs its line box by 4 px in every scene and is drawn whole.
 
 ## Open
 
