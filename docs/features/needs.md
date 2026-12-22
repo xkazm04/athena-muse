@@ -121,6 +121,17 @@ asks. What it changed:
   less than the sentence beside them. A stat or a gauge that only repeats the last reading of a record she
   assumed is now dropped with that reason, and she is told one assumed figure is said in a sentence; a
   count or a sum she computed, and a figure of the person's own, are still drawn.
+- Her floating reply showed `**Venue:**`, `- ` and pipes as characters. Its words now come through the
+  same prose door as one run of lines (`ProseLines`), so the bubble's whole-line fit and the header's and
+  corner's clamps still count every line; a table in it is a line per row, cells joined by " · ", the
+  header row bold, because a grid does not fit its width. While she types, the whole reply is already
+  read and the rest holds its place unseen.
+- A routine read "in 1 minute · ran" right after a run: its row's clock ticks once a minute and the run
+  ended after the tick. A run, or a change since the person last looked, now says "just now" when it is
+  under a minute old or stamped ahead of the window's clock, never a future time.
+- A wedding budget showed "€700.00 · EUR" beside "€1,200". A whole amount of money has no decimals (€700),
+  one with cents keeps two (€12.50), and a list row leaves out a currency `unit` when its `value` already
+  shows it.
 
 ## Tables, checklists and timelines
 
