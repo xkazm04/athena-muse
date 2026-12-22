@@ -5,6 +5,7 @@
 import { DevelopStage } from "./develop/DevelopStage";
 import { registerBuildStage } from "./journey/register";
 import { registerPlaces } from "./places/register";
+import { registerRuns } from "./runs/register";
 import { registerStage } from "./shell/registry";
 import { SettingsStage } from "./settings/SettingsStage";
 import { SetupStage, setupSteps } from "./setup/SetupStage";
@@ -22,6 +23,7 @@ export function registerShellStages(): void {
   registerStage({ key: "settings", Component: SettingsStage, palette: true, blueprint: "none" });
   registerTwins();
   registerPlaces();
+  registerRuns();
 }
 
 registerShellStages();
