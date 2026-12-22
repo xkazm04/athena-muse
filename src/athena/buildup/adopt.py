@@ -318,6 +318,10 @@ def _question(
     }
 
 
+def _commits(n: int) -> str:
+    return "1 commit" if n == 1 else f"{n} commits"
+
+
 def _sources(found: facts_mod.Facts, repo: reader.Repo) -> list[dict[str, Any]]:
     labels = {
         "readme": "README",
@@ -332,7 +336,7 @@ def _sources(found: facts_mod.Facts, repo: reader.Repo) -> list[dict[str, Any]]:
             out.append(_part(f"src_{kind}", "source", label, kind="file", detail=facts_mod.cut(detail, 240)))
     if found["commits"]:
         out.append(
-            _part("src_commits", "source", "Last commits", kind="file", detail=f"{found['commits']} commits")
+            _part("src_commits", "source", "Last commits", kind="file", detail=_commits(found["commits"]))
         )
     return out
 
@@ -625,7 +629,9 @@ def _read(daemon: Daemon, engine: Engine, key: str, buildup_id: str) -> Iterator
             session._settle(kept)
             kept = session.store(daemon).put(kept)
         line = "(Simulated) " if engine.simulated else ""
-        line += f"I read {len(found['read'])} files and the last {found['commits']} commits, and wrote "
+        files = "1 file" if len(found["read"]) == 1 else f"{len(found['read'])} files"
+        commits = "the last commit" if found["commits"] == 1 else f"the last {_commits(found['commits'])}"
+        line += f"I read {files} and {commits}, and wrote "
         line += "nothing into the folder. "
         line += f"{read['line']} " if read["line"] else ""
         line += "Each question is answered as I read it; change what is wrong."

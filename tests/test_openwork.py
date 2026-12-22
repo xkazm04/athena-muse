@@ -352,6 +352,19 @@ def test_the_person_changes_the_setup(home: tuple[Daemon, TestClient], repo: Pat
     assert client.get(url).json()["setup"] == []
 
 
+def test_one_file_and_one_commit_are_counted_as_one(home: tuple[Daemon, TestClient], tmp_path: Path) -> None:
+    _, client = home
+    root = tmp_path / "small"
+    root.mkdir()
+    (root / "README.md").write_text("# Small\n\nOne small thing.\n", encoding="utf-8")
+    _git(root, "init", "-q")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "first")
+    made = client.post("/adopt", json={"path": str(root)}).json()
+    said = "".join(e["delta"] for e in _say(client, made["buildup_id"]) if e["type"] == "text")
+    assert "I read 1 file and the last commit, and wrote" in said
+
+
 def test_the_signature_says_every_command_whole(home: tuple[Daemon, TestClient], repo: Path) -> None:
     # a label is cut at OPTION_LABEL_MAX; what runs on the person's computer is not cut in what they sign
     _, client = home
