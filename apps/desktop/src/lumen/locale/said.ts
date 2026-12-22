@@ -97,6 +97,16 @@ export function worded<T>(answer: T): T {
   return out as T;
 }
 
+/** A signature card's title in the reader's words: its code worded, else the label as filed. */
+export function titleOf(card: { label: string; label_code?: Phrase }): string {
+  return said(card.label, card.label_code);
+}
+
+/** The action a card signs, by its name in the registry (`action.<name>`), else the name itself. */
+export function actionName(action: string): string {
+  return said(action, { code: `action.${action}`, values: {} });
+}
+
 /**
  * A refusal in the reader's words: its code worded, else the daemon's reason in its own direction, else
  * `fallback`. A daemon that did not answer at all is said in the window's own words.

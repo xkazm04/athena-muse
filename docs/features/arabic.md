@@ -135,12 +135,18 @@ it through the catalog, in English and Arabic alike (see [Decisions](#decisions)
   own direction.
 - **Covered.** Develop's outcome, suggestion, paths, timeline, carry list, kit, run bars, closing's lists
   and signatures, and the retention statement (what a project keeps, what closing stopped, what erasing
-  does).
+  does). A card's title as her turn, her browser and a twin file it, the outside agent who asks, and
+  the action each card signs (`action.<name>`, rulebook's own words): in the sheet, the dock and the
+  places. A card stores its code beside its label (`cards.label_code`); one filed before reads as
+  filed.
 
 ## Not translated yet
 
 - **The daemon's words for the window.** These stay English under Arabic, in their own direction:
-  - a card's title and fields (for example "Change this project's brief to: …");
+  - the title of a card filed elsewhere: a record kept ("Keep: …", `records/actions.py`), a fact from a
+    turn that read something outside ("Keep this fact? …", `taint.py`), an app's tool, a connected app's
+    or an outside agent's grant, a person admitted, a step in the devices' setup; and a generic card's
+    fields (its own arguments, data);
   - a refusal's reason;
   - a routine's note (`routines/`), an engine's
     missing key and a plan engine's reason (`engine/`, `spend.py`), a connector's reason

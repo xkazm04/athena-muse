@@ -129,6 +129,17 @@ def english(phrase: Phrase) -> str:
     return SLOT.sub(lambda m: _value(m.group(1), values[m.group(1)]), form)
 
 
+def clipped(said: Said, limit: int) -> Said:
+    """A label's English cut to `limit` characters, an ellipsis where it was cut; the phrase stays whole,
+    for the window to word and fit."""
+    text = " ".join(said.text.split())
+    if len(text) > limit:
+        head = text[: limit - 1]
+        head = head.rsplit(" ", 1)[0] if " " in head else head
+        text = head.rstrip(" ,;:.-") + "…"
+    return Said(text, said.code)
+
+
 def phrase(code: str, /, **values: PhraseValue) -> Phrase:
     """A phrase for `code`. ValueError for a code the registry does not hold, or values other than the
     slots it fills: a mistake here would reach the window as words it cannot say."""

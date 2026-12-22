@@ -7,4 +7,66 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from athena.codes import Entry
 
-CODES: dict[str, Entry] = {}
+CODES: dict[str, Entry] = {
+    # Who asks, around a card an outside agent's call files (gate.ASKER).
+    "cards.asks": "{asker} asks: {label}",
+    # Her own cards, from a turn (turn.py).
+    "cards.brief": "Change this project's brief to: {brief}",
+    "cards.forget": "Forget: {line}",
+    "cards.app.site": "Add {origin} to this project",
+    "cards.app.tools": "Add the app answering at {address} to this project",
+    "cards.app.command": "Let this project start a tool with the command: {command}",
+    # Her browser (browser/actions.py): the element a hand acts on, then the act.
+    "cards.element.named": '"{expect}"',
+    "cards.element.any": "an element",
+    "cards.page.open": "Open {url} in her browser ({site} is not one of this project's sites)",
+    "cards.page.click": "Click {element} on {site}",
+    "cards.page.fill": 'Type into {element} on {site}: "{value}"',
+    "cards.page.select": 'Choose "{value}" in {element} on {site}',
+    "cards.page.submit": "Send the form at {element} on {site}",
+    "cards.page.download": "Download from {element} on {site} into this project's files",
+    "cards.page.upload": "Upload {name} ({size} bytes) into {element} on {site}",
+    "cards.page.handoff": "Hand you her browser on {site}: {say}",
+    "cards.page.read": "Let her read the page on {site}",
+    "cards.page.find": "Let her find the page on {site}",
+    "cards.page.wait": "Let her wait the page on {site}",
+    "cards.page.scroll": "Let her scroll the page on {site}",
+    "cards.page.look": "Let her look at the page on {site}",
+    "cards.page.off": "{label} ({site} is not one of this project's sites)",
+    # A twin's sends and notes (twins/missions.py, twins/inbox.py, twins/web.py).
+    "cards.twin.send.reply": "Send a reply to {who} as you",
+    "cards.twin.send.first": "Send a first message to {who} as you",
+    "cards.twin.copy.reply": "Copy a reply to {who} and send it yourself in WhatsApp",
+    "cards.twin.copy.first": "Copy a first message to {who} and send it yourself in WhatsApp",
+    "cards.twin.resend": "Send again to {who}? Its first try may have gone",
+    "cards.twin.file": "File the outcome to {where}",
+    "cards.twin.taken": "Mark a line taken on {where}",
+    "cards.twin.web.mail": "Send to {who} by mail",
+    "cards.twin.web.comment": "Comment on {who}",
+    "cards.twin.web.bio": "Message {who} through their bio link",
+    # The action a card signs, as the sheet names it: rulebook.SIGNED's own words, and the three cards
+    # filed outside its catalog (a fact from a tainted turn, a page off the project's sites, a record).
+    "action.propose_brief": "Changing the project's brief",
+    "action.add_app": "Adding an app to the project",
+    "action.forget": "Forgetting something she was told",
+    "action.portal_act": "Acting in a chore's practice app",
+    "action.twin_send": "A twin's message (Gmail, Outlook, Slack) its channel does not let go alone",
+    "action.twin_note": "A twin's Notion note its channel does not let go alone",
+    "action.page_click": "Clicking on a page in her browser",
+    "action.page_fill": "Filling in a field on a page",
+    "action.page_select": "Choosing an option on a page",
+    "action.page_submit": "Submitting a form on a page",
+    "action.page_upload": "Uploading a file to a page",
+    "action.page_download": "Downloading a file from a page",
+    "action.wheel_handoff": "Handing her browser to you",
+    "action.setup_act": "A step that changes a machine while devices are set up",
+    "action.twin_send_web": "A twin's message on a web channel (mail, a bio link, a comment)",
+    "action.app_act": "An app's tool that may change something",
+    "action.agent_grant": "Limits for an outside agent's calls without asking",
+    "action.people_admit": "Letting a person into a project you share",
+    "action.link_grant": "Letting an app on this computer reach Athena",
+    "action.project_start": "Starting a project a connected app asked for",
+    "action.remember": "Keeping a fact from a turn that read something outside",
+    "action.page_open": "Opening a page that is not one of this project's sites",
+    "action.record_put": "Keeping a record in this project",
+}

@@ -9,19 +9,33 @@ from __future__ import annotations
 
 import json
 import re
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from starlette.testclient import TestClient
 
-from athena import codes
+from athena import codes, gate, rulebook
 from athena.app import Daemon
 from athena.codes import REGISTRY, english, phrase, said
-from athena.contracts import ROUTES
+from athena.contracts import LABEL_MAX, ROUTES
+from athena.engine import ToolCall
+from athena.turn import dispatch, execute
+from athena.twins import missions, web
+from browser_kit import ORIGIN, FakeShell, trust
 from codes_kit import worded
 from test_develop import OUTCOME, project, view
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture
+def disk(tmp_path: Path) -> Iterator[Daemon]:
+    """A daemon on disk whose signed cards run, as her browser's tests have it."""
+    d = Daemon.open(tmp_path / "data")
+    d.gate.set_executor(lambda card: execute(d, card))
+    yield d
+    d.store.close()
 
 
 # --- the registry ----------------------------------------------------------------------------------------
@@ -152,3 +166,83 @@ def test_closing_states_what_it_stopped_in_codes(client: TestClient, daemon: Dae
         "retention.stopped.nothing_new",
         "retention.standing.agents",
     ]
+
+
+# --- the cards ---------------------------------------------------------------------------------------
+
+
+def _card_codes(daemon: Daemon) -> list[str]:
+    """Every card the gate holds, held to its codes; the codes they carry."""
+    return worded(daemon.gate.list())
+
+
+def test_her_own_cards_carry_their_titles_as_codes(daemon: Daemon) -> None:
+    space = daemon.spaces.create({"name": "Channel"})["id"]
+    dispatch(daemon, space, ToolCall("c1", "propose_brief", {"brief": "An AI-music channel."}))
+    dispatch(daemon, space, ToolCall("c2", "add_app", {"kind": "website", "address": "https://example.com"}))
+    dispatch(daemon, space, ToolCall("c3", "add_app", {"kind": "mcp_stdio", "argv": ["npx", "tool"]}))
+    cards = {c["action"] + c["label"][:4]: c for c in daemon.gate.list()}
+    assert set(_card_codes(daemon)) == {"cards.brief", "cards.app.site", "cards.app.command"}
+    brief = next(c for c in cards.values() if c["action"] == "propose_brief")
+    assert brief["label_code"] == phrase("cards.brief", brief="An AI-music channel.")
+    assert brief["label"] == "Change this project's brief to: An AI-music channel."
+
+
+def test_a_card_an_outside_agent_files_says_who_asks_around_its_own_code(daemon: Daemon) -> None:
+    space = daemon.spaces.create({"name": "Channel"})["id"]
+    token = gate.ASKER.set("Claude Desktop")
+    try:
+        card = daemon.gate.file(space, "propose_brief", {"brief": "x"}, said("cards.brief", brief="x"))
+        plain = daemon.gate.file(space, "propose_brief", {"brief": "y"}, "Change the brief")
+    finally:
+        gate.ASKER.reset(token)
+    assert card["label"] == "Claude Desktop asks: Change this project's brief to: x"
+    assert card["label_code"] == phrase(
+        "cards.asks", asker="Claude Desktop", label=phrase("cards.brief", brief="x")
+    )
+    assert plain["label"] == "Claude Desktop asks: Change the brief" and "label_code" not in plain
+    assert _card_codes(daemon) == ["cards.asks"]
+
+
+def test_a_new_title_on_a_card_takes_its_code_and_a_cut_title_keeps_its_whole_phrase(daemon: Daemon) -> None:
+    space = daemon.spaces.create({"name": "Channel"})["id"]
+    who = "Okna Novak, windows and doors for the whole of the south side of the city"
+    card = daemon.gate.file(space, "twin_send", {}, web._label("mail_web", who))
+    assert card["label"].endswith("…") and len(card["label"]) <= LABEL_MAX
+    assert card["label_code"] == phrase("cards.twin.web.mail", who=who)
+    daemon.gate.amend(card["id"], {"resend": True}, label=missions._resend_label({"with": "Okna"}))
+    again = daemon.gate.get(card["id"])
+    assert again["label"] == "Send again to Okna? Its first try may have gone"
+    assert again["label_code"] == phrase("cards.twin.resend", who="Okna")
+    daemon.gate.amend(card["id"], {"pending": {}})
+    assert daemon.gate.get(card["id"])["label_code"] == again["label_code"]  # args alone keep the title
+    assert _card_codes(daemon) == ["cards.twin.resend"]
+
+
+def test_her_browser_names_the_element_and_the_site_in_its_card(disk: Daemon) -> None:
+    space = disk.spaces.create({"name": "Channel"})["id"]
+    trust(disk, space, ORIGIN)
+    with FakeShell(disk.relay):
+        dispatch(disk, space, ToolCall("c1", "page_open", {"url": f"{ORIGIN}/watch"}))
+        dispatch(disk, space, ToolCall("c2", "page_click", {"tab": 1, "ref": "ref_a_1", "expect": "Comment"}))
+        opened = dispatch(
+            disk, space, ToolCall("c3", "page_open", {"url": "https://elsewhere.example/a"})
+        ).card
+        assert opened is not None
+        disk.gate.resolve(opened["id"], "approve")
+        dispatch(disk, space, ToolCall("c4", "page_read", {"tab": 2}))  # a read off the project's sites
+    seen = worded(disk.gate.list())
+    assert sorted(seen) == ["cards.page.click", "cards.page.off", "cards.page.open"]
+    off = next(c for c in disk.gate.list() if c["action"] == "page_read")
+    assert off["label_code"]["values"]["label"] == phrase("cards.page.read", site="elsewhere.example")
+    click = next(c for c in disk.gate.list() if c["action"] == "page_click")
+    assert click["label_code"]["values"]["element"] == phrase("cards.element.named", expect="Comment")
+
+
+def test_each_action_a_card_signs_has_its_name_in_the_registry() -> None:
+    for name, (covers, _reason) in rulebook.SIGNED.items():
+        assert english(phrase(f"action.{name}")) == covers, name
+    filed_outside = {"remember", "page_open", "record_put"}
+    assert {c.removeprefix("action.") for c in REGISTRY if c.startswith("action.")} == set(
+        rulebook.SIGNED
+    ) | filed_outside

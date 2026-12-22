@@ -6,7 +6,7 @@ import { DaemonError } from "../../lib/daemon";
 import { ar } from "./ar";
 import { slotsOf } from "./check";
 import { en } from "./en";
-import { keyOf, knows, refusal, said, worded } from "./said";
+import { actionName, keyOf, knows, refusal, said, titleOf, worded } from "./said";
 import { ISOLATE, setLocale } from "./t";
 
 /** The daemon's registry as `uv run python -m athena.codes` exports it (tests/test_codes.py holds it current). */
@@ -144,6 +144,24 @@ describe("an answer in the reader's words", () => {
         checks_code: [p("develop.check.close.erase")],
       }).checks,
     ).toEqual(["a", "b"]);
+  });
+});
+
+describe("a card in the reader's words", () => {
+  it("titles a card by its code, an outside agent's around its own, and names the action it signs", () => {
+    const card = {
+      label: "Claude Desktop asks: Change this project's brief to: An AI-music channel.",
+      label_code: p("cards.asks", { asker: "Claude Desktop", label: p("cards.brief", { brief: "An AI-music channel." }) }),
+    };
+    expect(titleOf(card)).toBe(card.label);
+    expect(titleOf({ label: "A label filed before codes" })).toBe("A label filed before codes");
+    expect(actionName("propose_brief")).toBe("Changing the project's brief");
+    expect(actionName("a_new_action")).toBe("a_new_action");
+    setLocale("ar");
+    const words = titleOf(card).replace(/[\u2068\u2069]/g, "");
+    expect(words).toBe("Claude Desktop يطلب: تغيير وصف هذا المشروع إلى: An AI-music channel.");
+    expect(actionName("propose_brief")).toBe("تغيير وصف المشروع");
+    expect(actionName("a_new_action")).toBe(`${ISOLATE[0]}a_new_action${ISOLATE[1]}`);
   });
 });
 

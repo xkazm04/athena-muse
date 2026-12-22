@@ -58,7 +58,10 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   card's title on two lines at most (whole in the card's tooltip and on the sheet); the sheet
   lists the waiting cards with their fields, a twin's draft editable, what was checked, and Simulated
   where her words came from a scripted engine. Holding the button signs (`/decisions`); Decline runs
-  nothing; a receipt says what happened. The sheet keeps its warm dark in every palette.
+  nothing; a receipt says what happened. The sheet keeps its warm dark in every palette. A card's
+  title and the action it signs read in the reader's language where the daemon filed them as codes
+  (her turn's brief, forget and apps, her browser's hands, a twin's sends and notes, and who asks around
+  an outside agent's card); a name, an address or a value inside one reads as written.
 - **Looks and languages.** Lumen, Pearl and Dune for the setup; projects keep Lumen. English or Arabic
   is chosen in the setup's Look menu, Arabic labelled a draft (`locale.ar.draft`). The locale sets
   `lang` and `dir` on the window: under Arabic every word reads Arabic, the frame mirrors whole, figures

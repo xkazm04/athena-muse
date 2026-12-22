@@ -24,7 +24,11 @@ def check_phrase(phrase: Any, english_text: str, where: str) -> None:
     for p in _phrases(phrase):
         assert p["code"] in REGISTRY, f"{where}: {p['code']} is not in the registry"
         assert set(p["values"]) == slots(REGISTRY[p["code"]]), f"{where}: {p['code']} values"
-    assert english(phrase) == english_text, f"{where}: {english(phrase)!r} != {english_text!r}"
+    whole = english(phrase)
+    if english_text.endswith("…"):  # a label cut to fit (codes.clipped): its English starts the same
+        assert whole.startswith(english_text[:-1]), f"{where}: {whole!r} does not start {english_text!r}"
+        return
+    assert whole == english_text, f"{where}: {whole!r} != {english_text!r}"
 
 
 def worded(answer: Any, where: str = "") -> list[str]:

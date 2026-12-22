@@ -1,4 +1,300 @@
 {
+  "action.add_app": {
+    "en": "Adding an app to the project",
+    "slots": []
+  },
+  "action.agent_grant": {
+    "en": "Limits for an outside agent's calls without asking",
+    "slots": []
+  },
+  "action.app_act": {
+    "en": "An app's tool that may change something",
+    "slots": []
+  },
+  "action.forget": {
+    "en": "Forgetting something she was told",
+    "slots": []
+  },
+  "action.link_grant": {
+    "en": "Letting an app on this computer reach Athena",
+    "slots": []
+  },
+  "action.page_click": {
+    "en": "Clicking on a page in her browser",
+    "slots": []
+  },
+  "action.page_download": {
+    "en": "Downloading a file from a page",
+    "slots": []
+  },
+  "action.page_fill": {
+    "en": "Filling in a field on a page",
+    "slots": []
+  },
+  "action.page_open": {
+    "en": "Opening a page that is not one of this project's sites",
+    "slots": []
+  },
+  "action.page_select": {
+    "en": "Choosing an option on a page",
+    "slots": []
+  },
+  "action.page_submit": {
+    "en": "Submitting a form on a page",
+    "slots": []
+  },
+  "action.page_upload": {
+    "en": "Uploading a file to a page",
+    "slots": []
+  },
+  "action.people_admit": {
+    "en": "Letting a person into a project you share",
+    "slots": []
+  },
+  "action.portal_act": {
+    "en": "Acting in a chore's practice app",
+    "slots": []
+  },
+  "action.project_start": {
+    "en": "Starting a project a connected app asked for",
+    "slots": []
+  },
+  "action.propose_brief": {
+    "en": "Changing the project's brief",
+    "slots": []
+  },
+  "action.record_put": {
+    "en": "Keeping a record in this project",
+    "slots": []
+  },
+  "action.remember": {
+    "en": "Keeping a fact from a turn that read something outside",
+    "slots": []
+  },
+  "action.setup_act": {
+    "en": "A step that changes a machine while devices are set up",
+    "slots": []
+  },
+  "action.twin_note": {
+    "en": "A twin's Notion note its channel does not let go alone",
+    "slots": []
+  },
+  "action.twin_send": {
+    "en": "A twin's message (Gmail, Outlook, Slack) its channel does not let go alone",
+    "slots": []
+  },
+  "action.twin_send_web": {
+    "en": "A twin's message on a web channel (mail, a bio link, a comment)",
+    "slots": []
+  },
+  "action.wheel_handoff": {
+    "en": "Handing her browser to you",
+    "slots": []
+  },
+  "cards.app.command": {
+    "en": "Let this project start a tool with the command: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "cards.app.site": {
+    "en": "Add {origin} to this project",
+    "slots": [
+      "origin"
+    ]
+  },
+  "cards.app.tools": {
+    "en": "Add the app answering at {address} to this project",
+    "slots": [
+      "address"
+    ]
+  },
+  "cards.asks": {
+    "en": "{asker} asks: {label}",
+    "slots": [
+      "asker",
+      "label"
+    ]
+  },
+  "cards.brief": {
+    "en": "Change this project's brief to: {brief}",
+    "slots": [
+      "brief"
+    ]
+  },
+  "cards.element.any": {
+    "en": "an element",
+    "slots": []
+  },
+  "cards.element.named": {
+    "en": "\"{expect}\"",
+    "slots": [
+      "expect"
+    ]
+  },
+  "cards.forget": {
+    "en": "Forget: {line}",
+    "slots": [
+      "line"
+    ]
+  },
+  "cards.page.click": {
+    "en": "Click {element} on {site}",
+    "slots": [
+      "element",
+      "site"
+    ]
+  },
+  "cards.page.download": {
+    "en": "Download from {element} on {site} into this project's files",
+    "slots": [
+      "element",
+      "site"
+    ]
+  },
+  "cards.page.fill": {
+    "en": "Type into {element} on {site}: \"{value}\"",
+    "slots": [
+      "element",
+      "site",
+      "value"
+    ]
+  },
+  "cards.page.find": {
+    "en": "Let her find the page on {site}",
+    "slots": [
+      "site"
+    ]
+  },
+  "cards.page.handoff": {
+    "en": "Hand you her browser on {site}: {say}",
+    "slots": [
+      "say",
+      "site"
+    ]
+  },
+  "cards.page.look": {
+    "en": "Let her look at the page on {site}",
+    "slots": [
+      "site"
+    ]
+  },
+  "cards.page.off": {
+    "en": "{label} ({site} is not one of this project's sites)",
+    "slots": [
+      "label",
+      "site"
+    ]
+  },
+  "cards.page.open": {
+    "en": "Open {url} in her browser ({site} is not one of this project's sites)",
+    "slots": [
+      "site",
+      "url"
+    ]
+  },
+  "cards.page.read": {
+    "en": "Let her read the page on {site}",
+    "slots": [
+      "site"
+    ]
+  },
+  "cards.page.scroll": {
+    "en": "Let her scroll the page on {site}",
+    "slots": [
+      "site"
+    ]
+  },
+  "cards.page.select": {
+    "en": "Choose \"{value}\" in {element} on {site}",
+    "slots": [
+      "element",
+      "site",
+      "value"
+    ]
+  },
+  "cards.page.submit": {
+    "en": "Send the form at {element} on {site}",
+    "slots": [
+      "element",
+      "site"
+    ]
+  },
+  "cards.page.upload": {
+    "en": "Upload {name} ({size} bytes) into {element} on {site}",
+    "slots": [
+      "element",
+      "name",
+      "site",
+      "size"
+    ]
+  },
+  "cards.page.wait": {
+    "en": "Let her wait the page on {site}",
+    "slots": [
+      "site"
+    ]
+  },
+  "cards.twin.copy.first": {
+    "en": "Copy a first message to {who} and send it yourself in WhatsApp",
+    "slots": [
+      "who"
+    ]
+  },
+  "cards.twin.copy.reply": {
+    "en": "Copy a reply to {who} and send it yourself in WhatsApp",
+    "slots": [
+      "who"
+    ]
+  },
+  "cards.twin.file": {
+    "en": "File the outcome to {where}",
+    "slots": [
+      "where"
+    ]
+  },
+  "cards.twin.resend": {
+    "en": "Send again to {who}? Its first try may have gone",
+    "slots": [
+      "who"
+    ]
+  },
+  "cards.twin.send.first": {
+    "en": "Send a first message to {who} as you",
+    "slots": [
+      "who"
+    ]
+  },
+  "cards.twin.send.reply": {
+    "en": "Send a reply to {who} as you",
+    "slots": [
+      "who"
+    ]
+  },
+  "cards.twin.taken": {
+    "en": "Mark a line taken on {where}",
+    "slots": [
+      "where"
+    ]
+  },
+  "cards.twin.web.bio": {
+    "en": "Message {who} through their bio link",
+    "slots": [
+      "who"
+    ]
+  },
+  "cards.twin.web.comment": {
+    "en": "Comment on {who}",
+    "slots": [
+      "who"
+    ]
+  },
+  "cards.twin.web.mail": {
+    "en": "Send to {who} by mail",
+    "slots": [
+      "who"
+    ]
+  },
   "common.day": {
     "en": "{day}",
     "slots": [

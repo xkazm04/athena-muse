@@ -33,6 +33,7 @@ from athena.browser import sites
 from athena.browser.sites import origin_of
 from athena.clock import mint, now_iso
 from athena.clock import now as clock_now
+from athena.codes import Said, clipped, said
 from athena.connectors._fence import cut_text, wrap_untrusted
 from athena.connectors.service import THREAD_CAP
 from athena.contracts import (
@@ -345,12 +346,11 @@ def prompt(
     return rules, "\n".join(lines)
 
 
-def _label(channel: ChannelKind, who: str) -> str:
-    if channel == "mail_web":
-        return cut(f"Send to {who} by mail", LABEL_MAX)
-    if channel == "comment":
-        return cut(f"Comment on {who}", LABEL_MAX)
-    return cut(f"Message {who} through their bio link", LABEL_MAX)
+def _label(channel: ChannelKind, who: str) -> Said:
+    code = {"mail_web": "cards.twin.web.mail", "comment": "cards.twin.web.comment"}.get(
+        channel, "cards.twin.web.bio"
+    )
+    return clipped(said(code, who=who), LABEL_MAX)
 
 
 def draft(

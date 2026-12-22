@@ -6,6 +6,7 @@
 import { useEffect, useMemo } from "react";
 import type { SpaceSummary } from "../../lib/contract";
 import { useMain } from "../../main/store";
+import { titleOf } from "../locale/said";
 import { t } from "../locale/t";
 import { usePrompts, useStageHead } from "../shell/api";
 import { usePending } from "../shell/Dock";
@@ -111,7 +112,7 @@ export function HomePlace() {
           ))}
           {cards.slice(0, Math.max(0, 3 - held.length)).map((c) => (
             <li key={c.id}>
-              <bdi>{c.label}</bdi>
+              <bdi>{titleOf(c)}</bdi>
               <small dir="auto">{byId(c.space_id)}</small>
             </li>
           ))}

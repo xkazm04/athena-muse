@@ -61,6 +61,7 @@ from athena import operations, receipts
 from athena.app import Daemon
 from athena.clock import mint, now_iso
 from athena.clock import now as clock_now
+from athena.codes import Said, clipped, said
 from athena.connectors.addresses import one_address
 from athena.connectors.providers import slack
 from athena.connectors.providers.thread import ThreadMessage
@@ -1061,17 +1062,21 @@ def _hold(
         args["bar"] = turn["bar"]
     if their_last:
         args["answers"] = cut(their_last, DETAIL_MAX)
-    words = "a reply to" if turn.get("kind") == "reply" else "a first message to"
-    label = _resend_label(mission) if resend else cut(f"Send {words} {mission['with']} as you", LABEL_MAX)
+    words = "reply" if turn.get("kind") == "reply" else "first"
+    label = (
+        _resend_label(mission)
+        if resend
+        else clipped(said(f"cards.twin.send.{words}", who=mission["with"]), LABEL_MAX)
+    )
     if ln.by_hand:
-        label = cut(f"Copy {words} {mission['with']} and send it yourself in WhatsApp", LABEL_MAX)
+        label = clipped(said(f"cards.twin.copy.{words}", who=mission["with"]), LABEL_MAX)
     card = daemon.gate.file(space_id, "twin_send", args, label)
     mission["_card"] = card["id"]
     return card
 
 
-def _resend_label(mission: dict[str, Any]) -> str:
-    return cut(f"Send again to {mission['with']}? Its first try may have gone", LABEL_MAX)
+def _resend_label(mission: dict[str, Any]) -> Said:
+    return clipped(said("cards.twin.resend", who=mission["with"]), LABEL_MAX)
 
 
 def _waiting(daemon: Daemon, card_id: str) -> bool:
@@ -1145,7 +1150,9 @@ def _outcome(daemon: Daemon, twin_id: str, space_id: str, mission: dict[str, Any
     }
     if level(channel, "reply") == "auto":
         args["bar"] = channel["bar"]
-    daemon.gate.file(space_id, "twin_note", args, cut(f"File the outcome to {filed['where']}", LABEL_MAX))
+    daemon.gate.file(
+        space_id, "twin_note", args, clipped(said("cards.twin.file", where=str(filed["where"])), LABEL_MAX)
+    )
     mission["note"] += " Filing the outcome waits for your signature."
 
 
