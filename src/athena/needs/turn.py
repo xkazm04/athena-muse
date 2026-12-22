@@ -28,7 +28,7 @@ SHAPE_NEED: dict[str, Any] = {
     "function": {
         "name": "shape_need",
         "description": "Set beside your answer what would shape it, and say how long this need matters. "
-        "Call it once, after your answer. Asking is never a condition of answering.",
+        "Call it once, before you write your answer. Asking is never a condition of answering.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -85,8 +85,9 @@ FRAME = (
     "comparison would help, keep them with record_put (kept at once, no signature) and show them with "
     "show_blocks. A figure you did not take from the person or from something you read is assumed, and "
     "the page says so. Name record_put's `source` only when the figures are there.\n"
-    "After your answer, call shape_need once: at most three things that would change the answer (none for "
-    "a plain question), and how often and how long this need matters.\n"
+    "Before you write your answer, call shape_need once: at most three things that would change the answer "
+    "(none for a plain question), and how often and how long this need matters. Then write the answer: it "
+    "is the last thing you write, and nothing follows it.\n"
     "Nothing from this need is remembered. Asked to remember something, say it stays with this need, and "
     "that keeping the need makes it a project."
 )

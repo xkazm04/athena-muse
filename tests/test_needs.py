@@ -151,6 +151,9 @@ def test_the_model_is_told_the_picks_and_offered_no_memory_writes(daemon: Daemon
     # Played on Sonnet (22 Dec 2026): with the survey answers not given, it answered only with what it would
     # need ("I can't tell yet, because I don't have the answers").
     assert "Never answer only with what you would need" in system
+    # Asked to answer, then shape it, Sonnet wrote the answer again after the call, or a line on it (3 of 3
+    # turns), whatever the tool answered; asked to shape it first, it wrote the answer once (3 of 3).
+    assert system.index("call shape_need once") < system.index("Then write the answer")
     assert {"shape_need", "record_put", "record_list", "show_blocks", "recall", "add_app"} <= set(tools)
     assert not {"remember", "forget", "propose_brief"} & set(tools)
     assert [t["function"]["name"] for t in mcp.chat_tools(daemon, need, hers=True)] == tools

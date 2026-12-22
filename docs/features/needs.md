@@ -102,8 +102,12 @@ asks. What it changed:
   guess, and how the file would change them; the dinner plan, which had all it needed, was unchanged in
   kind.
 - Told in `shape_need`'s answer to end the turn, she still wrote a line after it ("The plan above comes to
-  about €73"), 2 of 2 times, so that wording was not kept. A repeat word for word is dropped (above); a
-  remark on the answer still lands under it.
+  about €73"), 2 of 2 times, so that wording was not kept; a repeat with a word changed also slipped past
+  the engine's check. She is now asked to call `shape_need` before she writes the answer, which is then
+  the last thing she writes: 3 of 3 re-played turns had the answer once and nothing after it. Measured,
+  seconds to first words and to the finished page, before → after: a plain hello 1.5/3.3 → 2.7/3.5; a
+  survey pick 8.0/12.8 → 9.9/10.4; the dinner plan 9.4/14.1 → 13.5/14.0. The page is whole as soon as or
+  sooner than before; her first words come 1 to 4 s later, since Claude Code hands over each message whole.
 
 ## Decisions
 
