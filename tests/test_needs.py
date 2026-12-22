@@ -272,6 +272,17 @@ def test_a_put_in_a_need_is_kept_at_once_whatever_its_kind(daemon: Daemon) -> No
     assert need_records.put(daemon, need, {"kind": "nothing", "body": {}}, []).refused
 
 
+def test_shape_need_says_what_each_life_is_for() -> None:
+    """Played on Sonnet (22 Dec 2026), told only the enums: a wedding, a café's stock and a flat sale were
+    "ongoing" for "months", so offered open-ended, the life for work she does alone between visits; a
+    week of dinners was a one-off of hours, so offered nothing. The owner's table says static for all four."""
+    params = need_turn.SHAPE_NEED["function"]["parameters"]["properties"]
+    recurrence = params["recurrence"]["description"]
+    assert "a wedding" in recurrence and "each week's dinners" in recurrence and "software" in recurrence
+    assert "come back to it" in params["horizon"]["description"]
+    assert "between visits" in params["offer"]["description"]
+
+
 def test_shape_need_is_only_for_a_need_being_answered(daemon: Daemon) -> None:
     project = daemon.spaces.create({"name": "Tea"})["id"]
     call = ToolCall("c1", "shape_need", {"recurrence": "one_off", "horizon": "hours"})

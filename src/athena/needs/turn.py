@@ -56,12 +56,27 @@ SHAPE_NEED: dict[str, Any] = {
                         "required": ["id", "ask", "options"],
                     },
                 },
-                "recurrence": {"type": "string", "enum": list(offers.RECURRENCE)},
-                "horizon": {"type": "string", "enum": list(offers.HORIZON)},
+                "recurrence": {
+                    "type": "string",
+                    "enum": list(offers.RECURRENCE),
+                    "description": "one_off: done once, however long it takes (a sale, a trip, a wedding, a "
+                    "claim, a hire). recurring: the same need comes back on a rhythm (each week's dinners, "
+                    "reordering stock, a monthly report). ongoing: work that is never finished and keeps "
+                    "growing (software, research, a business).",
+                },
+                "horizon": {
+                    "type": "string",
+                    "enum": list(offers.HORIZON),
+                    "description": "How long the person will come back to it: hours when today's answer "
+                    "is the end of it.",
+                },
                 "offer": {
                     "type": "object",
                     "description": "Only when your judgement differs from the usual: nothing for a one-off "
-                    "of hours, open for an ongoing need of months, static for anything else.",
+                    "of hours, open for an ongoing need of months, static for anything else. Static is a "
+                    "project that waits for the person: what they know, an overview, and schedules that "
+                    "fetch. Open is for work you do on your own between visits, goal by goal, with their "
+                    "coding agents.",
                     "properties": {
                         "life": {"type": "string", "enum": ["static", "open", "none"]},
                         "why": {"type": "string", "description": "One sentence the person reads"},

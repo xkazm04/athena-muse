@@ -108,6 +108,12 @@ asks. What it changed:
   seconds to first words and to the finished page, before → after: a plain hello 1.5/3.3 → 2.7/3.5; a
   survey pick 8.0/12.8 → 9.9/10.4; the dinner plan 9.4/14.1 → 13.5/14.0. The page is whole as soon as or
   sooner than before; her first words come 1 to 4 s later, since Claude Code hands over each message whole.
+- The offer. Told only the words `one_off`, `recurring`, `ongoing`, she called a wedding, a café's stock
+  and a flat sale "ongoing" for "months", so they were offered as open-ended, the life for work she does
+  alone between visits; a week of dinners was a one-off of hours, so it was offered nothing. `shape_need`
+  now says what each word and each life is for. First asks re-played, offer against the owner's table:
+  before 1 of 5 as expected (wedding open, café open, dinners none, flat open, survey none), after 4 of 5
+  (all static; the survey, which expects none, is now a one-off of weeks and offered static).
 
 ## Decisions
 
