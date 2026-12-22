@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import * as api from "../../lib/api";
 import type { TalkDelivery, TalkDetail, TalkMode, VoiceDirection, VoiceEngine, VoiceSide, VoiceStatus } from "../../lib/contract";
 import { useMain } from "../../main/store";
-import { getLocale, t, translate, type MessageKey } from "../locale/t";
+import { getLocale, t, translate, wordsDir, type MessageKey } from "../locale/t";
 import { Glyph } from "../setup/marks";
 import { Field, Glance, Meter, Options, Refused, Section } from "./parts";
 import { createRead, panelState, reasonOf, useWrites } from "./reads";
@@ -160,7 +160,7 @@ function SideSection({ side, status }: { side: VoiceDirection; status: VoiceStat
             </b>
             {s.state === "absent" && s.size_mb ? <small>{t("settings.voice.absentSize", { n: s.size_mb })}</small> : null}
             {s.state === "installing" ? <small>{t("settings.voice.installing", { n: s.progress ?? 0 })}</small> : null}
-            {s.reason && s.state !== "ready" ? <small>{s.reason}</small> : null}
+            {s.reason && s.state !== "ready" ? <small dir={wordsDir(s.reason)}>{s.reason}</small> : null}
           </span>
           <span className="lm-st-item__acts">
             {s.engine === "on_device" && s.state === "absent" && s.size_mb ? (

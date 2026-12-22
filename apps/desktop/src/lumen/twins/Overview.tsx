@@ -136,7 +136,7 @@ function TwinCard({ tw }: { tw: TwinSummary }) {
         <b>{tw.name || t("twins.unnamed")}</b>
         <Chip tone={tone}>{tw.state === "setting_up" ? t("twins.readiness", { n: tw.readiness }) : stateName(tw.state)}</Chip>
       </span>
-      {tw.purpose ? <span className="lm-tw-card__p">{tw.purpose}</span> : null}
+      {tw.purpose ? <span className="lm-tw-card__p" dir="auto">{tw.purpose}</span> : null}
       <span className="lm-tw-card__ch">
         {tw.channels.map((c) => (
           <Chip key={c.kind} tone={c.status === "connected" ? undefined : "warn"}>
@@ -147,7 +147,7 @@ function TwinCard({ tw }: { tw: TwinSummary }) {
       <span className="lm-tw-card__f">
         <span>{t("twins.card.waiting", { n: tw.waiting_count })}</span>
         <span>{t("twins.card.open", { n: tw.open_missions })}</span>
-        {tw.paused_because ? <span>{tw.paused_because}</span> : null}
+        {tw.paused_because ? <span dir="auto">{tw.paused_because}</span> : null}
       </span>
     </button>
   );
@@ -181,12 +181,12 @@ function Ledger({ rows }: { rows: { m: Mission; tw: TwinSummary }[] }) {
       {rows.map(({ m, tw }) => (
         <li key={m.id} className="lm-tw-item">
           <button type="button" className="lm-tw-item__main" onClick={() => go({ view: "twin_mission", id: tw.id, mission: m.id })}>
-            <b>{m.title || m.goal}</b>
+            <b dir="auto">{m.title || m.goal}</b>
             <small>
-              {tw.name || t("twins.unnamed")} · {m.with} · {channelName(m.channel)}
+              <bdi>{tw.name || t("twins.unnamed")}</bdi> · <bdi>{m.with}</bdi> · {channelName(m.channel)}
               {m.practice ? ` · ${t("twins.practice")}` : ""}
             </small>
-            {m.note ? <small>{m.note}</small> : null}
+            {m.note ? <small dir="auto">{m.note}</small> : null}
           </button>
           <span className="lm-tw-item__end">
             <Chip tone={m.state === "resolved" ? "good" : m.state === "handed_back" ? "warn" : undefined}>{missionState(m.state)}</Chip>

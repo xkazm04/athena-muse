@@ -83,6 +83,13 @@ export function intlLocale(locale: Locale = current): string {
   return locale === "ar" ? "ar-u-ca-gregory-nu-latn" : locale;
 }
 
+/**
+ * The `dir` for words that may be the daemon's or a person's rather than the reader's own (a reason, a
+ * name, a note): "auto" when they hold no Arabic letter, so an English line reads left to right inside an
+ * Arabic page with its full stop where it belongs; undefined for Arabic, which keeps the page's direction.
+ */
+export const wordsDir = (text: string | null | undefined): "auto" | undefined => (text && !/[\u0600-\u06FF]/.test(text) ? "auto" : undefined);
+
 /** First-strong isolate and its pop (Unicode bidi, FSI and PDI): invisible, they keep a slot's direction its own. */
 export const ISOLATE = ["\u2068", "\u2069"] as const;
 /** A slot with a letter in it; a figure already written as text ("3.5", "1,250") needs no isolate. */

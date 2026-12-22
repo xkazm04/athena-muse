@@ -63,7 +63,7 @@ export function useRoutinesPanel(project: SpaceSummary, id = "routines"): PanelD
           {state.list.map((r) => (
             <button key={r.id} type="button" className="lm-row" onClick={() => drill(r.name, <Runs routine={r} />, id)}>
               <span>
-                <b>{r.name}</b>
+                <b dir="auto">{r.name}</b>
                 <small>{r.last_run ? `${ago(r.last_run.ended ?? r.last_run.started, now)} · ${runLine(r, r.last_run)}` : t("places.rt.never")}</small>
               </span>
               <span className="lm-pl-meta">{t("places.rt.runs.open")}</span>
@@ -107,7 +107,7 @@ export function RoutineRow({ routine, now, where }: { routine: Routine; now: Dat
   return (
     <li className="lm-pl-routine" data-tone={toneOf(routine)} data-state={routine.state} aria-busy={busy === "run"}>
       <div className="lm-pl-routine__what">
-        <b>{routine.name}</b>
+        <b dir="auto">{routine.name}</b>
         <small>{where ? `${where} · ${nextLine(routine, now)}` : nextLine(routine, now)}</small>
       </div>
       <div className="lm-pl-routine__last">
@@ -119,7 +119,7 @@ export function RoutineRow({ routine, now, where }: { routine: Routine; now: Dat
               : t("places.rt.never")}
           {spent && busy !== "run" ? <span className="lm-pl-meta"> · {spent}</span> : null}
         </p>
-        {busy !== "run" && run?.note ? <p className="lm-pl-note">{run.note}</p> : null}
+        {busy !== "run" && run?.note ? <p className="lm-pl-note" dir="auto">{run.note}</p> : null}
         {busy !== "run" && run?.reason === "signed_out" ? (
           <button type="button" className="lm-link" onClick={() => focusPanel("sites")}>
             {t("places.sites.signIn")}
@@ -203,7 +203,7 @@ function Runs({ routine }: { routine: Routine }) {
   if (problem)
     return (
       <div className="lm-problem" role="alert">
-        <p>{problem}</p>
+        <p dir="auto">{problem}</p>
         <button type="button" className="lm-btn" onClick={() => setN((x) => x + 1)}>
           {t("panel.retry")}
         </button>
@@ -225,7 +225,7 @@ function Runs({ routine }: { routine: Routine }) {
             {ago(x.started, now)}
             {spentLine(x) ? ` · ${spentLine(x)}` : ""}
           </small>
-          {x.note ? <small>{x.note}</small> : null}
+          {x.note ? <small dir="auto">{x.note}</small> : null}
         </li>
       ))}
     </ul>

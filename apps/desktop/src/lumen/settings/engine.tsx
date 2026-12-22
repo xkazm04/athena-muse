@@ -9,7 +9,8 @@ import * as api from "../../lib/api";
 import type { CandidateProbe, EngineId, EngineModels, EngineOption, KeyProvider, KeySource, SettingsView } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { useMain } from "../../main/store";
-import { t, type MessageKey } from "../locale/t";
+import { comma } from "../locale/format";
+import { t, wordsDir, type MessageKey } from "../locale/t";
 import { Brand, Glyph } from "../setup/marks";
 import { Field, Glance, Refused, Section, Switch, usd } from "./parts";
 import { reasonOf, useWrites, type Writes } from "./reads";
@@ -240,8 +241,8 @@ function EngineRow({
           {current ? <Chip words={t("settings.engine.inUse")} tone="good" /> : null}
         </b>
         <small>{t(ENGINE_HINT[id])}</small>
-        {blocked && option.reason ? <small>{option.reason}</small> : null}
-        {option.sign_in && option.sign_in !== "signed_in" && option.sign_in_reason ? <small>{option.sign_in_reason}</small> : null}
+        {blocked && option.reason ? <small dir={wordsDir(option.reason)}>{option.reason}</small> : null}
+        {option.sign_in && option.sign_in !== "signed_in" && option.sign_in_reason ? <small dir={wordsDir(option.sign_in_reason)}>{option.sign_in_reason}</small> : null}
       </span>
       <span className="lm-st-item__acts">
         <button type="button" className="lm-btn lm-st-mini" aria-expanded={open} onClick={onOpen}>
@@ -573,8 +574,8 @@ function EngineAbout() {
         [t("settings.engine.m.provider"), o.provider],
         [t("settings.engine.m.where"), t(o.destination === "device" ? "settings.engine.m.device" : "settings.engine.m.cloud")],
         [t("settings.engine.m.billing"), t(o.billing === "own_key" ? "settings.engine.m.ownKey" : o.billing === "plan" ? "settings.engine.m.plan" : "settings.engine.m.none")],
-        [t("settings.engine.m.capabilities"), o.capabilities.map((c) => (CAPABILITY[c] ? t(CAPABILITY[c]!) : c)).join(", ") || t("settings.none")],
-        [t("settings.engine.m.hosts"), o.hosts.length ? o.hosts.join(", ") : t("settings.engine.m.noHosts")],
+        [t("settings.engine.m.capabilities"), o.capabilities.map((c) => (CAPABILITY[c] ? t(CAPABILITY[c]!) : c)).join(comma()) || t("settings.none")],
+        [t("settings.engine.m.hosts"), o.hosts.length ? o.hosts.join(comma()) : t("settings.engine.m.noHosts")],
       ]
     : [];
   return (

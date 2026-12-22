@@ -52,8 +52,10 @@ read literally. The window says so wherever the language is chosen (`locale.ar.d
   - `ar.<track>.ts` beside each `en.<track>.ts`, joined in `ar.ts`.
   - `entry.ts`: the six-form plural type.
   - `check.ts`: the problems the catalog test looks for.
-  - `format.ts`: every Intl formatter, `comma()`, `semicolon()` and `andList()`.
-  - `t.ts`: `intlLocale()`, and the isolates around text slots.
+  - `format.ts`: every Intl formatter (`numberFormat`, `dateFormat`, `relativeFormat`), `comma()`,
+    `semicolon()` and `andList()`. Places, Settings and the twins format through it.
+  - `t.ts`: `intlLocale()`, the isolates around text slots, and `wordsDir(text)`: "auto" for words
+    with no Arabic letter (a reason or a note from the daemon), so they read in their own direction.
 - `apps/desktop/scripts/locale-missing.mjs`: the keys Arabic lacks, per file.
   - `--counts` prints only the counts.
   - `--stub` prints the missing entries as comments, ready to translate.

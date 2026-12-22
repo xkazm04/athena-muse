@@ -6,7 +6,7 @@
 
 import { useLayoutEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { motionStilled } from "../../ui/look";
-import { t } from "../locale/t";
+import { t, wordsDir } from "../locale/t";
 import { Icon } from "./parts";
 import { back, focusPanel, unfocus, useLayers, usePoint } from "./state";
 import type { PanelDef } from "./types";
@@ -173,7 +173,7 @@ function Body({ def }: { def: PanelDef }) {
     case "error":
       return (
         <div className="lm-problem" role="alert">
-          <p>{def.problem ?? t("panel.problem")}</p>
+          <p dir={wordsDir(def.problem)}>{def.problem ?? t("panel.problem")}</p>
           {def.retry ? (
             <button type="button" className="lm-btn" onClick={def.retry}>
               {t("panel.retry")}

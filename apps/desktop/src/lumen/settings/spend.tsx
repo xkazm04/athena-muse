@@ -5,7 +5,8 @@
 
 import { useEffect, useState } from "react";
 import * as api from "../../lib/api";
-import { t } from "../locale/t";
+import { comma } from "../locale/format";
+import { t, wordsDir } from "../locale/t";
 import { CAPS, CAP_SUGGESTED } from "../setup/engine";
 import { engineName } from "./engine";
 import { Field, Glance, Meter, Options, Refused, Section, usd, type Choice } from "./parts";
@@ -114,7 +115,7 @@ function SpendDetail() {
       </Section>
       <Section title={t("settings.spend.metered")}>
         {s.metered.length ? (
-          <p className="lm-st-hint">{t("settings.spend.meteredList", { list: s.metered.map(engineName).join(", ") })}</p>
+          <p className="lm-st-hint">{t("settings.spend.meteredList", { list: s.metered.map(engineName).join(comma()) })}</p>
         ) : (
           <p className="lm-st-hint">{t("settings.spend.meteredNone")}</p>
         )}
@@ -124,7 +125,7 @@ function SpendDetail() {
               <li key={u.engine} className="lm-st-item" data-bare="">
                 <span className="lm-st-item__words">
                   <b>{engineName(u.engine)}</b>
-                  <small>{u.why}</small>
+                  <small dir={wordsDir(u.why)}>{u.why}</small>
                 </span>
               </li>
             ))}

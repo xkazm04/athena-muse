@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { en } from "./en";
-import { applyLocale, dirOf, getLocale, ISOLATE, setLocale, swapCatalogForTest, t, translate } from "./t";
+import { applyLocale, dirOf, getLocale, ISOLATE, setLocale, swapCatalogForTest, t, translate, wordsDir } from "./t";
 
 afterEach(() => {
   setLocale("en");
@@ -50,6 +50,13 @@ describe("the locale layer", () => {
     applyLocale("en");
     expect(document.documentElement.getAttribute("dir")).toBe("ltr");
     expect(dirOf("ar")).toBe("rtl");
+  });
+
+  it("lets the daemon's English read in its own direction, and keeps the reader's Arabic in the page's", () => {
+    expect(wordsDir("There is no Anthropic key: add one in Settings.")).toBe("auto");
+    expect(wordsDir("Claude Code باشتراكك في Claude.")).toBeUndefined();
+    expect(wordsDir("")).toBeUndefined();
+    expect(wordsDir(undefined)).toBeUndefined();
   });
 
   it("follows the locale it is set to", () => {

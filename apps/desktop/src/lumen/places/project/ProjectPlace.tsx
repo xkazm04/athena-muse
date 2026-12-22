@@ -9,7 +9,7 @@ import * as api from "../../../lib/api";
 import { BRIEF_MAX, NAME_MAX, type Retention, type SpaceSummary } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
 import { reasonOf, useMain } from "../../../main/store";
-import { t } from "../../locale/t";
+import { t, wordsDir } from "../../locale/t";
 import { usePrompts, useStageHead } from "../../shell/api";
 import { PanelGrid } from "../../shell/Panel";
 import type { HeadSpec } from "../../shell/state";
@@ -245,7 +245,7 @@ function useErasePanel(project: SpaceSummary): PanelDef {
       <div className="lm-pl-stack">
         <Hold label={t("places.erase.hold", { name: project.name })} disabled={busy} onDone={() => void erase()} />
         <Refusal text={refusal} />
-        <p className="lm-pl-line lm-pl-clamp" title={words}>
+        <p className="lm-pl-line lm-pl-clamp" title={words} dir={wordsDir(words)}>
           {words}
         </p>
       </div>
@@ -253,22 +253,22 @@ function useErasePanel(project: SpaceSummary): PanelDef {
     more: () =>
       retention.state === "ready" ? (
         <div className="lm-pl-stack">
-          <p className="lm-lead">{retention.data.erase}</p>
+          <p className="lm-lead" dir="auto">{retention.data.erase}</p>
           {retention.data.kept.length ? (
             <ul className="lm-pl-list">
               {retention.data.kept.map((k) => (
                 <li key={k.what}>
-                  {k.what} · {k.count}
-                  <small>{k.kept}</small>
+                  <bdi>{k.what}</bdi> · {k.count}
+                  <small dir="auto">{k.kept}</small>
                 </li>
               ))}
             </ul>
           ) : null}
-          {retention.data.elsewhere ? <p>{retention.data.elsewhere}</p> : null}
+          {retention.data.elsewhere ? <p dir="auto">{retention.data.elsewhere}</p> : null}
         </div>
       ) : retention.state === "problem" ? (
         <div className="lm-problem" role="alert">
-          <p>{retention.reason}</p>
+          <p dir="auto">{retention.reason}</p>
           <button type="button" className="lm-btn" onClick={retry}>
             {t("panel.retry")}
           </button>

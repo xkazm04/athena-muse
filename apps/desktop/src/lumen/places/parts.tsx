@@ -121,7 +121,7 @@ export function Hold({ label, onDone, disabled }: { label: string; onDone: () =>
 /** A refusal said beside what was tried, in the daemon's words. */
 export function Refusal({ text }: { text: string }) {
   return text ? (
-    <p className="lm-pl-refusal" role="alert">
+    <p className="lm-pl-refusal" role="alert" dir="auto">
       {text}
     </p>
   ) : null;

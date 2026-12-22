@@ -162,7 +162,7 @@ function Page({ x }: { x: Exchange }) {
       {x.person ? (
         <section aria-label={t("places.book.asked")}>
           <small className="lm-pl-label">{t("places.book.asked")}</small>
-          <p className="lm-pl-pre">{x.person.text}</p>
+          <p className="lm-pl-pre" dir="auto">{x.person.text}</p>
         </section>
       ) : null}
       {steps.length ? (
@@ -215,8 +215,8 @@ function useWaiting(project: SpaceSummary | null): PanelDef {
         <ul className="lm-pl-list">
           {cards.slice(0, 4).map((c) => (
             <li key={c.id}>
-              {c.label}
-              <small>{spaces.find((s) => s.id === c.space_id)?.name ?? t("places.core")}</small>
+              <bdi>{c.label}</bdi>
+              <small dir="auto">{spaces.find((s) => s.id === c.space_id)?.name ?? t("places.core")}</small>
             </li>
           ))}
         </ul>
@@ -251,11 +251,11 @@ function useDecided(ref: string): PanelDef {
       <ul className="lm-pl-list">
         {cards.map((c) => (
           <li key={c.id}>
-            {c.label}
+            <bdi>{c.label}</bdi>
             <small>
               {t(VERDICT_WORD[c.state])}
               {c.resolved ? ` · ${ago(c.resolved)}` : ""}
-              {c.outcome ? ` · ${c.outcome}` : ""}
+              {c.outcome ? <> · <bdi>{c.outcome}</bdi></> : null}
             </small>
           </li>
         ))}

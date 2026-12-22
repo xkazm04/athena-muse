@@ -3,14 +3,13 @@
 // digits in every locale (ADR 0087).
 
 import type { Autonomy, ChannelKind, ChannelStatus, MissionState, Place, TwinChannel, TwinState, WaitReason } from "../../lib/contract";
-import { getLocale, t, type MessageKey } from "../locale/t";
+import { dateFormat, numberFormat } from "../locale/format";
+import { t, type MessageKey } from "../locale/t";
 
-const tag = (locale: string) => (locale === "ar" ? "ar-u-nu-latn" : locale);
-
-export const num = (n: number) => new Intl.NumberFormat(tag(getLocale()), { maximumFractionDigits: 2 }).format(n);
+export const num = (n: number) => numberFormat({ maximumFractionDigits: 2 }).format(n);
 
 /** An estimate in US dollars, as the daemon measured it. */
-export const usd = (n: number) => new Intl.NumberFormat(tag(getLocale()), { style: "currency", currency: "USD", maximumFractionDigits: n < 1 ? 4 : 2 }).format(n);
+export const usd = (n: number) => numberFormat({ style: "currency", currency: "USD", maximumFractionDigits: n < 1 ? 4 : 2 }).format(n);
 
 /** A figure the daemon may not have measured yet. */
 export const measured = (n: number | undefined, as: (n: number) => string = num) => (n === undefined ? t("twins.unmeasured") : as(n));
@@ -19,14 +18,14 @@ export function when(iso: string | undefined): string {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat(tag(getLocale()), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
+  return dateFormat({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
 }
 
 export function day(iso: string | undefined): string {
   if (!iso) return "";
   const d = new Date(iso.length === 10 ? `${iso}T12:00:00Z` : iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return new Intl.DateTimeFormat(tag(getLocale()), { day: "numeric", month: "short" }).format(d);
+  return dateFormat({ day: "numeric", month: "short" }).format(d);
 }
 
 const CHANNEL: Record<ChannelKind, MessageKey> = {

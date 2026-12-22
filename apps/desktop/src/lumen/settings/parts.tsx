@@ -3,7 +3,8 @@
 // and tokens, in settings.css.
 
 import { useId, useState, type ReactNode } from "react";
-import { getLocale, t } from "../locale/t";
+import { dateFormat, numberFormat } from "../locale/format";
+import { t, wordsDir } from "../locale/t";
 import type { Standing } from "./types";
 
 const STANDING_WORD = {
@@ -104,7 +105,7 @@ export function Options<T extends string | number>({
               {o.label}
               {o.tag ? <em className="lm-st-tag">{o.tag}</em> : null}
             </b>
-            {o.blocked ?? o.hint ? <small>{o.blocked ?? o.hint}</small> : null}
+            {o.blocked ?? o.hint ? <small dir={wordsDir(o.blocked ?? o.hint)}>{o.blocked ?? o.hint}</small> : null}
             {o.note ? <small className="lm-st-opt__note">{o.note}</small> : null}
           </span>
         </button>
@@ -132,7 +133,7 @@ export function Refused({ reason, what }: { reason: string | undefined; what?: s
   return (
     <p className="lm-st-refused" role="alert">
       <em>{t("settings.refused.tag")}</em>
-      <span>{what ? t("settings.refused.what", { what, reason }) : reason}</span>
+      <span dir={what ? undefined : wordsDir(reason)}>{what ? t("settings.refused.what", { what, reason }) : reason}</span>
     </p>
   );
 }
@@ -195,8 +196,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 
 /** US dollars at list prices, in the reader's locale with Western digits; `est` tags an estimate. */
 export function usd(n: number, est = false): string {
-  const locale = getLocale() === "ar" ? "ar-u-nu-latn" : getLocale();
-  const text = new Intl.NumberFormat(locale, { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: n !== 0 && Math.abs(n) < 0.01 ? 4 : 2 }).format(n);
+  const text = numberFormat({ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: n !== 0 && Math.abs(n) < 0.01 ? 4 : 2 }).format(n);
   return est ? t("settings.est", { value: text }) : text;
 }
 
@@ -205,8 +205,7 @@ export function when(stamp: string | undefined | null, withTime = true): string 
   if (!stamp) return "";
   const d = new Date(stamp);
   if (Number.isNaN(d.getTime())) return stamp;
-  const locale = getLocale() === "ar" ? "ar-u-nu-latn" : getLocale();
-  return new Intl.DateTimeFormat(locale, withTime ? { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short", year: "numeric" }).format(d);
+  return dateFormat(withTime ? { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } : { day: "numeric", month: "short", year: "numeric" }).format(d);
 }
 
 /** Saves text as a file the person keeps (an export, an invitation, a bundle). */

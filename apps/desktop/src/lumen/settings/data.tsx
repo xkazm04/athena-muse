@@ -8,7 +8,7 @@ import { HoldButton } from "../shell/parts";
 import * as api from "../../lib/api";
 import { EPISODE_DAYS_MAX, type ExportBundle, type SpaceSummary } from "../../lib/contract";
 import { useMain } from "../../main/store";
-import { t } from "../locale/t";
+import { t, wordsDir } from "../locale/t";
 import { Field, Glance, Options, Refused, Section, saveFile } from "./parts";
 import { useWrites } from "./reads";
 import type { ItemDef } from "./types";
@@ -102,7 +102,7 @@ function Export() {
                 {done.left_out.map((l) => (
                   <div key={l.what} style={{ display: "contents" }}>
                     <dt>{l.what}</dt>
-                    <dd>{l.why}</dd>
+                    <dd dir={wordsDir(l.why)}>{l.why}</dd>
                   </div>
                 ))}
               </dl>
@@ -170,7 +170,7 @@ function EraseRow({ space }: { space: SpaceSummary }) {
   return (
     <li className="lm-st-item" data-bare="">
       <span className="lm-st-item__words">
-        <b>{space.name}</b>
+        <b dir="auto">{space.name}</b>
         <small>{t("settings.data.remembers", { n })}</small>
       </span>
       <span className="lm-st-item__acts">

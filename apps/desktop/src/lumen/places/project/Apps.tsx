@@ -117,7 +117,7 @@ export function useAppsPanel(project: SpaceSummary): PanelDef {
               return (
                 <button key={a.app_id} type="button" className="lm-row" data-ref={a.label} onClick={() => open(a)}>
                   <span>
-                    <b>{a.label}</b>
+                    <b dir="auto">{a.label}</b>
                     <small>{[t(KIND[a.kind].name), toolsOf(a), a.remotes.length ? t("places.apps.copies", { n: a.remotes.length }) : ""].filter(Boolean).join(" · ")}</small>
                   </span>
                   <span className="lm-pl-state" data-tone={st.tone}>
@@ -191,7 +191,7 @@ function AppDetail({ spaceId, app: first, pcs, onChanged, onRemoved }: { spaceId
           <dd>
             {st.words}
             {app.checked_at ? ` · ${ago(app.checked_at)}` : ""}
-            {app.reason ? ` · ${app.reason}` : ""}
+            {app.reason ? <> · <bdi>{app.reason}</bdi></> : null}
           </dd>
         </div>
       </dl>
@@ -254,7 +254,7 @@ function Remote({ spaceId, app, remote, onChanged }: { spaceId: string; app: App
         {t("places.apps.on", { device: remote.device })}
         <small>
           {st.words} · {t("places.apps.tools", { n: remote.tools.length })}
-          {remote.reason ? ` · ${remote.reason}` : ""}
+          {remote.reason ? <> · <bdi>{remote.reason}</bdi></> : null}
         </small>
       </span>
       <Hold label={t("places.apps.detach")} onDone={() => void detach()} />

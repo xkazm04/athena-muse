@@ -105,7 +105,7 @@ function projectPanel(project: SpaceSummary, active: boolean): PanelDef {
         <div className="lm-pl-about">
           <p className="lm-pl-brief">
             <Hue hue={project.hue} />
-            <span className="lm-pl-one" title={project.brief || undefined}>
+            <span className="lm-pl-one" title={project.brief || undefined} dir={project.brief ? "auto" : undefined}>
               {firstLine(project.brief) || t("places.projects.nobrief")}
             </span>
           </p>
@@ -125,7 +125,7 @@ function ProjectColumn({ project, active }: { project: SpaceSummary; active: boo
   const setActive = useMain((s) => s.setActive);
   return (
     <div className="lm-pl-stack">
-      {project.brief ? <p className="lm-lead">{project.brief}</p> : <p>{t("places.projects.nobrief")}</p>}
+      {project.brief ? <p className="lm-lead" dir="auto">{project.brief}</p> : <p>{t("places.projects.nobrief")}</p>}
       <Fields
         rows={[
           ["places.projects.f.life", lifeOf(project)],

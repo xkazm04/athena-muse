@@ -17,6 +17,11 @@ export function dateFormat(opts?: Intl.DateTimeFormatOptions, locale?: Locale): 
   return new Intl.DateTimeFormat(intlLocale(locale), opts);
 }
 
+/** A relative-time formatter for the reader's locale ("3 hours ago", "قبل 3 ساعات"). */
+export function relativeFormat(opts?: Intl.RelativeTimeFormatOptions, locale?: Locale): Intl.RelativeTimeFormat {
+  return new Intl.RelativeTimeFormat(intlLocale(locale), opts);
+}
+
 /** A stamp as a date and a time ("22 Dec 2026, 14:02"); empty when it cannot be read. */
 export function stampOf(at: string | number | Date, opts: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" }): string {
   const d = at instanceof Date ? at : new Date(at);
