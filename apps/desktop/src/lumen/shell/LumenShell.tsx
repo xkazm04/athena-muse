@@ -187,13 +187,21 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
     return () => attach(null);
   }, []);
 
+  // the phases this project has: its key goes nowhere for one it does not
+  const phases = projectSteps(project, phase);
+  const hasDevelop = phases.some((s) => s.id === "develop");
   const askRef = useRef<AskHandle>(null);
   const keyOwner: KeyboardOwner = useMemo(
     () => ({
-      onPhase: setup || inSettings || twins || !project || once ? null : (p: Phase) => navigate(lumenRoute(project.id, p)),
+      onPhase:
+        setup || inSettings || twins || !project || once
+          ? null
+          : (p: Phase) => {
+              if (p !== "develop" || hasDevelop) navigate(lumenRoute(project.id, p));
+            },
       focusAsk: () => askRef.current?.focus(),
     }),
-    [setup, inSettings, twins, project, once, navigate],
+    [setup, inSettings, twins, project, once, hasDevelop, navigate],
   );
   useKeyboardOwner(keyOwner);
   // Her voice (ADR 0096): the voice is read once, and her replies are read out while speaking is on.
@@ -225,7 +233,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
       ? { steps: projectSteps(null), current: "build", label: t("stepper.label"), onStep: () => undefined }
       : project && !once
       ? {
-          steps: projectSteps(project),
+          steps: phases,
           current: phase,
           label: t("stepper.label"),
           keys: { build: "B", use: "U", develop: "D" },

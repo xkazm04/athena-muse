@@ -200,6 +200,7 @@ export const places = {
   "places.recall.help": "أما محادثات المساحة الأساسية فلا تصل إلى أي مشروع في الحالتين.",
   "places.recall.problem": "تعذّر التغيير.",
   "places.erase": "الحذف",
+  "places.erase.archive": "أو سلّمه ثم أرشفه",
   "places.erase.fallback": "حذف المشروع يحذف معه ذاكرته وحديثه. ولا تتأثر الأعمال الجاهزة.",
   "places.erase.hold": "اضغط مطولًا لحذف {name}",
   "places.erase.busy": "Athena تعمل في هذا المشروع الآن؛ يمكنك إعادة المحاولة بعد أن تنتهي من عملها.",

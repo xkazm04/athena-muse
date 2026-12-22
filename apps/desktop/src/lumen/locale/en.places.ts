@@ -106,6 +106,7 @@ export const places = {
   "places.recall.help": "Core's exchanges never reach a project either way.",
   "places.recall.problem": "It could not be changed.",
   "places.erase": "Erase",
+  "places.erase.archive": "Or deliver it, then archive it",
   "places.erase.fallback": "Erasing a project takes its memory and its conversation with it. Chores are not affected.",
   "places.erase.hold": "Hold to erase {name}",
   "places.erase.busy": "Athena is working in this project; try again when she is done.",

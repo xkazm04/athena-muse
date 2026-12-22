@@ -8,10 +8,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as api from "../../../lib/api";
 import { BRIEF_MAX, NAME_MAX, type Retention, type SpaceSummary } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
+import { lumenRoute } from "../../../main/route";
 import { reasonOf, useMain } from "../../../main/store";
 import { worded } from "../../locale/said";
 import { t, wordsDir } from "../../locale/t";
 import { usePrompts, useStageHead } from "../../shell/api";
+import { onWorkView } from "../../shell/Head";
 import { PanelGrid } from "../../shell/Panel";
 import type { HeadSpec } from "../../shell/state";
 import type { PanelDef, StageProps } from "../../shell/types";
@@ -226,6 +228,7 @@ function useMemoryPanel(project: SpaceSummary): PanelDef {
 
 function useErasePanel(project: SpaceSummary): PanelDef {
   const eraseSpace = useMain((s) => s.eraseSpace);
+  const navigate = useMain((s) => s.navigate);
   const [read, retry] = useRead<Retention>(() => api.retention(project.id), project.id, t("places.erase.problem.read"));
   const retention = useMemo(() => (read.state === "ready" ? { ...read, data: worded(read.data) } : read), [read]);
   const [busy, setBusy] = useState(false);
@@ -250,6 +253,12 @@ function useErasePanel(project: SpaceSummary): PanelDef {
       <div className="lm-pl-stack">
         <Hold label={t("places.erase.hold", { name: project.name })} disabled={busy} onDone={erase} />
         <Refusal text={refusal} />
+        {onWorkView(project) && !project.phase ? (
+          // its stepper has no Develop step: this is the way to end it and keep what it held
+          <button type="button" className="lm-link" onClick={() => navigate(lumenRoute(project.id, "develop"))}>
+            {t("places.erase.archive")}
+          </button>
+        ) : null}
         <p className="lm-pl-line lm-pl-clamp" title={words} dir={wordsDir(words)}>
           {words}
         </p>

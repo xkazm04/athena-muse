@@ -94,10 +94,17 @@ export function headDay(at: string | undefined): string {
 const PHASE_LABEL: Record<Phase, MessageKey> = { build: "phase.build", use: "phase.use", develop: "phase.develop" };
 export const phaseLabel = (p: Phase) => t(PHASE_LABEL[p]);
 
-/** A project's three phases, bound to its own: an open project has been set up; delivered and closed are past Use. */
-export function projectSteps(project: SpaceSummary | null): StageStep[] {
+/** An open-ended project's Use stage is its work view (use/LifeStage.tsx); one kept from a need is not. */
+export const onWorkView = (project: SpaceSummary): boolean => project.life === "open" && project.kept_turn === undefined;
+
+/**
+ * A project's phases, bound to its own: an open project has been set up; delivered and closed are past Use.
+ * One that is worked on without an end has no Develop step while it is in use, unless that is where the
+ * person is (its own page offers the way there, to deliver and archive it).
+ */
+export function projectSteps(project: SpaceSummary | null, current: Phase | null = null): StageStep[] {
   const life = project?.phase ?? "active";
-  return [
+  const steps: StageStep[] = [
     { id: "build", label: t("phase.build"), sub: project ? t("phase.build.done") : t("phase.build.sub"), done: !!project },
     { id: "use", label: t("phase.use"), sub: life === "active" ? t("phase.use.sub") : t("phase.use.done"), done: life !== "active" },
     {
@@ -107,6 +114,8 @@ export function projectSteps(project: SpaceSummary | null): StageStep[] {
       done: life === "closed",
     },
   ];
+  const endless = !!project && onWorkView(project) && life === "active" && current !== "develop";
+  return endless ? steps.filter((s) => s.id !== "develop") : steps;
 }
 
 /** Where a project opens when the address names no phase. */

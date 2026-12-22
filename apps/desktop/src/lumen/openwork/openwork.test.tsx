@@ -206,6 +206,16 @@ describe("the work view", () => {
     expect(held.setup).toEqual([]);
   });
 
+  it("has no Develop step while it is worked on, and keeps it once delivered", async () => {
+    await open();
+    const steps = () => screen.getByRole("navigation", { name: t("stepper.label") }).textContent;
+    expect(steps()).toContain(t("phase.use"));
+    expect(steps()).not.toContain(t("phase.develop"));
+    cleanup();
+    await open({}, { phase: "delivered" });
+    expect(steps()).toContain(t("phase.develop"));
+  });
+
   it("says in Runs why no run starts, with the way to the consent", async () => {
     vi.mocked(api.agentRuns).mockResolvedValue({ runs: [] });
     await open();

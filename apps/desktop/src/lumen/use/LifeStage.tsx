@@ -4,14 +4,14 @@
 
 import { NeedStage } from "../needs/NeedStage";
 import { WorkStage } from "../openwork/WorkStage";
+import { onWorkView } from "../shell/Head";
 import type { StageProps } from "../shell/types";
 import { SinceStrip } from "../standing/SinceStrip";
 import { UseStage } from "./UseStage";
 
 export function LifeStage(props: StageProps) {
-  const life = props.project?.life;
-  if (life === "once") return <NeedStage {...props} />;
-  if (life === "open" && props.project?.kept_turn === undefined) return <WorkStage {...props} />;
+  if (props.project?.life === "once") return <NeedStage {...props} />;
+  if (props.project && onWorkView(props.project)) return <WorkStage {...props} />;
   return (
     <>
       <SinceStrip spaceId={props.project?.id ?? ""} />
