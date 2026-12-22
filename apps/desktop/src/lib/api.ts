@@ -231,6 +231,22 @@ import {
   type EngineModels,
   type GlobalSpend,
   type GlobalSpendBody,
+  type NeedList,
+  type NeedBody,
+  type NeedAnswer,
+  type NeedKeepBody,
+  type NeedKept,
+  type NeedForgotten,
+  type ScheduleBody,
+  type SeenAnswer,
+  type SinceAnswer,
+  type AdoptBody,
+  type AdoptAnswer,
+  type Roadmap,
+  type RoadmapBody,
+  type AgentRuns,
+  type RunStartBody,
+  type RunAnswer,
 } from "./contract";
 import { DaemonError, request, requestBlob, streamNdjson } from "./daemon";
 import type { DeviceKind, DevicesView, Grant, JoinView, OverlayPeers, PairingWindow } from "./fleet";
@@ -835,3 +851,25 @@ export const engineModels = (engine: EngineId) => request<EngineModels>("GET", p
 export const globalSpend = () => request<GlobalSpend>("GET", ROUTES.spend);
 export const setGlobalSpend = (monthUsd: number | null) =>
   request<GlobalSpend>("POST", ROUTES.spend, { month_usd: monthUsd } satisfies GlobalSpendBody);
+
+// How a need lives (LIFECYCLE.md): needs, schedules, what changed, adopted projects and their agent runs.
+export const needs = () => request<NeedList>("GET", ROUTES.needs);
+export const startNeed = (body: NeedBody) => request<NeedAnswer>("POST", ROUTES.needs, body);
+export const keepNeed = (id: string, body: NeedKeepBody) =>
+  request<NeedKept>("POST", path(ROUTES.need_keep, { id }), body);
+export const forgetNeed = (id: string) => request<NeedForgotten>("DELETE", path(ROUTES.need, { id }));
+export const addSchedule = (spaceId: string, body: ScheduleBody) =>
+  request<{ routine: Routine }>("POST", path(ROUTES.space_schedules, { id: spaceId }), body);
+export const markSeen = (spaceId: string) =>
+  request<SeenAnswer>("POST", path(ROUTES.space_seen, { id: spaceId }), {});
+export const changesSince = (spaceId: string) =>
+  request<SinceAnswer>("GET", path(ROUTES.space_since, { id: spaceId }));
+export const adoptFolder = (body: AdoptBody) => request<AdoptAnswer>("POST", ROUTES.adopt, body);
+export const roadmap = (spaceId: string) => request<Roadmap>("GET", path(ROUTES.space_roadmap, { id: spaceId }));
+export const changeRoadmap = (spaceId: string, body: RoadmapBody) =>
+  request<Roadmap>("POST", path(ROUTES.space_roadmap, { id: spaceId }), body);
+export const agentRuns = (spaceId: string) =>
+  request<AgentRuns>("GET", path(ROUTES.space_runs, { id: spaceId }));
+export const startRun = (spaceId: string, body: RunStartBody = {}) =>
+  request<RunAnswer>("POST", path(ROUTES.space_runs, { id: spaceId }), body);
+export const stopRun = (runId: string) => request<RunAnswer>("POST", path(ROUTES.run_stop, { id: runId }), {});

@@ -157,6 +157,8 @@ KeySource = Literal["env", "sealed", "file", "memory", "absent", "locked"]
 # Whose key (ADR 0033 as amended): Meta's for Muse, Anthropic's for the Claude API, OpenAI's (ADR 0083).
 KeyProvider = Literal["meta", "anthropic", "openai"]
 MemoryKind = Literal["episode", "fact"]
+#: docs/concepts/next-gen-ui/LIFECYCLE.md: answered once; a project that waits; one with more work than time.
+NeedLife = Literal["once", "static", "open"]
 SpacePhase = Literal["active", "delivered", "closed"]  # a project's life (projects.md): grow, close
 MemoryBy = Literal["person", "athena", "twin", "agent", "device"]  # who wrote a memory (ADR 0039)
 #: How a memory went into her instructions (ADR 0048): a fact kept for the space, or one recall found.
@@ -350,7 +352,7 @@ ReportSaved = Literal["composed", "reused", "pinned", "edited", "rollback", "for
 PatternFit = Literal["exact", "compatible"]
 
 # Routines (business Phase 2): the daemon's only background host.
-RoutineKind = Literal["watch", "inbox", "stats", "outreach", "twin"]
+RoutineKind = Literal["watch", "inbox", "stats", "outreach", "twin", "fetch"]
 RoutineState = Literal["on", "paused"]
 #: ran = did its work; partial = stopped at its ceiling or a missing page, with what it covered;
 #: skipped = not admitted (see SkipReason); failed = an error, said in plain words.
@@ -648,6 +650,10 @@ class SpaceSummary(TypedDict):
     model: NotRequired[str]  # its own model for that engine; omitted for the engine's default
     #: What waits on the person there (GET /spaces and GET /spaces/{id} only); omitted when nothing does.
     pending: NotRequired[PendingCounts]
+    #: How it lives (LIFECYCLE.md): a need not kept yet, or an open-ended project; omitted for a static
+    #: project, the default. A once-need is listed by GET /needs, never by GET /spaces.
+    life: NotRequired[NeedLife]
+    expires: NotRequired[str]  # a once-need only: when it is forgotten (ISO 8601 UTC)
 
 
 class PendingItem(TypedDict):
@@ -1854,6 +1860,8 @@ class RunBody(TypedDict):
 
     text: str
     space_id: NotRequired[str]  # core when omitted
+    #: A once-need's shaping asks, answered: ask id to option id (LIFECYCLE.md, 2).
+    answers: NotRequired[dict[str, str]]
     exclude: NotRequired[list[str]]  # memory ids, at most RECALL_EXCLUDE_MAX
 
 
@@ -1886,6 +1894,209 @@ class CoverageEvent(TurnStamp):
     type: Literal["coverage"]
     coverage: Coverage
     agreed: bool
+
+
+# --- how a need lives (docs/concepts/next-gen-ui/LIFECYCLE.md) -----------------------------------------
+
+
+class NeedBody(TypedDict):
+    """POST /needs: the first words of a need. It is talked to through POST /run with its space id."""
+
+    text: str
+
+
+class NeedAnswer(TypedDict):
+    need: SpaceSummary
+
+
+class NeedList(TypedDict):
+    """GET /needs: the quiet list, newest first."""
+
+    needs: list[SpaceSummary]
+
+
+class NeedKeepBody(TypedDict):
+    """POST /needs/{id}/keep."""
+
+    life: NeedLife  # static or open
+    name: NotRequired[str]
+
+
+class NeedKept(TypedDict):
+    space: SpaceSummary
+
+
+class NeedForgotten(TypedDict):
+    """DELETE /needs/{id}."""
+
+    ok: Literal[True]
+
+
+class ShapeOption(TypedDict):
+    id: str
+    label: str
+
+
+class ShapeAsk(TypedDict):
+    """One thing that would shape the answer on screen; skipping it is always possible."""
+
+    id: str
+    ask: str
+    why: NotRequired[str]
+    options: list[ShapeOption]
+
+
+class ShapeEvent(TurnStamp):
+    """A once-need's turns only: at most 3 asks, sent once, before `done`."""
+
+    type: Literal["shape"]
+    asks: list[ShapeAsk]
+
+
+class OfferEvent(TurnStamp):
+    """A once-need's turns only: at most one offer to keep it, before `done`."""
+
+    type: Literal["offer"]
+    life: NeedLife  # static or open
+    why: str
+    why_code: NotRequired[Phrase]
+
+
+# --- static projects: schedules and what changed ------------------------------------------------------
+
+
+class ScheduleBody(TypedDict):
+    """POST /spaces/{id}/schedules: a `fetch` routine. One of `every_minutes` and `at` is given."""
+
+    name: str
+    url: str  # on a site the person trusted
+    ask: str  # what to keep from the page
+    every_minutes: NotRequired[int]
+    at: NotRequired[str]  # HH:MM on this computer's clock
+
+
+class SeenAnswer(TypedDict):
+    """POST /spaces/{id}/seen: the person looked; `since` is when they looked before (omitted: never)."""
+
+    since: NotRequired[str]
+
+
+class ChangeItem(TypedDict):
+    at: str
+    kind: str  # a record kind, `run`, or `due`
+    title: str
+    code: NotRequired[Phrase]
+
+
+class SinceAnswer(TypedDict):
+    """GET /spaces/{id}/since: what changed since the person last looked, newest first."""
+
+    since: NotRequired[str]
+    changes: list[ChangeItem]
+
+
+# --- open-ended projects: adopting, the roadmap and agent runs ----------------------------------------
+
+
+class AdoptBody(TypedDict):
+    """POST /adopt: start a project from a folder on this computer. Nothing is written inside it."""
+
+    path: str
+
+
+class AdoptAnswer(TypedDict):
+    space_id: str
+    buildup_id: str
+
+
+GoalStatus = Literal["proposed", "queued", "running", "review", "done", "failed", "dropped"]
+#: How much she decides at night: picks from the priorities, proposes and waits, or runs only what is queued.
+NightAutonomy = Literal["picks", "approves", "written"]
+Containment = Literal["none", "sandbox"]
+CodingAgent = Literal["claude_code", "codex"]
+RunStatus = Literal["running", "review", "done", "failed", "stopped"]
+
+
+class Priority(TypedDict):
+    id: str  # empty in a body: a new one
+    title: str
+    why: NotRequired[str]
+
+
+class Goal(TypedDict):
+    id: str  # empty in a body: a new one
+    priority: str  # a Priority's id
+    title: str
+    done_when: str
+    status: GoalStatus
+
+
+class Roadmap(TypedDict):
+    """GET and POST /spaces/{id}/roadmap. Lists are in the person's order, first is most important."""
+
+    priorities: list[Priority]
+    goals: list[Goal]
+    autonomy: NightAutonomy
+    containment: Containment
+    agents: list[CodingAgent]  # preferred first
+    checks: list[str]  # the commands a run must pass, as the person agreed them
+    unsandboxed_agreed: bool  # without it no run starts while containment is `none`
+
+
+class RoadmapBody(TypedDict):
+    """POST /spaces/{id}/roadmap: an omitted part is left as it is; a list given replaces the list."""
+
+    priorities: NotRequired[list[Priority]]
+    goals: NotRequired[list[Goal]]
+    autonomy: NotRequired[NightAutonomy]
+    containment: NotRequired[Containment]
+    agents: NotRequired[list[CodingAgent]]
+    checks: NotRequired[list[str]]
+    unsandboxed_agreed: NotRequired[bool]
+
+
+class RunCheck(TypedDict):
+    command: str
+    ok: bool
+
+
+class RunChanged(TypedDict):
+    files: int
+    added: int
+    removed: int
+
+
+class AgentRun(TypedDict):
+    id: str
+    goal: str  # a Goal's id
+    agent: CodingAgent
+    sandboxed: bool
+    branch: str
+    started: str
+    ended: NotRequired[str]
+    status: RunStatus
+    summary: NotRequired[str]
+    checks: list[RunCheck]
+    changed: NotRequired[RunChanged]
+    card: NotRequired[str]  # its merge card, when one is filed (action `run_merge`)
+
+
+class AgentRuns(TypedDict):
+    """GET /spaces/{id}/runs, newest first."""
+
+    runs: list[AgentRun]
+
+
+class RunStartBody(TypedDict):
+    """POST /spaces/{id}/runs: run now; the top queued goal when `goal` is omitted."""
+
+    goal: NotRequired[str]
+
+
+class RunAnswer(TypedDict):
+    """POST /spaces/{id}/runs and POST /runs/{id}/stop."""
+
+    run: AgentRun
 
 
 # --- authoring and the test run (NDJSON streams of POST /drafts/{id}/write and /rehearse) ---------
@@ -5001,6 +5212,17 @@ class UsageNotice(TypedDict):
 
 
 ROUTES = {
+    # LIFECYCLE.md: needs, schedules, open-ended projects and their runs
+    "needs": "/needs",
+    "need": "/needs/{id}",
+    "need_keep": "/needs/{id}/keep",
+    "space_schedules": "/spaces/{id}/schedules",
+    "space_seen": "/spaces/{id}/seen",
+    "space_since": "/spaces/{id}/since",
+    "adopt": "/adopt",
+    "space_roadmap": "/spaces/{id}/roadmap",
+    "space_runs": "/spaces/{id}/runs",
+    "run_stop": "/runs/{id}/stop",
     "health": "/health",
     "engine": "/engine",
     "engine_key": "/engine/key",

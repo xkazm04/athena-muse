@@ -24,7 +24,18 @@ class Planned(NamedTuple):
     what: str  # what it will do, in plain words, after "builds"
 
 
-PLANNED: dict[str, Planned] = {}
+PLANNED: dict[str, Planned] = {
+    "needs": Planned(("GET", "POST"), "once", "the quiet list and a need's first words"),
+    "need": Planned(("DELETE",), "once", "forgetting a need now"),
+    "need_keep": Planned(("POST",), "once", "keeping a need as a project"),
+    "space_schedules": Planned(("POST",), "static", "schedules that fetch"),
+    "space_seen": Planned(("POST",), "static", "when you last looked"),
+    "space_since": Planned(("GET",), "static", "what changed since you last looked"),
+    "adopt": Planned(("POST",), "open", "starting a project from a folder"),
+    "space_roadmap": Planned(("GET", "POST"), "open", "a project's roadmap"),
+    "space_runs": Planned(("GET", "POST"), "runs", "agent runs"),
+    "run_stop": Planned(("POST",), "runs", "stopping a run"),
+}
 
 
 def reason(key: str) -> str:

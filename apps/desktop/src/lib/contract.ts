@@ -149,6 +149,8 @@ export type KeySource = "env" | "sealed" | "file" | "memory" | "absent" | "locke
 export type KeyProvider = "meta" | "anthropic" | "openai";
 export type MemoryKind = "episode" | "fact";
 /** A project's life (projects.md): grow, close. */
+/** docs/concepts/next-gen-ui/LIFECYCLE.md: answered once; a project that waits; one with more work than time. */
+export type NeedLife = "once" | "static" | "open";
 export type SpacePhase = "active" | "delivered" | "closed";
 /** Who wrote a memory (ADR 0039). */
 export type MemoryBy = "person" | "athena" | "twin" | "agent" | "device";
@@ -339,7 +341,7 @@ export type ReportSaved = "composed" | "reused" | "pinned" | "edited" | "rollbac
 export type PatternFit = "exact" | "compatible";
 
 // Routines (business Phase 2): the daemon's only background host.
-export type RoutineKind = "watch" | "inbox" | "stats" | "outreach" | "twin";
+export type RoutineKind = "watch" | "inbox" | "stats" | "outreach" | "twin" | "fetch";
 export type RoutineState = "on" | "paused";
 export type RunOutcome = "ran" | "partial" | "skipped" | "failed";
 export type SkipReason =
@@ -973,6 +975,10 @@ export interface SpaceSummary {
   model?: string;
   /** What waits on the person there (GET /spaces and GET /spaces/{id} only); omitted when nothing does. */
   pending?: PendingCounts;
+  /** How it lives: a need not kept yet, or an open-ended project; omitted for a static one, the default. */
+  life?: NeedLife;
+  /** A once-need only: when it is forgotten (ISO 8601 UTC). */
+  expires?: string;
 }
 
 /** One thing waiting on the person in a project, in plain words, with what it is about. */
@@ -1644,6 +1650,8 @@ export interface RunBody {
   space_id?: string;
   /** Memory ids, at most RECALL_EXCLUDE_MAX. */
   exclude?: string[];
+  /** A once-need's shaping asks, answered: ask id to option id. */
+  answers?: Record<string, string>;
 }
 
 export interface Turn {
@@ -1846,11 +1854,147 @@ export type TurnEvent = TurnStamp &
     // the ear, shorter than her text, which stays whole; once, before `done`, when she wrote one. Never a
     // draft, a quote, code, an address or a key; at most SPOKEN_MAX characters
     | { type: "spoken"; line: string }
+    // a once-need's turns only (LIFECYCLE.md): at most 3 asks, and at most one offer to keep it
+    | { type: "shape"; asks: ShapeAsk[] }
+    | { type: "offer"; life: NeedLife; why: string; why_code?: Phrase }
     // stage turns only (ADR 0007)
     | { type: "sketch"; ops: SketchOp[] }
     | { type: "ask"; ask: Ask }
     | { type: "coverage"; coverage: Coverage; agreed: boolean }
   );
+
+// --- how a need lives (docs/concepts/next-gen-ui/LIFECYCLE.md) ----------------------------------------
+
+/** POST /needs; the need is then talked to through POST /run with its space id. */
+export interface NeedBody {
+  text: string;
+}
+export interface NeedAnswer {
+  need: SpaceSummary;
+}
+/** GET /needs: the quiet list, newest first. */
+export interface NeedList {
+  needs: SpaceSummary[];
+}
+export interface NeedKeepBody {
+  life: NeedLife;
+  name?: string;
+}
+export interface NeedKept {
+  space: SpaceSummary;
+}
+export interface NeedForgotten {
+  ok: true;
+}
+export interface ShapeOption {
+  id: string;
+  label: string;
+}
+/** One thing that would shape the answer on screen; skipping it is always possible. */
+export interface ShapeAsk {
+  id: string;
+  ask: string;
+  why?: string;
+  options: ShapeOption[];
+}
+
+/** POST /spaces/{id}/schedules: a `fetch` routine; one of `every_minutes` and `at`. */
+export interface ScheduleBody {
+  name: string;
+  url: string;
+  ask: string;
+  every_minutes?: number;
+  at?: string;
+}
+export interface SeenAnswer {
+  since?: string;
+}
+export interface ChangeItem {
+  at: string;
+  kind: string;
+  title: string;
+  code?: Phrase;
+}
+export interface SinceAnswer {
+  since?: string;
+  changes: ChangeItem[];
+}
+
+export interface AdoptBody {
+  path: string;
+}
+export interface AdoptAnswer {
+  space_id: string;
+  buildup_id: string;
+}
+export type GoalStatus = "proposed" | "queued" | "running" | "review" | "done" | "failed" | "dropped";
+export type NightAutonomy = "picks" | "approves" | "written";
+export type Containment = "none" | "sandbox";
+export type CodingAgent = "claude_code" | "codex";
+export type RunStatus = "running" | "review" | "done" | "failed" | "stopped";
+export interface Priority {
+  id: string;
+  title: string;
+  why?: string;
+}
+export interface Goal {
+  id: string;
+  priority: string;
+  title: string;
+  done_when: string;
+  status: GoalStatus;
+}
+/** GET and POST /spaces/{id}/roadmap. Lists are in the person's order. */
+export interface Roadmap {
+  priorities: Priority[];
+  goals: Goal[];
+  autonomy: NightAutonomy;
+  containment: Containment;
+  agents: CodingAgent[];
+  checks: string[];
+  unsandboxed_agreed: boolean;
+}
+export interface RoadmapBody {
+  priorities?: Priority[];
+  goals?: Goal[];
+  autonomy?: NightAutonomy;
+  containment?: Containment;
+  agents?: CodingAgent[];
+  checks?: string[];
+  unsandboxed_agreed?: boolean;
+}
+export interface RunCheck {
+  command: string;
+  ok: boolean;
+}
+export interface RunChanged {
+  files: number;
+  added: number;
+  removed: number;
+}
+export interface AgentRun {
+  id: string;
+  goal: string;
+  agent: CodingAgent;
+  sandboxed: boolean;
+  branch: string;
+  started: string;
+  ended?: string;
+  status: RunStatus;
+  summary?: string;
+  checks: RunCheck[];
+  changed?: RunChanged;
+  card?: string;
+}
+export interface AgentRuns {
+  runs: AgentRun[];
+}
+export interface RunStartBody {
+  goal?: string;
+}
+export interface RunAnswer {
+  run: AgentRun;
+}
 
 export interface AppEvent {
   type: AppEventType;
@@ -4957,6 +5101,17 @@ export interface DevelopAnswer {
 }
 
 export const ROUTES = {
+  // how a need lives (LIFECYCLE) - needs, schedules, open-ended projects and their runs
+  needs: "/needs",
+  need: "/needs/{id}",
+  need_keep: "/needs/{id}/keep",
+  space_schedules: "/spaces/{id}/schedules",
+  space_seen: "/spaces/{id}/seen",
+  space_since: "/spaces/{id}/since",
+  adopt: "/adopt",
+  space_roadmap: "/spaces/{id}/roadmap",
+  space_runs: "/spaces/{id}/runs",
+  run_stop: "/runs/{id}/stop",
   health: "/health",
   engine: "/engine",
   engine_key: "/engine/key",

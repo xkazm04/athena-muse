@@ -67,6 +67,21 @@ CATALOGUE: tuple[Param, ...] = (
         1440,
         "minutes",
     ),
+    Param("need_keep_days", "Keep a need you left this many days", "number", 7.0, 1, 90, "days"),
+    Param("night_from_hour", "Night work starts at this hour", "number", 22.0, 0, 23, "hour"),
+    Param("night_until_hour", "Night work ends at this hour", "number", 7.0, 0, 23, "hour"),
+    Param("night_max_runs", "Agent runs in one night, at most", "number", 3.0, 1, 20, "runs"),
+    Param("run_max_minutes", "One agent run lasts at most", "number", 30.0, 5, 180, "minutes"),
+    Param(
+        "limit_stop_pct", "Start no agent run past this share of a plan", "number", 80.0, 50, 97, "percent"
+    ),
+    Param(
+        "limit_near",
+        "When a plan is nearly used up, agent work",
+        "choice",
+        "pause",
+        choices=("pause", "switch", "essential"),
+    ),
     Param("notices", "Tell you about limits and budgets", "flag", True),
     Param(
         "notify_budget_pct",

@@ -139,7 +139,8 @@ def test_stream_event_types_match() -> None:
     # A chat turn may also show report parts (ADR 0022); the setup conversation's stream does not.
     # A chat turn also says what her instructions recalled before her reply (ADR 0048), and while speaking
     # is on, her spoken line (voicelines).
-    chat = (c.BlocksEvent, c.RecalledEvent, c.SpokenEvent)
+    # A once-need's turn also sends its shaping asks and its offer to keep it (LIFECYCLE.md).
+    chat = (c.BlocksEvent, c.RecalledEvent, c.SpokenEvent, c.ShapeEvent, c.OfferEvent)
     assert _ts_event_types("TurnEvent") == _py_event_types(*turn, *chat, *stage)
     author = (c.AuthorWriting, c.AuthorRepair, c.AuthorWritten, c.AuthorFailed, c.ErrorEvent)
     assert _ts_event_types("AuthorEvent") == _py_event_types(*author)

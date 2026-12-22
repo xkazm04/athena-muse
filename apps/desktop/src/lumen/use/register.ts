@@ -4,7 +4,7 @@
 import type { BlockKind } from "../../lib/contract";
 import { registerBlock, registerStage } from "../shell/registry";
 import { RENDERERS } from "./parts";
-import { UseStage } from "./UseStage";
+import { LifeStage } from "./LifeStage";
 import "./use.css";
 import "./figures.css";
 import "./workspace.css";
@@ -12,7 +12,7 @@ import "./workspace.css";
 /** Registers the Use stage and every part's renderer; answers the function that takes them back. */
 export function registerUse(): () => void {
   const undo = [
-    registerStage({ key: "use", Component: UseStage, blueprint: "panels" }),
+    registerStage({ key: "use", Component: LifeStage, blueprint: "panels" }),
     ...(Object.keys(RENDERERS) as BlockKind[]).map((kind) => registerBlock(kind, RENDERERS[kind])),
   ];
   return () => undo.reverse().forEach((u) => u());

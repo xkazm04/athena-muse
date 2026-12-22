@@ -46,6 +46,8 @@ from athena.engine import Engine
 from athena.errors import ApiError
 from athena.keys import KeyStore
 from athena.links import routes as routes_links
+from athena.needs import routes as routes_needs
+from athena.openwork import routes as routes_openwork
 from athena.peer import devices as peer_devices
 from athena.peer import wiring as peer_wiring
 from athena.peer.listener import DEFAULT_PEER_PORT as PEER_PORT
@@ -55,6 +57,8 @@ from athena.replay import routes as routes_replay
 from athena.report import routes as routes_report
 from athena.routines import routes as routes_routines
 from athena.routines.host import TICK_S, Host
+from athena.runs import routes as routes_runs
+from athena.standing import routes as routes_standing
 from athena.twins import poller
 from athena.twins import routes as routes_twins
 from athena.usage import routes as routes_usage
@@ -123,6 +127,10 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_routines.routes(daemon),
         *routes_apps.routes(daemon),
         *routes_replay.routes(daemon),
+        *routes_needs.routes(daemon),
+        *routes_standing.routes(daemon),
+        *routes_openwork.routes(daemon),
+        *routes_runs.routes(daemon),
         *routes_people.routes(daemon),  # ADR 0066: a project shared with other people
         *routes_links.routes(daemon),  # connected apps (spark llm-tooling-wiring)
         *routes_usage.routes(daemon),  # plan limits, key budgets, Claude accounts (ADR 0071)
