@@ -230,6 +230,21 @@ describe("adding an app, kind first", () => {
     expect(within(appsPanel()).getByRole("button", { name: "Add an app" })).toBeTruthy();
   });
 
+  it("the first app on a project with none keeps the line that says what was found", async () => {
+    await open([]);
+    expect(appsPanel().getAttribute("data-state")).toBe("empty");
+    const added = app({ app_id: "web_cccccccccc", kind: "local_page", label: "localhost:3999", slug: "localhost_3999", address: "http://localhost:3999", status: "unchecked", tools: [] });
+    vi.mocked(api.addSpaceApp).mockResolvedValue(added);
+    vi.mocked(api.probeSpaceApp).mockResolvedValue({ ...added, status: "ok" });
+    const form = await addForm("A page on this computer");
+    fireEvent.change(within(form).getByLabelText("Address"), { target: { value: "http://localhost:3999" } });
+    await act(async () => void fireEvent.click(within(form).getByRole("button", { name: "Add it" })));
+    // the panel is no longer empty, and what was found is still said in it
+    expect(appsPanel().getAttribute("data-state")).toBe("ready");
+    expect(within(appsPanel()).getByRole("status").textContent).toContain("localhost:3999 is added. Athena looked: ok.");
+    expect(rowNames().map((r) => r.join(" | "))).toEqual(["localhost:3999 | A page on this computer | ok"]);
+  });
+
   it("a page on this computer posts its address, and says plainly when Athena could not reach it", async () => {
     await open([FOUR[0]!]);
     const added = app({ app_id: "web_bbbbbbbbbb", kind: "local_page", label: "localhost:3000", slug: "localhost_3000", address: "http://localhost:3000", status: "unchecked", tools: [] });

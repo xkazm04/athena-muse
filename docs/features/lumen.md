@@ -81,6 +81,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   setup; B, U, D and `/`; Tab starting at the bar again after the focused thing went with its stage, and a focus
   on the bar kept; `#lumen` and a project that is gone; the Pages menu (twins, devices, Settings)
   and the stepper's Its page; `lang` and `dir`. The places have their own tests ([the places](lumen-places.md)).
+- `lumen/shell/panel.test.tsx`: a panel's body keeps its own state from empty to ready to partial and back,
+  the empty words before it (the body stands in one slot in every one of the three).
 - `lumen/shell/hold.test.tsx`: a hold whose action was refused can be held again; one whose action
   answers nothing stays done until its caller arms it.
 - `lumen/voice/voice.test.tsx`: hold to talk and every state, her replies read out, conversation on the
