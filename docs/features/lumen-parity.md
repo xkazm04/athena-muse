@@ -172,9 +172,9 @@ Each is a matter of taste or of a decision already pending, judged on both scree
   words (`question_key`, a plan's `title_key`), the head accents them, isolated under Arabic, and its
   line of facts reads the project, its role, the day and its counts ([lumen-use.md](lumen-use.md),
   Decisions). Was: the project, phase, panels and version, and the question without an accent.
-- **The sheet's body.** A card whose action carries a structured body shows it as raw JSON on the sheet
-  (Vinohrady's commitment); the prototype shows the message as text. Recommendation: show a structured
-  body as its fields; left as it is, since the trusted frame shows exactly what is signed.
+- **The sheet's body.** Built (approved; the differences track): a structured body shows as its fields,
+  labelled by its keys and in order, every value whole ([lumen.md](lumen.md), Decisions). Was: raw JSON,
+  cut at 140 characters (Vinohrady's commitment).
 - **The setup at 768 px tall and less.** The prototype scales its stage to the window; the app keeps its
   type sizes (12 px floor), so the engine's matrix and the Ready summary scroll inside the card.
   Recommendation: at 768 px tall and less, "Why I ask" on one line and the option's second line hidden.

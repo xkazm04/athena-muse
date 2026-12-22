@@ -56,7 +56,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   is read whole); threads tie a claim to its evidence.
 - **The trusted frame.** The dock's card counts what waits for a signature in this project, the first
   card's title on two lines at most (whole in the card's tooltip and on the sheet); the sheet
-  lists the waiting cards with their fields, a twin's draft editable, what was checked, and Simulated
+  lists the waiting cards with their fields (a structured value, such as a record's body, as its own
+  fields, every key and value as signed, in order, nothing cut), a twin's draft editable, what was checked, and Simulated
   where her words came from a scripted engine. Holding the button signs (`/decisions`); Decline runs
   nothing; a receipt says what happened. The sheet keeps its warm dark in every palette.
 - **Looks and languages.** Lumen, Pearl and Dune for the setup; projects keep Lumen, each in its own
@@ -96,6 +97,13 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   (its bronze reads 4.40 to 4.82:1), on Dune 7.58:1 or more. The bar's dots keep their colour (the owner
   kept them as they are), and the sheet its warm dark. The showcase gives its five projects the
   prototype's hues (189, 32, 256, 342, 89).
+- **A structured body on the sheet** (the differences track, 22 December 2026; the owner approved the
+  parity walk's difference). A card's arguments showed at most four, each cut to 140 characters of JSON,
+  so Vinohrady's commitment read `{"promised_by":"You",...` and lost its end. Each argument now shows
+  whole: words as words, a figure or a yes or no as JSON writes it, a list as its items in order, and an
+  object as its own fields, named by their keys as signed (never reworded), to any depth; the sheet
+  scrolls rather than cuts. The prototype shows the message as prose; the keys stay the wire's, since
+  the trusted frame shows exactly what is signed.
 
 ## How it works
 
@@ -128,6 +136,9 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   on the bar kept; every project in a rail of dots labelled with its name, and the name shown on hover
   and keyboard focus; `#lumen` and a project that is gone; the Pages menu (twins, devices, Settings)
   and the stepper's Its page; `lang` and `dir`. The places have their own tests ([the places](lumen-places.md)).
+- `lumen/shell/shell.test.tsx` (the sheet): a record's body as its own fields, every key and every value
+  of it (a long sentence, a figure, false, null, an empty string, a list, a nested object) on the sheet
+  whole and in the body's order, no JSON of it.
 - `lumen/shell/attention.test.ts`: the caption after the lens and below it where it fits, turned at the
   window's end edge in either reading direction, above the lens near the foot.
 - `lumen/shell/panel.test.tsx`: a panel's body keeps its own state from empty to ready to partial and back,
