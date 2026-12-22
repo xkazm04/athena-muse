@@ -41,6 +41,10 @@ Every change is sent as `voice` on `/events`; a session's moments as `voice_sess
 - **Choice and state** (`part.py`, `settings.py`). Four settings rows hold the choice. The state is read each
   time: the files' hashes and a trial start (kept until a file changes), or `codex login status` (kept for
   15 s).
+- **The tone writes the same rows** (`tone.py`, ADR 0096). The setup's talking and hearing
+  (`POST /settings/tone`) are these four rows read another way, not a copy: [settings](settings.md) says how
+  they map. A change made there passes the same refusals (`Voice.refuse`) and is told and settled the same
+  way (`Voice.settled`).
 - **ChatGPT** (`codex_realtime.py`). One `codex app-server` serves both sides. The window makes the WebRTC
   connection; the daemon passes its offer on and reads the transcript. A thread is given no tool, and Codex's
   own log is kept in a folder deleted with the program.

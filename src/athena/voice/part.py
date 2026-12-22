@@ -10,13 +10,14 @@ from __future__ import annotations
 
 import contextlib
 import threading
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 from athena.contracts import VoiceDirection, VoiceHeard, VoiceNote, VoiceSide, VoiceStatus
 from athena.errors import ApiError
 from athena.events import Events
-from athena.settings import Settings
+from athena.settings import Settings, VoiceChoice
 from athena.voice import kokoro, whisper
 from athena.voice.children import Children
 from athena.voice.codex_realtime import Realtime, check_line
@@ -75,10 +76,21 @@ class Voice:
 
     def choose(self, body: dict[str, Any]) -> VoiceStatus:
         before = self._settings.voice()
+        self.refuse(body)
+        self._settings.set_voice(body)
+        return self.settled(before)
+
+    def refuse(self, body: Mapping[str, Any]) -> None:
+        """Local-only's no to a choice that would send the person's voice or her words to OpenAI, raised
+        before anything is written. The tone's seam (`tone.set_voice`, ADR 0096) asks it too."""
         for side in SIDES:
             if body.get(side) in LEAVES_DEVICE and self._settings.local_only():
                 raise ApiError("engine_unavailable", LOCAL_ONLY.format(what=WHAT[side]))
-        after = self._settings.set_voice(body)
+
+    def settled(self, before: VoiceChoice) -> VoiceStatus:
+        """After a choice is stored, through `POST /settings/voice` or the tone: a side that changed ends what
+        it had live, and every window is told."""
+        after = self._settings.voice()
         for side in SIDES:
             if after[side] != before[side]:
                 self.realtime.end_all(SWITCHED, (side,))
