@@ -211,7 +211,8 @@
 
 /* A finished reply with nothing to point at comes to rest in the dock's first cell (Voice.tsx measures
  * it: --lm-rest-w, --lm-rest-h), beside the question box and over no panel. Its whole line reads there,
- * scrolling when longer; her next reply opens it again. */
+ * scrolling when longer, in whole lines (Voice.tsx floors the line's height below to them, lines.ts);
+ * her next reply opens it again. */
 [data-lumen] .lm-bubble[data-folded] {
   inline-size: var(--lm-rest-w, var(--lm-bubble-w));
   max-block-size: var(--lm-rest-h, 96px);

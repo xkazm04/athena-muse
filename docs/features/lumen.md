@@ -46,7 +46,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 - **Her replies,** in one of three places behind the Replies chip: Floating (default) beside what she
   looks at while she speaks, its whole line read (seven lines, then it scrolls), coming to rest in the
   dock's first cell beside the question box when finished, after a while and at once when a panel or the
-  sheet opens, its whole line read there too; Header, an island in the bar that opens over the head, never
+  sheet opens, its whole line read there too, in whole lines (the cell's height floored to them; the last
+  line shown is never cut through, the rest scrolls); Header, an island in the bar that opens over the head, never
   past it; Corner, three lines in the dock
   with the whole reply as a tooltip. Her lens and caption
   show where her attention is (near the window's edge the caption turns to the lens's other side, so it
