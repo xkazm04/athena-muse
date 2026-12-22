@@ -87,6 +87,29 @@ place, a try previewed first, no erase-everything, people limited until phase 2
 ([lumen-twins](../../features/lumen-twins.md)); a built-up project's Use is its signed blueprint
 ([golden-walks](../../features/golden-walks.md)).
 
+## Need lifecycle (22 Dec 2026)
+
+[LIFECYCLE.md](LIFECYCLE.md) built by four tracks (once, standing, openwork, runs), a walk across all four
+and a review for anything that runs or merges without the person. Feature pages:
+[needs](../../features/needs.md), [static projects](../../features/standing.md),
+[open-ended work](../../features/open-work.md). Every `ADR NEXT-*` in those pages and in
+[buildup](../../features/buildup.md) is numbered when it reaches `main`; the letters repeat across pages.
+
+**Not tried:** a real chat engine on the need, shaping and offer turns; the Codex sandbox; a real Task
+Scheduler entry; a night of runs; macOS and Linux. Agent runs were tried with real Claude Code and Codex
+only in a throwaway repository, before the review's fixes.
+
+**Open for the owner**
+
+- An unsandboxed run has the person's rights: it can read the daemon's token and approve its own merge.
+  Only the sandbox closes this.
+- While setup and checks run, a change the person makes to the repository's git config or hooks is undone.
+- Stopping a run discards its work. Only a git repository's top folder with a commit can be adopted.
+- A need kept as open-ended has no folder, so no roadmap. Kept needs get no default routines. A one-off
+  that lasts weeks is offered as static.
+- The home box starts a need; only its "What do you know about me?" prompt asks core memory.
+- With a cloud engine, what she reads of an adopted folder is sent after a notice, with no separate confirm.
+
 ## Principles
 
 1. **One shell.** Lumen runs inside the booted app, on the stores and the event stream. The old

@@ -1,7 +1,8 @@
 # Need lifecycle
 
-How a need starts in Athena, how it stays, and how it grows. **Design, not built.** The owner's decisions
-are of 22 Dec 2026. [FRAMEWORK.md](FRAMEWORK.md) still describes the build-up's questions and blueprint; this
+How a need starts in Athena, how it stays, and how it grows. **Built on `port/integration`** (22 Dec 2026), walked end to
+end with a scripted engine and fake agents; no chat engine of a real model has played it yet. Section 8 is
+design only. The owner's decisions are of 22 Dec 2026. [FRAMEWORK.md](FRAMEWORK.md) still describes the build-up's questions and blueprint; this
 page changes when they are asked.
 
 ## 1. Three ways a need lives
