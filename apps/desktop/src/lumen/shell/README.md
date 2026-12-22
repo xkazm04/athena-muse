@@ -3,7 +3,8 @@
 Lumen is the main window's view of a project once the app has booted (ADR 0085). The shell owns the
 frame: the bar, the stage's head and panel grid, the dock, Athena's voice in its three places, the lens
 and threads, the signature sheet, the keyboard and the routes. A track owns a **stage**: the setup, a
-project's build-up, its Use workspace or Develop. The design is the prototype in
+project's build-up, its Use workspace or Develop, or one of the **places** (home, every project, a
+project's own page, memory, her book, the chores; ADR 0099). The design is the prototype in
 `docs/concepts/next-gen-ui/` (`DESIGN.md`, `lumen/`); the port plan is `PORT.md` beside it.
 
 ## Where things are
@@ -11,6 +12,7 @@ project's build-up, its Use workspace or Develop. The design is the prototype in
 | Path | What it holds |
 | --- | --- |
 | `src/lumen/stages.tsx` | Who draws each stage. Replace your line with your owner here. |
+| `src/lumen/places/` | The places: `register.ts` registers them; `load.ts` (`useRead`, one daemon read in its states) and `parts.tsx` are theirs to share. |
 | `shell/types.ts` | The public types: `PanelDef`, `StageOwner`, `StageProps`, `SignItem`, `BlockRenderer`, `Prompt`, ... |
 | `shell/api.ts` | `useLumen()` and the stage hooks (`useStageHead`, `usePrompts`, `useAskHandler`, `useKeyHandler`, `useBackHandler`). |
 | `shell/registry.ts` | `registerStage(owner)`, `registerBlock(kind, renderer)`; each returns an undo. |
@@ -34,7 +36,7 @@ import type { StageProps } from "./shell/types";
 function SetupStage({ step }: StageProps) { /* ... */ }
 
 registerStage({
-  key: "setup",               // "build" | "use" | "develop" | "setup" | "settings"
+  key: "setup",               // "build" | "use" | "develop" | "setup" | "settings" | "twins", or a place: "home" | "projects" | "project" | "memory" | "book" | "chores"
   Component: SetupStage,
   steps: () => [{ id: "engine", label: t("setup.engine"), sub: t("setup.required") }, /* ... */],
   palette: true,              // wears the chosen palette (only the setup does; projects keep Lumen)
@@ -44,7 +46,11 @@ registerStage({
 ```
 
 `StageProps` is `{ project, phase, step }`: the open project (`SpaceSummary`, null on the setup), its
-phase, and the setup's step from `#setup/<step>`. The shell re-renders your stage on every route change
+phase, and the setup's step from `#setup/<step>`. On a place, `project` is the project the address
+names (a project's page or memory) and `step` is the rest of it: `"core"` or the id for memory, the
+chore's id, the book's page. A place's route is the old view's (`#home`, `#projects[/<id>]`,
+`#projects/<id|core>/memory`, `#athena[/<page>]`, `#chores[/<id>]`); `placeOf(route)` in
+`LumenShell.tsx` names the stage. The shell re-renders your stage on every route change
 and resets the layers, threads, lens and any running turn when the stage or project changes.
 
 Inside a stage:
@@ -108,8 +114,8 @@ typed in a field belongs to the field.
 
 ## Use stage blocks
 
-Until the use track draws them, the shell's Use stage shows each report part as a labelled placeholder
-with its figure, and lists its records at L1. Register a renderer per kind to draw it:
+The Use workspace (`src/lumen/use/`, ADR 0093) registers a renderer per kind of report part; the
+shell's stand-in Use stage is gone (ADR 0099). A new kind registers the same way:
 
 ```tsx
 registerBlock("stat", { body: (block, value) => <Stat value={value}/>, more: (block, value) => <Why/>, sub: () => t("...") });

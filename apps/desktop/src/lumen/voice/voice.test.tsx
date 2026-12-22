@@ -6,7 +6,7 @@ import * as daemon from "../../lib/daemon";
 import { DaemonError } from "../../lib/daemon";
 import { Shell } from "../../main/App";
 import { resetMain, useMain } from "../../main/store";
-import { FIXTURE } from "../../preview/reportStates";
+import { FIXTURE } from "../../main/report/reportStates";
 import { setLocale } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
 import { resetShell } from "../shell/state";

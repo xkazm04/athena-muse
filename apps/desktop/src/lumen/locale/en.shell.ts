@@ -7,13 +7,12 @@ import type { Entry } from "./entry";
 export const shell = {
   // the brand
   "brand.name": "Athena",
-  "brand.home": "The surface: every place in Athena",
+  "brand.home": "Home: what waits on you, your projects and every place",
 
   // the bar
   "bar.projects": "Your projects",
   "bar.more": { one: "{n} more", other: "{n} more" },
   "bar.more.label": "More projects",
-  "bar.noProjects": "No projects yet",
   "bar.clock": "{day} · {time}",
   "project.delivered": "Delivered",
   "project.closed": "Closed",
@@ -53,15 +52,10 @@ export const shell = {
   "look.dune": "Dune",
   "look.dune.sub": "The desert at night: gold, turquoise, serif headings",
 
-  // the older pages
+  // the older pages (ADR 0099): the twins, devices and Settings, until their tracks bring them into Lumen
   "pages.head": "Pages",
-  "pages.sub": "These still live in the older shell, until each has its place here.",
-  "pages.home": "The surface",
-  "pages.projects": "All projects",
-  "pages.classic": "This project's classic page",
-  "pages.chores": "Chores",
+  "pages.sub": "These still live in the older frame, until each has its place here.",
   "pages.twins": "Twins",
-  "pages.book": "Athena's book",
   "pages.devices": "Devices",
   "pages.settings": "Settings",
 
@@ -85,7 +79,7 @@ export const shell = {
   "shell.missing": "This project is gone",
   "shell.missing.why": "The project in the address is not among your projects: it was erased, or the link is from another computer.",
   "shell.noProjects": "No projects yet",
-  "shell.noProjects.why": "Start a project from the list of projects, and it opens here.",
+  "shell.noProjects.why": "Start a project with one sentence: Athena asks what she needs, and it opens here.",
 
   // layers
   "layers.overview": "Overview",
@@ -114,52 +108,6 @@ export const shell = {
   "bp.binds": "Binds",
   "bp.source": "Source",
   "bp.none": "None",
-
-  // the shell's stand-in Use stage (shell/UseStage.tsx), superseded by src/lumen/use; its words are in en.use.ts
-  "use.default": "Default layout",
-  "use.placeholder": "Drawn as a placeholder: the workspace draws this part in the next step of the port.",
-  "use.more.lead": "{kind}: {title}",
-  "use.more.binds": "Binds",
-  "use.more.made": "How it came to be",
-  "use.more.read": "Computed",
-  "use.more.from": "Computed from your records on this computer, never by the model.",
-  "use.records": "Its records: {kind}",
-  "use.records.reading": "Reading the records…",
-  "use.records.none": "No records of this kind yet.",
-  "use.records.rev": "Revision {rev} · by {by}",
-  "use.records.more": { one: "And {n} more", other: "And {n} more" },
-  "use.record.from": "Written by {by}, {when}. Its facts came from: {origin}.",
-  "records.creator": "creators",
-  "records.track": "tracks",
-  "records.thread": "threads",
-  "records.agreement": "agreements",
-  "records.file": "files",
-  "records.render": "renders",
-  "records.release": "releases",
-  "records.stat": "stats",
-  "records.request": "requests",
-  "records.commitment": "promises",
-
-  // planned stages
-  "planned.tag": "Planned",
-  "planned.label": "A planned stage",
-  "planned.classic": "Open the classic page",
-  "planned.setup.title": "Setting up Athena",
-  "planned.setup.why": "The setup is built in the next step of the port: engine, tone and twin, one question at a time, with the blueprint behind it. Until then, Settings holds the engine and the look.",
-  "planned.setup.today": "Open Settings",
-  "planned.setup.engine": "Engine",
-  "planned.setup.tone": "Tone",
-  "planned.setup.twin": "Twin",
-  "planned.build.title": "The build-up",
-  "planned.build.why": "A project's build-up (questions that decide what gets built, with the blueprint redrawn as you answer) is built in the next step of the port. Its parts are on the classic page today.",
-  "planned.build.question": "The question",
-  "planned.build.blueprint": "The blueprint",
-  "planned.develop.title": "After delivery",
-  "planned.develop.why": "Develop (the outcome with its receipts, then grow, reuse or close) is built in the next step of the port. Delivering and closing a project are on its classic page today.",
-  "planned.develop.outcome": "The outcome",
-  "planned.develop.grow": "Grow",
-  "planned.develop.reuse": "Reuse",
-  "planned.develop.close": "Close",
 
   // the dock
   "ask.label": "Ask Athena",

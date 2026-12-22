@@ -2,6 +2,12 @@
 
 Built 2026-10-29. Decisions: [ADR 0007](../adr/0007-a-chore-is-written-in-conversation-and-tested-against-the-users-expectations.md) (and its amendment: `drop`, two views, comparison counts); the access step and a project's sites: [ADR 0014](../adr/0014-a-chores-onboarding-signs-in-to-its-real-sites-and-only-onboarding-grants-trust.md). Design history: `docs/concepts/chore-onboarding-v2/` in git history before the commit that added this page.
 
+**Since 2026-12-22 the stage's screen is retired** (ADR 0099): the main window starts a need in the
+build-up (`#start`, [the build-up](build-up.md)), and `#stage` addresses land there. The draft routes,
+their jobs and the rules below stand in the daemon; the screens described here, their tests and the
+staged fixture are gone, and the seams that drove them (`scripts/stage_seam.py`, `scripts/parity/drive.py`)
+still aim at the old screen until they are ported or retired.
+
 ## What it does
 
 A person opens the stage, says in their own words what they want handed off, and answers a few of

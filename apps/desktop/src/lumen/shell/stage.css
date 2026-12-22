@@ -264,60 +264,13 @@
   color: var(--lm-warn);
 }
 
-/* The shell's placeholder for a report part the use track has not drawn yet. */
-[data-lumen] .lm-placeholder {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-[data-lumen] .lm-placeholder__kind {
-  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
-  letter-spacing: var(--lm-track-label);
-  text-transform: uppercase;
-  color: var(--lm-a1);
-}
-
+/* A figure on a panel: one number, read at a glance (the use track's parts draw theirs with it). */
 [data-lumen] .lm-figure {
   align-self: flex-start;
   font: 400 var(--lm-fs-stat) / 1 var(--lm-sans);
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   color: var(--lm-ink);
-}
-
-[data-lumen] .lm-placeholder p {
-  margin: 0;
-  font-size: var(--lm-fs-meta);
-  line-height: 1.45;
-  color: var(--lm-ink3);
-}
-
-/* A planned stage: what it will be, why it is not here yet, and where it is today. */
-[data-lumen] .lm-planned {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 18px;
-}
-
-[data-lumen] .lm-planned p {
-  flex: 1 1 40ch;
-  margin: 0;
-  max-inline-size: 90ch;
-  font-size: var(--lm-fs-body);
-  line-height: 1.5;
-  color: var(--lm-ink2);
-}
-
-[data-lumen] .lm-planned__tag {
-  padding: 4px 8px;
-  border-radius: 6px;
-  border: 1px solid color-mix(in oklab, var(--lm-warn) 45%, transparent);
-  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
-  letter-spacing: var(--lm-track-tag);
-  text-transform: uppercase;
-  color: var(--lm-warn);
 }
 
 /* ---------- layers ---------- */

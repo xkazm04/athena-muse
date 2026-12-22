@@ -182,6 +182,9 @@ describe("the setup", () => {
     expect(within(card()).getByText("Revisit later")).toBeTruthy();
     expect(card().textContent).toMatch(/Engine: /);
     expect((within(card()).getByRole("button", { name: "Start your first project" }) as HTMLButtonElement).disabled).toBe(false);
+    await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Start your first project" })));
+    expect(window.location.hash).toBe("#start");
+    expect(useMain.getState().route).toEqual({ view: "buildup", id: null });
   });
 });
 

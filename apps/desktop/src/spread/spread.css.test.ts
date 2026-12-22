@@ -9,7 +9,6 @@ const read = (rel: string) => readFileSync(fileURLToPath(new URL(rel, import.met
 const SHEETS = {
   "spread/spread.css": read("./spread.css"),
   "athena/her.css": read("../athena/her.css"),
-  "main/athena/book.css": read("../main/athena/book.css"),
 };
 const tokens = read("../theme/tokens.css");
 

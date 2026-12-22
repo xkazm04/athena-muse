@@ -1,10 +1,10 @@
-// Lumen in the booted app (ADR 0085): the main window's view of a project, on the stores and the event
-// stream the older shell already keeps. It lays out the prototype's frame with grids, never a scaled
-// stage (ADR 0088): the bar, the stage with its head and panels, the dock, and over them the lens, the
-// threads, the floating reply and the trusted frame.
+// Lumen in the booted app (ADR 0085): the main window's view of a project and of every place (ADR 0099),
+// on the stores and the event stream the window keeps. It lays out the prototype's frame with grids, never
+// a scaled stage (ADR 0088): the bar, the stage with its head and panels, the dock, and over them the lens,
+// the threads, the floating reply and the trusted frame.
 
 import { useEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from "react";
-import type { SpaceSummary } from "../../lib/contract";
+import { CORE, type SpaceSummary } from "../../lib/contract";
 import { isTwinRoute, lumenRoute, type Route } from "../../main/route";
 import { useMain } from "../../main/store";
 import { applyLocale, setLocale, t, useLocale } from "../locale/t";
@@ -21,7 +21,7 @@ import { useStageOwner } from "./registry";
 import { Sheet } from "./Sheet";
 import { addRef, closePop, setBlueprint, setPointing, unfocus, useLayers, usePoint, usePop, useStageHooks } from "./state";
 import { abortTurn, useTurn } from "./turn";
-import type { Phase, StageKey, StageProps } from "./types";
+import type { Phase, PlaceKey, StageKey, StageProps } from "./types";
 import { Bubble } from "./Voice";
 import { useVoice } from "./words";
 import { useVoiceFront } from "../voice/Mic";
@@ -30,13 +30,65 @@ import "./stage.css";
 import "./dock.css";
 import "./sheet.css";
 
-/** The routes the Lumen shell draws: a project, the setup, a build-up, Settings, and the twins with their pages. */
-export type LumenRouteT = Extract<Route, { view: "lumen" | "setup" | "buildup" | "settings" | "twins" | `twin${string}` }>;
+const SETUP_FIRST = "engine";
+
+/** The views Lumen draws as a place rather than a project's phase, the setup or a build-up (ADR 0099). */
+type PlaceRoute = Extract<Route, { view: "home" | "projects" | "project" | "core" | "memory" | "athena" | "chores" | "chore" }>;
+
+/** The place a route opens, or null when it is not a place (ADR 0099): core and a project's memory are one
+ *  place, and a chore opens over the library. */
+export function placeOf(route: Route): PlaceKey | null {
+  switch (route.view) {
+    case "home":
+    case "projects":
+    case "project":
+      return route.view;
+    case "core":
+    case "memory":
+      return "memory";
+    case "athena":
+      return "book";
+    case "chores":
+    case "chore":
+      return "chores";
+    default:
+      return null;
+  }
+}
+
+const isPlaceRoute = (r: Route): r is PlaceRoute => placeOf(r) !== null;
+
+/** The routes the Lumen shell draws: a project, the setup, a build-up, Settings, the twins with their pages,
+ *  and the places. */
+export type LumenRouteT =
+  | PlaceRoute
+  | Extract<Route, { view: "lumen" | "setup" | "buildup" | "settings" | "twins" | `twin${string}` }>;
 
 export const isLumenRoute = (r: Route): r is LumenRouteT =>
-  r.view === "lumen" || r.view === "setup" || r.view === "buildup" || r.view === "settings" || isTwinRoute(r);
+  r.view === "lumen" || r.view === "setup" || r.view === "buildup" || r.view === "settings" || isTwinRoute(r) || isPlaceRoute(r);
 
-const SETUP_FIRST = "engine";
+/** A place's own part of the address: the memory's project ("core"), the chore, the book's page. */
+function placeStep(route: PlaceRoute): string | null {
+  switch (route.view) {
+    case "core":
+      return "core";
+    case "memory":
+      return route.id === CORE ? "core" : route.id;
+    case "chore":
+      return route.id;
+    case "athena":
+      return route.page ?? null;
+    default:
+      return null;
+  }
+}
+
+/** The project a place is about: a project's own page, or its memory. */
+function placeProject(route: PlaceRoute): string | null {
+  if (route.view === "project") return route.id;
+  if (route.view === "memory" && route.id !== CORE) return route.id;
+  return null;
+}
 
 export function LumenShell({ route }: { route: LumenRouteT }) {
   const spaces = useMain((s) => s.spaces);
@@ -59,12 +111,14 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   const building = route.view === "buildup";
   // The twins and their pages stand on a stage of their own: a twin is not a project's phase.
   const twins = isTwinRoute(route);
-  const id = route.view === "lumen" ? route.id : null;
+  const place = placeOf(route);
+  const id = route.view === "lumen" ? route.id : isPlaceRoute(route) ? placeProject(route) : null;
   const project: SpaceSummary | null = id ? (spaces.find((s) => s.id === id) ?? null) : null;
-  const phase: Phase | null = setup || inSettings || twins ? null : building ? "build" : route.view === "lumen" && route.phase ? route.phase : project ? defaultPhase(project) : null;
-  const stage: StageKey = setup ? "setup" : inSettings ? "settings" : twins ? "twins" : (phase ?? "use");
+  const phase: Phase | null =
+    setup || inSettings || twins || place ? null : building ? "build" : route.view === "lumen" && route.phase ? route.phase : project ? defaultPhase(project) : null;
+  const stage: StageKey = place ?? (setup ? "setup" : inSettings ? "settings" : twins ? "twins" : (phase ?? "use"));
   const owner = useStageOwner(stage);
-  const step = route.view === "setup" ? (route.step ?? SETUP_FIRST) : route.view === "settings" ? route.item : null;
+  const step = route.view === "setup" ? (route.step ?? SETUP_FIRST) : route.view === "settings" ? route.item : isPlaceRoute(route) ? placeStep(route) : null;
 
   // `#lumen` opens the active project, else the first; the address then names it.
   useEffect(() => {
@@ -79,8 +133,9 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
     applyLocale(prefs.locale);
   }, [prefs.locale]);
 
-  // A new stage starts with nothing focused, no threads, no lens, and no turn of the last one drawing.
-  const stageId = `${stage}:${project?.id ?? ""}`;
+  // A new stage starts with nothing focused, no threads, no lens, and no turn of the last one drawing. A
+  // place's own address (the memory's project, the chore) is part of it: another one is another stage.
+  const stageId = `${stage}:${project?.id ?? ""}:${place && place !== "chores" && place !== "book" ? (step ?? "") : ""}`;
   useEffect(() => {
     unfocus();
     setBlueprint(false);
@@ -119,6 +174,15 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   );
 
   const props: StageProps = { project, phase, step };
+  // A project's own page stands beside its phases (ADR 0099): on it, and on its memory, no phase is current.
+  const projectPage = project
+    ? {
+        label: t("places.page.step"),
+        sub: t("places.page.step.title", { name: project.name }),
+        current: place === "project",
+        onOpen: () => navigate({ view: "project", id: project.id }),
+      }
+    : undefined;
   const stepper: StepperProps | null = setup
     ? owner?.steps
       ? { steps: owner.steps(props), current: step, label: t("setup.steps"), onStep: (s) => navigate({ view: "setup", step: s }) }
@@ -132,6 +196,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
           label: t("stepper.label"),
           keys: { build: "B", use: "U", develop: "D" },
           onStep: (s) => navigate(lumenRoute(project.id, s as Phase)),
+          page: projectPage,
         }
       : null;
 
@@ -168,7 +233,8 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
       : { kicker: [t("brand.name")], title: missing ? t("shell.missing") : spacesLoad === "ready" && !spaces.length ? t("shell.noProjects") : t("shell.reading") };
 
   const Stage = owner?.Component;
-  const showStage = setup || inSettings || building || twins || !!project;
+  // A place draws its own reading, missing and refused states; a phase needs its project first.
+  const showStage = setup || inSettings || building || twins || !!place || !!project;
 
   return (
     <LumenContext.Provider value={frame}>
@@ -263,9 +329,15 @@ function Elsewhere({ missing, none, problem }: { missing: boolean; none: boolean
           <div className="lm-pb">
             <div className="lm-empty">
               <p>{missing ? t("shell.missing.why") : t("shell.noProjects.why")}</p>
-              <button type="button" className="lm-btn" onClick={() => navigate({ view: "projects" })}>
-                {t("pages.projects")}
-              </button>
+              {missing ? (
+                <button type="button" className="lm-btn" onClick={() => navigate({ view: "projects" })}>
+                  {t("places.projects.all")}
+                </button>
+              ) : (
+                <button type="button" className="lm-btn" onClick={() => navigate({ view: "buildup", id: null })}>
+                  {t("places.start")}
+                </button>
+              )}
             </div>
           </div>
         </section>

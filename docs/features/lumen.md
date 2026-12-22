@@ -1,21 +1,25 @@
-# Lumen - the main window's view of a project
+# Lumen - the main window
 
-Built 2026-12-21 (the port's wave 0, the shell). Design: the Lumen prototype in
-`docs/concepts/next-gen-ui/` (`DESIGN.md`, `PORT.md`). Decisions: ADRs 0085 (the shell in the booted
-app), 0086 (palettes over one token layer), 0087 (the locale layer and logical properties), 0088 (the
-responsive stage and the 1280 × 720 minimum).
+Built 2026-12-21 (the port's wave 0, the shell); every other page joined it on 2026-12-22 (wave 2, the
+places). Design: the Lumen prototype in `docs/concepts/next-gen-ui/` (`DESIGN.md`, `PORT.md`).
+Decisions: ADRs 0085 (the shell in the booted app), 0086 (palettes over one token layer), 0087 (the
+locale layer and logical properties), 0088 (the responsive stage and the 1280 × 720 minimum), 0099
+(Lumen replaces the old shell).
 
 ## What it does
 
-A project opens in Lumen, from the projects list or the bar's Lumen button, at `#p/<id>/<phase>`.
+The main window is Lumen after boot. A project opens at `#p/<id>/<phase>`; home, every project, a
+project's own page, memory, her book and the chores are its places ([the places](lumen-places.md)).
+The twins and Settings still open in the older frame until their tracks move them (ADR 0099).
 
 - **The bar.** Athena's brand and seal (resting, working while she answers, waiting while a card waits).
   The person's projects, the open one named, the rest by name or, when the rail would not fit, by
-  coloured dot, and "N more" beyond five. Chips: Simulated whenever the engine is scripted, Setup,
-  Blueprint, Replies (where her replies appear), Look (only on the setup) and Pages, the older pages
-  until each has a place in Lumen.
+  coloured dot, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
+  Simulated whenever the engine is scripted, Setup, Blueprint, Replies (where her replies appear), Look
+  (only on the setup) and Pages: the twins, devices and Settings, which the older frame still draws.
 - **The stage.** A head with the project and phase, the question the stage answers, its tools and
-  sources, and the stepper: 1 Build-up, 2 Use, 3 Develop, bound to the project's phase (B, U, D).
+  sources, and the stepper: 1 Build-up, 2 Use, 3 Develop, bound to the project's phase (B, U, D), then
+  Its page, the project's own page.
   Below it, panels on a twelve-column grid in layers: L0 the overview; L1 one panel over the stage with
   the breadcrumb "Overview › Name" and a column beside it; L2 a record in that column. Escape steps back
   one layer. Every panel reserves a dashed outline before its data arrives, and says reading, empty,
@@ -54,7 +58,7 @@ A project opens in Lumen, from the projects list or the bar's Lumen button, at `
 - `apps/desktop/src/lumen/shell/`: the shell (`LumenShell.tsx`, `Bar`, `Head`, `Panel`, `Dock`, `Voice`,
   `Sheet`, `keys.ts`, `attention.ts`, `turn.ts`); its API for the stages is in
   [the shell's README](../../apps/desktop/src/lumen/shell/README.md).
-- `src/lumen/stages.tsx`: who draws each stage; a wave 1 track replaces its line.
+- `src/lumen/stages.tsx`: who draws each stage; the places register theirs from `src/lumen/places/`.
 - `src/lumen/theme/`: tokens, the three palettes, the faces (Geist, Geist Mono, Instrument Serif, Noto
   Kufi Arabic; SIL OFL 1.1, licences beside the files in `lumen/fonts/`).
 - `src/lumen/locale/`: `t()`, the English catalog, `applyLocale`.
@@ -70,7 +74,8 @@ A project opens in Lumen, from the projects list or the bar's Lumen button, at `
   with no records; L1 and L2 and Escape back; the sheet's card, its checks and Simulated, signing only on
   the hold; a question streamed into the bubble with the project's id, another turn's words refused; an
   unreachable turn's reason; the three reply placements kept on this computer; the Look chip only on the
-  setup; B, U, D and `/`; `#lumen` and a project that is gone; the Pages menu; `lang` and `dir`.
+  setup; B, U, D and `/`; `#lumen` and a project that is gone; the Pages menu (twins, devices, Settings)
+  and the stepper's Its page; `lang` and `dir`. The places have their own tests ([the places](lumen-places.md)).
 - `lumen/voice/voice.test.tsx`: hold to talk and every state, her replies read out, conversation on the
   ChatGPT plan ([voice](voice.md)).
 - `lumen/gates/sheets.test.ts` and `lumen/gates/literals.test.ts`: every sheet's tokens, floor, colours,

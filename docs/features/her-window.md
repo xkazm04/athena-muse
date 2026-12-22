@@ -13,7 +13,7 @@ Built 2026-11-03. Layout and look: [The Spread](the-spread.md) ([ADR 0024](../ad
 
 ## Verified
 
-`ui/markup.test.ts` (each construct, literal fallbacks, streaming prefixes, re-reading only the last block giving the same blocks as a full read), `ui/Prose.test.tsx` (elements, inert HTML, links, copy, stable prefixes, the reveal and its calm rule), `athena/App.test.tsx` (parts in streamed order, rich text and inert HTML settled and live, a turn drawn the same live and after a reload from stored parts, an old turn without parts, an unknown part), `main/chores/chores.test.tsx` (the brief through the same door), `tests/test_turn_parts.py` (the daemon keeps the parts in streamed order; an older database's turns read back unchanged), `tests/test_report_chat.py` (report parts: offered only with records, computed values, drops disclosed, kept with the turn, the simulated engine never calls it, an outside lease never sees it).
+`ui/markup.test.ts` (each construct, literal fallbacks, streaming prefixes, re-reading only the last block giving the same blocks as a full read), `ui/Prose.test.tsx` (elements, inert HTML, links, copy, stable prefixes, the reveal and its calm rule), `athena/App.test.tsx` (parts in streamed order, rich text and inert HTML settled and live, a turn drawn the same live and after a reload from stored parts, an old turn without parts, an unknown part), `tests/test_turn_parts.py` (the daemon keeps the parts in streamed order; an older database's turns read back unchanged), `tests/test_report_chat.py` (report parts: offered only with records, computed values, drops disclosed, kept with the turn, the simulated engine never calls it, an outside lease never sees it).
 
 ## Limits
 

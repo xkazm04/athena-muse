@@ -4,6 +4,7 @@
 
 import type { SpaceSummary } from "../../lib/contract";
 import { t, type MessageKey } from "../locale/t";
+import { Icon } from "./parts";
 import { useHead } from "./state";
 import type { Phase, StageStep } from "./types";
 
@@ -15,9 +16,11 @@ export interface StepperProps {
   onStep: (id: string) => void;
   /** The key that opens each step, shown in its tooltip (B, U, D). */
   keys?: Record<string, string>;
+  /** A project's own page beside its phases (ADR 0099): not a phase, so it has no number. */
+  page?: { label: string; sub: string; current: boolean; onOpen: () => void };
 }
 
-export function Stepper({ steps, current, label, onStep, keys }: StepperProps) {
+export function Stepper({ steps, current, label, onStep, keys, page }: StepperProps) {
   return (
     <nav className="lm-stepper" aria-label={label}>
       {steps.map((s, i) => {
@@ -43,6 +46,22 @@ export function Stepper({ steps, current, label, onStep, keys }: StepperProps) {
           </button>
         );
       })}
+      {page ? (
+        <button
+          type="button"
+          className="lm-step lm-step--page"
+          aria-current={page.current ? "page" : undefined}
+          title={page.sub}
+          onClick={() => !page.current && page.onOpen()}
+        >
+          <span className="lm-step__n" aria-hidden="true">
+            {Icon.gear}
+          </span>
+          <span className="lm-step__l">
+            <b>{page.label}</b>
+          </span>
+        </button>
+      ) : null}
     </nav>
   );
 }

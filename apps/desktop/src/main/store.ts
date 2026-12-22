@@ -82,8 +82,14 @@ interface Data {
   settings: SettingsView | null;
   /** Why Settings could not be read, verbatim; "" when it was. */
   settingsProblem: string;
-  /** "Show the welcome again" (portable ADR 0094): the first run is drawn again; no row changes. */
-  welcome: boolean;
+  /** Bumped when what Athena keeps may have changed (`memory_changed`, a finished turn): Lumen's memory
+   *  place reads its rows again. */
+  memoryRev: number;
+  /** The last finished turn, numbered so a repeat is new: her book reads its pages again. */
+  turnDone: { space: string; n: number };
+  /** The last `app` event (a project's apps changed; "" for this computer's own), numbered so a repeat is
+   *  new: a project's page reads its apps again. */
+  appsChanged: { space: string; n: number };
   /** A project's sites (ADR 0014), by project id, as the daemon last answered or a `site` event said. */
   sites: Record<string, Site[]>;
   /** The last `wheel` event (her browser's tab moved on, closed, or timed out), numbered so a repeat is new. */
@@ -117,7 +123,6 @@ interface Actions {
   loadSettings: () => Promise<void>;
   /** A write's answer: the whole view, and its look painted. */
   putSettings: (view: SettingsView) => void;
-  setWelcome: (shown: boolean) => void;
   /** Reads a project's sites; the daemon looks again at stale ones and says so with `site` events. */
   loadSites: (spaceId: string) => Promise<void>;
   /** A site as a look or a sign-in answered it. */
@@ -160,7 +165,9 @@ const initial = (): Data => ({
   notice: "",
   settings: null,
   settingsProblem: "",
-  welcome: false,
+  memoryRev: 0,
+  turnDone: { space: "", n: 0 },
+  appsChanged: { space: "", n: 0 },
   sites: {},
   wheel: null,
   reports: {},
@@ -336,6 +343,13 @@ export const useMain = create<MainState>()((set, get) => ({
         void s.loadSpaces();
         void s.loadLedger();
         void s.loadCoreCounts();
+        set({ turnDone: { space: e.space_id ?? "", n: s.turnDone.n + 1 }, memoryRev: s.memoryRev + 1 });
+        break;
+      case "memory_changed":
+        // A memory written, changed, forgotten or restored (ADR 0084): the counts and the memory place follow.
+        void s.loadSpaces();
+        void s.loadCoreCounts();
+        set({ memoryRev: s.memoryRev + 1 });
         break;
       case "site":
         if (e.space_id !== undefined && e.site) s.putSite(e.space_id, e.site);
@@ -351,6 +365,9 @@ export const useMain = create<MainState>()((set, get) => ({
       case "voice_session":
         // The voice's state and a ChatGPT session's moments (ADR 0069), for Lumen's voice (ADR 0096).
         voiceEvent(e);
+        break;
+      case "app":
+        set({ appsChanged: { space: e.space_id ?? "", n: s.appsChanged.n + 1 } });
         break;
     }
   },
@@ -453,14 +470,12 @@ export const useMain = create<MainState>()((set, get) => ({
     set({ settings: view, settingsProblem: "" });
   },
 
-  setWelcome: (welcome) => set({ welcome }),
 }));
 
 /** The project whose page is open, when its report has been read (only projects that keep records). */
 function openReport(s: MainState): string | undefined {
-  // a project's page shows its report; her book shows the active project's (ADR 0024)
-  const id =
-    s.route.view === "project" || s.route.view === "lumen" ? routeSpace(s.route) : s.route.view === "athena" ? s.active : undefined;
+  // a project's phase shows its report
+  const id = s.route.view === "lumen" ? routeSpace(s.route) : undefined;
   return id && s.reports[id] ? id : undefined;
 }
 

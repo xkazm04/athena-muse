@@ -4,17 +4,9 @@ import { getConnection, UNREACHABLE } from "../lib/daemon";
 import { showcase } from "../lib/dev/devModes";
 import { Backdrop, Seal } from "../theme";
 import { useAppEvents } from "../ui";
-import { AthenaBook } from "./athena/AthenaBook";
-import { ChoreScene } from "./chores/ChoreScene";
-import { Chores } from "./chores/Chores";
 import { needsSetup } from "./firstRun";
-import { Field } from "./projects/Field";
-import { Level } from "./projects/Level";
-import { CoreLevel, Memory } from "./projects/Memory";
 import { isLumenRoute, LumenShell } from "../lumen/shell/LumenShell";
-import { Stage } from "./stage/Stage";
-import { DepthFrame } from "./shell/Depth";
-import { Surface } from "./shell/Surface";
+import { isRedirected, toHash } from "./route";
 import { reasonOf, useMain } from "./store";
 
 type Boot = { phase: "waking" } | { phase: "down"; reason: string } | { phase: "up" };
@@ -93,42 +85,12 @@ export function Shell() {
     return () => window.removeEventListener("hashchange", on);
   }, [syncRoute]);
 
-  if (isLumenRoute(route)) {
-    // Lumen (ADR 0085): a project's view after boot, the setup, Settings (Lumen's own place) and the twins,
-    // on the same stores and event stream.
-    return <LumenShell route={route} />;
-  }
+  // An older address that now names another place gives way to the new one, without a step in the history.
+  useEffect(() => {
+    if (typeof window !== "undefined" && isRedirected(window.location.hash)) window.history.replaceState(null, "", toHash(route));
+  }, [route]);
 
-  if (route.view === "stage") {
-    // The stage keeps its own frame (no page scroll, onboarding v2) inside the shell's body.
-    return (
-      <DepthFrame route={route}>
-        <Stage id={route.id} />
-      </DepthFrame>
-    );
-  }
-
-  if (route.view === "athena") {
-    // Her place is the open book (ADR 0024): it keeps its own frame, like the stage, with no dock.
-    return (
-      <DepthFrame route={route}>
-        <AthenaBook page={route.page} />
-      </DepthFrame>
-    );
-  }
-
-  return (
-    <DepthFrame route={route}>
-      <main className={route.view === "home" ? "m-content m-content--surface" : "m-content"}>
-        {route.view === "home" && <Surface />}
-        {route.view === "projects" && <Field />}
-        {route.view === "project" && <Level id={route.id} />}
-        {route.view === "core" && <CoreLevel />}
-        {route.view === "memory" && <Memory id={route.id} />}
-        {route.view === "chores" && <Chores />}
-        {route.view === "chore" && <ChoreScene id={route.id} />}
-      </main>
-    </DepthFrame>
-  );
+  // Every page of the main window is a place in Lumen (ADR 0085, ADR 0099): a project's phases, the setup, a
+  // build-up, Settings, the twins and the places, on the same stores and event stream.
+  return isLumenRoute(route) ? <LumenShell route={route} /> : null;
 }
-

@@ -1,0 +1,657 @@
+/* The places (ADR 0099): home, the projects, a project's page, memory, her book and the chores, in the
+ * stage's own vocabulary (panels, rows, fields, chips). Type only through tokens, colours only through the
+ * palette, logical properties only (ADR 0087). */
+
+/* ---------- shared pieces ---------- */
+
+[data-lumen] .lm-pl-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-pl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-lumen] .lm-btn[data-primary] {
+  background: var(--lm-primary-bg);
+  color: var(--lm-primary-ink);
+  border-color: transparent;
+}
+
+[data-lumen] .lm-btn[data-primary]:hover:not(:disabled) {
+  background: var(--lm-primary-bg);
+  filter: brightness(1.08);
+}
+
+[data-lumen] .lm-pl-line {
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.5;
+  color: var(--lm-ink2);
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-pl-meta {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+}
+
+/* A figure and its one action on one line, so a one-row panel keeps its action in view. */
+[data-lumen] .lm-pl-figrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-pl-figrow > .lm-figure {
+  line-height: 1;
+}
+
+/* A list that shows what fits (Fit): it takes the panel's remaining height, and a stack holding one
+ * fills the panel's body so that height is known. */
+[data-lumen] .lm-pl-stack:has(> .lm-pl-fit) {
+  block-size: 100%;
+}
+
+[data-lumen] .lm-pl-fit {
+  position: relative;
+  flex: 1 1 0;
+  min-block-size: 0;
+  overflow: hidden;
+}
+
+[data-lumen] .lm-pl-fit > :first-child {
+  align-content: start;
+}
+
+[data-lumen] .lm-pl-fit > :first-child > [hidden] {
+  display: none;
+}
+
+[data-lumen] .lm-pl-rest {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.4;
+  color: var(--lm-ink3);
+}
+
+/* A project's brief and what she keeps, close together under its actions. */
+[data-lumen] .lm-pl-about {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+/* One line that gives way with an ellipsis; the whole is in its title and one layer down. */
+[data-lumen] .lm-pl-one,
+[data-lumen] .lm-pl-brief > .lm-pl-one {
+  display: block;
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A line that gives way after two: the whole of it is one layer down, or in its title. */
+[data-lumen] .lm-pl-clamp {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+[data-lumen] .lm-pl-whose {
+  inline-size: 100%;
+}
+
+[data-lumen] .lm-pl-fig {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-pl-label {
+  display: block;
+  font: 500 var(--lm-fs-label) / 1.3 var(--lm-mono);
+  letter-spacing: var(--lm-track-label);
+  text-transform: uppercase;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-pl-refusal {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-bad);
+}
+
+[data-lumen] .lm-pl-pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-pl-hue {
+  display: inline-block;
+  flex: none;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 50%;
+  background: var(--lm-project, var(--lm-a1));
+  box-shadow: 0 0 8px var(--lm-project, var(--lm-a1));
+}
+
+/* A state in words, coloured by its tone. Green is kept for what is fine (a site signed in, a chore
+ * proven on Meta); a verdict on fixtures is never green. */
+[data-lumen] .lm-pl-state {
+  font-size: var(--lm-fs-label);
+  white-space: nowrap;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-pl-state[data-tone="good"] {
+  color: var(--lm-good);
+}
+
+[data-lumen] .lm-pl-state[data-tone="warn"] {
+  color: var(--lm-warn);
+}
+
+[data-lumen] .lm-pl-state[data-tone="bad"] {
+  color: var(--lm-bad);
+}
+
+[data-lumen] .lm-pl-state[data-tone="info"] {
+  color: var(--lm-a1);
+}
+
+[data-lumen] .lm-pl-waiting {
+  margin: 0;
+  font-size: var(--lm-fs-label);
+  white-space: nowrap;
+  color: var(--lm-warn);
+}
+
+/* A plain list: a line, and under it what it is. */
+[data-lumen] .lm-pl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--lm-fs-body);
+  line-height: 1.45;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] ol.lm-pl-list {
+  padding-inline-start: 20px;
+  list-style: decimal;
+}
+
+[data-lumen] .lm-pl-list small,
+[data-lumen] .lm-pl-stack > small,
+[data-lumen] .lm-pl-field small,
+[data-lumen] .lm-pl-tick small,
+[data-lumen] .lm-pl-copy small,
+[data-lumen] .lm-pl-site small,
+[data-lumen] .lm-pl-agent small,
+[data-lumen] .lm-pl-routine small {
+  display: block;
+  font-size: var(--lm-fs-label);
+  line-height: 1.4;
+  color: var(--lm-ink3);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-pl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+[data-lumen] .lm-pl-chips .lm-chip:disabled {
+  opacity: 0.4;
+}
+
+/* ---------- fields ---------- */
+
+[data-lumen] .lm-pl-input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 34px;
+  padding: 6px 10px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-field);
+  font-size: var(--lm-fs-body);
+  line-height: 1.45;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-pl-input::placeholder {
+  color: var(--lm-ink4);
+}
+
+[data-lumen] textarea.lm-pl-input {
+  resize: vertical;
+}
+
+[data-lumen] .lm-pl-input:focus-visible {
+  outline: 2px solid var(--lm-a1);
+  outline-offset: 1px;
+}
+
+[data-lumen] .lm-pl-name {
+  font-size: var(--lm-fs-lead);
+  font-weight: 500;
+}
+
+[data-lumen] .lm-pl-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+[data-lumen] .lm-pl-inline {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+[data-lumen] .lm-pl-inline > div {
+  display: flex;
+  gap: 8px;
+}
+
+[data-lumen] .lm-pl-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+[data-lumen] .lm-pl-form > b {
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-pl-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+[data-lumen] .lm-pl-tick {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-pl-tick input {
+  margin-block-start: 3px;
+  accent-color: var(--lm-a1);
+}
+
+[data-lumen] .lm-pl-tick b {
+  display: block;
+  font-weight: 500;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-pl-limits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+/* A switch with its words. */
+[data-lumen] .lm-pl-switchrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: start;
+}
+
+[data-lumen] .lm-pl-switch {
+  position: relative;
+  flex: none;
+  inline-size: 34px;
+  block-size: 20px;
+  border-radius: 999px;
+  background: var(--lm-line2);
+  border: 1px solid var(--lm-line3);
+  transition: background 0.2s var(--lm-ease);
+}
+
+[data-lumen] .lm-pl-switch::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: 14px;
+  block-size: 14px;
+  border-radius: 50%;
+  background: var(--lm-ink3);
+  transition:
+    inset-inline-start 0.2s var(--lm-ease),
+    background 0.2s var(--lm-ease);
+}
+
+[data-lumen] .lm-pl-switchrow[aria-checked="true"] .lm-pl-switch {
+  background: color-mix(in oklab, var(--lm-a1) 45%, transparent);
+  border-color: var(--lm-a1);
+}
+
+[data-lumen] .lm-pl-switchrow[aria-checked="true"] .lm-pl-switch::after {
+  inset-inline-start: 16px;
+  background: var(--lm-ink);
+}
+
+[data-lumen] .lm-pl-switchwords b {
+  display: block;
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-pl-switchwords small {
+  display: block;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+/* Hold for what cannot be undone (or only for a day): a quiet button whose fill grows while held. */
+[data-lumen] .lm-pl-hold .lm-hold {
+  block-size: 34px;
+  padding-inline: 14px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid color-mix(in oklab, var(--lm-bad) 45%, transparent);
+  background: var(--lm-wash);
+  font-weight: 500;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-bad);
+}
+
+[data-lumen] .lm-pl-hold .lm-hold::before {
+  background: color-mix(in oklab, var(--lm-bad) 30%, transparent);
+}
+
+[data-lumen] .lm-pl-hold .lm-hold[data-held] {
+  background: var(--lm-wash);
+  color: var(--lm-ink3);
+}
+
+/* What the daemon answers once and never again (an agent's config), and a command to copy. */
+[data-lumen] .lm-pl-config {
+  margin: 0;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line);
+  background: var(--lm-record-bg);
+}
+
+[data-lumen] .lm-pl-config figcaption {
+  padding: 6px 12px;
+  border-block-end: 1px solid var(--lm-line);
+  font: 500 var(--lm-fs-label) / 1.3 var(--lm-mono);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-pl-config pre {
+  margin: 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  font: 400 var(--lm-fs-meta) / 1.5 var(--lm-mono);
+  color: var(--lm-ink2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-pl-prose {
+  font-size: var(--lm-fs-body);
+  line-height: 1.55;
+  color: var(--lm-ink2);
+}
+
+/* ---------- home and the projects ---------- */
+
+[data-lumen] .lm-pl-project__name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-pl-brief {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.5;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-pl-brief > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+[data-lumen] .lm-pl-brieftext {
+  min-block-size: 84px;
+}
+
+/* ---------- a project's page ---------- */
+
+[data-lumen] .lm-pl-routines,
+[data-lumen] .lm-pl-sites,
+[data-lumen] .lm-pl-agents {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-pl-routine {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 14px;
+  padding: 10px 12px;
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-wash);
+  border: 1px solid transparent;
+}
+
+[data-lumen] .lm-pl-routine[data-tone="warn"] {
+  border-color: color-mix(in oklab, var(--lm-warn) 35%, transparent);
+}
+
+[data-lumen] .lm-pl-routine__what b {
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-pl-routine__last {
+  grid-column: 1;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-pl-routine__last p {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-pl-routine__last .lm-pl-note {
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-pl-routine__acts {
+  display: flex;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-items: center;
+  gap: 6px;
+}
+
+[data-lumen] .lm-pl-routine__url,
+[data-lumen] .lm-pl-routine > .lm-pl-refusal {
+  grid-column: 1 / -1;
+}
+
+[data-lumen] .lm-pl-site,
+[data-lumen] .lm-pl-agent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 9px 12px;
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-wash);
+}
+
+[data-lumen] .lm-pl-site b,
+[data-lumen] .lm-pl-agent b {
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-pl-site[data-tone="warn"] {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--lm-warn) 40%, transparent);
+}
+
+[data-lumen] .lm-pl-site > .lm-pl-refusal,
+[data-lumen] .lm-pl-agent > .lm-pl-refusal {
+  grid-column: 1 / -1;
+}
+
+[data-lumen] .lm-pl-agent[data-state="ended"] {
+  opacity: 0.7;
+}
+
+[data-lumen] .lm-pl-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-pl-found p {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink2);
+}
+
+/* ---------- memory ---------- */
+
+[data-lumen] .lm-pl-mem b {
+  font-weight: 400;
+}
+
+[data-lumen] .lm-pl-gone {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+/* ---------- the chores ---------- */
+
+[data-lumen] .lm-pl-tally {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-pl-tally li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-inline-size: 0;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-pl-tally .lm-pl-fig {
+  font-size: var(--lm-fs-lead);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+[data-lumen] .lm-pl-tally li[data-tone="good"] .lm-pl-fig {
+  color: var(--lm-good);
+}
+
+[data-lumen] .lm-pl-tally li[data-tone="bad"] .lm-pl-fig {
+  color: var(--lm-bad);
+}
+
+[data-lumen] .lm-pl-chore section > b,
+[data-lumen] .lm-pl-copy + b {
+  font-weight: 500;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink);
+}
+
+/* ---------- her book ---------- */
+
+[data-lumen] .lm-pl-exchange section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+[data-lumen] .lm-pl-exchange .lm-pl-pre {
+  font-size: var(--lm-fs-read);
+  line-height: 1.55;
+  color: var(--lm-ink);
+}
+
+/* ---------- the bar's "every project" ---------- */
+
+[data-lumen] .lm-popitem--all {
+  margin-block-start: 4px;
+  border-block-start: 1px solid var(--lm-line);
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-pl-switch,
+  [data-lumen] .lm-pl-switch::after {
+    transition: none;
+  }
+}
