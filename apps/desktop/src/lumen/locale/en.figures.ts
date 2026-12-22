@@ -75,6 +75,7 @@ export const figures = {
   "figures.matrix.lead": "Each of {n} sources against {m} claims: whether its work shows the claim, it only says so, or it does not cover it yet. Nothing is scored or ranked.",
   "figures.matrix.quotes": "What each source shows, in its words",
   "figures.matrix.sub": "{n} × {m}",
+  "figures.matrix.count": "{n} shown",
 
   // a map
   "figures.map.line": "from {low} to {high}",
@@ -82,7 +83,7 @@ export const figures = {
   "figures.map.places": "Places",
   "figures.map.unplaced": "Read with no place",
   "figures.map.aria": { one: "{name}: {n} place", other: "{name}: {n} places" },
-  "figures.map.lead": "The latest reading of {what} at each place it names, drawn on a plain projection. No map service is asked: the places are the records' own.",
+  "figures.map.lead": "The latest reading at each place the records name, drawn on a plain projection. No map service is asked: the places are the records' own.",
   "figures.map.metres": "{n} m",
   "figures.map.km": "{n} km",
 

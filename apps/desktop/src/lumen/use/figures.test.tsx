@@ -10,11 +10,11 @@ import { Shell } from "../../main/App";
 import { resetMain, useMain } from "../../main/store";
 import { setLocale } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
-import { resetShell } from "../shell/state";
+import { resetShell, useLayers } from "../shell/state";
 import { resetTurn, useTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
 import type { PartScope } from "./context";
-import { layersOf, scaleOf, wordsTo } from "./figures";
+import { layersOf, scaleOf, Web, wordsTo } from "./figures";
 import { Scoped } from "./panel";
 import { RENDERERS, stateOf } from "./parts";
 import { forgetWorkspaces } from "./workspace";
@@ -89,6 +89,16 @@ describe("each figure at L0 and L1", () => {
     expect(svg.querySelectorAll(".lm-f-edges path[data-crit]").length).toBe(2);
     expect(svg.querySelector('.lm-f-node[data-state="done"] .lm-f-tick')).toBeTruthy();
     expect(layersOf(GRAPH).get("rollout")).toBe(3);
+    // a short panel leaves the discs unnamed rather than stack one's name on the next (each keeps its title)
+    expect(svg.querySelector(".lm-f-name")).toBeNull();
+    expect(svg.querySelectorAll(".lm-f-node title").length).toBe(5);
+    cleanup();
+    render(
+      <Scoped scope={scope(b.id)}>
+        <Web graph={GRAPH} size={{ w: 640, h: 400 }} name="The graph" />
+      </Scoped>,
+    );
+    expect([...document.querySelectorAll(".lm-f-name")].map((x) => x.textContent)).toEqual(["Identity", "Sync engine", "Desktop", "Mobile", "Rollout"]);
     cleanup();
     render(<>{more(b, { graph: GRAPH })}</>);
     const chain = screen.getByRole("heading", { name: "The chain that sets the date" }).parentElement!;
@@ -103,6 +113,7 @@ describe("each figure at L0 and L1", () => {
     expect(document.querySelector("[data-lm-figure]")!.textContent).toBe("26%");
     expect(screen.getByText(/between 0% and 100% · first 19%/)).toBeTruthy();
     expect(document.querySelector(".lm-f-first")).toBeTruthy();
+    expect(document.querySelector(".lm-f-in [data-lm-figure]")).toBeTruthy(); // a ring with room holds its figure
     expect(document.body.textContent).not.toMatch(/target/i);
     cleanup();
     render(<>{more(b, v)}</>);
@@ -125,7 +136,7 @@ describe("each figure at L0 and L1", () => {
     };
     render(<>{body(b, v)}</>);
     const grid = screen.getByRole("table");
-    expect(within(grid).getAllByRole("columnheader").map((x) => x.textContent)).toEqual(["", "Systems", "Testing"]);
+    expect(within(grid).getAllByRole("columnheader").map((x) => x.textContent)).toEqual(["", "Systems1 shown", "Testing0 shown"]); // each claim with how many show it in work
     expect(within(grid).getAllByRole("rowheader").map((x) => x.textContent)).toEqual(["Lena", "Omar"]);
     expect(grid.querySelectorAll('[data-holds="shown"]').length).toBe(1);
     expect(grid.querySelectorAll('[data-holds="none"]').length).toBe(2);
@@ -134,6 +145,7 @@ describe("each figure at L0 and L1", () => {
     render(<>{more(b, v)}</>);
     expect(screen.getByText(/Shown in work · “Rebuilt the grid”/)).toBeTruthy();
     expect(screen.getByText(/Nothing is scored or ranked/)).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull(); // the grid stands on the left at L1, not again in the column
   });
 
   it("draws places on a plain projection with a scale from the readings, and fetches nothing", () => {
@@ -185,6 +197,20 @@ describe("each figure at L0 and L1", () => {
     expect(api.spaceFile).toHaveBeenCalledWith("spc_r", "fil_1");
     expect(screen.getByAltText("Grovekeeper")).toBeTruthy();
     expect(screen.getByAltText("tideborn.webp")).toBeTruthy(); // no caption: its name
+    // L2: the picture's record is drawn in its own layer, outside the part, large and with its history
+    act(() => useLayers.setState({ focused: b.id }));
+    act(() => screen.getByAltText("Grovekeeper").closest("button")!.click());
+    const record = useLayers.getState().record;
+    expect(record?.title).toBe("Grovekeeper");
+    cleanup();
+    render(<>{record!.body}</>);
+    await waitFor(() => expect(document.querySelector("img.lm-f-big")?.getAttribute("alt")).toBe("Grovekeeper"));
+    expect(api.recordHistory).toHaveBeenCalledWith("rec_1");
+    // L1's column lists the pictures by caption rather than drawing them twice
+    cleanup();
+    render(<>{more(b, v)}</>);
+    expect([...document.querySelectorAll(".lm-rows b")].map((x) => x.textContent)).toEqual(["Grovekeeper", "tideborn.webp"]);
+    expect(document.querySelectorAll("img").length).toBe(0);
     URL.createObjectURL = own;
   });
 

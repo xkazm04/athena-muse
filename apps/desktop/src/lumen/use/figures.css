@@ -98,6 +98,46 @@
   animation: lm-f-draw 900ms ease-out both;
 }
 
+[data-lumen] .lm-f-gauge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-f-gauge[data-across] {
+  flex-direction: row;
+  gap: 22px;
+}
+
+[data-lumen] .lm-f-ring {
+  position: relative;
+  flex: none;
+}
+
+[data-lumen] .lm-f-in {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+[data-lumen] .lm-f-in > .lm-figure {
+  align-self: center;
+}
+
+[data-lumen] .lm-f-gsaid {
+  align-self: stretch;
+  align-content: center;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-f-gauge[data-across] .lm-f-gsaid {
+  flex: 1;
+}
+
 [data-lumen] .lm-f-first {
   fill: var(--lm-bg);
   stroke: var(--lm-ink2);
@@ -112,11 +152,6 @@
   gap: 8px;
   block-size: 100%;
   min-block-size: 0;
-}
-
-[data-lumen] .lm-f-matrix--open {
-  block-size: auto;
-  margin-block: 10px;
 }
 
 [data-lumen] .lm-f-grid {
@@ -141,6 +176,18 @@
   overflow-wrap: normal;
   word-break: normal;
   hyphens: none;
+}
+
+[data-lumen] .lm-f-claim small {
+  display: block;
+  margin-block-start: 2px;
+  font: 400 var(--lm-fs-label) / 1.2 var(--lm-mono);
+  color: var(--lm-a1);
+}
+
+/* Opened, the grid takes the panel's height: its rows stand apart. */
+[data-lumen] .lm-panel[data-focus] .lm-f-grid {
+  row-gap: 12px;
 }
 
 [data-lumen] .lm-f-source {
@@ -241,11 +288,6 @@
   min-block-size: 60px;
 }
 
-[data-lumen] .lm-f-mapopen {
-  block-size: 300px;
-  margin-block: 10px;
-}
-
 [data-lumen] .lm-f-ground {
   fill: color-mix(in oklab, var(--lm-a1) 4%, transparent);
   stroke: var(--lm-line);
@@ -297,22 +339,12 @@
   min-block-size: 0;
 }
 
-[data-lumen] .lm-f-gallery--open {
-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  block-size: auto;
-  margin-block: 10px;
-}
-
 [data-lumen] .lm-f-frame {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   gap: 6px;
   min-block-size: 0;
   margin: 0;
-}
-
-[data-lumen] .lm-f-frame[data-open] {
-  grid-template-rows: 220px auto;
 }
 
 [data-lumen] .lm-f-pic {
@@ -400,6 +432,12 @@
   to {
     stroke-dashoffset: 0;
   }
+}
+
+/* A reply's part standing in a narrow tile: its title gives way to the tag that says it is her reply's. */
+[data-lumen] [data-lm-panel^="reply-"] > .lm-ph > .lm-pt {
+  flex: 0 1 auto;
+  min-inline-size: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

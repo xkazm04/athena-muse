@@ -119,14 +119,18 @@ export function Web({ graph, size, name, detail = false }: { graph: GraphValue; 
   const cellSide = side / widest;
   const r = Math.max(7, Math.min(15, cellAlong * 0.16, cellSide * 0.2));
   const labelRoom = tall ? cellSide : cellAlong;
-  const chars = Math.max(4, Math.floor(labelRoom / 7.5));
-  const showDue = detail || (tall ? cellAlong : cellSide) >= 74;
+  const chars = Math.max(4, Math.floor(labelRoom / 6.8)); // about 6.8 px a character at the label's 12 px
+  // a name sits under its disc: where the next disc down would stand on it, the discs go unnamed (each keeps its title)
+  const below = tall ? cellAlong : widest > 1 ? cellSide : side;
+  const named = detail || below >= 2 * r + 34;
+  const showDue = named && (detail || below >= 2 * r + 50);
+  const lift = named ? 10 : 0;
   const at = new Map<string, [number, number]>();
   layers.forEach((layer, i) => {
     (layer ?? []).forEach((n, j) => {
-      const a = (i + 0.5) * cellAlong - (tall ? 10 : 0);
+      const a = (i + 0.5) * cellAlong - (tall ? lift : 0);
       const s = ((j + 0.5) * side) / (layer?.length ?? 1);
-      at.set(n.key, tall ? [s, a] : [a, s - 10]);
+      at.set(n.key, tall ? [s, a] : [a, s - lift]);
     });
   });
   const say = (n: GraphNode) =>
@@ -145,7 +149,7 @@ export function Web({ graph, size, name, detail = false }: { graph: GraphValue; 
       {graph.nodes.map((n) => {
         const p = at.get(n.key);
         if (!p) return null;
-        const label = wordsTo(n.label, chars);
+        const label = named ? wordsTo(n.label, chars) : "";
         return (
           <g
             key={n.key}
@@ -169,7 +173,7 @@ export function Web({ graph, size, name, detail = false }: { graph: GraphValue; 
                 {label}
               </text>
             ) : null}
-            {showDue && n.due && n.state !== "done" && n.state !== "dropped" ? (
+            {showDue && label && n.due && n.state !== "done" && n.state !== "dropped" ? (
               <text className="lm-f-when" y={r + 30} textAnchor="middle">
                 {t("figures.graph.about", { day: day(n.due) })}
               </text>
@@ -274,14 +278,33 @@ function GaugeBody({ block, value }: { block: Block; value: BlockValue | undefin
   if (!g) return null;
   const word = wordOf(block.config);
   const f = (v: number) => figure(v, value?.unit, word);
-  const line = t("figures.gauge.line", { low: f(g.low), high: f(g.high) });
+  const range = t("figures.gauge.line", { low: f(g.low), high: f(g.high) });
+  const line = g.first !== undefined ? `${range} · ${t("figures.gauge.first", { value: f(g.first) })}` : range;
   return (
-    <Glance
-      figure={f(g.value)}
-      title={block.title}
-      line={g.first !== undefined ? `${line} · ${t("figures.gauge.first", { value: f(g.first) })}` : line}
-      graphic={(size) => <Dial gauge={g} unit={value?.unit} word={word} size={size} name={block.title} />}
-    />
+    <Sized>
+      {(size) => {
+        // beside its words in a wide panel, above them in a tall one; the figure stands inside a ring with room for it
+        const across = size.w >= size.h * 1.25;
+        const d = Math.max(40, Math.floor(across ? Math.min(size.h, size.w * 0.45, 220) : Math.min(size.w, size.h - 44, 220)));
+        const inside = d >= 120;
+        return (
+          <div className="lm-f-gauge" data-across={across ? "" : undefined}>
+            <div className="lm-f-ring" style={{ inlineSize: d, blockSize: d }}>
+              <Dial gauge={g} unit={value?.unit} word={word} size={{ w: d, h: d }} name={block.title} />
+              {inside ? (
+                <div className="lm-f-in">
+                  <Figure text={f(g.value)} title={block.title} />
+                </div>
+              ) : null}
+            </div>
+            <div className="lm-u-said lm-f-gsaid">
+              {inside ? null : <Figure text={f(g.value)} title={block.title} />}
+              <FitLine text={line} />
+            </div>
+          </div>
+        );
+      }}
+    </Sized>
   );
 }
 
@@ -325,6 +348,7 @@ export function Grid({ matrix, quotes = false }: { matrix: MatrixValue; quotes?:
       {matrix.claims.map((c) => (
         <span key={c} className="lm-f-claim" role="columnheader" title={c} dir="auto">
           {c}
+          <small>{t("figures.matrix.count", { n: num(matrix.cells.filter((x) => x.claim === c && x.holds === "shown").length) })}</small>
         </span>
       ))}
       {matrix.sources.map((s) => (
@@ -390,10 +414,6 @@ function MatrixMore({ value }: { block: Block; value: BlockValue | undefined }) 
       ]}
       from={FROM()}
     >
-      <div className="lm-f-matrix lm-f-matrix--open">
-        <Grid matrix={m} />
-        <Legend />
-      </div>
       <section className="lm-records">
         <h5>{t("figures.matrix.quotes")}</h5>
         <div className="lm-rows">
@@ -442,6 +462,18 @@ export function Places({ map, unit, word, size, name, pills }: { map: { places: 
   const bar = scaleOf(km);
   const barW = (bar.km / 111.32) * scale;
   const say = (p: MapPlace) => `${p.label ?? t("figures.map.place")}: ${figure(p.value, unit, word)}`;
+  // a pill where it stands clear of the pills already drawn, a dot where it would cover one
+  const drawn: [number, number, number][] = [];
+  const pill = new Set<string>();
+  if (roomy)
+    for (const p of pts) {
+      const [x, y] = xy(p);
+      const half = (compact(p.value).length * 7.6 + 14) / 2;
+      if (drawn.every(([ox, oy, oh]) => Math.abs(ox - x) > half + oh + 2 || Math.abs(oy - y) > 24)) {
+        drawn.push([x, y, half]);
+        pill.add(p.record_id);
+      }
+    }
   return (
     <svg className="lm-u-chart lm-f-map" direction="ltr" width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={t("figures.map.aria", { name, n: pts.length })}>
       <rect className="lm-f-ground" x={1} y={1} width={w - 2} height={h - 2} rx={10} />
@@ -453,7 +485,7 @@ export function Places({ map, unit, word, size, name, pills }: { map: { places: 
         return (
           <g key={p.record_id} className="lm-f-place" transform={`translate(${x.toFixed(1)},${y.toFixed(1)})`} role="button" tabIndex={0} data-ref={say(p)} style={{ ["--k" as string]: k.toFixed(2) }} onClick={() => drill(p.label ?? say(p), <RecordOf id={p.record_id} />, panelId)}>
             <title>{say(p)}</title>
-            {roomy ? (
+            {pill.has(p.record_id) ? (
               <>
                 <rect className="lm-f-pill" x={-pw / 2} y={-11} width={pw} height={22} rx={11} />
                 <text className="lm-f-pilltext" y={5} textAnchor="middle">
@@ -506,10 +538,7 @@ function MapMore({ block, value }: { block: Block; value: BlockValue | undefined
   ];
   if (m.unplaced) stats.push([t("figures.map.unplaced"), num(m.unplaced)]);
   return (
-    <Column lead={t("figures.map.lead", { what: bindingWords(block.binding) ?? "" })} stats={stats} from={FROM()}>
-      <div className="lm-f-mapopen" dir="ltr">
-        <Sized>{(size) => <Places map={m} unit={value?.unit} word={word} size={size} name={block.title} pills />}</Sized>
-      </div>
+    <Column lead={t("figures.map.lead")} stats={stats} from={FROM()}>
       <section className="lm-records">
         <h5>{t("figures.map.places")}</h5>
         <div className="lm-rows">
@@ -562,13 +591,13 @@ function usePicture(spaceId: string, fileId: string): string | null {
   return url;
 }
 
-function Frame({ frame, open = false }: { frame: GalleryFrame; open?: boolean }) {
+function Frame({ frame }: { frame: GalleryFrame }) {
   const { spaceId, panelId } = usePart();
   const url = usePicture(spaceId, frame.file_id);
   const words = frame.caption ?? frame.name;
-  const look = () => drill(words, <FrameRecord frame={frame} />, panelId);
+  const look = () => drill(words, <FrameRecord frame={frame} spaceId={spaceId} />, panelId);
   return (
-    <figure className="lm-f-frame" data-open={open ? "" : undefined}>
+    <figure className="lm-f-frame">
       <button type="button" className="lm-f-pic" onClick={look} data-ref={t("figures.gallery.ref", { name: words })} title={words}>
         {url ? <img src={url} alt={words} draggable={false} /> : <span className="lm-f-plate" aria-hidden="true" />}
       </button>
@@ -579,8 +608,8 @@ function Frame({ frame, open = false }: { frame: GalleryFrame; open?: boolean })
   );
 }
 
-function FrameRecord({ frame }: { frame: GalleryFrame }) {
-  const { spaceId } = usePart();
+/** Drawn in the record's layer, outside the part, so it is handed its project. */
+function FrameRecord({ frame, spaceId }: { frame: GalleryFrame; spaceId: string }) {
   const url = usePicture(spaceId, frame.file_id);
   const words = frame.caption ?? frame.name;
   return (
@@ -588,6 +617,20 @@ function FrameRecord({ frame }: { frame: GalleryFrame }) {
       {url ? <img className="lm-f-big" src={url} alt={words} /> : null}
       <RecordOf id={frame.record_id} />
     </>
+  );
+}
+
+function FrameRow({ frame }: { frame: GalleryFrame }) {
+  const { spaceId, panelId } = usePart();
+  const words = frame.caption ?? frame.name;
+  return (
+    <button type="button" className="lm-row" onClick={() => drill(words, <FrameRecord frame={frame} spaceId={spaceId} />, panelId)} data-ref={t("figures.gallery.ref", { name: words })} title={words}>
+      <span>
+        <b dir="auto">{words}</b>
+        <small dir="auto">{frame.name}</small>
+      </span>
+      <i className="lm-chev" aria-hidden="true" />
+    </button>
   );
 }
 
@@ -610,11 +653,14 @@ function GalleryMore({ value }: { block: Block; value: BlockValue | undefined })
   if (g.other) stats.push([t("figures.gallery.other"), num(g.other)]);
   return (
     <Column lead={t("figures.gallery.lead", { n: g.frames.length })} stats={stats} from={t("figures.gallery.from")}>
-      <div className="lm-f-gallery lm-f-gallery--open">
-        {g.frames.map((f) => (
-          <Frame key={f.record_id} frame={f} open />
-        ))}
-      </div>
+      <section className="lm-records">
+        <h5>{t("figures.gallery.pictures")}</h5>
+        <div className="lm-rows">
+          {g.frames.map((f) => (
+            <FrameRow key={f.record_id} frame={f} />
+          ))}
+        </div>
+      </section>
       {g.more ? <p className="lm-from">{t("figures.more", { n: g.more })}</p> : null}
     </Column>
   );
@@ -644,11 +690,13 @@ export function RowsBody({ block, value }: { block: Block; value: BlockValue | u
   const rows = value?.rows ?? [];
   const word = wordOf(block.config);
   return (
-    <FitList className="lm-u-fit lm-f-sigs" label={block.title}>
-      {rows.map((r) => (
-        <SignalRow key={r.label} row={r} word={word} name={block.title} />
-      ))}
-    </FitList>
+    <div className="lm-u-items">
+      <FitList className="lm-u-fit lm-f-sigs" label={block.title}>
+        {rows.map((r) => (
+          <SignalRow key={r.label} row={r} word={word} name={block.title} />
+        ))}
+      </FitList>
+    </div>
   );
 }
 

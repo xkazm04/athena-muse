@@ -72,16 +72,20 @@ layers.
   - **A graph of work.** It is laid out in layers along the panel's longer side. The chain that sets the
     date is marked, a piece past its due date is outlined in warning, a done piece carries a tick, and a
     dropped piece is faint. Its figure is when the chain ends, and its line names where the chain starts.
-    The column lists the chain, then the rest, each opening its record.
-  - **A gauge.** It is a ring between the ends read from the records, with the first reading marked.
-    The column says no target is set.
+    In a short panel the discs go unnamed rather than one name standing on the next disc; each keeps its
+    name as its title. The column lists the chain, then the rest, each opening its record.
+  - **A gauge.** It is a ring between the ends read from the records, with the first reading marked. The
+    ring stands beside its words in a wide panel and above them in a tall one, with its figure inside once
+    it has room. The column says no target is set.
   - **An evidence matrix.** Sources run down and claims across. Each cell is shown in work (filled),
-    only said (half) or not covered yet (dashed), with a legend. The column lists every cell's quote.
+    only said (half) or not covered yet (dashed), with a legend. Each claim counts the sources that show
+    it in work. The column lists every cell's quote.
   - **A map.** Places are drawn on a plain projection, with a scale bar measured from the readings and
-    price pills where there is room. Nothing is fetched. The column opens a larger map and the places,
-    cheapest first.
+    price pills where they stand clear of each other (a dot where one would cover another). Nothing is
+    fetched. The column lists the places, cheapest first.
   - **A gallery.** The project's pictures sit side by side with their captions, read through
-    `GET /spaces/{id}/files/{file_id}`. A picture opens large at L2 over its record.
+    `GET /spaces/{id}/files/{file_id}`. The column lists them by caption, and a picture opens large at L2
+    over its record.
   - **A trend's rows.** Signals are shown one row each, with a label, a spark and the latest reading.
 
   A graph, a gauge and a map keep left to right under Arabic; a matrix and a gallery mirror with the

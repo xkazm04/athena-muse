@@ -74,13 +74,14 @@ export const figures = {
   "figures.matrix.lead": "كل مصدر من {n} مقابل {m} معايير: هل يُظهر عمله المعيار، أم يذكره فقط، أم لا يغطيه بعد. لا تقييم ولا ترتيب.",
   "figures.matrix.quotes": "ما يُظهره كل مصدر، بكلماته",
   "figures.matrix.sub": "{n} × {m}",
+  "figures.matrix.count": "في العمل: {n}",
 
   "figures.map.line": "من {low} إلى {high}",
   "figures.map.place": "مكان",
   "figures.map.places": "الأماكن",
   "figures.map.unplaced": "قراءات بلا مكان",
   "figures.map.aria": { zero: "{name}: لا أماكن", one: "{name}: مكان واحد", two: "{name}: مكانان", few: "{name}: {n} أماكن", many: "{name}: {n} مكانًا", other: "{name}: {n} مكان" },
-  "figures.map.lead": "آخر قراءة لـ{what} في كل مكان تذكره، مرسومة على إسقاط بسيط. لا تُسأل أي خدمة خرائط: الأماكن من السجلات نفسها.",
+  "figures.map.lead": "آخر قراءة في كل مكان تذكره السجلات، مرسومة على إسقاط بسيط. لا تُسأل أي خدمة خرائط: الأماكن من السجلات نفسها.",
   "figures.map.metres": "{n} م",
   "figures.map.km": "{n} كم",
 

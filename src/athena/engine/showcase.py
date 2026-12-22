@@ -299,7 +299,7 @@ def _relay() -> Play:
 
 
 def _eldervale() -> Play:
-    held = stat("held", "Frames to choose from", count("file"), 4)
+    held = stat("held", "Frames held", count("file"), 4)
     frames = gallery("frames", "Noor's frames", 8)  # the id of the tile it fills once the round is signed
     mail = threads("mail", "Noor's mail", 6, limit=3)
     asked = rows("asked", "What Noor asked for", "request", {}, ["what", "due", "status"], 6)
@@ -465,7 +465,7 @@ def _vinohrady() -> Play:
     papers = tiled(
         rows("papers", "Papers for the listing", "commitment", {}, ["what", "status", "due"], 6), "listing"
     )
-    buyers = threads("buyers", "Messages about the flat", 6, limit=4)
+    buyers = threads("buyers", "Buyers' messages", 6, limit=4)
     sign = cards("sign", "Waiting for your signature", 12)
     listed = stat("listed", "Example listings read nearby", count("stat", metric="asking_price_per_m2"), 12)
     report = _report(
