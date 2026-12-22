@@ -60,6 +60,10 @@ export interface PanelDef {
   blueprint?: PanelBlueprint;
   /** Point-and-ask: the words a pointed reference to this panel carries (Alt and click). */
   pointAs?: string;
+  /** Not on the overview: the stage had no room, and a panel that counts it opens it at L1. */
+  spare?: boolean;
+  /** The blueprint drawing it stands for (a built-up project's panel), for its styles. */
+  glyph?: string;
 }
 
 /** A suggestion above the question box. With `run`, it is the track's own; without, its label is asked of her. */

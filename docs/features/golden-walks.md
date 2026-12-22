@@ -1,7 +1,9 @@
-# Golden walks - the 50 golden paths walked through the app
+# Golden walks - the 50 golden paths walked through the app, and the workspace they build
 
 Built 2026-12-22 (the port's golden track). Design: `docs/concepts/next-gen-ui/FRAMEWORK.md` (§10, the
-measures), the golden paths in `docs/concepts/next-gen-ui/golden/`.
+measures; §1.7, "What was checked is what gets built"; §6, the archetypes), the golden paths in
+`docs/concepts/next-gen-ui/golden/`, and the prototype's five projects. Decision: a built-up project's
+Use is its signed blueprint, below. It needs an ADR number, which the Director assigns at merge.
 
 ## What it does
 
@@ -29,6 +31,67 @@ measures), the golden paths in `docs/concepts/next-gen-ui/golden/`.
   that policy. "Did Athena understand what you need?" is left `null` for a persona model.
 - **A real engine later.** `--real ENGINE` switches the daemon's engine and the persona at once. The
   persona model then answers, may decline the signature, and reviews the workspace.
+- **A built-up project's workspace in Use.** A project built up from one sentence opens in Use as the
+  blueprint the person signed:
+  - **The panels.** One panel per tile, in the archetype's arrangement, each named as in the blueprint.
+  - **A panel with data.** A tile whose report has a part of the same id is drawn by that part.
+  - **A panel waiting for data.** Any other tile waits for its first reading. It shows:
+    - the blueprint's own drawing for that tile, grown to fill the panel as a dashed outline;
+    - "Will show …";
+    - "Not read yet · from" its sources.
+
+    Nothing in it is a figure. In a wide band the words stand beside the drawing. A drawing of many
+    like things (milestones, a grid, frames, rows) repeats across the room; one of lines stretches.
+  - **L1.** The column says what the panel will show and what it reads and feeds, with each gate
+    marked. It gives the answers that put the panel in the plan, read from the build-up, and when it
+    was signed.
+  - **The head.** It carries the project's title, the panel count, and the sources it was signed to
+    read. It does not offer to arrange the report: the archetype arranges the panels.
+  - **The default layout.** Its generic counts are not drawn.
+- **Arranged to fit.** Every Use stage now keeps whole panels inside the rows its height holds. That is
+  3 rows at 1280 × 720 and 1366 × 768, and 4 at 1920 × 1080. What does not fit is counted in the last
+  place, and each counted panel opens at L1 from there. A composed report keeps its parts' sizes in
+  order.
+- **The head gives way.** When the title would be cut, the head's tools fall back to their icons. The
+  head is measured again whenever the title's words change.
+
+## The decision: a built-up project's Use is its signed blueprint (ADR number at merge)
+
+**Context.** FRAMEWORK §1.7 says the approved blueprint turns into the workspace in place. The first
+walk of all 50 paths found that Use drew the daemon's default layout instead, below. That layout holds
+generic counts of requests, promises and files. It matched none of any path's blueprint panels, and it
+scrolled at 1280 × 720 in 18 paths. The daemon composes a report only on a real engine. The report's
+door also takes only record-kind bindings and titles without digits, so a tile cannot become a report
+part without changing the report's vocabulary.
+
+**Decision.**
+- **Where the blueprint is drawn.** The blueprint is drawn on the client from
+  `GET /spaces/{id}/workspace`. A tile's panel is drawn by the report part whose id is the tile's id,
+  when there is one. A composer that names its parts by tile id then fills the panels with no change
+  here.
+- **Until then, the panel waits.** It is drawn as the blueprint drew it, with where it reads. No figure
+  appears that was not read.
+- **The archetype arranges the stage.** It leads with its telling drawing:
+
+  | Archetype | Lead |
+  |---|---|
+  | flow | the figure, 6 × 2 |
+  | pipeline | equal stages side by side |
+  | matrix and canvas | the grid or the frames, 8 × 2 |
+  | map | the map, standing the full height |
+  | ledger and timeline | a band across the top |
+
+  The rest are placed beside the lead and below it, in as few rows as hold them, with whole panels
+  only.
+- **Other parts.** Parts a composition adds beyond the tiles follow the tiles. The default layout is
+  not drawn for a built-up project.
+
+**Consequences.**
+- On the scripted engine every built-up project shows waiting panels. A project shows figures only once
+  it has records and a composition that names its parts by tile id. That composition is not built: it
+  needs the report's vocabulary to bind a tile, which is a later decision.
+- A project made before build-ups, or a daemon without the route, keeps its report as it was. It now
+  fits the stage's rows, with the rest counted.
 
 ## How it works
 
@@ -41,6 +104,17 @@ measures), the golden paths in `docs/concepts/next-gen-ui/golden/`.
 | `report.py` | The report. |
 | `run.py` | The command line. |
 
+**Use** (`apps/desktop/src/lumen/use/`):
+
+| File | What it holds |
+|---|---|
+| `arrange.ts` | `arrange` places the tiles for an archetype. `fitParts` keeps a composed report's parts to the rows. `rowsFor` turns the stage's height into rows. |
+| `workspace.tsx` | The spec hook, the tiles with their sources and outputs, the waiting panel and its column, and the panel that counts what did not fit. |
+| `workspace.css` | The waiting panel's look, kept apart from `use.css`. |
+
+The shell's `PanelGrid` takes `rows` and reports its height. A panel takes `spare`, so it stays off the
+overview but opens at L1.
+
 ## Verified
 
 `tests/test_golden_runner.py` checks the following:
@@ -49,6 +123,25 @@ measures), the golden paths in `docs/concepts/next-gen-ui/golden/`.
 - the scripted policy presses every way;
 - a model's answer and review are read strictly;
 - the report sums the measures and names what failed per path.
+
+`apps/desktop/src/lumen/use/arrange.test.ts` checks the following:
+- the rows each window holds;
+- every cell of the rows filled exactly once, for every archetype, 1 to 12 panels and 1 to 4 rows;
+- each archetype's lead;
+- a pipeline's equal stages;
+- what does not fit counted in the blueprint's order;
+- a composed report's parts kept to the rows.
+
+`apps/desktop/src/lumen/use/workspace.test.tsx` checks the following:
+- the panels are the blueprint's, in the archetype's order;
+- the default counts are left off;
+- the head carries the title and sources;
+- a waiting panel says its sources and what it feeds, with no figure;
+- its column gives the answer that put it there;
+- a report part of the same id draws the panel;
+- a project not built up keeps its report;
+- panels that do not fit are counted and open from the count;
+- a drawing repeats, stretches or stays whole by the panel's shape.
 
 ## The first walk (22 Dec 2026, before any fix)
 
@@ -81,3 +174,11 @@ this computer's clock:
 - **Reopening an answer.** The walker could not reopen an answer before signing in 8 of the 16 paths
   that try. A wide intake folds the earlier answers away. The walker now unfolds them first, as a
   person would.
+
+## Open
+
+- **Figures in the panels.** A built-up project's panels need records and a composition that names its
+  parts by tile id. That waits for the report's vocabulary to bind a tile, and for a real engine.
+  Simulated sample records for paths 6-50, labelled, would let the scripted walks show figures.
+- **Answers changed after the workspace was built**, and "Did Athena understand what you need?". Both
+  wait for a persona model (`--real`).
