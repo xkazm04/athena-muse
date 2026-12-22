@@ -67,7 +67,9 @@ GIT_POINTERS = frozenset(
 
 def run_env() -> dict[str, str]:
     """What an agent and a check start with: the computer's environment less every key and variable of
-    Athena's, her own Python, and git's network transports (`file` stays, for a project's own tests)."""
+    Athena's, her own Python, and git's network transports (`file` stays, for a project's own tests).
+    Windows is told to look for a program on the path only, not first in the folder the command runs in,
+    where a run's own file could stand in for the check's."""
     env = cli.child_env()  # no provider key
     venv = env.get("VIRTUAL_ENV", "")
     out = {
@@ -87,9 +89,17 @@ def run_env() -> dict[str, str]:
                 if not os.path.normcase(os.path.abspath(p)).startswith(inside)
             ]
             out[name] = os.pathsep.join(kept)
-    out["GIT_ALLOW_PROTOCOL"] = "file"
-    out["GIT_TERMINAL_PROMPT"] = "0"
+    set_in(out, "GIT_ALLOW_PROTOCOL", "file")
+    set_in(out, "GIT_TERMINAL_PROMPT", "0")
+    set_in(out, "NoDefaultCurrentDirectoryInExePath", "1")
     return out
+
+
+def set_in(env: dict[str, str], name: str, value: str) -> None:
+    """Sets a variable under one spelling: Windows reads a name in either case as the same one."""
+    for held in [k for k in env if k.upper() == name.upper()]:
+        del env[held]
+    env[name] = value
 
 
 def short(value: object, most: int = ERROR_MAX) -> str:

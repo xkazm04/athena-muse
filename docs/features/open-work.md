@@ -129,6 +129,8 @@ Athena's.
     push to a folder on this computer still works.
   - Setup and checks run with the same rights. Setup runs what the committed files say (an install script
     of a package, say); the checks run what the agent wrote.
+  - On Windows a program is looked for on the path only, so a file the agent left in the copy does not
+    stand in for one; a command that means a file of the copy names it with its path (`.\build.cmd`).
   - The agent has the person's rights, so it can read `daemon.json` (the local token) and call the daemon as
     the window does, or write her database, the roadmap's commands included. No check in the daemon can
     hold against that; only a sandbox does.

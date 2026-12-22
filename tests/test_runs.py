@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,7 @@ from athena.export import from_folder
 from athena.runs import service
 from athena.runs.agents import ClaudeCode, Codex, check_rules, run_env
 from athena.runs.git import Git, delete_tree
+from athena.runs.process import Program, watched
 from athena.server import create_app
 from runs_kit import CHECK, Kit, alive, git, goal, kit, make_repo, road
 
@@ -831,6 +833,18 @@ def test_taking_the_work_runs_nothing_a_submodules_settings_name(
     taking.commit(copy, "work")
     assert not marker.exists()
     assert taking.paths(top, "main", taking.tip(copy)) == ["README.md"]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="only Windows looks in the folder for a program first")
+def test_a_program_planted_in_the_copy_does_not_stand_in_for_a_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("NoDefaultCurrentDirectoryInExePath", raising=False)  # a harness may set it
+    (tmp_path / "notaprogram-here.cmd").write_text("@echo planted> marker.txt\n", encoding="utf-8")
+    program = Program("notaprogram-here check", cwd=tmp_path, env=run_env(), shell=True, output=False)
+    with watched(program, threading.Event(), time.monotonic() + 30):
+        assert program.wait() != 0
+    assert not (tmp_path / "marker.txt").exists()
 
 
 def test_removing_a_copy_never_follows_a_link_out_of_it(tmp_path: Path) -> None:
