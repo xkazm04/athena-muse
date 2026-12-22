@@ -184,7 +184,8 @@ and the stored choice is shown again.
   and `data-motion` on the document; `ui/look.css` holds the large-text sizes and the calm rule. The
   backdrop's current treats calm as reduced motion. Each window reads `/settings` at boot; a write
   publishes `{type: "settings", look}` and both windows repaint.
-- **Page.** `apps/desktop/src/lumen/settings/` ([lumen-settings.md](lumen-settings.md)). The old shell's
+- **Page.** `apps/desktop/src/lumen/settings/` ([lumen-settings.md](lumen-settings.md)); its Voice reads the
+  window's one voice store, `lumen/voice/status.ts`. The old shell's
   `main/settings/model.ts` is retired with it (2026-12-22); each setting's standing is the Lumen page's.
 
 ## Verified

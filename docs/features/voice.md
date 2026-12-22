@@ -104,7 +104,8 @@ The dock in Lumen ([lumen](lumen.md)) is where the person talks; her replies are
   replies in the Corner, the reply has no Stop or Read again (her name row is hidden there); holding to
   talk or her next reply stops her.
 
-Code: `apps/desktop/src/lumen/voice/` (`status.ts` the one store, `hold.ts` and `holdkey.ts` the hold,
+Code: `apps/desktop/src/lumen/voice/` (`status.ts` the one store, read by Settings' Voice too; a read in
+flight is shared, and a failed read keeps the last status with why beside it; `hold.ts` and `holdkey.ts` the hold,
 `recorder.ts` and `wav.ts` the recording, `readout.ts` and `player.ts` the reading, `realtime.ts` and
 `conversation.ts` ChatGPT, `Mic.tsx` and `voice.css`). Words: `voice.*` in `lumen/locale/en.voice.ts`.
 

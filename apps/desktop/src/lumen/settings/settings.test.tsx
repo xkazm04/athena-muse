@@ -17,7 +17,7 @@ import { useLedger } from "./costs";
 import { onSettingsEvent } from "./events";
 import { useLinks } from "./links";
 import { useSpend } from "./spend";
-import { useVoiceStatus } from "./voice";
+import { resetVoiceStatus, takeStatus, useVoiceStatus } from "../voice/status";
 
 vi.mock("../../lib/api");
 // devices and people have their own tests; here they stand still
@@ -120,7 +120,8 @@ beforeEach(() => {
   resetShell();
   resetVoice();
   resetTurn();
-  for (const s of [useSpend, useVoiceStatus, useConnections, useWhatsApp, useLinks, useLedger]) s.getState().reset();
+  for (const s of [useSpend, useConnections, useWhatsApp, useLinks, useLedger]) s.getState().reset();
+  resetVoiceStatus();
   vi.mocked(daemon.getConnection).mockResolvedValue({ url: "http://127.0.0.1:1", token: "t" });
   vi.mocked(api.isNotBuilt).mockImplementation((e: unknown): e is DaemonError => e instanceof DaemonError && e.error === "not_built");
   vi.mocked(api.cards).mockResolvedValue([]);
@@ -279,6 +280,23 @@ describe("voice, accounts and apps", () => {
     await open("#settings/voice");
     await act(async () => onSettingsEvent({ type: "voice", voice: { ...voice, speak: { engine: "on_device", state: "ready", size_mb: 357 } } } as never));
     expect(screen.getByRole("button", { name: "Remove the download (357 MB)" })).toBeTruthy();
+  });
+
+  it("reads the window's one voice: the dock's read is the one Settings shows, and a choice here is what the dock knows", async () => {
+    vi.mocked(api.voiceStatus).mockResolvedValue({ ...voice, speak: { engine: "on_device", state: "ready", size_mb: 357 } });
+    await open("#settings/voice");
+    expect(screen.getByRole("button", { name: "Remove the download (357 MB)" })).toBeTruthy();
+    // one read for the whole window, not one for the dock and another for Settings
+    expect(api.voiceStatus).toHaveBeenCalledTimes(1);
+    // a voice event while Settings is open reaches both
+    await act(async () => takeStatus({ ...voice, speak: { engine: "on_device", state: "installing", progress: 40, size_mb: 357 } }));
+    expect(within(panel("Voice")).getByText(/40/)).toBeTruthy();
+    // speaking off, chosen here, is what the read-out and hold to talk now know
+    vi.mocked(api.setVoice).mockResolvedValue({ ...voice, speak: { engine: "off", state: "off" } });
+    vi.mocked(api.setTone).mockResolvedValue(view());
+    await act(async () => void fireEvent.click(within(screen.getByRole("radiogroup", { name: "Reading her words out" })).getByRole("radio", { name: /^Off/ })));
+    expect(api.setVoice).toHaveBeenCalledWith({ speak: "off" });
+    expect(useVoiceStatus.getState().status?.speak.engine).toBe("off");
   });
 
   it("lists the accounts, with WhatsApp's reason in the daemon's words", async () => {

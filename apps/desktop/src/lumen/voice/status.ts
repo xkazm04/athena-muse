@@ -1,6 +1,6 @@
 // The voice as the window knows it (ADR 0069, ADR 0096): one store of `GET /voice`, kept by every answer
-// and by the `voice` event, and read by the dock's hold to talk, her reply read out and the setup's tone
-// step. A ChatGPT session's moments (`voice_session`) are handed to whoever listens for them.
+// and by the `voice` event, and read by the dock's hold to talk, her reply read out, the setup's tone
+// step and Settings' Voice. A ChatGPT session's moments (`voice_session`) are handed to whoever listens for them.
 //
 // Nothing here chooses for the person: a side that cannot run says why and stays as it is (ADR 0069, 1).
 
@@ -33,14 +33,26 @@ export function takeStatus(s: unknown): void {
   if (isStatus(s)) useVoiceStatus.setState({ status: s, why: "", loaded: true });
 }
 
-export async function loadVoice(): Promise<void> {
-  try {
-    const s = await api.voiceStatus();
-    if (isStatus(s)) takeStatus(s);
-    else useVoiceStatus.setState({ loaded: true, ...(useVoiceStatus.getState().status ? {} : { why: t("voice.unread") }) });
-  } catch (e) {
-    useVoiceStatus.setState({ status: null, why: reasonOf(e, t("voice.unread")), loaded: true });
-  }
+let reading: Promise<void> | null = null;
+
+/**
+ * Reads `GET /voice`; a second call while one is out waits for it. A read that fails keeps the last status
+ * and says why beside it, so Settings can show it as possibly out of date.
+ */
+export function loadVoice(): Promise<void> {
+  if (reading) return reading;
+  reading = (async () => {
+    try {
+      const s = await api.voiceStatus();
+      if (isStatus(s)) takeStatus(s);
+      else useVoiceStatus.setState({ loaded: true, ...(useVoiceStatus.getState().status ? {} : { why: t("voice.unread") }) });
+    } catch (e) {
+      useVoiceStatus.setState({ why: reasonOf(e, t("voice.unread")), loaded: true });
+    } finally {
+      reading = null;
+    }
+  })();
+  return reading;
 }
 
 /** Stores a choice; a refusal throws with the daemon's reason. */
@@ -76,6 +88,7 @@ export function voiceEvent(e: AppEvent): void {
 
 /** For tests. */
 export function resetVoiceStatus(): void {
+  reading = null;
   useVoiceStatus.setState({ status: null, why: "", loaded: false });
   listeners.clear();
 }

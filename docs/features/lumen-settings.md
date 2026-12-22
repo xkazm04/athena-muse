@@ -44,7 +44,8 @@ and channels.
   answer and why a later one failed; writes that keep each refusal beside its control), `parts.tsx`
   (options, switches, fields, the refusal, a meter, copy, a file saved from the window), `events.ts` (what
   it follows on `/events`: `voice`, `links`, `spend_changed`, `turn_done`, `settings`, `resync`),
-  `settings.css`; `devices/` and `people/` hold those two pages.
+  `settings.css`; Voice reads and writes the window's one voice store (`lumen/voice/status.ts`), the one
+  the dock's hold to talk, her reply read out and the setup read, so a choice here is what they know; `devices/` and `people/` hold those two pages.
 - `stages.tsx` registers the `settings` stage; `LumenShell` opens it for `{view: "settings"}` with the
   item as its step; `main/App.tsx` renders the Lumen shell for it.
 - Words: `lumen/locale/en.settings.ts`, `en.settings.devices.ts`, `en.settings.people.ts`.
@@ -77,7 +78,8 @@ These need an ADR number from the Director:
   plan's sign-in, a try previewed with nothing sent and its cost stated, then sent; Switch anyway on a held
   switch; a key saved and never shown, a removal asked first; the cap set and refused beside it; a palette
   refused and settling back; Arabic as a draft and the reply placement shared with the bar; a style kept
-  only when asked; a download's size before it starts; the voice events; WhatsApp's reason; an app added
+  only when asked; a download's size before it starts; the voice events; one voice read for the whole
+  window (the dock's read is the one Voice shows, and a choice in Voice is what the dock knows); WhatsApp's reason; an app added
   as waiting with its card; the ledger with estimates marked; a failed read and its retry; an export and
   what it left out; an erase asked first.
 - `lumen/settings/devices/*.test.*` (110) and `lumen/settings/people/people.test.tsx` (14): see

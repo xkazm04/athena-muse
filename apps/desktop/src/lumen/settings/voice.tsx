@@ -11,10 +11,14 @@ import { useMain } from "../../main/store";
 import { getLocale, t, translate, wordsDir, type MessageKey } from "../locale/t";
 import { Glyph } from "../setup/marks";
 import { Field, Glance, Meter, Options, Refused, Section } from "./parts";
-import { createRead, panelState, reasonOf, useWrites } from "./reads";
+import { chooseVoice, installSide, loadVoice, removeSide, useVoiceStatus, type VoiceKnown } from "../voice/status";
+import { panelState, reasonOf, useWrites, type Read } from "./reads";
 import type { ItemDef } from "./types";
 
-export const useVoiceStatus = createRead(() => api.voiceStatus());
+/** The window's one voice read (lumen/voice/status.ts), as an item's read: never answered, refused, or kept. */
+function asRead(k: VoiceKnown): Read<VoiceStatus> {
+  return { state: !k.loaded ? "loading" : k.why ? "error" : "ready", value: k.status, problem: k.why };
+}
 
 const ENGINE: Record<VoiceDirection, Record<VoiceEngine, [MessageKey, MessageKey]>> = {
   speak: {
@@ -54,10 +58,11 @@ function sideLine(side: VoiceDirection, s: VoiceSide): string {
 }
 
 export function useVoiceItem(): ItemDef {
-  const r = useVoiceStatus();
+  const known = useVoiceStatus();
+  const r = asRead(known);
   useEffect(() => {
-    if (r.state === "idle") void useVoiceStatus.getState().load();
-  }, [r.state]);
+    if (!known.loaded) void loadVoice();
+  }, [known.loaded]);
   const v = r.value;
   const broken = v && [v.hear, v.speak].some((s) => s.engine !== "off" && (s.state === "broken" || s.state === "refused" || s.state === "absent"));
   const on = v && [v.hear, v.speak].some((s) => s.engine !== "off");
@@ -69,7 +74,7 @@ export function useVoiceItem(): ItemDef {
     span: 3,
     state: panelState(r),
     problem: r.problem,
-    retry: () => void useVoiceStatus.getState().load(),
+    retry: () => void loadVoice(),
     standing: !v ? undefined : broken ? "missing" : on ? "done" : "todo",
     word: v && !on ? t("settings.voice.allOff") : undefined,
     glance: v ? (
@@ -95,12 +100,12 @@ export function useVoiceItem(): ItemDef {
 }
 
 function VoiceDetail() {
-  const v = useVoiceStatus((r) => r.value);
+  const v = useVoiceStatus((k) => k.status);
   const installing = !!v && (v.hear.state === "installing" || v.speak.state === "installing");
   // A download moves on its own; its progress also arrives as `voice` events, and this keeps it honest.
   useEffect(() => {
     if (!installing) return;
-    const id = setInterval(() => void useVoiceStatus.getState().load(), 2000);
+    const id = setInterval(() => void loadVoice(), 2000);
     return () => clearInterval(id);
   }, [installing]);
   if (!v) return null;
@@ -121,16 +126,13 @@ function SideSection({ side, status }: { side: VoiceDirection; status: VoiceStat
   const writes = useWrites();
   const choose = (engine: VoiceEngine) =>
     void writes.run(`engine.${side}`, async () => {
-      useVoiceStatus.getState().put(await api.setVoice({ [side]: engine }));
+      await chooseVoice({ [side]: engine });
       // Speaking off is the tone's "text only"; speaking on from text only reads summaries (ADR 0090, 3).
       const mode = view?.tone?.talking.mode;
       if (side === "speak" && engine === "off" && mode && mode !== "text") putSettings(await api.setTone({ talking: { mode: "text" } }));
       if (side === "speak" && engine !== "off" && mode === "text") putSettings(await api.setTone({ talking: { mode: "summaries" } }));
     });
-  const act = (key: string, go: () => Promise<VoiceStatus>) =>
-    void writes.run(key, async () => {
-      useVoiceStatus.getState().put(await go());
-    });
+  const act = (key: string, go: () => Promise<void>) => void writes.run(key, go);
   const [stateWord, tone] = STATE[s.state];
   return (
     <Section title={t(side === "speak" ? "settings.voice.speak" : "settings.voice.hear")} hint={t(side === "speak" ? "settings.voice.speak.hint" : "settings.voice.hear.hint")}>
@@ -164,17 +166,17 @@ function SideSection({ side, status }: { side: VoiceDirection; status: VoiceStat
           </span>
           <span className="lm-st-item__acts">
             {s.engine === "on_device" && s.state === "absent" && s.size_mb ? (
-              <button type="button" className="lm-btn lm-st-mini" data-primary="" disabled={writes.busy === `install.${side}`} onClick={() => act(`install.${side}`, () => api.installVoice({ side, size_mb: s.size_mb! }))}>
+              <button type="button" className="lm-btn lm-st-mini" data-primary="" disabled={writes.busy === `install.${side}`} onClick={() => act(`install.${side}`, () => installSide(side, s.size_mb!))}>
                 {t("settings.voice.download", { n: s.size_mb })}
               </button>
             ) : null}
             {s.engine === "on_device" && s.state === "installing" ? (
-              <button type="button" className="lm-btn lm-st-mini" disabled={writes.busy === `remove.${side}`} onClick={() => act(`remove.${side}`, () => api.removeVoice(side))}>
+              <button type="button" className="lm-btn lm-st-mini" disabled={writes.busy === `remove.${side}`} onClick={() => act(`remove.${side}`, () => removeSide(side))}>
                 {t("settings.voice.cancel")}
               </button>
             ) : null}
             {s.engine === "on_device" && (s.state === "ready" || s.state === "broken") ? (
-              <button type="button" className="lm-btn lm-st-mini" data-danger="" disabled={writes.busy === `remove.${side}`} onClick={() => act(`remove.${side}`, () => api.removeVoice(side))}>
+              <button type="button" className="lm-btn lm-st-mini" data-danger="" disabled={writes.busy === `remove.${side}`} onClick={() => act(`remove.${side}`, () => removeSide(side))}>
                 {s.size_mb ? t("settings.voice.removeSize", { n: s.size_mb }) : t("settings.voice.remove")}
               </button>
             ) : null}
@@ -240,10 +242,7 @@ function Speaking({ status }: { status: VoiceStatus }) {
   useEffect(() => setRate(status.rate), [status.rate]);
   if (!view) return null;
   const talking = view.tone.talking;
-  const voice = (body: Parameters<typeof api.setVoice>[0], key: string) =>
-    void writes.run(key, async () => {
-      useVoiceStatus.getState().put(await api.setVoice(body));
-    });
+  const voice = (body: Parameters<typeof api.setVoice>[0], key: string) => void writes.run(key, () => chooseVoice(body));
   const tone = (body: NonNullable<Parameters<typeof api.setTone>[0]["talking"]>, key: string) =>
     void writes.run(key, async () => {
       putSettings(await api.setTone({ talking: body }));
