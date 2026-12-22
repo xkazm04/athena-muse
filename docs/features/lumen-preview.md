@@ -2,7 +2,7 @@
 
 Built 2026-12-20. Design: the Lumen prototype in `docs/concepts/next-gen-ui/`. A trial of whether the prototype's quality carries into the desktop app; nothing in it is wired to the service or to a real project.
 
-Since 2026-12-21 Lumen itself is the main window's view of a project ([Lumen](lumen.md), ADR 0085): the bar's Lumen button and `#lumen` open the person's own project there, and this preview no longer takes the window over. Its code stays in `main/lumen/` until the pages track retires it, and its tests render it directly. Its fonts moved to `src/lumen/fonts/`.
+Since 2026-12-21 Lumen itself is the main window's view of a project ([Lumen](lumen.md), ADR 0085): the bar's Lumen button and `#lumen` open the person's own project there, and this preview no longer takes the window over. Its fonts moved to `src/lumen/fonts/`. **Retired 2026-12-22** (ADR 0099): the bar's Lumen button and `main/lumen/` are removed with their tests; what follows describes the trial as it was, and its code is in git history.
 
 ## What it does
 

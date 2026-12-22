@@ -1,23 +1,29 @@
 // Hash routes of the main window. `core` stands for the core space in a path (the wire's "").
-// A leading slash is accepted (`#/chores`) and written without one, like every other route.
+// A leading slash is accepted (`#/chores`) and written without one, like every other route. Every address
+// but the twins' and Settings' lands in Lumen (ADR 0099): a project's phases, the setup, a build-up, and the
+// places (home, the projects, a project's own page, memory, her book, the chores). `#stage/...`, the chore
+// onboarding the build-up superseded, lands on the build-up's first question.
 
 import { CORE, CORE_ITEM } from "../lib/contract";
 import type { Phase } from "../lumen/shell/types";
 
 export type Route =
-  /** The surface (ADR 0016): her seal, her state, the ask, and a tile per depth. The default landing. */
+  /** Lumen's home (ADR 0099): what waits, the projects, and every place. The default landing. */
   | { view: "home" }
+  /** Every project (the bar's "N more"). */
   | { view: "projects" }
+  /** A project's own page: its name and brief, routines, sites, apps, agents, memory and erase. */
   | { view: "project"; id: string }
+  /** Core memory, what Athena knows in every project (`#projects/core`). */
   | { view: "core" }
+  /** What Athena keeps in a project or in core (`#projects/<id>/memory`). */
   | { view: "memory"; id: string }
-  /** Her place (ADR 0024): the conversation as an open book; `page` opens one page by its key ("p3", "now",
-   *  "report", ...). */
+  /** Her book (ADR 0024, ADR 0099): the conversation; `page` opens one page by its key ("p3", "costs", ...). */
   | { view: "athena"; page?: string }
+  /** The chore library and what she does on her own in every project. */
   | { view: "chores" }
+  /** One chore, open over the library. */
   | { view: "chore"; id: string }
-  /** The stage (onboarding v2): a draft by id, or `null` for `#stage/new`, the describe step. */
-  | { view: "stage"; id: string | null }
   /** The twins page (Passport): the stat strip, the wallet and the ledger. */
   | { view: "twins" }
   /** One twin: its setup while it is being issued (`null` for `#twin/new`), else its open document. */
@@ -41,13 +47,18 @@ export type Route =
 const LUMEN_PHASES: readonly string[] = ["build", "use", "develop"];
 const isPhase = (v: string | undefined): v is Phase => v !== undefined && LUMEN_PHASES.includes(v);
 
+/** An address kept from an older shell that now names another place: the window writes the new one in its
+ *  stead (`#stage/new` becomes `#start`). */
+export const isRedirected = (hash: string): boolean => /^#\/?stage(\/|$)/.test(hash);
+
 /** `id` is a space id or CORE (""). */
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
   if (parts.length === 0 || parts[0] === "home") return { view: "home" };
   if (parts[0] === "athena") return parts[1] ? { view: "athena", page: parts[1] } : { view: "athena" };
   if (parts[0] === "chores") return parts[1] ? { view: "chore", id: parts[1] } : { view: "chores" };
-  if (parts[0] === "stage") return { view: "stage", id: parts[1] && parts[1] !== STAGE_NEW ? parts[1] : null };
+  // the chore onboarding (onboarding v2) is superseded by the build-up: every one of its addresses starts one
+  if (parts[0] === "stage") return { view: "buildup", id: null };
   if (parts[0] === "twins") return { view: "twins" };
   if (parts[0] === "settings") return { view: "settings", item: parts[1] ?? null };
   if (parts[0] === "lumen") return { view: "lumen", id: null, phase: null };
@@ -64,8 +75,6 @@ export function parseHash(hash: string): Route {
   return { view: "project", id };
 }
 
-/** `#stage/new`: the describe step, before there is a draft. */
-export const STAGE_NEW = "new";
 /** `#twin/new`: a twin's describe step, before there is a twin. */
 export const TWIN_NEW = "new";
 
@@ -94,8 +103,6 @@ export function toHash(route: Route): string {
       return "#chores";
     case "chore":
       return `#chores/${encodeURIComponent(route.id)}`;
-    case "stage":
-      return `#stage/${route.id === null ? STAGE_NEW : encodeURIComponent(route.id)}`;
     case "twins":
       return "#twins";
     case "settings":

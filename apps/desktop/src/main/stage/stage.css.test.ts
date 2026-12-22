@@ -1,7 +1,7 @@
 // @vitest-environment node
-// The port's code rules for every stylesheet under main/stage/: a reduced-motion block per file, type
-// sizes from --fs-* tokens only (12 px floor), literal colours and z-indexes only as named custom
-// properties, and each view's selectors scoped under its own root so the two never collide.
+// The code rules for every stylesheet under main/stage/ (the shared parts the twins page draws with; the
+// stage itself gave way to the build-up, ADR 0099): a reduced-motion block per file, type sizes from --fs-*
+// tokens only (12 px floor), and literal colours and z-indexes only as named custom properties.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,29 +20,14 @@ function walk(dir: string): string[] {
 const files = walk(here).map((p) => ({ name: relative(here, p).split(sep).join("/"), css: readFileSync(p, "utf8") }));
 const uncommented = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
 
-/** Every top-level and nested rule's selector list (at-rule preludes excluded). */
-function selectors(css: string): string[] {
-  const out: string[] = [];
-  const re = /([^{};]+)\{/g;
-  for (const m of uncommented(css).matchAll(re)) {
-    const sel = m[1]!.trim();
-    if (!sel || sel.startsWith("@")) continue;
-    if (/^(from|to|\d+%)(\s*,\s*(from|to|\d+%))*$/.test(sel)) continue; // keyframe steps
-    out.push(...sel.split(",").map((s) => s.trim()));
-  }
-  return out;
-}
-
 /** Declarations as [property, value], custom properties included. */
 function declarations(css: string): [string, string][] {
   return [...uncommented(css).matchAll(/([-\w]+)\s*:\s*([^;{}]+);/g)].map((m) => [m[1]!, m[2]!.trim()]);
 }
 
 describe("the stage's stylesheets", () => {
-  it("finds the shell's and the parts' stylesheets", () => {
-    const names = files.map((f) => f.name);
-    expect(names).toContain("stage.css");
-    expect(names).toContain("parts/parts.css");
+  it("finds the parts' stylesheet", () => {
+    expect(files.map((f) => f.name)).toContain("parts/parts.css");
   });
 
   it.each(files.map((f) => [f.name, f.css] as const))("%s stills its motion under reduced motion", (_name, css) => {
@@ -65,16 +50,6 @@ describe("the stage's stylesheets", () => {
       if (prop.startsWith("--")) continue; // a named local custom property may hold a literal
       expect(value, `${prop}: ${value}`).not.toMatch(/#[0-9a-f]{3,8}\b|\b(rgb|rgba|hsl|hsla)\(/i);
       if (prop === "z-index") expect(value).toMatch(/^var\(--/);
-    }
-  });
-
-  it.each([
-    ["drawing", '[data-stage-view="drawing"]'],
-    ["orbit", '[data-stage-view="orbit"]'],
-  ])("scopes every selector in %s/*.css under its root", (view, root) => {
-    for (const f of files.filter((x) => x.name.startsWith(`${view}/`))) {
-      for (const sel of selectors(f.css)) expect(sel.startsWith(root), `${f.name}: ${sel}`).toBe(true);
-      for (const m of uncommented(f.css).matchAll(/@keyframes\s+([-\w]+)/g)) expect(m[1]).toMatch(new RegExp(`^${view}-`));
     }
   });
 });

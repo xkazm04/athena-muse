@@ -3,11 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../../lib/api";
 import type { App, AppNew, AppTool } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
-import type { DevicesView } from "../../../lib/fleet";
 import { OfferedApps } from "../../settings/devices/OfferedApps";
 import { resetMain } from "../../store";
 import { AddApp } from "./AddApp";
-import { AppsSection } from "./AppsSection";
 import { KIND_ORDER, argvOf, bodyOf, EMPTY_FORM } from "./words";
 
 vi.mock("../../../lib/api");
@@ -30,27 +28,6 @@ const app = (over: Partial<App> = {}): App => ({
   remotes: [],
   sealed: false,
   ...over,
-});
-
-const FOUR: App[] = [
-  app({ app_id: "web_aaaaaaaaaa", kind: "website", label: "example.com", slug: "example_com", address: "https://example.com", status: "unchecked", tools: [] }),
-  app({ app_id: "web_bbbbbbbbbb", kind: "local_page", label: "localhost:3000", slug: "localhost_3000", address: "http://localhost:3000", status: "unreachable", tools: [], reason: "Nothing answers at localhost:3000." }),
-  app(),
-  app({ app_id: "app_0002", kind: "mcp_stdio", label: "Notes", slug: "notes", address: "notes-tool --serve", argv: ["notes-tool", "--serve"], status: "refused", tools: [], reason: "The tool stopped as it started." }),
-];
-
-const devices = (): DevicesView => ({
-  ok: true,
-  self: { device_id: "dev_0000000000a1", name: "Study PC" },
-  peers: [
-    { peer_id: "dev_0000000000a2", name: "Studio PC", kind: "pc", grants: ["chat", "apps"], created: "2026-10-20T09:00:00Z", expires: null, last_seen: null },
-    { peer_id: "dev_0000000000a3", name: "Phone", kind: "phone", grants: ["chat"], created: "2026-10-20T09:00:00Z", expires: null, last_seen: null },
-  ],
-  pending: [],
-  beacon: { on: false, url: null },
-  overlay: { state: "up" },
-  listener: { up: true, address: null, port: 17491, error: null },
-  joining: [],
 });
 
 const BANNED = ["mcp", "stdio", "record", "hands"];
@@ -188,130 +165,6 @@ describe("adding an app, kind first", () => {
   });
 });
 
-describe("a project's apps", () => {
-  const mount = async (apps: App[]) => {
-    vi.mocked(api.spaceApps).mockResolvedValue(apps);
-    vi.mocked(api.devices).mockResolvedValue(devices());
-    render(<AppsSection spaceId="spc_a1" />);
-    await act(async () => undefined);
-  };
-  const rows = () => [...document.querySelectorAll<HTMLElement>('[data-role="app"]')];
-
-  it("lists the four kinds in plain words with status, tools and their marks", async () => {
-    await mount(FOUR);
-    expect(api.spaceApps).toHaveBeenCalledWith("spc_a1");
-    const [web, page, prog, tool] = rows();
-    expect(web!.textContent).toContain("A website");
-    expect(web!.textContent).toContain("not checked yet");
-    expect(page!.textContent).toContain("A page on this computer");
-    expect(page!.textContent).toContain("can't reach");
-    expect(page!.textContent).toContain("Nothing answers at localhost:3000.");
-    expect(prog!.textContent).toContain("An app on this computer");
-    expect(prog!.textContent).toContain("2 tools");
-    const marks = [...prog!.querySelectorAll<HTMLElement>(".m-tool")].map((t) => [t.dataset.access, t.querySelector(".badge")!.textContent]);
-    expect(marks).toEqual([
-      ["auto", "on its own"],
-      ["gated", "asks you first"],
-    ]);
-    expect(tool!.textContent).toContain("A tool she starts");
-    expect(tool!.textContent).toContain("refused");
-    // Only a program has tools and instances.
-    expect(web!.querySelector('[data-role="instance"]')).toBeNull();
-    expect(prog!.querySelector('[data-role="instance"]')!.textContent).toContain("This computer");
-  });
-
-  it("shows a paired computer's copy as an instance with its status", async () => {
-    await mount([
-      app({
-        remotes: [{ peer_id: "dev_0000000000a2", device: "Studio PC", remote_app_id: "app_b001", status: "unreachable", tools: [READ], reason: "Studio PC is asleep." }],
-      }),
-    ]);
-    const instances = [...rows()[0]!.querySelectorAll<HTMLElement>('[data-role="instance"]')];
-    expect(instances.map((i) => i.firstChild!.textContent)).toEqual(["This computer", "on Studio PC"]);
-    expect(instances[1]!.textContent).toContain("can't reach");
-    expect(instances[1]!.textContent).toContain("Studio PC is asleep.");
-    // Already attached: no second offer to add it.
-    expect(screen.queryByRole("button", { name: "Add Studio PC's copy" })).toBeNull();
-  });
-
-  it("adds a paired computer's copy: asks what it offers, then posts the one picked", async () => {
-    await mount([app()]);
-    // A phone is never offered.
-    expect(screen.queryByRole("button", { name: "Add Phone's copy" })).toBeNull();
-    vi.mocked(api.peerOffers).mockResolvedValue([{ app_id: "app_b001", kind: "mcp_http", label: "Gravitone", tools: [READ, ACT], has_output: true }]);
-    const attached = app({ remotes: [{ peer_id: "dev_0000000000a2", device: "Studio PC", remote_app_id: "app_b001", status: "ok", tools: [READ, ACT] }] });
-    vi.mocked(api.attachRemote).mockResolvedValue(attached);
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add Studio PC's copy" })));
-    expect(api.peerOffers).toHaveBeenCalledWith("dev_0000000000a2");
-    const offers = screen.getByRole("group", { name: "What Studio PC offers" });
-    expect(offers.textContent).toContain("An app on this computer, 2 tools");
-    await act(async () => fireEvent.click(within(offers).getByRole("button", { name: "Use Gravitone on Studio PC" })));
-    expect(api.attachRemote).toHaveBeenCalledWith("spc_a1", "app_0001", { peer_id: "dev_0000000000a2", remote_app_id: "app_b001" });
-    expect(rows()[0]!.textContent).toContain("on Studio PC");
-  });
-
-  it("detaches a paired computer's copy only after a second press in place", async () => {
-    const remote = { peer_id: "dev_0000000000a2", device: "Studio PC", remote_app_id: "app_b001", status: "ok" as const, tools: [READ] };
-    await mount([app({ remotes: [remote] })]);
-    vi.mocked(api.detachRemote).mockResolvedValue([app()]);
-    fireEvent.click(screen.getByRole("button", { name: "Detach Studio PC's copy" }));
-    expect(api.detachRemote).not.toHaveBeenCalled();
-    const confirm = screen.getByRole("group", { name: "Confirm detaching Studio PC's copy" });
-    expect(confirm.textContent).toContain("Athena stops using Gravitone on Studio PC in this project.");
-    fireEvent.click(within(confirm).getByRole("button", { name: "Keep it" }));
-    expect(screen.queryByRole("group", { name: "Confirm detaching Studio PC's copy" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Detach Studio PC's copy" }));
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Detach" })));
-    expect(api.detachRemote).toHaveBeenCalledWith("spc_a1", "app_0001", "dev_0000000000a2");
-    const instances = [...rows()[0]!.querySelectorAll<HTMLElement>('[data-role="instance"]')];
-    expect(instances.map((i) => i.firstChild!.textContent)).toEqual(["This computer"]);
-    // Detached, it can be added again.
-    expect(screen.getByRole("button", { name: "Add Studio PC's copy" })).toBeTruthy();
-  });
-
-  it("a refused detach stays in place, saying why", async () => {
-    const remote = { peer_id: "dev_0000000000a2", device: "Studio PC", remote_app_id: "app_b001", status: "ok" as const, tools: [READ] };
-    await mount([app({ remotes: [remote] })]);
-    vi.mocked(api.detachRemote).mockRejectedValue(new DaemonError(404, "unknown_ref", "That app is not one of these apps."));
-    fireEvent.click(screen.getByRole("button", { name: "Detach Studio PC's copy" }));
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Detach" })));
-    expect(screen.getByRole("alert").textContent).toBe("That app is not one of these apps.");
-    expect(rows()[0]!.textContent).toContain("on Studio PC");
-  });
-
-  it("says plainly when a paired computer cannot be asked", async () => {
-    await mount([app()]);
-    vi.mocked(api.peerOffers).mockRejectedValue(new DaemonError(403, "unauthorized", "Studio PC has not given this computer its apps."));
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add Studio PC's copy" })));
-    expect(screen.getByRole("alert").textContent).toBe("Studio PC has not given this computer its apps.");
-  });
-
-  it("removes only after a second press in place", async () => {
-    await mount([app()]);
-    vi.mocked(api.removeSpaceApp).mockResolvedValue(undefined);
-    fireEvent.click(screen.getByRole("button", { name: "Remove Gravitone" }));
-    expect(api.removeSpaceApp).not.toHaveBeenCalled();
-    const confirm = screen.getByRole("group", { name: "Confirm removing Gravitone" });
-    expect(confirm.textContent).toContain("Athena stops using Gravitone in this project.");
-    await act(async () => fireEvent.click(within(confirm).getByRole("button", { name: "Remove Gravitone" })));
-    expect(api.removeSpaceApp).toHaveBeenCalledWith("spc_a1", "app_0001");
-    expect(rows()).toHaveLength(0);
-  });
-
-  it("adds through the daemon, then looks once", async () => {
-    await mount([]);
-    vi.mocked(api.addSpaceApp).mockResolvedValue(app({ status: "unchecked", tools: [] }));
-    vi.mocked(api.probeSpaceApp).mockResolvedValue(app());
-    const form = pick("An app on this computer");
-    fireEvent.change(within(form).getByLabelText("Address"), { target: { value: "http://127.0.0.1:8080/" } });
-    await act(async () => fireEvent.click(within(form).getByRole("button", { name: "Add this app" })));
-    expect(api.addSpaceApp).toHaveBeenCalledWith("spc_a1", { kind: "mcp_http", address: "http://127.0.0.1:8080/" });
-    expect(api.probeSpaceApp).toHaveBeenCalledWith("spc_a1", "app_0001");
-    expect(rows()).toHaveLength(1);
-    expect(rows()[0]!.textContent).toContain("2 tools");
-  });
-});
-
 describe("apps this computer offers", () => {
   it("adds only the two program kinds, with the offer switch and the output folder", async () => {
     vi.mocked(api.deviceApps).mockResolvedValue([]);
@@ -390,24 +243,16 @@ describe("changing what this computer offers", () => {
 });
 
 describe("words the screen never uses", () => {
-  it("nowhere in the apps section, its forms, or the offered panel", async () => {
-    vi.mocked(api.spaceApps).mockResolvedValue([
-      ...FOUR,
-      app({ app_id: "app_0003", remotes: [{ peer_id: "dev_0000000000a2", device: "Studio PC", remote_app_id: "app_b001", status: "ok", tools: [READ] }] }),
-    ]);
-    vi.mocked(api.devices).mockResolvedValue(devices());
+  it("nowhere in the add form or the offered panel", async () => {
     vi.mocked(api.deviceApps).mockResolvedValue([app({ offered: true, output_dir: "D:/renders" })]);
-    vi.mocked(api.peerOffers).mockResolvedValue([{ app_id: "app_b002", kind: "mcp_stdio", label: "Notes", tools: [], has_output: false }]);
     render(
       <>
-        <AppsSection spaceId="spc_a1" />
+        <AddApp kinds={KIND_ORDER} add={vi.fn()} probe={vi.fn()} />
         <OfferedApps />
       </>,
     );
     await act(async () => undefined);
     const seen: string[] = [document.body.textContent ?? ""];
-    await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Add Studio PC's copy" })[0]!));
-    seen.push(document.body.textContent ?? "");
     for (const add of screen.getAllByRole("button", { name: "Add app" })) fireEvent.click(add);
     seen.push(document.body.textContent ?? "");
     for (const kind of KIND_ORDER) {

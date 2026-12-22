@@ -4,11 +4,12 @@
 
 import { develop } from "./en.develop";
 import { journey } from "./en.journey";
+import { places } from "./en.places";
 import { setup } from "./en.setup";
 import { shell } from "./en.shell";
 import { use } from "./en.use";
 import { voice } from "./en.voice";
 
-export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice } as const;
+export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...places } as const;
 
 export type MessageKey = keyof typeof en;

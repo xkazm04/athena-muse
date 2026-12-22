@@ -7,8 +7,13 @@ import type { Block, BlockValue, SpaceSummary } from "../../lib/contract";
 export type Phase = "build" | "use" | "develop";
 export const PHASES: readonly Phase[] = ["build", "use", "develop"];
 
-/** What can own the stage: one of a project's phases, or the first-run setup. */
-export type StageKey = Phase | "setup";
+/** A place in Lumen that is not a project's phase (ADR 0099): home, every project, a project's own page,
+ *  memory, her book and the chores. */
+export type PlaceKey = "home" | "projects" | "project" | "memory" | "book" | "chores";
+export const PLACE_KEYS: readonly PlaceKey[] = ["home", "projects", "project", "memory", "book", "chores"];
+
+/** What can own the stage: one of a project's phases, the first-run setup, or a place. */
+export type StageKey = Phase | "setup" | PlaceKey;
 
 /**
  * A panel's state. `pending` is the dashed outline reserved before anything is asked; `loading` is
@@ -130,10 +135,12 @@ export interface ThreadOptions {
 export type Target = Element | string | [number, number];
 
 export interface StageProps {
-  /** The open project; null on the setup, and while the projects are being read. */
+  /** The open project; null on the setup, on a place that is about no one project, and while the projects
+   *  are being read. */
   project: SpaceSummary | null;
   phase: Phase | null;
-  /** The setup's step, from `#setup/<step>`. */
+  /** The setup's step, from `#setup/<step>`; on a place, its own part of the address: the memory's project
+   *  ("core" for core), the chore, the book's page. */
   step: string | null;
 }
 
@@ -157,8 +164,6 @@ export interface StageOwner {
   palette?: boolean;
   /** What the Blueprint chip does: show how each panel was made (`panels`), hand B to the stage (`key`), or nothing. */
   blueprint?: "panels" | "key" | "none";
-  /** A stand-in the shell draws until a wave 1 track registers the real owner. */
-  planned?: boolean;
 }
 
 /** How the default Use stage draws one kind of report part; the use track registers these. */

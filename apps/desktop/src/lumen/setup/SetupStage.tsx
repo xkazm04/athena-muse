@@ -168,9 +168,8 @@ export function SetupStage({ step }: StageProps) {
     markSkipped();
     useMain.getState().navigate({ view: "projects" });
   };
-  const startProject = () => {
-    window.location.hash = "start";
-  };
+  /** The first project starts in the build-up, which took the old stage's place (ADR 0099). */
+  const startProject = () => useMain.getState().navigate({ view: "buildup", id: null });
   const openTwin = () => {
     useWalk.getState().reset("twin");
     lm.goSetup("twin");

@@ -268,6 +268,10 @@
   white-space: nowrap;
 }
 
+[data-lumen] button.lm-rail__none:hover {
+  color: var(--lm-ink);
+}
+
 [data-lumen] .lm-proj {
   display: flex;
   flex: none;
@@ -893,6 +897,27 @@
 }
 
 [data-lumen] .lm-step:not([aria-current="step"]):hover b {
+  color: var(--lm-ink);
+}
+
+/* A project's own page beside its phases (ADR 0099): not a phase, so a glyph stands where the number would. */
+[data-lumen] .lm-step--page .lm-step__n svg {
+  inline-size: 12px;
+  block-size: 12px;
+}
+
+[data-lumen] .lm-step--page[aria-current="page"] {
+  background: var(--lm-raised);
+  box-shadow: inset 0 0 0 1px var(--lm-line2);
+}
+
+[data-lumen] .lm-step--page[aria-current="page"] .lm-step__n {
+  background: var(--lm-a1);
+  border-color: transparent;
+  color: var(--lm-on-a1);
+}
+
+[data-lumen] .lm-step--page[aria-current="page"] b {
   color: var(--lm-ink);
 }
 

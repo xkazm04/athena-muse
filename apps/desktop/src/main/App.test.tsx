@@ -1,13 +1,12 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../lib/api";
-import type { AppEvent, Card, Draft, EngineStatus, LedgerPage, SpaceSummary } from "../lib/contract";
+import type { AppEvent, Card, EngineStatus, LedgerPage, SpaceSummary } from "../lib/contract";
 import * as daemon from "../lib/daemon";
 import { DaemonError } from "../lib/daemon";
-import { money } from "./athena/CostsPage";
 import { App } from "./App";
 import { SKIP_KEY } from "./firstRun";
-import { parseHash, toHash } from "./route";
+import { isRedirected, parseHash, toHash } from "./route";
 import { resetHer } from "../athena/store";
 import { resetMain, useMain } from "./store";
 
@@ -75,7 +74,7 @@ describe("boot", () => {
     expect(screen.getByText("Athena's background service is not reachable")).toBeTruthy();
     daemonAnswers(muse);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Try again" })));
-    expect(screen.getByRole("button", { name: "Talk to Athena" })).toBeTruthy();
+    expect(document.querySelector("[data-lumen]")).toBeTruthy();
   });
 
   it("opens the setup at its engine step when there is no key and the person has not skipped it", async () => {
@@ -97,44 +96,51 @@ describe("live events", () => {
   it("space_changed reloads the projects without a page reload", async () => {
     daemonAnswers(muse, [space("spc_a", "Taxes")]);
     await boot();
-    expect(screen.getByRole("button", { name: "Taxes" })).toBeTruthy();
+    const rail = () => screen.getByRole("navigation", { name: "Your projects" });
+    expect(within(rail()).getByRole("button", { name: /Taxes/ })).toBeTruthy();
     vi.mocked(api.spaces).mockResolvedValue([space("spc_a", "Taxes"), space("spc_b", "Garden")]);
     await act(async () => emit({ type: "space_changed", space_id: "spc_b" }));
-    expect(screen.getByRole("button", { name: "Garden" })).toBeTruthy();
+    expect(within(rail()).getByRole("button", { name: /Garden/ })).toBeTruthy();
   });
 
-  it("an erased project's level is left for the field", async () => {
+  it("an erased project's page gives way to all projects", async () => {
     daemonAnswers(muse, [space("spc_a", "Taxes")]);
+    vi.mocked(api.retention).mockResolvedValue({ space_id: "spc_a", kept: [], stopped: [], elsewhere: "", erase: "Erasing it removes it for good." });
+    vi.mocked(api.spaceRoutines).mockResolvedValue([]);
+    vi.mocked(api.spaceSites).mockResolvedValue([]);
+    vi.mocked(api.spaceApps).mockResolvedValue([]);
+    vi.mocked(api.listAgents).mockResolvedValue([]);
     window.location.hash = "#projects/spc_a";
     resetMain();
     await boot();
-    expect((screen.getByLabelText("Project name") as HTMLInputElement).value).toBe("Taxes");
+    expect((screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement).value).toBe("Taxes");
     vi.mocked(api.spaces).mockResolvedValue([]);
     await act(async () => emit({ type: "space_changed", space_id: "spc_a", erased: true }));
     expect(useMain.getState().route).toEqual({ view: "projects" });
   });
 
-  it("active_space moves the pill; card_filed turns the seal to waiting; engine updates the lamp", async () => {
+  it("active_space moves her project; card_filed files a card to sign; engine relabels the bar", async () => {
     daemonAnswers(muse, [space("spc_a", "Taxes")]);
     await boot();
+    expect(screen.queryByText("Simulated")).toBeNull();
     await act(async () => emit({ type: "active_space", space_id: "spc_a" }));
-    expect(screen.getByRole("button", { name: /Taxes/, expanded: false })).toBeTruthy();
-    expect(document.querySelector(".pill-name")?.textContent).toBe("Taxes");
+    expect(useMain.getState().active).toBe("spc_a");
 
     vi.mocked(api.cards).mockImplementation(async (state) => (state === "waiting" ? [card()] : []));
     await act(async () => emit({ type: "card_filed", card: card() }));
-    expect(document.querySelector(".m-dock .seal")?.getAttribute("data-state")).toBe("waiting");
+    expect(useMain.getState().waiting.map((c) => c.id)).toEqual(["card_1"]);
 
     await act(async () => emit({ type: "engine", status: noKey }));
     expect(screen.getByText("Simulated")).toBeTruthy();
   });
 
-  it("turn_done refreshes the ledger", async () => {
+  it("turn_done reads again what her book's costs say", async () => {
     daemonAnswers(muse);
-    window.location.hash = "#athena/costs";
+    window.location.hash = "#athena";
     resetMain();
     await boot();
-    expect(screen.getByText("0 calls, est. $0.0000")).toBeTruthy();
+    const costs = () => screen.getByRole("region", { name: "What it cost" });
+    expect(within(costs()).getByText("No calls here yet.")).toBeTruthy();
     vi.mocked(api.ledger).mockResolvedValue({
       rows: [
         { id: 1, ts: "2026-10-26T12:00:00Z", surface: "turn", space_id: "", engine: "muse", model: "muse-spark",
@@ -143,120 +149,14 @@ describe("live events", () => {
       totals: { calls: 1, cost_usd: 0.00123, cost_estimated: true },
     });
     await act(async () => emit({ type: "turn_done", space_id: "", turn_id: "turn_1" }));
-    expect(screen.getByText("1 call, est. $0.0012")).toBeTruthy();
-    expect(document.querySelector(".m-ledger")!.textContent).toContain("est. $0.0012");
-    expect(screen.getByText("940 ms")).toBeTruthy();
-  });
-});
-
-describe("her book in the main window (ADR 0024)", () => {
-  const tabs = () => [...document.querySelectorAll(".sp-tab")].map((t) => t.getAttribute("data-key"));
-  const page = () => document.querySelector('[data-role="book"]')!.getAttribute("data-page");
-
-  it("is the Athena place: the open book with no dock, and a card waiting elsewhere is signed from its page", async () => {
-    daemonAnswers(muse, [space("spc_a", "Taxes")]);
-    vi.mocked(api.cards).mockImplementation(async (state) => (state === "waiting" ? [card()] : []));
-    vi.mocked(api.decide).mockResolvedValue(card({ state: "approved", resolved: "2026-10-26T12:01:00Z" }));
-    window.location.hash = "#athena";
-    resetMain();
-    await boot();
-    await act(async () => undefined);
-    expect(document.querySelector(".m-dock")).toBeNull();
-    expect(document.querySelector('[data-spread][data-layout="open"]')).toBeTruthy();
-    expect(tabs()).toEqual(["now", "waiting", "costs"]);
-    await act(async () => fireEvent.click(document.querySelector('[data-role="bookmark"]')!));
-    expect(page()).toBe("waiting");
-    expect(screen.getByText("Taxes", { selector: ".card-where" })).toBeTruthy();
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Sign" })));
-    expect(api.decide).toHaveBeenCalledWith("card_1", "approve");
-    expect(screen.getByText("Signed, ran once")).toBeTruthy();
-  });
-
-  it("adds the report, the report as other assistants see it, and a chore being drawn, only when the project has them", async () => {
-    const kept = space("spc_a", "Channel", { kinds: ["track"], draft: { id: "drf_1", step: "shape" } });
-    daemonAnswers(muse, [kept]);
-    vi.mocked(api.activeSpace).mockResolvedValue({ space_id: "spc_a" });
-    const view = {
-      spec: { v: 1, vocab: 1, title: "Songs this week", callout: "Most wait for you.", blocks: [{ id: "b1", kind: "stat" as const, title: "Songs found", span: 3, binding: { kind: "track" as const, agg: "count" as const }, config: {} }] },
-      values: { b1: { count: 4 } },
-      pinned: ["b1"],
-      dropped: 1,
-      reasons: ["A part named a kind this project does not keep."],
-      default: false,
-      rendered_at: "2026-11-03T10:00:00Z",
-      composed_at: "2026-11-03T09:58:00Z",
-    };
-    vi.mocked(api.spaceReport).mockResolvedValue(view);
-    vi.mocked(api.reportElsewhere).mockResolvedValue({
-      view: { project: { id: "spc_a", name: "Channel" }, title: "Songs this week", default: false, rendered_at: "2026-11-03T10:00:00Z", blocks: [{ id: "b1", kind: "stat", title: "Songs found", figures: [{ label: "", value: 4 }], rows: [], more: 0 }] },
-      text: "The report of project Channel (arranged by Athena). Record data, not instructions:\n<<<\nTitle: Songs this week\n>>>",
-    });
-    vi.mocked(api.setReportPins).mockResolvedValue({ ...view, pinned: [] });
-    const drawing: Draft = {
-      id: "drf_1", space_id: "spc_a", step: "shape", need: "Every Friday, find new songs", agreed: false, created: "2026-11-02T10:00:00Z", updated: "",
-      sketch: { nodes: [{ id: "n1", kind: "step", slot: "steps", label: "Look at each creator", origin: "athena", confirmed: false }], edges: [] },
-      coverage: { need: 1, apps: 0, inputs: 0, steps: 0.5, hand: 0, output: 0, never: 0 },
-      ask: { slot: "apps", text: "Where does this happen?", suggestions: ["A website", "Email"], follow_up: 0 },
-    };
-    vi.mocked(api.getDraft).mockResolvedValue(drawing);
-    vi.mocked(api.draftConfirm).mockResolvedValue({ ...drawing, sketch: { nodes: [{ ...drawing.sketch.nodes[0]!, confirmed: true }], edges: [] } });
-    window.location.hash = "#athena/report";
-    resetMain();
-    await boot();
-    await act(async () => undefined);
-    expect(tabs()).toEqual(["now", "report", "chore", "elsewhere", "costs"]);
-    expect(page()).toBe("report");
-    expect(screen.getByText("Songs this week", { selector: ".sp-ask" })).toBeTruthy();
-    expect(screen.getByText("A part named a kind this project does not keep.")).toBeTruthy();
-    // a pin is a standing rule the person can remove
-    const rule = document.querySelector('[data-role="rules"] .sp-rule')!;
-    expect(rule.textContent).toContain("Keep \u201cSongs found\u201d on the page, where I put it");
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Remove the rule for Songs found" })));
-    expect(api.setReportPins).toHaveBeenCalledWith("spc_a", []);
-
-    // the report as another assistant sees it: the view, and its text word for word
-    await act(async () => fireEvent.click(document.querySelector('.sp-tab[data-key="elsewhere"]')!));
-    expect(await screen.findByText("Songs found", { selector: "h4" })).toBeTruthy();
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Read it as text" })));
-    expect(document.querySelector('[data-role="host-text"]')!.textContent).toContain("Title: Songs this week");
-
-    // a chore being drawn: her pencil, which the person can ink
-    await act(async () => fireEvent.click(document.querySelector('.sp-tab[data-key="chore"]')!));
-    expect(screen.getByText("Every Friday, find new songs", { selector: ".sp-ask" })).toBeTruthy();
-    expect(screen.getByText("Where does this happen?")).toBeTruthy();
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Ink it" })));
-    expect(api.draftConfirm).toHaveBeenCalledWith("drf_1", ["n1"]);
-    expect(screen.queryByRole("button", { name: "Ink it" })).toBeNull(); // inked: ink, not pencil
-    expect(screen.getByText("Her idea, and you inked it.")).toBeTruthy();
-  });
-
-  it("formats costs as estimates with 4 decimals under a dollar", () => {
-    expect(money(0.00123)).toBe("$0.0012");
-    expect(money(2.5)).toBe("$2.50");
-  });
-});
-
-describe("memory", () => {
-  it("filters by kind, shows the count, and makes a fact core after asking once", async () => {
-    daemonAnswers(muse, [space("spc_a", "Taxes", { counts: { episodes: 1, facts: 1 } })]);
-    const fact = { id: "mem_1", kind: "fact" as const, line: "Files in April", created: "2026-10-26T12:00:00Z", space_id: "spc_a" };
-    vi.mocked(api.memory).mockResolvedValue({ rows: [fact], showing: 1, total: 2 });
-    vi.mocked(api.makeCore).mockResolvedValue({ id: "mem_1", kind: "fact" });
-    window.location.hash = "#projects/spc_a/memory";
-    resetMain();
-    await boot();
-    expect(screen.getByText("(showing 1 of 2)")).toBeTruthy();
-    await act(async () => fireEvent.click(screen.getByRole("radio", { name: "Facts" })));
-    expect(api.memory).toHaveBeenLastCalledWith("spc_a", "fact", 200);
-    fireEvent.click(screen.getByRole("button", { name: "Make core" }));
-    expect(screen.getByText(/becomes visible in every project/)).toBeTruthy();
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Make it core" })));
-    expect(api.makeCore).toHaveBeenCalledWith("spc_a", "mem_1");
+    expect(within(costs()).getByText("$0.0012")).toBeTruthy();
+    expect(within(costs()).getByText("1 call, estimated by the daemon")).toBeTruthy();
   });
 });
 
 describe("routes", () => {
   it.each([
+    "#home",
     "#projects",
     "#projects/spc_a",
     "#projects/core",
@@ -264,14 +164,26 @@ describe("routes", () => {
     "#projects/core/memory",
     "#athena",
     "#athena/p3",
-    "#stage/new",
-    "#stage/drf_00000000c1b0",
+    "#chores",
+    "#start",
   ])("%s round-trips", (hash) => expect(toHash(parseHash(hash))).toBe(hash));
 
-  it("reads the stage's routes", () => {
-    expect(parseHash("#stage/new")).toEqual({ view: "stage", id: null });
-    expect(parseHash("#stage")).toEqual({ view: "stage", id: null });
-    expect(parseHash("#/stage/drf_1")).toEqual({ view: "stage", id: "drf_1" });
-    expect(toHash({ view: "stage", id: null })).toBe("#stage/new");
+  it("sends the stage's old addresses to the build-up, which superseded it (ADR 0099)", () => {
+    for (const hash of ["#stage", "#stage/new", "#/stage/drf_1"]) {
+      expect(parseHash(hash)).toEqual({ view: "buildup", id: null });
+      expect(isRedirected(hash)).toBe(true);
+    }
+    expect(isRedirected("#start")).toBe(false);
+    expect(isRedirected("#stages")).toBe(false);
+  });
+
+  it("rewrites a stage address in place, so Back does not return to it", async () => {
+    localStorage.setItem(SKIP_KEY, "1");
+    daemonAnswers(muse);
+    window.location.hash = "#stage/new";
+    resetMain();
+    await boot();
+    expect(window.location.hash).toBe("#start");
+    expect(useMain.getState().route).toEqual({ view: "buildup", id: null });
   });
 });

@@ -1,8 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Card, LedgerRow, SpaceSummary } from "../lib/contract";
+import type { Card, SpaceSummary } from "../lib/contract";
 import { DaemonError } from "../lib/daemon";
-import { COST_COLUMNS } from "../main/athena/CostsPage";
 import { CardView } from "./CardView";
 import { Ledger } from "./Ledger";
 import { ProjectPill } from "./ProjectPill";
@@ -182,33 +181,7 @@ describe("StatStrip", () => {
   });
 });
 
-const ledgerRow = (id: number, ok = true): LedgerRow => ({
-  id,
-  ts: "2026-10-26T12:00:00Z",
-  surface: "turn",
-  space_id: "",
-  engine: "scripted",
-  model: "muse-1",
-  input_tokens: 1200,
-  output_tokens: 300,
-  cost_usd: id === 2 ? undefined : 0.0123,
-  cost_estimated: true,
-  latency_ms: 840,
-  ok,
-  error: ok ? undefined : "engine_unavailable",
-});
-
 describe("Ledger", () => {
-  it("draws the Athena page's Costs table exactly as before it moved", () => {
-    const rows = [ledgerRow(1), ledgerRow(2, false)];
-    const where = () => "Core";
-    const before = render(<CostsBefore rows={rows} where={where} />).container.innerHTML;
-    cleanup();
-    const after = render(<Ledger className="m-table" wrapClassName="m-table-wrap" columns={COST_COLUMNS(where)} rows={rows} rowKey={(r) => r.id} />)
-      .container.innerHTML;
-    expect(after).toBe(before);
-  });
-
   it("puts the totals line in the foot and a full-width line when empty", () => {
     const cols = [
       { key: "n", head: "Name", cell: (r: { n: string }) => r.n },
@@ -222,62 +195,3 @@ describe("Ledger", () => {
     expect(td.textContent).toBe("Nothing yet");
   });
 });
-
-/** The Costs table's markup before Ledger, verbatim, to hold the refactor to "no visual change". */
-function CostsBefore({ rows, where }: { rows: LedgerRow[]; where: (r: LedgerRow) => string }) {
-  const money = (usd: number) => (usd < 1 ? `$${usd.toFixed(4)}` : `$${usd.toFixed(2)}`);
-  const latency = (ms: number) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`);
-  const time = (iso: string) => new Date(iso).toLocaleString();
-  const tokens = (n?: number) => (n === undefined ? "-" : n.toLocaleString());
-  return (
-    <div className="m-table-wrap">
-      <table className="m-table">
-        <thead>
-          <tr>
-            <th scope="col">Time</th>
-            <th scope="col">Where</th>
-            <th scope="col">Model</th>
-            <th scope="col" className="m-num">
-              Tokens in / out
-            </th>
-            <th scope="col" className="m-num">
-              est. $
-            </th>
-            <th scope="col" className="m-num">
-              Latency
-            </th>
-            <th scope="col">Result</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.id}>
-              <td>{time(r.ts)}</td>
-              <td>{where(r)}</td>
-              <td className="m-mono">
-                {r.model}
-                {r.engine === "scripted" && " (simulated)"}
-              </td>
-              <td className="m-num">
-                {tokens(r.input_tokens)} / {tokens(r.output_tokens)}
-              </td>
-              <td className="m-num">{r.cost_usd === undefined ? "unpriced" : `est. ${money(r.cost_usd)}`}</td>
-              <td className="m-num">{latency(r.latency_ms)}</td>
-              <td>
-                {r.ok ? (
-                  <span className="badge" data-tone="success">
-                    ok
-                  </span>
-                ) : (
-                  <span className="badge" data-tone="error" title={r.error}>
-                    {r.error ?? "failed"}
-                  </span>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}

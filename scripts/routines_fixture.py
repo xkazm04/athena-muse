@@ -1,9 +1,9 @@
 """The routines fixture for the desktop (business Phase 2): the simulated music channel seeded by
 scripts/business_fixture.py, its routines run through the real host against a simulated browser
 (tests/browser_kit.FakeShell) and a priced stand-in engine (tests/routines_kit.PricedEngine), so every
-row state the front page draws comes from the daemon's own code. Simulated: no real page, no model.
+row state a project's page draws comes from the daemon's own code. Simulated: no real page, no model.
 
-    uv run python scripts/routines_fixture.py apps/desktop/src/main/report/routines.fixture.json
+    uv run python scripts/routines_fixture.py apps/desktop/src/lumen/places/project/routines.fixture.json
 
 States produced: stats skipped (her browser is closed) then ran; watch stopped at its spending limit
 (partial); inbox skipped (no mailbox address set) and then paused; outreach skipped (nothing to do).

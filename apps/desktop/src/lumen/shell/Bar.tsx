@@ -1,7 +1,8 @@
-// The bar: the brand and her seal; the person's projects, the open one named; her island when replies
-// stand in the header; and the chips: Simulated whenever the engine is scripted, Setup, Blueprint,
-// Replies, Look (only while the setup is on the stage, as in the prototype) and the pages the older
-// shell still holds, until the pages track gives them a home.
+// The bar: the brand and her seal, which lead home; the person's projects, the open one named, the rest
+// under "N more" with every project at its foot; her island when replies stand in the header; and the
+// chips: Simulated whenever the engine is scripted, Setup, Blueprint, Replies, Look (only while the setup
+// is on the stage, as in the prototype) and the pages the older frame still holds (the twins, devices and
+// Settings), until their own tracks give them a home in Lumen (ADR 0099).
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { SpaceSummary } from "../../lib/contract";
@@ -13,7 +14,7 @@ import { PALETTES, PALETTE_INFO, type Palette } from "../theme/palette";
 import { ARABIC } from "../setup/arabic";
 import { Icon, Seal, type SealState } from "./parts";
 import { closePop, setBlueprint, togglePop, useLayers, usePop, type PopName } from "./state";
-import type { StageKey } from "./types";
+import { PLACE_KEYS, type StageKey } from "./types";
 import { Island } from "./Voice";
 
 /** How many projects stand in the rail before the rest go to "More". */
@@ -78,7 +79,15 @@ export function Bar({ project, stage, reply, palette, seal, blueprint, onBluepri
           className="lm-chip lm-chip--bp"
           aria-pressed={blueprint === "panels" ? bpOn : false}
           disabled={bpDisabled}
-          title={bpDisabled ? t("chip.blueprint.none") : blueprint === "key" ? t("chip.blueprint.key") : t("chip.blueprint.title")}
+          title={
+            bpDisabled
+              ? (PLACE_KEYS as readonly string[]).includes(stage)
+                ? t("places.blueprint.none")
+                : t("chip.blueprint.none")
+              : blueprint === "key"
+                ? t("chip.blueprint.key")
+                : t("chip.blueprint.title")
+          }
           onClick={() => (blueprint === "panels" ? setBlueprint(!bpOn) : onBlueprintKey())}
         >
           {Icon.layers}
@@ -86,7 +95,7 @@ export function Bar({ project, stage, reply, palette, seal, blueprint, onBluepri
         </button>
         <Replies reply={reply} />
         {setup ? <Look palette={palette} /> : null}
-        <Pages project={project} />
+        <Pages />
         <Clock />
       </div>
     </header>
@@ -95,6 +104,7 @@ export function Bar({ project, stage, reply, palette, seal, blueprint, onBluepri
 
 function Projects({ project }: { project: SpaceSummary | null }) {
   const spaces = useMain((s) => s.spaces);
+  const spacesLoad = useMain((s) => s.spacesLoad);
   const navigate = useMain((s) => s.navigate);
   const setActive = useMain((s) => s.setActive);
   const open = usePop((s) => s.open === "projects");
@@ -168,11 +178,26 @@ function Projects({ project }: { project: SpaceSummary | null }) {
                     {s.brief ? <small>{s.brief}</small> : null}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  className="lm-popitem lm-popitem--all"
+                  onClick={() => {
+                    closePop();
+                    navigate({ view: "projects" });
+                  }}
+                >
+                  <b>{t("places.projects.all")}</b>
+                  <small>{t("places.projects.all.sub", { n: spaces.length })}</small>
+                </button>
               </Pop>
             ) : null}
           </span>
         ) : null}
-        {!spaces.length ? <span className="lm-rail__none">{t("bar.noProjects")}</span> : null}
+        {spacesLoad === "ready" && !spaces.length ? (
+          <button type="button" className="lm-rail__none" onClick={() => navigate({ view: "buildup", id: null })}>
+            {t("places.start")}
+          </button>
+        ) : null}
       </div>
     </nav>
   );
@@ -296,17 +321,13 @@ function Look({ palette }: { palette: Palette }) {
   );
 }
 
-/** The pages the older shell holds, reachable from here until each has a home in Lumen. */
-function Pages({ project }: { project: SpaceSummary | null }) {
+/** The pages the older frame still holds (ADR 0099): the twins, devices and Settings, until their own tracks
+ *  give them a home in Lumen. Every other place is Lumen's own. */
+function Pages() {
   const open = usePop((s) => s.open === "pages");
   const navigate = useMain((s) => s.navigate);
   const pages: [MessageKey, Route][] = [
-    ["pages.home", { view: "home" }],
-    ["pages.projects", { view: "projects" }],
-    ...(project ? [["pages.classic", { view: "project", id: project.id }] as [MessageKey, Route]] : []),
-    ["pages.chores", { view: "chores" }],
     ["pages.twins", { view: "twins" }],
-    ["pages.book", { view: "athena" }],
     ["pages.devices", { view: "settings", item: "devices" }],
     ["pages.settings", { view: "settings", item: null }],
   ];

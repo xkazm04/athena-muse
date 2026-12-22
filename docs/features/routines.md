@@ -8,11 +8,11 @@ A routine on the wire (`Routine`) carries `last_success` beside `last_run`: the 
 
 - **Kept however old.** Each routine keeps its newest `RUNS_KEPT` runs, and its newest success as well, even when that success is older than all of them. The history page (`/routines/{id}/runs`) stays `RUNS_KEPT` long.
 - **Read, not stored.** It is computed on read from `routine_runs`, as `last_run` is, so routines from before it read their success from the runs they kept.
-- **In the window.** "Run now" puts a `ran` run in as the routine's last success until the daemon sends the routine again; any other outcome leaves it as it was. No new view: the strip draws `last_run` as before.
+- **In the window.** "Run now" puts a `ran` run in as the routine's last success until the daemon sends the routine again; any other outcome leaves it as it was. No new view: a project's page draws `last_run` as before (Lumen's places, ADR 0099).
 - **Code.** `src/athena/routines/store.py` (`last_success`, `SUCCESS`, the pruning in `write_run`) and `apps/desktop/src/main/store.ts` (`runRoutine`).
 - **Tests.**
   - `tests/test_routines_last_success.py`: outcomes, pruning, a hosted run and a skip, and the wire.
-  - `apps/desktop/src/main/report/routines.test.tsx`: Run now with a ran run and with a failed one.
+  - `apps/desktop/src/lumen/places/places.test.tsx`: Run now on a project's page, with a ran run and with a failed one, on the daemon-made fixture.
 
 ## A routine admits it was asleep
 

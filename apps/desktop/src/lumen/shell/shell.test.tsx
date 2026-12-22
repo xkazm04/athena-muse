@@ -7,7 +7,7 @@ import { DaemonError } from "../../lib/daemon";
 import { Shell } from "../../main/App";
 import { parseHash, toHash } from "../../main/route";
 import { resetMain, useMain } from "../../main/store";
-import { FIXTURE } from "../../preview/reportStates";
+import { FIXTURE } from "../../main/report/reportStates";
 import { setLocale } from "../locale/t";
 import { PREF_KEYS, useLocalPrefs } from "../prefs";
 import { resetShell } from "./state";
@@ -139,6 +139,7 @@ describe("Lumen in the booted app", () => {
       expect.stringContaining("Build-up"),
       expect.stringContaining("Use"),
       expect.stringContaining("Develop"),
+      expect.stringContaining("Its page"),
     ]);
     // the scripted engine is said in the bar
     expect(screen.getByTitle(/scripted engine/)).toBeTruthy();
@@ -315,12 +316,24 @@ describe("Lumen in the booted app", () => {
     expect(screen.getByRole("button", { name: "All projects" })).toBeTruthy();
   });
 
-  it("reaches the older pages from the bar", async () => {
+  it("reaches the pages the older frame still holds from the bar, and a project's own page from its stepper", async () => {
     await open("#p/spc_a/use");
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Pages" })));
     const pages = screen.getByRole("dialog", { name: "Pages" });
-    await act(async () => void fireEvent.click(within(pages).getByRole("button", { name: "This project's classic page" })));
+    expect([...pages.querySelectorAll(".lm-popitem")].map((b) => b.textContent)).toEqual(["Twins", "Devices", "Settings"]);
+    await act(async () => void fireEvent.click(within(pages).getByRole("button", { name: "Twins" })));
+    expect(useMain.getState().route).toEqual({ view: "twins" });
+    cleanup();
+    vi.mocked(api.retention).mockResolvedValue({ space_id: "spc_a", kept: [], stopped: [], elsewhere: "", erase: "Erasing it removes it for good." });
+    vi.mocked(api.spaceRoutines).mockResolvedValue([]);
+    vi.mocked(api.spaceSites).mockResolvedValue([]);
+    vi.mocked(api.spaceApps).mockResolvedValue([]);
+    vi.mocked(api.listAgents).mockResolvedValue([]);
+    await open("#p/spc_a/use");
+    const steps = screen.getByRole("navigation", { name: "Project phases" });
+    await act(async () => void fireEvent.click(within(steps).getByRole("button", { name: /Its page/ })));
     expect(useMain.getState().route).toEqual({ view: "project", id: "spc_a" });
+    expect(within(screen.getByRole("navigation", { name: "Project phases" })).getByRole("button", { name: /Its page/ }).getAttribute("aria-current")).toBe("page");
   });
 
   it("sets lang and dir on the root from the chosen locale", async () => {

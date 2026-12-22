@@ -1,0 +1,20 @@
+// The places (ADR 0099): every page of the older shell, each with its home in Lumen. A place owns the
+// stage like a phase does; none has a blueprint of its own.
+
+import { registerStage } from "../shell/registry";
+import { BookPlace } from "./Book";
+import { ChoresPlace } from "./Chores";
+import { HomePlace } from "./Home";
+import { MemoryPlace } from "./Memory";
+import { ProjectPlace } from "./project/ProjectPlace";
+import { ProjectsPlace } from "./Projects";
+import "./places.css";
+
+export function registerPlaces(): void {
+  registerStage({ key: "home", Component: HomePlace, blueprint: "none" });
+  registerStage({ key: "projects", Component: ProjectsPlace, blueprint: "none" });
+  registerStage({ key: "project", Component: ProjectPlace, blueprint: "none" });
+  registerStage({ key: "memory", Component: MemoryPlace, blueprint: "none" });
+  registerStage({ key: "book", Component: BookPlace, blueprint: "none" });
+  registerStage({ key: "chores", Component: ChoresPlace, blueprint: "none" });
+}

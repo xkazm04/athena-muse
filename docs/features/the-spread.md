@@ -27,14 +27,12 @@ contest on how Athena looks when she takes the screen ([brief](../concepts/ai-ux
 - **The bookmark.** While a card waits for a signature anywhere, a pink ribbon hangs from the gutter ("1
   waits for your signature - Open its page"); it opens the page holding the card and puts the focus on
   Sign. A card on no page of this book (another project's, a routine's) has a page of its own.
-- **Two windows, one book.** Her window (400 x 620) shows it folded: one page at a time, the left above
-  the right, the head carrying her seal, the project pill and Hide. The main window's Athena place
-  (`#athena`, `#athena/<page>`) shows it open under the shell's bar with no dock, with back pages: the
-  project's report (her title, when she arranged it, her one sentence, each pin as a standing rule the
-  person can remove, what could not be shown and why, Arrange again, and the report's grid), a chore
-  being drawn (the need, what she still needs, the sketch place by place in ink and pencil with Ink it
-  and Not this, the open question), the report as another assistant sees it (stylised; the view and its
-  text fallback from GET `/spaces/{id}/report/elsewhere`), and what it cost (the ledger).
+- **Her window shows it folded** (400 x 620): one page at a time, the left above the right, the head
+  carrying her seal, the project pill and Hide. Until 2026-12-22 the main window's Athena place
+  (`#athena`, `#athena/<page>`) showed it open with back pages (the report, a chore being drawn, the
+  report as another assistant sees it, what it cost). Lumen's book took that place (ADR 0099,
+  [Lumen's places](lumen-places.md)): its pages, what waits, what was decided and what it cost; the
+  report is the project's Use, and the chore being drawn gave way to the build-up.
 - **The look's two switches** in the head ("Calm motion", "Dark") write Settings' look, so both windows
   follow.
 
@@ -45,11 +43,11 @@ moments, formats, the bookmark's target, the keymap, the page-being-written tabl
 (tokens only, 12 px floor, no colour of its own, a reduced-motion block, every rule under `[data-spread]`),
 `athena/App.test.tsx` (her window: a page written live then settled, cards and the bookmark, a card waiting
 elsewhere, project switches, the look's switches, the stopped page, Stop, settled equals live, report parts,
-legacy turns, inert HTML, keys and the still leaf), `main/App.test.tsx` (the open book, its back pages only when
-their data exists, pins as rules, the elsewhere page as view and text, ink on a chore), `tests/test_turn_moments.py`
+legacy turns, inert HTML, keys and the still leaf), `tests/test_turn_moments.py`
 (moments and length from a pinned clock, the stopped turn kept and left out of the model's history, older rows
-unchanged, plain tool lines, the elsewhere route). The preview harness (`/preview.html?spread=open|shell|folded`,
-fixture from `scripts/spread_fixture.py`) was measured against the prototype with the contest's style contract:
+unchanged, plain tool lines, the elsewhere route). The open book's main-window tests went with it (ADR 0099). The
+preview harness (`/preview.html?spread=open|folded`, fixture from `scripts/spread_fixture.py`; `shell` and the
+open book's back pages went with the main window's book) was measured against the prototype with the contest's style contract:
 at 1280 x 800 and 1920 x 1080, 25 roles, the only deviations are the ribbon tabs' widths (one more tab, "What it
 cost"); folded at 400 x 620, 14 roles, the only deviations are widths 14 px narrower inside her window's coat.
 
@@ -58,5 +56,5 @@ cost"); folded at 400 x 620, 14 roles, the only deviations are widths 14 px narr
 - A person's Stop is not stored: the daemon cannot write the row in time when the window aborts the stream.
 - Moments are kept from this build on; older turns show no moments and no length.
 - The report's arrangement history and first layout, and a chore's frames, have no source and are not drawn.
-- The back pages are the main window's; her window carries the conversation and the waiting page.
+- Her window carries the conversation and the waiting page; the back pages were retired with the main window's open book.
 - The report as other assistants see it has no "Open in Athena": there is no URL scheme yet (ADR 0021).

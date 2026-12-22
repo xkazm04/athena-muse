@@ -1,7 +1,7 @@
-// The main window's frame (ADR 0016), after the variant the owner chose: no top nav. A thin bar at
-// the top says where you are (rise one level, the mark, the trail), a rail down the left marks how
-// deep you are, and a dock at the bottom holds her pill and the five places. The surface (home) has
-// no dock: its tiles are the places.
+// The older frame (ADR 0016), kept for the pages Lumen has not taken yet: the twins and Settings (ADR 0099).
+// A thin bar at the top says where you are (rise one level, the mark, the trail), a rail down the left
+// marks how deep you are, and a dock at the bottom holds her pill and the five places; the mark, the
+// places and the trail lead into Lumen for every other place.
 
 import { useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -9,7 +9,6 @@ import { CORE } from "../../lib/contract";
 import { toggleAthena } from "../../lib/windows";
 import { Backdrop, Seal } from "../../theme";
 import { ProjectPill } from "../../ui";
-import { LumenEntry } from "../lumen/entry";
 import { isTwinRoute, type Route } from "../route";
 import { ENGINE_LABEL } from "../settings/model";
 import { useMain } from "../store";
@@ -37,7 +36,6 @@ export function placeOf(route: Route): PlaceKey | null {
       return null;
     case "chores":
     case "chore":
-    case "stage":
       return "chores";
     case "athena":
       return "athena";
@@ -98,8 +96,6 @@ export function trailOf(route: Route, names: Names): Crumb[] {
     }
     case "chore":
       return [root, { label: names.chore(route.id), route }];
-    case "stage":
-      return [root, { label: route.id === null ? "Describe a need" : "A new chore", route }];
     case "settings":
       return route.item === null ? [root] : [root, { label: SETTING_NAMES[route.item] ?? route.item, route }];
     case "twin":
@@ -200,7 +196,6 @@ export function Crumbs({ route, extra }: { route: Route; extra?: ReactNode }) {
         <span id={BAR_SLOT} className="m-bar__slot" />
         {extra}
         <ProjectPill spaces={spaces} activeId={active} onSelect={(id) => void setActive(id)} />
-        <LumenEntry route={route} />
         <Lamp />
       </div>
     </header>
@@ -289,8 +284,7 @@ export function DepthFrame({ route, extra, children }: { route: Route; extra?: R
         </div>
       )}
       <div className="m-depth">{children}</div>
-      {/* the surface has its tiles; the stage and her book own their window, like the variant's stage */}
-      {depth > 0 && route.view !== "stage" && route.view !== "athena" && <Dock route={route} />}
+      {depth > 0 && <Dock route={route} />}
     </div>
   );
 }

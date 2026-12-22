@@ -28,13 +28,13 @@ An agent on another computer is connected in that computer's Athena, to its proj
   - `notes.py`.
   - `routes.py`: `/spaces/{id}/agents*` and `/spaces/{id}/agent-notes`.
 - `mcp.py` keeps the lease's name, the host's name and its limits. `gate.py` prefixes an agent's cards. `peer/apps.py` carries `agent` to the offering computer's audit.
-- Screens: `apps/desktop/src/main/projects/agents/`.
+- Screens: the Agents panel of a project's own page in Lumen (`apps/desktop/src/lumen/places/project/Agents.tsx`, words in `agentWords.ts`; ADR 0099).
 
 ## Verified
 
 - Tests:
   - `tests/test_agents_ceiling.py`, `test_agents_leases.py`, `test_agents_unattended.py` (eight calls at once against five allowed run five and file three), and `test_agents_peer.py`, which runs two daemons and checks the audit keeps the name beside the grant.
-  - Desktop `main/projects/agents/agents.test.tsx`: every state at two widths, the config shown once and never in a name, the exact request body, focus, and banned words. Also `agents.css.test.ts`.
+  - Desktop `lumen/places/places.test.tsx`: the tool names an agent is offered and the exact request body. The older screen's tests (every state at two widths, the config shown once, focus, banned words) went with it (ADR 0099); the Lumen panel's states are walked in the browser.
 - **The seam** (`scripts/agents_seam.py`, 2026-11-04, 6/6): a real `claude -p` (2.1.318, haiku) on the built daemon with the config as shown. It covers:
   - the note;
   - one unattended call, then a card that says who asks;

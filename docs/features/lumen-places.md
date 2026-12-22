@@ -1,0 +1,94 @@
+# Lumen's places - home, every project, a project's page, memory, her book and the chores
+
+Built 2026-12-22 (the port's wave 2, the places track). Decision: ADR 0099, which also maps every old
+view and hash. The shell around them: [Lumen](lumen.md). Design language: the Lumen prototype
+(`docs/concepts/next-gen-ui/`), whose panels, layers, prompts and keys the places reuse; the prototype
+has no page of its own for these, so their content is new.
+
+## What it does
+
+Every page the older frame drew now has a home in Lumen. Each place is a stage of panels on the same
+grid, with the same head, layers (L1 a panel and its column, L2 one record), prompts, `/` and Escape.
+Every panel says when it reads, when there is nothing, and a refusal in the daemon's words with Try
+again. A place's blueprint chip says nothing on it was composed for the person.
+
+- **Home** (`#home`). The head says what waits on the person's signature. Panels: the six newest
+  projects with Start a project and All projects; what waits, opening the signing sheet; her book with
+  what it cost (est.); core memory's counts; the chores; and the twins, devices and Settings, which
+  the older frame still draws.
+- **Every project** (`#projects`). One panel per project, newest first: its brief, what she keeps,
+  when it changed, what waits, Open (its phase) and Its page; L1 lists its fields. Start a project goes
+  to the build-up (`#start`); a name alone makes an empty project and opens its page. Core memory has
+  its own panel. The bar's "N more" ends with All projects, and a rail with no projects offers Start a
+  project.
+- **A project's own page** (`#projects/<id>`, the stepper's fourth item, Its page):
+  - its name and brief, saved on leaving the field; Work here makes it the active project;
+  - what Athena does on her own: each routine's last run and spend (est.), pause, resume, run now, an
+    address she needs asked in place, and its last runs one layer down;
+  - its memory's counts and whether core's facts reach it (a switch);
+  - its sites, signing in and checking again;
+  - its apps by kind, a paired computer's copy attached or detached, and adding one kind first;
+  - the outside agents that may use it: connected with a name, a length and optional limits for calls
+    without asking, the config shown once, notes, and revoking;
+  - erasing it on a hold, in the daemon's words for what goes; a project she is working in says so.
+- **Memory** (`#projects/core`, `#projects/<id|core>/memory`). Facts (with "Tell Athena something to
+  keep"), exchanges, what was forgotten in the last day (restore), and core's conflicts with paired
+  computers or a project's core-recall switch. A memory's record shows where it came from and when;
+  its words are edited in place, it is forgotten on a hold, a project's fact is made core, and a core
+  fact is moved back into a project. A select switches to core's or any project's memory.
+- **Her book** (`#athena`, `#athena/<page>`). The conversation in the active project (or core), its
+  pages newest first, each opened whole: what the person asked, what she did step by step, her answer,
+  how long it took and its cost (est.). What waits, what was decided, what it cost month by month (the
+  daemon's ledger), and a select for whose conversation. Asking here asks in that project.
+- **The chores** (`#chores`, `#chores/<id>`). The library by area (the taxonomy's names), proven
+  first; a chore's record with its promise, where it stands, its bench figures on invented cases, its
+  proofs and its brief; where they stand; a chore of the person's own (the build-up); and what Athena
+  does on her own in every project, with any project that could not be read named.
+- **Old addresses.** Every hash of the older views lands on its home; `#stage...` is rewritten to
+  `#start`. The setup's "Start your first project" opens the build-up.
+
+## How it works
+
+- `apps/desktop/src/lumen/places/`: `register.ts` registers the six stages; `Home.tsx`,
+  `Projects.tsx`, `project/` (the page and its panels), `Memory.tsx`, `Book.tsx`, `Chores.tsx`;
+  `load.ts` (`useRead`: one daemon read with its states, the last answer kept while a refresh reads);
+  `parts.tsx`; the word modules (`choreWords.ts`, `project/routineWords.ts`, `appWords.ts`,
+  `agentWords.ts`); `places.css`.
+- `lumen/shell/LumenShell.tsx`: `placeOf` picks the stage for a route and `isLumenRoute` names every
+  route the shell draws; the stepper's Its page. `main/route.ts`: `isRedirected`; `main/App.tsx` sends
+  every Lumen route to the shell and rewrites a stage address in place.
+- A long list shows what fits its panel and counts the rest ("and 3 more", `Fit` in `parts.tsx`); the
+  rest is one layer up.
+- Live: `turn_done` re-reads her book and memory, `memory_changed` memory and the counts, `app` a
+  project's apps (store counters `turnDone`, `memoryRev`, `appsChanged`); agents re-read every 15 s
+  and when the project's cards change.
+- Every word is in `lumen/locale/en.places.ts`. No contract changed: only routes the daemon already
+  served.
+- Simulated where it is: the walk's data is the business fixture's simulated music channel and
+  projects named "(simulated)" on the scripted engine.
+
+## Verified
+
+- `lumen/places/places.test.tsx` (31 tests): every old hash lands on its home with its title;
+  `#chores/<id>` opens the chore and closing it returns to the library; home's projects newest first,
+  its waiting title and Start a project; every project's refusal and retry, an empty project made by
+  name and its refusal; the bar's All projects and the empty rail's Start a project; a missing project;
+  the name kept when emptied and saved on blur; erasing a busy project refused in plain words; a routine run now, and a
+  failed run with its refusal; a fact
+  kept, opened and made core; memory's refusal and retry; the book's pages newest first and one opened
+  whole; an empty book and costs; the library narrowed to an area and its retry; the taxonomy's names,
+  an agent's tool names and request body, and an app's request body.
+- `main/App.test.tsx`: live events (projects reloaded, an erased project's page left for all projects,
+  the active project, a filed card, the engine), `turn_done` re-reading the book's costs, the round
+  trips of the old hashes, and `#stage` rewritten to `#start`. `lumen/shell/shell.test.tsx`: the Pages
+  menu and the stepper's Its page. `lumen/setup/setup.test.tsx`: the ready step opens the build-up.
+- Driven in Chromium on a scripted daemon seeded with the business fixture (the simulated music channel,
+  its routines and site) and six more simulated projects, at 1280 × 720, 1366 × 768, 1440 × 900 and
+  1920 × 1080: every place, a panel at L1 and a record at L2, loading, an error and its retry, the old
+  hashes, and the keyboard path. The last walk (22 December 2026, on the
+  Playwright walk's own counters): 87 pages recorded and 3,807 requests, none beyond the loopback; no
+  text under 12 px, nothing clipped, no page scrolling sideways; one panel body scrolls (a project's
+  apps with the add form open at 1280 × 720, by 103 px). The console's 57 errors were the walk's own:
+  32 answers of 500 it forced on core memory to show the error and its retry, one refused app address
+  (400), and 24 reads of conflicts with paired computers on a daemon run without its peer layer (404),
+  which the memory reads as none.
