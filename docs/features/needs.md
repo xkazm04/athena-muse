@@ -134,7 +134,10 @@ asks. What it changed:
   shows it.
 - After one pick she redrew with a new ask, and the ask not answered yet was gone. After a pick, the asks
   beside her last answer that the person has not answered now stay, first, unless she asks them again
-  (by id or in the same words), until answered or skipped; words of the person's own carry none.
+  (by id or in the same words), until answered or skipped; words of the person's own carry none. She is
+  told which still stand, and not to ask them again in other words: on Sonnet the mortgage pick had
+  carried "What is the mortgage for?" beside her new "Is this a purchase or a remortgage?"; told, she
+  asked something new (mortgage and trip picks, one run each).
 - At 1920 the wedding answer filled a third of its three rows while its three parts shared a row each.
   The answer now keeps the rows its words need: two, beside two or more parts and the asks, when they fit
   (measured in the window), and the parts take the row it leaves, a part with rows first

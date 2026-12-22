@@ -170,6 +170,28 @@ def test_asks_not_answered_stay_after_a_pick_until_answered(daemon: Daemon) -> N
     assert asks_after(Engine("Fine."), "Make it shorter", {}) == []
 
 
+def test_she_is_told_which_asks_still_stand_so_she_does_not_ask_them_again(daemon: Daemon) -> None:
+    """Played on Sonnet (22 Dec 2026): with "What is the mortgage for?" carried after a pick, she asked
+    "Is this a purchase or a remortgage?" beside it."""
+    need = lifecycle.start(daemon, "Mortgage papers")["id"]
+    shaped = {
+        "asks": [_ask("paid", "How are the borrowers paid?"), _ask("for", "What is the mortgage for?")],
+        "recurrence": "one_off",
+        "horizon": "weeks",
+    }
+    list(
+        turn.run_turn(
+            daemon, Engine([ToolCall("c1", "shape_need", shaped)], "A list."), "Mortgage papers", need
+        )
+    )  # type: ignore[arg-type]
+    second = Engine("Redrawn.")
+    list(turn.run_turn(daemon, second, "How are the borrowers paid? A", need, answers={"paid": "a"}))  # type: ignore[arg-type]
+    system = second.sent[0][0][0]["content"]
+    assert "- How are the borrowers paid? → A" in system
+    still = system.split("## Still asked beside your answer")[1]
+    assert "- What is the mortgage for?" in still and "How are the borrowers paid?" not in still
+
+
 def test_the_model_is_told_the_picks_and_offered_no_memory_writes(daemon: Daemon) -> None:
     need = lifecycle.start(daemon, "Price my flat")["id"]
     shaping = {

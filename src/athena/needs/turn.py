@@ -259,4 +259,12 @@ def frame(daemon: Daemon, space_id: str, answers: dict[str, str]) -> str:
     if not lines:
         return FRAME
     picked = "\n".join(lines)
-    return f"{FRAME}\n\n## They answered what you asked\n{picked}\nRedraw the page with these."
+    out = f"{FRAME}\n\n## They answered what you asked\n{picked}\nRedraw the page with these."
+    left = unanswered(daemon, space_id, answers)
+    if left:
+        still = "\n".join(f"- {a['ask']}" for a in left)
+        out += (
+            "\n\n## Still asked beside your answer\nNot answered yet; they stay on the page as they are, so "
+            f"do not ask them again, in any words. Ask only what they do not.\n{still}"
+        )
+    return out
