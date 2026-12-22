@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { en } from "./en";
-import { applyLocale, dirOf, getLocale, ISOLATE, setLocale, swapCatalogForTest, t, translate, wordsDir } from "./t";
+import { applyLocale, dirOf, getLocale, ISOLATE, isolated, setLocale, swapCatalogForTest, t, translate, wordsDir } from "./t";
 
 afterEach(() => {
   setLocale("en");
@@ -57,6 +57,14 @@ describe("the locale layer", () => {
     expect(wordsDir("Claude Code باشتراكك في Claude.")).toBeUndefined();
     expect(wordsDir("")).toBeUndefined();
     expect(wordsDir(undefined)).toBeUndefined();
+  });
+
+  it("isolates words joined into a line only under a right-to-left locale", () => {
+    setLocale("en");
+    expect(isolated("The tool stopped.")).toBe("The tool stopped.");
+    setLocale("ar");
+    expect(isolated("The tool stopped.")).toBe(`${ISOLATE[0]}The tool stopped.${ISOLATE[1]}`);
+    setLocale("en");
   });
 
   it("follows the locale it is set to", () => {

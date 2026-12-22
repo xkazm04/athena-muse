@@ -8,7 +8,7 @@ import * as api from "../../../lib/api";
 import { APPS_MAX, type App, type AppKind, type AppRemote, type OfferedApp, type SpaceSummary } from "../../../lib/contract";
 import type { PeerView } from "../../../lib/fleet";
 import { reasonOf, useMain } from "../../../main/store";
-import { t } from "../../locale/t";
+import { isolated, t } from "../../locale/t";
 import { drill } from "../../shell/state";
 import type { PanelDef } from "../../shell/types";
 import { ago } from "../load";
@@ -191,7 +191,7 @@ function AppDetail({ spaceId, app: first, pcs, onChanged, onRemoved }: { spaceId
           <dd>
             {st.words}
             {app.checked_at ? ` · ${ago(app.checked_at)}` : ""}
-            {app.reason ? <> · <bdi>{app.reason}</bdi></> : null}
+            {app.reason ? ` · ${isolated(app.reason)}` : ""}
           </dd>
         </div>
       </dl>
@@ -254,7 +254,7 @@ function Remote({ spaceId, app, remote, onChanged }: { spaceId: string; app: App
         {t("places.apps.on", { device: remote.device })}
         <small>
           {st.words} · {t("places.apps.tools", { n: remote.tools.length })}
-          {remote.reason ? <> · <bdi>{remote.reason}</bdi></> : null}
+          {remote.reason ? ` · ${isolated(remote.reason)}` : ""}
         </small>
       </span>
       <Hold label={t("places.apps.detach")} onDone={detach} />

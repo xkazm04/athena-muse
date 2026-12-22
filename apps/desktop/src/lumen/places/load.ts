@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { reasonOf } from "../../main/store";
-import { dateFormat, numberFormat, relativeFormat } from "../locale/format";
+import { dateFormat, dollarsOf, numberFormat, relativeFormat } from "../locale/format";
 
 /** One read: under way, answered, or refused in the daemon's own words. */
 export type Load<T> = { state: "reading" } | { state: "ready"; data: T } | { state: "problem"; reason: string };
@@ -91,8 +91,8 @@ export function stamp(iso: string | undefined): string {
 
 /** Money as the daemon priced it, always an estimate: "$0.0012" under a dollar, "$2.50" above. */
 export function usd(n: number): string {
-  if (n > 0 && n < 0.0001) return "<$0.0001";
-  return `$${n < 1 ? n.toFixed(4) : n.toFixed(2)}`;
+  if (n > 0 && n < 0.0001) return dollarsOf("<$0.0001");
+  return dollarsOf(`$${n < 1 ? n.toFixed(4) : n.toFixed(2)}`);
 }
 
 /** A whole number in the reader's locale (Western digits under Arabic too, as the locale track decided). */

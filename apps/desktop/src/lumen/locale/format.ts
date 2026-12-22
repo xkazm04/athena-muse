@@ -22,6 +22,20 @@ export function relativeFormat(opts?: Intl.RelativeTimeFormatOptions, locale?: L
   return new Intl.RelativeTimeFormat(intlLocale(locale), opts);
 }
 
+/**
+ * US dollars as the daemon priced them: "$1,234.50" in every locale. Arabic's own currency pattern
+ * ("1,234.50 US$") lays out as "$US 1,234.50" inside a right-to-left line, so the sign and the figure
+ * are set as one left-to-right unit there (LRI and PDI, invisible).
+ */
+export function dollarsOf(text: string): string {
+  return getLocale() === "ar" ? `\u2066${text}\u2069` : text;
+}
+
+/** A sum in US dollars with Western digits ("$0.0012", "$2.50"), as one unit under Arabic (`dollarsOf`). */
+export function usdOf(n: number, opts: Intl.NumberFormatOptions = {}): string {
+  return dollarsOf(new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", ...opts }).format(n));
+}
+
 /** A stamp as a date and a time ("22 Dec 2026, 14:02"); empty when it cannot be read. */
 export function stampOf(at: string | number | Date, opts: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" }): string {
   const d = at instanceof Date ? at : new Date(at);

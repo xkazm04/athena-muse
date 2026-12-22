@@ -3,13 +3,13 @@
 // digits in every locale (ADR 0087).
 
 import type { Autonomy, ChannelKind, ChannelStatus, MissionState, Place, TwinChannel, TwinState, WaitReason } from "../../lib/contract";
-import { dateFormat, numberFormat } from "../locale/format";
+import { dateFormat, numberFormat, usdOf } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 
 export const num = (n: number) => numberFormat({ maximumFractionDigits: 2 }).format(n);
 
 /** An estimate in US dollars, as the daemon measured it. */
-export const usd = (n: number) => numberFormat({ style: "currency", currency: "USD", maximumFractionDigits: n < 1 ? 4 : 2 }).format(n);
+export const usd = (n: number) => usdOf(n, { maximumFractionDigits: n < 1 ? 4 : 2 });
 
 /** A figure the daemon may not have measured yet. */
 export const measured = (n: number | undefined, as: (n: number) => string = num) => (n === undefined ? t("twins.unmeasured") : as(n));

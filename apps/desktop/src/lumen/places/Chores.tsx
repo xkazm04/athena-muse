@@ -10,7 +10,7 @@ import type { ChoreDetail, Routine, SpaceSummary } from "../../lib/contract";
 import { ROUTINES_IDLE, useMain } from "../../main/store";
 import { Prose } from "../../ui/Prose";
 import { comma } from "../locale/format";
-import { t } from "../locale/t";
+import { isolated, t } from "../locale/t";
 import { usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
 import { drill, useLayers, type HeadSpec } from "../shell/state";
@@ -301,7 +301,7 @@ function Chore({ id }: { id: string }) {
                 {p.question}
                 <small>
                   {t(SENSE[p.sense])} · {t("places.proofs.bar", { op: p.op === ">=" ? "≥" : "≤", bar: p.bar, measured: p.measured ?? "-", n: p.n })}
-                  {p.note ? <> · <bdi>{p.note}</bdi></> : null}
+                  {p.note ? ` · ${isolated(p.note)}` : ""}
                 </small>
               </li>
             ))}

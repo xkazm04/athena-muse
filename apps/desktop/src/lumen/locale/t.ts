@@ -92,6 +92,10 @@ export const wordsDir = (text: string | null | undefined): "auto" | undefined =>
 
 /** First-strong isolate and its pop (Unicode bidi, FSI and PDI): invisible, they keep a slot's direction its own. */
 export const ISOLATE = ["\u2068", "\u2069"] as const;
+
+/** Words joined into a line of the reader's own (" · reason"), kept in their own direction under a
+ *  right-to-left locale, as a slot is; as they are otherwise, so one text node still reads whole. */
+export const isolated = (text: string): string => (dirOf(getLocale()) === "rtl" ? `${ISOLATE[0]}${text}${ISOLATE[1]}` : text);
 /** A slot with a letter in it; a figure already written as text ("3.5", "1,250") needs no isolate. */
 const WORDY = /\p{L}/u;
 

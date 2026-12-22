@@ -12,7 +12,7 @@ import { CORE, type Card, type LedgerPage, type SpaceSummary, type Turn } from "
 import { useMain } from "../../main/store";
 import { exchangesOf, type Exchange } from "../../spread/model";
 import { Prose } from "../../ui/Prose";
-import { t } from "../locale/t";
+import { isolated, t } from "../locale/t";
 import { useAskHandler, usePrompts, useStageHead } from "../shell/api";
 import { withRefs, usePending } from "../shell/Dock";
 import { PanelGrid } from "../shell/Panel";
@@ -255,7 +255,7 @@ function useDecided(ref: string): PanelDef {
             <small>
               {t(VERDICT_WORD[c.state])}
               {c.resolved ? ` · ${ago(c.resolved)}` : ""}
-              {c.outcome ? <> · <bdi>{c.outcome}</bdi></> : null}
+              {c.outcome ? ` · ${isolated(c.outcome)}` : ""}
             </small>
           </li>
         ))}

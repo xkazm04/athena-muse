@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { andList, clockOf, comma, dateFormat, numberFormat, semicolon, stampOf } from "../locale/format";
+import { andList, clockOf, comma, dateFormat, numberFormat, relativeFormat, semicolon, stampOf, usdOf } from "../locale/format";
 import { setLocale } from "../locale/t";
 
 const lumen = fileURLToPath(new URL("..", import.meta.url));
@@ -56,6 +56,8 @@ describe("Lumen's numbers and dates", () => {
         dateFormat({ weekday: "short", day: "numeric", month: "short" }).format(at),
         stampOf(at),
         clockOf(at),
+        relativeFormat({ numeric: "auto" }).format(-3, "hour"),
+        usdOf(1234.5),
       ]) {
         expect(text, text).not.toMatch(indic);
         expect(text, text).toMatch(/[0-9]/);
@@ -64,11 +66,14 @@ describe("Lumen's numbers and dates", () => {
       expect(comma()).toBe("، ");
       expect(semicolon()).toBe("؛ ");
       expect(andList(["Gmail", "Slack"])).toContain("Slack");
+      // dollars keep the sign before the figure as one left-to-right unit, never "$US 1,234.50"
+      expect(usdOf(1234.5)).toBe("\u2066$1,234.50\u2069");
     } finally {
       setLocale("en");
     }
     expect(comma()).toBe(", ");
     expect(numberFormat().format(1234.5)).toBe("1,234.5");
+    expect(usdOf(1234.5)).toBe("$1,234.50");
     expect(stampOf("not a date")).toBe("");
   });
 });

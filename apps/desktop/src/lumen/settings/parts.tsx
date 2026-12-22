@@ -3,7 +3,7 @@
 // and tokens, in settings.css.
 
 import { useId, useState, type ReactNode } from "react";
-import { dateFormat, numberFormat } from "../locale/format";
+import { dateFormat, usdOf } from "../locale/format";
 import { t, wordsDir } from "../locale/t";
 import type { Standing } from "./types";
 
@@ -196,7 +196,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 
 /** US dollars at list prices, in the reader's locale with Western digits; `est` tags an estimate. */
 export function usd(n: number, est = false): string {
-  const text = numberFormat({ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: n !== 0 && Math.abs(n) < 0.01 ? 4 : 2 }).format(n);
+  const text = usdOf(n, { minimumFractionDigits: 2, maximumFractionDigits: n !== 0 && Math.abs(n) < 0.01 ? 4 : 2 });
   return est ? t("settings.est", { value: text }) : text;
 }
 

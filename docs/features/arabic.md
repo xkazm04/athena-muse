@@ -54,9 +54,13 @@ read literally. The window says so wherever the language is chosen (`locale.ar.d
   - `entry.ts`: the six-form plural type.
   - `check.ts`: the problems the catalog test looks for.
   - `format.ts`: every Intl formatter (`numberFormat`, `dateFormat`, `relativeFormat`), `comma()`,
-    `semicolon()` and `andList()`. Places, Settings and the twins format through it.
+    `semicolon()` and `andList()`. Places, Settings and the twins format through it. `usdOf()` and
+    `dollarsOf()` set a sum in dollars as one left-to-right unit under Arabic ("$1,234.50"; Arabic's own
+    pattern would lay out as "$US 1,234.50").
   - `t.ts`: `intlLocale()`, the isolates around text slots, and `wordsDir(text)`: "auto" for words
-    with no Arabic letter (a reason or a note from the daemon), so they read in their own direction.
+    with no Arabic letter (a reason or a note from the daemon), so they read in their own direction;
+    `isolated(text)` keeps such words in their own direction inside a line of the reader's own
+    (" · reason") while the line stays one text.
 - `apps/desktop/scripts/locale-missing.mjs`: the keys Arabic lacks, per file.
   - `--counts` prints only the counts.
   - `--stub` prints the missing entries as comments, ready to translate.
@@ -72,9 +76,9 @@ read literally. The window says so wherever the language is chosen (`locale.ar.d
   - every Arabic file against its English file;
   - unknown keys, slots, plural forms, digits and Latin names;
   - a missing key reads English.
-- `locale/t.test.ts`: slot isolation.
+- `locale/t.test.ts`: slot isolation, `wordsDir()` and `isolated()`.
 - `gates/formatters.test.ts`: no formatter or `", "` join outside `locale/`, and Western digits with the
-  Gregorian calendar in Arabic.
+  Gregorian calendar in Arabic, relative times and dollars included.
 - `tests/test_language.py`:
   - English instructions are unchanged;
   - the section reaches the core and project frames once, from the next turn;
@@ -97,6 +101,21 @@ read literally. The window says so wherever the language is chosen (`locale.ar.d
 
   The English left on screen was data (the fixture project, the scripted engine's golden paths) and
   the daemon's own words, listed below.
+- The tracks merged later, driven the same way in Arabic in Lumen on the showcase (`showcase_fixture.py`
+  served on loopback), with the twins' invented example and the settings tests' devices standing in
+  for routes the showcase does not serve, and golden paths 3 and 5 built up on a fresh scripted daemon
+  (Decide the rest, then the signature). 31 scenes at 1366 × 768 and 1920 × 1080, and the 24 dense
+  ones at 1280 × 720: home, every project, a project's page (in Use and delivered), memory, her book,
+  the chores and a chore; Settings and each of its eleven items; the twins, a twin, its voice, a
+  mission, a draft and a new twin; the voice strip held; a built-up project's Use and its first
+  panel at L1. In all three runs there was:
+  - no text under 12 px;
+  - nothing clipped;
+  - no English line laid out right to left (a closing mark on the wrong side);
+  - no request beyond loopback;
+  - `dir="rtl"` in every scene;
+  - no console error but the daemon's 501 for WhatsApp, which is how it says WhatsApp has nothing to
+    connect (Settings' accounts read it as the reason).
 
 ## Not translated yet
 
