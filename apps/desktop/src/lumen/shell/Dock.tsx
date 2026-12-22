@@ -12,6 +12,8 @@ import { runTurn } from "./turn";
 import type { Prompt } from "./types";
 import { Corner } from "./Voice";
 import type { ReplyPlacement } from "../prefs";
+import { useHear } from "../voice/hold";
+import { ConversationSwitch, HearStrip, Mic } from "../voice/Mic";
 
 export interface AskHandle {
   focus: () => void;
@@ -37,6 +39,21 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
   const [ran, setRan] = useState<string[]>([]);
   useImperativeHandle(handle, () => ({ focus: () => input.current?.focus() }), []);
 
+  // What the person said goes into the box, after what they typed, for them to read and send (ADR 0096).
+  const heard = useHear((s) => s.heard);
+  const hearing = useHear((s) => s.phase !== "idle");
+  const seen = useRef(heard.seq);
+  useEffect(() => {
+    if (heard.seq === seen.current) return;
+    seen.current = heard.seq;
+    setText((cur) => (cur.trim() ? `${cur.trimEnd()} ${heard.text}` : heard.text));
+    const el = input.current;
+    if (el) {
+      el.focus();
+      requestAnimationFrame(() => el.setSelectionRange(el.value.length, el.value.length));
+    }
+  }, [heard]);
+
   const prompts = (stagePrompts ?? defaultPrompts(project)).filter((p) => !ran.includes(p.label) && (!p.when || p.when())).slice(0, 3);
 
   const ask = async (words: string) => {
@@ -58,14 +75,21 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
 
   return (
     <form className="lm-ask" data-lm-ask="" onSubmit={submit} aria-label={t("ask.label")}>
-      <Suggestions
-        prompts={prompts}
-        onRun={(p) => {
-          setRan((r) => [...r, p.label]);
-          if (p.run) void p.run();
-          else void ask(p.label);
-        }}
-      />
+      <div className="lm-vrow">
+        <ConversationSwitch />
+        {hearing ? (
+          <HearStrip />
+        ) : (
+          <Suggestions
+            prompts={prompts}
+            onRun={(p) => {
+              setRan((r) => [...r, p.label]);
+              if (p.run) void p.run();
+              else void ask(p.label);
+            }}
+          />
+        )}
+      </div>
       <div className="lm-field">
         {refs.length ? (
           <span className="lm-refs">
@@ -86,6 +110,7 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
           aria-label={t("ask.input")}
           autoComplete="off"
         />
+        <Mic />
         <button
           type="button"
           className="lm-point"

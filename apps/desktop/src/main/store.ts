@@ -23,6 +23,7 @@ import {
 } from "../lib/contract";
 import { DaemonError } from "../lib/daemon";
 import { notifyDraftJob } from "../lib/notify";
+import { voiceEvent } from "../lumen/voice/status";
 import { applyLook } from "../ui/look";
 import { parseHash, routeSpace, toHash, type Route } from "./route";
 
@@ -345,6 +346,11 @@ export const useMain = create<MainState>()((set, get) => ({
       case "routine":
         // The one routine changes in place: no reload, nothing else on the page moves.
         if (e.routine) s.putRoutine(e.routine);
+        break;
+      case "voice":
+      case "voice_session":
+        // The voice's state and a ChatGPT session's moments (ADR 0069), for Lumen's voice (ADR 0096).
+        voiceEvent(e);
         break;
     }
   },

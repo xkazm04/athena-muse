@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Merged into the bundle's Info.plist by Tauri. macOS asks the person with these words the first time
+       they hold to talk; without them the microphone is never offered to the window (ADR 0096). -->
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Athena listens only while you hold to talk, and writes down what you said for you to read and send.</string>
+</dict>
+</plist>

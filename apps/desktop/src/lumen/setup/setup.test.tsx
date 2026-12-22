@@ -89,7 +89,8 @@ beforeEach(() => {
   vi.mocked(api.isNotBuilt).mockImplementation((e: unknown): e is DaemonError => e instanceof DaemonError && e.error === "not_built");
   vi.mocked(api.cards).mockResolvedValue([]);
   vi.mocked(api.setTone).mockImplementation(async () => view);
-  // voice is not on this branch yet: every voice route answers 404 until the Director's merge
+  // the voice cannot be read unless a test says it can
+  vi.mocked(api.voiceStatus).mockRejectedValue(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));
   vi.mocked(daemon.request).mockRejectedValue(notFound());
 });
 
@@ -130,7 +131,7 @@ describe("the setup", () => {
     expect(document.querySelector(".lm-su")!.hasAttribute("data-exposed")).toBe(false);
   });
 
-  it("hears through voice's names: the system service is planned with its reason, type only stores at once", async () => {
+  it("hears through the tone, stored once in the voice: the system service is planned with its reason, type only stores at once", async () => {
     setWalk((w) => {
       w.seen = true;
       w.done.engine = true;
@@ -142,19 +143,21 @@ describe("the setup", () => {
     expect(system.getAttribute("aria-disabled")).toBe("true");
     expect(system.textContent).toContain("Not built yet");
     expect(within(card()).getByRole("button", { name: /Your ChatGPT plan/ })).toBeTruthy();
-    expect(card().textContent).toContain("Your choice is kept as part of your tone");
+    expect(card().textContent).toContain("Your choice is kept, and used once the voice can be read.");
+    expect(card().textContent).toContain("Right Ctrl");
 
+    vi.mocked(api.voiceStatus).mockClear();
     await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: /Type only/ })));
+    // one call: the daemon's seam writes hearing into the voice (ADR 0096), and the voice is read again
     await waitFor(() => expect(api.setTone).toHaveBeenCalledWith({ hearing: { mode: "type", hold_key: "ControlRight" } }));
-    expect(daemon.request).toHaveBeenCalledWith("POST", "/settings/voice", { hear: "off" });
+    expect(api.setVoice).not.toHaveBeenCalled();
+    expect(daemon.request).not.toHaveBeenCalledWith("POST", "/settings/voice", expect.anything());
+    await waitFor(() => expect(api.voiceStatus).toHaveBeenCalled());
   });
 
   it("offers voice's own download with its size stated before anything is fetched", async () => {
-    vi.mocked(daemon.request).mockImplementation(async (method: string, path: string) => {
-      if (method === "GET" && path === "/voice") return status;
-      if (path === "/voice/install") return { ...status, speak: { ...status.speak, state: "installing", progress: 0 } };
-      throw notFound();
-    });
+    vi.mocked(api.voiceStatus).mockResolvedValue(status);
+    vi.mocked(api.installVoice).mockResolvedValue({ ...status, speak: { ...status.speak, state: "installing", progress: 0 } });
     setWalk((w) => {
       w.seen = true;
       w.done.engine = true;
@@ -166,7 +169,7 @@ describe("the setup", () => {
     expect(within(card()).getAllByRole("button", { name: /George/ }).length).toBeGreaterThan(0);
     expect(within(card()).queryAllByRole("button", { name: /Bella/ })).toEqual([]);
     await act(async () => void fireEvent.click(within(card()).getByRole("button", { name: "Download 357 MB" })));
-    expect(daemon.request).toHaveBeenCalledWith("POST", "/voice/install", { side: "speak", size_mb: 357 });
+    expect(api.installVoice).toHaveBeenCalledWith({ side: "speak", size_mb: 357 });
   });
 
   it("sums up: what is set, and the answers taken on trust listed to revisit", async () => {

@@ -1,7 +1,8 @@
 # Voice - talk to Athena, and have her words read out
 
-Built 2026-12-21, daemon side only: no screen uses it yet. Decision:
-[ADR 0069](../adr/0069-a-voice-hears-and-reads-and-never-writes.md).
+Built 2026-12-21 (the daemon) and 2026-12-22 (the main window: hold to talk in the dock, her replies read
+out). Decisions: [ADR 0069](../adr/0069-a-voice-hears-and-reads-and-never-writes.md) and
+[ADR 0096](../adr/0096-the-voice-front-end-holds-to-talk-in-the-dock-and-reads-her-words-from-one-store.md).
 
 ## What it does
 
@@ -73,6 +74,39 @@ Every change is sent as `voice` on `/events`; a session's moments as `voice_sess
 - Send long answers to `POST /voice/say` a sentence or two at a time: 1,200 characters took 49 s and 66 s to
   make 63 s of speech (measured, one run each, computer in use).
 
+## In the main window
+
+The dock in Lumen ([lumen](lumen.md)) is where the person talks; her replies are read where they show.
+
+- **Hold to talk.** The microphone in the question box, or the hold key alone (Right Ctrl until the tone
+  changes it, held 150 ms; with another key it is a shortcut). While held: a level meter and the seconds.
+  On letting go her words are written down and put in the question box after what is typed, never sent.
+  Escape cancels. A hold under 0.3 s is not sent ("keep it held"); 60 s is the most.
+- **What it says instead.** Off: the key does nothing, and the microphone says where to choose. Not
+  downloaded: the size, and Download for the person to press (then the progress). The daemon's refusal in
+  its own words, and the window's for a microphone that was not allowed, is missing or is busy.
+- **Her replies read out** while speaking is on and ready: as each reply settles (a turn, or a line of hers
+  in the setup or a stage), in lines of a sentence or two, as much as the tone's detail says. Quotes, drafts, code, addresses and anything shaped like a key
+  are held back and marked "Part on screen only". Stop and Read again sit on the reply. One voice at a
+  time: a new reply, a sample, or holding to talk stops her.
+- **On the ChatGPT plan**, the dock shows Conversation, off at each start. Turning it on says what it costs
+  (no added price; it counts toward the plan's voice use; the voice and her words go to OpenAI). Until then
+  nothing is sent. While on, holding to talk opens a `hear` session and her replies are read through a
+  `speak` session, as "What a window has to do" says.
+- **The setup and Settings** read and write the same choice (`lib/api.ts`'s voice calls); the setup's tone
+  step is these four rows.
+- **The platforms.** The microphone is asked for by the platform the first time the person holds to talk,
+  never before. macOS needs the usage string in `apps/desktop/src-tauri/Info.plist`; WebView2 on Windows asks
+  with its own prompt and keeps the answer. No Tauri permission is involved: the window's own microphone is
+  the webview's.
+- **Not yet:** her window (400 × 620) has no microphone, and her replies there are not read out. With
+  replies in the Corner, the reply has no Stop or Read again (her name row is hidden there); holding to
+  talk or her next reply stops her.
+
+Code: `apps/desktop/src/lumen/voice/` (`status.ts` the one store, `hold.ts` and `holdkey.ts` the hold,
+`recorder.ts` and `wav.ts` the recording, `readout.ts` and `player.ts` the reading, `realtime.ts` and
+`conversation.ts` ChatGPT, `Mic.tsx` and `voice.css`). Words: `voice.*` in `lumen/locale/en.voice.ts`.
+
 ## Measured
 
 On one computer (Windows on ARM64), codex-cli 0.177.4, 2026-12-21, with `scripts/voice_seam.py`. Counts are
@@ -98,3 +132,22 @@ small.
 - `tests/test_voice_exact.py`: said against written, from the live transcripts.
 - `tests/test_voice_device.py`, `tests/test_voice_install.py`, `tests/test_voice_settings.py`.
 - `scripts/voice_seam.py chatgpt|device|lines` (live; not in the gates).
+- `tests/test_settings_tone.py`: the tone reads and writes the voice's rows, once; speaking on keeps its
+  engine; a voice chosen while speaking is off waits; a change through the tone is told and ends what was
+  live; local-only refuses ChatGPT there too.
+- `apps/desktop/src/lumen/voice/voice.test.tsx`: the WAV (16 kHz, mono, 16-bit, cut at 60 s); what of a reply
+  may be heard; hold to talk by key and by the microphone, words in the box and never sent, a shortcut,
+  Escape, too short, nothing heard, a sound with no words, a refusal, a microphone not allowed, off, not
+  downloaded and its download; her reply read line by line, Read again from memory, Stop, a new sound and a
+  hold stopping her, nothing read while speaking is off or before conversation is on; one sound at a time;
+  conversation's consent and cost, a `hear` session (early notes held, silence after letting go, the words),
+  a session that fails.
+- Driven in Chromium at 1280 × 720, 1366 × 768, 1440 × 900 and 1920 × 1080 against the daemon's own routes,
+  with stand-ins for Whisper, Kokoro, the downloads and ChatGPT's session, and a fake microphone playing a
+  recorded voice-like sound: off, not downloaded, downloading, listening (the meter moving), writing it
+  down, the words in the box and nothing sent, the microphone held, Escape, too short, no words, refused,
+  her reply read in the chosen voice and pace, Read again from memory, Stop, a hold stopping her,
+  conversation's cost and a session refused, and the setup's tone step storing talking, the voice and
+  hearing in the voice once. No text under 12 px, nothing clipped, outside the window or overlapping, no
+  request beyond loopback; the console's only errors were loopback refusals (the stand-in refusing a
+  ChatGPT session, and the setup's WhatsApp import, which this branch does not serve).

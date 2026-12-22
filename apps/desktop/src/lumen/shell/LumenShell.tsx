@@ -24,6 +24,7 @@ import { abortTurn, useTurn } from "./turn";
 import type { Phase, StageKey, StageProps } from "./types";
 import { Bubble } from "./Voice";
 import { useVoice } from "./words";
+import { useVoiceFront } from "../voice/Mic";
 import "./frame.css";
 import "./stage.css";
 import "./dock.css";
@@ -100,6 +101,8 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
     [setup, project, navigate],
   );
   useKeyboardOwner(keyOwner);
+  // Her voice (ADR 0096): the voice is read once, and her replies are read out while speaking is on.
+  useVoiceFront();
 
   const palette = owner?.palette ? prefs.palette : DEFAULT_PALETTE;
   const frame: LumenFrame = useMemo(
