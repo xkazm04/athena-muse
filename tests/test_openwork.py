@@ -195,6 +195,56 @@ def test_a_link_out_of_the_folder_or_onto_a_secret_is_not_followed(tmp_path: Pat
     assert reader.safe_file(root.resolve(), root / ".." / "outside.md") is None
 
 
+def test_the_planning_documents_a_repository_points_at_are_read_and_their_open_items_kept(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "shop"
+    (root / "docs" / "concepts").mkdir(parents=True)
+    (root / "README.md").write_text(
+        "# Shop\n\nA small web shop for one family business.\n", encoding="utf-8", newline="\n"
+    )
+    (root / "AGENTS.md").write_text(
+        "# Rules\n\nWhat is next: [the backlog](docs/BACKLOG.md).\n", encoding="utf-8", newline="\n"
+    )
+    (root / "docs" / "README.md").write_text(
+        "# Docs\n\n- [Guide](guide.md)\n- [Plans and budgets](usage.md)\n- [Port plan](concepts/PORT.md)\n"
+        "- [Outside plan](../../plan.md)\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    (root / "docs" / "guide.md").write_text(f"{SENTINEL}\n", encoding="utf-8", newline="\n")
+    (root / "docs" / "usage.md").write_text(f"{SENTINEL}\n", encoding="utf-8", newline="\n")
+    (root / "docs" / "BACKLOG.md").write_text(
+        "# Backlog\n\n- Refunds\n- [x] Slips\n", encoding="utf-8", newline="\n"
+    )
+    port = "# Port\n\n[LIFECYCLE.md](LIFECYCLE.md) and [the keys plan](secrets-plan.md).\n\n"
+    port += "**Open for the owner**\n\n- An unsandboxed run has the person's rights\n\n## Done\n\n- Waves\n"
+    (root / "docs" / "concepts" / "PORT.md").write_text(port, encoding="utf-8", newline="\n")
+    (root / "docs" / "concepts" / "LIFECYCLE.md").write_text(
+        "# Need lifecycle\n\n## Not in this round\n\n- Several computers\n", encoding="utf-8"
+    )
+    (root / "docs" / "concepts" / "secrets-plan.md").write_text(SENTINEL, encoding="utf-8", newline="\n")
+    (tmp_path / "plan.md").write_text(SENTINEL, encoding="utf-8", newline="\n")
+    repo = reader.read(root.resolve(), reader.Limits(file_bytes=24 * 1024, total_bytes=96 * 1024, commits=0))
+    assert [d.path for d in repo.of("plan")] == [
+        "docs/BACKLOG.md",
+        "docs/concepts/PORT.md",
+        "docs/concepts/LIFECYCLE.md",
+    ]
+    assert all(SENTINEL not in d.text for d in repo.docs)
+    found = [o["text"] for o in facts.open_items(repo)]
+    assert "Refunds" in found and "Several computers" in found
+    assert (
+        "An unsandboxed run has the person's rights" in found
+        and "Slips" not in found
+        and "Waves" not in found
+    )
+    # within the same limits: a total used up leaves them unread, and says so
+    used = sum(len(d.text.encode("utf-8")) for d in repo.docs if d.kind != "plan")
+    tight = reader.read(root.resolve(), reader.Limits(file_bytes=24 * 1024, total_bytes=used, commits=0))
+    assert tight.of("plan") == [] and tight.skipped == ["docs/BACKLOG.md", "docs/concepts/PORT.md"]
+
+
 def test_what_looks_like_a_key_is_held_back() -> None:
     text = f'api_key = "{SENTINEL}"\nurl: https://me:{SENTINEL}@example.invalid/x\nghp_{"a" * 36}'
     held = reader.redact(text)

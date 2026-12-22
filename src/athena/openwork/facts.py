@@ -59,9 +59,13 @@ _FEATURE_HEADING = re.compile(
 )
 _OPEN_HEADING = re.compile(
     r"^(open( items| work| questions)?|roadmap|to ?do|next( steps)?|known (issues|limits)|not yet( done)?"
-    r"|backlog)$",
+    r"|backlog)$"
+    # a planning document's own words for what is still to do
+    r"|^open (decisions|questions|items|work|for)\b|^not (tried|built|in this round)\b",
     re.I,
 )
+#: A line that is all bold: a planning document's heading in all but name ("**Open for the owner**").
+_BOLD_LINE = re.compile(r"^\*\*([^*\n]+?)\*\*:?[ \t]*$", re.M)
 _ABOUT_HEADING = re.compile(r"^(what this is|overview|about|the project|project)\b", re.I)
 
 
@@ -249,12 +253,15 @@ def features(repo: Repo) -> list[Sourced]:
 
 
 def open_items(repo: Repo) -> list[Sourced]:
-    """What the folder's own documents list as open."""
+    """What the folder's own documents list as open: its docs, its README and the planning documents they
+    point at (a backlog, roadmap or to-do is open as a whole)."""
     found: list[Sourced] = []
-    for doc in [*repo.of("docs"), *repo.of("readme")]:
-        whole = doc.path.rsplit("/", 1)[-1].lower() in ("roadmap.md", "todo.md")
+    for doc in [*repo.of("plan"), *repo.of("docs"), *repo.of("readme")]:
+        stem = doc.path.rsplit("/", 1)[-1].lower().rsplit(".", 1)[0]
+        whole = stem in ("roadmap", "todo", "to-do", "backlog")
+        text = _BOLD_LINE.sub(lambda m: f"#### {m.group(1)}", doc.text) if doc.kind == "plan" else doc.text
         under = 0  # the level of the open heading we are under, 0 for none
-        for level, title, body in _sections(doc.text):
+        for level, title, body in _sections(text):
             if under and level <= under:
                 under = 0
             if _OPEN_HEADING.match(title):

@@ -329,6 +329,7 @@ def _sources(found: facts_mod.Facts, repo: reader.Repo) -> list[dict[str, Any]]:
         "agents": "Agent instructions",
         "manifest": "Manifests",
         "docs": "Docs index",
+        "plan": "Planning documents",
     }
     out = []
     for kind, label in labels.items():

@@ -1,8 +1,10 @@
 """What Athena reads of a folder she is pointed at (LIFECYCLE.md, 6), and nothing else.
 
 Only files on a short list are opened (the README, agent instructions, manifests, the docs index and a
-roadmap), each resolved and required to stay inside the folder, so a link cannot lead her elsewhere (of
-its lockfiles only the names are asked of git). A
+roadmap), and the planning documents they link (a plan, roadmap, to-do, backlog or lifecycle, by the
+file's name or the link's words, and those such a document links in turn), each resolved and required to
+stay inside the folder, so a link cannot lead her elsewhere (of its lockfiles only the names are asked of
+git). A
 file or folder whose name says it holds secrets is never opened, whatever links to it. What is read is
 cut to the person's limits (`adopt_file_kb`, `adopt_read_kb`, `adopt_commits`), and anything in it
 that looks like a key or a password is held back before it is kept or sent to a model. Nothing is
@@ -20,7 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
-FileKind = Literal["readme", "agents", "manifest", "docs"]
+FileKind = Literal["readme", "agents", "manifest", "docs", "plan"]
 
 #: Read in this order, so the total limit cuts the least telling files first. Names are matched without
 #: case; a `*` stands for one folder.
@@ -50,6 +52,14 @@ ALLOWED: tuple[tuple[FileKind, str], ...] = (
     ("docs", "ROADMAP.md"),
     ("docs", "TODO.md"),
 )
+#: A link to a planning document: its file is named so ("ROADMAP.md", "todo.txt"), or its words end by
+#: naming one ("Port plan", "the backlog"); "Plans and budgets" or an ADR about plans is none. Only text
+#: files are followed.
+_PLANNING_WORD = r"(plan|planning|road ?map|to-?do|backlog|lifecycle)"
+_PLANNING_NAME = re.compile(rf"^{_PLANNING_WORD}$", re.I)
+_PLANNING_WORDS = re.compile(rf"\b{_PLANNING_WORD}\W*$", re.I)
+_LINK = re.compile(r"\[([^\]\n]*)\]\(<?([^)\s>#?]+)(?:[#?][^)\s>]*)?>?(?:\s+\"[^\"]*\")?\)")
+_TEXT_FILE = re.compile(r"\.(md|markdown|txt|rst)$", re.I)
 #: The lockfiles setup is proposed from (facts.setup), pnpm's before npm's.
 LOCKFILES = ("pnpm-lock.yaml", "package-lock.json", "uv.lock")
 #: Folders one `*` of a pattern looks into, at most.
@@ -217,27 +227,56 @@ def git(root: Path, *args: str) -> str | None:
     return done.stdout.decode("utf-8", errors="replace") if done.returncode == 0 else None
 
 
+def planning_links(root: Path, doc: Doc) -> list[Path]:
+    """The planning documents `doc` links, as paths inside `root` (not yet checked as safe): a relative link
+    to a text file whose name or link words say plan, roadmap, to-do, backlog or lifecycle."""
+    out: list[Path] = []
+    here = (root / doc.path).parent
+    for words, target in _LINK.findall(doc.text):
+        if ":" in target or target.startswith(("/", "\\")) or not _TEXT_FILE.search(target):
+            continue  # a web address, a drive, an absolute path, or no document
+        stem = target.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+        named = any(_PLANNING_NAME.match(part) for part in re.split(r"[-_. ]+", stem))
+        if named or _PLANNING_WORDS.search(words):
+            out.append(here / target)
+    return out
+
+
 def read(root: Path, limits: Limits) -> Repo:
-    """The folder's telling files and last commits, within the limits. `root` is resolved already."""
+    """The folder's telling files, the planning documents they link, and its last commits, within the
+    limits. `root` is resolved already."""
     repo = Repo(root=root)
     left = limits.total_bytes
     seen: set[Path] = set()
+
+    def take(path: Path, kind: FileKind) -> None:
+        nonlocal left
+        real = safe_file(root, path)
+        if real is None or real in seen:
+            return
+        seen.add(real)
+        rel = real.relative_to(root).as_posix() if kind == "plan" else path.relative_to(root).as_posix()
+        if left <= 0:
+            repo.skipped.append(rel)
+            return
+        got = _read(real, min(limits.file_bytes, left))
+        if got is None:
+            return
+        text, cut = got
+        left -= len(text.encode("utf-8"))
+        repo.docs.append(Doc(path=rel, kind=kind, text=redact(text), cut=cut))
+
     for kind, pattern in ALLOWED:
         for path in _found(root, pattern):
-            real = safe_file(root, path)
-            if real is None or real in seen:
-                continue
-            seen.add(real)
-            rel = path.relative_to(root).as_posix()
-            if left <= 0:
-                repo.skipped.append(rel)
-                continue
-            got = _read(real, min(limits.file_bytes, left))
-            if got is None:
-                continue
-            text, cut = got
-            left -= len(text.encode("utf-8"))
-            repo.docs.append(Doc(path=rel, kind=kind, text=redact(text), cut=cut))
+            take(path, kind)
+    # the planning documents the agent instructions and the docs index point at, then the ones those link
+    queue = [d for d in repo.docs if d.kind in ("agents", "docs")]
+    while queue:
+        doc = queue.pop(0)
+        had = len(repo.docs)
+        for path in planning_links(root, doc):
+            take(path, "plan")
+        queue += repo.docs[had:]
     log = git(root, "log", "--no-show-signature", "--no-decorate", "-n", str(limits.commits), "--format=%s")
     repo.commits = [redact(line.strip()) for line in (log or "").splitlines() if line.strip()]
     tracked = git(root, "ls-files", "-z", "--", *(f"*{name}" for name in LOCKFILES))

@@ -13,7 +13,13 @@ holds Athena's data folder or lies inside it, is not the top of a git repository
 installed, or it was adopted already. An unfinished onboarding is taken up again, not started twice.
 
 **What she reads** (`athena.openwork.reader`): the README, agent instructions, manifests, the docs index
-and a roadmap file, from a fixed list, and the last commit subjects. Limits are settings.
+and a roadmap file, from a fixed list, and the last commit subjects. Then the planning documents the agent
+instructions and the docs index link, and those such a document links in turn: a text file whose name or
+link words say plan, roadmap, to-do, backlog or lifecycle, inside the folder, under the same limits and the
+same never-read rules, after everything on the list. Their open items (an open, not-tried or
+not-in-this-round section, a bold line standing as a heading, or the whole of a backlog or to-do) join
+the README's. On this repository that brings `PORT.md` (linked as "Port plan") and the `LIFECYCLE.md` it
+links. Limits are settings.
 
 **What she never reads:** `.env` files, keys, credential and secret files (by name), and anything a link
 leads to outside the folder. A value that looks like a key or a password inside a file she may read is held
