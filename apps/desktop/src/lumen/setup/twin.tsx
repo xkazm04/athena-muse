@@ -19,7 +19,8 @@ import { accountClosed, accountReady, addLine, connectionOf, importChat, IMPORT_
 import { readTwin, reasonOf, useSetupData } from "./daemon";
 import { OptButton } from "./kinds";
 import { Glyph, Mark, type BrandId, type GlyphId } from "./marks";
-import { answer, decideRest, lm, sleep, useRun } from "./run";
+import { answer, decideRest, lm, sleep, speak, useRun } from "./run";
+import { line } from "../voice/lines";
 import type { KindProps, LinkDef, Opt, PartDef, PhaseDef, StepDef } from "./types";
 import { isPv, useWalk, val, type Json } from "./walk";
 
@@ -744,7 +745,7 @@ function per(ch: Channel): StepDef[] {
       noDecide: (ch === "email" ? !accountReady("gmail") : !accountReady("slack") && !!accountClosed("whatsapp")) ? t("setup.twin.acct.noDecide") : undefined,
       because: ch === "email" ? t("setup.twin.acct.because.email") : accountReady("slack") ? t("setup.twin.acct.because.chat") : t("setup.twin.acct.because.whatsapp"),
       label: (v) => t(ACCOUNTS[ch].find((o) => o.v === v)?.label ?? "setup.twin.acct.gmail"),
-      said: (v) => (v === "whatsapp" ? t("setup.twin.acct.said.whatsapp") : t("setup.twin.acct.said")),
+      said: (v) => (v === "whatsapp" ? line("setup.twin.acct.said.whatsapp") : line("setup.twin.acct.said")),
     },
     {
       id: `${ch}.ex`,
@@ -756,7 +757,7 @@ function per(ch: Channel): StepDef[] {
       q: t(ch === "chat" ? "setup.twin.ex.q.chat" : "setup.twin.ex.q.email", { min: EXAMPLES_MIN, max: EXAMPLES_MAX }),
       why: t("setup.twin.ex.why"),
       label: (v) => t(ch === "chat" ? "setup.twin.ex.label.chat" : "setup.twin.ex.label", { n: Array.isArray(v) ? v.length : 0 }),
-      said: () => t("setup.twin.ex.said"),
+      said: () => line("setup.twin.ex.said"),
     },
     {
       id: `${ch}.voice`,
@@ -773,7 +774,8 @@ function per(ch: Channel): StepDef[] {
           .slice(0, 2)
           .map((p) => p.label)
           .join(" · ") || t("setup.twin.voice.label"),
-      said: () => t("setup.twin.voice.said"),
+      // her line once a channel's voice is confirmed: email next when chat came first, else the limits
+      said: () => (ch === "chat" && chans0(useWalk.getState().walk.a.twin).includes("email") ? line("setup.twin.voice.done.email") : line("setup.twin.voice.done")),
     },
   ];
 }
@@ -798,7 +800,7 @@ export function twinPhase(): PhaseDef {
       resets: ["limits", "store"],
       label: (v) => (v === "both" ? t("setup.twin.ch.both.short") : v === "chat" ? t("setup.twin.ch.chat") : t("setup.twin.ch.email")),
       said: (v) =>
-        v === "both" ? t("setup.twin.channels.said.both") : t("setup.twin.channels.said.one", { ch: v === "chat" ? t("setup.twin.ch.chat") : t("setup.twin.ch.email") }),
+        v === "both" ? line("setup.twin.channels.said.both") : line("setup.twin.channels.said.one", { ch: v === "chat" ? t("setup.twin.ch.chat") : t("setup.twin.ch.email") }),
     },
     ...per("chat"),
     ...per("email"),
@@ -813,7 +815,7 @@ export function twinPhase(): PhaseDef {
       decide: async () => limitsOf() as unknown as Json,
       assume: () => limitsOf() as unknown as Json,
       label: () => t("setup.twin.limits.label"),
-      said: () => t("setup.twin.limits.said"),
+      said: () => line("setup.twin.limits.said"),
     },
     {
       id: "store",
@@ -832,7 +834,7 @@ export function twinPhase(): PhaseDef {
     need: t("setup.optional"),
     head: { kicker: [t("setup.kicker"), t("setup.firstRun"), t("setup.twin.kicker")], title: t("setup.twin.title"), em: t("setup.twin.title.em") },
     steps,
-    hi: (first, cur) => (first ? t("setup.twin.hi") : t("setup.resume", { step: (cur?.short ?? "").toLowerCase() })),
+    hi: (first, cur) => (first ? line("setup.twin.hi") : line("setup.resume", { step: (cur?.short ?? "").toLowerCase() })),
     skip: { label: t("setup.twin.skip"), run: () => skipTwin() },
     more: () => (
       <>
@@ -846,12 +848,12 @@ export function twinPhase(): PhaseDef {
         w.done.twin = true;
         w.twinSkipped = false;
       });
-      void lm().say(t("setup.twin.finish"));
+      void speak(line("setup.twin.finish"));
       await sleep(1500);
       if (useRun.getState().phase === "twin") lm().goSetup("ready");
     },
     prompts: [
-      { label: t("setup.twin.prompt.never"), run: () => void lm().say(t("setup.twin.prompt.never.a"), { you: t("setup.twin.prompt.never") }) },
+      { label: t("setup.twin.prompt.never"), run: () => void speak(line("setup.twin.prompt.never.a"), { you: t("setup.twin.prompt.never") }) },
       { label: t("setup.twin.prompt.rest"), run: () => decideRest(twinPhase()) },
       { label: t("setup.twin.skip"), run: () => skipTwin() },
     ],

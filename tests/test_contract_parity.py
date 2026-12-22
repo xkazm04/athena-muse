@@ -137,8 +137,10 @@ def test_stream_event_types_match() -> None:
     turn = (c.StartEvent, c.TextEvent, c.ToolEvent, c.CardEvent, c.DoneEvent, c.ErrorEvent)
     stage = (c.SketchEvent, c.AskEvent, c.CoverageEvent)
     # A chat turn may also show report parts (ADR 0022); the setup conversation's stream does not.
-    # A chat turn also says what her instructions recalled before her reply (ADR 0048).
-    assert _ts_event_types("TurnEvent") == _py_event_types(*turn, c.BlocksEvent, c.RecalledEvent, *stage)
+    # A chat turn also says what her instructions recalled before her reply (ADR 0048), and while speaking
+    # is on, her spoken line (voicelines).
+    chat = (c.BlocksEvent, c.RecalledEvent, c.SpokenEvent)
+    assert _ts_event_types("TurnEvent") == _py_event_types(*turn, *chat, *stage)
     author = (c.AuthorWriting, c.AuthorRepair, c.AuthorWritten, c.AuthorFailed, c.ErrorEvent)
     assert _ts_event_types("AuthorEvent") == _py_event_types(*author)
     rehearsal = (c.RehearsalPhase, c.RehearsalCard, c.RehearsalScored, c.ErrorEvent)

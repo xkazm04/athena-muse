@@ -6,6 +6,7 @@
 
 import { create } from "zustand";
 import type { LumenApi } from "../shell/api";
+import { line, type Line } from "../voice/lines";
 import { reasonOf } from "./daemon";
 import type { PhaseDef, StepDef } from "./types";
 import { pulse, useWalk, type How, type Json, type SetupPhase } from "./walk";
@@ -41,6 +42,14 @@ export function lm(): LumenApi {
 }
 
 export const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, lumen?.stilled() ? 0 : ms));
+
+/**
+ * Her line in the setup: its text shown, its voice line said once speaking is on (voicelines). The setup says
+ * nothing any other way, so every line of hers here has a voice line (`setup.test.tsx` holds it to that).
+ */
+export function speak(said: Line, opts?: { you?: string }): Promise<void> {
+  return lm().say(said, opts);
+}
 
 export function stepsOf(P: PhaseDef): StepDef[] {
   const a = useWalk.getState().walk.a[P.id];
@@ -103,7 +112,7 @@ export async function answer(P: PhaseDef, s: StepDef, v: Json, how: How = "you")
   pulse(slot);
   useWalk.setState({ landed: slot ? { slot, label: labelOf(s, v), at: null } : null });
   const said = s.said?.(v);
-  if (said) void lm().say(said);
+  if (said) void speak(said);
   await sleep(480);
   useRun.setState({ forced: null, last: s.id, busy: false });
   if (useRun.getState().phase !== P.id) return true;
@@ -117,7 +126,7 @@ export async function finishOrSave(P: PhaseDef): Promise<void> {
     useWalk.getState().set((w) => {
       w.done[P.id] = true;
     });
-    void lm().say(lm().t("setup.saved"));
+    void speak(line("setup.saved"));
     await sleep(900);
     if (useRun.getState().phase === P.id) lm().goSetup("ready");
     return;
@@ -143,8 +152,7 @@ export async function decideRest(P: PhaseDef): Promise<void> {
     if (useRun.getState().problem || currentStep(P)?.id === before) break;
   }
   const s = currentStep(P);
-  const t = lm().t;
-  void lm().say(!s ? t("setup.decided.all") : s.noDecide ? t("setup.decided.some", { why: s.noDecide }) : t("setup.decided.rest"));
+  void speak(!s ? line("setup.decided.all") : s.noDecide ? line("setup.decided.some", { why: s.noDecide }) : line("setup.decided.rest"));
 }
 
 export function goBack(to: StepDef): void {

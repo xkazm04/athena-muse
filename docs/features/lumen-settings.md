@@ -68,7 +68,9 @@ These need an ADR number from the Director:
    window's storage (ids, names, roles and expiries, never an envelope) and says so on the page. The
    overview's panel never reads `/people/self`, whose first read makes this computer's signing key; the
    code shows once the page is opened.
-5. Owner decisions recorded here: her replies keep all three placements, switchable in Settings as in the
+5. **The voice sample is said in the tone's delivery** (voicelines), as her voice lines are: plain, friendly
+   or warm words, whole whatever the detail, in English as before ([voice](voice.md#decisions)).
+6. Owner decisions recorded here: her replies keep all three placements, switchable in Settings as in the
    bar, a local preference; Arabic ships as a labelled draft with no native review this session.
 
 ## Verified

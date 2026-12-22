@@ -387,6 +387,12 @@
   color: var(--lm-warn);
 }
 
+/* A mark that does not fit beside her name takes a line of its own, never the room of the bubble's close. */
+[data-lumen] .lm-bubble .lm-who:has(.lm-read__held) {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] .lm-mic,
   [data-lumen] .lm-mic__level {

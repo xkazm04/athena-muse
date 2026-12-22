@@ -70,6 +70,8 @@ export const voice = {
   "voice.read.replay": "Read again",
   "voice.read.heldBack": "Part on screen only",
   "voice.read.heldBack.title": "A quote, a draft, code, an address or something like a key is never read aloud.",
+  "voice.read.spoken": "Said in short",
+  "voice.read.spoken.title": "What she said aloud, shorter than her text: {line}",
   "voice.read.notRead": "Not read aloud",
   "voice.read.failed": "Her words could not be read aloud.",
   "voice.read.cannotPlay": "This window could not play the sound.",
