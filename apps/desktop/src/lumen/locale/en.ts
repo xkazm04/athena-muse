@@ -3,6 +3,7 @@
 // key prefixed with the track's name ("setup.", "journey.", ...) belongs to that file.
 
 import { develop } from "./en.develop";
+import { golden } from "./en.golden";
 import { journey } from "./en.journey";
 import { settings } from "./en.settings";
 import { settingsDevices } from "./en.settings.devices";
@@ -14,6 +15,6 @@ import { use } from "./en.use";
 import { twins } from "./en.twins";
 import { voice } from "./en.voice";
 
-export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places } as const;
+export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden } as const;
 
 export type MessageKey = keyof typeof en;

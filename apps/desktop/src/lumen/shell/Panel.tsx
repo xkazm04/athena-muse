@@ -11,10 +11,37 @@ import { Icon } from "./parts";
 import { back, focusPanel, unfocus, useLayers, usePoint } from "./state";
 import type { PanelDef } from "./types";
 
-/** The stage's grid: twelve columns; rows share the height until they need to scroll. */
-export function PanelGrid({ panels, label, children }: { panels?: readonly PanelDef[]; label?: string; children?: ReactNode }) {
+/**
+ * The stage's grid: twelve columns; rows share the height until they need to scroll. A stage that
+ * arranges its panels to fit (`rows`) gets exactly that many rows, each a share of the height, and is
+ * told the height it has to share (`onHeight`, with the gap between rows).
+ */
+export function PanelGrid({
+  panels,
+  label,
+  children,
+  rows,
+  onHeight,
+}: {
+  panels?: readonly PanelDef[];
+  label?: string;
+  children?: ReactNode;
+  rows?: number;
+  onHeight?: (height: number, gap: number) => void;
+}) {
   const focusing = useLayers((s) => s.focused !== null);
   const ref = useRef<HTMLDivElement>(null);
+  const told = useRef(onHeight);
+  told.current = onHeight;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const tell = () => told.current?.(el.clientHeight, parseFloat(getComputedStyle(el).rowGap) || 0);
+    tell();
+    const ro = new ResizeObserver(tell);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   // More parts than fit: the grid scrolls, and says so with a fading foot until its end is in view.
   useLayoutEffect(() => {
     const el = ref.current;
@@ -30,7 +57,15 @@ export function PanelGrid({ panels, label, children }: { panels?: readonly Panel
     };
   });
   return (
-    <div ref={ref} className="lm-canvas" data-focusing={focusing ? "" : undefined} role="region" aria-label={label ?? t("stage.panels")}>
+    <div
+      ref={ref}
+      className="lm-canvas"
+      data-focusing={focusing ? "" : undefined}
+      data-rows={rows ? "" : undefined}
+      style={rows ? ({ "--lm-grid-rows": rows } as CSSProperties) : undefined}
+      role="region"
+      aria-label={label ?? t("stage.panels")}
+    >
       {panels?.map((p) => <Panel key={p.id} def={p} />)}
       {children}
     </div>
@@ -85,6 +120,8 @@ export function Panel({ def }: { def: PanelDef }) {
       data-state={def.state}
       data-focus={focused ? "" : undefined}
       data-column={column ? "" : undefined}
+      data-spare={def.spare ? "" : undefined}
+      data-glyph={def.glyph}
       data-ref={def.pointAs ?? def.title}
       aria-label={def.title}
       style={style}

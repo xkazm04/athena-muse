@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { EngineStatus, SpaceSummary } from "../../lib/contract";
+import type { BuildUp, EngineStatus, SpaceSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { Shell } from "../../main/App";
 import { parseHash, toHash } from "../../main/route";
@@ -12,6 +12,7 @@ import { resetShell, useLayers, useSheet } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice, useVoice } from "../shell/words";
 import { refreshBuildUp, resetSession, useSession } from "./session";
+import { accessItem } from "./sign";
 import { FakeEngine } from "./testing/engine";
 import { SENTENCES } from "./testing/golden";
 import { wireEngine, wireNotBuilt } from "./testing/wire";
@@ -176,7 +177,7 @@ describe("the build-up", () => {
     expect(await screen.findByText("Ready to build")).toBeTruthy();
     const items = useSheet.getState().local;
     expect(items).toHaveLength(1);
-    expect(items[0]!.title).toMatch(/Allow read-only access to \d sources/);
+    expect(items[0]!.title).toMatch(/^Read-only access to \d sources$/);
     expect(items[0]!.checks?.some((c) => c.warn && /^Assumed:/.test(c.text))).toBe(true);
     expect(items[0]!.simulated).toBe(true);
 
@@ -344,5 +345,22 @@ describe("the build-up's states", () => {
     vi.mocked(api.signBuildUp).mockRejectedValueOnce(new DaemonError(409, "review_stale", "stale"));
     await expect(item.onSign(item)).rejects.toThrow("The plan changed since you read it. Read it again, then sign.");
     expect(api.buildUp).toHaveBeenCalled();
+  });
+});
+
+describe("the access signature", () => {
+  it("names the project a build-up grows, not the plan it replayed", () => {
+    const b = {
+      id: "bld_x",
+      state: "ready",
+      rev: 3,
+      simulated: true,
+      sentence: "Can we ship 1.0 on 18 March?",
+      plan: { title: "Can we ship on the target date?" },
+      blueprint: { parts: [], links: [] },
+      signature: { rev: 3, grants: [], checks: [], gates: [], assumptions: [] },
+    } as unknown as BuildUp;
+    expect(accessItem(b, vi.fn(), vi.fn())!.fields![0]).toEqual(["Project", "Can we ship on the target date?"]);
+    expect(accessItem(b, vi.fn(), vi.fn(), "Relay")!.fields![0]).toEqual(["Project", "Relay"]);
   });
 });

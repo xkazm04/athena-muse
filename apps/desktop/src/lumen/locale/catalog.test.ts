@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { develop } from "./en.develop";
+import { golden } from "./en.golden";
 import { journey } from "./en.journey";
 import { settings } from "./en.settings";
 import { settingsDevices } from "./en.settings.devices";
@@ -11,7 +12,7 @@ import { use } from "./en.use";
 import { twins } from "./en.twins";
 import { voice } from "./en.voice";
 
-const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places };
+const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden };
 
 describe("the English catalog's files", () => {
   it("never define one key twice, so no file silently overrides another", () => {

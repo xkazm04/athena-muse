@@ -25,11 +25,18 @@ NO_RECEIPTS = "No receipts: nothing was done on your behalf here, so there is no
 NO_SIGNED = "No signed decisions: no card was signed in this project."
 NO_REPORT = "No report figure: the project keeps no records of a kind its report counts."
 NO_LEDGER = "No model calls on the ledger, so Athena's time here cannot be measured."
+NO_PANELS = "No panel figure: the workspace's panels have read nothing yet."
+
+
+def _blueprint_only(h: History) -> bool:
+    """A built-up project whose report is still the default layout: its answer is its signed blueprint's
+    panels (FRAMEWORK §1.7), and the layout's generic counts are not it."""
+    return h.spec is not None and h.report is not None and h.report["default"]
 
 
 def _answer(h: History) -> tuple[Block, str] | None:
     """The report's first part that has a figure: the answer, since a report is answer-first (ADR 0044)."""
-    if h.report is None:
+    if h.report is None or _blueprint_only(h):
         return None
     for block in h.report["spec"]["blocks"]:
         shown = words.figure(h.report["values"].get(block["id"]))
@@ -56,6 +63,8 @@ def facts(h: History) -> tuple[list[OutcomeFact], list[str]]:
             else "Read from the report as it stands"
         )
         out.append({"label": block["title"], "value": shown, "receipts": [], "basis": how + "."})
+    elif _blueprint_only(h):
+        missing.append(NO_PANELS)
     elif h.records:
         missing.append("Its report has no figure yet.")
     else:

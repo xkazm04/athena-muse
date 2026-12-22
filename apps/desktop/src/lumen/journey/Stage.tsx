@@ -297,7 +297,8 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
   const head = useMemo(
     () => ({
       kicker: [grown?.name ?? t("journey.newProject"), phaseLabel("build"), ...(b.simulated ? [t("journey.simulated")] : [])],
-      title: plan?.title ?? (grown ? grown.name : t("journey.newProject")),
+      // a build-up that grows a project keeps the project's name; a new one takes its plan's title
+      title: grown ? grown.name : (plan?.title ?? t("journey.newProject")),
     }),
     [grown, b.simulated, plan?.title],
   );
@@ -345,7 +346,7 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
     },
     [navigate],
   );
-  const item = useMemo(() => (!next && !reopened ? accessItem(b, onSigned, () => void refreshBuildUp()) : null), [b, next, reopened, onSigned]);
+  const item = useMemo(() => (!next && !reopened ? accessItem(b, onSigned, () => void refreshBuildUp(), grown?.name) : null), [b, next, reopened, onSigned, grown?.name]);
   const sid = signId(b);
   useEffect(() => {
     if (item) lm.sign(item);
