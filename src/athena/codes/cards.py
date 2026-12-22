@@ -50,6 +50,7 @@ CODES: dict[str, Entry] = {
     "action.add_app": "Adding an app to the project",
     "action.forget": "Forgetting something she was told",
     "action.portal_act": "Acting in a chore's practice app",
+    "action.run_merge": "Merging an agent's work into your code",
     "action.twin_send": "A twin's message (Gmail, Outlook, Slack) its channel does not let go alone",
     "action.twin_note": "A twin's Notion note its channel does not let go alone",
     "action.page_click": "Clicking on a page in her browser",

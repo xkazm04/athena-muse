@@ -15,6 +15,7 @@ CODES: dict[str, Entry] = {
     "refusals.closed": "This project is closed, so {doing}. A closed project can only be erased.",
     "refusals.doing.turns": "Athena takes no new turns in it",
     "refusals.doing.start": "nothing starts in it",
+    "refusals.doing.runs": "no agent runs in it",
     "refusals.doing.tools": "no tool runs in it",
     "refusals.doing.agents": "no agent can connect to it",
     "refusals.doing.grow": "it cannot grow",

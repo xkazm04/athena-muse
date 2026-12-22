@@ -72,6 +72,7 @@ def close(daemon: Daemon, space_id: str) -> Stopped:
     """Ends what a closed project had running: its agents' access (and every lease on it), its routines
     and its live twin. Stops only what still runs, so running it again stops nothing more (ADR 0060)."""
     agents = daemon.agents.close_space(space_id)
+    daemon.runs.close_space(space_id)  # a run there ends at once
     routines = 0
     for routine in daemon.routines.of_space(space_id):
         if routine["state"] == "on":

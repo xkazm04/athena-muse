@@ -1,0 +1,23 @@
+// English words for agent runs: the merge card on the sheet, and the runs row on the costs page. Keys
+// start with "runs." so no two files can claim the same one.
+
+import type { Entry } from "./entry";
+
+export const runs = {
+  "runs.surface": "Agent run",
+  "runs.card.goal": "Goal",
+  "runs.card.into": "Into",
+  "runs.card.branch": "Branch",
+  "runs.card.agent": "Agent",
+  "runs.card.changed": "Changed",
+  "runs.card.files": { one: "{n} file · lines added {added}, removed {removed}", other: "{n} files · lines added {added}, removed {removed}" },
+  "runs.card.check": "Check",
+  "runs.card.passed": "Passed: {command}",
+  "runs.card.failed": "Failed: {command}",
+  "runs.card.said": "The agent says",
+  "runs.card.unsandboxed": "The agent ran without a sandbox, with your rights on this computer.",
+  "runs.card.unchecked": "This project has no checks, so nothing tested the change.",
+  "runs.card.unread": "Athena has not read the change. Look at the branch before you sign.",
+  "runs.card.clean": "It merges only when your folder has no uncommitted changes. Nothing is pushed.",
+  "runs.card.action": "Hold to merge",
+} as const satisfies Record<string, Entry>;

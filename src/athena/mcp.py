@@ -62,6 +62,7 @@ WRITES: dict[ActionName, bool] = {
     "forget": True,
     "portal_read": False,
     "portal_act": True,
+    "run_merge": True,
     "sketch": True,
     "ask": True,
     "twin_send": True,

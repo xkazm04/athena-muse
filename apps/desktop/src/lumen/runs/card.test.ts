@@ -1,0 +1,68 @@
+// The merge card's words on the sheet: what is merged where, what the checks said, and what the person
+// weighs before signing (a run without a sandbox, a project without checks).
+
+import { afterEach, describe, expect, it } from "vitest";
+import type { Card } from "../../lib/contract";
+import { setLocale } from "../locale/t";
+import { useRegistry } from "../shell/registry";
+import { describeRunCard } from "./card";
+import { registerRuns } from "./register";
+
+const card = (args: Record<string, unknown>): Card => ({
+  id: "card_1",
+  space_id: "s1",
+  action: "run_merge",
+  label: 'Merge "Describe the project" into main',
+  args: {
+    run: "agrun_1",
+    where: "main",
+    goal: "Describe the project",
+    branch: "athena/describe-the-project-1a2b3c",
+    agent: "claude_code",
+    sandboxed: false,
+    files: 1,
+    added: 2,
+    removed: 0,
+    checks: [{ command: "python check.py", ok: true }],
+    summary: "I added a line.",
+    ...args,
+  },
+  state: "waiting",
+  created: "2030-01-03T23:30:00Z",
+});
+
+afterEach(() => setLocale("en"));
+
+describe("the merge card", () => {
+  it("says what is merged where, what passed and the agent's own words", () => {
+    const view = describeRunCard(card({}))!;
+    expect(view.fields).toEqual([
+      ["Goal", "Describe the project"],
+      ["Into", "main"],
+      ["Branch", "athena/describe-the-project-1a2b3c"],
+      ["Agent", "Claude Code"],
+      ["Changed", "1 file · lines added 2, removed 0"],
+      ["Check", "Passed: python check.py"],
+      ["The agent says", "I added a line."],
+    ]);
+    expect(view.action).toBe("Hold to merge");
+    expect(view.checks?.filter((c) => c.warn).map((c) => c.text)).toEqual([
+      "The agent ran without a sandbox, with your rights on this computer.",
+    ]);
+  });
+
+  it("warns when nothing tested the change, and not of a sandbox it ran in", () => {
+    const view = describeRunCard(card({ sandboxed: true, checks: [], summary: "", files: 3 }))!;
+    expect(view.fields.map(([k]) => k)).toEqual(["Goal", "Into", "Branch", "Agent", "Changed"]);
+    expect(view.checks?.filter((c) => c.warn).map((c) => c.text)).toEqual(["This project has no checks, so nothing tested the change."]);
+  });
+
+  it("is worded in Arabic too, and registered for its action", () => {
+    setLocale("ar");
+    const undo = registerRuns();
+    const view = useRegistry.getState().cards.run_merge!(card({}))!;
+    expect(view.fields[0]![0]).toBe("الهدف");
+    expect(view.action).toBe("اضغط مطولًا للدمج");
+    undo();
+  });
+});

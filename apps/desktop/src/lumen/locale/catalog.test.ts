@@ -11,6 +11,7 @@ import { settings } from "./en.settings";
 import { settingsDevices } from "./en.settings.devices";
 import { settingsPeople } from "./en.settings.people";
 import { places } from "./en.places";
+import { runs } from "./en.runs";
 import { locale } from "./en.locale";
 import { openwork } from "./en.openwork";
 import { setup } from "./en.setup";
@@ -20,7 +21,7 @@ import { twins } from "./en.twins";
 import { voice } from "./en.voice";
 import { translate, type MessageKey } from "./t";
 
-const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, openwork, codes };
+const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, runs, openwork, codes };
 
 describe("the English catalog's files", () => {
   it("never define one key twice, so no file silently overrides another", () => {

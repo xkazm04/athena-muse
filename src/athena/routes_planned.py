@@ -31,8 +31,6 @@ PLANNED: dict[str, Planned] = {
     "space_schedules": Planned(("POST",), "static", "schedules that fetch"),
     "space_seen": Planned(("POST",), "static", "when you last looked"),
     "space_since": Planned(("GET",), "static", "what changed since you last looked"),
-    "space_runs": Planned(("GET", "POST"), "runs", "agent runs"),
-    "run_stop": Planned(("POST",), "runs", "stopping a run"),
 }
 
 

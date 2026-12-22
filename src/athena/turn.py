@@ -1152,6 +1152,8 @@ def execute(daemon: Daemon, card: Card) -> str:
         return "Forgotten."
     if card["action"] == "remember":  # a fact from a turn that read something from outside (ADR 0064)
         return _keep(daemon, card)
+    if card["action"] == "run_merge":  # an agent's branch, merged into the person's code
+        return daemon.runs.merge(card)
     if card["action"] == "usage_set":  # a setting a turn that read something from outside asked for
         return usage_tools.sign(daemon, card)
     if card["action"] == "portal_act":

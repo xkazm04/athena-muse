@@ -45,6 +45,7 @@ from athena.store import (
     PEOPLE_TABLES,
     RECORD_TABLES,
     REPLAY_TABLES,
+    RUN_TABLES,
     SPEND_TABLES,
     TWIN_TABLES,
     Store,
@@ -403,6 +404,7 @@ class Spaces:
                 *SPEND_TABLES,  # ADR 0062: its calls' holds; a call still running files its row as erased
                 *BUILDUP_TABLES,  # ADR 0091: the build-ups that made or grow it, and its workspace spec
                 *DEVELOP_TABLES,  # ADR 0094: the path it signed and its outcome as it stood then
+                *RUN_TABLES,  # what agents did here (LIFECYCLE.md, 6); their folders go before this
                 *OPEN_TABLES,  # LIFECYCLE.md: its folder, roadmap and how it is worked
                 "people_projects",  # ADR 0066: the link to its share, once the share's rows are gone
             )
