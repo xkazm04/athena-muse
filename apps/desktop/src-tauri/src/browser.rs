@@ -439,7 +439,7 @@ fn dispatch(app: &AppHandle, browser: &Shared, conn: &DaemonInfo, call: &Value) 
 }
 
 /// A plain HTTP/1.1 call to the loopback daemon: `(status, body)`.
-fn http(conn: &DaemonInfo, method: &str, path: &str, body: Option<&str>, timeout: Duration) -> Result<(u16, String), String> {
+pub(crate) fn http(conn: &DaemonInfo, method: &str, path: &str, body: Option<&str>, timeout: Duration) -> Result<(u16, String), String> {
     let addr = conn.url.strip_prefix("http://").ok_or("bad daemon address")?;
     let mut stream = TcpStream::connect(addr).map_err(|e| e.to_string())?;
     stream.set_read_timeout(Some(timeout)).map_err(|e| e.to_string())?;

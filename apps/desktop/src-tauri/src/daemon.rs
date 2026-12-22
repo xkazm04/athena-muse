@@ -52,6 +52,11 @@ pub fn data_dir(default: PathBuf) -> PathBuf {
     chosen_data_dir(std::env::var_os("ATHENA_DATA_DIR"), default)
 }
 
+/// True on the person's own data folder: no `ATHENA_DATA_DIR` names another.
+pub fn own_data() -> bool {
+    std::env::var_os("ATHENA_DATA_DIR").map_or(true, |p| p.is_empty())
+}
+
 fn chosen_data_dir(set: Option<std::ffi::OsString>, default: PathBuf) -> PathBuf {
     match set {
         Some(p) if !p.is_empty() => PathBuf::from(p),
@@ -97,6 +102,12 @@ fn launch(shared: &Shared, data_dir: &Path) -> Outcome {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped());
+    // The program the Task Scheduler entry may start (LIFECYCLE.md, 5): only for the person's own
+    // data, which is what a plain start of it opens.
+    match std::env::current_exe() {
+        Ok(exe) if own_data() => cmd.env("ATHENA_SHELL_EXE", exe),
+        _ => cmd.env_remove("ATHENA_SHELL_EXE"),
+    };
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -201,6 +212,11 @@ pub fn wait_for_info(shared: &Shared) -> Outcome {
         guard = shared.ready.wait(guard).unwrap();
     }
     guard.clone().unwrap()
+}
+
+/// The handshake's outcome if it is settled, without waiting; None while the daemon is starting.
+pub fn info_now(shared: &Shared) -> Option<Outcome> {
+    shared.outcome.lock().unwrap().clone()
 }
 
 /// Stop the daemon and anything `uv` started under it.
