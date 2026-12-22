@@ -38,6 +38,9 @@ Built 2026-12-21 (the port's wave 1, the build stage). Design: the Lumen prototy
   - The person's sentence beside the card's title steps aside whole when the head has no room.
   - What she understood reads whole.
   - A timeline in the narrow wing sets its milestones two to a row, each with its whole name.
+  - A flow in the narrow wing keeps every tile's name whole: where a short window leaves less room than
+    the names need (1280 × 720, the Ready card's blueprint), the wing scrolls rather than cutting the
+    workspace's tiles to slivers (the parity walk).
   - The Ready card's steps and carried-over lines give way and scroll, so its action stays in view.
 - **States.** Reading; refused, with Try again; an engine that cannot run, with its reason and the way to
   Settings; planned, while the daemon's routes are not built.

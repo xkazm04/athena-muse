@@ -1421,6 +1421,16 @@
 [data-lumen] .jr-flow[data-narrow] {
   row-gap: 20px;
   grid-template-columns: 14px minmax(0, 1fr);
+  /* a short window gives the wing less room than its whole names need (1280 x 720): the flow grows
+     past it and the wing's drawing scrolls, rather than the workspace's tiles cut to slivers */
+  block-size: auto;
+  min-block-size: 100%;
+}
+
+[data-lumen] .jr-arch:has(> .jr-flow[data-narrow]) {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 [data-lumen] .jr-colh {
