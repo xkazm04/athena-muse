@@ -40,6 +40,14 @@ A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), se
 - `apps/desktop/src/lumen/standing/standing.test.tsx`; `tray.rs`'s unit tests.
 - By hand on Windows 11, the built shell on a scratch data folder: with a schedule on, closing the window left the service answering and a tray window up, and the tray's Quit ended both; with none, closing quit; `--background` started with no window. A second launch was tried with a build that forced one instance on: `--background` left the window hidden, a plain launch showed it, and the same service kept answering. The task XML was parsed by Windows' Task Scheduler without being registered.
 
+## On a real model
+
+Played on Claude Code with Sonnet, 22 Dec 2026, on a flat sale kept from a need: a daily schedule on a
+simulated listings page served on loopback, its site signed, run twice (3 kept, then 5 found and 2 kept).
+
+- `schedule_fetch` was never offered to a real model: Claude Code reaches Athena's tools through the MCP
+  server, whose list for a chat turn left it out. It is offered there now, in the person's own turns only.
+
 ## Open
 
 - Not tried: a schedule reading a real site with a real model; the task entry registered for real.

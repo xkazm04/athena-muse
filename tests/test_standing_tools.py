@@ -154,3 +154,14 @@ def test_it_is_offered_only_where_a_schedule_can_be_set(
         offered[where] = "schedule_fetch" in engine.tools[0]
     assert offered == {trusted: True, bare: True, once: False, "": False}
     assert mcp.WRITES["schedule_fetch"] is True
+
+
+def test_a_real_engine_is_offered_it_too_and_an_app_never(daemon: Daemon) -> None:
+    """Played on Claude Code (22 Dec 2026): its tools come from Athena's MCP server, whose list for a chat
+    turn left `schedule_fetch` out, so a person asking a real model for a schedule could not get one."""
+    trusted = static_project(daemon, ORIGIN)
+    engine: Any = Engine("Fine.")
+    list(turn.run_turn(daemon, engine, "Watch that page for me", trusted))
+    hers = [t["function"]["name"] for t in mcp.chat_tools(daemon, trusted, hers=True)]
+    assert sorted(hers) == sorted(engine.tools[0])
+    assert "schedule_fetch" not in [t["function"]["name"] for t in mcp.chat_tools(daemon, trusted)]
