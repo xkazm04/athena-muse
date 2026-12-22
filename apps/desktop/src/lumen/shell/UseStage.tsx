@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import * as api from "../../lib/api";
 import type { Block, BlockValue, RecordItem, RecordKind, ReportView, SpaceSummary } from "../../lib/contract";
 import { REPORT_IDLE, reasonOf, useMain } from "../../main/store";
+import { numberFormat, stampOf } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 import { useStageHead } from "./api";
 import { phaseLabel } from "./Head";
@@ -50,11 +51,11 @@ const RESERVED = [8, 4, 6, 6];
 /** One figure for a part, when its value has one: a value with its unit, a count, or how many items. */
 export function figureOf(value: BlockValue | undefined): string | null {
   if (!value) return null;
-  const fmt = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
+  const fmt = numberFormat({ maximumFractionDigits: 2 });
   if (typeof value.value === "number") {
     if (value.unit && /^[A-Z]{3}$/.test(value.unit)) {
       try {
-        return new Intl.NumberFormat(undefined, { style: "currency", currency: value.unit, maximumFractionDigits: 0 }).format(value.value);
+        return numberFormat({ style: "currency", currency: value.unit, maximumFractionDigits: 0 }).format(value.value);
       } catch {
         // an unknown currency code reads as a number and its code
       }
@@ -214,7 +215,9 @@ function Placeholder({ kind, figure }: { kind: string; figure: string | null }) 
   return (
     <div className="lm-placeholder">
       <span className="lm-placeholder__kind">{kind}</span>
-      {figure !== null ? <b className="lm-figure">{figure}</b> : null}
+      {figure !== null ? <b className="lm-figure" dir="auto">
+          {figure}
+        </b> : null}
       <p>{t("use.placeholder")}</p>
     </div>
   );
@@ -236,7 +239,7 @@ function BlockColumn({ project, view, block, kind, made }: { project: SpaceSumma
         </div>
         <div className="lm-row">
           <span>{t("use.more.read")}</span>
-          <b>{new Date(view.rendered_at).toLocaleString()}</b>
+          <b>{stampOf(view.rendered_at)}</b>
         </div>
       </div>
       {block.binding ? <Records project={project} kind={block.binding.kind} /> : null}
@@ -322,7 +325,7 @@ export function RecordView({ record }: { record: RecordItem }) {
         ))}
       </dl>
       <p className="lm-from">
-        {t("use.record.from", { by: record.by, when: new Date(record.created).toLocaleString(), origin: record.origin?.kind ?? t("bp.none") })}
+        {t("use.record.from", { by: record.by, when: stampOf(record.created), origin: record.origin?.kind ?? t("bp.none") })}
       </p>
     </>
   );

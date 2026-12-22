@@ -1,0 +1,44 @@
+// Numbers, money, dates and times in the reader's locale, through one place (ADR 0089). Arabic is set with
+// Western digits (0-9) and the Gregorian calendar, as signs and documents in the UAE are: `ar` alone would
+// write Arabic-Indic digits, so every Intl formatter under src/lumen comes from here (the formatter gate
+// holds this).
+
+import { getLocale, intlLocale, type Locale } from "./t";
+
+export { intlLocale };
+
+/** A number formatter for the reader's locale. */
+export function numberFormat(opts?: Intl.NumberFormatOptions, locale?: Locale): Intl.NumberFormat {
+  return new Intl.NumberFormat(intlLocale(locale), opts);
+}
+
+/** A date and time formatter for the reader's locale. */
+export function dateFormat(opts?: Intl.DateTimeFormatOptions, locale?: Locale): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(intlLocale(locale), opts);
+}
+
+/** A stamp as a date and a time ("22 Dec 2026, 14:02"); empty when it cannot be read. */
+export function stampOf(at: string | number | Date, opts: Intl.DateTimeFormatOptions = { dateStyle: "medium", timeStyle: "short" }): string {
+  const d = at instanceof Date ? at : new Date(at);
+  return Number.isNaN(d.getTime()) ? "" : dateFormat(opts).format(d);
+}
+
+/** A time of day ("14:02"); empty when it cannot be read. */
+export function clockOf(at: string | number | Date): string {
+  return stampOf(at, { hour: "2-digit", minute: "2-digit" });
+}
+
+/** The comma that separates a list's items: ", " in English, "، " in Arabic. */
+export function comma(): string {
+  return getLocale() === "ar" ? "، " : ", ";
+}
+
+/** The semicolon that separates longer items: "; " in English, "؛ " in Arabic. */
+export function semicolon(): string {
+  return getLocale() === "ar" ? "؛ " : "; ";
+}
+
+/** Items joined with "and" as the locale joins them ("a, b and c"; in Arabic "أ وب وج"). */
+export function andList(items: readonly string[]): string {
+  return new Intl.ListFormat(intlLocale(), { type: "conjunction" }).format(items);
+}

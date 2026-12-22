@@ -48,10 +48,10 @@ export function Ledger(props: ArchetypeProps) {
       <div className="jr-ledger">
         {tiles.map((p, i) => (
           <div key={p.id} className="jr-lrow" {...partData(p, props.fresh)} title={partTitle(p)} data-ref={p.label}>
-            <b>{p.label}</b>
+            <b dir="auto">{p.label}</b>
             {p.gate ? <Lock /> : null}
             <i style={{ inlineSize: `${30 + ((i * 23) % 60)}%` }} aria-hidden="true" />
-            {p.detail ? <small>{p.detail}</small> : null}
+            {p.detail ? <small dir="auto">{p.detail}</small> : null}
           </div>
         ))}
       </div>
@@ -69,7 +69,7 @@ export function Timeline(props: ArchetypeProps) {
         {tiles.map((p) => (
           <li key={p.id} className="jr-mile" {...partData(p, props.fresh)} title={partTitle(p)} data-ref={p.label}>
             <i aria-hidden="true" />
-            <b>{p.label}</b>
+            <b dir="auto">{p.label}</b>
             {p.gate ? <Lock /> : null}
             <span className="jr-gl">
               <Glyph name={p.state === "ghost" && !p.pv ? "question" : p.glyph} />

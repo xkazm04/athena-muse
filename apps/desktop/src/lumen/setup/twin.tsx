@@ -10,6 +10,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { ConnectBody, Piece, Sample, TwinDetail } from "../../lib/contract";
+import { andList, comma } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 import { Icon } from "../shell/parts";
 import type { SignItem } from "../shell/types";
@@ -673,14 +674,14 @@ export function twinSign(): SignItem {
   const account = acctName(email);
   const n = (ch: Channel) => picked(tw).filter(inChannel(ch)).length;
   const fields: [string, string][] = [
-    [t("setup.twin.sign.f.channels"), cs.map((c) => t(CH[c].label)).join(", ") || t("setup.twin.sign.none")],
+    [t("setup.twin.sign.f.channels"), cs.map((c) => t(CH[c].label)).join(comma()) || t("setup.twin.sign.none")],
     ...cs.map((ch): [string, string] => [
       t(CH[ch].label),
       ch === "email"
         ? t("setup.twin.sign.v.email", { account, n: n("email") })
         : (chatClosed() ?? (chat === "whatsapp" ? t("setup.twin.sign.v.whatsapp", { n: n("chat") }) : t("setup.twin.sign.v.chat", { account: acctName(chat), n: n("chat") }))),
     ]),
-    [t("setup.twin.sign.f.asks"), cs.map((ch) => `${t(CH[ch].label)}: ${asksOf(ch).join(", ").toLowerCase()}`).join(" · ")],
+    [t("setup.twin.sign.f.asks"), cs.map((ch) => `${t(CH[ch].label)}: ${asksOf(ch).join(comma()).toLowerCase()}`).join(" · ")],
     [t("setup.twin.sign.f.sends"), t("setup.twin.sign.v.sends")],
   ];
   return {
@@ -861,9 +862,7 @@ export function skipTwin(): void {
 
 export const twinSummary = () =>
   t("setup.twin.summary", {
-    channels: chans(false)
-      .map((c) => t(CH[c].label).toLowerCase())
-      .join(` ${t("setup.and")} `),
+    channels: andList(chans(false).map((c) => t(CH[c].label).toLowerCase())),
   });
 
 // ---------- the twin in the whole blueprint ----------
@@ -963,7 +962,7 @@ export function Mirror() {
           {acct === "whatsapp" && on ? <p className="lm-su-held">{t("setup.twin.m.byHand")}</p> : null}
           {held.length && on && !closed ? (
             <p className="lm-su-held" title={t("setup.twin.m.held.title")}>
-              {t("setup.twin.m.held", { what: held.join(", ").toLowerCase() })}
+              {t("setup.twin.m.held", { what: held.join(comma()).toLowerCase() })}
             </p>
           ) : null}
         </div>

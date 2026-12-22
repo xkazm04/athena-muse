@@ -8,6 +8,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type { KindPayload, MaterialItem, MaterialMark, Question, QuestionOption } from "../../../lib/contract";
+import { comma } from "../../locale/format";
 import { t, type MessageKey } from "../../locale/t";
 import { Lock, useKindKeys } from "../parts";
 import { registerKind, type KindProps } from "../registry";
@@ -189,9 +190,9 @@ export function PickReact({ q, value, payload, suggest, busy, preview, answer, s
       const list = named
         .map((it) => {
           const spots = (works[it.id] ?? []).map((id) => extra.spots?.[it.id]?.find((s) => s.id === id)?.label).filter(Boolean);
-          return v !== "keep" && spots.length ? t("journey.pick.withMarks", { name: it.label, list: spots.join(", ") }) : it.label;
+          return v !== "keep" && spots.length ? t("journey.pick.withMarks", { name: it.label, list: spots.join(comma()) }) : it.label;
         })
-        .join(", ");
+        .join(comma());
       return (
         <p key={v}>
           <b>{t("journey.pick.sum", { label: verdictWords(v, extra).label })}</b> {list}
@@ -421,7 +422,7 @@ export function PickLens({ q, buildup, value, suggest, busy, preview, answer, sa
       </div>
       <Summary title={t("journey.pick.lenses")} go={t("journey.pick.useThese", { n: sel.length })} busy={busy} onGo={give}>
         <p>
-          <b>{t("journey.pick.lensCount", { n: sel.length, total: q.options.length })}</b> {sel.map((v) => label(q, v)).join(", ")}
+          <b>{t("journey.pick.lensCount", { n: sel.length, total: q.options.length })}</b> {sel.map((v) => label(q, v)).join(comma())}
         </p>
       </Summary>
     </>

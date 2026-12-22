@@ -10,6 +10,7 @@ import { useEffect, useState } from "react";
 import * as api from "../../lib/api";
 import type { TalkDelivery, TalkDetail, TalkMode, HearMode, TalkingTone, WritingTone } from "../../lib/contract";
 import { useMain } from "../../main/store";
+import { comma } from "../locale/format";
 import { getLocale, t, translate, type MessageKey, type Vars } from "../locale/t";
 import { putView, reasonOf } from "./daemon";
 import { Glyph } from "./marks";
@@ -71,7 +72,7 @@ export const toneName = (d: WritingTone) => {
   return p ? t(p.name) : t("setup.tone.p.own");
 };
 const dialWord = (k: DialKey, n: number) => t(DIALS.find((d) => d.k === k)!.words[n]!);
-export const toneWords = (d: WritingTone) => [dialWord("brevity", d.brevity), dialWord("challenge", d.challenge), dialWord("initiative", d.initiative)].map((w) => w.toLowerCase()).join(", ");
+export const toneWords = (d: WritingTone) => [dialWord("brevity", d.brevity), dialWord("challenge", d.challenge), dialWord("initiative", d.initiative)].map((w) => w.toLowerCase()).join(comma());
 
 /** A reply to one moment in the style the dials describe (the prototype's generator). */
 export function reply(d: WritingTone): string {

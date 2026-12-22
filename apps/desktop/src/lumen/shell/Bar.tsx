@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import type { SpaceSummary } from "../../lib/contract";
 import { lumenRoute, type Route } from "../../main/route";
 import { useMain } from "../../main/store";
+import { dateFormat } from "../locale/format";
 import { dirOf, LOCALES, t, useLocale, type Locale, type MessageKey } from "../locale/t";
 import { REPLY_PLACEMENTS, useLocalPrefs, type ReplyPlacement } from "../prefs";
 import { PALETTES, PALETTE_INFO, type Palette } from "../theme/palette";
@@ -146,7 +147,9 @@ function Projects({ project }: { project: SpaceSummary | null }) {
             onClick={() => go(s)}
           >
             <i aria-hidden="true" />
-            <span className="lm-proj__nm">{s.name}</span>
+            <span className="lm-proj__nm" dir="auto">
+              {s.name}
+            </span>
             {s.pending?.total ? (
               <b className="lm-proj__n" aria-hidden="true">
                 {s.pending.total}
@@ -165,8 +168,8 @@ function Projects({ project }: { project: SpaceSummary | null }) {
                 {more.map((s) => (
                   <button key={s.id} type="button" className="lm-popitem" data-hue="" style={{ "--lm-hue": s.hue } as CSSProperties} onClick={() => go(s)}>
                     <i aria-hidden="true" />
-                    <b>{s.name}</b>
-                    {s.brief ? <small>{s.brief}</small> : null}
+                    <b dir="auto">{s.name}</b>
+                    {s.brief ? <small dir="auto">{s.brief}</small> : null}
                   </button>
                 ))}
               </Pop>
@@ -394,8 +397,8 @@ function Clock() {
     const id = setInterval(() => setNow(new Date()), 15_000);
     return () => clearInterval(id);
   }, []);
-  const day = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" }).format(now);
-  const time = new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit" }).format(now);
+  const day = dateFormat({ weekday: "short", day: "numeric", month: "short" }, locale).format(now);
+  const time = dateFormat({ hour: "2-digit", minute: "2-digit" }, locale).format(now);
   return (
     <span className="lm-clock" aria-hidden="true">
       {t("bar.clock", { day, time })}

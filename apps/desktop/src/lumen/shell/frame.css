@@ -938,6 +938,20 @@
   text-overflow: ellipsis;
 }
 
+/* Words that are data (a project's name, a brief, a question a model wrote, a record's title) carry
+ * dir="auto": an English brief on an Arabic page reads in its own direction, its stops at its own end,
+ * and still stands at the page's side (ADR 0089). */
+[data-lumen]:dir(rtl) [dir="auto"]:dir(ltr),
+[data-lumen]:dir(ltr) [dir="auto"]:dir(rtl) {
+  text-align: end;
+}
+
+/* What the person types reads in its own direction, line by line, while an empty field and its
+ * placeholder keep the page's (dir="auto" would turn an empty field left to right). */
+[data-lumen] :is(input, textarea) {
+  unicode-bidi: plaintext;
+}
+
 [data-lumen] .lm-title em {
   font-style: normal;
   background: linear-gradient(90deg, var(--lm-a1), var(--lm-a2));

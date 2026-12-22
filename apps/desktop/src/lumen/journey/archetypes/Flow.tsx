@@ -29,13 +29,13 @@ export function Tile({ p, fresh, style }: { p: Part; fresh: ReadonlySet<string>;
   return (
     <div className="jr-tile" {...partData(p, fresh)} title={partTitle(p)} style={style} data-ref={p.label}>
       <div className="jr-th">
-        <b>{p.label}</b>
+        <b dir="auto">{p.label}</b>
         {p.gate ? <Lock /> : null}
       </div>
       <div className="jr-gl">
         <Glyph name={guess ? "question" : p.glyph} />
       </div>
-      {p.detail ? <small>{p.detail}</small> : null}
+      {p.detail ? <small dir="auto">{p.detail}</small> : null}
     </div>
   );
 }
@@ -45,8 +45,8 @@ export function Source({ p, fresh }: { p: Part; fresh: ReadonlySet<string> }) {
     <div className="jr-src" {...partData(p, fresh)} title={partTitle(p)} data-ref={p.label}>
       <SourceMark kind={p.kind} />
       <span>
-        <b>{p.label}</b>
-        {p.detail ? <small>{p.detail}</small> : null}
+        <b dir="auto">{p.label}</b>
+        {p.detail ? <small dir="auto">{p.detail}</small> : null}
       </span>
     </div>
   );
@@ -57,8 +57,8 @@ export function Output({ p, fresh }: { p: Part; fresh: ReadonlySet<string> }) {
   return (
     <div className="jr-out" {...partData(p, fresh)} data-needs={needs ? "" : undefined} title={partTitle(p)} data-ref={p.label}>
       <span>
-        <b>{p.label}</b>
-        {p.detail ? <small>{p.detail}</small> : null}
+        <b dir="auto">{p.label}</b>
+        {p.detail ? <small dir="auto">{p.detail}</small> : null}
       </span>
       {needs ? <Lock title={t("journey.bp.needsYou")} /> : null}
     </div>

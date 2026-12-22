@@ -74,13 +74,33 @@ function pluralOf(locale: Locale, n: number): Intl.LDMLPluralRule {
   return r.select(n);
 }
 
+/**
+ * The Intl tag for a locale (ADR 0089): Arabic is set with Western digits and the Gregorian calendar, as
+ * the UAE's signs and documents are; `ar` alone would write Arabic-Indic digits. Every Intl formatter
+ * under src/lumen reads it, through `locale/format.ts`.
+ */
+export function intlLocale(locale: Locale = current): string {
+  return locale === "ar" ? "ar-u-ca-gregory-nu-latn" : locale;
+}
+
+/** First-strong isolate and its pop (Unicode bidi, FSI and PDI): invisible, they keep a slot's direction its own. */
+export const ISOLATE = ["\u2068", "\u2069"] as const;
+/** A slot with a letter in it; a figure already written as text ("3.5", "1,250") needs no isolate. */
+const WORDY = /\p{L}/u;
+
+/**
+ * Fills `{name}` slots. Under a right-to-left locale a slot with words in it is isolated (ADR 0089), as Fluent does:
+ * an English name in an Arabic sentence keeps its own order, and its stops and brackets stay with it
+ * instead of jumping to the sentence's other end.
+ */
 function fill(text: string, vars: Vars | undefined, locale: Locale): string {
   if (!vars) return text;
+  const isolate = dirOf(locale) === "rtl";
   return text.replace(/\{(\w+)\}/g, (whole, name: string) => {
     const v = vars[name];
     if (v === undefined) return whole;
-    // Western digits in every locale (DESIGN.md: Arabic is set with Western digits).
-    return typeof v === "number" ? new Intl.NumberFormat(locale === "ar" ? "ar-u-nu-latn" : locale).format(v) : v;
+    if (typeof v === "number") return new Intl.NumberFormat(intlLocale(locale)).format(v);
+    return isolate && WORDY.test(v) ? `${ISOLATE[0]}${v}${ISOLATE[1]}` : v;
   });
 }
 

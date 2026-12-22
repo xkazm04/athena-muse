@@ -3,6 +3,7 @@
 // hold all its items, whole items step aside from the end and the full line stays as its tooltip.
 
 import type { SpaceSummary } from "../../lib/contract";
+import { comma } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 import { useHead } from "./state";
 import type { Phase, StageStep } from "./types";
@@ -83,12 +84,15 @@ export function Head({ stepper, fallback }: { stepper: StepperProps | null; fall
       <div className="lm-hrow">
         <div className="lm-kicker" title={kicker.join(" · ")}>
           {kicker.map((k, i) => (
-            <span key={i}>{i === 0 ? <b>{k}</b> : k}</span>
+            <span key={i} dir="auto">
+              {i === 0 ? <b>{k}</b> : k}
+            </span>
           ))}
         </div>
         {stepper ? <Stepper {...stepper} /> : null}
       </div>
-      <h1 className="lm-title" title={titleText}>
+      {/* The title may be data (a project's brief, in its own language): it takes its direction from its words. */}
+      <h1 className="lm-title" title={titleText} dir={typeof title === "string" ? "auto" : undefined}>
         {title}
       </h1>
       {spec?.tools ? <div className="lm-tools">{spec.tools}</div> : null}
@@ -101,7 +105,7 @@ export function Head({ stepper, fallback }: { stepper: StepperProps | null; fall
             </span>
           ))}
           {spec.sources.length > SOURCES_SHOWN ? (
-            <span className="lm-src lm-src--more" title={spec.sources.slice(SOURCES_SHOWN).map((s) => s.label).join(", ")}>
+            <span className="lm-src lm-src--more" title={spec.sources.slice(SOURCES_SHOWN).map((s) => s.label).join(comma())}>
               {t("head.sources.more", { n: spec.sources.length - SOURCES_SHOWN })}
             </span>
           ) : null}

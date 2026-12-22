@@ -5,6 +5,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import type { Card, SpaceSummary } from "../../lib/contract";
 import { useMain } from "../../main/store";
+import { clockOf } from "../locale/format";
 import { t } from "../locale/t";
 import { Icon } from "./parts";
 import { dropRef, openSheet, closeSheet, setPointing, takeRefs, useSheet, usePoint, useStageHooks } from "./state";
@@ -185,7 +186,9 @@ function SigCard({ project }: { project: SpaceSummary | null }) {
           {Icon.lock}
         </span>
         <span className="lm-sigcard__text">
-          <span className="lm-sigcard__t">{title}</span>
+          <span className="lm-sigcard__t" dir="auto">
+            {title}
+          </span>
           <span className="lm-sigcard__m">{meta}</span>
         </span>
         {count ? <span className="lm-sigcard__n">{count}</span> : null}
@@ -196,8 +199,7 @@ function SigCard({ project }: { project: SpaceSummary | null }) {
 
 /** A time of day in the reader's locale. */
 export function clock(iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" }).format(d);
+  return clockOf(iso);
 }
 
 export const Dock = forwardRef<AskHandle, { project: SpaceSummary | null; reply: ReplyPlacement }>(function Dock({ project, reply }, handle) {

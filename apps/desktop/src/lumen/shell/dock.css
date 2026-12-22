@@ -420,8 +420,14 @@
 }
 
 [data-lumen] .lm-suggest button span {
+  display: inline-block;
   margin-inline-end: 6px;
   color: var(--lm-a1);
+}
+
+/* The arrow points out towards the line's end, so it turns with the line under a right-to-left locale. */
+[data-lumen] .lm-suggest button span:dir(rtl) {
+  transform: scaleX(-1);
 }
 
 [data-lumen] .lm-field {

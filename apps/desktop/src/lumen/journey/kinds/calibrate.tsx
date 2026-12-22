@@ -8,6 +8,7 @@
 
 import { useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import type { KindPayload, MaterialItem, Question } from "../../../lib/contract";
+import { comma } from "../../locale/format";
 import { t } from "../../locale/t";
 import { Lock, useKindKeys } from "../parts";
 import { registerKind, type KindProps } from "../registry";
@@ -304,7 +305,7 @@ export function CalibrateSamples({ q, value, payload, suggest, busy, preview, an
           <ul className="jr-cb-lines">
             <li>
               {wrong.length
-                ? t("journey.calibrate.wrongOn", { list: wrong.map((r) => t("journey.calibrate.fieldConf", { field: r.label, conf: fix2(r.conf) })).join(", ") })
+                ? t("journey.calibrate.wrongOn", { list: wrong.map((r) => t("journey.calibrate.fieldConf", { field: r.label, conf: fix2(r.conf) })).join(comma()) })
                 : t("journey.calibrate.allRight")}
             </li>
             <li>{t("journey.calibrate.barLine", { bar: fix2(bar) })}</li>

@@ -118,7 +118,9 @@ function SheetOpen({ project }: { project: SpaceSummary | null }) {
     <section className="lm-sheet" data-lm-sheet="" role="dialog" aria-label={t("sheet.label")}>
       <header className="lm-sh">
         <span className="lm-badge">{t("sheet.badge")}</span>
-        <span className="lm-sh__t">{item?.title ?? t("sheet.empty.title")}</span>
+        <span className="lm-sh__t" dir="auto">
+          {item?.title ?? t("sheet.empty.title")}
+        </span>
         <button type="button" className="lm-x" aria-label={t("sheet.close")} onClick={closeSheet}>
           {Icon.x}
         </button>
@@ -180,7 +182,7 @@ function ItemView({
         {items.length > 1 ? (
           <div className="lm-sheet__tabs" role="tablist" aria-label={t("sheet.tabs")}>
             {items.map((i) => (
-              <button key={i.id} type="button" role="tab" aria-selected={i.id === item.id} onClick={() => useSheet.setState({ at: i.id })}>
+              <button key={i.id} type="button" role="tab" dir="auto" aria-selected={i.id === item.id} onClick={() => useSheet.setState({ at: i.id })}>
                 {i.title}
               </button>
             ))}
@@ -191,7 +193,7 @@ function ItemView({
             {item.fields.map(([k, v], i) => (
               <div key={i}>
                 <dt>{k}</dt>
-                <dd>{v}</dd>
+                <dd dir="auto">{v}</dd>
               </div>
             ))}
           </dl>

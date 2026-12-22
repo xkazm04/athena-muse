@@ -10,6 +10,7 @@ import { BUILDUP_SENTENCE_MAX, type BuildUp, type BuildUpSigned, type KindPayloa
 import { lumenRoute } from "../../main/route";
 import { reasonOf, useMain } from "../../main/store";
 import { motionStilled } from "../../ui/look";
+import { comma } from "../locale/format";
 import { t } from "../locale/t";
 import { useAskHandler, useKeyHandler, useLumen, usePrompts, useStageHead } from "../shell/api";
 import { phaseLabel } from "../shell/Head";
@@ -384,7 +385,7 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
         const pruned = x.last?.pruned ?? [];
         const said = lineFor(question, values);
         return pruned.length
-          ? `${said} ${t("journey.say.pruned", { list: pruned.map((id) => plan?.questions.find((y) => y.id === id)?.short ?? id).join(", ") })}`
+          ? `${said} ${t("journey.say.pruned", { list: pruned.map((id) => plan?.questions.find((y) => y.id === id)?.short ?? id).join(comma()) })}`
           : said;
       }),
     );
@@ -449,7 +450,7 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
       label: t("journey.prompt.access"),
       run: () => {
         const src = b.blueprint.parts.filter((p) => p.role === "source").map((p) => p.label);
-        void say(src.length ? t("journey.say.access", { list: src.join(", ") }) : t("journey.say.accessNone"));
+        void say(src.length ? t("journey.say.access", { list: src.join(comma()) }) : t("journey.say.accessNone"));
       },
     });
     if (plan) list.push({ label: t("journey.prompt.profile"), run: () => setWhole(true, "profile") });
@@ -493,7 +494,7 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
       <Planned reason={planned} />
     ) : (
       <div className="jr-reading">
-        <q>{b.sentence}</q>
+        <q dir="auto">{b.sentence}</q>
         <span className="jr-wait" role="status">
           {reading ? t("journey.readingRequest") : t("journey.reading")}
         </span>
@@ -581,7 +582,7 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
           <section className="jr-said">
             <h6>{t("journey.youAsked")}</h6>
             <div className="jr-seed" title={b.sentence}>
-              <q>{b.sentence}</q>
+              <q dir="auto">{b.sentence}</q>
               <small>{t("journey.you")}</small>
             </div>
             {plan ? (
