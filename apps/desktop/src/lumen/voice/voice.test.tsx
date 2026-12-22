@@ -8,7 +8,7 @@ import { Shell } from "../../main/App";
 import { resetMain, useMain } from "../../main/store";
 import { FIXTURE } from "../../main/report/reportStates";
 import { setLocale } from "../locale/t";
-import { useLocalPrefs } from "../prefs";
+import { PREF_KEYS, useLocalPrefs } from "../prefs";
 import { resetShell } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice, say } from "../shell/words";
@@ -339,6 +339,24 @@ describe("her words read out", () => {
     await waitFor(() => expect(useReading.getState().phase).toBe("done"));
     expect(api.say).toHaveBeenCalledTimes(lines.length);
     expect(played.length).toBe(lines.length * 2);
+  });
+
+  it("with replies in the corner, the corner offers Stop while she reads and Read again after", async () => {
+    localStorage.setItem(PREF_KEYS.reply, "corner");
+    useLocalPrefs.getState().reread();
+    let release: () => void = () => undefined;
+    vi.mocked(api.say).mockImplementation(() => new Promise((r) => (release = () => r(new Blob(["x"])))));
+    await open(voice(OFF, SPEAK), { settings: settings("full") });
+    await act(async () => {
+      await say("One line to read.");
+    });
+    await waitFor(() => expect(useReading.getState().phase).toBe("making"));
+    const corner = document.querySelector<HTMLElement>(".lm-corner")!;
+    expect(corner).toBeTruthy();
+    await act(async () => void fireEvent.click(within(corner).getByRole("button", { name: "Stop reading" })));
+    expect(useReading.getState().phase).toBe("stopped");
+    release();
+    expect(within(corner).getByRole("button", { name: "Read again" })).toBeTruthy();
   });
 
   it("stops when asked, when a new sound takes the voice, and when the person holds to talk", async () => {

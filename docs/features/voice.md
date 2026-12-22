@@ -100,9 +100,9 @@ The dock in Lumen ([lumen](lumen.md)) is where the person talks; her replies are
   never before. macOS needs the usage string in `apps/desktop/src-tauri/Info.plist`; WebView2 on Windows asks
   with its own prompt and keeps the answer. No Tauri permission is involved: the window's own microphone is
   the webview's.
-- **Not yet:** her window (400 × 620) has no microphone, and her replies there are not read out. With
-  replies in the Corner, the reply has no Stop or Read again (her name row is hidden there); holding to
-  talk or her next reply stops her.
+- **Not yet:** her window (400 × 620) has no microphone, and her replies there are not read out.
+- With replies in the Corner, the corner has Stop while she reads and Read again after, as the floating
+  reply and the header's island do.
 
 Code: `apps/desktop/src/lumen/voice/` (`status.ts` the one store, read by Settings' Voice too; a read in
 flight is shared, and a failed read keeps the last status with why beside it; `hold.ts` and `holdkey.ts` the hold,
@@ -141,7 +141,8 @@ small.
   may be heard; hold to talk by key and by the microphone, words in the box and never sent, a shortcut,
   Escape, too short, nothing heard, a sound with no words, a refusal, a microphone not allowed, off, not
   downloaded and its download; her reply read line by line, Read again from memory, Stop, a new sound and a
-  hold stopping her, nothing read while speaking is off or before conversation is on; one sound at a time;
+  hold stopping her, nothing read while speaking is off or before conversation is on; Stop and Read again in
+  the Corner; one sound at a time;
   conversation's consent and cost, a `hear` session (early notes held, silence after letting go, the words),
   a session that fails.
 - Driven in Chromium at 1280 × 720, 1366 × 768, 1440 × 900 and 1920 × 1080 against the daemon's own routes,
