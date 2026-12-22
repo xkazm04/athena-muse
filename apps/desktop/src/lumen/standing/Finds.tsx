@@ -1,0 +1,102 @@
+// A static project's schedules and what each found, on its own report (LIFECYCLE.md, 5), not only on its
+// page: each schedule with when it runs and how its last run went, then the notes it kept from its site,
+// newest first. A note is a schedule's find when it carries the "found" tag and its site as its origin
+// (ADR 0042). Absent while the project has no schedule; the list keeps the rows that fit and counts the rest.
+
+import { useEffect, useMemo, useState } from "react";
+import * as api from "../../lib/api";
+import type { RecordItem, Routine, SpaceSummary } from "../../lib/contract";
+import { ROUTINES_IDLE, useMain } from "../../main/store";
+import { t } from "../locale/t";
+import { since } from "../places/load";
+import { Fit } from "../places/parts";
+import { nextLine, runLine } from "../places/project/routineWords";
+import { useNow } from "../places/project/Routines";
+import { hostOf } from "../places/project/Sites";
+import type { PanelDef } from "../shell/types";
+import { originOf, whenLine } from "./Schedules";
+import "./standing.css";
+
+/** The tag a schedule's find carries (`routines/fetch.py` TAG). */
+const FOUND = "found";
+
+const foundBy = (routine: Routine, note: RecordItem): boolean => {
+  const tags = note.body.tags;
+  return Array.isArray(tags) && tags.includes(FOUND) && note.origin?.kind === "site" && note.origin.ref === originOf(routine.url);
+};
+
+const titleOf = (note: RecordItem): string => (typeof note.body.title === "string" && note.body.title) || note.key;
+
+export function useFindsPanel(project: SpaceSummary | null): PanelDef | null {
+  const spaceId = project?.id ?? "";
+  const routines = useMain((s) => s.routines[spaceId]) ?? ROUTINES_IDLE;
+  const loadRoutines = useMain((s) => s.loadRoutines);
+  const now = useNow();
+  const mine = useMemo(() => routines.list.filter((r) => r.kind === "fetch"), [routines.list]);
+  // a run that ended keeps notes: they are read again
+  const ran = mine.map((r) => r.last_run?.id ?? "").join(" ");
+  const [notes, setNotes] = useState<{ spaceId: string; list: RecordItem[] } | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [n, setN] = useState(0);
+
+  useEffect(() => {
+    if (spaceId) void loadRoutines(spaceId);
+  }, [spaceId, loadRoutines]);
+
+  useEffect(() => {
+    if (!spaceId || !mine.length) return;
+    let live = true;
+    api.spaceRecords(spaceId, "note").then(
+      (list) => {
+        if (!live) return;
+        setNotes({ spaceId, list });
+        setFailed(false);
+      },
+      () => live && setFailed(true),
+    );
+    return () => {
+      live = false;
+    };
+  }, [spaceId, mine.length, ran, n]);
+
+  return useMemo(() => {
+    if (!project || !mine.length) return null;
+    const list = notes?.spaceId === spaceId ? notes.list : null;
+    const found = list ? list.filter((note) => mine.some((r) => foundBy(r, note))) : [];
+    return {
+      id: "finds",
+      title: t("standing.finds.title"),
+      sub: list ? t("standing.finds.sum", { n: found.length }) : undefined,
+      span: 4, // beside the answer a project was kept with, or among the report's parts
+      rows: 2,
+      state: failed && !list ? "error" : list ? "ready" : "loading",
+      wait: t("standing.finds.reading"),
+      problem: t("standing.finds.problem"),
+      retry: () => setN((x) => x + 1),
+      body: list ? (
+        <div className="lm-pl-stack lm-st-body">
+          <Fit as="ul" className="lm-st-list">
+            {mine.flatMap((r) => [
+              <li key={r.id} className="lm-st-row">
+                <b dir="auto">{r.name}</b>
+                <small>
+                  {whenLine(r)} · <bdi>{hostOf(originOf(r.url))}</bdi> · {r.last_run ? `${runLine(r, r.last_run)} · ` : ""}
+                  {nextLine(r, now)}
+                </small>
+              </li>,
+              ...found
+                .filter((note) => foundBy(r, note))
+                .map((note) => (
+                  <li key={note.id} className="lm-st-find" title={typeof note.body.text === "string" ? note.body.text : undefined}>
+                    <b dir="auto">{titleOf(note)}</b>
+                    <small>{since(note.created, now)}</small>
+                  </li>
+                )),
+              ...(found.some((note) => foundBy(r, note)) ? [] : [<li key={`${r.id}-none`} className="lm-st-find lm-st-find--none">{t("standing.finds.none")}</li>]),
+            ])}
+          </Fit>
+        </div>
+      ) : undefined,
+    };
+  }, [project, spaceId, mine, notes, failed, now]);
+}

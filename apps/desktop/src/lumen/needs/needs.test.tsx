@@ -187,6 +187,28 @@ describe("a need's page", () => {
     expect(screen.getByText("Its page")).toBeTruthy(); // its schedules and finds stay a step away
   });
 
+  it("kept as a project, shows its schedules and what they found beside the answer", async () => {
+    // Played on Sonnet (22 Dec 2026): the schedule set on a kept flat sale, and its finds, stood only on
+    // "Its page".
+    vi.mocked(api.spaceRoutines).mockResolvedValue([
+      { id: "rtn_1", space_id: "spc_n", kind: "fetch", name: "New listings", cadence_s: 3600, ceiling_usd: 0.25, state: "on", can_wait: false, url: "http://127.0.0.1:8792/flats", ask: "two-room flats" },
+    ]);
+    vi.mocked(api.spaceRecords).mockResolvedValue([
+      { id: "rec_f", space_id: "spc_n", kind: "note", key: "f", rev: 1, body: { title: "Flat by the park", tags: ["found"] }, by: "routine", created: "2026-12-22T10:00:00Z", origin: { kind: "site", ref: "http://127.0.0.1:8792" } },
+    ]);
+    await open("#home");
+    const kept: SpaceSummary = { ...need, life: "static", expires: undefined, kept_turn: "turn_a" };
+    await act(async () => {
+      useMain.setState({ spaces: [kept] });
+      window.location.hash = "#p/spc_n/use";
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    const finds = panel("What the schedules found");
+    expect(finds.textContent).toContain("New listings");
+    expect(finds.textContent).toContain("Flat by the park");
+    expect(panel("The answer you kept")).toBeTruthy();
+  });
+
   it("gives the taller slot to the part with rows, not to the one that shows one figure", async () => {
     // Sonnet drew a wedding's budget as one figure, then the nine-line split (22 Dec 2026): the split got
     // the short slot and showed one line and "+8 more" under an almost empty panel of one figure.

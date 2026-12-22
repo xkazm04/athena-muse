@@ -104,7 +104,7 @@ export function useSchedulesPanel(project: SpaceSummary): PanelDef {
 }
 
 /** A schedule's page without its path; the address itself when it does not parse. */
-function originOf(url: string | undefined): string {
+export function originOf(url: string | undefined): string {
   try {
     return new URL(url ?? "").origin;
   } catch {
