@@ -1,0 +1,64 @@
+"""A stand-in for `claude` and `codex` in a run: `python runs_fake.py <spec.json> <the real flags...>`.
+
+It plays a captured stream (`fixtures/runs_*.jsonl`) and does to its folder what the spec says. It never
+talks to anyone."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def main() -> int:
+    spec = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    args = sys.argv[2:]
+    record = Path(spec["record"])
+    seen: dict[str, object] = {"argv": args, "cwd": os.getcwd(), "env": sorted(os.environ)}
+    seen["git_allows"] = os.environ.get("GIT_ALLOW_PROTOCOL", "")
+
+    def note() -> None:
+        with record.open("a", encoding="utf-8") as out:
+            out.write(json.dumps(seen) + "\n")
+
+    if args[:1] == ["sandbox"]:  # a check inside Codex's sandbox: what it was asked to run
+        script = Path(args[-1])
+        seen["script"] = script.read_text(encoding="utf-8") if script.is_file() else ""
+        note()
+        return int(spec.get("sandbox_exit", 0))
+
+    seen["brief"] = sys.stdin.read()
+    if "--settings" in args:
+        settings = Path(args[args.index("--settings") + 1])
+        seen["settings"] = json.loads(settings.read_text(encoding="utf-8"))
+    for name, text in spec.get("files", {}).items():
+        Path(name).parent.mkdir(parents=True, exist_ok=True)
+        Path(name).write_text(text, encoding="utf-8", newline="\n")
+    ran = []
+    for command in spec.get("git", []):
+        done = subprocess.run(["git", *command], capture_output=True, text=True, check=False)
+        ran.append([done.returncode, done.stderr])
+    seen["git"] = ran
+    note()
+
+    if pids := spec.get("hang"):
+        child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"])
+        Path(pids).write_text(json.dumps([os.getpid(), child.pid]), encoding="utf-8")
+        time.sleep(600)
+    if fixture := spec.get("fixture"):
+        for line in (FIXTURES / fixture).read_text(encoding="utf-8").splitlines():
+            print(line, flush=True)
+    sys.stderr.write(spec.get("stderr", ""))
+    if leave := spec.get("leave_behind"):  # a child still holding stdout when the agent has ended
+        child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"])
+        Path(leave).write_text(json.dumps([child.pid]), encoding="utf-8")
+    return int(spec.get("exit", 0))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

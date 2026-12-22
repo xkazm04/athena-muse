@@ -1,0 +1,63 @@
+"""What an agent run says (LIFECYCLE.md, 6; `athena.runs`): why one does not start, why it failed or was
+stopped, and its merge card."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from athena.codes import Entry
+
+CODES: dict[str, Entry] = {
+    # Why a run does not start.
+    "runs.no_folder": "Athena has no data folder to work in.",
+    "runs.local_only": "Local-only is on, and a coding agent sends your code to its provider.",
+    "runs.not_adopted": "This project was not made from a folder, so there is no code to work on.",
+    "runs.not_agreed": "An agent would run without a sandbox, and you have not agreed to that.",
+    "runs.goal_not_ready": "That goal is done, dropped, running or waiting for your signature.",
+    "runs.nothing_queued": "No goal is queued.",
+    "runs.busy": "An agent is already working. One run at a time.",
+    "runs.closing": "Athena is closing.",
+    "runs.no_agent": "No coding agent is chosen for this project.",
+    "runs.missing": "{agent} is not on this computer.",
+    "runs.no_claude_sandbox": (
+        "Claude Code on Windows has no command sandbox. Use Codex, or agree to run without one."
+    ),
+    "runs.no_claude_sandbox_here": (
+        "Athena does not run Claude Code sandboxed. Use Codex, or agree to run without a sandbox."
+    ),
+    "runs.bad_model": "The model's name for {agent} cannot be passed to it.",
+    "runs.no_repo": "The project's folder is not a git repository with a commit.",
+    "runs.detached": "The project's folder has no branch checked out. Check one out first.",
+    "runs.no_copy": "Git could not make the working copy: {why}",
+    "runs.limit": "{agent} has used {pct}% of its plan, past your line of {line}%.",
+    "runs.limit_first": (
+        "{agent} has used {pct}% of its plan, past your line of {line}%. "
+        "Only goals of your first priority run now."
+    ),
+    # Why a run failed or was stopped.
+    "runs.stopped": "You stopped it.",
+    "runs.stopped_closing": "Athena stopped while it ran.",
+    "runs.stopped_closed": "The project was closed while it ran.",
+    "runs.declined": "You declined the merge.",
+    "runs.too_long": ("It ran past its {n} minute.", "It ran past its {n} minutes."),
+    "runs.no_start": "{agent} could not be started.",
+    "runs.agent_failed": "{agent} stopped with an error: {why}",
+    "runs.check_failed": "A check did not pass: {command}",
+    "runs.nothing_changed": "It changed nothing.",
+    "runs.left_branch": "The agent left its branch, so nothing was taken from its working copy.",
+    "runs.broke": "Something went wrong in Athena while this ran.",
+    # The merge card, and why a signed merge does not go.
+    "runs.merge_card": 'Merge "{goal}" into {branch}',
+    "runs.merge_branch": "Check out {branch} first: the run started from it.",
+    "runs.merge_dirty": (
+        "Your folder has changes that are not committed. Commit them or set them aside, then sign again."
+    ),
+    "runs.merge_busy": "A merge or rebase is under way in your folder. Finish it, then sign again.",
+    "runs.merge_conflict": "Git could not merge it. The branch {branch} is kept for you to merge by hand.",
+    "runs.merge_no_folder": "The project's folder is not where it was.",
+    "runs.merge_gone": "The run's commit is not in the folder any more.",
+    "runs.merge_no_run": "That run is not waiting to be merged.",
+    "runs.merged": "Merged into {branch}.",
+    "runs.merged_before": "It was merged already.",
+}

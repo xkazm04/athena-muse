@@ -166,7 +166,7 @@ export type Verdict = "approve" | "decline";
 /** What came of an action a receipt records (ADR 0041): `unknown` = it was sent and no answer came, so it
  *  may have happened; never read as failed, which would invite a second send. */
 export type ReceiptOutcome = "ok" | "unknown" | "failed";
-export type Surface = "turn" | "probe" | "design" | "rehearsal" | "twin" | "report" | "routine" | "replay";
+export type Surface = "turn" | "probe" | "design" | "rehearsal" | "twin" | "report" | "routine" | "replay" | "run";
 export type ActionName =
   | "recall"
   | "remember"
@@ -212,7 +212,8 @@ export type ActionName =
   | "project_start"
   | "usage_status"
   | "usage_settings"
-  | "usage_set";
+  | "usage_set"
+  | "run_merge";
 export type AppEventType =
   | "card_filed"
   | "card_resolved"
@@ -448,6 +449,7 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   usage_status: "auto",
   usage_settings: "auto",
   usage_set: "auto",
+  run_merge: "gated",
 };
 
 // --- chores (ADR 0005) ---------------------------------------------------------------------------
@@ -1972,6 +1974,12 @@ export interface RunChanged {
   added: number;
   removed: number;
 }
+/** What an agent's program said it used; the cost is its own figure at API prices. */
+export interface RunUsed {
+  input_tokens: number;
+  output_tokens: number;
+  cost_usd?: number;
+}
 export interface AgentRun {
   id: string;
   goal: string;
@@ -1982,8 +1990,11 @@ export interface AgentRun {
   ended?: string;
   status: RunStatus;
   summary?: string;
+  reason?: string;
+  reason_code?: Phrase;
   checks: RunCheck[];
   changed?: RunChanged;
+  used?: RunUsed;
   card?: string;
 }
 export interface AgentRuns {

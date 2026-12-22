@@ -101,6 +101,8 @@ TABLES: dict[str, dict[str, str]] = {
     # keep a project's shape and nothing of the person's.
     "develop_state": {},
     "reuse_playbooks": {},
+    # What coding agents did in a project (LIFECYCLE.md, 6): the goal, the branch, the report.
+    "agent_runs": {"place": "folders and commits on this computer"},
 }
 
 #: Tables kept out on purpose, and why.

@@ -111,8 +111,10 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         if request.method == "GET":
             return JSONResponse(await run_in_threadpool(lambda: with_pending(spaces.get(space_id))))
         if request.method == "DELETE":
+            runs = daemon.runs.held(space_id)  # read before the rows go
             erased = spaces.erase(space_id)
             daemon.agents.forget_space(space_id)  # every lease on it ends with it (ADR 0060)
+            await run_in_threadpool(daemon.runs.forget_space, space_id, runs)
             events.publish({"type": "space_changed", "space_id": space_id, "erased": True})
             return JSONResponse(erased)
         updated = spaces.update(space_id, await _body(request))

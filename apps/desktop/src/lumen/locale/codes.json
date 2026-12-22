@@ -71,6 +71,10 @@
     "en": "Keeping a fact from a turn that read something outside",
     "slots": []
   },
+  "action.run_merge": {
+    "en": "Merging an agent's work into your code",
+    "slots": []
+  },
   "action.setup_act": {
     "en": "A step that changes a machine while devices are set up",
     "slots": []
@@ -1560,6 +1564,10 @@
     "en": "its routines do not run",
     "slots": []
   },
+  "refusals.doing.runs": {
+    "en": "no agent runs in it",
+    "slots": []
+  },
   "refusals.doing.sends": {
     "en": "its twin drafts and sends nothing",
     "slots": []
@@ -1916,6 +1924,197 @@
   "routines.skip.running": {
     "en": "It was already running.",
     "slots": []
+  },
+  "runs.agent_failed": {
+    "en": "{agent} stopped with an error: {why}",
+    "slots": [
+      "agent",
+      "why"
+    ]
+  },
+  "runs.bad_model": {
+    "en": "The model's name for {agent} cannot be passed to it.",
+    "slots": [
+      "agent"
+    ]
+  },
+  "runs.broke": {
+    "en": "Something went wrong in Athena while this ran.",
+    "slots": []
+  },
+  "runs.busy": {
+    "en": "An agent is already working. One run at a time.",
+    "slots": []
+  },
+  "runs.check_failed": {
+    "en": "A check did not pass: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "runs.closing": {
+    "en": "Athena is closing.",
+    "slots": []
+  },
+  "runs.declined": {
+    "en": "You declined the merge.",
+    "slots": []
+  },
+  "runs.detached": {
+    "en": "The project's folder has no branch checked out. Check one out first.",
+    "slots": []
+  },
+  "runs.goal_not_ready": {
+    "en": "That goal is done, dropped, running or waiting for your signature.",
+    "slots": []
+  },
+  "runs.left_branch": {
+    "en": "The agent left its branch, so nothing was taken from its working copy.",
+    "slots": []
+  },
+  "runs.limit": {
+    "en": "{agent} has used {pct}% of its plan, past your line of {line}%.",
+    "slots": [
+      "agent",
+      "line",
+      "pct"
+    ]
+  },
+  "runs.limit_first": {
+    "en": "{agent} has used {pct}% of its plan, past your line of {line}%. Only goals of your first priority run now.",
+    "slots": [
+      "agent",
+      "line",
+      "pct"
+    ]
+  },
+  "runs.local_only": {
+    "en": "Local-only is on, and a coding agent sends your code to its provider.",
+    "slots": []
+  },
+  "runs.merge_branch": {
+    "en": "Check out {branch} first: the run started from it.",
+    "slots": [
+      "branch"
+    ]
+  },
+  "runs.merge_busy": {
+    "en": "A merge or rebase is under way in your folder. Finish it, then sign again.",
+    "slots": []
+  },
+  "runs.merge_card": {
+    "en": "Merge \"{goal}\" into {branch}",
+    "slots": [
+      "branch",
+      "goal"
+    ]
+  },
+  "runs.merge_conflict": {
+    "en": "Git could not merge it. The branch {branch} is kept for you to merge by hand.",
+    "slots": [
+      "branch"
+    ]
+  },
+  "runs.merge_dirty": {
+    "en": "Your folder has changes that are not committed. Commit them or set them aside, then sign again.",
+    "slots": []
+  },
+  "runs.merge_gone": {
+    "en": "The run's commit is not in the folder any more.",
+    "slots": []
+  },
+  "runs.merge_no_folder": {
+    "en": "The project's folder is not where it was.",
+    "slots": []
+  },
+  "runs.merge_no_run": {
+    "en": "That run is not waiting to be merged.",
+    "slots": []
+  },
+  "runs.merged": {
+    "en": "Merged into {branch}.",
+    "slots": [
+      "branch"
+    ]
+  },
+  "runs.merged_before": {
+    "en": "It was merged already.",
+    "slots": []
+  },
+  "runs.missing": {
+    "en": "{agent} is not on this computer.",
+    "slots": [
+      "agent"
+    ]
+  },
+  "runs.no_agent": {
+    "en": "No coding agent is chosen for this project.",
+    "slots": []
+  },
+  "runs.no_claude_sandbox": {
+    "en": "Claude Code on Windows has no command sandbox. Use Codex, or agree to run without one.",
+    "slots": []
+  },
+  "runs.no_claude_sandbox_here": {
+    "en": "Athena does not run Claude Code sandboxed. Use Codex, or agree to run without a sandbox.",
+    "slots": []
+  },
+  "runs.no_copy": {
+    "en": "Git could not make the working copy: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "runs.no_folder": {
+    "en": "Athena has no data folder to work in.",
+    "slots": []
+  },
+  "runs.no_repo": {
+    "en": "The project's folder is not a git repository with a commit.",
+    "slots": []
+  },
+  "runs.no_start": {
+    "en": "{agent} could not be started.",
+    "slots": [
+      "agent"
+    ]
+  },
+  "runs.not_adopted": {
+    "en": "This project was not made from a folder, so there is no code to work on.",
+    "slots": []
+  },
+  "runs.not_agreed": {
+    "en": "An agent would run without a sandbox, and you have not agreed to that.",
+    "slots": []
+  },
+  "runs.nothing_changed": {
+    "en": "It changed nothing.",
+    "slots": []
+  },
+  "runs.nothing_queued": {
+    "en": "No goal is queued.",
+    "slots": []
+  },
+  "runs.stopped": {
+    "en": "You stopped it.",
+    "slots": []
+  },
+  "runs.stopped_closed": {
+    "en": "The project was closed while it ran.",
+    "slots": []
+  },
+  "runs.stopped_closing": {
+    "en": "Athena stopped while it ran.",
+    "slots": []
+  },
+  "runs.too_long": {
+    "en": {
+      "one": "It ran past its {n} minute.",
+      "other": "It ran past its {n} minutes."
+    },
+    "slots": [
+      "n"
+    ]
   },
   "span.days": {
     "en": {

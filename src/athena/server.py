@@ -186,9 +186,13 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
             running = Host(daemon, engine, tick_s=min(TICK_S, seconds), engine_for=engine)
             running.start()
             watching = asyncio.create_task(daemon.usage.watch(daemon))
+            night = asyncio.create_task(daemon.runs.watch())  # agent runs overnight
             try:
                 yield
             finally:
+                night.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await night
                 watching.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await watching
@@ -203,6 +207,8 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
                 await asyncio.to_thread(daemon.app_clients.shutdown)
             with contextlib.suppress(Exception):
                 await asyncio.to_thread(daemon.voice.shutdown)
+            with contextlib.suppress(Exception):
+                await asyncio.to_thread(daemon.runs.shutdown)  # no agent outlives her
             if daemon.peers is not None:
                 await asyncio.to_thread(daemon.peers.close)
 

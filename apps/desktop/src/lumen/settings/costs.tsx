@@ -28,6 +28,7 @@ const SURFACE: Record<Surface, MessageKey> = {
   report: "settings.costs.surface.report",
   routine: "settings.costs.surface.routine",
   replay: "settings.costs.surface.replay",
+  run: "runs.surface",
 };
 
 const thisMonth = () => new Date().toISOString().slice(0, 7);

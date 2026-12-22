@@ -239,9 +239,14 @@ def checkers(daemon: Daemon) -> dict[str, Checker]:
         said = daemon.links.started(card)
         return Checked("ok", said) if said is not None else None
 
+    def merged(card: Card, _op: Operation) -> Checked | None:
+        said = daemon.runs.signed(card)
+        return Checked("ok", said) if said is not None else None
+
     return {
         "link_grant": linked,
         "project_start": started,
+        "run_merge": merged,
         "forget": forgot,
         "remember": remembered,
         "usage_set": changed,

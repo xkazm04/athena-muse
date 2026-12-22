@@ -29,6 +29,7 @@ from athena.receipts import Receipts
 from athena.records.store import Records
 from athena.retention import finish_closes
 from athena.routines.store import Routines
+from athena.runs.service import Runs
 from athena.settings import Settings
 from athena.spaces import Spaces
 from athena.spend import Spend
@@ -70,6 +71,7 @@ class Daemon:
     mcp_url: str | None = None  # set once the server knows its port; None = no MCP (tests, unless set)
     app_clients: AppClients = field(default_factory=AppClients)  # live app connections (ADR 0025)
     jobs: Jobs = field(default_factory=Jobs)  # each draft's last background job (ADR 0020)
+    runs: Runs = field(default_factory=Runs)  # coding agents on a roadmap's goals (LIFECYCLE.md, 6)
 
     @classmethod
     def open(
@@ -132,9 +134,11 @@ class Daemon:
         streams.attach(daemon)  # ADR 0066: a shared project's writes go to the people it is shared with
         recover(daemon)  # a job still `running` on disk was cut off by the app closing
         daemon.spend.recover()  # ADR 0062: a call the app closed in the middle of goes on the ledger
+        daemon.runs.bind(daemon)  # before the gate, whose checkers ask whether a merge went
         daemon.gate.start(checkers(daemon))  # ADR 0056: settles each action the app closed in the middle of
         daemon.links.start(daemon)  # hears its cards decided; one declined as the app closed goes now
         finish_closes(daemon)  # ADR 0060: a close cut off before its cleanup finished is finished
+        daemon.runs.start()  # a run the app closed on is stopped; a finished one gets its card
         daemon.memory.sweep()  # ADR 0039: deleted memories past their undo window, old exchanges
         return daemon
 

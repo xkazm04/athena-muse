@@ -173,7 +173,7 @@ Verdict = Literal["approve", "decline"]
 #: What came of an action a receipt records (ADR 0041): `unknown` = it was sent and no answer came, so it
 #: may have happened; never read as failed, which would invite a second send.
 ReceiptOutcome = Literal["ok", "unknown", "failed"]
-Surface = Literal["turn", "probe", "design", "rehearsal", "twin", "report", "routine", "replay"]
+Surface = Literal["turn", "probe", "design", "rehearsal", "twin", "report", "routine", "replay", "run"]
 ActionName = Literal[
     "recall",
     "remember",
@@ -220,6 +220,7 @@ ActionName = Literal[
     "usage_status",
     "usage_settings",
     "usage_set",
+    "run_merge",
 ]
 AppEventType = Literal[
     "card_filed",
@@ -475,6 +476,9 @@ CATALOG: dict[ActionName, ActionClass] = {
     "usage_status": "auto",
     "usage_settings": "auto",
     "usage_set": "auto",
+    # An agent's run (LIFECYCLE.md, 6): merging its branch into the person's checkout. Filed by the run,
+    # never offered to a model.
+    "run_merge": "gated",
 }
 
 # --- chores (ADR 0005) ---------------------------------------------------------------------------
@@ -2066,6 +2070,15 @@ class RunChanged(TypedDict):
     removed: int
 
 
+class RunUsed(TypedDict):
+    """What an agent's program said it used. The cost is its own figure at API prices; a run on a plan is
+    charged to the plan, not billed."""
+
+    input_tokens: int
+    output_tokens: int
+    cost_usd: NotRequired[float]
+
+
 class AgentRun(TypedDict):
     id: str
     goal: str  # a Goal's id
@@ -2075,9 +2088,12 @@ class AgentRun(TypedDict):
     started: str
     ended: NotRequired[str]
     status: RunStatus
-    summary: NotRequired[str]
+    summary: NotRequired[str]  # the agent's own last words
+    reason: NotRequired[str]  # why it failed or was stopped, in Athena's words
+    reason_code: NotRequired[Phrase]
     checks: list[RunCheck]
     changed: NotRequired[RunChanged]
+    used: NotRequired[RunUsed]
     card: NotRequired[str]  # its merge card, when one is filed (action `run_merge`)
 
 

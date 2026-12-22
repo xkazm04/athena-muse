@@ -233,6 +233,10 @@ CREATE TABLE IF NOT EXISTS develop_state (
 CREATE TABLE IF NOT EXISTS reuse_playbooks (
   id TEXT PRIMARY KEY, title TEXT NOT NULL, made TEXT NOT NULL, body TEXT NOT NULL,
   runs INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS agent_runs (
+  id TEXT PRIMARY KEY, space_id TEXT NOT NULL, status TEXT NOT NULL, started TEXT NOT NULL,
+  night TEXT, body TEXT NOT NULL, place TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS agent_runs_space ON agent_runs (space_id, started);
 """ + "".join(
     # A twin's parts, one table each: `owner` is the twin (a turn's is its mission), `body` the row's JSON;
     # a preview's id is the hash of the voice it was written for.
@@ -322,6 +326,9 @@ BUILDUP_TABLES = ("buildups", "workspaces")
 #: started from, by `space_id`: erased with the space. Reuse playbooks (`reuse_playbooks`) hold no project's
 #: id and outlive the project they were made from.
 DEVELOP_TABLES = ("develop_state",)
+#: What coding agents did in a project (LIFECYCLE.md, 6): each run's report, and in `place` the folders and
+#: commits on this computer; `night` is the night it was started by itself. Erased with the space.
+RUN_TABLES = ("agent_runs",)
 
 #: Every table a twin keeps, each with `space_id`: erasing a space empties them (spaces.erase).
 TWIN_TABLES = (

@@ -1,0 +1,197 @@
+"""Git, as a run uses it: a working copy on a branch of its own, the work committed there and counted, and
+merged only into a clean checkout.
+
+Nothing here fetches or pushes, and no hook runs: the checks are what a run must pass, and a hook in the
+working copy would run what the agent wrote with the person's rights. In a working copy the repository is
+named outright (`--git-dir`), so a `.git` file the agent rewrote points git nowhere else."""
+
+from __future__ import annotations
+
+import contextlib
+import os
+import shutil
+import stat
+import subprocess
+import sys
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from athena.contracts import RunChanged
+from athena.runs.agents import run_env
+
+GIT_TIMEOUT_S = 120.0
+#: Who commits when this computer's git names nobody.
+FALLBACK_NAME, FALLBACK_EMAIL = "Athena", "athena@localhost"
+
+
+class GitError(Exception):
+    """A git command that did not go: its first line of complaint."""
+
+
+@dataclass(frozen=True)
+class Copy:
+    """A working copy: its folder, and the folder git keeps about it inside the repository."""
+
+    root: Path
+    gitdir: Path
+
+
+class Git:
+    def __init__(self, no_hooks: Path) -> None:
+        """`no_hooks` is a folder that does not exist: where hooks are looked for."""
+        self._no_hooks = no_hooks
+
+    def _run(
+        self, args: list[str], *, cwd: Path, copy: Copy | None = None
+    ) -> subprocess.CompletedProcess[str]:
+        argv = ["git", "-c", f"core.hooksPath={self._no_hooks}", "-c", "core.fsmonitor=false"]
+        argv += ["-c", "core.longpaths=true", "-c", "core.quotepath=false"]
+        if copy is not None:
+            argv += [f"--git-dir={copy.gitdir}", f"--work-tree={copy.root}"]
+            cwd = copy.root
+        try:
+            return subprocess.run(
+                [*argv, *args],
+                cwd=cwd,
+                env=run_env(),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=GIT_TIMEOUT_S,
+                stdin=subprocess.DEVNULL,
+                creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
+                check=False,
+            )
+        except subprocess.TimeoutExpired as e:
+            raise GitError(f"git {args[0]} took too long") from e
+        except OSError as e:
+            raise GitError("git could not be started; is it installed?") from e
+
+    def _out(self, args: list[str], *, cwd: Path, copy: Copy | None = None) -> str:
+        done = self._run(args, cwd=cwd, copy=copy)
+        if done.returncode != 0:
+            said = next((ln for ln in done.stderr.splitlines() if ln.strip()), "")
+            raise GitError(said.removeprefix("fatal: ").removeprefix("error: ")[:200] or f"git {args[0]}")
+        return done.stdout.strip()
+
+    # --- the person's checkout ------------------------------------------------------------------------
+
+    def top(self, folder: Path) -> Path:
+        return Path(self._out(["rev-parse", "--show-toplevel"], cwd=folder))
+
+    def head(self, top: Path) -> tuple[str, str | None]:
+        """The commit checked out and its branch (None when no branch is)."""
+        sha = self._out(["rev-parse", "--verify", "HEAD^{commit}"], cwd=top)
+        done = self._run(["symbolic-ref", "-q", "--short", "HEAD"], cwd=top)
+        return sha, done.stdout.strip() or None if done.returncode == 0 else None
+
+    def add_copy(self, top: Path, at: Path, branch: str, base: str) -> Copy:
+        at.parent.mkdir(parents=True, exist_ok=True)
+        self._out(["worktree", "add", "-q", "-b", branch, str(at), base], cwd=top)
+        return Copy(at, Path(self._out(["rev-parse", "--absolute-git-dir"], cwd=at)))
+
+    def has(self, top: Path, sha: str) -> bool:
+        return self._run(["cat-file", "-e", f"{sha}^{{commit}}"], cwd=top).returncode == 0
+
+    def merged(self, top: Path, sha: str) -> bool:
+        return self._run(["merge-base", "--is-ancestor", sha, "HEAD"], cwd=top).returncode == 0
+
+    def unclean(self, top: Path) -> str | None:
+        """`busy` while a merge or rebase is under way, `dirty` with changes to tracked files that are not
+        committed, else None. A file git does not track is left alone: git itself refuses a merge that
+        would overwrite one."""
+        for name in ("MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD"):
+            if (top / self._out(["rev-parse", "--git-path", name], cwd=top)).exists():
+                return "busy"
+        status = self._out(["--no-optional-locks", "status", "--porcelain", "--untracked-files=no"], cwd=top)
+        return "dirty" if status else None
+
+    def _who(self, cwd: Path, copy: Copy | None = None) -> list[str]:
+        if self._run(["config", "user.email"], cwd=cwd, copy=copy).returncode == 0:
+            return []
+        return ["-c", f"user.name={FALLBACK_NAME}", "-c", f"user.email={FALLBACK_EMAIL}"]
+
+    def merge(self, top: Path, sha: str, message: str) -> None:
+        """One merge commit of `sha` into what is checked out; on a conflict nothing is left of it."""
+        merge = [*self._who(top), "merge", "--no-ff", "--no-edit", "--no-verify", "-m", message, sha]
+        try:
+            self._out(merge, cwd=top)
+        except GitError:
+            with contextlib.suppress(GitError):
+                self._out(["merge", "--abort"], cwd=top)
+            raise
+
+    def forget_copy(self, top: Path, root: Path) -> None:
+        """Drops git's note of one working copy whose folder is gone. Not `worktree prune`, which would
+        also drop the person's own copies that happen to be away (a drive not plugged in)."""
+        with contextlib.suppress(GitError):
+            self._out(["worktree", "remove", "--force", str(root)], cwd=top)
+
+    def drop_empty_branch(self, top: Path, branch: str, base: str) -> None:
+        """Deletes a run's branch when nothing was committed on it."""
+        done = self._run(["rev-parse", "--verify", "-q", f"refs/heads/{branch}"], cwd=top)
+        if done.returncode == 0 and done.stdout.strip() == base:
+            with contextlib.suppress(GitError):
+                self._out(["branch", "-D", branch], cwd=top)
+
+    # --- the working copy -----------------------------------------------------------------------------
+
+    def on_branch(self, copy: Copy, branch: str, base: str) -> bool:
+        """Whether the copy is still on its branch, grown from where it started."""
+        done = self._run(["symbolic-ref", "-q", "HEAD"], cwd=copy.root, copy=copy)
+        if done.stdout.strip() != f"refs/heads/{branch}":
+            return False
+        ancestor = self._run(["merge-base", "--is-ancestor", base, "HEAD"], cwd=copy.root, copy=copy)
+        return ancestor.returncode == 0
+
+    def stage(self, copy: Copy) -> bool:
+        """Stages everything git does not ignore; whether anything is staged."""
+        self._out(["add", "-A"], cwd=copy.root, copy=copy)
+        return self._run(["diff", "--cached", "--quiet"], cwd=copy.root, copy=copy).returncode != 0
+
+    def commit(self, copy: Copy, message: str) -> None:
+        """Commits what is staged, unsigned: nobody is there to sign it, and nobody has read it yet."""
+        who = self._who(copy.root, copy)
+        self._out(
+            [*who, "-c", "commit.gpgsign=false", "commit", "--no-verify", "-q", "-m", message],
+            cwd=copy.root,
+            copy=copy,
+        )
+
+    def tip(self, copy: Copy) -> str:
+        return self._out(["rev-parse", "HEAD"], cwd=copy.root, copy=copy)
+
+    def changed(self, copy: Copy, base: str, head: str) -> RunChanged:
+        out = self._out(
+            ["diff", "--numstat", "--no-ext-diff", "--no-textconv", base, head], cwd=copy.root, copy=copy
+        )
+        files = added = removed = 0
+        for line in out.splitlines():
+            parts = line.split("\t", 2)
+            if len(parts) != 3:
+                continue
+            files += 1
+            added += int(parts[0]) if parts[0].isdigit() else 0  # "-" for a binary file
+            removed += int(parts[1]) if parts[1].isdigit() else 0
+        return {"files": files, "added": added, "removed": removed}
+
+
+def delete_tree(path: Path) -> bool:
+    """Deletes a folder, deep paths and read-only files included; a link inside is removed, never
+    followed. False when something stayed (a program still holds it)."""
+    if not os.path.lexists(path):
+        return True
+    target = str(path.resolve())
+    if sys.platform == "win32" and not target.startswith("\\\\"):
+        target = "\\\\?\\" + target  # past 260 characters, as a node_modules tree is
+
+    def writable(remove: Callable[..., Any], name: str, _: BaseException) -> None:
+        with contextlib.suppress(OSError):
+            os.chmod(name, stat.S_IWRITE)
+            remove(name)
+
+    shutil.rmtree(target, onexc=writable)
+    return not os.path.lexists(path)
