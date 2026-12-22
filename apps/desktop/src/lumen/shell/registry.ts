@@ -1,17 +1,19 @@
-// Who draws what: the owner of each stage (a phase of a project, or the setup) and the renderer of each
-// kind of report part. `src/lumen/stages.tsx` registers the shell's stand-ins; a wave 1 track registers
+// Who draws what: the owner of each stage (a phase of a project, the setup, the twins), the renderer of
+// each kind of report part, and how the trusted frame shows a kind of card. `src/lumen/stages.tsx` registers the shell's stand-ins; a wave 1 track registers
 // its own there in their place. A later registration for the same key wins.
 
 import { create } from "zustand";
 import type { BlockKind } from "../../lib/contract";
-import type { BlockRenderer, StageKey, StageOwner } from "./types";
+import type { BlockRenderer, CardDescriber, StageKey, StageOwner } from "./types";
 
 interface Registry {
   stages: Partial<Record<StageKey, StageOwner>>;
   blocks: Partial<Record<BlockKind, BlockRenderer>>;
+  /** How the trusted frame shows a card, by its action (a card no track describes shows its args). */
+  cards: Partial<Record<string, CardDescriber>>;
 }
 
-export const useRegistry = create<Registry>()(() => ({ stages: {}, blocks: {} }));
+export const useRegistry = create<Registry>()(() => ({ stages: {}, blocks: {}, cards: {} }));
 
 /** Registers the owner of a stage; answers the function that takes it back (tests, hot reload). */
 export function registerStage(owner: StageOwner): () => void {
@@ -30,6 +32,16 @@ export function registerBlock(kind: BlockKind, renderer: BlockRenderer): () => v
   return () => {
     if (useRegistry.getState().blocks[kind] !== renderer) return;
     useRegistry.setState({ blocks: { ...useRegistry.getState().blocks, [kind]: before } });
+  };
+}
+
+/** Registers how the trusted frame shows one action's cards. */
+export function registerCard(action: string, describe: CardDescriber): () => void {
+  const before = useRegistry.getState().cards[action];
+  useRegistry.setState({ cards: { ...useRegistry.getState().cards, [action]: describe } });
+  return () => {
+    if (useRegistry.getState().cards[action] !== describe) return;
+    useRegistry.setState({ cards: { ...useRegistry.getState().cards, [action]: before } });
   };
 }
 

@@ -1,7 +1,7 @@
 // Setup · Twin (optional), after the tone. A twin drafts in the person's voice, set up per channel: email
 // learns from the person's own sent Gmail or Outlook, chat from Slack or from a WhatsApp chat the person
-// exported (ADR 0097, through channels.ts; until the channels track is merged each shows the daemon's
-// reason). Every WhatsApp draft is the person's to send by hand. The setup's twin is the person's own, in a project of its
+// exported (ADR 0097, through channels.ts: the accounts `GET /connectors` lists, a line added to the twin by
+// `POST /twins/{id}/channels`). Every WhatsApp draft is the person's to send by hand. The setup's twin is the person's own, in a project of its
 // own (ADR 0090, 5). Its voice is what Athena read from the messages picked, each line with the messages
 // it came from; its limits are signed in the trusted frame, and no channel is ever set to send alone here.
 // Behind the question, the mirror: per channel, a message and the twin's draft for it, its voice in words
@@ -13,8 +13,8 @@ import type { ConnectBody, Piece, Sample, TwinDetail } from "../../lib/contract"
 import { t, type MessageKey } from "../locale/t";
 import { Icon } from "../shell/parts";
 import type { SignItem } from "../shell/types";
-import { accountReady, channelAbsent, channelsHere, connectionOf, importChat, IMPORT_MAX, OUTLOOK_REDIRECT, sampleAccount, type Account, type ImportBody } from "./channels";
-import { notBuilt, readTwin, reasonOf, useSetupData } from "./daemon";
+import { accountClosed, accountReady, addLine, connectionOf, importChat, IMPORT_MAX, OUTLOOK_REDIRECT, sampleAccount, type Account, type ImportBody } from "./channels";
+import { readTwin, reasonOf, useSetupData } from "./daemon";
 import { OptButton } from "./kinds";
 import { Glyph, Mark, type BrandId, type GlyphId } from "./marks";
 import { answer, decideRest, lm, sleep, useRun } from "./run";
@@ -27,7 +27,7 @@ const CH: Record<Channel, { label: MessageKey; mark: GlyphId }> = {
   chat: { label: "setup.twin.ch.chat", mark: "chat" },
   email: { label: "setup.twin.ch.email", mark: "mail" },
 };
-/** The accounts each channel may learn from (ADR 0097): Gmail is built here, the rest arrive with the channels track. */
+/** The accounts each channel may learn from (ADR 0097). */
 const ACCOUNTS: Record<Channel, { v: Account; label: MessageKey; sub: MessageKey; mark: BrandId | GlyphId }[]> = {
   email: [
     { v: "gmail", label: "setup.twin.acct.gmail", sub: "setup.twin.acct.gmail.sub", mark: "gmail" },
@@ -65,13 +65,6 @@ export function chans(preview = true): Channel[] {
 const chans0 = (a: Record<string, Json>): Channel[] =>
   a.channels === "both" ? ["chat", "email"] : a.channels === "chat" || a.channels === "email" ? [a.channels] : [];
 
-/** Why an account cannot be chosen here yet: the channels track's own words, from the daemon. WhatsApp has no
- * connector at all, so it waits on the track's import instead of its own (always planned) connector. */
-function accountClosed(v: Account): string | null {
-  const p = useSetupData.getState().planned as Partial<Record<Account, string>>;
-  if (v === "whatsapp") return channelsHere() ? null : (p.whatsapp ?? p.slack ?? null);
-  return p[v] ?? null;
-}
 /** Why chat cannot be set up here yet: neither Slack nor WhatsApp can be chosen. */
 export function chatClosed(): string | null {
   return accountClosed("slack") && accountClosed("whatsapp") ? accountClosed("slack") : null;
@@ -244,7 +237,7 @@ function TokenConnect({ onDone }: { onDone: () => void }) {
 export function AccountKind({ s, cur, rec, pick, preview }: KindProps) {
   const ch = (s.id.split(".")[0] ?? "email") as Channel;
   useSetupData((d) => d.connections);
-  useSetupData((d) => d.planned);
+  useSetupData((d) => d.loaded);
   const [open, setOpen] = useState<Account | null>(null);
   const opts: Opt[] = ACCOUNTS[ch].map((o) => {
     const c = connectionOf(o.v);
@@ -317,6 +310,17 @@ async function startTwin(): Promise<TwinDetail | null> {
   return tw;
 }
 
+/** Outlook's or Slack's line: added to the setup's twin (`POST /twins/{id}/channels`), which lists what the
+ * person sent there beside the other lines' samples. Her setup hears the need first, as Gmail's read does. */
+async function startLine(acct: Exclude<Account, "gmail" | "whatsapp">): Promise<TwinDetail | null> {
+  const tw = await ensureTwin();
+  if (!tw?.id) return null;
+  if (!tw.pieces.length) await api.twinSay(tw.id, { text: t("setup.twin.need") }, () => undefined).catch(() => undefined);
+  const got = await addLine(tw.id, acct);
+  if (got) useSetupData.setState({ twin: got });
+  return got ?? readTwin(tw.id);
+}
+
 /** The suggested few: Athena's picks, else the newest. */
 const suggested = (list: Sample[]) => {
   const sug = list.filter((x) => x.suggest);
@@ -348,7 +352,7 @@ export function ExamplesKind({ s, cur, pick }: KindProps) {
     setBusy(true);
     setProblem("");
     try {
-      const got = await startTwin();
+      const got = acct === "outlook" || acct === "slack" ? await startLine(acct) : await startTwin();
       if (!got || !(got.samples ?? []).some((x) => sampleAccount(x) === acct)) setProblem(got?.ask?.text ? t("setup.twin.ex.asks", { ask: got.ask.text }) : t("setup.twin.ex.none"));
     } catch (e) {
       setProblem(reasonOf(e, e instanceof Error ? e.message : t("setup.problem.unknown")));
@@ -471,7 +475,7 @@ function ChatImportPanel() {
         if (!got?.samples || !(after?.samples ?? []).some((x) => sampleAccount(x) === "whatsapp")) setProblem(t("setup.twin.wa.none"));
       }
     } catch (e) {
-      setProblem(channelAbsent(e) ?? reasonOf(e, e instanceof Error ? e.message : t("setup.problem.unknown")));
+      setProblem(reasonOf(e, e instanceof Error ? e.message : t("setup.problem.unknown")));
     } finally {
       setBusy(false);
     }
@@ -917,7 +921,7 @@ export function twinLinks(): LinkDef[] {
 
 export function Mirror() {
   const tw = useSetupData((d) => d.twin);
-  useSetupData((d) => d.planned);
+  useSetupData((d) => d.connections);
   const walk = useWalk((s) => s.walk);
   useWalk((s) => s.pv);
   const [preview, setPreview] = useState<{ inbound: string; text: string } | null>(null);
@@ -928,7 +932,7 @@ export function Mirror() {
     let live = true;
     api.twinPreview(tw.id).then(
       (p) => live && p && setPreview({ inbound: p.inbound, text: p.text }),
-      (e) => live && setPreviewWhy(notBuilt(e) ?? reasonOf(e, "")),
+      (e) => live && setPreviewWhy(reasonOf(e, "")),
     );
     return () => {
       live = false;

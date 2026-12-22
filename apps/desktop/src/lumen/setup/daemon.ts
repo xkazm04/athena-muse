@@ -1,8 +1,7 @@
 // What the setup reads from the daemon, and the calls it makes. Settings (the engines, the keys, the tone)
 // stay in the main store, so both windows see one view; this store keeps what only the setup asks: the
-// cap over every project, the accounts a twin may learn from, which channels are not built yet (each
-// with the daemon's own reason), and the twin this setup made. Every call may be refused: the refusal's
-// words are kept and shown, never replaced.
+// cap over every project, the accounts a twin may learn from (`GET /connectors`), and the twin this setup
+// made. Every call may be refused: the refusal's words are kept and shown, never replaced.
 
 import { create } from "zustand";
 import * as api from "../../lib/api";
@@ -17,17 +16,11 @@ export const reasonOf = (e: unknown, fallback: string): string => (e instanceof 
 /** 501: the route is planned; its reason says who builds it. */
 export const notBuilt = (e: unknown): string | null => (api.isNotBuilt(e) ? (e as DaemonError).reason : null);
 
-/** Channels a twin may draft in that are named before they are built (ADR 0084). */
-export type PlannedKind = "slack" | "whatsapp" | "outlook";
-export const PLANNED_KINDS: readonly PlannedKind[] = ["slack", "whatsapp", "outlook"];
-
 interface SetupData {
   spend: GlobalSpend | null;
   /** Why the cap over every project could not be read; "" when it was. */
   spendProblem: string;
   connections: Connection[] | null;
-  /** A channel the daemon answers 501 for, with its reason; a kind missing here was not asked yet or is built. */
-  planned: Partial<Record<PlannedKind, string>>;
   twin: TwinDetail | null;
   twinProblem: string;
   loaded: boolean;
@@ -37,7 +30,6 @@ export const useSetupData = create<SetupData>()(() => ({
   spend: null,
   spendProblem: "",
   connections: null,
-  planned: {},
   twin: null,
   twinProblem: "",
   loaded: false,
@@ -67,17 +59,6 @@ export async function loadSetup(): Promise<void> {
       }
     })(),
   );
-  for (const kind of PLANNED_KINDS)
-    reads.push(
-      (async () => {
-        try {
-          await api.connectFlow(kind);
-        } catch (e) {
-          const why = notBuilt(e);
-          if (why) useSetupData.setState((s) => ({ planned: { ...s.planned, [kind]: why } }));
-        }
-      })(),
-    );
   const twinId = useWalk.getState().walk.twinId;
   if (twinId) reads.push(readTwin(twinId));
   await Promise.all(reads);

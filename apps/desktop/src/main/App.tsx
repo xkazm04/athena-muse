@@ -10,11 +10,9 @@ import { needsSetup } from "./firstRun";
 import { Field } from "./projects/Field";
 import { Level } from "./projects/Level";
 import { CoreLevel, Memory } from "./projects/Memory";
-import { LumenShell } from "../lumen/shell/LumenShell";
-import { isTwinRoute } from "./route";
+import { isLumenRoute, LumenShell } from "../lumen/shell/LumenShell";
 import { Stage } from "./stage/Stage";
-import { TwinsView } from "./twins/Twins";
-import { DepthFrame, InBar } from "./shell/Depth";
+import { DepthFrame } from "./shell/Depth";
 import { Surface } from "./shell/Surface";
 import { reasonOf, useMain } from "./store";
 
@@ -84,7 +82,6 @@ export function Shell() {
   const route = useMain((s) => s.route);
   const syncRoute = useMain((s) => s.syncRoute);
   const handleEvent = useMain((s) => s.handleEvent);
-  const navigate = useMain((s) => s.navigate);
 
   useAppEvents(handleEvent);
 
@@ -94,9 +91,9 @@ export function Shell() {
     return () => window.removeEventListener("hashchange", on);
   }, [syncRoute]);
 
-  if (route.view === "lumen" || route.view === "setup" || route.view === "buildup" || route.view === "settings") {
-    // Lumen (ADR 0085): a project's view after boot, on the same stores and event stream; Settings is
-    // Lumen's own place.
+  if (isLumenRoute(route)) {
+    // Lumen (ADR 0085): a project's view after boot, the setup, Settings (Lumen's own place) and the twins,
+    // on the same stores and event stream.
     return <LumenShell route={route} />;
   }
 
@@ -114,15 +111,6 @@ export function Shell() {
     return (
       <DepthFrame route={route}>
         <AthenaBook page={route.page} />
-      </DepthFrame>
-    );
-  }
-
-  if (isTwinRoute(route)) {
-    // The twins page fills the body; a twin's setup keeps its own header, like the stage.
-    return (
-      <DepthFrame route={route}>
-        <TwinsView route={route} top={(extra) => (extra ? <InBar>{extra}</InBar> : null)} navigate={navigate} />
       </DepthFrame>
     );
   }

@@ -29,8 +29,11 @@ again" opens it too; nothing already set changes.
   chat (Slack on your own app's token, or WhatsApp from a chat you exported and dropped in): the
   account, the messages it learns from, the traits it read (each kept or dropped), the topics that ask
   you first, and a signature. On WhatsApp every draft is yours to send by hand, and the setup says so.
-  The mirror behind the question shows each channel's account, message and draft. Until the channels
-  track (ADR 0097) is merged, Outlook, Slack and WhatsApp show its reason.
+  The mirror behind the question shows each channel's account, message and draft. The accounts offered
+  are the ones `GET /connectors` lists (one it does not list says so); Outlook's or Slack's examples are
+  read by adding that line to the twin (`POST /twins/{id}/channels`), and a WhatsApp chat goes to
+  `POST /twins/{id}/import` (the contract's `ImportBody` and `ChatImport`), all through `channels.ts`
+  (ADR 0097). The topics that ask first are rules on Gmail, Outlook or Slack.
 - **The summary** names what is set, what is left at its default, and what to revisit; Start opens the
   first project.
 - **Looks.** Lumen, Pearl and Dune. Pearl and Dune draw the blueprint's grid as an eight-point star
@@ -58,9 +61,9 @@ again" opens it too; nothing already set changes.
 
 - `lumen/setup/setup.test.tsx`: the greeting, the engine matrix with a planned cell and its reason,
   Decide for me, B and the pill, hearing through voice's names with the system service planned, voice's
-  download with its size, the summary's Revisit later; chat planned before the channels track, Slack's
-  token, WhatsApp's import (who is in the chat, then the person's own messages), an import this build
-  lacks.
+  download with its size, the summary's Revisit later; the accounts `GET /connectors` lists (one it does
+  not list says so), Slack's token, Slack's examples read by adding Slack to the twin, WhatsApp's import
+  (who is in the chat, then the person's own messages), an export the daemon refuses.
 - `main/firstRun.test.ts`, `main/App.test.tsx`: the first run opens the setup, Skip keeps it shut, a
   signed engine step keeps it shut; Settings' Show the welcome again opens it ([lumen-settings.md](lumen-settings.md)).
 - The stylesheet gates (`lumen/gates/`): logical properties, palette tokens, type of 12 px and over.

@@ -172,6 +172,8 @@ import {
   type SpendCapsBody,
   type SpendView,
   type TwinRuleBody,
+  type TwinChannelBody,
+  type ConnectorKind,
   // the project build-up (ADR 0080)
   type AnswerBody,
   type BuildUp,
@@ -575,9 +577,9 @@ export const twinPause = (id: string) => request<TwinDetail>("POST", path(ROUTES
 export const startMission = (id: string, body: NewMissionBody) =>
   request<Mission>("POST", path(ROUTES.twin_missions, { id }), body);
 export const mission = (id: string, mid: string) => request<Mission>("GET", path(ROUTES.twin_mission, { id, mid }));
-/** The new entry slip: recent conversations (Gmail's, or Outlook's or Slack's when named), newest first,
- * and Athena's suggested goals for one. */
-export const twinThreads = async (id: string, channel?: "outlook" | "slack") =>
+/** The new entry slip: recent conversations (Gmail's, or Outlook's, Slack's or the WhatsApp chats dropped
+ * in when named), newest first, and Athena's suggested goals for one. */
+export const twinThreads = async (id: string, channel?: Exclude<ConnectorKind, "notion">) =>
   (
     await request<ThreadList>(
       "GET",
@@ -597,6 +599,10 @@ export const twinPaste = (id: string, body: PasteBody) =>
 /** The rule on who and what for a channel, or one thread of it (ADR 0047); all sides empty removes it. */
 export const twinRules = (id: string, body: TwinRuleBody) =>
   request<TwinDetail>("POST", path(ROUTES.twin_rules, { id }), body);
+/** The person adds a line the twin speaks on (Gmail, Outlook or Slack, connected first) and the messages
+ * they sent there are listed for its voice; again, they are read again. Answers the whole twin. */
+export const twinChannel = (id: string, kind: TwinChannelBody["kind"]) =>
+  request<TwinDetail>("POST", path(ROUTES.twin_channels, { id }), { kind } satisfies TwinChannelBody);
 
 // A project shared with other people (ADR 0066). A refusal of another person's message answers the
 // `Refusal` with its status, which `request` throws as a DaemonError like any other.

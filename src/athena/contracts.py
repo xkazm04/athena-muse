@@ -2713,6 +2713,14 @@ class TwinRuleBody(TypedDict):
     ask: NotRequired[list[str]]
 
 
+class TwinChannelBody(TypedDict):
+    """POST /twins/{id}/channels: the person adds a line the twin speaks on (Gmail, Outlook or Slack,
+    connected first), and the messages they sent there are listed for its voice; posted again, they are
+    read again. WhatsApp comes in by an exported chat instead (`/import`)."""
+
+    kind: ConnectorKind
+
+
 class MemoryBody(TypedDict):
     id: str
     keep: bool
@@ -4603,6 +4611,7 @@ ROUTES = {
     "status": "/status",
     "twin_paste": "/twins/{id}/paste",
     "twin_import": "/twins/{id}/import",
+    "twin_channels": "/twins/{id}/channels",
     "space_examples": "/spaces/{id}/examples",
     "space_example": "/spaces/{id}/examples/{ex_id}",
     "space_replays": "/spaces/{id}/replays",

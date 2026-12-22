@@ -2617,7 +2617,8 @@ export interface ChoresBody {
 
 /**
  * POST /twins/{id}/rules: sets the rule on who and what for the channel, or for one thread of it
- * (replacing the one there); a rule with every side empty is removed. Gmail only (ADR 0047).
+ * (replacing the one there); a rule with every side empty is removed. Gmail and Outlook take every
+ * side, Slack topics and `ask` only (ADR 0047, ADR 0097).
  */
 export interface TwinRuleBody {
   channel: ChannelKind;
@@ -2625,6 +2626,15 @@ export interface TwinRuleBody {
   to?: string[];
   topics?: string[];
   ask?: string[];
+}
+
+/**
+ * POST /twins/{id}/channels: the person adds a line the twin speaks on (Gmail, Outlook or Slack,
+ * connected first), and the messages they sent there are listed for its voice; posted again, they are
+ * read again. WhatsApp comes in by an exported chat instead (`/import`).
+ */
+export interface TwinChannelBody {
+  kind: ConnectorKind;
 }
 
 export interface AutonomyBody {
@@ -4504,6 +4514,7 @@ export const ROUTES = {
   status: "/status",
   twin_paste: "/twins/{id}/paste",
   twin_import: "/twins/{id}/import",
+  twin_channels: "/twins/{id}/channels",
   space_examples: "/spaces/{id}/examples",
   space_example: "/spaces/{id}/examples/{ex_id}",
   space_replays: "/spaces/{id}/replays",

@@ -193,7 +193,7 @@ def test_twin_shapes_match() -> None:
         "ChoresBody",
     )
     bodies += ("AutonomyBody", "MemoryBody", "RehearseBody", "MarkBody", "NewMissionBody", "ConnectBody")
-    bodies += ("DecisionEdit", "DecisionBody", "GoalsBody", "TwinRuleBody")
+    bodies += ("DecisionEdit", "DecisionBody", "GoalsBody", "TwinRuleBody", "TwinChannelBody")
     for name in (*shapes, "TwinPage", "ConnectionList", *bodies):
         assert _ts_interface_keys(name) == _py_keys(name), name
 

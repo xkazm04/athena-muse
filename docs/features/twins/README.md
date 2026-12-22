@@ -58,6 +58,11 @@ Gmail: its samples list the person's own Sent Items and Slack messages (each `Sa
 `channel`), a mission names its `channel` (`NewMissionBody`, `GoalsBody`, `GET
 /twins/{id}/threads?channel=`), and every draft passes the one send rule with the send safety of
 [sending.md](sending.md). A channel a live twin adds has its writes switched on, as going live does.
+The person adds a line themselves, connected first: `POST /twins/{id}/channels {kind}`
+(`TwinChannelBody`; Gmail, Outlook or Slack) reads what they sent there before it changes anything,
+inks the line's piece, opens its channel at Assist and lists those messages as samples beside the
+other lines' (picks kept); posted again, it reads the line again. A line that cannot be read changes
+nothing, and WhatsApp is refused there (it comes in by export).
 Tested against fakes of Microsoft Graph and Slack only; the run on real accounts waits for the owner.
 
 **WhatsApp, by export (ADR 0097).** WhatsApp has no door for a personal account: its connector routes
@@ -79,9 +84,10 @@ task inbox every 5 minutes while the daemon runs. Off with `ATHENA_TWIN_POLL=0` 
 Played as staged on the scripted engine, readiness runs 14 -> 100 and is ready at frame 9.
 
 **Code.** Daemon: `src/athena/twins/` (store, rubric, setup, voice compiler, `decide`, rehearsal,
-missions, poller), `src/athena/connectors/`. Page: `apps/desktop/src/main/twins/` at `#twins`,
-`#twin/<id>`, `#twin/<id>/voice`, `#twin/<id>/entry`, `#twin/<id>/mission/<mid>`,
-`#twin/<id>/draft/<did>`. `StatStrip` and `Ledger` live in `src/ui/`. One twin per Project; its tables
+missions, poller), `src/athena/connectors/`. Pages: the Lumen stage in `apps/desktop/src/lumen/twins/`
+([Twins in Lumen](../lumen-twins.md)) at `#twins`, `#twin/<id>`, `#twin/<id>/voice`, `#twin/<id>/entry`,
+`#twin/<id>/mission/<mid>`, `#twin/<id>/draft/<did>`; the old views in `apps/desktop/src/main/twins/` are
+retired and its store stays for the places that read it. One twin per Project; its tables
 are erased with the Project.
 
 **Wire.** Enums `Place`, `ChannelKind`, `Autonomy`, `TwinState`, `ChannelStatus`, `ChannelHealth`,
@@ -93,7 +99,7 @@ are erased with the Project.
 |---|---|
 | Overview | `GET /twins` -> `TwinPage` |
 | Create / one twin | `POST /twins {space_id}` (`""` makes its own Project); `GET /twins/{id}`; `GET /twins/{id}/preview` |
-| Setup | `POST /twins/{id}/say` (NDJSON), `/confirm`, `/drop`, `/samples`, `/dials`, `/pages`, `/chores`, `/autonomy`, `/rules`, `/memory` |
+| Setup | `POST /twins/{id}/say` (NDJSON), `/confirm`, `/drop`, `/samples`, `/dials`, `/pages`, `/chores`, `/autonomy`, `/rules`, `/memory`, `/channels`, `/import` |
 | Rehearsal | `POST /twins/{id}/rehearse {goal}` (one stream for the whole conversation), `/rehearse/mark` |
 | Live | `POST /twins/{id}/golive`, `/pause` |
 | Missions | `POST /twins/{id}/missions`, `GET /twins/{id}/missions/{mid}`, `GET /twins/{id}/threads`, `POST /twins/{id}/goals` |
@@ -102,7 +108,8 @@ are erased with the Project.
 
 ## Verified
 
-- `scripts/twin_seam.py` drives the built page end to end against a throwaway daemon on the scripted
+- `scripts/twin_seam.py` drove the retired page end to end (its selectors are the old page's; it waits
+  to be pointed at the Lumen stage) against a throwaway daemon on the scripted
   engine, with Gmail and Notion faked in the daemon's own process (simulated, labelled): setup,
   rehearsal, go live, a mission from the page and one from the task inbox. Screenshots: [`shots/`](shots/).
 - `scripts/twin_fixture.py` generates the invented example through the daemon's own rules
@@ -121,7 +128,9 @@ disk) and its shared data, schema and states in [`reference/shared/`](reference/
 
 ## Open: the real-account run (owner present)
 
-Not run yet: it needs the owner's own Google client and Notion key, and it sends one real email.
+Not run yet: it needs the owner's own Google client and Notion key, and it sends one real email. The
+same waits for Outlook (the owner's Microsoft app), Slack (the owner's app token) and a WhatsApp export of
+the owner's own chat.
 
 1. Start the app on Claude Code (`ATHENA_ENGINE=claude_code`) with a fresh `--data` dir.
 2. Twins -> New twin -> say what it is for.

@@ -212,7 +212,10 @@ describe("Lumen in the booted app", () => {
     expect((within(sheet).getByRole("textbox", { name: "Message text" }) as HTMLTextAreaElement).value).toBe("Thanks, the mix is on its way.");
     expect(api.decide).not.toHaveBeenCalled();
 
-    const hold = within(sheet).getByRole("button", { name: "Hold to sign" });
+    // A twin's draft is described by the twins track: to whom and where, and the send rule that held it.
+    expect(within(sheet).getByText("Mara")).toBeTruthy();
+    expect(checks.textContent).toContain("The one send rule held it");
+    const hold = within(sheet).getByRole("button", { name: "Hold to send" });
     await act(async () => {
       fireEvent.pointerDown(hold);
       await new Promise((r) => setTimeout(r, 40));
