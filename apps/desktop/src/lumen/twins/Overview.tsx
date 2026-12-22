@@ -7,6 +7,7 @@ import type { Mission, TwinDraft, TwinSummary } from "../../lib/contract";
 import { t } from "../locale/t";
 import { usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
+import { CutText } from "../shell/parts";
 import { openSheet, type HeadSpec } from "../shell/state";
 import type { PanelDef, Prompt } from "../shell/types";
 import { channelLevel, channelName, measured, missionState, reasonName, stateName, sureness, usd, when } from "./format";
@@ -136,7 +137,7 @@ function TwinCard({ tw }: { tw: TwinSummary }) {
         <b>{tw.name || t("twins.unnamed")}</b>
         <Chip tone={tone}>{tw.state === "setting_up" ? t("twins.readiness", { n: tw.readiness }) : stateName(tw.state)}</Chip>
       </span>
-      {tw.purpose ? <span className="lm-tw-card__p" dir="auto">{tw.purpose}</span> : null}
+      {tw.purpose ? <CutText className="lm-tw-card__p" dir="auto" text={tw.purpose} /> : null}
       <span className="lm-tw-card__ch">
         {tw.channels.map((c) => (
           <Chip key={c.kind} tone={c.status === "connected" ? undefined : "warn"}>

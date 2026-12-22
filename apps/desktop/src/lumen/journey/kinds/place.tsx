@@ -10,6 +10,7 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type RefObject } from "react";
 import type { KindPayload, MaterialItem, MaterialMark, Question } from "../../../lib/contract";
 import { t } from "../../locale/t";
+import { CutText } from "../../shell/parts";
 import { Lock, useKindKeys } from "../parts";
 import { registerKind, type KindProps } from "../registry";
 import { sameValues } from "../rules";
@@ -310,7 +311,7 @@ export function PinKind({ q, payload, suggest, busy, preview, answer, say }: Kin
                     <i />
                     <i />
                   </span>
-                  {st.floor === f ? <span className="jr-place__you">{you?.label ?? t("journey.place.you")}</span> : null}
+                  {st.floor === f ? <CutText className="jr-place__you" text={you?.label ?? t("journey.place.you")} /> : null}
                 </button>
               ))}
               <div className="jr-place__gf">{floors.ground ?? t("journey.place.ground")}</div>

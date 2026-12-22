@@ -87,6 +87,17 @@ export function useCutTip(ref: RefObject<HTMLElement>, text: string): void {
   }, [ref, text]);
 }
 
+/** A short text in its own box (a label, a clamped line) that keeps its whole as the tooltip when cut. */
+export function CutText({ text, className, dir }: { text: string; className: string; dir?: "auto" }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useCutTip(ref, text);
+  return (
+    <span ref={ref} className={className} dir={dir}>
+      {text}
+    </span>
+  );
+}
+
 /**
  * Press and hold to sign: a pointer, Enter or Space held for `ms`. Letting go early signs nothing. Calm
  * or reduced motion signs on the first frame of the hold. The fill is `--lm-p`, 0 to 1.
