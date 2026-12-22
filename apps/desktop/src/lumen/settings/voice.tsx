@@ -8,10 +8,11 @@ import { useEffect, useRef, useState } from "react";
 import * as api from "../../lib/api";
 import type { TalkDelivery, TalkDetail, TalkMode, VoiceDirection, VoiceEngine, VoiceSide, VoiceStatus } from "../../lib/contract";
 import { useMain } from "../../main/store";
-import { getLocale, t, translate, wordsDir, type MessageKey } from "../locale/t";
+import { getLocale, t, wordsDir, type MessageKey } from "../locale/t";
 import { Glyph } from "../setup/marks";
 import { Field, Glance, Meter, Options, Refused, Section } from "./parts";
 import { chooseVoice, installSide, loadVoice, removeSide, useVoiceStatus, type VoiceKnown } from "../voice/status";
+import { sampleLine } from "../voice/lines";
 import { panelState, reasonOf, useWrites, type Read } from "./reads";
 import type { ItemDef } from "./types";
 
@@ -207,8 +208,9 @@ function Sample({ ready }: { ready: boolean }) {
     setProblem("");
     setPlaying(true);
     try {
-      // the voices on this computer speak English only (ADR 0089): the sample is said in English, as the setup's are
-      const blob = await api.say(translate("en", "settings.voice.sampleText"));
+      // the voices on this computer speak English only (ADR 0089): the sample is said in English, as the setup's
+      // are, and in the tone's delivery, as her voice lines are (voicelines)
+      const blob = await api.say(sampleLine(useMain.getState().settings?.tone?.talking?.delivery));
       const url = URL.createObjectURL(blob);
       const a = new Audio(url);
       audio.current = a;

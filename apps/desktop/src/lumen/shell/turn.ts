@@ -8,7 +8,7 @@ import { streamRun } from "../../lib/daemon";
 import { reasonOf, useMain } from "../../main/store";
 import { t } from "../locale/t";
 import { useSheet } from "./state";
-import { beginTurn, endTurn, turnDoing, turnSimulated, turnText, useVoice } from "./words";
+import { beginTurn, endTurn, turnDoing, turnSimulated, turnSpoken, turnText, useVoice } from "./words";
 
 export interface TurnState {
   /** The turn on screen, from its `start`. */
@@ -90,6 +90,9 @@ export async function runTurn(text: string, spaceId?: string, { exclude = [] }: 
             break;
           case "recalled":
             useTurn.setState({ recalled: e.items });
+            break;
+          case "spoken":
+            turnSpoken(e.line);
             break;
           case "error":
             endTurn(e.reason);

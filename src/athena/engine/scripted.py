@@ -7,8 +7,8 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
-from athena import language
-from athena.contracts import LABEL_MAX, EngineId, Probe
+from athena import language, spoken
+from athena.contracts import LABEL_MAX, EngineId, Probe, TalkDetail
 from athena.engine import TextDelta, ToolCall, Usage, showcase
 
 URL = re.compile(r"https?://[^\s,;)\"']+", re.IGNORECASE)
@@ -586,6 +586,11 @@ class ScriptedEngine:
             reply, call = played[0], ToolCall(showcase.CALL_ID, "show_blocks", played[1])
         else:
             reply, call = self._reply(person, offered, said)
+        if (detail := spoken.asked(system)) is not None:  # voicelines: her spoken line, labelled too
+            # after a call, the line says the whole reply, the words before the call included (the last wins)
+            before = _before(messages) if last.get("role") == "tool" else ""
+            aloud = _aloud(f"{before} {reply}", detail, said["aloud"])
+            reply += f"\n\n{spoken.OPEN}{aloud}{spoken.CLOSE}"
         for chunk in _chunks(reply):
             yield TextDelta(chunk)
         if call is not None:
@@ -618,7 +623,28 @@ class ScriptedEngine:
         return said["echo"].format(topic=topic), None
 
 
-#: The scripted chat's lines, each labelled simulated in the words it is written in.
+def _before(messages: list[dict[str, Any]]) -> str:
+    """Her words this turn before its last call, without their spoken line."""
+    for m in reversed(messages):
+        if m.get("role") == "assistant":
+            return spoken.without(str(m.get("content") or ""))
+    return ""
+
+
+#: Her written label, "(Simulated)" or "(Simulated reply, ...)", in either language.
+_LABEL = re.compile(r"\((?:Simulated|محاكاة)[^)]*\)\s*")
+
+
+def _aloud(reply: str, detail: TalkDetail, label: str) -> str:
+    """Her simulated spoken line, as a model would write it while speaking is on: the label said first, then
+    her reply without its written labels, its first sentence for the gist, two for short, all for full."""
+    said = spoken.sentences(_LABEL.sub("", reply).strip())
+    keep = {"gist": 1, "short": 2, "full": len(said)}[detail]
+    return " ".join([label, *said[:keep]])
+
+
+#: The scripted chat's lines, each labelled simulated in the words it is written in. `aloud` starts her
+#: spoken line while speaking is on.
 SAID: dict[str, str] = {
     "keep": "(Simulated) I will keep that.",
     "brief": "(Simulated) Here is a brief for you to sign.",
@@ -627,6 +653,7 @@ SAID: dict[str, str] = {
     "that": "that",
     "echo": "(Simulated reply, no Meta key yet.) You said: {topic}",
     "done": "(Simulated) Done. {first}",
+    "aloud": "Simulated.",
 }
 #: The same lines when her frame asks for Arabic (ADR 0089): a draft for a native speaker to review, still
 #: labelled simulated, in Arabic. What the person said is quoted between bidi isolates (FSI, PDI), so an
@@ -639,4 +666,5 @@ SAID_AR: dict[str, str] = {
     "that": "ذلك",
     "echo": "(رد محاكاة، دون مفتاح Meta بعد.) رسالتك: \u2068{topic}\u2069",
     "done": "(محاكاة) تم. \u2068{first}\u2069",
+    "aloud": "محاكاة.",
 }

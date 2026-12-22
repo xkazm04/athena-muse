@@ -64,6 +64,7 @@ useAskHandler(async (text, refs) => false);                     // true: you ans
 useKeyHandler((e) => false);                                    // gets keys before B/U/D and /
 useBackHandler((panelId) => false);                             // your own layer inside a focused panel
 await lm.say(t("setup.hello"));                                 // her words, typed, in the chosen placement
+await lm.say(line("setup.engine.hi"));                          // with her voice line beside them (lumen/voice/lines.ts)
 await lm.look(el, t("caption"), { clear: panelEl });            // the lens, its caption, keep the reply clear
 lm.thread(claimEl, evidenceEl, { flow: true });                 // a claim to its evidence
 lm.sign({ id, title, meta, checks, simulated: true, onSign: async () => t("done") }); // the trusted frame

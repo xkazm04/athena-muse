@@ -3,6 +3,7 @@
 // that show their reason. A confirmed answer lands on a part of the blueprint at once.
 
 import type { ReactNode } from "react";
+import type { Line } from "../voice/lines";
 import type { BrandId, GlyphId } from "./marks";
 import type { Answers, How, Json, PartState, SetupPhase } from "./walk";
 
@@ -66,8 +67,8 @@ export interface StepDef {
   resets?: string[];
   /** The answer in words, for the blueprint and the summary. */
   label?: (v: Json) => string;
-  /** Her line once it is confirmed. */
-  said?: (v: Json) => string | null;
+  /** Her line once it is confirmed, with its voice line (`line()`). */
+  said?: (v: Json) => Line | null;
   /** L1: what Details opens. */
   more?: () => ReactNode;
   /** The daemon's part: runs when the answer is confirmed; a refusal keeps the question open with the reason. */
@@ -94,8 +95,8 @@ export interface PhaseDef {
   more?: () => ReactNode;
   /** A way out of the whole phase (Skip tone, Not now). */
   skip?: { label: string; run: () => void | Promise<void> };
-  /** Her first line when the phase opens on its first question. */
-  hi: (first: boolean, cur: StepDef | undefined) => string;
+  /** Her first line when the phase opens on its first question, with its voice line (`line()`). */
+  hi: (first: boolean, cur: StepDef | undefined) => Line;
   /** Every step answered: what happens next. */
   finish: () => Promise<void> | void;
   prompts?: { label: string; run: () => void | Promise<void> }[];

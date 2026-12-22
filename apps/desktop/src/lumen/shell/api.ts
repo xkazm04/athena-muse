@@ -23,7 +23,7 @@ import {
   type HeadSpec,
 } from "./state";
 import type { AskHandler, BackHandler, KeyHandler, LookOptions, Phase, Prompt, SignItem, StageKey, Target, ThreadOptions } from "./types";
-import { say } from "./words";
+import { say, type Line } from "./words";
 import type { ReactNode } from "react";
 
 /** Where the shell stands: the open project, the stage on screen, and the reader's choices. */
@@ -52,8 +52,8 @@ export interface LumenApi extends LumenFrame {
   rest: () => void;
   thread: (a: Element | string, b: Element | string, opts?: ThreadOptions) => SVGGElement | null;
   clearThreads: (all?: boolean) => void;
-  // her words
-  say: (text: string, opts?: { you?: string }) => Promise<void>;
+  // her words; a `Line` carries her voice line beside its text (lumen/voice/lines.ts)
+  say: (line: string | Line, opts?: { you?: string }) => Promise<void>;
   // layers
   focus: (panelId: string) => void;
   unfocus: () => void;

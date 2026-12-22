@@ -41,7 +41,9 @@ def test_shapes_match(name: str) -> None:
     assert _ts_interface_keys(name) == _py_keys(name)
 
 
-@pytest.mark.parametrize("cap", ["VOICE_SAY_MAX", "VOICE_HEAR_MAX_S", "LINKS_MAX", "LINK_LABEL_MAX"])
+@pytest.mark.parametrize(
+    "cap", ["VOICE_SAY_MAX", "SPOKEN_MAX", "VOICE_HEAR_MAX_S", "LINKS_MAX", "LINK_LABEL_MAX"]
+)
 def test_caps_match(cap: str) -> None:
     m = re.search(rf"export const {cap} = (\d+);", TS)
     assert m and int(m.group(1)) == getattr(contracts, cap)

@@ -275,11 +275,18 @@ export const journey = {
   "journey.say.athena": "I chose {name}. {because}",
   "journey.say.assumed": "I assume {name} for now and mark it, so you can confirm it later.",
   "journey.say.rest": { one: "I decided the one that was left. Every answer stays changeable.", other: "I decided the {n} that were left. Every answer stays changeable." },
+  "journey.say.rest.say": "I decided the rest. You can change any answer.",
   "journey.say.reopen": "Changing {name}. What depends on it is asked again.",
+  "journey.say.reopen.say": "Changing {name}. What depends on it comes back.",
   "journey.say.ready": "That is everything. {panels}, {sources}: review the access and sign to build it.",
+  "journey.say.ready.say": "That's everything. Review the access and sign to build it.",
+  "journey.say.ready.say.full": "That's everything. {panels} and {sources}. Review the access and sign.",
   "journey.say.why": { one: "Only what changes what I build: at most {n} question for a request like yours.", other: "Only what changes what I build: at most {n} questions for a request like yours. Anything you skip, I decide and mark." },
+  "journey.say.why.say": "Only what changes what I build. Anything you skip, I decide.",
   "journey.say.access": "Read-only access to {list}, after you sign. Nothing else.",
+  "journey.say.access.say": "I'll only read {list}, once you sign.",
   "journey.say.accessNone": "Nothing outside this project so far.",
+  "journey.say.accessNone.say": "Nothing outside this project yet.",
 
   // intake: sort and place
   "journey.sort.bucket.must": "Must have",
