@@ -24,7 +24,9 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   Below it, panels on a twelve-column grid in layers: L0 the overview; L1 one panel over the stage with
   the breadcrumb "Overview › Name" and a column beside it; L2 a record in that column. Escape steps back
   one layer. Every panel reserves a dashed outline before its data arrives, and says reading, empty,
-  refused (with Try again) or partly shown.
+  refused (with Try again) or partly shown. A name cut short by its box (a panel's name in a narrow
+  panel, the sheet's title, a setup node's words, a place's two-line clamp) keeps its whole as the
+  tooltip (the parity walk).
 - **Use, live.** The project's report from the daemon, each part a panel in three layers, drawn by the
   Use workspace ([lumen-use.md](lumen-use.md)). An empty report offers "Ask Athena to arrange it"; a
   project that keeps no records says so.

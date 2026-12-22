@@ -7,7 +7,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { motionStilled } from "../../ui/look";
 import { t } from "../locale/t";
-import { Seal } from "../shell/parts";
+import { Seal, useCutTip } from "../shell/parts";
 import { Mark } from "./marks";
 import type { LinkDef, Mode, PartDef } from "./types";
 import { useWalk } from "./walk";
@@ -68,6 +68,20 @@ export function World({
   );
 }
 
+/** A node's label and value; cut short by the node's width (1280 x 720), each keeps its whole as the tooltip. */
+function NodeText({ label, value }: { label: string; value?: string }) {
+  const small = useRef<HTMLElement>(null);
+  const b = useRef<HTMLElement>(null);
+  useCutTip(small, label);
+  useCutTip(b, value ?? "");
+  return (
+    <>
+      <small ref={small}>{label}</small>
+      {value ? <b ref={b}>{value}</b> : null}
+    </>
+  );
+}
+
 function Part({ p, at, mode, pulse, onOpen }: { p: PartDef; at: [number, number] | undefined; mode: Mode; pulse: number; onOpen: (p: PartDef, el: HTMLElement) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const [land, setLand] = useState(false);
@@ -110,8 +124,7 @@ function Part({ p, at, mode, pulse, onOpen }: { p: PartDef; at: [number, number]
         <>
           <span className="lm-su-ni">{d.mark === "seal" ? <Seal /> : <Mark id={d.mark} />}</span>
           <span className="lm-su-nt">
-            <small>{d.label}</small>
-            {d.value ? <b>{d.value}</b> : null}
+            <NodeText label={d.label} value={d.value} />
           </span>
           {d.extra}
         </>

@@ -1,7 +1,7 @@
 // Small pieces the shell draws: Athena's seal (three rings: resting, working, waiting), the icons, and
 // press-and-hold, which stands for a signature.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { motionStilled } from "../../ui/look";
 
 export type SealState = "rest" | "working" | "waiting";
@@ -68,6 +68,24 @@ export const Icon = {
   ),
   more: svg(<path d="M6 12h.01M12 12h.01M18 12h.01" />),
 };
+
+/** A name cut short by its box (an ellipsis or a clamp) keeps its whole as the tooltip; read whole, it
+ *  has none of its own. Measured after layout and again whenever the box changes size. */
+export function useCutTip(ref: RefObject<HTMLElement>, text: string): void {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) el.title = text;
+      else el.removeAttribute("title");
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref, text]);
+}
 
 /**
  * Press and hold to sign: a pointer, Enter or Space held for `ms`. Letting go early signs nothing. Calm

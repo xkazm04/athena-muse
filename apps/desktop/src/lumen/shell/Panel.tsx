@@ -7,7 +7,7 @@
 import { useLayoutEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { motionStilled } from "../../ui/look";
 import { t, wordsDir } from "../locale/t";
-import { Icon } from "./parts";
+import { Icon, useCutTip } from "./parts";
 import { back, focusPanel, unfocus, useLayers, usePoint } from "./state";
 import type { PanelDef } from "./types";
 
@@ -129,9 +129,7 @@ export function Panel({ def }: { def: PanelDef }) {
     >
       <i className="lm-shimmer" aria-hidden="true" />
       <header className="lm-ph">
-        {focused ? <Crumbs title={def.title} record={record?.title ?? null} /> : <span className="lm-pt" dir="auto">
-            {def.title}
-          </span>}
+        {focused ? <Crumbs title={def.title} record={record?.title ?? null} /> : <Title text={def.title} />}
         {def.sub ? <Sub text={def.sub} /> : null}
         <span className="lm-sp" />
         {def.tag ? <span className="lm-tag">{def.tag}</span> : null}
@@ -269,6 +267,18 @@ function Crumbs({ title, record }: { title: string; record: string | null }) {
 
 /** A panel's subtitle never shows cut: when it does not fit whole it steps aside, and the header's
  *  tooltip keeps it; it shows again when the panel is wider (L1, a wider window). */
+/** The panel's name; cut short by a narrow panel, its whole is the tooltip (the subtitle's, when that
+ *  steps aside, stands on the head around it). */
+function Title({ text }: { text: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useCutTip(ref, text);
+  return (
+    <span ref={ref} className="lm-pt" dir="auto">
+      {text}
+    </span>
+  );
+}
+
 function Sub({ text }: { text: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
