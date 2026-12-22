@@ -29,6 +29,8 @@ export interface VoiceState {
   seq: number;
   /** Her spoken line for this reply, "" when it has none (the reading then reads `full`); read it with `spokenOf`. */
   spoken: Spoken;
+  /** The project her words belong to, shown only while it is open (`useAway`); null: they belong anywhere. */
+  where: string | null;
 }
 
 /**
@@ -48,9 +50,23 @@ export function spokenOf({ spoken }: { spoken: Spoken }): string {
   return typeof spoken === "function" ? spoken() : spoken;
 }
 
-const EMPTY: VoiceState = { full: "", shown: 0, you: null, speaking: false, doing: "", simulated: false, failed: false, seq: 0, spoken: "" };
+const EMPTY: VoiceState = { full: "", shown: 0, you: null, speaking: false, doing: "", simulated: false, failed: false, seq: 0, spoken: "", where: null };
 
 export const useVoice = create<VoiceState>()(() => ({ ...EMPTY }));
+
+/** The project open on the stage, set by the shell from the address; null on a page of no project. */
+export const useHere = create<{ id: string | null }>()(() => ({ id: null }));
+
+export function setHere(id: string | null): void {
+  if (useHere.getState().id !== id) useHere.setState({ id });
+}
+
+/** Her words belong to another project than the one open: they wait there, unseen here. */
+export function useAway(): boolean {
+  const where = useVoice((s) => s.where);
+  const here = useHere((s) => s.id);
+  return where !== null && where !== here;
+}
 
 /** Characters per second when she types a line. */
 export const CPS = 95;
@@ -74,7 +90,8 @@ export async function say(line: string | Line, { you }: { you?: string } = {}): 
   const seq = useVoice.getState().seq + 1;
   const still = motionStilled();
   const { text, spoken } = typeof line === "string" ? { text: line, spoken: "" } : line;
-  useVoice.setState({ full: text, shown: still ? text.length : 0, you: you ?? null, speaking: !still, doing: "", failed: false, seq, spoken });
+  const where = useHere.getState().id;
+  useVoice.setState({ full: text, shown: still ? text.length : 0, you: you ?? null, speaking: !still, doing: "", failed: false, seq, spoken, where });
   if (still) return;
   // A few characters per frame-sized step, so a long line still types at CPS without a render per character.
   const step = 3;
@@ -88,11 +105,12 @@ export async function say(line: string | Line, { you }: { you?: string } = {}): 
   }
 }
 
-/** Her turn begins: the question shows, her words follow as they stream. */
-export function beginTurn(you: string): void {
+/** Her turn begins: the question shows, her words follow as they stream. `where`: the project the turn is
+ *  in, by default the one open. */
+export function beginTurn(you: string, where: string | null = useHere.getState().id): void {
   typing?.abort();
   typing = null;
-  useVoice.setState({ full: "", shown: 0, you, speaking: true, doing: "", simulated: false, failed: false, seq: useVoice.getState().seq + 1, spoken: "" });
+  useVoice.setState({ full: "", shown: 0, you, speaking: true, doing: "", simulated: false, failed: false, seq: useVoice.getState().seq + 1, spoken: "", where });
 }
 
 export function turnSimulated(on: boolean): void {

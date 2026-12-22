@@ -15,7 +15,7 @@ import { useAim, type Aim } from "./attention";
 import { Seal } from "./parts";
 import { fitWholeLines } from "./lines";
 import { useLayers, useSheet } from "./state";
-import { finishTyping, useVoice } from "./words";
+import { finishTyping, useAway, useVoice } from "./words";
 import { ReadControls } from "../voice/Mic";
 
 /** The words, typed so far and the rest held in place, so the reply never changes size while she types. */
@@ -158,7 +158,8 @@ export function Bubble() {
   const [folded, setFolded] = useState(false);
   const [closed, setClosed] = useState(false);
   const [hover, setHover] = useState(false);
-  const empty = !full && !you;
+  const away = useAway(); // another project's words wait there
+  const empty = (!full && !you) || away;
 
   // Her next reply opens it again, folded or hidden.
   useEffect(() => {
@@ -274,7 +275,8 @@ export function Bubble() {
 export function Island() {
   const speaking = useVoice((s) => s.speaking);
   const seq = useVoice((s) => s.seq);
-  const empty = useVoice((s) => !s.full && !s.you);
+  const away = useAway();
+  const empty = useVoice((s) => !s.full && !s.you) || away;
   const [hover, setHover] = useState(false);
   const [lingering, setLingering] = useState(false);
   useEffect(() => {
@@ -314,7 +316,8 @@ export function Corner() {
   const ref = useRef<HTMLParagraphElement>(null);
   const full = useVoice((s) => s.full);
   const shown = useVoice((s) => s.shown);
-  const empty = useVoice((s) => !s.full && !s.you);
+  const away = useAway();
+  const empty = useVoice((s) => !s.full && !s.you) || away;
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
