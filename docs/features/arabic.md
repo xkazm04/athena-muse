@@ -144,8 +144,9 @@ it through the catalog, in English and Arabic alike (see [Decisions](#decisions)
 - **The registry.** `src/athena/codes/` holds every code with its English, by area. `said(code, **values)`
   gives the English and the phrase together, so the English the daemon keeps beside a code is the
   English the code means. `uv run python -m athena.codes` writes `lumen/locale/codes.json` for the
-  window's test.
-- **The catalog.** `en.codes.ts` (the registry's own English) and `ar.codes.ts`, each key `codes.` and
+  window's test, and `en.codes.ts` from the same registry.
+- **The catalog.** `en.codes.ts` (the registry's own English, generated: `tests/test_codes.py` fails when
+  it was edited by hand or not rewritten after a code changed) and `ar.codes.ts`, each key `codes.` and
   the code.
 - **The window.** `lumen/locale/said.ts`: `said(english, phrase)` words one field, `worded(answer)` every
   field with a code beside it at any depth, `refusal(e, fallback)` a refusal. Values are formatted by

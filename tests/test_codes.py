@@ -52,6 +52,11 @@ def test_the_window_reads_the_registry_as_it_stands() -> None:
     assert (ROOT / codes.EXPORT).read_text(encoding="utf-8") == codes.export_text()
 
 
+def test_the_windows_english_for_the_codes_is_written_from_the_registry() -> None:
+    """en.codes.ts is generated, never edited by hand: `uv run python -m athena.codes` rewrites it."""
+    assert (ROOT / codes.CATALOG).read_text(encoding="utf-8") == codes.catalog_text()
+
+
 def test_every_code_is_a_stable_dotted_name_with_english() -> None:
     for code, entry in REGISTRY.items():
         assert re.fullmatch(r"[a-z]+(\.[a-z_]+)+", code), code
