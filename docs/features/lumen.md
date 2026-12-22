@@ -46,7 +46,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 - **Her replies,** in one of three places behind the Replies chip: Floating (default) beside what she
   looks at while she speaks, its whole line read (seven lines, then it scrolls), coming to rest in the
   dock's first cell beside the question box when finished, after a while and at once when a panel or the
-  sheet opens, its whole line read there too; Header, an island in the bar; Corner, three lines in the dock
+  sheet opens, its whole line read there too; Header, an island in the bar that opens over the head, never
+  past it; Corner, three lines in the dock
   with the whole reply as a tooltip. Her lens and caption
   show where her attention is (near the window's edge the caption turns to the lens's other side, so it
   is read whole); threads tie a claim to its evidence.
@@ -71,6 +72,11 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   even while the lens still marks what she pointed at, so the bubble covers a panel only while she speaks.
   Hovering it no longer opens it (its words are already whole); her next reply opens it again. For the
   owner to confirm: it differs from the prototype's fold.
+- **The header's island, open, ends above the panels** (the polish track). Closed it stands inside the
+  bar at every stage, 1280 to 1440 wide, in English and Arabic, touching no other item of the bar
+  (measured). Open, as in the prototype, it drops over the stage's head while she speaks and for a moment
+  after; it no longer opens past the head (eight lines reached the panels), and a longer reply scrolls in
+  it. For the owner: it still covers the head's stepper and tools at 1280 and 1366 while open.
 
 ## How it works
 

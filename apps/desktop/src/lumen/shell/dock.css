@@ -384,8 +384,14 @@
     0 0 40px -18px var(--lm-a1);
 }
 
+/* Open, the island reads her whole line but ends above the stage's panels (the bar and the head's height
+ * at most); a longer reply scrolls inside it. */
 [data-lumen] .lm-island[data-open] .lm-line {
-  -webkit-line-clamp: 8;
+  display: block;
+  max-block-size: calc(var(--lm-bar) + var(--lm-head) - 34px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  -webkit-line-clamp: none;
 }
 
 /* ---------- the question box ---------- */
