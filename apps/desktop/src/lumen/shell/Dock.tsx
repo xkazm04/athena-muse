@@ -6,6 +6,7 @@ import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, us
 import type { Card, SpaceSummary } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { clockOf } from "../locale/format";
+import { titleOf } from "../locale/said";
 import { t } from "../locale/t";
 import { Icon } from "./parts";
 import { dropRef, openSheet, closeSheet, setPointing, takeRefs, useSheet, usePoint, useStageHooks } from "./state";
@@ -205,7 +206,7 @@ function SigCard({ project }: { project: SpaceSummary | null }) {
   const last = Object.entries(receipts).sort((a, b) => b[1].at.localeCompare(a[1].at))[0];
   const first = held[0] ?? null;
   const card = first ? null : (cards[0] ?? null);
-  const title = first?.title ?? card?.label ?? (last ? t("sig.signed.title") : t("sig.none.title"));
+  const title = first?.title ?? (card ? titleOf(card) : undefined) ?? (last ? t("sig.signed.title") : t("sig.none.title"));
   const meta = first?.meta ?? (card ? t("sig.card.meta", { when: clock(card.created) }) : last ? t("sig.signed.meta", { when: clock(last[1].at) }) : t("sig.none.meta"));
   return (
     <div className="lm-sigdock">

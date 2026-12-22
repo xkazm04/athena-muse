@@ -59,7 +59,10 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   lists the waiting cards with their fields (a structured value, such as a record's body, as its own
   fields, every key and value as signed, in order, nothing cut), a twin's draft editable, what was checked, and Simulated
   where her words came from a scripted engine. Holding the button signs (`/decisions`); Decline runs
-  nothing; a receipt says what happened. The sheet keeps its warm dark in every palette.
+  nothing; a receipt says what happened. The sheet keeps its warm dark in every palette. A card's
+  title and the action it signs read in the reader's language where the daemon filed them as codes
+  (her turn's brief, forget and apps, her browser's hands, a twin's sends and notes, and who asks around
+  an outside agent's card); a name, an address or a value inside one reads as written.
 - **Looks and languages.** Lumen, Pearl and Dune for the setup; projects keep Lumen, each in its own
   tint: on a project's phases, its page and its memory the accents are the project's, from its hue (the
   hue its dot in the bar carries), as the prototype tints Relay cyan, Eldervale amber, Papertrail violet,

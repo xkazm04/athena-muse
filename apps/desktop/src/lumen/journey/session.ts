@@ -8,6 +8,7 @@ import * as api from "../../lib/api";
 import type { BuildUp, BuildUpEvent, BuildUpSayBody, KindPayload, Profile, Question } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { reasonOf } from "../../main/store";
+import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { beginTurn, endTurn, turnSimulated, turnText, useVoice } from "../shell/words";
 
@@ -154,8 +155,9 @@ export async function readBuildUp(body: SayBody = {}, you?: string): Promise<voi
             break;
           case "error": {
             const engine = e.error === "engine_unavailable";
-            useSession.setState({ stopped: e.reason, engineStopped: engine });
-            if (spoke) endTurn(e.reason);
+            const reason = said(e.reason, e.reason_code);
+            useSession.setState({ stopped: reason, engineStopped: engine });
+            if (spoke) endTurn(reason);
             break;
           }
           case "done":

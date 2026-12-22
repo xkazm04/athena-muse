@@ -148,6 +148,6 @@ def work(daemon: Daemon, engine: Engine, draft_id: str, chore: Chore) -> Iterato
     try:
         expected = listed(daemon, engine, draft_id, chore)
     except ApiError as e:
-        yield {"type": "error", "error": e.error, "reason": e.reason}
+        yield {"type": "error", **e.body()}
         return
     yield {"type": "previewed", "expected": expected}

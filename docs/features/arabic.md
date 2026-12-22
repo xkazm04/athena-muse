@@ -117,22 +117,130 @@ read literally. The window says so wherever the language is chosen (`locale.ar.d
   - no console error but the daemon's 501 for WhatsApp, which is how it says WhatsApp has nothing to
     connect (Settings' accounts read it as the reason).
 
+- **The codes, walked** (22 Dec 2026) in headless Chromium on the showcase (`showcase_fixture.py` served
+  on loopback, Vinohrady closed for the refusal), at 1366 × 768 and 1280 × 720, in English and Arabic,
+  the window as it was before the codes (ec0907b) against the same daemon, then after. Latin words left
+  on screen under Arabic, counted from the page's text at 1366 × 768 (1280 × 720 within 2 of each):
+
+  | Scene | Before | After | What is left |
+  |---|---|---|---|
+  | Develop, delivered Papertrail | 207 | 81 | data: the report's titles, record kinds, sources, a receipt's summary, the build-up's own reason |
+  | Develop, Grow chosen | 249 | 115 | data, and the build-up's questions in the timeline (written by the model) |
+  | The sheet, a Relay card | 123 | 121 | the fixture's card titles (data), a generic card's argument names and values |
+  | A refusal, a turn in a closed project | 93 | 75 | the project's panels (data); the refusal reads Arabic |
+  | Settings, the engines | 121 | 83 | engine, program and variable names; the local model's and a probe's own words |
+  | The twins | 8 | 8 | the showcase has no twin; the twins' coded lines are held by the fixture test |
+
+  No text under 12 px in any scene. One element clipped in both runs alike: Develop's "From start to
+  last action" label at 1280 × 720 in English, and Settings' "Engine" crumb; neither is new. No console
+  error from the app; the browser logged the daemon's 409 (the refusal walked), and Settings' 501 and
+  404s for routes it does not serve, before and after alike.
+
+## The daemon's words, as codes
+
+The daemon sends a code with its values beside each line it writes for the window, and the window words
+it through the catalog, in English and Arabic alike (see [Decisions](#decisions)).
+
+- **The registry.** `src/athena/codes/` holds every code with its English, by area. `said(code, **values)`
+  gives the English and the phrase together, so the English the daemon keeps beside a code is the
+  English the code means. `uv run python -m athena.codes` writes `lumen/locale/codes.json` for the
+  window's test.
+- **The catalog.** `en.codes.ts` (the registry's own English) and `ar.codes.ts`, each key `codes.` and
+  the code.
+- **The window.** `lumen/locale/said.ts`: `said(english, phrase)` words one field, `worded(answer)` every
+  field with a code beside it at any depth, `refusal(e, fallback)` a refusal. Values are formatted by
+  `format.ts`: an ISO day in the reader's calendar, `usd` as dollars, a list with the locale's comma, a
+  phrase inside a phrase. A code the catalog does not know shows the daemon's English, isolated in its
+  own direction.
+- **Covered.** Develop's outcome, suggestion, paths, timeline, carry list, kit, run bars, closing's lists
+  and signatures, and the retention statement (what a project keeps, what closing stopped, what erasing
+  does). A card's title as her turn, her browser and a twin file it, the outside agent who asks, and
+  the action each card signs (`action.<name>`, rulebook's own words): in the sheet, the dock and the
+  places. A card stores its code beside its label (`cards.label_code`); one filed before reads as
+  filed. A refusal: a closed project's, naming what it refuses, and the sentences said word for word
+  (Athena busy, a closed project staying closed, Develop before delivery, a project not there) carry
+  `reason_code` without their callers naming it (`ApiError` looks the sentence up); a stream's error
+  carries it too. Every refusal helper in the window words it (`refusal()`), and a daemon that did not
+  answer at all is said in the window's own words (`locale.unreachable`).
+- **And the rest.** An engine's missing key or program and a plan engine's sign-in (`reason_code`,
+  `sign_in_reason_code`); a connected account's sign-in, where it stands and why it failed
+  (`detail_code`); a routine's skipped run (`note_code`); a twin's script, the sentences of its
+  mission's note and why it is paused; what erasing a project removes. A line of several registered
+  sentences is coded as their sequence (`sentences_of`); a line with any other sentence in it reads as
+  written.
+- **Direction.** A name or a record inside a sentence is isolated in its own direction (FSI); words in the
+  reader's language inside it (a phrase in a phrase, a list of them) keep the sentence's (RLI), so a
+  line that starts with a Latin name still reads right to left.
+
+### The survey: each field and its code
+
+Every field the daemon writes for a Lumen view to show, and what it carries beside it. `—` reads as
+written: data, or words a model wrote.
+
+| Field | Code beside it | Codes | Shown by |
+|---|---|---|---|
+| `Outcome.headline`, `.line`, `.missing`; `OutcomeFact.label`, `.value`, `.basis` | `*_code` | `develop.outcome.*`, `develop.measured`, `figure.*`, `span.*`, `count.*` | Develop's outcome band and column |
+| `DevelopView.because`, `.why`, `.missing` | `because_code`, `why_code`, `missing_code` | `develop.suggest.*`, `develop.why.*`; a build-up's own `why` — | Develop's paths |
+| `GrowStep.when`, `.label`, `.detail`; `GrowPreview.carry` | `*_code` | `develop.step.*`, `develop.carry.*`; the build-up's carry lines `common.text` | Grow's timeline |
+| `NextQuestion.ask` | `ask_code` | `develop.ask.*` | Grow, Reuse |
+| `KitLine.label`, `.detail`; `ReuseRun.label`, `.basis`; `ReusePreview.unit`, `.left_out` | `*_code` | `develop.kit.*`, `develop.run.*`, `develop.left.*`, `develop.missing.run` | Reuse |
+| `ClosePreview.keep`, `.remove`, `.revoke` | `*_code` | `develop.keep.*`, `develop.remove.*`, `develop.origin.*`, `develop.revoke.*`, `develop.ended.*` | Close |
+| `DevelopSignature.title`, `.checks`; `SignField.label`, `.value` | `*_code` | `develop.sign.*`, `develop.check.*` | the sheet, signing a path |
+| `Retention.stopped`, `.elsewhere`, `.erase`; `RetentionLine.what`, `.kept` | `*_code` | `retention.*` | Develop's close, a project's erase |
+| `ReusePlaybook.left_out` | `left_out_code` | `develop.left.*` | Reuse's playbooks |
+| `Card.label` | `label_code` (stored, `cards.label_code`) | `cards.*`, `cards.asks`; records, facts, apps, grants, people, devices — | the sheet, the dock, home, her book |
+| `Card.action` (a name) | none: the window words `action.<name>` | `action.*` | the sheet's Action field |
+| `ErrorBody.reason`, a stream's `ErrorEvent.reason` | `reason_code` | `refusals.*` (a closed project's, busy, Develop before delivery, a project not there); the rest — | every refusal helper (`refusal()`), her reply |
+| `EngineOption.reason`, `.sign_in_reason` | `reason_code`, `sign_in_reason_code` | `engines.*`; a rule, a seal, a program's own words — | Settings' engines, the setup's engine |
+| `ConnectFlow.detail` | `detail_code` | `connectors.*` | Settings' accounts, the setup's twin, a twin's connect |
+| `RoutineRun.note` | `note_code` (on read) | `routines.skip.*`; a kind's own note — | a project's Routines drawer |
+| `Mission.note`; `MissionBeat.label`; `TwinSummary.paused_because` | `note_code` (on read), `label_code`, `paused_because_code` | `twins.note.*`, `twins.beat.*`, `twins.paused.*`; a judged note — | the twins, a twin, a mission |
+| a tool line in her reply, `PendingItem.line`, a build-up's stream line, her reply | — | | her reply, the waiting drawer, the build-up |
+
 ## Not translated yet
 
 - **The daemon's words for the window.** These stay English under Arabic, in their own direction:
-  - Develop's outcome, paths, timeline and carry list (`develop/view.py`, `develop/outcome.py`);
-  - a card's title and fields (for example "Change this project's brief to: …");
-  - a refusal's reason;
-  - what erasing a project removes (`retention.py`), a routine's note (`routines/`), an engine's
-    missing key and a plan engine's reason (`engine/`, `spend.py`), a connector's reason
-    (`connectors/part.py`), and a twin's mission notes and pause reason (`twins/`).
+  - the title of a card filed elsewhere: a record kept ("Keep: …", `records/actions.py`), a fact from a
+    turn that read something outside ("Keep this fact? …", `taint.py`), an app's tool, a connected app's
+    or an outside agent's grant, a person admitted, a step in the devices' setup; and a generic card's
+    fields (its own arguments, data);
+  - a refusal's reason other than those above: most of the daemon's 698 raise sites still say theirs
+    in English (a bad request's field, a key's problem, an engine's or a provider's own words), and an
+    engine switch held by a replay (`replay/hold.py`);
+  - a routine's note its own kind writes (outreach, stats, the inbox, watch: `routines/`), an engine
+    stopped by a rule or a seal, a plan engine that could not be asked, the turn's stop when its engine
+    lacks something (`engine/`, `spend.py`), a twin's note with a name in it (money asked for, handed
+    back) or one the model judged, and the build-up's stream lines;
+  - the tool lines in her reply ("Looked at her browser's tabs") and a pending item's line
+    (`pending.py`).
 
-  Translating them needs either Arabic in the daemon or codes the window translates. That is a
-  decision still to make.
+  Each moves to codes the same way ([The daemon's words, as codes](#the-daemons-words-as-codes)).
 - **The voices.** They speak English, so the samples play English, the setup's and Settings' alike;
   under Arabic both say so beside the button (`locale.voice.english`).
 - **The scripted engine's build-up golden paths.** They are English and labelled Simulated. A model
   told to write Arabic answers in Arabic.
+
+## Decisions
+
+- **The daemon's words travel as codes** (the owner's answer of 22 Dec 2026, second round). ADR 0089 left
+  two ways open: Arabic in the daemon, or codes the window words. Codes it is: the daemon sends
+  `{code, values}` beside each line it writes for the window, and the window words it through its
+  catalog in every language, English included.
+  - *One shape, beside the field.* A field `x` gains `x_code` in its own shape (a phrase, a list of
+    phrases, a map of phrases), so the contract change is additive. The English stays beside it, for
+    logs, tests and any client that does not know a code yet.
+  - *Values are plain data.* Numbers (`n` chooses the plural form), sums in dollars (`usd`), days as ISO
+    dates, names and lists. A count or a span inside a longer sentence is a phrase of its own, because
+    `t()` chooses one plural form per message. `common.text` carries data inside a list of her lines, and
+    `common.sentences` joins sentences.
+  - *One registry.* `athena.codes` holds every code and its English, and renders the English from it. Its
+    export (`codes.json`) holds the catalog to it: the same English, and an Arabic entry filling the
+    same slots for every code. A code the window does not know reads the daemon's English.
+  - *What stays as written.* Her replies, a model's lines (the build-up's questions, a twin's judged
+    note), a person's words and the project's data (names, titles, records, a receipt's summary) carry no
+    code.
+  - *Where it is worded.* Where a view reads the answer, as it renders (`worded()` in Develop's reads),
+    so a change of language words it again; the stage, the bar, the dock and the sheet remount on it.
 
 ## For the reviewer
 

@@ -11,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
 from athena.app import Daemon
+from athena.codes import sentence, sentences_of
 from athena.contracts import (
     ChannelKind,
     ConnectorKind,
@@ -114,6 +115,8 @@ def connected(daemon: Daemon) -> set[str]:
 def mission(twins: Twins, row: dict[str, Any]) -> Mission:
     body = {k: v for k, v in row.items() if not k.startswith("_")}
     body["turns"] = [cast("MissionTurn", t) for t in twins.rows("turns", row["id"])]
+    if isinstance(body.get("note"), str) and (code := sentences_of(body["note"])) is not None:
+        body["note_code"] = code  # its sentences in the reader's language; a judged note reads as written
     return cast("Mission", body)
 
 
@@ -242,6 +245,8 @@ def summary(daemon: Daemon, twin_id: str) -> TwinSummary:
         out["since"] = row["since"]
     if row["paused_because"]:
         out["paused_because"] = row["paused_because"]
+        if (code := sentence(row["paused_because"])) is not None:
+            out["paused_because_code"] = code
     reading = inbox(daemon.twins, twin_id)
     if reading is not None:
         out["inbox"] = reading

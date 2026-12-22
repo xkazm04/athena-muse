@@ -33,6 +33,7 @@ from athena.chores import reads
 from athena.chores.portal import SEPARATOR, Portal
 from athena.chores.spec import ChoreError, find_chore, load_chore
 from athena.clock import mint
+from athena.codes import Said, said
 from athena.contracts import (
     AGENT_NOTE_MAX,
     APP_LABEL_MAX,
@@ -372,7 +373,7 @@ def _messages(daemon: Daemon, space_id: str, text: str) -> list[dict[str, Any]]:
     return _framed(daemon, space_id, text)[0]
 
 
-def _refuse_or_label(daemon: Daemon, space_id: str, call: ToolCall) -> tuple[str, dict[str, Any]] | str:
+def _refuse_or_label(daemon: Daemon, space_id: str, call: ToolCall) -> tuple[Said, dict[str, Any]] | str:
     """For a GATED call: (label, clean args) or a plain-words refusal to hand back as the tool result."""
     args = call.arguments
     if call.name in ("propose_brief", "add_app") and space_id == "":
@@ -381,7 +382,7 @@ def _refuse_or_label(daemon: Daemon, space_id: str, call: ToolCall) -> tuple[str
         brief = str(args.get("brief", "")).strip()
         if not brief or len(brief) > BRIEF_MAX:
             return f"A brief must be between 1 and {BRIEF_MAX} characters."
-        return f"Change this project's brief to: {_short(brief, 100)}", {"brief": brief}
+        return said("cards.brief", brief=_short(brief, 100)), {"brief": brief}
     if call.name == "add_app":
         return _add_app(daemon, space_id, args)
     mem_id = str(args.get("id", ""))
@@ -389,7 +390,7 @@ def _refuse_or_label(daemon: Daemon, space_id: str, call: ToolCall) -> tuple[str
         row = daemon.memory.seen(space_id, mem_id)  # ADR 0038: only what this view sees
     except ApiError:
         return "There is no such memory."
-    return f"Forget: {_short(row['line'], 100)}", {"id": mem_id}
+    return said("cards.forget", line=_short(row["line"], 100)), {"id": mem_id}
 
 
 def _command(argv: list[str]) -> str:
@@ -398,7 +399,7 @@ def _command(argv: list[str]) -> str:
     return " ".join(plain)
 
 
-def _add_app(daemon: Daemon, space_id: str, args: dict[str, Any]) -> tuple[str, dict[str, Any]] | str:
+def _add_app(daemon: Daemon, space_id: str, args: dict[str, Any]) -> tuple[Said, dict[str, Any]] | str:
     """An app she proposes, by kind (ADR 0025); the old `{origin}` form is a website or a local page
     by its host. The signed card adds it through `daemon.apps.add`, which checks it all again."""
     kind = args.get("kind")
@@ -423,12 +424,12 @@ def _add_app(daemon: Daemon, space_id: str, args: dict[str, Any]) -> tuple[str, 
         if len(apps) >= APPS_MAX:
             return "This project has as many apps as it can hold."
         clean = {"kind": kind or ("local_page" if local else "website"), "address": origin}
-        said = f"Add {origin} to this project"
+        title = said("cards.app.site", origin=origin)
     elif kind == "mcp_http":
         if not isinstance(address, str) or not is_loopback_url(address.strip()):
             return "An app's tools are reached only at an address on this computer (localhost)."
         clean = {"kind": kind, "address": address.strip()}
-        said = f"Add the app answering at {address.strip()} to this project"
+        title = said("cards.app.tools", address=address.strip())
     elif kind == "mcp_stdio":
         argv = args.get("argv")
         if not isinstance(argv, list) or not argv or not all(isinstance(a, str) for a in argv):
@@ -436,12 +437,12 @@ def _add_app(daemon: Daemon, space_id: str, args: dict[str, Any]) -> tuple[str, 
         if not argv[0].strip():
             return "A tool she starts needs its command, as a list of its parts."
         clean = {"kind": kind, "argv": list(argv)}
-        said = f"Let this project start a tool with the command: {_command(argv)}"
+        title = said("cards.app.command", command=_command(argv))
     else:
         return f"Choose what kind of app it is: {', '.join(APP_KINDS)}."
     if isinstance(label, str) and label.strip():
         clean["label"] = label.strip()
-    return said, clean
+    return title, clean
 
 
 NOT_OFFERED = "That action is not offered here."
@@ -514,7 +515,7 @@ def _door(
     card = daemon.gate.file(space_id, name, args, label)
     return Dispatched(
         "Filed for the person to sign. Nothing has changed yet.",
-        [tool_event(name, label), {"type": "card", "card": card}],
+        [tool_event(name, label.text), {"type": "card", "card": card}],
         card,
     )
 

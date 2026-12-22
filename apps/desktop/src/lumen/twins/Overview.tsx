@@ -4,6 +4,7 @@
 
 import { useEffect, useMemo } from "react";
 import type { Mission, TwinDraft, TwinSummary } from "../../lib/contract";
+import { wordsOf } from "../locale/said";
 import { t } from "../locale/t";
 import { usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
@@ -187,7 +188,7 @@ function Ledger({ rows }: { rows: { m: Mission; tw: TwinSummary }[] }) {
               <bdi>{tw.name || t("twins.unnamed")}</bdi> · <bdi>{m.with}</bdi> · {channelName(m.channel)}
               {m.practice ? ` · ${t("twins.practice")}` : ""}
             </small>
-            {m.note ? <small dir="auto">{m.note}</small> : null}
+            {m.note ? <small dir="auto">{wordsOf(m, "note")}</small> : null}
           </button>
           <span className="lm-tw-item__end">
             <Chip tone={m.state === "resolved" ? "good" : m.state === "handed_back" ? "warn" : undefined}>{missionState(m.state)}</Chip>

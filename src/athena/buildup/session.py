@@ -356,7 +356,7 @@ def _words(
         try:
             kept = answer(daemon, buildup_id, question["id"], values, source="note", note=text)
         except ApiError as e:
-            yield {"type": "error", "error": e.error, "reason": e.reason}
+            yield {"type": "error", **e.body()}
             return
         for chunk in _chunks(line or "I read your words as an answer."):
             yield {"type": "text", "delta": chunk}

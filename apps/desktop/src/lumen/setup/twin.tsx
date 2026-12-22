@@ -11,6 +11,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { ConnectBody, Piece, Sample, TwinDetail } from "../../lib/contract";
 import { andList, comma } from "../locale/format";
+import { wordsOf } from "../locale/said";
 import { t, type MessageKey } from "../locale/t";
 import { Icon } from "../shell/parts";
 import type { SignItem } from "../shell/types";
@@ -114,7 +115,7 @@ function useConnect(kind: Exclude<Account, "whatsapp">, onDone: () => void) {
       }
       const list = await api.connections();
       useSetupData.setState({ connections: Array.isArray(list) ? list : [] });
-      setFlow({ state: f?.state ?? "failed", detail: f?.detail ?? "" });
+      setFlow({ state: f?.state ?? "failed", detail: (f && wordsOf(f, "detail")) ?? "" });
       if (f?.state === "done") onDone();
     } catch (e) {
       setFlow({ state: "failed", detail: reasonOf(e, t("setup.problem.unknown")) });

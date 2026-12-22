@@ -212,6 +212,11 @@ Wave 0's contract track laid this down on `port/contract`.
   when it cannot), which `subscribe()` sends; `twin_changed`, `receipt_filed`, `spend_changed`,
   `memory_changed` published. Stubbed: `ConnectorKind` and `ChannelKind` `slack`, `whatsapp`,
   `outlook` (the connector routes answer 501 for the channels track). The `voice` event is ADR 0069's.
+- **codes ([arabic](../../features/arabic.md#decisions), the owner's answer 2).** `Phrase` (`{code, values}`)
+  and a `<field>_code` beside each field the daemon words for the window, in that field's shape: a
+  refusal's `reason` (`ErrorBody`, the streams' error events), the outcome and the develop view, the
+  retention statement, a card's label, an engine's reasons, a connect's detail, a routine run's note,
+  and a twin's mission note, beats and pause. All optional; `tests/test_contract_codes.py`.
 
 ## Gates for every track
 

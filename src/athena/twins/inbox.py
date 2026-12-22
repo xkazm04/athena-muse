@@ -27,6 +27,7 @@ from typing import Any
 from athena.app import Daemon
 from athena.clock import mint, now_iso
 from athena.clock import now as clock_now
+from athena.codes import clipped, said
 from athena.connectors.addresses import one_address
 from athena.contracts import DETAIL_MAX, LABEL_MAX
 from athena.errors import ApiError
@@ -190,4 +191,4 @@ def _mark(daemon: Daemon, twin_id: str, space_id: str, report: dict[str, Any], l
     }
     if level(channel, "reply") == "auto":
         args["bar"] = channel["bar"]
-    daemon.gate.file(space_id, "twin_note", args, cut(f"Mark a line taken on {where}", LABEL_MAX))
+    daemon.gate.file(space_id, "twin_note", args, clipped(said("cards.twin.taken", where=where), LABEL_MAX))

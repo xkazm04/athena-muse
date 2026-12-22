@@ -8,6 +8,7 @@ import { create } from "zustand";
 import * as api from "../../lib/api";
 import type { AppEvent, VoiceBody, VoiceDirection, VoiceNote, VoiceStatus } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
+import { refusal } from "../locale/said";
 import { t } from "../locale/t";
 
 export interface VoiceKnown {
@@ -20,7 +21,7 @@ export interface VoiceKnown {
 export const useVoiceStatus = create<VoiceKnown>()(() => ({ status: null, why: "", loaded: false }));
 
 /** A refusal in the daemon's own words, or the fallback when it gave none. */
-export const reasonOf = (e: unknown, fallback: string): string => (e instanceof DaemonError && e.reason ? e.reason : fallback);
+export const reasonOf = (e: unknown, fallback: string): string => (e instanceof DaemonError && e.reason ? refusal(e, fallback) : fallback);
 
 /** An answer that reads as a status: anything else is not taken. */
 export function isStatus(v: unknown): v is VoiceStatus {

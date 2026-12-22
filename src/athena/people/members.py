@@ -35,6 +35,7 @@ from datetime import timedelta
 from typing import TYPE_CHECKING, Any, cast
 
 from athena import clock
+from athena.codes import closed
 from athena.contracts import NAME_MAX
 from athena.errors import ApiError
 from athena.gate import SetAside
@@ -194,9 +195,7 @@ def _ensure_open(store: Store, space_id: str, doing: str) -> None:
     if found is None:
         raise ApiError("unknown_ref", "that project is not there")
     if found["phase"] == "closed":
-        raise ApiError(
-            "space_closed", f"This project is closed, so {doing}. A closed project can only be erased."
-        )
+        raise ApiError("space_closed", closed(doing))
 
 
 def _item(row: sqlite3.Row) -> MemberItem:

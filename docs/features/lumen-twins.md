@@ -29,7 +29,9 @@ empty, refused-with-a-retry and ready states, and the daemon's events (`twin_cha
   address, not on WhatsApp), her suggested goals or the person's own; Start opens the mission.
 - **A mission** (`#twin/<id>/mission/<mid>`): the script (who, the goal, each beat done or not, what was
   handed back) beside the conversation, each message with its decision, how sure it was against the
-  bar, why it waited and its risks. A waiting draft opens in the trusted frame.
+  bar, why it waited and its risks. A waiting draft opens in the trusted frame. The beats, the note's
+  set sentences and why a twin is paused read in the reader's language ([arabic.md](arabic.md#the-daemons-words-as-codes));
+  a note the model judged, or one naming the person they write to, reads as written.
 - **A draft** (`#twin/<id>/draft/<did>`): the message it answers (their words, shown as untrusted)
   beside the draft, its fields and risks. It is signed in the trusted frame, through the one send rule.
 

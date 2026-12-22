@@ -14,6 +14,7 @@ its develop signature answers the outcome as it stood when it was signed.
 from __future__ import annotations
 
 from athena import clock
+from athena.codes import Said, codes, day, of, phrase, said, texts
 from athena.contracts import OUTCOME_FACTS_MAX, Block, Outcome, OutcomeFact, Receipt
 from athena.develop import words
 from athena.develop.history import History
@@ -21,11 +22,11 @@ from athena.develop.history import History
 #: Receipts a fact cites at most, newest first; its value counts them all.
 CITED_MAX = 12
 
-NO_RECEIPTS = "No receipts: nothing was done on your behalf here, so there is nothing to count or to time."
-NO_SIGNED = "No signed decisions: no card was signed in this project."
-NO_REPORT = "No report figure: the project keeps no records of a kind its report counts."
-NO_LEDGER = "No model calls on the ledger, so Athena's time here cannot be measured."
-NO_PANELS = "No panel figure: the workspace's panels have read nothing yet."
+NO_RECEIPTS = said("develop.outcome.missing.receipts")
+NO_SIGNED = said("develop.outcome.missing.signed")
+NO_REPORT = said("develop.outcome.missing.report")
+NO_LEDGER = said("develop.outcome.missing.ledger")
+NO_PANELS = said("develop.outcome.missing.panels")
 
 
 def _blueprint_only(h: History) -> bool:
@@ -34,12 +35,12 @@ def _blueprint_only(h: History) -> bool:
     return h.spec is not None and h.report is not None and h.report["default"]
 
 
-def _answer(h: History) -> tuple[Block, str] | None:
+def _answer(h: History) -> tuple[Block, Said] | None:
     """The report's first part that has a figure: the answer, since a report is answer-first (ADR 0044)."""
     if h.report is None or _blueprint_only(h):
         return None
     for block in h.report["spec"]["blocks"]:
-        shown = words.figure(h.report["values"].get(block["id"]))
+        shown = words.figure_said(h.report["values"].get(block["id"]))
         if shown is not None:
             return block, shown
     return None
@@ -49,52 +50,75 @@ def _cited(receipts: list[Receipt]) -> list[str]:
     return [r["id"] for r in receipts[:CITED_MAX]]
 
 
-def facts(h: History) -> tuple[list[OutcomeFact], list[str]]:
+def _fact(
+    label: Said | str, value: Said, receipts: list[str], basis: Said, *, estimate: bool | None = None
+) -> OutcomeFact:
+    """A fact and its codes; a label that is data (a report part's title) has none."""
+    out: OutcomeFact = {
+        "label": label if isinstance(label, str) else label.text,
+        "value": value.text,
+        "receipts": receipts,
+    }
+    if estimate is not None:
+        out["estimate"] = estimate
+    out["basis"] = basis.text
+    if not isinstance(label, str):
+        out["label_code"] = label.code
+    out["value_code"] = value.code
+    out["basis_code"] = basis.code
+    return out
+
+
+def facts(h: History) -> tuple[list[OutcomeFact], list[Said]]:
     """Every fact the project can back, in order, and what it lacks, in plain words."""
     out: list[OutcomeFact] = []
-    missing: list[str] = []
+    missing: list[Said] = []
     answer = _answer(h)
     if answer is not None:
         block, shown = answer
         binding = block.get("binding")
         how = (
-            f"Counted now from its {binding['kind']} records"
+            said("develop.outcome.answer.records", kind=binding["kind"])
             if binding
-            else "Read from the report as it stands"
+            else said("develop.outcome.answer.report")
         )
-        out.append({"label": block["title"], "value": shown, "receipts": [], "basis": how + "."})
+        out.append(_fact(block["title"], shown, [], how))
     elif _blueprint_only(h):
         missing.append(NO_PANELS)
     elif h.records:
-        missing.append("Its report has no figure yet.")
+        missing.append(said("develop.outcome.missing.figure"))
     else:
         missing.append(NO_REPORT)
     if h.receipts_total:
-        parts = [f"{h.receipts_ok:,} done"]
+        parts = [phrase("develop.outcome.done.ok", n=h.receipts_ok)]
         if h.receipts_failed:
-            parts.append(f"{h.receipts_failed:,} failed")
+            parts.append(phrase("develop.outcome.done.failed", n=h.receipts_failed))
         if h.receipts_unknown:
-            parts.append(f"{h.receipts_unknown:,} may have gone")
+            parts.append(phrase("develop.outcome.done.unknown", n=h.receipts_unknown))
         out.append(
-            {
-                "label": "Done on your behalf",
-                "value": ", ".join(parts),
-                "receipts": _cited(h.receipts),
-                "basis": f"Counted from {words.count(h.receipts_total, 'receipt')} of what was done here.",
-            }
+            _fact(
+                said("develop.outcome.done.label"),
+                said("common.list", items=list(parts)),
+                _cited(h.receipts),
+                said("develop.outcome.done.basis", n=h.receipts_total),
+            )
         )
     else:
         missing.append(NO_RECEIPTS)
     if h.signed or h.declined:
         ran = [r for r in h.receipts if r.get("card_id") in h.signed_cards]
-        value = f"{h.signed:,} signed" + (f", {h.declined:,} declined" if h.declined else "")
+        value = (
+            said("develop.outcome.decided.both", signed=h.signed, declined=h.declined)
+            if h.declined
+            else said("develop.outcome.decided.signed", signed=h.signed)
+        )
         out.append(
-            {
-                "label": "Decided by you",
-                "value": value,
-                "receipts": _cited(ran),
-                "basis": "Counted from the signature cards filed here, with the receipts of what ran.",
-            }
+            _fact(
+                said("develop.outcome.decided.label"),
+                value,
+                _cited(ran),
+                said("develop.outcome.decided.basis"),
+            )
         )
     else:
         missing.append(NO_SIGNED)
@@ -103,73 +127,79 @@ def facts(h: History) -> tuple[list[OutcomeFact], list[str]]:
         if last is not None:
             seconds = max(0.0, (last - h.created).total_seconds())
             out.append(
-                {
-                    "label": "From start to last action",
-                    "value": words.span(seconds),
-                    "receipts": [h.receipts[0]["id"]],
-                    "basis": (
-                        f"Measured from when the project was made ({words.day(h.created)}) to its last "
-                        f"receipt ({words.day(last)})."
-                    ),
-                }
+                _fact(
+                    said("develop.outcome.span.label"),
+                    of(words.span_code(seconds)),
+                    [h.receipts[0]["id"]],
+                    said("develop.measured", made=day(h.created), last=day(last)),
+                )
             )
     if h.ledger.calls:
         out.append(
-            {
-                "label": "Athena's work",
-                "value": f"{words.count(h.ledger.calls, 'call')} · {words.span(h.ledger.ms / 1000)}",
-                "receipts": [],
-                "basis": "Measured: the time each model call took, summed from the costs ledger.",
-            }
+            _fact(
+                said("develop.outcome.work.label"),
+                said(
+                    "develop.outcome.work.value",
+                    calls=words.counted("count.call", h.ledger.calls),
+                    time=words.span_code(h.ledger.ms / 1000),
+                ),
+                [],
+                said("develop.outcome.work.basis"),
+            )
         )
         if h.ledger.cost_usd > 0:
             out.append(
-                {
-                    "label": "What it cost",
-                    "value": f"${h.ledger.cost_usd:,.2f}",
-                    "receipts": [],
-                    "estimate": h.ledger.cost_estimated,
-                    "basis": (
-                        "At list prices for each call's tokens (est.)."
+                _fact(
+                    said("develop.outcome.cost.label"),
+                    said("develop.outcome.cost.value", usd=h.ledger.cost_usd),
+                    [],
+                    said(
+                        "develop.outcome.cost.estimated"
                         if h.ledger.cost_estimated
-                        else "As the provider priced each call."
+                        else "develop.outcome.cost.priced"
                     ),
-                }
+                    estimate=h.ledger.cost_estimated,
+                )
             )
     else:
         missing.append(NO_LEDGER)
     if h.records:
         out.append(
-            {
-                "label": "Records kept",
-                "value": f"{h.records:,} across {words.count(len(h.kinds) or 1, 'kind')}",
-                "receipts": [],
-                "basis": "Counted from the record revisions the project keeps.",
-            }
+            _fact(
+                said("develop.outcome.records.label"),
+                said(
+                    "develop.outcome.records.value",
+                    n=h.records,
+                    kinds=words.counted("count.kind", len(h.kinds) or 1),
+                ),
+                [],
+                said("develop.outcome.records.basis"),
+            )
         )
     return out, missing
 
 
-def _headline(h: History) -> str:
+def _headline(h: History) -> Said:
     if h.receipts_ok:
-        return f"{words.count(h.receipts_ok, 'action')} done on your behalf"
+        return said("develop.outcome.headline.actions", n=h.receipts_ok)
     if h.records:
-        return f"{words.count(h.records, 'record')} kept"
-    return f"{h.space['name']} is delivered"
+        return said("develop.outcome.headline.records", n=h.records)
+    return said("develop.outcome.headline.delivered", name=h.space["name"])
 
 
-def _line(h: History, lead: str = "") -> str:
-    said = [lead] if lead else []
-    said.append(f"Made on {words.day(h.created)}.")
+def _line(h: History, lead: Said | None = None) -> Said:
+    said_: list[Said] = [lead] if lead is not None else []
+    said_.append(said("develop.outcome.line.made", day=day(h.created)))
     if h.receipts:
         last = clock.parse_iso(h.receipts[0]["at"])
         if last is not None:
-            said.append(f"The last action was on {words.day(last)}: {h.receipts[0]['summary'].rstrip('.')}.")
+            summary = h.receipts[0]["summary"].rstrip(".")
+            said_.append(said("develop.outcome.line.last", day=day(last), summary=summary))
     if h.signed:
-        said.append(f"You signed {words.count(h.signed, 'decision')} along the way.")
+        said_.append(said("develop.outcome.line.signed", n=h.signed))
     if not h.receipts and not h.signed:
-        said.append("Nothing was done on your behalf yet; what it keeps is below.")
-    return " ".join(said)
+        said_.append(said("develop.outcome.line.nothing"))
+    return said("common.sentences", sentences=list(codes(said_)))
 
 
 def build(h: History) -> Outcome:
@@ -180,19 +210,26 @@ def build(h: History) -> Outcome:
     found, missing = facts(h)
     # The report's answer, when it has one, is the headline, its basis leading the sentence; the facts
     # are the others, so the band never says it twice.
-    headline, lead = _headline(h), ""
+    headline, lead = _headline(h), None
     if _answer(h) is not None and found:
         top = found.pop(0)
-        headline, lead = f"{top['label']}: {top['value']}", top.get("basis", "")
+        value, basis = top.get("value_code"), top.get("basis_code")
+        if value is not None and basis is not None:  # every fact `_fact` makes carries both
+            headline = said("develop.outcome.headline.answer", label=top["label"], value=value)
+            lead = Said(top.get("basis", ""), basis)
     chosen = found[:OUTCOME_FACTS_MAX]
     cited = {rid for f in chosen for rid in f["receipts"]}
+    line = _line(h, lead)
     return {
         "space_id": h.space["id"],
-        "headline": headline,
-        "line": _line(h, lead),
+        "headline": headline.text,
+        "line": line.text,
         "facts": chosen,
         "receipts": [r for r in h.receipts if r["id"] in cited],
         "simulated": h.ledger.scripted > 0,
         "at": clock.iso(h.now),
-        "missing": missing,
+        "missing": texts(missing),
+        "headline_code": headline.code,
+        "line_code": line.code,
+        "missing_code": codes(missing),
     }

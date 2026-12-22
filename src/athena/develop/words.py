@@ -1,11 +1,13 @@
-"""Dates, spans, counts and figures in plain words, for the outcome and the develop view. Pure."""
+"""Dates, spans, counts and figures in plain words, for the outcome and the develop view, and as the
+codes the window words (`athena.codes`). Pure."""
 
 from __future__ import annotations
 
 import re
 from datetime import datetime
 
-from athena.contracts import BlockValue
+from athena.codes import Said, phrase, said
+from athena.contracts import BlockValue, Phrase
 
 MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
@@ -39,6 +41,12 @@ def unit_for(seconds: float) -> tuple[str, float]:
     return "days", DAY  # pragma: no cover - the last unit has no bound
 
 
+def tenths(value: float) -> int | float:
+    """A figure as a value: whole when it reads whole, else to one decimal (as `amount` writes it)."""
+    rounded = round(value, 1)
+    return int(rounded) if rounded == int(rounded) else rounded
+
+
 def amount(value: float) -> str:
     """A number as a person reads it: whole when it is, else one decimal, thousands grouped."""
     rounded = round(value, 1)
@@ -53,6 +61,19 @@ def span(seconds: float) -> str:
     value = seconds / size
     text = amount(value)
     return f"{text} {unit[:-1] if text == '1' else unit}"
+
+
+def span_code(seconds: float) -> Phrase:
+    """How long, as a phrase: `span` in the window's words."""
+    if seconds < MINUTE:
+        return phrase("span.under_minute")
+    unit, size = unit_for(seconds)
+    return phrase(f"span.{unit}", n=tenths(seconds / size))
+
+
+def counted(code: str, n: int) -> Phrase:
+    """A count of something inside a sentence (`count.fact`, 3)."""
+    return phrase(code, n=n)
 
 
 _CURRENCY = re.compile(r"[A-Z]{3}")
@@ -79,4 +100,32 @@ def figure(value: BlockValue | None) -> str | None:
     if "range" in value:
         r = value["range"]
         return f"{amount(r['low'])} to {amount(r['high'])}"
+    return None
+
+
+_FIGURE_UNITS = {"percent": "figure.percent", "seconds": "figure.seconds", "minutes": "figure.minutes"}
+_FIGURE_UNITS |= {"hours": "figure.hours", "days": "figure.days", "bytes": "figure.bytes"}
+
+
+def figure_said(value: BlockValue | None) -> Said | None:
+    """`figure` with its phrase: the same figure, in the window's words."""
+    if not value:
+        return None
+    if "value" in value:
+        unit = value.get("unit", "count")
+        n = tenths(float(value["value"]))
+        if unit == "count":
+            return said("figure.number", n=n)
+        if _CURRENCY.fullmatch(unit):
+            return said("figure.unit", n=n, unit=unit)
+        if unit in _FIGURE_UNITS:
+            return said(_FIGURE_UNITS[unit], n=n)
+        return said("figure.unit", n=n, unit=unit)
+    if "count" in value:
+        return said("figure.number", n=int(value["count"]))
+    if "items" in value:
+        return said("figure.number", n=len(value["items"]))
+    if "range" in value:
+        r = value["range"]
+        return said("figure.range", low=tenths(r["low"]), high=tenths(r["high"]))
     return None

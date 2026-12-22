@@ -22,6 +22,7 @@ from urllib.parse import urlsplit
 
 from athena import taint
 from athena.browser import sites
+from athena.codes import Said, phrase, said
 from athena.contracts import CATALOG, ActionName, Card, tool_event
 from athena.errors import ApiError
 from athena.spaces import normalise_origin
@@ -262,24 +263,31 @@ def _hand_args(name: str, args: dict[str, Any]) -> dict[str, Any] | str:
     return out
 
 
-def _label(name: str, hand: dict[str, Any], site: str, daemon: Daemon, space_id: str) -> str:
-    what = f'"{hand["expect"]}"' if hand.get("expect") else "an element"
+def _label(name: str, hand: dict[str, Any], site: str, daemon: Daemon, space_id: str) -> Said:
+    what = (
+        phrase("cards.element.named", expect=hand["expect"])
+        if hand.get("expect")
+        else phrase("cards.element.any")
+    )
     if name == "page_click":
-        return f"Click {what} on {site}"
+        return said("cards.page.click", element=what, site=site)
     if name == "page_fill":
-        return f'Type into {what} on {site}: "{_short(hand["value"], 120)}"'
+        return said("cards.page.fill", element=what, site=site, value=_short(hand["value"], 120))
     if name == "page_select":
-        return f'Choose "{_short(hand["value"], 60)}" in {what} on {site}'
+        return said("cards.page.select", element=what, site=site, value=_short(hand["value"], 60))
     if name == "page_submit":
-        return f"Send the form at {what} on {site}"
+        return said("cards.page.submit", element=what, site=site)
     if name == "page_download":
-        return f"Download from {what} on {site} into this project's files"
+        return said("cards.page.download", element=what, site=site)
     if name == "page_upload":
         item = daemon.files.get(space_id, hand["file_id"])
-        return f"Upload {item['name']} ({item['size']:,} bytes) into {what} on {site}"
+        return said("cards.page.upload", name=item["name"], size=item["size"], element=what, site=site)
     if name == "wheel_handoff":
-        return f"Hand you her browser on {site}: {hand['say']}"
-    return f"Let her {name.removeprefix('page_')} the page on {site}"
+        return said("cards.page.handoff", site=site, say=hand["say"])
+    look = name.removeprefix("page_")
+    return said(
+        f"cards.page.{look}" if look in ("read", "find", "wait", "scroll") else "cards.page.look", site=site
+    )
 
 
 def act(daemon: Daemon, space_id: str, raw_name: str, args: dict[str, Any]) -> Dispatched:
@@ -308,9 +316,7 @@ def act(daemon: Daemon, space_id: str, raw_name: str, args: dict[str, Any]) -> D
         if not origin:
             return Dispatched("That is not a web address (http or https).", refused=True)
         if not daemon.sites.trusted(space_id, origin):
-            label = (
-                f"Open {_short(url, 120)} in her browser ({_site(origin)} is not one of this project's sites)"
-            )
+            label = said("cards.page.open", url=_short(url, 120), site=_site(origin))
             card = daemon.gate.file(space_id, "page_open", {"url": url, "origin": origin}, label)
             return _filed("page_open", label, card)
         if daemon.relay.connected():
@@ -363,16 +369,16 @@ def act(daemon: Daemon, space_id: str, raw_name: str, args: dict[str, Any]) -> D
         return Dispatched(fenced, [line], read=read)
     label = _label(name, hand, site, daemon, space_id)
     if CATALOG[name] == "auto":
-        label += f" ({site} is not one of this project's sites)"
+        label = said("cards.page.off", label=label.code, site=site)
     card_args = {"tab": tab, "load": page.get("load"), "url": page.get("url"), "origin": origin, "args": hand}
     card = daemon.gate.file(space_id, name, card_args, label)
     return _filed(name, label, card)
 
 
-def _filed(name: str, label: str, card: Card) -> Dispatched:
+def _filed(name: str, label: Said, card: Card) -> Dispatched:
     return Dispatched(
         f"Filed card {card['id']} for the person to sign. Nothing has changed yet; do not wait for it.",
-        [tool_event(name, label), {"type": "card", "card": card}],  # type: ignore[arg-type]
+        [tool_event(name, label.text), {"type": "card", "card": card}],  # type: ignore[arg-type]
         card,
     )
 

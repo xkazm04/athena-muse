@@ -6,13 +6,13 @@
 import { useCallback, useState } from "react";
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 import { DaemonError } from "../../lib/daemon";
+import { refusal } from "../locale/said";
 import { t } from "../locale/t";
 import type { PanelState } from "../shell/types";
 
 /** A refusal in the daemon's words; its own fallback when it gave none (a dead daemon, a network error). */
 export function reasonOf(e: unknown, fallback = t("settings.problem.unknown")): string {
-  if (e instanceof DaemonError) return e.reason || fallback;
-  return fallback;
+  return refusal(e, fallback);
 }
 
 export interface Read<T> {

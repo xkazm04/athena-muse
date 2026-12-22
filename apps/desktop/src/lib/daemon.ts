@@ -1,7 +1,7 @@
 // The one way a window talks to the daemon: connection, JSON requests, the turn stream, the event
 // stream. Typed by the wire contract (contract.ts); no route knowledge lives here (that is api.ts).
 
-import type { AppEvent, ErrorBody, ErrorWord, TurnEvent } from "./contract";
+import type { AppEvent, ErrorBody, ErrorWord, Phrase, TurnEvent } from "./contract";
 import { isTauri } from "./windows";
 
 export interface Connection {
@@ -9,18 +9,21 @@ export interface Connection {
   token: string;
 }
 
-/** A daemon refusal or a daemon that cannot be reached. `status` 0 means no answer at all. */
+/** A daemon refusal or a daemon that cannot be reached. `status` 0 means no answer at all. `code` is the
+ *  reason as a phrase the window words (`lumen/locale/said.ts`), when the daemon gave one. */
 export class DaemonError extends Error {
   readonly status: number;
   readonly error: ErrorWord;
   readonly reason: string;
+  readonly code?: Phrase;
 
-  constructor(status: number, error: ErrorWord, reason: string) {
+  constructor(status: number, error: ErrorWord, reason: string, code?: Phrase) {
     super(reason);
     this.name = "DaemonError";
     this.status = status;
     this.error = error;
     this.reason = reason;
+    this.code = code;
   }
 }
 
@@ -81,7 +84,7 @@ async function toError(res: Response): Promise<DaemonError> {
   try {
     const body = (await res.json()) as Partial<ErrorBody>;
     if (body && typeof body.error === "string") {
-      return new DaemonError(res.status, body.error, body.reason ?? res.statusText);
+      return new DaemonError(res.status, body.error, body.reason ?? res.statusText, body.reason_code);
     }
   } catch {
     // not a contract body; fall through

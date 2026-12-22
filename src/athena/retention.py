@@ -18,6 +18,7 @@ import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from athena.codes import Said, codes, said, texts
 from athena.contracts import RUNS_KEPT, Retention, RetentionLine
 
 if TYPE_CHECKING:
@@ -25,14 +26,12 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-ERASE = (
-    "Erasing the project removes all of this from this computer at once. What its model calls cost stays "
-    "on the costs page, under no project, and the ids of its facts stay without their words, so a paired "
-    "computer cannot bring one back."
-)
-ELSEWHERE = "Its memory is not on your paired devices: only core's memory is shared between them."
-UNTIL_ERASED = "until you erase the project"
-NOTHING_NEW = "Nothing new starts in it: no turn, signed card, mission, routine run or agent."
+_ERASE = said("retention.erase")
+_ELSEWHERE = said("retention.elsewhere")
+_NOTHING_NEW = said("retention.stopped.nothing_new")
+ERASE = _ERASE.text
+ELSEWHERE = _ELSEWHERE.text
+NOTHING_NEW = _NOTHING_NEW.text
 TWIN_CLOSED = "The project is closed."
 
 
@@ -127,70 +126,84 @@ def gather(daemon: Daemon, space_id: str) -> Held:
     )
 
 
-def _line(what: str, count: int, kept: str) -> RetentionLine:
-    return {"what": what, "count": count, "kept": kept}
+def _line(what: str, count: int, kept: Said) -> RetentionLine:
+    named = said(f"retention.what.{what}")
+    return {
+        "what": named.text,
+        "count": count,
+        "kept": kept.text,
+        "what_code": named.code,
+        "kept_code": kept.code,
+    }
 
 
-def build(space_id: str, held: Held, stopped: list[str]) -> Retention:
+def build(space_id: str, held: Held, stopped: list[Said]) -> Retention:
     """The statement from the counts alone: each kind the project holds (none listed at 0), how long
     it stays, what was stopped, what is elsewhere and what erasing does. Pure."""
+    erased = said("retention.kept.erased")
     exchanges = (
-        f"{held.episode_days} days after each was said, then swept"
+        said("retention.kept.swept", n=held.episode_days)
         if held.episode_days is not None
-        else "until you delete them or erase the project"
+        else said("retention.kept.deleted")
     )
     lines = [
-        _line("facts", held.facts, "until you delete them or erase the project"),
-        _line("exchanges in her memory", held.episodes, exchanges),
-        _line("deleted memories", held.trash, "restorable for a day after each was deleted, then gone"),
-        _line("conversation messages", held.turns, UNTIL_ERASED),
-        _line("signature cards", held.cards, UNTIL_ERASED),
-        _line("record revisions", held.records, UNTIL_ERASED),
-        _line("files", held.files, f"on this computer, {UNTIL_ERASED}"),
-        _line("chore drafts", held.drafts, UNTIL_ERASED),
-        _line("receipts of what was done", held.receipts, UNTIL_ERASED),
-        _line("routine runs", held.runs, f"the last {RUNS_KEPT} of each routine, {UNTIL_ERASED}"),
-        _line("notes left by agents", held.notes, UNTIL_ERASED),
-        _line("twin, with its voice, missions and messages", held.twin, UNTIL_ERASED),
+        _line("facts", held.facts, said("retention.kept.deleted")),
+        _line("episodes", held.episodes, exchanges),
+        _line("trash", held.trash, said("retention.kept.trash")),
+        _line("turns", held.turns, erased),
+        _line("cards", held.cards, erased),
+        _line("records", held.records, erased),
+        _line("files", held.files, said("retention.kept.files")),
+        _line("drafts", held.drafts, erased),
+        _line("receipts", held.receipts, erased),
+        _line("runs", held.runs, said("retention.kept.runs", n=RUNS_KEPT)),
+        _line("notes", held.notes, erased),
+        _line("twin", held.twin, erased),
     ]
     return {
         "space_id": space_id,
         "kept": [line for line in lines if line["count"] > 0],
-        "stopped": stopped,
+        "stopped": texts(stopped),
         "elsewhere": ELSEWHERE,
         "erase": ERASE,
+        "stopped_code": codes(stopped),
+        "elsewhere_code": _ELSEWHERE.code,
+        "erase_code": _ERASE.code,
     }
+
+
+def done_said(stopped: Stopped) -> list[Said]:
+    """What one close did, with its codes."""
+    out = [_NOTHING_NEW]
+    if stopped.routines:
+        out.append(said("retention.stopped.routines", n=stopped.routines))
+    if stopped.agents:
+        out.append(said("retention.stopped.agents", n=stopped.agents))
+    if stopped.twin:
+        out.append(said("retention.stopped.twin"))
+    return out
 
 
 def done_lines(stopped: Stopped) -> list[str]:
     """What one close did, in plain words."""
-    out = [NOTHING_NEW]
-    if stopped.routines:
-        some = "routine" if stopped.routines == 1 else f"{stopped.routines} routines"
-        out.append(f"Stopped its {some}: past runs stay.")
-    if stopped.agents:
-        who = "1 outside agent" if stopped.agents == 1 else f"{stopped.agents} outside agents"
-        out.append(f"Revoked the access of {who}.")
-    if stopped.twin:
-        out.append("Paused its twin: it sends nothing.")
-    return out
+    return texts(done_said(stopped))
 
 
-def standing_lines(daemon: Daemon, space_id: str) -> list[str]:
+def standing_lines(daemon: Daemon, space_id: str) -> list[Said]:
     """What stands stopped in a closed project, read from the store; [] for one that is not closed."""
     if daemon.spaces.phase(space_id) != "closed":
         return []
-    out = [NOTHING_NEW, "No outside agent has access to it."]
+    out = [_NOTHING_NEW, said("retention.standing.agents")]
     paused = sum(1 for r in daemon.routines.of_space(space_id) if r["state"] == "paused")
     if paused:
-        out.append("Its routine is stopped." if paused == 1 else f"Its {paused} routines are stopped.")
+        out.append(said("retention.standing.routines", n=paused))
     twin_id = daemon.twins.of_space(space_id)
     if twin_id is not None and daemon.twins.row(twin_id)["state"] != "live":
-        out.append("Its twin sends nothing.")
+        out.append(said("retention.standing.twin"))
     return out
 
 
-def statement(daemon: Daemon, space_id: str, stopped: list[str] | None = None) -> Retention:
+def statement(daemon: Daemon, space_id: str, stopped: list[Said] | None = None) -> Retention:
     """What the project keeps and for how long; `stopped` says what was just stopped (a close), else
     what stands stopped is read from the store."""
     held = gather(daemon, space_id)

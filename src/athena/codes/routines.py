@@ -1,0 +1,17 @@
+"""The words of a routine's run, as the project's Routines drawer shows its note: why a run was skipped
+(`routines/host.py`), said word for word where it is written. A note a routine's own kind writes reads as
+written."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from athena.codes import Entry
+
+CODES: dict[str, Entry] = {
+    "routines.skip.paused": "It is paused.",
+    "routines.skip.running": "It was already running.",
+    "routines.skip.live_turn": "A conversation with Athena was open in this project; it runs when that ends.",
+    "routines.skip.no_engine": "Athena has no engine to work with.",
+}

@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { Card, EngineStatus, SpaceSummary } from "../../lib/contract";
 import { reasonOf, useMain, whereName } from "../../main/store";
+import { actionName, titleOf } from "../locale/said";
 import { t } from "../locale/t";
 import { clock, usePending } from "./Dock";
 import { HoldButton, Icon, useCutTip } from "./parts";
@@ -95,8 +96,8 @@ export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatu
   if (simulated) checks.push({ text: t("sheet.check.simulated"), warn: true });
   return {
     id: card.id,
-    title: card.label,
-    fields: [[t("sheet.field.project"), whereName(spaces, card.space_id)], ...(own ? [] : [[t("sheet.field.action"), card.action] as [string, ReactNode]]), ...args],
+    title: titleOf(card),
+    fields: [[t("sheet.field.project"), whereName(spaces, card.space_id)], ...(own ? [] : [[t("sheet.field.action"), actionName(card.action)] as [string, ReactNode]]), ...args],
     body,
     checks,
     note: simulated ? t("sheet.note.simulated") : t("sheet.note.card"),

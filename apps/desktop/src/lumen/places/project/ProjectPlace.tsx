@@ -9,6 +9,7 @@ import * as api from "../../../lib/api";
 import { BRIEF_MAX, NAME_MAX, type Retention, type SpaceSummary } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
 import { reasonOf, useMain } from "../../../main/store";
+import { worded } from "../../locale/said";
 import { t, wordsDir } from "../../locale/t";
 import { usePrompts, useStageHead } from "../../shell/api";
 import { PanelGrid } from "../../shell/Panel";
@@ -222,7 +223,8 @@ function useMemoryPanel(project: SpaceSummary): PanelDef {
 
 function useErasePanel(project: SpaceSummary): PanelDef {
   const eraseSpace = useMain((s) => s.eraseSpace);
-  const [retention, retry] = useRead<Retention>(() => api.retention(project.id), project.id, t("places.erase.problem.read"));
+  const [read, retry] = useRead<Retention>(() => api.retention(project.id), project.id, t("places.erase.problem.read"));
+  const retention = useMemo(() => (read.state === "ready" ? { ...read, data: worded(read.data) } : read), [read]);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState("");
   const erase = async () => {

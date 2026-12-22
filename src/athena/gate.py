@@ -31,6 +31,7 @@ from contextvars import ContextVar
 from typing import Any, Literal, Protocol
 
 from athena.clock import mint, now_iso
+from athena.codes import Said, said
 from athena.contracts import TEXT_MAX, ActionName, Card, CardState, Verdict
 from athena.errors import ApiError
 from athena.events import Events
@@ -108,7 +109,16 @@ def _card(r: sqlite3.Row) -> Card:
         c["resolved"] = r["resolved"]
     if r["outcome"] is not None:
         c["outcome"] = r["outcome"]
+    if r["label_code"] is not None:
+        c["label_code"] = json.loads(r["label_code"])
     return c
+
+
+def _label(label: Said | str) -> tuple[str, str | None]:
+    """A card's label as stored: its English, and its phrase as JSON when it has one."""
+    if isinstance(label, Said):
+        return label.text, json.dumps(label.code)
+    return label, None
 
 
 #: The card's own arguments that name where a signed action goes, in the order a receipt looks for one
@@ -145,20 +155,26 @@ class Gate:
     def set_executor(self, executor: Executor) -> None:
         self._executor = executor
 
-    def file(self, space_id: str, action: ActionName, args: dict[str, Any], label: str) -> Card:
+    def file(self, space_id: str, action: ActionName, args: dict[str, Any], label: Said | str) -> Card:
         """Publishes `card_filed`. Inside an outside agent's call the label says who asks; inside a
-        connected app's the card is also counted against its limits, and refused past them."""
+        connected app's the card is also counted against its limits, and refused past them. A label
+        with a code keeps it beside its English (`label_code`), for the window to word."""
         asker, filing = ASKER.get(), FILING.get()
         if asker:
-            label = f"{asker} asks: {label}"
+            label = (
+                said("cards.asks", asker=asker, label=label.code)
+                if isinstance(label, Said)
+                else f"{asker} asks: {label}"
+            )
+        text, code = _label(label)
         card_id = mint("card_")
         with self._store.tx():
             if filing is not None:
                 filing.admit()
             self._store.run(
-                "INSERT INTO cards(id, space_id, action, label, args, state, created) "
-                "VALUES (?,?,?,?,?,'waiting',?)",
-                (card_id, space_id, action, label, json.dumps(args), now_iso()),
+                "INSERT INTO cards(id, space_id, action, label, args, state, created, label_code) "
+                "VALUES (?,?,?,?,?,'waiting',?,?)",
+                (card_id, space_id, action, text, json.dumps(args), now_iso(), code),
             )
             if filing is not None:
                 filing.filed(card_id, space_id)
@@ -471,16 +487,20 @@ class Gate:
             self._events.publish({"type": "card_resolved", "card": self.get(card_id)})
         return bool(changed)
 
-    def amend(self, card_id: str, changes: dict[str, Any], *, label: str | None = None) -> None:
+    def amend(self, card_id: str, changes: dict[str, Any], *, label: Said | str | None = None) -> None:
         """Merges `changes` into a card's args: what an executor learned that the next signature needs
         (a twin's send whose outcome is unknown keeps its pending key here). A new `label` says what
         the next signature now does (a send not found asks whether to send it again)."""
         with self._store.tx():
             card = self.get(card_id)
             args = {**card["args"], **changes}
+            if label is None:
+                self._store.run("UPDATE cards SET args = ? WHERE id = ?", (json.dumps(args), card_id))
+                return
+            text, code = _label(label)
             self._store.run(
-                "UPDATE cards SET args = ?, label = ? WHERE id = ?",
-                (json.dumps(args), label if label is not None else card["label"], card_id),
+                "UPDATE cards SET args = ?, label = ?, label_code = ? WHERE id = ?",
+                (json.dumps(args), text, code, card_id),
             )
 
     def get(self, card_id: str) -> Card:

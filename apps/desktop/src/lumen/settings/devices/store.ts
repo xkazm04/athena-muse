@@ -28,6 +28,7 @@ import {
   type PendingView,
 } from "../../../lib/fleet";
 import { createMirror } from "../../../lib/mirror";
+import { refusal } from "../../locale/said";
 import { t } from "../../locale/t";
 import { appendLines, converse, IDLE, type Conversation, type TalkClient } from "./conversation";
 
@@ -167,7 +168,7 @@ export function sentenceOf(error: unknown): string {
     if ((error.error as string) === "peer_unreachable" || error.status === 502) {
       return t("settings.devices.peerSilent");
     }
-    return error.reason || error.message;
+    return error.reason ? refusal(error, error.reason) : error.message;
   }
   return error instanceof Error ? error.message : String(error);
 }

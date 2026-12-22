@@ -12,6 +12,7 @@ import { CORE, type Card, type LedgerPage, type SpaceSummary, type Turn } from "
 import { useMain } from "../../main/store";
 import { exchangesOf, type Exchange } from "../../spread/model";
 import { Prose } from "../../ui/Prose";
+import { titleOf } from "../locale/said";
 import { isolated, t } from "../locale/t";
 import { useAskHandler, usePrompts, useStageHead } from "../shell/api";
 import { withRefs, usePending } from "../shell/Dock";
@@ -215,7 +216,7 @@ function useWaiting(project: SpaceSummary | null): PanelDef {
         <ul className="lm-pl-list">
           {cards.slice(0, 4).map((c) => (
             <li key={c.id}>
-              <bdi>{c.label}</bdi>
+              <bdi>{titleOf(c)}</bdi>
               <small dir="auto">{spaces.find((s) => s.id === c.space_id)?.name ?? t("places.core")}</small>
             </li>
           ))}
@@ -251,7 +252,7 @@ function useDecided(ref: string): PanelDef {
       <ul className="lm-pl-list">
         {cards.map((c) => (
           <li key={c.id}>
-            <bdi>{c.label}</bdi>
+            <bdi>{titleOf(c)}</bdi>
             <small>
               {t(VERDICT_WORD[c.state])}
               {c.resolved ? ` · ${ago(c.resolved)}` : ""}

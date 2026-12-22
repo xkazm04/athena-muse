@@ -22,6 +22,7 @@ from connectors_kit import (
     CLIENT_SECRET,
     NOTION_KEY,
     FakeProvider,
+    as_said,
     assert_plain,
     callback,
     conforms,
@@ -57,7 +58,7 @@ class Setup:
         r = self.call("POST", "connector_connect", kind, body)
         assert r.status_code == 200, r.text
         conforms(r.json(), ConnectFlow)
-        flow: ConnectFlow = r.json()
+        flow: ConnectFlow = as_said(r.json())
         assert_plain(flow.get("detail", ""))
         return flow
 
@@ -66,7 +67,7 @@ class Setup:
         assert r.status_code == 200, r.text
         conforms(r.json(), ConnectFlow)
         assert_plain(r.json().get("detail", ""))
-        return r.json()  # type: ignore[no-any-return]
+        return as_said(r.json())  # type: ignore[no-any-return]
 
     def settled(self, kind: str = "gmail") -> ConnectFlow:
         sign_in = self.connectors.vault.flows.for_connector(kind)
@@ -358,6 +359,7 @@ def test_a_connection_has_no_field_that_could_hold_a_secret() -> None:
         "guide",
         "state",
         "detail",
+        "detail_code",  # the detail's code and values: words, never a secret (arabic.md, Decisions)
         "url",
     }
     assert json.dumps(sorted(fields))  # the whole of what a surface can see
