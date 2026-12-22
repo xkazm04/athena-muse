@@ -205,6 +205,24 @@ describe("the work view", () => {
     expect(held.setup).toEqual([]);
   });
 
+  it("says in Runs why no run starts, with the way to the consent", async () => {
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [] });
+    await open();
+    const runs = panel("Runs");
+    expect(runs.textContent).toContain(t("openwork.tonight.blocked"));
+    expect(runs.textContent).not.toContain(t("openwork.runs.how"));
+    await act(async () => void fireEvent.click(within(runs).getByRole("button", { name: t("openwork.off.turnOn") })));
+    expect(screen.getByRole("button", { name: "Hold to turn on" })).toBeTruthy();
+  });
+
+  it("says how a goal gets to Run now while none is queued", async () => {
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [] });
+    const unqueued = roadmap().goals.map((g) => ({ ...g, status: "proposed" as const }));
+    await open({ unsandboxed_agreed: true, goals: unqueued, folder: "C:/code/shop" });
+    expect(panel("Runs").textContent).toContain(t("openwork.runs.how"));
+    expect(panel("Runs").textContent).not.toContain(t("openwork.tonight.blocked"));
+  });
+
   it("turns unsandboxed runs on only by a held button, with the consequence said beside it", async () => {
     await open();
     await act(async () => void fireEvent.click(await within(panel("How she works")).findByRole("button", { name: "Open How she works" })));

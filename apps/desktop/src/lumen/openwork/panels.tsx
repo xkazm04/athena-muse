@@ -8,10 +8,23 @@ import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { ago, stamp } from "../places/load";
 import { HoldButton } from "../shell/parts";
+import { focusPanel } from "../shell/state";
 import { choice, setting, type RoadmapHandle } from "./data";
 import { inOrder, mayRun, tonight, withStatus } from "./model";
 
 const AGENTS: readonly CodingAgent[] = ["claude_code", "codex"];
+
+/** Unsandboxed runs are off, so nothing starts: said where a run is looked for, with the way to the consent. */
+export function RunsOff() {
+  return (
+    <p className="ow-warn">
+      {t("openwork.tonight.blocked")}{" "}
+      <button type="button" className="lm-link" onClick={() => focusPanel("how")}>
+        {t("openwork.off.turnOn")}
+      </button>
+    </p>
+  );
+}
 const agentName = (a: CodingAgent) => t(`openwork.agent.${a}`);
 
 /** A night hour as the reader's locale writes a time ("22:00", "10 PM"). */
@@ -34,11 +47,7 @@ export function TonightBody({ plan, handle, closed, settings }: { plan: Roadmap;
   return (
     <div className="ow-stack">
       <p className="ow-line">{t(`openwork.tonight.${night.mode}`)}</p>
-      {!closed && !mayRun(plan) ? (
-        <p className="ow-warn" role="status">
-          {t("openwork.tonight.blocked")}
-        </p>
-      ) : null}
+      {!closed && !mayRun(plan) ? <RunsOff /> : null}
       {night.runs.length ? (
         <>
           <h4>{night.mode === "picks" ? t("openwork.tonight.picked") : t("openwork.tonight.queued")}</h4>

@@ -15,7 +15,7 @@ import type { HeadSpec } from "../shell/state";
 import type { PanelDef, StageProps } from "../shell/types";
 import { usePlans, useRoadmap, useRuns } from "./data";
 import { mayRun } from "./model";
-import { HowControls, HowSummary, PlansBody, RunsBody, TonightBody } from "./panels";
+import { HowControls, HowSummary, PlansBody, RunsBody, RunsOff, TonightBody } from "./panels";
 import { RoadmapBody } from "./roadmap";
 import "./openwork.css";
 
@@ -131,6 +131,12 @@ function Work({ project }: { project: SpaceSummary }) {
     more: plan ? () => <BackstopLine /> : undefined,
   };
 
+  // what stands between the person and a run, said in the panel they look for one in
+  const runs = runsLoad.state === "ready" ? runsLoad.data.runs : [];
+  const off = built && !closed && !!plan?.folder && !mayRun(plan);
+  const idle = canRun && !plan.goals.some((g) => g.status === "queued" || g.status === "running");
+  const note = off ? <RunsOff /> : idle ? <p className="ow-meta">{t("openwork.runs.how")}</p> : null;
+
   const runsPanel: PanelDef = {
     id: "runs",
     title: t("openwork.runs.title"),
@@ -139,10 +145,16 @@ function Work({ project }: { project: SpaceSummary }) {
       ? { state: "loading", wait: t("openwork.runs.reading") }
       : runsLoad.state === "problem"
         ? { state: "error", problem: runsLoad.reason, retry: reloadRuns }
-        : runsLoad.data.runs.length
+        : runs.length || note
           ? { state: "ready" }
           : { state: "empty", empty: runsLoad.data.built ? t("openwork.runs.none") : t("openwork.runs.notBuilt") }),
-    body: runsLoad.state === "ready" && runsLoad.data.runs.length ? <RunsBody runs={runsLoad.data.runs} plan={plan} onStop={onStop} /> : undefined,
+    body:
+      runs.length || note ? (
+        <div className="ow-stack">
+          {note}
+          {runs.length ? <RunsBody runs={runs} plan={plan} onStop={onStop} /> : <p className="ow-none">{t("openwork.runs.none")}</p>}
+        </div>
+      ) : undefined,
   };
 
   const plansPanel: PanelDef = {

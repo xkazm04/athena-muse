@@ -70,7 +70,9 @@ the handle or with the arrow keys; goals under them with their status and what c
 **Tonight** (what she would work on under the chosen autonomy, and the night's hours and count),
 **Runs**, **Your plans** (what is left, from `GET /usage`) and **How she works** (autonomy, containment and
 its consent, agents, setup, checks). Detail opens in place. Until a version can start runs, Runs says
-"Not available yet".
+"Not available yet". While unsandboxed runs are off (the default), Runs and Tonight say that no run starts
+and offer the way into How she works, where the consent is; with runs on and no goal queued, Runs says how
+a goal gets to Run now.
 
 ## Agent runs
 
