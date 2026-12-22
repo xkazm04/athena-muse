@@ -4,11 +4,12 @@
 // the locale's own rules (Arabic has six forms; English two), from the `n` var.
 
 import { useSyncExternalStore } from "react";
+import { ar } from "./ar";
 import { en, type MessageKey } from "./en";
 
 export type { MessageKey } from "./en";
 
-/** The locales the app knows. Arabic has no catalog yet (the locale track drafts it); it reads English. */
+/** The locales the app knows. Arabic is a draft for a native speaker to review (ADR 0089); a key it lacks reads English. */
 export type Locale = "en" | "ar";
 export const LOCALES: readonly Locale[] = ["en", "ar"];
 export const DEFAULT_LOCALE: Locale = "en";
@@ -19,7 +20,7 @@ export type Message = string | Plural;
 export type Catalog = Partial<Record<MessageKey, Message>>;
 export type Vars = Record<string, string | number>;
 
-const CATALOGS: Record<Locale, Catalog> = { en, ar: {} };
+const CATALOGS: Record<Locale, Catalog> = { en, ar };
 
 /** Right-to-left for the scripts that read that way. */
 export function dirOf(locale: Locale): "ltr" | "rtl" {

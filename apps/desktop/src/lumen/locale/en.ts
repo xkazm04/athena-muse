@@ -4,11 +4,14 @@
 
 import { develop } from "./en.develop";
 import { journey } from "./en.journey";
+import { locale } from "./en.locale";
 import { setup } from "./en.setup";
 import { shell } from "./en.shell";
 import { use } from "./en.use";
 import { voice } from "./en.voice";
 
-export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice } as const;
+export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...locale } as const;
 
 export type MessageKey = keyof typeof en;
+/** One English entry: plain words, or a form per plural category with "other" always. */
+export type Entry = string | { one?: string; other: string };

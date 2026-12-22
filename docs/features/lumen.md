@@ -37,8 +37,10 @@ A project opens in Lumen, from the projects list or the bar's Lumen button, at `
   lists the waiting cards with their fields, a twin's draft editable, what was checked, and Simulated
   where her words came from a scripted engine. Holding the button signs (`/decisions`); Decline runs
   nothing; a receipt says what happened. The sheet keeps its warm dark in every palette.
-- **Looks and languages.** Lumen, Pearl and Dune for the setup; projects keep Lumen. The locale sets
-  `lang` and `dir` on the window, and the whole frame mirrors under Arabic.
+- **Looks and languages.** Lumen, Pearl and Dune for the setup; projects keep Lumen. English or Arabic
+  is chosen in the setup's Look menu, Arabic labelled a draft (`locale.ar.draft`). The locale sets
+  `lang` and `dir` on the window: under Arabic every word reads Arabic and the frame mirrors whole
+  ([Arabic](arabic.md), ADR 0089).
 
 ## How it works
 
@@ -48,7 +50,8 @@ A project opens in Lumen, from the projects list or the bar's Lumen button, at `
 - `src/lumen/stages.tsx`: who draws each stage; a wave 1 track replaces its line.
 - `src/lumen/theme/`: tokens, the three palettes, the faces (Geist, Geist Mono, Instrument Serif, Noto
   Kufi Arabic; SIL OFL 1.1, licences beside the files in `lumen/fonts/`).
-- `src/lumen/locale/`: `t()`, the English catalog, `applyLocale`.
+- `src/lumen/locale/`: `t()`, the English and Arabic catalogs (`en.<track>.ts`, `ar.<track>.ts`),
+  `applyLocale`; `scripts/locale-missing.mjs` lists the keys Arabic lacks.
 - `src/lumen/prefs.ts`: the palette, locale and reply placement, read from the settings once the contract
   carries them, kept in the window until then.
 - The main window's minimum is 1280 × 720.
@@ -61,6 +64,7 @@ A project opens in Lumen, from the projects list or the bar's Lumen button, at `
   the hold; a question streamed into the bubble with the project's id, another turn's words refused; an
   unreachable turn's reason; the three reply placements kept on this computer; the Look chip only on the
   setup; B, U, D and `/`; `#lumen` and a project that is gone; the Pages menu; `lang` and `dir`.
+- `lumen/locale/catalog.test.ts`: the Arabic catalog against the English one (ADR 0089).
 - `lumen/gates/sheets.test.ts` and `lumen/gates/literals.test.ts`: every sheet's tokens, floor, colours,
   layers, scope, reduced motion and logical properties; no English typed into Lumen's JSX.
 - Driven in Chromium against a scripted daemon on a simulated music channel project at 1280 × 720,

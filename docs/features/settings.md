@@ -32,7 +32,9 @@ and the stored choice is shown again.
 - **Palette and locale (daemon only, [ADR 0082](../adr/0082-tone-voice-palette-and-locale-extend-settings-compatibly.md)).**
   The look has a fourth row, `palette` (lumen, pearl, dune; lumen by default), painted as
   `data-palette`. `POST /settings/locale` stores `en` or `ar`; the view and the `settings` event
-  carry `{locale, dir}`, with `rtl` for Arabic.
+  carry `{locale, dir}`, with `rtl` for Arabic. Lumen chooses it in the setup's Look menu; the Settings
+  page shows the key `locale.ar.draft` beside Arabic, since the Arabic is a draft no native speaker has
+  reviewed. See [Arabic](arabic.md) (ADR 0089).
 - **The tone ([ADR 0090](../adr/0090-the-first-run-is-the-lumen-setup.md), 2 and 3; `src/athena/tone.py`).**
   `POST /settings/tone` takes any of `writing`, `talking` and `hearing`, all or none, and answers the
   whole view; an unknown part or setting, an empty body or part, or one bad value refuses the whole
