@@ -361,6 +361,12 @@ def _from_manifests(repo: Repo) -> list[Command]:
     return out
 
 
+def reads_as_run(command: str) -> bool:
+    """Whether a command shows on a screen as it runs: a character that hides, or turns what follows it
+    round, would have the person sign something else."""
+    return all(c.isprintable() or c == "\t" for c in command)
+
+
 def commands(repo: Repo) -> list[Command]:
     """The check commands, from the first place that declares any: the folder's ai-manifest, then the
     shell blocks of its agent instructions and README, then its manifests."""
@@ -373,7 +379,11 @@ def commands(repo: Repo) -> list[Command]:
         declared = [{"command": c, "source": doc.path} for c in _from_blocks(doc)]
     out: list[Command] = []
     for c in declared or _from_manifests(repo):
-        if len(c["command"]) <= 500 and all(c["command"] != o["command"] for o in out):
+        if (
+            len(c["command"]) <= 500
+            and reads_as_run(c["command"])
+            and all(c["command"] != o["command"] for o in out)
+        ):
             out.append(c)
     return out[:COMMANDS_MAX]
 

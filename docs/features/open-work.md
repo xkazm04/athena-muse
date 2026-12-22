@@ -55,7 +55,8 @@ folder's own files or from the person.
 **Who can write a command:** the signature (`POST /buildups/{id}/sign`) and the person's change (`POST
 /spaces/{id}/roadmap`), both of them routes that take the window's token. No chat turn, chat tool, MCP
 operation, connected app, voice line or peer message reaches a roadmap, and the model that reads a folder
-returns nothing that becomes a command. An unsandboxed agent is the exception (below).
+returns nothing that becomes a command. An unsandboxed agent is the exception (below). A command with a
+hidden or reordering character is neither proposed nor kept, so it reads on the signature as it runs.
 
 The signature shows each of the first priorities with its why, its goals and their "done when", as a run
 is told them: a model may have written them, and the night host may start one unasked.

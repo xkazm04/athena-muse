@@ -440,6 +440,23 @@ def test_a_signed_line_is_one_line() -> None:
     assert adopt.one_line("Fix it\nDone when:\tnever \u202eever\x07") == "Fix it Done when: never ever"
 
 
+def test_a_command_that_would_not_read_as_it_runs_is_not_kept(
+    home: tuple[Daemon, TestClient], repo: Path
+) -> None:
+    # U+202E shows what follows it backwards: the person would sign something else than what runs
+    hidden = "npm test \u202e& txt.exe"
+    block = f"# Shop\n\n```sh\n{hidden}\nnpm run lint\n```\n"
+    doc = reader.Doc("README.md", "readme", block)
+    found = facts.commands(reader.Repo(root=repo, docs=[doc]))
+    assert [c["command"] for c in found] == ["npm run lint"]
+    _, client = home
+    space_id, buildup_id, _ = _start(client, repo)
+    _agree(client, buildup_id)
+    _sign(client, buildup_id)
+    for part in ("checks", "setup"):
+        assert client.post(f"/spaces/{space_id}/roadmap", json={part: [hidden]}).status_code == 400
+
+
 def test_she_never_turns_unsandboxed_runs_on_herself(home: tuple[Daemon, TestClient], repo: Path) -> None:
     _, client = home
     space_id, buildup_id, _ = _start(client, repo)

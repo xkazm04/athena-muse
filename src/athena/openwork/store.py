@@ -28,6 +28,7 @@ from athena.contracts import (
     Roadmap,
 )
 from athena.errors import ApiError
+from athena.openwork.facts import reads_as_run
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -257,6 +258,8 @@ def _commands(value: Any, where: str) -> list[str]:
     for item in value:
         if not isinstance(item, str) or not item.strip() or len(item) > COMMAND_MAX or "\n" in item.strip():
             raise _bad(f"each of {where} is one command of 1 to {COMMAND_MAX} characters")
+        if not reads_as_run(item.strip()):
+            raise _bad(f"each of {where} is written without hidden or reordering characters")
         out.append(item.strip())
     return list(dict.fromkeys(out))
 
