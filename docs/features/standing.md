@@ -7,7 +7,7 @@ A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), se
 - **A schedule** reads one page on a site the project trusts, keeps what the person asked for as notes, only what is new, and sends nothing. It is set on the project's page (the Schedules panel) or by asking Athena.
 - **A site not yet trusted.** A schedule may name one, as a project kept from a need must: it is there, reads nothing, and says it waits on your signature. The card trusts that site for that project; her browser may then open and read it, and clicking or sending there still files its own card.
 - **Since you last looked.** Above the project's overview: new finds, what routine runs came to and the dates that came due, newest first. It is absent when there is nothing. It is seen when the person presses Mark as seen, leaves the project or puts the window away.
-- **With the window closed.** While a schedule is on, closing the window hides Athena to a tray icon (Open Athena, Quit Athena) and her background service keeps running. Quit ends both. With no schedule on, closing quits as before.
+- **With the window closed.** While a schedule is on, or an open-ended project has night work, closing the window hides Athena to a tray icon (Open Athena, Quit Athena) and her background service keeps running. Quit ends both. With neither, closing quits as before.
 - **After she was quit.** With the first schedule she offers a Windows Task Scheduler entry, `Athena\Schedules`, that starts her hidden as a schedule comes due. It is made only on a yes.
 
 ## How it works
@@ -17,7 +17,7 @@ A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), se
 - **Another's words.** The page reaches the model only inside its fence. A turn that later reads the notes is tainted like any turn that reads records (ADR 0064): what it wants remembered or scheduled waits on a signature.
 - **By asking.** `schedule_fetch` is offered in the person's own chat turns, in an open project, never to a connected app. In a turn that read outside words it files a card and sets nothing until signed; where the site is not trusted, that one card says it trusts the site and signing it does both.
 - **The signature for a site** (`standing/trust.py`): action `site_trust`, one waiting card per project and site, filed by the daemon and offered to no model or outside client. The routine says where it stands (`trust`: `waiting` or `missing`, and `trust_card`), is never due, and is counted neither for the tray nor for the task entry. Declined, it stays and reads nothing; adding it again asks again. Removing the last schedule that wanted the site takes the waiting card with it.
-- **What keeps running** is `GET /standing`: the schedules that are on, on trusted sites, in open projects. The shell asks it when the window is closed (`apps/desktop/src-tauri/src/tray.rs`). A second launch reaches the running Athena; `--background` starts hidden and ends again if nothing is on.
+- **What keeps running** is `GET /standing`: `active`, the schedules that may run; `night`, the open-ended projects with a run going or one a night run could start (`standing/night.py`: an adopted folder, an agent chosen, containment usable, and a queued goal, or under `picks` a proposed one of the first priority; none while engines are local only or the night hours are equal). The shell asks it when the window is closed (`apps/desktop/src-tauri/src/tray.rs`). A second launch reaches the running Athena; `--background` starts hidden and ends again if nothing keeps her.
 - **The task entry** (`standing/backstop.py`) has a daily trigger per time of day and one repeating at the shortest interval. It starts the program the shell names (`ATHENA_SHELL_EXE`), which it does only on the person's own data folder, so a daemon run by hand, a test or an `ATHENA_DATA_DIR` run never touches the computer's tasks. It is made again when the times change and at each start, and removed when no schedule is on. A yes lasts until the last schedule is removed; a no is kept.
 
 ## Routes
@@ -35,13 +35,17 @@ A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), se
 
 ## Verified by
 
-- `tests/test_standing_*.py`: the rules of a schedule; two runs over a page really served on loopback that keep only new finds and only read it; the taint of what was fetched; the strip's answers; the chat tool, clean and tainted; the signature for a site, signed, declined and withdrawn; the task entry against a fake runner (never `schtasks`).
+- `tests/test_standing_*.py`: the rules of a schedule; two runs over a page really served on loopback that keep only new finds and only read it; the taint of what was fetched; the strip's answers; the chat tool, clean and tainted; the signature for a site, signed, declined and withdrawn; what counts as night work, with `openwork`'s two calls faked; the task entry against a fake runner (never `schtasks`).
 - `apps/desktop/src/lumen/standing/standing.test.tsx`; `tray.rs`'s unit tests.
 - By hand on Windows 11, the built shell on a scratch data folder: with a schedule on, closing the window left the service answering and a tray window up, and the tray's Quit ended both; with none, closing quit; `--background` started with no window. A second launch was tried with a build that forced one instance on: `--background` left the window hidden, a plain launch showed it, and the same service kept answering. The task XML was parsed by Windows' Task Scheduler without being registered.
 
 ## Open
 
 - A site trusted for a schedule stays trusted after the schedule is removed, and the window has no way to take trust back.
+- Nothing starts her for night work after Quit: the task entry follows schedules only.
+- `night` judges a roadmap itself; once the agent runs are merged, their choice of goal (`runs/night.py`) and this should be one rule. It cannot yet tell a proposed goal already worked from a new one.
+- Not tried: a schedule reading a real site with a real model; the task entry registered for real.
+- The computer is not kept awake during a run; a run missed in sleep is caught up once (ADR 0051).
 
 ## Decisions
 
@@ -51,4 +55,4 @@ ADR 0014 let only a chore's onboarding trust a site. A project kept from a need 
 
 ### ADR NEXT-b: she stays on only while there is something to run
 
-The tray follows the schedules that may run, not a setting: nothing to run, closing quits. The task entry is the person's yes and follows the same schedules, so it never starts her for nothing. Considered: a Windows service, or starting at sign-in. Both run whether or not anything waits.
+The tray follows the schedules that may run and the night work waiting, not a setting: nothing to run, closing quits. The task entry is the person's yes and follows the schedules, so it never starts her for nothing. Considered: a Windows service, or starting at sign-in. Both run whether or not anything waits.

@@ -125,6 +125,7 @@ def test_a_paused_or_closed_schedule_keeps_nothing_running(client: TestClient, d
     client.patch(f"/routines/{routine['id']}", json={"state": "paused"})
     assert client.get("/standing").json() == {
         "active": 0,
+        "night": 0,
         "backstop": {"available": False, "registered": False},
     }
     client.patch(f"/routines/{routine['id']}", json={"state": "on"})

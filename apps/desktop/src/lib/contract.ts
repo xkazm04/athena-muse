@@ -1938,6 +1938,8 @@ export interface BackstopState {
 export interface StandingView {
   /** Schedules that are on, on trusted sites, in projects that are not closed. */
   active: number;
+  /** Open-ended projects a night run can work; `active` or `night` above 0 keeps the tray. */
+  night: number;
   backstop: BackstopState;
 }
 export interface BackstopBody {

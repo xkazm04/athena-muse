@@ -13,7 +13,7 @@ from starlette.routing import BaseRoute, Route
 
 from athena.contracts import ROUTES, Routine, RoutineRemoved, StandingView
 from athena.errors import ApiError
-from athena.standing import backstop, schedules, since
+from athena.standing import backstop, night, schedules, since
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -33,6 +33,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     def view() -> StandingView:
         return {
             "active": len(schedules.active(daemon)),
+            "night": night.projects(daemon),
             "backstop": backstop.state(daemon),
         }
 

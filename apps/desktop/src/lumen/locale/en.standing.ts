@@ -37,7 +37,7 @@ export const standing = {
   "standing.remove.label": "Hold to remove the schedule {name}",
   "standing.remove.problem": "The schedule was not removed.",
   "standing.remove.keeps": "Removing a schedule keeps what it found.",
-  "standing.tray": "While a schedule is on, closing the window keeps Athena running in the tray. Quit in the tray stops her.",
+  "standing.tray": "While a schedule is on or a project has night work, closing the window keeps Athena running in the tray. Quit in the tray stops her.",
   "standing.offer": "When you have quit her, Windows Task Scheduler can start her again as a schedule comes due.",
   "standing.offer.yes": "Add the Task Scheduler entry",
   "standing.offer.no": "No, only while she runs",
@@ -60,5 +60,5 @@ export const standing = {
   "standing.since.retry": "Try again",
   "standing.tray.open": "Open Athena",
   "standing.tray.quit": "Quit Athena",
-  "standing.tray.tip": "Athena is keeping your schedules",
+  "standing.tray.tip": "Athena is on for your schedules and night work",
 } as const;

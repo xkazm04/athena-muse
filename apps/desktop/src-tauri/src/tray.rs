@@ -1,5 +1,5 @@
-//! Staying on for schedules (LIFECYCLE.md, 5). Closing the main window while a schedule is on hides
-//! Athena to a tray icon and the daemon keeps running; Quit in the tray ends both. A second launch
+//! Staying on for schedules and night work (LIFECYCLE.md, 5 and 6). Closing the main window while a
+//! schedule is on or a project has night work hides Athena to a tray icon and the daemon keeps running; Quit in the tray ends both. A second launch
 //! reaches the Athena already running, and `--background` (the Task Scheduler entry, made by the
 //! daemon) starts her hidden.
 
@@ -17,7 +17,7 @@ use crate::daemon::{self, Daemon, DaemonInfo};
 /// The argument the Task Scheduler entry starts her with.
 const BACKGROUND_FLAG: &str = "--background";
 const TRAY_ID: &str = "athena";
-/// How long closing waits for the daemon to say whether a schedule is on.
+/// How long closing waits for the daemon to say what keeps running.
 const ASK_WAIT: Duration = Duration::from_secs(2);
 /// A background start with nothing to do ends after this: the daemon has had its first look by then.
 const IDLE_CHECK: Duration = Duration::from_secs(60);
@@ -35,7 +35,7 @@ pub fn words() -> TrayWords {
     Mutex::new(Words {
         open: "Open Athena".into(),
         quit: "Quit Athena".into(),
-        tip: "Athena is keeping your schedules".into(),
+        tip: "Athena is on for your schedules and night work".into(),
     })
 }
 
@@ -49,13 +49,14 @@ enum Close {
     Quit,
 }
 
-/// What closing the main window does, from `GET /standing` as `(status, body)`. With no answer,
+/// What closing the main window does, from `GET /standing` as `(status, body)`: schedules that are on
+/// (`active`) or projects with night work (`night`) keep her. With no answer,
 /// `Err(alive)`: a daemon that is only busy keeps running (the tray has Quit), a gone one does not.
 fn on_close(answer: Result<(u16, String), bool>) -> Close {
     match answer {
         Ok((200, body)) => {
-            let active = serde_json::from_str::<Value>(&body).ok().and_then(|v| v["active"].as_u64());
-            if active.unwrap_or(0) > 0 {
+            let said = serde_json::from_str::<Value>(&body).unwrap_or_default();
+            if ["active", "night"].iter().any(|k| said[*k].as_u64().unwrap_or(0) > 0) {
                 Close::Tray
             } else {
                 Close::Quit
@@ -197,8 +198,13 @@ mod tests {
     }
 
     #[test]
+    fn a_project_with_night_work_keeps_her_in_the_tray() {
+        assert_eq!(on_close(said(r#"{"active":0,"night":1}"#)), Close::Tray);
+    }
+
+    #[test]
     fn with_none_on_closing_quits_as_before() {
-        assert_eq!(on_close(said(r#"{"active":0}"#)), Close::Quit);
+        assert_eq!(on_close(said(r#"{"active":0,"night":0}"#)), Close::Quit);
         assert_eq!(on_close(said("not json")), Close::Quit);
         assert_eq!(on_close(Ok((404, String::new()))), Close::Quit);
     }

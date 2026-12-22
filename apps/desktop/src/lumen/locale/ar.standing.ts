@@ -47,7 +47,7 @@ export const standing = {
   "standing.remove.label": "اضغط مطولًا لإزالة الجدول {name}",
   "standing.remove.problem": "لم يُزَل الجدول.",
   "standing.remove.keeps": "إزالة الجدول تُبقي ما وجده.",
-  "standing.tray": "ما دام جدولٌ قيد التشغيل، فإن إغلاق النافذة يُبقي Athena تعمل في شريط النظام. و«إنهاء» هناك يوقفها.",
+  "standing.tray": "ما دام جدولٌ قيد التشغيل أو لدى مشروعٍ عملٌ ليلي، فإن إغلاق النافذة يُبقي Athena تعمل في شريط النظام. و«إنهاء» هناك يوقفها.",
   "standing.offer": "حين تُنهي تشغيلها، يمكن لمجدول المهام في Windows أن يشغّلها من جديد حين يحين موعد جدول.",
   "standing.offer.yes": "إضافة إدخال مجدول المهام",
   "standing.offer.no": "لا، فقط ما دامت تعمل",
@@ -84,5 +84,5 @@ export const standing = {
   "standing.since.retry": "أعد المحاولة",
   "standing.tray.open": "فتح Athena",
   "standing.tray.quit": "إنهاء Athena",
-  "standing.tray.tip": "Athena تتابع جداولك",
+  "standing.tray.tip": "Athena تعمل من أجل جداولك وعمل الليل",
 } as const satisfies Partial<Record<keyof typeof en, ArEntry>>;

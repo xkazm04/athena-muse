@@ -2019,8 +2019,8 @@ class BackstopState(TypedDict):
 class StandingView(TypedDict):
     """GET /standing and POST /standing/backstop: what keeps running with the window closed."""
 
-    active: int  # schedules that are on, on trusted sites, in projects that are not closed; above 0 closing
-    # hides to the tray
+    active: int  # schedules that are on, on trusted sites, in projects that are not closed
+    night: int  # open-ended projects a night run can work; `active` or `night` above 0 keeps the tray
     backstop: BackstopState
 
 

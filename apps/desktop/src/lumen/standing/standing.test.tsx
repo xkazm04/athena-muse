@@ -50,6 +50,7 @@ const changes: ChangeItem[] = [
 ];
 const standing = (over: Partial<StandingView["backstop"]> = {}, active = 1): StandingView => ({
   active,
+  night: 0,
   backstop: { available: true, registered: false, ...over },
 });
 
