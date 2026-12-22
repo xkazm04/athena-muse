@@ -493,15 +493,27 @@
   min-inline-size: 0;
 }
 
+[data-lumen] .ow-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+[data-lumen] .ow-head-row > h4 {
+  margin: 0;
+}
+
 /* ---------- a project kept from a need: the person's plan, and the answer it was kept with ---------- */
 
-[data-lumen] .ow-plan li {
+[data-lumen] .ow-today li {
   gap: 2px;
   padding-block-end: 8px;
   border-block-end: 1px solid var(--lm-line);
 }
 
-[data-lumen] .ow-plan .ow-acts {
+[data-lumen] .ow-today .ow-acts {
   margin-block-start: 4px;
 }
 

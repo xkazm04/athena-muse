@@ -155,7 +155,7 @@ function PlanBody({ plan, handle, closed, onWork }: { plan: Roadmap; handle: Roa
     <div className="ow-stack">
       <p className="ow-line">{t("openwork.own.plan.line")}</p>
       {goals.length ? (
-        <ul className="ow-list ow-plan">
+        <ul className="ow-list ow-today">
           {goals.map((g) => (
             <li key={g.id}>
               <span dir="auto">{g.title}</span>

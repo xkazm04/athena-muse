@@ -136,9 +136,11 @@ describe("the work view", () => {
     expect(screen.getByText("Simulated roadmap")).toBeTruthy();
   });
 
-  it("approves what she proposes", async () => {
+  it("approves what she proposes, with the button above the list so a short panel shows it", async () => {
     await open();
     const approve = await screen.findByRole("button", { name: "Approve it" });
+    const proposed = within(panel("Tonight")).getByText("Count after an order");
+    expect(approve.compareDocumentPosition(proposed) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await act(async () => void fireEvent.click(approve));
     expect(vi.mocked(api.changeRoadmap).mock.calls[0]![1].goals!.map((g) => g.status)).toEqual(["queued", "queued"]);
   });

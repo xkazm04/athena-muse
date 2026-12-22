@@ -56,18 +56,21 @@ export function TonightBody({ plan, handle, closed, settings }: { plan: Roadmap;
       ) : null}
       {night.proposes.length ? (
         <>
-          <h4>{t("openwork.tonight.proposed")}</h4>
+          {/* the button heads what it approves: at 1366 x 768 a list of three would push it out of the panel */}
+          <div className="ow-head-row">
+            <h4>{t("openwork.tonight.proposed")}</h4>
+            {closed ? null : (
+              <button
+                type="button"
+                className="ow-mini"
+                disabled={handle.saving}
+                onClick={() => void handle.save({ goals: withStatus(plan.goals, new Set(night.proposes.map((g) => g.id)), "queued") }, true)}
+              >
+                {t("openwork.tonight.approve", { n: night.proposes.length })}
+              </button>
+            )}
+          </div>
           {list(night.proposes)}
-          {closed ? null : (
-            <button
-              type="button"
-              className="ow-mini"
-              disabled={handle.saving}
-              onClick={() => void handle.save({ goals: withStatus(plan.goals, new Set(night.proposes.map((g) => g.id)), "queued") }, true)}
-            >
-              {t("openwork.tonight.approve", { n: night.proposes.length })}
-            </button>
-          )}
         </>
       ) : null}
       {!night.runs.length && !night.proposes.length ? <p className="ow-none">{night.mode === "written" ? t("openwork.tonight.nothingQueued") : t("openwork.tonight.nothing")}</p> : null}
