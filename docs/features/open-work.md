@@ -119,8 +119,9 @@ Athena's.
 
 - `none` needs `unsandboxed_agreed`. The agent runs **with the person's rights on this computer**.
   - Claude Code gets an allow list (read and edit in the copy, `git status`, `git diff`, the checks) and
-    nobody to ask, so the rest is refused. This stops accidents, not intent: it may edit a file a check
-    runs, and then run the check.
+    nobody to ask, so the rest is refused. `--output` and `--no-index` are denied, and no rule lets a git
+    command take whatever follows. This stops accidents, not intent: it may edit a file a check runs, and
+    then run the check.
   - Codex gets full access and never asks.
   - Claude Code runs read-only shell commands (`ls`, `cat`) without asking, so it can read files outside the
     copy, and what it reads goes to its provider.

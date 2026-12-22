@@ -111,11 +111,15 @@ def test_claude_code_gets_an_allow_list_and_no_key(kit: Kit, monkeypatch: pytest
         "Read(./**)",
         "Edit(./**)",
         "Bash(git status *)",
-        "Bash(git diff *)",
+        "Bash(git diff)",  # no star: `git diff` takes a file to write, and files outside the copy to read
         f"Bash({CHECK})",
         f"Bash({CHECK} *)",
     ]
-    assert seen["settings"]["permissions"]["deny"] == ["Bash(git push *)"]
+    assert seen["settings"]["permissions"]["deny"] == [
+        "Bash(git push *)",
+        "Bash(git *--output*)",
+        "Bash(git *--no-index*)",
+    ]
     assert seen["settings"]["autoMemoryEnabled"] is False
     names = {n.upper() for n in seen["env"]}
     assert not names & {"ANTHROPIC_API_KEY", "ATHENA_TOKEN", "CLAUDECODE"}
@@ -794,6 +798,7 @@ def test_a_check_is_allowed_as_agreed_and_no_wider() -> None:
         "Bash(npm test *)",
     ]
     assert check_rules(("rm *.tmp", 'sh -c "a; b"')) == ['Bash(sh -c "a; b")', 'Bash(sh -c "a; b" *)']
+    assert check_rules(("git diff --exit-code",)) == ["Bash(git diff --exit-code)"]
 
 
 def test_her_environment_is_not_the_runs(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

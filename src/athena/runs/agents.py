@@ -197,7 +197,9 @@ def check_rules(checks: tuple[str, ...]) -> list[str]:
             part = raw.strip()
             if not part or "*" in part:  # a star in a rule would reach past the command
                 continue
-            more = [f"Bash({part} *)"] if len(part.split()) > 1 else []
+            # none for git: its own arguments write files and read ones outside the copy
+            words = part.split()
+            more = [f"Bash({part} *)"] if len(words) > 1 and words[0] != "git" else []
             rules += [r for r in [f"Bash({part})", *more] if r not in rules]
     return rules
 
@@ -212,10 +214,13 @@ class ClaudeCode(Agent):
         return said("runs.no_claude_sandbox" if sys.platform == "win32" else "runs.no_claude_sandbox_here")
 
     def settings(self, checks: tuple[str, ...]) -> dict[str, Any]:
-        allow = ["Read(./**)", "Edit(./**)", "Bash(git status *)", "Bash(git diff *)"]
+        # `git diff` gets no star: with one, `--output=<file>` writes anywhere and two paths read anything.
+        # Its other read-only forms Claude Code allows by itself, inside the copy.
+        allow = ["Read(./**)", "Edit(./**)", "Bash(git status *)", "Bash(git diff)"]
+        deny = ["Bash(git push *)", "Bash(git *--output*)", "Bash(git *--no-index*)"]
         return {
             "autoMemoryEnabled": False,
-            "permissions": {"allow": [*allow, *check_rules(checks)], "deny": ["Bash(git push *)"]},
+            "permissions": {"allow": [*allow, *check_rules(checks)], "deny": deny},
         }
 
     def command(self, program: list[str], job: Job) -> Command:
