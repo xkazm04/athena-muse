@@ -13,9 +13,9 @@ import { Shell } from "../../main/App";
 import { resetMain, useMain } from "../../main/store";
 import { setLocale } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
-import { resetShell, useSheet } from "../shell/state";
+import { resetShell, useSheet, useStageHooks } from "../shell/state";
 import { resetTurn } from "../shell/turn";
-import { resetVoice } from "../shell/words";
+import { resetVoice, spokenOf, useVoice } from "../shell/words";
 import { resetDevelop } from "./load";
 
 vi.mock("../../lib/api", async (importOriginal) => {
@@ -278,6 +278,25 @@ describe("The Develop stage", () => {
       await held.onSign(held);
     });
     expect(api.develop).toHaveBeenCalledWith("spc_a", { path: "close", rev: 123456, drop: ["mem_2", "answer:goal"], revs: { mem_2: "rev_mem_2", "answer:goal": "r1" } });
+  });
+
+  it("says her catalog lines with voice lines of their own, shorter than the text, which shows whole", async () => {
+    vi.mocked(api.develop).mockResolvedValue({ path: "close", space: space({ phase: "closed" }), kept: { space_id: "spc_a", dropped: ["mem_2"], made_core: [], review: VIEW.review } });
+    await open();
+    await screen.findByRole("region", { name: "What I'll remember" });
+    const forget = useStageHooks.getState().prompts!.find((p) => p.label === "What exactly would you forget?")!;
+    await act(async () => void (await forget.run!()));
+    expect(useVoice.getState().full).toBe("I'd forget: We spoke about the attic. Everything else stays on this computer.");
+    expect(spokenOf(useVoice.getState())).toBe("I'd forget We spoke about the attic. The rest stays on this computer.");
+
+    const held = signItem()!;
+    let words: string | void = "";
+    await act(async () => {
+      words = await held.onSign(held);
+    });
+    expect(words).toBe("Archived Window quotes and ended its access.");
+    expect(useVoice.getState().full).toBe(words);
+    expect(spokenOf(useVoice.getState())).toBe("Archived. Its access has ended.");
   });
 
   it("reads the view again when it changed since, and applies nothing", async () => {

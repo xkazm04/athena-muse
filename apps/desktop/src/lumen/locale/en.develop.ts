@@ -164,6 +164,10 @@ export const develop = {
   "develop.signed.grow": "{name} is active again.",
   "develop.signed.reuse": "Saved the playbook and archived {name}.",
   "develop.signed.close": "Archived {name} and ended its access.",
+  // her voice lines for these (lumen/voice/lines.ts): shorter, the point first; the name is on screen
+  "develop.signed.grow.say": "It's active again.",
+  "develop.signed.reuse.say": "Playbook saved, project archived.",
+  "develop.signed.close.say": "Archived. Its access has ended.",
   "develop.stale": "What this showed changed since you read it. It is shown again: read it, then sign. Nothing was changed.",
 
   "develop.grown.title": "{name} grows",
@@ -183,6 +187,10 @@ export const develop = {
   "develop.say.signed": "This was signed: {path}.",
   "develop.say.forget": "I'd forget: {lines}. Everything else stays on this computer.",
   "develop.say.forgetNone": "Nothing: everything listed stays on this computer.",
+  // her voice lines (lumen/voice/lines.ts); "suggest" carries the daemon's words and keeps the readout
+  "develop.say.signed.say": "You signed {path}.",
+  "develop.say.forget.say": "I'd forget {lines}. The rest stays on this computer.",
+  "develop.say.forgetNone.say": "Nothing. It all stays on this computer.",
   "develop.prompt.compare": "Compare the three paths",
   "develop.prompt.forget": "What exactly would you forget?",
   "develop.prompt.receipts": "Show the receipts",

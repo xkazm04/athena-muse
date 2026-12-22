@@ -17,6 +17,7 @@ import { phaseLabel } from "../shell/Head";
 import { PanelGrid } from "../shell/Panel";
 import type { HeadSpec } from "../shell/state";
 import type { PanelDef, Prompt, SignItem, StageProps } from "../shell/types";
+import { line } from "../voice/lines";
 import { jumped, setSigned, useLoad, useSigned, type GrowNext, type Signed } from "./load";
 import { decisionLine, Memory, MemoryColumn, OutcomeBand, OutcomeColumn, PATHS, Paths, PathsColumn, pathLabel } from "./parts";
 import "./develop.css";
@@ -238,7 +239,8 @@ function Delivered({ project }: { project: SpaceSummary }) {
     if (!out || !view || intro.current.id === id) return;
     const me = { id, live: true };
     intro.current = me;
-    const suggest = view.signed ? t("develop.say.signed", { path: pathLabel(view.signed.path) }) : t("develop.say.suggest", { path: pathLabel(view.suggest), because: view.because });
+    // the suggestion carries the daemon's words and keeps the readout; a signed path has its voice line
+    const suggest = view.signed ? line("develop.say.signed", { path: pathLabel(view.signed.path) }) : t("develop.say.suggest", { path: pathLabel(view.suggest), because: view.because });
     void (async () => {
       const panel = document.querySelector<HTMLElement>('[data-lm-panel="outcome"]');
       const big = panel?.querySelector<HTMLElement>(".lm-dv-big");
@@ -307,9 +309,9 @@ function Delivered({ project }: { project: SpaceSummary }) {
           reloadOutcome();
         }
         void loadSpaces();
-        const words = t(answer.path === "grow" ? "develop.signed.grow" : answer.path === "reuse" ? "develop.signed.reuse" : "develop.signed.close", { name: project.name });
+        const words = line(answer.path === "grow" ? "develop.signed.grow" : answer.path === "reuse" ? "develop.signed.reuse" : "develop.signed.close", { name: project.name });
         void lm.say(words);
-        return words;
+        return words.text;
       },
     };
   }, [view, archived, path, items, dropped, unsaid, answers, id, project, reloadView, reloadOutcome, loadSpaces, lm]);
@@ -343,8 +345,8 @@ function Delivered({ project }: { project: SpaceSummary }) {
         run: () =>
           lm.say(
             dropped.length + unsaid.length
-              ? t("develop.say.forget", { lines: [...unsaid.map(decisionLine), ...dropped.map((i) => i.memory.line)].join(semicolon()) })
-              : t("develop.say.forgetNone"),
+              ? line("develop.say.forget", { lines: [...unsaid.map(decisionLine), ...dropped.map((i) => i.memory.line)].join(semicolon()) })
+              : line("develop.say.forgetNone"),
           ),
         when: () => !archived,
       },
