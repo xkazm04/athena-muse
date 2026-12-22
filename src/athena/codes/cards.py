@@ -75,6 +75,7 @@ CODES: dict[str, Entry] = {
     "action.portal_act": "Acting in a chore's practice app",
     "action.run_merge": "Merging an agent's work into your code",
     "action.schedule_fetch": "Setting a schedule that reads a page",
+    "action.goal_done": "Marking a goal of the roadmap done",
     "action.site_trust": "Trusting the site a schedule reads",
     "action.twin_send": "A twin's message (Gmail, Outlook, Slack) its channel does not let go alone",
     "action.twin_note": "A twin's Notion note its channel does not let go alone",

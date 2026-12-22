@@ -12,7 +12,7 @@ import { resetMain, useMain } from "../../main/store";
 import { FIXTURE } from "../../main/report/reportStates";
 import { setLocale } from "../locale/t";
 import { PREF_KEYS, useLocalPrefs } from "../prefs";
-import { resetShell } from "./state";
+import { openSheet, resetShell, useSheet } from "./state";
 import { resetTurn } from "./turn";
 import { resetVoice } from "./words";
 
@@ -311,6 +311,30 @@ describe("Lumen in the booted app", () => {
     expect(bubble.textContent).not.toContain("Not mine");
     expect(bubble.textContent).not.toContain("Again");
     expect(within(bubble).getByText("Simulated")).toBeTruthy();
+  });
+
+  it("keeps a project's reply and its open sheet with that project: not shown in another, shown again on return", async () => {
+    vi.mocked(daemon.streamRun).mockImplementation(async (_body, on) => {
+      on({ type: "start", turn_id: "t1", engine: "scripted", simulated: true, seq: 1 });
+      on({ type: "text", delta: "Two tracks wait.", turn_id: "t1", seq: 2 });
+      on({ type: "done", turn_id: "t1", waiting: false, seq: 3 });
+    });
+    await open("#p/spc_a/use");
+    const box = screen.getByRole("textbox", { name: "Ask Athena" });
+    fireEvent.change(box, { target: { value: "What waits on me?" } });
+    await act(async () => void fireEvent.submit(box.closest("form")!));
+    expect(screen.getByRole("status", { name: "Athena's reply" }).textContent).toContain("Two tracks wait.");
+    act(() => openSheet());
+    const go = (hash: string) =>
+      act(async () => {
+        window.location.hash = hash;
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
+      });
+    await go("#p/spc_b/use");
+    expect(screen.queryByRole("status", { name: "Athena's reply" })).toBeNull();
+    expect(useSheet.getState().open).toBe(false);
+    await go("#p/spc_a/use");
+    expect(screen.getByRole("status", { name: "Athena's reply" }).textContent).toContain("Two tracks wait.");
   });
 
   it("says why when her turn cannot be reached", async () => {

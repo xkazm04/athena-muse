@@ -58,7 +58,7 @@ export async function runTurn(
   current = ctl;
   let lastSeq = 0;
   let turnId: string | null = null;
-  beginTurn(text);
+  beginTurn(text, spaceId || null); // her words stay with the project the turn is in
   useTurn.setState({ ...IDLE, spaceId: spaceId ?? "", running: true, text, exclude });
 
   const accept = (e: TurnEvent): boolean => {

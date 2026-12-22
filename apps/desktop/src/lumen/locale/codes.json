@@ -15,6 +15,10 @@
     "en": "Forgetting something she was told",
     "slots": []
   },
+  "action.goal_done": {
+    "en": "Marking a goal of the roadmap done",
+    "slots": []
+  },
   "action.link_grant": {
     "en": "Letting an app on this computer reach Athena",
     "slots": []
@@ -1565,8 +1569,30 @@
     "en": "That is a whole drive or your home folder. Point at one project's folder.",
     "slots": []
   },
+  "openwork.draft.failed": {
+    "en": "She could not draft a roadmap: {reason}",
+    "slots": [
+      "reason"
+    ]
+  },
+  "openwork.draft.folder": {
+    "en": "Its roadmap comes from reading its folder, when you adopted it.",
+    "slots": []
+  },
+  "openwork.draft.has": {
+    "en": "It has a roadmap already. Change it in place.",
+    "slots": []
+  },
+  "openwork.draft.not_open": {
+    "en": "Only an open-ended project has a roadmap.",
+    "slots": []
+  },
   "openwork.onboard.consent": {
     "en": "Choose one of the two. She never takes this one from words.",
+    "slots": []
+  },
+  "openwork.onboard.drafting": {
+    "en": "She is drafting the goals from your answers. Sign when they are there.",
     "slots": []
   },
   "openwork.roadmap.orphan": {

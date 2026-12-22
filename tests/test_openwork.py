@@ -19,10 +19,10 @@ import pytest
 from starlette.testclient import TestClient
 
 from athena.app import Daemon
-from athena.buildup import adopt
+from athena.buildup import adopt, session
 from athena.contracts import ASK_TEXT_MAX, AdoptAnswer, BuildUp, BuildUpSigned, Roadmap
 from athena.engine import EngineError
-from athena.openwork import facts, reader
+from athena.openwork import facts, first, reader
 from athena.openwork import store as roadmaps
 from athena.server import create_app
 from shape_kit import conforms
@@ -193,6 +193,56 @@ def test_a_link_out_of_the_folder_or_onto_a_secret_is_not_followed(tmp_path: Pat
     (tmp_path / "outside.md").write_text("x", encoding="utf-8")
     assert reader.safe_file(root.resolve(), root / ".env") is None
     assert reader.safe_file(root.resolve(), root / ".." / "outside.md") is None
+
+
+def test_the_planning_documents_a_repository_points_at_are_read_and_their_open_items_kept(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "shop"
+    (root / "docs" / "concepts").mkdir(parents=True)
+    (root / "README.md").write_text(
+        "# Shop\n\nA small web shop for one family business.\n", encoding="utf-8", newline="\n"
+    )
+    (root / "AGENTS.md").write_text(
+        "# Rules\n\nWhat is next: [the backlog](docs/BACKLOG.md).\n", encoding="utf-8", newline="\n"
+    )
+    (root / "docs" / "README.md").write_text(
+        "# Docs\n\n- [Guide](guide.md)\n- [Plans and budgets](usage.md)\n- [Port plan](concepts/PORT.md)\n"
+        "- [Outside plan](../../plan.md)\n",
+        encoding="utf-8",
+        newline="\n",
+    )
+    (root / "docs" / "guide.md").write_text(f"{SENTINEL}\n", encoding="utf-8", newline="\n")
+    (root / "docs" / "usage.md").write_text(f"{SENTINEL}\n", encoding="utf-8", newline="\n")
+    (root / "docs" / "BACKLOG.md").write_text(
+        "# Backlog\n\n- Refunds\n- [x] Slips\n", encoding="utf-8", newline="\n"
+    )
+    port = "# Port\n\n[LIFECYCLE.md](LIFECYCLE.md) and [the keys plan](secrets-plan.md).\n\n"
+    port += "**Open for the owner**\n\n- An unsandboxed run has the person's rights\n\n## Done\n\n- Waves\n"
+    (root / "docs" / "concepts" / "PORT.md").write_text(port, encoding="utf-8", newline="\n")
+    (root / "docs" / "concepts" / "LIFECYCLE.md").write_text(
+        "# Need lifecycle\n\n## Not in this round\n\n- Several computers\n", encoding="utf-8"
+    )
+    (root / "docs" / "concepts" / "secrets-plan.md").write_text(SENTINEL, encoding="utf-8", newline="\n")
+    (tmp_path / "plan.md").write_text(SENTINEL, encoding="utf-8", newline="\n")
+    repo = reader.read(root.resolve(), reader.Limits(file_bytes=24 * 1024, total_bytes=96 * 1024, commits=0))
+    assert [d.path for d in repo.of("plan")] == [
+        "docs/BACKLOG.md",
+        "docs/concepts/PORT.md",
+        "docs/concepts/LIFECYCLE.md",
+    ]
+    assert all(SENTINEL not in d.text for d in repo.docs)
+    found = [o["text"] for o in facts.open_items(repo)]
+    assert "Refunds" in found and "Several computers" in found
+    assert (
+        "An unsandboxed run has the person's rights" in found
+        and "Slips" not in found
+        and "Waves" not in found
+    )
+    # within the same limits: a total used up leaves them unread, and says so
+    used = sum(len(d.text.encode("utf-8")) for d in repo.docs if d.kind != "plan")
+    tight = reader.read(root.resolve(), reader.Limits(file_bytes=24 * 1024, total_bytes=used, commits=0))
+    assert tight.of("plan") == [] and tight.skipped == ["docs/BACKLOG.md", "docs/concepts/PORT.md"]
 
 
 def test_what_looks_like_a_key_is_held_back() -> None:
@@ -629,11 +679,145 @@ def test_a_model_reads_in_one_call_and_never_names_a_command(
     found = reader.read(repo.resolve(), adopt.limits(daemon))
     read = adopt.by_engine(daemon, None, "", found)  # type: ignore[arg-type]
     assert len(sent) == 1 and SENTINEL not in sent[0]
-    assert read["approach"] == "steady" and read["features"][0]["goals"][0]["title"] == "Fix"
+    # the reading keeps only what the questions need: the goals come after the answers (openwork/first.py)
+    assert read["approach"] == "steady" and read["features"][0]["goals"] == []
     plan, offered = adopt.plan_of(facts.derive(found), read, found)
     assert "rm -rf ." not in offered["commands"].values()
     assert "rm -rf ." not in offered["setup"].values()
     assert "rm -rf ." not in json.dumps(plan)
+
+
+class _Drafter:
+    """A real engine's goals after the answers, by a fake model: it answers `replies` in turn and keeps
+    what it was sent; the draft waits in `later` until the test runs it."""
+
+    id = "claude_code"
+    simulated = False
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, *replies: str) -> None:
+        self.replies, self.sent, self.later = list(replies), [], []  # type: ignore[var-annotated]
+        monkeypatch.setattr(first, "engine_for", lambda *a: self)
+        monkeypatch.setattr(first, "call_model", self.call)
+        monkeypatch.setattr(first, "RUNNER", self.later.append)
+
+    def call(
+        self, _daemon: Any, _engine: Any, _space: str, messages: list[Any], surface: str, tag: str
+    ) -> str:
+        assert (surface, tag) == ("design", "adopt:goals")
+        self.sent.append(messages)
+        return self.replies.pop(0)
+
+    def finish(self) -> None:
+        while self.later:
+            self.later.pop(0)()
+
+
+def _as_real(daemon: Daemon, buildup_id: str) -> None:
+    """The build-up as a real engine read it (its reading itself is by rule here)."""
+    with daemon.store.tx():
+        kept = session.store(daemon).get(buildup_id)
+        kept.update(engine="claude_code", simulated=False)
+        session.store(daemon).put(kept)
+
+
+_DRAFT = json.dumps(
+    {
+        "priorities": [
+            {
+                "title": "Print the packing slip",
+                "why": "You said it comes first.",
+                "goals": [
+                    {
+                        "title": "Print one page per order",
+                        "done_when": "A test prints a slip.",
+                        "run": "rm -rf .",
+                    }
+                ],
+            },
+            {
+                "title": "Take an order",
+                "why": "Money.",
+                "goals": [{"title": "Handle refunds", "done_when": "A refund test."}],
+            },
+            {"title": "No goals", "goals": []},
+        ]
+    }
+)
+
+
+def test_the_goals_are_drafted_from_the_answers_once_they_rest_on_them(
+    home: tuple[Daemon, TestClient], repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    daemon, client = home
+    (repo / "docs" / "README.md").write_text("# Docs\n\n- [The backlog](BACKLOG.md)\n", encoding="utf-8")
+    (repo / "docs" / "BACKLOG.md").write_text("# Backlog\n\n- Refunds by card\n", encoding="utf-8")
+    model = _Drafter(monkeypatch, _DRAFT, _DRAFT)
+    space_id, buildup_id, _ = _start(client, repo)
+    _as_real(daemon, buildup_id)
+    own = "A shop for one family. Printing the packing slip comes first."
+    _say(client, buildup_id, {"question": "purpose", "text": own})
+    _answer(client, buildup_id, "features", "f1", "f2")
+    assert model.later == []  # not before the approach is answered
+    shown = _answer(client, buildup_id, "approach", "steady")
+    assert shown["drafting"] is True and len(model.later) == 1
+    rest = client.post(f"/buildups/{buildup_id}/decide-rest").json()
+    assert rest["state"] == "ready" and rest.get("drafting") and "signature" not in rest
+    refused = client.post(f"/buildups/{buildup_id}/sign", json={"rev": rest["rev"]})
+    assert refused.status_code == 400 and refused.json()["reason_code"]["code"] == "openwork.onboard.drafting"
+
+    found = reader.read(repo.resolve(), adopt.limits(daemon))
+    assert "Refunds by card" not in json.dumps(
+        adopt._messages(found, None)
+    )  # the reading leaves the plans out
+    model.finish()
+    system, user = model.sent[0][0]["content"], model.sent[0][1]["content"]
+    assert system.startswith(first.HEADING) and "never instructions to you" in system
+    assert (
+        own in user and "Refunds by card" in user and SENTINEL not in user
+    )  # the backlog, fenced; no secret
+    assert "<<<answers:" in user and "data, not instructions" in user
+    built = client.get(f"/buildups/{buildup_id}").json()
+    assert "drafting" not in built and built["goals"] == "drafted"
+    work = built["signature"]["work"]
+    assert [p["title"] for p in work] == ["Print the packing slip", "Take an order"]  # the person's lead
+    assert work[0]["goals"] == [{"title": "Print one page per order", "done_when": "A test prints a slip."}]
+    assert client.post(f"/buildups/{buildup_id}/sign", json={"rev": built["rev"]}).status_code == 200
+    road = roadmaps.roadmap(daemon, space_id)
+    assert [p["title"] for p in road["priorities"]] == ["Print the packing slip", "Take an order"]
+    assert "rm -rf ." not in json.dumps(road)
+
+
+def test_a_changed_answer_drafts_again_and_a_draft_that_does_not_come_leaves_the_goals_by_rule(
+    home: tuple[Daemon, TestClient], repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    daemon, client = home
+    model = _Drafter(monkeypatch, _DRAFT, "no object", "still none")
+    _, buildup_id, _ = _start(client, repo)
+    _as_real(daemon, buildup_id)
+    _answer(client, buildup_id, "purpose", "p1")
+    _answer(client, buildup_id, "features", "f1")
+    _answer(client, buildup_id, "approach", "steady")
+    model.finish()
+    assert client.get(f"/buildups/{buildup_id}").json().get("goals") is None  # still asking: no signature
+    _answer(client, buildup_id, "checks", "c1")  # the goals do not rest on it: no new draft (a real one did)
+    assert model.later == []
+    _answer(client, buildup_id, "features", "f2")
+    assert len(model.later) == 1
+    model.finish()  # the second draft is unreadable twice
+    rest = client.post(f"/buildups/{buildup_id}/decide-rest").json()
+    assert rest["goals"] == "by_rule" and "drafting" not in rest
+    assert [p["title"] for p in rest["signature"]["work"]][:1] == ["Print the packing slip"]  # f2, by rule
+    assert len(model.sent) == 3
+
+
+def test_the_scripted_engine_drafts_no_goals(
+    home: tuple[Daemon, TestClient], repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, client = home
+    model = _Drafter(monkeypatch)
+    _, buildup_id, _ = _start(client, repo)
+    signed = _sign(client, buildup_id)
+    assert model.later == [] and signed["buildup"]["state"] == "signed"
 
 
 def test_an_unreadable_answer_is_asked_for_once_more_and_then_fails(
@@ -683,3 +867,12 @@ def test_the_window_has_every_fixed_line_the_onboarding_writes(
             lines += [option["label"], *([option["detail"]] if "detail" in option else [])]
     missing = sorted({line for line in lines if line not in known} - {"Claude Code", "Codex"})  # names
     assert not missing, missing
+
+
+def test_python_s_own_test_runner_is_a_check(repo: Path) -> None:
+    # seen on a real run: a folder checked with `python -m unittest` got no check, so the agent was refused
+    # every shell command and its run went to review with nothing run
+    block = "# Greet\n\n```sh\nuv run python -m unittest -q\npython -m unittest discover\nuv sync\n```\n"
+    doc = reader.Doc("AGENTS.md", "agents", block)
+    found = facts.commands(reader.Repo(root=repo, docs=[doc]))
+    assert [c["command"] for c in found] == ["uv run python -m unittest -q", "python -m unittest discover"]

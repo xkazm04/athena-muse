@@ -475,7 +475,8 @@ def answer(
         kept["last"] = bp.change(plan, before, after, question_id, pruned)
         kept["answers"] = after
         _settle(kept)
-        return store(daemon).put(kept)
+        kept = store(daemon).put(kept)
+    return _after_answer(daemon, kept)
 
 
 def decide_rest(daemon: Daemon, buildup_id: str) -> Kept:
@@ -494,7 +495,17 @@ def decide_rest(daemon: Daemon, buildup_id: str) -> Kept:
         kept["last"] = bp.change(plan, before, answers, last, [])
         kept["answers"] = answers
         _settle(kept)
-        return store(daemon).put(kept)
+        kept = store(daemon).put(kept)
+    return _after_answer(daemon, kept)
+
+
+def _after_answer(daemon: Daemon, kept: Kept) -> Kept:
+    """An adopted folder's goals are drafted once what they rest on is answered (openwork/first.py)."""
+    if not kept.get("adopts"):
+        return kept
+    from athena.buildup import adopt  # here: adopt is built on this module
+
+    return adopt.after_answer(daemon, kept)
 
 
 # --- the signature ---------------------------------------------------------------------------------------

@@ -138,6 +138,31 @@ def agree(daemon: Daemon, space_id: str, agreed: dict[str, Any]) -> Roadmap:
     return _view(folder, body)
 
 
+def drafted(
+    daemon: Daemon, space_id: str, priorities: list[Priority], goals: list[Goal], *, simulated: bool
+) -> bool:
+    """A first roadmap she drafted for a project kept from a need: kept only while the project still has
+    no folder and no priority (the person's own comes first). Whether it was kept."""
+    with daemon.store.tx():
+        daemon.spaces.get(space_id)  # unknown_ref when it was erased meanwhile
+        row = _row(daemon, space_id)
+        folder, body = row if row is not None else ("", empty())
+        if folder or body["priorities"]:
+            return False
+        body = {**body, "priorities": priorities, "goals": goals}
+        if simulated:
+            body["simulated"] = True
+        _put(daemon, space_id, folder, body)
+    return True
+
+
+def announce(daemon: Daemon, space_id: str) -> None:
+    """The project's roadmap, or what is said of it, changed: the window reads it again."""
+    with contextlib.suppress(ApiError):  # erased meanwhile: nothing to read again
+        _touch(daemon, space_id)
+        _announce(daemon, space_id)
+
+
 def new_priority(title: str, why: str = "") -> Priority:
     out: Priority = {"id": mint(PRIORITY_PREFIX), "title": title[:TITLE_MAX]}
     if why:
@@ -301,6 +326,35 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
         _touch(daemon, space_id)
     _announce(daemon, space_id)
     return _view(folder, kept)
+
+
+# --- what a chat turn in the project reads --------------------------------------------------------------
+
+
+def for_turn(daemon: Daemon, space_id: str) -> str | None:
+    """The roadmap as a chat turn in the project reads it: the person's order and where each goal stands.
+    None until a roadmap has a priority. A dropped goal is not the plan; a goal of a project without a
+    folder is the person's, planned rather than queued for a run."""
+    row = _row(daemon, space_id)
+    if row is None or not row[1].get("priorities"):
+        return None
+    folder, body = row
+    lines = [
+        "### Roadmap (the person's order: first is most important)",
+        "Agent runs work its goals in a copy of the project's folder, one goal per run."
+        if folder
+        else "It has no folder: the person works its goals, and you with them in these chats; no coding "
+        "agent does. A planned goal is one the person means to work on today or tonight.",
+        "Say a goal is done only once it is: when the person says it is finished, or this chat shows its "
+        "done-when met, record it with goal_done, and say it is done only once goal_done recorded it.",
+    ]
+    for n, p in enumerate(body["priorities"], 1):
+        lines.append(f"{n}. {p['title']}" + (f": {p['why']}" if p.get("why") else ""))
+        for g in body["goals"]:
+            if g["priority"] == p["id"] and g["status"] != "dropped":
+                status = "planned" if g["status"] == "queued" and not folder else g["status"]
+                lines.append(f"   - [{status}] {g['title']} (done when: {g['done_when']})")
+    return "\n".join(lines)
 
 
 # --- the readable copy ---------------------------------------------------------------------------------

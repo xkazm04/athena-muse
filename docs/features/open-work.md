@@ -13,7 +13,13 @@ holds Athena's data folder or lies inside it, is not the top of a git repository
 installed, or it was adopted already. An unfinished onboarding is taken up again, not started twice.
 
 **What she reads** (`athena.openwork.reader`): the README, agent instructions, manifests, the docs index
-and a roadmap file, from a fixed list, and the last commit subjects. Limits are settings.
+and a roadmap file, from a fixed list, and the last commit subjects. Then the planning documents the agent
+instructions and the docs index link, and those such a document links in turn: a text file whose name or
+link words say plan, roadmap, to-do, backlog or lifecycle, inside the folder, under the same limits and the
+same never-read rules, after everything on the list. Their open items (an open, not-tried or
+not-in-this-round section, a bold line standing as a heading, or the whole of a backlog or to-do) join
+the README's. On this repository that brings `PORT.md` (linked as "Port plan") and the `LIFECYCLE.md` it
+links. Limits are settings.
 
 **What she never reads:** `.env` files, keys, credential and secret files (by name), and anything a link
 leads to outside the folder. A value that looks like a key or a password inside a file she may read is held
@@ -49,8 +55,19 @@ checks and no setup, the signature says the checks will not find installed packa
 
 One signature makes the roadmap, the project's brief and its workspace spec. The scripted engine writes
 the questions' answers and the roadmap by rule from the folder's own files, and the screens say Simulated.
-A model is asked once, with one repair. It never supplies a command: checks and setup come from the
-folder's own files or from the person.
+A model reads the folder once, with one repair, for what the questions need: the purposes, the features
+(what its documents say is being worked on first) and the approach, not the goals and not the planning
+documents. **The goals follow the answers** (`openwork/first.py`): once the purpose, the features and the
+approach are answered she drafts the priorities and goals in one more call, from the answers (the person's
+own words with them) and the folder read again with its planning documents, in the background while the
+rest is asked; one repair. The features they chose lead in their order, or the one their words put first;
+one more priority may hold what the planning documents list as open. Until it lands the build-up says
+`drafting` and offers no signature, and signing is refused; a later change to one of those three answers
+drafts again. A draft that does not come leaves the goals by rule, and the signature says which it holds
+(`goals`: drafted or by rule). It never supplies a command: checks and setup come from the
+folder's own files or from the person. Checks are read from the folder's ai-manifest, else from the shell blocks of
+its agent instructions and README (a line that runs tests, Python's `unittest` included, a linter or a type
+check), else from its manifests.
 
 **Who can write a command:** the signature (`POST /buildups/{id}/sign`) and the person's change (`POST
 /spaces/{id}/roadmap`), both of them routes that take the window's token. No chat turn, chat tool, MCP
@@ -69,6 +86,10 @@ list). A goal being worked cannot be changed, an id that is no longer there is r
 lose its priority. A readable copy, `<data folder>/spaces/<id>/roadmap.md`, is rewritten on every change;
 editing it changes nothing. Erasing the project removes the row and the copy; the export holds the row.
 
+A chat turn in the project reads the roadmap: its priorities in the person's order and each goal with its
+status and "done when", dropped goals left out. It changes nothing in it. (On the real engine, asked "What
+should I do next?" without it, she said she had only the brief and put the second priority first.)
+
 ## The work view
 
 Five panels on the project's Use stage (`lumen/openwork`): **Roadmap** (priorities reordered by dragging
@@ -81,6 +102,28 @@ and offer the way into How she works, where the consent is; with runs on and no 
 a goal gets to Run now. An open-ended project is worked on, not delivered, so while it is active its
 stepper has no Develop step, nor has its onboarding; its own page offers the way there, to deliver and then
 archive it.
+
+## Without a folder
+
+An open-ended project kept from a need has no folder, and is research, learning or business as often as
+software. It has the same roadmap, worked by the person: when it is kept she drafts its first priorities
+and goals from what was said in the need (one call with no tools, the conversation fenced as material,
+cut to `roadmap_draft_priorities` priorities of `roadmap_draft_goals` goals, read from at most
+`roadmap_draft_kb` of the conversation; one repair; `POST /spaces/{id}/roadmap/draft` drafts again, and
+refuses a project with a folder or a roadmap of its own). The scripted engine drafts by rule and says so.
+A goal planned for today or tonight is the person's plan: **Your plan** lists them, each to work on with
+her in a chat turn ("Work on it with Athena", which reads the roadmap as above) or to mark done. No run, no
+Tonight of agent runs, no agents or checks: Run now and How she works are only where a folder was adopted,
+and the daemon refuses a run without one. The answer it was kept with stays beside the roadmap; its button
+opens the whole kept page, whose own button comes back, and the choice is remembered per project.
+
+**Done from a chat** (`openwork/done.py`). She marks a goal done with `goal_done`, the way a schedule is set:
+one closed action that only moves a goal to done, offered in a project whose roadmap has a goal still open,
+naming the goal by its title. At once in a turn that read nothing from outside; in one that read a page, an
+app's answer or the records, or asked for by no running turn of hers, it files a card and nothing moves
+until the person signs (checked again at the signature). Never for a goal that is running or in review, or
+that a run holds: its review decides it. Never from a connected app's turn. The roadmap's Reopen undoes it.
+Her frame says a goal is done only once `goal_done` recorded it.
 
 ## Agent runs
 
@@ -95,8 +138,9 @@ started. After setup, tracked files it changed are put back and what it left tha
 kept out of the commit. The run is then `review`, or `failed` with the reason (setup or a check did not
 pass, the agent erred, it
 changed nothing, it left its branch, it ran past `run_max_minutes`); the Runs panel says the reason above the
-agent's own words. The person's checkout is not touched
-and nothing is pushed.
+agent's own words. The commit Athena made (`committed`, its short id) stands above them too, and the brief tells
+the agent that Athena commits after it: on a real run, Claude Code had ended with "Nothing is committed".
+The person's checkout is not touched and nothing is pushed.
 
 **The merge** is a card (`run_merge`). Signing merges with `--no-ff` only when the checkout is on the
 branch the run started from and has no uncommitted changes to tracked files; otherwise the card stays, with
@@ -154,6 +198,9 @@ Athena's.
 | `adopt_read_kb` | 96 | how much of a folder she reads, altogether |
 | `adopt_file_kb` | 24 | how much of one file |
 | `adopt_commits` | 30 | how many of the last commits |
+| `roadmap_draft_priorities` | 4 | priorities in a roadmap drafted for a kept need (1 to 8) |
+| `roadmap_draft_goals` | 3 | goals under each of them (1 to 6) |
+| `roadmap_draft_kb` | 24 | how much of the need's conversation the draft reads (4 to 96) |
 
 Night hours, runs per night, minutes per run and the plan limits are settings of their own. A run's
 minutes cover its setup, the agent and the checks. A roadmap holds at most 12 setup commands and 12 checks,
@@ -196,15 +243,48 @@ the agent so it can use the tools too. A rejected alternative: copying or linkin
 and pnpm are told to copy from their caches rather than hard-link: a linked file is one file in every folder
 that installed it.
 
+**ADR NEXT-f: a project without a folder has a roadmap the person works, drafted once from the need.**
+The point of an open-ended project is a roadmap steered by priorities and the day's goals, whether or not
+an agent can work it. She drafts it when the need is kept, from what was said there, never over a roadmap
+the person has; its goals are the person's work or chat work, never a purchase, booking or message sent.
+"Queued" reads as planned, and a planned goal is worked with her in a chat turn, not by a coding agent.
+Rejected: keeping the kept page as the only view (the roadmap was unreachable), and drafting on every
+visit (it would write over the person's order).
+
+**ADR NEXT-g: an adopted folder's goals are drafted after the answers, not with the reading.** The
+questionnaire exists to find the purpose, the critical features and the approach; goals written in the
+reading call, before any answer, ignored them (on this repository the owner's priority got one goal that did
+not fit it). The reading keeps only what the questions need, and a second call drafts the goals from the
+answers while the person answers the rest. Rejected: drafting at the signature (the person would wait at
+the last step) and drafting after every answer (it costs a call per click; the goals rest on three).
+
+**ADR NEXT-h: a chat marks a goal done with one closed action.** In a project without a folder the person
+works the goals with her in chats; a real engine, asked what to do next, said a goal "completes" with
+nothing recorded. `goal_done` follows `schedule_fetch`: at once when the turn read nothing outside, a card
+when it did, never over a run's review. Rejected: letting her change the roadmap from words (no turn reaches
+the commands, priorities or order) and marking from a chat only by card (a clean turn is the person's
+word).
+
 ## Verified
 
 - `tests/test_openwork.py`: the adopted tree and `git status` unchanged, `.git` included; a planted `.env`,
   `credentials.json` and `secrets/` never opened; the onboarding's questions, the consent, the signature,
   the roadmap and its copy; reorder and the protected changes; erase; the reading limits.
 - `lumen/openwork/openwork.test.tsx`: the way in, the signature, every state of the panels, reorder by key
-  and by drag.
+  and by drag; a project kept from a need: its roadmap and plan without runs, planning and working a goal in
+  a chat, drafting, a draft refused and drafted again.
+- `tests/test_openwork_own.py`: a draft by rule and by a model (cut, fenced, repaired once, refused over the
+  person's roadmap, refused with a folder), keeping static drafts nothing, and no run without a folder.
 - In a browser at 1366 × 768 and 1920 × 1080, on the scripted engine: this repository adopted, signed,
   reordered by key and by drag and kept after a reload; `git status` unchanged.
+- `tests/test_openwork_done.py`: `goal_done` at once, by card, refused over a run and at a late signature,
+  offered on her own turn's MCP lease only, undone by Reopen.
+- On the real engine (Claude Code, Sonnet), 2026-12-22, a fresh clone of this repository: the reading took
+  8.4 s; with the purpose answered as "projects from one sentence come first", the goals drafted from the
+  answers (20 s, one call) led with that feature and took their goals from PORT.md's and LIFECYCLE.md's open
+  items. In the learn-spanish project a turn reporting the placement test marked its goal done through
+  `goal_done`. Two Claude Code (haiku) runs on a throwaway repository: the commit shown above the agent's
+  words; with the brief leaving git to Athena, the agent no longer wrote that nothing was committed.
 
 ## Not tried, not built
 

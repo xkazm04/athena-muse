@@ -15,7 +15,7 @@ import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
 import { inOrder, moved, tonight } from "./model";
 import { counted } from "../journey/rules";
-import { adoptItem, unsandboxedOn } from "./onboard";
+import { AdoptReady, adoptItem, unsandboxedOn } from "./onboard";
 import { wordedBuildUp } from "./words";
 
 vi.mock("../../lib/api");
@@ -136,9 +136,11 @@ describe("the work view", () => {
     expect(screen.getByText("Simulated roadmap")).toBeTruthy();
   });
 
-  it("approves what she proposes", async () => {
+  it("approves what she proposes, with the button above the list so a short panel shows it", async () => {
     await open();
     const approve = await screen.findByRole("button", { name: "Approve it" });
+    const proposed = within(panel("Tonight")).getByText("Count after an order");
+    expect(approve.compareDocumentPosition(proposed) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await act(async () => void fireEvent.click(approve));
     expect(vi.mocked(api.changeRoadmap).mock.calls[0]![1].goals!.map((g) => g.status)).toEqual(["queued", "queued"]);
   });
@@ -289,6 +291,29 @@ describe("the work view", () => {
     await waitFor(() => expect(within(runs).getByText("It changed nothing.")).toBeTruthy());
   });
 
+  it("names the commit Athena made above the agent's own words, whatever they say of commits", async () => {
+    const run: AgentRun = {
+      id: "run_3",
+      goal: "goal_1",
+      agent: "claude_code",
+      sandboxed: false,
+      branch: "athena/keep-the-basket-3",
+      started: "2026-12-20T22:05:00Z",
+      status: "review",
+      committed: "5f3405a",
+      summary: "Nothing is committed.",
+      checks: [{ command: "npm test", ok: true }],
+    };
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [run] });
+    await open();
+    const runs = await screen.findByRole("region", { name: "Runs" });
+    const mine = await within(runs).findByText(/Athena committed its work as/);
+    expect(mine.textContent).toContain("5f3405a");
+    const theirs = within(runs).getByText(/Nothing is committed/);
+    expect(mine.compareDocumentPosition(theirs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(theirs.textContent).toMatch(/^In its words: /);
+  });
+
   it("says what is left of a watched plan and the line she stops at", async () => {
     vi.mocked(api.usage).mockResolvedValue({
       plans: [{ source: "plan:codex", engine: "codex", label: "Codex plan", state: "ok", watched: true, active: true, windows: [{ id: "week", label: "Week", state: "ok", read_at: "2026-12-20T10:00:00Z", used_pct: 81, pace: "unknown" }] }],
@@ -323,6 +348,70 @@ describe("the work view", () => {
     expect(screen.queryByRole("button", { name: /^Move / })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add a priority" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Approve it" })).toBeNull();
+  });
+});
+
+describe("a project kept from a need", () => {
+  const KEPT = { kept_turn: "turn_k" } as const;
+  const own = (over: Partial<Roadmap> = {}) => ({ folder: undefined, simulated: undefined, agents: [], checks: [], ...over });
+
+  beforeEach(() => {
+    vi.mocked(api.conversation).mockResolvedValue([
+      { id: "turn_k", space_id: "spc_shop", role: "athena", text: "Aim for A2 by June.", created: "2026-12-20T10:00:00Z" },
+    ]);
+  });
+
+  it("is the person's roadmap and plan beside the answer it was kept with, with no run and no agent", async () => {
+    await open(own(), KEPT);
+    await waitFor(() => expect(priorities()).toEqual(["Take an order", "Count the stock", "Print the slip"]));
+    expect(within(panel("Your plan")).getByText("Keep the basket")).toBeTruthy();
+    expect(within(panel("The answer you kept")).getByText("Aim for A2 by June.")).toBeTruthy();
+    for (const gone of ["Tonight", "Runs", "Your plans", "How she works"]) expect(screen.queryByRole("region", { name: gone })).toBeNull();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: /Count after an order/ })));
+    const acts = within(panel("Roadmap")).getAllByRole("button").map((b) => b.textContent);
+    expect(acts).toEqual(expect.arrayContaining(["Plan it", "Mark done", "Drop"]));
+    expect(acts).not.toContain("Queue");
+    expect(acts).not.toContain("Run now");
+    expect(within(panel("Roadmap")).getAllByText("Planned").length).toBe(1);
+  });
+
+  it("plans a goal for today, and works it with her in a chat, not with an agent", async () => {
+    const { streamRun } = await import("../../lib/daemon");
+    await open(own(), KEPT);
+    await act(async () => void fireEvent.click(await screen.findByRole("button", { name: /Count after an order/ })));
+    await act(async () => void fireEvent.click(within(panel("Roadmap")).getByRole("button", { name: "Plan it" })));
+    expect(held.goals[1]!.status).toBe("queued");
+    await waitFor(() => expect(within(panel("Your plan")).getByText("Count after an order")).toBeTruthy());
+    const work = within(panel("Your plan")).getAllByRole("button", { name: "Work on it with Athena" })[1]!;
+    await act(async () => void fireEvent.click(work));
+    expect(vi.mocked(streamRun).mock.calls[0]![0]).toEqual({
+      text: "Let's work on this goal: Count after an order. It is done when: The count drops by one.",
+      space_id: "spc_shop",
+    });
+    expect(api.startRun).not.toHaveBeenCalled();
+    await act(async () => void fireEvent.click(within(panel("Your plan")).getAllByRole("button", { name: "Mark done" })[0]!));
+    expect(held.goals[0]!.status).toBe("done");
+  });
+
+  it("says while she drafts it, and why a draft did not come, with the way to draft again", async () => {
+    vi.mocked(api.draftRoadmap).mockImplementation(async () => (held = { ...held, draft_problem: undefined, drafting: true }));
+    await open(own({ priorities: [], goals: [], drafting: true }), KEPT);
+    expect(within(panel("Roadmap")).getByText("She is drafting a roadmap from what you said…")).toBeTruthy();
+    expect(within(panel("Your plan")).getByText("Nothing to plan until the roadmap has a goal.")).toBeTruthy();
+    cleanup();
+    await open(own({ priorities: [], goals: [], draft_problem: "She could not draft a roadmap: the engine stopped" }), KEPT);
+    const roadmap = panel("Roadmap");
+    expect(roadmap.textContent).toContain("the engine stopped");
+    await act(async () => void fireEvent.click(within(roadmap).getByRole("button", { name: /retry|try again/i })));
+    expect(api.draftRoadmap).toHaveBeenCalledWith("spc_shop");
+  });
+
+  it("offers a draft on an empty roadmap, and the person's own priority", async () => {
+    vi.mocked(api.draftRoadmap).mockImplementation(async () => held);
+    await open(own({ priorities: [], goals: [] }), KEPT);
+    await act(async () => void fireEvent.click(await within(panel("Roadmap")).findByRole("button", { name: "Draft it from what we said" })));
+    expect(api.draftRoadmap).toHaveBeenCalledWith("spc_shop");
+    expect(within(panel("Roadmap")).getByRole("button", { name: "Add a priority" })).toBeTruthy();
   });
 });
 
@@ -395,6 +484,19 @@ describe("the onboarding", () => {
       "Priority 1",
       "Orders\nWhy: Money\nGoal: Fetch the price list\nDone when: It is stored.",
     ]);
+  });
+
+  it("waits for the goals drafted from the answers, and says on the signature where its goals came from", () => {
+    const b = { ...buildup([["checks", ["c1"], "you"]]), state: "ready" as const, signature: undefined, drafting: true };
+    render(<AdoptReady b={b} wide={false} />);
+    const wait = screen.getByRole("button", { name: t("openwork.ready.drafting") });
+    expect((wait as HTMLButtonElement).disabled).toBe(true);
+    cleanup();
+    const drafted = { ...buildup([["checks", ["c1"], "you"]]), goals: "drafted" as const, simulated: false };
+    expect(adoptItem(drafted, "", vi.fn(), vi.fn())!.checks!.map((c) => c.text)).toContain(t("openwork.sign.goalsDrafted"));
+    const byRule = { ...drafted, goals: "by_rule" as const };
+    const line = adoptItem(byRule, "", vi.fn(), vi.fn())!.checks!.find((c) => c.text === t("openwork.sign.goalsByRule"));
+    expect(line?.warn).toBe(true);
   });
 
   it("puts every command on the signature whole, one to a line", () => {

@@ -7,6 +7,8 @@ import * as api from "../../lib/api";
 import type { BuildUp, BuildUpSigned, SignedPriority } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { reasonOf, useMain } from "../../main/store";
+import { useAppEvents } from "../../ui";
+import { refreshBuildUp } from "../journey/session";
 import { signId } from "../journey/sign";
 import { comma } from "../locale/format";
 import { t } from "../locale/t";
@@ -87,13 +89,17 @@ export const unsandboxedOn = (b: BuildUp): boolean => b.answers.some((a) => a.qu
 export function AdoptReady({ b, wide }: { b: BuildUp; wide: boolean }) {
   const features = labels(b, "features");
   const built = b.state === "signed";
+  // the goals are drafted from the answers in the background: the project says when they are there
+  useAppEvents((e) => {
+    if (e.type === "space_changed" && e.space_id === b.adopts) void refreshBuildUp();
+  }, !!b.drafting);
   return (
     <div className="jr-qcard jr-ready">
       <div className="jr-qhead">
         <div className="jr-qn">
           <span>{built ? t("openwork.ready.built") : t("openwork.ready.title")}</span>
         </div>
-        <h3>{t("openwork.ready.priorities", { n: features.length })}</h3>
+        <h3>{t("openwork.ready.priorities", { n: b.signature?.work?.length ?? features.length })}</h3>
         <p className="jr-why">{wide ? t("openwork.ready.changeAbove") : t("openwork.ready.change")}</p>
       </div>
       {b.carry.length ? (
@@ -108,7 +114,7 @@ export function AdoptReady({ b, wide }: { b: BuildUp; wide: boolean }) {
       {built ? null : (
         <div className="jr-yn">
           <button type="button" className="jr-go" disabled={!b.signature} onClick={() => openSheet(signId(b))}>
-            {b.signature ? t("openwork.ready.review") : t("openwork.ready.preparing")}
+            {b.signature ? t("openwork.ready.review") : b.drafting ? t("openwork.ready.drafting") : t("openwork.ready.preparing")}
           </button>
         </div>
       )}
@@ -154,6 +160,7 @@ export function adoptItem(b: BuildUp, folder: string, onSigned: (s: BuildUpSigne
       ...(setup.length ? [{ text: t("openwork.sign.freshCopy") }] : checks.length ? [{ text: t("openwork.sign.noSetup"), warn: true }] : []),
       ...(setup.length && sandbox ? [{ text: t("openwork.sign.sandboxSetup"), warn: true }] : []),
       { text: b.simulated ? t("openwork.sign.byRule") : t("openwork.sign.readBy") },
+      ...(b.simulated || !b.goals ? [] : [b.goals === "drafted" ? { text: t("openwork.sign.goalsDrafted") } : { text: t("openwork.sign.goalsByRule"), warn: true }]),
       sandbox ? { text: t("openwork.sign.sandboxNote"), warn: true } : { text: full ? t("openwork.sign.fullRights") : t("openwork.sign.notAgreed"), warn: true },
       ...sig.assumptions.map((a) => ({ text: t("journey.sign.assumed", { line: a.line }), warn: true })),
     ],

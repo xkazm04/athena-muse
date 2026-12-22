@@ -873,6 +873,8 @@ export const answerBackstop = (agree: boolean) =>
   request<StandingView>("POST", ROUTES.standing_backstop, { agree } satisfies BackstopBody);
 export const adoptFolder = (body: AdoptBody) => request<AdoptAnswer>("POST", ROUTES.adopt, body);
 export const roadmap = (spaceId: string) => request<Roadmap>("GET", path(ROUTES.space_roadmap, { id: spaceId }));
+/** A project kept from a need: she drafts its first roadmap from what was said in it (answers with `drafting`). */
+export const draftRoadmap = (spaceId: string) => request<Roadmap>("POST", path(ROUTES.space_roadmap_draft, { id: spaceId }));
 export const changeRoadmap = (spaceId: string, body: RoadmapBody) =>
   request<Roadmap>("POST", path(ROUTES.space_roadmap, { id: spaceId }), body);
 export const agentRuns = (spaceId: string) =>

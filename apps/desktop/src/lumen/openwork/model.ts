@@ -38,7 +38,7 @@ export function tonight(plan: Roadmap, max: number): Tonight {
   return { mode: "written", runs: queued, proposes: [] };
 }
 
-export type GoalAct = "queue" | "unqueue" | "drop" | "restore" | "done" | "reopen" | "requeue" | "run";
+export type GoalAct = "queue" | "unqueue" | "drop" | "restore" | "done" | "reopen" | "requeue" | "run" | "work";
 
 /** What the person may do with a goal, by where it stands. A running goal is the run's. */
 export const ACTS: Record<GoalStatus, readonly GoalAct[]> = {
@@ -51,7 +51,24 @@ export const ACTS: Record<GoalStatus, readonly GoalAct[]> = {
   dropped: ["restore"],
 };
 
-export const AFTER: Record<Exclude<GoalAct, "run">, GoalStatus> = {
+/**
+ * A project with no folder (kept from a need): its goals are the person's. Queued reads as planned for today
+ * or tonight; a planned goal is worked by the person or with her in a chat, never by an agent.
+ */
+export const OWN_ACTS: Record<GoalStatus, readonly GoalAct[]> = {
+  proposed: ["queue", "done", "drop"],
+  queued: ["work", "done", "unqueue", "drop"],
+  running: [],
+  review: ["done", "requeue", "drop"],
+  done: ["reopen"],
+  failed: ["requeue", "drop"],
+  dropped: ["restore"],
+};
+
+/** The goals planned for today or tonight, in the person's order. */
+export const planned = (plan: Roadmap): Goal[] => inOrder(plan).filter((g) => g.status === "queued");
+
+export const AFTER: Record<Exclude<GoalAct, "run" | "work">, GoalStatus> = {
   queue: "queued",
   unqueue: "proposed",
   drop: "dropped",

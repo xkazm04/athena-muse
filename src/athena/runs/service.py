@@ -53,6 +53,8 @@ log = logging.getLogger(__name__)
 NIGHT_TICK_S = 60.0
 #: How long a Stop waits for the run to be written down before it answers.
 STOP_WAIT_S = 30.0
+#: How much of the commit Athena made is shown: git's own short length.
+COMMIT_CHARS = 7
 #: A model's name as it may be handed to a program (on Windows one may be a `.cmd` shim).
 _MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/\[\]-]*")
 
@@ -490,6 +492,7 @@ class Runs:
         if staged:
             title = run.body["title"].strip()[:72]
             git.commit(copy, f"{title}\n\nAthena run {run.id}, by {chosen.agent.name}. Not reviewed yet.")
+            run.body["committed"] = git.tip(copy)[:COMMIT_CHARS]  # hers, shown above the agent's own words
         head = git.tip(copy)
         if head != base:
             run.place["head"] = head

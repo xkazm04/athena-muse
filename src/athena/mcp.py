@@ -102,6 +102,7 @@ WRITES: dict[ActionName, bool] = {
     "usage_settings": False,
     "usage_set": True,
     "schedule_fetch": True,
+    "goal_done": True,
     "site_trust": True,
 }
 
@@ -256,7 +257,9 @@ def chat_tools(daemon: Daemon, space_id: str, *, hers: bool = False) -> list[dic
     tools = [TOOLS[n] for n in names]  # type: ignore[index]
     tools += browser.offered(daemon, space_id) + records.offered(daemon, space_id)
     if hers:
-        tools += usage_tools.offered()
+        from athena.openwork import done as goal_done
+
+        tools += usage_tools.offered() + goal_done.offered(daemon, space_id)  # a roadmap's goal, hers alone
     # A project's app tools (ADR 0025): named for the app, classed by the app's own annotations.
     return tools + report_parts.offered(daemon, space_id) + apps_tools.offered(daemon, space_id)
 

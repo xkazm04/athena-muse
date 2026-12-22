@@ -21,11 +21,11 @@ import { defaultPhase, Head, phaseLabel, projectSteps, type StepperProps } from 
 import { useKeyboardOwner, type KeyboardOwner } from "./keys";
 import { useStageOwner } from "./registry";
 import { Sheet } from "./Sheet";
-import { addRef, closePop, setBlueprint, setPointing, unfocus, useLayers, usePoint, usePop, useStageHooks } from "./state";
+import { addRef, closePop, closeSheet, setBlueprint, setPointing, unfocus, useLayers, usePoint, usePop, useStageHooks } from "./state";
 import { abortTurn, useTurn } from "./turn";
 import type { Phase, PlaceKey, StageKey, StageProps } from "./types";
 import { Bubble } from "./Voice";
-import { useVoice } from "./words";
+import { setHere, useVoice } from "./words";
 import { useVoiceFront } from "../voice/Mic";
 import "./frame.css";
 import "./stage.css";
@@ -133,6 +133,15 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   const needs = useNeeds((s) => s.needs);
   const needsLoad = useNeeds((s) => s.load);
   const project: SpaceSummary | null = id ? (spaces.find((s) => s.id === id) ?? needs.find((s) => s.id === id) ?? null) : null;
+  // What belongs to a project stays with it: her words wait there (words.ts), and its open sheet closes on
+  // the way to anywhere else.
+  const here = id ?? null;
+  const was = useRef(here);
+  useLayoutEffect(() => {
+    setHere(here);
+    if (was.current !== null && was.current !== here) closeSheet();
+    was.current = here;
+  }, [here]);
   const once = project?.life === "once";
   const unknown = !!id && spacesLoad === "ready" && !project;
   useEffect(() => {

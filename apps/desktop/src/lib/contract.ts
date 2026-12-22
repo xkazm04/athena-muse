@@ -215,6 +215,7 @@ export type ActionName =
   | "usage_set"
   | "run_merge"
   | "schedule_fetch"
+  | "goal_done"
   | "site_trust";
 export type AppEventType =
   | "card_filed"
@@ -453,6 +454,7 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   usage_set: "auto",
   run_merge: "gated",
   schedule_fetch: "auto",
+  goal_done: "auto",
   site_trust: "gated",
 };
 
@@ -2009,6 +2011,11 @@ export interface Roadmap {
   folder?: string;
   /** Its priorities and goals were written by the scripted engine. */
   simulated?: boolean;
+  /** A project kept from a need has no folder: she is drafting its first roadmap from what was said in it. */
+  drafting?: boolean;
+  /** Why her last draft did not come, in plain words. */
+  draft_problem?: string;
+  draft_problem_code?: Phrase;
 }
 export interface RoadmapBody {
   priorities?: Priority[];
@@ -2045,6 +2052,8 @@ export interface AgentRun {
   ended?: string;
   status: RunStatus;
   summary?: string;
+  /** The commit Athena made of its work, short; shown above the agent's own words. */
+  committed?: string;
   reason?: string;
   reason_code?: Phrase;
   checks: RunCheck[];
@@ -4933,6 +4942,11 @@ export interface BuildUp {
   space_id?: string;
   /** LIFECYCLE.md, 6: the onboarding of a folder (POST /adopt), by the project it sets up. */
   adopts?: string;
+  /** An adopted folder's goals are being drafted from the answers (openwork/first.py): no signature yet. */
+  drafting?: boolean;
+  /** Where the goals a folder's signature holds come from: drafted from the answers by the engine, or by
+   *  rule (the scripted engine, or a draft that did not come). */
+  goals?: "drafted" | "by_rule";
   engine: EngineId;
   /** scripted: a golden path replayed, labelled as simulated */
   simulated: boolean;
@@ -5210,6 +5224,7 @@ export const ROUTES = {
   standing_backstop: "/standing/backstop",
   adopt: "/adopt",
   space_roadmap: "/spaces/{id}/roadmap",
+  space_roadmap_draft: "/spaces/{id}/roadmap/draft",
   space_runs: "/spaces/{id}/runs",
   run_stop: "/runs/{id}/stop",
   health: "/health",

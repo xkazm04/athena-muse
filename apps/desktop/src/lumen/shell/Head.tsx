@@ -94,8 +94,8 @@ export function headDay(at: string | undefined): string {
 const PHASE_LABEL: Record<Phase, MessageKey> = { build: "phase.build", use: "phase.use", develop: "phase.develop" };
 export const phaseLabel = (p: Phase) => t(PHASE_LABEL[p]);
 
-/** An open-ended project's Use stage is its work view (use/LifeStage.tsx); one kept from a need is not. */
-export const onWorkView = (project: SpaceSummary): boolean => project.life === "open" && project.kept_turn === undefined;
+/** An open-ended project's Use stage is its work view (use/LifeStage.tsx); one kept from a need has its own (openwork/own.tsx). */
+export const onWorkView = (project: SpaceSummary): boolean => project.life === "open";
 
 /**
  * A project's phases, bound to its own: an open project has been set up; delivered and closed are past Use.

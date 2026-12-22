@@ -56,18 +56,21 @@ export function TonightBody({ plan, handle, closed, settings }: { plan: Roadmap;
       ) : null}
       {night.proposes.length ? (
         <>
-          <h4>{t("openwork.tonight.proposed")}</h4>
+          {/* the button heads what it approves: at 1366 x 768 a list of three would push it out of the panel */}
+          <div className="ow-head-row">
+            <h4>{t("openwork.tonight.proposed")}</h4>
+            {closed ? null : (
+              <button
+                type="button"
+                className="ow-mini"
+                disabled={handle.saving}
+                onClick={() => void handle.save({ goals: withStatus(plan.goals, new Set(night.proposes.map((g) => g.id)), "queued") }, true)}
+              >
+                {t("openwork.tonight.approve", { n: night.proposes.length })}
+              </button>
+            )}
+          </div>
           {list(night.proposes)}
-          {closed ? null : (
-            <button
-              type="button"
-              className="ow-mini"
-              disabled={handle.saving}
-              onClick={() => void handle.save({ goals: withStatus(plan.goals, new Set(night.proposes.map((g) => g.id)), "queued") }, true)}
-            >
-              {t("openwork.tonight.approve", { n: night.proposes.length })}
-            </button>
-          )}
         </>
       ) : null}
       {!night.runs.length && !night.proposes.length ? <p className="ow-none">{night.mode === "written" ? t("openwork.tonight.nothingQueued") : t("openwork.tonight.nothing")}</p> : null}
@@ -112,9 +115,18 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
                 {said(run.reason, run.reason_code)}
               </p>
             ) : null}
+            {run.committed ? (
+              // hers, above the agent's own words: the agent works before she commits, and may say otherwise
+              <p className="ow-meta">
+                {t("openwork.runs.committed")}{" "}
+                <bdi dir="ltr" className="ow-code">
+                  {run.committed}
+                </bdi>
+              </p>
+            ) : null}
             {run.summary ? (
               <p className="ow-summary" dir="auto" title={run.summary}>
-                {run.summary}
+                {t("openwork.runs.said", { words: run.summary })}
               </p>
             ) : null}
             {run.card && run.status === "review" ? <p className="ow-warn">{t("openwork.runs.merge")}</p> : null}

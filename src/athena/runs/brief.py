@@ -14,9 +14,11 @@ _OPENING = (
 _RULES = (
     "Read AGENTS.md or CLAUDE.md first when the repository has one, and follow it.",
     "Change only what this goal needs.",
-    "Do not commit, push or merge, and leave git's remotes and branches as they are: that is done for you.",
+    "Leave git to Athena: she commits what you changed on this branch after you finish, and a person merges "
+    "it when they sign. Run no git command that commits, pushes, merges or changes remotes or branches.",
     "Work only inside this folder.",
-    "End with a short summary: what you changed, what you checked and what is left.",
+    "End with a short summary: what you changed, what you checked and what is left. Say nothing about "
+    "committing, pushing or merging: Athena commits what you changed on this branch after you finish.",
 )
 
 

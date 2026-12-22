@@ -98,6 +98,9 @@ Three placements behind the Replies chip (`lm.reply`): `float` (default) a bubbl
 at, clear of the lens and of `clear`, folding to one line when idle and at once when a layer or the sheet
 opens; `header` an island in the bar; `corner` three lines in the dock, the whole reply as a tooltip. A
 stage that asks puts `<VoiceSlot/>` at the top of its panel, and a floating reply stands there instead.
+A reply belongs to the project it was asked or said in (`where`): in another project, or on a page of none,
+it is not shown, and it is there again on return. Words said on a page of no project (home, a build-up) go
+along. Leaving a project closes its open sheet.
 
 ## The trusted frame
 

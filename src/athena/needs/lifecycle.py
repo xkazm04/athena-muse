@@ -156,6 +156,10 @@ def keep(daemon: Daemon, space_id: str, body: dict[str, Any]) -> SpaceSummary:
     )
     _keep_parts(daemon, space_id, turns)
     daemon.events.publish({"type": "space_changed", "space_id": space_id})
+    if life == "open":  # LIFECYCLE.md, 6: no folder to read, so she drafts its roadmap from what was said
+        from athena.openwork import draft  # imported here: it reaches the engine, which imports the app
+
+        draft.start(daemon, space_id)
     return daemon.spaces.get(space_id)
 
 

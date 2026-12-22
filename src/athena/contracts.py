@@ -222,6 +222,7 @@ ActionName = Literal[
     "usage_set",
     "run_merge",
     "schedule_fetch",
+    "goal_done",
     "site_trust",
 ]
 AppEventType = Literal[
@@ -484,6 +485,7 @@ CATALOG: dict[ActionName, ActionClass] = {
     # A static project's schedule (LIFECYCLE.md, 5): it reads a trusted site and sends nothing, so it is
     # set at once; in a turn that read outside words it files a card the person signs.
     "schedule_fetch": "auto",
+    "goal_done": "auto",
     # Trusting the site a schedule reads, for its project. Filed by the daemon, never offered as a tool.
     "site_trust": "gated",
 }
@@ -2109,6 +2111,11 @@ class Roadmap(TypedDict):
     unsandboxed_agreed: bool  # without it no run starts while containment is `none`
     folder: NotRequired[str]  # the folder it was adopted from; omitted when it has none
     simulated: NotRequired[bool]  # its priorities and goals were written by the scripted engine
+    #: A project kept from a need has no folder: she drafts its first roadmap from what was said in it
+    #: (POST /spaces/{id}/roadmap/draft). True while she is; the project changes when she is done.
+    drafting: NotRequired[bool]
+    draft_problem: NotRequired[str]  # why her last draft did not come, in plain words
+    draft_problem_code: NotRequired[Phrase]
 
 
 class RoadmapBody(TypedDict):
@@ -2154,6 +2161,7 @@ class AgentRun(TypedDict):
     ended: NotRequired[str]
     status: RunStatus
     summary: NotRequired[str]  # the agent's own last words
+    committed: NotRequired[str]  # the commit Athena made of its work, short; shown above `summary`
     reason: NotRequired[str]  # why it failed or was stopped, in Athena's words
     reason_code: NotRequired[Phrase]
     checks: list[RunCheck]
@@ -4803,6 +4811,11 @@ class BuildUp(TypedDict):
     space_id: NotRequired[str]  # the project, once signed (the one it grows, when it grows one)
     #: LIFECYCLE.md, 6: the onboarding of a folder (POST /adopt), by the project it sets up.
     adopts: NotRequired[str]
+    #: An adopted folder's goals are being drafted from the answers (openwork/first.py): no signature yet.
+    drafting: NotRequired[bool]
+    #: Where the goals a folder's signature holds come from: drafted from the answers by the engine, or
+    #: by rule (the scripted engine, or a draft that did not come).
+    goals: NotRequired[Literal["drafted", "by_rule"]]
     engine: EngineId  # the engine that read the sentence
     simulated: bool  # scripted: a golden path replayed, labelled as simulated
     stopped: NotRequired[str]  # the engine stopped reading, in plain words; say again to retry
@@ -5336,6 +5349,9 @@ ROUTES = {
     "standing_backstop": "/standing/backstop",
     "adopt": "/adopt",
     "space_roadmap": "/spaces/{id}/roadmap",
+    # POST: draft the first roadmap of a project kept from a need (no folder), from what was said in it;
+    # answers the Roadmap with `drafting`. Refused with a folder, with a priority already, or closed.
+    "space_roadmap_draft": "/spaces/{id}/roadmap/draft",
     "space_runs": "/spaces/{id}/runs",
     "run_stop": "/runs/{id}/stop",
     "health": "/health",

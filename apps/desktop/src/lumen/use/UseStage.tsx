@@ -9,6 +9,7 @@ import { REPORT_IDLE, useMain } from "../../main/store";
 import { worded } from "../locale/said";
 import { t } from "../locale/t";
 import { useKeptPanel } from "../needs/kept";
+import { withTheWay } from "../openwork/view";
 import { useLumen, useStageHead } from "../shell/api";
 import { accented, headDay, phaseLabel } from "../shell/Head";
 import { PanelGrid } from "../shell/Panel";
@@ -178,7 +179,7 @@ export function UseStage({ project }: StageProps) {
   useUsePrompts(project ?? null, lm.go, setRefused);
   const turnPanels = useTurnPanels(project, view, renderers, reload);
   useLensFollows(view, turnPanels);
-  const kept = useKeptPanel(project); // a project kept from a need: the answer it was kept with
+  const kept = withTheWay(useKeptPanel(project), project ?? null, false); // a kept need's answer; open-ended: the way back
 
   const drawers = useMemo<Drawer[]>(() => {
     if (!project || !view) return [];
