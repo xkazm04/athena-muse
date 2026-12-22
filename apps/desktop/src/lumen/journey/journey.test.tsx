@@ -6,7 +6,7 @@ import { DaemonError } from "../../lib/daemon";
 import { Shell } from "../../main/App";
 import { parseHash, toHash } from "../../main/route";
 import { resetMain, useMain } from "../../main/store";
-import { setLocale } from "../locale/t";
+import { setLocale, t } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
 import { resetShell, useLayers, useSheet } from "../shell/state";
 import { resetTurn } from "../shell/turn";
@@ -189,6 +189,8 @@ describe("the build-up", () => {
     expect(api.signBuildUp).toHaveBeenCalledWith("bld_fake1", b.rev - 1);
     expect(useMain.getState().spaces.some((s) => s.id === "sp_fake1")).toBe(true);
     await waitFor(() => expect(window.location.hash).toBe("#p/sp_fake1/use"), { timeout: 2000 });
+    // the line that asked for the signature does not follow to the project
+    expect(useVoice.getState().full).toBe(t("journey.sign.done"));
   });
 
   it("reopens an answer to change it, and keeps the answer if asked", async () => {

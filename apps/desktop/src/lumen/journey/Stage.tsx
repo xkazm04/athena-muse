@@ -342,6 +342,7 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
     (s: BuildUpSigned) => {
       admit(s.space);
       useSession.setState({ buildup: s.buildup });
+      void say(b.adopts ? t("openwork.sign.done") : t("journey.sign.done")); // her line asking for it is done with
       morph(stageRef.current, motionStilled());
       unfocus();
       setTimeout(() => {
@@ -349,7 +350,7 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
         navigate(lumenRoute(s.space.id, "use"));
       }, 700);
     },
-    [navigate],
+    [navigate, b.adopts],
   );
   const folder = useFolder(b.adopts);
   const item = useMemo(() => {
