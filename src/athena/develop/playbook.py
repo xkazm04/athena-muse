@@ -34,6 +34,7 @@ from athena.contracts import (
     ReuseStarted,
 )
 from athena.develop import words
+from athena.develop.decisions import ANSWER
 from athena.develop.history import History, put_state
 from athena.errors import ApiError
 from athena.rulebook import SIGNED
@@ -206,11 +207,15 @@ def title_of(h: History) -> str:
     return _cut(f"{h.space['name']} playbook", BUILDUP_TITLE_MAX)
 
 
-def make(h: History, *, playbook_id: str, made: str) -> ReusePlaybook:
-    """The project's shape, from its signed build-up when it has one, else from its own history. Pure."""
+def make(h: History, *, playbook_id: str, made: str, forget: frozenset[str] = frozenset()) -> ReusePlaybook:
+    """The project's shape, from its signed build-up when it has one, else from its own history. Pure.
+    An answer the person forgot (`forget`, question ids, besides those the review marks forgotten) is
+    not a default: its question is asked afresh."""
     out: ReusePlaybook
     if h.spec is not None:
         plan = h.buildup.get("plan") if h.buildup is not None else None
+        carried = h.review["decisions"] if h.review is not None else []
+        gone = forget | {d["id"].removeprefix(ANSWER) for d in carried if d["forgotten"]}
         out = {
             "id": playbook_id,
             "title": title_of(h),
@@ -225,7 +230,9 @@ def make(h: History, *, playbook_id: str, made: str) -> ReusePlaybook:
             "questions": [_question(q) for q in plan["questions"]] if plan is not None else [],
             "gates": list(h.spec["gates"]),
             "locks": list(h.spec["locks"]),
-            "answers": [_answer(a) for a in h.buildup["answers"]] if h.buildup is not None else [],
+            "answers": [_answer(a) for a in h.buildup["answers"] if a["question"] not in gone]
+            if h.buildup is not None
+            else [],
             "left_out": left_out(h),
             "runs": 0,
         }

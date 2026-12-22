@@ -33,6 +33,7 @@ from athena.contracts import (
     KeepStale,
     MemoryRow,
 )
+from athena.develop import decisions
 from athena.errors import ApiError
 from athena.memory import memory_sha
 
@@ -105,7 +106,7 @@ def _open(daemon: Daemon, space_id: str) -> None:
 
 def review(daemon: Daemon, space_id: str) -> KeepReview:
     """What the project would keep: its facts, newest first, then its newest exchanges, each with the
-    revision of its words, all read in one snapshot."""
+    revision of its words, all read in one snapshot; and the decisions it carries (`decisions.listed`)."""
     with daemon.store.tx() as db:
         _open(daemon, space_id)
         facts = daemon.memory.page(space_id, "fact", REVIEW_FACTS_MAX)
@@ -121,7 +122,7 @@ def review(daemon: Daemon, space_id: str) -> KeepReview:
         "items": [_item(r, words) for r in facts["rows"]] + [_item(r, words) for r in episodes["rows"]],
         "facts": facts["total"],
         "episodes": episodes["total"],
-        "decisions": [],
+        "decisions": decisions.listed(daemon, space_id),
     }
     days = daemon.settings.episode_days()
     if days is not None:
@@ -129,13 +130,18 @@ def review(daemon: Daemon, space_id: str) -> KeepReview:
     return out
 
 
+#: The most one call names: every memory listed, and every answer a plan can hold.
+CALLS_MAX = REVIEW_FACTS_MAX + REVIEW_EPISODES + decisions.ANSWERS_MAX
+FIXED = "A signed card or a rule is not forgotten: a signature stays on record and a rule holds."
+
+
 def _ids(raw: Any, side: str) -> list[str]:
     if raw is None:
         return []
     if not isinstance(raw, list) or not all(isinstance(i, str) for i in raw):
         raise ApiError("bad_request", f"send {side} as a list of memory ids")
-    if len(raw) > REVIEW_FACTS_MAX + REVIEW_EPISODES:
-        raise ApiError("bad_request", f"a review names at most {REVIEW_FACTS_MAX + REVIEW_EPISODES} {side}")
+    if len(raw) > CALLS_MAX:
+        raise ApiError("bad_request", f"a review names at most {CALLS_MAX} {side}")
     return list(dict.fromkeys(raw))
 
 
@@ -144,16 +150,17 @@ def _revs(raw: Any) -> dict[str, str]:
         return {}
     if not isinstance(raw, dict) or not all(isinstance(v, str) for v in raw.values()):
         raise ApiError("bad_request", "send revs as an object: each memory id to the revision you reviewed")
-    if len(raw) > REVIEW_FACTS_MAX + REVIEW_EPISODES:
-        raise ApiError("bad_request", f"revs names at most {REVIEW_FACTS_MAX + REVIEW_EPISODES} memories")
+    if len(raw) > CALLS_MAX:
+        raise ApiError("bad_request", f"revs names at most {CALLS_MAX} memories")
     return {str(k): v for k, v in raw.items()}
 
 
 def apply(daemon: Daemon, space_id: str, body: dict[str, Any]) -> KeepApplied:
-    """The person's calls, in one transaction: every id is checked first (this project's own memory;
-    `core` names facts only; nothing in both; the words as reviewed, ADR 0058), then `drop` goes to the
-    trash and `core` moves to core. Nothing changes when one call does not read, is stale, or the
-    work stops halfway."""
+    """The person's calls, in one transaction: every id is checked first (this project's own memory or
+    decision; `core` names facts only; a decision dropped is an answer, never a card or a rule; nothing
+    in both; the words as reviewed, ADR 0058), then `drop` goes to the trash (an answer is forgotten)
+    and `core` moves to core. Nothing changes when one call does not read, is stale, or the work stops
+    halfway."""
     with daemon.store.tx() as db:
         _open(daemon, space_id)
         drop, core = _ids(body.get("drop"), "drop"), _ids(body.get("core"), "core")
@@ -161,7 +168,21 @@ def apply(daemon: Daemon, space_id: str, body: dict[str, Any]) -> KeepApplied:
         both = set(drop) & set(core)
         if both:
             raise ApiError("bad_request", "a memory is either dropped or made core, not both")
+        if any(decisions.is_decision(i) for i in core):
+            raise ApiError("bad_request", "only a fact goes to core; a decision stays with its project")
+        asked = [i for i in drop if decisions.is_decision(i)]
+        drop = [i for i in drop if not decisions.is_decision(i)]
         stale: list[str] = []
+        if asked:
+            carried = {d["id"]: d for d in decisions.listed(daemon, space_id)}
+            for item_id in asked:
+                d = carried.get(item_id)
+                if d is None:
+                    raise ApiError("unknown_ref", "no such decision in this project")
+                if d["fixed"]:
+                    raise ApiError("bad_request", FIXED)
+                if revs.get(item_id) != d["rev"]:
+                    stale.append(item_id)
         for mem_id in (*drop, *core):
             row = db.execute("SELECT space_id, kind, text FROM memory WHERE id = ?", (mem_id,)).fetchone()
             if row is None or row["space_id"] != space_id:
@@ -176,4 +197,10 @@ def apply(daemon: Daemon, space_id: str, body: dict[str, Any]) -> KeepApplied:
             daemon.memory.delete(space_id, mem_id)
         for mem_id in core:
             daemon.memory.make_core(space_id, mem_id)
-    return {"space_id": space_id, "dropped": drop, "made_core": core, "review": review(daemon, space_id)}
+        if asked:
+            spec, _ = decisions.signed(daemon, space_id)
+            assert spec is not None  # an answer is listed only from a signed build-up
+            asked_ids = [i.removeprefix(decisions.ANSWER) for i in asked]
+            decisions.forget(daemon, space_id, spec["buildup_id"], asked_ids)
+    dropped = [*drop, *asked]
+    return {"space_id": space_id, "dropped": dropped, "made_core": core, "review": review(daemon, space_id)}

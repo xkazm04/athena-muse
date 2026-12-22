@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 from athena import clock, delivery, retention
 from athena.contracts import DevelopAnswer, DevelopPath, KeepReview, ReusePlaybook
-from athena.develop import close, history, outcome, playbook, view
+from athena.develop import close, decisions, history, outcome, playbook, view
 from athena.errors import ApiError
 
 if TYPE_CHECKING:
@@ -78,7 +78,11 @@ def apply(daemon: Daemon, space_id: str, body: dict[str, Any]) -> DevelopAnswer:
             state["signed"] = {"path": path, "at": signed}
         else:
             if path == "reuse":
-                made = playbook.make(h, playbook_id=clock.mint(playbook.PREFIX), made=signed)
+                # the answers forgotten by this very signature are no defaults either
+                gone = frozenset(
+                    i.removeprefix(decisions.ANSWER) for i in kept["dropped"] if decisions.is_decision(i)
+                )
+                made = playbook.make(h, playbook_id=clock.mint(playbook.PREFIX), made=signed, forget=gone)
                 book = playbook.Playbooks(daemon).save(made)
             archived = outcome.build(h)
             daemon.spaces.set_phase(space_id, "closed")  # first, so nothing recomposes over the removal

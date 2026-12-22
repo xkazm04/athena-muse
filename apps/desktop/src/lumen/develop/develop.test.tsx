@@ -1,5 +1,5 @@
 // The Develop stage over a mocked daemon: the outcome with its receipts at L1 and one at L2, the three
-// paths with the suggestion and each picture, What I'll remember with its switches, one signature that
+// paths with the suggestion and each picture, What I'll remember with her decisions and its switches, one signature that
 // carries the path, the view's revision and the memory calls, a stale view read again, grow's next
 // build-up planned while it answers 501, a partial outcome, a refusal with a retry, a project not
 // delivered yet, and a closed project's archive.
@@ -7,7 +7,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { DevelopAnswer, DevelopView, EngineStatus, KeepItem, Outcome, Receipt, SpaceSummary } from "../../lib/contract";
+import type { DevelopAnswer, DevelopView, EngineStatus, KeepDecision, KeepItem, Outcome, Receipt, SpaceSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { Shell } from "../../main/App";
 import { resetMain, useMain } from "../../main/store";
@@ -232,6 +232,52 @@ describe("The Develop stage", () => {
     expect(api.develop).toHaveBeenCalledWith("spc_a", { path: "close", rev: 123456, drop: ["mem_2"], revs: { mem_2: "rev_mem_2" } });
     expect(words).toBe("Archived Window quotes and ended its access.");
     expect(api.spaceDevelop).toHaveBeenCalledTimes(2);
+  });
+
+  it("lists her decisions first, each answer with a switch, the cards and rules fixed, the conversation as one", async () => {
+    const decisions: KeepDecision[] = [
+      { id: "answer:goal", source: "answer", label: "Goal", values: ["Three quotes"], by: "you", at: "2026-03-01T09:00:00Z", fixed: false, forgotten: false, rev: "r1" },
+      { id: "answer:read", source: "answer", label: "Where can I read about it?", values: ["Mail", "The lease"], by: "athena", fixed: false, forgotten: false, rev: "r2" },
+      { id: "answer:when", source: "answer", label: "When", values: ["This month"], by: "you", fixed: false, forgotten: true, rev: "r3" },
+      { id: "card:card_1", source: "card", label: "Send the quote to Okna Novak", state: "approved", fixed: true, forgotten: false, rev: "r4" },
+      { id: "rule:0", source: "rule", label: "Nothing goes out without your signature.", fixed: true, forgotten: false, rev: "r5" },
+    ];
+    vi.mocked(api.spaceDevelop).mockResolvedValue({ ...VIEW, review: { ...VIEW.review, decisions } });
+    vi.mocked(api.develop).mockResolvedValue({ path: "close", space: space({ phase: "closed" }), kept: { space_id: "spc_a", dropped: [], made_core: [], review: VIEW.review } });
+    await open();
+    const memory = await screen.findByRole("region", { name: "What I'll remember" });
+    expect(within(memory).getAllByRole("heading", { level: 6 }).map((h) => h.textContent)).toEqual(["Your decisions", "Signed and declined", "Rules that hold", "Facts", "Conversations"]);
+    // each answer worded as a decision, with how it was made; one forgotten before has no switch
+    expect(within(memory).getByText("Goal: Three quotes")).toBeTruthy();
+    // a question with no short name, then what was chosen
+    expect(within(memory).getByText("Where can I read about it? Mail, The lease")).toBeTruthy();
+    expect(within(memory).getByText("chosen by Athena")).toBeTruthy();
+    expect(within(memory).getByText("When: This month").closest(".lm-dv-mi")!.querySelector("[role=switch]")).toBeNull();
+    // a signature and a rule hold: a lock, no switch
+    for (const line of ["Signed: Send the quote to Okna Novak", "Nothing goes out without your signature."]) {
+      const row = within(memory).getByText(line).closest(".lm-dv-mi")!;
+      expect(row.querySelector("[role=switch]")).toBeNull();
+      expect(row.hasAttribute("data-fixed")).toBe(true);
+    }
+    expect(within(memory).getAllByRole("switch").map((b) => b.getAttribute("aria-label"))).toEqual([
+      "Forget: Goal: Three quotes",
+      "Forget: Where can I read about it? Mail, The lease",
+      "Forget: Mara wants a date by Friday",
+      "Keep: The conversation: 1 exchange",
+    ]);
+    // the fact and the two open answers kept, the exchange let go (Athena's suggestion)
+    expect(within(memory).getByText("3 of 4 kept")).toBeTruthy();
+    await act(async () => void fireEvent.click(within(memory).getByRole("switch", { name: "Forget: Goal: Three quotes" })));
+    expect(within(memory).getByText("2 of 4 kept")).toBeTruthy();
+    await act(async () => void fireEvent.click(within(memory).getByRole("switch", { name: "Keep: The conversation: 1 exchange" })));
+    await act(async () => void fireEvent.click(within(memory).getByRole("switch", { name: "Forget: The conversation: 1 exchange" })));
+
+    const held = signItem()!; // the suggestion, closing
+    expect(held.fields).toContainEqual(["Memories", "2 kept · 2 forgotten"]);
+    await act(async () => {
+      await held.onSign(held);
+    });
+    expect(api.develop).toHaveBeenCalledWith("spc_a", { path: "close", rev: 123456, drop: ["mem_2", "answer:goal"], revs: { mem_2: "rev_mem_2", "answer:goal": "r1" } });
   });
 
   it("reads the view again when it changed since, and applies nothing", async () => {

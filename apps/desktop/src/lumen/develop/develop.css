@@ -720,6 +720,20 @@
   grid-column: 1 / -1;
 }
 
+/* A decision that holds whatever she remembers (a signature, a rule): a lock where a switch would stand. */
+[data-lumen] .lm-dv-lock {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 34px;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-dv-lock svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
 [data-lumen] .lm-dv-switch {
   flex: none;
   position: relative;

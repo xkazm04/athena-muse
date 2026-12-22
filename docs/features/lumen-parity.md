@@ -185,9 +185,11 @@ Each is a matter of taste or of a decision already pending, judged on both scree
 - **Develop's lens.** Built (approved; the differences track): while she presents the outcome the lens
   stands at the end of the headline, as the prototype's does ([projects.md](projects.md), After delivery,
   Decisions). Was: right of "OUTCOME", over the first letters of its subtitle.
-- **Develop's memory.** The prototype lists her decisions to keep, each with a switch; the app lists the
-  conversation's exchanges as the daemon words them ("Person: ... Athena: ..."), struck through while
-  switched off.
+- **Develop's memory.** Built (approved; the differences track): What I'll remember lists her decisions
+  first, each answer of the signed build-up worded as a decision with a switch, the signed cards and
+  the rules with a lock, then the facts, and the conversation as one switch ([projects.md](projects.md),
+  The review at delivery, and After delivery, Decisions). Was: the conversation's exchanges as the
+  daemon words them ("Person: ... Athena: ..."), struck through while switched off.
 - **Header placement.** Open, the island covers the head's stepper and tools at 1280 and 1366 (already
   the polish track's owner item).
 - **The build-up's first question.** The daemon's plan asks for the outcome first in pick, calibrate and
