@@ -102,3 +102,6 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   sheet and its signature, the three reply placements, the setup in all three palettes, Arabic's
   mirrored frame, and Develop. No text under 12 px, nothing clipped or overlapping, no console error,
   no request beyond loopback.
+- The polish walk (22 December 2026, Chromium on the showcase daemon at 1280 × 720 and 1366 × 768, English
+  and Arabic): the stage's title no longer overflows its box (before: by 2 px on every stage; after: 0 px,
+  the words where they stood).

@@ -952,10 +952,14 @@
   color: var(--lm-ink);
 }
 
+/* The box reaches below the descenders (the padding), and the negative margin keeps the words where they
+   stood: nothing of them overflows the box. */
 [data-lumen] .lm-title {
   grid-area: 2 / 1 / 3 / 2;
   min-inline-size: 0;
   margin: 0;
+  margin-block-end: -0.12em;
+  padding-block-end: 0.12em;
   overflow: hidden;
   font: var(--lm-heading-weight) var(--lm-fs-title) / 1.06 var(--lm-heading);
   letter-spacing: var(--lm-heading-tracking);
