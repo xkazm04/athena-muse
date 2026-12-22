@@ -96,6 +96,14 @@ asks. What it changed:
   page showed the markers as characters, worse than any chat reply. The answer, and the answer a project
   was kept with, are read through the window's one prose door (`ui/Prose.tsx`), which now reads pipe
   tables too.
+- With the survey answers not given, she answered only with what she would need ("I can't tell yet").
+  She is now told to answer anyway when something is missing: a first pass from what is usual, what she
+  assumed, and what of theirs would replace it. Re-played: the survey got five usual themes, said to be a
+  guess, and how the file would change them; the dinner plan, which had all it needed, was unchanged in
+  kind.
+- Told in `shape_need`'s answer to end the turn, she still wrote a line after it ("The plan above comes to
+  about €73"), 2 of 2 times, so that wording was not kept. A repeat word for word is dropped (above); a
+  remark on the answer still lands under it.
 
 ## Decisions
 

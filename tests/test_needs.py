@@ -148,6 +148,9 @@ def test_the_model_is_told_the_picks_and_offered_no_memory_writes(daemon: Daemon
     messages, tools = second.sent[0]
     system = messages[0]["content"]
     assert "- How fast? → Now" in system and "## This is a need" in system
+    # Played on Sonnet (22 Dec 2026): with the survey answers not given, it answered only with what it would
+    # need ("I can't tell yet, because I don't have the answers").
+    assert "Never answer only with what you would need" in system
     assert {"shape_need", "record_put", "record_list", "show_blocks", "recall", "add_app"} <= set(tools)
     assert not {"remember", "forget", "propose_brief"} & set(tools)
     assert [t["function"]["name"] for t in mcp.chat_tools(daemon, need, hers=True)] == tools
