@@ -99,6 +99,20 @@ def test_the_argv_turns_builtins_off_and_names_only_athenas_server(tmp_path: Pat
     assert not Path(argv[argv.index("--mcp-config") + 1]).exists()  # the lease's file is gone with the run
 
 
+def _tool_use(name: str) -> str:
+    content = [{"type": "tool_use", "id": "t1", "name": f"mcp__athena__{name}", "input": {}}]
+    return json.dumps({"type": "assistant", "message": {"content": content}})
+
+
+def test_words_said_again_after_a_tool_call_are_not_said_twice() -> None:
+    """Measured on Sonnet through Claude Code 2.1.355, 22 Dec 2026: answering a need, the model wrote its
+    answer, called `shape_need`, then wrote the same answer again (2 of 3 such turns)."""
+    lines = [_assistant("Hello."), _tool_use("shape_need"), _assistant("Hello."), _assistant("More."), RESULT]
+    engine = ClaudeCodeEngine("claude", model="sonnet", streamer=lambda _: iter(lines))
+    out = list(engine.agent([{"role": "user", "content": "hi"}], McpAccess("u", "t", ["shape_need"])))
+    assert out == [TextDelta("Hello."), TextDelta("\n\nMore."), Usage(1000, 40, 0.012)]
+
+
 def test_an_error_result_or_no_result_is_an_engine_error() -> None:
     bad = json.dumps({"type": "result", "is_error": True, "result": "Not logged in", "usage": {}})
     engine = ClaudeCodeEngine("claude", model="sonnet", streamer=lambda _: iter([bad]))

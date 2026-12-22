@@ -84,6 +84,15 @@ records. `apps/desktop/src/lumen/needs/needs.test.tsx` for the window. Screens w
 1366×768 and 1920×1080, in English and Arabic, on the scripted engine: no page scroll, no text under
 12 px, no panels overlapping. No real model has answered a need yet.
 
+## On a real model
+
+Played on Claude Code with Sonnet on the owner's plan, 22 Dec 2026: ten kept golden paths and three plain
+asks. What it changed:
+
+- A model that answered and then called `shape_need` wrote the same answer again once the tool answered
+  (2 of 3 such turns); the page showed it twice. Claude Code's engine now says a message it already said,
+  word for word, once.
+
 ## Decisions
 
 - **ADR NEXT-b: a need keeps records without a signature, and the daemon marks them** (22 December 2026).

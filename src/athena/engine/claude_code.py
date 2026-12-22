@@ -12,6 +12,10 @@ with the turn's lease as its bearer, and `--allowedTools` naming exactly the too
 init line then lists only `mcp__athena__<tool>`; Claude Code runs its own loop, calling Athena's
 tools, and every call goes through Athena's gate. `ATHENA_CLAUDE_TOOLS=0` turns it back off.
 
+Measured on 2.1.355 with Sonnet, 22 Dec 2026: a model that writes its answer and then calls a tool may
+write the same answer again once the tool has answered (2 of 3 need turns). A message whose words were
+already said in the run, word for word, is not said again.
+
 The person may have more than one Claude account, each signed in by Claude Code in a folder of its own
 (ADR 0072). An engine built for one names that folder in the environment of its calls and reads nothing in
 it; with none named, the calls run on the computer's own sign-in, exactly as before.
@@ -184,9 +188,12 @@ class ClaudeCodeEngine(OpLineEngine):
             usage: Usage | None = None
             error: str | None = None
             spoke = False
+            # Words said again after a tool call, word for word, are said once (see the note above).
+            said: set[str] = set()
             for line in self._streamer(CliCall(argv, prompt, self._env(), work)):
                 text, line_usage, line_error = read_stream([line])
-                if text:
+                if text and text.strip() not in said:
+                    said.add(text.strip())
                     yield TextDelta(("\n\n" if spoke else "") + text)
                     spoke = True
                 if line_usage is not None:
