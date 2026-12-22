@@ -1,0 +1,338 @@
+// An open-ended project (LIFECYCLE.md, 6): the work view's every state, the person's order by keyboard
+// and by drag, the one consent held, the way in from the projects page, and the onboarding's fixed lines
+// in the reader's language.
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "../../lib/api";
+import type { AgentRun, BuildUp, EngineStatus, Roadmap, SpaceSummary, UsageSetting } from "../../lib/contract";
+import { DaemonError } from "../../lib/daemon";
+import { Shell } from "../../main/App";
+import { resetMain, useMain } from "../../main/store";
+import { setLocale, t } from "../locale/t";
+import { useLocalPrefs } from "../prefs";
+import { resetShell } from "../shell/state";
+import { resetTurn } from "../shell/turn";
+import { resetVoice } from "../shell/words";
+import { inOrder, moved, tonight } from "./model";
+import { adoptItem, unsandboxedOn } from "./onboard";
+import { wordedBuildUp } from "./words";
+
+vi.mock("../../lib/api");
+vi.mock("../../lib/windows");
+vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
+vi.mock("../../lib/daemon", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/daemon")>()),
+  getConnection: vi.fn(),
+  subscribe: vi.fn(() => () => undefined),
+  streamRun: vi.fn(),
+}));
+
+// --- fixtures (invented) ---
+
+const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
+const project: SpaceSummary = {
+  id: "spc_shop",
+  name: "shop",
+  brief: "A small shop",
+  apps: [],
+  hue: 210,
+  created: "2026-12-01T10:00:00Z",
+  updated: "2026-12-20T10:00:00Z",
+  counts: { episodes: 0, facts: 0 },
+  life: "open",
+};
+const roadmap = (over: Partial<Roadmap> = {}): Roadmap => ({
+  priorities: [
+    { id: "pri_a", title: "Take an order" },
+    { id: "pri_b", title: "Count the stock" },
+    { id: "pri_c", title: "Print the slip" },
+  ],
+  goals: [
+    { id: "goal_1", priority: "pri_a", title: "Keep the basket", done_when: "It survives a reload.", status: "queued" },
+    { id: "goal_2", priority: "pri_b", title: "Count after an order", done_when: "The count drops by one.", status: "proposed" },
+  ],
+  autonomy: "approves",
+  containment: "none",
+  agents: ["claude_code", "codex"],
+  checks: ["npm test"],
+  unsandboxed_agreed: false,
+  folder: "C:/code/shop",
+  simulated: true,
+  ...over,
+});
+const SETTINGS: UsageSetting[] = [
+  { key: "night_max_runs", label: "Runs", kind: "number", value: 3 },
+  { key: "limit_stop_pct", label: "Stop", kind: "number", value: 75 },
+];
+
+let held: Roadmap;
+const notBuilt = () => Promise.reject(new DaemonError(501, "not_built", "Not built yet"));
+
+async function open(plan: Partial<Roadmap> = {}, space: Partial<SpaceSummary> = {}) {
+  held = roadmap(plan);
+  window.location.hash = "#p/spc_shop/use";
+  resetMain();
+  useMain.setState({ spaces: [{ ...project, ...space }], spacesLoad: "ready", engine, active: "spc_shop", waiting: [] });
+  await act(async () => {
+    render(<Shell />);
+  });
+}
+
+const panel = (name: string) => screen.getByRole("region", { name });
+const priorities = () => [...panel("Roadmap").querySelectorAll(".ow-priority__t")].map((e) => e.textContent);
+
+beforeEach(() => {
+  localStorage.clear();
+  useLocalPrefs.getState().reread();
+  resetShell();
+  resetVoice();
+  resetTurn();
+  document.documentElement.setAttribute("data-motion", "calm");
+  vi.mocked(api.cards).mockResolvedValue([]);
+  vi.mocked(api.conversation).mockResolvedValue([]);
+  vi.mocked(api.isNotBuilt).mockImplementation((e): e is DaemonError => e instanceof DaemonError && e.error === "not_built");
+  vi.mocked(api.roadmap).mockImplementation(async () => held);
+  vi.mocked(api.changeRoadmap).mockImplementation(async (_id, body) => (held = { ...held, ...body } as Roadmap));
+  vi.mocked(api.agentRuns).mockImplementation(notBuilt);
+  vi.mocked(api.usage).mockResolvedValue({ plans: [], keys: [], holding: [] });
+  vi.mocked(api.usageSettings).mockResolvedValue(SETTINGS);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+  setLocale("en");
+  document.documentElement.removeAttribute("data-motion");
+});
+
+describe("the model", () => {
+  it("moves an item, and leaves a list it would not change", () => {
+    expect(moved(["a", "b", "c"], 0, 2)).toEqual(["b", "c", "a"]);
+    const same = ["a", "b"];
+    expect(moved(same, 0, -1)).toBe(same);
+  });
+
+  it("holds tonight by the level agreed, in the order of the priorities", () => {
+    const plan = roadmap();
+    expect(inOrder(plan).map((g) => g.id)).toEqual(["goal_1", "goal_2"]);
+    expect(tonight(plan, 3)).toMatchObject({ runs: [{ id: "goal_1" }], proposes: [{ id: "goal_2" }] });
+    expect(tonight({ ...plan, autonomy: "picks" }, 3).runs.map((g) => g.id)).toEqual(["goal_1", "goal_2"]);
+    expect(tonight({ ...plan, autonomy: "written" }, 3)).toMatchObject({ runs: [{ id: "goal_1" }], proposes: [] });
+    expect(tonight(plan, 1).proposes).toEqual([]);
+  });
+});
+
+describe("the work view", () => {
+  it("shows the roadmap, tonight, what no version can do yet, and how she works", async () => {
+    await open();
+    await waitFor(() => expect(priorities()).toEqual(["Take an order", "Count the stock", "Print the slip"]));
+    expect(within(panel("Tonight")).getByText("She proposes, you approve.")).toBeTruthy();
+    expect(within(panel("Tonight")).getByText(/No run starts: unsandboxed runs are off/)).toBeTruthy();
+    expect(within(panel("Runs")).getByText("Not available yet: this version cannot start agent runs.")).toBeTruthy();
+    expect(within(panel("Your plans")).getByText(/No plan is watched/)).toBeTruthy();
+    expect(within(panel("How she works")).getByText("Unsandboxed runs are off: no run starts.")).toBeTruthy();
+    expect(screen.getByText("Simulated roadmap")).toBeTruthy();
+  });
+
+  it("approves what she proposes", async () => {
+    await open();
+    const approve = await screen.findByRole("button", { name: "Approve it" });
+    await act(async () => void fireEvent.click(approve));
+    expect(vi.mocked(api.changeRoadmap).mock.calls[0]![1].goals!.map((g) => g.status)).toEqual(["queued", "queued"]);
+  });
+
+  it("reorders by the arrow keys on a priority's handle, and says where it went", async () => {
+    await open();
+    const grip = () => screen.getByRole("button", { name: /^Move Take an order/ });
+    await waitFor(grip);
+    await act(async () => void fireEvent.keyDown(grip(), { key: "ArrowDown" }));
+    expect(priorities()).toEqual(["Count the stock", "Take an order", "Print the slip"]);
+    expect(vi.mocked(api.changeRoadmap).mock.calls[0]![1].priorities!.map((p) => p.id)).toEqual(["pri_b", "pri_a", "pri_c"]);
+    expect(screen.getByText("Take an order is now priority 2 of 3.")).toBeTruthy();
+  });
+
+  it("reorders by dragging the handle", async () => {
+    await open();
+    const grip = await screen.findByRole("button", { name: /^Move Take an order/ });
+    // jsdom has no PointerEvent: a mouse event of the pointer's name, with its pointer's number
+    const point = (target: EventTarget, type: string, clientY: number) =>
+      act(async () => {
+        const event = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, clientY });
+        Object.defineProperty(event, "pointerId", { value: 1 });
+        target.dispatchEvent(event);
+      });
+    await point(grip, "pointerdown", 0);
+    await point(window, "pointermove", 500);
+    await point(window, "pointerup", 500);
+    expect(vi.mocked(api.changeRoadmap).mock.calls[0]![1].priorities!.map((p) => p.id)).toEqual(["pri_b", "pri_c", "pri_a"]);
+  });
+
+  it("takes back a change the daemon refuses, and says why", async () => {
+    vi.mocked(api.changeRoadmap).mockRejectedValue(new DaemonError(400, "bad_request", "The roadmap changed since you read it."));
+    await open();
+    const grip = await screen.findByRole("button", { name: /^Move Take an order/ });
+    await act(async () => void fireEvent.keyDown(grip, { key: "ArrowDown" }));
+    await waitFor(() => expect(priorities()[0]).toBe("Take an order"));
+    expect(screen.getByRole("alert").textContent).toContain("The roadmap changed since you read it.");
+  });
+
+  it("opens a goal in place and adds one under a priority", async () => {
+    await open();
+    const goal = await screen.findByRole("button", { name: /Keep the basket/ });
+    await act(async () => void fireEvent.click(goal));
+    expect(within(panel("Roadmap")).getByText("It survives a reload.")).toBeTruthy();
+    // no run can start yet, so none is offered
+    expect(within(panel("Roadmap")).queryByRole("button", { name: "Run now" })).toBeNull();
+    await act(async () => void fireEvent.click(within(panel("Roadmap")).getByRole("button", { name: "Not now" })));
+    expect(held.goals[0]!.status).toBe("proposed");
+    await act(async () => void fireEvent.click(within(panel("Roadmap")).getAllByRole("button", { name: "Add a goal" })[2]!));
+    fireEvent.change(screen.getByRole("textbox", { name: "Goal" }), { target: { value: "Print it" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Done when" }), { target: { value: "A page comes out." } });
+    await act(async () => void fireEvent.click(within(panel("Roadmap")).getByRole("button", { name: "Add" })));
+    expect(held.goals[2]).toEqual({ id: "", priority: "pri_c", title: "Print it", done_when: "A page comes out.", status: "proposed" });
+  });
+
+  it("turns unsandboxed runs on only by a held button, with the consequence said beside it", async () => {
+    await open();
+    await act(async () => void fireEvent.click(await within(panel("How she works")).findByRole("button", { name: "Open How she works" })));
+    expect(within(panel("How she works")).getByText(/can reach files outside the project/)).toBeTruthy();
+    await act(async () => void fireEvent.keyDown(screen.getByRole("button", { name: "Hold to turn on" }), { key: "Enter" }));
+    await waitFor(() => expect(api.changeRoadmap).toHaveBeenCalledWith("spc_shop", { unsandboxed_agreed: true }));
+  });
+
+  it("lists runs, stops the one under way and runs a queued goal", async () => {
+    const run: AgentRun = {
+      id: "run_1",
+      goal: "goal_1",
+      agent: "claude_code",
+      sandboxed: false,
+      branch: "athena/keep-the-basket-1",
+      started: "2026-12-20T22:05:00Z",
+      status: "running",
+      checks: [{ command: "npm test", ok: true }],
+      changed: { files: 2, added: 14, removed: 3 },
+    };
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [run] });
+    vi.mocked(api.stopRun).mockResolvedValue({ run: { ...run, status: "stopped" } });
+    vi.mocked(api.startRun).mockResolvedValue({ run });
+    await open({ unsandboxed_agreed: true });
+    const runs = await screen.findByRole("region", { name: "Runs" });
+    await waitFor(() => expect(within(runs).getByText("Keep the basket")).toBeTruthy());
+    expect(within(runs).getByText("No sandbox")).toBeTruthy();
+    expect(within(runs).getByText(/1 of 1 check passed · \+14 −3 in 2 files/)).toBeTruthy();
+    await act(async () => void fireEvent.click(within(runs).getByRole("button", { name: "Stop" })));
+    expect(api.stopRun).toHaveBeenCalledWith("run_1");
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: /Keep the basket.*Queued/ })));
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Run now" })));
+    expect(api.startRun).toHaveBeenCalledWith("spc_shop", { goal: "goal_1" });
+  });
+
+  it("says what is left of a watched plan and the line she stops at", async () => {
+    vi.mocked(api.usage).mockResolvedValue({
+      plans: [{ source: "plan:codex", engine: "codex", label: "Codex plan", state: "ok", watched: true, active: true, windows: [{ id: "week", label: "Week", state: "ok", read_at: "2026-12-20T10:00:00Z", used_pct: 81, pace: "unknown" }] }],
+      keys: [],
+      holding: [],
+    });
+    await open();
+    const plans = await screen.findByRole("region", { name: "Your plans" });
+    await waitFor(() => expect(within(plans).getByText("81% used")).toBeTruthy());
+    expect(within(plans).getByText("Past 75% used she starts no run.")).toBeTruthy();
+    expect(plans.querySelector(".ow-meter[data-near]")).toBeTruthy();
+  });
+
+  it("waits, then refuses with a retry", async () => {
+    vi.mocked(api.roadmap).mockRejectedValueOnce(new DaemonError(500, "engine_unavailable", "The database is busy"));
+    await open();
+    await waitFor(() => expect(within(panel("Roadmap")).getByRole("alert").textContent).toContain("The database is busy"));
+    await act(async () => void fireEvent.click(within(panel("Roadmap")).getByRole("button", { name: "Try again" })));
+    await waitFor(() => expect(priorities().length).toBe(3));
+  });
+
+  it("says an empty roadmap and still takes a first priority", async () => {
+    await open({ priorities: [], goals: [] });
+    await waitFor(() => expect(within(panel("Roadmap")).getByText(/No priorities yet/)).toBeTruthy());
+    expect(within(panel("Roadmap")).getByRole("button", { name: "Add a priority" })).toBeTruthy();
+  });
+
+  it("is read only once the project is closed", async () => {
+    await open({}, { phase: "closed" });
+    await waitFor(() => expect(priorities().length).toBe(3));
+    expect(screen.getByText("Closed: read only")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Move / })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add a priority" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Approve it" })).toBeNull();
+  });
+});
+
+describe("the way in", () => {
+  it("opens the onboarding for a folder, and keeps a refusal by the form", async () => {
+    vi.mocked(api.adoptFolder).mockRejectedValueOnce(new DaemonError(400, "bad_request", "That folder is not the top of a git repository."));
+    vi.mocked(api.adoptFolder).mockResolvedValue({ space_id: "spc_new", buildup_id: "bld_new" });
+    window.location.hash = "#projects";
+    resetMain();
+    useMain.setState({ spaces: [project], spacesLoad: "ready", engine, active: "", waiting: [] });
+    await act(async () => {
+      render(<Shell />);
+    });
+    const way = panel("Work on a folder");
+    fireEvent.change(within(way).getByRole("textbox"), { target: { value: "  C:/code/shop  " } });
+    await act(async () => void fireEvent.click(within(way).getByRole("button", { name: "Read it" })));
+    expect(within(way).getByRole("alert").textContent).toContain("not the top of a git repository");
+    await act(async () => void fireEvent.click(within(way).getByRole("button", { name: "Read it" })));
+    expect(api.adoptFolder).toHaveBeenLastCalledWith({ path: "C:/code/shop" });
+    expect(useMain.getState().route).toEqual({ view: "buildup", id: "bld_new" });
+  });
+});
+
+// --- the onboarding's wire view (invented) ---
+
+const buildup = (answers: [string, string[], string][]): BuildUp =>
+  ({
+    id: "bld_1",
+    sentence: "Work on shop, the folder I pointed you at",
+    state: "ready",
+    rev: 9,
+    adopts: "spc_shop",
+    simulated: true,
+    engine: "scripted",
+    carry: [],
+    answers: answers.map(([question, values, source]) => ({ question, values, source, at: "" })),
+    blueprint: { parts: [{ id: "tonight", role: "tile", label: "Tonight's goals", state: "set" }], links: [] },
+    plan: {
+      title: "Work on shop",
+      parts: [{ id: "tonight", role: "tile", label: "Tonight's goals" }],
+      gates: ["Nothing is ever pushed."],
+      done: [],
+      questions: [
+        { id: "containment", module: "autonomy", kind: "choice", ask: "How are runs contained?", why: "w", suggest: ["none"], because: "b", options: [{ value: "none", label: "No sandbox" }] },
+        { id: "consent", module: "autonomy", kind: "choice", ask: "c", why: "w", suggest: ["not_yet"], because: "She never turns this on for you.", options: [{ value: "agree", label: "Yes, run without a sandbox" }] },
+        { id: "checks", module: "quality", kind: "multi", ask: "k", why: "w", suggest: ["c1"], because: "b", options: [{ value: "c1", label: "npm test" }] },
+      ],
+    },
+    signature: { grants: [], checks: [], assumptions: [], gates: [], rev: 9 },
+  }) as unknown as BuildUp;
+
+describe("the onboarding", () => {
+  it("counts only the person's own yes as consent, and says so in the signature", () => {
+    const hers = buildup([["containment", ["none"], "you"], ["consent", ["agree"], "athena"], ["checks", ["c1"], "you"]]);
+    const mine = buildup([["containment", ["none"], "you"], ["consent", ["agree"], "you"]]);
+    expect(unsandboxedOn(hers)).toBe(false);
+    expect(unsandboxedOn(mine)).toBe(true);
+    const none = adoptItem(hers, "C:/code/shop", vi.fn(), vi.fn())!;
+    expect(none.fields).toContainEqual(["Folder", "C:/code/shop"]);
+    expect(none.fields).toContainEqual(["Runs", "npm test"]);
+    expect(none.checks!.map((c) => c.text)).toContain(t("openwork.sign.notAgreed"));
+    expect(adoptItem(mine, "", vi.fn(), vi.fn())!.checks!.map((c) => c.text)).toContain(t("openwork.sign.fullRights"));
+  });
+
+  it("says the fixed lines in the reader's language and leaves what was read", () => {
+    setLocale("ar");
+    const worded = wordedBuildUp(buildup([]));
+    expect(worded.plan!.questions[0]!.ask).toBe("كيف تُعزل التشغيلات؟");
+    expect(worded.blueprint.parts[0]!.label).toBe("أهداف الليلة");
+    expect(worded.plan!.questions[2]!.options[0]!.label).toBe("npm test");
+    expect(worded.plan!.gates).toEqual(["لا يُدفع شيء أبدًا."]);
+    const other = { ...buildup([]), adopts: undefined };
+    expect(wordedBuildUp(other)).toBe(other);
+  });
+});

@@ -1,9 +1,161 @@
-// An open-ended project: priorities, goals, runs and what is left of the plans.
-// A stub until its package draws it: the project's report, as before.
+// An open-ended project's work view (LIFECYCLE.md, 6 and 7): one screen of panels on the stage. The
+// roadmap with the person's priorities, what tonight holds, the runs, what is left of the plans, and how
+// she works. Detail opens in place. What no version can do yet is said, never drawn as if it could.
 
-import type { StageProps } from "../shell/types";
-import { UseStage } from "../use/UseStage";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import * as api from "../../lib/api";
+import type { AgentRun, Goal, SpaceSummary } from "../../lib/contract";
+import { reasonOf } from "../../main/store";
+import { t } from "../locale/t";
+import { usePrompts, useStageHead } from "../shell/api";
+import { PanelGrid } from "../shell/Panel";
+import type { HeadSpec } from "../shell/state";
+import type { PanelDef, StageProps } from "../shell/types";
+import { usePlans, useRoadmap, useRuns } from "./data";
+import { mayRun } from "./model";
+import { HowControls, HowSummary, PlansBody, RunsBody, TonightBody } from "./panels";
+import { RoadmapBody } from "./roadmap";
+import "./openwork.css";
 
-export function WorkStage(props: StageProps) {
-  return <UseStage {...props} />;
+export function WorkStage({ project }: StageProps) {
+  return project ? <Work key={project.id} project={project} /> : null;
+}
+
+function Work({ project }: { project: SpaceSummary }) {
+  const closed = project.phase === "closed";
+  const handle = useRoadmap(project.id, project.updated);
+  const [runsLoad, reloadRuns] = useRuns(project.id, project.updated);
+  const [plansLoad, reloadPlans] = usePlans();
+  const [refused, setRefused] = useState("");
+  const plan = handle.load.state === "ready" ? handle.load.data : null;
+  const problem = handle.refusal || refused;
+
+  const head = useMemo<HeadSpec>(
+    () => ({
+      kicker: [project.name, t("openwork.kicker")],
+      title: project.name,
+      tools: (
+        <span className="ow-tools">
+          {problem ? (
+            <span className="lm-chip lm-chip--warn" role="alert" title={problem}>
+              {t("openwork.saveFailed", { reason: problem })}
+            </span>
+          ) : null}
+          {plan?.simulated ? (
+            <span className="lm-chip" title={t("openwork.simulated.title")}>
+              {t("openwork.simulated")}
+            </span>
+          ) : null}
+          {closed ? <span className="lm-chip">{t("openwork.closed")}</span> : null}
+        </span>
+      ),
+    }),
+    [project.name, problem, plan?.simulated, closed],
+  );
+  useStageHead(head);
+  usePrompts(null);
+  useEffect(() => setRefused(""), [project.updated]);
+
+  const { reload: reloadRoadmap } = handle;
+  const act = useCallback(
+    async (doing: Promise<unknown>) => {
+      setRefused("");
+      try {
+        await doing;
+      } catch (e) {
+        setRefused(api.isNotBuilt(e) ? t("openwork.runs.notBuilt") : reasonOf(e, t("openwork.runs.problem")));
+      }
+      reloadRuns();
+      reloadRoadmap();
+    },
+    [reloadRuns, reloadRoadmap],
+  );
+  const onRun = (goal: Goal) => void act(api.startRun(project.id, { goal: goal.id }));
+  const onStop = (run: AgentRun) => void act(api.stopRun(run.id));
+
+  const built = runsLoad.state === "ready" && runsLoad.data.built;
+  const canRun = built && !closed && !!plan && mayRun(plan) && !!plan.folder;
+
+  const roadmapState = (): Pick<PanelDef, "state" | "problem" | "retry" | "wait" | "empty"> => {
+    if (handle.load.state === "reading") return { state: "loading", wait: t("openwork.roadmap.reading") };
+    if (handle.load.state === "problem") return { state: "error", problem: handle.load.reason, retry: reloadRoadmap };
+    return { state: handle.load.data.priorities.length ? "ready" : "empty", empty: t("openwork.roadmap.empty") };
+  };
+  /** A panel drawn from the roadmap alone: it waits, and refuses, with it. */
+  const fromPlan = (): Pick<PanelDef, "state" | "problem" | "retry" | "wait"> => (plan ? { state: "ready" } : roadmapState());
+
+  const roadmap: PanelDef = {
+    id: "roadmap",
+    title: t("openwork.roadmap.title"),
+    sub: plan ? t("openwork.roadmap.sub", { n: plan.goals.length }) : undefined,
+    span: 6,
+    rows: 2,
+    ...roadmapState(),
+    body: plan ? <RoadmapBody plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} /> : undefined,
+    more: plan
+      ? () => (
+          <div className="ow-stack">
+            <p className="ow-line">{t("openwork.roadmap.about")}</p>
+            {plan.folder ? (
+              <p className="ow-meta">
+                {t("openwork.roadmap.folder")}:{" "}
+                <bdi dir="ltr" className="ow-code">
+                  {plan.folder}
+                </bdi>
+              </p>
+            ) : (
+              <p className="ow-warn">{t("openwork.roadmap.noFolder")}</p>
+            )}
+          </div>
+        )
+      : undefined,
+  };
+
+  const settings = plansLoad.state === "ready" ? plansLoad.data.settings : undefined;
+  const tonightPanel: PanelDef = {
+    id: "tonight",
+    title: t("openwork.tonight.title"),
+    span: 3,
+    ...fromPlan(),
+    body: plan ? <TonightBody plan={plan} handle={handle} closed={closed} settings={settings} /> : undefined,
+  };
+
+  const runsPanel: PanelDef = {
+    id: "runs",
+    title: t("openwork.runs.title"),
+    span: 3,
+    ...(runsLoad.state === "reading"
+      ? { state: "loading", wait: t("openwork.runs.reading") }
+      : runsLoad.state === "problem"
+        ? { state: "error", problem: runsLoad.reason, retry: reloadRuns }
+        : runsLoad.data.runs.length
+          ? { state: "ready" }
+          : { state: "empty", empty: runsLoad.data.built ? t("openwork.runs.none") : t("openwork.runs.notBuilt") }),
+    body: runsLoad.state === "ready" && runsLoad.data.runs.length ? <RunsBody runs={runsLoad.data.runs} plan={plan} onStop={onStop} /> : undefined,
+  };
+
+  const plansPanel: PanelDef = {
+    id: "plans",
+    title: t("openwork.plans.title"),
+    span: 3,
+    ...(plansLoad.state === "reading"
+      ? { state: "loading", wait: t("openwork.plans.reading") }
+      : plansLoad.state === "problem"
+        ? { state: "error", problem: plansLoad.reason, retry: reloadPlans }
+        : plansLoad.data.plans.length
+          ? { state: "ready" }
+          : { state: "empty", empty: t("openwork.plans.none") }),
+    body: plansLoad.state === "ready" && plansLoad.data.plans.length ? <PlansBody plans={plansLoad.data.plans} settings={plansLoad.data.settings} /> : undefined,
+  };
+
+  const how: PanelDef = {
+    id: "how",
+    title: t("openwork.how.title"),
+    span: 3,
+    ...fromPlan(),
+    body: plan ? <HowSummary plan={plan} /> : undefined,
+    more: plan ? () => <HowControls plan={plan} handle={handle} closed={closed} /> : undefined,
+  };
+
+  return <PanelGrid panels={[roadmap, tonightPanel, runsPanel, plansPanel, how]} label={t("openwork.panels")} rows={2} />;
 }

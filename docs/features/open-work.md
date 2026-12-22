@@ -1,0 +1,162 @@
+# Open-ended work: a folder Athena works on
+
+The third kind of need in [the lifecycle](../concepts/next-gen-ui/LIFECYCLE.md) (section 6): the person
+points Athena at a git repository, a few questions settle what it is for and how she may work on it, and
+from then on she keeps its roadmap. A project adopted this way has `life: "open"`.
+
+## Adopting a folder
+
+The projects page has **Work on a folder**: a path field (the shell has no folder picker). `POST /adopt
+{path}` makes a project and its onboarding. A path is refused, with a code the window words
+(`openwork.adopt.*`), when it is not an absolute path of a folder, is a drive root or the home folder,
+holds Athena's data folder or lies inside it, is not the top of a git repository with a commit, git is not
+installed, or it was adopted already. An unfinished onboarding is taken up again, not started twice.
+
+**What she reads** (`athena.openwork.reader`): the README, agent instructions, manifests, the docs index
+and a roadmap file, from a fixed list, and the last commit subjects. Limits are settings.
+
+**What she never reads:** `.env` files, keys, credential and secret files (by name), and anything a link
+leads to outside the folder. A value that looks like a key or a password inside a file she may read is held
+back before it is kept or sent.
+
+**Nothing is written inside the folder.** git is only asked for its log and top, with optional locks and
+the file-system monitor off, so the tree and `git status` are as they were.
+
+With an engine in the cloud, what she read is sent to it; the panel says so before the person asks her to.
+It is fenced as data (`taint.FENCES`), the call offers no tools, and its answer is a roadmap the person
+reads and signs.
+
+## The onboarding
+
+A build-up (`buildup/adopt.py`), one question at a time, each answered already from what she read: what the
+project is for, the critical features to deliver, how to approach the work, which commands check it, how
+much she may decide at night (picks, approves, written), which agents (Claude Code, Codex), and how runs
+are contained (none or sandbox). Choosing none asks one more question, the consent, which names the
+consequence: without a sandbox a command, the project's own tests included, runs with the person's full
+rights and can reach files outside the project. **Only the person's own pick agrees**: not "Decide for me",
+not "Not sure", not words typed in.
+
+One signature makes the roadmap, the project's brief and its workspace spec. The scripted engine writes
+the questions' answers and the roadmap by rule from the folder's own files, and the screens say Simulated.
+A model is asked once, with one repair. It never supplies a check command: those come from the folder's own
+files or from the person.
+
+## The roadmap
+
+Priorities, goals with a "done when", the checks, the agents and the containment are Athena's, in the
+table `open_projects`. `GET /spaces/{id}/roadmap` reads it; `POST` changes it (a list given replaces the
+list). A goal being worked cannot be changed, an id that is no longer there is refused, and a goal cannot
+lose its priority. A readable copy, `<data folder>/spaces/<id>/roadmap.md`, is rewritten on every change;
+editing it changes nothing. Erasing the project removes the row and the copy; the export holds the row.
+
+## The work view
+
+Five panels on the project's Use stage (`lumen/openwork`): **Roadmap** (priorities reordered by dragging
+the handle or with the arrow keys; goals under them with their status and what can be done next),
+**Tonight** (what she would work on under the chosen autonomy, and the night's hours and count),
+**Runs**, **Your plans** (what is left, from `GET /usage`) and **How she works** (autonomy, containment and
+its consent, agents, checks). Detail opens in place. Until a version can start runs, Runs says
+"Not available yet".
+
+## Agent runs
+
+A run is one goal of the roadmap, worked by the person's own Claude Code or Codex (`athena.runs`). The work
+view's goals have **Run now**, and a running run has **Stop**.
+
+Athena adds a git working copy under `<data folder>/spaces/<id>/work/<run>` on a new branch
+`athena/<goal>-<id>`, starts the agent there, runs the roadmap's checks, commits on that branch and
+reports: the agent's last words, each check, the files and lines changed, the tokens the program said it
+used. The run is then `review`, or `failed` with the reason (a check did not pass, the agent erred, it
+changed nothing, it left its branch, it ran past `run_max_minutes`). The person's checkout is not touched
+and nothing is pushed.
+
+**The merge** is a card (`run_merge`). Signing merges with `--no-ff` only when the checkout is on the
+branch the run started from and has no uncommitted changes to tracked files; otherwise the card stays, with
+the reason. Declining removes the working copy and keeps the branch.
+
+**Run now** (`POST /spaces/{id}/runs`) takes the goal named, or the top queued one. **At night**
+(`night_from_hour` to `night_until_hour`, at most `night_max_runs`) Athena takes the top queued goal; a
+roadmap that lets her pick also offers the first proposed goal of the first priority that no run has worked
+yet. One run at a time on this computer. **Stop** (`POST /runs/{id}/stop`), closing or erasing the project
+and quitting Athena end the whole process tree at once.
+
+**The plan's limit.** Before a start she reads what is used of that agent's plan. Past `limit_stop_pct`,
+`limit_near` decides: `pause` starts nothing, `switch` takes the roadmap's other agent, `essential` starts
+only goals of the first priority. A plan that cannot be read holds nothing back.
+
+**The brief** is the goal, its "done when", its priority's why, the checks and a few fixed rules. Nothing
+from memory, records, the conversation or a page goes into it. The agent's environment holds no key of
+Athena's.
+
+### Containment, said plainly
+
+- `none` needs `unsandboxed_agreed`. The agent runs **with the person's rights on this computer**.
+  - Claude Code gets an allow list (read and edit in the copy, `git status`, `git diff`, the checks) and
+    nobody to ask, so the rest is refused. This stops accidents, not intent: it may edit a file a check
+    runs, and then run the check.
+  - Codex gets full access and never asks.
+  - Claude Code runs read-only shell commands (`ls`, `cat`) without asking, so it can read files outside the
+    copy, and what it reads goes to its provider.
+  - git's network transports are switched off in the agent's environment (`GIT_ALLOW_PROTOCOL=file`), so a
+    `git push` to a network remote is refused. It is not a wall: an unsandboxed program can unset it, and a
+    push to a folder on this computer still works.
+  - The checks run what the agent wrote.
+- `sandbox` runs Codex in its workspace-write sandbox without network, the checks too. Claude Code on
+  Windows has no command sandbox and is refused with that reason. **This path has never been run**: its
+  first run may set up Windows accounts and firewall rules.
+- Every run says whether it was sandboxed, on its report and on the merge card.
+
+## Settings
+
+| Setting | Default | What it bounds |
+| --- | --- | --- |
+| `adopt_read_kb` | 96 | how much of a folder she reads, altogether |
+| `adopt_file_kb` | 24 | how much of one file |
+| `adopt_commits` | 30 | how many of the last commits |
+
+Night hours, runs per night, minutes per run and the plan limits are settings of their own.
+
+## Decisions
+
+**ADR NEXT-a: a folder is read, never written, and what she knows of it is Athena's.** The roadmap, the
+consent and the runs' copies live under Athena's data folder, not in the repository (the person's choice:
+the codebase keeps no project metadata). A repository is adopted only at its top, so a part of a larger
+checkout cannot be taken for a project.
+
+**ADR NEXT-b: the person's own pick is the consent, and the folder names the commands.** A command runs
+with the person's rights, so no model, default or "decide for me" turns unsandboxed runs on, and no model
+writes a check command.
+
+**ADR NEXT-c: a run gets a working copy, and the merge is the person's.** The agent never works in the
+person's checkout. Athena commits what is in the copy (before the checks run, so what a check writes stays
+out), with hooks off and unsigned. A merge happens only from a signed card, only into a clean checkout of
+the branch the run grew from, with `--no-ff`, hooks off; a conflict is aborted and the branch kept.
+Untracked files do not count as unclean: git itself refuses to overwrite one. A stopped run keeps nothing:
+it is taken off the queue (`proposed`) so it is not started again by itself. A declined one keeps its
+branch.
+
+**ADR NEXT-d: unsandboxed first, labelled, and behind a consent.** Development starts without a sandbox
+(the owner's call, until the sandbox path is measured). No run starts while `containment` is `none` and
+`unsandboxed_agreed` is false. Claude Code runs headless with `--permission-mode acceptEdits`,
+`--permission-prompts none`, its own settings file and no `--setting-sources`, so the person's hooks, MCP
+servers, plugins and auto memory have no part. Codex runs `exec --json` with `--ignore-user-config`, its
+web, screen and app tools off, and only on a ChatGPT sign-in (ADR 0067).
+
+## Verified
+
+- `tests/test_openwork.py`: the adopted tree and `git status` unchanged, `.git` included; a planted `.env`,
+  `credentials.json` and `secrets/` never opened; the onboarding's questions, the consent, the signature,
+  the roadmap and its copy; reorder and the protected changes; erase; the reading limits.
+- `lumen/openwork/openwork.test.tsx`: the way in, the signature, every state of the panels, reorder by key
+  and by drag.
+- In a browser at 1366 × 768 and 1920 × 1080, on the scripted engine: this repository adopted, signed,
+  reordered by key and by drag and kept after a reload; `git status` unchanged.
+
+## Not tried, not built
+
+- A real engine's onboarding (its one call and repair are tested on a fake).
+- A native folder picker.
+- Changing the folder of an adopted project, or adopting a folder into a project that exists.
+- The sandbox path of a run (above).
+- macOS and Linux: the process group ends on Stop, but a daemon that is killed there leaves its agent
+  running. On Windows the job object ends it.

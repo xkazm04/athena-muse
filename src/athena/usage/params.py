@@ -68,6 +68,11 @@ CATALOGUE: tuple[Param, ...] = (
         "minutes",
     ),
     Param("need_keep_days", "Keep a need you left this many days", "number", 7.0, 1, 90, "days"),
+    Param(
+        "adopt_read_kb", "Read at most this much of a folder you point her at", "number", 96.0, 8, 512, "KB"
+    ),
+    Param("adopt_file_kb", "Read at most this much of one file in that folder", "number", 24.0, 4, 128, "KB"),
+    Param("adopt_commits", "Read this many of that folder's last commits", "number", 30.0, 5, 200, "commits"),
     Param("night_from_hour", "Night work starts at this hour", "number", 22.0, 0, 23, "hour"),
     Param("night_until_hour", "Night work ends at this hour", "number", 7.0, 0, 23, "hour"),
     Param("night_max_runs", "Agent runs in one night, at most", "number", 3.0, 1, 20, "runs"),

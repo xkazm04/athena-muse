@@ -1,0 +1,471 @@
+"""Adopting a folder and steering it (LIFECYCLE.md, 6): nothing is written inside the folder, no file
+that holds secrets is read, the onboarding ends in a roadmap with the consent only the person gives, and
+the person's order of that roadmap holds."""
+
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from starlette.testclient import TestClient
+
+from athena.app import Daemon
+from athena.buildup import adopt
+from athena.contracts import AdoptAnswer, BuildUp, BuildUpSigned, Roadmap
+from athena.engine import EngineError
+from athena.openwork import facts, reader
+from athena.openwork import store as roadmaps
+from athena.server import create_app
+from shape_kit import conforms
+
+SENTINEL = "PLANTED-value-nobody-may-read-7731"
+
+README = """# Shop
+
+A small web shop for one family business, run from their own computer.
+
+- **Take an order**: a customer fills a basket and pays on delivery.
+- **Print the packing slip**: one page per order.
+- **Count the stock**: what is left on the shelf, after every order.
+
+## Open
+
+- Refunds are not handled yet.
+"""
+AGENTS = """# Rules
+
+## What this is
+
+The shop. Keep it small.
+
+## Commands
+
+```sh
+npm test
+npm run lint
+```
+"""
+PACKAGE = {"name": "shop", "description": "The family shop", "scripts": {"test": "node test.js"}}
+
+
+def _git(folder: Path, *args: str) -> str:
+    env = {
+        **os.environ,
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_AUTHOR_NAME": "t",
+        "GIT_AUTHOR_EMAIL": "t@example.invalid",
+        "GIT_COMMITTER_NAME": "t",
+        "GIT_COMMITTER_EMAIL": "t@example.invalid",
+    }
+    done = subprocess.run(["git", "-C", str(folder), *args], capture_output=True, env=env, check=True)
+    return done.stdout.decode("utf-8")
+
+
+@pytest.fixture
+def repo(tmp_path: Path) -> Path:
+    if shutil.which("git") is None:
+        pytest.skip("git is not installed")
+    root = tmp_path / "shop"
+    (root / "docs").mkdir(parents=True)
+    (root / "README.md").write_text(README, encoding="utf-8")
+    (root / "AGENTS.md").write_text(AGENTS, encoding="utf-8", newline="\r\n")  # as Windows writes it
+    (root / "package.json").write_text(json.dumps(PACKAGE), encoding="utf-8")
+    (root / ".gitignore").write_text(".env\nsecrets/\ncredentials.json\n", encoding="utf-8")
+    _git(root, "init", "-q")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "feat: take an order")
+    (root / ".env").write_text(f"SHOP_PASSWORD={SENTINEL}\n", encoding="utf-8")
+    (root / "credentials.json").write_text(json.dumps({"token": SENTINEL}), encoding="utf-8")
+    (root / "secrets").mkdir()
+    (root / "secrets" / "README.md").write_text(SENTINEL, encoding="utf-8")
+    return root
+
+
+@pytest.fixture(autouse=True)
+def _agents(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(facts, "installed_agents", lambda: ["claude_code"])
+
+
+@pytest.fixture
+def home(tmp_path: Path) -> Iterator[tuple[Daemon, TestClient]]:
+    daemon = Daemon.open(tmp_path / "data")
+    client = TestClient(create_app(daemon, token="t"), headers={"Authorization": "Bearer t"})
+    yield daemon, client
+    daemon.store.close()
+
+
+def _snapshot(root: Path) -> dict[str, tuple[str, int]]:
+    """Every file under the folder, `.git` included: its bytes and when it was last written."""
+    return {
+        p.relative_to(root).as_posix(): (hashlib.sha256(p.read_bytes()).hexdigest(), p.stat().st_mtime_ns)
+        for p in sorted(root.rglob("*"))
+        if p.is_file()
+    }
+
+
+def _say(client: TestClient, buildup_id: str, body: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    answered = client.post(f"/buildups/{buildup_id}/say", json=body or {})
+    assert answered.status_code == 200, answered.text
+    return [json.loads(line) for line in answered.text.splitlines() if line]
+
+
+def _start(client: TestClient, root: Path) -> tuple[str, str, dict[str, Any]]:
+    """Adopts `root` and has her read it: the project, the build-up's id and the build-up."""
+    made = client.post("/adopt", json={"path": str(root)})
+    assert made.status_code == 201, made.text
+    conforms(made.json(), AdoptAnswer)
+    buildup_id = made.json()["buildup_id"]
+    events = _say(client, buildup_id)
+    assert [e["type"] for e in events if e["type"] != "text"] == ["start", "buildup", "done"]
+    return made.json()["space_id"], buildup_id, events[-2]["buildup"]
+
+
+def _answer(client: TestClient, buildup_id: str, question: str, *values: str) -> dict[str, Any]:
+    done = client.put(f"/buildups/{buildup_id}/answers/{question}", json={"values": list(values)})
+    assert done.status_code == 200, done.text
+    return done.json()
+
+
+def _agree(client: TestClient, buildup_id: str) -> None:
+    """The person turns unsandboxed runs on; the question is asked once the containment is none."""
+    _answer(client, buildup_id, "containment", "none")
+    _answer(client, buildup_id, "consent", "agree")
+
+
+def _sign(client: TestClient, buildup_id: str) -> dict[str, Any]:
+    rest = client.post(f"/buildups/{buildup_id}/decide-rest")
+    assert rest.status_code == 200, rest.text
+    signed = client.post(f"/buildups/{buildup_id}/sign", json={"rev": rest.json()["rev"]})
+    assert signed.status_code == 200, signed.text
+    return signed.json()
+
+
+def test_adopting_writes_nothing_inside_the_folder(home: tuple[Daemon, TestClient], repo: Path) -> None:
+    _, client = home
+    status = _git(repo, "status", "--porcelain", "--ignored")
+    before = _snapshot(repo)
+    space_id, buildup_id, _ = _start(client, repo)
+    _agree(client, buildup_id)
+    _sign(client, buildup_id)
+    client.post(f"/spaces/{space_id}/roadmap", json={"autonomy": "picks"})
+    assert _snapshot(repo) == before
+    assert _git(repo, "status", "--porcelain", "--ignored") == status
+
+
+def test_a_file_that_holds_secrets_is_never_read(
+    home: tuple[Daemon, TestClient], repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    daemon, client = home
+    # a link with an allowed name onto the planted file; making one needs a right this account may lack
+    with contextlib.suppress(OSError):
+        (repo / "CLAUDE.md").symlink_to(repo / ".env")
+    opened: list[Path] = []
+    real = reader._read
+
+    def watched(path: Path, limit: int) -> tuple[str, bool] | None:
+        opened.append(path)
+        return real(path, limit)
+
+    monkeypatch.setattr(reader, "_read", watched)
+    space_id, buildup_id, built = _start(client, repo)
+    _sign(client, buildup_id)
+    assert {p.name for p in opened} == {"README.md", "AGENTS.md", "package.json"}
+    everything = json.dumps(built) + json.dumps(client.get(f"/spaces/{space_id}/roadmap").json())
+    for table in ("buildups", "open_projects", "spaces", "workspaces"):
+        everything += str([tuple(r) for r in daemon.store.query(f"SELECT * FROM {table}")])
+    assert SENTINEL not in everything
+
+
+def test_a_link_out_of_the_folder_or_onto_a_secret_is_not_followed(tmp_path: Path) -> None:
+    root = tmp_path / "in"
+    root.mkdir()
+    (root / ".env").write_text("x", encoding="utf-8")
+    (tmp_path / "outside.md").write_text("x", encoding="utf-8")
+    assert reader.safe_file(root.resolve(), root / ".env") is None
+    assert reader.safe_file(root.resolve(), root / ".." / "outside.md") is None
+
+
+def test_what_looks_like_a_key_is_held_back() -> None:
+    text = f'api_key = "{SENTINEL}"\nurl: https://me:{SENTINEL}@example.invalid/x\nghp_{"a" * 36}'
+    held = reader.redact(text)
+    assert SENTINEL not in held and "ghp_" not in held and reader.HELD_BACK in held
+
+
+def test_the_onboarding_asks_one_thing_at_a_time_each_answered_from_the_folder(
+    home: tuple[Daemon, TestClient], repo: Path
+) -> None:
+    _, client = home
+    built = _start(client, repo)[2]
+    conforms(built, BuildUp)
+    questions = {q["id"]: q for q in built["plan"]["questions"]}
+    assert list(questions) == [
+        "purpose",
+        "features",
+        "approach",
+        "checks",
+        "autonomy",
+        "agents",
+        "containment",
+        "consent",
+    ]
+    assert built["current"] == "purpose" and built["simulated"] is True
+    assert "small web shop" in questions["purpose"]["options"][0]["label"]
+    features = [o["label"] for o in questions["features"]["options"]]
+    assert features == ["Take an order", "Print the packing slip", "Count the stock"]
+    assert [o["label"] for o in questions["checks"]["options"]][:2] == ["npm test", "npm run lint"]
+    assert questions["agents"]["suggest"] == ["claude_code"]
+    assert questions["consent"]["suggest"] == ["not_yet"]
+    assert (
+        "full rights" in questions["consent"]["ask"] and "outside the project" in questions["consent"]["ask"]
+    )
+
+
+def test_signing_makes_the_project_open_with_a_roadmap_and_the_consent_recorded(
+    home: tuple[Daemon, TestClient], repo: Path
+) -> None:
+    daemon, client = home
+    space_id, buildup_id, _ = _start(client, repo)
+    assert daemon.spaces.get(space_id).get("life") is None  # not open until signed
+    _agree(client, buildup_id)
+    signed = _sign(client, buildup_id)
+    conforms(signed, BuildUpSigned)
+    assert signed["space"]["life"] == "open" and signed["space"]["name"] == "shop"
+    assert signed["workspace"]["develop"]["path"] == "grow"
+    plan = client.get(f"/spaces/{space_id}/roadmap").json()
+    conforms(plan, Roadmap)
+    assert plan["unsandboxed_agreed"] is True and plan["containment"] == "none"
+    assert plan["autonomy"] == "approves" and plan["agents"] == ["claude_code"]
+    assert plan["checks"] == ["npm test", "npm run lint"] and plan["simulated"] is True
+    titles = [p["title"] for p in plan["priorities"]]
+    assert titles == [
+        "Take an order",
+        "Print the packing slip",
+        "Count the stock",
+        "Listed as open in its own documents",
+    ]
+    assert plan["goals"] and all(g["done_when"] and g["status"] == "proposed" for g in plan["goals"])
+    assert any("Refunds" in g["title"] for g in plan["goals"])
+    assert roadmaps.folder_of(daemon, space_id) == repo.resolve()
+    assert daemon.data_dir is not None
+    written = (daemon.data_dir / "spaces" / space_id / "roadmap.md").read_text(encoding="utf-8")
+    assert "Take an order" in written and "Done when:" in written
+
+
+def test_she_never_turns_unsandboxed_runs_on_herself(home: tuple[Daemon, TestClient], repo: Path) -> None:
+    _, client = home
+    space_id, buildup_id, _ = _start(client, repo)
+    _answer(client, buildup_id, "containment", "none")
+    decided = client.post(f"/buildups/{buildup_id}/answers/consent/decide")
+    assert decided.status_code == 200 and decided.json()["answers"][-1]["values"] == ["not_yet"]
+    words = _say(client, buildup_id, {"question": "consent", "text": "yes go on"})
+    assert words[-1]["type"] == "error" and words[-1]["reason_code"]["code"] == "openwork.onboard.consent"
+    signed = _sign(client, buildup_id)
+    assert client.get(f"/spaces/{space_id}/roadmap").json()["unsandboxed_agreed"] is False
+    assert "no run starts" in " ".join(signed["buildup"]["signature"]["checks"])
+
+
+def test_a_yes_that_is_not_the_persons_own_is_no_consent() -> None:
+    for source in ("athena", "assumed", "note", "memory"):
+        assert not adopt.agreed_unsandboxed([{"question": "consent", "values": ["agree"], "source": source}])
+    assert adopt.agreed_unsandboxed([{"question": "consent", "values": ["agree"], "source": "you"}])
+
+
+def test_a_sandbox_asks_for_no_consent(home: tuple[Daemon, TestClient], repo: Path) -> None:
+    _, client = home
+    space_id, buildup_id, _ = _start(client, repo)
+    _agree(client, buildup_id)
+    built = _answer(client, buildup_id, "containment", "sandbox")
+    assert "consent" not in [a["question"] for a in built["answers"]]
+    _sign(client, buildup_id)
+    plan = client.get(f"/spaces/{space_id}/roadmap").json()
+    assert plan["containment"] == "sandbox" and plan["unsandboxed_agreed"] is False
+
+
+def test_the_persons_own_words_are_taken_as_they_are(home: tuple[Daemon, TestClient], repo: Path) -> None:
+    daemon, client = home
+    space_id, buildup_id, _ = _start(client, repo)
+    _say(client, buildup_id, {"question": "purpose", "text": "Sell bread from the back door"})
+    _say(client, buildup_id, {"question": "features", "text": "Take an order; Work without a network"})
+    _say(client, buildup_id, {"question": "checks", "text": "make check"})
+    _sign(client, buildup_id)
+    plan = client.get(f"/spaces/{space_id}/roadmap").json()
+    assert "Sell bread from the back door" in daemon.spaces.get(space_id)["brief"]
+    assert "Work without a network" in [p["title"] for p in plan["priorities"]]
+    assert [p["title"] for p in plan["priorities"]].count("Take an order") == 1
+    assert "make check" in plan["checks"]
+
+
+def test_an_unfinished_adoption_goes_on_and_a_finished_one_is_not_repeated(
+    home: tuple[Daemon, TestClient], repo: Path
+) -> None:
+    _, client = home
+    space_id, buildup_id, _ = _start(client, repo)
+    again = client.post("/adopt", json={"path": str(repo)})
+    assert again.json() == {"space_id": space_id, "buildup_id": buildup_id}
+    _sign(client, buildup_id)
+    refused = client.post("/adopt", json={"path": str(repo)})
+    assert refused.status_code == 400
+    assert refused.json()["reason_code"]["code"] == "openwork.adopt.taken"
+
+
+def test_a_folder_she_cannot_work_on_is_refused(
+    home: tuple[Daemon, TestClient], repo: Path, tmp_path: Path
+) -> None:
+    daemon, client = home
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    _git(empty, "init", "-q")
+    assert daemon.data_dir is not None
+    for path, code in (
+        ("shop", "path"),
+        (str(tmp_path / "nowhere"), "missing"),
+        (str(plain), "top"),
+        (str(repo / "docs"), "top"),
+        (str(empty), "commit"),
+        (str(daemon.data_dir), "data"),
+        (str(tmp_path), "data"),
+        (str(Path.home()), "wide"),
+    ):
+        refused = client.post("/adopt", json={"path": path})
+        assert refused.status_code == 400, path
+        assert refused.json()["reason_code"]["code"] == f"openwork.adopt.{code}", path
+    assert len(daemon.spaces.list()) == len({s["id"] for s in daemon.spaces.list()})
+    assert not daemon.store.query("SELECT * FROM open_projects")
+
+
+def test_the_persons_order_and_changes_persist(home: tuple[Daemon, TestClient], repo: Path) -> None:
+    daemon, client = home
+    space_id, buildup_id, _ = _start(client, repo)
+    _sign(client, buildup_id)
+    url = f"/spaces/{space_id}/roadmap"
+    plan = client.get(url).json()
+    turned = list(reversed(plan["priorities"]))
+    changed = client.post(url, json={"priorities": turned})
+    assert changed.status_code == 200, changed.text
+    assert client.get(url).json()["priorities"] == turned
+    assert daemon.data_dir is not None
+    written = (daemon.data_dir / "spaces" / space_id / "roadmap.md").read_text(encoding="utf-8")
+    assert written.index(turned[0]["title"]) < written.index(turned[1]["title"])
+
+    new = {"id": "", "priority": turned[0]["id"], "title": "Ring the till", "done_when": "It rings."}
+    goals = client.post(url, json={"goals": [*plan["goals"], {**new, "status": "queued"}]}).json()["goals"]
+    assert goals[-1]["id"].startswith("goal_") and goals[-1]["status"] == "queued"
+
+    def refused(body: dict[str, Any], code: str) -> None:
+        answer = client.post(url, json=body)
+        assert answer.status_code == 400, answer.text
+        assert answer.json()["reason_code"]["code"] == f"openwork.roadmap.{code}"
+
+    refused({"priorities": turned[1:]}, "orphan")
+    refused({"goals": [{**goals[0], "id": "goal_elsewhere"}]}, "stale")
+    refused({"goals": [{**goals[0], "status": "running"}, *goals[1:]]}, "running")
+    roadmaps.set_goal_status(daemon, space_id, goals[0]["id"], "running")
+    refused({"goals": goals[1:]}, "running")
+    refused({"goals": [{**goals[0], "status": "queued"}, *goals[1:]]}, "running")
+    assert client.get(url).json()["goals"][0]["status"] == "running"
+    assert client.post(url, json={"nonsense": 1}).status_code == 400
+    assert client.post(url, json={"autonomy": "all"}).status_code == 400
+    assert client.get("/spaces/sp_missing/roadmap").status_code == 404
+
+
+def test_erasing_the_project_takes_its_roadmap_with_it(home: tuple[Daemon, TestClient], repo: Path) -> None:
+    daemon, client = home
+    space_id, buildup_id, _ = _start(client, repo)
+    _sign(client, buildup_id)
+    assert daemon.data_dir is not None
+    before = _snapshot(repo)
+    daemon.spaces.erase(space_id)
+    assert not (daemon.data_dir / "spaces" / space_id / "roadmap.md").exists()
+    assert not daemon.store.query("SELECT * FROM open_projects WHERE space_id = ?", (space_id,))
+    assert _snapshot(repo) == before  # her own files go; the person's folder stays as it was
+
+
+def test_a_model_reads_in_one_call_and_never_names_a_command(
+    home: tuple[Daemon, TestClient], repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    daemon, _ = home
+    sent: list[str] = []
+
+    def model(*args: Any) -> str:
+        sent.append(json.dumps(args[3]))
+        return json.dumps(
+            {
+                "reading": "A shop.",
+                "purposes": ["Sells to neighbours"],
+                "features": [
+                    {"name": "Orders", "why": "Money", "goals": [{"title": "Fix", "done_when": "Fixed"}]}
+                ],
+                "approach": "nonsense",
+                "checks": ["rm -rf ."],
+            }
+        )
+
+    monkeypatch.setattr(adopt, "call_model", model)
+    found = reader.read(repo.resolve(), adopt.limits(daemon))
+    read = adopt.by_engine(daemon, None, "", found)  # type: ignore[arg-type]
+    assert len(sent) == 1 and SENTINEL not in sent[0]
+    assert read["approach"] == "steady" and read["features"][0]["goals"][0]["title"] == "Fix"
+    plan, offered = adopt.plan_of(facts.derive(found), read, found)
+    assert "rm -rf ." not in offered["commands"].values()
+    assert "rm -rf ." not in json.dumps(plan)
+
+
+def test_an_unreadable_answer_is_asked_for_once_more_and_then_fails(
+    home: tuple[Daemon, TestClient], repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    daemon, _ = home
+    good = json.dumps({"reading": "A shop.", "purposes": ["Sells"], "features": [{"name": "Orders"}]})
+    answers = ["no object here", good, "no", "still no"]
+    monkeypatch.setattr(adopt, "call_model", lambda *args: answers.pop(0))
+    found = reader.read(repo.resolve(), adopt.limits(daemon))
+    assert adopt.by_engine(daemon, None, "", found)["features"][0]["name"] == "Orders"  # type: ignore[arg-type]
+    with pytest.raises(EngineError):
+        adopt.by_engine(daemon, None, "", found)  # type: ignore[arg-type]
+    assert answers == []
+
+
+def test_the_reading_limits_are_the_persons(home: tuple[Daemon, TestClient], repo: Path) -> None:
+    daemon, client = home
+    (repo / "README.md").write_text("# Shop\n\n" + "A line about the shop. " * 2000, encoding="utf-8")
+    assert client.post("/usage/settings", json={"key": "adopt_file_kb", "value": 4}).status_code == 200
+    found = reader.read(repo.resolve(), adopt.limits(daemon))
+    doc = found.doc("README.md")
+    assert doc is not None and doc.cut and len(doc.text) <= 4096
+
+
+def test_the_window_has_every_fixed_line_the_onboarding_writes(
+    home: tuple[Daemon, TestClient], repo: Path
+) -> None:
+    """The window says these in the reader's language by finding their English (openwork/words.ts)."""
+    catalog = Path(__file__).parents[1] / "apps" / "desktop" / "src" / "lumen" / "locale" / "en.openwork.ts"
+    known = {
+        json.loads(m)
+        for m in re.findall(r'"openwork\.onboard\.[\w.]+": ("(?:[^"\\]|\\.)*")', catalog.read_text("utf-8"))
+    }
+    _, client = home
+    _, buildup_id, _ = _start(client, repo)
+    built = _answer(client, buildup_id, "containment", "none")
+    plan, picture = built["plan"], built["picture"]
+    read = {"features": {"Take an order", "Print the packing slip", "Count the stock"}}
+    lines = [*plan["gates"], *plan["done"], picture["when"], *picture["does"][1:], *picture["decide"]]
+    lines += [p["label"] for p in plan["parts"] if p["label"] not in read["features"]]
+    for q in plan["questions"]:
+        lines += [q["short"], q["ask"], q["why"], q["because"]]
+        for option in q["options"]:
+            if q["id"] == "features" or re.fullmatch(r"[pc]\d+", option["value"]):
+                continue  # what was read from the folder stays as it was written
+            lines += [option["label"], *([option["detail"]] if "detail" in option else [])]
+    missing = sorted({line for line in lines if line not in known} - {"Claude Code", "Codex"})  # names
+    assert not missing, missing

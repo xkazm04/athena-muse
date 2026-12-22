@@ -2041,6 +2041,8 @@ class Roadmap(TypedDict):
     agents: list[CodingAgent]  # preferred first
     checks: list[str]  # the commands a run must pass, as the person agreed them
     unsandboxed_agreed: bool  # without it no run starts while containment is `none`
+    folder: NotRequired[str]  # the folder it was adopted from; omitted when it has none
+    simulated: NotRequired[bool]  # its priorities and goals were written by the scripted engine
 
 
 class RoadmapBody(TypedDict):
@@ -4690,6 +4692,8 @@ class BuildUp(TypedDict):
     grows: NotRequired[str]  # the project it grows, asking only what changed
     reuses: NotRequired[str]  # the Reuse playbook it started from (ADR 0081)
     space_id: NotRequired[str]  # the project, once signed (the one it grows, when it grows one)
+    #: LIFECYCLE.md, 6: the onboarding of a folder (POST /adopt), by the project it sets up.
+    adopts: NotRequired[str]
     engine: EngineId  # the engine that read the sentence
     simulated: bool  # scripted: a golden path replayed, labelled as simulated
     stopped: NotRequired[str]  # the engine stopped reading, in plain words; say again to retry
