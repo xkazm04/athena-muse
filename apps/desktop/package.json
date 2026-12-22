@@ -15,7 +15,9 @@
     "app": "tauri dev",
     "app:inspect": "node scripts/app.mjs inspect",
     "app:empty": "node scripts/app.mjs empty",
-    "app:empty:inspect": "node scripts/app.mjs empty inspect"
+    "app:empty:inspect": "node scripts/app.mjs empty inspect",
+    "app:showcase": "node scripts/app.mjs showcase",
+    "app:showcase:browser": "node scripts/app.mjs showcase browser"
   },
   "dependencies": {
     "@fontsource/outfit": "^5.1.0",

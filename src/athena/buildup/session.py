@@ -18,7 +18,7 @@ from typing import Any, cast
 from athena import engine as engine_mod
 from athena.buildup import blueprint as bp
 from athena.buildup import plan as plans
-from athena.buildup import reading
+from athena.buildup import reading, rules
 from athena.buildup.store import BuildUps, Kept
 from athena.clock import mint, now_iso
 from athena.contracts import (
@@ -443,7 +443,7 @@ def answer(
             chosen = bp.suggested(question)
         else:
             chosen = list(dict.fromkeys(values))
-            if question["kind"] == "multi":
+            if rules.takes_many(question):
                 chosen += [
                     o["value"] for o in question["options"] if o.get("required") and o["value"] not in chosen
                 ]

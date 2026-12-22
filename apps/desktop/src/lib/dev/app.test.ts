@@ -44,6 +44,29 @@ describe("the dev-mode launcher", () => {
     expect(p.args).toContain("--config");
   });
 
+  it("seeds a showcase on its own fresh folder, on the scripted engine, with no model key and no first run", () => {
+    const p = made(["showcase"]);
+    expect(p.dataDir).toBe(join(root, "20261221T150405Z"));
+    expect(p.env).toMatchObject({ ATHENA_DATA_DIR: p.dataDir, ATHENA_ENGINE: "scripted", VITE_ATHENA_SHOWCASE: "1", VITE_ATHENA_EMPTY_RUN: p.run });
+    expect(p.env).not.toHaveProperty("META_API_KEY");
+    expect(p.left).toEqual(["META_API_KEY", "Anthropic_Api_Key", "ATHENA_ENGINE"]);
+    expect(p.seed).toEqual({ command: "uv", args: ["run", "python", "scripts/showcase_fixture.py", p.dataDir] });
+    expect(p.args).toEqual(["dev"]);
+    expect(p.browser).toBeNull();
+  });
+
+  it("serves a showcase to a browser: the seed serves the folder for the window's dev server", () => {
+    const p = made(["showcase", "browser"]);
+    expect(p.seed?.args.slice(-4)).toEqual(["--serve", "8790", "--origin", "http://localhost:1420"]);
+    expect(p.browser).toEqual({ port: 1420, origin: "http://localhost:1420" });
+  });
+
+  it("keeps a showcase off a person's folder: never with empty, and browser only with showcase", () => {
+    expect(plan(["showcase", "empty"], shell)).toEqual({ error: expect.stringContaining("leave out empty") });
+    expect(plan(["browser"], shell)).toEqual({ error: "browser only goes with showcase." });
+    expect(plan(["showcase", "keep-keys"], shell)).toEqual({ error: "keep-keys only goes with empty." });
+  });
+
   it("refuses a word it does not know, and keep-keys without empty", () => {
     expect(plan(["fresh"], shell)).toEqual({ error: expect.stringContaining("Unknown word: fresh") });
     expect(plan(["keep-keys"], shell)).toEqual({ error: "keep-keys only goes with empty." });

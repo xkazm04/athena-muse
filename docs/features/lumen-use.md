@@ -113,8 +113,8 @@ layers.
 
 ## Open
 
-- The scripted engine never shows parts (`show_blocks`), so a simulated turn draws no reply parts;
-  only a model engine does.
+- The scripted engine shows parts (`show_blocks`) only in the showcase's projects (ADR 0098); in any
+  other project a simulated turn draws no reply parts, and only a model engine does.
 
 - The older report page (`Block.tsx`) still draws `range`, `distribution` and `error_cost` as "could not
   be shown".

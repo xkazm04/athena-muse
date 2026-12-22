@@ -21,6 +21,8 @@ from athena.errors import ApiError
 from athena.store import Store
 
 NAME_MAX = 120
+#: Media types a platform's table may not know (Windows' has no .webp), read before it.
+KNOWN_MIME = {".webp": "image/webp", ".avif": "image/avif"}
 
 log = logging.getLogger(__name__)
 
@@ -91,7 +93,11 @@ class Files:
         if found:
             return _item(found[0])
         clean = _clean_name(name)
-        mime = mimetypes.guess_type(clean)[0] or "application/octet-stream"
+        mime = (
+            KNOWN_MIME.get(Path(clean).suffix.lower())
+            or mimetypes.guess_type(clean)[0]
+            or "application/octet-stream"
+        )
         file_id = mint("fil_")
         self._store.run(
             "INSERT INTO files(id, space_id, name, mime, size, sha256, origin, created) "

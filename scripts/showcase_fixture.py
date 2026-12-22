@@ -1,0 +1,1061 @@
+"""Seed the showcase (ADR 0098): the prototype's five projects through the daemon's own code, labelled
+simulated, on a data folder of their own.
+
+- Relay (simulated), in Use: golden path 1 built up and signed; its release forecast is the prototype's
+  simulation of the release, each simulated schedule a reading; the CI, beta, tracker and runbook
+  signals as fourteen days of readings; the streams' gates as promises; the sync work as open issues;
+  Mara's mail and what she asked; two promises waiting for a signature.
+- Eldervale (simulated), in its build-up: golden path 2 read and waiting at its first question, the pick
+  intake drawing Noor's three frames, which the project holds as files.
+- Papertrail (simulated), delivered: golden path 3 signed three weeks back, its three signed cards run
+  with their receipts, a year of drafted scans month by month, the reader's confidence on the scans the
+  person checked and the wrong amounts caught; Develop has an outcome with receipts.
+- Forma (simulated), in Use: golden path 4 signed; five applications, the panel's notes, the questions
+  that would close a gap, some past the date promised; invitations waiting for a signature. Athena maps
+  evidence and never scores or ranks a person.
+- Vinohrady (simulated), in Use: golden path 5 signed; asking prices and days listed of twelve example
+  listings nearby, the papers for the listing, two photos, and a booking waiting for a signature.
+
+Each project's report is arranged by the scripted engine's showcase play (athena.engine.showcase), as a
+model would arrange it, through the same door; the engine is the scripted one, chosen in Settings and as
+each project's own. Every person, place, scan and figure is invented, and every name says simulated.
+
+The daemon stamps what it keeps with the time it keeps it. The showcase's past (Papertrail made weeks
+ago, its batches run on two days) is dated by `_dated`, which moves only the times of rows this seed made.
+Times are counted from the moment Relay was first made, so a second run on the same folder finds every
+project, build-up, card, report and record it made and changes nothing.
+
+A folder that holds a project the showcase did not make is refused: the showcase never mixes with a
+person's own data.
+
+    uv run python scripts/showcase_fixture.py <data_dir>             # prints {"projects": {name: id}}
+    uv run python scripts/showcase_fixture.py <data_dir> --serve 8790 --origin http://localhost:1435
+        # then serves the folder on loopback and prints the browser address for a walk
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import secrets
+import shutil
+import sys
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from athena import engine as engine_mod
+from athena.app import Daemon
+from athena.buildup import golden, session
+from athena.contracts import RecordKind
+from athena.engine import showcase
+from athena.keys import KeyStore
+from athena.report import compose
+from athena.settings import ACTIVE_SPACE_KEY, ENGINE_KEY
+from athena.turn import execute
+
+ROOT = Path(__file__).resolve().parents[1]
+ASSETS = ROOT / "docs/concepts/universal-ui/assets"
+BRIEF_MAX = 2000
+
+
+def _iso(t: datetime) -> str:
+    return t.astimezone(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def _day(t: datetime) -> str:
+    return t.date().isoformat()
+
+
+def _workdays(start: datetime, n: int) -> datetime:
+    """`n` working days after `start` (the prototype's addWorkdays)."""
+    d = start
+    while n > 0:
+        d += timedelta(days=1)
+        if d.weekday() < 5:
+            n -= 1
+    return d
+
+
+# ---------- the folder ----------
+
+
+class Refused(Exception):
+    """The folder holds a person's own projects."""
+
+
+def _check(daemon: Daemon) -> None:
+    other = [s["name"] for s in daemon.spaces.list() if s["name"] not in showcase.NAMES]
+    if other:
+        raise Refused(
+            f"This folder holds {len(other)} project(s) the showcase did not make; it seeds only an empty "
+            "folder or its own. Start the showcase on a fresh folder."
+        )
+
+
+def _space(daemon: Daemon, name: str, intro: str) -> str:
+    for s in daemon.spaces.list():
+        if s["name"] == name:
+            return s["id"]
+    space = daemon.spaces.create({"name": name, "brief": f"{showcase.MARK} {intro}"})["id"]
+    daemon.spaces.set_engine(space, "scripted")
+    return space
+
+
+def _briefed(daemon: Daemon, space: str, intro: str) -> None:
+    """The showcase mark and the project's introduction before the brief its signature wrote."""
+    brief = daemon.spaces.get(space)["brief"]
+    if brief.startswith(showcase.MARK):
+        return
+    daemon.spaces.update(space, {"brief": f"{showcase.MARK} {intro}\n\n{brief}"[:BRIEF_MAX]})
+
+
+def _kinds(daemon: Daemon, space: str, *more: RecordKind) -> None:
+    kept = daemon.records.kinds(space)
+    daemon.records.set_kinds(space, {"kinds": [*kept, *(k for k in more if k not in kept)]})
+
+
+def _drain(events: Iterator[dict[str, Any]]) -> None:
+    for e in events:
+        if e.get("type") == "error":
+            raise RuntimeError(f"the build-up stopped: {e.get('reason')}")
+
+
+def _built(daemon: Daemon, keys: KeyStore, space: str, n: int) -> None:
+    """Golden path `n` built up for the project and signed, unless it was."""
+    if session.store(daemon).workspace(space) is not None:
+        return
+    path = golden.paths()[n - 1]
+    made = session.start(daemon, keys, path["request"], grows=space)
+    _drain(session.say(daemon, keys, made["id"], {}))
+    kept = session.decide_rest(daemon, made["id"])
+    session.sign(daemon, keys, made["id"], kept["rev"])
+
+
+def _asking(daemon: Daemon, keys: KeyStore, space: str, n: int) -> None:
+    """Golden path `n` read for the project and waiting at its first question, unless one is open."""
+    if any(b.get("grows") == space for b in session.store(daemon).open()):
+        return
+    made = session.start(daemon, keys, golden.paths()[n - 1]["request"], grows=space)
+    _drain(session.say(daemon, keys, made["id"], {}))
+
+
+def _arranged(daemon: Daemon, keys: KeyStore, space: str) -> None:
+    """The report arranged once by the project's own engine, the scripted one, as its play has it."""
+    if compose._stored(daemon, space) is not None:
+        return
+    compose.compose(daemon, engine_mod.for_daemon(daemon, keys, space_id=space), space)
+
+
+def _filed(daemon: Daemon, space: str, label: str, kind: RecordKind, key: str, body: dict[str, Any]) -> str:
+    """A keep that waits for the person's signature, filed once."""
+    for card in daemon.gate.list():
+        if card["space_id"] == space and card["label"] == label:
+            return card["id"]
+    return daemon.gate.file(space, "record_put", {"kind": kind, "key": key, "body": body}, label)["id"]
+
+
+def _signed(daemon: Daemon, space: str, label: str, kind: RecordKind, key: str, body: dict[str, Any]) -> str:
+    """A keep signed and run, with its receipt, once."""
+    card_id = _filed(daemon, space, label, kind, key, body)
+    if daemon.gate.get(card_id)["state"] == "waiting":
+        daemon.gate.resolve(card_id, "approve")
+    return card_id
+
+
+def _file(daemon: Daemon, space: str, source: Path, name: str) -> str:
+    """One of the prototype's painted images kept as the project's file and as a file record."""
+    copy = daemon.files.incoming(space) / name
+    shutil.copyfile(source, copy)
+    item = daemon.files.ingest(space, copy, name, "person")
+    daemon.records.put(space, "file", {"file_id": item["id"]}, "person")
+    return item["id"]
+
+
+def _dated(daemon: Daemon, table: str, row: str, when: datetime, *columns: str) -> None:
+    """Moves the times of one row this seed made to the showcase's past (the daemon stamps now)."""
+    assert table in ("spaces", "cards", "receipts", "records")  # constants, never words from outside
+    sets = ", ".join(f"{c} = ?" for c in columns)
+    daemon.store.run(f"UPDATE {table} SET {sets} WHERE id = ?", (*([_iso(when)] * len(columns)), row))
+
+
+# ---------- Relay: the prototype's release simulation ----------
+
+
+@dataclass(frozen=True)
+class Stream:
+    id: str
+    name: str
+    owner: str
+    remaining: int
+    gated: int
+    deps: tuple[str, ...]
+    history: tuple[int, ...]
+    gate: str
+    note: str
+
+
+STREAMS = (
+    Stream(
+        "platform",
+        "Platform",
+        "I. Hart",
+        0,
+        0,
+        (),
+        (6, 5, 7, 6, 5, 6, 4, 5),
+        "Reproducible builds",
+        "Signed artifacts match across two clean builds.",
+    ),
+    Stream(
+        "identity",
+        "Identity",
+        "S. Ito",
+        0,
+        0,
+        ("platform",),
+        (5, 4, 6, 5, 6, 5, 5, 4),
+        "Session controls",
+        "Expired tokens rejected in all 120 replay cases.",
+    ),
+    Stream(
+        "sync",
+        "Sync engine",
+        "M. Cole",
+        10,
+        0,
+        ("identity",),
+        (9, 6, 10, 4, 8, 9, 3, 7),
+        "Conflict recovery",
+        "2 of 120 offline merges lost the newer edit, both after a reconnect during replay.",
+    ),
+    Stream(
+        "storage",
+        "Storage",
+        "L. Diaz",
+        6,
+        0,
+        ("platform",),
+        (6, 7, 4, 8, 6, 7, 5, 5),
+        "Restore drill",
+        "The 42 GB restore took 37 minutes. The launch objective is 30.",
+    ),
+    Stream(
+        "desktop",
+        "Desktop",
+        "A. Rao",
+        7,
+        3,
+        ("sync",),
+        (7, 8, 6, 9, 7, 5, 8, 6),
+        "Offline edits",
+        "Automatic retries stay off until conflict recovery passes.",
+    ),
+    Stream(
+        "mobile",
+        "Mobile",
+        "J. Park",
+        9,
+        4,
+        ("sync",),
+        (6, 5, 7, 4, 6, 7, 4, 6),
+        "Device handoff",
+        "Handoff needs a clean outbox after the laptop returns online.",
+    ),
+    Stream(
+        "observability",
+        "Observability",
+        "N. Bell",
+        4,
+        2,
+        ("storage",),
+        (4, 5, 3, 6, 4, 5, 4, 3),
+        "Paging rehearsal",
+        "A simulated outage reached the secondary responder after 11 minutes. Goal: under 5.",
+    ),
+    Stream(
+        "rollout",
+        "Rollout",
+        "E. Fox",
+        5,
+        3,
+        ("desktop", "mobile", "observability"),
+        (5, 6, 6, 4, 5, 6, 4, 5),
+        "Go-live review",
+        "Needs desktop, mobile and alerting sign-off before the first canary.",
+    ),
+)
+TARGET_WORKDAYS = 16  # the prototype's Wed 24 Feb to Thu 18 Mar
+TRIALS = 2000
+
+
+def _mulberry(seed: int) -> Callable[[], float]:
+    """The prototype's generator (mulberry32), bit for bit, so the runs are its runs."""
+    a = seed & 0xFFFFFFFF
+
+    def imul(x: int, y: int) -> int:
+        return (x * y) & 0xFFFFFFFF
+
+    def r() -> float:
+        nonlocal a
+        a = (a + 0x6D2B79F5) & 0xFFFFFFFF
+        t = imul(a ^ (a >> 15), a | 1)
+        t ^= (t + imul(t ^ (t >> 7), t | 61)) & 0xFFFFFFFF
+        return ((t ^ (t >> 14)) & 0xFFFFFFFF) / 4294967296
+
+    return r
+
+
+@dataclass(frozen=True)
+class Forecast:
+    ship: list[int]  # each run's ship day, in working days from today
+    median: dict[str, int]  # each stream's median finish, in working days
+    chance: float  # the share of runs that ship by the target
+
+
+def simulate(trials: int = TRIALS, seed: int = 7) -> Forecast:
+    """The prototype's Monte Carlo over working days (shared/data-relay.js `simulate`, no lever on): each
+    day every unblocked stream burns a sample of its weekly pace over five; new scope comes with
+    probability 0.3 per stream per week; the release is the day after rollout's work is done."""
+    r = _mulberry(seed)
+    creep = 0.3
+    finish: dict[str, list[int]] = {s.id: [] for s in STREAMS}
+    ship: list[int] = []
+    for _ in range(trials):
+        left = {s.id: float(max(0, s.remaining)) for s in STREAMS}
+        fin = {s.id: 0 for s in STREAMS if left[s.id] <= 0}
+        day = 0
+        while len(fin) < len(STREAMS) and day < 120:
+            day += 1
+            for s in STREAMS:
+                if s.id in fin:
+                    continue
+                deps_done = all(d in fin and fin[d] < day for d in s.deps)
+                free = left[s.id] - max(0, s.gated)
+                if not deps_done and free <= 0:
+                    continue
+                rate = s.history[int(r() * len(s.history))] / 5
+                burn = rate * (0.75 + r() * 0.5)
+                if not deps_done:
+                    burn = min(burn, free)
+                left[s.id] -= burn
+                if day % 5 == 0 and r() < creep:
+                    left[s.id] += 1 + int(r() * 3)
+                if left[s.id] <= 0.001:
+                    fin[s.id] = day
+        for s in STREAMS:
+            finish[s.id].append(fin.get(s.id, 120))
+        ship.append(finish["rollout"][-1] + 1)
+    median = {k: sorted(v)[trials // 2] for k, v in finish.items()}
+    return Forecast(ship, median, sum(1 for d in ship if d <= TARGET_WORKDAYS) / trials)
+
+
+SIGNALS = (
+    ("flaky_test_rate", "percent", (1.2, 1.1, 1.4, 1.3, 1.6, 1.9, 2.0, 2.2, 2.1, 2.6, 2.8, 2.7, 3.0, 3.1)),
+    (
+        "crash_free_sessions",
+        "percent",
+        (99.62, 99.58, 99.55, 99.6, 99.41, 99.38, 99.35, 99.4, 99.29, 99.33, 99.3, 99.27, 99.31, 99.31),
+    ),
+    ("open_blocking_bugs", "count", (12, 12, 11, 13, 12, 10, 10, 9, 9, 8, 9, 8, 7, 7)),
+    ("restore_drill_minutes", "minutes", (52, 52, 48, 48, 44, 44, 44, 41, 41, 41, 39, 39, 37, 37)),
+    ("second_responder_minutes", "minutes", (18, 18, 18, 16, 16, 14, 14, 14, 13, 13, 12, 12, 11, 11)),
+)
+ISSUES = (
+    ("R-428", "Replay interrupted merges", 3, True),
+    ("R-431", "Resolve duplicate writes", 2, False),
+    ("R-433", "Conflict UI contract", 3, False),
+    ("R-436", "Merge fixtures at scale", 2, False),
+)
+MARA = "Mara Okafor (simulated)"
+
+
+def relay(daemon: Daemon, keys: KeyStore, space: str, t0: datetime) -> None:
+    put = daemon.records.put
+    _built(daemon, keys, space, 1)
+    _briefed(
+        daemon,
+        space,
+        "Will the release ship by the target date? Tracker, CI, beta and runbooks are simulated.",
+    )
+    _kinds(daemon, space, "stat", "thread", "request", "commitment")
+    tracker: Any = {"kind": "app", "ref": "tracker-simulated"}
+    for metric, unit, series in SIGNALS:
+        for d, value in enumerate(series):
+            when = _iso(t0 - timedelta(days=len(series) - 1 - d))
+            put(
+                space,
+                "stat",
+                {"metric": metric, "value": value, "unit": unit, "measured_at": when},
+                "routine",
+                tracker,
+            )
+    forecast = simulate()
+    for i, day in enumerate(forecast.ship):  # each simulated schedule, read one second apart
+        when = _iso(t0 - timedelta(seconds=len(forecast.ship) - i))
+        put(
+            space, "stat", {"metric": "ship_day", "value": day, "unit": "days", "measured_at": when}, "athena"
+        )
+    put(
+        space,
+        "stat",
+        {
+            "metric": "on_time_chance",
+            "value": round(forecast.chance * 100, 1),
+            "unit": "percent",
+            "measured_at": _iso(t0),
+        },
+        "athena",
+    )
+    for s in STREAMS:
+        body: dict[str, Any] = {
+            "key": f"gate-{s.id}",
+            "promised_by": f"{s.owner} (simulated)",
+            "promised_to": "The release",
+            "what": f"{s.name}: {s.gate}",
+            "made_at": _iso(t0 - timedelta(days=40)),
+            "status": "kept" if s.remaining == 0 else "open",
+            "source": "Release plan (simulated)",
+            "note": s.note,
+        }
+        if s.remaining:
+            body["due"] = _day(_workdays(t0, forecast.median[s.id]))
+        put(space, "commitment", body, "person", tracker)
+    for n, (code, title, points, worker) in enumerate(ISSUES):
+        note = f"{points} points" + (" · a coding worker is on it in a sandbox" if worker else "")
+        issue = {
+            "key": code.lower(),
+            "asked_by": "Sync engine · M. Cole (simulated)",
+            "what": f"{code} {title}",
+            "received_at": _iso(t0 - timedelta(days=9 - n)),
+            "status": "open",
+            "note": note,
+        }
+        put(space, "request", issue, "athena", tracker)
+    mail: Any = {"kind": "connector", "ref": "mail-simulated"}
+    put(
+        space,
+        "thread",
+        {
+            "key": "mara-launch",
+            "creator_key": MARA,
+            "channel": "mail_web",
+            "last_at": _iso(t0 - timedelta(hours=3)),
+            "subject": "The launch date (simulated)",
+            "snippet": "Hi Kai, can you confirm the launch date? We have to book the press slot by Friday.",
+        },
+        "athena",
+        mail,
+    )
+    asked = (
+        ("mara-date", "Confirm the launch date in writing", 0, _day(t0 + timedelta(days=2))),
+        ("mara-csv", "A CSV export of the launch report", 9, None),
+    )
+    for key, what, ago, due in asked:
+        body = {
+            "key": key,
+            "asked_by": MARA,
+            "what": what,
+            "received_at": _iso(t0 - timedelta(days=ago, hours=3)),
+            "status": "open",
+            "thread_key": "mara-launch",
+        }
+        if due:
+            body["due"] = due
+        put(space, "request", body, "athena", mail)
+    target = _day(_workdays(t0, TARGET_WORKDAYS))
+    _filed(
+        daemon,
+        space,
+        "Promise Mara a written confirmation on Friday",
+        "commitment",
+        "promise-mara",
+        {
+            "promised_by": "You",
+            "promised_to": MARA,
+            "what": f"Confirm the launch on {target} in writing, on Friday",
+            "made_at": _iso(t0),
+            "status": "open",
+            "source": "mara-launch",
+            "due": _day(t0 + timedelta(days=2)),
+        },
+    )
+    _filed(
+        daemon,
+        space,
+        "Move the conflict-resolution screen to the next version",
+        "commitment",
+        "descope-conflict-ui",
+        {
+            "promised_by": "A. Rao (simulated)",
+            "promised_to": "The release",
+            "what": "Desktop: conflicts show a plain keep-both prompt until the next version",
+            "made_at": _iso(t0),
+            "status": "open",
+            "source": "Levers tested against the forecast (simulated)",
+        },
+    )
+    _arranged(daemon, keys, space)
+
+
+# ---------- Eldervale ----------
+
+NOOR = "Noor Haddad (simulated)"
+FRAMES = (
+    ("grove.webp", "grovekeeper-simulated.webp"),
+    ("ember.webp", "sunforged-simulated.webp"),
+    ("tide.webp", "tideborn-simulated.webp"),
+)
+
+
+def eldervale(daemon: Daemon, keys: KeyStore, space: str, t0: datetime) -> None:
+    put = daemon.records.put
+    _kinds(daemon, space, "file", "request", "thread")
+    for source, name in FRAMES:
+        _file(daemon, space, ASSETS / source, name)
+    put(
+        space,
+        "thread",
+        {
+            "key": "noor-round-3",
+            "creator_key": NOOR,
+            "channel": "mail_web",
+            "last_at": _iso(t0 - timedelta(days=1)),
+            "subject": "Round three guardian frames (simulated)",
+            "snippet": "Three frames for round three: Grovekeeper, Sunforged and Tideborn. "
+            "Which one goes forward?",
+        },
+        "person",
+    )
+    for key, what in (
+        ("noor-pick", "Choose the guardian that goes into the next round"),
+        ("noor-bible", "Check each frame against the art bible"),
+    ):
+        put(
+            space,
+            "request",
+            {
+                "key": key,
+                "asked_by": NOOR,
+                "what": what,
+                "received_at": _iso(t0 - timedelta(days=1)),
+                "status": "open",
+                "due": _day(t0 + timedelta(days=2)),
+                "thread_key": "noor-round-3",
+            },
+            "person",
+        )
+    _arranged(daemon, keys, space)
+    _asking(daemon, keys, space, 2)
+
+
+# ---------- Papertrail ----------
+
+MONTHS = (164, 88, 97, 91, 102, 95, 78, 84, 99, 103, 96, 87)  # 1,184 scans of the year, by month
+CHECKED = 60  # the scans the person checked
+
+
+def _confidence() -> list[float]:
+    """How sure the reader said it was on each scan the person checked: most very sure, a few not."""
+    r = _mulberry(11)
+    out = []
+    for i in range(CHECKED):
+        low = i % 12 == 5  # the handwritten and the credit notes
+        out.append(round((0.38 + r() * 0.45) * 100 if low else (0.9 + r() * 0.095) * 100, 1))
+    return out
+
+
+CAUGHT = (
+    (
+        "fern-cn-621",
+        "Check the total on the Fern Ltd credit note CN-621",
+        "Read as 108.00; it is -108.00. Corrected.",
+    ),
+    (
+        "taxi-tx-7012",
+        "Check the handwritten date on the Taxi Bleu receipt TX-7012",
+        "Read as 28 Nov; it is 23 Nov. Corrected.",
+    ),
+    (
+        "atlas-h-2291",
+        "Check the VAT on the Atlas Hotel folio H-2291",
+        "Two rates on one folio; split and corrected.",
+    ),
+    ("orbital-r-0836", "Check the reference on the Orbital coffee slip R-0836", "Read right; kept as read."),
+)
+
+
+def papertrail(daemon: Daemon, keys: KeyStore, space: str, t0: datetime) -> None:
+    put = daemon.records.put
+    start = t0 - timedelta(days=25)
+    _dated(daemon, "spaces", space, start.replace(hour=16, minute=0, second=0), "created")
+    _built(daemon, keys, space, 3)
+    _briefed(
+        daemon,
+        space,
+        "A year of expense scans drafted for the VAT return. Every scan and figure is simulated.",
+    )
+    _kinds(daemon, space, "stat", "request", "commitment")
+    first = (t0 - timedelta(days=24)).replace(hour=9, minute=30, second=0)
+    later = (t0 - timedelta(days=17)).replace(hour=9, minute=0, second=0)
+    runs = (
+        (
+            first,
+            "Allow read-only access to the expense inbox",
+            "commitment",
+            "inbox-read-only",
+            {
+                "promised_by": "Athena (simulated)",
+                "promised_to": "You",
+                "what": "Read the expense inbox read-only; never send, move or delete",
+                "made_at": _iso(first),
+                "status": "kept",
+                "source": "The build-up's signature",
+            },
+        ),
+        (
+            first + timedelta(minutes=30),
+            "Run the January batch",
+            "stat",
+            f"scans_drafted@{_iso(first + timedelta(minutes=70))}",
+            {
+                "metric": "scans_drafted",
+                "value": MONTHS[0],
+                "unit": "count",
+                "measured_at": _iso(first + timedelta(minutes=70)),
+            },
+        ),
+        (
+            later,
+            "Run February to December",
+            "commitment",
+            "drafts-feb-dec",
+            {
+                "promised_by": "Athena (simulated)",
+                "promised_to": "You",
+                "what": "Draft February to December into the accountant's folder",
+                "made_at": _iso(later),
+                "status": "kept",
+                "source": "The January batch, checked",
+                "due": _day(later + timedelta(days=7)),
+            },
+        ),
+    )
+    daemon.gate.set_executor(lambda card: execute(daemon, card))  # what the app's turns route sets
+    for when, label, kind, key, body in runs:
+        card_id = _signed(daemon, space, label, kind, key, body)
+        _dated(daemon, "cards", card_id, when, "created")
+        _dated(daemon, "cards", card_id, when + timedelta(minutes=4), "resolved")
+        for receipt in daemon.store.query("SELECT id FROM receipts WHERE card_id = ?", (card_id,)):
+            _dated(daemon, "receipts", str(receipt["id"]), when + timedelta(minutes=40), "at")
+    reader: Any = {"kind": "app", "ref": "reader-on-this-computer"}
+    for m, n in enumerate(MONTHS[1:], start=1):  # the February to December batch, month by month
+        when = _iso(later + timedelta(minutes=30 + m))
+        put(
+            space,
+            "stat",
+            {"metric": "scans_drafted", "value": n, "unit": "count", "measured_at": when},
+            "athena",
+            reader,
+        )
+    for i, sure in enumerate(_confidence()):
+        when = _iso(first + timedelta(minutes=90 + i))
+        put(
+            space,
+            "stat",
+            {"metric": "reader_confidence", "value": sure, "unit": "percent", "measured_at": when},
+            "athena",
+            reader,
+        )
+    for n, (key, what, note) in enumerate(CAUGHT):
+        body = {
+            "key": key,
+            "asked_by": "Athena (simulated)",
+            "what": what,
+            "received_at": _iso(first + timedelta(hours=2, minutes=n)),
+            "status": "done",
+            "note": note,
+        }
+        put(space, "request", body, "athena", reader)
+    put(
+        space,
+        "commitment",
+        {
+            "key": "accountant",
+            "promised_by": "You",
+            "promised_to": "The accountant (simulated)",
+            "what": "Hand over the year's drafts for the VAT return",
+            "made_at": _iso(start),
+            "status": "kept",
+            "source": "The build-up's signature",
+            "due": _day(later + timedelta(days=10)),
+        },
+        "person",
+    )
+    _arranged(daemon, keys, space)
+    daemon.spaces.set_phase(space, "delivered")
+
+
+# ---------- Forma ----------
+
+APPLICANTS = (
+    ("alex", "Alex Chen", "API ownership · Go and Postgres", "Take-home: retry-safe charges", 3),
+    ("sam", "Sam Rivera", "Data systems · Java and Kafka", "Take-home: ledger replay", 4),
+    ("jo", "Jo Ellis", "Developer tools · Python and FastAPI", "Take-home: SDK redesign", 9),
+    ("nico", "Nico Patel", "Infrastructure · Rust and Redis", "Take-home: job scheduler", 2),
+    ("drew", "Drew Kim", "Product backend · Kotlin and SQL", "Take-home: catalog search", 1),
+)
+PANEL = {"priya": "Priya Nair (simulated)", "tom": "Tom Weller (simulated)", "ana": "Ana Costa (simulated)"}
+NOTES = (  # (applicant, interviewer, days ago, the note as written)
+    ("alex", "priya", 5, "Walked through the retry design and named the race it leaves open."),
+    ("alex", "ana", 5, "Walked through moving 14 client teams to v2."),
+    ("sam", "priya", 6, "Explained backpressure in the replay without prompting."),
+    ("sam", "tom", 6, "Seemed junior. Not sure he'd hold his own with the platform team."),
+    ("sam", "ana", 6, "Traced a duplicate event through the ledger, step by step."),
+    ("jo", "priya", 15, "Described triaging breaking changes with each of the 31 teams."),
+    ("jo", "tom", 15, "Explained why the SDK timeout became required in v3."),
+    ("nico", "tom", 2, "Walked through the failover runbook and its one manual step."),
+    ("nico", "ana", 2, "Named what the staging drill does not cover at production scale."),
+    ("drew", "priya", 1, "Compared two query plans and why the index fixed one."),
+    ("drew", "ana", 1, "Great culture fit, really easy to talk to."),
+    ("drew", "tom", 1, "Described agreeing ranking rules for search with merchandising."),
+)
+QUESTIONS = (  # (applicant, the question that closes a gap, answered)
+    ("alex", "Tell us about an incident you led: what paged, and what you changed afterwards?", True),
+    ("sam", "Tell us about a design you disagreed with. How was it resolved?", False),
+    ("jo", "Walk us through a production incident and the follow-up you owned.", False),
+    ("nico", "How did you verify exactly-once execution after the rewrite?", True),
+    ("drew", "Which regression tests guarded the index rollout?", False),
+)
+
+
+def forma(daemon: Daemon, keys: KeyStore, space: str, t0: datetime) -> None:
+    put = daemon.records.put
+    _built(daemon, keys, space, 4)
+    _briefed(
+        daemon,
+        space,
+        "Evidence for a backend engineer hire, mapped to criteria; never a score or a rank. "
+        "Every applicant is simulated.",
+    )
+    _kinds(daemon, space, "thread", "request", "commitment")
+    mail: Any = {"kind": "connector", "ref": "mail-simulated"}
+    names = {aid: f"{name} (simulated)" for aid, name, *_ in APPLICANTS}
+    for aid, _, focus, sample, ago in APPLICANTS:
+        put(
+            space,
+            "thread",
+            {
+                "key": f"applicant-{aid}",
+                "creator_key": names[aid],
+                "channel": "mail_web",
+                "last_at": _iso(t0 - timedelta(days=ago)),
+                "subject": f"Backend engineer: {focus}",
+                "snippet": sample,
+            },
+            "athena",
+            mail,
+        )
+    for n, (aid, by, ago, text) in enumerate(NOTES, start=1):
+        put(
+            space,
+            "thread",
+            {
+                "key": f"note-{n}",
+                "creator_key": PANEL[by],
+                "channel": "comment",
+                "last_at": _iso(t0 - timedelta(days=ago, hours=n % 5)),
+                "subject": f"On {names[aid]}",
+                "snippet": text,
+            },
+            "person",
+        )
+    for n, (aid, question, answered) in enumerate(QUESTIONS):
+        body = {
+            "key": f"gap-{aid}",
+            "asked_by": "You",
+            "what": f"Ask {names[aid]}: {question}",
+            "received_at": _iso(t0 - timedelta(days=4, hours=n)),
+            "status": "done" if answered else "open",
+            "due": _day(t0 + timedelta(days=-1 if n % 2 == 0 else 2)),
+            "thread_key": f"applicant-{aid}",
+        }
+        put(space, "request", body, "athena")
+    put(
+        space,
+        "request",
+        {
+            "key": "reply-jo",
+            "asked_by": names["jo"],
+            "what": "A reply about the take-home",
+            "received_at": _iso(t0 - timedelta(days=13)),
+            "status": "open",
+            "due": _day(_workdays(t0 - timedelta(days=13), 5)),
+            "thread_key": "applicant-jo",
+        },
+        "athena",
+        mail,
+    )
+    put(
+        space,
+        "request",
+        {
+            "key": "ask-tom",
+            "asked_by": "You",
+            "what": "Ask Tom which answer led to the note on Sam before the debrief",
+            "received_at": _iso(t0 - timedelta(hours=5)),
+            "status": "open",
+            "due": _day(t0 + timedelta(days=1)),
+            "note": "The note describes an impression, not something Sam said or did",
+        },
+        "athena",
+    )
+    put(
+        space,
+        "commitment",
+        {
+            "key": "reply-in-five",
+            "promised_by": "You",
+            "promised_to": "Every applicant",
+            "what": "A reply within five working days of each step",
+            "made_at": _iso(t0 - timedelta(days=23)),
+            "status": "open",
+            "source": "The role's posting (simulated)",
+        },
+        "person",
+    )
+    _filed(
+        daemon,
+        space,
+        "Invite the applicants to the onsite",
+        "commitment",
+        "onsite-invites",
+        {
+            "promised_by": "You",
+            "promised_to": "The applicants (simulated)",
+            "what": "An onsite invitation to each applicant, with the same questions",
+            "made_at": _iso(t0),
+            "status": "open",
+            "source": "The onsite shortlist",
+            "due": _day(t0 + timedelta(days=3)),
+        },
+    )
+    _arranged(daemon, keys, space)
+
+
+# ---------- Vinohrady ----------
+
+COMPS = (  # (street, m², asking Kč per m², days listed), example listings nearby (shared/data-home.js)
+    ("Slezská", 66, 156000, 9),
+    ("Kladská", 72, 162000, 12),
+    ("Moravská", 64, 151000, 23),
+    ("Nitranská", 69, 166000, 18),
+    ("Lužická", 67, 160000, 4),
+    ("Mánesova", 74, 170000, 34),
+    ("Slovenská", 70, 153000, 15),
+    ("Korunní", 65, 161000, 6),
+    ("Francouzská", 67, 148000, 41),
+    ("Laubova", 71, 172000, 7),
+    ("Římská", 62, 165000, 19),
+    ("Polská", 73, 168000, 27),
+)
+PHOTOS = (("living.webp", "living-room-simulated.webp"), ("dining.webp", "kitchen-and-dining-simulated.webp"))
+
+
+def vinohrady(daemon: Daemon, keys: KeyStore, space: str, t0: datetime) -> None:
+    put = daemon.records.put
+    _built(daemon, keys, space, 5)
+    _briefed(
+        daemon,
+        space,
+        "Pricing and listing a flat for sale. The flat, the listings and every price are simulated.",
+    )
+    _kinds(daemon, space, "stat", "commitment", "thread", "file")
+    portals: Any = {"kind": "app", "ref": "example-listings"}
+    for i, (_street, _area, rate, days) in enumerate(COMPS):  # read one minute apart this morning
+        when = _iso(t0 - timedelta(hours=2) + timedelta(minutes=i))
+        put(
+            space,
+            "stat",
+            {"metric": "asking_price_per_m2", "value": rate, "unit": "CZK", "measured_at": when},
+            "athena",
+            portals,
+        )
+        put(
+            space,
+            "stat",
+            {"metric": "days_listed", "value": days, "unit": "days", "measured_at": when},
+            "athena",
+            portals,
+        )
+    for source, name in PHOTOS:
+        _file(daemon, space, ASSETS / source, name)
+    papers = (
+        ("photos", "Athena (simulated)", "Pick the best photos and tidy the clutter", "kept", None, None),
+        ("floor-plan", "Athena (simulated)", "Draw the floor plan for the ad", "kept", None, None),
+        (
+            "photographer",
+            "A photographer (simulated)",
+            "Photos of every room",
+            "open",
+            3,
+            "Est. 3 500 Kč; booking shares your address",
+        ),
+        (
+            "energy-certificate",
+            "An energy assessor (simulated)",
+            "The energy certificate every sale ad must show",
+            "open",
+            7,
+            "Est. 4 500 Kč; booking shares your phone number",
+        ),
+    )
+    for key, by, what, status, due_in, note in papers:
+        body: dict[str, Any] = {
+            "key": key,
+            "promised_by": by,
+            "promised_to": "You",
+            "what": what,
+            "made_at": _iso(t0 - timedelta(days=1)),
+            "status": status,
+            "source": "The listing's papers",
+        }
+        if due_in is not None:
+            body["due"] = _day(t0 + timedelta(days=due_in))
+        if note:
+            body["note"] = note
+        put(space, "commitment", body, "athena")
+    for key, who, channel, ago, subject, snippet in (
+        (
+            "assessor",
+            "An energy assessor (simulated)",
+            "mail_web",
+            1,
+            "Energy certificate for the flat (simulated)",
+            "I can come on Monday or Wednesday morning.",
+        ),
+        (
+            "manager",
+            "The building manager (simulated)",
+            "comment",
+            2,
+            "Access for the photographer (simulated)",
+            "The courtyard key is with the caretaker on the ground floor.",
+        ),
+    ):
+        body = {
+            "key": key,
+            "creator_key": who,
+            "channel": channel,
+            "last_at": _iso(t0 - timedelta(days=ago)),
+            "subject": subject,
+            "snippet": snippet,
+        }
+        put(space, "thread", body, "person")
+    _filed(
+        daemon,
+        space,
+        "Book the photographer",
+        "commitment",
+        "book-photographer",
+        {
+            "promised_by": "You",
+            "promised_to": "A photographer (simulated)",
+            "what": "A booking for the photos, which shares the flat's address",
+            "made_at": _iso(t0),
+            "status": "open",
+            "source": "The listing's papers",
+            "due": _day(t0 + timedelta(days=3)),
+        },
+    )
+    _filed(
+        daemon,
+        space,
+        "Publish the listing on the portals",
+        "commitment",
+        "publish-listing",
+        {
+            "promised_by": "You",
+            "promised_to": "The portals (simulated)",
+            "what": "The listing, once the photos and the certificate are in",
+            "made_at": _iso(t0),
+            "status": "open",
+            "source": "The listing's papers",
+        },
+    )
+    _arranged(daemon, keys, space)
+
+
+# ---------- the seed ----------
+
+INTROS = {
+    showcase.RELAY: "Release readiness for a team's app.",
+    showcase.ELDERVALE: "A game studio choosing its next guardian from three frames.",
+    showcase.PAPERTRAIL: "Expense scans drafted for the VAT return.",
+    showcase.FORMA: "A backend engineer hire, evidence mapped to criteria.",
+    showcase.VINOHRADY: "Selling a flat in Vinohrady.",
+}
+SEEDS = {
+    showcase.RELAY: relay,
+    showcase.ELDERVALE: eldervale,
+    showcase.PAPERTRAIL: papertrail,
+    showcase.FORMA: forma,
+    showcase.VINOHRADY: vinohrady,
+}
+
+
+def seed(daemon: Daemon, keys: KeyStore) -> dict[str, str]:
+    """Seeds the five projects; answers {name: space id}. Raises Refused for a person's own folder."""
+    _check(daemon)
+    daemon.settings.set(ENGINE_KEY, "scripted")
+    ids = {name: _space(daemon, name, INTROS[name]) for name in showcase.NAMES}
+    made = datetime.fromisoformat(daemon.spaces.get(ids[showcase.RELAY])["created"].replace("Z", "+00:00"))
+    t0 = made.astimezone(UTC).replace(microsecond=0)  # the prototype's "today", fixed by the first run
+    for name, fill in SEEDS.items():
+        fill(daemon, keys, ids[name], t0)
+    daemon.settings.set(ACTIVE_SPACE_KEY, ids[showcase.RELAY])
+    return ids
+
+
+def _serve(data_dir: Path, port: int, origin: str, ids: dict[str, str]) -> None:
+    """The folder served on loopback for a walk in a browser; the address names the daemon and its token."""
+    from athena import server
+
+    token = secrets.token_urlsafe(24)
+    os.environ["ATHENA_TOKEN"] = token
+    os.environ[server.EXTRA_ORIGINS_ENV] = origin
+    os.environ["ATHENA_ENGINE"] = "scripted"
+    daemon = f"http://127.0.0.1:{port}"
+    print(f"Showcase: open {origin}/?daemon={daemon}&token={token}#p/{ids[showcase.RELAY]}/use", flush=True)
+    print("The window's first run is skipped when Vite runs with VITE_ATHENA_SHOWCASE=1.", flush=True)
+    server.main(["--data", str(data_dir), "--port", str(port), "--no-peer"])
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
+    parser.add_argument("data_dir", type=Path)
+    parser.add_argument(
+        "--serve", type=int, metavar="PORT", help="then serve the folder on this loopback port"
+    )
+    parser.add_argument("--origin", default="http://localhost:1420", help="the window's origin, for --serve")
+    args = parser.parse_args(argv)
+    args.data_dir.mkdir(parents=True, exist_ok=True)
+    daemon = Daemon.open(args.data_dir)
+    try:
+        ids = seed(daemon, KeyStore(args.data_dir))
+    except Refused as e:
+        print(str(e), file=sys.stderr)
+        return 2
+    finally:
+        daemon.store.close()
+    print(json.dumps({"projects": ids}, ensure_ascii=False), flush=True)
+    if args.serve is not None:
+        _serve(args.data_dir, args.serve, args.origin, ids)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

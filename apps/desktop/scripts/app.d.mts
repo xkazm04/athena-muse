@@ -2,6 +2,8 @@
 export declare const WORDS: string[];
 export declare const ENGINE_ENV: string[];
 export declare const EMPTY_ROOT: string;
+export declare const SHOWCASE_ROOT: string;
+export declare const SHOWCASE_PORTS: { daemon: number; window: number };
 export declare function runId(now?: Date): string;
 export interface Plan {
   args: string[];
@@ -9,6 +11,10 @@ export interface Plan {
   dataDir: string | null;
   run: string | null;
   left: string[];
+  /** showcase: the seed, run from the repository's root before the window (ADR 0098). */
+  seed: { command: string; args: string[] } | null;
+  /** showcase browser: the window's dev server, instead of the app. */
+  browser: { port: number; origin: string } | null;
 }
 export declare function plan(
   words: string[],

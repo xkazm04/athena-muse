@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import * as api from "../lib/api";
 import { getConnection, UNREACHABLE } from "../lib/daemon";
+import { showcase } from "../lib/dev/devModes";
 import { Backdrop, Seal } from "../theme";
 import { useAppEvents } from "../ui";
 import { AthenaBook } from "./athena/AthenaBook";
@@ -30,8 +31,9 @@ export function App() {
       await getConnection();
       const engine = await api.engine();
       setEngine(engine);
-      // The first run is the Lumen setup (ADR 0090): it opens at its engine step.
-      if (needsSetup(engine)) navigate({ view: "setup", step: "engine" });
+      // The first run is the Lumen setup (ADR 0090): it opens at its engine step. A showcase window (ADR 0098)
+      // opens on its seeded projects, labelled simulated, not the first run.
+      if (needsSetup(engine) && !showcase()) navigate({ view: "setup", step: "engine" });
       setBoot({ phase: "up" });
       void loadAll();
     } catch (e) {
