@@ -92,7 +92,7 @@ export const places = {
   },
   "places.home.chores.open": "فتح الأعمال الجاهزة",
   "places.home.elsewhere": "التوائم والإعدادات",
-  "places.home.elsewhere.line": "توائمك وأجهزتك والإعدادات ما زالت تُفتح في التصميم السابق.",
+  "places.home.elsewhere.line": "توائمك وأجهزتك والإعدادات، ولكلٍّ منها صفحته.",
   "places.home.prompt.waiting": "ما الذي ينتظرني؟",
   "places.home.prompt.start": "بدء مشروع",
   "places.home.prompt.know": "ماذا تعرفين عني؟",

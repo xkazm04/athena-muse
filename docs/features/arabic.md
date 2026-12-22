@@ -295,3 +295,6 @@ every file) passed before this was committed.
   - Across the later files: "erase" is حذف everywhere (Settings had محو), a priced call is اتصال
     everywhere (Settings had طلب), "sealed" is مختوم (two lines had محفوظ بإحكام), a twin drafts
     بأسلوبك in the setup too (it had بصوتك), and a routine that ran reads نُفّذت (it had عملت).
+  - The older frame is gone, so home's line and the Pages menu's say where the twins, devices and
+    Settings are (each on a page of its own), in English and Arabic; an empty Use points to the
+    project's own page («صفحته» in the steps), not a classic one.

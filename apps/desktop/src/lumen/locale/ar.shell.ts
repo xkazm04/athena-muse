@@ -53,9 +53,9 @@ export const shell = {
   "look.dune": "كثبان",
   "look.dune.sub": "الصحراء ليلًا: ذهبي، وفيروزي، وعناوين بخط ذي زوائد",
 
-  // the older pages
+  // the pages beside the projects
   "pages.head": "الصفحات",
-  "pages.sub": "ما زالت هذه الصفحات في التصميم القديم، إلى أن تجد كل منها مكانها هنا.",
+  "pages.sub": "الصفحات إلى جانب مشاريعك: توائمك وأجهزتك والإعدادات.",
   "pages.twins": "التوائم",
   "pages.devices": "الأجهزة",
   "pages.settings": "الإعدادات",

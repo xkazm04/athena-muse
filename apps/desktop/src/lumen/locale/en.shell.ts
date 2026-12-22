@@ -52,9 +52,9 @@ export const shell = {
   "look.dune": "Dune",
   "look.dune.sub": "The desert at night: gold, turquoise, serif headings",
 
-  // the older pages (ADR 0099): the twins, devices and Settings, until their tracks bring them into Lumen
+  // the pages beside the projects (ADR 0099): the twins, devices and Settings, each a place in Lumen
   "pages.head": "Pages",
-  "pages.sub": "These still live in the older frame, until each has its place here.",
+  "pages.sub": "The pages beside your projects: your twins, your devices and Settings.",
   "pages.twins": "Twins",
   "pages.devices": "Devices",
   "pages.settings": "Settings",

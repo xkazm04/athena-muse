@@ -9,7 +9,7 @@ export const use = {
   "use.reserved": "Reserved",
   "use.reading": "Reading the report…",
   "use.none.title": "No report yet",
-  "use.none": "This project keeps no records yet, so there is no report to lay out. Ask Athena below, or choose what it keeps on its classic page (Pages).",
+  "use.none": "This project keeps no records yet, so there is no report to lay out. Ask Athena below, or choose what it keeps on its page (Its page, in the steps above).",
   "use.empty": "The report has no parts yet.",
   "use.compose": "Ask Athena to arrange it",
   "use.recompose": "Arrange again",
