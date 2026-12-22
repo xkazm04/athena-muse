@@ -17,6 +17,8 @@ import { phaseLabel } from "../shell/Head";
 import { closeSheet, focusPanel, unfocus, useLayers, type HeadSpec } from "../shell/state";
 import type { Prompt, StageProps } from "../shell/types";
 import { say } from "../shell/words";
+import { adoptItem, AdoptReady, useFolder } from "../openwork/onboard";
+import { wordedBuildUp } from "../openwork/words";
 import { line } from "../voice/lines";
 import { Answers, answerWords } from "./Answers";
 import { AskPanel, counts, Ready, Then, Ways } from "./Ask";
@@ -254,7 +256,7 @@ function Session({ id, project }: { id: string; project?: SpaceSummary }) {
     );
   }
   if (!b) return <Waiting words={t("journey.reading")} head={head} />;
-  return <Journey b={b} project={project} />;
+  return <Journey b={wordedBuildUp(b)} project={project} />; // a folder's fixed lines, in the reader's words
 }
 
 function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
@@ -348,7 +350,12 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
     },
     [navigate],
   );
-  const item = useMemo(() => (!next && !reopened ? accessItem(b, onSigned, () => void refreshBuildUp(), grown?.name) : null), [b, next, reopened, onSigned, grown?.name]);
+  const folder = useFolder(b.adopts);
+  const item = useMemo(() => {
+    if (next || reopened) return null;
+    const stale = () => void refreshBuildUp();
+    return b.adopts ? adoptItem(b, folder, onSigned, stale, grown?.name) : accessItem(b, onSigned, stale, grown?.name);
+  }, [b, folder, next, reopened, onSigned, grown?.name]);
   const sid = signId(b);
   useEffect(() => {
     if (item) lm.sign(item);
@@ -455,7 +462,7 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
         void say(src.length ? line("journey.say.access", { list: src.join(comma()) }) : line("journey.say.accessNone"));
       },
     });
-    if (plan) list.push({ label: t("journey.prompt.profile"), run: () => setWhole(true, "profile") });
+    if (plan && !b.adopts) list.push({ label: t("journey.prompt.profile"), run: () => setWhole(true, "profile") });
     if (signed && b.space_id) list.push({ label: t("journey.prompt.open"), run: () => navigate(lumenRoute(b.space_id!, "use")) });
     return list;
   }, [next, signed, onRest, qs.length, plan, b, setWhole, navigate]);
@@ -524,7 +531,7 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
         setNoteOpen={setNoteOpen}
       />
     );
-  } else card = <Ready b={b} wide={wide} />;
+  } else card = b.adopts ? <AdoptReady b={b} wide={wide} /> : <Ready b={b} wide={wide} />;
 
   const failure =
     failed && (!failed.question || failed.question === q?.id) ? (

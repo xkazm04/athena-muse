@@ -1,0 +1,261 @@
+// The roadmap on the stage: the person's priorities, reordered by dragging the handle or with the arrow
+// keys on it, and under each its goals with where they stand. A goal opens in place to its "done when"
+// and what may be done with it. Dragging follows the pointer itself: the shell's window takes HTML drag
+// and drop for files.
+
+import { useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import type { Goal, Priority, Roadmap } from "../../lib/contract";
+import { t } from "../locale/t";
+import { ACTS, AFTER, goalsOf, moved, withStatus, type GoalAct } from "./model";
+import type { RoadmapHandle } from "./data";
+
+export interface RoadmapProps {
+  plan: Roadmap;
+  handle: RoadmapHandle;
+  closed: boolean;
+  /** A run can be asked for now: agents run on this version, and the roadmap lets one start. */
+  canRun: boolean;
+  onRun: (goal: Goal) => void;
+}
+
+export function RoadmapBody({ plan, handle, closed, canRun, onRun }: RoadmapProps) {
+  const [drag, setDrag] = useState<{ id: string; to: number } | null>(null);
+  const [said, setSaid] = useState("");
+  const list = useRef<HTMLOListElement>(null);
+  const from = drag ? plan.priorities.findIndex((p) => p.id === drag.id) : -1;
+  const shown = drag ? moved(plan.priorities, from, drag.to) : plan.priorities;
+
+  const put = (id: string, to: number) => {
+    const at = plan.priorities.findIndex((p) => p.id === id);
+    const next = moved(plan.priorities, at, to);
+    if (next === plan.priorities) return;
+    const n = next.findIndex((p) => p.id === id) + 1;
+    setSaid(t("openwork.roadmap.moved", { name: plan.priorities[at]!.title, n, of: next.length }));
+    void handle.save({ priorities: next }, true);
+  };
+
+  const onKey = (e: KeyboardEvent, id: string, i: number) => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    e.stopPropagation();
+    put(id, i + (e.key === "ArrowDown" ? 1 : -1));
+  };
+
+  const onDown = (e: ReactPointerEvent<HTMLButtonElement>, id: string, i: number) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.currentTarget.focus();
+    let to = i;
+    const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
+      const others = [...(list.current?.querySelectorAll<HTMLElement>(":scope > li") ?? [])].filter((li) => li.dataset.id !== id);
+      const before = others.findIndex((li) => {
+        const box = li.getBoundingClientRect();
+        return ev.clientY < box.top + Math.min(box.height / 2, 24);
+      });
+      to = before < 0 ? others.length : before;
+      setDrag({ id, to });
+    };
+    const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      setDrag(null);
+      if (ev.type === "pointerup") put(id, to);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  };
+
+  return (
+    <div className="ow-road" data-lm-stay="">
+      <p className="ow-sr" role="status">
+        {said}
+      </p>
+      <ol ref={list} className="ow-priorities" data-dragging={drag ? "" : undefined}>
+        {shown.map((p, i) => (
+          <PriorityItem
+            key={p.id}
+            priority={p}
+            index={i}
+            of={shown.length}
+            plan={plan}
+            handle={handle}
+            closed={closed}
+            canRun={canRun}
+            onRun={onRun}
+            dragged={drag?.id === p.id}
+            onKey={(e) => onKey(e, p.id, i)}
+            onDown={(e) => onDown(e, p.id, i)}
+          />
+        ))}
+      </ol>
+      {closed ? null : (
+        <AddForm
+          open={t("openwork.roadmap.addPriority")}
+          fields={[t("openwork.roadmap.priorityName")]}
+          busy={handle.saving}
+          add={([title]) => handle.save({ priorities: [...plan.priorities, { id: "", title: title! }] })}
+        />
+      )}
+    </div>
+  );
+}
+
+function PriorityItem({
+  priority,
+  index,
+  of,
+  plan,
+  handle,
+  closed,
+  canRun,
+  onRun,
+  dragged,
+  onKey,
+  onDown,
+}: RoadmapProps & {
+  priority: Priority;
+  index: number;
+  of: number;
+  dragged: boolean;
+  onKey: (e: KeyboardEvent) => void;
+  onDown: (e: ReactPointerEvent<HTMLButtonElement>) => void;
+}) {
+  const goals = goalsOf(plan, priority);
+  const done = goals.filter((g) => g.status === "done").length;
+  return (
+    <li className="ow-priority" data-id={priority.id} data-dragged={dragged ? "" : undefined}>
+      <div className="ow-priority__head">
+        {closed ? (
+          <span className="ow-priority__n">{index + 1}</span>
+        ) : (
+          <button
+            type="button"
+            className="ow-grip"
+            aria-label={t("openwork.roadmap.move", { name: priority.title, n: index + 1, of })}
+            title={t("openwork.roadmap.move", { name: priority.title, n: index + 1, of })}
+            onKeyDown={onKey}
+            onPointerDown={onDown}
+          >
+            <span aria-hidden="true">⠿</span>
+            <b>{index + 1}</b>
+          </button>
+        )}
+        <span className="ow-priority__t" dir="auto" title={priority.why}>
+          {priority.title}
+        </span>
+        {goals.length ? <span className="ow-count">{t("openwork.roadmap.done", { done, total: goals.length })}</span> : null}
+        {!closed && !goals.length ? (
+          <button type="button" className="lm-link" disabled={handle.saving} onClick={() => void handle.save({ priorities: plan.priorities.filter((p) => p.id !== priority.id) })}>
+            {t("openwork.roadmap.remove")}
+          </button>
+        ) : null}
+      </div>
+      {goals.length ? (
+        <ul className="ow-goals">
+          {goals.map((g) => (
+            <GoalRow key={g.id} goal={g} plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} />
+          ))}
+        </ul>
+      ) : (
+        <p className="ow-none">{t("openwork.roadmap.noGoals")}</p>
+      )}
+      {closed ? null : (
+        <AddForm
+          open={t("openwork.roadmap.addGoal")}
+          fields={[t("openwork.roadmap.goalName"), t("openwork.roadmap.doneWhen")]}
+          busy={handle.saving}
+          add={([title, done_when]) => handle.save({ goals: [...plan.goals, { id: "", priority: priority.id, title: title!, done_when: done_when!, status: "proposed" }] })}
+        />
+      )}
+    </li>
+  );
+}
+
+function GoalRow({ goal, plan, handle, closed, canRun, onRun }: RoadmapProps & { goal: Goal }) {
+  const [open, setOpen] = useState(false);
+  const act = (a: GoalAct) => {
+    if (a === "run") onRun(goal);
+    else void handle.save({ goals: withStatus(plan.goals, new Set([goal.id]), AFTER[a]) }, true);
+  };
+  const acts = closed ? [] : ACTS[goal.status].filter((a) => a !== "run" || canRun);
+  return (
+    <li className="ow-goal" data-status={goal.status} data-open={open ? "" : undefined}>
+      <button type="button" className="ow-goal__head" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="ow-goal__t" dir="auto">
+          {goal.title}
+        </span>
+        <span className="ow-status" data-status={goal.status}>
+          {t(`openwork.status.${goal.status}`)}
+        </span>
+      </button>
+      {open ? (
+        <div className="ow-goal__body">
+          <p>
+            <b>{t("openwork.roadmap.doneWhen")}</b> <span dir="auto">{goal.done_when}</span>
+          </p>
+          {acts.length ? (
+            <div className="ow-acts">
+              {acts.map((a) => (
+                <button key={a} type="button" className="ow-mini" onClick={() => act(a)}>
+                  {t(`openwork.act.${a}`)}
+                </button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+/** A button that opens in place into one or two fields and keeps them until the daemon takes them. */
+function AddForm({ open, fields, busy, add }: { open: string; fields: string[]; busy: boolean; add: (values: string[]) => Promise<boolean> }) {
+  const [values, setValues] = useState<string[] | null>(null);
+  const close = () => setValues(null);
+  if (!values)
+    return (
+      <button type="button" className="lm-link ow-add" onClick={() => setValues(fields.map(() => ""))}>
+        {open}
+      </button>
+    );
+  const full = values.every((v) => v.trim());
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!full || busy) return;
+    void add(values.map((v) => v.trim())).then((ok) => ok && close());
+  };
+  return (
+    <form
+      className="ow-form"
+      onSubmit={submit}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape") return;
+        e.stopPropagation();
+        close();
+      }}
+    >
+      {fields.map((label, i) => (
+        <input
+          key={label}
+          className="lm-pl-input"
+          aria-label={label}
+          placeholder={label}
+          maxLength={i === 0 ? 120 : 240}
+          value={values[i]}
+          autoFocus={i === 0}
+          onChange={(e) => setValues(values.map((v, j) => (j === i ? e.target.value : v)))}
+        />
+      ))}
+      <button type="submit" className="ow-mini" disabled={!full || busy}>
+        {t("openwork.roadmap.add")}
+      </button>
+      <button type="button" className="ow-mini" onClick={close}>
+        {t("openwork.roadmap.cancel")}
+      </button>
+    </form>
+  );
+}

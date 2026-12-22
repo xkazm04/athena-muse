@@ -94,7 +94,7 @@ def view(kept: Kept) -> BuildUp:
         "created": kept["created"],
         "updated": kept["updated"],
     }
-    for key in ("last", "grows", "reuses", "space_id", "stopped"):
+    for key in ("last", "grows", "adopts", "reuses", "space_id", "stopped"):
         if kept.get(key) is not None:
             out[key] = kept[key]
     if plan is None:
@@ -116,6 +116,10 @@ def view(kept: Kept) -> BuildUp:
         out["signature"] = bp.signature(plan, answers, blue, kept["rev"])
     if not signed:
         out["previews"] = bp.previews(plan, answers)
+    if kept.get("adopts"):  # LIFECYCLE.md, 6: a folder's onboarding has its own picture and signature lines
+        from athena.buildup import adopt  # here: adopt is built on this module
+
+        adopt.dress(kept, out)
     return cast("BuildUp", out)
 
 
@@ -285,6 +289,10 @@ def say(daemon: Daemon, keys: KeyStore, buildup_id: str, body: dict[str, Any]) -
     except EngineError as e:
         _stopped(daemon, buildup_id, e.reason)
         raise ApiError("engine_unavailable", e.reason) from e
+    if kept.get("adopts"):
+        from athena.buildup import adopt
+
+        return adopt.say(daemon, engine, key, buildup_id, question, cast("str | None", text))
     if question is not None:
         return _words(daemon, engine, key, buildup_id, question, " ".join(cast("str", text).split()))
     return _read(daemon, engine, key, buildup_id, profile)
@@ -520,6 +528,10 @@ def sign(daemon: Daemon, keys: KeyStore, buildup_id: str, rev: Any) -> BuildUpSi
     nothing), creates the project or updates the one it grows, and keeps its workspace spec."""
     if not isinstance(rev, int) or isinstance(rev, bool):
         raise ApiError("bad_request", "send the revision you signed, as a whole number")
+    if store(daemon).get(buildup_id).get("adopts"):
+        from athena.buildup import adopt
+
+        return adopt.sign(daemon, buildup_id, rev)
     with daemon.store.tx():
         kept = store(daemon).get(buildup_id)
         plan = _open(kept)

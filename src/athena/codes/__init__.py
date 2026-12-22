@@ -38,6 +38,7 @@ from athena.codes import (
     develop,
     engines,
     needs,
+    openwork,
     refusals,
     report,
     retention,
@@ -61,6 +62,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "twins": twins.CODES,
     "report": report.CODES,
     "needs": needs.CODES,
+    "openwork": openwork.CODES,
 }
 
 

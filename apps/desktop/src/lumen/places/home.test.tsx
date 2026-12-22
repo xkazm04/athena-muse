@@ -190,7 +190,7 @@ describe("every project", () => {
     await open("#projects", { spaces: [A, { ...B, pending: pending(1) }] });
     expect(h1()).toBe("2 projects");
     const grid = screen.getByRole("region", { name: "Every project" });
-    expect([...grid.querySelectorAll(".lm-panel")].map((p) => p.getAttribute("aria-label"))).toEqual(["Start a project", "Garden", "Taxes", "Core memory"]);
+    expect([...grid.querySelectorAll(".lm-panel")].map((p) => p.getAttribute("aria-label"))).toEqual(["Start a project", "Work on a folder", "Garden", "Taxes", "Core memory"]);
     const taxes = panel("Taxes");
     expect(within(taxes).getByText("File the year's return")).toBeTruthy();
     expect(taxes.textContent).toContain("3 facts, 2 exchanges");

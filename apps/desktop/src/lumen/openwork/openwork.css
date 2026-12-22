@@ -1,0 +1,501 @@
+/* The work view of an open-ended project (openwork/WorkStage.tsx) and the way in to one. Scoped under
+   [data-lumen], logical properties only, type through the --lm-fs-* tokens (12 px floor), colours through
+   the palette's tokens. */
+
+[data-lumen] .ow-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .ow-line,
+[data-lumen] .ow-meta,
+[data-lumen] .ow-warn,
+[data-lumen] .ow-none,
+[data-lumen] .ow-summary {
+  margin: 0;
+  line-height: 1.45;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .ow-line {
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .ow-meta,
+[data-lumen] .ow-none,
+[data-lumen] .ow-summary {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .ow-warn {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-bad);
+}
+
+[data-lumen] .ow-bare {
+  color: var(--lm-bad);
+  font-weight: 600;
+}
+
+[data-lumen] .ow-code {
+  font-family: var(--lm-mono, ui-monospace, monospace);
+  font-size: var(--lm-fs-meta);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .ow-stack h4 {
+  margin: 4px 0 0;
+  font-size: var(--lm-fs-label);
+  font-weight: 600;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .ow-mini {
+  flex: none;
+  min-block-size: 28px;
+  padding-inline: 10px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-wash);
+  color: var(--lm-ink);
+  font-size: var(--lm-fs-meta);
+  align-self: flex-start;
+}
+
+[data-lumen] .ow-mini:hover:not(:disabled) {
+  background: var(--lm-raised);
+  border-color: var(--lm-line3);
+}
+
+[data-lumen] .ow-mini:disabled {
+  opacity: 0.55;
+}
+
+[data-lumen] .ow-tools {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .ow-tools > .lm-chip--warn {
+  max-inline-size: 34ch;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  display: inline-block;
+  line-height: var(--lm-chip-h);
+}
+
+[data-lumen] .ow-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- the roadmap ---------- */
+
+[data-lumen] .ow-road {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .ow-priorities,
+[data-lumen] .ow-goals,
+[data-lumen] .ow-list,
+[data-lumen] .ow-runs,
+[data-lumen] .ow-checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+[data-lumen] .ow-priorities {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+[data-lumen] .ow-priorities[data-dragging] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+[data-lumen] .ow-priority {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--lm-line);
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-wash);
+  transition:
+    border-color 0.16s,
+    background 0.16s;
+}
+
+[data-lumen] .ow-priority[data-dragged] {
+  border-color: var(--lm-a1);
+  background: var(--lm-raised);
+}
+
+[data-lumen] .ow-priority__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .ow-grip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-block-size: 28px;
+  padding-inline: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--lm-line2);
+  color: var(--lm-ink3);
+  font-size: var(--lm-fs-meta);
+  cursor: grab;
+  touch-action: none;
+}
+
+[data-lumen] .ow-grip:hover {
+  background: var(--lm-hover);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .ow-priority__n {
+  flex: none;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .ow-priority__t {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  font-size: var(--lm-fs-ui);
+  font-weight: 600;
+  color: var(--lm-ink);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .ow-count {
+  flex: none;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .ow-goal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  inline-size: 100%;
+  min-block-size: 28px;
+  padding: 2px 6px;
+  border-radius: 8px;
+  text-align: start;
+}
+
+[data-lumen] .ow-goal__head:hover {
+  background: var(--lm-hover);
+}
+
+[data-lumen] .ow-goal__t {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink2);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .ow-goal[data-status="done"] .ow-goal__t,
+[data-lumen] .ow-goal[data-status="dropped"] .ow-goal__t {
+  color: var(--lm-ink4);
+  text-decoration: line-through;
+}
+
+[data-lumen] .ow-goal__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 2px 6px 6px;
+}
+
+[data-lumen] .ow-goal__body p {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .ow-status {
+  flex: none;
+  padding-inline: 8px;
+  border-radius: 999px;
+  border: 1px solid var(--lm-line2);
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+  white-space: nowrap;
+}
+
+[data-lumen] .ow-status[data-status="queued"],
+[data-lumen] .ow-status[data-status="running"] {
+  border-color: var(--lm-a1);
+  color: var(--lm-a1);
+}
+
+[data-lumen] .ow-status[data-status="done"] {
+  color: var(--lm-good);
+}
+
+[data-lumen] .ow-status[data-status="failed"] {
+  color: var(--lm-bad);
+}
+
+[data-lumen] .ow-acts,
+[data-lumen] .ow-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+[data-lumen] .ow-form > input {
+  flex: 1 1 14ch;
+  min-inline-size: 0;
+}
+
+[data-lumen] .ow-form > .ow-mini {
+  align-self: center;
+}
+
+[data-lumen] .ow-add {
+  align-self: flex-start;
+  min-block-size: 28px;
+  margin-inline-start: 0;
+}
+
+/* ---------- tonight, runs, plans ---------- */
+
+[data-lumen] .ow-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+[data-lumen] .ow-list li {
+  display: flex;
+  flex-direction: column;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink2);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .ow-list small {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .ow-runs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+[data-lumen] .ow-runs li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-block-end: 8px;
+  border-block-end: 1px solid var(--lm-line);
+}
+
+[data-lumen] .ow-run__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-lumen] .ow-summary {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+[data-lumen] .ow-plan h4 {
+  margin: 0 0 4px;
+  font-size: var(--lm-fs-ui);
+  font-weight: 600;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .ow-window {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  margin-block-end: 6px;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .ow-window b {
+  font-weight: 600;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .ow-window small {
+  grid-column: 1 / -1;
+  font-size: var(--lm-fs-meta);
+}
+
+[data-lumen] .ow-meter {
+  grid-column: 1 / -1;
+  display: block;
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--lm-line);
+  overflow: hidden;
+}
+
+[data-lumen] .ow-meter > i {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--lm-a1);
+  transition: inline-size 0.3s var(--lm-ease);
+}
+
+[data-lumen] .ow-meter[data-near] > i {
+  background: var(--lm-bad);
+}
+
+/* ---------- how she works ---------- */
+
+[data-lumen] .ow-how {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+}
+
+[data-lumen] .ow-how dt {
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .ow-how dd {
+  margin: 0;
+  color: var(--lm-ink2);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .ow-how dd[data-warn] {
+  color: var(--lm-bad);
+}
+
+[data-lumen] .ow-how .ow-oneline {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-lumen] .ow-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+[data-lumen] .ow-field > span,
+[data-lumen] .ow-field > legend {
+  padding: 0;
+  font-size: var(--lm-fs-label);
+  font-weight: 600;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .ow-consent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--lm-line2);
+  border-radius: var(--lm-r-sm);
+}
+
+[data-lumen] .ow-consent p {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+}
+
+[data-lumen] .ow-agent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 28px;
+  font-size: var(--lm-fs-body);
+}
+
+[data-lumen] .ow-agent label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-lumen] .ow-checks li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 2px;
+}
+
+[data-lumen] .ow-x {
+  flex: none;
+  inline-size: 28px;
+  block-size: 28px;
+  border-radius: 8px;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .ow-x:hover:not(:disabled) {
+  background: var(--lm-hover);
+  color: var(--lm-ink);
+}
+
+/* ---------- the way in, on the projects page ---------- */
+
+[data-lumen] .ow-adopt {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .ow-priority,
+  [data-lumen] .ow-meter > i {
+    transition: none;
+  }
+}

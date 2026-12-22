@@ -97,6 +97,8 @@ TABLES: dict[str, dict[str, str]] = {
     # person's answers and notes, which are the person's own record of how the project was made.
     "buildups": {},
     "workspaces": {},
+    # An open-ended project's roadmap and how it is worked (LIFECYCLE.md, 6): the person's own.
+    "open_projects": {"folder": "where the folder is on this computer: point her at it on the new one"},
     # After delivery (ADR 0094): the path a project signed and its outcome then; the Reuse playbooks, which
     # keep a project's shape and nothing of the person's.
     "develop_state": {},

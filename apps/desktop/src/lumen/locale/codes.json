@@ -1466,6 +1466,56 @@
     "en": "You will likely come back to this, and a project keeps the figures and the parts.",
     "slots": []
   },
+  "openwork.adopt.commit": {
+    "en": "That repository has no commit yet. Make one, then point her at it.",
+    "slots": []
+  },
+  "openwork.adopt.data": {
+    "en": "Athena keeps her own data there, and writes nothing into a project's folder. Point her at a folder apart from it.",
+    "slots": []
+  },
+  "openwork.adopt.git": {
+    "en": "Git is not installed on this computer, so she cannot work on a folder.",
+    "slots": []
+  },
+  "openwork.adopt.missing": {
+    "en": "There is no folder at that path.",
+    "slots": []
+  },
+  "openwork.adopt.path": {
+    "en": "Give the folder's full path.",
+    "slots": []
+  },
+  "openwork.adopt.taken": {
+    "en": "That folder is already the project {name}.",
+    "slots": [
+      "name"
+    ]
+  },
+  "openwork.adopt.top": {
+    "en": "That folder is not the top of a git repository. A run works on a branch of its own, so she needs one.",
+    "slots": []
+  },
+  "openwork.adopt.wide": {
+    "en": "That is a whole drive or your home folder. Point at one project's folder.",
+    "slots": []
+  },
+  "openwork.onboard.consent": {
+    "en": "Choose one of the two. She never takes this one from words.",
+    "slots": []
+  },
+  "openwork.roadmap.orphan": {
+    "en": "A priority still has goals under it. Move or drop them first.",
+    "slots": []
+  },
+  "openwork.roadmap.running": {
+    "en": "A run is working on that goal. Stop the run first.",
+    "slots": []
+  },
+  "openwork.roadmap.stale": {
+    "en": "The roadmap changed since you read it. Read it again.",
+    "slots": []
+  },
   "refusals.busy.answering": {
     "en": "Athena is still answering; try again when she is done",
     "slots": []

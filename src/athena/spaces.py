@@ -31,6 +31,7 @@ from athena.contracts import (
 from athena.drafts.store import remove_folder
 from athena.errors import ApiError
 from athena.memory import keep_gone, unheld
+from athena.openwork.store import forget as forget_roadmap
 from athena.peer.replicate import conflicts_dir, drop_conflicts
 from athena.settings import ACTIVE_SPACE_KEY
 from athena.store import (
@@ -41,6 +42,7 @@ from athena.store import (
     DEVELOP_TABLES,
     ERASED_SPACE,
     LINK_TABLES,
+    OPEN_TABLES,
     PEOPLE_TABLES,
     RECORD_TABLES,
     REPLAY_TABLES,
@@ -424,6 +426,7 @@ class Spaces:
                 *SPEND_TABLES,  # ADR 0062: its calls' holds; a call still running files its row as erased
                 *BUILDUP_TABLES,  # ADR 0091: the build-ups that made or grow it, and its workspace spec
                 *DEVELOP_TABLES,  # ADR 0094: the path it signed and its outcome as it stood then
+                *OPEN_TABLES,  # LIFECYCLE.md: its folder, roadmap and how it is worked
                 "people_projects",  # ADR 0066: the link to its share, once the share's rows are gone
             )
             for table in (*kept, *erased):
@@ -448,6 +451,7 @@ class Spaces:
         files = space_dir(self._data_dir, space_id)
         if files is not None and files.is_dir():
             shutil.rmtree(files)
+        forget_roadmap(self._data_dir, space_id)  # the readable copy of its roadmap
         self._store.checkpoint()  # ADR 0058: secure delete zeroed the rows; the log held them too
         if self._data_dir is not None:
             drop_conflicts(conflicts_dir(self._data_dir), lambda ids: unheld(self._store, ids))

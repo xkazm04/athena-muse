@@ -178,6 +178,9 @@ AN_OUTSIDE_LEASE = Fence(
 AN_OUTCOME = Fence(
     None, "a signed card's outcome: shown to the person, and read by an agent through card_status"
 )
+A_FOLDER = Fence(
+    None, "a folder's onboarding call: it offers no tools; its answer is a roadmap the person reads and signs"
+)
 THE_FENCE = Fence(None, "the fence itself, or a reader looking for one: it fences no new text")
 
 #: Every place in `src/athena` that fences outside text, by module and qualified name (the module alone
@@ -193,6 +196,7 @@ FENCES: dict[str, Fence] = {
     "athena.browser.actions._fence": THE_PAGE,
     "athena.browser.actions.act": THE_PAGE,
     "athena.browser.actions.execute": AN_OUTCOME,
+    "athena.buildup.adopt._messages": A_FOLDER,  # LIFECYCLE.md, 6: a folder she is pointed at
     "athena.chores.portal": THE_PORTAL,
     "athena.chores.portal.Portal.frame": THE_PORTAL,
     "athena.chores.portal.Portal._fenced": THE_PORTAL,

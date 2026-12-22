@@ -1,0 +1,223 @@
+"""What Athena reads of a folder she is pointed at (LIFECYCLE.md, 6), and nothing else.
+
+Only files on a short list are opened (the README, agent instructions, manifests, the docs index and a
+roadmap), each resolved and required to stay inside the folder, so a link cannot lead her elsewhere. A
+file or folder whose name says it holds secrets is never opened, whatever links to it. What is read is
+cut to the person's limits (`adopt_file_kb`, `adopt_read_kb`, `adopt_commits`), and anything in it
+that looks like a key or a password is held back before it is kept or sent to a model. Nothing is
+written inside the folder: git is only asked for its log, with its optional locks off.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Literal
+
+FileKind = Literal["readme", "agents", "manifest", "docs"]
+
+#: Read in this order, so the total limit cuts the least telling files first. Names are matched without
+#: case; a `*` stands for one folder.
+ALLOWED: tuple[tuple[FileKind, str], ...] = (
+    ("readme", "README.md"),
+    ("readme", "README"),
+    ("readme", "README.rst"),
+    ("readme", "README.txt"),
+    ("agents", "AGENTS.md"),
+    ("agents", "CLAUDE.md"),
+    ("agents", "GEMINI.md"),
+    ("agents", ".github/copilot-instructions.md"),
+    ("agents", "CONTRIBUTING.md"),
+    ("manifest", ".ai/manifest.yaml"),
+    ("manifest", "package.json"),
+    ("manifest", "pyproject.toml"),
+    ("manifest", "Cargo.toml"),
+    ("manifest", "go.mod"),
+    ("manifest", "Makefile"),
+    ("manifest", "composer.json"),
+    ("manifest", "apps/*/package.json"),
+    ("manifest", "packages/*/package.json"),
+    ("docs", "docs/features/README.md"),
+    ("docs", "docs/README.md"),
+    ("docs", "docs/index.md"),
+    ("docs", "docs/roadmap.md"),
+    ("docs", "ROADMAP.md"),
+    ("docs", "TODO.md"),
+)
+#: Folders one `*` of a pattern looks into, at most.
+FOLDERS_MAX = 12
+GIT_TIMEOUT_S = 20
+
+#: A name that says it holds secrets: never opened, by itself or as the target of a link.
+_SECRET_NAME = re.compile(
+    r"^\.env($|\.)|\.env$|\.(pem|key|pfx|p12|jks|keystore|kdbx|ppk|asc|gpg)$|^id_(rsa|dsa|ecdsa|ed25519)"
+    r"|^\.(netrc|npmrc|pypirc|git-credentials|htpasswd)$|credential|secret|password"
+    r"|^(\.git|\.ssh|\.aws|\.gnupg|\.kube|\.azure)$",
+    re.I,
+)
+
+HELD_BACK = "[held back]"
+#: What looks like a key or a password inside a file she may read.
+_SECRETS = (
+    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S),
+    re.compile(
+        r"\b(?:sk|pk|rk)-[\w-]{8,}|\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{8,}|\bgithub_pat_\w{8,}"
+        r"|\bxox[abprs]-[\w-]{8,}|\bAKIA[0-9A-Z]{12,}|\bAIza[\w-]{20,}"
+        r"|\beyJ[\w-]{10,}\.[\w-]+(?:\.[\w-]*)?"
+    ),
+)
+_ASSIGNED = re.compile(
+    r"(?i)\b([\w.-]*(?:password|passwd|secret|token|api[_-]?key|access[_-]?key|authorization)[\w.-]*"
+    r"[\"']?\s*[:=]\s*)(?![\"']?(?:\$|<|\{|\[|x{3}|\*{3}|your\b))([\"']?)([^\s\"',}{]{6,})\2"
+)
+_URL_USER = re.compile(r"(\b[a-z][a-z0-9+.-]*://)[^/\s:@]+:[^/\s@]+@", re.I)
+
+
+def secret_name(name: str) -> bool:
+    return _SECRET_NAME.search(name) is not None
+
+
+def redact(text: str) -> str:
+    """`text` with anything that looks like a key or a password held back."""
+    for pattern in _SECRETS:
+        text = pattern.sub(HELD_BACK, text)
+    text = _ASSIGNED.sub(lambda m: f"{m.group(1)}{HELD_BACK}", text)
+    return _URL_USER.sub(lambda m: f"{m.group(1)}{HELD_BACK}@", text)
+
+
+@dataclass(frozen=True)
+class Doc:
+    path: str  # relative to the folder, with forward slashes
+    kind: FileKind
+    text: str
+    cut: bool = False  # the file was longer than the limit
+
+
+@dataclass
+class Repo:
+    root: Path
+    docs: list[Doc] = field(default_factory=list)
+    commits: list[str] = field(default_factory=list)
+    #: Allowed files that were there and not read, with why: `size` (the total was used up).
+    skipped: list[str] = field(default_factory=list)
+
+    @property
+    def name(self) -> str:
+        return self.root.name
+
+    def of(self, kind: FileKind) -> list[Doc]:
+        return [d for d in self.docs if d.kind == kind]
+
+    def doc(self, path: str) -> Doc | None:
+        return next((d for d in self.docs if d.path.lower() == path.lower()), None)
+
+
+@dataclass(frozen=True)
+class Limits:
+    file_bytes: int
+    total_bytes: int
+    commits: int
+
+
+def _entry(folder: Path, name: str) -> Path | None:
+    """The child of `folder` named `name`, without case, as it is written on disk."""
+    try:
+        return next((p for p in sorted(folder.iterdir()) if p.name.lower() == name.lower()), None)
+    except OSError:
+        return None
+
+
+def _found(root: Path, pattern: str) -> list[Path]:
+    """The paths a pattern names, as written on disk; a secret-named step ends the search."""
+    here = [root]
+    for part in pattern.split("/"):
+        there: list[Path] = []
+        for folder in here:
+            if part == "*":
+                try:
+                    subs = [p for p in sorted(folder.iterdir()) if p.is_dir() and not secret_name(p.name)]
+                except OSError:
+                    subs = []
+                there += subs[:FOLDERS_MAX]
+            elif (child := _entry(folder, part)) is not None and not secret_name(child.name):
+                there.append(child)
+        here = there
+    return here
+
+
+def safe_file(root: Path, path: Path) -> Path | None:
+    """`path` resolved, when it is a file inside `root` (itself resolved) and no step of where it really
+    is holds secrets by name; else None."""
+    try:
+        real = path.resolve(strict=True)
+        inside = real.relative_to(root)
+    except (OSError, ValueError):
+        return None
+    if any(secret_name(part) for part in inside.parts) or not real.is_file():
+        return None
+    return real
+
+
+def _read(path: Path, limit: int) -> tuple[str, bool] | None:
+    try:
+        with path.open("rb") as f:
+            raw = f.read(limit + 1)
+    except OSError:
+        return None
+    if b"\x00" in raw:  # not text
+        return None
+    text = raw[:limit].decode("utf-8-sig", errors="replace")
+    return text.replace("\r\n", "\n"), len(raw) > limit
+
+
+def git(root: Path, *args: str) -> str | None:
+    """A read-only git command in `root`: its output, or None when git is not there or refuses."""
+    exe = shutil.which("git")
+    if exe is None:
+        return None
+    env = {**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"}
+    # the folder's own config must not start a program of its own while it is only being read
+    command = [exe, "-C", str(root), "--no-pager", "-c", "core.fsmonitor=false", "-c", "core.quotepath=false"]
+    try:
+        done = subprocess.run(
+            [*command, *args],
+            capture_output=True,
+            timeout=GIT_TIMEOUT_S,
+            env=env,
+            creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return done.stdout.decode("utf-8", errors="replace") if done.returncode == 0 else None
+
+
+def read(root: Path, limits: Limits) -> Repo:
+    """The folder's telling files and last commits, within the limits. `root` is resolved already."""
+    repo = Repo(root=root)
+    left = limits.total_bytes
+    seen: set[Path] = set()
+    for kind, pattern in ALLOWED:
+        for path in _found(root, pattern):
+            real = safe_file(root, path)
+            if real is None or real in seen:
+                continue
+            seen.add(real)
+            rel = path.relative_to(root).as_posix()
+            if left <= 0:
+                repo.skipped.append(rel)
+                continue
+            got = _read(real, min(limits.file_bytes, left))
+            if got is None:
+                continue
+            text, cut = got
+            left -= len(text.encode("utf-8"))
+            repo.docs.append(Doc(path=rel, kind=kind, text=redact(text), cut=cut))
+    log = git(root, "log", "--no-show-signature", "--no-decorate", "-n", str(limits.commits), "--format=%s")
+    repo.commits = [redact(line.strip()) for line in (log or "").splitlines() if line.strip()]
+    return repo
