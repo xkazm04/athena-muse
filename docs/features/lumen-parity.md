@@ -175,9 +175,10 @@ Each is a matter of taste or of a decision already pending, judged on both scree
 - **The sheet's body.** Built (approved; the differences track): a structured body shows as its fields,
   labelled by its keys and in order, every value whole ([lumen.md](lumen.md), Decisions). Was: raw JSON,
   cut at 140 characters (Vinohrady's commitment).
-- **The setup at 768 px tall and less.** The prototype scales its stage to the window; the app keeps its
-  type sizes (12 px floor), so the engine's matrix and the Ready summary scroll inside the card.
-  Recommendation: at 768 px tall and less, "Why I ask" on one line and the option's second line hidden.
+- **The setup at 768 px tall and less.** Built (approved; the differences track): "Why I ask" on one
+  line, the option's second line hidden from sight, the card's spacing given up, no type size changed;
+  the engine's matrix and the Ready summary fit whole at 1280 × 720 and 1366 × 768
+  ([lumen-setup.md](lumen-setup.md), Decisions). Was: both scrolled inside the card.
 - **The setup at 1920 × 1080.** The prototype scales its stage up, its type with it; the app keeps its
   type sizes and spreads the stage, so the setup's card reads smaller in a wider field (ADR 0088: laid
   out at the window's own size). Recommendation: keep; a larger type scale is the Look's own setting.

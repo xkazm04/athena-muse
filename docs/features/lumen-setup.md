@@ -42,6 +42,18 @@ again" opens it too; nothing already set changes.
   because every word already reads Arabic; the Look menu also holds the language, Arabic marked a
   draft (ADR 0089).
 
+## Decisions
+
+- **The setup at 768 px tall and less** (the differences track, 22 December 2026; the owner approved the
+  parity walk's difference). The prototype scales its stage to the window; the port keeps its type sizes
+  (the 12 px floor), so at 1280 × 720 and 1366 × 768 the engine's matrix and the Ready summary scrolled
+  inside the card (the card's content 525 and 573 px tall in a 438 px card at 1280 × 720). At 768 px tall
+  and less "Why I ask" stands on one line (whole in its tooltip when cut), an option's second line in the
+  matrix and a Ready row's second line step aside from sight (still read to a reader that hears them, and
+  in the option's or row's tooltip), Revisit later reads on one line, and the card gives up spacing; no
+  type size changes. Both now fit whole: 429 and 424 px of content in 438 px at 1280 × 720. The 1920 ×
+  1080 setup keeps its type sizes and spacing, as the owner decided.
+
 ## How it works
 
 - `apps/desktop/src/lumen/setup/`: the stage (`SetupStage.tsx`), the question card and summary
@@ -71,6 +83,13 @@ again" opens it too; nothing already set changes.
 - `main/firstRun.test.ts`, `main/App.test.tsx`: the first run opens the setup, Skip keeps it shut, a
   signed engine step keeps it shut; Settings' Show the welcome again opens it ([lumen-settings.md](lumen-settings.md)).
 - The stylesheet gates (`lumen/gates/`): logical properties, palette tokens, type of 12 px and over.
+- `lumen/setup/short.test.ts`: the 768 px block changes no type size, sets why she asks on one line,
+  hides an option's second line from sight only, and keeps the sticky foot flush with the card's padding.
+- The differences walk (22 December 2026, Chromium on the showcase daemon, Lumen): the engine's first
+  question and the Ready summary at 1280 × 720 and 1366 × 768 scroll nothing (before: the card's content
+  525 and 573 px in 438 px at 1280 × 720, 525 and 573 px in 486 px at 1366 × 768; after: 429 and 424 px,
+  the card fitted to them), no text under 12 px, no console error, no request beyond loopback; at
+  1920 × 1080 the card is as it was.
 - The polish walk (22 December 2026, Chromium on the showcase daemon, the voice on this computer stood in
   with six voices): at 1280 × 720 the fifth and sixth voice samples stood 39 px under the card's sticky foot,
   and reaching the fifth from the keyboard left it there; the card now scrolls what the keyboard reaches
