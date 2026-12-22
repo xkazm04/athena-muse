@@ -77,7 +77,7 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   bar at every stage, 1280 to 1440 wide, in English and Arabic, touching no other item of the bar
   (measured). Open, as in the prototype, it drops over the stage's head while she speaks and for a moment
   after; it no longer opens past the head (eight lines reached the panels), and a longer reply scrolls in
-  it. For the owner: it still covers the head's stepper and tools at 1280 and 1366 while open.
+  it, shown in whole lines (the parity walk). For the owner: it still covers the head's stepper and tools at 1280 and 1366 while open.
 
 ## How it works
 

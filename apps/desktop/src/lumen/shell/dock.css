@@ -386,7 +386,7 @@
 }
 
 /* Open, the island reads her whole line but ends above the stage's panels (the bar and the head's height
- * at most); a longer reply scrolls inside it. */
+ * at most); a longer reply scrolls inside it, shown in whole lines (Voice.tsx floors this height, lines.ts). */
 [data-lumen] .lm-island[data-open] .lm-line {
   display: block;
   max-block-size: calc(var(--lm-bar) + var(--lm-head) - 34px);

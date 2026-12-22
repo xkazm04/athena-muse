@@ -284,8 +284,18 @@ export function Island() {
     return () => clearTimeout(tm);
   }, [speaking, seq]);
   const open = speaking || hover || lingering;
+  // Open, its line ends above the panels in whole lines (the bar and the head rarely hold a whole number);
+  // closed, its two-line clamp stands as it is.
+  const ref = useRef<HTMLDivElement>(null);
+  const full = useVoice((s) => s.full);
+  useLayoutEffect(() => {
+    const fit = () => fitWholeLines(ref.current?.querySelector<HTMLElement>(".lm-line"));
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [open, full, empty]);
   return (
-    <div className="lm-island" data-open={open ? "" : undefined} data-empty={empty ? "" : undefined} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+    <div ref={ref} className="lm-island" data-open={open ? "" : undefined} data-empty={empty ? "" : undefined} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
       {empty ? (
         <div className="lm-voice" data-compact="">
           <Seal small />
