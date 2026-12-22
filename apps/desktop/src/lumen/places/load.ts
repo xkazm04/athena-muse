@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { reasonOf } from "../../main/store";
 import { dateFormat, dollarsOf, numberFormat, relativeFormat } from "../locale/format";
+import { t } from "../locale/t";
 
 /** One read: under way, answered, or refused in the daemon's own words. */
 export type Load<T> = { state: "reading" } | { state: "ready"; data: T } | { state: "problem"; reason: string };
@@ -71,6 +72,18 @@ export function ago(iso: string | undefined, now: Date = new Date()): string {
     }
   }
   return "";
+}
+
+/**
+ * When something already happened (a run that ended, a find that was kept): "just now", "3 minutes ago",
+ * never a future time. `now` ticks once a minute (useNow) and the daemon's clock may run ahead of the
+ * window's, so a run that just ended can stamp after `now`: anything under a minute old, or ahead, is "just now".
+ */
+export function since(iso: string | undefined, now: Date = new Date()): string {
+  if (!iso) return "";
+  const at = new Date(iso).getTime();
+  if (Number.isNaN(at)) return "";
+  return now.getTime() - at < 60_000 ? t("places.ago.now") : ago(iso, now);
 }
 
 /** "22 Dec", in the reader's locale. */

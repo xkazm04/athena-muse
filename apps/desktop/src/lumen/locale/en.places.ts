@@ -125,6 +125,7 @@ export const places = {
   "places.rt.none.anywhere": "Athena does nothing on her own in any project yet.",
   "places.rt.lead": "Each routine runs at its own pace, within its spending limit. Open one for its last runs.",
   "places.rt.never": "Has not run yet",
+  "places.ago.now": "just now",
   "places.rt.runs.open": "Last runs",
   "places.rt.runs.problem": "Its runs could not be read.",
   "places.rt.running": "Running now…",

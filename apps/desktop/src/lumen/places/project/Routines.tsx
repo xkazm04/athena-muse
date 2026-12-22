@@ -11,7 +11,7 @@ import { wordsOf } from "../../locale/said";
 import { t } from "../../locale/t";
 import { drill, focusPanel } from "../../shell/state";
 import type { PanelDef } from "../../shell/types";
-import { ago } from "../load";
+import { since } from "../load";
 import { Fit, Refusal } from "../parts";
 import { needsUrl, nextLine, runLine, spentLine, toneOf, URL_ASK } from "./routineWords";
 
@@ -65,7 +65,7 @@ export function useRoutinesPanel(project: SpaceSummary, id = "routines"): PanelD
             <button key={r.id} type="button" className="lm-row" onClick={() => drill(r.name, <Runs routine={r} />, id)}>
               <span>
                 <b dir="auto">{r.name}</b>
-                <small>{r.last_run ? `${ago(r.last_run.ended ?? r.last_run.started, now)} · ${runLine(r, r.last_run)}` : t("places.rt.never")}</small>
+                <small>{r.last_run ? `${since(r.last_run.ended ?? r.last_run.started, now)} · ${runLine(r, r.last_run)}` : t("places.rt.never")}</small>
               </span>
               <span className="lm-pl-meta">{t("places.rt.runs.open")}</span>
             </button>
@@ -116,7 +116,7 @@ export function RoutineRow({ routine, now, where }: { routine: Routine; now: Dat
           {busy === "run"
             ? t("places.rt.running")
             : run
-              ? `${ago(run.ended ?? run.started, now)} · ${runLine(routine, run)}`
+              ? `${since(run.ended ?? run.started, now)} · ${runLine(routine, run)}`
               : t("places.rt.never")}
           {spent && busy !== "run" ? <span className="lm-pl-meta"> · {spent}</span> : null}
         </p>
@@ -223,7 +223,7 @@ function Runs({ routine }: { routine: Routine }) {
         <li key={x.id} data-outcome={x.outcome}>
           {runLine(routine, x)}
           <small>
-            {ago(x.started, now)}
+            {since(x.started, now)}
             {spentLine(x) ? ` · ${spentLine(x)}` : ""}
           </small>
           {x.note ? <small dir="auto">{wordsOf(x, "note")}</small> : null}

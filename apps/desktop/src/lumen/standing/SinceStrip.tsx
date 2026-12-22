@@ -8,7 +8,7 @@ import type { ChangeItem, SinceAnswer } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { said } from "../locale/said";
 import { t, wordsDir } from "../locale/t";
-import { ago } from "../places/load";
+import { since } from "../places/load";
 import { useNow } from "../places/project/Routines";
 import { BackstopOffer } from "./Backstop";
 import { useStanding } from "./state";
@@ -129,7 +129,7 @@ export function SinceStrip({ spaceId }: { spaceId: string }) {
                   {c.title}
                 </b>
                 <span>{wordsFor(c)}</span>
-                <time dateTime={c.at}>{ago(c.at, now)}</time>
+                <time dateTime={c.at}>{since(c.at, now)}</time>
               </li>
             ))}
           </ul>

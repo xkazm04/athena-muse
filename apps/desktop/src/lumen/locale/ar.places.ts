@@ -226,6 +226,7 @@ export const places = {
   "places.rt.none.anywhere": "لا تفعل Athena شيئًا من تلقاء نفسها في أي مشروع بعد.",
   "places.rt.lead": "تعمل كل مهمة دورية بإيقاعها الخاص، ضمن حد إنفاقها. يمكنك فتح إحداها لرؤية آخر مرات تشغيلها.",
   "places.rt.never": "لم تُشغَّل بعد",
+  "places.ago.now": "قبل لحظات",
   "places.rt.runs.open": "آخر مرات التشغيل",
   "places.rt.runs.problem": "تعذّرت قراءة مرات تشغيلها.",
   "places.rt.running": "قيد التشغيل الآن…",
