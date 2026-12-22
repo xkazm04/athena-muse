@@ -69,6 +69,10 @@ list). A goal being worked cannot be changed, an id that is no longer there is r
 lose its priority. A readable copy, `<data folder>/spaces/<id>/roadmap.md`, is rewritten on every change;
 editing it changes nothing. Erasing the project removes the row and the copy; the export holds the row.
 
+A chat turn in the project reads the roadmap: its priorities in the person's order and each goal with its
+status and "done when", dropped goals left out. It changes nothing in it. (On the real engine, asked "What
+should I do next?" without it, she said she had only the brief and put the second priority first.)
+
 ## The work view
 
 Five panels on the project's Use stage (`lumen/openwork`): **Roadmap** (priorities reordered by dragging

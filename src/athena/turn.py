@@ -62,6 +62,7 @@ from athena.errors import ApiError
 from athena.memory import Source
 from athena.needs import lifecycle as need_life
 from athena.needs import turn as need_turn
+from athena.openwork import store as roadmaps
 from athena.people import roster
 from athena.records import actions as records
 from athena.report import chat as report_parts
@@ -318,6 +319,8 @@ def _frame(
             parts.append(shared)
         if space["brief"]:
             parts.append(space["brief"])
+        if plan := roadmaps.for_turn(daemon, space_id):  # LIFECYCLE.md, 6: an open-ended project's plan
+            parts.append(plan)
         if space["apps"]:
             hosts = [urlsplit(a).netloc or a for a in space["apps"]]
             parts.append("Apps in this project: " + ", ".join(hosts))

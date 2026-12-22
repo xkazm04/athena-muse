@@ -303,6 +303,33 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
     return _view(folder, kept)
 
 
+# --- what a chat turn in the project reads --------------------------------------------------------------
+
+
+def for_turn(daemon: Daemon, space_id: str) -> str | None:
+    """The roadmap as a chat turn in the project reads it: the person's order and where each goal stands.
+    None until a roadmap has a priority. A dropped goal is not the plan; a goal of a project without a
+    folder is the person's, planned rather than queued for a run."""
+    row = _row(daemon, space_id)
+    if row is None or not row[1].get("priorities"):
+        return None
+    folder, body = row
+    lines = [
+        "### Roadmap (the person's order: first is most important)",
+        "Agent runs work its goals in a copy of the project's folder, one goal per run."
+        if folder
+        else "It has no folder: the person works its goals, and you with them in these chats; no coding "
+        "agent does. A planned goal is one the person means to work on today or tonight.",
+    ]
+    for n, p in enumerate(body["priorities"], 1):
+        lines.append(f"{n}. {p['title']}" + (f": {p['why']}" if p.get("why") else ""))
+        for g in body["goals"]:
+            if g["priority"] == p["id"] and g["status"] != "dropped":
+                status = "planned" if g["status"] == "queued" and not folder else g["status"]
+                lines.append(f"   - [{status}] {g['title']} (done when: {g['done_when']})")
+    return "\n".join(lines)
+
+
 # --- the readable copy ---------------------------------------------------------------------------------
 
 
