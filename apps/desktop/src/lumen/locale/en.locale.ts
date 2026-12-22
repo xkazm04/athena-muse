@@ -15,4 +15,7 @@ export const locale = {
   // Settings (the settings track). The Arabic is a draft until a native speaker reviews it (ADR 0089).
   "locale.ar.draft": "The Arabic is a first draft, waiting for a native speaker's review.",
   "locale.voice.english": "The voices speak English for now, so samples play in English.",
+  // The window's own words for a daemon that did not answer at all, and for a failure with no words.
+  "locale.unreachable": "Athena's background service is not reachable.",
+  "locale.problem": "Something went wrong.",
 } as const satisfies Record<string, Entry>;

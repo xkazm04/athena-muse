@@ -215,12 +215,19 @@ project shows its archive as signed; the "four weeks later" jump plays only wher
   A playbook has its own name (its title, given when it is saved): erasing the project leaves it and
   `made_from` as they were (the owner's decision of 22 Dec 2026, for now).
 
+- **In the reader's words.** Every line the daemon writes here carries its code beside it (`headline_code`,
+  `because_code`, `checks_code`, ...; [arabic.md, Decisions](arabic.md#decisions)), and Develop words it
+  through the catalog, so the outcome, the paths, the timeline, the kit, the run bars, closing's lists,
+  the retention statement and the three signatures read Arabic under Arabic. A day travels as an ISO date,
+  a span and a count as phrases of their own; a report part's title, a project's or playbook's name, a
+  receipt's summary and the build-up's own lines are data and read as written.
+
 Code: `src/athena/develop/`. Tests: `tests/test_develop.py` (the outcome's facts and their receipts, a
 partial outcome, an estimate, the suggestion from history and from a build-up, a stale signature that
 changes nothing, grow, close keeping decisions and removing copies and access, a playbook holding
 nothing of the person, playbooks listed, started and deleted, erase), `tests/test_contract_develop.py`,
 `tests/test_develop_reads_the_buildup.py` (a built-up project's suggestion, and its outcome not led by
-the default layout's counts).
+the default layout's counts), `tests/test_codes.py` (each line's code words its English, with its values).
 
 ## Open
 

@@ -224,7 +224,8 @@ def test_a_quiet_project_not_built_up_is_suggested_closed_from_its_history(
     assert any("copied from connected accounts" in line for line in v["close"]["remove"])
     assert "1 page her browser read, kept as a cache" in v["close"]["remove"]
     assert v["close"]["revoke"] == ["Fitters: her browser's access"]
-    assert v["grow"]["asks"] == [{"id": "goal", "ask": "What is the next round for?"}]
+    goal = {"code": "develop.ask.grow", "values": {}}
+    assert v["grow"]["asks"] == [{"id": "goal", "ask": "What is the next round for?", "ask_code": goal}]
     assert [s["state"] for s in v["grow"]["timeline"]][-2:] == ["now", "next"]
     this, nxt = v["reuse"]["runs"]
     assert this["estimate"] is False and nxt["estimate"] is True and "est." in nxt["basis"]

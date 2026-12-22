@@ -1,0 +1,192 @@
+"""The daemon's words travel as codes: a field the window shows carries its English and, beside it, a
+`Phrase` (`{code, values}`) the window words through its catalog, in English and Arabic alike.
+
+**Where a code sits.** Beside the field it words, named for it with `_code`, in the field's own shape: a
+phrase beside a string (`headline`, `headline_code`), a list of phrases beside a list of strings
+(`checks`, `checks_code`), a map of phrases beside a map of strings (`why`, `why_code`). A refusal's
+`reason` has its `reason_code`. The English stays, for logs, tests and a window that does not know the
+code yet; a field written by a model or a person (her replies, a name, a record) has no code.
+
+**Values are plain data**, worded by the window's formatters (`lumen/locale/format.ts`):
+- a number; `n` chooses the plural form;
+- a sum in US dollars, named `usd` or ending in `_usd`;
+- a day as an ISO date (`2026-12-21`);
+- a name, a title or other data, as it is;
+- a list of names or phrases, joined with commas (`sentences`, one after another);
+- another phrase, for a count inside a sentence ("3 facts and 2 sources") or a span ("40 minutes").
+
+**One registry.** Every code the daemon can send is here, with its English: plain words, or `(one,
+other)` chosen on `n`. `said` renders the English from it with the window's rules, so the English beside
+a code is the English the code means. `uv run python -m athena.codes` writes the registry for the
+window's test (`apps/desktop/src/lumen/locale/codes.json`), which holds the catalog to it: every code has
+an entry in English (the same words) and in Arabic (the same slots). `tests/test_codes.py` holds the
+file to the registry.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import date, datetime
+from pathlib import Path
+
+from athena.codes import cards, common, develop, engines, refusals, retention, routines, twins
+from athena.contracts import Phrase, PhraseValue
+
+#: One code's English: plain words, or the forms for one and for any other count of `n`.
+Entry = str | tuple[str, str]
+
+#: Every code the daemon can send, by area.
+AREAS: dict[str, Mapping[str, Entry]] = {
+    "common": common.CODES,
+    "develop": develop.CODES,
+    "cards": cards.CODES,
+    "refusals": refusals.CODES,
+    "retention": retention.CODES,
+    "routines": routines.CODES,
+    "engines": engines.CODES,
+    "twins": twins.CODES,
+}
+
+
+def _join() -> dict[str, Entry]:
+    out: dict[str, Entry] = {}
+    for area, codes in AREAS.items():
+        for code, entry in codes.items():
+            if code in out:
+                raise ValueError(f"the code {code} is defined twice ({area})")
+            out[code] = entry
+    return out
+
+
+REGISTRY: dict[str, Entry] = _join()
+
+SLOT = re.compile(r"\{(\w+)\}")
+DAY = re.compile(r"\d{4}-\d{2}-\d{2}")
+MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+#: Where the export is written, for the window's test, from the repository's root.
+EXPORT = Path("apps/desktop/src/lumen/locale/codes.json")
+
+
+@dataclass(frozen=True)
+class Said:
+    """Words the daemon writes: its English, and the phrase the window words."""
+
+    text: str
+    code: Phrase
+
+
+def forms(entry: Entry) -> tuple[str, ...]:
+    return (entry,) if isinstance(entry, str) else entry
+
+
+def slots(entry: Entry) -> set[str]:
+    """The names an entry fills, across its forms."""
+    return {name for form in forms(entry) for name in SLOT.findall(form)}
+
+
+def day(when: datetime | date) -> str:
+    """A day as a value: its ISO date."""
+    return (when.date() if isinstance(when, datetime) else when).isoformat()
+
+
+def _amount(value: float) -> str:
+    rounded = round(value, 1)
+    return f"{rounded:,.0f}" if rounded == int(rounded) else f"{rounded:,.1f}"
+
+
+def _value(name: str, value: PhraseValue) -> str:
+    """A value's English, by the rules the window formats it with."""
+    if isinstance(value, dict):
+        return english(value)
+    if isinstance(value, list):
+        joint = " " if name == "sentences" else ", "
+        return joint.join(_value(name, item) for item in value)
+    if isinstance(value, bool):  # never sent: a phrase's values are words and figures
+        raise TypeError(f"{name} is a bool")
+    if isinstance(value, int | float):
+        if name == "usd" or name.endswith("_usd"):
+            return f"${value:,.2f}"
+        return f"{value:,}" if isinstance(value, int) else _amount(value)
+    if DAY.fullmatch(value):
+        d = date.fromisoformat(value)
+        return f"{d.day} {MONTHS[d.month - 1]} {d.year}"
+    return value
+
+
+def english(phrase: Phrase) -> str:
+    """The registry's English for a phrase, its values filled. KeyError for a code it does not know or
+    a slot without a value."""
+    entry = REGISTRY[phrase["code"]]
+    values = phrase["values"]
+    if isinstance(entry, str):
+        form = entry
+    else:
+        n = values.get("n")
+        form = entry[0] if isinstance(n, int | float) and n == 1 else entry[1]
+    return SLOT.sub(lambda m: _value(m.group(1), values[m.group(1)]), form)
+
+
+def phrase(code: str, /, **values: PhraseValue) -> Phrase:
+    """A phrase for `code`. ValueError for a code the registry does not hold, or values other than the
+    slots it fills: a mistake here would reach the window as words it cannot say."""
+    entry = REGISTRY.get(code)
+    if entry is None:
+        raise ValueError(f"no code {code} in the registry")
+    want = slots(entry)
+    if set(values) != want:
+        raise ValueError(f"{code} fills {sorted(want)}, given {sorted(values)}")
+    return {"code": code, "values": dict(values)}
+
+
+def said(code: str, /, **values: PhraseValue) -> Said:
+    """The English and the phrase for `code` with these values."""
+    p = phrase(code, **values)
+    return Said(english(p), p)
+
+
+def of(p: Phrase) -> Said:
+    """A phrase made elsewhere (a span, a count) as words with their English."""
+    return Said(english(p), p)
+
+
+def texts(items: list[Said]) -> list[str]:
+    return [s.text for s in items]
+
+
+def codes(items: list[Said]) -> list[Phrase]:
+    return [s.code for s in items]
+
+
+def export() -> dict[str, dict[str, object]]:
+    """The registry as the window's test reads it: each code's English and the slots it fills."""
+    out: dict[str, dict[str, object]] = {}
+    for code in sorted(REGISTRY):
+        entry = REGISTRY[code]
+        en: object = entry if isinstance(entry, str) else {"one": entry[0], "other": entry[1]}
+        out[code] = {"en": en, "slots": sorted(slots(entry))}
+    return out
+
+
+def export_text() -> str:
+    return json.dumps(export(), ensure_ascii=False, indent=2) + "\n"
+
+
+__all__ = [
+    "EXPORT",
+    "REGISTRY",
+    "Entry",
+    "Said",
+    "codes",
+    "day",
+    "english",
+    "export",
+    "export_text",
+    "of",
+    "phrase",
+    "said",
+    "slots",
+    "texts",
+]

@@ -208,7 +208,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             stopped = await run_in_threadpool(retention.close, daemon, space_id)
             if closed or stopped.anything:
                 answer["retention"] = await run_in_threadpool(
-                    retention.statement, daemon, space_id, retention.done_lines(stopped)
+                    retention.statement, daemon, space_id, retention.done_said(stopped)
                 )
         events.publish({"type": "space_changed", "space_id": space_id})
         return JSONResponse(answer)

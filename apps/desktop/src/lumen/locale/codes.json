@@ -1,0 +1,1188 @@
+{
+  "common.day": {
+    "en": "{day}",
+    "slots": [
+      "day"
+    ]
+  },
+  "common.list": {
+    "en": "{items}",
+    "slots": [
+      "items"
+    ]
+  },
+  "common.sentences": {
+    "en": "{sentences}",
+    "slots": [
+      "sentences"
+    ]
+  },
+  "common.text": {
+    "en": "{text}",
+    "slots": [
+      "text"
+    ]
+  },
+  "count.access": {
+    "en": {
+      "one": "{n} access",
+      "other": "{n} accesses"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "count.call": {
+    "en": {
+      "one": "{n} call",
+      "other": "{n} calls"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "count.decision": {
+    "en": {
+      "one": "{n} decision",
+      "other": "{n} decisions"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "count.fact": {
+    "en": {
+      "one": "{n} fact",
+      "other": "{n} facts"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "count.kind": {
+    "en": {
+      "one": "{n} kind",
+      "other": "{n} kinds"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "count.receipt": {
+    "en": {
+      "one": "{n} receipt",
+      "other": "{n} receipts"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "count.signature": {
+    "en": {
+      "one": "{n} signature",
+      "other": "{n} signatures"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "count.source": {
+    "en": {
+      "one": "{n} source",
+      "other": "{n} sources"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.ask.grow": {
+    "en": "What is the next round for?",
+    "slots": []
+  },
+  "develop.ask.reuse": {
+    "en": "What is this run for?",
+    "slots": []
+  },
+  "develop.carry.facts": {
+    "en": {
+      "one": "{n} fact in her memory, as you keep them below",
+      "other": "{n} facts in her memory, as you keep them below"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.carry.history": {
+    "en": "Its receipts and signed decisions, as they were",
+    "slots": []
+  },
+  "develop.carry.layout": {
+    "en": {
+      "one": "The report's layout: {n} part",
+      "other": "The report's layout: {n} parts"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.carry.routines": {
+    "en": {
+      "one": "{n} routine, as they are set",
+      "other": "{n} routines, as they are set"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.carry.sources": {
+    "en": {
+      "one": "{n} source, read-only as before",
+      "other": "{n} sources, read-only as before"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.check.close.access": {
+    "en": "Every access the project had ends now.",
+    "slots": []
+  },
+  "develop.check.close.closed": {
+    "en": "A closed project stays closed: reopening it means a new build-up and new access.",
+    "slots": []
+  },
+  "develop.check.close.deleted": {
+    "en": "Copies and caches are deleted from this computer.",
+    "slots": []
+  },
+  "develop.check.close.erase": {
+    "en": "Erasing it later removes the archive too.",
+    "slots": []
+  },
+  "develop.check.grow.access": {
+    "en": "Nothing new is connected: access stays as it was.",
+    "slots": []
+  },
+  "develop.check.grow.active": {
+    "en": "The project is active again, with its memory, receipts and report.",
+    "slots": []
+  },
+  "develop.check.grow.asks": {
+    "en": "The next build-up asks only what changed.",
+    "slots": []
+  },
+  "develop.check.reuse.archived": {
+    "en": "This project is archived: its decisions and receipts stay.",
+    "slots": []
+  },
+  "develop.check.reuse.closed": {
+    "en": "A closed project stays closed; the next run starts from the playbook.",
+    "slots": []
+  },
+  "develop.check.reuse.deleted": {
+    "en": "Copies and caches are deleted from this computer, and its access ends.",
+    "slots": []
+  },
+  "develop.check.reuse.empty": {
+    "en": "The playbook holds no record, file, memory, receipt or person.",
+    "slots": []
+  },
+  "develop.ended.apps": {
+    "en": {
+      "one": "Removed {n} app and its token.",
+      "other": "Removed {n} apps and their tokens."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.ended.sites": {
+    "en": {
+      "one": "Took {n} site off her browser's list for it.",
+      "other": "Took {n} sites off her browser's list for it."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.keep.decisions": {
+    "en": {
+      "one": "{n} decision you signed or declined, with what each was",
+      "other": "{n} decisions you signed or declined, with what each was"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.keep.files": {
+    "en": {
+      "one": "{n} file, on this computer",
+      "other": "{n} files, on this computer"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.keep.memories": {
+    "en": "The memories you keep in What I'll remember",
+    "slots": []
+  },
+  "develop.keep.outcome": {
+    "en": "The outcome as it stands, with its facts",
+    "slots": []
+  },
+  "develop.keep.receipts": {
+    "en": {
+      "one": "{n} receipt of what was done",
+      "other": "{n} receipts of what was done"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.keep.records": {
+    "en": {
+      "one": "{n} record revision you, Athena or your people wrote",
+      "other": "{n} record revisions you, Athena or your people wrote"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.keep.turns": {
+    "en": {
+      "one": "The conversation: {n} message",
+      "other": "The conversation: {n} messages"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.keep.versions": {
+    "en": {
+      "one": "The report's {n} version",
+      "other": "The report's {n} versions"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.kit.kinds": {
+    "en": {
+      "one": "{n} kind of record",
+      "other": "{n} kinds of record"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.kit.limit.month": {
+    "en": "{usd} a month",
+    "slots": [
+      "usd"
+    ]
+  },
+  "develop.kit.limit.turn": {
+    "en": "{usd} a turn",
+    "slots": [
+      "usd"
+    ]
+  },
+  "develop.kit.limits": {
+    "en": "Spending limits",
+    "slots": []
+  },
+  "develop.kit.limits.detail": {
+    "en": "{limits} (est.)",
+    "slots": [
+      "limits"
+    ]
+  },
+  "develop.kit.panels": {
+    "en": {
+      "one": "{n} panel",
+      "other": "{n} panels"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.kit.questions": {
+    "en": {
+      "one": "{n} question",
+      "other": "{n} questions"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.kit.questions.detail": {
+    "en": "With your answers as the defaults",
+    "slots": []
+  },
+  "develop.kit.signatures": {
+    "en": {
+      "one": "{n} signature",
+      "other": "{n} signatures"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.kit.sources": {
+    "en": {
+      "one": "{n} kind of source",
+      "other": "{n} kinds of source"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.left.files": {
+    "en": {
+      "one": "Its {n} file.",
+      "other": "Its {n} files."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.left.history": {
+    "en": "Who did what, and when: the playbook keeps no history.",
+    "slots": []
+  },
+  "develop.left.memories": {
+    "en": {
+      "one": "What Athena remembers of it: {n} memory.",
+      "other": "What Athena remembers of it: {n} memories."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.left.notes": {
+    "en": "Your notes on each answer, and what you marked on the samples.",
+    "slots": []
+  },
+  "develop.left.people": {
+    "en": "The people in it and anything they wrote.",
+    "slots": []
+  },
+  "develop.left.receipts": {
+    "en": {
+      "one": "Its {n} receipt of what was done.",
+      "other": "Its {n} receipts of what was done."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.left.records": {
+    "en": {
+      "one": "Its {n} record revision, and where each came from.",
+      "other": "Its {n} record revisions, and where each came from."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.left.turns": {
+    "en": {
+      "one": "The conversation: {n} message.",
+      "other": "The conversation: {n} messages."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.measured": {
+    "en": "Measured from when the project was made ({made}) to its last receipt ({last}).",
+    "slots": [
+      "last",
+      "made"
+    ]
+  },
+  "develop.missing.run": {
+    "en": "No receipts: nothing was done here yet, so the reuse bars have no run to measure.",
+    "slots": []
+  },
+  "develop.origin.app": {
+    "en": "apps",
+    "slots": []
+  },
+  "develop.origin.connector": {
+    "en": "connected accounts",
+    "slots": []
+  },
+  "develop.origin.file": {
+    "en": "your files",
+    "slots": []
+  },
+  "develop.origin.site": {
+    "en": "web pages",
+    "slots": []
+  },
+  "develop.outcome.answer.records": {
+    "en": "Counted now from its {kind} records.",
+    "slots": [
+      "kind"
+    ]
+  },
+  "develop.outcome.answer.report": {
+    "en": "Read from the report as it stands.",
+    "slots": []
+  },
+  "develop.outcome.cost.estimated": {
+    "en": "At list prices for each call's tokens (est.).",
+    "slots": []
+  },
+  "develop.outcome.cost.label": {
+    "en": "What it cost",
+    "slots": []
+  },
+  "develop.outcome.cost.priced": {
+    "en": "As the provider priced each call.",
+    "slots": []
+  },
+  "develop.outcome.cost.value": {
+    "en": "{usd}",
+    "slots": [
+      "usd"
+    ]
+  },
+  "develop.outcome.decided.basis": {
+    "en": "Counted from the signature cards filed here, with the receipts of what ran.",
+    "slots": []
+  },
+  "develop.outcome.decided.both": {
+    "en": "{signed} signed, {declined} declined",
+    "slots": [
+      "declined",
+      "signed"
+    ]
+  },
+  "develop.outcome.decided.label": {
+    "en": "Decided by you",
+    "slots": []
+  },
+  "develop.outcome.decided.signed": {
+    "en": "{signed} signed",
+    "slots": [
+      "signed"
+    ]
+  },
+  "develop.outcome.done.basis": {
+    "en": {
+      "one": "Counted from {n} receipt of what was done here.",
+      "other": "Counted from {n} receipts of what was done here."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.outcome.done.failed": {
+    "en": "{n} failed",
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.outcome.done.label": {
+    "en": "Done on your behalf",
+    "slots": []
+  },
+  "develop.outcome.done.ok": {
+    "en": "{n} done",
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.outcome.done.unknown": {
+    "en": "{n} may have gone",
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.outcome.headline.actions": {
+    "en": {
+      "one": "{n} action done on your behalf",
+      "other": "{n} actions done on your behalf"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.outcome.headline.answer": {
+    "en": "{label}: {value}",
+    "slots": [
+      "label",
+      "value"
+    ]
+  },
+  "develop.outcome.headline.delivered": {
+    "en": "{name} is delivered",
+    "slots": [
+      "name"
+    ]
+  },
+  "develop.outcome.headline.records": {
+    "en": {
+      "one": "{n} record kept",
+      "other": "{n} records kept"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.outcome.line.last": {
+    "en": "The last action was on {day}: {summary}.",
+    "slots": [
+      "day",
+      "summary"
+    ]
+  },
+  "develop.outcome.line.made": {
+    "en": "Made on {day}.",
+    "slots": [
+      "day"
+    ]
+  },
+  "develop.outcome.line.nothing": {
+    "en": "Nothing was done on your behalf yet; what it keeps is below.",
+    "slots": []
+  },
+  "develop.outcome.line.signed": {
+    "en": {
+      "one": "You signed {n} decision along the way.",
+      "other": "You signed {n} decisions along the way."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.outcome.missing.figure": {
+    "en": "Its report has no figure yet.",
+    "slots": []
+  },
+  "develop.outcome.missing.ledger": {
+    "en": "No model calls on the ledger, so Athena's time here cannot be measured.",
+    "slots": []
+  },
+  "develop.outcome.missing.panels": {
+    "en": "No panel figure: the workspace's panels have read nothing yet.",
+    "slots": []
+  },
+  "develop.outcome.missing.receipts": {
+    "en": "No receipts: nothing was done on your behalf here, so there is nothing to count or to time.",
+    "slots": []
+  },
+  "develop.outcome.missing.report": {
+    "en": "No report figure: the project keeps no records of a kind its report counts.",
+    "slots": []
+  },
+  "develop.outcome.missing.signed": {
+    "en": "No signed decisions: no card was signed in this project.",
+    "slots": []
+  },
+  "develop.outcome.records.basis": {
+    "en": "Counted from the record revisions the project keeps.",
+    "slots": []
+  },
+  "develop.outcome.records.label": {
+    "en": "Records kept",
+    "slots": []
+  },
+  "develop.outcome.records.value": {
+    "en": "{n} across {kinds}",
+    "slots": [
+      "kinds",
+      "n"
+    ]
+  },
+  "develop.outcome.span.label": {
+    "en": "From start to last action",
+    "slots": []
+  },
+  "develop.outcome.work.basis": {
+    "en": "Measured: the time each model call took, summed from the costs ledger.",
+    "slots": []
+  },
+  "develop.outcome.work.label": {
+    "en": "Athena's work",
+    "slots": []
+  },
+  "develop.outcome.work.value": {
+    "en": "{calls} · {time}",
+    "slots": [
+      "calls",
+      "time"
+    ]
+  },
+  "develop.remove.copied": {
+    "en": {
+      "one": "{n} record revision copied from {origin} ({sources})",
+      "other": "{n} record revisions copied from {origin} ({sources})"
+    },
+    "slots": [
+      "n",
+      "origin",
+      "sources"
+    ]
+  },
+  "develop.remove.example_drafts": {
+    "en": {
+      "one": "{n} draft's context, waiting for your judgement",
+      "other": "{n} drafts' context, waiting for your judgement"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.remove.page_reads": {
+    "en": {
+      "one": "{n} page her browser read, kept as a cache",
+      "other": "{n} pages her browser read, kept as a cache"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.remove.twin_previews": {
+    "en": {
+      "one": "{n} preview of its twin's voice",
+      "other": "{n} previews of its twin's voice"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.revoke.agent": {
+    "en": "{label}: an outside agent's access",
+    "slots": [
+      "label"
+    ]
+  },
+  "develop.revoke.app": {
+    "en": "{label}: the app and its token",
+    "slots": [
+      "label"
+    ]
+  },
+  "develop.revoke.grant": {
+    "en": "{label}: read access",
+    "slots": [
+      "label"
+    ]
+  },
+  "develop.revoke.routine": {
+    "en": "{label}: a routine, stopped",
+    "slots": [
+      "label"
+    ]
+  },
+  "develop.revoke.site": {
+    "en": "{label}: her browser's access",
+    "slots": [
+      "label"
+    ]
+  },
+  "develop.revoke.twin": {
+    "en": "Its twin: paused, it sends nothing",
+    "slots": []
+  },
+  "develop.run.next": {
+    "en": "Next run",
+    "slots": []
+  },
+  "develop.run.next.doing": {
+    "en": "est.: this run's time from its first action to its last ({doing}). The setting up before it ({setup}) is what the playbook shortens; how much is not known yet, so it is left out.",
+    "slots": [
+      "doing",
+      "setup"
+    ]
+  },
+  "develop.run.next.share": {
+    "en": "est.: this run's time from its first action to its last ({doing}), plus its setting up ({setup}) scaled to the {ask} of {questions} questions the playbook leaves open.",
+    "slots": [
+      "ask",
+      "doing",
+      "questions",
+      "setup"
+    ]
+  },
+  "develop.run.this": {
+    "en": "This run",
+    "slots": []
+  },
+  "develop.run.unit.days": {
+    "en": "Days from the first sentence to the last action",
+    "slots": []
+  },
+  "develop.run.unit.hours": {
+    "en": "Hours from the first sentence to the last action",
+    "slots": []
+  },
+  "develop.run.unit.minutes": {
+    "en": "Minutes from the first sentence to the last action",
+    "slots": []
+  },
+  "develop.sign.access": {
+    "en": "Access",
+    "slots": []
+  },
+  "develop.sign.access.value": {
+    "en": "The same sources, read-only",
+    "slots": []
+  },
+  "develop.sign.archive": {
+    "en": "Archive",
+    "slots": []
+  },
+  "develop.sign.archive.value": {
+    "en": "{kinds} of copy and cache removed, {accesses} ended",
+    "slots": [
+      "accesses",
+      "kinds"
+    ]
+  },
+  "develop.sign.close": {
+    "en": "Archive this project",
+    "slots": []
+  },
+  "develop.sign.grow": {
+    "en": "Grow this project",
+    "slots": []
+  },
+  "develop.sign.keeps": {
+    "en": "Keeps",
+    "slots": []
+  },
+  "develop.sign.keeps.close": {
+    "en": "{decisions}, {receipts}",
+    "slots": [
+      "decisions",
+      "receipts"
+    ]
+  },
+  "develop.sign.keeps.reuse": {
+    "en": "Sources, panels, signatures, limits",
+    "slots": []
+  },
+  "develop.sign.leaves": {
+    "en": "Leaves out",
+    "slots": []
+  },
+  "develop.sign.leaves.value": {
+    "en": "Records, files, memory, receipts, people",
+    "slots": []
+  },
+  "develop.sign.next": {
+    "en": "Next",
+    "slots": []
+  },
+  "develop.sign.next.value": {
+    "en": {
+      "one": "A build-up that asks {n} question",
+      "other": "A build-up that asks {n} questions"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.sign.playbook": {
+    "en": "Playbook",
+    "slots": []
+  },
+  "develop.sign.project": {
+    "en": "Project",
+    "slots": []
+  },
+  "develop.sign.removes": {
+    "en": "Removes",
+    "slots": []
+  },
+  "develop.sign.removes.none": {
+    "en": "Nothing copied",
+    "slots": []
+  },
+  "develop.sign.removes.value": {
+    "en": {
+      "one": "{n} kind of copy",
+      "other": "{n} kinds of copy and cache"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.sign.reuse": {
+    "en": "Save as a playbook and archive",
+    "slots": []
+  },
+  "develop.sign.revokes": {
+    "en": "Revokes",
+    "slots": []
+  },
+  "develop.sign.revokes.none": {
+    "en": "Nothing reaches out",
+    "slots": []
+  },
+  "develop.sign.revokes.value": {
+    "en": {
+      "one": "{n} access",
+      "other": "{n} accesses"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.step.buildup": {
+    "en": "Next build-up",
+    "slots": []
+  },
+  "develop.step.first": {
+    "en": "First action",
+    "slots": []
+  },
+  "develop.step.last": {
+    "en": "Last action",
+    "slots": []
+  },
+  "develop.step.next": {
+    "en": "Next",
+    "slots": []
+  },
+  "develop.step.questions": {
+    "en": {
+      "one": "{n} question",
+      "other": "{n} questions"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.step.round": {
+    "en": "The next round",
+    "slots": []
+  },
+  "develop.step.round.detail": {
+    "en": "With what carries over",
+    "slots": []
+  },
+  "develop.step.started": {
+    "en": "Started",
+    "slots": []
+  },
+  "develop.step.started.built": {
+    "en": "Built up",
+    "slots": []
+  },
+  "develop.step.started.made": {
+    "en": "Made in conversation",
+    "slots": []
+  },
+  "develop.step.today": {
+    "en": "Today",
+    "slots": []
+  },
+  "develop.suggest.close": {
+    "en": "It was not built up with an answer about after delivery, so I read its history: nothing in it repeats or still runs, so it looks done for good.",
+    "slots": []
+  },
+  "develop.suggest.grow": {
+    "en": "It was not built up with an answer about after delivery, so I read its history: work still runs in it on its own (a routine, its twin), so it carries on.",
+    "slots": []
+  },
+  "develop.suggest.reuse": {
+    "en": "It was not built up with an answer about after delivery, so I read its history: it started from the playbook {title}, so this work repeats.",
+    "slots": [
+      "title"
+    ]
+  },
+  "develop.suggest.waiting": {
+    "en": {
+      "one": "{n} thing still waits on you here (a card to sign, an action that may have gone, a promise past due), so keep it going until they settle.",
+      "other": "{n} things still wait on you here (a card to sign, an action that may have gone, a promise past due), so keep it going until they settle."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.why.close": {
+    "en": "If it is done for good: the decisions and receipts stay, nothing copied needs removing.",
+    "slots": []
+  },
+  "develop.why.close.both": {
+    "en": "If it is done for good: the decisions and receipts stay, {removed} and {revoked}.",
+    "slots": [
+      "removed",
+      "revoked"
+    ]
+  },
+  "develop.why.close.remove": {
+    "en": "If it is done for good: the decisions and receipts stay, {removed}.",
+    "slots": [
+      "removed"
+    ]
+  },
+  "develop.why.close.revoke": {
+    "en": "If it is done for good: the decisions and receipts stay, nothing copied needs removing and {revoked}.",
+    "slots": [
+      "revoked"
+    ]
+  },
+  "develop.why.grow": {
+    "en": "If the work carries on: it goes on with its history, and the next build-up asks only what changed.",
+    "slots": []
+  },
+  "develop.why.grow.held": {
+    "en": "If the work carries on: it goes on with its history, {facts} and {sources}, and the next build-up asks only what changed.",
+    "slots": [
+      "facts",
+      "sources"
+    ]
+  },
+  "develop.why.removed": {
+    "en": {
+      "one": "{n} kind of copy goes",
+      "other": "{n} kinds of copy go"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "develop.why.reuse": {
+    "en": "If the work repeats: keep its shape as a playbook (where it reads, its panels) without its records or people, and archive this one.",
+    "slots": []
+  },
+  "develop.why.reuse.gates": {
+    "en": "If the work repeats: keep its shape as a playbook (where it reads, its panels, {signatures}) without its records or people, and archive this one.",
+    "slots": [
+      "signatures"
+    ]
+  },
+  "develop.why.revoked": {
+    "en": {
+      "one": "{n} access ends",
+      "other": "{n} accesses end"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "figure.bytes": {
+    "en": "{n} bytes",
+    "slots": [
+      "n"
+    ]
+  },
+  "figure.days": {
+    "en": "{n} days",
+    "slots": [
+      "n"
+    ]
+  },
+  "figure.hours": {
+    "en": "{n} h",
+    "slots": [
+      "n"
+    ]
+  },
+  "figure.minutes": {
+    "en": "{n} min",
+    "slots": [
+      "n"
+    ]
+  },
+  "figure.number": {
+    "en": "{n}",
+    "slots": [
+      "n"
+    ]
+  },
+  "figure.percent": {
+    "en": "{n}%",
+    "slots": [
+      "n"
+    ]
+  },
+  "figure.range": {
+    "en": "{low} to {high}",
+    "slots": [
+      "high",
+      "low"
+    ]
+  },
+  "figure.seconds": {
+    "en": "{n} s",
+    "slots": [
+      "n"
+    ]
+  },
+  "figure.unit": {
+    "en": "{n} {unit}",
+    "slots": [
+      "n",
+      "unit"
+    ]
+  },
+  "retention.elsewhere": {
+    "en": "Its memory is not on your paired devices: only core's memory is shared between them.",
+    "slots": []
+  },
+  "retention.erase": {
+    "en": "Erasing the project removes all of this from this computer at once. What its model calls cost stays on the costs page, under no project, and the ids of its facts stay without their words, so a paired computer cannot bring one back.",
+    "slots": []
+  },
+  "retention.kept.deleted": {
+    "en": "until you delete them or erase the project",
+    "slots": []
+  },
+  "retention.kept.erased": {
+    "en": "until you erase the project",
+    "slots": []
+  },
+  "retention.kept.files": {
+    "en": "on this computer, until you erase the project",
+    "slots": []
+  },
+  "retention.kept.runs": {
+    "en": "the last {n} of each routine, until you erase the project",
+    "slots": [
+      "n"
+    ]
+  },
+  "retention.kept.swept": {
+    "en": {
+      "one": "{n} day after each was said, then swept",
+      "other": "{n} days after each was said, then swept"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "retention.kept.trash": {
+    "en": "restorable for a day after each was deleted, then gone",
+    "slots": []
+  },
+  "retention.standing.agents": {
+    "en": "No outside agent has access to it.",
+    "slots": []
+  },
+  "retention.standing.routines": {
+    "en": {
+      "one": "Its routine is stopped.",
+      "other": "Its {n} routines are stopped."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "retention.standing.twin": {
+    "en": "Its twin sends nothing.",
+    "slots": []
+  },
+  "retention.stopped.agents": {
+    "en": {
+      "one": "Revoked the access of {n} outside agent.",
+      "other": "Revoked the access of {n} outside agents."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "retention.stopped.nothing_new": {
+    "en": "Nothing new starts in it: no turn, signed card, mission, routine run or agent.",
+    "slots": []
+  },
+  "retention.stopped.routines": {
+    "en": {
+      "one": "Stopped its routine: past runs stay.",
+      "other": "Stopped its {n} routines: past runs stay."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "retention.stopped.twin": {
+    "en": "Paused its twin: it sends nothing.",
+    "slots": []
+  },
+  "retention.what.cards": {
+    "en": "signature cards",
+    "slots": []
+  },
+  "retention.what.drafts": {
+    "en": "chore drafts",
+    "slots": []
+  },
+  "retention.what.episodes": {
+    "en": "exchanges in her memory",
+    "slots": []
+  },
+  "retention.what.facts": {
+    "en": "facts",
+    "slots": []
+  },
+  "retention.what.files": {
+    "en": "files",
+    "slots": []
+  },
+  "retention.what.notes": {
+    "en": "notes left by agents",
+    "slots": []
+  },
+  "retention.what.receipts": {
+    "en": "receipts of what was done",
+    "slots": []
+  },
+  "retention.what.records": {
+    "en": "record revisions",
+    "slots": []
+  },
+  "retention.what.runs": {
+    "en": "routine runs",
+    "slots": []
+  },
+  "retention.what.trash": {
+    "en": "deleted memories",
+    "slots": []
+  },
+  "retention.what.turns": {
+    "en": "conversation messages",
+    "slots": []
+  },
+  "retention.what.twin": {
+    "en": "twin, with its voice, missions and messages",
+    "slots": []
+  },
+  "span.days": {
+    "en": {
+      "one": "{n} day",
+      "other": "{n} days"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "span.hours": {
+    "en": {
+      "one": "{n} hour",
+      "other": "{n} hours"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "span.minutes": {
+    "en": {
+      "one": "{n} minute",
+      "other": "{n} minutes"
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "span.under_minute": {
+    "en": "under a minute",
+    "slots": []
+  }
+}

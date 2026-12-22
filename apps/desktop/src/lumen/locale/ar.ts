@@ -3,6 +3,7 @@
 // the English (t.ts). `catalog.test.ts` holds every entry to a key English has and to its `{slots}`;
 // `node apps/desktop/scripts/locale-missing.mjs` lists the keys Arabic does not have yet.
 
+import { codes } from "./ar.codes";
 import { develop } from "./ar.develop";
 import { golden } from "./ar.golden";
 import { journey } from "./ar.journey";
@@ -20,7 +21,7 @@ import type { MessageKey } from "./en";
 import type { ArEntry } from "./entry";
 
 /** Each Arabic file, by the English file it mirrors (the catalog test and the missing-key list read it). */
-export const AR_FILES = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale } as const;
+export const AR_FILES = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, codes } as const;
 
 export const ar: Partial<Record<MessageKey, ArEntry>> = {
   ...shell,
@@ -36,4 +37,5 @@ export const ar: Partial<Record<MessageKey, ArEntry>> = {
   ...places,
   ...golden,
   ...locale,
+  ...codes,
 };

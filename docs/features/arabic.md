@@ -117,22 +117,62 @@ read literally. The window says so wherever the language is chosen (`locale.ar.d
   - no console error but the daemon's 501 for WhatsApp, which is how it says WhatsApp has nothing to
     connect (Settings' accounts read it as the reason).
 
+## The daemon's words, as codes
+
+The daemon sends a code with its values beside each line it writes for the window, and the window words
+it through the catalog, in English and Arabic alike (see [Decisions](#decisions)).
+
+- **The registry.** `src/athena/codes/` holds every code with its English, by area. `said(code, **values)`
+  gives the English and the phrase together, so the English the daemon keeps beside a code is the
+  English the code means. `uv run python -m athena.codes` writes `lumen/locale/codes.json` for the
+  window's test.
+- **The catalog.** `en.codes.ts` (the registry's own English) and `ar.codes.ts`, each key `codes.` and
+  the code.
+- **The window.** `lumen/locale/said.ts`: `said(english, phrase)` words one field, `worded(answer)` every
+  field with a code beside it at any depth, `refusal(e, fallback)` a refusal. Values are formatted by
+  `format.ts`: an ISO day in the reader's calendar, `usd` as dollars, a list with the locale's comma, a
+  phrase inside a phrase. A code the catalog does not know shows the daemon's English, isolated in its
+  own direction.
+- **Covered.** Develop's outcome, suggestion, paths, timeline, carry list, kit, run bars, closing's lists
+  and signatures, and the retention statement (what a project keeps, what closing stopped, what erasing
+  does).
+
 ## Not translated yet
 
 - **The daemon's words for the window.** These stay English under Arabic, in their own direction:
-  - Develop's outcome, paths, timeline and carry list (`develop/view.py`, `develop/outcome.py`);
   - a card's title and fields (for example "Change this project's brief to: …");
   - a refusal's reason;
-  - what erasing a project removes (`retention.py`), a routine's note (`routines/`), an engine's
+  - a routine's note (`routines/`), an engine's
     missing key and a plan engine's reason (`engine/`, `spend.py`), a connector's reason
     (`connectors/part.py`), and a twin's mission notes and pause reason (`twins/`).
 
-  Translating them needs either Arabic in the daemon or codes the window translates. That is a
-  decision still to make.
+  Each moves to codes area by area ([The daemon's words, as codes](#the-daemons-words-as-codes)).
 - **The voices.** They speak English, so the samples play English, the setup's and Settings' alike;
   under Arabic both say so beside the button (`locale.voice.english`).
 - **The scripted engine's build-up golden paths.** They are English and labelled Simulated. A model
   told to write Arabic answers in Arabic.
+
+## Decisions
+
+- **The daemon's words travel as codes** (the owner's answer of 22 Dec 2026, second round). ADR 0089 left
+  two ways open: Arabic in the daemon, or codes the window words. Codes it is: the daemon sends
+  `{code, values}` beside each line it writes for the window, and the window words it through its
+  catalog in every language, English included.
+  - *One shape, beside the field.* A field `x` gains `x_code` in its own shape (a phrase, a list of
+    phrases, a map of phrases), so the contract change is additive. The English stays beside it, for
+    logs, tests and any client that does not know a code yet.
+  - *Values are plain data.* Numbers (`n` chooses the plural form), sums in dollars (`usd`), days as ISO
+    dates, names and lists. A count or a span inside a longer sentence is a phrase of its own, because
+    `t()` chooses one plural form per message. `common.text` carries data inside a list of her lines, and
+    `common.sentences` joins sentences.
+  - *One registry.* `athena.codes` holds every code and its English, and renders the English from it. Its
+    export (`codes.json`) holds the catalog to it: the same English, and an Arabic entry filling the
+    same slots for every code. A code the window does not know reads the daemon's English.
+  - *What stays as written.* Her replies, a model's lines (the build-up's questions, a twin's judged
+    note), a person's words and the project's data (names, titles, records, a receipt's summary) carry no
+    code.
+  - *Where it is worded.* Where a view reads the answer, as it renders (`worded()` in Develop's reads),
+    so a change of language words it again; the stage, the bar, the dock and the sheet remount on it.
 
 ## For the reviewer
 

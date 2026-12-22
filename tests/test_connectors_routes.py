@@ -358,6 +358,7 @@ def test_a_connection_has_no_field_that_could_hold_a_secret() -> None:
         "guide",
         "state",
         "detail",
+        "detail_code",  # the detail's code and values: words, never a secret (arabic.md, Decisions)
         "url",
     }
     assert json.dumps(sorted(fields))  # the whole of what a surface can see

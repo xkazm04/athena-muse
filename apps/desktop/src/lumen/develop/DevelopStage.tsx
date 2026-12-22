@@ -11,6 +11,7 @@ import type { DevelopAnswer, DevelopPath, DevelopView, KeepItem, Outcome, SpaceS
 import { DaemonError } from "../../lib/daemon";
 import { reasonOf, useMain } from "../../main/store";
 import { semicolon } from "../locale/format";
+import { worded } from "../locale/said";
 import { t } from "../locale/t";
 import { useLumen, usePrompts, useStageHead } from "../shell/api";
 import { phaseLabel } from "../shell/Head";
@@ -396,7 +397,8 @@ function pathsPanel(
 }
 
 /** What this window's signature did: what closing stopped, and the playbook a reuse saved. */
-function AfterSign({ answer }: { answer: DevelopAnswer }) {
+function AfterSign({ answer: sent }: { answer: DevelopAnswer }) {
+  const answer = worded(sent);
   return (
     <div className="lm-dv-after">
       {answer.playbook ? <p>{t("develop.after.playbook", { title: answer.playbook.title })}</p> : null}

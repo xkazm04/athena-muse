@@ -33,7 +33,9 @@ def phase(client: TestClient, space: str, to: str) -> dict[str, object]:
 
 def test_nothing_held_is_listed_as_nothing() -> None:
     said = build("spc_1", Held(), [])
-    assert said == {"space_id": "spc_1", "kept": [], "stopped": [], "elsewhere": ELSEWHERE, "erase": ERASE}
+    english = {k: v for k, v in said.items() if not k.endswith("_code")}
+    assert english == {"space_id": "spc_1", "kept": [], "stopped": [], "elsewhere": ELSEWHERE, "erase": ERASE}
+    assert said["erase_code"] == {"code": "retention.erase", "values": {}} and said["stopped_code"] == []
 
 
 def test_each_kind_held_says_how_long_it_stays() -> None:
