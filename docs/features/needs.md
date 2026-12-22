@@ -92,6 +92,10 @@ asks. What it changed:
 - A model that answered and then called `shape_need` wrote the same answer again once the tool answered
   (2 of 3 such turns); the page showed it twice. Claude Code's engine now says a message it already said,
   word for word, once.
+- Her words are markdown: bold, lists and pipe tables (a week of dinners came as a seven-row table). The
+  page showed the markers as characters, worse than any chat reply. The answer, and the answer a project
+  was kept with, are read through the window's one prose door (`ui/Prose.tsx`), which now reads pipe
+  tables too.
 
 ## Decisions
 

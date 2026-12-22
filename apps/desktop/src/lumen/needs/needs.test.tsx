@@ -146,6 +146,30 @@ describe("a need's page", () => {
     expect(daemon.streamRun).not.toHaveBeenCalled(); // coming back asks nothing
   });
 
+  it("reads her words as a real model writes them: bold, a list and a table, with no marker left", async () => {
+    // Sonnet's words on a need's page (22 Dec 2026), shortened: markdown, not plain sentences.
+    const words = "About **€80** in all.\n\n- Batch cook twice\n- No fish\n\n| Day | Dinner |\n|---|---|\n| 1 | Bolognese |";
+    vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, text: words }]);
+    await open("#p/spc_n/use");
+    const answer = panel("Answer");
+    expect(within(answer).getByText("€80").tagName).toBe("STRONG");
+    expect(within(answer).getByText("No fish").tagName).toBe("LI");
+    expect(within(answer).getByRole("columnheader", { name: "Dinner" })).toBeTruthy();
+    expect(answer.textContent).not.toMatch(/\*\*|\||^- /m);
+  });
+
+  it("reads the answer a project was kept with the same way", async () => {
+    vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, text: "Keep **this** in mind." }]);
+    await open("#home");
+    const kept: SpaceSummary = { ...need, life: "static", expires: undefined, kept_turn: "turn_a" };
+    await act(async () => {
+      useMain.setState({ spaces: [kept] });
+      window.location.hash = "#p/spc_n/use";
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(within(panel("The answer you kept")).getByText("this").tagName).toBe("STRONG");
+  });
+
   it("sends a pick back as an answer", async () => {
     await open("#p/spc_n/use");
     await click(within(panel("Shape it")).getByRole("button", { name: "No hurry" }));

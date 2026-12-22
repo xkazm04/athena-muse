@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import * as api from "../../lib/api";
 import type { SpaceSummary } from "../../lib/contract";
+import { Prose } from "../../ui/Prose";
 import { t } from "../locale/t";
 import type { PanelDef } from "../shell/types";
 import "./needs.css";
@@ -36,9 +37,9 @@ export function useKeptPanel(project: SpaceSummary | null): PanelDef | null {
             rows: 2,
             state: "ready" as const,
             body: (
-              <p className="lm-on-words" dir="auto">
-                {text}
-              </p>
+              <div className="lm-on-words" dir="auto">
+                <Prose text={text} />
+              </div>
             ),
           }
         : null,

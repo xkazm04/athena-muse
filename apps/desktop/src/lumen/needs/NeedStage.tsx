@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import * as api from "../../lib/api";
 import type { NeedKeepBody, OfferPart, ShapeAsk, ShapeOption, ShownBlocks, Turn } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
+import { Prose } from "../../ui/Prose";
 import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { Hold } from "../places/parts";
@@ -148,9 +149,9 @@ export function NeedStage({ project }: StageProps) {
       empty: t("once.answer.none"),
       body: text ? (
         <>
-          <p className="lm-on-words" dir="auto">
-            {text}
-          </p>
+          <div className="lm-on-words" dir="auto">
+            <Prose text={text} live={live} />
+          </div>
           <div className="lm-on-foot">
             {assumed ? <p className="lm-on-quiet">{t("once.assumed.note")}</p> : null}
             <button type="button" className="lm-link" onClick={() => focusPanel(ADD)}>

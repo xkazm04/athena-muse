@@ -4,7 +4,6 @@
 [data-lumen] .lm-on-words {
   margin: 0;
   max-inline-size: 70ch;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
   font-size: var(--lm-fs-read);
   line-height: 1.6;
