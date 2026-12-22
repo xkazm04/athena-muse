@@ -117,6 +117,25 @@ read literally. The window says so wherever the language is chosen (`locale.ar.d
   - no console error but the daemon's 501 for WhatsApp, which is how it says WhatsApp has nothing to
     connect (Settings' accounts read it as the reason).
 
+- **The codes, walked** (22 Dec 2026) in headless Chromium on the showcase (`showcase_fixture.py` served
+  on loopback, Vinohrady closed for the refusal), at 1366 × 768 and 1280 × 720, in English and Arabic,
+  the window as it was before the codes (ec0907b) against the same daemon, then after. Latin words left
+  on screen under Arabic, counted from the page's text at 1366 × 768 (1280 × 720 within 2 of each):
+
+  | Scene | Before | After | What is left |
+  |---|---|---|---|
+  | Develop, delivered Papertrail | 207 | 81 | data: the report's titles, record kinds, sources, a receipt's summary, the build-up's own reason |
+  | Develop, Grow chosen | 249 | 115 | data, and the build-up's questions in the timeline (written by the model) |
+  | The sheet, a Relay card | 123 | 121 | the fixture's card titles (data), a generic card's argument names and values |
+  | A refusal, a turn in a closed project | 93 | 75 | the project's panels (data); the refusal reads Arabic |
+  | Settings, the engines | 121 | 83 | engine, program and variable names; the local model's and a probe's own words |
+  | The twins | 8 | 8 | the showcase has no twin; the twins' coded lines are held by the fixture test |
+
+  No text under 12 px in any scene. One element clipped in both runs alike: Develop's "From start to
+  last action" label at 1280 × 720 in English, and Settings' "Engine" crumb; neither is new. No console
+  error from the app; the browser logged the daemon's 409 (the refusal walked), and Settings' 501 and
+  404s for routes it does not serve, before and after alike.
+
 ## The daemon's words, as codes
 
 The daemon sends a code with its values beside each line it writes for the window, and the window words
@@ -152,6 +171,31 @@ it through the catalog, in English and Arabic alike (see [Decisions](#decisions)
 - **Direction.** A name or a record inside a sentence is isolated in its own direction (FSI); words in the
   reader's language inside it (a phrase in a phrase, a list of them) keep the sentence's (RLI), so a
   line that starts with a Latin name still reads right to left.
+
+### The survey: each field and its code
+
+Every field the daemon writes for a Lumen view to show, and what it carries beside it. `—` reads as
+written: data, or words a model wrote.
+
+| Field | Code beside it | Codes | Shown by |
+|---|---|---|---|
+| `Outcome.headline`, `.line`, `.missing`; `OutcomeFact.label`, `.value`, `.basis` | `*_code` | `develop.outcome.*`, `develop.measured`, `figure.*`, `span.*`, `count.*` | Develop's outcome band and column |
+| `DevelopView.because`, `.why`, `.missing` | `because_code`, `why_code`, `missing_code` | `develop.suggest.*`, `develop.why.*`; a build-up's own `why` — | Develop's paths |
+| `GrowStep.when`, `.label`, `.detail`; `GrowPreview.carry` | `*_code` | `develop.step.*`, `develop.carry.*`; the build-up's carry lines `common.text` | Grow's timeline |
+| `NextQuestion.ask` | `ask_code` | `develop.ask.*` | Grow, Reuse |
+| `KitLine.label`, `.detail`; `ReuseRun.label`, `.basis`; `ReusePreview.unit`, `.left_out` | `*_code` | `develop.kit.*`, `develop.run.*`, `develop.left.*`, `develop.missing.run` | Reuse |
+| `ClosePreview.keep`, `.remove`, `.revoke` | `*_code` | `develop.keep.*`, `develop.remove.*`, `develop.origin.*`, `develop.revoke.*`, `develop.ended.*` | Close |
+| `DevelopSignature.title`, `.checks`; `SignField.label`, `.value` | `*_code` | `develop.sign.*`, `develop.check.*` | the sheet, signing a path |
+| `Retention.stopped`, `.elsewhere`, `.erase`; `RetentionLine.what`, `.kept` | `*_code` | `retention.*` | Develop's close, a project's erase |
+| `ReusePlaybook.left_out` | `left_out_code` | `develop.left.*` | Reuse's playbooks |
+| `Card.label` | `label_code` (stored, `cards.label_code`) | `cards.*`, `cards.asks`; records, facts, apps, grants, people, devices — | the sheet, the dock, home, her book |
+| `Card.action` (a name) | none: the window words `action.<name>` | `action.*` | the sheet's Action field |
+| `ErrorBody.reason`, a stream's `ErrorEvent.reason` | `reason_code` | `refusals.*` (a closed project's, busy, Develop before delivery, a project not there); the rest — | every refusal helper (`refusal()`), her reply |
+| `EngineOption.reason`, `.sign_in_reason` | `reason_code`, `sign_in_reason_code` | `engines.*`; a rule, a seal, a program's own words — | Settings' engines, the setup's engine |
+| `ConnectFlow.detail` | `detail_code` | `connectors.*` | Settings' accounts, the setup's twin, a twin's connect |
+| `RoutineRun.note` | `note_code` (on read) | `routines.skip.*`; a kind's own note — | a project's Routines drawer |
+| `Mission.note`; `MissionBeat.label`; `TwinSummary.paused_because` | `note_code` (on read), `label_code`, `paused_because_code` | `twins.note.*`, `twins.beat.*`, `twins.paused.*`; a judged note — | the twins, a twin, a mission |
+| a tool line in her reply, `PendingItem.line`, a build-up's stream line, her reply | — | | her reply, the waiting drawer, the build-up |
 
 ## Not translated yet
 
