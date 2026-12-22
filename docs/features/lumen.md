@@ -46,7 +46,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   looks at, folding to one line when idle and at once when a panel or the sheet opens; Header, an island
   in the bar; Corner, three lines in the dock with the whole reply as a tooltip. Her lens and caption
   show where her attention is; threads tie a claim to its evidence.
-- **The trusted frame.** The dock's card counts what waits for a signature in this project; the sheet
+- **The trusted frame.** The dock's card counts what waits for a signature in this project, the first
+  card's title on two lines at most (whole in the card's tooltip and on the sheet); the sheet
   lists the waiting cards with their fields, a twin's draft editable, what was checked, and Simulated
   where her words came from a scripted engine. Holding the button signs (`/decisions`); Decline runs
   nothing; a receipt says what happened. The sheet keeps its warm dark in every palette.

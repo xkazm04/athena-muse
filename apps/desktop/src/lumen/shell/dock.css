@@ -607,13 +607,25 @@
   min-inline-size: 0;
 }
 
+/* A long title wraps to two lines, then is cut; the card's tooltip and the sheet keep it whole. */
 [data-lumen] .lm-sigcard__t {
+  display: -webkit-box;
   overflow: hidden;
   font-weight: 500;
   font-size: var(--lm-fs-body);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
   color: var(--lm-sigcard-ink);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* Two lines: the card sits tighter, so with its label it still fits the dock at 720 px high. */
+[data-lumen] .lm-sigcard[data-two] {
+  padding-block: 7px;
+}
+
+[data-lumen] .lm-sigcard[data-two] .lm-sigcard__t {
+  line-height: 1.25;
 }
 
 [data-lumen] .lm-sigcard__m {
