@@ -120,7 +120,7 @@ export function Head({ stepper, fallback }: { stepper: StepperProps | null; fall
           {spec.sources.slice(0, SOURCES_SHOWN).map((s) => (
             <span key={s.id} className="lm-src" data-s={s.state} title={s.meta}>
               <i aria-hidden="true" />
-              {s.label}
+              <bdi>{s.label}</bdi>
             </span>
           ))}
           {spec.sources.length > SOURCES_SHOWN ? (

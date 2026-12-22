@@ -11,6 +11,7 @@ import type { AnswerSource, BlueprintPart, BuildUp, PartGlyph, WorkspaceSpec } f
 import { DaemonError } from "../../lib/daemon";
 import { reasonOf } from "../../main/store";
 import { GLYPHS } from "../journey/glyphs";
+import { comma } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 import { focusPanel } from "../shell/state";
 import type { PanelDef } from "../shell/types";
@@ -85,7 +86,7 @@ export function tilesOf(spec: WorkspaceSpec): TileInfo[] {
 
 /** At most two names, then a count: "Tracker, CI +3". */
 export function fewNames(labels: string[]): string {
-  const head = labels.slice(0, 2).join(", ");
+  const head = labels.slice(0, 2).join(comma());
   return labels.length > 2 ? `${head} ${t("golden.list.more", { n: labels.length - 2 })}` : head;
 }
 
@@ -188,7 +189,7 @@ export function reasonsFor(b: BuildUp, partId: string): { ask: string; answer: s
     if (!q) continue;
     const chosen = q.options.filter((o) => a.values.includes(o.value));
     if (on.has(q.id) || chosen.some((o) => o.adds?.includes(partId))) {
-      out.push({ ask: q.ask, answer: chosen.map((o) => o.short || o.label).join(", "), how: a.source });
+      out.push({ ask: q.ask, answer: chosen.map((o) => o.short || o.label).join(comma()), how: a.source });
     }
   }
   return out;
@@ -264,7 +265,7 @@ function WaitingMore({ info, spec }: { info: TileInfo; spec: WorkspaceSpec }) {
             {info.sources.map((s) => (
               <div key={s.id} className="lm-row" data-ref={s.label}>
                 <span>
-                  <b>{s.label}</b>
+                  <b dir="auto">{s.label}</b>
                   <small>{t("golden.more.readOnly")}</small>
                 </span>
               </div>
@@ -279,7 +280,7 @@ function WaitingMore({ info, spec }: { info: TileInfo; spec: WorkspaceSpec }) {
             {info.outputs.map((o) => (
               <div key={o.id} className="lm-row" data-ref={o.label} data-gate={o.state === "needs_signature" ? "" : undefined}>
                 <span>
-                  <b>{o.label}</b>
+                  <b dir="auto">{o.label}</b>
                   <small>{o.state === "needs_signature" ? t("golden.more.signed") : t("golden.more.live")}</small>
                 </span>
               </div>

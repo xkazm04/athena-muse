@@ -1,5 +1,5 @@
-// Arabic for speaking and hearing on this computer, a draft for a native speaker (ADR 0089). Empty while
-// the English is; `node apps/desktop/scripts/locale-missing.mjs` lists what it lacks.
+// Arabic for speaking and hearing on this computer, a draft for a native speaker (ADR 0089). Key names
+// stay Latin, as they are printed on the keys.
 
 import type { voice as en } from "./en.voice";
 import type { ArEntry } from "./entry";

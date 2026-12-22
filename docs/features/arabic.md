@@ -13,7 +13,7 @@ read literally. The window says so wherever the language is chosen (`locale.ar.d
   under العربية. It is stored by the daemon (`POST /settings/locale`, ADR 0082) and sets `lang` and `dir`
   on the window. Settings' Look offers it too, with the same sentence (`locale.ar.draft`) under
   العربية; both write the same local key and the same daemon setting (`prefs.ts`, `persistToSettings`).
-- **Every word of Lumen reads Arabic.** That is 3497 of 3497 keys, in the files below. A key added
+- **Every word of Lumen reads Arabic.** That is 3551 of 3551 keys, in the files below. A key added
   later reads English until it is translated.
 
   | file | keys |
@@ -24,6 +24,7 @@ read literally. The window says so wherever the language is chosen (`locale.ar.d
   | `ar.use.ts` | 331 |
   | `ar.develop.ts` | 154 |
   | `ar.places.ts` (home, projects, a project's page, memory, her book, chores) | 468 |
+  | `ar.golden.ts` (a built-up project's workspace in Use: its panels waiting for a first reading) | 54 |
   | `ar.settings.ts` | 491 |
   | `ar.settings.devices.ts` | 274 |
   | `ar.settings.people.ts` | 140 |
@@ -241,6 +242,7 @@ every file) passed before this was committed.
 | live / paused (a twin) / level: Review, Assist, Auto | نشط / متوقف مؤقتًا / المستوى: مراجعة، مساعدة، تلقائي |
 | bar (a twin's) / dress rehearsal / practice page | العتبة / تجربة تمهيدية / صفحة تدريب |
 | a chore's bench / rehearse it | المنصة / اختبار |
+| a panel "will show" / not read yet / feeds | ستعرض / لم تُقرأ بعد / تغذّي |
 
 ### Notes for the native pass
 
