@@ -2,12 +2,20 @@
 // its words need; beside two or more parts and the asks it may keep two, and the parts take the row it
 // leaves (the grid places them in order: the answer, the first part, the asks, the rest, the offer).
 
+import type { BlockValue } from "../../lib/contract";
+
 /** Rows each shown part takes beside an answer of three rows, by how many there are. */
 const ROWS: readonly (readonly number[])[] = [[], [3], [2, 1], [1, 1, 1]];
 /** Beside an answer of two rows: the first part fills its column, the next take the row under the answer. */
 const BESIDE_TWO: readonly (readonly number[])[] = [[], [3], [3, 1], [2, 1, 1]];
 /** Parts that show one figure: beside a part with rows they take the shorter slot. */
 const ONE_FIGURE: ReadonlySet<string> = new Set(["stat", "gauge"]);
+
+/** How many lines a part's value holds, for the slot it gets: rows, items, steps or points; one else. */
+export function linesOf(value: BlockValue | undefined): number {
+  if (!value) return 0;
+  return value.table?.rows.length ?? value.checklist?.items.length ?? value.timeline?.steps.length ?? value.items?.length ?? value.rows?.length ?? value.series?.length ?? 1;
+}
 
 /** What the answer's panel needs to show whole (its words and its head) and the page's grid. */
 export type AnswerFit = { need: number; height: number; gap: number };
@@ -21,11 +29,12 @@ export function answerRows(fit: AnswerFit | null, page: { parts: number; asks: b
 }
 
 /** The order the shown parts stand in: as drawn, or, beside an answer of two rows, the parts with rows
- *  first, since the first slot is the tall one. Indexes into `kinds`. */
-export function partOrder(kinds: readonly string[], answer: number): number[] {
+ *  first and the most lines first, since the first slot is the tall one. Indexes into `kinds`. */
+export function partOrder(kinds: readonly string[], answer: number, lines: readonly number[] = []): number[] {
   const order = kinds.map((_, n) => n);
   if (answer !== 2) return order;
-  return order.sort((a, b) => Number(ONE_FIGURE.has(kinds[a]!)) - Number(ONE_FIGURE.has(kinds[b]!)));
+  const small = (n: number) => Number(ONE_FIGURE.has(kinds[n]!));
+  return order.sort((a, b) => small(a) - small(b) || (lines[b] ?? 0) - (lines[a] ?? 0));
 }
 
 /** Each shown part's rows, in their order: the taller slots go to parts with rows to show (a real model

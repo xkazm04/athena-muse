@@ -20,7 +20,7 @@ import { useVoice } from "../shell/words";
 import { partPanel } from "../use/panel";
 import { AddMaterial } from "./AddMaterial";
 import { pageOf } from "./page";
-import { answerRows, partOrder, rowsOf } from "./slots";
+import { answerRows, linesOf, partOrder, rowsOf } from "./slots";
 import { daysLeft, forgetNeed, keepNeed, takeFirst } from "./store";
 import "./needs.css";
 
@@ -162,7 +162,12 @@ export function NeedStage({ project }: StageProps) {
     const fit = need !== null && grid ? { need, ...grid } : null;
     const answerAt = live ? 3 : answerRows(fit, { parts: shownParts, asks: hasAsks });
     const shown = all.slice(0, shownParts);
-    const parts = [...partOrder(shown.map((p) => p.block.kind), answerAt).map((n) => shown[n]!), ...all.slice(shownParts)];
+    const order = partOrder(
+      shown.map((p) => p.block.kind),
+      answerAt,
+      shown.map((p) => linesOf(p.value)),
+    );
+    const parts = [...order.map((n) => shown[n]!), ...all.slice(shownParts)];
     const hasOffer = offer !== null && !declined;
     const side = hasAsks || hasOffer;
     const assumed = parts.some((p) => p.value?.assumed);

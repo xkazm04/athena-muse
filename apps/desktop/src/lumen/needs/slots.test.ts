@@ -21,5 +21,7 @@ describe("the rows of a need's page", () => {
     // beside a shorter answer the first slot is the tall one: a part with rows comes first
     expect(partOrder(["stat", "list", "table"], 2)).toEqual([1, 2, 0]);
     expect(partOrder(["stat", "list", "table"], 3)).toEqual([0, 1, 2]);
+    // the trip at 1366: a checklist of 7 took the tall slot and a 14-day route got one row
+    expect(partOrder(["checklist", "timeline"], 2, [7, 14])).toEqual([1, 0]);
   });
 });
