@@ -81,7 +81,7 @@ describe("a phrase in the reader's words", () => {
     expect(said("", p("develop.outcome.line.made", { day: "2026-03-01" }))).not.toMatch(/[\u0660-\u0669]/);
     expect(said("", done)).toBe("نُفّذ: 2، فشل: 1");
     expect(said("", p("span.days", { n: 10.3 }))).toBe("10.3 يوم");
-    expect(said("", held).replace(/[\u2068\u2069]/g, "")).toContain("مع معلومة واحدة و3 مصادر،");
+    expect(said("", held).replace(/[\u2066-\u2069]/g, "")).toContain("مع معلومة واحدة و3 مصادر،");
   });
 
   it("isolates a name inside an Arabic sentence, as any slot", () => {
@@ -158,7 +158,7 @@ describe("a card in the reader's words", () => {
     expect(actionName("propose_brief")).toBe("Changing the project's brief");
     expect(actionName("a_new_action")).toBe("a_new_action");
     setLocale("ar");
-    const words = titleOf(card).replace(/[\u2068\u2069]/g, "");
+    const words = titleOf(card).replace(/[\u2066-\u2069]/g, "");
     expect(words).toBe("Claude Desktop يطلب: تغيير وصف هذا المشروع إلى: An AI-music channel.");
     expect(actionName("propose_brief")).toBe("تغيير وصف المشروع");
     expect(actionName("a_new_action")).toBe(`${ISOLATE[0]}a_new_action${ISOLATE[1]}`);
@@ -166,6 +166,21 @@ describe("a card in the reader's words", () => {
 });
 
 describe("a refusal in the reader's words", () => {
+  it("words a closed project's refusal with what it refuses inside it, and a busy one in a sentence of its own", () => {
+    const closed = new DaemonError(
+      409,
+      "space_closed",
+      "This project is closed, so Athena takes no new turns in it. A closed project can only be erased.",
+      p("refusals.closed", { doing: p("refusals.doing.turns") }),
+    );
+    expect(refusal(closed, "fallback")).toBe(closed.reason);
+    setLocale("ar");
+    // The words inside are hers too, so they keep the sentence's direction (RLI), not their own.
+    expect(refusal(closed, "fallback")).toBe("هذا المشروع مغلق، لذا \u2067لا تأخذ Athena فيه أدوارًا جديدة\u2069. المشروع المغلق لا يمكن إلا حذفه.");
+    const busy = new DaemonError(409, "space_busy", "Athena is working; try again when she is done", p("refusals.busy.working"));
+    expect(refusal(busy, "fallback")).toBe("Athena تعمل؛ يمكن المحاولة مرة أخرى عندما تنتهي");
+  });
+
   it("words its code, else keeps the daemon's reason, else the fallback; a daemon that did not answer is the window's own words", () => {
     const busy = new DaemonError(400, "bad_request", "Develop comes at delivery: deliver the project first.", p("develop.missing.run"));
     expect(refusal(busy, "fallback")).toBe("No receipts: nothing was done here yet, so the reuse bars have no run to measure.");
@@ -173,7 +188,7 @@ describe("a refusal in the reader's words", () => {
     expect(refusal(new DaemonError(409, "space_busy", ""), "fallback")).toBe("fallback");
     expect(refusal(new Error("boom"), "fallback")).toBe("fallback");
     setLocale("ar");
-    expect(refusal(new DaemonError(0, "bad_request", "Athena's background service is not reachable"), "fallback")).toBe("خدمة Athena في الخلفية غير متاحة.");
+    expect(refusal(new DaemonError(0, "bad_request", "Athena's background service is not reachable"), "fallback")).toBe("خدمة Athena في الخلفية غير متاحة");
     expect(refusal(busy, "fallback")).toBe("لا إيصالات: لم يُنفَّذ شيء هنا بعد، فلا تشغيل تقيسه أشرطة إعادة الاستخدام.");
   });
 });

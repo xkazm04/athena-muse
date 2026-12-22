@@ -7,14 +7,15 @@ import { create } from "zustand";
 import * as api from "../../lib/api";
 import type { Connection, EngineId, EngineOption, GlobalSpend, SettingsView, TwinDetail } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
+import { refusal } from "../locale/said";
 import { useMain } from "../../main/store";
 import { useWalk } from "./walk";
 
 /** A refusal in the daemon's words, or the fallback when it gave none. */
-export const reasonOf = (e: unknown, fallback: string): string => (e instanceof DaemonError ? e.reason : fallback);
+export const reasonOf = (e: unknown, fallback: string): string => (e instanceof DaemonError ? refusal(e, e.reason) : fallback);
 
 /** 501: the route is planned; its reason says who builds it. */
-export const notBuilt = (e: unknown): string | null => (api.isNotBuilt(e) ? (e as DaemonError).reason : null);
+export const notBuilt = (e: unknown): string | null => (api.isNotBuilt(e) ? refusal(e, (e as DaemonError).reason) : null);
 
 interface SetupData {
   spend: GlobalSpend | null;

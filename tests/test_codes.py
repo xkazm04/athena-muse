@@ -17,9 +17,10 @@ from starlette.testclient import TestClient
 
 from athena import codes, gate, rulebook
 from athena.app import Daemon
-from athena.codes import REGISTRY, english, phrase, said
+from athena.codes import REGISTRY, english, phrase, refusals, said
 from athena.contracts import LABEL_MAX, ROUTES
 from athena.engine import ToolCall
+from athena.errors import ApiError
 from athena.turn import dispatch, execute
 from athena.twins import missions, web
 from browser_kit import ORIGIN, FakeShell, trust
@@ -246,3 +247,48 @@ def test_each_action_a_card_signs_has_its_name_in_the_registry() -> None:
     assert {c.removeprefix("action.") for c in REGISTRY if c.startswith("action.")} == set(
         rulebook.SIGNED
     ) | filed_outside
+
+
+# --- the refusals ----------------------------------------------------------------------------------------
+
+
+def test_a_refusal_in_one_of_the_registrys_sentences_carries_its_code_without_naming_it() -> None:
+    busy = ApiError("space_busy", "Athena is working; try again when she is done")
+    assert busy.body() == {
+        "error": "space_busy",
+        "reason": "Athena is working; try again when she is done",
+        "reason_code": phrase("refusals.busy.working"),
+    }
+    assert "reason_code" not in ApiError("bad_request", "brief must be text").body()
+    worded(busy.body())
+
+
+def test_a_closed_project_names_what_it_refuses_in_its_code(client: TestClient, daemon: Daemon) -> None:
+    space = daemon.spaces.create({"name": "Channel"})["id"]
+    client.post(ROUTES["space_phase"].format(id=space), json={"phase": "delivered"})
+    client.post(ROUTES["space_phase"].format(id=space), json={"phase": "closed"})
+    with pytest.raises(ApiError) as refused:
+        daemon.spaces.ensure_open(space, "Athena takes no new turns in it")
+    assert refused.value.code == phrase("refusals.closed", doing=phrase("refusals.doing.turns"))
+    worded(refused.value.body())
+    with pytest.raises(ApiError) as other:
+        daemon.spaces.ensure_open(space, "something not in the registry")
+    assert other.value.code is None and "so something not in the registry." in other.value.reason
+    again = client.post(ROUTES["space_phase"].format(id=space), json={"phase": "active"}).json()
+    assert again["reason_code"] == phrase("refusals.closed.stays")
+
+
+def test_develop_before_delivery_is_refused_in_a_code(client: TestClient, daemon: Daemon) -> None:
+    space = daemon.spaces.create({"name": "Channel"})["id"]
+    answer = client.get(ROUTES["space_develop"].format(id=space))
+    assert answer.status_code == 400 and answer.json()["reason_code"] == phrase("refusals.develop.deliver")
+
+
+def test_every_refusal_sentence_is_one_the_daemon_raises() -> None:
+    athena = ROOT / "src" / "athena"
+    paths = [p for p in athena.rglob("*.py") if p.relative_to(athena).parts[0] != "codes"]
+    source = "\n".join(p.read_text(encoding="utf-8") for p in paths)
+    flat = " ".join(source.split())
+    for code, entry in refusals.CODES.items():
+        if isinstance(entry, str) and not codes.slots(entry):
+            assert f'"{entry}"' in flat or f'"{entry}' in flat, code

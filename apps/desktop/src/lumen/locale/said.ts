@@ -6,10 +6,10 @@
 // replies and anything else a model or a person wrote have no code and read as they were written.
 
 import type { Phrase, PhraseValue } from "../../lib/contract";
-import { DaemonError } from "../../lib/daemon";
+import { DaemonError, UNREACHABLE } from "../../lib/daemon";
 import { en, type MessageKey } from "./en";
 import { comma, dateFormat, usdOf } from "./format";
-import { isolated, t, type Vars } from "./t";
+import { dirOf, getLocale, isolated, ISOLATE, t, type Vars } from "./t";
 
 /** The catalog key a code is worded by. */
 export const keyOf = (code: string): string => `codes.${code}`;
@@ -39,25 +39,51 @@ function dayOf(iso: string): string {
   }).format(new Date(`${iso}T00:00:00Z`));
 }
 
-/** A value as the slot reads it: a number stays a number (`t()` formats it, and `n` chooses the plural). */
-function valueOf(name: string, v: PhraseValue): string | number {
-  if (typeof v === "number") return name === "usd" || name.endsWith("_usd") ? usdOf(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v;
-  if (typeof v === "string") return DAY.test(v) ? dayOf(v) : v;
-  if (Array.isArray(v)) return v.map((item) => (typeof item === "string" ? item : wordOf(item))).join(name === "sentences" ? " " : comma());
-  return wordOf(v);
+/** Words in the reader's own language set inside a sentence: kept in the sentence's direction, where a name
+ *  or a record (data) is isolated in its own. */
+const own = (words: string): string => (dirOf(getLocale()) === "rtl" ? `${RLI}${words}${ISOLATE[1]}` : words);
+const RLI = "\u2067";
+
+/** A value as the slot reads it: a number stays a number (`t()` formats it, and `n` chooses the plural). A
+ *  phrase inside, or a list holding one, is already in the reader's words (`words: true`). */
+function valueOf(name: string, v: PhraseValue): { text: string | number; words: boolean } {
+  if (typeof v === "number")
+    return { text: name === "usd" || name.endsWith("_usd") ? usdOf(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v, words: false };
+  if (typeof v === "string") return { text: DAY.test(v) ? dayOf(v) : v, words: false };
+  if (Array.isArray(v)) {
+    if (v.every((item) => typeof item === "string")) return { text: v.join(name === "sentences" ? " " : comma()), words: false };
+    const parts = v.map((item) => (typeof item === "string" ? isolated(item) : own(wordOf(item))));
+    return { text: parts.join(name === "sentences" ? " " : comma()), words: true };
+  }
+  return { text: own(wordOf(v)), words: true };
 }
 
 /** A known phrase in the reader's words. */
 function wordOf(p: Phrase): string {
-  // A code that only joins its parts ("{items}", "{sentences}") is its parts, worded in the reader's
-  // own words already, so they need no isolate around them.
+  // A code that only joins its parts ("{items}", "{sentences}") is its parts, in the reader's words.
   const whole = ONLY.exec(String((en as Record<string, unknown>)[keyOf(p.code)] ?? ""));
   const part = whole ? p.values[whole[1]!] : undefined;
-  if (part !== undefined && (Array.isArray(part) || isPhrase(part))) return String(valueOf(whole![1]!, part));
+  if (part !== undefined && Array.isArray(part))
+    return part.map((item) => (typeof item === "string" ? isolated(item) : wordOf(item))).join(whole![1] === "sentences" ? " " : comma());
+  if (part !== undefined && isPhrase(part)) return wordOf(part);
+  // Words already in the reader's language go in after t() fills the slots, so it isolates only data.
   const vars: Vars = {};
-  for (const [name, v] of Object.entries(p.values ?? {})) vars[name] = valueOf(name, v);
-  return t(keyOf(p.code) as MessageKey, vars);
+  const words: string[] = [];
+  for (const [name, v] of Object.entries(p.values ?? {})) {
+    const { text, words: mine } = valueOf(name, v);
+    if (mine) {
+      vars[name] = `${HOLD}${words.length}${HOLD}`;
+      words.push(String(text));
+    } else vars[name] = text;
+  }
+  const out = t(keyOf(p.code) as MessageKey, vars);
+  return words.length ? out.replace(HELD, (_, i: string) => words[Number(i)]!) : out;
 }
+
+/** A place held for words already in the reader's language while `t()` fills a sentence: no letter in it, so
+ *  `t()` does not isolate it. */
+const HOLD = "\uE000";
+const HELD = /\uE000(\d+)\uE000/g;
 
 /** The words for a field: its phrase worded when the catalog knows it, else the daemon's English, kept in
  *  its own direction inside the reader's line. */
@@ -113,6 +139,6 @@ export function actionName(action: string): string {
  */
 export function refusal(e: unknown, fallback: string): string {
   if (!(e instanceof DaemonError)) return fallback;
-  if (e.status === 0) return t("locale.unreachable");
+  if (e.status === 0 && e.reason === UNREACHABLE) return t("locale.unreachable");
   return e.reason ? said(e.reason, e.code) : fallback;
 }

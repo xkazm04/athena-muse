@@ -1320,6 +1320,156 @@
       "unit"
     ]
   },
+  "refusals.busy.answering": {
+    "en": "Athena is still answering; try again when she is done",
+    "slots": []
+  },
+  "refusals.busy.asked": {
+    "en": "Athena is answering someone now; ask again in a minute",
+    "slots": []
+  },
+  "refusals.busy.erasing": {
+    "en": "this project is being erased",
+    "slots": []
+  },
+  "refusals.busy.here": {
+    "en": "Athena is working in this project; try again when she is done",
+    "slots": []
+  },
+  "refusals.busy.last": {
+    "en": "Athena is still working on the last thing you asked; wait for it",
+    "slots": []
+  },
+  "refusals.busy.reading": {
+    "en": "Athena is still reading this; try again when she is done",
+    "slots": []
+  },
+  "refusals.busy.routine": {
+    "en": "That routine is running already",
+    "slots": []
+  },
+  "refusals.busy.someone": {
+    "en": "Athena is answering someone in that project now; try again in a minute",
+    "slots": []
+  },
+  "refusals.busy.this": {
+    "en": "Athena is still working on this; try again when she is done",
+    "slots": []
+  },
+  "refusals.busy.twin": {
+    "en": "Athena is still working on this twin; try again when she is done",
+    "slots": []
+  },
+  "refusals.busy.working": {
+    "en": "Athena is working; try again when she is done",
+    "slots": []
+  },
+  "refusals.closed": {
+    "en": "This project is closed, so {doing}. A closed project can only be erased.",
+    "slots": [
+      "doing"
+    ]
+  },
+  "refusals.closed.develop": {
+    "en": "This project is closed, and a closed project stays closed. It can only be erased.",
+    "slots": []
+  },
+  "refusals.closed.stays": {
+    "en": "A closed project stays closed; it can only be erased.",
+    "slots": []
+  },
+  "refusals.deliver_first": {
+    "en": "Deliver the project first: a project is closed after its delivery.",
+    "slots": []
+  },
+  "refusals.develop.deliver": {
+    "en": "Develop comes at delivery: deliver the project first.",
+    "slots": []
+  },
+  "refusals.doing.admit": {
+    "en": "nobody new is let in",
+    "slots": []
+  },
+  "refusals.doing.agents": {
+    "en": "no agent can connect to it",
+    "slots": []
+  },
+  "refusals.doing.apps": {
+    "en": "no app can be connected to it",
+    "slots": []
+  },
+  "refusals.doing.clients": {
+    "en": "no outside client can be given access to it",
+    "slots": []
+  },
+  "refusals.doing.fact": {
+    "en": "no fact is kept in it; decline the card instead",
+    "slots": []
+  },
+  "refusals.doing.grow": {
+    "en": "it cannot grow",
+    "slots": []
+  },
+  "refusals.doing.invite": {
+    "en": "nobody new is invited to it",
+    "slots": []
+  },
+  "refusals.doing.live": {
+    "en": "its twin cannot go live",
+    "slots": []
+  },
+  "refusals.doing.missions": {
+    "en": "its twin takes no new missions",
+    "slots": []
+  },
+  "refusals.doing.rehearse": {
+    "en": "its twin starts nothing new: no rehearsal",
+    "slots": []
+  },
+  "refusals.doing.replay": {
+    "en": "no replay runs in it",
+    "slots": []
+  },
+  "refusals.doing.routines": {
+    "en": "its routines do not run",
+    "slots": []
+  },
+  "refusals.doing.sends": {
+    "en": "its twin drafts and sends nothing",
+    "slots": []
+  },
+  "refusals.doing.share": {
+    "en": "it cannot be shared",
+    "slots": []
+  },
+  "refusals.doing.shared": {
+    "en": "it takes nothing new from the people it is shared with",
+    "slots": []
+  },
+  "refusals.doing.signed": {
+    "en": "nothing signed in it runs; decline the card instead",
+    "slots": []
+  },
+  "refusals.doing.start": {
+    "en": "nothing starts in it",
+    "slots": []
+  },
+  "refusals.doing.tools": {
+    "en": "no tool runs in it",
+    "slots": []
+  },
+  "refusals.doing.turns": {
+    "en": "Athena takes no new turns in it",
+    "slots": []
+  },
+  "refusals.doing.twin": {
+    "en": "its twin starts nothing new",
+    "slots": []
+  },
+  "refusals.gone": {
+    "en": "that project is not there",
+    "slots": []
+  },
   "retention.elsewhere": {
     "en": "Its memory is not on your paired devices: only core's memory is shared between them.",
     "slots": []

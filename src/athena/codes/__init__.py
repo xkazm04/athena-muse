@@ -129,6 +129,31 @@ def english(phrase: Phrase) -> str:
     return SLOT.sub(lambda m: _value(m.group(1), values[m.group(1)]), form)
 
 
+def _sentences() -> dict[str, str]:
+    """The refusals said without values, by their English."""
+    return {
+        entry: code for code, entry in refusals.CODES.items() if isinstance(entry, str) and not slots(entry)
+    }
+
+
+#: The refusals said without values, by their English (`refusal`).
+SENTENCES: dict[str, str] = _sentences()
+
+
+def refusal(reason: str) -> Phrase | None:
+    """The code of a refusal said word for word as one of the registry's sentences, else None."""
+    code = SENTENCES.get(reason)
+    return {"code": code, "values": {}} if code is not None else None
+
+
+def closed(doing: str) -> Said | str:
+    """A closed project's refusal naming what it refuses: coded when `doing` is one of the registry's."""
+    found = SENTENCES.get(doing)
+    if found is None or not found.startswith("refusals.doing."):
+        return f"This project is closed, so {doing}. A closed project can only be erased."
+    return said("refusals.closed", doing={"code": found, "values": {}})
+
+
 def clipped(said: Said, limit: int) -> Said:
     """A label's English cut to `limit` characters, an ellipsis where it was cut; the phrase stays whole,
     for the window to word and fit."""

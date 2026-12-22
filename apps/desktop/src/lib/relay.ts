@@ -3,7 +3,7 @@
 // token in a header and an `EventSource` cannot send one.
 
 import { DaemonError, getConnection, UNREACHABLE } from "./daemon";
-import type { ErrorWord } from "./contract";
+import type { ErrorWord, Phrase } from "./contract";
 import { turnFrameFromJson, type TurnFrame } from "./fleet";
 
 /** The data of each SSE frame off a fetch body; comments and frames without data are skipped. */
@@ -35,9 +35,9 @@ export async function* sseData(body: ReadableStream<Uint8Array>): AsyncGenerator
 
 async function refusal(res: Response): Promise<DaemonError> {
   try {
-    const body = (await res.json()) as { error?: unknown; reason?: unknown };
+    const body = (await res.json()) as { error?: unknown; reason?: unknown; reason_code?: Phrase };
     if (typeof body.error === "string") {
-      return new DaemonError(res.status, body.error as ErrorWord, typeof body.reason === "string" ? body.reason : res.statusText);
+      return new DaemonError(res.status, body.error as ErrorWord, typeof body.reason === "string" ? body.reason : res.statusText, body.reason_code);
     }
   } catch {
     // not an error body; fall through

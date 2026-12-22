@@ -138,7 +138,14 @@ it through the catalog, in English and Arabic alike (see [Decisions](#decisions)
   does). A card's title as her turn, her browser and a twin file it, the outside agent who asks, and
   the action each card signs (`action.<name>`, rulebook's own words): in the sheet, the dock and the
   places. A card stores its code beside its label (`cards.label_code`); one filed before reads as
-  filed.
+  filed. A refusal: a closed project's, naming what it refuses, and the sentences said word for word
+  (Athena busy, a closed project staying closed, Develop before delivery, a project not there) carry
+  `reason_code` without their callers naming it (`ApiError` looks the sentence up); a stream's error
+  carries it too. Every refusal helper in the window words it (`refusal()`), and a daemon that did not
+  answer at all is said in the window's own words (`locale.unreachable`).
+- **Direction.** A name or a record inside a sentence is isolated in its own direction (FSI); words in the
+  reader's language inside it (a phrase in a phrase, a list of them) keep the sentence's (RLI), so a
+  line that starts with a Latin name still reads right to left.
 
 ## Not translated yet
 
@@ -147,7 +154,9 @@ it through the catalog, in English and Arabic alike (see [Decisions](#decisions)
     turn that read something outside ("Keep this fact? …", `taint.py`), an app's tool, a connected app's
     or an outside agent's grant, a person admitted, a step in the devices' setup; and a generic card's
     fields (its own arguments, data);
-  - a refusal's reason;
+  - a refusal's reason other than those above: most of the daemon's 698 raise sites still say theirs
+    in English (a bad request's field, a key's problem, an engine's or a provider's own words), and an
+    engine switch held by a replay (`replay/hold.py`);
   - a routine's note (`routines/`), an engine's
     missing key and a plan engine's reason (`engine/`, `spend.py`), a connector's reason
     (`connectors/part.py`), and a twin's mission notes and pause reason (`twins/`).
