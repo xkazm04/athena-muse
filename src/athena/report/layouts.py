@@ -4,7 +4,8 @@
   onto the project's report. It passes the report's door again over the kinds kept now, joins the report
   as its last part, is pinned, and saves a version (ADR 0045). A part the report already shows is
   pinned where it stands rather than shown twice. The figures in the reply stay the ones of that moment;
-  on the report they are computed now.
+  on the report they are computed now. A part that fills a blueprint tile takes that tile on the
+  report: the part that filled it leaves, unless the person pinned it, which refuses the pin.
 - **Layouts and preferences to take along** (`GET /export/layouts`). Each project's report as a layout,
   emptied as a pattern is (no title, no callout, no part whose filter names a record's own words), its
   pins and its empty patterns; and the person's look and Athena's manner. No figure, record, brief,
@@ -31,7 +32,7 @@ from athena.contracts import (
     ReportView,
 )
 from athena.errors import ApiError
-from athena.report import patterns, versions
+from athena.report import patterns, tiles, versions
 from athena.report.validate import check
 
 if TYPE_CHECKING:
@@ -75,18 +76,37 @@ def pin_part(daemon: Daemon, space_id: str, body: PinPartBody) -> ReportView:
         raise ApiError("bad_request", "send turn_id and part_id")
     kinds = compose.kinds_of(daemon, space_id)
     shown = _shown_part(daemon, space_id, turn_id, part_id)
-    checked = check({"v": 1, "blocks": [{**shown, "id": f"reply-{turn_id}-{part_id}"}]}, kinds)
+    held = tiles.ids(daemon, space_id)
+    checked = check({"v": 1, "blocks": [{**shown, "id": f"reply-{turn_id}-{part_id}"}]}, kinds, tiles=held)
     if checked.default:
         why = " ".join(checked.reasons) or "it cannot be shown on the report"
         raise ApiError("bad_request", f"that part cannot join the report now: {why}")
     part = checked.spec["blocks"][0]
+    tile = part.get("tile")
     with daemon.store.tx() as db:
         current, _, _ = compose._current(daemon, space_id, kinds)
-        same = next((b for b in current["blocks"] if versions.signature(b) == versions.signature(part)), None)
+        same = next(
+            (
+                b
+                for b in current["blocks"]
+                if versions.signature(b) == versions.signature(part) and b.get("tile") == tile
+            ),
+            None,
+        )
         made = compose._made_now(daemon, space_id, current)
+        holder = next((b for b in current["blocks"] if tile is not None and b.get("tile") == tile), None)
         if same is not None:
             spec: ReportSpec = current
             block_id = same["id"]
+        elif holder is not None:  # the reply's part takes the tile; the part that filled it leaves
+            if holder["id"] in compose._pins(daemon, space_id):
+                raise ApiError(
+                    "bad_request",
+                    f"the tile “{tile}” holds a part you pinned (“{holder['title']}”); unpin it first",
+                )
+            spec = {**current, "blocks": [part if b is holder else b for b in current["blocks"]]}
+            block_id = part["id"]
+            made = {**made, block_id: "reused"}
         else:
             if len(current["blocks"]) >= BLOCKS_MAX:
                 raise ApiError(

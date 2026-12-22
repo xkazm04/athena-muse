@@ -5,15 +5,18 @@ words, why each dropped block was dropped; nothing renders around it."""
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 from typing import Any, NamedTuple
 
 from athena.contracts import (
     BINS_MAX,
     BLOCKS_MAX,
     CALLOUT_MAX,
+    FRAMES_MAX,
     QUESTION_MAX,
     REPORT_TITLE_MAX,
     SIDES_MAX,
+    TREND_ROWS_MAX,
     VOCAB,
     Binding,
     Block,
@@ -121,7 +124,42 @@ def _numeric(b: Binding) -> None:
         raise _Drop("it reads stats without naming one metric")
 
 
-def _block(raw: dict[str, Any], kinds: list[RecordKind]) -> Block:
+def _tile(raw: dict[str, Any], tiles: Collection[str] | None) -> str | None:
+    """The blueprint tile a part fills: the one it names, or the one whose id is its own; a tile the
+    project's blueprint does not hold is refused."""
+    tile = raw.get("tile")
+    if tile is None:
+        return raw["id"] if tiles is not None and raw["id"] in tiles else None
+    if not isinstance(tile, str) or not tile.strip():
+        raise _Drop("its tile is not a tile's id")
+    if tiles is None:
+        raise _Drop(f"it fills the tile “{_cut(tile, 40)}”, but this project has no blueprint")
+    if tile not in tiles:
+        raise _Drop(f"the blueprint has no tile “{_cut(tile, 40)}”")
+    if raw["id"] in tiles and raw["id"] != tile:
+        raise _Drop(f"its id is the tile “{raw['id']}”, yet it fills “{tile}”")
+    return tile
+
+
+def _rows(config: dict[str, Any], kinds: list[RecordKind]) -> list[dict[str, Any]]:
+    """A trend's rows: 2 to TREND_ROWS_MAX labelled series, each read as a trend reads one."""
+    rows = config.get("rows")
+    if not isinstance(rows, list) or not 2 <= len(rows) <= TREND_ROWS_MAX:
+        raise _Drop(f"a trend's rows are 2 to {TREND_ROWS_MAX}")
+    clean = []
+    for row in rows:
+        if not isinstance(row, dict):
+            raise _Drop("one of its rows is not a row")
+        label = _words(row.get("label"), "row label", vocab.LABEL_MAX)
+        rb = _binding(row.get("binding"), kinds)
+        if rb.setdefault("agg", "series") != "series":
+            raise _Drop("each of a trend's rows draws a series")
+        _numeric(rb)
+        clean.append({"label": label, "binding": rb})
+    return clean
+
+
+def _block(raw: dict[str, Any], kinds: list[RecordKind], tiles: Collection[str] | None = None) -> Block:
     kind = raw.get("kind")
     if not isinstance(kind, str) or kind not in vocab.BLOCKS:
         raise _Drop(f"{kind!r} is not a part the report can show")
@@ -136,8 +174,12 @@ def _block(raw: dict[str, Any], kinds: list[RecordKind]) -> Block:
     if not isinstance(config, dict):
         raise _Drop("its settings are not settings")
     block: Block = {"id": raw["id"], "kind": bk, "title": title, "span": span, "config": {}}
+    tile = _tile(raw, tiles)
+    if tile is not None:
+        block["tile"] = tile
     spec = vocab.BLOCKS[bk]
-    if spec["needs_binding"]:
+    rowed = bk == "trend" and "rows" in config  # a trend's rows each carry their own binding
+    if spec["needs_binding"] and not rowed:
         if raw.get("binding") is None:
             raise _Drop("it is not tied to any entries")
         block["binding"] = _binding(raw["binding"], kinds)
@@ -155,11 +197,14 @@ def _block(raw: dict[str, Any], kinds: list[RecordKind]) -> Block:
         if "unit" in config:
             out["unit"] = _words(config["unit"], "unit", vocab.UNIT_MAX)
     elif bk == "trend":
-        _only(config, bk, {"unit"})
-        assert b is not None
-        if b.setdefault("agg", "series") != "series":
-            raise _Drop("a trend draws a series")
-        _numeric(b)
+        _only(config, bk, {"unit", "rows"})
+        if rowed:
+            out["rows"] = _rows(config, kinds)
+        else:
+            assert b is not None
+            if b.setdefault("agg", "series") != "series":
+                raise _Drop("a trend draws a series")
+            _numeric(b)
         if "unit" in config:
             out["unit"] = _words(config["unit"], "unit", vocab.UNIT_MAX)
     elif bk == "queue":
@@ -239,14 +284,77 @@ def _block(raw: dict[str, Any], kinds: list[RecordKind]) -> Block:
             _numeric(sb)
             weighed.append({"label": label, "binding": sb})
         out["sides"] = weighed
+    elif bk == "graph":
+        _only(config, bk, {"label"})
+        assert b is not None
+        if b["kind"] not in ("commitment", "request"):
+            raise _Drop("a graph draws promises or requests, which name what they wait on")
+        b.pop("agg", None)
+        b.pop("field", None)
+        if "label" in config:
+            label = config["label"]
+            known = vocab.fields(b["kind"]) or []
+            if not isinstance(label, str) or label not in known or label == "after":
+                raise _Drop(f"{b['kind']} entries have no {label!r} to name their work by")
+            out["label"] = label
+    elif bk == "gauge":
+        _only(config, bk, {"unit", "of"})
+        assert b is not None
+        agg = b.setdefault("agg", "last")
+        if agg == "last":
+            _numeric(b)
+            if "of" in config:
+                raise _Drop("a gauge of a reading takes no whole: its range is its readings'")
+        elif agg == "count":
+            b.pop("field", None)
+            if config.get("of") is None:
+                raise _Drop("a gauge of a count names the whole it is counted of (`of`)")
+            whole = _binding(config["of"], kinds)
+            if whole.setdefault("agg", "count") != "count":
+                raise _Drop("a gauge's whole is a count")
+            whole.pop("field", None)
+            out["of"] = whole
+        else:
+            raise _Drop(f"a gauge sets the last reading or a count on its range, not {agg!r}")
+        if "unit" in config:
+            out["unit"] = _words(config["unit"], "unit", vocab.UNIT_MAX)
+    elif bk == "matrix":
+        _only(config, bk, set())
+        assert b is not None
+        if b["kind"] != "finding":
+            raise _Drop("an evidence matrix reads findings")
+        b.pop("agg", None)
+        b.pop("field", None)
+    elif bk == "map":
+        _only(config, bk, {"unit"})
+        assert b is not None
+        if b["kind"] != "stat":
+            raise _Drop("a map draws readings, which name their place")
+        b.pop("agg", None)
+        _numeric(b)
+        if "unit" in config:
+            out["unit"] = _words(config["unit"], "unit", vocab.UNIT_MAX)
+    elif bk == "gallery":
+        _only(config, bk, {"limit"})
+        assert b is not None
+        if b["kind"] != "file":
+            raise _Drop("a gallery shows the project's files")
+        b.pop("agg", None)
+        b.pop("field", None)
+        if "limit" in config:
+            n = config["limit"]
+            if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= FRAMES_MAX:
+                raise _Drop(f"it asks to show {n!r} pictures; a gallery shows 1 to {FRAMES_MAX}")
+            out["limit"] = n
     else:  # cards, callout
         _only(config, bk, set())
     return block
 
 
-def check(raw: Any, kinds: list[RecordKind], name: str = "") -> Checked:
+def check(raw: Any, kinds: list[RecordKind], name: str = "", tiles: Collection[str] | None = None) -> Checked:
     """The door. `name` is the project's name: the report's title when the answer's title is missing or
-    carries a figure (the person's words may hold digits; the model's may not)."""
+    carries a figure (the person's words may hold digits; the model's may not). `tiles` are the ids of
+    the project's blueprint tiles, None when it was not built up: a part fills one of them or none."""
     if not isinstance(raw, dict) or not isinstance(raw.get("blocks"), list):
         return Checked(default_spec(name, kinds), [], True, "the answer was not a report")
     if raw.get("v", 1) != 1:
@@ -280,6 +388,7 @@ def check(raw: Any, kinds: list[RecordKind], name: str = "") -> Checked:
         who = _name(extra) if isinstance(extra, dict) else "a part"
         reasons.append(f"{who[0].upper()}{who[1:]}: a report holds at most {BLOCKS_MAX} parts.")
     seen: set[str] = set()
+    filled: set[str] = set()
     for item in blocks[:BLOCKS_MAX]:
         if not isinstance(item, dict):
             reasons.append("A part was not a part.")
@@ -294,13 +403,19 @@ def check(raw: Any, kinds: list[RecordKind], name: str = "") -> Checked:
             reasons.append(f"{who}: another part already has the id “{block_id}”; the first was kept.")
             continue
         try:
-            block = _block(item, kinds)
+            block = _block(item, kinds, tiles)
         except _Drop as e:
             reasons.append(f"{who}: {e}.")
             continue
         if block["kind"] == "callout" and "callout" not in spec:
             reasons.append(f"{who}: there is no callout to show.")
             continue
+        tile = block.get("tile")
+        if tile is not None and tile in filled:
+            reasons.append(f"{who}: another part already fills the tile “{tile}”; the first was kept.")
+            continue
+        if tile is not None:
+            filled.add(tile)
         seen.add(block_id)
         spec["blocks"].append(block)
 
@@ -354,9 +469,12 @@ def answer_first(blocks: list[Block]) -> list[Block]:
     return [blocks[at], *blocks[:at], *blocks[at + 1 :]]
 
 
-def validate(raw: Any, kinds: list[RecordKind]) -> tuple[ReportSpec, list[str]]:
+def validate(
+    raw: Any, kinds: list[RecordKind], tiles: Collection[str] | None = None
+) -> tuple[ReportSpec, list[str]]:
     """(what survives, why each dropped block was dropped). Unknown kinds, unbound bindings, kinds the
-    project does not keep, spans outside 1..12, more than BLOCKS_MAX, and any digit in a title or the
-    callout are dropped; a spec with nothing left is the default spec."""
-    checked = check(raw, kinds)
+    project does not keep, spans outside 1..12, more than BLOCKS_MAX, any digit in a title or the
+    callout, and a tile the blueprint does not hold are dropped; a spec with nothing left is the default
+    spec."""
+    checked = check(raw, kinds, tiles=tiles)
     return checked.spec, checked.reasons

@@ -42,7 +42,7 @@ def test_a_good_spec_passes_whole_and_is_stamped() -> None:
 
 
 def test_each_drop_has_its_reason() -> None:
-    assert "is not a part the report can show" in _one(block("x", "gauge"))[0]
+    assert "is not a part the report can show" in _one(block("x", "dial"))[0]
     assert "not tied to any entries" in _one(block("x", "stat"))[0]
     assert (
         "keeps no release entries"
@@ -139,7 +139,7 @@ def test_a_duplicate_id_keeps_the_first() -> None:
 
 
 def test_nothing_left_is_the_default_spec_and_says_so() -> None:
-    checked = check(spec(block("x", "gauge")), MUSIC, "Night Drive")
+    checked = check(spec(block("x", "dial")), MUSIC, "Night Drive")
     assert (
         checked.default and checked.spec == default_spec("Night Drive", MUSIC) and len(checked.reasons) == 1
     )

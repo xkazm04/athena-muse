@@ -166,6 +166,16 @@ def _figures(block: Block, value: BlockValue) -> list[dict[str, Any]]:
     if kind == "stat":
         n = value.get("count", value.get("value"))
         return [{"label": "", "value": n, **unit}]
+    if kind == "trend" and value.get("rows") is not None:  # a trend's rows: each one's latest reading
+        return [
+            {
+                "label": r["label"],
+                "value": r["series"][-1]["v"],
+                **({"unit": r["unit"]} if "unit" in r else {}),
+            }
+            for r in value.get("rows") or []
+            if r["series"]
+        ]
     if kind == "trend":
         series = value.get("series") or []
         if not series:
@@ -205,7 +215,56 @@ def _figures(block: Block, value: BlockValue) -> list[dict[str, Any]]:
             {"label": s["label"], "value": s.get("cost"), **({"unit": s["unit"]} if "unit" in s else {})}
             for s in value.get("sides") or []
         ]
+    # Figures in panels: what each counts, every figure read from `value`.
+    if kind == "graph" and value.get("graph"):
+        nodes = value["graph"]["nodes"]
+        states = ("open", "late", "done")
+        words = {"open": "Open", "late": "Past due", "done": "Done"}
+        return [{"label": words[s], "value": sum(1 for n in nodes if n["state"] == s)} for s in states]
+    if kind == "gauge" and value.get("gauge"):
+        g = value["gauge"]
+        return [
+            {"label": "Now", "value": g["value"], **unit},
+            {"label": "Range from", "value": g["low"], **unit},
+            {"label": "Range to", "value": g["high"], **unit},
+        ]
+    if kind == "matrix" and value.get("matrix"):
+        cells = value["matrix"]["cells"]
+        words = {"shown": "Shown in work", "said": "Only said", "missing": "Not covered"}
+        return [{"label": w, "value": sum(1 for c in cells if c["holds"] == h)} for h, w in words.items()]
+    if kind == "map" and value.get("map"):
+        return [{"label": "Places", "value": len(value["map"]["places"])}]
+    if kind == "gallery" and value.get("gallery"):
+        return [{"label": "Pictures", "value": len(value["gallery"]["frames"])}]
     return []
+
+
+def _figure_rows(block: Block, value: BlockValue) -> list[str] | None:
+    """One line per piece a figure in a panel draws, its words the records'; None for any other part."""
+    kind, unit = block["kind"], value.get("unit")
+    after = f" {unit}" if isinstance(unit, str) and unit else ""
+    if kind == "graph":
+        g = value.get("graph")
+        lines = []
+        for n in g["nodes"] if g else []:
+            due = f", due {n['due']}" if "due" in n else ""
+            lines.append(f"{n['label']} ({n['state']}{due}){' · sets the date' if n['critical'] else ''}")
+        return lines
+    if kind == "matrix":
+        m = value.get("matrix")
+        return [
+            f"{c['source']} · {c['claim']}: {c['holds']}" + (f" (“{c['quote']}”)" if "quote" in c else "")
+            for c in (m["cells"] if m else [])
+        ]
+    if kind == "map":
+        mp = value.get("map")
+        return [
+            f"{p.get('label', 'a place')}: {_fig(p['value'])}{after}" for p in (mp["places"] if mp else [])
+        ]
+    if kind == "gallery":
+        gl = value.get("gallery")
+        return [f.get("caption", f["name"]) for f in (gl["frames"] if gl else [])]
+    return None
 
 
 def _rows(block: Block, value: BlockValue, only: list[str] | None = None) -> list[str]:
@@ -213,6 +272,9 @@ def _rows(block: Block, value: BlockValue, only: list[str] | None = None) -> lis
         if only is not None and "label" not in only:
             return []
         return [c["label"] for c in value.get("cards") or []]
+    drawn = _figure_rows(block, value)
+    if drawn is not None:
+        return drawn if only is None else []
     rows = [_row(block, i, only) for i in value.get("items") or []]
     return rows if only is None else [r for r in rows if r]
 

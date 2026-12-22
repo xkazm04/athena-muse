@@ -16,27 +16,56 @@ are pure functions of a body and the time passed in, and a block reads them as i
 due by the end of that day in UTC.
 
 Readings, conversations and rows are put in order by the instant their time names, never by its text
-(ADR 0061): `10:00+02:00` is earlier than `09:30Z`."""
+(ADR 0061): `10:00+02:00` is earlier than `09:30Z`.
+
+The figures in panels are read the same way. A graph draws promises or requests and what each waits on
+(`after`), and marks the chain of open work that ends latest: from the open piece nothing open waits on
+with the latest due time, back through the open piece it waits on that is due latest. A gauge sets one
+figure on a range read from the part's own data, never a constant: a percent on 0 to 100 (wider when a
+reading strays past), a count on 0 to the whole it is counted of, any other reading between its lowest
+and highest, with its first reading as a mark. An evidence matrix sets findings out, sources down and
+claims across, in the order each was first found. A map draws the latest reading of each subject at the
+place it names; a reading with no place is counted, not drawn. A gallery shows the project's files that
+are pictures, as the files store keeps them on this computer."""
 
 from __future__ import annotations
 
 import statistics
+from collections.abc import Mapping
 from datetime import datetime, timedelta
 from typing import Any
 
 from athena import clock
 from athena.contracts import (
     BINS_DEFAULT,
+    FRAMES_MAX,
+    GRAPH_NODES_MAX,
+    MATRIX_CLAIMS_MAX,
+    MATRIX_SOURCES_MAX,
+    PLACES_MAX,
     BinCount,
     Binding,
     Block,
     BlockValue,
     Card,
+    FileItem,
+    GalleryFrame,
+    GalleryValue,
+    GaugeValue,
+    GraphEdge,
+    GraphNode,
+    GraphNodeState,
+    GraphValue,
+    MapPlace,
+    MapValue,
+    MatrixCell,
+    MatrixValue,
     RangeValue,
     RecordItem,
     SeriesPoint,
     SideCost,
     StageCount,
+    TrendRow,
 )
 from athena.money import CURRENCIES
 from athena.records.kinds import EARLIEST, instant
@@ -233,15 +262,278 @@ def _side(records: Records, space_id: str, side: dict[str, Any], now: datetime) 
     return out
 
 
+def _series(
+    records: Records, space_id: str, binding: Binding, now: datetime
+) -> tuple[list[SeriesPoint], str | None]:
+    """The latest SERIES_MAX readings of a series binding, oldest first, and their unit; none when they
+    are in two units (never drawn as one line)."""
+    drawn = _numbers(records, space_id, binding, now)[-vocab.SERIES_MAX :]
+    ok, unit = one_unit([u for _, _, u in drawn])
+    if not ok:
+        return [], None
+    return [{"t": t, "v": v} for t, v, _ in drawn], unit
+
+
+def trend_rows(records: Records, space_id: str, block: Block, now: datetime) -> list[TrendRow]:
+    """A trend's rows, in the part's order, each its own series."""
+    out: list[TrendRow] = []
+    for row in block["config"].get("rows", []):
+        points, unit = _series(records, space_id, row["binding"], now)
+        drawn: TrendRow = {"label": row["label"], "series": points}
+        if unit is not None:
+            drawn["unit"] = unit
+        out.append(drawn)
+    return out
+
+
+def _state(body: dict[str, Any], now: datetime) -> GraphNodeState:
+    status = body.get("status")
+    if status in ("kept", "done"):
+        return "done"
+    if status in ("released", "declined"):
+        return "dropped"
+    return "late" if overdue(body, now) else "open"
+
+
+def graph(records: Records, space_id: str, block: Block, now: datetime) -> GraphValue | None:
+    """The pieces of work a graph part reads, what each waits on, and the chain of open work that ends
+    latest (the path that sets the date). None when nothing matches."""
+    binding = block.get("binding")
+    if binding is None:
+        return None
+    items = matching(records, space_id, binding, now)
+    if not items:
+        return None
+    field = str(block["config"].get("label", "what"))
+
+    def due(item: RecordItem) -> datetime | None:
+        raw = item["body"].get("due")
+        return due_by(raw) if isinstance(raw, str) else None
+
+    def rank(item: RecordItem) -> datetime:
+        return due(item) or EARLIEST
+
+    items.sort(key=lambda i: (due(i) is None, rank(i), _instant_of(i["created"], i)))
+    shown = items[:GRAPH_NODES_MAX]
+    by_key = {i["key"]: i for i in shown}
+    edges: list[tuple[str, str]] = []
+    for item in shown:
+        for waited in item["body"].get("after") or []:
+            if waited in by_key and waited != item["key"] and (waited, item["key"]) not in edges:
+                edges.append((waited, item["key"]))
+    live = {k for k, i in by_key.items() if _state(i["body"], now) in ("open", "late")}
+    chain: list[str] = []
+    ends = [k for k in by_key if k in live and not any(a == k and b in live for a, b in edges)]
+    at = max(ends, key=lambda k: rank(by_key[k]), default=None)
+    while at is not None and at not in chain:
+        chain.append(at)
+        waits = [a for a, b in edges if b == at and a in live]
+        at = max(waits, key=lambda k: rank(by_key[k]), default=None)
+    on_path = set(chain)
+    steps = {(chain[i + 1], chain[i]) for i in range(len(chain) - 1)}
+    nodes: list[GraphNode] = []
+    for item in shown:
+        body = item["body"]
+        label = body.get(field)
+        node: GraphNode = {
+            "key": item["key"],
+            "label": label.strip() if isinstance(label, str) and label.strip() else item["key"],
+            "state": _state(body, now),
+            "critical": item["key"] in on_path,
+            "record_id": item["id"],
+        }
+        if isinstance(body.get("due"), str):
+            node["due"] = body["due"]
+        nodes.append(node)
+    drawn: list[GraphEdge] = [{"from": a, "to": b, "critical": (a, b) in steps} for a, b in edges]
+    return {"nodes": nodes, "edges": drawn, "more": len(items) - len(shown)}
+
+
+def gauge(
+    records: Records, space_id: str, block: Block, now: datetime
+) -> tuple[GaugeValue, str | None] | None:
+    """One figure on its range, every end from the part's own data, and its unit. None when there is
+    nothing to set (no reading, two units, or a whole of none)."""
+    binding = block.get("binding")
+    if binding is None:
+        return None
+    if binding.get("agg") == "count":
+        whole = block["config"].get("of")
+        total = _count(records, space_id, whole, now) if whole else 0
+        if total <= 0:
+            return None
+        n = _count(records, space_id, binding, now)
+        return {"value": float(n), "low": 0.0, "high": float(max(total, n)), "n": total}, None
+    found = _numbers(records, space_id, binding, now)
+    ok, unit = one_unit([u for _, _, u in found])
+    if not found or not ok:
+        return None
+    readings = [v for _, v, _ in found]
+    if unit == "percent":  # a percent's own range, wider only where a reading strays past it
+        low, high = min(0.0, *readings), max(100.0, *readings)
+    else:
+        low, high = min(readings), max(readings)
+    out: GaugeValue = {"value": readings[-1], "low": low, "high": high, "n": len(readings)}
+    if len(readings) >= 2:
+        out["first"] = readings[0]
+    return out, unit
+
+
+def matrix(records: Records, space_id: str, block: Block, now: datetime) -> MatrixValue | None:
+    """Findings set out sources down and claims across, each in the order it was first found."""
+    binding = block.get("binding")
+    if binding is None:
+        return None
+    items = matching(records, space_id, binding, now)
+    if not items:
+        return None
+    items.sort(key=lambda i: _instant_of(i["body"].get("at"), i))
+    sources: list[str] = []
+    claims: list[str] = []
+    for item in items:
+        source, claim = str(item["body"].get("source", "")), str(item["body"].get("claim", ""))
+        if source and source not in sources:
+            sources.append(source)
+        if claim and claim not in claims:
+            claims.append(claim)
+    rows, cols = set(sources[:MATRIX_SOURCES_MAX]), set(claims[:MATRIX_CLAIMS_MAX])
+    cells: list[MatrixCell] = []
+    for item in items:
+        body = item["body"]
+        if body.get("source") not in rows or body.get("claim") not in cols:
+            continue
+        cell: MatrixCell = {
+            "source": body["source"],
+            "claim": body["claim"],
+            "holds": body["holds"],
+            "record_id": item["id"],
+        }
+        for extra in ("quote", "where"):
+            if isinstance(body.get(extra), str):
+                cell[extra] = body[extra]
+        cells.append(cell)
+    return {
+        "sources": sources[:MATRIX_SOURCES_MAX],
+        "claims": claims[:MATRIX_CLAIMS_MAX],
+        "cells": cells,
+        "more": len(items) - len(cells),
+    }
+
+
+def places(
+    records: Records, space_id: str, block: Block, now: datetime
+) -> tuple[MapValue, str | None] | None:
+    """The latest reading of each subject (or spot) at the place it names, newest first, and their
+    unit; the readings that name no place counted. None when none is placed, or they are in two units."""
+    binding = block.get("binding")
+    if binding is None:
+        return None
+    field = binding.get("field", "")
+    placed: list[tuple[datetime, MapPlace, str | None]] = []
+    unplaced = 0
+    for item in matching(records, space_id, binding, now):
+        found = figure(item, field, now)
+        if found is None:
+            continue
+        body = item["body"]
+        lat, lon = _number(body.get("lat")), _number(body.get("lon"))
+        if lat is None or lon is None:
+            unplaced += 1
+            continue
+        spot: MapPlace = {"lat": lat, "lon": lon, "value": found[0], "record_id": item["id"]}
+        if isinstance(body.get("subject"), str) and body["subject"]:
+            spot["label"] = body["subject"]
+        placed.append((_instant_of(_when(item), item), spot, found[1]))
+    placed.sort(key=lambda p: p[0], reverse=True)
+    seen: set[str] = set()
+    latest: list[tuple[MapPlace, str | None]] = []
+    for _, spot, unit in placed:
+        mark = spot.get("label") or f"{spot['lat']},{spot['lon']}"
+        if mark not in seen:
+            seen.add(mark)
+            latest.append((spot, unit))
+    ok, unit = one_unit([u for _, u in latest])
+    if not latest or not ok:
+        return None
+    drawn = [spot for spot, _ in latest[:PLACES_MAX]]
+    return {"places": drawn, "unplaced": unplaced, "more": len(latest) - len(drawn)}, unit
+
+
+def gallery(
+    records: Records, space_id: str, block: Block, files: Mapping[str, FileItem], now: datetime
+) -> GalleryValue | None:
+    """The project's files a gallery part reads that are pictures, oldest first, each with its caption
+    (the record's, else none); the rest counted. None when nothing matches."""
+    binding = block.get("binding")
+    if binding is None:
+        return None
+    items = matching(records, space_id, binding, now)
+    if not items:
+        return None
+    items.sort(key=lambda i: _instant_of(i["created"], i))
+    limit = int(block["config"].get("limit", FRAMES_MAX))
+    frames: list[GalleryFrame] = []
+    other = 0
+    for item in items:
+        held = files.get(str(item["body"].get("file_id", "")))
+        if held is None or not held["mime"].startswith("image/"):
+            other += 1
+            continue
+        frame: GalleryFrame = {
+            "file_id": held["id"],
+            "name": held["name"],
+            "mime": held["mime"],
+            "record_id": item["id"],
+        }
+        caption = item["body"].get("caption")
+        if isinstance(caption, str) and caption:
+            frame["caption"] = caption
+        frames.append(frame)
+    shown = frames[:limit]
+    return {"frames": shown, "other": other, "more": len(frames) - len(shown)}
+
+
 def value(
-    records: Records, space_id: str, block: Block, cards: list[Card], now: datetime | None = None
+    records: Records,
+    space_id: str,
+    block: Block,
+    cards: list[Card],
+    now: datetime | None = None,
+    files: Mapping[str, FileItem] | None = None,
 ) -> BlockValue:
-    """A block's value read from records at `now` (the clock's time when not given)."""
+    """A block's value read from records at `now` (the clock's time when not given). `files` are the
+    project's files by id, which a gallery reads."""
     at = now or clock.now()
     kind = block["kind"]
     binding = block.get("binding")
     out: BlockValue = {}
-    if kind == "cards":
+    if kind == "trend" and "rows" in block["config"]:
+        out["rows"] = trend_rows(records, space_id, block, at)
+    elif kind == "graph":
+        work = graph(records, space_id, block, at)
+        if work is not None:
+            out["graph"] = work
+    elif kind == "gauge":
+        gauged = gauge(records, space_id, block, at)
+        if gauged is not None:
+            out["gauge"] = gauged[0]
+            if gauged[1] is not None:
+                out["unit"] = gauged[1]
+    elif kind == "matrix":
+        set_out = matrix(records, space_id, block, at)
+        if set_out is not None:
+            out["matrix"] = set_out
+    elif kind == "map":
+        mapped = places(records, space_id, block, at)
+        if mapped is not None:
+            out["map"] = mapped[0]
+            if mapped[1] is not None:
+                out["unit"] = mapped[1]
+    elif kind == "gallery":
+        shown = gallery(records, space_id, block, files or {}, at)
+        if shown is not None:
+            out["gallery"] = shown
+    elif kind == "cards":
         out["cards"] = [c for c in cards if c["space_id"] == space_id and c["state"] == "waiting"]
     elif kind == "pipeline":
         stages: list[StageCount] = []

@@ -65,13 +65,13 @@ def test_a_good_spec_is_stored_as_a_new_version_with_one_ledger_row(daemon: Daem
 
 def test_an_unknown_block_is_dropped_with_its_reason_and_counted(daemon: Daemon) -> None:
     sid = project(daemon)
-    out = compose.compose(daemon, Fake([json.dumps(composed(QUEUE, block("g", "gauge", "Speed")))]), sid)
+    out = compose.compose(daemon, Fake([json.dumps(composed(QUEUE, block("g", "dial", "Speed")))]), sid)
     assert [b["id"] for b in out["spec"]["blocks"]] == ["h", "q"]
-    assert out["dropped"] == 1 and out["reasons"] == ["“Speed”: 'gauge' is not a part the report can show."]
+    assert out["dropped"] == 1 and out["reasons"] == ["“Speed”: 'dial' is not a part the report can show."]
 
 
 @pytest.mark.parametrize(
-    "answer", ["I would rather not.", json.dumps({"blocks": "many"}), json.dumps(spec(block("g", "gauge")))]
+    "answer", ["I would rather not.", json.dumps({"blocks": "many"}), json.dumps(spec(block("g", "dial")))]
 )
 def test_a_garbage_answer_keeps_the_last_good_spec(daemon: Daemon, answer: str) -> None:
     sid = project(daemon)

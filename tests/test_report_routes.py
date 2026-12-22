@@ -56,7 +56,7 @@ def test_compose_through_the_route(
     client: TestClient, daemon: Daemon, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sid = project(daemon)
-    _engine(monkeypatch, Fake([json.dumps(answer(QUEUE, block("g", "gauge", "Speed")))]))
+    _engine(monkeypatch, Fake([json.dumps(answer(QUEUE, block("g", "dial", "Speed")))]))
     r = client.post(f"/spaces/{sid}/report/compose")
     assert r.status_code == 200
     view = r.json()

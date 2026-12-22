@@ -12,11 +12,15 @@ from athena.contracts import (
     BINS_MAX,
     BLOCKS_MAX,
     CALLOUT_MAX,
+    FRAMES_MAX,
     QUESTION_MAX,
     REPORT_TITLE_MAX,
     SIDES_MAX,
+    TREND_ROWS_MAX,
     VOCAB,
     BlockKind,
+    BlueprintPart,
+    PartGlyph,
     RecordKind,
 )
 from athena.records import kinds as record_kinds
@@ -67,6 +71,9 @@ BLOCKS: dict[BlockKind, BlockSpec] = {
             "binding.agg": "`series`, with a numeric `field`; over stat records the filter names one "
             '`metric` (`{"metric": "views"}`)',
             "unit": f"optional; a word for the reading, at most {UNIT_MAX} characters, no digits",
+            "rows": f'optional, in place of the binding: 2 to {TREND_ROWS_MAX} of `{{"label": <words, no '
+            'digits>, "binding": <a series binding>}`, set side by side as rows, each its own line (a '
+            "release's signals)",
         },
     },
     "queue": {
@@ -167,6 +174,90 @@ BLOCKS: dict[BlockKind, BlockSpec] = {
             '"binding": <a binding with a numeric `field`>}`; the block itself has no binding',
         },
     },
+    # Figures in panels: each drawn from records, never a figure of the model's.
+    "graph": {
+        "kind": "graph",
+        "answers": False,
+        "description": "Pieces of work and what each waits on, as a graph, with the chain of open work "
+        "that ends latest marked: what sets the date. Choose it when promises or requests wait on one "
+        "another (their `after`).",
+        "needs_binding": True,
+        "config": {
+            "binding": "kind `commitment` or `request`, no `agg`",
+            "label": "optional; the body field that names each piece of work (`what` by default)",
+        },
+    },
+    "gauge": {
+        "kind": "gauge",
+        "answers": True,
+        "description": "One figure set on its range, the ends read from the records: a percent on nought "
+        "to a hundred, a count on the whole it is counted of, any other reading between its lowest and "
+        "highest. Choose it when where the figure sits is the answer; it may open a view.",
+        "needs_binding": True,
+        "config": {
+            "binding.agg": "`last` (the default), with a numeric `field`, over stat records naming one "
+            "`metric`; or `count`, with `of`",
+            "of": "with a count only: a count binding for the whole, the gauge's far end",
+            "unit": f"optional; a word for the reading, at most {UNIT_MAX} characters, no digits",
+        },
+    },
+    "matrix": {
+        "kind": "matrix",
+        "answers": False,
+        "description": "An evidence matrix: sources down, claims across, each cell how a source bears out "
+        "a claim (shown in its work, only said, or not covered) with the words it quotes. Choose it to set "
+        "people or things against criteria without scoring or ranking them.",
+        "needs_binding": True,
+        "config": {"binding": "kind `finding`"},
+    },
+    "map": {
+        "kind": "map",
+        "answers": False,
+        "description": "Readings drawn at their places (stats that name `lat` and `lon`), each with its "
+        "figure; no outside map is fetched. Choose it when where things are matters as much as their "
+        "figures.",
+        "needs_binding": True,
+        "config": {
+            "binding": "a numeric `field` and no `agg`; over stat records the filter names one `metric`",
+            "unit": f"optional; a word for the readings, at most {UNIT_MAX} characters, no digits",
+        },
+    },
+    "gallery": {
+        "kind": "gallery",
+        "answers": False,
+        "description": "The project's pictures side by side, each with its caption. Choose it when the "
+        "work is images to compare.",
+        "needs_binding": True,
+        "config": {
+            "binding": "kind `file`",
+            "limit": f"optional; pictures shown, 1 to {FRAMES_MAX}",
+        },
+    },
+}
+
+#: The parts that fit a blueprint tile's drawing, for the composer: a tile is filled by one of these.
+GLYPH_FITS: dict[PartGlyph, tuple[BlockKind, ...]] = {
+    "graph": ("graph",),
+    "dist": ("distribution", "range"),
+    "list": ("list", "thread", "queue"),
+    "spark": ("trend",),
+    "lanes": ("pipeline", "list"),
+    "map": ("map",),
+    "image": ("gallery",),
+    "triptych": ("gallery",),
+    "matrix": ("matrix",),
+    "curve": ("trend",),
+    "flow": ("pipeline",),
+    "doc": ("list",),
+    "people": ("thread", "list"),
+    "range": ("range",),
+    "steps": ("list", "pipeline"),
+    "timeline": ("list",),
+    "gallery": ("gallery",),
+    "check": ("matrix", "list"),
+    "gauge": ("gauge", "stat"),
+    "code": ("list",),
+    "question": ("stat", "list"),
 }
 
 #: The parts that may open a view (ADR 0044): the answer comes first, the evidence after it.
@@ -268,15 +359,39 @@ BINDING_DOCS = (
 )
 
 
-def parts_docs(block_kinds: list[BlockKind], kinds: list[str]) -> str:
+#: How a part fills a tile, said once for the composer and for a chat reply's parts.
+TILE_DOCS = (
+    "A part may fill one of the blueprint's tiles: name the tile's id in `tile`. One part fills a tile; "
+    "a tile no part fills waits for its first reading, which is right when the records hold nothing for "
+    "it. A tile that is not on the blueprint is refused."
+)
+
+
+def tiles_docs(tiles: list[BlueprintPart]) -> str:
+    """The project's blueprint tiles, each with its drawing and the parts that fit it."""
+    lines = ["The blueprint's tiles (`tile`):"]
+    for p in tiles:
+        glyph = p.get("glyph", "question")
+        fits = " or ".join(f"`{k}`" for k in GLYPH_FITS.get(glyph, ("stat",)))
+        detail = f"; {p['detail']}" if p.get("detail") else ""
+        lines.append(f"- `{p['id']}`: “{p['label']}”, drawn as {glyph}{detail}; a {fits} part fits it.")
+    return "\n".join(lines)
+
+
+def parts_docs(
+    block_kinds: list[BlockKind], kinds: list[str], tiles: list[BlueprintPart] | None = None
+) -> str:
     """The vocabulary of `block_kinds` over the record `kinds` a project keeps, generated from BLOCKS and
-    the kind catalog: a chat reply's parts (ADR 0022) are taught from the same registry as the report."""
+    the kind catalog: a chat reply's parts (ADR 0022) are taught from the same registry as the report.
+    With the project's blueprint `tiles`, how a part fills one."""
+    tile_lines = ["", TILE_DOCS, tiles_docs(tiles)] if tiles else []
     return "\n".join(
         [
             BINDING_DOCS,
             "",
             "Parts (`kind`):",
             *(_block_line(BLOCKS[k]) for k in block_kinds),
+            *tile_lines,
             "",
             "Record kinds this project keeps (bind only to these):",
             *(_kind_line(k) for k in kinds if k in RECORD_KINDS),
@@ -313,6 +428,10 @@ def composer_docs(kinds: list[str]) -> str:
             "Ids: keep the id of every block you carry over from the current report, even when you move, "
             "resize or retitle it. Give a new block a new short id (lowercase letters and dashes). A block "
             "marked `pinned` was pinned by the owner: keep it, with its id, kind, binding and config.",
+            "",
+            "Tiles: a project built up from one sentence stands as the blueprint the person signed, and its "
+            "tiles are listed with the project. " + TILE_DOCS + " A project with no tiles listed has no "
+            "blueprint: name no tile.",
             "",
             f"Limits: at most {BLOCKS_MAX} blocks; `span` is 1 to 12 columns, and the spans of a row add "
             f"up to twelve; the title at most {REPORT_TITLE_MAX} characters; the callout at most "
