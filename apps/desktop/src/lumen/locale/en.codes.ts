@@ -399,4 +399,17 @@ export const codes = {
   "codes.report.map.kind": "a map draws readings, which name their place",
   "codes.report.gallery.kind": "a gallery shows the project's files",
   "codes.report.gallery.limit": "it asks to show {asked} pictures; a gallery shows 1 to {most}",
+  // openwork
+  "codes.openwork.adopt.path": "Give the folder's full path.",
+  "codes.openwork.adopt.missing": "There is no folder at that path.",
+  "codes.openwork.adopt.wide": "That is a whole drive or your home folder. Point at one project's folder.",
+  "codes.openwork.adopt.data": "Athena keeps her own data there, and writes nothing into a project's folder. Point her at a folder apart from it.",
+  "codes.openwork.adopt.git": "Git is not installed on this computer, so she cannot work on a folder.",
+  "codes.openwork.adopt.top": "That folder is not the top of a git repository. A run works on a branch of its own, so she needs one.",
+  "codes.openwork.adopt.commit": "That repository has no commit yet. Make one, then point her at it.",
+  "codes.openwork.adopt.taken": "That folder is already the project {name}.",
+  "codes.openwork.onboard.consent": "Choose one of the two. She never takes this one from words.",
+  "codes.openwork.roadmap.running": "A run is working on that goal. Stop the run first.",
+  "codes.openwork.roadmap.orphan": "A priority still has goals under it. Move or drop them first.",
+  "codes.openwork.roadmap.stale": "The roadmap changed since you read it. Read it again.",
 } as const satisfies Record<string, Entry>;

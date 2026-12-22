@@ -1953,6 +1953,10 @@ export interface Roadmap {
   agents: CodingAgent[];
   checks: string[];
   unsandboxed_agreed: boolean;
+  /** The folder it was adopted from; omitted when it has none. */
+  folder?: string;
+  /** Its priorities and goals were written by the scripted engine. */
+  simulated?: boolean;
 }
 export interface RoadmapBody {
   priorities?: Priority[];
@@ -4835,6 +4839,8 @@ export interface BuildUp {
   /** the Reuse playbook it started from (ADR 0081) */
   reuses?: string;
   space_id?: string;
+  /** LIFECYCLE.md, 6: the onboarding of a folder (POST /adopt), by the project it sets up. */
+  adopts?: string;
   engine: EngineId;
   /** scripted: a golden path replayed, labelled as simulated */
   simulated: boolean;

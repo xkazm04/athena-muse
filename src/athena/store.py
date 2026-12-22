@@ -230,6 +230,9 @@ CREATE TABLE IF NOT EXISTS workspaces (
   space_id TEXT PRIMARY KEY, buildup_id TEXT NOT NULL, spec TEXT NOT NULL, signed TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS develop_state (
   space_id TEXT PRIMARY KEY, body TEXT NOT NULL, updated TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS open_projects (
+  space_id TEXT PRIMARY KEY, folder TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL,
+  updated TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS reuse_playbooks (
   id TEXT PRIMARY KEY, title TEXT NOT NULL, made TEXT NOT NULL, body TEXT NOT NULL,
   runs INTEGER NOT NULL DEFAULT 0);
@@ -315,6 +318,10 @@ PEOPLE_TABLES = (
     "people_reports",
 )
 
+#: An open-ended project's folder, roadmap and how it is worked (LIFECYCLE.md, 6), by `space_id`: erased
+#: with the space, its readable copy with it.
+OPEN_TABLES = ("open_projects",)
+
 #: A project's build-ups (ADR 0080, 0091): the one that grows it or made it, and the workspace spec its
 #: signature built. A build-up not yet signed for a new project has no `space_id` until it is.
 BUILDUP_TABLES = ("buildups", "workspaces")
@@ -354,6 +361,7 @@ _ADDED = (
     ("spaces", "kinds", "TEXT"),  # business Phase 1: the record kinds a project keeps, JSON list
     ("spaces", "core_recall", "INTEGER"),  # ADR 0038: 0 keeps core's facts out; NULL or 1 lets them in
     ("spaces", "phase", "TEXT"),  # delivered or closed; NULL = active (projects.md)
+    ("spaces", "life", "TEXT"),  # LIFECYCLE.md: once or open; NULL = static
     ("spaces", "engine", "TEXT"),  # ADR 0032 as amended: the project's own engine; empty follows Settings
     ("spaces", "model", "TEXT"),  # the model for that engine; empty is the engine's default
     ("turns", "parts", "TEXT"),  # an Athena turn's parts in emitted order, JSON list (her window)

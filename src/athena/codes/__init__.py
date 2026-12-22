@@ -32,7 +32,18 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from pathlib import Path
 
-from athena.codes import cards, common, develop, engines, refusals, report, retention, routines, twins
+from athena.codes import (
+    cards,
+    common,
+    develop,
+    engines,
+    openwork,
+    refusals,
+    report,
+    retention,
+    routines,
+    twins,
+)
 from athena.contracts import Phrase, PhraseValue
 
 #: One code's English: plain words, or the forms for one and for any other count of `n`.
@@ -49,6 +60,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "engines": engines.CODES,
     "twins": twins.CODES,
     "report": report.CODES,
+    "openwork": openwork.CODES,
 }
 
 

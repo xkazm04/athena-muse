@@ -1,24 +1,56 @@
-"""A project's roadmap and folder (LIFECYCLE.md, 6): the seam agent runs read. A stub with its final
-signatures: nothing is adopted and no roadmap holds a goal until the package fills it."""
+"""A project's roadmap and folder (LIFECYCLE.md, 6): the one true copy, and the seam agent runs read.
+
+One row per open-ended project: the folder it was adopted from ("" for none) and, as JSON, its
+priorities and goals in the person's order, how much she decides at night, the containment, the agents,
+the checks and whether unsandboxed runs were turned on. A readable copy, `roadmap.md`, is rewritten
+under the data folder on every change. Nothing is ever written into the project's own folder.
+"""
 
 from __future__ import annotations
 
+import contextlib
+import json
+import logging
+import os
+import typing
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 
-from athena.contracts import GoalStatus, Roadmap
+from athena.clock import mint, now_iso
+from athena.codes import said
+from athena.contracts import (
+    CodingAgent,
+    Containment,
+    Goal,
+    GoalStatus,
+    NightAutonomy,
+    Priority,
+    Roadmap,
+)
+from athena.errors import ApiError
 
 if TYPE_CHECKING:
     from athena.app import Daemon
 
+log = logging.getLogger(__name__)
 
-def folder_of(daemon: Daemon, space_id: str) -> Path | None:
-    """The folder a project was adopted from; None when it was not."""
-    return None
+READABLE = "roadmap.md"
+PRIORITY_PREFIX, GOAL_PREFIX = "pri_", "goal_"
+#: What one roadmap holds, and how long its words may be (the view's fields cut at the same lengths).
+PRIORITIES_MAX = 24
+GOALS_MAX = 200
+TITLE_MAX = 120
+TEXT_MAX = 240  # a why, a done-when
+CHECKS_MAX = 12
+COMMAND_MAX = 500
+
+AGENTS: tuple[CodingAgent, ...] = typing.get_args(CodingAgent)
+STATUSES: tuple[GoalStatus, ...] = typing.get_args(GoalStatus)
+AGENT_NAMES = {"claude_code": "Claude Code", "codex": "Codex"}
 
 
-def roadmap(daemon: Daemon, space_id: str) -> Roadmap:
-    """The project's roadmap, in the person's order."""
+def empty() -> dict[str, Any]:
+    """A roadmap nobody has agreed: nothing runs by itself and no unsandboxed run starts."""
     return {
         "priorities": [],
         "goals": [],
@@ -30,5 +62,304 @@ def roadmap(daemon: Daemon, space_id: str) -> Roadmap:
     }
 
 
+def _row(daemon: Daemon, space_id: str) -> tuple[str, dict[str, Any]] | None:
+    rows = daemon.store.query("SELECT folder, body FROM open_projects WHERE space_id = ?", (space_id,))
+    return (str(rows[0]["folder"]), json.loads(rows[0]["body"])) if rows else None
+
+
+def _put(daemon: Daemon, space_id: str, folder: str, body: dict[str, Any]) -> None:
+    now = now_iso()
+    daemon.store.run(
+        "INSERT INTO open_projects(space_id, folder, body, created, updated) VALUES (?,?,?,?,?) "
+        "ON CONFLICT(space_id) DO UPDATE SET folder = excluded.folder, body = excluded.body, "
+        "updated = excluded.updated",
+        (space_id, folder, json.dumps(body, ensure_ascii=False), now, now),
+    )
+
+
+def folder_of(daemon: Daemon, space_id: str) -> Path | None:
+    """The folder a project was adopted from; None when it was not."""
+    row = _row(daemon, space_id)
+    return Path(row[0]) if row is not None and row[0] else None
+
+
+def project_of(daemon: Daemon, folder: Path) -> str | None:
+    """The project already adopted from `folder` (resolved), if one is."""
+    for r in daemon.store.query("SELECT space_id, folder FROM open_projects WHERE folder != ''"):
+        if os.path.normcase(str(r["folder"])) == os.path.normcase(str(folder)):
+            return str(r["space_id"])
+    return None
+
+
+def point_at(daemon: Daemon, space_id: str, folder: Path) -> None:
+    """Keeps the folder a project is being adopted from, before its roadmap is agreed."""
+    with daemon.store.tx():
+        row = _row(daemon, space_id)
+        _put(daemon, space_id, str(folder), row[1] if row is not None else empty())
+
+
+def _view(folder: str, body: dict[str, Any]) -> Roadmap:
+    out: dict[str, Any] = {k: body[k] for k in empty()}
+    if folder:
+        out["folder"] = folder
+    if body.get("simulated"):
+        out["simulated"] = True
+    return cast("Roadmap", out)
+
+
+def roadmap(daemon: Daemon, space_id: str) -> Roadmap:
+    """The project's roadmap, in the person's order."""
+    row = _row(daemon, space_id)
+    return _view(*row) if row is not None else _view("", empty())
+
+
+def _touch(daemon: Daemon, space_id: str) -> None:
+    """The project changed: the window reads its roadmap again."""
+    daemon.store.run("UPDATE spaces SET updated = ? WHERE id = ?", (now_iso(), space_id))
+
+
+def _announce(daemon: Daemon, space_id: str) -> None:
+    write_readable(daemon, space_id)
+    daemon.events.publish({"type": "space_changed", "space_id": space_id})
+
+
+def agree(daemon: Daemon, space_id: str, agreed: dict[str, Any]) -> Roadmap:
+    """The first roadmap, as the onboarding's signature agreed it: the project is open-ended from now."""
+    with daemon.store.tx():
+        row = _row(daemon, space_id)
+        folder, body = row if row is not None else ("", empty())
+        body = {**body, **agreed}
+        _put(daemon, space_id, folder, body)
+        daemon.store.run("UPDATE spaces SET life = 'open' WHERE id = ?", (space_id,))
+        _touch(daemon, space_id)
+    _announce(daemon, space_id)
+    return _view(folder, body)
+
+
+def new_priority(title: str, why: str = "") -> Priority:
+    out: Priority = {"id": mint(PRIORITY_PREFIX), "title": title[:TITLE_MAX]}
+    if why:
+        out["why"] = why[:TEXT_MAX]
+    return out
+
+
+def new_goal(priority: str, title: str, done_when: str, status: GoalStatus = "proposed") -> Goal:
+    return {
+        "id": mint(GOAL_PREFIX),
+        "priority": priority,
+        "title": title[:TITLE_MAX],
+        "done_when": done_when[:TEXT_MAX],
+        "status": status,
+    }
+
+
 def set_goal_status(daemon: Daemon, space_id: str, goal_id: str, status: GoalStatus) -> None:
     """Moves one goal, and rewrites the readable copy of the roadmap."""
+    if status not in STATUSES:
+        raise ApiError("bad_request", f"a goal's status is one of {', '.join(STATUSES)}")
+    with daemon.store.tx():
+        row = _row(daemon, space_id)
+        goal = next((g for g in row[1]["goals"] if g["id"] == goal_id), None) if row is not None else None
+        if row is None or goal is None:
+            raise ApiError("unknown_ref", "there is no such goal in this project")
+        goal["status"] = status
+        _put(daemon, space_id, row[0], row[1])
+        _touch(daemon, space_id)
+    _announce(daemon, space_id)
+
+
+# --- the person's changes ------------------------------------------------------------------------------
+
+
+def _bad(reason: str) -> ApiError:
+    return ApiError("bad_request", reason)
+
+
+def _words(value: Any, where: str, n: int, *, required: bool = True) -> str:
+    if value is None and not required:
+        return ""
+    if not isinstance(value, str):
+        raise _bad(f"{where} must be text")
+    text = " ".join(value.split())
+    if (required and not text) or len(text) > n:
+        raise _bad(f"{where} is {1 if required else 0} to {n} characters")
+    return text
+
+
+def _items(value: Any, where: str, n: int) -> list[dict[str, Any]]:
+    if not isinstance(value, list) or not all(isinstance(x, dict) for x in value) or len(value) > n:
+        raise _bad(f"{where} is a list of at most {n}")
+    return value
+
+
+def _known(item: dict[str, Any], had: typing.Collection[str], seen: set[str]) -> str:
+    """The id an item of a list keeps: "" for a new one, else one the roadmap holds, once."""
+    given = item.get("id")
+    if given == "" or given is None:
+        return ""
+    if not isinstance(given, str) or given not in had or given in seen:
+        raise ApiError("bad_request", said("openwork.roadmap.stale"))
+    seen.add(given)
+    return given
+
+
+def _priorities(value: Any, had: list[Priority]) -> list[Priority]:
+    known = {p["id"] for p in had}
+    seen: set[str] = set()
+    out: list[Priority] = []
+    for item in _items(value, "priorities", PRIORITIES_MAX):
+        pid = _known(item, known, seen) or mint(PRIORITY_PREFIX)
+        made: Priority = {"id": pid, "title": _words(item.get("title"), "a priority's title", TITLE_MAX)}
+        if why := _words(item.get("why"), "a priority's why", TEXT_MAX, required=False):
+            made["why"] = why
+        out.append(made)
+    return out
+
+
+def _goals(value: Any, had: list[Goal]) -> list[Goal]:
+    known = {g["id"]: g["status"] for g in had}
+    seen: set[str] = set()
+    out: list[Goal] = []
+    for item in _items(value, "goals", GOALS_MAX):
+        gid = _known(item, known, seen)
+        status = item.get("status")
+        if status not in STATUSES:
+            raise _bad(f"a goal's status is one of {', '.join(STATUSES)}")
+        was = known[gid] if gid else None
+        # only a run starts or ends a goal it is working on
+        if status != was and "running" in (status, was):
+            raise ApiError("bad_request", said("openwork.roadmap.running"))
+        out.append(
+            {
+                "id": gid or mint(GOAL_PREFIX),
+                "priority": _words(item.get("priority"), "a goal's priority", 40),
+                "title": _words(item.get("title"), "a goal's title", TITLE_MAX),
+                "done_when": _words(item.get("done_when"), "a goal's done-when", TEXT_MAX),
+                "status": cast("GoalStatus", status),
+            }
+        )
+    if any(g["status"] == "running" and g["id"] not in seen for g in had):
+        raise ApiError("bad_request", said("openwork.roadmap.running"))
+    return out
+
+
+def _one(value: Any, allowed: tuple[str, ...], where: str) -> str:
+    if value not in allowed:
+        raise _bad(f"{where} is one of {', '.join(allowed)}")
+    return cast("str", value)
+
+
+def _commands(value: Any) -> list[str]:
+    if not isinstance(value, list) or len(value) > CHECKS_MAX:
+        raise _bad(f"checks is a list of at most {CHECKS_MAX} commands")
+    out: list[str] = []
+    for item in value:
+        if not isinstance(item, str) or not item.strip() or len(item) > COMMAND_MAX or "\n" in item.strip():
+            raise _bad(f"a check is one command of 1 to {COMMAND_MAX} characters")
+        out.append(item.strip())
+    return list(dict.fromkeys(out))
+
+
+def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
+    """The person's change: an omitted part stays, a list given replaces the list."""
+    daemon.spaces.get(space_id)  # unknown_ref for a project that is not there
+    daemon.spaces.ensure_open(space_id, "nothing starts in it")
+    unknown = set(body) - set(empty())
+    if unknown:
+        raise _bad(f"a roadmap has no {str(sorted(unknown)[0])[:40]}")
+    with daemon.store.tx():
+        row = _row(daemon, space_id)
+        folder, kept = row if row is not None else ("", empty())
+        if "priorities" in body:
+            kept["priorities"] = _priorities(body["priorities"], kept["priorities"])
+        if "goals" in body:
+            kept["goals"] = _goals(body["goals"], kept["goals"])
+        ids = {p["id"] for p in kept["priorities"]}
+        if any(g["priority"] not in ids for g in kept["goals"]):
+            raise ApiError("bad_request", said("openwork.roadmap.orphan"))
+        if "autonomy" in body:
+            kept["autonomy"] = _one(body["autonomy"], typing.get_args(NightAutonomy), "autonomy")
+        if "containment" in body:
+            kept["containment"] = _one(body["containment"], typing.get_args(Containment), "containment")
+        if "agents" in body:
+            agents = body["agents"]
+            if not isinstance(agents, list) or any(a not in AGENTS for a in agents):
+                raise _bad(f"agents is a list of {', '.join(AGENTS)}, preferred first")
+            kept["agents"] = list(dict.fromkeys(agents))
+        if "checks" in body:
+            kept["checks"] = _commands(body["checks"])
+        if "unsandboxed_agreed" in body:
+            if not isinstance(body["unsandboxed_agreed"], bool):
+                raise _bad("unsandboxed_agreed is true or false")
+            kept["unsandboxed_agreed"] = body["unsandboxed_agreed"]
+        _put(daemon, space_id, folder, kept)
+        _touch(daemon, space_id)
+    _announce(daemon, space_id)
+    return _view(folder, kept)
+
+
+# --- the readable copy ---------------------------------------------------------------------------------
+
+
+def readable_path(data_dir: Path | None, space_id: str) -> Path | None:
+    return data_dir / "spaces" / space_id / READABLE if data_dir is not None and space_id else None
+
+
+def markdown(name: str, plan: Roadmap) -> str:
+    """The roadmap as a person reads it. Pure."""
+    night = {
+        "picks": "she picks goals from the top and runs them",
+        "approves": "she proposes tonight's goals and waits",
+        "written": "she runs only what you queued",
+    }
+    if plan["containment"] == "sandbox":
+        held = "a sandbox"
+    elif plan["unsandboxed_agreed"]:
+        held = "none: runs have your full rights and can reach files outside the project (you turned this on)"
+    else:
+        held = "none, and unsandboxed runs are not turned on: no run starts"
+    agents = ", ".join(AGENT_NAMES[a] for a in plan["agents"]) or "none chosen"
+    lines = [
+        f"# {name}: roadmap",
+        "",
+        "Athena's copy, rewritten on every change; change the roadmap in the app. Nothing is written into "
+        "the project's folder.",
+    ]
+    if plan.get("simulated"):
+        lines += ["", "Simulated: the scripted engine wrote its priorities and goals."]
+    lines += ["", f"- At night: {night[plan['autonomy']]}", f"- Containment: {held}", f"- Agents: {agents}"]
+    lines.append("- Checks:" if plan["checks"] else "- Checks: none agreed")
+    lines += [f"  - `{c}`" for c in plan["checks"]]
+    for i, p in enumerate(plan["priorities"], 1):
+        lines += ["", f"## {i}. {p['title']}"]
+        if p.get("why"):
+            lines.append(p["why"])
+        for g in (g for g in plan["goals"] if g["priority"] == p["id"]):
+            box = "x" if g["status"] == "done" else " "
+            lines += [f"- [{box}] {g['title']} ({g['status']})", f"      Done when: {g['done_when']}"]
+    return "\n".join(lines) + "\n"
+
+
+def write_readable(daemon: Daemon, space_id: str) -> None:
+    """Rewrites `roadmap.md`. A disk that refuses is logged: the roadmap itself is already kept."""
+    path = readable_path(daemon.data_dir, space_id)
+    if path is None:
+        return
+    text = markdown(daemon.spaces.get(space_id)["name"], roadmap(daemon, space_id))
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        part = path.with_suffix(".part")
+        part.write_text(text, encoding="utf-8", newline="\n")
+        os.replace(part, path)
+    except OSError as e:
+        log.warning("the readable roadmap of %s was not written: %s", space_id, e)
+
+
+def forget(data_dir: Path | None, space_id: str) -> None:
+    """Removes an erased project's readable copy, and its folder when nothing else is in it."""
+    path = readable_path(data_dir, space_id)
+    if path is None:
+        return
+    path.unlink(missing_ok=True)
+    with contextlib.suppress(OSError):  # not there, or something else of the project's is in it
+        path.parent.rmdir()
