@@ -1,0 +1,21 @@
+/* Settings · People: this person's code, read aloud, and the second line of a saved bundle. The rest is
+ * settings.css's. Type through --lm-fs-* (12 px floor), logical properties only, a reduced-motion block. */
+
+[data-lumen] .lm-pp-code {
+  margin: 0;
+  font: 500 var(--lm-fs-lead) / 1.3 var(--lm-mono);
+  letter-spacing: 0.08em;
+  color: var(--lm-ink);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-st-ok .lm-pp-more {
+  display: block;
+  color: var(--lm-ink2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-pp-code {
+    transition: none;
+  }
+}

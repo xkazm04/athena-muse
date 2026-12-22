@@ -34,7 +34,7 @@ import type { StageProps } from "./shell/types";
 function SetupStage({ step }: StageProps) { /* ... */ }
 
 registerStage({
-  key: "setup",               // "build" | "use" | "develop" | "setup"
+  key: "setup",               // "build" | "use" | "develop" | "setup" | "settings"
   Component: SetupStage,
   steps: () => [{ id: "engine", label: t("setup.engine"), sub: t("setup.required") }, /* ... */],
   palette: true,              // wears the chosen palette (only the setup does; projects keep Lumen)

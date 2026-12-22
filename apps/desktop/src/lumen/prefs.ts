@@ -109,6 +109,25 @@ export function setPrefsPersist(fn: Persist): void {
   persist = fn;
 }
 
+/**
+ * A choice made in Settings: kept and painted at once, as `set` does, then handed to the daemon and its
+ * answer awaited, so a refusal can be shown beside the control. A refused choice leaves this session, and
+ * the stored one shows again.
+ */
+export async function choosePref<K extends keyof LumenPrefs>(key: K, value: LumenPrefs[K]): Promise<void> {
+  writeLocal(key, value);
+  const before = useLocalPrefs.getState().session;
+  useLocalPrefs.setState({ session: { ...before, [key]: value } });
+  try {
+    await persist({ [key]: value } as Partial<LumenPrefs>);
+  } catch (e) {
+    const session = { ...useLocalPrefs.getState().session };
+    delete session[key];
+    useLocalPrefs.setState({ session });
+    throw e;
+  }
+}
+
 interface LocalPrefsState {
   /** What this window kept, read once. */
   local: Partial<LumenPrefs>;

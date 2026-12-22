@@ -29,7 +29,7 @@ export const DIALS: { k: DialKey; label: MessageKey; words: MessageKey[] }[] = [
   { k: "initiative", label: "setup.tone.d.initiative", words: ["setup.tone.d.initiative.0", "setup.tone.d.initiative.1", "setup.tone.d.initiative.2", "setup.tone.d.initiative.3", "setup.tone.d.initiative.4"] },
 ];
 export const CALM: WritingTone = { warmth: 2, brevity: 3, challenge: 2, initiative: 1 };
-const PRESETS: { id: string; name: MessageKey; d: WritingTone }[] = [
+export const PRESETS: { id: string; name: MessageKey; d: WritingTone }[] = [
   { id: "calm", name: "setup.tone.p.calm", d: CALM },
   { id: "straight", name: "setup.tone.p.straight", d: { warmth: 1, brevity: 4, challenge: 4, initiative: 2 } },
   { id: "coach", name: "setup.tone.p.coach", d: { warmth: 4, brevity: 1, challenge: 2, initiative: 2 } },

@@ -4,7 +4,6 @@ import * as api from "../../../lib/api";
 import type { App, AppNew, AppTool } from "../../../lib/contract";
 import { DaemonError } from "../../../lib/daemon";
 import type { DevicesView } from "../../../lib/fleet";
-import { OfferedApps } from "../../settings/devices/OfferedApps";
 import { resetMain } from "../../store";
 import { AddApp } from "./AddApp";
 import { AppsSection } from "./AppsSection";
@@ -312,98 +311,15 @@ describe("a project's apps", () => {
   });
 });
 
-describe("apps this computer offers", () => {
-  it("adds only the two program kinds, with the offer switch and the output folder", async () => {
-    vi.mocked(api.deviceApps).mockResolvedValue([]);
-    vi.mocked(api.addDeviceApp).mockResolvedValue(app({ offered: true, output_dir: "D:/renders" }));
-    vi.mocked(api.probeDeviceApp).mockResolvedValue(app({ offered: true, output_dir: "D:/renders" }));
-    render(<OfferedApps />);
-    await act(async () => undefined);
-    expect(screen.getByText(/Paired computers with the “use the apps this computer offers” permission can use/)).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Add app" }));
-    const kinds = screen.getAllByRole("button").filter((b) => b.classList.contains("m-kind"));
-    expect(kinds.map((b) => b.dataset.kind)).toEqual(["mcp_http", "mcp_stdio"]);
-    fireEvent.click(kinds[0]!);
-    const form = screen.getByRole("form", { name: "An app on this computer" });
-    fireEvent.change(within(form).getByLabelText("Address"), { target: { value: "http://127.0.0.1:8080/" } });
-    fireEvent.change(within(form).getByLabelText("Output folder (optional)"), { target: { value: "D:/renders" } });
-    const offer = within(form).getByRole("switch", { name: "Offer to paired computers" });
-    expect(offer.getAttribute("aria-checked")).toBe("false");
-    fireEvent.click(offer);
-    expect(offer.getAttribute("aria-checked")).toBe("true");
-    await act(async () => fireEvent.click(within(form).getByRole("button", { name: "Add this app" })));
-    expect(api.addDeviceApp).toHaveBeenCalledWith({ kind: "mcp_http", address: "http://127.0.0.1:8080/", output_dir: "D:/renders", offered: true });
-    expect(api.probeDeviceApp).toHaveBeenCalledWith("app_0001");
-    const row = document.querySelector('[data-role="device-app"]')!;
-    expect(row.textContent).toContain("Offered to paired computers");
-    expect(row.textContent).toContain("D:/renders");
-  });
-});
-
-describe("changing what this computer offers", () => {
-  const mount = async (one: App) => {
-    vi.mocked(api.deviceApps).mockResolvedValue([one]);
-    render(<OfferedApps />);
-    await act(async () => undefined);
-    return () => document.querySelector<HTMLElement>('[data-role="device-app"]')!;
-  };
-
-  it("the offer is a switch on the row", async () => {
-    const row = await mount(app({ offered: true, output_dir: "D:/renders" }));
-    const offer = screen.getByRole("switch", { name: "Offer Gravitone to paired computers" });
-    expect(offer.getAttribute("aria-checked")).toBe("true");
-    expect(row().textContent).toContain("Offered to paired computers");
-    vi.mocked(api.patchDeviceApp).mockResolvedValue(app({ offered: false, output_dir: "D:/renders" }));
-    await act(async () => fireEvent.click(offer));
-    expect(api.patchDeviceApp).toHaveBeenCalledWith("app_0001", { offered: false });
-    expect(screen.getByRole("switch", { name: "Offer Gravitone to paired computers" }).getAttribute("aria-checked")).toBe("false");
-    expect(row().dataset.offered).toBe("no");
-    expect(row().textContent).toContain("Kept to this computer");
-  });
-
-  it("the output folder is changed in place, and emptied to clear it", async () => {
-    const row = await mount(app({ offered: true, output_dir: "D:/renders" }));
-    expect(row().textContent).toContain("Files from D:/renders");
-    fireEvent.click(screen.getByRole("button", { name: "Change Gravitone's output folder" }));
-    const form = screen.getByRole("form", { name: "Gravitone's output folder" });
-    const field = within(form).getByLabelText("Output folder") as HTMLInputElement;
-    expect(field.value).toBe("D:/renders");
-    vi.mocked(api.patchDeviceApp).mockResolvedValue(app({ offered: true }));
-    fireEvent.change(field, { target: { value: "   " } });
-    await act(async () => fireEvent.click(within(form).getByRole("button", { name: "Save folder" })));
-    expect(api.patchDeviceApp).toHaveBeenCalledWith("app_0001", { output_dir: "" });
-    expect(screen.queryByRole("form", { name: "Gravitone's output folder" })).toBeNull();
-    expect(row().textContent).toContain("No output folder");
-  });
-
-  it("a refused folder keeps the form open with the reason", async () => {
-    await mount(app({ offered: true }));
-    vi.mocked(api.patchDeviceApp).mockRejectedValue(new DaemonError(400, "bad_request", "That output folder does not exist."));
-    fireEvent.click(screen.getByRole("button", { name: "Change Gravitone's output folder" }));
-    const form = screen.getByRole("form", { name: "Gravitone's output folder" });
-    fireEvent.change(within(form).getByLabelText("Output folder"), { target: { value: "D:/nowhere" } });
-    await act(async () => fireEvent.click(within(form).getByRole("button", { name: "Save folder" })));
-    expect(api.patchDeviceApp).toHaveBeenCalledWith("app_0001", { output_dir: "D:/nowhere" });
-    expect(screen.getByRole("alert").textContent).toBe("That output folder does not exist.");
-    expect(screen.getByRole("form", { name: "Gravitone's output folder" })).toBeTruthy();
-  });
-});
-
 describe("words the screen never uses", () => {
-  it("nowhere in the apps section, its forms, or the offered panel", async () => {
+  it("nowhere in the apps section or its forms", async () => {
     vi.mocked(api.spaceApps).mockResolvedValue([
       ...FOUR,
       app({ app_id: "app_0003", remotes: [{ peer_id: "dev_0000000000a2", device: "Studio PC", remote_app_id: "app_b001", status: "ok", tools: [READ] }] }),
     ]);
     vi.mocked(api.devices).mockResolvedValue(devices());
-    vi.mocked(api.deviceApps).mockResolvedValue([app({ offered: true, output_dir: "D:/renders" })]);
     vi.mocked(api.peerOffers).mockResolvedValue([{ app_id: "app_b002", kind: "mcp_stdio", label: "Notes", tools: [], has_output: false }]);
-    render(
-      <>
-        <AppsSection spaceId="spc_a1" />
-        <OfferedApps />
-      </>,
-    );
+    render(<AppsSection spaceId="spc_a1" />);
     await act(async () => undefined);
     const seen: string[] = [document.body.textContent ?? ""];
     await act(async () => fireEvent.click(screen.getAllByRole("button", { name: "Add Studio PC's copy" })[0]!));

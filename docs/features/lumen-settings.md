@@ -1,0 +1,102 @@
+# Settings in Lumen - every setting, live on Athena
+
+Built 2026-12-22 (the port's wave 2, the pages track). It replaces the old shell's Settings page
+(`main/settings/Settings.tsx`), which is removed. Design: the Lumen prototype's layers and panels
+(`docs/concepts/next-gen-ui/DESIGN.md`); the first run's controls are reused from [the setup](lumen-setup.md).
+Decisions needing an ADR number are listed under [Decisions](#decisions).
+
+## What it does
+
+`#settings` opens Settings as a Lumen place, in the palette the person chose, so a look is judged where it
+is chosen. The Pages menu in the bar reaches it. The overview (L0) shows one panel per setting, each with a
+figure, a line and where it stands: Set, Not set, Needs you or Not read yet. A click, or `#settings/<item>`,
+gives one setting the stage (L1): its controls, and beside them what it does and where it is kept. The
+address follows the open setting both ways, Escape steps back to every setting, and the head's buttons go
+to the previous and next one. The old addresses (`#settings/engine`, `look`, `accounts`, `data`,
+`devices`) open their settings; an unknown one says so over the overview.
+
+| Setting | What it does here | On the daemon |
+|---|---|---|
+| Engine | Every engine with its readiness, its plan's sign-in and the daemon's reason; choose one (a switch a project holds can be made anyway); try one first: its models, then what a try would send, with nothing sent, then the real try with its cost stated before it goes; each provider's key (where it rests, add, replace, remove: never shown back); keep everything on this computer | `GET /settings`, `POST /settings/engine`, `GET /engines/{id}/models`, `POST /engines/{id}/probe` (`preview` first), `POST DELETE /engine/key`, `POST /settings/local-only` |
+| Monthly cap | This month's spend on the person's keys at list prices (est. where a call reported no tokens), against a cap: 5, 10 (suggested), 20, 50, their own or none; what is counted and what is not, with why | `GET /spend`, `POST /spend` |
+| Look and language | The palette (Lumen, Pearl, Dune), the language (English; Arabic labelled Draft, awaiting a native speaker's review), where her replies appear (Floating, Header, Corner: the bar's Replies chip, kept on this computer), and the theme, text size and motion of her window and the classic pages | `POST /settings/look`, `POST /settings/locale`; the reply placement stays local (`lumen/prefs.ts`) |
+| Manner | A style (three presets or her own mix) on four writing dials, a sample reply that changes as they move and is kept only when asked; check-ins | `POST /settings/tone`, `POST /settings/manner` |
+| Voice | Reading her out and hearing you, each off, on this computer or on the ChatGPT plan; a download's size shown before it starts, its progress, stop and remove; the voice, the pace, what she reads out and how; the hold-to-talk key; a sample | `GET /voice`, `POST /settings/voice`, `POST DELETE /voice/install`, `POST /voice/say`, `POST /settings/tone` |
+| Accounts | Gmail and Outlook (sign in with the person's own client), Notion and Slack (a pasted key): connect, check, disconnect, for which account and when last checked; WhatsApp's reason, in the daemon's words, for having nothing to connect | `GET /connectors`, `POST /connectors/{kind}/connect`, `GET .../flow`, `POST .../probe`, `POST .../disconnect` |
+| Connected apps | Claude Desktop or ChatGPT: name it, tick what it may do, every project or some, then sign its card in the trusted frame; what to paste into the app, copied; revoke | `GET POST /links`, `DELETE /links/{id}`, `GET /links/{id}/config` |
+| Devices | This computer first, then the paired devices with their standing and room, then what waits for you; pairing a phone (a QR) or a computer (a code shown or typed) as steps inside the page; approvals armed after a pause, grants only narrowed; rename, the phone switch, revoke (asked once), messages, the apps this computer offers ([devices](devices.md)) | `GET /devices` and `/devices/events`, `PUT /devices/self`, `PUT /devices/beacon`, `POST /devices/pairing`, `POST /devices/pending/{id}`, `DELETE /devices/{id}`, `POST /devices/join`, `GET /devices/overlay`, device apps |
+| People | This person's code to read aloud; invitations they were given (read from a file, say yes with a name, decline); share a project and invite a person (viewer or contributor, up to 7 days), the invitation saved as a file; the people of each share this window knows, removing one saying what they keep, leaving; what waits to be handed over, saved as a bundle, and a bundle read in ([people](people.md)) | `GET /people/self`, `GET /people/offers`, `POST /people/offers/import`, `POST /people/offers/{id}/accept`, `DELETE /people/offers/{id}`, `POST /people/projects/{space_id}/share`, `POST /people/invites`, `DELETE /people/invites/{id}`, `GET /people/projects/{share_id}/members`, `DELETE .../members/{fp}`, `POST .../leave`, `GET /people/outbox`, `POST /people/bundles/export`, `POST /people/bundles/import` |
+| Costs | The ledger by month and by call: where, which engine and model, tokens in and out, cost (est. marked), how long (measured); by project | `GET /ledger?months=6` |
+| Your data | The folder it lives in; an export saved as `athena-export-<day>.json`, with what it left out and why; how long conversations are kept; erasing a project, held to confirm | `GET /export`, `POST /settings/memory`, `DELETE /spaces/{id}` |
+
+Every setting says when it is reading, when it could not be read (with Try again), when it is shown but a
+later read failed, and when it is empty. A refusal is shown beside the control that made it, in the
+daemon's words, and the control shows the kept value again. A key, a token, a client secret or a pairing
+secret is never shown back: only whether one is kept and where it rests.
+
+The overview's prompts: show the welcome again (the setup, nothing changed), open her window, and twins
+and channels.
+
+## How it works
+
+- `apps/desktop/src/lumen/settings/`: `SettingsStage.tsx` (the stage: panels, the address, the head),
+  one module per setting returning an `ItemDef` (`types.ts`), `reads.ts` (a read that keeps the last
+  answer and why a later one failed; writes that keep each refusal beside its control), `parts.tsx`
+  (options, switches, fields, the refusal, a meter, copy, a file saved from the window), `events.ts` (what
+  it follows on `/events`: `voice`, `links`, `spend_changed`, `turn_done`, `settings`, `resync`),
+  `settings.css`; `devices/` and `people/` hold those two pages.
+- `stages.tsx` registers the `settings` stage; `LumenShell` opens it for `{view: "settings"}` with the
+  item as its step; `main/App.tsx` renders the Lumen shell for it.
+- Words: `lumen/locale/en.settings.ts`, `en.settings.devices.ts`, `en.settings.people.ts`.
+- `lumen/prefs.ts` `choosePref`: a palette or language chosen here is painted at once, then the daemon's
+  answer is awaited, so a refusal can be shown and the kept choice shown again.
+
+## Decisions
+
+These need an ADR number from the Director:
+
+1. **Settings is a Lumen place.** One stage, `settings`, in the person's palette: an overview of every
+   setting and one setting per layer, at `#settings/<item>`, the old item names kept.
+2. **A try is shown before it is sent.** The engine's try asks the daemon for a preview first (nothing
+   leaves), shows what would be sent and what a real try costs (billed to a key, counted against a plan,
+   or nothing), and sends only on a second press.
+3. **No "erase everything" button.** The daemon has no route for it; a project is erased on its own,
+   held to confirm, and erasing everything is said in words: close Athena and delete the folder.
+4. **People lists what this window knows.** This base cannot list shares or unused invitations (people
+   phase 2 adds the routes), so the page keeps the share and invitation ids it made or joined in this
+   window's storage (ids, names, roles and expiries, never an envelope) and says so on the page. The
+   overview's panel never reads `/people/self`, whose first read makes this computer's signing key; the
+   code shows once the page is opened.
+5. Owner decisions recorded here: her replies keep all three placements, switchable in Settings as in the
+   bar, a local preference; Arabic ships as a labelled draft with no native review this session.
+
+## Verified
+
+- `lumen/settings/settings.test.tsx` (19): the routes, every setting on the overview with its standing, an
+  item opened from its address and Escape back, an unknown setting; an engine that cannot be chosen and a
+  plan's sign-in, a try previewed with nothing sent and its cost stated, then sent; Switch anyway on a held
+  switch; a key saved and never shown, a removal asked first; the cap set and refused beside it; a palette
+  refused and settling back; Arabic as a draft and the reply placement shared with the bar; a style kept
+  only when asked; a download's size before it starts; the voice events; WhatsApp's reason; an app added
+  as waiting with its card; the ledger with estimates marked; a failed read and its retry; an export and
+  what it left out; an erase asked first.
+- `lumen/settings/devices/*.test.*` (110) and `lumen/settings/people/people.test.tsx` (14): see
+  [devices](devices.md) and [people](people.md). `lumen/gates/`: the sheets and the words of every file here.
+- Driven in Chromium against a scripted daemon (the business fixture's simulated music channel project, a
+  scripted try and turn in the ledger, a link waiting) at 1280 × 720, 1366 × 768, 1440 × 900 and
+  1920 × 1080, in Lumen and Pearl: the overview and every setting opened, 96 screens. No text under
+  12 px, nothing clipped, no panel overlapping another or spilling, nothing wider than the window, no
+  request beyond loopback; one console error a page, WhatsApp's planned 501. At 1280 × 720: reading and
+  could-not-read with Try again, a refusal beside the cap, Tab to a setting, Enter, Tab inside, Escape
+  back; the simulated engine previewed then tried; a key field a password; Arabic mirrored and back; the
+  reply placement moved from Settings; an app added and its card in the trusted frame; a voice side on
+  this computer with its download size; an erase asked.
+
+## Open
+
+- Words for Arabic: Settings has none yet, so it shows English under Arabic's mirrored frame, where a
+  sentence's leading number or closing full stop lands on the wrong side ("project 1"). The Arabic
+  catalog is the locale track's.
+- Not tried: a real try on a key or a plan (billed), a connector signed in, a download, a second device
+  or person, an erase held to the end.
+- People phase 2's list routes, then the page lists every share.

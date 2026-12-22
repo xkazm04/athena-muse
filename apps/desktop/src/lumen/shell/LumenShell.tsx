@@ -29,7 +29,7 @@ import "./stage.css";
 import "./dock.css";
 import "./sheet.css";
 
-type LumenRouteT = Extract<Route, { view: "lumen" | "setup" | "buildup" }>;
+type LumenRouteT = Extract<Route, { view: "lumen" | "setup" | "buildup" | "settings" }>;
 
 const SETUP_FIRST = "engine";
 
@@ -48,14 +48,16 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   useEffect(() => setPrefsPersist(persistToSettings), []);
 
   const setup = route.view === "setup";
+  // Settings (`#settings/<item>`) is a place of its own: no project, the item as its step.
+  const inSettings = route.view === "settings";
   // A build-up before its project exists (`#start`, `#build/<id>`, ADR 0092) stands on the Build stage.
   const building = route.view === "buildup";
   const id = route.view === "lumen" ? route.id : null;
   const project: SpaceSummary | null = id ? (spaces.find((s) => s.id === id) ?? null) : null;
-  const phase: Phase | null = setup ? null : building ? "build" : route.view === "lumen" && route.phase ? route.phase : project ? defaultPhase(project) : null;
-  const stage: StageKey = setup ? "setup" : (phase ?? "use");
+  const phase: Phase | null = setup || inSettings ? null : building ? "build" : route.view === "lumen" && route.phase ? route.phase : project ? defaultPhase(project) : null;
+  const stage: StageKey = setup ? "setup" : inSettings ? "settings" : (phase ?? "use");
   const owner = useStageOwner(stage);
-  const step = setup ? (route.step ?? SETUP_FIRST) : null;
+  const step = route.view === "setup" ? (route.step ?? SETUP_FIRST) : route.view === "settings" ? route.item : null;
 
   // `#lumen` opens the active project, else the first; the address then names it.
   useEffect(() => {
@@ -94,10 +96,10 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   const askRef = useRef<AskHandle>(null);
   const keyOwner: KeyboardOwner = useMemo(
     () => ({
-      onPhase: setup || !project ? null : (p: Phase) => navigate(lumenRoute(project.id, p)),
+      onPhase: setup || inSettings || !project ? null : (p: Phase) => navigate(lumenRoute(project.id, p)),
       focusAsk: () => askRef.current?.focus(),
     }),
-    [setup, project, navigate],
+    [setup, inSettings, project, navigate],
   );
   useKeyboardOwner(keyOwner);
 
@@ -148,12 +150,14 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   const missing = route.view === "lumen" && !!route.id && spacesLoad === "ready" && !project;
   const fallback = setup
     ? { kicker: [t("setup.kicker")], title: t("setup.title") }
+    : inSettings
+    ? { kicker: [t("settings.kicker")], title: t("settings.title") }
     : project
       ? { kicker: [project.name, phaseLabel(phase ?? "use")], title: project.brief || project.name }
       : { kicker: [t("brand.name")], title: missing ? t("shell.missing") : spacesLoad === "ready" && !spaces.length ? t("shell.noProjects") : t("shell.reading") };
 
   const Stage = owner?.Component;
-  const showStage = setup || building || !!project;
+  const showStage = setup || inSettings || building || !!project;
 
   return (
     <LumenContext.Provider value={frame}>

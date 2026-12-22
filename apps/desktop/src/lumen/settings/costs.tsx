@@ -1,0 +1,214 @@
+// Settings · Costs: the ledger (ADR 0014, 0083), every engine call Athena made, newest first, with its
+// tokens, its cost at list prices and how long it took, month by month and project by project. A cost the
+// engine did not report is an estimate and says so; a call on a plan or on this computer costs nothing here.
+
+import { useEffect, useState } from "react";
+import * as api from "../../lib/api";
+import type { LedgerPage, LedgerRow, Surface } from "../../lib/contract";
+import { useMain } from "../../main/store";
+import { t, type MessageKey } from "../locale/t";
+import { engineName } from "./engine";
+import { Field, Glance, Refused, Section, usd, when } from "./parts";
+import { createRead, panelState, reasonOf } from "./reads";
+import type { ItemDef } from "./types";
+
+/** Months shown on the overview and in the table. */
+export const MONTHS = 6;
+const ROWS = 40;
+const MORE = 200;
+
+export const useLedger = createRead(() => api.ledger(ROWS, undefined, MONTHS));
+
+const SURFACE: Record<Surface, MessageKey> = {
+  turn: "settings.costs.surface.turn",
+  probe: "settings.costs.surface.probe",
+  design: "settings.costs.surface.design",
+  rehearsal: "settings.costs.surface.rehearsal",
+  twin: "settings.costs.surface.twin",
+  report: "settings.costs.surface.report",
+  routine: "settings.costs.surface.routine",
+  replay: "settings.costs.surface.replay",
+};
+
+const thisMonth = () => new Date().toISOString().slice(0, 7);
+
+export function useCostsItem(): ItemDef {
+  const r = useLedger();
+  useEffect(() => {
+    if (r.state === "idle") void useLedger.getState().load();
+  }, [r.state]);
+  const page = r.value;
+  const months = page?.months ?? [];
+  const now = months.find((m) => m.month === thisMonth());
+  const most = Math.max(0.0001, ...months.map((m) => m.cost_usd));
+  return {
+    id: "costs",
+    title: t("settings.costs.title"),
+    sub: t("settings.costs.sub"),
+    question: t("settings.costs.question"),
+    span: 4,
+    state: panelState(r, !!page && page.rows.length === 0 && months.length === 0),
+    problem: r.problem,
+    retry: () => void useLedger.getState().load(),
+    empty: t("settings.costs.empty"),
+    tag: page && (page.totals.cost_estimated || now?.cost_estimated) ? t("settings.estTag") : undefined,
+    glance: page ? (
+      <Glance
+        figure={
+          <>
+            <b>{usd(now?.cost_usd ?? 0, !!now?.cost_estimated)}</b>
+            <small>{t("settings.costs.calls", { n: now?.calls ?? 0 })}</small>
+          </>
+        }
+        line={t("settings.costs.thisMonth", { month: thisMonth() })}
+        extra={
+          months.length > 1 ? (
+            <span className="lm-st-bars" aria-hidden="true">
+              {[...months].reverse().map((m) => (
+                <i key={m.month} data-now={m.month === thisMonth() ? "" : undefined} style={{ blockSize: `${Math.max(4, (m.cost_usd / most) * 100)}%` }} />
+              ))}
+            </span>
+          ) : null
+        }
+      />
+    ) : null,
+    detail: () => <CostsDetail />,
+    about: () => <CostsAbout />,
+  };
+}
+
+function CostsDetail() {
+  const all = useLedger((r) => r.value);
+  const spaces = useMain((s) => s.spaces);
+  const [space, setSpace] = useState<string>("");
+  const [limit, setLimit] = useState(ROWS);
+  const [page, setPage] = useState<LedgerPage | null>(null);
+  const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(false);
+  // The overview's read serves every project's first rows; a project or more rows is read here.
+  useEffect(() => {
+    if (!space && limit === ROWS) {
+      setPage(null);
+      return;
+    }
+    let live = true;
+    setBusy(true);
+    setProblem("");
+    api
+      .ledger(limit, space || undefined, MONTHS)
+      .then((p) => live && setPage(p))
+      .catch((e) => live && setProblem(reasonOf(e)))
+      .finally(() => live && setBusy(false));
+    return () => {
+      live = false;
+    };
+  }, [space, limit]);
+  const shown = page ?? all;
+  if (!shown) return null;
+  const nameOf = (id: string) => (id === "core" ? t("settings.costs.core") : !id ? t("settings.costs.noProject") : (spaces.find((s) => s.id === id)?.name ?? id));
+  const months = shown.months ?? [];
+  return (
+    <>
+      <Section title={t("settings.costs.months")} hint={t("settings.costs.months.hint")}>
+        <Field label={t("settings.costs.project")}>
+          {(p) => (
+            <select {...p} className="lm-st-select" value={space} onChange={(e) => setSpace(e.target.value)}>
+              <option value="">{t("settings.costs.every")}</option>
+              <option value="core">{t("settings.costs.core")}</option>
+              {spaces.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        {months.length ? (
+          <table className="lm-st-table">
+            <thead>
+              <tr>
+                <th scope="col">{t("settings.costs.month")}</th>
+                <th scope="col" data-num="">{t("settings.costs.callsHead")}</th>
+                <th scope="col" data-num="">{t("settings.costs.cost")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {months.map((m) => (
+                <tr key={m.month}>
+                  <td>{m.month}</td>
+                  <td data-num="">{m.calls}</td>
+                  <td data-num="">{usd(m.cost_usd, m.cost_estimated)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="lm-st-hint">{t("settings.costs.noMonths")}</p>
+        )}
+        <Refused reason={problem} />
+      </Section>
+      <Section title={t("settings.costs.recent")} hint={t("settings.costs.recent.hint", { n: shown.rows.length, cost: usd(shown.totals.cost_usd, shown.totals.cost_estimated) })}>
+        {shown.rows.length ? (
+          <table className="lm-st-table">
+            <thead>
+              <tr>
+                <th scope="col">{t("settings.costs.when")}</th>
+                <th scope="col">{t("settings.costs.where")}</th>
+                <th scope="col">{t("settings.costs.engine")}</th>
+                <th scope="col" data-num="">{t("settings.costs.tokens")}</th>
+                <th scope="col" data-num="">{t("settings.costs.cost")}</th>
+                <th scope="col" data-num="">{t("settings.costs.took")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.rows.map((row) => (
+                <Row key={row.id} row={row} where={nameOf(row.space_id)} />
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="lm-st-hint">{t("settings.costs.noRows")}</p>
+        )}
+        {shown.rows.length >= limit && limit < MORE ? (
+          <div className="lm-st-acts">
+            <button type="button" className="lm-btn lm-st-mini" disabled={busy} onClick={() => setLimit(MORE)}>
+              {busy ? t("settings.reading") : t("settings.costs.more", { n: MORE })}
+            </button>
+          </div>
+        ) : null}
+      </Section>
+    </>
+  );
+}
+
+function Row({ row, where }: { row: LedgerRow; where: string }) {
+  const tokens = row.input_tokens !== undefined || row.output_tokens !== undefined ? t("settings.costs.inOut", { i: row.input_tokens ?? 0, o: row.output_tokens ?? 0 }) : "—";
+  return (
+    <tr data-failed={row.ok ? undefined : ""}>
+      <td>{when(row.ts)}</td>
+      <td>
+        {where}
+        <small>{t(SURFACE[row.surface])}</small>
+      </td>
+      <td>
+        {engineName(row.engine)}
+        {row.model ? <small className="lm-st-mono">{row.model}</small> : null}
+        {!row.ok && row.error ? <small className="lm-st-warnText">{row.error}</small> : null}
+      </td>
+      <td data-num="">{tokens}</td>
+      <td data-num="">{row.cost_usd !== undefined ? usd(row.cost_usd, row.cost_estimated) : "—"}</td>
+      <td data-num="">{t("settings.costs.ms", { n: row.latency_ms })}</td>
+    </tr>
+  );
+}
+
+function CostsAbout() {
+  return (
+    <>
+      <p className="lm-lead">{t("settings.costs.about.lead")}</p>
+      <p>{t("settings.costs.about.est")}</p>
+      <p>{t("settings.costs.about.plan")}</p>
+      <p>{t("settings.costs.about.cap")}</p>
+    </>
+  );
+}

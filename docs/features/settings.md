@@ -4,8 +4,10 @@ Built 2026-10-31. Decision: [ADR 0012](../adr/0012-settings-live-in-the-daemon-a
 
 ## What it does
 
-`#settings` in the main window (**Settings** in the dock, or its tile on the surface) is an overview in the variant's mind idiom (ADR 0016): five instruments, each
-a glyph with a standing word and one line.
+Since 2026-12-22 the page is Lumen's: [Settings in Lumen](lumen-settings.md) shows every setting below, live,
+and more (the monthly cap, manner, voice, connected apps, people, costs, export). This section keeps what each
+setting means. `#settings` in the main window (**Settings** in the dock, or its tile on the surface) was an
+overview in the variant's mind idiom (ADR 0016): five instruments, each a glyph with a standing word and one line.
 
 | Tile | Standing | Level (`#settings/<item>`) |
 |---|---|---|
@@ -173,8 +175,8 @@ and the stored choice is shown again.
   and `data-motion` on the document; `ui/look.css` holds the large-text sizes and the calm rule. The
   backdrop's current treats calm as reduced motion. Each window reads `/settings` at boot; a write
   publishes `{type: "settings", look}` and both windows repaint.
-- **Page.** `apps/desktop/src/main/settings/`: `model.ts` turns the view into words (pure, derived
-  at render, never stored), `Settings.tsx` draws the overview, the levels and the refusals.
+- **Page.** `apps/desktop/src/lumen/settings/` ([lumen-settings.md](lumen-settings.md)). The old shell keeps
+  `main/settings/model.ts` only for its engine names until it is retired.
 
 ## Verified
 
@@ -250,12 +252,10 @@ and the stored choice is shown again.
   wins; a newer sealed key survives an old file that could not be deleted; the file goes once the
   seal holds its key, stays beside a different one and behind a locked seal; a delete that leaves
   the file or cannot confirm the seal says so.
-- Desktop: `main/settings/model.test.ts` (the facts), `main/settings/settings.test.tsx` (the
-  overview, a refused read, the welcome, an unknown item, the look painted before the write and
-  settling back on refusal, a look from the other window, engine options, choice, refusal and the
-  choice open while `ATHENA_ENGINE` is set, accounts, data), `ui/look.test.ts` (the attributes, large sizes checked
-  against `tokens.css`, the calm rule), `main/settings/settings.css.test.ts`, her window wearing the
-  look (`athena/App.test.tsx`), and the three API paths (`lib/api.test.ts`).
+- Desktop: `lumen/settings/settings.test.tsx` (see [lumen-settings.md](lumen-settings.md)),
+  `main/settings/model.test.ts` (the facts), `ui/look.test.ts` (the attributes, large sizes checked
+  against `tokens.css`, the calm rule), her window wearing the look (`athena/App.test.tsx`), and the
+  three API paths (`lib/api.test.ts`).
 - Not yet seen in a running Tauri window; the gates above are the evidence.
 
 ## Limits
