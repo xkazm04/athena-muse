@@ -4739,6 +4739,21 @@ class AssumedLine(TypedDict):
     line: str
 
 
+class SignedGoal(TypedDict):
+    """A goal as it is signed: what a run is told to do and what done means."""
+
+    title: str
+    done_when: str
+
+
+class SignedPriority(TypedDict):
+    """One of the first priorities as it is signed: why it matters ("" when unsaid) and its goals."""
+
+    title: str
+    why: str
+    goals: list[SignedGoal]
+
+
 class AccessSignature(TypedDict):
     """The one signature that builds the workspace: the grants, what was checked, what was assumed, and
     what will still wait for a signature in the workspace. `rev` is the build-up's revision it shows."""
@@ -4752,6 +4767,8 @@ class AccessSignature(TypedDict):
     commands: NotRequired[list[str]]
     #: The same, for what runs in a run's fresh copy before its agent starts.
     setup: NotRequired[list[str]]
+    #: A folder's onboarding only: the priorities and goals the signature agrees to, as a run is told them.
+    work: NotRequired[list[SignedPriority]]
 
 
 class CarryLine(TypedDict):

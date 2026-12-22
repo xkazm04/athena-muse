@@ -4883,6 +4883,17 @@ export interface AssumedLine {
   line: string;
 }
 /** The one signature that builds the workspace; `rev` is the build-up revision it shows. */
+/** A goal as it is signed: what a run is told to do and what done means. */
+export interface SignedGoal {
+  title: string;
+  done_when: string;
+}
+/** One of the first priorities as it is signed: why it matters ("" when unsaid) and its goals. */
+export interface SignedPriority {
+  title: string;
+  why: string;
+  goals: SignedGoal[];
+}
 export interface AccessSignature {
   grants: AccessGrant[];
   checks: string[];
@@ -4893,6 +4904,8 @@ export interface AccessSignature {
   commands?: string[];
   /** The same, for what runs in a run's fresh copy before its agent starts. */
   setup?: string[];
+  /** A folder's onboarding only: the priorities and goals the signature agrees to, as a run is told them. */
+  work?: SignedPriority[];
 }
 export interface CarryLine {
   question: string;

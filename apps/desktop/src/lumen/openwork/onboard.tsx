@@ -4,7 +4,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import * as api from "../../lib/api";
-import type { BuildUp, BuildUpSigned } from "../../lib/contract";
+import type { BuildUp, BuildUpSigned, SignedPriority } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { reasonOf, useMain } from "../../main/store";
 import { signId } from "../journey/sign";
@@ -116,6 +116,14 @@ export function AdoptReady({ b, wide }: { b: BuildUp; wide: boolean }) {
   );
 }
 
+/** One priority on the signature: its title, why, and each goal with what counts as done, one to a line. */
+const workText = (p: SignedPriority) =>
+  [
+    p.title,
+    ...(p.why ? [t("openwork.sign.why", { why: p.why })] : []),
+    ...p.goals.flatMap((g) => [t("openwork.sign.goal", { title: g.title }), t("openwork.sign.doneWhen", { done: g.done_when })]),
+  ].join("\n");
+
 /** The signature of a folder's onboarding, as the trusted frame shows it. */
 export function adoptItem(b: BuildUp, folder: string, onSigned: (s: BuildUpSigned) => void, onStale: () => void, project?: string): SignItem | null {
   const sig = b.signature;
@@ -132,6 +140,8 @@ export function adoptItem(b: BuildUp, folder: string, onSigned: (s: BuildUpSigne
     fields: [
       [t("openwork.sign.project"), project ?? b.plan?.title ?? b.sentence],
       ...(folder ? ([[t("openwork.sign.folder"), folder]] as [string, string][]) : []),
+      // the goals as a run is told them: the night host may start one unasked
+      ...(sig.work ?? []).map((p, i): [string, string] => [t("openwork.sign.priority", { n: i + 1 }), workText(p)]),
       ...(setup.length ? ([[t("openwork.sign.setup"), setup.join("\n")]] as [string, string][]) : []),
       [t("openwork.sign.checks"), checks.join("\n") || t("openwork.sign.noChecks")],
       [t("openwork.sign.night"), labels(b, "autonomy").join(comma())],

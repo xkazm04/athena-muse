@@ -55,6 +55,9 @@ folder's own files or from the person.
 operation, connected app, voice line or peer message reaches a roadmap, and the model that reads a folder
 returns nothing that becomes a command. An unsandboxed agent is the exception (below).
 
+The signature shows each of the first priorities with its why, its goals and their "done when", as a run
+is told them: a model may have written them, and the night host may start one unasked.
+
 ## The roadmap
 
 Priorities, goals with a "done when", the setup, the checks, the agents and the containment are Athena's, in the

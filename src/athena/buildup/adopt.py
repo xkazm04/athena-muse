@@ -41,6 +41,7 @@ from athena.contracts import (
     Priority,
     Profile,
     Question,
+    SignedPriority,
     WorkspaceSpec,
 )
 from athena.drafts.author import call_model, first_object
@@ -752,7 +753,23 @@ def dress(kept: dict[str, Any], out: dict[str, Any]) -> None:
         "checks": checks,
         "commands": _chosen(kept["offered"], given, "checks"),
         "setup": _chosen(kept["offered"], given, "setup"),
+        "work": _signed_work(kept),
     }
+
+
+def _signed_work(kept: dict[str, Any]) -> list[SignedPriority]:
+    """What the signature agrees to beside its commands: the night host may start a goal unasked."""
+    priorities, goals, _ = roadmap_of(kept)
+    return [
+        {
+            "title": p["title"],
+            "why": p.get("why", ""),
+            "goals": [
+                {"title": g["title"], "done_when": g["done_when"]} for g in goals if g["priority"] == p["id"]
+            ],
+        }
+        for p in priorities
+    ]
 
 
 def _chosen(offered: dict[str, Any], given: dict[str, list[str]], question: str) -> list[str]:
@@ -820,6 +837,12 @@ def _by_rule_goal(approach: str, name: str, checked_by: bool) -> dict[str, str]:
     return {"title": title, "done_when": done}
 
 
+def one_line(text: str) -> str:
+    """Words as they are signed and told to a run: on one line, with nothing that reorders or hides them
+    (the two joiners some scripts write with are kept)."""
+    return "".join(c for c in " ".join(text.split()) if c.isprintable() or c in "\u200c\u200d")
+
+
 def roadmap_of(kept: dict[str, Any]) -> tuple[list[Priority], list[Goal], str]:
     """The first priorities and goals from the answers, and the purpose they are weighed against."""
     offered = kept["offered"]
@@ -830,9 +853,11 @@ def roadmap_of(kept: dict[str, Any]) -> tuple[list[Priority], list[Goal], str]:
     goals: list[Goal] = []
 
     def add(title: str, why: str, work: list[dict[str, str]]) -> None:
-        priority = roadmaps.new_priority(title, why)
+        priority = roadmaps.new_priority(one_line(title), one_line(why))
         priorities.append(priority)
-        goals.extend(roadmaps.new_goal(priority["id"], g["title"], g["done_when"]) for g in work)
+        goals.extend(
+            roadmaps.new_goal(priority["id"], one_line(g["title"]), one_line(g["done_when"])) for g in work
+        )
 
     if approach == "stabilise" and commands:
         add(

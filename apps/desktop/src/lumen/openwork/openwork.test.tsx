@@ -387,6 +387,16 @@ describe("the onboarding", () => {
     expect(adoptItem(mine, "", vi.fn(), vi.fn())!.checks!.map((c) => c.text)).toContain(t("openwork.sign.fullRights"));
   });
 
+  it("shows each priority with its goals and what counts as done, before the signature", () => {
+    const b = buildup([["checks", ["c1"], "you"]]);
+    const work = [{ title: "Orders", why: "Money", goals: [{ title: "Fetch the price list", done_when: "It is stored." }] }];
+    b.signature = { ...b.signature!, work };
+    expect(adoptItem(b, "", vi.fn(), vi.fn())!.fields).toContainEqual([
+      "Priority 1",
+      "Orders\nWhy: Money\nGoal: Fetch the price list\nDone when: It is stored.",
+    ]);
+  });
+
   it("puts every command on the signature whole, one to a line", () => {
     const b = buildup([["checks", ["c1"], "you"]]);
     const long = "uv run ruff check src tests && uv run ruff format --check src tests && uv run mypy";

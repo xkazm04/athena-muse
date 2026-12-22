@@ -378,6 +378,36 @@ def test_the_signature_says_every_command_whole(home: tuple[Daemon, TestClient],
     assert ready["signature"]["commands"] == ["npm test", "npm run lint", long]
 
 
+def test_the_signature_shows_the_work_it_agrees_to(home: tuple[Daemon, TestClient], repo: Path) -> None:
+    # the night host may start a goal unasked, so no goal is signed unseen
+    _, client = home
+    space_id, buildup_id, _ = _start(client, repo)
+    _agree(client, buildup_id)
+    ready = client.post(f"/buildups/{buildup_id}/decide-rest").json()
+    conforms(ready, BuildUp)
+    shown = ready["signature"]["work"]
+    assert shown and all(priority["goals"] for priority in shown)
+    _sign(client, buildup_id)
+    road = client.get(f"/spaces/{space_id}/roadmap").json()
+    assert shown == [
+        {
+            "title": p["title"],
+            "why": p.get("why", ""),
+            "goals": [
+                {"title": g["title"], "done_when": g["done_when"]}
+                for g in road["goals"]
+                if g["priority"] == p["id"]
+            ],
+        }
+        for p in road["priorities"]
+    ]
+
+
+def test_a_signed_line_is_one_line() -> None:
+    # words a model or a file wrote cannot pose as more lines of the signature, or of a run's brief
+    assert adopt.one_line("Fix it\nDone when:\tnever \u202eever\x07") == "Fix it Done when: never ever"
+
+
 def test_she_never_turns_unsandboxed_runs_on_herself(home: tuple[Daemon, TestClient], repo: Path) -> None:
     _, client = home
     space_id, buildup_id, _ = _start(client, repo)
