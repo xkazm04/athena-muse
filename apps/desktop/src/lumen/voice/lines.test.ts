@@ -8,7 +8,7 @@ import { ar } from "../locale/ar";
 import { slotsOf } from "../locale/check";
 import { en, type MessageKey } from "../locale/en";
 import { setLocale } from "../locale/t";
-import { line, voiceKey, voiceLine, type SpokenKey } from "./lines";
+import { line, sampleLine, voiceKey, voiceLine, type SpokenKey } from "./lines";
 
 const VOICE = /\.say(?:\.(full|plain|warm))?$/;
 const words = en as Record<string, unknown>;
@@ -58,8 +58,14 @@ describe("a voice line", () => {
 
   it("has its Arabic, drafted like its neighbours, so a future Arabic voice can say it", () => {
     const arabic = ar as Record<string, unknown>;
-    const missing = voiceLines.filter(({ key }) => key.startsWith("setup.") && !(key in arabic)).map((v) => v.key);
+    const missing = voiceLines.filter(({ key }) => !(key in arabic)).map((v) => v.key);
     expect(missing).toEqual([]);
+  });
+
+  it("stands beside the build-up's own lines and Settings' voice sample too", () => {
+    const bases = new Set(voiceLines.map((v) => v.base));
+    for (const key of ["journey.say.ready", "journey.say.rest", "journey.say.reopen", "journey.say.why", "journey.say.access", "journey.say.accessNone", "settings.voice.sampleText"])
+      expect(bases.has(key), key).toBe(true);
   });
 });
 
@@ -97,6 +103,15 @@ describe("the talking tone picks the voice line", () => {
     });
     expect(line("setup.twin.hi" as SpokenKey).spoken).toBe("A twin drafts in your voice, and it never sends on its own.");
     expect(line("setup.ready.say.one" as SpokenKey).spoken).toBe("You're all set.");
+  });
+
+  it("says Settings' sample in the tone's delivery, whole whatever the detail, and in English", () => {
+    expect(sampleLine()).toBe("Hello. This is how I sound when I read my answers to you.");
+    expect(sampleLine("friendly")).toBe(sampleLine());
+    expect(sampleLine("plain")).toBe("This is how I sound when I read my answers.");
+    expect(sampleLine("warm")).toBe("Hi there. This is how I sound reading my answers to you.");
+    setLocale("ar");
+    expect(sampleLine("plain")).toBe("This is how I sound when I read my answers.");
   });
 
   it("follows the locale, as her text does", () => {

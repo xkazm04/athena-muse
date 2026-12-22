@@ -5,17 +5,18 @@
 // - detail: "short" says `key.say`. "gist" says its first sentence, so every `.say` puts the point first.
 //   "full" says `key.say.full` where the text holds more than `.say` says, else `.say`.
 // - delivery: "friendly" is how every `.say` is written. "plain" and "warm" say `key.say.plain` or
-//   `key.say.warm` where the words themselves change with it: her greetings and the ends of a phase. A line
-//   has a full variant or delivery variants, never both, so no setting is ever lost to another.
+//   `key.say.warm` where the words themselves change with it: her greetings, the ends of a phase, and
+//   Settings' voice sample. A line has a full variant or delivery variants, never both, so no setting is
+//   ever lost to another.
 //
 // A voice line is never longer than its text, holds no bracket, symbol or list, and fills only slots its text
 // fills (`lines.test.ts`). It goes through `t()` like any word, so a future Arabic voice can say the Arabic;
 // the voices on this computer speak English only today, and skip a line they cannot read, as before.
 
-import type { TalkingTone } from "../../lib/contract";
+import type { TalkDelivery, TalkingTone } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { en } from "../locale/en";
-import { t, type MessageKey, type Vars } from "../locale/t";
+import { t, translate, type MessageKey, type Vars } from "../locale/t";
 import type { Line } from "../shell/words";
 import { sentences } from "./readout";
 
@@ -48,4 +49,13 @@ export function voiceLine(key: SpokenKey, vars?: Vars, talking?: Partial<Talking
 export function line(key: SpokenKey, vars?: Vars): Line {
   const talking = useMain.getState().settings?.tone?.talking;
   return { text: t(key, vars), spoken: voiceLine(key, vars, talking) };
+}
+
+/**
+ * Settings' voice sample, a voice line with no text on screen: in the tone's delivery, so the sample is heard
+ * as her lines will be, and whole whatever the detail (the gist of a sample would be "Hello."). In English,
+ * the language the voices on this computer speak, as the setup's samples are.
+ */
+export function sampleLine(delivery?: TalkDelivery): string {
+  return translate("en", voiceKey("settings.voice.sampleText", { detail: "short", delivery }));
 }

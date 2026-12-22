@@ -109,6 +109,9 @@ The dock in Lumen ([lumen](lumen.md)) is where the person talks; her replies are
   (no added price; it counts toward the plan's voice use; the voice and her words go to OpenAI). Until then
   nothing is sent. While on, holding to talk opens a `hear` session and her replies are read through a
   `speak` session, as "What a window has to do" says.
+- **Her lines from the catalog** are a text and a voice line (`line(key)` gives both). The setup speaks
+  the voice line of every line she says; so does the build-up for its own lines, and Settings' sample is a
+  voice line in the tone's delivery. A line given as a string is read as before.
 - **The setup and Settings** read and write the same choice (`lib/api.ts`'s voice calls); the setup's tone
   step is these four rows.
 - **The platforms.** The microphone is asked for by the platform the first time the person holds to talk,
@@ -146,6 +149,19 @@ line of its own, written to be heard, worded by the talking tone as her text is 
   whole as its tooltip and its accessible name, to check what was heard against what is written.
 - **Language.** The spoken line is in her language, as her text is; the voice on this computer speaks
   English only and skips a line in another alphabet, marked "Not read aloud", as it did before.
+- **Her lines in the window** are written in the catalog beside their text (`key.say`, `lumen/voice/lines.ts`),
+  one voice line written for "short" with its point first, so the gist is its first sentence; a longer
+  `.say.full` only where the text holds more, and `.say.plain` or `.say.warm` only where warmth changes the
+  words (greetings, the end of a phase, Settings' sample). Variants for all nine pairs on every line would be
+  hundreds of lines in each language for differences no one hears. The setup's are in
+  [the setup](lumen-setup.md#decisions).
+- **Elsewhere in the window.** The build-up's own lines (the end, deciding the rest, reopening a question,
+  why it asks, what it reads) have voice lines. Its acknowledgements are already a few words ("{name}.
+  Noted.") or carry the daemon's words (why she chose an answer, a locked option's reason, a scan read), and
+  Develop's lines are the daemon's words too: they keep the readout, which reads them as before. Develop is
+  being redrawn by the differences track; a voice line for its one catalog line ("forget") waits for it.
+  Settings' sample says its voice line in the tone's delivery, whole whatever the detail, in English as
+  before; the setup's tone samples are voice lines already, never shown, and play as they did.
 
 ## Measured
 
@@ -192,6 +208,10 @@ small.
   the Corner; one sound at a time;
   conversation's consent and cost, a `hear` session (early notes held, silence after letting go, the words),
   a session that fails.
+- `apps/desktop/src/lumen/voice/lines.test.ts`: every voice line in the catalog beside its text, never
+  longer, with no bracket, symbol, list or figure, filling only its text's slots, with its Arabic; a full
+  variant or delivery variants, never both; gist, short, full, plain and warm each pick their line; the
+  build-up's lines and Settings' sample have theirs; the sample in the tone's delivery and in English.
 - Driven in Chromium at 1280 × 720, 1366 × 768, 1440 × 900 and 1920 × 1080 against the daemon's own routes,
   with stand-ins for Whisper, Kokoro, the downloads and ChatGPT's session, and a fake microphone playing a
   recorded voice-like sound: off, not downloaded, downloading, listening (the meter moving), writing it
