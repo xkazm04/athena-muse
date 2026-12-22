@@ -62,6 +62,12 @@ const BlockView = memo(function BlockView({ block, open, starts }: { block: Bloc
       ));
       return block.ordered ? <ol start={block.first === 1 ? undefined : block.first}>{items}</ol> : <ul>{items}</ul>;
     }
+    case "quote":
+      return (
+        <blockquote>
+          <p>{render(parseInline(block.body, open), starts)}</p>
+        </blockquote>
+      );
     case "table":
       // A comparison a model wrote as a pipe table; it scrolls inside itself when wider than the column.
       return (

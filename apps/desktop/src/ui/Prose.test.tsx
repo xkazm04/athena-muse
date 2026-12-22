@@ -34,6 +34,13 @@ describe("Prose, the one door", () => {
     expect(container.textContent).not.toContain("|");
   });
 
+  it("renders > lines as a blockquote with no marks left", () => {
+    const { container } = render(<Prose text={"> Book **me** in.\n> Thanks."} />);
+    expect(container.querySelector("blockquote")!.textContent).toBe("Book me in.Thanks.");
+    expect(screen.getByText("me").tagName).toBe("STRONG");
+    expect(container.textContent).not.toContain(">");
+  });
+
   it("renders a # to ### heading as a bold paragraph, the same at every depth", () => {
     const { container } = render(<Prose text={"# Where it stands\n\n### Next\nThe rest."} />);
     expect(container.querySelector("h1, h2, h3")).toBeNull();

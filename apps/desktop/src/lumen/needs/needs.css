@@ -21,6 +21,10 @@
 [data-lumen] .lm-on-words .prose-table td {
   border-block-end-color: var(--lm-line);
 }
+[data-lumen] .lm-on-words .prose > blockquote {
+  border-inline-start-color: var(--lm-line);
+  color: var(--lm-ink2);
+}
 
 [data-lumen] .lm-on-foot {
   display: flex;
