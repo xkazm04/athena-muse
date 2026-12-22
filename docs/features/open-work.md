@@ -135,6 +135,9 @@ Athena's.
   - The agent has the person's rights, so it can read `daemon.json` (the local token) and call the daemon as
     the window does, or write her database, the roadmap's commands included. No check in the daemon can
     hold against that; only a sandbox does.
+  - A copy shares the repository's settings and hooks with the person's checkout, so what setup or a check
+    writes there (an install that sets up hooks) is put back right after it; a branch's own settings stay.
+    A change the person makes to them while a command runs is put back too.
   - Git goes through a Windows junction as through a folder. Before it restores or takes anything in a copy,
     a run whose folder became a link fails: what lies behind it is not the copy's.
 - `sandbox` runs Codex in its workspace-write sandbox without network, the setup and the checks too, so a

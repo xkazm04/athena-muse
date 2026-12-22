@@ -445,7 +445,8 @@ class Runs:
         there that git does not ignore. Tracked files it changed are put back as they were."""
         if not job.setup:
             return None, []
-        reason = self._commands(live, run, chosen, job, "setup", deadline, minutes)
+        with self._git().kept(Path(run.place["repo"])):
+            reason = self._commands(live, run, chosen, job, "setup", deadline, minutes)
         if reason is not None or live.stop.is_set():
             return reason, []
         try:
@@ -482,7 +483,8 @@ class Runs:
         if reason is None and not staged and git.tip(copy) == base:
             return said("runs.nothing_changed")
         if reason is None:
-            reason = self._commands(live, run, chosen, job, "checks", deadline, minutes)
+            with git.kept(Path(run.place["repo"])):
+                reason = self._commands(live, run, chosen, job, "checks", deadline, minutes)
         if live.stop.is_set():
             return reason
         if staged:

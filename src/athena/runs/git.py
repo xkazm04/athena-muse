@@ -8,18 +8,21 @@ named outright (`--git-dir`), so a `.git` file the agent rewrote points git nowh
 from __future__ import annotations
 
 import contextlib
+import logging
 import os
 import shutil
 import stat
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from athena.contracts import RunChanged
 from athena.runs.agents import run_env
+
+log = logging.getLogger(__name__)
 
 GIT_TIMEOUT_S = 120.0
 #: Who commits when this computer's git names nobody.
@@ -166,6 +169,55 @@ class Git:
                 return path  # a folder with files of theirs where a file would be
         return None
 
+    @contextlib.contextmanager
+    def kept(self, top: Path) -> Iterator[None]:
+        """The repository's own settings and hooks, put back after what ran meanwhile. A working copy
+        shares them with the person's checkout, so a command that sets up hooks there (an install script,
+        say) would change the person's folder. A branch's own settings (`branch.*`) are left: they run
+        nothing, and the person may make a branch meanwhile."""
+        common = (top / self._out(["rev-parse", "--git-common-dir"], cwd=top)).resolve()
+        config = common / "config"
+        raw, before = config.read_bytes(), self._settings(config)
+        folders = {common / name: _files(common / name) for name in ("hooks", "info")}
+        try:
+            yield
+        finally:
+            changed = self._put_back(config, raw, before)
+            for folder, files in folders.items():
+                changed = _put_back_files(folder, files) or changed
+            if changed:
+                log.warning("a run's command changed the repository's settings or hooks; they were put back")
+
+    def _settings(self, config: Path) -> dict[str, list[str | None]]:
+        done = self._run(["config", "--file", str(config), "--list", "-z"], cwd=config.parent)
+        if done.returncode != 0:
+            raise GitError("git config")
+        held: dict[str, list[str | None]] = {}
+        for entry in done.stdout.split("\0"):
+            if entry:
+                key, newline, value = entry.partition("\n")
+                held.setdefault(key, []).append(value if newline else None)  # None: named, no value
+        return held
+
+    def _put_back(self, config: Path, raw: bytes, before: dict[str, list[str | None]]) -> bool:
+        try:
+            after = self._settings(config)
+        except GitError:
+            config.write_bytes(raw)  # left unreadable: the file as it was
+            return True
+        keys = [
+            key
+            for key in dict.fromkeys([*before, *after])
+            if not key.startswith("branch.") and before.get(key) != after.get(key)
+        ]
+        edit = ["config", "--file", str(config)]
+        for key in keys:
+            if key in after:
+                self._out([*edit, "--unset-all", key], cwd=config.parent)
+            for value in before.get(key, []):
+                self._out([*edit, "--add", key, "true" if value is None else value], cwd=config.parent)
+        return bool(keys)
+
     def _who(self, cwd: Path, copy: Copy | None = None) -> list[str]:
         if self._run(["config", "user.email"], cwd=cwd, copy=copy).returncode == 0:
             return []
@@ -311,6 +363,28 @@ class Git:
             added += int(parts[0]) if parts[0].isdigit() else 0  # "-" for a binary file
             removed += int(parts[1]) if parts[1].isdigit() else 0
         return {"files": files, "added": added, "removed": removed}
+
+
+def _files(folder: Path) -> dict[str, tuple[bytes, int]]:
+    """The files right in a folder of the repository's (hooks, info), each with its mode."""
+    if not folder.is_dir():
+        return {}
+    return {p.name: (p.read_bytes(), p.stat().st_mode) for p in folder.iterdir() if p.is_file()}
+
+
+def _put_back_files(folder: Path, before: dict[str, tuple[bytes, int]]) -> bool:
+    """Makes the folder's files what they were; whether anything had changed."""
+    after = _files(folder)
+    if after == before:
+        return False
+    for name in after.keys() - before.keys():
+        (folder / name).unlink(missing_ok=True)
+    for name, (data, mode) in before.items():
+        if after.get(name) != (data, mode):
+            folder.mkdir(exist_ok=True)
+            (folder / name).write_bytes(data)
+            os.chmod(folder / name, mode)
+    return True
 
 
 def _is_link(path: Path) -> bool:

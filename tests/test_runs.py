@@ -212,6 +212,37 @@ def test_setup_runs_before_the_agent_and_none_of_it_is_taken_as_work(kit: Kit) -
     assert f"- {INSTALL}" in kit.fakes.seen()[0]["brief"]
 
 
+def configured(repo: Path, key: str) -> str:
+    done = subprocess.run(["git", "config", "--get", key], cwd=repo, capture_output=True, text=True)
+    return done.stdout.strip()
+
+
+def test_what_setup_and_checks_write_into_the_repository_is_put_back(kit: Kit) -> None:
+    # a copy shares the repository's settings and hooks with the person's checkout: an install that sets
+    # up hooks would change their folder before they signed anything
+    hooks = kit.repo / ".git" / "hooks"
+    (hooks / "pre-push").write_text("theirs\n", encoding="utf-8", newline="\n")
+    git(kit.repo, "config", "alias.mine", "status")
+    kit.road["setup"] = [
+        py(
+            "import pathlib, subprocess as s; "
+            "c = lambda *a: s.run(['git', 'config', *a], check=True); "
+            "c('core.hooksPath', 'planted'); c('alias.mine', 'log'); c('branch.main.description', 'kept'); "
+            "d = pathlib.Path(s.check_output(['git', 'rev-parse', '--git-common-dir'], text=True).strip()); "
+            "(d / 'hooks' / 'pre-commit').write_text('planted'); "
+            "(d / 'hooks' / 'pre-push').write_text('planted')"
+        )
+    ]
+    kit.road["checks"] = [CHECK, py("import subprocess as s; s.run(['git', 'config', 'alias.later', 'log'])")]
+    run = kit.run()
+    assert run["status"] == "review", run.get("reason")
+    assert configured(kit.repo, "core.hooksPath") == "" and configured(kit.repo, "alias.later") == ""
+    assert configured(kit.repo, "alias.mine") == "status"
+    assert configured(kit.repo, "branch.main.description") == "kept"  # a branch's own settings stay
+    assert not (hooks / "pre-commit").exists()
+    assert (hooks / "pre-push").read_text(encoding="utf-8") == "theirs\n"
+
+
 def test_a_run_whose_agent_only_left_what_setup_left_changed_nothing(kit: Kit) -> None:
     kit.road["setup"] = [INSTALL]
     kit.fakes.set("claude_code", fixture="runs_claude.jsonl", files={})
