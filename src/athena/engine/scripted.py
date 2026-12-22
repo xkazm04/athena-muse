@@ -587,7 +587,10 @@ class ScriptedEngine:
         else:
             reply, call = self._reply(person, offered, said)
         if (detail := spoken.asked(system)) is not None:  # voicelines: her spoken line, labelled too
-            reply += f"\n\n{spoken.OPEN}{_aloud(reply, detail, said['aloud'])}{spoken.CLOSE}"
+            # after a call, the line says the whole reply, the words before the call included (the last wins)
+            before = _before(messages) if last.get("role") == "tool" else ""
+            aloud = _aloud(f"{before} {reply}", detail, said["aloud"])
+            reply += f"\n\n{spoken.OPEN}{aloud}{spoken.CLOSE}"
         for chunk in _chunks(reply):
             yield TextDelta(chunk)
         if call is not None:
@@ -620,10 +623,22 @@ class ScriptedEngine:
         return said["echo"].format(topic=topic), None
 
 
+def _before(messages: list[dict[str, Any]]) -> str:
+    """Her words this turn before its last call, without their spoken line."""
+    for m in reversed(messages):
+        if m.get("role") == "assistant":
+            return spoken.without(str(m.get("content") or ""))
+    return ""
+
+
+#: Her written label, "(Simulated)" or "(Simulated reply, ...)", in either language.
+_LABEL = re.compile(r"\((?:Simulated|محاكاة)[^)]*\)\s*")
+
+
 def _aloud(reply: str, detail: TalkDetail, label: str) -> str:
     """Her simulated spoken line, as a model would write it while speaking is on: the label said first, then
-    her reply without its written label, its first sentence for the gist, two for short, all for full."""
-    said = spoken.sentences(re.sub(r"^\([^)]*\)\s*", "", reply.strip()))
+    her reply without its written labels, its first sentence for the gist, two for short, all for full."""
+    said = spoken.sentences(_LABEL.sub("", reply).strip())
     keep = {"gist": 1, "short": 2, "full": len(said)}[detail]
     return " ".join([label, *said[:keep]])
 

@@ -224,6 +224,15 @@ def test_the_scripted_engine_gives_a_spoken_line_labelled_simulated(
     assert len(line) < len(text)
 
 
+def test_the_scripted_line_after_a_call_says_the_whole_reply(client: TestClient, daemon: Daemon) -> None:
+    talk(client, detail="full")
+    events = run(daemon, ScriptedEngine(), "remember that the review moved to Thursday")
+    [line] = said(events)
+    # the words before the call and after it, her label said once, none of her written labels
+    assert line.startswith("Simulated. I will keep that.") and line.count("Simulated") == 1, line
+    assert "(" not in line and len(spoken.sentences(line)) >= 3, line
+
+
 def test_the_scripted_engine_says_its_label_in_arabic_under_arabic(
     client: TestClient, daemon: Daemon
 ) -> None:
