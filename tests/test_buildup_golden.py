@@ -61,14 +61,21 @@ def test_the_daemons_copy_of_the_golden_paths_is_the_concepts() -> None:
 
 
 def _drawn(plan: BuildUpPlan) -> BuildUpPlan:
-    """The concept's plan with its intakes drawn, as the daemon's copy folds golden/intakes.js in."""
+    """The concept's plan with its intakes drawn, as the daemon's copy folds golden/intakes.js in, and the
+    intake's own questions first, as the door puts them (`plans.intake_first`)."""
     out = copy.deepcopy(plan)
     path = golden.by_id(plan["example"]["id"])
     assert path is not None
     for q, raw in zip(out["questions"], path["questions"], strict=True):
         if "intake" in raw:
             golden._intake(cast("dict[str, Any]", q), raw["intake"], many=raw["kind"] == "multi")
+    led = plans.intake_first(cast("list[dict[str, Any]]", out["questions"]), out["intake"])
+    out["questions"] = cast("Any", led)
     return out
+
+
+def _by_id(questions: Any) -> dict[str, Any]:
+    return {q["id"]: q for q in questions}
 
 
 def test_each_golden_sentence_read_by_the_scripted_engine_is_its_golden_plan() -> None:
@@ -99,7 +106,10 @@ def test_the_prototypes_intakes_are_drawn_with_their_material() -> None:
         got = plans.read(scripted.plan(PLAN_HEADING, path["request"]))
         assert got.plan is not None, (path["id"], got.problems)
         drawn = INTAKES.get(path["id"], {})
-        for q, raw in zip(got.plan["questions"], path["questions"], strict=True):
+        raws = _by_id(path["questions"])
+        assert set(raws) == {q["id"] for q in got.plan["questions"]}
+        for q in got.plan["questions"]:
+            raw = raws[q["id"]]
             if q["id"] not in drawn:
                 assert q["kind"] == raw["kind"] and "material" not in q, (path["id"], q["id"])
                 continue
@@ -117,6 +127,41 @@ def test_the_prototypes_intakes_are_drawn_with_their_material() -> None:
         "sunforged-simulated.webp",
         "tideborn-simulated.webp",
     ]
+
+
+def test_the_intakes_own_questions_are_asked_first() -> None:
+    """The prototype starts with the intake's own question (the parity walk; the owner approved it): the
+    door puts a plan's questions of the intake's kind first, each in order, the rest in module order
+    after them. Before, the outcome came first in calibrate and place (sort and pick led already)."""
+    first = {
+        "art-direction": ["decide", "checks", "size", "share"],
+        "vat-expenses": ["samples", "threshold", "outcome", "bank", "readers", "privacy", "cadence"],
+        "onsite-shortlist": ["criteria", "evidence", "rank", "invite", "after"],
+        "sell-flat": ["pin", "docs", "scope", "speed", "where", "after"],
+    }
+    for path_id, order in first.items():
+        path = golden.by_id(path_id)
+        assert path is not None
+        got = plans.read(scripted.plan(PLAN_HEADING, path["request"])).plan
+        assert got is not None
+        assert [q["id"] for q in got["questions"]] == order, path_id
+    # a path with no question of its intake's kind keeps its module order
+    plain = PATHS[0]
+    got = plans.read(scripted.plan(PLAN_HEADING, plain["request"])).plan
+    assert got is not None and [q["id"] for q in got["questions"]] == [q["id"] for q in plain["questions"]]
+
+
+def test_a_question_of_the_intakes_kind_leads_only_after_what_its_when_names() -> None:
+    """Every `when` still names an earlier question: one that depends on a question that follows keeps its
+    place, and one that depends on another intake question follows it."""
+    q = [
+        {"id": "goal", "kind": "choice"},
+        {"id": "look", "kind": "pick"},
+        {"id": "then", "kind": "pick", "when": [{"question": "goal", "op": "is", "value": "x"}]},
+        {"id": "more", "kind": "pick", "when": [{"question": "look", "op": "is", "value": "y"}]},
+    ]
+    assert [x["id"] for x in plans.intake_first(q, "pick")] == ["look", "more", "goal", "then"]
+    assert [x["id"] for x in plans.intake_first(q, "interview")] == ["goal", "look", "then", "more"]
 
 
 def test_a_drawn_question_takes_several_values_only_when_its_material_says_so() -> None:
@@ -152,7 +197,10 @@ def test_the_daemons_locks_and_gates_put_back_what_they_can_and_never_more() -> 
             p.pop("gate", None)
         got = plans.read(bare)
         assert got.plan is not None, (path["id"], got.problems)
-        for q, was in zip(got.plan["questions"], draft["questions"], strict=True):
+        assert len(got.plan["questions"]) == len(draft["questions"])
+        before_q = _by_id(draft["questions"])
+        for q in got.plan["questions"]:
+            was = before_q[q["id"]]
             for o, before in zip(q["options"], was["options"], strict=True):
                 locks += "locked" in before
                 locked += "locked" in before and "locked" in o

@@ -192,7 +192,8 @@ Each is a matter of taste or of a decision already pending, judged on both scree
   daemon words them ("Person: ... Athena: ..."), struck through while switched off.
 - **Header placement.** Open, the island covers the head's stepper and tools at 1280 and 1366 (already
   the polish track's owner item).
-- **The build-up's first question.** The daemon's plan asks for the outcome first in pick, calibrate and
-  place; the prototype starts with the intake's own question.
+- **The build-up's first question.** Built (approved; the differences track): the plan's questions of
+  the intake's own kind lead, as the prototype starts with them ([buildup.md](buildup.md), Decisions).
+  Was: the outcome first in calibrate, the scope first in place (pick and sort led already).
 - **Replies pop-over and the sheet.** With the sheet open, the Replies pop-over draws under it: the
   trusted frame stays on top.
