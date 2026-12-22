@@ -170,6 +170,23 @@ describe("a need's page", () => {
     expect(within(panel("The answer you kept")).getByText("this").tagName).toBe("STRONG");
   });
 
+  it("kept as a project, stands without build-up or develop phases and offers no delivery", async () => {
+    // Played on Sonnet (22 Dec 2026): a kept flat sale showed Build-up, Use and Develop and "It's
+    // delivered. What next?", the steps of a project built up for software, on a page kept to wait.
+    await open("#home");
+    const kept: SpaceSummary = { ...need, life: "static", expires: undefined, kept_turn: "turn_a" };
+    await act(async () => {
+      useMain.setState({ spaces: [kept] });
+      window.location.hash = "#p/spc_n/use";
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(panel("The answer you kept")).toBeTruthy();
+    expect(screen.queryByText("Build-up")).toBeNull();
+    expect(screen.queryByText("Develop")).toBeNull();
+    expect(screen.queryByText("It's delivered. What next?")).toBeNull();
+    expect(screen.getByText("Its page")).toBeTruthy(); // its schedules and finds stay a step away
+  });
+
   it("gives the taller slot to the part with rows, not to the one that shows one figure", async () => {
     // Sonnet drew a wedding's budget as one figure, then the nine-line split (22 Dec 2026): the split got
     // the short slot and showed one line and "+8 more" under an almost empty panel of one figure.
