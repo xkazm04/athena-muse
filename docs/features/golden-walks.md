@@ -177,6 +177,56 @@ this computer's clock:
   that try. A wide intake folds the earlier answers away. The walker now unfolds them first, as a
   person would.
 
+## The second walk (22 Dec 2026, after the fixes)
+
+All 50 paths ran again on the same engine and persona, with every fix above except the panel names.
+Those were fixed after this walk, and five of the paths were walked again.
+
+**The walk.**
+- 50 of 50 walked to the end.
+- 0 console errors and 0 requests beyond loopback.
+
+**Use.**
+- Use's panels were the blueprint's in all 50 paths. In the first walk they were in none.
+- Use fitted 1280 × 720 in all 50. In the first walk it scrolled in 18.
+
+**The build-up.**
+- The walker reopened an answer before signing in all 16 paths that try. In the first walk it managed 8.
+- Cut text in the build-up fell from 510 to 29.
+  - 24 of the 29 are the shell's lens caption beside the blueprint, which is placed past the window's
+    edge.
+  - The other 5 are blueprint names in 2 paths whose wing has more parts than room.
+
+**Cut text in Use and Develop.**
+- **The panel names.** 19 blueprint panel names were cut, in 11 paths. They now wrap whole. Of the five
+  paths walked again, none had a name cut.
+- **The shell's reply bubble.** The rest is her line in the bubble, cut at one line, in 18 paths on Use
+  and 38 on Develop.
+- **The figure.** The Develop outcome's figure is no longer clamped.
+
+**Text under 12 px.** None, in either walk.
+
+**Times.**
+- **The first sketch.** 0.23 s (median), 0.6 s (max).
+- **Signature to Use.** About 3.3 s (median) in both walks. That includes the 1.5 s hold.
+- **To the overview.** 16.6 s (median). This is not comparable with the first walk's 11.3 s: the second
+  walk waits for the page's animations to end before each screenshot and check.
+
+**What the measures suggest** (proposals; the formula is unchanged).
+- **The budget never binds.** In every golden plan the plan has no more questions than its budget. 228
+  were asked against 318 (median 75 % of the budget). Only 7 paths reached their budget exactly.
+- **The budget by intake.** Calibrate (86 %) and pick (81 %) use most of their budget. Sort (64 %),
+  import (66 %) and converse (68 %) use the least, as if their material answers part of what would
+  otherwise be asked. Worth testing with a real engine: a mode term in the budget, such as -1 for sort
+  and import.
+- **Module order.** Outcome came first in 41 paths. Evidence and method were asked in 47 of 50, so they
+  are the core. Cadence (3) and budget (2) are rarely asked.
+- **Decide the rest.** It was pressed in only 2 of the 10 paths that try. Those plans have five
+  questions or fewer (median 4.5), so "Decide the rest" rarely has anything left to decide.
+- **Mode, archetype and develop default.** All three matched in 50 of 50, by construction: the scripted
+  engine replays each path, and the daemon's rules agree with the catalogue. Whether the mode suits a
+  person waits for a persona model.
+
 ## Open
 
 - **Figures in the panels.** A built-up project's panels need records and a composition that names its
