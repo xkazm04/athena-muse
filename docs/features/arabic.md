@@ -195,6 +195,8 @@ written: data, or words a model wrote.
 | `ConnectFlow.detail` | `detail_code` | `connectors.*` | Settings' accounts, the setup's twin, a twin's connect |
 | `RoutineRun.note` | `note_code` (on read) | `routines.skip.*`; a kind's own note — | a project's Routines drawer |
 | `Mission.note`; `MissionBeat.label`; `TwinSummary.paused_because` | `note_code` (on read), `label_code`, `paused_because_code` | `twins.note.*`, `twins.beat.*`, `twins.paused.*`; a judged note — | the twins, a twin, a mission |
+| `ReportView.reasons` | `reasons_code` | `report.reason`, `report.who.*`, `report.tile.*`, `report.rows.*`, `report.graph.*`, `report.gauge.*`, `report.matrix.*`, `report.map.*`, `report.gallery.*` (the figures in panels); an older reason `common.text` | the stage's chip for parts left out |
+| a pin refused on a tile the person pinned (`ErrorBody.reason`) | `reason_code` | `report.tile.pinned` | her reply's part, pinned |
 | a tool line in her reply, `PendingItem.line`, a build-up's stream line, her reply | — | | her reply, the waiting drawer, the build-up |
 
 ## Not translated yet

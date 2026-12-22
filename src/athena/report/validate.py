@@ -8,6 +8,7 @@ import re
 from collections.abc import Collection
 from typing import Any, NamedTuple
 
+from athena.codes import Said, phrase, said
 from athena.contracts import (
     BINS_MAX,
     BLOCKS_MAX,
@@ -21,6 +22,7 @@ from athena.contracts import (
     Binding,
     Block,
     BlockKind,
+    Phrase,
     RecordKind,
     ReportSpec,
 )
@@ -38,10 +40,17 @@ class Checked(NamedTuple):
     reasons: list[str]  # one per dropped block (or dropped callout), plain words
     default: bool  # True when nothing survived, or the answer was not a report at all
     rejected: str | None  # the whole answer was not a spec (envelope), plain words
+    codes: list[Phrase]  # beside `reasons`, one phrase each; `common.text` where a reason has none
 
 
 class _Drop(Exception):
-    """One block cannot be shown; the message is the reason, in plain words."""
+    """One block cannot be shown; the message is the reason, in plain words, with its phrase when the
+    registry holds one (`athena.codes.report`)."""
+
+    def __init__(self, why: str | Said) -> None:
+        text, code = (why.text, why.code) if isinstance(why, Said) else (why, None)
+        super().__init__(text)
+        self.code: Phrase | None = code
 
 
 def _cut(text: str, n: int) -> str:
@@ -49,11 +58,15 @@ def _cut(text: str, n: int) -> str:
     return text if len(text) <= n else text[: n - 1].rstrip() + "…"
 
 
-def _name(raw: dict[str, Any]) -> str:
-    title, kind = raw.get("title"), raw.get("kind")
-    if isinstance(title, str) and title.strip() and not _DIGIT.search(title):  # never echo her figure
-        return f"“{_cut(title, 40)}”"
-    return f"a {kind} part" if isinstance(kind, str) and kind in vocab.BLOCKS else "a part"
+def _who(raw: Any) -> Said:
+    """The part a reason names, as the reason starts: its title (data, never a figure) or its kind."""
+    if isinstance(raw, dict):
+        title, kind = raw.get("title"), raw.get("kind")
+        if isinstance(title, str) and title.strip() and not _DIGIT.search(title):
+            return said("report.who.title", title=_cut(title, 40))
+        if isinstance(kind, str) and kind in vocab.BLOCKS:
+            return said(f"report.who.{kind}")
+    return said("report.who.part")
 
 
 def key_in(raw: Any, words: str) -> str | None:
@@ -140,13 +153,13 @@ def _tile(raw: dict[str, Any], tiles: Collection[str] | None) -> str | None:
     if tile is None:
         return raw["id"] if tiles is not None and raw["id"] in tiles else None
     if not isinstance(tile, str) or not tile.strip():
-        raise _Drop("its tile is not a tile's id")
+        raise _Drop(said("report.tile.not_id"))
     if tiles is None:
-        raise _Drop(f"it fills the tile “{_cut(tile, 40)}”, but this project has no blueprint")
+        raise _Drop(said("report.tile.no_blueprint", tile=_cut(tile, 40)))
     if tile not in tiles:
-        raise _Drop(f"the blueprint has no tile “{_cut(tile, 40)}”")
+        raise _Drop(said("report.tile.unknown", tile=_cut(tile, 40)))
     if raw["id"] in tiles and raw["id"] != tile:
-        raise _Drop(f"its id is the tile “{raw['id']}”, yet it fills “{tile}”")
+        raise _Drop(said("report.tile.other", id=raw["id"], tile=tile))
     return tile
 
 
@@ -154,15 +167,15 @@ def _rows(config: dict[str, Any], kinds: list[RecordKind]) -> list[dict[str, Any
     """A trend's rows: 2 to TREND_ROWS_MAX labelled series, each read as a trend reads one."""
     rows = config.get("rows")
     if not isinstance(rows, list) or not 2 <= len(rows) <= TREND_ROWS_MAX:
-        raise _Drop(f"a trend's rows are 2 to {TREND_ROWS_MAX}")
+        raise _Drop(said("report.rows.count", most=TREND_ROWS_MAX))
     clean = []
     for row in rows:
         if not isinstance(row, dict):
-            raise _Drop("one of its rows is not a row")
+            raise _Drop(said("report.rows.not_row"))
         label = _words(row.get("label"), "row label", vocab.LABEL_MAX)
         rb = _binding(row.get("binding"), kinds)
         if rb.setdefault("agg", "series") != "series":
-            raise _Drop("each of a trend's rows draws a series")
+            raise _Drop(said("report.rows.series"))
         _numeric(rb)
         clean.append({"label": label, "binding": rb})
     return clean
@@ -297,14 +310,14 @@ def _block(raw: dict[str, Any], kinds: list[RecordKind], tiles: Collection[str] 
         _only(config, bk, {"label"})
         assert b is not None
         if b["kind"] not in ("commitment", "request"):
-            raise _Drop("a graph draws promises or requests, which name what they wait on")
+            raise _Drop(said("report.graph.kind"))
         b.pop("agg", None)
         b.pop("field", None)
         if "label" in config:
             label = config["label"]
             known = vocab.fields(b["kind"]) or []
             if not isinstance(label, str) or label not in known or label == "after":
-                raise _Drop(f"{b['kind']} entries have no {label!r} to name their work by")
+                raise _Drop(said("report.graph.label", kind=b["kind"], field=repr(label)))
             out["label"] = label
     elif bk == "gauge":
         _only(config, bk, {"unit", "of"})
@@ -313,32 +326,32 @@ def _block(raw: dict[str, Any], kinds: list[RecordKind], tiles: Collection[str] 
         if agg == "last":
             _numeric(b)
             if "of" in config:
-                raise _Drop("a gauge of a reading takes no whole: its range is its readings'")
+                raise _Drop(said("report.gauge.no_whole"))
         elif agg == "count":
             b.pop("field", None)
             if config.get("of") is None:
-                raise _Drop("a gauge of a count names the whole it is counted of (`of`)")
+                raise _Drop(said("report.gauge.whole"))
             whole = _binding(config["of"], kinds)
             if whole.setdefault("agg", "count") != "count":
-                raise _Drop("a gauge's whole is a count")
+                raise _Drop(said("report.gauge.whole_count"))
             whole.pop("field", None)
             out["of"] = whole
         else:
-            raise _Drop(f"a gauge sets the last reading or a count on its range, not {agg!r}")
+            raise _Drop(said("report.gauge.agg", agg=repr(agg)))
         if "unit" in config:
             out["unit"] = _words(config["unit"], "unit", vocab.UNIT_MAX)
     elif bk == "matrix":
         _only(config, bk, set())
         assert b is not None
         if b["kind"] != "finding":
-            raise _Drop("an evidence matrix reads findings")
+            raise _Drop(said("report.matrix.kind"))
         b.pop("agg", None)
         b.pop("field", None)
     elif bk == "map":
         _only(config, bk, {"unit"})
         assert b is not None
         if b["kind"] != "stat":
-            raise _Drop("a map draws readings, which name their place")
+            raise _Drop(said("report.map.kind"))
         b.pop("agg", None)
         _numeric(b)
         if "unit" in config:
@@ -347,13 +360,13 @@ def _block(raw: dict[str, Any], kinds: list[RecordKind], tiles: Collection[str] 
         _only(config, bk, {"limit"})
         assert b is not None
         if b["kind"] != "file":
-            raise _Drop("a gallery shows the project's files")
+            raise _Drop(said("report.gallery.kind"))
         b.pop("agg", None)
         b.pop("field", None)
         if "limit" in config:
             n = config["limit"]
             if isinstance(n, bool) or not isinstance(n, int) or not 1 <= n <= FRAMES_MAX:
-                raise _Drop(f"it asks to show {n!r} pictures; a gallery shows 1 to {FRAMES_MAX}")
+                raise _Drop(said("report.gallery.limit", asked=repr(n), most=FRAMES_MAX))
             out["limit"] = n
     else:  # cards, callout
         _only(config, bk, set())
@@ -365,10 +378,17 @@ def check(raw: Any, kinds: list[RecordKind], name: str = "", tiles: Collection[s
     carries a figure (the person's words may hold digits; the model's may not). `tiles` are the ids of
     the project's blueprint tiles, None when it was not built up: a part fills one of them or none."""
     if not isinstance(raw, dict) or not isinstance(raw.get("blocks"), list):
-        return Checked(default_spec(name, kinds), [], True, "the answer was not a report")
+        return Checked(default_spec(name, kinds), [], True, "the answer was not a report", [])
     if raw.get("v", 1) != 1:
-        return Checked(default_spec(name, kinds), [], True, f"it is a report of version {raw.get('v')!r}")
+        return Checked(default_spec(name, kinds), [], True, f"it is a report of version {raw.get('v')!r}", [])
     reasons: list[str] = []
+    codes: list[Phrase] = []
+
+    def note(text: str, code: Phrase | None = None) -> None:
+        """A reason, with its phrase beside it; one the registry does not hold reads as written."""
+        reasons.append(text)
+        codes.append(code if code is not None else phrase("common.text", text=text))
+
     title_raw = raw.get("title")
     title = name
     if isinstance(title_raw, str) and title_raw.strip() and not _DIGIT.search(title_raw):
@@ -378,7 +398,7 @@ def check(raw: Any, kinds: list[RecordKind], name: str = "", tiles: Collection[s
     callout = raw.get("callout")
     if isinstance(callout, str) and callout.strip():
         if _DIGIT.search(callout):
-            reasons.append(f"The callout had a number in it, so it is not shown ({NUMBER}).")
+            note(f"The callout had a number in it, so it is not shown ({NUMBER}).")
         else:
             spec["callout"] = _cut(callout, CALLOUT_MAX)
 
@@ -389,7 +409,7 @@ def check(raw: Any, kinds: list[RecordKind], name: str = "", tiles: Collection[s
         try:
             spec["question"] = _words(question, "question", QUESTION_MAX)
         except _Drop as e:
-            reasons.append(f"The question is not kept: {e}.")
+            note(f"The question is not kept: {e}.")
     found = key_in(raw.get("question_key"), spec.get("question", ""))
     if found:
         spec["question_key"] = found
@@ -397,34 +417,33 @@ def check(raw: Any, kinds: list[RecordKind], name: str = "", tiles: Collection[s
     blocks: list[Any] = raw["blocks"]
     # Caps first, so the door is never wedged by the document it judges.
     for extra in blocks[BLOCKS_MAX:]:
-        who = _name(extra) if isinstance(extra, dict) else "a part"
-        reasons.append(f"{who[0].upper()}{who[1:]}: a report holds at most {BLOCKS_MAX} parts.")
+        note(f"{_who(extra).text}: a report holds at most {BLOCKS_MAX} parts.")
     seen: set[str] = set()
     filled: set[str] = set()
     for item in blocks[:BLOCKS_MAX]:
         if not isinstance(item, dict):
-            reasons.append("A part was not a part.")
+            note("A part was not a part.")
             continue
-        who = _name(item)
-        who = f"{who[0].upper()}{who[1:]}"
+        who = _who(item)
         block_id = item.get("id")
         if not isinstance(block_id, str) or not block_id.strip():
-            reasons.append(f"{who}: it has no id.")
+            note(f"{who.text}: it has no id.")
             continue
         if block_id in seen:
-            reasons.append(f"{who}: another part already has the id “{block_id}”; the first was kept.")
+            note(f"{who.text}: another part already has the id “{block_id}”; the first was kept.")
             continue
         try:
             block = _block(item, kinds, tiles)
         except _Drop as e:
-            reasons.append(f"{who}: {e}.")
+            note(f"{who.text}: {e}.", phrase("report.reason", who=who.code, why=e.code) if e.code else None)
             continue
         if block["kind"] == "callout" and "callout" not in spec:
-            reasons.append(f"{who}: there is no callout to show.")
+            note(f"{who.text}: there is no callout to show.")
             continue
         tile = block.get("tile")
         if tile is not None and tile in filled:
-            reasons.append(f"{who}: another part already fills the tile “{tile}”; the first was kept.")
+            taken = said("report.tile.taken", tile=tile)
+            note(f"{who.text}: {taken.text}.", phrase("report.reason", who=who.code, why=taken.code))
             continue
         if tile is not None:
             filled.add(tile)
@@ -432,8 +451,8 @@ def check(raw: Any, kinds: list[RecordKind], name: str = "", tiles: Collection[s
         spec["blocks"].append(block)
 
     if not spec["blocks"]:
-        return Checked(default_spec(name, kinds), reasons, True, None)
-    return Checked(spec, reasons, False, None)
+        return Checked(default_spec(name, kinds), reasons, True, None, codes)
+    return Checked(spec, reasons, False, None, codes)
 
 
 def binding(raw: Any, kinds: list[RecordKind]) -> Binding:

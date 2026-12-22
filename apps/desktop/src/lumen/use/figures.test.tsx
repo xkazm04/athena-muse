@@ -349,4 +349,26 @@ describe("a part fills its tile", () => {
     expect(ids.slice(0, 2)).toEqual(["forecast", "reply-trn_1-1-part-1"]); // the tile's own slot, after the flow's lead
     globalThis.CSS = own;
   });
+
+  it("words a part left out by its code in the reader's language, and an older reason as written", async () => {
+    const why = "“Path”: the blueprint has no tile “garden”.";
+    const old = "“Followers”: this project keeps no follower readings yet.";
+    vi.mocked(api.spaceReport).mockResolvedValue({
+      ...FILLED,
+      dropped: 2,
+      reasons: [why, old],
+      reasons_code: [
+        { code: "report.reason", values: { who: { code: "report.who.title", values: { title: "Path" } }, why: { code: "report.tile.unknown", values: { tile: "garden" } } } },
+        { code: "common.text", values: { text: old } },
+      ],
+    });
+    await open();
+    await act(async () => setLocale("ar")); // the stage remounts in the reader's language
+    const chip = await screen.findByText((_, el) => !!el?.classList.contains("lm-chip--warn") && !!el.getAttribute("title"));
+    const lines = chip.getAttribute("title")!.split("\n");
+    expect(lines[0]).toContain("لا لوحة «");
+    expect(lines[0]).toContain("garden");
+    expect(lines[0]).not.toContain("blueprint");
+    expect(lines[1]).toContain(old); // no code of its own: as written, in its own direction
+  });
 });

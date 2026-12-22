@@ -30,6 +30,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 from athena import language, regions
 from athena.clock import mint, now_iso
+from athena.codes import phrase
 from athena.contracts import (
     BLOCKS_MAX,
     RECOMPOSE_MIN_S,
@@ -38,6 +39,7 @@ from athena.contracts import (
     BlueprintPart,
     FileItem,
     Locale,
+    Phrase,
     PinsBody,
     RecordKind,
     ReportEditBody,
@@ -51,7 +53,7 @@ from athena.drafts.author import call_model, first_object
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.report import compute, tiles, versions
-from athena.report.validate import answer_first, check, rules
+from athena.report.validate import Checked, answer_first, check, rules
 from athena.report.vocab import composer_docs, tiles_docs
 from athena.store import Store
 
@@ -145,20 +147,35 @@ def current(daemon: Daemon, space_id: str, kinds: list[RecordKind]) -> tuple[Rep
 
 def _current(daemon: Daemon, space_id: str, kinds: list[RecordKind]) -> tuple[ReportSpec, bool, list[str]]:
     """(the spec on the page now, whether it is the default, the render-time drop reasons)."""
+    now = _now(daemon, space_id, kinds)
+    return now.spec, now.default, now.reasons
+
+
+def _now(daemon: Daemon, space_id: str, kinds: list[RecordKind]) -> Checked:
+    """The stored spec through the door as it stands now: a project with none has the default, and no
+    reasons."""
     name = daemon.spaces.get(space_id)["name"]
     stored = _stored(daemon, space_id)
     checked = check(stored[0] if stored else None, kinds, name, tiles.ids(daemon, space_id))
-    if stored is None:
-        return checked.spec, True, []
-    return checked.spec, checked.default, checked.reasons
+    return checked._replace(default=True, reasons=[], codes=[]) if stored is None else checked
 
 
 def _view(
-    daemon: Daemon, space_id: str, kinds: list[RecordKind], reasons: list[str] | None = None
+    daemon: Daemon,
+    space_id: str,
+    kinds: list[RecordKind],
+    reasons: list[str] | None = None,
+    codes: list[Phrase] | None = None,
 ) -> ReportView:
+    """The report as the window draws it. `reasons` (with their `codes`) are a refused composition's, shown
+    in place of the door's own."""
     rev = regions.rev_of(daemon.store, space_id)  # ADR 0050: read before what it shows is
-    spec, default, render_reasons = _current(daemon, space_id, kinds)
-    reasons = render_reasons if reasons is None else reasons
+    now = _now(daemon, space_id, kinds)
+    spec, default = now.spec, now.default
+    if reasons is None:
+        reasons, codes = now.reasons, now.codes
+    if codes is None or len(codes) != len(reasons):
+        codes = [phrase("common.text", text=r) for r in reasons]
     cards = [c for c in daemon.gate.list("waiting") if c["space_id"] == space_id]
     pins = set(_pins(daemon, space_id))
     files = files_of(daemon, space_id, spec["blocks"])
@@ -168,6 +185,7 @@ def _view(
         "rendered_at": now_iso(),
         "dropped": len(reasons),
         "reasons": reasons,
+        "reasons_code": codes,
         "values": {
             b["id"]: compute.value(daemon.records, space_id, b, cards, files=files) for b in spec["blocks"]
         },
@@ -349,7 +367,7 @@ def compose(
         made = versions.marks(spec, current, _made_now(daemon, space_id, current), "composed")
         versions.save(db, space_id, spec, by="athena", saved="composed", made=made)
     regions.report_arranged(daemon.events, daemon.store, space_id)
-    return _view(daemon, space_id, kinds, checked.reasons)
+    return _view(daemon, space_id, kinds, checked.reasons, checked.codes)
 
 
 def _made_now(daemon: Daemon, space_id: str, current: ReportSpec) -> dict[str, BlockMade]:
@@ -482,7 +500,7 @@ def rollback(daemon: Daemon, space_id: str, version: int) -> ReportView:
             reused={"space_id": space_id, "version": version, "fit": "exact"},
         )
     regions.report_arranged(daemon.events, daemon.store, space_id)
-    return _view(daemon, space_id, kinds, checked.reasons)
+    return _view(daemon, space_id, kinds, checked.reasons, checked.codes)
 
 
 def edit(daemon: Daemon, space_id: str, body: ReportEditBody) -> ReportView:

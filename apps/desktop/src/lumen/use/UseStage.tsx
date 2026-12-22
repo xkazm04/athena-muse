@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { ReportView, SpaceSummary, WorkspaceSpec } from "../../lib/contract";
 import { REPORT_IDLE, useMain } from "../../main/store";
+import { worded } from "../locale/said";
 import { t } from "../locale/t";
 import { useLumen, useStageHead } from "../shell/api";
 import { accented, headDay, phaseLabel } from "../shell/Head";
@@ -107,7 +108,7 @@ function Tools({
   return (
     <span ref={ref} className="lm-u-tools" data-short={short ? "" : undefined}>
       {view.dropped > 0 ? (
-        <span className="lm-chip lm-chip--warn" title={view.reasons.join("\n")}>
+        <span className="lm-chip lm-chip--warn" title={worded({ reasons: view.reasons, reasons_code: view.reasons_code }).reasons.join("\n")}>
           {t("use.dropped", { n: view.dropped })}
         </span>
       ) : null}

@@ -152,6 +152,7 @@ The owner approved this on 22 December 2026. The decision is in [golden-walks.md
   - A reply's part that fills a tile, once pinned, takes that tile on the report, and the part that filled it leaves. When that part was pinned by the person, the pin is refused.
   - A fresh composition gives way on a tile a pinned part fills.
   - An empty pattern carries no tile, because a tile belongs to one project's blueprint.
+  - **In the reader's words.** Each reason the figures added carries a code beside it (`ReportView.reasons_code`, `athena.codes.report`): the part, named by its title or its kind, and why. A reason from before reads as written (`common.text`). A pin a pinned tile refuses carries its `reason_code`. The window words them in English or Arabic ([arabic.md](arabic.md#decisions)).
 - **Five more parts and a trend's rows.** Every figure is read from records; none is the model's.
   - **`graph`**: promises or requests and what each waits on (their new `after` field).
     - Each piece's state is open, late (past due), done (kept or done) or dropped (released or declined).
@@ -182,7 +183,7 @@ The owner approved this on 22 December 2026. The decision is in [golden-walks.md
   - `report/tiles.py`: a project's tiles, read from its signed workspace.
   - `report/compose.py`, `chat.py`, `layouts.py`, `patterns.py`: tiles passed to every check.
   - `records/kinds.py`: `finding`, and the fields `after`, `caption`, `subject`, `lat` and `lon`.
-- **Tests.** `tests/test_report_figures.py` covers:
+- **Tests.** `tests/test_report_figures.py` covers (also: each new reason's code, its English the reason word for word, and the view's codes beside its reasons):
   - a known tile, an unknown one, a project with no blueprint, a part named as a tile, and two parts on one tile;
   - the composer told the tiles;
   - each kind's shape, and each refusal with its reason;

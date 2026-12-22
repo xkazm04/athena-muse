@@ -18,6 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 from athena import regions
 from athena.clock import now_iso
+from athena.codes import said
 from athena.contracts import (
     BLOCKS_MAX,
     LAYOUTS_SCHEMA,
@@ -100,10 +101,8 @@ def pin_part(daemon: Daemon, space_id: str, body: PinPartBody) -> ReportView:
             block_id = same["id"]
         elif holder is not None:  # the reply's part takes the tile; the part that filled it leaves
             if holder["id"] in compose._pins(daemon, space_id):
-                raise ApiError(
-                    "bad_request",
-                    f"the tile “{tile}” holds a part you pinned (“{holder['title']}”); unpin it first",
-                )
+                refused = said("report.tile.pinned", tile=holder["tile"], title=holder["title"])
+                raise ApiError("bad_request", refused)
             spec = {**current, "blocks": [part if b is holder else b for b in current["blocks"]]}
             block_id = part["id"]
             made = {**made, block_id: "reused"}

@@ -13,8 +13,10 @@ import pytest
 
 from athena.app import Daemon
 from athena.buildup import session
+from athena.codes import english, phrase
 from athena.contracts import RecordKind, WorkspaceSpec
 from athena.engine import ToolCall
+from athena.errors import ApiError
 from athena.mcp_views import part_lines
 from athena.report import chat, compose, compute, vocab
 from athena.report.chat import shown
@@ -449,8 +451,49 @@ def test_her_reply_may_fill_a_tile_and_pinning_it_takes_the_tile(daemon: Daemon)
     turn2 = daemon.conversation.append(sid, "athena", "Here.", parts=[{"kind": "blocks", "shown": again}])[
         "id"
     ]
-    with pytest.raises(Exception, match="holds a part you pinned"):
+    with pytest.raises(ApiError, match="holds a part you pinned") as no:
         pin_part(daemon, sid, {"turn_id": turn2, "part_id": "part-1"})
+    # the refusal carries its code, for the window to word (arabic.md, Decisions)
+    assert no.value.body()["reason_code"] == phrase("report.tile.pinned", tile="web", title="Critical path")
+    assert english(no.value.body()["reason_code"]) == no.value.reason
+
+
+def test_each_new_reason_carries_its_code_and_an_older_one_reads_as_written(daemon: Daemon) -> None:
+    """The reasons the figures in panels added are coded, the part named by its title or its kind; a reason
+    from before reads as written (`common.text`). Each code's English is the reason, word for word."""
+    tiles = list(TILES)
+    raw = spec(
+        block("count", "stat", "Promises", binding={"kind": "commitment"}),
+        block("w", "graph", "Path", binding=WORK, tile="garden"),
+        block("g", "gauge", "", binding={**CHANCE, "agg": "sum"}),
+        block("m", "matrix", "Who shows what", binding=WORK),
+        block("x", "list", "Things", binding=WORK, config={}),
+        question="What sets the date?",
+    )
+    checked = check(raw, KINDS, "Relay", tiles)
+    assert len(checked.codes) == len(checked.reasons) == 4
+    assert [english(c) for c in checked.codes] == checked.reasons
+    assert [c["code"] for c in checked.codes] == ["report.reason"] * 3 + ["common.text"]
+    who = [cast(dict[str, Any], c["values"]["who"]) for c in checked.codes[:3]]
+    assert who[0] == phrase("report.who.title", title="Path") and who[1] == phrase("report.who.gauge")
+    why = [cast(dict[str, Any], c["values"]["why"])["code"] for c in checked.codes[:3]]
+    assert why == ["report.tile.unknown", "report.gauge.agg", "report.matrix.kind"]
+    # one tile, two parts: the second is left out in a code too
+    two = check(
+        spec(
+            block("a", "graph", "Path", binding=WORK, tile="web"),
+            block("b", "graph", "Other path", binding=WORK, tile="web"),
+        ),
+        KINDS,
+        "Relay",
+        tiles,
+    )
+    assert cast(dict[str, Any], two.codes[0]["values"]["why"])["code"] == "report.tile.taken"
+    assert english(two.codes[0]) == two.reasons[0]
+    # the view sends them beside its reasons
+    sid = _built(daemon)
+    view = compose.compose(daemon, Fake([json.dumps(raw)]), sid)
+    assert view["reasons"] == checked.reasons and view["reasons_code"] == checked.codes
 
 
 def test_a_fresh_composition_gives_way_on_a_tile_the_person_pinned(daemon: Daemon) -> None:
