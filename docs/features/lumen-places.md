@@ -78,9 +78,16 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   kept, opened and made core; memory's refusal and retry; the book's pages newest first and one opened
   whole; an empty book and costs; the library narrowed to an area and its retry; the taxonomy's names,
   an agent's tool names and request body, and an app's request body.
+- What the retired frame's tests guarded, now held against the places (2026-12-22, the retire track):
+  `memory.test.tsx` (16), `book.test.tsx` (12), `chores.test.tsx` (16) and `home.test.tsx` (16) beside
+  the places, and `project/page.test.tsx` (16), `project/apps.test.tsx` (18), `project/agents.test.tsx`
+  (17) and `project/routines.test.tsx` (11) beside a project's page, each over a mocked daemon.
 - `main/App.test.tsx`: live events (projects reloaded, an erased project's page left for all projects,
-  the active project, a filed card, the engine), `turn_done` re-reading the book's costs, the round
-  trips of the old hashes and the twins' nested pages, and `#stage` rewritten to `#start`. `lumen/shell/shell.test.tsx`: the Pages
+  the active project, a filed card, the engine), `turn_done` re-reading the book's costs, the stored
+  look painted at boot, the open project's report read again on its own report, records or cards
+  events and on a change of its kinds (never another project's), arranged again with a refusal that
+  keeps it, a verdict and the pinned list, the round trips of the old hashes and the twins' nested pages,
+  and `#stage` rewritten to `#start`. `lumen/shell/shell.test.tsx`: the Pages
   menu and the stepper's Its page. `lumen/setup/setup.test.tsx`: the ready step opens the build-up.
 - Driven in Chromium on a scripted daemon seeded with the business fixture (the simulated music channel,
   its routines and site) and six more simulated projects, at 1280 × 720, 1366 × 768, 1440 × 900 and

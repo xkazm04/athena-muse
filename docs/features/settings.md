@@ -259,8 +259,11 @@ and the stored choice is shown again.
   seal holds its key, stays beside a different one and behind a locked seal; a delete that leaves
   the file or cannot confirm the seal says so.
 - Desktop: `lumen/settings/settings.test.tsx` (see [lumen-settings.md](lumen-settings.md); each setting's
-  standing), `ui/look.test.ts` (the attributes, large sizes checked
-  against `tokens.css`, the calm rule), her window wearing the look (`athena/App.test.tsx`), and the
+  standing), `lumen/settings/engine.test.ts` (the engine's standing from the view alone: unknown,
+  simulated, set by `ATHENA_ENGINE` or blocked there, a chosen engine that cannot run with no stand-in,
+  a signed-out plan), `ui/look.test.ts` (the attributes, large sizes checked
+  against `tokens.css`, the calm rule), the main window painting the stored look at boot and a look
+  changed elsewhere (`main/App.test.tsx`), her window wearing the look (`athena/App.test.tsx`), and the
   three API paths (`lib/api.test.ts`).
 - Not yet seen in a running Tauri window; the gates above are the evidence.
 

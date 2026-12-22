@@ -95,6 +95,17 @@ describe("boot", () => {
     }
   });
 
+  it("paints the stored look at boot, and a look chosen in her window here too", async () => {
+    localStorage.setItem(SKIP_KEY, "1");
+    daemonAnswers(muse);
+    vi.mocked(api.settings).mockResolvedValue({ look: { theme: "light", type_scale: "large", motion: "calm", palette: "lumen" } } as never);
+    await boot();
+    const root = document.documentElement;
+    expect([root.getAttribute("data-theme"), root.getAttribute("data-type-scale"), root.getAttribute("data-motion")]).toEqual(["light", "large", "calm"]);
+    await act(async () => emit({ type: "settings", look: { theme: "dark", type_scale: "standard", motion: "system", palette: "lumen" } }));
+    expect([root.getAttribute("data-theme"), root.getAttribute("data-type-scale")]).toEqual(["dark", "standard"]);
+  });
+
   it("goes straight to the shell after a skip, and labels the simulated engine", async () => {
     localStorage.setItem(SKIP_KEY, "1");
     daemonAnswers(noKey);
@@ -163,6 +174,100 @@ describe("live events", () => {
     await act(async () => emit({ type: "turn_done", space_id: "", turn_id: "turn_1" }));
     expect(within(costs()).getByText("$0.0012")).toBeTruthy();
     expect(within(costs()).getByText("1 call, estimated by the daemon")).toBeTruthy();
+  });
+});
+
+describe("the open project's report follows the daemon", () => {
+  // The Use phase draws the report from the store; what reads it again is the store's, tested here.
+  const view = { space_id: "spc_a", parts: [] } as never;
+  async function onUse(kinds: string[]) {
+    vi.mocked(api.spaces).mockResolvedValue([space("spc_a", "Taxes", { kinds: kinds as never }), space("spc_b", "Garden")]);
+    vi.mocked(api.spaceReport).mockResolvedValue(view);
+    vi.mocked(api.cards).mockResolvedValue([]);
+    vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
+    useMain.setState({ route: { view: "lumen", id: "spc_a", phase: "use" } });
+    await act(async () => useMain.getState().loadSpaces());
+    await act(async () => useMain.getState().loadReport("spc_a"));
+    vi.mocked(api.spaceReport).mockClear();
+  }
+  const reads = () => vi.mocked(api.spaceReport).mock.calls.length;
+  const send = (e: AppEvent) => act(async () => void useMain.getState().handleEvent(e));
+
+  it("a report or records_changed for the open project reads it again; another project's does not", async () => {
+    await onUse(["track"]);
+    await send({ type: "records_changed", space_id: "spc_b" } as AppEvent);
+    await send({ type: "report", space_id: "spc_b" } as AppEvent);
+    expect(reads()).toBe(0);
+    await send({ type: "records_changed", space_id: "spc_a" } as AppEvent);
+    expect(reads()).toBe(1);
+    await send({ type: "report", space_id: "spc_a" } as AppEvent);
+    expect(reads()).toBe(2);
+    expect(useMain.getState().reports.spc_a?.view).toBe(view);
+  });
+
+  it("a card filed or resolved reads it again, for its cards part", async () => {
+    await onUse(["track"]);
+    await send({ type: "card_filed", card: card() });
+    await send({ type: "card_resolved", card: card({ state: "approved" }) } as AppEvent);
+    expect(reads()).toBe(2);
+  });
+
+  it("a change of the kinds it keeps reads it again; a change that leaves the kinds as they were does not", async () => {
+    await onUse(["track"]);
+    await send({ type: "space_changed", space_id: "spc_a" });
+    expect(reads()).toBe(0);
+    vi.mocked(api.spaces).mockResolvedValue([space("spc_a", "Taxes", { kinds: ["track", "offer"] as never })]);
+    await send({ type: "space_changed", space_id: "spc_a" });
+    expect(reads()).toBe(1);
+  });
+
+  it("a refresh that fails keeps the report on screen and says why", async () => {
+    await onUse(["track"]);
+    vi.mocked(api.spaceReport).mockRejectedValueOnce(new DaemonError(503, "engine_unavailable", "The records could not be read."));
+    await send({ type: "records_changed", space_id: "spc_a" } as AppEvent);
+    const r = useMain.getState().reports.spc_a!;
+    expect([r.view, r.load, r.problem]).toEqual([view, "problem", "The records could not be read."]);
+  });
+
+  it("arranging it again shows composing, then the new view; a refusal keeps the report and says why", async () => {
+    await onUse(["track"]);
+    const next = { space_id: "spc_a", parts: [], pinned: [] } as never;
+    let answer: (v: never) => void = () => undefined;
+    vi.mocked(api.composeReport).mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    let done: Promise<void> = Promise.resolve();
+    act(() => void (done = useMain.getState().composeReport("spc_a")));
+    expect(useMain.getState().reports.spc_a?.composing).toBe(true);
+    await act(async () => {
+      answer(next);
+      await done;
+    });
+    expect([useMain.getState().reports.spc_a?.view, useMain.getState().reports.spc_a?.composing]).toEqual([next, false]);
+    vi.mocked(api.composeReport).mockRejectedValueOnce(new DaemonError(409, "space_busy", "Athena is arranging it already."));
+    await act(async () => useMain.getState().composeReport("spc_a"));
+    const r = useMain.getState().reports.spc_a!;
+    expect([r.view, r.composing, r.composeProblem]).toEqual([next, false, "Athena is arranging it already."]);
+  });
+
+  it("a verdict goes to the daemon for that record, and a pin sends the whole pinned list", async () => {
+    await onUse(["track"]);
+    vi.mocked(api.trackVerdict).mockResolvedValue(undefined as never);
+    await act(async () => void (await useMain.getState().verdict("rec_1", { verdict: "keep" } as never)));
+    expect(api.trackVerdict).toHaveBeenCalledWith("rec_1", { verdict: "keep" });
+    useMain.setState({ reports: { spc_a: { ...useMain.getState().reports.spc_a!, view: { space_id: "spc_a", parts: [], pinned: ["b1"] } as never } } });
+    vi.mocked(api.setReportPins).mockResolvedValue({ space_id: "spc_a", parts: [], pinned: ["b1", "b2"] } as never);
+    await act(async () => useMain.getState().pinBlock("spc_a", "b2", true));
+    expect(api.setReportPins).toHaveBeenLastCalledWith("spc_a", ["b1", "b2"]);
+    vi.mocked(api.setReportPins).mockResolvedValue({ space_id: "spc_a", parts: [], pinned: ["b2"] } as never);
+    await act(async () => useMain.getState().pinBlock("spc_a", "b1", false));
+    expect(api.setReportPins).toHaveBeenLastCalledWith("spc_a", ["b2"]);
+  });
+
+  it("nothing is read while no project's report is open", async () => {
+    await onUse(["track"]);
+    useMain.setState({ route: { view: "projects" } });
+    await send({ type: "records_changed", space_id: "spc_a" } as AppEvent);
+    await send({ type: "card_filed", card: card() });
+    expect(reads()).toBe(0);
   });
 });
 
