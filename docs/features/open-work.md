@@ -124,8 +124,9 @@ Athena's.
     push to a folder on this computer still works.
   - Setup and checks run with the same rights. Setup runs what the committed files say (an install script
     of a package, say); the checks run what the agent wrote.
-  - The agent has the person's rights, so it can read the file holding Athena's local token and call the
-    daemon as the window does, the roadmap's commands included. Only a sandbox stops that.
+  - The agent has the person's rights, so it can read `daemon.json` (the local token) and call the daemon as
+    the window does, or write her database, the roadmap's commands included. No check in the daemon can
+    hold against that; only a sandbox does.
 - `sandbox` runs Codex in its workspace-write sandbox without network, the setup and the checks too, so a
   setup that has to download fails the run. Claude Code on
   Windows has no command sandbox and is refused with that reason. **This path has never been run**: its
