@@ -84,6 +84,18 @@ describe("boot", () => {
     expect(screen.getByRole("button", { name: "Connect Muse" })).toBeTruthy();
   });
 
+  it("opens a showcase window on the shell, labelled simulated, without the first run", async () => {
+    vi.stubEnv("VITE_ATHENA_SHOWCASE", "1");
+    try {
+      daemonAnswers(noKey);
+      await boot();
+      expect(screen.getByText("Simulated")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Connect Muse" })).toBeNull();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("goes straight to the shell after a skip, and labels the simulated engine", async () => {
     localStorage.setItem(SKIP_KEY, "1");
     daemonAnswers(noKey);

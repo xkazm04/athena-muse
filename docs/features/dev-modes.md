@@ -1,7 +1,8 @@
-# Dev modes - inspect an element's source, start empty as a first-time person
+# Dev modes - inspect an element's source, start empty as a first-time person, show the five projects
 
-Built 2026-12-21 ([ADR 0065](../adr/0065-two-dev-modes-inspect-and-empty.md)). For developers only:
-neither mode is in a build.
+Built 2026-12-21 ([ADR 0065](../adr/0065-two-dev-modes-inspect-and-empty.md)); the showcase 2026-12-22
+([ADR 0098](../adr/0098-the-showcase-is-a-seeded-folder-on-the-scripted-engine.md)). For developers
+only: no mode is in a build.
 
 ## Use them
 
@@ -10,9 +11,12 @@ pnpm -C apps/desktop app:inspect        # the app, each element carrying its sou
 pnpm -C apps/desktop app:empty          # the app on a fresh data folder, as a first-time person
 pnpm -C apps/desktop app:empty:inspect  # both
 pnpm -C apps/desktop dev:inspect        # the inspect dev server alone, for a browser
+pnpm -C apps/desktop app:showcase       # the five prototype projects, simulated, in the app
+pnpm -C apps/desktop app:showcase:browser  # the same in a browser, at the address it prints
 ```
 
-The launcher's words combine as `node scripts/app.mjs [inspect] [empty] [keep-keys] [plan]`, run from
+The launcher's words combine as
+`node scripts/app.mjs [inspect] [empty] [keep-keys] [showcase] [browser] [plan]`, run from
 `apps/desktop`. `plan` says what would start and starts nothing.
 
 **Inspect.** In either window, press `;` then `i` to arm the inspector. Esc leaves it.
@@ -36,6 +40,30 @@ terminal prints the folder's path.
 - Your own data folder and flags are untouched. The run's folder stays after the app closes, and is
   cleared when the next empty run starts.
 
+**Showcase.** The prototype's five projects, run on the product's own daemon and components, labelled
+simulated throughout.
+- The app starts on a new folder under the system's temp folder, `athena-showcase/<run>`, kept apart
+  from empty runs. As with an empty run, the shell's model keys are left out and the window's storage
+  starts fresh.
+- `scripts/showcase_fixture.py` seeds the folder before the window opens, through the daemon's own
+  code. It refuses a folder that holds any other project, so a person's own data is never mixed in.
+- The engine is the scripted one, and the window opens on the projects, not the first run.
+- Every project's name and brief say simulated, and so does every person or party in its records. The
+  bar's Simulated chip shows on every screen, and every reply begins "(Simulated)".
+
+| Project | Phase | What it shows |
+|---|---|---|
+| Relay (simulated) | Use | Will the release ship by the target date: the chance and the spread of 2,000 simulated schedules, the release gates, five CI, beta and runbook signals over 14 days, the open sync issues, Mara's mail and two cards waiting to be signed |
+| Eldervale (simulated) | Build-up, at its first question | Noor's three frames as the project's own files, shown as pictures in the pick, the lens and the size questions; Noor's mail and requests |
+| Papertrail (simulated) | Delivered | The year's 1,184 scans drafted, month by month, how sure the reader was on 60 checked scans, four wrong amounts caught; Develop's outcome from three signed cards and their receipts |
+| Forma (simulated) | Use | Five applications mapped to the criteria, never scored or ranked: the panel's notes, the questions that close a gap, those past their date, and the invitations waiting to be signed |
+| Vinohrady (simulated) | Use | Asking prices per square metre and days listed for 12 example listings nearby, the papers the listing needs, two threads and two cards waiting |
+
+In each project, a question about where it stands, what waits on you or what to do next is answered
+with one to three parts that the report does not already show. Any other question gets the scripted
+engine's usual reply. `browser` serves the daemon on loopback port 8790 and the window's dev server on
+1420, and prints the window's address with the daemon's token.
+
 ## How it works
 
 - **The inspect pass.** `apps/desktop/scripts/inspect/source-loc.mjs` is a Babel pass, run as a Vite
@@ -55,6 +83,17 @@ terminal prints the folder's path.
     (`src-tauri/src/daemon.rs`, `data_dir`).
   - `apps/desktop/src/lib/local.ts` suffixes window storage keys with the run's id (`@empty:<run>`) and
     drops what earlier empty runs kept.
+- **The showcase.**
+  - `scripts/showcase_fixture.py <folder>` seeds the five projects through the daemon's own code. Each
+    project is built from its golden path's sentence, and its records are put through the record
+    store. Its cards are filed on the gate, and Papertrail's three are signed through the executor, so
+    each has its receipt. The seed's figures are the prototype's: Relay's forecast is the prototype's
+    seeded simulation, ported, and its 2,000 schedules are stat records. A second run changes nothing.
+    `--serve PORT` then serves the folder on loopback, for `browser`.
+  - `src/athena/engine/showcase.py` holds the plays: each project's arranged report, and its three
+    replies. The scripted engine answers from them only in a project whose brief carries the showcase
+    mark.
+  - `devModes.ts` (`showcase`) reads `VITE_ATHENA_SHOWCASE`, and `App.tsx` skips the first run with it.
 
 ## Verified
 
@@ -66,8 +105,14 @@ terminal prints the folder's path.
   - `Inspector.test.tsx`: `;` then `i` arms and Esc leaves; nothing while typing; the chord's `i` kept
     from the app's keys; right-click, Alt, Shift and the panel's rows; a right-click untouched when
     disarmed.
-  - `app.test.ts`: the launcher's plans and refusals.
+  - `app.test.ts`: the launcher's plans and refusals, the showcase's and browser's included.
+  - `App.test.tsx`: a showcase window opens on the shell, labelled simulated, without the first run.
   - `apps/desktop/src/lib/local.test.ts`: per-run keys and the pruning.
+- **Daemon tests:** `tests/test_showcase.py` seeds a folder once and checks the five projects' phases
+  and labels; that each report is its play with every part filled and nothing dropped; that each of
+  the three prompts in each project answers with parts that pass the door, add to the report, and say
+  simulated once; Papertrail's outcome and receipts; that the forecast equals the prototype's (25.7%,
+  median 18 working days); that a second run changes nothing; and that a person's folder is refused.
 - **Shell:** `cargo test daemon::tests` checks that `ATHENA_DATA_DIR` replaces the data folder, and
   that an empty or missing value keeps the app's own.
 - **Driven in headless Edge** at 1280 x 860, over the inspect dev server and a daemon on a fresh
@@ -78,10 +123,22 @@ terminal prints the folder's path.
     clipboard, read back. Line 117 is that button's `<button`.
   - Every stamp the dev server put on the app's components was checked against its source: 3,180
     stamps in 95 component files, each `LINE:COL` the `<` of its element, with 0 mismatched.
+- **The showcase, walked in headless Chromium** at 1280 x 720, 1366 x 768, 1440 x 900 and 1920 x 1080,
+  each size on a freshly seeded folder served by `--serve`:
+  - Relay, Forma, Vinohrady and Eldervale opened in Use, every panel at L1 and one record of each at
+    L2 (23 panels a size). One turn in each drew its reply parts: Relay's in the Floating placement,
+    Forma's in Header, Vinohrady's in Corner.
+  - Eldervale's build-up went from its first question through the pick, the lens and the size
+    questions, which showed Noor's frames as the project's own pictures, to the signature, and opened in
+    Use. Papertrail opened on Develop with its outcome: 1,184 scans drafted, 3 signed.
+  - Every size: 0 console errors, 0 requests beyond loopback, no text under 12 px, no panels
+    overlapping at L0, and the Simulated chip on every screen.
 - **Build:** a production build holds no overlay chunk, no `data-loc` and no inspect flag.
 
 ## Open
 
+- `app:showcase` has been checked through its parts and in a browser (`browser`); the whole Tauri app
+  in showcase mode has not been driven by a test.
 - `app:empty` has been checked through its parts: the launcher's plan, the shell's override, the
   windows' storage, and a daemon on a fresh folder in a browser. The whole Tauri app in empty mode has
   not been driven by a test.

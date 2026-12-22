@@ -42,7 +42,8 @@ The other way is the product itself on data made for the purpose. That way neede
    - A chat turn is routed by its words to the dock's three prompts: where it stands, what waits, what
      next. The engine answers with a line, one `show_blocks` call of one to three parts from the chat's
      kit, and a closing line.
-   - Every line begins "(Simulated)". No line holds a figure: the daemon counts every number from the
+   - The parts add what the report does not already show.
+   - Every reply begins "(Simulated)". No line holds a figure: the daemon counts every number from the
      records. Any other project gets the scripted engine's usual answers.
 4. **The intakes carry their material.** `docs/concepts/next-gen-ui/golden/intakes.js` holds paths 2
    to 5's material, ported from the prototype's flows and the journey's test fixtures.

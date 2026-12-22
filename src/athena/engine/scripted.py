@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from typing import Any
 
 from athena.contracts import LABEL_MAX, EngineId, Probe
-from athena.engine import TextDelta, ToolCall, Usage
+from athena.engine import TextDelta, ToolCall, Usage, showcase
 
 URL = re.compile(r"https?://[^\s,;)\"']+", re.IGNORECASE)
 
@@ -532,6 +532,11 @@ def _buildup_json(system: str, user: str) -> str | None:
     return answer(system, user)
 
 
+def _showcase_json(system: str, user: str) -> str | None:
+    """A showcase project's report, arranged as the prototype has it (ADR 0098)."""
+    return showcase.report(system, user)
+
+
 class ScriptedEngine:
     id: EngineId = "scripted"
     model = "scripted"
@@ -558,18 +563,27 @@ class ScriptedEngine:
             yield Usage(input_tokens=prompt, output_tokens=0)
             return
         person = self._last_person(messages)
-        answer = None if offered else (_twin_json(system, person) or _buildup_json(system, person))
-        if answer is not None:  # a twin's or a build-up's JSON call: the slips, the rehearsal, the plan
+        answer = (
+            None
+            if offered
+            else (
+                _twin_json(system, person) or _buildup_json(system, person) or _showcase_json(system, person)
+            )
+        )
+        if answer is not None:  # a twin's, a build-up's or a showcase report's JSON call
             yield TextDelta(answer)
             yield Usage(input_tokens=prompt, output_tokens=_words(answer))
             return
         call: ToolCall | None = None
+        played = showcase.turn(system, person, offered) if last.get("role") != "tool" else None
         if last.get("role") == "tool":
             body = str(last.get("content") or "").strip().splitlines()
             first = body[0][:120] if body else "done"
-            reply = f"(Simulated) Done. {first}"
+            reply = showcase.after(system, person, messages) or f"(Simulated) Done. {first}"
+        elif played is not None:  # a showcase project's question, answered with parts (ADR 0098)
+            reply, call = played[0], ToolCall(showcase.CALL_ID, "show_blocks", played[1])
         else:
-            reply, call = self._reply(self._last_person(messages), offered)
+            reply, call = self._reply(person, offered)
         for chunk in _chunks(reply):
             yield TextDelta(chunk)
         if call is not None:

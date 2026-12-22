@@ -8,3 +8,13 @@ export function startDevModes(): void {
     void import("./Inspector").then((m) => m.mountInspector());
   }
 }
+
+type DevEnv = { DEV?: boolean; VITE_ATHENA_SHOWCASE?: string };
+
+/**
+ * A showcase window (ADR 0098, `pnpm app:showcase`): a dev window on the seeded showcase folder, which
+ * opens on the projects rather than the first run. Never in a build.
+ */
+export function showcase(env: DevEnv = import.meta.env as DevEnv): boolean {
+  return !!env.DEV && env.VITE_ATHENA_SHOWCASE === "1";
+}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import * as api from "../lib/api";
 import { getConnection, UNREACHABLE } from "../lib/daemon";
+import { showcase } from "../lib/dev/devModes";
 import { Backdrop, Seal } from "../theme";
 import { useAppEvents } from "../ui";
 import { AthenaBook } from "./athena/AthenaBook";
@@ -36,7 +37,8 @@ export function App() {
       await getConnection();
       const engine = await api.engine();
       setEngine(engine);
-      setBoot({ phase: "up", firstRun: engine.key === "absent" && !readSkipped() });
+      // A showcase window (ADR 0098) opens on its seeded projects, labelled simulated, not the first run.
+      setBoot({ phase: "up", firstRun: engine.key === "absent" && !readSkipped() && !showcase() });
       void loadAll();
     } catch (e) {
       setBoot({ phase: "down", reason: reasonOf(e, UNREACHABLE) });
