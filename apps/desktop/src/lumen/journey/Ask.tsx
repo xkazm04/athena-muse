@@ -11,6 +11,7 @@ import { openSheet } from "../shell/state";
 import { VoiceSlot } from "../shell/Voice";
 import { answersOf, questionsNow } from "./rules";
 import { signId } from "./sign";
+import { FitLine } from "../use/fit";
 
 /** Answered so far, of the questions that apply now. */
 export function counts(b: BuildUp): { answered: number; total: number } {
@@ -59,9 +60,10 @@ export function AskPanel({
       <header className="jr-ph">
         <span className="jr-pt">{t("journey.ask.title")}</span>
         {wide ? (
-          <q className="jr-seedh" title={b.sentence}>
-            {b.sentence}
-          </q>
+          // the person's sentence beside the title steps aside whole when the head has no room for it
+          <FitLine text={b.sentence} className="jr-seedh">
+            <q>{b.sentence}</q>
+          </FitLine>
         ) : null}
         <span className="jr-sp" />
         {head}
