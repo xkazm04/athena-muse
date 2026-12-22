@@ -149,17 +149,23 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   // place's own address (the memory's project, the chore) is part of it: another one is another stage.
   // It is cleared before the new stage's own effects run (a layout effect runs before every passive one), so a
   // stage that opens what its address names (her book's `#athena/costs`, a chore) is not undone after it.
-  // When the focus was in the stage that went, Tab starts again at the bar, not where the old stage stood.
+  // It is cleared once per stage: React's development check, which runs every effect twice on mount, would
+  // otherwise clear it again after the stage's own effects. When the focus was in the stage that went, Tab
+  // starts again at the bar, not where the old stage stood.
   const stageId = `${stage}:${project?.id ?? ""}:${place && place !== "chores" && place !== "book" ? (step ?? "") : ""}`;
   const frameRef = useRef<HTMLDivElement>(null);
+  const clearedFor = useRef<string | null>(null);
   useLayoutEffect(() => {
-    unfocus();
-    setBlueprint(false);
-    clearThreads(true);
-    rest();
-    closePop();
-    const lost = document.activeElement;
-    if (frameRef.current && (!lost || lost === document.body || !lost.isConnected)) restartTabs(frameRef.current);
+    if (clearedFor.current !== stageId) {
+      clearedFor.current = stageId;
+      unfocus();
+      setBlueprint(false);
+      clearThreads(true);
+      rest();
+      closePop();
+      const lost = document.activeElement;
+      if (frameRef.current && (!lost || lost === document.body || !lost.isConnected)) restartTabs(frameRef.current);
+    }
     return () => abortTurn();
   }, [stageId]);
 
