@@ -16,7 +16,7 @@ import { drill, openSheet } from "../shell/state";
 import { Bins, Costs, Line, Spread, Stages } from "./charts";
 import { usePart } from "./context";
 import { FitLine, FitList } from "./fit";
-import { bindingWords, day, figure, fieldValue, fieldWord, handle, kindWord, num, recordName, statFigure, when, wordOf } from "./format";
+import { bindingWords, day, figure, fieldValue, fieldWord, handle, kindWord, num, recordName, saidFields, statFigure, when, wordOf } from "./format";
 import { EvidenceRows, RecordCard } from "./records";
 import { Column, Figure, FROM, Glance, useFocused } from "./pieces";
 import { FIGURES, figureNone, RowsBody, RowsMore } from "./figures";
@@ -114,7 +114,7 @@ function itemLine(r: RecordItem, block: Block): { name: string; meta: string } {
   if (block.kind === "list") {
     const raw = conf(block, "fields");
     const fields = Array.isArray(raw) ? raw.filter((x): x is string => typeof x === "string") : ["title"];
-    const [head, ...rest] = fields;
+    const [head, ...rest] = saidFields(r, fields);
     const name = head ? fieldValue(r, head) : recordName(r);
     return { name: name === t("use.blank") ? recordName(r) : name, meta: rest.map((f) => fieldValue(r, f)).join(" · ") };
   }

@@ -39,8 +39,10 @@ const UNIT_WORDS: Record<string, MessageKey> = {
  */
 export function figure(n: number, unit?: string, word?: string): string {
   if (isCurrency(unit)) {
+    // A whole amount (or a thousand and over) has no decimals, €700; one with cents keeps its currency's, €12.50.
+    const whole = Math.abs(n) >= 1000 || Number.isInteger(Math.round(n * 100) / 100);
     try {
-      return nf({ style: "currency", currency: unit, maximumFractionDigits: Math.abs(n) >= 1000 ? 0 : 2 }).format(n);
+      return nf({ style: "currency", currency: unit, ...(whole ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}) }).format(n);
     } catch {
       return t("use.unit.code", { v: num(n), code: unit });
     }
@@ -196,6 +198,15 @@ const FIELD_WORDS: Record<string, MessageKey> = {
   done: "figures.field.done",
   cells: "figures.field.cells",
 };
+
+/**
+ * The fields of a record worth saying on one line: a `unit` that is a currency is left out when the line
+ * also says `value`, which `fieldValue` already shows in that currency ("€700", never "€700 · EUR").
+ */
+export function saidFields(r: RecordItem, fields: readonly string[]): string[] {
+  const money = fields.includes("value") && typeof r.body.value === "number" && isCurrency(str(r.body.unit));
+  return money ? fields.filter((f) => f !== "unit") : [...fields];
+}
 
 /** A body field's name in words; a field the catalog does not name is shown as it is (data). */
 export const fieldWord = (field: string): string => (FIELD_WORDS[field] ? t(FIELD_WORDS[field]!) : field);
