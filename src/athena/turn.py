@@ -915,6 +915,7 @@ def _stream(
         elif once:  # nothing is remembered from a need, and there is no project to set up
             tools = need_turn.tools(daemon, space_id)
             messages[0]["content"] += "\n\n" + need_turn.frame(daemon, space_id, answers or {})
+            drawn.carry(need_turn.unanswered(daemon, space_id, answers or {}))
         else:
             tools = [TOOLS[n] for n in ("recall", "remember", "forget")]
             if space_id != "":

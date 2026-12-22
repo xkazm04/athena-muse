@@ -132,6 +132,9 @@ asks. What it changed:
 - A wedding budget showed "€700.00 · EUR" beside "€1,200". A whole amount of money has no decimals (€700),
   one with cents keeps two (€12.50), and a list row leaves out a currency `unit` when its `value` already
   shows it.
+- After one pick she redrew with a new ask, and the ask not answered yet was gone. After a pick, the asks
+  beside her last answer that the person has not answered now stay, first, unless she asks them again
+  (by id or in the same words), until answered or skipped; words of the person's own carry none.
 
 ## Tables, checklists and timelines
 

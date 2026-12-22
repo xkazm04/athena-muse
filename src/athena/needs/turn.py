@@ -116,6 +116,7 @@ class Drawn:
 
     def __init__(self) -> None:
         self.asks: list[ShapeAsk] = []
+        self.carried: list[ShapeAsk] = []
         self.offer: OfferPart | None = None
         self.read: list[tuple[str, str]] = []
         self._serves: list[str] = []
@@ -125,11 +126,24 @@ class Drawn:
             _LIVE[turn_id] = self
         self._serves.append(turn_id)
 
+    def carry(self, asks: list[ShapeAsk]) -> None:
+        """Asks the person has not answered yet, which stay beside this turn's answer (after a pick)."""
+        self.carried = asks
+
     def events(self) -> list[dict[str, Any]]:
-        """The turn's `shape` and `offer` events, when there is something in them."""
+        """The turn's `shape` and `offer` events, when there is something in them. Asks carried from the
+        last answer come first, unless she asked them again (by id or words); then hers, at most ASKS_MAX."""
         out: list[dict[str, Any]] = []
-        if self.asks:
-            out.append({"type": "shape", "asks": self.asks})
+        ids = {a["id"] for a in self.asks}
+        words = {" ".join(a["ask"].casefold().split()) for a in self.asks}
+        kept = [
+            a
+            for a in self.carried
+            if a["id"] not in ids and " ".join(a["ask"].casefold().split()) not in words
+        ]
+        asks = [*kept, *self.asks][: offers.ASKS_MAX]
+        if asks:
+            out.append({"type": "shape", "asks": asks})
         if self.offer is not None:
             out.append({**self.offer, "type": "offer"})
         for event in out:
@@ -221,6 +235,21 @@ def answered(daemon: Daemon, space_id: str, answers: dict[str, str]) -> list[str
                     for option in ask["options"]
                     if answers.get(ask["id"]) == option["id"]
                 ]
+    return []
+
+
+def unanswered(daemon: Daemon, space_id: str, answers: dict[str, str]) -> list[ShapeAsk]:
+    """After a pick, the asks beside her last answer that the person has not answered: they stay on the
+    page until answered or dismissed. Words of the person's own are no pick, and carry none."""
+    if not answers:
+        return []
+    for turn in reversed(daemon.conversation.list(space_id)):
+        if turn["role"] != "athena":
+            continue
+        for part in turn.get("parts") or []:
+            if part["kind"] == "shape":
+                return [a for a in part["asks"] if a["id"] not in answers]
+        return []
     return []
 
 

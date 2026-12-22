@@ -127,6 +127,49 @@ def test_a_pick_redraws_and_is_the_persons_picked_words(client: TestClient, daem
         assert r.status_code == 400
 
 
+def _ask(ask_id: str, words: str) -> dict[str, Any]:
+    return {"id": ask_id, "ask": words, "options": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}]}
+
+
+def test_asks_not_answered_stay_after_a_pick_until_answered(daemon: Daemon) -> None:
+    """Played on Sonnet (22 Dec 2026): after one pick she redrew with one new ask, and the second ask, not
+    answered yet, was gone from the page."""
+    need = lifecycle.start(daemon, "Write a job ad")["id"]
+    shaped = {
+        "asks": [_ask("tone", "Which tone?"), _ask("pay", "Show the pay?")],
+        "recurrence": "one_off",
+        "horizon": "weeks",
+    }
+    list(
+        turn.run_turn(
+            daemon, Engine([ToolCall("c1", "shape_need", shaped)], "A draft."), "Write a job ad", need
+        )
+    )  # type: ignore[arg-type]
+
+    def asks_after(engine: Engine, words: str, answers: dict[str, str]) -> list[str]:
+        events = list(turn.run_turn(daemon, engine, words, need, answers=answers))  # type: ignore[arg-type]
+        shape = [e for e in events if e["type"] == "shape"]
+        return [a["ask"] for a in shape[0]["asks"]] if shape else []
+
+    again = {**shaped, "asks": [_ask("where", "Where is the job?")]}
+    assert asks_after(
+        Engine([ToolCall("c2", "shape_need", again)], "Redrawn."), "Which tone? A", {"tone": "a"}
+    ) == [
+        "Show the pay?",
+        "Where is the job?",
+    ]
+    # asked again in the model's own words, it is one ask; with no shape_need at all, it still stays
+    same = {**shaped, "asks": [_ask("pay2", "show the pay?")]}
+    assert asks_after(
+        Engine([ToolCall("c3", "shape_need", same)], "Redrawn."), "Where is the job? A", {"where": "a"}
+    ) == ["show the pay?"]
+    assert asks_after(Engine("Redrawn."), "Which tone? B", {"tone": "b"}) == ["show the pay?"]
+    assert asks_after(Engine("Redrawn."), "Show the pay? A", {"pay2": "a"}) == []  # answered, it goes
+    # words of their own are no pick: what she sets then is what stands
+    list(turn.run_turn(daemon, Engine([ToolCall("c4", "shape_need", shaped)], "Again."), "Start over", need))  # type: ignore[arg-type]
+    assert asks_after(Engine("Fine."), "Make it shorter", {}) == []
+
+
 def test_the_model_is_told_the_picks_and_offered_no_memory_writes(daemon: Daemon) -> None:
     need = lifecycle.start(daemon, "Price my flat")["id"]
     shaping = {
