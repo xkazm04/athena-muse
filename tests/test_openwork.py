@@ -799,7 +799,7 @@ def test_a_changed_answer_drafts_again_and_a_draft_that_does_not_come_leaves_the
     _answer(client, buildup_id, "approach", "steady")
     model.finish()
     assert client.get(f"/buildups/{buildup_id}").json().get("goals") is None  # still asking: no signature
-    _answer(client, buildup_id, "checks", "none")  # the goals do not rest on it: no new draft
+    _answer(client, buildup_id, "checks", "c1")  # the goals do not rest on it: no new draft (a real one did)
     assert model.later == []
     _answer(client, buildup_id, "features", "f2")
     assert len(model.later) == 1
