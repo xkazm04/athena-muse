@@ -2,7 +2,7 @@
 // shape it, the offer to keep it, and a way to add what the person has. The head keeps it or forgets it.
 // Nothing here is a project: the need goes on its own after its days.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as api from "../../lib/api";
 import type { NeedKeepBody, OfferPart, ShapeAsk, ShapeOption, ShownBlocks, Turn } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
@@ -20,26 +20,39 @@ import { useVoice } from "../shell/words";
 import { partPanel } from "../use/panel";
 import { AddMaterial } from "./AddMaterial";
 import { pageOf } from "./page";
+import { answerRows, partOrder, rowsOf } from "./slots";
 import { daysLeft, forgetNeed, keepNeed, takeFirst } from "./store";
 import "./needs.css";
 
 const ADD = "need-add";
 /** Parts on the overview; the rest open from their own place at L1. */
 const PARTS_SHOWN = 3;
-/** Rows each shown part takes of the page's three, by how many there are. */
-const ROWS: readonly (readonly number[])[] = [[], [3], [2, 1], [1, 1, 1]];
 const NO_PROMPTS: Prompt[] = [];
-/** Parts that show one figure: beside a part with rows they take the shorter slot. */
-const ONE_FIGURE: ReadonlySet<string> = new Set(["stat", "gauge"]);
 
-/** Each shown part's rows, in their order: the taller slots go to parts with rows to show (a real model
- *  drew a budget's one figure first and its nine lines second, and the lines got one row). */
-function rowsOf(kinds: readonly string[]): number[] {
-  const sizes = [...(ROWS[kinds.length] ?? [])].sort((a, b) => b - a);
-  const order = kinds.map((kind, n) => ({ n, small: ONE_FIGURE.has(kind) })).sort((a, b) => Number(a.small) - Number(b.small));
-  const out: number[] = kinds.map(() => 1);
-  order.forEach((o, i) => (out[o.n] = sizes[i] ?? 1));
-  return out;
+/** The height the answer's panel needs to show whole: its words and foot, with the panel's head and the
+ *  padding of its body; measured as they change, so the page can give the answer only the rows it needs. */
+function useAnswerNeed(): [number | null, (el: HTMLDivElement | null) => void] {
+  const [need, setNeed] = useState<number | null>(null);
+  const watch = useRef<ResizeObserver | null>(null);
+  const measure = useCallback((el: HTMLDivElement | null) => {
+    watch.current?.disconnect();
+    watch.current = null;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const tell = () => {
+      const body = el.closest<HTMLElement>(".lm-pb");
+      const panel = el.closest<HTMLElement>(".lm-panel");
+      if (!body || !panel) return;
+      const style = getComputedStyle(body);
+      const padding = parseFloat(style.paddingBlockStart) + parseFloat(style.paddingBlockEnd) || 0;
+      const head = panel.offsetHeight - body.offsetHeight;
+      const next = Math.ceil(el.offsetHeight + padding + head);
+      setNeed((was) => (was === next ? was : next));
+    };
+    tell();
+    watch.current = new ResizeObserver(tell);
+    watch.current.observe(el);
+  }, []);
+  return [need, measure];
 }
 
 export function NeedStage({ project }: StageProps) {
@@ -136,12 +149,20 @@ export function NeedStage({ project }: StageProps) {
   );
   useStageHead(head);
   usePrompts(NO_PROMPTS);
+  const [need, measure] = useAnswerNeed();
+  const [grid, setGrid] = useState<{ height: number; gap: number } | null>(null);
+  const onHeight = useCallback((height: number, gap: number) => setGrid((was) => (was?.height === height && was.gap === gap ? was : { height, gap })), []);
 
   const panels = useMemo<PanelDef[]>(() => {
     if (!project) return [];
-    const parts = blocks.flatMap((shown, round) => shown.blocks.map((block) => ({ block, value: shown.values[block.id], id: `need-part-${round}-${block.id}` })));
-    const shownParts = Math.min(parts.length, PARTS_SHOWN);
+    const all = blocks.flatMap((shown, round) => shown.blocks.map((block) => ({ block, value: shown.values[block.id], id: `need-part-${round}-${block.id}` })));
+    const shownParts = Math.min(all.length, PARTS_SHOWN);
     const hasAsks = asks.length > 0 && skipped !== askKey;
+    // The answer keeps the rows its words need and the parts take the rest; while she writes, all three.
+    const fit = need !== null && grid ? { need, ...grid } : null;
+    const answerAt = live ? 3 : answerRows(fit, { parts: shownParts, asks: hasAsks });
+    const shown = all.slice(0, shownParts);
+    const parts = [...partOrder(shown.map((p) => p.block.kind), answerAt).map((n) => shown[n]!), ...all.slice(shownParts)];
     const hasOffer = offer !== null && !declined;
     const side = hasAsks || hasOffer;
     const assumed = parts.some((p) => p.value?.assumed);
@@ -153,14 +174,14 @@ export function NeedStage({ project }: StageProps) {
       id: "need-answer",
       title: t("once.answer"),
       span: parts.length ? 4 : side ? 8 : 12,
-      rows: 3,
+      rows: answerAt,
       state: stopped || (problem && !turns) ? "error" : (live && !words) || (!live && turns === null) ? "loading" : text ? "ready" : "empty",
       wait: live ? doing || t("once.answering") : t("once.reading"),
       problem: stopped || problem,
       retry: stopped ? again : () => void load(),
       empty: t("once.answer.none"),
       body: text ? (
-        <>
+        <div ref={measure}>
           <div className="lm-on-words" dir="auto">
             <Prose text={text} live={live} />
           </div>
@@ -170,7 +191,7 @@ export function NeedStage({ project }: StageProps) {
               {t("once.add")}
             </button>
           </div>
-        </>
+        </div>
       ) : (
         <button type="button" className="lm-btn" onClick={again}>
           {t("once.answer.again")}
@@ -178,7 +199,7 @@ export function NeedStage({ project }: StageProps) {
       ),
     };
 
-    const rows = rowsOf(parts.slice(0, shownParts).map((p) => p.block.kind));
+    const rows = rowsOf(parts.slice(0, shownParts).map((p) => p.block.kind), answerAt);
     const drawn = parts.map((p, n): PanelDef => ({
       ...partPanel(
         p.block,
@@ -219,9 +240,9 @@ export function NeedStage({ project }: StageProps) {
     const add: PanelDef = { id: ADD, title: t("once.add"), span: 12, state: "ready", spare: true, body: <AddMaterial spaceId={id} disabled={running} /> };
     // In this order the grid's three rows fill without a fourth: the side column keeps the last third.
     return [answer, ...drawn.slice(0, 1), ...asking, ...drawn.slice(1), ...offering, add];
-  }, [project, id, blocks, asks, askKey, offer, skipped, declined, live, here, failed, words, doing, page, turns, problem, load, renderers, simulated, running, busy, keep]);
+  }, [project, id, blocks, asks, askKey, offer, skipped, declined, live, here, failed, words, doing, page, turns, problem, load, renderers, simulated, running, busy, keep, need, grid, measure]);
 
-  return <PanelGrid panels={panels} label={project?.name} rows={3} />;
+  return <PanelGrid panels={panels} label={project?.name} rows={3} onHeight={onHeight} />;
 }
 
 /** The asks beside her answer: a pick is sent as the person's words, and the page is drawn again. */
