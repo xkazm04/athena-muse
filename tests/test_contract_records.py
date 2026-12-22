@@ -22,6 +22,9 @@ ENUMS = (
     "BlockMade",
     "ReportSaved",
     "PatternFit",
+    # Figures in panels.
+    "FindingHolds",
+    "GraphNodeState",
 )
 SHAPES = (
     "CreatorBody",
@@ -85,10 +88,27 @@ SHAPES = (
     "EvidenceBody",
     "EvidenceItem",
     "Evidence",
+    # Figures in panels: what the records keep for them, and what each new part's value holds.
+    "RequestBody",
+    "CommitmentBody",
+    "FindingBody",
+    "TrendRow",
+    "GraphNode",
+    "GraphEdge",
+    "GraphValue",
+    "GaugeValue",
+    "MatrixCell",
+    "MatrixValue",
+    "MapPlace",
+    "MapValue",
+    "GalleryFrame",
+    "GalleryValue",
 )
 CAPS = ("RECORDS_PAGE_MAX", "BLOCKS_MAX", "REPORT_TITLE_MAX", "CALLOUT_MAX", "RECOMPOSE_MIN_S", "VOCAB")
 CAPS += ("QUESTION_MAX", "REJECTIONS_KEPT", "VERSIONS_KEPT", "BINS_MAX", "BINS_DEFAULT", "SIDES_MAX")
 CAPS += ("LAYOUTS_SCHEMA", "EVIDENCE_MAX")
+CAPS += ("TREND_ROWS_MAX", "GRAPH_NODES_MAX", "MATRIX_SOURCES_MAX", "MATRIX_CLAIMS_MAX", "PLACES_MAX")
+CAPS += ("FRAMES_MAX",)
 
 
 def test_record_enums_match() -> None:

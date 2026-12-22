@@ -84,6 +84,7 @@ const KIND_WORDS: Record<RecordKind, MessageKey> = {
   stat: "use.kinds.stat",
   request: "use.kinds.request",
   commitment: "use.kinds.commitment",
+  finding: "figures.kinds.finding",
 };
 
 /** A record kind as a noun for `n` of it: "track", "tracks". */
@@ -167,6 +168,15 @@ const FIELD_WORDS: Record<string, MessageKey> = {
   source: "use.field.source",
   overdue: "use.field.overdue",
   days_overdue: "use.field.daysOverdue",
+  claim: "figures.field.claim",
+  holds: "figures.field.holds",
+  quote: "figures.field.quote",
+  where: "figures.field.where",
+  at: "figures.field.at",
+  after: "figures.field.after",
+  caption: "figures.field.caption",
+  lat: "figures.field.lat",
+  lon: "figures.field.lon",
 };
 
 /** A body field's name in words; a field the catalog does not name is shown as it is (data). */

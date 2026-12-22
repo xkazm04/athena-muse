@@ -531,6 +531,12 @@ export const RENDERERS: Record<BlockKind, BlockRenderer> = {
   range: make(RangeBody, RangeMore),
   distribution: make(BinsBody, BinsMore),
   error_cost: make(CostBody, CostMore),
+  // the figures in panels, drawn by figures.tsx once it is built: nothing is drawn until then
+  graph: { body: () => null },
+  gauge: { body: () => null },
+  matrix: { body: () => null },
+  map: { body: () => null },
+  gallery: { body: () => null },
 };
 
 const EMPTY: Record<BlockKind, MessageKey> = {
@@ -545,6 +551,11 @@ const EMPTY: Record<BlockKind, MessageKey> = {
   range: "use.empty.range",
   distribution: "use.empty.distribution",
   error_cost: "use.empty.cost",
+  graph: "figures.empty.graph",
+  gauge: "figures.empty.gauge",
+  matrix: "figures.empty.matrix",
+  map: "figures.empty.map",
+  gallery: "figures.empty.gallery",
 };
 
 /** A part's state from its value: no value is partly shown (the rest of the report stands); a value that

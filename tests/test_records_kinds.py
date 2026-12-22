@@ -70,6 +70,11 @@ CASES: dict[RecordKind, tuple[dict[str, Any], str, tuple[str, Any]]] = {
         "source",
         ("due", "next week"),
     ),
+    "finding": (
+        {"claim": "Data correctness", "source": "Alex Chen", "holds": "shown", "quote": "A retry returns"},
+        "claim",
+        ("holds", "maybe"),
+    ),
 }
 
 
@@ -148,3 +153,33 @@ def test_an_unknown_kind_and_a_body_that_is_not_an_object_are_refused() -> None:
         validate("stat", {**CASES["stat"][0], "value": True})
     with pytest.raises(ApiError, match="date and time"):
         validate("stat", {**CASES["stat"][0], "measured_at": "yesterday"})
+
+
+def test_a_finding_keys_by_source_and_claim_and_holds_one_of_three() -> None:
+    cleaned = validate("finding", {**CASES["finding"][0], "where": "Take-home, PR 12", "at": "2026-11-01"})
+    assert key_of("finding", cleaned) == "Alex Chen@Data correctness"
+    assert cleaned["holds"] == "shown" and cleaned["where"] == "Take-home, PR 12"
+    with pytest.raises(ApiError, match="holds must be one of shown, said, missing"):
+        validate("finding", {**CASES["finding"][0], "holds": "strong"})
+
+
+def test_a_reading_may_name_its_subject_and_place_both_ends_or_neither() -> None:
+    base = CASES["stat"][0]
+    cleaned = validate("stat", {**base, "subject": " Slezská ", "lat": 50.075, "lon": 14.44})
+    assert (cleaned["subject"], cleaned["lat"], cleaned["lon"]) == ("Slezská", 50.075, 14.44)
+    with pytest.raises(ApiError, match="both lat and lon"):
+        validate("stat", {**base, "lat": 50.0})
+    with pytest.raises(ApiError, match="lat must be between"):
+        validate("stat", {**base, "lat": 91, "lon": 0})
+    with pytest.raises(ApiError, match="lon must be a number"):
+        validate("stat", {**base, "lat": 1, "lon": "east"})
+
+
+def test_work_may_name_what_it_waits_on_and_a_file_its_caption() -> None:
+    promise = validate("commitment", {**CASES["commitment"][0], "after": [" gate-sync ", "gate-sync", ""]})
+    assert promise["after"] == ["gate-sync"]  # trimmed, once each, an empty one dropped
+    asked = validate("request", {**CASES["request"][0], "after": ["r-1"]})
+    assert asked["after"] == ["r-1"]
+    with pytest.raises(ApiError, match="after must be a list of text"):
+        validate("commitment", {**CASES["commitment"][0], "after": "gate-sync"})
+    assert validate("file", {**CASES["file"][0], "caption": " Grovekeeper "})["caption"] == "Grovekeeper"

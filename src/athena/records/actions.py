@@ -50,7 +50,7 @@ TOOLS: dict[str, dict[str, Any]] = {
             "name": "record_put",
             "description": "Keep a record in this project: a new one, or a new revision of one with the "
             "same key. A creator or a track you found is kept at once; any other kind (thread, "
-            "agreement, file, render, release, stat, request, commitment) needs the person's "
+            "agreement, file, render, release, stat, request, commitment, finding) needs the person's "
             "signature. Only the kinds this project keeps are accepted.",
             "parameters": {
                 "type": "object",
@@ -71,7 +71,8 @@ TOOLS: dict[str, dict[str, Any]] = {
                         "release: track_key, title, track_url, creator_channel_url, genre, credits. "
                         "stat: metric, value, measured_at, unit. request: asked_by, what, "
                         "received_at, status (open|done|declined), due. commitment: promised_by, "
-                        "promised_to, what, made_at, status (open|kept|released), source, due.",
+                        "promised_to, what, made_at, status (open|kept|released), source, due. "
+                        "finding: claim, source, holds (shown|said|missing), quote, where.",
                     },
                 },
                 "required": ["kind", "body"],
@@ -148,6 +149,7 @@ LOOKED: dict[str, str] = {
     "stat": "Looked through the channel's readings",
     "request": "Looked through what people asked for",
     "commitment": "Looked through the promises",
+    "finding": "Looked through the findings",
 }
 LOOKED_ALL = "Looked through what the project keeps"
 
@@ -197,6 +199,8 @@ def label_of(daemon: Daemon, space_id: str, kind: RecordKind, key: str, body: di
         due = f", due {body['due']}" if body.get("due") else ""
         who = f"{body['promised_by']} to {body['promised_to']}"
         what = f"promise by {who}: {body['what']} ({body['status']}{due})"
+    elif kind == "finding":
+        what = f"finding on {body['claim']} from {body['source']} ({body['holds']})"
     else:
         what = f"{body['metric']} {body['value']:g} at {body['measured_at']}"
     return _short(f"Keep: {what}", LABEL_MAX)

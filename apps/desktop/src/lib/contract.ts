@@ -40,13 +40,25 @@ export const CHAT_BLOCKS_MAX = 3;
 export const REPORT_TITLE_MAX = 80;
 export const CALLOUT_MAX = 280;
 export const RECOMPOSE_MIN_S = 3600;
-/** 2: range, distribution and error_cost (ADR 0046). */
-export const VOCAB = 2;
+/** 2: range, distribution and error_cost (ADR 0046). 3: graph, gauge, matrix, map, gallery, a trend's rows,
+ *  and a part that fills a blueprint tile. */
+export const VOCAB = 3;
 /** Bars a distribution draws at most, and by default (ADR 0046). */
 export const BINS_MAX = 8;
 export const BINS_DEFAULT = 5;
 /** Ways of being wrong an error-cost part weighs (ADR 0046). */
 export const SIDES_MAX = 3;
+/** Readings a trend sets side by side as rows (a release's signals), each its own series. */
+export const TREND_ROWS_MAX = 6;
+/** Pieces of work a graph part draws; past it they are counted. */
+export const GRAPH_NODES_MAX = 24;
+/** Sources (rows) and claims (columns) an evidence matrix holds; past them they are counted. */
+export const MATRIX_SOURCES_MAX = 12;
+export const MATRIX_CLAIMS_MAX = 8;
+/** Places a map part draws; past it they are counted. */
+export const PLACES_MAX = 60;
+/** Pictures a gallery part shows; past it they are counted. */
+export const FRAMES_MAX = 12;
 /** Records one answer about a figure lists, newest first; its total counts them all (ADR 0093). */
 export const EVIDENCE_MAX = 60;
 /** The one question a report answers (ADR 0044), words only. */
@@ -265,13 +277,16 @@ export type RecordKind =
   | "release"
   | "stat"
   | "request"
-  | "commitment";
+  | "commitment"
+  | "finding";
 /** Who wrote a revision. `member`: a person the project is shared with (ADR 0066), as their Athena sent it. */
 export type RecordBy = "person" | "athena" | "routine" | "daemon" | "member";
 /** Where a request stands: waiting on someone, answered, or turned down. */
 export type RequestStatus = "open" | "done" | "declined";
 /** Where a promise stands: still owed, kept, or released by the one it was made to. */
 export type CommitmentStatus = "open" | "kept" | "released";
+/** How a source bears out a claim: shown in its work, only said (a CV, an interview), or not covered yet. */
+export type FindingHolds = "shown" | "said" | "missing";
 /** Where a revision's facts came from (ADR 0042); `member`: a person the project is shared with (ADR 0066). */
 export type OriginKind = "connector" | "app" | "site" | "file" | "person" | "model" | "member";
 /** What a quantity counts when it is not money (a money quantity's unit is its ISO 4217 code). */
@@ -294,8 +309,15 @@ export type BlockKind =
   | "callout"
   | "range"
   | "distribution"
-  | "error_cost";
+  | "error_cost"
+  | "graph"
+  | "gauge"
+  | "matrix"
+  | "map"
+  | "gallery";
 export type BindingAgg = "count" | "sum" | "last" | "series";
+/** Where a piece of work in a graph stands: still open, open past its due time, done, or dropped. */
+export type GraphNodeState = "open" | "late" | "done" | "dropped";
 /** ADR 0045: how a part came to be in its version: arranged for this question, carried unchanged, or the person's edit. */
 export type BlockMade = "composed" | "reused" | "edited";
 /** ADR 0045: why a version of the report was saved. */
@@ -2864,6 +2886,8 @@ export interface FileRecordBody {
   /** The record's key; a row in this project's files. */
   file_id: string;
   track_key?: string;
+  /** Words under the file where a gallery shows it. */
+  caption?: string;
 }
 export interface RenderBody {
   track_key: string;
@@ -2887,6 +2911,11 @@ export interface StatBody {
   measured_at: string;
   /** A QuantityUnit, or the ISO 4217 code of a money reading; omitted on older ones. */
   unit?: string;
+  /** What or whom the reading is about (a listing, a stream). */
+  subject?: string;
+  /** Where it was read, in degrees; a map draws it there (both or neither). */
+  lat?: number;
+  lon?: number;
 }
 /** Someone asked for something; overdue is computed, never kept. */
 export interface RequestBody {
@@ -2901,6 +2930,8 @@ export interface RequestBody {
   /** The conversation it came in. */
   thread_key?: string;
   note?: string;
+  /** The keys of the requests it waits on (a graph draws them as edges). */
+  after?: string[];
 }
 /** Someone promised something; overdue is computed, never kept. */
 export interface CommitmentBody {
@@ -2915,6 +2946,22 @@ export interface CommitmentBody {
   /** A date, or a date and time (ISO 8601). */
   due?: string;
   note?: string;
+  /** The keys of the promises it waits on (a graph draws them as edges). */
+  after?: string[];
+}
+/** What one source shows for one claim (an evidence matrix's cell); keyed `<source>@<claim>`. */
+export interface FindingBody {
+  /** The claim or criterion (a column). */
+  claim: string;
+  /** Whom or what it comes from (a row): a person, a frame, a document. */
+  source: string;
+  holds: FindingHolds;
+  /** The words that show it, as written. */
+  quote?: string;
+  /** Where the words are: a file, an address or a few words. */
+  where?: string;
+  /** When it was found (ISO 8601). */
+  at?: string;
 }
 /** Where a revision came from (ADR 0042): `ref` names the source (a connector, app, site origin or file). */
 export interface RecordOrigin {
@@ -2973,6 +3020,8 @@ export interface Block {
   span: number;
   binding?: Binding;
   config: { [key: string]: unknown };
+  /** The blueprint tile it fills, by the tile's id (GET /spaces/{id}/workspace); a part whose id is a tile's fills it. */
+  tile?: string;
 }
 export interface ReportSpec {
   v: number;
@@ -3016,10 +3065,101 @@ export interface SideCost {
   cost?: number;
   unit?: string;
 }
+/** One row of a trend set side by side (a release's signals): its label and its own readings. */
+export interface TrendRow {
+  label: string;
+  /** Oldest first; empty when it has no readings in one unit. */
+  series: SeriesPoint[];
+  unit?: string;
+}
+/** A piece of work in a graph part: a request or a promise, as the records keep it now. */
+export interface GraphNode {
+  /** The record's key, which an edge names. */
+  key: string;
+  label: string;
+  state: GraphNodeState;
+  /** On the chain of open work that ends latest (the path that sets the date). */
+  critical: boolean;
+  /** The revision drawn, for L2. */
+  record_id: string;
+  due?: string;
+}
+/** An edge from the work waited on to the work that waits. */
+export interface GraphEdge {
+  from: string;
+  to: string;
+  critical: boolean;
+}
+export interface GraphValue {
+  /** By due time, the undated last. */
+  nodes: GraphNode[];
+  edges: GraphEdge[];
+  /** Pieces of work past GRAPH_NODES_MAX, not drawn. */
+  more: number;
+}
+/** A value on its range, every end read from the part's own data (a percent on 0 to 100, a count on 0 to its whole). */
+export interface GaugeValue {
+  value: number;
+  low: number;
+  high: number;
+  /** The readings it was read from, or the records of the whole. */
+  n: number;
+  /** The first reading, a reference mark of the part's own; from two readings. */
+  first?: number;
+}
+export interface MatrixCell {
+  source: string;
+  claim: string;
+  holds: FindingHolds;
+  record_id: string;
+  quote?: string;
+  where?: string;
+}
+/** An evidence matrix: sources down, claims across, each in the order it was first found. */
+export interface MatrixValue {
+  sources: string[];
+  claims: string[];
+  /** One per source and claim found; a pair with none is not covered. */
+  cells: MatrixCell[];
+  /** Findings past MATRIX_SOURCES_MAX or MATRIX_CLAIMS_MAX, not drawn. */
+  more: number;
+}
+export interface MapPlace {
+  lat: number;
+  lon: number;
+  value: number;
+  record_id: string;
+  /** The reading's subject. */
+  label?: string;
+}
+export interface MapValue {
+  /** The latest reading of each subject (or spot), newest first. */
+  places: MapPlace[];
+  /** Matching readings that name no place. */
+  unplaced: number;
+  /** Places past PLACES_MAX, not drawn. */
+  more: number;
+}
+export interface GalleryFrame {
+  /** The project's file, read through GET /spaces/{id}/files/{file_id} on loopback. */
+  file_id: string;
+  name: string;
+  mime: string;
+  record_id: string;
+  caption?: string;
+}
+export interface GalleryValue {
+  /** Oldest first. */
+  frames: GalleryFrame[];
+  /** Files that are not pictures, or no longer kept. */
+  other: number;
+  /** Pictures past FRAMES_MAX, not shown. */
+  more: number;
+}
 export interface BlockValue {
   count?: number;
   value?: number;
-  /** The records' own unit of `value`, `series`, `range` or `bins` (a currency code for money). */
+  /** The records' own unit of `value`, `series`, `range`, `bins`, a gauge or a map (a currency code for money). */
   unit?: string;
   series?: SeriesPoint[];
   items?: RecordItem[];
@@ -3028,6 +3168,13 @@ export interface BlockValue {
   range?: RangeValue;
   bins?: BinCount[];
   sides?: SideCost[];
+  /** A trend's rows, in the part's order. */
+  rows?: TrendRow[];
+  graph?: GraphValue;
+  gauge?: GaugeValue;
+  matrix?: MatrixValue;
+  map?: MapValue;
+  gallery?: GalleryValue;
 }
 export interface ReportView {
   spec: ReportSpec;
