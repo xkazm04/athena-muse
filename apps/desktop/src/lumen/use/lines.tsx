@@ -176,6 +176,8 @@ function Steps({ value }: { value: NonNullable<BlockValue["timeline"]> }) {
   const now = Date.now();
   // Among dated steps, today stands before the first step still to come.
   const next = value.dated ? value.steps.findIndex((s) => s.at !== undefined && Date.parse(s.at) >= now) : -1;
+  // steps in order with no when at all keep no column for one
+  const undated = !value.steps.some((s) => whenOf(s));
   const items: ReactNode[] = [];
   value.steps.forEach((s, n) => {
     if (n === next && n > 0) {
@@ -188,9 +190,11 @@ function Steps({ value }: { value: NonNullable<BlockValue["timeline"]> }) {
     const past = value.dated && s.at !== undefined && Date.parse(s.at) < now;
     items.push(
       <li key={s.record_id} data-done={s.done ? "" : undefined} data-past={past ? "" : undefined}>
-        <span className="lm-l-when" dir="auto">
-          {whenOf(s)}
-        </span>
+        {undated ? null : (
+          <span className="lm-l-when" dir="auto">
+            {whenOf(s)}
+          </span>
+        )}
         <span dir="auto">
           {s.text}
           {s.done ? <small className="lm-l-when"> · {t("figures.steps.done")}</small> : null}
@@ -200,7 +204,7 @@ function Steps({ value }: { value: NonNullable<BlockValue["timeline"]> }) {
   });
   return (
     <div className="lm-l-steps">
-      <ol>{items}</ol>
+      <ol data-undated={undated ? "" : undefined}>{items}</ol>
       {value.more ? <p className="lm-from">{t("figures.more", { n: value.more })}</p> : null}
     </div>
   );

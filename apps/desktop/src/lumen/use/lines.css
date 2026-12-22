@@ -102,6 +102,9 @@
   padding-block: 0.4em;
   padding-inline-start: 1.1em;
 }
+[data-lumen] .lm-l-steps ol[data-undated] li {
+  grid-template-columns: 1fr;
+}
 [data-lumen] .lm-l-steps li::before {
   content: "";
   position: absolute;

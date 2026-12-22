@@ -124,4 +124,11 @@ describe("a timeline", () => {
     expect(screen.getByText("Now to January")).toBeTruthy();
     expect(screen.queryByText("Today")).toBeNull();
   });
+
+  it("keeps no room for a when that no step has", () => {
+    // Sonnet's wedding plan (22 Dec 2026): eight steps in order, none dated, each set off by an empty column.
+    const { container } = render(body(block("timeline"), { timeline: { dated: false, more: 0, steps: [{ record_id: "a", text: "Shortlist venues" }, { record_id: "b", text: "Book the caterer" }] } }));
+    expect(container.querySelectorAll(".lm-l-when")).toHaveLength(0);
+    expect(container.querySelector("ol")!.hasAttribute("data-undated")).toBe(true);
+  });
 });
