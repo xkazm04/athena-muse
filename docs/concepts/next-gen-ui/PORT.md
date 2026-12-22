@@ -69,6 +69,18 @@ Measured on c3078df's tree (the parity track's last commit has the same one): 3,
 8. **The golden paths** are listed for the owner to shortlist a smaller sample and adjust the scenarios
    before any more golden work.
 
+**Built from the second round** (all merged into `port/integration`, last at c41e5f3; 3,292 Python and 1,125
+desktop tests pass on the figures track's tree, which the merge keeps whole):
+
+| Track | Merged | What it left open |
+|---|---|---|
+| voicelines | after ec0907b | the wording of the 47 setup voice lines; whether the setup shows "Said in short" |
+| differences | af6ceb7 | Pearl's tint at 4.86:1 against Lumen's 7:1; the conversation as one switch, cards and rules locked; golden paths have no short question names or title key words |
+| codes | 5093dcc, b0662fe | English dates now read as the window writes them ("Mar 1, 2026"); still English under Arabic: tool lines in her reply, pending items, other card writers, a generic card's argument names |
+| figures | c41e5f3 | levers as switches with their effect (the daemon does not re-run the forecast per lever), agents as live cards, a node's points left; golden paths' tiles wait for sample records after the shortlist |
+
+Every Arabic line the round added is a draft for the native review.
+
 **ADRs to number when the port reaches `main`** (the 0080 to 0099 range is used up): Settings as a Lumen
 place, a try previewed first, no erase-everything, people limited until phase 2
 ([lumen-settings](../../features/lumen-settings.md)); the twins' channels route and the twins stage
