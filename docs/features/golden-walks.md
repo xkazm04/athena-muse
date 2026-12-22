@@ -95,6 +95,44 @@ part without changing the report's vocabulary.
 - A project made before build-ups, or a daemon without the route, keeps its report as it was. It now
   fits the stage's rows, with the rest counted.
 
+## Decisions
+
+### A report part fills a blueprint tile by its id
+
+The owner approved "figures in panels" on 22 December 2026. The port's ADR range is used up, so the
+decision is kept here.
+
+**Context.** The decision above drew a tile from the report part whose id was the tile's id, and left
+naming parts by tile to a later change of the report's vocabulary. That vocabulary had no part for a
+graph of work, a gauge, an evidence matrix, a map or a gallery, which are the figures most blueprints
+draw. So a built-up project's panels waited even where its records held what they would show.
+
+**Decision.**
+- **A part names its tile.** A report part may carry `tile`, the id of one of the project's blueprint
+  tiles.
+  - The report's door checks it against the signed workspace (`report/tiles.py`), like any other field.
+  - A project with no blueprint, a tile the blueprint does not hold, or a second part on one tile is
+    refused with its reason.
+  - A part whose id is a tile's id and that names no tile fills that tile, as before.
+- **Both the composer and her chat may fill a tile.** The composer is told the tiles, each with its
+  drawing and the parts that fit it. Her `show_blocks` takes `tile` too, and the window draws that part
+  in the tile's place while her reply stands. Pinning the part puts it there on the report. A tile the
+  person pinned a part into is not taken.
+- **Five more parts, every figure from records.** These are a graph of work, a gauge, an evidence
+  matrix, a map and a gallery, plus a trend's rows ([report.md](report.md#figures-in-panels)).
+  - A gauge's ends and marks come from the part's own data. No target field was added: the owner chose
+    not to hardcode one.
+  - A map fetches no outside tile, and a gallery reads only the project's own files.
+- **A tile with no part waits**, exactly as before, with its outline and "Will show …".
+
+**Consequences.**
+- A golden path built up with no records keeps every tile waiting. No sample records were written for
+  the paths: the owner shortlists the paths first.
+- The showcase's four built-up projects fill their tiles from their own seeded records, labelled
+  simulated ([dev-modes.md](dev-modes.md)). Eldervale's frames fill their tile once its round is signed.
+- A model composer fills tiles only where the records hold what they draw. Teaching it to prefer a
+  tile over a part of its own is a prompt matter, which `vocab.GLYPH_FITS` starts.
+
 ## How it works
 
 | File | What it holds |
@@ -229,8 +267,9 @@ Those were fixed after this walk, and five of the paths were walked again.
 
 ## Open
 
-- **Figures in the panels.** A built-up project's panels need records and a composition that names its
-  parts by tile id. That waits for the report's vocabulary to bind a tile, and for a real engine.
-  Simulated sample records for paths 6-50, labelled, would let the scripted walks show figures.
+- **Figures in the panels for the golden paths.** The report can now bind a tile (see Decisions), and the
+  showcase fills its tiles. A golden path's walk still shows waiting panels, because the scripted build-up
+  writes no records and no sample records were written for the paths. That waits for the owner's
+  shortlist of paths.
 - **Answers changed after the workspace was built**, and "Did Athena understand what you need?". Both
   wait for a persona model (`--real`).

@@ -5,6 +5,10 @@ Each project's report is arranged by its play and every part has something to sh
 each answers the dock's three prompts with parts that all pass the door, in words that say simulated;
 the delivered one has an outcome backed by receipts; the release forecast is the prototype's own
 simulation, figure for figure; a second run changes nothing; and a person's own folder is refused.
+
+The figures in panels: each built-up project's tiles are filled from its own records as its play has
+it, the rest wait; Relay's critical path marks the sync engine; asked to show what sets the date, she
+fills Relay's critical-path tile; and Eldervale's frames stand in their tile once its round is signed.
 """
 
 from __future__ import annotations
@@ -70,6 +74,8 @@ def _filled(block: dict[str, Any], value: dict[str, Any]) -> bool:
         return bool(value.get("value") or value.get("count"))
     if kind in ("list", "thread"):
         return bool(value.get("items"))
+    if kind == "trend" and "rows" in value:
+        return all(len(r["series"]) >= 2 for r in value["rows"])
     if kind == "trend":
         return len(value.get("series") or []) >= 2
     if kind == "distribution":
@@ -80,6 +86,16 @@ def _filled(block: dict[str, Any], value: dict[str, Any]) -> bool:
         return any(s.get("count") for s in value.get("stages") or [])
     if kind == "cards":
         return bool(value.get("cards"))
+    if kind == "graph":
+        return bool(value.get("graph", {}).get("nodes"))
+    if kind == "gauge":
+        return "gauge" in value
+    if kind == "matrix":
+        return bool(value.get("matrix", {}).get("cells"))
+    if kind == "map":
+        return bool(value.get("map", {}).get("places"))
+    if kind == "gallery":
+        return bool(value.get("gallery", {}).get("frames"))
     return True
 
 
@@ -157,6 +173,87 @@ def test_a_turn_in_each_project_answers_with_parts_that_pass_the_door(
         assert not re.search(r"[.!?][A-Z(]", lines), lines  # the closing line is a sentence of its own
         kept = d.conversation.list(space)[-1]
         assert [p["kind"] for p in kept["parts"]] == ["text", "blocks", "text"]
+
+
+#: The tiles each built-up project's play fills; every other tile of its blueprint waits.
+FILLS = {
+    showcase.RELAY: {"web", "forecast", "levers", "signals", "agents"},
+    showcase.PAPERTRAIL: {"accuracy", "queue"},
+    showcase.FORMA: {"map", "waiting"},
+    showcase.VINOHRADY: {"map", "estimate", "photoset", "listing"},
+}
+
+
+def test_each_built_up_projects_tiles_are_filled_from_its_own_records(
+    seeded: tuple[Daemon, dict[str, str]],
+) -> None:
+    d, ids = seeded
+    for name, want in FILLS.items():
+        space = ids[name]
+        spec = session.store(d).workspace(space)
+        assert spec is not None
+        tiles = {p["id"] for p in spec["blueprint"]["parts"] if p["role"] == "tile"}
+        view = compose.view(d, space)
+        filled = {b["tile"]: b for b in view["spec"]["blocks"] if "tile" in b}
+        assert set(filled) == want and want <= tiles, (name, set(filled), tiles)
+        for b in filled.values():
+            assert _filled(b, view["values"][b["id"]]), (name, b["id"])
+    # Relay's critical path: the gates and what each waits on, the sync engine on the chain
+    relay = compose.view(d, ids[showcase.RELAY])
+    graph = relay["values"]["path"]["graph"]
+    assert len(graph["nodes"]) == 8 and graph["edges"]
+    chain = [n["label"] for n in graph["nodes"] if n["critical"]]
+    assert "Sync engine" in chain and "Rollout" in chain and "Identity" not in chain
+    assert relay["values"]["chance"]["gauge"] == {"value": 25.7, "low": 0.0, "high": 100.0, "n": 1}
+    # Forma's evidence map: five applicants against six criteria, no score anywhere
+    matrix = compose.view(d, ids[showcase.FORMA])["values"]["evidence"]["matrix"]
+    assert len(matrix["sources"]) == 5 and len(matrix["claims"]) == 6 and len(matrix["cells"]) == 30
+    # Vinohrady's comparable flats, each at its place
+    places = compose.view(d, ids[showcase.VINOHRADY])["values"]["nearby"]["map"]
+    assert len(places["places"]) == 12 and places["unplaced"] == 0
+
+
+def test_asked_to_show_what_sets_the_date_she_fills_relays_critical_path(
+    seeded: tuple[Daemon, dict[str, str]],
+) -> None:
+    d, ids = seeded
+    space = ids[showcase.RELAY]
+    events = list(run_turn(d, ScriptedEngine(), "Show me what sets the date", space))
+    assert events[-1]["type"] == "done", events[-1]
+    (shown,) = [e["shown"] for e in events if e["type"] == "blocks"]
+    assert shown["reasons"] == [] and [b.get("tile") for b in shown["blocks"]] == ["web"]
+    (part,) = shown["blocks"]
+    assert part["kind"] == "graph" and _filled(part, shown["values"][part["id"]])
+    # the release's open work only: the agents' own promises are not on its path
+    nodes = shown["values"][part["id"]]["graph"]["nodes"]
+    assert {n["state"] for n in nodes} == {"open"} and len(nodes) == 6
+    assert not {n["label"] for n in nodes} & {task for _, _, _, task, _, _ in FIXTURE.AGENTS}
+    lines = "".join(e["delta"] for e in events if e["type"] == "text")
+    assert lines.startswith("(Simulated)") and lines.count("(Simulated)") == 1
+
+
+def test_eldervales_frames_stand_in_their_tile_once_the_round_is_signed(tmp_path: Path) -> None:
+    daemon = Daemon.open(tmp_path)
+    try:
+        ids = FIXTURE.seed(daemon, KeyStore(tmp_path))
+        space = ids[showcase.ELDERVALE]
+        assert "tile" not in next(
+            b for b in compose.view(daemon, space)["spec"]["blocks"] if b["id"] == "frames"
+        )
+        (open_,) = session.store(daemon).open()
+        kept = session.decide_rest(daemon, open_["id"])
+        session.sign(daemon, KeyStore(tmp_path), open_["id"], kept["rev"])
+        view = compose.view(daemon, space)
+        frames = next(b for b in view["spec"]["blocks"] if b["id"] == "frames")
+        assert frames["tile"] == "frames" and view["reasons"] == []
+        shown = view["values"]["frames"]["gallery"]["frames"]
+        assert [f["caption"] for f in shown] == [
+            "Grovekeeper, moss and ivory (simulated)",
+            "Sunforged, a disc of fire (simulated)",
+            "Tideborn, an ice crown (simulated)",
+        ]
+    finally:
+        daemon.store.close()
 
 
 def test_a_project_without_the_mark_gets_the_usual_scripted_reply() -> None:

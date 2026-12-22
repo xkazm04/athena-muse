@@ -22,6 +22,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple, cast
 from athena import regions
 from athena.contracts import (
     VOCAB,
+    Block,
     BlockMade,
     PatternFit,
     RecordBy,
@@ -34,6 +35,7 @@ from athena.contracts import (
 )
 from athena.errors import ApiError
 from athena.report import versions
+from athena.report.tiles import ids as tiles_of
 from athena.report.validate import check, key_in, rules
 
 if TYPE_CHECKING:
@@ -77,8 +79,8 @@ def empty(spec: ReportSpec) -> tuple[ReportSpec, list[str]]:
     for block in spec["blocks"]:
         if block["kind"] == "callout" or any(holds_values(b) for b in versions.bindings(block)):
             dropped.append(block["id"])
-        else:
-            kept.append(block)
+        else:  # a tile is one project's blueprint: a pattern carries none
+            kept.append(cast("Block", {k: v for k, v in block.items() if k != "tile"}))
     out: ReportSpec = {"v": 1, "vocab": spec.get("vocab", VOCAB), "title": "", "blocks": kept}
     if isinstance(spec.get("question"), str) and spec.get("question"):
         out["question"] = spec["question"]
@@ -117,6 +119,7 @@ def lookup(
     *,
     emptied: bool,
     unlike: ReportSpec | None = None,
+    tiles: list[str] | None = None,
 ) -> Hit | None:
     """The newest layout of `source` that answers `question` over `kinds` (exact first, then compatible)
     and passes the door and the design rules whole here; never one that shows what `unlike` shows."""
@@ -129,7 +132,7 @@ def lookup(
         bound = set(versions.bound_kinds(spec))
         if not bound or not bound <= kept:
             continue
-        checked = check(spec, kinds)
+        checked = check(spec, kinds, tiles=tiles)
         if checked.default or checked.reasons or rules({**checked.spec, "question": asked}):
             continue
         if unlike is not None and _layout(checked.spec) == _layout(unlike):
@@ -159,9 +162,10 @@ def reuse(
         if other is not None:
             raise ApiError("bad_request", "name the question the layout should answer")
         return None
-    hit = lookup(daemon, space_id, asked, kinds, emptied=False, unlike=current)
+    held = tiles_of(daemon, space_id)
+    hit = lookup(daemon, space_id, asked, kinds, emptied=False, unlike=current, tiles=held)
     if hit is None and other is not None:
-        hit = lookup(daemon, other, asked, kinds, emptied=True, unlike=current)
+        hit = lookup(daemon, other, asked, kinds, emptied=True, unlike=current, tiles=held)
     if hit is None:
         return None
     spec: ReportSpec = {**hit.spec, "question": asked}

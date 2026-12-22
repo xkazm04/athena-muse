@@ -74,14 +74,15 @@ def test_the_questions_key_words_are_kept_only_as_they_stand_in_it() -> None:
 
 
 def test_the_design_rules_ask_for_a_question_and_the_answer_first() -> None:
-    assert ANSWER_KINDS == ("stat", "range")  # a range opens a view too (ADR 0046)
+    assert ANSWER_KINDS == ("stat", "range", "gauge")  # a range opens a view too (ADR 0046), and a gauge
     good = check(answer(QUEUE, CARDS), MUSIC).spec
     assert rules(good) == []
     nameless = check(spec(HEAD, QUEUE), MUSIC).spec
     assert rules(nameless) == ["It names no question in words; a view answers one question."]
     late = check(spec(QUEUE, HEAD, question=QUESTION), MUSIC).spec
     assert rules(late) == [
-        "It does not open with its answer: its first part is a queue, and a view opens with a stat or range."
+        "It does not open with its answer: its first part is a queue, and a view opens with a stat or range "
+        "or gauge."
     ]
     assert len(rules(check(spec(QUEUE, CARDS), MUSIC).spec)) == 2
 
@@ -118,27 +119,28 @@ def test_a_composition_without_a_question_is_refused_and_kept(daemon: Daemon) ->
 
 def test_a_composition_that_does_not_open_with_its_answer_is_refused_with_its_drops(daemon: Daemon) -> None:
     sid = project(daemon)
-    raw = spec(QUEUE, HEAD, block("g", "gauge", "Speed"), question=QUESTION)
+    raw = spec(QUEUE, HEAD, block("g", "dial", "Speed"), question=QUESTION)
     with pytest.raises(ApiError):
         compose.compose(daemon, Fake([json.dumps(raw)]), sid)
     [kept] = compose.rejections(daemon, sid)["rejections"]
     assert kept["question"] == QUESTION
     assert kept["reasons"] == [
-        "It does not open with its answer: its first part is a queue, and a view opens with a stat or range.",
-        "“Speed”: 'gauge' is not a part the report can show.",
+        "It does not open with its answer: its first part is a queue, and a view opens with a stat or range "
+        "or gauge.",
+        "“Speed”: 'dial' is not a part the report can show.",
     ]
 
 
 def test_every_whole_refusal_is_kept_but_an_engine_failure_is_not(daemon: Daemon) -> None:
     sid = project(daemon)
-    for bad in ("I would rather not.", json.dumps(spec(block("g", "gauge", "Speed"), question=QUESTION))):
+    for bad in ("I would rather not.", json.dumps(spec(block("g", "dial", "Speed"), question=QUESTION))):
         with pytest.raises(ApiError):
             compose.compose(daemon, Fake([bad]), sid)
     with pytest.raises(ApiError):
         compose.compose(daemon, Fake(fail="the line dropped"), sid)
     newest, oldest = compose.rejections(daemon, sid)["rejections"]
     assert oldest["reasons"] == ["It was not a report: the answer was not a report."]
-    assert newest["reasons"] == ["“Speed”: 'gauge' is not a part the report can show."]
+    assert newest["reasons"] == ["“Speed”: 'dial' is not a part the report can show."]
 
 
 def test_only_the_newest_refusals_are_kept(daemon: Daemon) -> None:

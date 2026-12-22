@@ -1596,6 +1596,185 @@
     "en": "that project is not there",
     "slots": []
   },
+  "report.gallery.kind": {
+    "en": "a gallery shows the project's files",
+    "slots": []
+  },
+  "report.gallery.limit": {
+    "en": "it asks to show {asked} pictures; a gallery shows 1 to {most}",
+    "slots": [
+      "asked",
+      "most"
+    ]
+  },
+  "report.gauge.agg": {
+    "en": "a gauge sets the last reading or a count on its range, not {agg}",
+    "slots": [
+      "agg"
+    ]
+  },
+  "report.gauge.no_whole": {
+    "en": "a gauge of a reading takes no whole: its range is its readings'",
+    "slots": []
+  },
+  "report.gauge.whole": {
+    "en": "a gauge of a count names the whole it is counted of (`of`)",
+    "slots": []
+  },
+  "report.gauge.whole_count": {
+    "en": "a gauge's whole is a count",
+    "slots": []
+  },
+  "report.graph.kind": {
+    "en": "a graph draws promises or requests, which name what they wait on",
+    "slots": []
+  },
+  "report.graph.label": {
+    "en": "{kind} entries have no {field} to name their work by",
+    "slots": [
+      "field",
+      "kind"
+    ]
+  },
+  "report.map.kind": {
+    "en": "a map draws readings, which name their place",
+    "slots": []
+  },
+  "report.matrix.kind": {
+    "en": "an evidence matrix reads findings",
+    "slots": []
+  },
+  "report.reason": {
+    "en": "{who}: {why}.",
+    "slots": [
+      "who",
+      "why"
+    ]
+  },
+  "report.rows.count": {
+    "en": "a trend's rows are 2 to {most}",
+    "slots": [
+      "most"
+    ]
+  },
+  "report.rows.not_row": {
+    "en": "one of its rows is not a row",
+    "slots": []
+  },
+  "report.rows.series": {
+    "en": "each of a trend's rows draws a series",
+    "slots": []
+  },
+  "report.tile.no_blueprint": {
+    "en": "it fills the tile “{tile}”, but this project has no blueprint",
+    "slots": [
+      "tile"
+    ]
+  },
+  "report.tile.not_id": {
+    "en": "its tile is not a tile's id",
+    "slots": []
+  },
+  "report.tile.other": {
+    "en": "its id is the tile “{id}”, yet it fills “{tile}”",
+    "slots": [
+      "id",
+      "tile"
+    ]
+  },
+  "report.tile.pinned": {
+    "en": "the tile “{tile}” holds a part you pinned (“{title}”); unpin it first",
+    "slots": [
+      "tile",
+      "title"
+    ]
+  },
+  "report.tile.taken": {
+    "en": "another part already fills the tile “{tile}”; the first was kept",
+    "slots": [
+      "tile"
+    ]
+  },
+  "report.tile.unknown": {
+    "en": "the blueprint has no tile “{tile}”",
+    "slots": [
+      "tile"
+    ]
+  },
+  "report.who.callout": {
+    "en": "A callout part",
+    "slots": []
+  },
+  "report.who.cards": {
+    "en": "A cards part",
+    "slots": []
+  },
+  "report.who.distribution": {
+    "en": "A distribution part",
+    "slots": []
+  },
+  "report.who.error_cost": {
+    "en": "A error_cost part",
+    "slots": []
+  },
+  "report.who.gallery": {
+    "en": "A gallery part",
+    "slots": []
+  },
+  "report.who.gauge": {
+    "en": "A gauge part",
+    "slots": []
+  },
+  "report.who.graph": {
+    "en": "A graph part",
+    "slots": []
+  },
+  "report.who.list": {
+    "en": "A list part",
+    "slots": []
+  },
+  "report.who.map": {
+    "en": "A map part",
+    "slots": []
+  },
+  "report.who.matrix": {
+    "en": "A matrix part",
+    "slots": []
+  },
+  "report.who.part": {
+    "en": "A part",
+    "slots": []
+  },
+  "report.who.pipeline": {
+    "en": "A pipeline part",
+    "slots": []
+  },
+  "report.who.queue": {
+    "en": "A queue part",
+    "slots": []
+  },
+  "report.who.range": {
+    "en": "A range part",
+    "slots": []
+  },
+  "report.who.stat": {
+    "en": "A stat part",
+    "slots": []
+  },
+  "report.who.thread": {
+    "en": "A thread part",
+    "slots": []
+  },
+  "report.who.title": {
+    "en": "“{title}”",
+    "slots": [
+      "title"
+    ]
+  },
+  "report.who.trend": {
+    "en": "A trend part",
+    "slots": []
+  },
   "retention.elsewhere": {
     "en": "Its memory is not on your paired devices: only core's memory is shared between them.",
     "slots": []

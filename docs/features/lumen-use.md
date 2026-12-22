@@ -65,6 +65,32 @@ layers.
   blueprint: one panel per tile in the archetype's arrangement, drawn by the report's part of the same id
   or waiting for its first reading with its drawing and its sources, never a guessed figure. Every stage
   keeps whole panels in the rows its height holds and counts the rest in the last place.
+- **Figures in panels** (22 Dec 2026, [report.md](report.md#figures-in-panels)). A tile is drawn by the
+  report's part that names it (`tile`), under the tile's id and label. A part of her reply that fills a
+  tile takes the tile's place while the reply stands, keeping its own id so the lens follows it. Five more
+  parts are drawn at all three layers:
+  - **A graph of work.** It is laid out in layers along the panel's longer side. The chain that sets the
+    date is marked, a piece past its due date is outlined in warning, a done piece carries a tick, and a
+    dropped piece is faint. Its figure is when the chain ends, and its line names where the chain starts.
+    In a short panel the discs go unnamed rather than one name standing on the next disc; each keeps its
+    name as its title. The column lists the chain, then the rest, each opening its record.
+  - **A gauge.** It is a ring between the ends read from the records, with the first reading marked. The
+    ring stands beside its words in a wide panel and above them in a tall one, with its figure inside once
+    it has room. The column says no target is set.
+  - **An evidence matrix.** Sources run down and claims across. Each cell is shown in work (filled),
+    only said (half) or not covered yet (dashed), with a legend. Each claim counts the sources that show
+    it in work. The column lists every cell's quote.
+  - **A map.** Places are drawn on a plain projection, with a scale bar measured from the readings and
+    price pills where they stand clear of each other (a dot where one would cover another). Nothing is
+    fetched. The column lists the places, cheapest first.
+  - **A gallery.** The project's pictures sit side by side with their captions, read through
+    `GET /spaces/{id}/files/{file_id}`. The column lists them by caption, and a picture opens large at L2
+    over its record.
+  - **A trend's rows.** Signals are shown one row each, with a label, a spark and the latest reading.
+
+  A graph, a gauge and a map keep left to right under Arabic; a matrix and a gallery mirror with the
+  page. A figure with nothing to draw says so in its own words, and the drawing in of the chain and the
+  ring stops under reduced motion.
 
 - **The head.** The question the report answers, its key words accented when the daemon names them (a
   report's `question_key`, a built-up plan's `title_key`), isolated so they keep their direction under
@@ -86,7 +112,8 @@ layers.
 
 - `src/lumen/use/register.ts` registers the stage and a renderer for every kind (`registerBlock`). It is
   called from `src/lumen/stages.tsx`.
-- `parts.tsx` holds the renderers and `stateOf`. `charts.tsx` draws the charts in SVG at the measured
+- `parts.tsx` holds the renderers and `stateOf`; `figures.tsx` and `figures.css` the figures in panels,
+  drawn with `pieces.tsx` (the figure, the glance and the column). `charts.tsx` draws the charts in SVG at the measured
   size. `fit.tsx` holds the fit rules. `records.tsx` holds the records behind a figure and the record
   card. `format.ts` says figures, units, currencies and fields through `t()`.
 - `POST /spaces/{id}/report/evidence` (`src/athena/report/evidence.py`) answers the records a binding
@@ -129,6 +156,22 @@ layers.
   arrangement and its waiting panels (see [golden-walks.md](golden-walks.md)), and the head: the plan's
   key words accented with its domain, day and counts, a composed question's key words isolated under
   Arabic in a title read as data, and none accented that are not in it.
+- `src/lumen/use/figures.test.tsx` checks the following:
+  - each figure at L0 and L1 on the daemon's values;
+  - the chain marked and named;
+  - a gauge with no target;
+  - a matrix's cells and legend;
+  - a map with a scale and no outside request;
+  - a gallery read from the project's files;
+  - a trend's rows;
+  - the empty and partial states;
+  - a name cut only at a word's end;
+  - a tile drawn by the part that names it while the others wait;
+  - a reply's part in its tile's slot;
+  - a part left out worded by its code under Arabic, and an older reason as written.
+- The figures were walked in a browser on the showcase on 2026-12-22 at the four sizes, at L0, L1 and
+  L2, under Arabic and with reduced motion ([dev-modes.md](dev-modes.md#verified)): no text under 12 px,
+  nothing overlapping, no console error and no request beyond loopback.
 - A browser walk ran on 2026-12-21 against a daemon seeded with `scripts/business_fixture.py`, plus
   invented fees, requests, a promise, watch time and two memories, and a range, a distribution and an
   error cost added to the report. It used the scripted engine, taught for the walk alone to show

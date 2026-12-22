@@ -12,12 +12,14 @@ import type { Binding, Block, BlockKind, BlockValue, Card, EvidenceItem, RecordI
 import { reasonOf } from "../../main/store";
 import { t, type MessageKey } from "../locale/t";
 import type { BlockRenderer, PanelState } from "../shell/types";
-import { drill, openSheet, useLayers } from "../shell/state";
+import { drill, openSheet } from "../shell/state";
 import { Bins, Costs, Line, Spread, Stages } from "./charts";
 import { usePart } from "./context";
-import { FitLine, FitList, useSize } from "./fit";
+import { FitLine, FitList } from "./fit";
 import { bindingWords, day, figure, fieldValue, fieldWord, handle, kindWord, num, recordName, statFigure, when, wordOf } from "./format";
 import { EvidenceRows, RecordCard } from "./records";
+import { Column, Figure, FROM, Glance, useFocused } from "./pieces";
+import { FIGURES, figureNone, RowsBody, RowsMore } from "./figures";
 
 // ---------- shared pieces ----------
 
@@ -29,62 +31,7 @@ function capped(n: number, b: Block): string {
   return n >= limitOf(b) ? t("use.atLeast", { n }) : num(n);
 }
 
-function useFocused(): boolean {
-  const { panelId } = usePart();
-  return useLayers((s) => s.focused === panelId);
-}
 
-/** The figure the panel stands for: large, pointable, and the end of every thread from its records. */
-function Figure({ text, title }: { text: string; title: string }) {
-  return (
-    <b className="lm-figure lm-u-figure" data-lm-figure="" dir="auto" data-ref={t("use.figure.ref", { name: title, value: text })} title={text}>
-      {text}
-    </b>
-  );
-}
-
-/** L0: one figure and a line of words beside a graphic that takes the room left. */
-function Glance({ figure: fig, title, line, graphic, wide = false }: { figure: string | null; title: string; line?: string; graphic?: (size: { w: number; h: number }) => ReactNode; wide?: boolean }) {
-  const [ref, size] = useSize<HTMLDivElement>({ w: 320, h: 64 });
-  return (
-    <div className="lm-u-glance" data-wide={wide ? "" : undefined}>
-      <div className="lm-u-gl">
-        <div className="lm-u-said">
-          {fig !== null ? <Figure text={fig} title={title} /> : null}
-          {line ? <FitLine text={line} /> : null}
-        </div>
-        {graphic ? (
-          <div ref={ref} className="lm-u-graphic">
-            {graphic(size)}
-          </div>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-/** A column's lead, its stats, its rows and where it came from (DESIGN.md's shared detail vocabulary). */
-function Column({ lead, stats, children, from }: { lead: string; stats?: [string, string][]; children?: ReactNode; from: string }) {
-  return (
-    <>
-      <p className="lm-lead">{lead}</p>
-      {stats?.length ? (
-        <div className="lm-u-stats">
-          {stats.map(([k, v]) => (
-            <div key={k} className="lm-u-stat" data-ref={t("use.figure.ref", { name: k, value: v })}>
-              <small>{k}</small>
-              <b>{v}</b>
-            </div>
-          ))}
-        </div>
-      ) : null}
-      {children}
-      <p className="lm-from">{from}</p>
-    </>
-  );
-}
-
-const FROM = () => t("use.from.records");
 
 // ---------- stat ----------
 
@@ -519,9 +466,17 @@ const make = (Body: (p: { block: Block; value: BlockValue | undefined }) => Reac
   sub,
 });
 
+/** A trend draws one series, or its rows side by side (a release's signals). */
+const rowed = (b: Block) => Array.isArray(b.config?.rows);
+const trendRenderer: BlockRenderer = {
+  body: (block, value) => (rowed(block) ? <RowsBody block={block} value={value} /> : <TrendBody block={block} value={value} />),
+  more: (block, value) => (rowed(block) ? <RowsMore block={block} value={value} /> : <TrendMore block={block} value={value} />),
+  sub: (b, v) => (rowed(b) ? t("figures.rows.sub", { n: (b.config!.rows as unknown[]).length }) : sub(b, v)),
+};
+
 export const RENDERERS: Record<BlockKind, BlockRenderer> = {
   stat: make(StatBody, StatMore),
-  trend: make(TrendBody, TrendMore),
+  trend: trendRenderer,
   queue: make(ItemsBody, ItemsMore),
   list: make(ItemsBody, ItemsMore),
   thread: make(ItemsBody, ItemsMore),
@@ -531,6 +486,8 @@ export const RENDERERS: Record<BlockKind, BlockRenderer> = {
   range: make(RangeBody, RangeMore),
   distribution: make(BinsBody, BinsMore),
   error_cost: make(CostBody, CostMore),
+  // the figures in panels (figures.tsx)
+  ...FIGURES,
 };
 
 const EMPTY: Record<BlockKind, MessageKey> = {
@@ -545,6 +502,11 @@ const EMPTY: Record<BlockKind, MessageKey> = {
   range: "use.empty.range",
   distribution: "use.empty.distribution",
   error_cost: "use.empty.cost",
+  graph: "figures.empty.graph",
+  gauge: "figures.empty.gauge",
+  matrix: "figures.empty.matrix",
+  map: "figures.empty.map",
+  gallery: "figures.empty.gallery",
 };
 
 /** A part's state from its value: no value is partly shown (the rest of the report stands); a value that
@@ -552,6 +514,8 @@ const EMPTY: Record<BlockKind, MessageKey> = {
 export function stateOf(block: Block, value: BlockValue | undefined, callout: string | undefined): { state: PanelState; empty?: string } {
   if (block.kind === "callout") return callout ? { state: "ready" } : { state: "empty", empty: t(EMPTY.callout) };
   if (!value) return { state: "partial" };
+  const figured = figureNone(block, value);
+  if (figured !== null) return figured ? { state: "empty", empty: t(EMPTY[block.kind]) } : { state: "ready" };
   const none =
     (block.kind === "stat" && statFigure(value) === null) ||
     (block.kind === "trend" && !value.series?.length) ||

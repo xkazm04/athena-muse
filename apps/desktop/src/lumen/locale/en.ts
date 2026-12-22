@@ -4,6 +4,7 @@
 
 import { codes } from "./en.codes";
 import { develop } from "./en.develop";
+import { figures } from "./en.figures";
 import { golden } from "./en.golden";
 import { journey } from "./en.journey";
 import { settings } from "./en.settings";
@@ -17,7 +18,7 @@ import { use } from "./en.use";
 import { twins } from "./en.twins";
 import { voice } from "./en.voice";
 
-export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...codes } as const;
+export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...codes } as const;
 
 export type MessageKey = keyof typeof en;
 /** One English entry: plain words, or a form per plural category with "other" always. */

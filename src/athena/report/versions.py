@@ -32,15 +32,18 @@ _MADE: frozenset[str] = frozenset(("composed", "reused", "edited"))
 _SAVED: frozenset[str] = frozenset(("composed", "reused", "pinned", "edited", "rollback", "forgot"))
 
 
-#: The config list whose entries each carry a binding: a pipeline's stages, an error-cost part's sides.
-SUBPARTS: dict[str, str] = {"pipeline": "stages", "error_cost": "sides"}
+#: The config list whose entries each carry a binding: a pipeline's stages, an error-cost part's sides, a
+#: trend's rows.
+SUBPARTS: dict[str, str] = {"pipeline": "stages", "error_cost": "sides", "trend": "rows"}
 
 
 def bindings(block: Block) -> list[dict[str, Any]]:
-    """Every binding a part reads: its own, and each of its stages or sides."""
+    """Every binding a part reads: its own, each of its stages, sides or rows, and a gauge's whole."""
     out: list[dict[str, Any]] = []
     if isinstance(block.get("binding"), dict):
         out.append(cast("dict[str, Any]", block["binding"]))
+    if isinstance(block["config"].get("of"), dict):
+        out.append(block["config"]["of"])
     for sub in block["config"].get(SUBPARTS.get(block["kind"], ""), None) or []:
         if isinstance(sub, dict) and isinstance(sub.get("binding"), dict):
             out.append(sub["binding"])

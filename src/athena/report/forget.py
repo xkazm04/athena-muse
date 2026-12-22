@@ -58,7 +58,7 @@ def _without(
         subs = block["config"].get(key) if key else None
         if key and isinstance(subs, list):  # a pipeline's stages, an error-cost part's sides
             left = [s for s in subs if not _only(daemon, space_id, s["binding"], origin)]
-            if not left:
+            if not left or (block["kind"] == "trend" and len(left) < 2):  # a trend's rows are two or more
                 dropped.append(block["id"])
             elif len(left) < len(subs):
                 kept.append({**block, "config": {**block["config"], key: left}})

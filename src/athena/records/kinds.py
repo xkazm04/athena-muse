@@ -30,6 +30,7 @@ from athena.contracts import (
     TEXT_MAX,
     AgreementState,
     CommitmentStatus,
+    FindingHolds,
     QuantityUnit,
     RecordKind,
     RenderState,
@@ -152,7 +153,11 @@ CATALOG: dict[RecordKind, KindSpec] = {
         "kind": "file",
         "description": "One of the project's files kept as a record, optionally for a track. Keyed by "
         "its file id.",
-        "fields": {"file_id": "The file's id (fil_..., the key)", "track_key": "Optional: the track's key"},
+        "fields": {
+            "file_id": "The file's id (fil_..., the key)",
+            "track_key": "Optional: the track's key",
+            "caption": "Optional: words under the file where a gallery shows it",
+        },
         "numeric": [],
     },
     "render": {
@@ -191,6 +196,9 @@ CATALOG: dict[RecordKind, KindSpec] = {
             "measured_at": "When it was read (ISO 8601), never a claimed time",
             "unit": "Optional: what it counts (count, percent, seconds, minutes, hours, days, bytes) or "
             "the currency code of money",
+            "subject": "Optional: what or whom the reading is about (a listing, a stream)",
+            "lat": "Optional: where it was read, as a latitude in degrees (with lon; a map draws it there)",
+            "lon": "Optional: where it was read, as a longitude in degrees (with lat)",
         },
         "numeric": ["value"],
     },
@@ -206,6 +214,7 @@ CATALOG: dict[RecordKind, KindSpec] = {
             "due": "Optional: when it is due (a date, or a date and time)",
             "thread_key": "Optional: the conversation it came in",
             "note": "Optional: a note",
+            "after": "Optional: the keys of the requests it waits on",
         },
         "numeric": ["days_overdue"],
         "computed": _OVERDUE,
@@ -223,9 +232,25 @@ CATALOG: dict[RecordKind, KindSpec] = {
             "source": "Where it was promised: a thread's key, an address, or a few words",
             "due": "Optional: when it is due (a date, or a date and time)",
             "note": "Optional: a note",
+            "after": "Optional: the keys of the promises it waits on",
         },
         "numeric": ["days_overdue"],
         "computed": _OVERDUE,
+    },
+    "finding": {
+        "kind": "finding",
+        "description": "What one source shows for one claim: a criterion borne out in an applicant's work, "
+        "a rule a frame keeps. Keyed by source and claim; an evidence matrix draws sources down and "
+        "claims across.",
+        "fields": {
+            "claim": "The claim or criterion",
+            "source": "Whom or what it comes from: a person, a frame, a document",
+            "holds": "shown (in their work), said (in a CV or an interview) or missing (not covered yet)",
+            "quote": "Optional: the words that show it, as written",
+            "where": "Optional: where the words are: a file, an address or a few words",
+            "at": "Optional: when it was found (ISO 8601)",
+        },
+        "numeric": [],
     },
 }
 
@@ -408,6 +433,32 @@ def _put(out: dict[str, Any], name: str, value: Any) -> None:
         out[name] = value
 
 
+def _keys(body: dict[str, Any], name: str) -> list[str] | None:
+    """Keys of the same kind's records, each as a key is named (an address normalised)."""
+    found = _texts(body, name)
+    if found is None:
+        return None
+    for item in found:
+        if len(item) > KEY_MAX:
+            raise _bad(f"{name}: a key is at most {KEY_MAX} characters")
+    return [normalise_ref(k) for k in found]
+
+
+def _place(body: dict[str, Any], out: dict[str, Any]) -> None:
+    """A latitude and a longitude in degrees, both or neither."""
+    has = [n for n in ("lat", "lon") if body.get(n) is not None]
+    if not has:
+        return
+    if len(has) == 1:
+        raise _bad("a place needs both lat and lon")
+    lat, lon = _number(body, "lat"), _number(body, "lon")
+    if not -90 <= lat <= 90:
+        raise _bad("lat must be between -90 and 90")
+    if not -180 <= lon <= 180:
+        raise _bad("lon must be between -180 and 180")
+    out["lat"], out["lon"] = lat, lon
+
+
 # --- the validators -------------------------------------------------------------------------------
 
 
@@ -464,6 +515,7 @@ def _agreement(b: dict[str, Any]) -> dict[str, Any]:
 def _file(b: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = {"file_id": _ref(b, "file_id", required=True)}
     _put(out, "track_key", _ref(b, "track_key", required=False))
+    _put(out, "caption", _text(b, "caption", required=False))
     return out
 
 
@@ -510,6 +562,8 @@ def _stat(b: dict[str, Any]) -> dict[str, Any]:
         "measured_at": _when(b, "measured_at", required=True),
     }
     _put(out, "unit", unit)
+    _put(out, "subject", _text(b, "subject", required=False))
+    _place(b, out)
     return out
 
 
@@ -523,6 +577,7 @@ def _request(b: dict[str, Any]) -> dict[str, Any]:
     _put(out, "due", _when(b, "due", required=False))
     _put(out, "thread_key", _text(b, "thread_key", required=False))
     _put(out, "note", _text(b, "note", required=False))
+    _put(out, "after", _keys(b, "after"))
     return out
 
 
@@ -537,6 +592,19 @@ def _commitment(b: dict[str, Any]) -> dict[str, Any]:
     }
     _put(out, "due", _when(b, "due", required=False))
     _put(out, "note", _text(b, "note", required=False))
+    _put(out, "after", _keys(b, "after"))
+    return out
+
+
+def _finding(b: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "claim": _text(b, "claim", required=True),
+        "source": _text(b, "source", required=True),
+        "holds": _choice(b, "holds", FindingHolds, required=True),
+    }
+    _put(out, "quote", _text(b, "quote", required=False))
+    _put(out, "where", _text(b, "where", required=False))
+    _put(out, "at", _when(b, "at", required=False))
     return out
 
 
@@ -551,6 +619,7 @@ _VALIDATORS = {
     "stat": _stat,
     "request": _request,
     "commitment": _commitment,
+    "finding": _finding,
 }
 
 
@@ -612,6 +681,8 @@ def key_of(kind: RecordKind, body: dict[str, Any], qualifier: str = "") -> str:
         key = str(body["track_key"])
     elif kind == "stat":
         key = f"{body['metric']}@{body['measured_at']}"
+    elif kind == "finding":
+        key = normalise_ref(f"{body['source']}@{body['claim']}")
     else:
         raise _bad(f"there is no record kind {kind!r}")
     if len(key) > KEY_MAX:

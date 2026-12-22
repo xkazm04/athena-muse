@@ -10,9 +10,18 @@ from the project's records (report.compute), and every reply she gives begins "(
 
 A turn is routed by its words to one of three replies, the dock's three prompts: where the project
 stands, what waits on the person, and what to do next. Each reply is a line, one `show_blocks` call
-of one to three parts from the chat's kit (stat, trend, pipeline, list, thread), and a closing line
-once the parts are shown. The parts add what the report does not show. The closing line begins with a
-space, since the daemon joins a turn's text as it came.
+of one to three parts from the chat's kit (stat, trend, pipeline, list, thread and the figures), and a
+closing line once the parts are shown. The parts add what the report does not show. The closing line
+begins with a space, since the daemon joins a turn's text as it came. A project whose play has a fourth
+reply, `show`, answers "show me ..." with a part that fills one of its blueprint's tiles.
+
+The four projects built up at seed time stand as their golden path's blueprint, and their reports fill
+its tiles (`tile`) from their own records, as close to the prototype as those records allow: Relay's
+critical path, forecast, levers, signals and agents at work; Papertrail's accuracy and queue; Forma's
+evidence map and who is waiting; Vinohrady's comparable flats on a map, the estimate, the photos and
+the listing's papers. Eldervale is built up in the walk: its gallery's id is the tile it fills once
+signed, so the frames stand in their place as soon as the blueprint does. A tile the records hold
+nothing for waits for its first reading, as it would in a person's own project.
 """
 
 from __future__ import annotations
@@ -111,6 +120,50 @@ def cards(id_: str, title: str, span: int) -> dict[str, Any]:
     return {"id": id_, "kind": "cards", "title": title, "span": span, "config": {}}
 
 
+def tiled(block: dict[str, Any], tile: str) -> dict[str, Any]:
+    """The part filling the blueprint tile `tile`."""
+    return {**block, "tile": tile}
+
+
+def graph(id_: str, title: str, kind: str, where: dict[str, Any], span: int) -> dict[str, Any]:
+    binding = {"kind": kind, "filter": where}
+    return {"id": id_, "kind": "graph", "title": title, "span": span, "binding": binding, "config": {}}
+
+
+def gauge(id_: str, title: str, metric: str, span: int) -> dict[str, Any]:
+    binding = {**_stat(metric), "agg": "last", "field": "value"}
+    return {"id": id_, "kind": "gauge", "title": title, "span": span, "binding": binding, "config": {}}
+
+
+def signals(id_: str, title: str, span: int, *named: tuple[str, str]) -> dict[str, Any]:
+    """A trend's rows: each a label and the metric it draws."""
+    rows = [
+        {"label": label, "binding": {**_stat(m), "agg": "series", "field": "value"}} for label, m in named
+    ]
+    return {"id": id_, "kind": "trend", "title": title, "span": span, "config": {"rows": rows}}
+
+
+def matrix(id_: str, title: str, span: int, **where: Any) -> dict[str, Any]:
+    binding = {"kind": "finding", "filter": where}
+    return {"id": id_, "kind": "matrix", "title": title, "span": span, "binding": binding, "config": {}}
+
+
+def places(id_: str, title: str, metric: str, span: int) -> dict[str, Any]:
+    binding = {**_stat(metric), "field": "value"}
+    return {"id": id_, "kind": "map", "title": title, "span": span, "binding": binding, "config": {}}
+
+
+def gallery(id_: str, title: str, span: int) -> dict[str, Any]:
+    return {
+        "id": id_,
+        "kind": "gallery",
+        "title": title,
+        "span": span,
+        "binding": {"kind": "file"},
+        "config": {},
+    }
+
+
 def _report(
     question: str, title: str, callout: str, blocks: list[dict[str, Any]], key: str
 ) -> dict[str, Any]:
@@ -139,37 +192,46 @@ PAPERTRAIL = "Papertrail (simulated)"
 FORMA = "Forma (simulated)"
 VINOHRADY = "Vinohrady (simulated)"
 NAMES = (RELAY, ELDERVALE, PAPERTRAIL, FORMA, VINOHRADY)
+#: Who proposes Relay's levers, and where its agents work: the seed writes these, the plays read them.
+LEVERS = "Athena, tested against the forecast (simulated)"
+SANDBOX = "A sandbox on this computer (simulated)"
 
 
 def _relay() -> Play:
-    chance = stat("chance", "Chance to ship on time", last("on_time_chance"), 4)
+    chance = gauge("chance", "Chance to ship on time", "on_time_chance", 4)
+    path = tiled(graph("path", "What sets the date", "commitment", {"promised_to": "The release"}, 6), "web")
     forecast = spread("forecast", "distribution", "When the release could be ready", "ship_day", 8, bins=8)
     forecast["config"]["unit"] = "working days"
-    gates = stages(
-        "gates",
-        "Release gates",
-        4,
-        ("Open", count("commitment", promised_to="The release", status="open")),
-        ("Kept", count("commitment", promised_to="The release", status="kept")),
+    forecast = tiled(forecast, "forecast")
+    levers = tiled(
+        rows("levers", "Changes your leads could make", "request", {"asked_by": LEVERS}, ["what", "note"], 6),
+        "levers",
     )
-    flaky = trend("flaky", "Flaky test rate", "flaky_test_rate", 4)
-    crash = trend("crash", "Crash-free beta sessions", "crash_free_sessions", 4)
-    issues = rows(
-        "issues",
-        "Open issues",
-        "request",
-        {"status": "open", "thread_key": None},
-        ["what", "asked_by", "note"],
-        6,
+    signal = tiled(
+        signals(
+            "signals",
+            "Signals, last two weeks",
+            6,
+            ("Flaky tests", "flaky_test_rate"),
+            ("Crash-free sessions", "crash_free_sessions"),
+            ("Open blocking bugs", "open_blocking_bugs"),
+            ("Restore drill", "restore_drill_minutes"),
+            ("Second responder", "second_responder_minutes"),
+        ),
+        "signals",
     )
-    mail = threads("mail", "Mail waiting on you", 6, limit=3)
+    agents = tiled(
+        rows(
+            "agents", "Agents at work, in a sandbox", "commitment", {"source": SANDBOX}, ["what", "note"], 6
+        ),
+        "agents",
+    )
     sign = cards("sign", "Waiting for your signature", 6)
-    bugs = trend("bugs", "Open blocking bugs", "open_blocking_bugs", 6)
     report = _report(
         "Will Relay ship on time?",
         "Relay release readiness",
         "The sync engine sets the date: conflict recovery has to pass before desktop and mobile can finish.",
-        [chance, forecast, gates, flaky, crash, issues, mail, sign, bugs],
+        [chance, path, forecast, levers, signal, agents, sign],
         "on time",
     )
     open_gates = rows(
@@ -200,6 +262,16 @@ def _relay() -> Play:
         ["what", "note"],
         12,
     )
+    still_open = tiled(
+        graph(
+            "open-path",
+            "The open work",
+            "commitment",
+            {"promised_to": "The release", "status": "open"},
+            12,
+        ),
+        "web",
+    )
     return Play(
         RELAY,
         report,
@@ -222,19 +294,25 @@ def _relay() -> Play:
                 " A coding worker is on the replay of interrupted merges in a sandbox; its review starts "
                 "when its tests pass.",
             ),
+            "show": Reply(
+                "(Simulated) This is the work still open, drawn where the critical path stands.",
+                [_part(still_open)],
+                " The sync engine starts the chain and rollout ends it, so the date moves with sync.",
+            ),
         },
     )
 
 
 def _eldervale() -> Play:
-    frames = stat("frames", "Frames to choose from", count("file"), 4)
-    mail = threads("mail", "Noor's mail", 8, limit=3)
-    asked = rows("asked", "What Noor asked for", "request", {}, ["what", "due", "status"], 12)
+    held = stat("held", "Frames held", count("file"), 4)
+    frames = gallery("frames", "Noor's frames", 8)  # the id of the tile it fills once the round is signed
+    mail = threads("mail", "Noor's mail", 6, limit=3)
+    asked = rows("asked", "What Noor asked for", "request", {}, ["what", "due", "status"], 6)
     report = _report(
         "Which guardian goes forward?",
         "Eldervale guardian round",
         "Three frames from Noor are on the table; the build-up asks what you need from them.",
-        [frames, mail, asked],
+        [held, frames, mail, asked],
         "guardian",
     )
     still = stat("still", "Noor's questions still open", count("request", status="open"), 4)
@@ -273,8 +351,12 @@ def _papertrail() -> Play:
         6,
         bins=6,
     )
-    caught = rows(
-        "caught", "Wrong amounts caught before the return", "request", {}, ["what", "status", "note"], 6
+    sure = tiled(sure, "accuracy")
+    caught = tiled(
+        rows(
+            "caught", "Wrong amounts caught before the return", "request", {}, ["what", "status", "note"], 6
+        ),
+        "queue",
     )
     promised = rows("promised", "What was promised", "commitment", {}, ["what", "status", "due"], 6)
     report = _report(
@@ -314,13 +396,14 @@ def _forma() -> Play:
     read = stat("read", "Applications read", count("thread", channel="mail_web"), 4)
     flow = stages(
         "flow",
-        "Where the questions stand",
+        "The questions asked",
         8,
         ("Asked", count("request")),
         ("Answered", count("request", status="done")),
         ("Past their date", count("request", overdue=True)),
     )
-    people = threads("people", "Applicants", 6, limit=6, channel="mail_web")
+    people = tiled(threads("people", "Applicants", 6, limit=6, channel="mail_web"), "waiting")
+    evidence = tiled(matrix("evidence", "What each applicant shows, by your criteria", 8), "map")
     notes = threads("notes", "Panel notes", 6, limit=6, channel="comment")
     gaps = rows(
         "gaps",
@@ -335,7 +418,7 @@ def _forma() -> Play:
         "What does each applicant show?",
         "Forma backend engineer hire",
         "I map evidence to your criteria. I never score, rank or preselect people; you decide.",
-        [read, flow, people, notes, gaps, sign],
+        [read, evidence, flow, people, notes, gaps, sign],
         "each applicant",
     )
     answered = stat("answered", "Questions answered", count("request", status="done"), 4)
@@ -379,18 +462,25 @@ def _forma() -> Play:
 
 
 def _vinohrady() -> Play:
-    asking = spread("asking", "range", "Asking prices nearby, per square metre", "asking_price_per_m2", 6)
-    days = spread("days", "distribution", "How long nearby flats have been listed", "days_listed", 6, bins=6)
+    asking = tiled(
+        spread("asking", "range", "Asking prices nearby, per square metre", "asking_price_per_m2", 6),
+        "estimate",
+    )
+    nearby = tiled(places("nearby", "Comparable flats nearby", "asking_price_per_m2", 8), "map")
+    photos = tiled(gallery("photos", "The photos for the listing", 6), "photoset")
+    days = spread("days", "distribution", "Days listed nearby", "days_listed", 6, bins=6)
     days["config"]["unit"] = "days"
-    papers = rows("papers", "Papers for the listing", "commitment", {}, ["what", "status", "due"], 6)
-    buyers = threads("buyers", "Messages about the flat", 6, limit=4)
+    papers = tiled(
+        rows("papers", "Papers for the listing", "commitment", {}, ["what", "status", "due"], 6), "listing"
+    )
+    buyers = threads("buyers", "Buyers' messages", 6, limit=4)
     sign = cards("sign", "Waiting for your signature", 12)
     listed = stat("listed", "Example listings read nearby", count("stat", metric="asking_price_per_m2"), 12)
     report = _report(
         "What should the flat ask?",
         "Vinohrady flat sale",
         "Prices are read from example listings nearby; no portal or map service sees your address.",
-        [asking, days, papers, buyers, sign],
+        [asking, nearby, photos, days, papers, buyers, sign],
         "the flat",
     )
     missing = stat(
@@ -453,12 +543,14 @@ def report(system: str, user: str) -> str | None:
     return json.dumps(play.report, ensure_ascii=False) if play else None
 
 
-def _route(said: str) -> str:
+def _route(said: str, play: Play) -> str:
     low = said.lower()
     if any(w in low for w in ("wait", "sign", "mail", "owe", "reply")):
         return "wait"
     if any(w in low for w in ("next", "should i", "do now", "todo", "to do")):
         return "next"
+    if "show" in play.replies and any(w in low for w in ("show", "draw")):
+        return "show"
     return "stand"
 
 
@@ -467,7 +559,7 @@ def turn(system: str, said: str, offered: set[Any]) -> tuple[str, dict[str, Any]
     play = _play(system) if "show_blocks" in offered else None
     if play is None:
         return None
-    reply = play.replies[_route(said)]
+    reply = play.replies[_route(said, play)]
     return reply.lead, {"blocks": reply.blocks}
 
 
@@ -482,4 +574,4 @@ def after(system: str, said: str, messages: list[dict[str, Any]]) -> str | None:
     else:
         return None
     play = _play(system)
-    return play.replies[_route(said)].after if play else None
+    return play.replies[_route(said, play)].after if play else None

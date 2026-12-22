@@ -140,6 +140,58 @@ This narrows ADR 0021's `show_report` and ADR 0015's plain leases.
 - **Code.** `mcp_views.py` (`share_of`, `set_share`, `clear_share`, `shared`, `meaning`), `mcp.Leases.plain` and `revoke_plain`, and `routes_mcp.py`.
 - **Tests.** `tests/test_report_share.py`: the whole report until chosen; only chosen parts and fields reach the host and the app's page; a later part stays private; the refusals; erasure; a plain lease listed without its token and revoked at its next call; a turn's lease not listed. `tests/test_space_admission.py`: erase refuses an agent's and a plain lease at their next call, and writes nothing for the erased project. `tests/test_report_disclosure.py`: a shared count recomposed as a list under its id is withheld until chosen again; an edit that widens a part is withheld and a rollback to its chosen layout shows it again; a title change keeps the share; a share kept before meanings withholds every part; a report-only lease lists and runs only `show_report` (with nothing shared it reads no record); the scope refusals; the unit the records hold over the part's own word; both contracts carry the change.
 
+## Figures in panels
+
+The owner approved this on 22 December 2026. The decision is in [golden-walks.md](golden-walks.md#decisions): "A report part fills a blueprint tile by its id".
+
+- **A part fills a tile.** In a project built up from one sentence, a part may name one of the blueprint's tiles in `tile`, and the window draws it in that tile's place.
+  - The door checks the tile against the signed workspace. A project with no blueprint, a tile the blueprint does not hold, or a second part on one tile is refused with its reason. The first part on a tile is kept.
+  - A part whose id is a tile's id, and that names no tile, fills that tile. A part whose id is one tile's but that names another is refused.
+  - A tile no part fills waits for its first reading, as before.
+  - The composer is told the project's tiles, each with its drawing and the parts that fit it (`vocab.GLYPH_FITS`). Her chat's `show_blocks` takes `tile` too.
+  - A reply's part that fills a tile, once pinned, takes that tile on the report, and the part that filled it leaves. When that part was pinned by the person, the pin is refused.
+  - A fresh composition gives way on a tile a pinned part fills.
+  - An empty pattern carries no tile, because a tile belongs to one project's blueprint.
+  - **In the reader's words.** Each reason the figures added carries a code beside it (`ReportView.reasons_code`, `athena.codes.report`): the part, named by its title or its kind, and why. A reason from before reads as written (`common.text`). A pin a pinned tile refuses carries its `reason_code`. The window words them in English or Arabic ([arabic.md](arabic.md#decisions)).
+- **Five more parts and a trend's rows.** Every figure is read from records; none is the model's.
+  - **`graph`**: promises or requests and what each waits on (their new `after` field).
+    - Each piece's state is open, late (past due), done (kept or done) or dropped (released or declined).
+    - The chain of open work that ends latest is marked: from the open piece that nothing open waits on and that is due last, back through the open piece it waits on that is due latest.
+    - At most `GRAPH_NODES_MAX` pieces are drawn; the rest are counted.
+  - **`gauge`**: one figure on its range, every end read from the part's own data.
+    - A percent sits on 0 to 100. A count (`agg: count`, with `of`) sits on 0 to the whole it is counted of. Any other reading sits between its own lowest and highest.
+    - From two readings on, the first is a mark.
+    - There is no target: the owner chose not to hardcode one, and a constant in the settings is refused like any other setting the kind does not take.
+    - A gauge may open a view as its answer.
+  - **`matrix`** (an evidence matrix): findings (a new record kind) with sources down and claims across.
+    - Each cell says whether the source shows the claim in its work, only says it, or does not cover it, with the words it quotes and where they are.
+    - Nothing is scored or ranked.
+  - **`map`**: the latest reading of each subject at the place it names (stats with `lat`, `lon` and `subject`).
+    - A reading with no place is counted, not drawn.
+    - No outside map is fetched; the window draws the places on a plain projection whose scale comes from the readings.
+  - **`gallery`**: the project's files that are pictures, each with its record's caption. Any other file is counted. The window reads the pictures from the files store on this computer.
+  - **A trend's `rows`**: 2 to `TREND_ROWS_MAX` labelled series side by side, each its own line, in place of the trend's one binding (a release's signals).
+- **Vocabulary 3.** The kit's version moved to 3, so the composer is taught the new parts.
+- **Elsewhere.**
+  - `show_report` and `part_lines` give each new part as text: a graph's open, late and done; a gauge's value and range; a matrix's cells by how they hold; a map's places; a gallery's pictures; a trend's rows' latest readings.
+  - `forget_source` drops a trend row that read only the forgotten source.
+  - Evidence reads any of their bindings, a gauge's whole included.
+- **Code.**
+  - `report/vocab.py`: the five entries, trend `rows`, `GLYPH_FITS`, `TILE_DOCS` and `tiles_docs`.
+  - `report/validate.py`: `_tile`, `_rows` and each kind's contract.
+  - `report/compute.py`: `graph`, `gauge`, `matrix`, `places`, `gallery` and `trend_rows`.
+  - `report/tiles.py`: a project's tiles, read from its signed workspace.
+  - `report/compose.py`, `chat.py`, `layouts.py`, `patterns.py`: tiles passed to every check.
+  - `records/kinds.py`: `finding`, and the fields `after`, `caption`, `subject`, `lat` and `lon`.
+- **Tests.** `tests/test_report_figures.py` covers (also: each new reason's code, its English the reason word for word, and the view's codes beside its reasons):
+  - a known tile, an unknown one, a project with no blueprint, a part named as a tile, and two parts on one tile;
+  - the composer told the tiles;
+  - each kind's shape, and each refusal with its reason;
+  - each kind's figures from records (the critical chain, a gauge's range with no constant, the matrix, the latest reading per place, the pictures held);
+  - a reply that fills a tile, the pin that takes the tile and the one refused, and a composition that gives way on a pinned tile.
+
+  `tests/test_records_kinds.py` covers the finding kind and the new fields.
+
 ## Open
 
 - Lumen's Use workspace shows the question, the versions, the marks, rollback, edit and reuse ([lumen-use.md](lumen-use.md)); the older report page is retired (ADR 0099). No screen lists the refusals (`/report/rejections`) yet.

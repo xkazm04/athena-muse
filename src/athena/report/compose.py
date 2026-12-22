@@ -30,12 +30,16 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 
 from athena import language, regions
 from athena.clock import mint, now_iso
+from athena.codes import phrase
 from athena.contracts import (
     BLOCKS_MAX,
     RECOMPOSE_MIN_S,
     REJECTIONS_KEPT,
     BlockMade,
+    BlueprintPart,
+    FileItem,
     Locale,
+    Phrase,
     PinsBody,
     RecordKind,
     ReportEditBody,
@@ -48,9 +52,9 @@ from athena.contracts import (
 from athena.drafts.author import call_model, first_object
 from athena.engine import EngineError
 from athena.errors import ApiError
-from athena.report import compute, versions
-from athena.report.validate import answer_first, check, rules
-from athena.report.vocab import composer_docs
+from athena.report import compute, tiles, versions
+from athena.report.validate import Checked, answer_first, check, rules
+from athena.report.vocab import composer_docs, tiles_docs
 from athena.store import Store
 
 if TYPE_CHECKING:
@@ -143,29 +147,48 @@ def current(daemon: Daemon, space_id: str, kinds: list[RecordKind]) -> tuple[Rep
 
 def _current(daemon: Daemon, space_id: str, kinds: list[RecordKind]) -> tuple[ReportSpec, bool, list[str]]:
     """(the spec on the page now, whether it is the default, the render-time drop reasons)."""
+    now = _now(daemon, space_id, kinds)
+    return now.spec, now.default, now.reasons
+
+
+def _now(daemon: Daemon, space_id: str, kinds: list[RecordKind]) -> Checked:
+    """The stored spec through the door as it stands now: a project with none has the default, and no
+    reasons."""
     name = daemon.spaces.get(space_id)["name"]
     stored = _stored(daemon, space_id)
-    checked = check(stored[0] if stored else None, kinds, name)
-    if stored is None:
-        return checked.spec, True, []
-    return checked.spec, checked.default, checked.reasons
+    checked = check(stored[0] if stored else None, kinds, name, tiles.ids(daemon, space_id))
+    return checked._replace(default=True, reasons=[], codes=[]) if stored is None else checked
 
 
 def _view(
-    daemon: Daemon, space_id: str, kinds: list[RecordKind], reasons: list[str] | None = None
+    daemon: Daemon,
+    space_id: str,
+    kinds: list[RecordKind],
+    reasons: list[str] | None = None,
+    codes: list[Phrase] | None = None,
 ) -> ReportView:
+    """The report as the window draws it. `reasons` (with their `codes`) are a refused composition's, shown
+    in place of the door's own."""
     rev = regions.rev_of(daemon.store, space_id)  # ADR 0050: read before what it shows is
-    spec, default, render_reasons = _current(daemon, space_id, kinds)
-    reasons = render_reasons if reasons is None else reasons
+    now = _now(daemon, space_id, kinds)
+    spec, default = now.spec, now.default
+    if reasons is None:
+        reasons, codes = now.reasons, now.codes
+    if codes is None or len(codes) != len(reasons):
+        codes = [phrase("common.text", text=r) for r in reasons]
     cards = [c for c in daemon.gate.list("waiting") if c["space_id"] == space_id]
     pins = set(_pins(daemon, space_id))
+    files = files_of(daemon, space_id, spec["blocks"])
     out: ReportView = {
         "spec": spec,
         "default": default,
         "rendered_at": now_iso(),
         "dropped": len(reasons),
         "reasons": reasons,
-        "values": {b["id"]: compute.value(daemon.records, space_id, b, cards) for b in spec["blocks"]},
+        "reasons_code": codes,
+        "values": {
+            b["id"]: compute.value(daemon.records, space_id, b, cards, files=files) for b in spec["blocks"]
+        },
         "pinned": [b["id"] for b in spec["blocks"] if b["id"] in pins],  # in the report's order
         "region_rev": rev,
     }
@@ -178,6 +201,13 @@ def _view(
     else:
         out["made"] = {b["id"]: "reused" for b in spec["blocks"]}  # the fixed default layout
     return out
+
+
+def files_of(daemon: Daemon, space_id: str, blocks: list[Any]) -> dict[str, FileItem] | None:
+    """The project's files by id when a part shows pictures (a gallery reads them); None otherwise."""
+    if not any(b.get("kind") == "gallery" for b in blocks):
+        return None
+    return {f["id"]: f for f in daemon.files.list(space_id)}
 
 
 def view(daemon: Daemon, space_id: str) -> ReportView:
@@ -207,6 +237,7 @@ def _prompt(
         refused=refused["reasons"] if refused is not None else None,
         question=question,
         locale=language.of(daemon.settings),
+        tiles=tiles.of(daemon, space_id),
     )
 
 
@@ -222,10 +253,11 @@ def prompt_for(
     refused: list[str] | None = None,
     question: str | None = None,
     locale: Locale = "en",
+    tiles: list[BlueprintPart] | None = None,
 ) -> list[dict[str, Any]]:
     """The composer's messages for a project in this state: with the reasons its last answer was
-    refused (ADR 0044) and the question the person named, when there are, and its words in the person's
-    language (ADR 0089). Pure."""
+    refused (ADR 0044) and the question the person named, when there are, its blueprint's tiles when it
+    was built up, and its words in the person's language (ADR 0089). Pure."""
     pinned = set(pins)
     marked = dict(spec)
     marked["blocks"] = [{**b, "pinned": True} if b["id"] in pinned else dict(b) for b in spec["blocks"]]
@@ -241,6 +273,7 @@ def prompt_for(
         "",
         f"Pinned by the owner (keep each, unchanged, with its id): {named}.",
         "",
+        *([tiles_docs(tiles), ""] if tiles else ["This project has no blueprint, so no tiles to fill.", ""]),
         "The default layout, never arranged yet:" if default else "The current report:",
         json.dumps(marked, indent=2, ensure_ascii=False),
         "",
@@ -268,7 +301,12 @@ def _carry_pins(fresh: ReportSpec, current: ReportSpec, pinned: list[str]) -> Re
     if not old:
         return fresh
     kept_sigs = {versions.signature(b) for _, b in old.values()}
-    blocks = [b for b in fresh["blocks"] if b["id"] not in old and versions.signature(b) not in kept_sigs]
+    held = {b["tile"] for _, b in old.values() if "tile" in b}  # a pinned part keeps the tile it fills
+    blocks = [
+        b
+        for b in fresh["blocks"]
+        if b["id"] not in old and versions.signature(b) not in kept_sigs and b.get("tile") not in held
+    ]
     for i, b in sorted(old.values(), key=lambda p: p[0]):
         blocks.insert(min(i, len(blocks)), b)
     # The cap still holds; unpinned blocks give way from the tail.
@@ -300,7 +338,7 @@ def compose(
     raw = first_object(answer, "blocks")
     if question is not None and isinstance(raw, dict):
         raw = {**raw, "question": question}  # the person's question stands
-    checked = check(raw if isinstance(raw, dict) else None, kinds, name)
+    checked = check(raw if isinstance(raw, dict) else None, kinds, name, tiles.ids(daemon, space_id))
     asked = checked.spec.get("question") if not checked.default else None
     if checked.rejected is not None:
         _reject(daemon, space_id, [f"It was not a report: {checked.rejected}."], None)
@@ -329,7 +367,7 @@ def compose(
         made = versions.marks(spec, current, _made_now(daemon, space_id, current), "composed")
         versions.save(db, space_id, spec, by="athena", saved="composed", made=made)
     regions.report_arranged(daemon.events, daemon.store, space_id)
-    return _view(daemon, space_id, kinds, checked.reasons)
+    return _view(daemon, space_id, kinds, checked.reasons, checked.codes)
 
 
 def _made_now(daemon: Daemon, space_id: str, current: ReportSpec) -> dict[str, BlockMade]:
@@ -447,7 +485,7 @@ def rollback(daemon: Daemon, space_id: str, version: int) -> ReportView:
         raw = json.loads(row["spec"])
     except ValueError:
         raw = None
-    checked = check(raw, kinds, name)
+    checked = check(raw, kinds, name, tiles.ids(daemon, space_id))
     if checked.default:
         raise ApiError("bad_request", f"none of the parts of version {version} can be shown now")
     with daemon.store.tx() as db:
@@ -462,7 +500,7 @@ def rollback(daemon: Daemon, space_id: str, version: int) -> ReportView:
             reused={"space_id": space_id, "version": version, "fit": "exact"},
         )
     regions.report_arranged(daemon.events, daemon.store, space_id)
-    return _view(daemon, space_id, kinds, checked.reasons)
+    return _view(daemon, space_id, kinds, checked.reasons, checked.codes)
 
 
 def edit(daemon: Daemon, space_id: str, body: ReportEditBody) -> ReportView:
@@ -479,7 +517,7 @@ def edit(daemon: Daemon, space_id: str, body: ReportEditBody) -> ReportView:
         raw = {**raw, "question": current["question"]}
         if not raw.get("question_key") and current.get("question_key"):
             raw = {**raw, "question_key": current["question_key"]}
-    checked = check(raw, kinds, name)
+    checked = check(raw, kinds, name, tiles.ids(daemon, space_id))
     if checked.rejected is not None or checked.default:
         why = " ".join(checked.reasons) or checked.rejected or "none of its parts can be shown"
         raise ApiError("bad_request", f"the edit is not kept: {why}")

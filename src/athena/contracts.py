@@ -75,10 +75,18 @@ CHAT_BLOCKS_MAX = 3  # report parts in one chat reply (ADR 0022)
 REPORT_TITLE_MAX = 80
 CALLOUT_MAX = 280
 RECOMPOSE_MIN_S = 3600  # a shape change recomposes at most this often
-VOCAB = 2  # the report's block vocabulary version (2: range, distribution, error_cost, ADR 0046)
+#: The report's block vocabulary version. 2: range, distribution, error_cost (ADR 0046). 3: graph, gauge,
+#: matrix, map, gallery, a trend's rows, and a part that fills a blueprint tile (golden-walks "Figures").
+VOCAB = 3
 BINS_MAX = 8  # bars a distribution draws at most (ADR 0046)
 BINS_DEFAULT = 5
 SIDES_MAX = 3  # ways of being wrong an error-cost part weighs (ADR 0046)
+TREND_ROWS_MAX = 6  # readings a trend sets side by side as rows (a release's signals), each its own series
+GRAPH_NODES_MAX = 24  # pieces of work a graph part draws; past it they are counted
+MATRIX_SOURCES_MAX = 12  # sources (rows) an evidence matrix holds; past it they are counted
+MATRIX_CLAIMS_MAX = 8  # claims (columns) an evidence matrix holds; past it they are counted
+PLACES_MAX = 60  # places a map part draws; past it they are counted
+FRAMES_MAX = 12  # pictures a gallery part shows; past it they are counted
 EVIDENCE_MAX = 60  # records one answer about a figure lists; its total counts them all (ADR 0093)
 QUESTION_MAX = 120  # the one question a report answers (ADR 0044), words only
 REJECTIONS_KEPT = 20  # refused compositions kept per project, newest first (ADR 0044)
@@ -259,7 +267,17 @@ AccessAct = Literal["sign_in", "check", "skip", "use_moved"]
 
 # Records and the report (business Phase 1). Kinds are a catalog in code; a project picks from it.
 RecordKind = Literal[
-    "creator", "track", "thread", "agreement", "file", "render", "release", "stat", "request", "commitment"
+    "creator",
+    "track",
+    "thread",
+    "agreement",
+    "file",
+    "render",
+    "release",
+    "stat",
+    "request",
+    "commitment",
+    "finding",
 ]
 #: Who wrote a revision. `member`: a person the project is shared with (ADR 0066), as their Athena sent it.
 RecordBy = Literal["person", "athena", "routine", "daemon", "member"]
@@ -267,6 +285,8 @@ RecordBy = Literal["person", "athena", "routine", "daemon", "member"]
 RequestStatus = Literal["open", "done", "declined"]
 #: Where a promise stands: still owed, kept, or released by the one it was made to.
 CommitmentStatus = Literal["open", "kept", "released"]
+#: How a source bears out a claim: shown in its work, only said (a CV, an interview), or not covered yet.
+FindingHolds = Literal["shown", "said", "missing"]
 #: Where a revision's facts came from (ADR 0042): a connected account, an app, a web page, one of the
 #: project's files, the person, the model in conversation, or a person the project is shared with (ADR 0066,
 #: by their key's fingerprint).
@@ -292,8 +312,16 @@ BlockKind = Literal[
     "range",
     "distribution",
     "error_cost",
+    # Figures in panels: a graph of work, a gauge, an evidence matrix, a map and a gallery.
+    "graph",
+    "gauge",
+    "matrix",
+    "map",
+    "gallery",
 ]
 BindingAgg = Literal["count", "sum", "last", "series"]
+#: Where a piece of work in a graph stands: still open, open past its due time, done, or dropped.
+GraphNodeState = Literal["open", "late", "done", "dropped"]
 #: ADR 0045: how a part of the report came to be in its version: arranged by the model for this question,
 #: carried unchanged from an earlier layout (a version, a saved pattern, the default), or changed by the
 #: person's own edit.
@@ -3062,6 +3090,7 @@ class AgreementBody(TypedDict):
 class FileRecordBody(TypedDict):
     file_id: str  # the record's key; must be a row in this project's files
     track_key: NotRequired[str]
+    caption: NotRequired[str]  # words under the file where a gallery shows it
 
 
 class RenderBody(TypedDict):
@@ -3086,6 +3115,9 @@ class StatBody(TypedDict):
     value: float
     measured_at: str  # when it was read, never a claimed time; key `<metric>@<measured_at>`
     unit: NotRequired[str]  # a QuantityUnit, or the ISO 4217 code of a money reading; omitted on older ones
+    subject: NotRequired[str]  # what or whom the reading is about (a listing, a stream)
+    lat: NotRequired[float]  # where it was read, in degrees; a map draws it there (both or neither)
+    lon: NotRequired[float]
 
 
 class RequestBody(TypedDict):
@@ -3099,6 +3131,7 @@ class RequestBody(TypedDict):
     due: NotRequired[str]  # a date, or a date and time (ISO 8601)
     thread_key: NotRequired[str]  # the conversation it came in
     note: NotRequired[str]
+    after: NotRequired[list[str]]  # the keys of the requests it waits on (a graph draws them as edges)
 
 
 class CommitmentBody(TypedDict):
@@ -3113,6 +3146,19 @@ class CommitmentBody(TypedDict):
     source: str  # where it was promised: a thread's key, an address, or a few words
     due: NotRequired[str]  # a date, or a date and time (ISO 8601)
     note: NotRequired[str]
+    after: NotRequired[list[str]]  # the keys of the promises it waits on (a graph draws them as edges)
+
+
+class FindingBody(TypedDict):
+    """What one source shows for one claim (an evidence matrix's cell): a criterion borne out in an
+    applicant's work, a rule a frame keeps. Keyed `<source>@<claim>`: a newer revision replaces it."""
+
+    claim: str  # the claim or criterion (a column)
+    source: str  # whom or what it comes from (a row): a person, a frame, a document
+    holds: FindingHolds
+    quote: NotRequired[str]  # the words that show it, as written
+    where: NotRequired[str]  # where the words are: a file, an address or a few words
+    at: NotRequired[str]  # when it was found (ISO 8601)
 
 
 class RecordOrigin(TypedDict):
@@ -3179,6 +3225,9 @@ class Block(TypedDict):
     span: int  # 1..12 columns
     binding: NotRequired[Binding]
     config: dict[str, Any]
+    # The blueprint tile it fills, by the tile's id; one of the project's workspace (GET
+    # /spaces/{id}/workspace), else refused. A part whose id is a tile's fills it.
+    tile: NotRequired[str]
 
 
 class ReportSpec(TypedDict):
@@ -3233,10 +3282,96 @@ class SideCost(TypedDict):
     unit: NotRequired[str]
 
 
+class TrendRow(TypedDict):
+    """One row of a trend set side by side (a release's signals): its label and its own readings."""
+
+    label: str  # the model's words, no digits
+    series: list[SeriesPoint]  # oldest first; empty when it has no readings in one unit
+    unit: NotRequired[str]
+
+
+class GraphNode(TypedDict):
+    """A piece of work in a graph part: a request or a promise, as the records keep it now."""
+
+    key: str  # the record's key, which an edge names
+    label: str  # the field the part names (`what` by default), as written
+    state: GraphNodeState
+    critical: bool  # on the chain of open work that ends latest (the path that sets the date)
+    record_id: str  # the revision drawn, for L2
+    due: NotRequired[str]
+
+
+#: An edge from the work waited on to the work that waits (`from` is a Python keyword, hence this form).
+GraphEdge = TypedDict("GraphEdge", {"from": str, "to": str, "critical": bool})
+
+
+class GraphValue(TypedDict):
+    nodes: list[GraphNode]  # by due time, the undated last
+    edges: list[GraphEdge]
+    more: int  # pieces of work past GRAPH_NODES_MAX, not drawn
+
+
+class GaugeValue(TypedDict):
+    """A value on its range, every end read from the part's own data: a percent reads on 0 to 100, a
+    count on 0 to the whole it is counted of, any other reading between its lowest and highest."""
+
+    value: float
+    low: float
+    high: float
+    n: int  # the readings it was read from, or the records of the whole
+    first: NotRequired[float]  # the first reading, a reference mark of the part's own; from two readings
+
+
+class MatrixCell(TypedDict):
+    source: str
+    claim: str
+    holds: FindingHolds
+    record_id: str
+    quote: NotRequired[str]
+    where: NotRequired[str]
+
+
+class MatrixValue(TypedDict):
+    """An evidence matrix: sources down, claims across, each in the order it was first found."""
+
+    sources: list[str]
+    claims: list[str]
+    cells: list[MatrixCell]  # one per source and claim found; a pair with none is not covered
+    more: int  # findings past MATRIX_SOURCES_MAX or MATRIX_CLAIMS_MAX, not drawn
+
+
+class MapPlace(TypedDict):
+    lat: float
+    lon: float
+    value: float
+    record_id: str
+    label: NotRequired[str]  # the reading's subject
+
+
+class MapValue(TypedDict):
+    places: list[MapPlace]  # the latest reading of each subject (or spot), newest first
+    unplaced: int  # matching readings that name no place
+    more: int  # places past PLACES_MAX, not drawn
+
+
+class GalleryFrame(TypedDict):
+    file_id: str  # the project's file, read through GET /spaces/{id}/files/{file_id} on loopback
+    name: str
+    mime: str
+    record_id: str
+    caption: NotRequired[str]
+
+
+class GalleryValue(TypedDict):
+    frames: list[GalleryFrame]  # oldest first
+    other: int  # files that are not pictures, or no longer kept
+    more: int  # pictures past FRAMES_MAX, not shown
+
+
 class BlockValue(TypedDict):
     count: NotRequired[int]
     value: NotRequired[float]
-    unit: NotRequired[str]  # the records' own unit of `value`, `series`, `range` or `bins`
+    unit: NotRequired[str]  # the records' own unit of `value`, `series`, `range`, `bins`, a gauge or a map
     series: NotRequired[list[SeriesPoint]]
     items: NotRequired[list[RecordItem]]
     stages: NotRequired[list[StageCount]]
@@ -3244,6 +3379,12 @@ class BlockValue(TypedDict):
     range: NotRequired[RangeValue]  # ADR 0046
     bins: NotRequired[list[BinCount]]  # ADR 0046, lowest first
     sides: NotRequired[list[SideCost]]  # ADR 0046, in the part's order
+    rows: NotRequired[list[TrendRow]]  # a trend's rows, in the part's order
+    graph: NotRequired[GraphValue]
+    gauge: NotRequired[GaugeValue]
+    matrix: NotRequired[MatrixValue]
+    map: NotRequired[MapValue]
+    gallery: NotRequired[GalleryValue]
 
 
 class ReportView(TypedDict):
@@ -3252,6 +3393,9 @@ class ReportView(TypedDict):
     rendered_at: str
     dropped: int  # blocks the validation door removed
     reasons: list[str]  # why each was removed, plain words
+    # Beside `reasons`, one phrase each for the window to word (arabic.md, Decisions); a reason with no
+    # code of its own is `common.text`, read as written.
+    reasons_code: NotRequired[list[Phrase]]
     values: dict[str, BlockValue]  # by block id, computed from records, never from the model
     pinned: list[str]  # block ids
     composed_at: NotRequired[str]
