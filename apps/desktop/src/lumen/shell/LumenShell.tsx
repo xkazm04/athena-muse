@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type M
 import { CORE, type SpaceSummary } from "../../lib/contract";
 import { isTwinRoute, lumenRoute, type Route } from "../../main/route";
 import { useMain } from "../../main/store";
+import { useSession } from "../journey/session";
 import { applyLocale, setLocale, t, useLocale } from "../locale/t";
 import { loadNeeds, useNeeds } from "../needs/store";
 import { persistToSettings, resolvePrefs, setPrefsPersist, useLocalPrefs } from "../prefs";
@@ -122,6 +123,8 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
   const inSettings = route.view === "settings";
   // A build-up before its project exists (`#start`, `#build/<id>`, ADR 0092) stands on the Build stage.
   const building = route.view === "buildup";
+  // a folder being adopted is becoming a project that is never delivered: its steps end at Use
+  const adopting = useSession((s) => !!s.buildup?.adopts) && building;
   // The twins and their pages stand on a stage of their own: a twin is not a project's phase.
   const twins = isTwinRoute(route);
   const place = placeOf(route);
@@ -230,7 +233,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
       ? { steps: owner.steps(props), current: step, label: t("setup.steps"), onStep: (s) => navigate({ view: "setup", step: s }) }
       : null
     : building
-      ? { steps: projectSteps(null), current: "build", label: t("stepper.label"), onStep: () => undefined }
+      ? { steps: projectSteps(null).filter((s) => !adopting || s.id !== "develop"), current: "build", label: t("stepper.label"), onStep: () => undefined }
       : project && !once
       ? {
           steps: phases,

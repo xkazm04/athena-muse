@@ -73,7 +73,8 @@ its consent, agents, setup, checks). Detail opens in place. Until a version can 
 "Not available yet". While unsandboxed runs are off (the default), Runs and Tonight say that no run starts
 and offer the way into How she works, where the consent is; with runs on and no goal queued, Runs says how
 a goal gets to Run now. An open-ended project is worked on, not delivered, so while it is active its
-stepper has no Develop step; its own page offers the way there, to deliver and then archive it.
+stepper has no Develop step, nor has its onboarding; its own page offers the way there, to deliver and then
+archive it.
 
 ## Agent runs
 
