@@ -28,7 +28,8 @@ planned and labelled, as the prototype does.
 
 ## Progress (22 Dec 2026)
 
-Every track of waves 0 to 2 is merged into `port/integration`; nothing is on `main` or pushed. Every
+Every track of waves 0 to 2, the polish and the parity walk are merged into `port/integration`; nothing
+is on `main` or pushed. Every
 page of the main window is Lumen, and the older frame's code is gone.
 
 | Track | Merged | What it left open |
@@ -39,10 +40,11 @@ page of the main window is Lumen, and the older frame's code is gone.
 | retire | ddbe9b6 | the deleted views' behaviour guarded again (166 tests); the behaviour no longer offered is listed in [lumen-places](../../features/lumen-places.md) |
 | golden | 971cffb | 50 of 50 golden paths walk; Use draws a built-up project as its signed blueprint, but no panel shows a figure yet (decision 1 below); the real-engine run is built and untried |
 | locale | 70e0eb0 | 3,551 of 3,551 keys in Arabic, a labelled draft waiting for a native speaker; the daemon's own words stay English (decision 2) |
-| polish | running | the shell's parity items: her reply bubble, the lens caption, signature titles, the corner's Stop, the header placement at 1280 to 1366, the rail's names, tab order |
+| polish | af5063b | 12 of the shell's parity items fixed and one already fixed: an address that opens a panel, Tab from the bar, a panel body that keeps its state, her finished reply resting whole in the dock, the lens caption inside the window, two-line signature titles, named dots, one voice store |
+| parity | c3078df | 71 scenes walked at 4 sizes beside the prototype, with keyboard, reduced motion, Pearl and Arabic; 4 fixes; 12 differences left for the owner ([lumen-parity](../../features/lumen-parity.md)) |
 
-Measured on 70e0eb0's tree (the locale track's last commit, a4438e0, has the same one): 3,200 Python tests and 1,035
-desktop tests pass, with every gate in [Gates for every track](#gates-for-every-track) green.
+Measured on c3078df's tree (the parity track's last commit has the same one): 3,200 Python tests and
+1,059 desktop tests pass, with every gate in [Gates for every track](#gates-for-every-track) green.
 
 **Decisions waiting for the owner**
 
@@ -54,6 +56,13 @@ desktop tests pass, with every gate in [Gates for every track](#gates-for-every-
 4. Whether the setup reads her lines aloud once speaking is on.
 5. The showcase: "(simulated)" on every person; a project being grown opening on its build-up; whether
    it ever leaves dev mode.
+6. Her finished reply resting in the dock's first cell (the prototype folds it to one line over the
+   suggestions), and the header placement's open island covering the head at 1280 and 1366.
+7. The parity walk's differences: each project's own tint, an accented key word in the stage head, a
+   signed action's body as its fields rather than raw JSON, Develop's memory as her decisions with
+   switches, the setup's matrix and summary on a window 768 px tall, and the outcome asked before the
+   intake's own question ([lumen-parity](../../features/lumen-parity.md) has each with its
+   recommendation).
 
 **ADRs to number when the port reaches `main`** (the 0080 to 0099 range is used up): Settings as a Lumen
 place, a try previewed first, no erase-everything, people limited until phase 2
