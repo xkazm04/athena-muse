@@ -70,7 +70,8 @@ Athena adds a git working copy under `<data folder>/spaces/<id>/work/<run>` on a
 `athena/<goal>-<id>`, starts the agent there, runs the roadmap's checks, commits on that branch and
 reports: the agent's last words, each check, the files and lines changed, the tokens the program said it
 used. The run is then `review`, or `failed` with the reason (a check did not pass, the agent erred, it
-changed nothing, it left its branch, it ran past `run_max_minutes`). The person's checkout is not touched
+changed nothing, it left its branch, it ran past `run_max_minutes`); the Runs panel says the reason above the
+agent's own words. The person's checkout is not touched
 and nothing is pushed.
 
 **The merge** is a card (`run_merge`). Signing merges with `--no-ff` only when the checkout is on the

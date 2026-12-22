@@ -4,6 +4,7 @@
 import { useState, type FormEvent } from "react";
 import type { AgentRun, CodingAgent, Containment, Goal, NightAutonomy, Roadmap, UsagePlan, UsageSetting } from "../../lib/contract";
 import { dateFormat } from "../locale/format";
+import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { ago, stamp } from "../places/load";
 import { HoldButton } from "../shell/parts";
@@ -94,6 +95,12 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
               {run.checks.length ? t("openwork.runs.checks", { ok, n: run.checks.length }) : t("openwork.runs.noChecks")}
               {run.changed ? ` · ${t("openwork.runs.changed", { n: run.changed.files, added: run.changed.added, removed: run.changed.removed })}` : ""}
             </p>
+            {run.reason ? (
+              // why it did not get to a review, before the agent's own words about what it did
+              <p className="ow-warn" dir="auto">
+                {said(run.reason, run.reason_code)}
+              </p>
+            ) : null}
             {run.summary ? (
               <p className="ow-summary" dir="auto" title={run.summary}>
                 {run.summary}

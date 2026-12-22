@@ -227,6 +227,26 @@ describe("the work view", () => {
     expect(api.startRun).toHaveBeenCalledWith("spc_shop", { goal: "goal_1" });
   });
 
+  it("says why a run failed, above what the agent said about it", async () => {
+    const run: AgentRun = {
+      id: "run_2",
+      goal: "goal_1",
+      agent: "claude_code",
+      sandboxed: false,
+      branch: "athena/keep-the-basket-2",
+      started: "2026-12-20T22:05:00Z",
+      status: "failed",
+      reason: "It changed nothing.",
+      reason_code: { code: "runs.nothing_changed", values: {} },
+      summary: "I added a line to the readme.",
+      checks: [],
+    };
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [run] });
+    await open();
+    const runs = await screen.findByRole("region", { name: "Runs" });
+    await waitFor(() => expect(within(runs).getByText("It changed nothing.")).toBeTruthy());
+  });
+
   it("says what is left of a watched plan and the line she stops at", async () => {
     vi.mocked(api.usage).mockResolvedValue({
       plans: [{ source: "plan:codex", engine: "codex", label: "Codex plan", state: "ok", watched: true, active: true, windows: [{ id: "week", label: "Week", state: "ok", read_at: "2026-12-20T10:00:00Z", used_pct: 81, pace: "unknown" }] }],
