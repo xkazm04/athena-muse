@@ -1,0 +1,339 @@
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "../../lib/api";
+import type { CandidateProbe, Connection, EngineOption, EngineStatus, GlobalSpend, LedgerPage, Link, SettingsView, SpaceSummary, VoiceStatus } from "../../lib/contract";
+import * as daemon from "../../lib/daemon";
+import { DaemonError } from "../../lib/daemon";
+import { Shell } from "../../main/App";
+import { parseHash, toHash } from "../../main/route";
+import { resetMain, useMain } from "../../main/store";
+import { setLocale } from "../locale/t";
+import { setPrefsPersist, useLocalPrefs } from "../prefs";
+import { resetShell, useLayers } from "../shell/state";
+import { resetTurn } from "../shell/turn";
+import { resetVoice } from "../shell/words";
+import { useConnections, useWhatsApp } from "./accounts";
+import { useLedger } from "./costs";
+import { onSettingsEvent } from "./events";
+import { useLinks } from "./links";
+import { useSpend } from "./spend";
+import { useVoiceStatus } from "./voice";
+
+vi.mock("../../lib/api");
+// devices and people have their own tests; here they stand still
+vi.mock("./devices/item", () => ({
+  useDevicesItem: () => ({ id: "devices", title: "Devices", question: "", span: 3, state: "ready", glance: null, detail: () => null }),
+}));
+vi.mock("./people/item", () => ({
+  usePeopleItem: () => ({ id: "people", title: "People", question: "", span: 4, state: "ready", glance: null, detail: () => null }),
+}));
+vi.mock("../../lib/windows");
+vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
+vi.mock("../../lib/daemon", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/daemon")>()),
+  getConnection: vi.fn(),
+  subscribe: vi.fn(() => () => undefined),
+  streamRun: vi.fn(),
+  request: vi.fn(),
+  requestBlob: vi.fn(),
+}));
+
+const engine: EngineStatus = { engine: "claude_code", model: "claude-sonnet", key: "absent", simulated: false };
+
+const option = (id: EngineOption["id"], over: Partial<EngineOption> = {}): EngineOption =>
+  ({ id, readiness: "ready", provider: "Anthropic", version: 1, destination: "cloud", billing: "plan", auth: "cli_sign_in", capabilities: ["tools"], hosts: [], ...over }) as EngineOption;
+
+const OPENAI_NO_KEY = "No OpenAI key is kept: add one below.";
+const view = (over: Partial<SettingsView> = {}): SettingsView =>
+  ({
+    look: { theme: "auto", type_scale: "standard", motion: "system", palette: "lumen" },
+    locale: { locale: "en", dir: "ltr" },
+    tone: {
+      writing: { warmth: 2, brevity: 3, challenge: 2, initiative: 1 },
+      talking: { mode: "text", speed: 1, detail: "short", delivery: "plain" },
+      hearing: { mode: "type", hold_key: "ControlRight" },
+    },
+    manner: { length: "brief", warmth: "plain", challenge: "sometimes", checkins: "off" },
+    memory: {},
+    engine: "claude_code",
+    source: "setting",
+    local_only: false,
+    keys: { meta: "absent", anthropic: "sealed", openai: "absent" },
+    engines: [
+      option("claude_code", { sign_in: "signed_in" }),
+      option("codex", { provider: "OpenAI", sign_in: "signed_out", sign_in_reason: "Codex is signed out: run codex login." }),
+      option("claude_api", { billing: "own_key", auth: "api_key", hosts: ["api.anthropic.com"] }),
+      option("openai_api", { readiness: "no_key", reason: OPENAI_NO_KEY, billing: "own_key", auth: "api_key", provider: "OpenAI" }),
+      option("scripted", { readiness: "simulated", billing: "none", destination: "device" }),
+    ],
+    data_dir: "athena-data",
+    ...over,
+  }) as SettingsView;
+
+const spend: GlobalSpend = { month: "2026-12", spent_usd: 3.2, held_usd: 0, cost_estimated: true, month_usd: 10, metered: ["claude_api"], unmetered: [{ engine: "claude_code", why: "A plan is not billed per call." }] };
+const voice: VoiceStatus = {
+  hear: { engine: "off", state: "off" },
+  speak: { engine: "on_device", state: "absent", size_mb: 357 },
+  voice: "af_heart",
+  voices: [{ id: "af_heart", label: "Heart" }],
+  rate: 100,
+};
+const connections: Connection[] = [
+  { kind: "gmail", status: "connected", writes: false, account: "me@example.test" },
+  { kind: "notion", status: "disconnected", writes: false },
+];
+const WHATSAPP = "Not built: WhatsApp offers no way in for a personal account, so there is nothing to connect.";
+const ledger: LedgerPage = {
+  rows: [{ id: 1, ts: "2026-12-20T10:00:00Z", surface: "turn", space_id: "spc_1", engine: "claude_api", model: "claude-haiku", input_tokens: 1200, output_tokens: 300, cost_usd: 0.004, cost_estimated: true, latency_ms: 812, ok: true }],
+  totals: { calls: 1, cost_usd: 0.004, cost_estimated: true },
+  months: [{ month: new Date().toISOString().slice(0, 7), calls: 1, cost_usd: 0.004, cost_estimated: true }],
+};
+const space = { id: "spc_1", name: "Music channel", brief: "", apps: [], hue: 200, created: "", updated: "", counts: { episodes: 4, facts: 3 } } as SpaceSummary;
+
+const preview: CandidateProbe = {
+  ok: true,
+  model: "claude-haiku",
+  latency_ms: 0,
+  engine: "claude_api",
+  sent: { to: "Anthropic (api.anthropic.com)", credential: "your Anthropic key, sealed here", text: "Reply with the word ready.", framing: "", characters: 25, tokens: 7, cost: "under a cent", cost_usd: 0.0001, not_sent: "", left: false },
+} as CandidateProbe;
+
+async function open(hash: string, settings = view()) {
+  window.location.hash = hash;
+  resetMain();
+  vi.mocked(api.settings).mockResolvedValue(settings);
+  useMain.setState({ spaces: [space], spacesLoad: "ready", engine, settings, active: undefined, waiting: [] });
+  await act(async () => {
+    render(<Shell />);
+  });
+  // the stage opens the address's item once the shell has cleared the layers
+  await act(async () => {
+    await new Promise((r) => setTimeout(r, 0));
+  });
+}
+
+const panel = (name: string) => screen.getByRole("region", { name: new RegExp(`^${name}$`) });
+
+beforeEach(() => {
+  localStorage.clear();
+  useLocalPrefs.getState().reread();
+  resetShell();
+  resetVoice();
+  resetTurn();
+  for (const s of [useSpend, useVoiceStatus, useConnections, useWhatsApp, useLinks, useLedger]) s.getState().reset();
+  vi.mocked(daemon.getConnection).mockResolvedValue({ url: "http://127.0.0.1:1", token: "t" });
+  vi.mocked(api.isNotBuilt).mockImplementation((e: unknown): e is DaemonError => e instanceof DaemonError && e.error === "not_built");
+  vi.mocked(api.cards).mockResolvedValue([]);
+  vi.mocked(api.engine).mockResolvedValue(engine);
+  vi.mocked(api.globalSpend).mockResolvedValue(spend);
+  vi.mocked(api.voiceStatus).mockResolvedValue(voice);
+  vi.mocked(api.connections).mockResolvedValue(connections);
+  vi.mocked(api.connectFlow).mockRejectedValue(new DaemonError(501, "not_built", WHATSAPP));
+  vi.mocked(api.links).mockResolvedValue([]);
+  vi.mocked(api.ledger).mockResolvedValue(ledger);
+  vi.mocked(api.engineModels).mockResolvedValue({ engine: "claude_api", models: [{ id: "claude-haiku", label: "Claude Haiku", default: true }], source: "provider" });
+  vi.mocked(daemon.request).mockRejectedValue(new DaemonError(404, "bad_request", "Not Found"));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+  setLocale("en");
+  setPrefsPersist(() => undefined);
+});
+
+describe("the routes", () => {
+  it.each(["#settings", "#settings/engine", "#settings/people", "#settings/costs"])("%s round-trips", (hash) => expect(toHash(parseHash(hash))).toBe(hash));
+
+  it("shows every setting on the overview, each with where it stands", async () => {
+    await open("#settings");
+    for (const name of ["Engine", "Monthly cap", "Look and language", "Manner", "Voice", "Accounts", "Connected apps", "Costs", "Your data"]) expect(panel(name)).toBeTruthy();
+    expect(within(panel("Engine")).getByText("Claude Code")).toBeTruthy();
+    expect(within(panel("Engine")).getByText("Set")).toBeTruthy();
+    expect(within(panel("Monthly cap")).getByText("$3.20")).toBeTruthy();
+  });
+
+  it("opens an item from its address, and Escape goes back to every setting", async () => {
+    await open("#settings/engine");
+    expect(useLayers.getState().focused).toBe("engine");
+    expect(screen.getByRole("heading", { level: 1, name: "Which engine runs her turns?" })).toBeTruthy();
+    await act(async () => void fireEvent.keyDown(window, { key: "Escape" }));
+    expect(useLayers.getState().focused).toBeNull();
+    expect(window.location.hash).toBe("#settings");
+  });
+
+  it("names a setting it does not have", async () => {
+    await open("#settings/nope");
+    expect(screen.getByRole("heading", { level: 1, name: /There is no setting called “nope”/ })).toBeTruthy();
+  });
+});
+
+describe("the engine", () => {
+  it("shows why an engine cannot be chosen, and the sign-in of a plan", async () => {
+    await open("#settings/engine");
+    const row = screen.getByText("OpenAI API").closest("li")!;
+    expect(row.textContent).toContain(OPENAI_NO_KEY);
+    expect((within(row).getByRole("button", { name: "Choose" }) as HTMLButtonElement).disabled).toBe(true);
+    const codex = screen.getByText("Codex").closest("li")!;
+    expect(codex.textContent).toContain("Signed out");
+    expect(codex.textContent).toContain("Codex is signed out: run codex login.");
+  });
+
+  it("previews a try first and says what a real one costs before anything is sent", async () => {
+    vi.mocked(api.probeCandidate).mockResolvedValueOnce(preview).mockResolvedValueOnce({ ...preview, latency_ms: 640, reply: "ready", sent: { ...preview.sent, left: true } });
+    await open("#settings/engine");
+    const row = screen.getByText("Claude API").closest("li")!;
+    await act(async () => void fireEvent.click(within(row).getByRole("button", { name: "Try" })));
+    await act(async () => void fireEvent.click(within(row).getByRole("button", { name: "Show what a try sends" })));
+    expect(api.probeCandidate).toHaveBeenLastCalledWith("claude_api", { model: "claude-haiku", preview: true });
+    expect(row.textContent).toContain("What a try would send (nothing sent yet)");
+    expect(row.textContent).toContain("Reply with the word ready.");
+    expect(row.textContent).toContain("a real call billed to your key");
+    await act(async () => void fireEvent.click(within(row).getByRole("button", { name: "Send it" })));
+    expect(api.probeCandidate).toHaveBeenLastCalledWith("claude_api", { model: "claude-haiku" });
+    expect(row.textContent).toContain("It answered on claude-haiku in 640 ms");
+  });
+
+  it("offers to switch anyway when a project holds the switch", async () => {
+    vi.mocked(api.chooseEngine).mockRejectedValueOnce(new DaemonError(409, "switch_held", "Music channel replays first: its last replay failed.")).mockResolvedValueOnce(view({ engine: "claude_api" }));
+    await open("#settings/engine");
+    const row = screen.getByText("Claude API").closest("li")!;
+    await act(async () => void fireEvent.click(within(row).getByRole("button", { name: "Choose" })));
+    expect(row.textContent).toContain("Music channel replays first");
+    await act(async () => void fireEvent.click(within(row).getByRole("button", { name: "Switch anyway" })));
+    expect(api.chooseEngine).toHaveBeenLastCalledWith("claude_api", true);
+    expect(useMain.getState().settings?.engine).toBe("claude_api");
+  });
+
+  it("never shows a key back: it says where one rests, saves a new one and empties the field", async () => {
+    vi.mocked(api.saveKey).mockResolvedValue(undefined as never);
+    await open("#settings/engine");
+    const row = screen.getByText("OpenAI", { selector: "b" }).closest("li")!;
+    expect(row.textContent).toContain("No key kept.");
+    await act(async () => void fireEvent.click(within(row).getByRole("button", { name: "Add a key" })));
+    const input = within(row).getByLabelText("Your OpenAI key") as HTMLInputElement;
+    expect(input.type).toBe("password");
+    fireEvent.change(input, { target: { value: "sk-test-not-real" } });
+    await act(async () => void fireEvent.click(within(row).getByRole("button", { name: "Save the key" })));
+    expect(api.saveKey).toHaveBeenCalledWith("sk-test-not-real", "openai");
+    expect(document.body.textContent).not.toContain("sk-test-not-real");
+    const anthropic = screen.getByText("Anthropic", { selector: "b" }).closest("li")!;
+    expect(anthropic.textContent).toContain("Sealed on this computer.");
+    await act(async () => void fireEvent.click(within(anthropic).getByRole("button", { name: "Remove" })));
+    expect(api.deleteKey).not.toHaveBeenCalled();
+    expect(within(anthropic).getByRole("group", { name: "Remove the Anthropic key?" })).toBeTruthy();
+  });
+});
+
+describe("the cap, the look and the manner", () => {
+  it("sets the monthly cap and shows a refusal beside it", async () => {
+    vi.mocked(api.setGlobalSpend).mockResolvedValueOnce({ ...spend, month_usd: 20 }).mockRejectedValueOnce(new DaemonError(400, "bad_request", "The cap must be more than nothing."));
+    await open("#settings/spend");
+    await act(async () => void fireEvent.click(screen.getByRole("radio", { name: /\$20/ })));
+    expect(api.setGlobalSpend).toHaveBeenCalledWith(20);
+    expect(useSpend.getState().value?.month_usd).toBe(20);
+    await act(async () => void fireEvent.click(screen.getByRole("radio", { name: /No cap/ })));
+    expect(screen.getByText(/The cap must be more than nothing\./)).toBeTruthy();
+  });
+
+  it("paints a palette at once, and brings the stored one back when Athena refuses it", async () => {
+    const persist = vi.fn().mockRejectedValue(new DaemonError(400, "bad_request", "That palette is not known here."));
+    await open("#settings/look");
+    setPrefsPersist(persist);
+    await act(async () => void fireEvent.click(screen.getByRole("radio", { name: /Pearl/ })));
+    expect(persist).toHaveBeenCalledWith({ palette: "pearl" });
+    expect(screen.getByText(/That palette is not known here\./)).toBeTruthy();
+    expect(useLocalPrefs.getState().session.palette).toBeUndefined();
+  });
+
+  it("offers Arabic as a draft, and the replies' place as the bar's chip keeps it", async () => {
+    await open("#settings/look");
+    const arabic = screen.getByRole("radio", { name: /العربية/ });
+    expect(arabic.textContent).toContain("Draft");
+    await act(async () => void fireEvent.click(screen.getByRole("radio", { name: /Header/ })));
+    expect(useLocalPrefs.getState().session.reply).toBe("header");
+    expect(document.querySelector("[data-reply]")?.getAttribute("data-reply")).toBe("header");
+  });
+
+  it("keeps a style only when asked, after the sample shows it", async () => {
+    vi.mocked(api.setTone).mockImplementation(async (b) => view({ tone: { ...view().tone, writing: { ...view().tone.writing, ...b.writing } } }));
+    await open("#settings/manner");
+    await act(async () => void fireEvent.click(screen.getByRole("radio", { name: /Straight talker/ })));
+    expect(api.setTone).not.toHaveBeenCalled();
+    expect(screen.getByText("Not kept yet")).toBeTruthy();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Keep this style" })));
+    expect(api.setTone).toHaveBeenCalledWith({ writing: { warmth: 1, brevity: 4, challenge: 4, initiative: 2 } });
+  });
+});
+
+describe("voice, accounts and apps", () => {
+  it("states a download's size before it starts, and starts it at that size", async () => {
+    vi.mocked(api.installVoice).mockResolvedValue({ ...voice, speak: { engine: "on_device", state: "installing", progress: 10, size_mb: 357 } });
+    await open("#settings/voice");
+    expect(screen.getByText("Nothing is downloaded until you ask: 357 MB.")).toBeTruthy();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Download 357 MB" })));
+    expect(api.installVoice).toHaveBeenCalledWith({ side: "speak", size_mb: 357 });
+  });
+
+  it("follows the voice events while on the stage", async () => {
+    await open("#settings/voice");
+    await act(async () => onSettingsEvent({ type: "voice", voice: { ...voice, speak: { engine: "on_device", state: "ready", size_mb: 357 } } } as never));
+    expect(screen.getByRole("button", { name: "Remove the download (357 MB)" })).toBeTruthy();
+  });
+
+  it("lists the accounts, with WhatsApp's reason in the daemon's words", async () => {
+    await open("#settings/accounts");
+    expect(screen.getByText("me@example.test")).toBeTruthy();
+    await waitFor(() => expect(screen.getByText(WHATSAPP)).toBeTruthy());
+  });
+
+  it("adds an app as waiting and opens its card to sign", async () => {
+    const added: Link = { id: "lnk_1", label: "Claude Desktop", state: "waiting", tools: ["projects_list"], created: "2026-12-22T09:00:00Z", card_id: "crd_9" };
+    vi.mocked(api.addLink).mockResolvedValue(added);
+    await open("#settings/links");
+    fireEvent.change(screen.getByLabelText("Its name"), { target: { value: "Claude Desktop" } });
+    vi.mocked(api.links).mockResolvedValue([added]);
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Add and sign" })));
+    expect(api.addLink).toHaveBeenCalledWith({ label: "Claude Desktop", tools: ["projects_list", "cards_waiting", "show_report", "card_status"] });
+    expect(screen.getByText("Waiting for you")).toBeTruthy();
+  });
+});
+
+describe("costs and data", () => {
+  it("shows the ledger by month and call, estimates marked", async () => {
+    await open("#settings/costs");
+    expect(screen.getAllByText("$0.004 est.").length).toBeGreaterThan(0);
+    expect(screen.getByText("1,200 / 300")).toBeTruthy();
+    expect(screen.getByText("812 ms")).toBeTruthy();
+  });
+
+  it("says why a read failed, and reads again", async () => {
+    vi.mocked(api.globalSpend).mockRejectedValueOnce(new DaemonError(503, "engine_unavailable", "The ledger could not be read."));
+    await open("#settings");
+    const cap = panel("Monthly cap");
+    expect(within(cap).getByRole("alert").textContent).toContain("The ledger could not be read.");
+    await act(async () => void fireEvent.click(within(cap).getByRole("button", { name: "Try again" })));
+    expect(within(panel("Monthly cap")).getByText("$3.20")).toBeTruthy();
+  });
+
+  it("saves an export and says what it left out", async () => {
+    vi.mocked(api.exportAll).mockResolvedValue({ manifest: { format: "athena-export", schema: 1, version: "0", exported: "2026-12-22T09:00:00Z", sections: { spaces: 1, memory: 7 }, left_out: [{ what: "Keys", why: "A key never leaves this computer." }] }, settings: {} as never, data: {} });
+    const url = vi.fn(() => "blob:x");
+    Object.assign(URL, { createObjectURL: url, revokeObjectURL: vi.fn() });
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    await open("#settings/data");
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Save an export" })));
+    expect(url).toHaveBeenCalled();
+    expect(click).toHaveBeenCalled();
+    click.mockRestore();
+    expect(screen.getByText("Saved: 8 rows in 2 sections.")).toBeTruthy();
+    expect(screen.getByText("A key never leaves this computer.")).toBeTruthy();
+  });
+
+  it("asks before erasing a project", async () => {
+    await open("#settings/data");
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Erase" })));
+    expect(screen.getByRole("group", { name: "Erase Music channel?" }).textContent).toContain("the 7 things she remembers");
+    expect(api.eraseSpace).not.toHaveBeenCalled();
+  });
+});

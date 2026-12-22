@@ -23,7 +23,7 @@ Her side: inside the project she is offered each tool as `<app>__<tool>`, and ea
 - **The client** (`src/athena/apps/client.py`): Streamable HTTP to loopback addresses only (ported from Athena Portable; no proxy, no redirect, 1 MiB answers, 20 s per call, the token only in its header and redacted from every reason), and stdio children spawned from argv with no shell, their process tree ended when reaped. A tool's class comes from its annotations: read-only, or neither destructive nor open-world, runs on its own; anything else asks first.
 - **Her tools** (`src/athena/apps/tools.py`): built from the last check's list; an input schema with a top-level `oneOf`/`anyOf`/`allOf` (Gravitone's are a `oneOf` per op) is flattened, because engines refuse one.
 - **Across computers** (`src/athena/peer/apps.py`): the offering computer serves `/peer/apps` (label, kind, tools - never an address, command, key or folder), `/peer/apps/{id}/call` (its own class floor: a tool that asks first is refused without the approving card's id, which it records in its peer audit) and `/peer/apps/{id}/file` (only under the output folder, links resolved, 1 GiB at most, written in 1 MiB chunks). The asking computer lists offers at `GET /devices/{peer_id}/apps`.
-- **Screens.** `apps/desktop/src/main/projects/apps/` (the section, the kind-first form, copies) and `main/settings/devices/OfferedApps.tsx`.
+- **Screens.** `apps/desktop/src/main/projects/apps/` (the section, the kind-first form, copies) and `lumen/settings/devices/apps.tsx` (the apps this computer offers, in Settings' Devices).
 
 ## Verified
 

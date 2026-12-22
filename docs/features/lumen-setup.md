@@ -61,6 +61,6 @@ again" opens it too; nothing already set changes.
   download with its size, the summary's Revisit later; chat planned before the channels track, Slack's
   token, WhatsApp's import (who is in the chat, then the person's own messages), an import this build
   lacks.
-- `main/firstRun.test.ts`, `main/App.test.tsx`, `main/settings/settings.test.tsx`: the first run opens the
-  setup, Skip keeps it shut, a signed engine step keeps it shut, Show the welcome again opens it.
+- `main/firstRun.test.ts`, `main/App.test.tsx`: the first run opens the setup, Skip keeps it shut, a
+  signed engine step keeps it shut; Settings' Show the welcome again opens it ([lumen-settings.md](lumen-settings.md)).
 - The stylesheet gates (`lumen/gates/`): logical properties, palette tokens, type of 12 px and over.

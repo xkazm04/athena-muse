@@ -1,6 +1,7 @@
 # Voice - talk to Athena, and have her words read out
 
-Built 2026-12-21, daemon side only: no screen uses it yet. Decision:
+Built 2026-12-21. Settings' Voice rows in Lumen choose both sides, download and remove, the voice and the pace
+([lumen-settings.md](lumen-settings.md)); the dock's hold-to-talk and read-out are the voice track's. Decision:
 [ADR 0069](../adr/0069-a-voice-hears-and-reads-and-never-writes.md).
 
 ## What it does

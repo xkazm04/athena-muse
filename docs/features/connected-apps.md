@@ -46,6 +46,6 @@ Signing never leaves Athena's window. Revoking refuses the next call and stops w
 
 ## Open
 
-- No screens yet. The conversation page shows an app's question under the app's name, and nothing more.
+- Settings' Connected apps page in Lumen adds, signs (in the trusted frame), shows the settings of and revokes a link ([lumen-settings.md](lumen-settings.md)). The conversation page shows an app's question under the app's name, and nothing more.
 - Claude Desktop and ChatGPT themselves have not been connected (unverified). The seam runs the command-line programs with the same settings.
 - How long Claude Desktop waits for a long answer is unverified.

@@ -12,7 +12,6 @@ import { Level } from "./projects/Level";
 import { CoreLevel, Memory } from "./projects/Memory";
 import { LumenShell } from "../lumen/shell/LumenShell";
 import { isTwinRoute } from "./route";
-import { SettingsView } from "./settings/Settings";
 import { Stage } from "./stage/Stage";
 import { TwinsView } from "./twins/Twins";
 import { DepthFrame, InBar } from "./shell/Depth";
@@ -95,8 +94,9 @@ export function Shell() {
     return () => window.removeEventListener("hashchange", on);
   }, [syncRoute]);
 
-  if (route.view === "lumen" || route.view === "setup" || route.view === "buildup") {
-    // Lumen (ADR 0085): a project's view after boot, on the same stores and event stream.
+  if (route.view === "lumen" || route.view === "setup" || route.view === "buildup" || route.view === "settings") {
+    // Lumen (ADR 0085): a project's view after boot, on the same stores and event stream; Settings is
+    // Lumen's own place.
     return <LumenShell route={route} />;
   }
 
@@ -137,7 +137,6 @@ export function Shell() {
         {route.view === "memory" && <Memory id={route.id} />}
         {route.view === "chores" && <Chores />}
         {route.view === "chore" && <ChoreScene id={route.id} />}
-        {route.view === "settings" && <SettingsView item={route.item} />}
       </main>
     </DepthFrame>
   );

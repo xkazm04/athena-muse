@@ -7,8 +7,8 @@ import type { Block, BlockValue, SpaceSummary } from "../../lib/contract";
 export type Phase = "build" | "use" | "develop";
 export const PHASES: readonly Phase[] = ["build", "use", "develop"];
 
-/** What can own the stage: one of a project's phases, or the first-run setup. */
-export type StageKey = Phase | "setup";
+/** What can own the stage: one of a project's phases, the first-run setup, or Settings. */
+export type StageKey = Phase | "setup" | "settings";
 
 /**
  * A panel's state. `pending` is the dashed outline reserved before anything is asked; `loading` is

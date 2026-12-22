@@ -1,0 +1,199 @@
+// Settings · Look and language: the palette Lumen wears (Lumen, Pearl, Dune), the language (English, and
+// Arabic as a draft that waits for a native speaker's review), and, for her window and the classic pages,
+// the theme, the text size and motion (ADR 0012, 0082, 0086, 0087). The palette and the language go through
+// prefs.ts's `persistToSettings`, so both windows and the next run agree; each is painted at once, and a
+// refusal shows beside its control while the stored choice shows again.
+
+import * as api from "../../lib/api";
+import type { Look, MotionChoice, ThemeChoice, TypeScale } from "../../lib/contract";
+import { useMain } from "../../main/store";
+import { MOTION_CHOICES, THEME_CHOICES, TYPE_SCALES, applyLook } from "../../ui/look";
+import { t, type Locale, type MessageKey } from "../locale/t";
+import { REPLY_PLACEMENTS, choosePref, resolvePrefs, useLocalPrefs, type ReplyPlacement } from "../prefs";
+import { PALETTES, PALETTE_INFO, type Palette } from "../theme/palette";
+import { Glance, Options, Refused, Section, type Choice } from "./parts";
+import { useWrites } from "./reads";
+import type { ItemDef } from "./types";
+
+const THEME: Record<ThemeChoice, [MessageKey, MessageKey]> = {
+  auto: ["settings.look.theme.auto", "settings.look.theme.auto.hint"],
+  dark: ["settings.look.theme.dark", "settings.look.theme.dark.hint"],
+  light: ["settings.look.theme.light", "settings.look.theme.light.hint"],
+};
+const SCALE: Record<TypeScale, [MessageKey, MessageKey]> = {
+  standard: ["settings.look.scale.standard", "settings.look.scale.standard.hint"],
+  large: ["settings.look.scale.large", "settings.look.scale.large.hint"],
+};
+const MOTION: Record<MotionChoice, [MessageKey, MessageKey]> = {
+  system: ["settings.look.motion.system", "settings.look.motion.system.hint"],
+  calm: ["settings.look.motion.calm", "settings.look.motion.calm.hint"],
+};
+/** The bar's Replies chip words; the choice is the same local preference the chip sets (prefs.ts). */
+const REPLY: Record<ReplyPlacement, [MessageKey, MessageKey]> = {
+  float: ["replies.float", "replies.float.sub"],
+  header: ["replies.header", "replies.header.sub"],
+  corner: ["replies.corner", "replies.corner.sub"],
+};
+const LANGUAGE: Record<Locale, { name: MessageKey; hint: MessageKey; native: string; lang: string; draft?: boolean }> = {
+  en: { name: "settings.look.lang.en", hint: "settings.look.lang.en.hint", native: "English", lang: "en" },
+  ar: { name: "settings.look.lang.ar", hint: "settings.look.lang.ar.hint", native: "العربية", lang: "ar", draft: true },
+};
+
+export function Swatch({ palette }: { palette: Palette }) {
+  return (
+    <span className="lm-st-sw" data-v={palette} aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
+/** The palette and the language as the person chose them: this session's, else the stored, else this window's. */
+function usePrefs() {
+  const view = useMain((s) => s.settings);
+  const local = useLocalPrefs((s) => s.local);
+  const session = useLocalPrefs((s) => s.session);
+  return resolvePrefs(view, local, session);
+}
+
+export function useLookItem(): ItemDef {
+  const view = useMain((s) => s.settings);
+  const problem = useMain((s) => s.settingsProblem);
+  const loadSettings = useMain((s) => s.loadSettings);
+  const prefs = usePrefs();
+  return {
+    id: "look",
+    title: t("settings.look.title"),
+    sub: t("settings.look.sub"),
+    question: t("settings.look.question"),
+    span: 3,
+    state: !view ? (problem ? "error" : "loading") : problem ? "partial" : "ready",
+    problem,
+    retry: () => void loadSettings(),
+    glance: view ? (
+      <Glance
+        figure={
+          <>
+            <Swatch palette={prefs.palette} />
+            <b>{t(PALETTE_INFO[prefs.palette].name)}</b>
+            <small lang={LANGUAGE[prefs.locale].lang}>{LANGUAGE[prefs.locale].native}</small>
+          </>
+        }
+        line={t("settings.look.line", { replies: t(REPLY[prefs.reply][0]), theme: t(THEME[view.look.theme][0]), scale: t(SCALE[view.look.type_scale][0]) })}
+      />
+    ) : null,
+    detail: () => <LookDetail />,
+    about: () => <LookAbout />,
+  };
+}
+
+function LookDetail() {
+  const view = useMain((s) => s.settings);
+  const putSettings = useMain((s) => s.putSettings);
+  const loadSettings = useMain((s) => s.loadSettings);
+  const prefs = usePrefs();
+  const writes = useWrites();
+  if (!view) return null;
+  const choosePalette = (value: Palette) => void writes.run("palette", () => choosePref("palette", value));
+  const chooseLocale = (value: Locale) => void writes.run("locale", () => choosePref("locale", value));
+  // The look is painted before it is written: the person is looking at the result.
+  const setLook = <K extends keyof Look>(key: K, value: Look[K]) => {
+    applyLook({ ...view.look, [key]: value });
+    void writes.run(
+      key,
+      async () => {
+        putSettings(await api.setLook({ [key]: value }));
+      },
+      () => void loadSettings(),
+    );
+  };
+  const palettes: Choice<Palette>[] = PALETTES.map((p) => ({
+    value: p,
+    label: t(PALETTE_INFO[p].name),
+    hint: t(PALETTE_INFO[p].sub),
+    mark: <Swatch palette={p} />,
+  }));
+  const languages: Choice<Locale>[] = (Object.keys(LANGUAGE) as Locale[]).map((l) => ({
+    value: l,
+    label: LANGUAGE[l].native,
+    lang: LANGUAGE[l].lang,
+    hint: `${t(LANGUAGE[l].name)} · ${t(LANGUAGE[l].hint)}`,
+    tag: LANGUAGE[l].draft ? t("settings.look.lang.draft") : undefined,
+  }));
+  return (
+    <>
+      <Section title={t("settings.look.palette")} hint={t("settings.look.palette.hint")}>
+        <Options label={t("settings.look.palette")} value={prefs.palette} options={palettes} cols={3} busy={writes.busy === "palette"} onChoose={choosePalette} />
+        <Refused reason={writes.refused.palette} what={t("settings.look.palette")} />
+      </Section>
+      <Section title={t("settings.look.lang")} hint={t("settings.look.lang.hint")}>
+        <Options label={t("settings.look.lang")} value={prefs.locale} options={languages} cols={2} busy={writes.busy === "locale"} onChoose={chooseLocale} />
+        {prefs.locale === "ar" ? <p className="lm-st-warn">{t("settings.look.lang.arNote")}</p> : null}
+        <Refused reason={writes.refused.locale} what={t("settings.look.lang")} />
+      </Section>
+      <Section title={t("settings.look.replies")} hint={t("settings.look.replies.hint")}>
+        <Options
+          label={t("settings.look.replies")}
+          value={prefs.reply}
+          cols={3}
+          options={REPLY_PLACEMENTS.map((v) => ({
+            value: v,
+            label: t(REPLY[v][0]),
+            hint: t(REPLY[v][1]),
+            mark: (
+              <span className="lm-ri" data-v={v} aria-hidden="true">
+                <i />
+              </span>
+            ),
+          }))}
+          onChoose={(v) => useLocalPrefs.getState().set("reply", v)}
+        />
+      </Section>
+      <Section title={t("settings.look.theme")} hint={t("settings.look.theme.hint")}>
+        <Options
+          label={t("settings.look.theme")}
+          value={view.look.theme}
+          options={THEME_CHOICES.map((v) => ({ value: v, label: t(THEME[v][0]), hint: t(THEME[v][1]) }))}
+          cols={3}
+          busy={writes.busy === "theme"}
+          onChoose={(v) => setLook("theme", v)}
+        />
+        <Refused reason={writes.refused.theme} what={t("settings.look.theme")} />
+      </Section>
+      <Section title={t("settings.look.scale")}>
+        <Options
+          label={t("settings.look.scale")}
+          value={view.look.type_scale}
+          options={TYPE_SCALES.map((v) => ({ value: v, label: t(SCALE[v][0]), hint: t(SCALE[v][1]) }))}
+          cols={2}
+          busy={writes.busy === "type_scale"}
+          onChoose={(v) => setLook("type_scale", v)}
+        />
+        <Refused reason={writes.refused.type_scale} what={t("settings.look.scale")} />
+      </Section>
+      <Section title={t("settings.look.motion")}>
+        <Options
+          label={t("settings.look.motion")}
+          value={view.look.motion}
+          options={MOTION_CHOICES.map((v) => ({ value: v, label: t(MOTION[v][0]), hint: t(MOTION[v][1]) }))}
+          cols={2}
+          busy={writes.busy === "motion"}
+          onChoose={(v) => setLook("motion", v)}
+        />
+        <Refused reason={writes.refused.motion} what={t("settings.look.motion")} />
+      </Section>
+    </>
+  );
+}
+
+function LookAbout() {
+  return (
+    <>
+      <p className="lm-lead">{t("settings.look.about.lead")}</p>
+      <p>{t("settings.look.about.projects")}</p>
+      <p>{t("settings.look.about.both")}</p>
+      <p>{t("settings.look.about.arabic")}</p>
+    </>
+  );
+}

@@ -1,0 +1,846 @@
+/* Settings inside Lumen: the glance of each item (L0) and its controls (L1). Lumen's tokens only, type
+ * through --lm-fs-* (12 px floor), logical properties only, a reduced-motion block at the end. */
+
+/* ---------- L0: a glance ---------- */
+
+[data-lumen] .lm-st-standing {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-block-end: 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--lm-line);
+  background: var(--lm-wash);
+  font: 500 var(--lm-fs-label) / 1.3 var(--lm-mono);
+  letter-spacing: var(--lm-track-tag);
+  color: var(--lm-ink2);
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-st-standing i {
+  flex: none;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--lm-ink4);
+}
+
+[data-lumen] .lm-st-standing[data-s="done"] i {
+  background: var(--lm-good);
+}
+
+[data-lumen] .lm-st-standing[data-s="missing"] {
+  color: var(--lm-warn);
+  border-color: color-mix(in oklab, var(--lm-warn) 35%, transparent);
+}
+
+[data-lumen] .lm-st-standing[data-s="missing"] i {
+  background: var(--lm-warn);
+}
+
+[data-lumen] .lm-st-standing[data-s="unknown"] i {
+  background: var(--lm-a1);
+}
+
+/* L0: the glance's figure and where the setting stands share the first row; the rest runs under both */
+[data-lumen] .lm-st-l0 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 6px 10px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-st-l0 > .lm-st-glance {
+  display: contents;
+}
+
+[data-lumen] .lm-st-l0 > .lm-st-glance > * {
+  grid-column: 1 / -1;
+}
+
+[data-lumen] .lm-st-l0 > .lm-st-glance > .lm-st-figure {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+[data-lumen] .lm-st-l0 > .lm-st-standing {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+}
+
+[data-lumen] .lm-st-glance {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-st-figure {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-inline-size: 0;
+  font: var(--lm-heading-weight) var(--lm-fs-lead) / 1.25 var(--lm-heading);
+  letter-spacing: -0.01em;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-st-figure b {
+  font-weight: var(--lm-heading-weight);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-st-figure small {
+  font: 400 var(--lm-fs-meta) / 1.3 var(--lm-sans);
+  letter-spacing: 0;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-st-line {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-st-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+[data-lumen] .lm-st-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border-radius: 8px;
+  border: 1px solid var(--lm-line);
+  background: var(--lm-wash);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-st-mark svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+[data-lumen] .lm-st-mark[data-on] {
+  color: var(--lm-ink);
+  border-color: color-mix(in oklab, var(--lm-good) 45%, transparent);
+}
+
+[data-lumen] .lm-st-mark[data-warn] {
+  border-color: color-mix(in oklab, var(--lm-warn) 55%, transparent);
+}
+
+[data-lumen] .lm-st-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  block-size: 28px;
+}
+
+[data-lumen] .lm-st-bars i {
+  flex: 1;
+  max-inline-size: 18px;
+  min-block-size: 2px;
+  border-start-start-radius: 3px;
+  border-start-end-radius: 3px;
+  background: color-mix(in oklab, var(--lm-a1) 55%, transparent);
+}
+
+[data-lumen] .lm-st-bars i[data-now] {
+  background: var(--lm-a1);
+}
+
+/* ---------- L1: the controls ---------- */
+
+[data-lumen] .lm-st-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-inline-size: 860px;
+  padding-block-end: 8px;
+}
+
+[data-lumen] .lm-st-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-st-sec > h3 {
+  margin: 0;
+  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
+  letter-spacing: var(--lm-track-label);
+  text-transform: uppercase;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-st-hint {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.5;
+  color: var(--lm-ink3);
+  text-wrap: pretty;
+}
+
+[data-lumen] .lm-st-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.5;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-st-now b {
+  font: var(--lm-heading-weight) var(--lm-fs-lead) / 1.3 var(--lm-heading);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-st-warn {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid color-mix(in oklab, var(--lm-warn) 35%, transparent);
+  background: color-mix(in oklab, var(--lm-warn) 7%, transparent);
+  font-size: var(--lm-fs-meta);
+  line-height: 1.5;
+  color: var(--lm-ink);
+}
+
+/* a choice of several */
+[data-lumen] .lm-st-opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+}
+
+[data-lumen] .lm-st-opts[data-cols="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+[data-lumen] .lm-st-opts[data-cols="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+[data-lumen] .lm-st-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-inline-size: 0;
+  padding: 10px 12px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line);
+  background: var(--lm-wash);
+  text-align: start;
+  color: var(--lm-ink2);
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+
+[data-lumen] .lm-st-opt:hover:not(:disabled) {
+  border-color: var(--lm-line3);
+  background: var(--lm-hover);
+}
+
+[data-lumen] .lm-st-opt[aria-checked="true"] {
+  border-color: color-mix(in oklab, var(--lm-a1) 55%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 9%, transparent);
+}
+
+[data-lumen] .lm-st-opt:disabled {
+  cursor: default;
+}
+
+[data-lumen] .lm-st-opt[data-blocked] {
+  opacity: 0.62;
+  border-style: dashed;
+}
+
+[data-lumen] .lm-st-opt__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-inline-size: 22px;
+  block-size: 22px;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-st-opt__mark svg {
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+[data-lumen] .lm-st-opt__words {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-st-opt__words b {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-st-opt__words small {
+  font-size: var(--lm-fs-label);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-st-opt[aria-checked="true"] .lm-st-opt__words b::before {
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--lm-a1);
+}
+
+[data-lumen] .lm-st-tag {
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--lm-line2);
+  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
+  font-style: normal;
+  letter-spacing: var(--lm-track-tag);
+  color: var(--lm-ink3);
+}
+
+/* a switch */
+[data-lumen] .lm-st-switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  text-align: start;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-st-switch > i {
+  position: relative;
+  flex: none;
+  inline-size: 34px;
+  block-size: 20px;
+  margin-block-start: 1px;
+  border-radius: 999px;
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-wash);
+  transition: background 0.2s;
+}
+
+[data-lumen] .lm-st-switch > i::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  background: var(--lm-ink3);
+  transition:
+    inset-inline-start 0.2s var(--lm-ease),
+    background 0.2s;
+}
+
+[data-lumen] .lm-st-switch[aria-checked="true"] > i {
+  border-color: color-mix(in oklab, var(--lm-a1) 55%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 22%, transparent);
+}
+
+[data-lumen] .lm-st-switch[aria-checked="true"] > i::after {
+  inset-inline-start: 17px;
+  background: var(--lm-a1);
+}
+
+[data-lumen] .lm-st-switch span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+[data-lumen] .lm-st-switch b {
+  font-weight: 500;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-st-switch small {
+  font-size: var(--lm-fs-label);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+}
+
+/* a field */
+[data-lumen] .lm-st-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-st-field > label {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-st-input,
+[data-lumen] .lm-st-select {
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 36px;
+  padding-inline: 12px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line2);
+  background: var(--lm-field);
+  font: 400 var(--lm-fs-body) / 1 var(--lm-sans);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-st-input:focus-visible,
+[data-lumen] .lm-st-select:focus-visible {
+  outline: none;
+  border-color: color-mix(in oklab, var(--lm-a1) 60%, transparent);
+}
+
+[data-lumen] .lm-st-input::placeholder {
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .lm-st-input[data-mono] {
+  font-family: var(--lm-mono);
+  font-size: var(--lm-fs-meta);
+}
+
+[data-lumen] .lm-st-range {
+  inline-size: 100%;
+  accent-color: var(--lm-a1);
+}
+
+/* a row of buttons, a primary and a quiet one */
+[data-lumen] .lm-st-acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-lumen][data-stage="settings"] .lm-btn[data-primary] {
+  border-color: transparent;
+  background: var(--lm-primary-bg);
+  color: var(--lm-primary-ink);
+}
+
+[data-lumen][data-stage="settings"] .lm-btn[data-primary]:hover:not(:disabled) {
+  background: var(--lm-primary-bg);
+  filter: brightness(1.08);
+}
+
+[data-lumen][data-stage="settings"] .lm-btn[data-danger] {
+  border-color: color-mix(in oklab, var(--lm-bad) 45%, transparent);
+  color: var(--lm-bad);
+}
+
+[data-lumen] .lm-st-mini {
+  block-size: 30px;
+  padding-inline: 11px;
+  font-size: var(--lm-fs-meta);
+}
+
+[data-lumen] .lm-st-hop {
+  display: inline-flex;
+  gap: 6px;
+}
+
+[data-lumen] .lm-st-back::before {
+  content: "‹";
+}
+
+/* a row in a list (an engine, an account, a link, a ledger line) */
+[data-lumen] .lm-st-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-st-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 12px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line);
+  background: var(--lm-wash);
+}
+
+[data-lumen] .lm-st-item[data-current] {
+  border-color: color-mix(in oklab, var(--lm-a1) 45%, transparent);
+  background: color-mix(in oklab, var(--lm-a1) 6%, transparent);
+}
+
+[data-lumen] .lm-st-item[data-open] {
+  border-color: var(--lm-line3);
+}
+
+/* a row with no mark: its words, then its acts */
+[data-lumen] .lm-st-item[data-bare] {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* a row with nothing to do here (WhatsApp): drawn, not offered */
+[data-lumen] .lm-st-item[data-blocked] {
+  border-style: dashed;
+  background: transparent;
+}
+
+[data-lumen] .lm-st-warnText {
+  color: var(--lm-warn);
+}
+
+[data-lumen] .lm-st-item > .lm-st-mark {
+  align-self: start;
+}
+
+[data-lumen] .lm-st-item__words {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-st-item__words b {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-st-item__words small {
+  font-size: var(--lm-fs-label);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-st-item__acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+[data-lumen] .lm-st-item__more {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-block-start: 8px;
+  border-block-start: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-st-state {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font: 500 var(--lm-fs-label) / 1.3 var(--lm-mono);
+  letter-spacing: var(--lm-track-tag);
+  color: var(--lm-ink3);
+  border: 1px solid var(--lm-line);
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-st-state[data-s="good"] {
+  color: var(--lm-good);
+  border-color: color-mix(in oklab, var(--lm-good) 35%, transparent);
+}
+
+[data-lumen] .lm-st-state[data-s="warn"] {
+  color: var(--lm-warn);
+  border-color: color-mix(in oklab, var(--lm-warn) 35%, transparent);
+}
+
+[data-lumen] .lm-st-state[data-s="bad"] {
+  color: var(--lm-bad);
+  border-color: color-mix(in oklab, var(--lm-bad) 35%, transparent);
+}
+
+/* a refusal, beside its control */
+[data-lumen] .lm-st-refused {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.5;
+  color: var(--lm-bad);
+}
+
+[data-lumen] .lm-st-refused em {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in oklab, var(--lm-bad) 40%, transparent);
+  font: 500 var(--lm-fs-label) / 1.3 var(--lm-mono);
+  font-style: normal;
+  letter-spacing: var(--lm-track-tag);
+}
+
+[data-lumen] .lm-st-ok {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.5;
+  color: var(--lm-good);
+}
+
+/* a meter */
+[data-lumen] .lm-st-meter {
+  display: block;
+  inline-size: 100%;
+  block-size: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--lm-raised);
+}
+
+[data-lumen] .lm-st-meter i {
+  display: block;
+  block-size: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--lm-a1), var(--lm-a2));
+  transition: inline-size 0.5s var(--lm-ease);
+}
+
+[data-lumen] .lm-st-meter[data-warn] i {
+  background: var(--lm-warn);
+}
+
+/* text kept as it came: a folder, a config, a code */
+[data-lumen] .lm-st-code {
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  max-block-size: 220px;
+  border-radius: var(--lm-r-sm);
+  border: 1px solid var(--lm-line);
+  background: var(--lm-record-bg);
+  font: 400 var(--lm-fs-label) / 1.55 var(--lm-mono);
+  color: var(--lm-ink2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-st-mono {
+  font-family: var(--lm-mono);
+  font-size: var(--lm-fs-meta);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-st-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--lm-fs-meta);
+}
+
+[data-lumen] .lm-st-table th {
+  padding: 6px 8px;
+  border-block-end: 1px solid var(--lm-line2);
+  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
+  letter-spacing: var(--lm-track-tag);
+  text-align: start;
+  text-transform: uppercase;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-st-table th[data-num] {
+  text-align: end;
+}
+
+[data-lumen] .lm-st-table td {
+  padding: 7px 8px;
+  border-block-end: 1px solid var(--lm-line);
+  color: var(--lm-ink2);
+  vertical-align: top;
+}
+
+[data-lumen] .lm-st-table td small {
+  display: block;
+  font-size: var(--lm-fs-label);
+  line-height: 1.4;
+  color: var(--lm-ink3);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-st-table tr[data-failed] td:first-child {
+  color: var(--lm-bad);
+}
+
+[data-lumen] .lm-st-table td[data-num] {
+  font-family: var(--lm-mono);
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* L1's column: the shared words of .lm-pm, plus a list of facts */
+[data-lumen] .lm-st-facts {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: 6px 14px;
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.5;
+}
+
+[data-lumen] .lm-st-facts dt {
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-st-facts dd {
+  margin: 0;
+  color: var(--lm-ink2);
+  overflow-wrap: anywhere;
+}
+
+/* the look's swatches */
+[data-lumen] .lm-st-sw {
+  display: inline-flex;
+  gap: 3px;
+}
+
+[data-lumen] .lm-st-sw i {
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--lm-line2);
+}
+
+[data-lumen] .lm-st-sw[data-v="lumen"] i:nth-child(1) {
+  background: var(--lm-look-lumen-1);
+}
+
+[data-lumen] .lm-st-sw[data-v="lumen"] i:nth-child(2) {
+  background: var(--lm-look-lumen-a);
+}
+
+[data-lumen] .lm-st-sw[data-v="lumen"] i:nth-child(3) {
+  background: var(--lm-look-lumen-b);
+}
+
+[data-lumen] .lm-st-sw[data-v="pearl"] i:nth-child(1) {
+  background: var(--lm-look-pearl-1);
+}
+
+[data-lumen] .lm-st-sw[data-v="pearl"] i:nth-child(2) {
+  background: var(--lm-look-pearl-a);
+}
+
+[data-lumen] .lm-st-sw[data-v="pearl"] i:nth-child(3) {
+  background: var(--lm-look-pearl-b);
+}
+
+[data-lumen] .lm-st-sw[data-v="dune"] i:nth-child(1) {
+  background: var(--lm-look-dune-1);
+}
+
+[data-lumen] .lm-st-sw[data-v="dune"] i:nth-child(2) {
+  background: var(--lm-look-dune-a);
+}
+
+[data-lumen] .lm-st-sw[data-v="dune"] i:nth-child(3) {
+  background: var(--lm-look-dune-b);
+}
+
+/* the manner's sample reply */
+[data-lumen] .lm-st-sample {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--lm-r-md);
+  border: 1px solid var(--lm-line);
+  background: var(--lm-record-bg);
+}
+
+[data-lumen] .lm-st-sample small {
+  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
+  letter-spacing: var(--lm-track-tag);
+  text-transform: uppercase;
+  color: var(--lm-ink4);
+}
+
+[data-lumen] .lm-st-sample p {
+  margin: 0;
+  font-size: var(--lm-fs-read);
+  line-height: 1.55;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-st-dials {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 22px;
+}
+
+[data-lumen] .lm-st-dial {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-st-dial input {
+  grid-column: 1 / -1;
+}
+
+[data-lumen] .lm-st-dial em {
+  font-style: normal;
+  color: var(--lm-ink);
+}
+
+@container lm-canvas (max-width: 1100px) {
+  [data-lumen] .lm-st-dials {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-lumen] .lm-st-opts[data-cols="3"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-st-opt,
+  [data-lumen] .lm-st-switch > i,
+  [data-lumen] .lm-st-switch > i::after,
+  [data-lumen] .lm-st-meter i {
+    transition: none;
+  }
+}

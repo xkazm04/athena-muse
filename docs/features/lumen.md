@@ -27,6 +27,7 @@ A project opens in Lumen, from the projects list or the bar's Lumen button, at `
   that redraws ([the build-up](build-up.md), ADR 0092).
 - **Develop** is built: the outcome from what a project holds, then grow, reuse or close under one
   signature ([projects](projects.md), ADR 0094). **The setup** is its own stage: [the setup](lumen-setup.md).
+  **Settings** is a place of its own at `#settings/<item>`, in the person's palette: [Settings in Lumen](lumen-settings.md).
 - **The dock.** The question box (`/` focuses it) streams her turn from `/run` with the project's id;
   suggestions above it, whole chips only; Alt and click on the stage adds a thing to the question.
 - **Her replies,** in one of three places behind the Replies chip: Floating (default) beside what she

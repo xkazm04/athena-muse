@@ -1,6 +1,6 @@
 # People - share a project with another person's Athena
 
-Built 2026-12-21. Decision: [ADR 0066](../adr/0066-people-are-not-devices.md). The daemon side lives in `src/athena/people/`; there are no screens yet (the People panel waits for the Lumen port), so the loopback routes and the `athena-people` command line are how it is used.
+Built 2026-12-21. Decision: [ADR 0066](../adr/0066-people-are-not-devices.md). The daemon side lives in `src/athena/people/`; Settings' People page in Lumen ([lumen-settings.md](lumen-settings.md), 2026-12-22) uses it, beside the loopback routes and the `athena-people` command line.
 
 ## What it does
 
@@ -58,7 +58,7 @@ Built 2026-12-21. Decision: [ADR 0066](../adr/0066-people-are-not-devices.md). T
 
 ## Open
 
-- **No screens.** The People panel (members, roles, a pending invitation with the code to read aloud, a remove button that states what the person holds) waits for the Lumen port.
+- **The page lists only what one window knows.** This base has no route listing shares or unused invitations (people phase 2 adds `GET /people/projects` and `GET /people/invites`), so Settings' People page lists the shares this window made or joined and the invitations it made, and says so. It has no events of its own: it reads again when a card changes or the window resyncs. Untried against two real computers.
 - Members are not told that a project closed.
 - A declined admit card leaves the person pending.
 - Names and project names are another person's words: capped to a short line, not tainted.
