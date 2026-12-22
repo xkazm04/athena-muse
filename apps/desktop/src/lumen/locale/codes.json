@@ -1568,10 +1568,6 @@
     "en": "it cannot be shared",
     "slots": []
   },
-  "refusals.doing.shared": {
-    "en": "it takes nothing new from the people it is shared with",
-    "slots": []
-  },
   "refusals.doing.signed": {
     "en": "nothing signed in it runs; decline the card instead",
     "slots": []

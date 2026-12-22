@@ -25,7 +25,7 @@ to the previous and next one. The old addresses (`#settings/engine`, `look`, `ac
 | Accounts | Gmail and Outlook (sign in with the person's own client), Notion and Slack (a pasted key): connect, check, disconnect, for which account and when last checked; WhatsApp's reason, in the daemon's words, for having nothing to connect | `GET /connectors`, `POST /connectors/{kind}/connect`, `GET .../flow`, `POST .../probe`, `POST .../disconnect` |
 | Connected apps | Claude Desktop or ChatGPT: name it, tick what it may do, every project or some, then sign its card in the trusted frame; what to paste into the app, copied; revoke | `GET POST /links`, `DELETE /links/{id}`, `GET /links/{id}/config` |
 | Devices | This computer first, then the paired devices with their standing and room, then what waits for you; pairing a phone (a QR) or a computer (a code shown or typed) as steps inside the page; approvals armed after a pause, grants only narrowed; rename, the phone switch, revoke (asked once), messages, the apps this computer offers ([devices](devices.md)) | `GET /devices` and `/devices/events`, `PUT /devices/self`, `PUT /devices/beacon`, `POST /devices/pairing`, `POST /devices/pending/{id}`, `DELETE /devices/{id}`, `POST /devices/join`, `GET /devices/overlay`, device apps |
-| People | This person's code to read aloud; invitations they were given (read from a file, say yes with a name, decline); share a project and invite a person (viewer or contributor, up to 7 days), the invitation saved as a file; the people of each share this window knows, removing one saying what they keep, leaving; what waits to be handed over, saved as a bundle, and a bundle read in ([people](people.md)) | `GET /people/self`, `GET /people/offers`, `POST /people/offers/import`, `POST /people/offers/{id}/accept`, `DELETE /people/offers/{id}`, `POST /people/projects/{space_id}/share`, `POST /people/invites`, `DELETE /people/invites/{id}`, `GET /people/projects/{share_id}/members`, `DELETE .../members/{fp}`, `POST .../leave`, `GET /people/outbox`, `POST /people/bundles/export`, `POST /people/bundles/import` |
+| People | This person's code to read aloud; invitations they were given (read from a file, say yes with a name, decline); share a project and invite a person (viewer or contributor, up to 7 days), the invitation saved as a file; every shared project and unused invitation, the people of each, removing one saying what they keep, leaving; where each person's copy stands and how much is still to go, files still arriving or left out; a bundle saved and one read in ([people](people.md)) | `GET /people/self`, `GET /people/projects`, `GET /people/invites`, `GET /people/offers`, `POST /people/offers/import`, `POST /people/offers/{id}/accept`, `DELETE /people/offers/{id}`, `POST /people/projects/{space_id}/share`, `POST /people/invites`, `DELETE /people/invites/{id}`, `GET /people/projects/{share_id}/members`, `DELETE .../members/{fp}`, `POST .../leave`, `POST /people/bundles/export`, `POST /people/bundles/import` |
 | Costs | The ledger by month and by call: where, which engine and model, tokens in and out, cost (est. marked), how long (measured); by project | `GET /ledger?months=6` |
 | Your data | The folder it lives in; an export saved as `athena-export-<day>.json`, with what it left out and why; how long conversations are kept; erasing a project, held to confirm | `GET /export`, `POST /settings/memory`, `DELETE /spaces/{id}` |
 
@@ -63,11 +63,10 @@ These need an ADR number from the Director:
    or nothing), and sends only on a second press.
 3. **No "erase everything" button.** The daemon has no route for it; a project is erased on its own,
    held to confirm, and erasing everything is said in words: close Athena and delete the folder.
-4. **People lists what this window knows.** This base cannot list shares or unused invitations (people
-   phase 2 adds the routes), so the page keeps the share and invitation ids it made or joined in this
-   window's storage (ids, names, roles and expiries, never an envelope) and says so on the page. The
-   overview's panel never reads `/people/self`, whose first read makes this computer's signing key; the
-   code shows once the page is opened.
+4. **People lists what the daemon lists.** Shares, their statuses and unused invitations come from
+   `GET /people/projects` and `GET /people/invites`; the window remembers none of them. The overview's
+   panel never reads `/people/self`, whose first read makes this computer's signing key; the code shows
+   once the page is opened.
 5. **The voice sample is said in the tone's delivery** (voicelines), as her voice lines are: plain, friendly
    or warm words, whole whatever the detail, in English as before ([voice](voice.md#decisions)).
 6. Owner decisions recorded here: her replies keep all three placements, switchable in Settings as in the
@@ -84,7 +83,7 @@ These need an ADR number from the Director:
   window (the dock's read is the one Voice shows, and a choice in Voice is what the dock knows); WhatsApp's reason; an app added
   as waiting with its card; the ledger with estimates marked; a failed read and its retry; an export and
   what it left out; an erase asked first.
-- `lumen/settings/devices/*.test.*` (110) and `lumen/settings/people/people.test.tsx` (14): see
+- `lumen/settings/devices/*.test.*` (110) and `lumen/settings/people/people.test.tsx` (17): see
   [devices](devices.md) and [people](people.md). `lumen/gates/`: the sheets and the words of every file here.
 - Driven in Chromium against a scripted daemon (the business fixture's simulated music channel project, a
   scripted try and turn in the ledger, a link waiting) at 1280 × 720, 1366 × 768, 1440 × 900 and
@@ -104,4 +103,4 @@ These need an ADR number from the Director:
   stays English, in its own direction.
 - Not tried: a real try on a key or a plan (billed), a connector signed in, a download, a second device
   or person, an erase held to the end.
-- People phase 2's list routes, then the page lists every share.
+- People: no screen for a request to the others or for the reports you were sent ([people](people.md#open)).

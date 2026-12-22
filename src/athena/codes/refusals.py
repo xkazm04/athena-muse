@@ -19,7 +19,6 @@ CODES: dict[str, Entry] = {
     "refusals.doing.agents": "no agent can connect to it",
     "refusals.doing.grow": "it cannot grow",
     "refusals.doing.apps": "no app can be connected to it",
-    "refusals.doing.shared": "it takes nothing new from the people it is shared with",
     "refusals.doing.share": "it cannot be shared",
     "refusals.doing.invite": "nobody new is invited to it",
     "refusals.doing.admit": "nobody new is let in",

@@ -80,6 +80,12 @@ class Events:
             except Exception:  # what the daemon does with an event never stops the windows hearing it
                 log.exception("an event listener failed on %s", event.get("type"))
 
+    def heard(self) -> bool:
+        """Whether any window is listening now. Nothing published is kept for one that comes later, so a
+        part that says something only once asks first (ADR 0072)."""
+        with self._lock:
+            return bool(self._subs)
+
     def event_id(self, seq: int) -> str:
         return f"{self.boot}.{seq}"
 

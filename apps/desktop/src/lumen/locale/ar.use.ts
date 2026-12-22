@@ -67,6 +67,9 @@ export const use = {
   "use.kinds.stat": { zero: "قراءات", one: "قراءة", two: "قراءات", few: "قراءات", many: "قراءة", other: "قراءة" },
   "use.kinds.request": { zero: "طلبات", one: "طلب", two: "طلبات", few: "طلبات", many: "طلبًا", other: "طلب" },
   "use.kinds.commitment": { zero: "وعود", one: "وعد", two: "وعود", few: "وعود", many: "وعدًا", other: "وعد" },
+  "use.kinds.event": { zero: "فعاليات", one: "فعالية", two: "فعاليات", few: "فعاليات", many: "فعالية", other: "فعالية" },
+  "use.kinds.rsvp": { zero: "ردود", one: "رد", two: "ردود", few: "ردود", many: "ردًّا", other: "رد" },
+  "use.kinds.note": { zero: "ملاحظات", one: "ملاحظة", two: "ملاحظات", few: "ملاحظات", many: "ملاحظة", other: "ملاحظة" },
 
   // figures and units
   "use.unit.code": "{v} {code}",
@@ -89,6 +92,7 @@ export const use = {
   "use.record.agreement": "اتفاقية مع {who}",
   "use.record.file": "ملف المقطوعة {track}",
   "use.record.render": "تصيير المقطوعة {track}",
+  "use.record.rsvp": "رد على {event}",
 
   // a record's fields
   "use.field.title": "العنوان",
@@ -128,6 +132,14 @@ export const use = {
   "use.field.source": "المصدر",
   "use.field.overdue": "متأخر",
   "use.field.daysOverdue": "أيام التأخير",
+  "use.field.starts": "يبدأ",
+  "use.field.ends": "ينتهي",
+  "use.field.place": "المكان",
+  "use.field.event": "الفعالية",
+  "use.field.answer": "الرد",
+  "use.field.text": "النص",
+  "use.field.tags": "الوسوم",
+  "use.field.files": "الملفات",
 
   // who wrote a revision, and where its facts came from
   "use.by.person": "أنت",

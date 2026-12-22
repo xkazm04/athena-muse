@@ -281,6 +281,8 @@ export const places = {
   "places.rt.skip.no_engine": "لا محرك لدى Athena تفكر به",
   "places.rt.skip.no_twin": "لا توأم مُعدّ لهذا المشروع",
   "places.rt.skip.nothing_to_do": "لا شيء يستدعي العمل",
+  "places.rt.skip.plan_low": "خطتك على وشك النفاد، لذا ينتظر",
+  "places.rt.skip.budget_reached": "بلغت الميزانية الشهرية حدّها، لذا ينتظر",
   "places.rt.paused": "متوقفة مؤقتًا",
   "places.rt.next": "التشغيل التالي {when}",
   "places.rt.next.soon": "التشغيل التالي في أي لحظة",

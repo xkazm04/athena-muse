@@ -85,6 +85,9 @@ const KIND_WORDS: Record<RecordKind, MessageKey> = {
   request: "use.kinds.request",
   commitment: "use.kinds.commitment",
   finding: "figures.kinds.finding",
+  event: "use.kinds.event",
+  rsvp: "use.kinds.rsvp",
+  note: "use.kinds.note",
 };
 
 /** A record kind as a noun for `n` of it: "track", "tracks". */
@@ -111,6 +114,7 @@ export function recordName(r: RecordItem): string {
   if (r.kind === "agreement" && typeof b.creator_key === "string") return t("use.record.agreement", { who: handle(b.creator_key) });
   if (r.kind === "file" && typeof b.track_key === "string") return t("use.record.file", { track: handle(b.track_key) });
   if (r.kind === "render" && typeof b.track_key === "string") return t("use.record.render", { track: handle(b.track_key) });
+  if (r.kind === "rsvp" && typeof b.event_key === "string") return t("use.record.rsvp", { event: handle(b.event_key) });
   return handle(r.key);
 }
 
@@ -177,6 +181,14 @@ const FIELD_WORDS: Record<string, MessageKey> = {
   caption: "figures.field.caption",
   lat: "figures.field.lat",
   lon: "figures.field.lon",
+  starts_at: "use.field.starts",
+  ends_at: "use.field.ends",
+  place: "use.field.place",
+  event_key: "use.field.event",
+  answer: "use.field.answer",
+  text: "use.field.text",
+  tags: "use.field.tags",
+  files: "use.field.files",
 };
 
 /** A body field's name in words; a field the catalog does not name is shown as it is (data). */

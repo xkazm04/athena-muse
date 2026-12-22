@@ -43,6 +43,7 @@ import {
   type GoalsBody,
   type Health,
   type ImportBody,
+  type InvitesAnswer,
   type JobEvent,
   type KeyBody,
   type KeyProvider,
@@ -64,6 +65,7 @@ import {
   type PiecesBody,
   type PinsBody,
   type Probe,
+  type ProjectsAnswer,
   type RecordItem,
   type RecordKind,
   type RecordList,
@@ -96,6 +98,15 @@ import {
   type TwinSayBody,
   type TrackVerdictBody,
   type TwinSetupEvent,
+  type UsageAccountBody,
+  type UsageAccountList,
+  type UsageAdminKeyBody,
+  type UsageHistory,
+  type UsageProvider,
+  type UsageSettingBody,
+  type UsageSettingList,
+  type UsageSignIn,
+  type UsageView,
   type Verdict,
   type VerdictBody,
   // the routes the Lumen port wires (docs/concepts/next-gen-ui/PORT.md)
@@ -139,7 +150,6 @@ import {
   type OfferItem,
   type OffersAnswer,
   type OkAnswer,
-  type OutboxAnswer,
   type PendingView,
   type PeopleInviteBody,
   type PeopleShareBody,
@@ -541,6 +551,33 @@ export const runRoutine = (id: string) => request<RoutineRun>("POST", path(ROUTE
 export const routineRuns = async (id: string) =>
   (await request<RunList>("GET", path(ROUTES.routine_runs, { id }))).runs;
 
+// Usage (ADR 0071, ADR 0072): plan limits, key budgets and Claude accounts. A setting answers every setting
+// and an account change every account, so the page shows what was stored. An admin key is sent once.
+export const usage = () => request<UsageView>("GET", ROUTES.usage);
+/** Reads every watched plan and cost report now; it starts programs, so it may take a while. */
+export const refreshUsage = () => request<UsageView>("POST", ROUTES.usage_refresh);
+export const usageHistory = (source: string, window: string, days?: number) =>
+  request<UsageHistory>("GET", ROUTES.usage_history + query({ source, window, days }));
+export const usageSettings = async () => (await request<UsageSettingList>("GET", ROUTES.usage_settings)).settings;
+/** `null` puts the default back, or clears a budget. */
+export const setUsageSetting = async (key: string, value: UsageSettingBody["value"]) =>
+  (await request<UsageSettingList>("POST", ROUTES.usage_settings, { key, value } satisfies UsageSettingBody)).settings;
+export const usageAccounts = async () => (await request<UsageAccountList>("GET", ROUTES.usage_accounts)).accounts;
+export const addUsageAccount = async (body: UsageAccountBody) =>
+  (await request<UsageAccountList>("POST", ROUTES.usage_accounts, body)).accounts;
+export const removeUsageAccount = async (id: string) =>
+  (await request<UsageAccountList>("DELETE", path(ROUTES.usage_account, { id }))).accounts;
+/** Athena's next Claude call runs on this account. */
+export const switchUsageAccount = async (id: string) =>
+  (await request<UsageAccountList>("POST", path(ROUTES.usage_account_use, { id }))).accounts;
+/** Opens Claude Code's own sign-in for the account; the answer says whether it opened, and the command. */
+export const signInUsageAccount = (id: string) =>
+  request<UsageSignIn>("POST", path(ROUTES.usage_account_sign_in, { id }));
+export const saveUsageAdminKey = (provider: UsageProvider, key: string) =>
+  request<UsageView>("POST", path(ROUTES.usage_admin_key, { provider }), { key } satisfies UsageAdminKeyBody);
+export const deleteUsageAdminKey = (provider: UsageProvider) =>
+  request<UsageView>("DELETE", path(ROUTES.usage_admin_key, { provider }));
+
 // Twins (ADR 0008-0010): every setup change answers the whole twin. `say` and `rehearse` stream NDJSON.
 export const twins = () => request<TwinPage>("GET", ROUTES.twins);
 export const createTwin = (spaceId: string) =>
@@ -632,7 +669,10 @@ export const removeMember = (shareId: string, fp: string) =>
   request<RemoveAnswer>("DELETE", path(ROUTES.people_member, { share_id: shareId, fp }));
 export const leaveShare = (shareId: string) =>
   request<OkAnswer>("POST", path(ROUTES.people_leave, { share_id: shareId }));
-export const peopleOutbox = () => request<OutboxAnswer>("GET", ROUTES.people_outbox);
+/** Every shared project, and where each person's copy stands. */
+export const peopleProjects = async () => (await request<ProjectsAnswer>("GET", ROUTES.people_projects)).items;
+/** Your invitations that nobody used and that still could be, newest first. */
+export const peopleInvites = async () => (await request<InvitesAnswer>("GET", ROUTES.people_invites)).items;
 /** What waits, as one bundle part (`more`: call again for the rest). */
 export const exportPeopleBundle = (body: BundleExportBody = {}) =>
   request<BundleAnswer>("POST", ROUTES.people_bundle_export, body);

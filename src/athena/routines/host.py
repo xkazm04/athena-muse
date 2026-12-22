@@ -15,8 +15,10 @@ space -> `live_turn` (it stays due, so the next tick runs it once the turn ends)
 over a RunContext; what it raises becomes the outcome: Skip -> skipped (its reason), Partial and
 CeilingReached -> partial, anything else -> failed, each with a plain note. A tick records a skip only
 when its reason differs from the last run's or a cadence has passed since it, so a routine skipping
-`no_browser` every tick writes it once. The person's Run now always records. Every written run is
-published as the `routine` app event.
+`no_browser` every tick writes it once. A routine the person marked as able to wait is also skipped on a
+tick while the plan or the budget its engine runs on is used up (`plan_low`, `budget_reached`, ADR 0072);
+a skip is no completion, so it stays due and runs on the first tick with room. The person's Run now is
+never held and always records. Every written run is published as the `routine` app event.
 
 It admits when it was asleep (ADR 0051, `athena.wake`). On starting it compares the last heartbeat
 with now, and after every wait it compares the wall clock with the steady clock and with the wait it
@@ -45,9 +47,10 @@ from typing import TYPE_CHECKING
 from starlette.concurrency import run_in_threadpool
 
 from athena.clock import now_iso
-from athena.contracts import AsleepSpan, AsleepWhy, Routine, RoutineRun, SkipReason
-from athena.engine import EngineError
+from athena.contracts import AsleepSpan, AsleepWhy, Routine, RoutineRun, SkipReason, UsageHold
+from athena.engine import EngineError, would_run
 from athena.errors import ApiError
+from athena.keys import KeyStore
 from athena.memory import Swept, unheld
 from athena.peer.replicate import conflicts_dir, drop_conflicts
 from athena.routines.context import CeilingReached, Partial, RunContext, Skip
@@ -248,11 +251,26 @@ class Host:
         try:
             if self._daemon.busy.live(routine["space_id"]):
                 return self._skipped(routine, run, "live_turn", "", quiet)
+            held = self._held(routine) if quiet else None  # the person's Run now is never held
+            if held is not None:
+                return self._skipped(routine, run, held["reason"], held["words"], quiet)
             ctx = RunContext(self._daemon, routine["space_id"], routine, engine_of=self._engine_of(routine))
             self._work(routine, ctx, run)
             return self._finish(routine, run, quiet)
         finally:
             routines.release(routine_id)
+
+    def _held(self, routine: Routine) -> UsageHold | None:
+        """Why a routine that can wait should wait now (ADR 0072). Not being able to tell never stops it."""
+        if not routine["can_wait"]:
+            return None
+        try:
+            keys = KeyStore(self._daemon.data_dir)
+            engine_id, model = would_run(self._daemon, keys, routine["space_id"])
+            return self._daemon.usage.acting.hold(self._daemon, engine_id, model)
+        except Exception as e:
+            log.warning("whether a routine should wait was not decided (%s)", type(e).__name__)
+            return None
 
     def _engine_of(self, routine: Routine) -> Callable[[], Engine]:
         if self._engine_for is None:

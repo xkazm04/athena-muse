@@ -26,6 +26,8 @@ A fake of an external app or page is built from a captured real answer (its tool
 
 Status lines in a shared design doc belong to the Director: builders put theirs in the final report, and the Director writes the line at commit. Three parallel packages writing "done" lines into one README conflicted at every rebase (twin-module).
 
+An ADR number is picked at the commit, from every branch and worktree, not in the brief: two sparks in a row lost theirs to another session (people-phase-2, provider-usage). Until then a brief and its code say `ADR NEXT-a`, `ADR NEXT-b`.
+
 ## Wave defaults
 default
 
@@ -40,6 +42,8 @@ default
 - A capability the owner names that lives only in a sibling repo ("the app's connectors" = athena-portable's Gmail/Notion): ask where it lives in wave 1, and include a repo-native mechanism (chores, ADR 0005) as an option for any new tool use; the owner chose "preset chores, catalogue grows" via Other on twin-module.
 - The owner leans toward full scope and real behaviour when a tested rule holds the risk: Auto in v1 over "Auto locked", any recipient over a recipients list, "Everything, in order" over a foundation-only fire (twin-module). Recommend the bolder option when its safety is a tested rule, and name that rule in the option.
 - Transport between people (or anything that crosses accounts): the owner wants zero manual setup, accepts batch exchange when both are online, and plans a hosted relay as a later paid service; offer a no-infrastructure store-and-forward option (files over any channel) beside the overlay. The owner said this via Other on peer-people-protocol.
+
+- Thresholds and values: always settings with a range and a default, listed and changed in a chat with Athena as well as on a screen. Do not ask which number; propose the default and make it a setting (provider-usage, said by the owner mid-run).
 
 ## Skill improvement log
 - 2026-10-26 (athena-core): the brief named list answers as `{spaces: ...}` in prose but the contract typed only the items; a parallel package guessed bare arrays and both sides' tests passed. Put every response envelope in contracts.py + contract.ts with a parity test, not in the brief's prose.
@@ -75,3 +79,9 @@ default
 - 2026-12-21: feasibility was first answered from documentation and was wrong twice (a vendor's voice, local MCP in a desktop app). Probe the installed program before telling the owner something is impossible.
 - 2026-12-21: another session's plan (the Lumen port) held the same two features with the same route names, and it showed only after the build. At Phase 0 and again at the go gate, read the plans and the contract commits of every live worktree, not only their changed files. A message to a session in another permission mode expires unread; the owner has to carry it.
 - 2026-12-21: a vendor's event that says "finished" is that vendor's guess. Log every event with its time over several runs of one input before choosing which one ends something.
+- 2026-12-21 (people-phase-2): a seeded simulator found what 90 written examples did not. One world in about 270 let a removed person back in after the owner's backup was restored, and it surfaced only after 200 clean seeds. For anything that syncs or recovers, write the simulator first, keep the seed range open to a variable, and run fresh seeds after the last change, not the same ones again.
+- 2026-12-21: an ADR number chosen at the start was taken by another session before landing. Pick the number at the commit, from every branch and worktree, and grep a rename's hits before replacing: a bare number also matched ids in a design fixture.
+- 2026-12-22 (provider-usage): two builders ran their rule-removal checks in one scratch folder and overwrote each other, so one builder's results had to be made again. Each brief names a scratch folder of its own, and says that nothing outside it is deleted.
+- 2026-12-22: "every threshold is a setting" was in the brief as a list of names, and the builders still left six values fixed in code; four of them decided what a person sees. A brief that makes values adjustable asks the builder to report every constant it adds, and the review greps for them.
+- 2026-12-22: a live check said 8 of 8 while printing nothing of the chat it had tested: it read the stream in the wrong format, and passed on a side effect alone. A step that tests a conversation asserts on what was said or done in it, not only on the state afterwards.
+- 2026-12-22: a question to a provider's program went through a shell, which rewrote it into a prompt, and that was billed. Probe a program on a person's plan with an argument list, and look at what came back (turns, tokens) before asking twice.

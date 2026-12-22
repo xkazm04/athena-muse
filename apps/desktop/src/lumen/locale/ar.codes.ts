@@ -479,7 +479,6 @@ export const codes = {
   "codes.refusals.doing.agents": "لا يمكن لأي وكيل الاتصال به",
   "codes.refusals.doing.grow": "لا يمكن توسيعه",
   "codes.refusals.doing.apps": "لا يمكن ربط أي تطبيق به",
-  "codes.refusals.doing.shared": "لا يقبل شيئًا جديدًا من الأشخاص الذين يُشارك معهم",
   "codes.refusals.doing.share": "لا يمكن مشاركته",
   "codes.refusals.doing.invite": "لا يُدعى إليه أحد جديد",
   "codes.refusals.doing.admit": "لا يُسمح لأحد جديد بالدخول",

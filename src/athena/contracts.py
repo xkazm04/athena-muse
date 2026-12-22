@@ -23,20 +23,27 @@ from athena.people.wire import Envelope as Envelope
 from athena.people.wire import EnvelopeType as EnvelopeType
 from athena.people.wire import HoldCounts as HoldCounts
 from athena.people.wire import InviteAnswer as InviteAnswer
+from athena.people.wire import InviteItem as InviteItem
+from athena.people.wire import InvitesAnswer as InvitesAnswer
 from athena.people.wire import MemberItem as MemberItem
 from athena.people.wire import MembersAnswer as MembersAnswer
 from athena.people.wire import MemberState as MemberState
+from athena.people.wire import MissingFile as MissingFile
 from athena.people.wire import OfferItem as OfferItem
 from athena.people.wire import OffersAnswer as OffersAnswer
 from athena.people.wire import OkAnswer as OkAnswer
-from athena.people.wire import OutboxAnswer as OutboxAnswer
-from athena.people.wire import OutboxItem as OutboxItem
+from athena.people.wire import PersonSync as PersonSync
+from athena.people.wire import ProjectsAnswer as ProjectsAnswer
+from athena.people.wire import ReceivedReport as ReceivedReport
+from athena.people.wire import ReceivedReports as ReceivedReports
 from athena.people.wire import Refusal as Refusal
 from athena.people.wire import RefusalError as RefusalError
 from athena.people.wire import RemoveAnswer as RemoveAnswer
 from athena.people.wire import Role as PeopleRole
 from athena.people.wire import SelfView as SelfView
 from athena.people.wire import ShareAnswer as ShareAnswer
+from athena.people.wire import SharedProject as SharedProject
+from athena.people.wire import SyncState as SyncState
 
 VERSION = "0.1.0"
 
@@ -208,6 +215,9 @@ ActionName = Literal[
     "people_admit",
     "link_grant",
     "project_start",
+    "usage_status",
+    "usage_settings",
+    "usage_set",
 ]
 AppEventType = Literal[
     "card_filed",
@@ -235,6 +245,7 @@ AppEventType = Literal[
     "voice",
     "voice_session",
     "links",
+    "usage",
 ]
 #: What waits on the person in a project when they come back to it (vision 3.4): a card to sign, a twin's
 #: draft held for a signature, an action that may have happened, a request or promise past due, a
@@ -278,6 +289,9 @@ RecordKind = Literal[
     "request",
     "commitment",
     "finding",
+    "event",
+    "rsvp",
+    "note",
 ]
 #: Who wrote a revision. `member`: a person the project is shared with (ADR 0066), as their Athena sent it.
 RecordBy = Literal["person", "athena", "routine", "daemon", "member"]
@@ -287,6 +301,10 @@ RequestStatus = Literal["open", "done", "declined"]
 CommitmentStatus = Literal["open", "kept", "released"]
 #: How a source bears out a claim: shown in its work, only said (a CV, an interview), or not covered yet.
 FindingHolds = Literal["shown", "said", "missing"]
+#: Where an event stands: thought of, settled, or called off.
+EventStatus = Literal["planned", "confirmed", "cancelled"]
+#: One person's answer to an event.
+RsvpAnswer = Literal["yes", "no", "maybe"]
 #: Where a revision's facts came from (ADR 0042): a connected account, an app, a web page, one of the
 #: project's files, the person, the model in conversation, or a person the project is shared with (ADR 0066,
 #: by their key's fingerprint).
@@ -338,7 +356,16 @@ RoutineState = Literal["on", "paused"]
 #: skipped = not admitted (see SkipReason); failed = an error, said in plain words.
 RunOutcome = Literal["ran", "partial", "skipped", "failed"]
 SkipReason = Literal[
-    "running", "live_turn", "paused", "no_browser", "signed_out", "no_engine", "no_twin", "nothing_to_do"
+    "running",
+    "live_turn",
+    "paused",
+    "no_browser",
+    "signed_out",
+    "no_engine",
+    "no_twin",
+    "nothing_to_do",
+    "plan_low",
+    "budget_reached",
 ]
 
 # Settings (ADR 0012): the look both windows paint, and how the engine is chosen.
@@ -441,6 +468,11 @@ CATALOG: dict[ActionName, ActionClass] = {
     # letting an app reach her until revoked, and a project such an app asked for (it connects nothing).
     "link_grant": "gated",
     "project_start": "gated",
+    # Usage (ADR 0072): reads answer at once; a change runs at once and files a card when the turn read
+    # outside words, as `remember` does (ADR 0064).
+    "usage_status": "auto",
+    "usage_settings": "auto",
+    "usage_set": "auto",
 }
 
 # --- chores (ADR 0005) ---------------------------------------------------------------------------
@@ -2376,6 +2408,7 @@ class AppEvent(TypedDict):
     """
 
     type: AppEventType
+    notice: NotRequired[UsageNotice]  # usage: the readings changed, and what to tell the person, if anything
     card: NotRequired[Card]
     space_id: NotRequired[str]
     erased: NotRequired[bool]
@@ -3161,6 +3194,36 @@ class FindingBody(TypedDict):
     at: NotRequired[str]  # when it was found (ISO 8601)
 
 
+class EventBody(TypedDict):
+    """Something on the project's calendar. Keyed by the key it was given, else `<title>@<starts_at>`."""
+
+    title: str
+    starts_at: str  # a date, or a date and time (ISO 8601)
+    status: EventStatus
+    ends_at: NotRequired[str]
+    place: NotRequired[str]
+    note: NotRequired[str]
+    files: NotRequired[list[str]]  # `fil_...` of this project
+
+
+class RsvpBody(TypedDict):
+    """One person's answer to an event."""
+
+    event_key: str  # the record's key
+    answer: RsvpAnswer
+    note: NotRequired[str]
+
+
+class NoteBody(TypedDict):
+    """Something written down for the project. Keyed by the key it was given, else its title."""
+
+    title: str
+    text: str
+    tags: NotRequired[list[str]]
+    url: NotRequired[str]
+    files: NotRequired[list[str]]  # `fil_...` of this project
+
+
 class RecordOrigin(TypedDict):
     """Where a revision came from (ADR 0042). `ref` is the source's identity: a connector's id, an app's
     id, a site's origin (`https://host`), a file's id; empty for the person, the model, or a source that
@@ -3192,8 +3255,11 @@ class RecordList(TypedDict):
 
 
 class RecordPutBody(TypedDict):
+    """POST /spaces/{id}/records: a record in the person's own hand. `key`: for a kind keyed by name."""
+
     kind: RecordKind
     body: dict[str, Any]
+    key: NotRequired[str]
 
 
 class TrackVerdictBody(TypedDict):
@@ -3693,6 +3759,7 @@ class Routine(TypedDict):
     cadence_s: int
     ceiling_usd: float
     state: RoutineState
+    can_wait: bool  # held while a plan is low or a budget is reached (ADR 0072); never a twin's
     last_run: NotRequired[RoutineRun]
     last_success: NotRequired[RoutineRun]  # the newest run that ran whole (`ran`); omitted when none did
     next_at: NotRequired[str]  # omitted while paused
@@ -3711,6 +3778,7 @@ class RunList(TypedDict):
 
 class RoutineBody(TypedDict):
     state: NotRequired[RoutineState]
+    can_wait: NotRequired[bool]
     cadence_s: NotRequired[int]
     url: NotRequired[str]
 
@@ -3980,13 +4048,6 @@ class ReportSavings(TypedDict):
 # another person answers the `Refusal` (`{ok: false, error, reason, detail?}`, `error` a RefusalError)
 # with its status (`people.envelope.STATUS`); every other failure is the daemon's `{error, reason}`.
 
-#: Where an envelope filed for another person stands. `unreachable`: still waiting, the last try over
-#: the overlay found nobody (a bundle carries it all the same); `refused`: their Athena said no.
-OutboxState = Literal["waiting", "delivered", "unreachable", "refused"]
-#: What the far side's door did with an envelope delivered over the overlay: applied it (and what it
-#: released), held it for a gap in its author's numbering, or skipped it as already there.
-ReceiveStatus = Literal["accepted", "held", "skipped"]
-
 
 class PeopleShareBody(TypedDict):
     """POST /people/projects/{space_id}/share: the name the people it is shared with know you by."""
@@ -4015,8 +4076,8 @@ class OfferAcceptBody(TypedDict):
 
 
 class BundleExportBody(TypedDict):
-    """POST /people/bundles/export: what waits, for one person (`to_fp`) or everyone; `again` takes
-    what was delivered too, for a bundle that was lost (the far side skips what it has, by id)."""
+    """POST /people/bundles/export: what waits, for one person (`to_fp`) or everyone; `again` starts from
+    what they last said they have, for a bundle that was lost (the far side skips what it has, by id)."""
 
     to_fp: NotRequired[str]
     again: NotRequired[bool]
@@ -4028,12 +4089,24 @@ class BundleImportBody(TypedDict):
     bundle_b64: str
 
 
+class PeopleRequestBody(TypedDict):
+    """POST /people/projects/{share_id}/requests: a request to the people it is shared with, in the
+    person's own hand. It answers the `request` record it made."""
+
+    text: str
+
+
+class ParcelBody(TypedDict):
+    """POST /people/inbox on the peer listener, between two Athenas: one sealed parcel, base64url."""
+
+    parcel: str
+
+
 class InboxAnswer(TypedDict):
-    """POST /people/inbox on the peer listener: another person's Athena delivered an envelope over the
-    overlay and the door took it. A refusal answers the `Refusal` instead."""
+    """Its answer: what this side has for the sender, sealed for them. A refusal answers the `Refusal`."""
 
     ok: Literal[True]
-    result: ReceiveStatus
+    parcel: NotRequired[str]
 
 
 # --- the project build-up (ADR 0080, docs/concepts/next-gen-ui/FRAMEWORK.md) ---------------------------
@@ -4737,6 +4810,196 @@ class DevelopAnswer(TypedDict):
 
 # --- routes ---------------------------------------------------------------------------------------
 
+# --- usage: plan limits, key budgets and Claude accounts (ADR 0071, ADR 0072) ---------------------
+
+USAGE_BUDGET_MAX = 10_000.0  # the largest monthly budget a provider's key may be given, in US dollars
+USAGE_ACCOUNTS_MAX = 10
+UsageProvider = Literal["meta", "anthropic", "openai"]
+UsagePlanState = Literal[
+    "ok", "stale", "signed_out", "unreadable", "not_installed", "local_only", "off", "unread"
+]
+UsageWindowState = Literal["ok", "rolled"]
+UsagePace = Literal["ahead", "on_pace", "behind", "unknown"]
+UsageCostState = Literal[
+    "ok", "no_key", "locked", "refused", "unreadable", "unreachable", "local_only", "unread"
+]
+UsageHoldReason = Literal["plan_low", "budget_reached"]
+UsageSettingKind = Literal["number", "flag", "choice"]
+UsageAccountState = Literal["signed_in", "signed_out", "unknown"]
+UsageNoticeKind = Literal[
+    "runs_out_early", "unused_near_reset", "plan_low", "budget_near", "budget_reached", "switched"
+]
+
+
+class UsageWindow(TypedDict):
+    """One limit of a plan: the session, the week, or the week of one model. `used_pct` is omitted when it is
+    not known now (a window past its reset that was not read since), never 0."""
+
+    id: str  # `session`, `week`, `week:<model>` in lower case, or `window:<minutes>` for another length
+    label: str  # plain words
+    state: UsageWindowState
+    read_at: str  # when the provider's program last said this
+    used_pct: NotRequired[float]  # 0-100
+    resets_at: NotRequired[str]  # ISO, UTC
+    length_s: NotRequired[int]
+    elapsed_pct: NotRequired[float]  # how much of the window's time is gone, 0-100
+    pace: UsagePace
+    run_out_at: NotRequired[str]  # est.; only when it would run out before the reset
+    unused_pct: NotRequired[float]  # est.; what would be left at the reset
+
+
+class UsagePlan(TypedDict):
+    """One provider plan Athena watches through its own program. The use is the whole plan's, not only
+    Athena's."""
+
+    source: str  # `plan:claude_code:<account id>` or `plan:codex`
+    engine: EngineId
+    label: str
+    state: UsagePlanState
+    watched: bool
+    active: bool  # the account Athena's next call uses; true for a program with one account
+    windows: list[UsageWindow]
+    account_id: NotRequired[str]
+    plan: NotRequired[str]  # the plan's name as the program says it
+    last_ok: NotRequired[str]  # the last good read; a failed one leaves it alone
+    reason: NotRequired[str]  # plain words, when `state` is not ok
+
+
+class UsageRealCost(TypedDict):
+    """What the provider says the whole organisation spent this month, read with an admin key. Not one key's
+    spend. `tried` is false until a real read has succeeded."""
+
+    state: UsageCostState
+    tried: bool
+    usd: NotRequired[float]
+    refreshed: NotRequired[str]  # when the provider's figures were brought up to date, or read
+    reason: NotRequired[str]
+
+
+class UsageKey(TypedDict):
+    """What one provider's key cost this calendar month (UTC) in Athena, against the person's budget. A budget
+    warns and holds routines that can wait; it never refuses a call (that is ADR 0043's limits)."""
+
+    provider: UsageProvider
+    month: str  # YYYY-MM
+    spent_usd: float  # Athena's own metered calls, est.
+    held_usd: float  # calls running now, est.
+    cost_estimated: bool  # always true
+    budget_usd: NotRequired[float]  # omitted when none is set
+    used_pct: NotRequired[float]  # of the budget; may pass 100
+    forecast_usd: NotRequired[float]  # est. at the month's end; omitted too early to say
+    unpriced_calls: NotRequired[int]  # calls this month whose cost is unknown: `spent_usd` lacks them
+    real: UsageRealCost
+
+
+class UsageHold(TypedDict):
+    """Why routines marked able to wait are held now."""
+
+    reason: UsageHoldReason
+    source: str  # a plan's source, or `key:<provider>`
+    words: str  # plain words
+    until: NotRequired[str]  # the reset, when known
+
+
+class UsageView(TypedDict):
+    """GET /usage: everything known about the plans and keys Athena uses."""
+
+    plans: list[UsagePlan]
+    keys: list[UsageKey]
+    holding: list[UsageHold]
+
+
+class UsageSetting(TypedDict):
+    """One value of the usage service, with its range. The person or Athena may change it. `value` is omitted
+    when none is set."""
+
+    key: str
+    label: str  # plain words
+    kind: UsageSettingKind
+    value: NotRequired[float | bool | str]
+    default: NotRequired[float | bool | str]
+    min: NotRequired[float]
+    max: NotRequired[float]
+    unit: NotRequired[str]  # percent, hours, minutes, days or USD
+    choices: NotRequired[list[str]]
+
+
+class UsageSettingList(TypedDict):
+    """GET and POST /usage/settings answer every setting."""
+
+    settings: list[UsageSetting]
+
+
+class UsageSettingBody(TypedDict):
+    """POST /usage/settings: one change; null puts the default back (or clears a budget)."""
+
+    key: str
+    value: float | bool | str | None
+
+
+class UsageAccount(TypedDict):
+    """One Claude account, kept in its own Claude Code folder and signed in by Claude Code itself. Athena
+    keeps the folder's place and never reads the login in it."""
+
+    id: str  # `acc_default` is the computer's own
+    label: str
+    active: bool
+    state: UsageAccountState
+    own_folder: bool  # Athena made the folder, and removes it with the account
+    folder: NotRequired[str]
+    email: NotRequired[str]
+    plan: NotRequired[str]
+
+
+class UsageAccountList(TypedDict):
+    accounts: list[UsageAccount]
+
+
+class UsageAccountBody(TypedDict):
+    """POST /usage/accounts: `folder` names a Claude Code folder the person already has; omitted, Athena makes
+    one."""
+
+    label: str
+    folder: NotRequired[str]
+
+
+class UsageSignIn(TypedDict):
+    """POST /usage/accounts/{id}/sign_in: whether Claude Code's own sign-in was opened, and the command that
+    does the same by hand."""
+
+    started: bool
+    command: str
+
+
+class UsageReading(TypedDict):
+    at: str
+    used_pct: float
+    resets_at: NotRequired[str]
+
+
+class UsageHistory(TypedDict):
+    """GET /usage/history?source=&window=&days=: the kept readings, oldest first."""
+
+    source: str
+    window: str
+    readings: list[UsageReading]
+
+
+class UsageAdminKeyBody(TypedDict):
+    """POST /usage/admin-keys/{provider}: sealed at once and never answered back. POST and DELETE answer
+    UsageView."""
+
+    key: str
+
+
+class UsageNotice(TypedDict):
+    """Something to tell the person, once per window and kind."""
+
+    kind: UsageNoticeKind
+    source: str
+    words: str  # plain words
+
+
 ROUTES = {
     "health": "/health",
     "engine": "/engine",
@@ -4843,6 +5106,7 @@ ROUTES = {
     "mcp": "/mcp",
     "mcp_lease": "/mcp/lease",
     "space_records": "/spaces/{id}/records",
+    "record": "/records/{id}",
     "record_history": "/records/{id}/history",
     "record_verdict": "/records/{id}/verdict",
     "space_kinds": "/spaces/{id}/kinds",
@@ -4876,7 +5140,10 @@ ROUTES = {
     "space_replay_hold": "/spaces/{id}/replay-hold",
     "space_report_savings": "/spaces/{id}/report/savings",
     "people_self": "/people/self",
+    "people_projects": "/people/projects",
     "people_share": "/people/projects/{space_id}/share",
+    "people_requests": "/people/projects/{share_id}/requests",
+    "people_reports": "/people/projects/{share_id}/reports",
     "people_invites": "/people/invites",
     "people_invite": "/people/invites/{invite_id}",
     "people_offers": "/people/offers",
@@ -4886,7 +5153,6 @@ ROUTES = {
     "people_members": "/people/projects/{share_id}/members",
     "people_member": "/people/projects/{share_id}/members/{fp}",
     "people_leave": "/people/projects/{share_id}/leave",
-    "people_outbox": "/people/outbox",
     "people_bundle_export": "/people/bundles/export",
     "people_bundle_import": "/people/bundles/import",
     # the project build-up (ADR 0080)
@@ -4927,4 +5193,13 @@ ROUTES = {
     "voice_session_item": "/voice/session/{id}",
     "voice_session_say": "/voice/session/{id}/say",
     "voice_session_finish": "/voice/session/{id}/finish",
+    "usage": "/usage",
+    "usage_refresh": "/usage/refresh",
+    "usage_history": "/usage/history",
+    "usage_settings": "/usage/settings",
+    "usage_accounts": "/usage/accounts",
+    "usage_account": "/usage/accounts/{id}",
+    "usage_account_use": "/usage/accounts/{id}/use",
+    "usage_account_sign_in": "/usage/accounts/{id}/sign_in",
+    "usage_admin_key": "/usage/admin-keys/{provider}",
 }

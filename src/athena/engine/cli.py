@@ -34,7 +34,14 @@ STOPPED = "You stopped her."
 WATCH_S = 0.1
 #: Keys a child process never inherits: each would move a run off the person's plan, and no CLI needs
 #: another's.
-STRIPPED_KEYS = ("ANTHROPIC_API_KEY", "META_API_KEY", "OPENAI_API_KEY", "CODEX_API_KEY")
+STRIPPED_KEYS = (
+    "ANTHROPIC_API_KEY",
+    "META_API_KEY",
+    "OPENAI_API_KEY",
+    "CODEX_API_KEY",
+    "ANTHROPIC_ADMIN_KEY",
+    "OPENAI_ADMIN_KEY",
+)
 
 
 @dataclass(frozen=True)

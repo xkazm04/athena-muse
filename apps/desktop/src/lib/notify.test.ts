@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as plugin from "@tauri-apps/plugin-notification";
 import type { AppEvent, DraftJob } from "./contract";
-import { jobEndLine, notifyDraftJob, resetNotifyForTests } from "./notify";
+import { jobEndLine, notifyDraftJob, notifyUsage, resetNotifyForTests } from "./notify";
 import { isTauri } from "./windows";
 
 vi.mock("./windows");
@@ -91,5 +91,44 @@ describe("the draft job notifier", () => {
     await notifyDraftJob(ended({ kind: "rehearse" }));
     expect(plugin.requestPermission).not.toHaveBeenCalled();
     expect(plugin.sendNotification).toHaveBeenCalledWith({ title: "Athena", body: "The test run is done." });
+  });
+});
+
+describe("the usage notifier", () => {
+  const words = "Your Claude week is 96% used. Routines that can wait are held until Sunday 16:00 UTC.";
+  const told: AppEvent = { type: "usage", notice: { kind: "plan_low", source: "plan:codex", words } };
+
+  it("shows the daemon's own words while the window is away", async () => {
+    await notifyUsage(told);
+    expect(plugin.sendNotification).toHaveBeenCalledTimes(1);
+    expect(plugin.sendNotification).toHaveBeenCalledWith({ title: "Athena", body: words });
+  });
+
+  it("stays quiet when only the figures changed, and for another event", async () => {
+    await notifyUsage({ type: "usage" });
+    await notifyUsage({ ...told, type: "settings" });
+    expect(plugin.requestPermission).not.toHaveBeenCalled();
+    expect(plugin.sendNotification).not.toHaveBeenCalled();
+  });
+
+  it("shows with focus too, since it is told once and no window shows it", async () => {
+    focus = true;
+    await notifyUsage(told);
+    expect(plugin.sendNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it("does nothing outside the app", async () => {
+    vi.mocked(isTauri).mockReturnValue(false);
+    await notifyUsage(told);
+    expect(plugin.requestPermission).not.toHaveBeenCalled();
+    expect(plugin.sendNotification).not.toHaveBeenCalled();
+  });
+
+  it("shares one answer with the draft toast", async () => {
+    vi.mocked(plugin.requestPermission).mockResolvedValue("denied");
+    await notifyDraftJob(ended());
+    await notifyUsage(told);
+    expect(plugin.requestPermission).toHaveBeenCalledTimes(1);
+    expect(plugin.sendNotification).not.toHaveBeenCalled();
   });
 });

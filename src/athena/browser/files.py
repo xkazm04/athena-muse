@@ -47,6 +47,14 @@ def _item(r: object) -> FileItem:
     }
 
 
+def hash_of(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 def _clean_name(name: str) -> str:
     kept = "".join(c if c.isalnum() or c in ".-_ " else "_" for c in name).strip()
     return kept[:NAME_MAX] or "file"
@@ -55,36 +63,42 @@ def _clean_name(name: str) -> str:
 class Files:
     def __init__(self, store: Store, data_dir: Path | None) -> None:
         self._store = store
-        self._data_dir = data_dir
+        self.data_dir = data_dir
         #: Called with each file kept anew (not the same bytes again), once its row is written. Sending a
         #: shared project's files to the people it is shared with hangs here (athena.people.streams).
         self.on_ingest: Callable[[FileItem], None] | None = None
+        #: Called inside the transaction that removed a file's row: (space_id, sha256).
+        self.on_removed: Callable[[str, str], None] | None = None
 
     def incoming(self, space_id: str) -> Path:
         """Where her browser puts a download before it is kept."""
-        root = space_dir(self._data_dir, space_id)
+        root = space_dir(self.data_dir, space_id)
         if root is None:
             raise ApiError("bad_request", "files need a project and a data folder")
         path = root / "incoming"
         path.mkdir(parents=True, exist_ok=True)
         return path
 
-    def ingest(self, space_id: str, source: Path, name: str, origin: str, *, tell: bool = True) -> FileItem:
+    def ingest(self, space_id: str, source: Path, name: str, origin: str) -> FileItem:
         """Hash `source`, move it to its place, and keep one row for it (an existing one when the
-        same bytes are already kept). A new row is told to `on_ingest` unless `tell` is off: a file
-        another person sent (ADR 0066) is not sent on as this side's own."""
-        root = space_dir(self._data_dir, space_id)
+        same bytes are already kept). A new row is told to `on_ingest`."""
+        if space_dir(self.data_dir, space_id) is None:
+            raise ApiError("bad_request", "files need a project and a data folder")
+        return self.keep(space_id, source, hash_of(source), name, origin)
+
+    def keep(
+        self, space_id: str, source: Path, sha: str, name: str, origin: str, *, shared: bool = False
+    ) -> FileItem:
+        """Move `source`, whose hash is `sha`, to its place and keep one row for it. `shared`: another
+        person sent it (ADR 0066), so it is not told to `on_ingest` and not sent on as this side's own."""
+        root = space_dir(self.data_dir, space_id)
         if root is None:
             raise ApiError("bad_request", "files need a project and a data folder")
-        digest = hashlib.sha256()
-        size = 0
-        with source.open("rb") as f:
-            for block in iter(lambda: f.read(1 << 20), b""):
-                digest.update(block)
-                size += len(block)
-        sha = digest.hexdigest()
+        size = source.stat().st_size
         target = root / sha
-        if target.exists():
+        if source == target:
+            pass
+        elif target.exists():
             source.unlink(missing_ok=True)
         else:
             root.mkdir(parents=True, exist_ok=True)
@@ -100,12 +114,12 @@ class Files:
         )
         file_id = mint("fil_")
         self._store.run(
-            "INSERT INTO files(id, space_id, name, mime, size, sha256, origin, created) "
-            "VALUES (?,?,?,?,?,?,?,?)",
-            (file_id, space_id, clean, mime, size, sha, origin, now_iso()),
+            "INSERT INTO files(id, space_id, name, mime, size, sha256, origin, created, shared) "
+            "VALUES (?,?,?,?,?,?,?,?,?)",
+            (file_id, space_id, clean, mime, size, sha, origin, now_iso(), 1 if shared else None),
         )
         item = self.get(space_id, file_id)
-        if tell and self.on_ingest is not None:
+        if not shared and self.on_ingest is not None:
             try:
                 self.on_ingest(item)
             except Exception:  # sending it on never fails keeping it
@@ -118,8 +132,18 @@ class Files:
             raise ApiError("unknown_ref", "there is no such file in this project")
         return _item(rows[0])
 
+    def unshared(self, space_id: str) -> list[FileItem]:
+        """The files a shared project has not considered sending yet, in the order kept (ADR 0070)."""
+        rows = self._store.query(
+            "SELECT * FROM files WHERE space_id = ? AND shared IS NULL ORDER BY rowid", (space_id,)
+        )
+        return [_item(r) for r in rows]
+
+    def considered(self, file_id: str) -> None:
+        self._store.run("UPDATE files SET shared = 1 WHERE id = ?", (file_id,))
+
     def path(self, item: FileItem) -> Path:
-        root = space_dir(self._data_dir, item["space_id"])
+        root = space_dir(self.data_dir, item["space_id"])
         if root is None:
             raise ApiError("bad_request", "files need a data folder")
         return root / item["sha256"]
@@ -128,7 +152,27 @@ class Files:
         rows = self._store.query("SELECT * FROM files WHERE space_id = ? ORDER BY rowid DESC", (space_id,))
         return [_item(r) for r in rows]
 
+    def remove(self, space_id: str, file_id: str) -> FileItem:
+        """Removes a file at the person's word: its row, then its bytes. In a shared project it goes from
+        everyone's copy (ADR 0070). A record that names it stays, and names a file that is not there."""
+        item = self.get(space_id, file_id)
+        bytes_at = self.drop(space_id, item["sha256"], tell=True)
+        if bytes_at is not None:
+            bytes_at.unlink(missing_ok=True)
+        return item
+
+    def drop(self, space_id: str, sha: str, *, tell: bool = False) -> Path | None:
+        """One file's row gone, by its bytes, and where those bytes still are, for the caller to delete
+        once that is committed; None when there was no such file. `tell`: it was removed here, so
+        `on_removed` hears it."""
+        with self._store.tx() as db:
+            gone = db.execute("DELETE FROM files WHERE space_id = ? AND sha256 = ?", (space_id, sha)).rowcount
+            if gone and tell and self.on_removed is not None:
+                self.on_removed(space_id, sha)
+        root = space_dir(self.data_dir, space_id)
+        return root / sha if gone and root is not None else None
+
     def remove_folder(self, space_id: str) -> None:
-        root = space_dir(self._data_dir, space_id)
+        root = space_dir(self.data_dir, space_id)
         if root is not None and root.is_dir():
             shutil.rmtree(root)

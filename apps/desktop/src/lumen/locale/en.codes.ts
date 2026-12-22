@@ -249,7 +249,6 @@ export const codes = {
   "codes.refusals.doing.agents": "no agent can connect to it",
   "codes.refusals.doing.grow": "it cannot grow",
   "codes.refusals.doing.apps": "no app can be connected to it",
-  "codes.refusals.doing.shared": "it takes nothing new from the people it is shared with",
   "codes.refusals.doing.share": "it cannot be shared",
   "codes.refusals.doing.invite": "nobody new is invited to it",
   "codes.refusals.doing.admit": "nobody new is let in",

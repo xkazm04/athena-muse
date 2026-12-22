@@ -207,7 +207,10 @@ export type ActionName =
   | "agent_grant"
   | "people_admit"
   | "link_grant"
-  | "project_start";
+  | "project_start"
+  | "usage_status"
+  | "usage_settings"
+  | "usage_set";
 export type AppEventType =
   | "card_filed"
   | "card_resolved"
@@ -234,7 +237,8 @@ export type AppEventType =
   // ADR 0069 (voice) and ADR 0068 (connected apps)
   | "voice"
   | "voice_session"
-  | "links";
+  | "links"
+  | "usage";
 /**
  * What waits on the person in a project when they come back to it (vision 3.4): a card to sign, a twin's
  * draft held for a signature, an action that may have happened, a request or promise past due, a routine
@@ -280,7 +284,10 @@ export type RecordKind =
   | "stat"
   | "request"
   | "commitment"
-  | "finding";
+  | "finding"
+  | "event"
+  | "rsvp"
+  | "note";
 /** Who wrote a revision. `member`: a person the project is shared with (ADR 0066), as their Athena sent it. */
 export type RecordBy = "person" | "athena" | "routine" | "daemon" | "member";
 /** Where a request stands: waiting on someone, answered, or turned down. */
@@ -289,6 +296,10 @@ export type RequestStatus = "open" | "done" | "declined";
 export type CommitmentStatus = "open" | "kept" | "released";
 /** How a source bears out a claim: shown in its work, only said (a CV, an interview), or not covered yet. */
 export type FindingHolds = "shown" | "said" | "missing";
+/** Where an event stands: thought of, settled, or called off. */
+export type EventStatus = "planned" | "confirmed" | "cancelled";
+/** One person's answer to an event. */
+export type RsvpAnswer = "yes" | "no" | "maybe";
 /** Where a revision's facts came from (ADR 0042); `member`: a person the project is shared with (ADR 0066). */
 export type OriginKind = "connector" | "app" | "site" | "file" | "person" | "model" | "member";
 /** What a quantity counts when it is not money (a money quantity's unit is its ISO 4217 code). */
@@ -339,7 +350,9 @@ export type SkipReason =
   | "signed_out"
   | "no_engine"
   | "no_twin"
-  | "nothing_to_do";
+  | "nothing_to_do"
+  | "plan_low"
+  | "budget_reached";
 
 // Settings (ADR 0012): the look both windows paint, and how the engine is chosen.
 /** `auto` follows the system. */
@@ -430,6 +443,9 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   // Connected apps (spark llm-tooling-wiring): filed by the daemon, never tools.
   link_grant: "gated",
   project_start: "gated",
+  usage_status: "auto",
+  usage_settings: "auto",
+  usage_set: "auto",
 };
 
 // --- chores (ADR 0005) ---------------------------------------------------------------------------
@@ -1838,6 +1854,8 @@ export type TurnEvent = TurnStamp &
 
 export interface AppEvent {
   type: AppEventType;
+  /** usage: the readings changed, and what to tell the person, if anything. */
+  notice?: UsageNotice;
   card?: Card;
   space_id?: string;
   erased?: boolean;
@@ -3067,9 +3085,38 @@ export interface RecordList {
   /** The project's revision the list was read at (ADR 0050); omitted on a record's history. */
   region_rev?: number;
 }
+/** POST /spaces/{id}/records: a record in the person's own hand. */
 export interface RecordPutBody {
   kind: RecordKind;
   body: { [field: string]: unknown };
+  /** For a kind keyed by name (a request, a promise, an event, a note). */
+  key?: string;
+}
+/** Something on the project's calendar. Keyed by the key it was given, else `<title>@<starts_at>`. */
+export interface EventBody {
+  title: string;
+  starts_at: string;
+  status: EventStatus;
+  ends_at?: string;
+  place?: string;
+  note?: string;
+  /** `fil_...` of this project. */
+  files?: string[];
+}
+/** One person's answer to an event; each person has one answer to each event. */
+export interface RsvpBody {
+  event_key: string;
+  answer: RsvpAnswer;
+  note?: string;
+}
+/** Something written down for the project. Keyed by the key it was given, else its title. */
+export interface NoteBody {
+  title: string;
+  text: string;
+  tags?: string[];
+  url?: string;
+  /** `fil_...` of this project. */
+  files?: string[];
 }
 export interface TrackVerdictBody {
   verdict: TrackVerdict;
@@ -3518,6 +3565,8 @@ export interface Routine {
   cadence_s: number;
   ceiling_usd: number;
   state: RoutineState;
+  /** Held while a plan is low or a budget is reached (ADR 0072); never a twin's. */
+  can_wait: boolean;
   last_run?: RoutineRun;
   /** The newest run that ran whole (`ran`); omitted when none did. */
   last_success?: RoutineRun;
@@ -3572,6 +3621,7 @@ export interface RunList {
 }
 export interface RoutineBody {
   state?: RoutineState;
+  can_wait?: boolean;
   cadence_s?: number;
   url?: string;
 }
@@ -3881,17 +3931,18 @@ export const INVITE_MAX_DAYS = 7;
 export const ENVELOPE_MAX_BYTES = 1_000_000;
 /** The largest bundle file, in bytes; a larger export is split into parts (`more`). */
 export const BUNDLE_MAX_BYTES = 64_000_000;
-/** The largest file that travels, in bytes; a larger one stays on this computer (`too_large`). */
-export const FILE_MAX_BYTES = 700_000;
+/** The largest file that travels, in bytes; a larger one stays on this computer (`left_out`). */
+export const FILE_MAX_BYTES = 2_000_000_000;
 
 export type EnvelopeType =
   | "invite"
   | "accept"
   | "welcome"
+  | "project"
   | "record"
   | "file"
+  | "gone"
   | "report"
-  | "request_note"
   | "remove"
   | "leave";
 /** What a person may do in a shared project. */
@@ -3901,20 +3952,18 @@ export type RefusalError =
   | "bad_signature"
   | "unknown_member"
   | "wrong_project"
-  | "replayed"
   | "expired"
   | "not_allowed"
   | "too_large"
   | "closed";
 /**
- * Where an envelope filed for another person stands. `unreachable`: still waiting, the last try over
- * the overlay found nobody (a bundle carries it all the same); `refused`: their Athena said no.
+ * Where a person's copy stands against this one. `never`: nothing was exchanged yet; `waiting`:
+ * something here is not on its way; `handed_over`: a bundle carried it and they have not said they have
+ * it; `unreachable`: the last direct try found nobody; `refused`: their Athena said no.
  */
-export type OutboxState = "waiting" | "delivered" | "unreachable" | "refused";
-/** What the far side's door did with an envelope delivered over the overlay. */
-export type ReceiveStatus = "accepted" | "held" | "skipped";
+export type SyncState = "never" | "up_to_date" | "waiting" | "handed_over" | "unreachable" | "refused";
 
-/** The signed unit; `sig` is Ed25519 over the canonical JSON of the rest. */
+/** The signed unit. `body` and `salt` are gone once what they said was removed from the project. */
 export interface Envelope {
   v: number;
   id: string;
@@ -3923,7 +3972,9 @@ export interface Envelope {
   author_fp: string;
   seq: number;
   created: string;
-  body: Record<string, unknown>;
+  digest: string;
+  salt?: string;
+  body?: Record<string, unknown>;
   sig: string;
 }
 
@@ -4010,18 +4061,77 @@ export interface RemoveAnswer {
   holds: HoldCounts;
 }
 
-export interface OutboxItem {
-  envelope_id: string;
-  to_fp: string;
-  type: EnvelopeType;
-  state: OutboxState;
+/** An invitation of yours that nobody used yet. */
+export interface InviteItem {
+  invite_id: string;
+  share_id: string;
+  role: PeopleRole;
+  expires: string;
+  created: string;
 }
 
-/** GET /people/outbox. */
-export interface OutboxAnswer {
-  items: OutboxItem[];
-  /** The names of a shared project's files that stay here, each too large to travel. */
-  too_large?: string[];
+/** GET /people/invites. */
+export interface InvitesAnswer {
+  items: InviteItem[];
+}
+
+/** How one person's copy stands. */
+export interface PersonSync {
+  fp: string;
+  name: string;
+  role: PeopleRole;
+  state: SyncState;
+  /** Messages they have not said they have. */
+  waiting: number;
+  /** Files with bytes still to go to them. */
+  files_waiting: number;
+  last_heard?: string;
+  last_tried?: string;
+  /** The last refusal or failure, in a word. */
+  why?: string;
+}
+
+/** A file this copy knows of and does not have whole yet. */
+export interface MissingFile {
+  name: string;
+  size: number;
+  /** The bytes that arrived. */
+  here: number;
+}
+
+export interface SharedProject {
+  share_id: string;
+  space_id: string;
+  name: string;
+  owner: boolean;
+  owner_name: string;
+  role: PeopleRole;
+  /** This computer's own standing in it. */
+  state: MemberState;
+  /** Its owner closed it: nothing new is taken. */
+  closed: boolean;
+  people: PersonSync[];
+  missing_files: MissingFile[];
+  /** The names of its files that stay here, each over FILE_MAX_BYTES. */
+  left_out?: string[];
+}
+
+/** GET /people/projects. */
+export interface ProjectsAnswer {
+  items: SharedProject[];
+}
+
+/** A version of the owner's report this computer was sent; read only. */
+export interface ReceivedReport {
+  version: number;
+  title: string;
+  blocks: Record<string, unknown>[];
+  received: string;
+}
+
+/** GET /people/projects/{share_id}/reports, newest first. */
+export interface ReceivedReports {
+  items: ReceivedReport[];
 }
 
 /** POST /people/bundles/export and /people/bundles/import. */
@@ -4029,6 +4139,10 @@ export interface BundleAnswer {
   envelopes: number;
   /** Already here, by id (import). */
   skipped: number;
+  /** Kept until an earlier part arrives (import). */
+  held: number;
+  /** Files that came whole (import), or that this bundle carries bytes of (export). */
+  files: number;
   refused: Refusal[];
   /** Export only: the bundle file's bytes, base64url. */
   bundle_b64?: string;
@@ -4068,10 +4182,190 @@ export interface BundleImportBody {
   bundle_b64: string;
 }
 
+/** POST /people/projects/{share_id}/requests; it answers the `request` record it made. */
+export interface PeopleRequestBody {
+  text: string;
+}
+
 /** POST /people/inbox on the peer listener (between two Athenas, over the overlay). */
+export interface ParcelBody {
+  parcel: string;
+}
+
 export interface InboxAnswer {
   ok: true;
-  result: ReceiveStatus;
+  parcel?: string;
+}
+
+// Usage: plan limits, key budgets and Claude accounts (ADR 0071, ADR 0072).
+export const USAGE_BUDGET_MAX = 10_000;
+export const USAGE_ACCOUNTS_MAX = 10;
+export type UsageProvider = "meta" | "anthropic" | "openai";
+export type UsagePlanState = "ok" | "stale" | "signed_out" | "unreadable" | "not_installed" | "local_only" | "off" | "unread";
+export type UsageWindowState = "ok" | "rolled";
+export type UsagePace = "ahead" | "on_pace" | "behind" | "unknown";
+export type UsageCostState = "ok" | "no_key" | "locked" | "refused" | "unreadable" | "unreachable" | "local_only" | "unread";
+export type UsageHoldReason = "plan_low" | "budget_reached";
+export type UsageSettingKind = "number" | "flag" | "choice";
+export type UsageAccountState = "signed_in" | "signed_out" | "unknown";
+export type UsageNoticeKind = "runs_out_early" | "unused_near_reset" | "plan_low" | "budget_near" | "budget_reached" | "switched";
+/** One limit of a plan: the session, the week, or the week of one model. `used_pct` is omitted when it is not known now (a window past its reset that was not read since), never 0. */
+export interface UsageWindow {
+  /** `session`, `week`, `week:<model>` in lower case, or `window:<minutes>` for another length */
+  id: string;
+  /** plain words */
+  label: string;
+  state: UsageWindowState;
+  /** when the provider's program last said this */
+  read_at: string;
+  /** 0-100 */
+  used_pct?: number;
+  /** ISO, UTC */
+  resets_at?: string;
+  length_s?: number;
+  /** how much of the window's time is gone, 0-100 */
+  elapsed_pct?: number;
+  pace: UsagePace;
+  /** est.; only when it would run out before the reset */
+  run_out_at?: string;
+  /** est.; what would be left at the reset */
+  unused_pct?: number;
+}
+/** One provider plan Athena watches through its own program. The use is the whole plan's, not only Athena's. */
+export interface UsagePlan {
+  /** `plan:claude_code:<account id>` or `plan:codex` */
+  source: string;
+  engine: EngineId;
+  label: string;
+  state: UsagePlanState;
+  watched: boolean;
+  /** the account Athena's next call uses; true for a program with one account */
+  active: boolean;
+  windows: UsageWindow[];
+  account_id?: string;
+  /** the plan's name as the program says it */
+  plan?: string;
+  /** the last good read; a failed one leaves it alone */
+  last_ok?: string;
+  /** plain words, when `state` is not ok */
+  reason?: string;
+}
+/** What the provider says the whole organisation spent this month, read with an admin key. Not one key's spend. `tried` is false until a real read has succeeded. */
+export interface UsageRealCost {
+  state: UsageCostState;
+  tried: boolean;
+  usd?: number;
+  /** when the provider's figures were brought up to date, or read */
+  refreshed?: string;
+  reason?: string;
+}
+/** What one provider's key cost this calendar month (UTC) in Athena, against the person's budget. A budget warns and holds routines that can wait; it never refuses a call (that is ADR 0043's limits). */
+export interface UsageKey {
+  provider: UsageProvider;
+  /** YYYY-MM */
+  month: string;
+  /** Athena's own metered calls, est. */
+  spent_usd: number;
+  /** calls running now, est. */
+  held_usd: number;
+  /** always true */
+  cost_estimated: boolean;
+  /** omitted when none is set */
+  budget_usd?: number;
+  /** of the budget; may pass 100 */
+  used_pct?: number;
+  /** est. at the month's end; omitted too early to say */
+  forecast_usd?: number;
+  /** calls this month whose cost is unknown: `spent_usd` lacks them */
+  unpriced_calls?: number;
+  real: UsageRealCost;
+}
+/** Why routines marked able to wait are held now. */
+export interface UsageHold {
+  reason: UsageHoldReason;
+  /** a plan's source, or `key:<provider>` */
+  source: string;
+  /** plain words */
+  words: string;
+  /** the reset, when known */
+  until?: string;
+}
+/** GET /usage: everything known about the plans and keys Athena uses. */
+export interface UsageView {
+  plans: UsagePlan[];
+  keys: UsageKey[];
+  holding: UsageHold[];
+}
+/** One value of the usage service, with its range. The person or Athena may change it. `value` is omitted when none is set. */
+export interface UsageSetting {
+  key: string;
+  /** plain words */
+  label: string;
+  kind: UsageSettingKind;
+  value?: number | boolean | string;
+  default?: number | boolean | string;
+  min?: number;
+  max?: number;
+  /** percent, hours, minutes, days or USD */
+  unit?: string;
+  choices?: string[];
+}
+/** GET and POST /usage/settings answer every setting. */
+export interface UsageSettingList {
+  settings: UsageSetting[];
+}
+/** POST /usage/settings: one change; null puts the default back (or clears a budget). */
+export interface UsageSettingBody {
+  key: string;
+  value: number | boolean | string | null;
+}
+/** One Claude account, kept in its own Claude Code folder and signed in by Claude Code itself. Athena keeps the folder's place and never reads the login in it. */
+export interface UsageAccount {
+  /** `acc_default` is the computer's own */
+  id: string;
+  label: string;
+  active: boolean;
+  state: UsageAccountState;
+  /** Athena made the folder, and removes it with the account */
+  own_folder: boolean;
+  folder?: string;
+  email?: string;
+  plan?: string;
+}
+export interface UsageAccountList {
+  accounts: UsageAccount[];
+}
+/** POST /usage/accounts: `folder` names a Claude Code folder the person already has; omitted, Athena makes one. */
+export interface UsageAccountBody {
+  label: string;
+  folder?: string;
+}
+/** POST /usage/accounts/{id}/sign_in: whether Claude Code's own sign-in was opened, and the command that does the same by hand. */
+export interface UsageSignIn {
+  started: boolean;
+  command: string;
+}
+export interface UsageReading {
+  at: string;
+  used_pct: number;
+  resets_at?: string;
+}
+/** GET /usage/history?source=&window=&days=: the kept readings, oldest first. */
+export interface UsageHistory {
+  source: string;
+  window: string;
+  readings: UsageReading[];
+}
+/** POST /usage/admin-keys/{provider}: sealed at once and never answered back. POST and DELETE answer UsageView. */
+export interface UsageAdminKeyBody {
+  key: string;
+}
+/** Something to tell the person, once per window and kind. */
+export interface UsageNotice {
+  kind: UsageNoticeKind;
+  source: string;
+  /** plain words */
+  words: string;
 }
 
 // --- the project build-up (ADR 0080, docs/concepts/next-gen-ui/FRAMEWORK.md) ------------------------
@@ -4768,6 +5062,7 @@ export const ROUTES = {
   mcp: "/mcp",
   mcp_lease: "/mcp/lease",
   space_records: "/spaces/{id}/records",
+  record: "/records/{id}",
   record_history: "/records/{id}/history",
   record_verdict: "/records/{id}/verdict",
   space_kinds: "/spaces/{id}/kinds",
@@ -4801,7 +5096,10 @@ export const ROUTES = {
   space_replay_hold: "/spaces/{id}/replay-hold",
   space_report_savings: "/spaces/{id}/report/savings",
   people_self: "/people/self",
+  people_projects: "/people/projects",
   people_share: "/people/projects/{space_id}/share",
+  people_requests: "/people/projects/{share_id}/requests",
+  people_reports: "/people/projects/{share_id}/reports",
   people_invites: "/people/invites",
   people_invite: "/people/invites/{invite_id}",
   people_offers: "/people/offers",
@@ -4811,7 +5109,6 @@ export const ROUTES = {
   people_members: "/people/projects/{share_id}/members",
   people_member: "/people/projects/{share_id}/members/{fp}",
   people_leave: "/people/projects/{share_id}/leave",
-  people_outbox: "/people/outbox",
   people_bundle_export: "/people/bundles/export",
   people_bundle_import: "/people/bundles/import",
   // the project build-up (ADR 0080)
@@ -4852,4 +5149,13 @@ export const ROUTES = {
   voice_session_item: "/voice/session/{id}",
   voice_session_say: "/voice/session/{id}/say",
   voice_session_finish: "/voice/session/{id}/finish",
+  usage: "/usage",
+  usage_refresh: "/usage/refresh",
+  usage_history: "/usage/history",
+  usage_settings: "/usage/settings",
+  usage_accounts: "/usage/accounts",
+  usage_account: "/usage/accounts/{id}",
+  usage_account_use: "/usage/accounts/{id}/use",
+  usage_account_sign_in: "/usage/accounts/{id}/sign_in",
+  usage_admin_key: "/usage/admin-keys/{provider}",
 } as const;

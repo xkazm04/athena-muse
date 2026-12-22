@@ -25,6 +25,8 @@ ENUMS = (
     # Figures in panels.
     "FindingHolds",
     "GraphNodeState",
+    "EventStatus",
+    "RsvpAnswer",
 )
 SHAPES = (
     "CreatorBody",
@@ -35,6 +37,9 @@ SHAPES = (
     "RenderBody",
     "ReleaseBody",
     "StatBody",
+    "EventBody",
+    "RsvpBody",
+    "NoteBody",
     "Money",
     "RecordOrigin",
     "RecordItem",

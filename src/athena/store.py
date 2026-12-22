@@ -95,6 +95,20 @@ CREATE TABLE IF NOT EXISTS routines (
   cadence_s INTEGER NOT NULL, ceiling_usd REAL NOT NULL, state TEXT NOT NULL, url TEXT,
   created TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS routines_space ON routines (space_id);
+CREATE TABLE IF NOT EXISTS usage_sources (
+  id TEXT PRIMARY KEY, last_ok TEXT, last_error TEXT, error_kind TEXT, checked TEXT, body TEXT);
+CREATE TABLE IF NOT EXISTS usage_readings (
+  id TEXT PRIMARY KEY, source TEXT NOT NULL, window TEXT NOT NULL, label TEXT NOT NULL,
+  used_pct REAL NOT NULL, resets_at TEXT, length_s INTEGER, at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS usage_readings_window ON usage_readings (source, window, at);
+CREATE TABLE IF NOT EXISTS usage_accounts (
+  id TEXT PRIMARY KEY, label TEXT NOT NULL, folder TEXT NOT NULL, own_folder INTEGER NOT NULL,
+  state TEXT NOT NULL,
+  email TEXT, plan TEXT, active INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS usage_costs (
+  provider TEXT NOT NULL, day TEXT NOT NULL, usd REAL NOT NULL, refreshed TEXT NOT NULL,
+  PRIMARY KEY (provider, day));
+CREATE TABLE IF NOT EXISTS usage_notices (key TEXT PRIMARY KEY, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS routine_runs (
   id TEXT PRIMARY KEY, space_id TEXT NOT NULL, routine_id TEXT NOT NULL, started TEXT NOT NULL, ended TEXT,
   outcome TEXT NOT NULL, body TEXT NOT NULL);
@@ -156,29 +170,55 @@ CREATE TABLE IF NOT EXISTS composer_drafts (
 CREATE TABLE IF NOT EXISTS asleep (
   id TEXT PRIMARY KEY, since TEXT NOT NULL, until TEXT NOT NULL, why TEXT NOT NULL, missed TEXT NOT NULL,
   created TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS people_outbox (
-  envelope_id TEXT NOT NULL, share_id TEXT NOT NULL, to_fp TEXT NOT NULL, type TEXT NOT NULL,
-  state TEXT NOT NULL, body TEXT NOT NULL, created TEXT NOT NULL, error TEXT, again INTEGER,
-  PRIMARY KEY (envelope_id, to_fp));
-CREATE INDEX IF NOT EXISTS people_outbox_share ON people_outbox (share_id, state);
-CREATE TABLE IF NOT EXISTS people_log (
-  envelope_id TEXT PRIMARY KEY, share_id TEXT NOT NULL, author_fp TEXT NOT NULL, seq INTEGER NOT NULL,
-  type TEXT NOT NULL, state TEXT NOT NULL, envelope TEXT NOT NULL, received TEXT NOT NULL);
-CREATE UNIQUE INDEX IF NOT EXISTS people_log_stream ON people_log (share_id, author_fp, seq) WHERE seq > 0;
 CREATE TABLE IF NOT EXISTS people_projects (
   space_id TEXT PRIMARY KEY, share_id TEXT NOT NULL UNIQUE, owner_fp TEXT NOT NULL, owner_name TEXT NOT NULL,
-  role_of_me TEXT NOT NULL, created TEXT NOT NULL);
+  role_of_me TEXT NOT NULL, created TEXT NOT NULL, told TEXT, closed INTEGER NOT NULL DEFAULT 0,
+  reported INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS people_members (
   share_id TEXT NOT NULL, fp TEXT NOT NULL, name TEXT NOT NULL, pub TEXT NOT NULL, role TEXT NOT NULL,
-  state TEXT NOT NULL, added TEXT NOT NULL, removed TEXT, reach TEXT, PRIMARY KEY (share_id, fp));
+  state TEXT NOT NULL, added TEXT NOT NULL, removed TEXT, reach TEXT, rank INTEGER NOT NULL DEFAULT 0,
+  invite_id TEXT, PRIMARY KEY (share_id, fp));
 CREATE TABLE IF NOT EXISTS people_invites (
   invite_id TEXT PRIMARY KEY, share_id TEXT NOT NULL, role TEXT NOT NULL, expires TEXT NOT NULL, used TEXT,
-  created TEXT NOT NULL);
+  created TEXT NOT NULL, reach TEXT);
 CREATE INDEX IF NOT EXISTS people_invites_share ON people_invites (share_id);
 CREATE TABLE IF NOT EXISTS people_offers (
   invite_id TEXT PRIMARY KEY, share_id TEXT NOT NULL, owner_fp TEXT NOT NULL, envelope TEXT NOT NULL,
-  created TEXT NOT NULL, answered TEXT, reach TEXT);
+  created TEXT NOT NULL, answered TEXT, declined TEXT);
 CREATE INDEX IF NOT EXISTS people_offers_share ON people_offers (share_id);
+CREATE TABLE IF NOT EXISTS people_log (
+  envelope_id TEXT PRIMARY KEY, share_id TEXT NOT NULL, author_fp TEXT NOT NULL, seq INTEGER NOT NULL,
+  type TEXT NOT NULL, state TEXT NOT NULL, turn INTEGER, item TEXT, envelope TEXT NOT NULL,
+  received TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS people_log_author ON people_log (share_id, author_fp, seq);
+CREATE UNIQUE INDEX IF NOT EXISTS people_log_turn ON people_log (share_id, turn) WHERE turn IS NOT NULL;
+CREATE INDEX IF NOT EXISTS people_log_held ON people_log (share_id, author_fp, seq) WHERE turn IS NULL;
+CREATE INDEX IF NOT EXISTS people_log_item ON people_log (share_id, item) WHERE item IS NOT NULL;
+CREATE TABLE IF NOT EXISTS people_heads (
+  share_id TEXT NOT NULL, author_fp TEXT NOT NULL, top INTEGER NOT NULL, ids TEXT NOT NULL,
+  PRIMARY KEY (share_id, author_fp));
+CREATE TABLE IF NOT EXISTS people_items (
+  share_id TEXT NOT NULL, item TEXT NOT NULL, kind TEXT NOT NULL, local_key TEXT NOT NULL,
+  of_fp TEXT NOT NULL, wire_key TEXT NOT NULL, clock INTEGER NOT NULL, author_fp TEXT NOT NULL,
+  envelope_id TEXT NOT NULL, gone INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (share_id, item));
+CREATE INDEX IF NOT EXISTS people_items_key ON people_items (share_id, kind, local_key);
+CREATE TABLE IF NOT EXISTS people_links (
+  share_id TEXT NOT NULL, fp TEXT NOT NULL, heard TEXT, tried TEXT, tries INTEGER NOT NULL DEFAULT 0,
+  next_at TEXT, why TEXT, refused INTEGER NOT NULL DEFAULT 0, notice TEXT,
+  notice_out INTEGER NOT NULL DEFAULT 0, accept TEXT, accept_out INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (share_id, fp));
+CREATE TABLE IF NOT EXISTS people_seen (
+  share_id TEXT NOT NULL, peer_fp TEXT NOT NULL, author_fp TEXT NOT NULL, top INTEGER NOT NULL,
+  sent INTEGER NOT NULL, fork INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (share_id, peer_fp, author_fp));
+CREATE TABLE IF NOT EXISTS people_owed (
+  share_id TEXT NOT NULL, peer_fp TEXT NOT NULL, envelope_id TEXT NOT NULL,
+  PRIMARY KEY (share_id, peer_fp, envelope_id));
+CREATE TABLE IF NOT EXISTS people_due (
+  share_id TEXT NOT NULL, peer_fp TEXT NOT NULL, sha256 TEXT NOT NULL, size INTEGER NOT NULL,
+  at INTEGER NOT NULL, PRIMARY KEY (share_id, peer_fp, sha256));
+CREATE TABLE IF NOT EXISTS people_wants (
+  share_id TEXT NOT NULL, sha256 TEXT NOT NULL, size INTEGER NOT NULL, name TEXT NOT NULL,
+  author_fp TEXT NOT NULL, PRIMARY KEY (share_id, sha256));
 CREATE TABLE IF NOT EXISTS people_reports (
   share_id TEXT NOT NULL, version INTEGER NOT NULL, title TEXT NOT NULL, blocks TEXT NOT NULL,
   received TEXT NOT NULL, PRIMARY KEY (share_id, version));
@@ -256,16 +296,22 @@ SPEND_TABLES = ("spend_holds",)
 #: its replays (ADR 0054): erased with the space.
 REPLAY_TABLES = ("examples", "example_drafts", "replay_runs")
 
-#: A shared project's people (ADR 0066), each keyed by its `share_id`: erasing the project ends every
-#: membership, its open invitations, the offer that brought it here, its envelopes, its outbox and the
-#: owner's report versions it was sent (spaces.erase). `people_projects`, which links the share to the
-#: project, goes by `space_id`.
+#: A shared project's people (ADR 0066, ADR 0070), each keyed by its `share_id`: erasing the project ends
+#: every membership, its invitations, the offer that brought it here, every envelope, where each person's
+#: copy stands and the owner's report versions it was sent (spaces.erase). `people_projects`, which links
+#: the share to the project, goes by `space_id`.
 PEOPLE_TABLES = (
     "people_members",
     "people_invites",
     "people_offers",
     "people_log",
-    "people_outbox",
+    "people_heads",
+    "people_items",
+    "people_links",
+    "people_seen",
+    "people_owed",
+    "people_due",
+    "people_wants",
     "people_reports",
 )
 
@@ -343,8 +389,23 @@ _ADDED = (
     # ADR 0060: what each shared part meant when it was chosen (its kind, binding and settings), JSON by
     # block id; NULL on a share kept before, which withholds every part until chosen again.
     ("report_shares", "meaning", "TEXT"),
+    ("routines", "can_wait", "INTEGER"),  # ADR 0072: 1 is held while a plan is low; NULL or 0 never waits
     ("spaces", "rev", "INTEGER"),  # ADR 0050: the project's revision its regions carry; NULL is 0
+    # ADR 0070: NULL until a shared project considered sending this row to the people it is shared with
+    ("records", "shared", "INTEGER"),
+    ("files", "shared", "INTEGER"),
 )
+
+#: Indexes over columns `_ADDED` brings: what a shared project has not considered yet, in order written.
+_LATE = (
+    "CREATE INDEX IF NOT EXISTS records_unshared ON records (space_id) WHERE shared IS NULL",
+    "CREATE INDEX IF NOT EXISTS files_unshared ON files (space_id) WHERE shared IS NULL",
+)
+
+#: The first people tables (wire 1) are told by this one, which wire 2 does not have. No release carried
+#: them, and an envelope of wire 1 cannot be verified under wire 2, so they are dropped, not read
+#: (ADR 0070). Every project and record stays; only the link to the people it was shared with ends.
+_PEOPLE_V1 = "people_outbox"
 
 # External-content index over memory.text, kept current by triggers so a delete anywhere stays honest.
 _FTS = """
@@ -458,6 +519,13 @@ class Store:
 
     def migrate(self) -> None:
         with self._lock:
+            names = {
+                str(r[0]) for r in self._db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+            }
+            if _PEOPLE_V1 in names:
+                for name in names:
+                    if name.startswith("people_"):
+                        self._db.execute(f"DROP TABLE {name}")
             for stmt in _TABLES.split(";"):
                 if stmt.strip():
                     self._db.execute(stmt)
@@ -465,6 +533,8 @@ class Store:
                 have = {r["name"] for r in self._db.execute(f"PRAGMA table_info({table})")}
                 if column not in have:
                     self._db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
+            for stmt in _LATE:
+                self._db.execute(stmt)
             try:
                 had = self._db.execute("SELECT 1 FROM sqlite_master WHERE name = 'memory_fts'").fetchone()
                 self._db.executescript(_FTS)

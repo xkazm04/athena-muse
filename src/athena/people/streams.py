@@ -1,36 +1,24 @@
-"""What a shared project sends the people it is shared with (ADR 0066): its streams, declared in one
-table, each projected at one door.
+"""What this side of a shared project says to the others (ADR 0066, ADR 0070): its own stream.
 
-``STREAMS`` holds one row per stream: the envelope type it travels as, which way it goes, whose
-authority it is, how two writers are kept apart, the table it reads, and the fields its projection may
-carry. A projection function makes an envelope body from what the project keeps and nothing else; a
-test diffs each one's output against its row, and another proves no row names what never leaves this
-computer (core or project memory, drafts, twins, apps, spend, keys, tokens, cards, receipts).
+What travels, and nothing else:
 
-What travels:
+- **records** of the kinds in ``items.TRAVELS``, as the person, Athena, a routine or the daemon wrote
+  them, every revision in the order written. Never one whose origin is a site or a connected account
+  (the person's rule: what a site says stays home, what the project makes of it is the project's), and
+  never one another person wrote, which their own stream carries.
+- **files** of the project, all of them, up to ``FILE_MAX_BYTES`` each; a larger one stays here and is
+  named in the status.
+- **removals**, of a record or a file, by whoever may add.
+- from the owner alone: each new **report** version, and the project's **character** (its name, the
+  kinds of record it keeps, whether it is closed), which every copy takes on.
 
-- **records**: a revision of an allowlisted kind (``TRAVELS``; never a ``thread``, whose mail is the
-  owner's connected account's) and never one whose origin is ``connector``, whatever its kind. A file id
-  a record names travels as the file's hash (``sha256:<hex>``), since each copy names its files its
-  own way; a file that does not travel (over ``FILE_MAX_BYTES``) is left out of an optional field, and
-  a ``file`` record of it does not travel. On arrival a file that has not reached that copy yet (another
-  author's, carried in another stream) is treated alike: left out of an optional field, with its hash
-  logged; a record that requires it is refused.
-- **files**: a file kept anew in the project, whole, up to ``FILE_MAX_BYTES``; a larger one stays here
-  and is logged by id (``too_large`` lists them by name for the outbox answer).
-- **reports**: each new version of the owner's report, its title and blocks; members only read them.
-- **requests**: a member's note (``note``), which arrives as a ``request`` record authored by them.
+``test_people_streams`` proves no projection carries a field its row in ``FIELDS`` does not name.
 
-The trigger is one hook per store, after its write committed (``attach``): a revision appended here by
-the person, Athena, a routine or the daemon, a file kept anew, a report version saved. What a member
-sent is never sent again as this side's own: the owner passes the member's signed envelope on instead
-(``members.forward``, in ``people/apply.py``). A side removed from the project, or one whose copy is
-still arriving, sends nothing (``members.ensure_member``); its own write still stands in its copy. A
-viewer adds nothing, so a viewer's writes stay in its copy too.
-
-A project shared after it held things (``share``) sends what it holds into its owner's stream at once
-(files, then records in the order written, then the report's latest version), so a newcomer's history
-has it.
+Nothing is sent from a store's hook. A row is marked on itself once considered (``shared``), so
+``publish`` picks up exactly what no one has considered yet, whenever it runs: a second later, after a
+crash, or once a project that held things for months is shared. A side that may not add now (a viewer,
+someone who left, a closed project) leaves its rows unmarked, and they go out if it ever may again.
+Only a removal is written at once, in its own transaction, since the row that would remember it is gone.
 """
 
 from __future__ import annotations
@@ -38,14 +26,15 @@ from __future__ import annotations
 import json
 import logging
 import sqlite3
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any
 
-from athena.contracts import FileItem, RecordBy, RecordItem, RecordKind
+from athena import clock
+from athena.contracts import FileItem, RecordBy, RecordItem, RecordKind, RecordOrigin
 from athena.errors import ApiError
-from athena.people import envelope, log, members, outbox
-from athena.people.keys import b64
-from athena.people.wire import FILE_MAX_BYTES, Envelope, EnvelopeType
+from athena.people import envelope, items, links, log, members, roster, write
+from athena.people.items import EDITED_BY_ALL, FILE, KEYED_BY, Item
+from athena.people.keys import Keys
+from athena.people.wire import FILE_MAX_BYTES
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -54,171 +43,239 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-Direction = Literal["member->all", "owner->members"]
-Authority = Literal["author", "owner"]
-
-#: The conflict policy of every stream: each author writes only their own keys, qualified on arrival.
-PER_AUTHOR = "none: per-author keys"
-
-
-@dataclass(frozen=True)
-class Stream:
-    """One stream of a shared project. ``member->all`` goes to the owner, who passes it on to the
-    other members; ``owner->members`` is the owner's alone. ``reads`` is the table its projection reads;
-    ``fields`` the keys of the envelope body it makes, and the only ones."""
-
-    name: str
-    type: EnvelopeType
-    direction: Direction
-    authority: Authority
-    conflict: str
-    reads: str
-    fields: frozenset[str]
-
-
-STREAMS: tuple[Stream, ...] = (
-    Stream(
-        name="records",
-        type="record",
-        direction="member->all",
-        authority="author",
-        conflict=PER_AUTHOR,
-        reads="records",
-        fields=frozenset({"kind", "key", "body"}),
-    ),
-    Stream(
-        name="files",
-        type="file",
-        direction="member->all",
-        authority="author",
-        conflict=PER_AUTHOR,
-        reads="files",
-        fields=frozenset({"name", "sha256", "size", "data_b64"}),
-    ),
-    Stream(
-        name="reports",
-        type="report",
-        direction="owner->members",
-        authority="owner",
-        conflict=PER_AUTHOR,
-        reads="reports",
-        fields=frozenset({"version", "title", "blocks"}),
-    ),
-    Stream(
-        name="requests",
-        type="request_note",
-        direction="member->all",
-        authority="author",
-        conflict=PER_AUTHOR,
-        reads="records",  # it arrives as a request record, and stands as one on its author's side too
-        fields=frozenset({"text"}),
-    ),
-)
-BY_TYPE: dict[str, Stream] = {s.type: s for s in STREAMS}
-
-#: The record kinds that travel. A kind added later stays home until it is named here (a shared
-#: calendar would be one, with its own row).
-TRAVELS: frozenset[RecordKind] = frozenset(
-    {"request", "commitment", "agreement", "release", "track", "creator", "stat", "render", "file"}
-)
-#: Who writes a revision this side sends as its own. A member's revision (``member``) never is.
-SENT_BY: frozenset[RecordBy] = frozenset({"person", "athena", "routine", "daemon"})
-#: The fields of a record that name one of the project's files, by kind.
-FILE_FIELDS: dict[str, tuple[str, ...]] = {
-    "file": ("file_id",),
-    "track": ("file_id",),
-    "render": ("output_file_id",),
+#: The fields each content envelope's body may carry.
+FIELDS: dict[str, frozenset[str]] = {
+    "record": frozenset({"kind", "key", "of", "clock", "by", "body"}),
+    "file": frozenset({"name", "sha256", "size", "clock"}),
+    "gone": frozenset({"item", "clock"}),
+    "report": frozenset({"version", "title", "blocks"}),
+    "project": frozenset({"name", "kinds", "closed"}),
 }
-#: The file fields a record cannot be kept without: the rest are optional references.
-FILE_REQUIRED: frozenset[tuple[str, str]] = frozenset({("file", "file_id")})
-#: Why a record that requires a file not here yet is refused (its seq is held, as for any refusal).
-NOT_ARRIVED = "a file it names has not arrived"
-#: A file named by its hash on the wire.
-HASH_REF = "sha256:"
-NOTE_MAX = 2000  # a member's note, in characters
+#: Who writes a revision this side sends as its own.
+SENT_BY: frozenset[RecordBy] = frozenset({"person", "athena", "routine", "daemon"})
+#: Where a record came from, for one that stays home.
+STAYS: frozenset[str] = frozenset({"site", "connector", "member"})
+ASK_MAX = 2000  # a request, in characters
+BATCH = 200  # rows considered in one transaction
 
 
-# --- the projections: what each stream carries, and nothing else ----------------------------------------
+def sent_home(item: RecordItem) -> bool:
+    """Whether this revision stays on this computer, whatever the project."""
+    return (
+        item["kind"] not in items.TRAVELS
+        or item["by"] not in SENT_BY
+        or item.get("origin", {}).get("kind") in STAYS
+    )
 
 
-def _file_row(store: Store, space_id: str, file_id: str) -> sqlite3.Row | None:
-    rows = store.query("SELECT sha256, size FROM files WHERE id = ? AND space_id = ?", (file_id, space_id))
-    return rows[0] if rows else None
+def publish(daemon: Daemon, space_id: str) -> bool:
+    """Everything of this project no one has considered yet, into this side's stream. Whether anything
+    was written."""
+    store = daemon.store
+    wrote = False
+    while True:
+        with store.tx():
+            row = roster.project_of_space(store, space_id)
+            if row is None:
+                return wrote
+            keys = roster.keys_for(daemon)
+            if not roster.may_add(store, row, keys.fingerprint):
+                return wrote
+            done = _files(daemon, keys, row)
+            revisions = daemon.records.unshared(space_id, BATCH)
+            for item in revisions:
+                done = _record(store, keys, row, item) or done
+            daemon.records.considered([i["id"] for i in revisions])
+            if len(revisions) < BATCH:
+                if roster.owns(row):
+                    done = _report(store, keys, row) or done
+                    done = _character(daemon, keys, row) or done
+                return wrote or done
+            wrote = wrote or done
 
 
-def project_record(store: Store, item: RecordItem) -> dict[str, object] | None:
-    """A revision as the ``records`` stream carries it, or None when it does not travel: its kind is
-    not allowlisted, its origin is the owner's connected account, it is a member's, or it is a ``file``
-    record of a file that does not travel."""
-    if item["kind"] not in TRAVELS or item["by"] not in SENT_BY:
-        return None
-    if item.get("origin", {}).get("kind") in ("connector", "member"):
-        return None
-    body: dict[str, Any] = dict(item["body"])
-    for field in FILE_FIELDS.get(item["kind"], ()):
-        file_id = body.get(field)
-        if not isinstance(file_id, str):
+def publish_all(daemon: Daemon) -> None:
+    for row in roster.projects(daemon.store):
+        publish(daemon, str(row["space_id"]))
+
+
+# --- one of each -----------------------------------------------------------------------------------------
+
+
+def _record(store: Store, keys: Keys, row: sqlite3.Row, item: RecordItem) -> bool:
+    if sent_home(item):
+        return False
+    share_id, space_id, me = str(row["share_id"]), str(row["space_id"]), keys.fingerprint
+    kind: RecordKind = item["kind"]
+    body = items.to_wire(store, share_id, space_id, me, kind, dict(item["body"]))
+    if body is None:  # a record of a file that stays here
+        return False
+    held = items.by_key(store, share_id, kind, item["key"])
+    if held is not None and held.of != me and kind not in EDITED_BY_ALL:
+        return False  # what this side made of someone else's own record stays in this copy
+    if held is None:
+        wire_key = str(body[KEYED_BY[kind]]) if kind in KEYED_BY else item["key"]
+        of, item_id = me, items.record_item(me, kind, wire_key)
+        held = items.get(store, share_id, item_id)  # one that was removed: this brings it back
+    else:
+        of, wire_key, item_id = held.of, held.wire_key, held.item
+    version = held.clock + 1 if held is not None else 1
+    out: dict[str, object] = {
+        "kind": kind,
+        "key": wire_key,
+        "clock": version,
+        "by": item["by"],
+        "body": body,
+    }
+    if of != me:
+        out["of"] = of
+    if not envelope.fits(out):
+        logger.warning("a %s of %s stays in this copy: larger than one envelope", kind, share_id)
+        return False
+    env = log.write(store, keys, share_id, "record", out, item_id)
+    items.keep(
+        store, share_id, Item(item_id, kind, item["key"], of, wire_key, version, me, env["id"], gone=False)
+    )
+    return True
+
+
+def _files(daemon: Daemon, keys: Keys, row: sqlite3.Row) -> bool:
+    store, share_id, wrote = daemon.store, str(row["share_id"]), False
+    space_id, me = str(row["space_id"]), keys.fingerprint
+    fresh = daemon.files.unshared(space_id)
+    write.fill(daemon, me, share_id, space_id, [i["sha256"] for i in fresh])  # it may have been awaited
+    for item in fresh:
+        daemon.files.considered(item["id"])
+        if item["size"] > FILE_MAX_BYTES:
+            logger.warning("file %s of %s stays here: too large to travel", item["id"], share_id)
             continue
-        found = _file_row(store, item["space_id"], file_id)
-        if found is None or int(found["size"]) > FILE_MAX_BYTES:
-            if (item["kind"], field) in FILE_REQUIRED:
-                return None
-            del body[field]  # an optional reference to a file that stays here
-        else:
-            body[field] = HASH_REF + str(found["sha256"])
-    return {"kind": item["kind"], "key": item["key"], "body": body}
+        item_id = items.file_item(item["sha256"])
+        held = items.get(store, share_id, item_id)
+        if held is not None and not held.gone:  # the same bytes are in the project already
+            if store.run(
+                "DELETE FROM people_wants WHERE share_id = ? AND sha256 = ?", (share_id, item["sha256"])
+            ):
+                for fp in roster.spoken_to(store, row, me):  # nobody else had them yet
+                    links.owe(store, share_id, fp, item["sha256"], item["size"])
+            continue
+        version = held.clock + 1 if held is not None else 1
+        env = log.write(store, keys, share_id, "file", file_body(item, version), item_id)
+        items.keep(
+            store,
+            share_id,
+            Item(
+                item_id,
+                FILE,
+                item["sha256"],
+                keys.fingerprint,
+                "",
+                version,
+                env["author_fp"],
+                env["id"],
+                False,
+            ),
+        )
+        wrote = True
+    return wrote
 
 
-def project_file(item: FileItem, data: bytes) -> dict[str, object]:
-    """A file as the ``files`` stream carries it: whole, by name and hash."""
-    return {"name": item["name"], "sha256": item["sha256"], "size": len(data), "data_b64": b64(data)}
+def file_body(item: FileItem, version: int) -> dict[str, object]:
+    return {"name": item["name"], "sha256": item["sha256"], "size": item["size"], "clock": version}
 
 
-def project_report(version: int, spec: dict[str, Any]) -> dict[str, object]:
-    """A report version as the ``reports`` stream carries it: its title and its blocks, to be read."""
+def _report(store: Store, keys: Keys, row: sqlite3.Row) -> bool:
+    found = store.query(
+        "SELECT version, spec FROM reports WHERE space_id = ? AND version > ? ORDER BY version DESC LIMIT 1",
+        (row["space_id"], row["reported"]),
+    )
+    if not found:
+        return False
+    version, spec = int(found[0]["version"]), json.loads(found[0]["spec"])
+    store.run("UPDATE people_projects SET reported = ? WHERE share_id = ?", (version, row["share_id"]))
     title = spec.get("title")
-    return {
+    body: dict[str, object] = {
         "version": version,
         "title": title if isinstance(title, str) else "",
         "blocks": list(spec["blocks"]),
     }
+    if not envelope.fits(body):
+        logger.warning("report %d of %s stays here: larger than one envelope", version, row["share_id"])
+        return False
+    log.write(store, keys, str(row["share_id"]), "report", body)
+    return True
 
 
-def project_note(text: str) -> dict[str, object]:
-    """A note as the ``requests`` stream carries it."""
-    return {"text": text}
+def character(daemon: Daemon, space_id: str) -> dict[str, object]:
+    space = daemon.spaces.get(space_id)
+    return {
+        "name": space["name"],
+        "kinds": sorted(k for k in daemon.records.kinds(space_id) if k in items.TRAVELS),
+        "closed": daemon.spaces.phase(space_id) == "closed",
+    }
 
 
-def local_refs(store: Store, space_id: str, kind: str, body: dict[str, Any]) -> dict[str, Any] | str:
-    """A received record's file references as this copy names its files: each ``sha256:<hex>`` becomes
-    the id of the file kept here with those bytes. A file not here yet is left out of an optional field
-    (its hash logged), as a file over the cap is by its author; when the record requires it, the answer
-    is why it cannot be kept (``NOT_ARRIVED``)."""
-    out = dict(body)
-    for field in FILE_FIELDS.get(kind, ()):
-        ref = out.get(field)
-        if not isinstance(ref, str) or not ref.startswith(HASH_REF):
-            continue
-        rows = store.query(
-            "SELECT id FROM files WHERE space_id = ? AND sha256 = ? ORDER BY rowid LIMIT 1",
-            (space_id, ref.removeprefix(HASH_REF)),
-        )
-        if rows:
-            out[field] = str(rows[0]["id"])
-            continue
-        if (kind, field) in FILE_REQUIRED:
-            return NOT_ARRIVED
-        logger.warning(
-            "a received %s record is kept without its %s: file sha256 %s has not arrived",
-            kind,
-            field,
-            ref.removeprefix(HASH_REF),
-        )
-        del out[field]
-    return out
+def _character(daemon: Daemon, keys: Keys, row: sqlite3.Row) -> bool:
+    body = character(daemon, str(row["space_id"]))
+    told = envelope.canonical(body).decode("utf-8")
+    if row["told"] == told:
+        return False
+    daemon.store.run("UPDATE people_projects SET told = ? WHERE share_id = ?", (told, row["share_id"]))
+    log.write(daemon.store, keys, str(row["share_id"]), "project", body)
+    return True
 
 
-def too_large(store: Store, space_id: str) -> list[str]:
+# --- removals -----------------------------------------------------------------------------------------------
+
+
+def gone(store: Store, keys: Keys, row: sqlite3.Row, held: Item) -> None:
+    """This side removed an item: say so in its stream, and forget its words here."""
+    share_id, version = str(row["share_id"]), held.clock + 1
+    env = log.write(store, keys, share_id, "gone", {"item": held.item, "clock": version}, held.item)
+    buried(store, share_id, held._replace(clock=version, author=env["author_fp"], envelope_id=env["id"]))
+
+
+def buried(store: Store, share_id: str, held: Item) -> None:
+    """An item is gone: what is left of it here is its identity and its version."""
+    items.keep(store, share_id, held._replace(local_key="", wire_key="", gone=True))
+    log.strip(store, log.of_item(store, share_id, held.item))
+    if held.kind == FILE and held.local_key:
+        for table in ("people_due", "people_wants"):
+            store.run(f"DELETE FROM {table} WHERE share_id = ? AND sha256 = ?", (share_id, held.local_key))
+
+
+def catch_up(store: Store, keys: Keys, row: sqlite3.Row) -> None:
+    """Say what was removed here while this side could not (it had left, and is in again)."""
+    share_id = str(row["share_id"])
+    missing = store.query(
+        "SELECT i.item FROM people_items i WHERE i.share_id = ? AND i.gone = 0 AND i.kind != '' "
+        "AND i.local_key != '' AND NOT EXISTS (SELECT 1 FROM records r WHERE r.space_id = ? "
+        "AND r.kind = i.kind AND r.key = i.local_key)",
+        (share_id, row["space_id"]),
+    ) + store.query(
+        "SELECT i.item FROM people_items i WHERE i.share_id = ? AND i.gone = 0 AND i.kind = '' "
+        "AND NOT EXISTS (SELECT 1 FROM files f WHERE f.space_id = ? AND f.sha256 = i.local_key) "
+        "AND NOT EXISTS (SELECT 1 FROM people_wants w WHERE w.share_id = i.share_id "
+        "AND w.sha256 = i.local_key)",
+        (share_id, row["space_id"]),
+    )
+    for found in missing:
+        held = items.get(store, share_id, str(found["item"]))
+        if held is not None:
+            gone(store, keys, row, held)
+
+
+# --- the person's own acts, and the hooks -----------------------------------------------------------------
+
+
+def share(daemon: Daemon, space_id: str, my_name: str, reach: str | None = None) -> str:
+    """Share a project. What it already holds goes into this side's stream at once, so whoever is let in
+    later has it all."""
+    share_id = members.share(daemon.store, roster.keys_for(daemon), space_id, my_name, reach)
+    publish(daemon, space_id)
+    return share_id
+
+
+def left_out(store: Store, space_id: str) -> list[str]:
     """The names of the project's files that stay here: each is over ``FILE_MAX_BYTES``."""
     rows = store.query(
         "SELECT name FROM files WHERE space_id = ? AND size > ? ORDER BY rowid", (space_id, FILE_MAX_BYTES)
@@ -226,160 +283,87 @@ def too_large(store: Store, space_id: str) -> list[str]:
     return [str(r["name"]) for r in rows]
 
 
-# --- sending -----------------------------------------------------------------------------------------
-
-
-def _publish(
-    daemon: Daemon, row: sqlite3.Row, kind: EnvelopeType, body: dict[str, object]
-) -> Envelope | None:
-    """One envelope of this side's own stream: logged as its own and filed for the owner, or, on the
-    owner's side, for every member who is in. None when this side sends nothing in the share now."""
-    store = daemon.store
-    keys = members.keys_for(daemon)
-    share_id = str(row["share_id"])
-    try:
-        members.ensure_member(store, keys, share_id)
-    except ApiError as e:
-        logger.info("a %s of %s stays in this copy: %s", kind, share_id, e.reason)
-        return None
-    if row["role_of_me"] == "viewer":
-        return None
-    with store.tx():  # its seq, its log row and its outbox rows at once
-        seq = log.next_seq(store, share_id, keys.fingerprint)
-        env = envelope.make(keys, type=kind, share_id=share_id, seq=seq, body=body)
-        if envelope.check_size(env) is not None:
-            logger.warning("a %s of %s stays in this copy: larger than one envelope", kind, share_id)
-            return None
-        log.record_own(store, env)
-        if row["role_of_me"] == members.OWNER:
-            members.forward(store, env, keys.fingerprint)  # to every member who is in
-        else:
-            outbox.enqueue(store, env, str(row["owner_fp"]))
-    return env
-
-
-def send_revision(daemon: Daemon, item: RecordItem) -> Envelope | None:
-    """A revision appended here, sent when its project is shared and it travels."""
-    if item["by"] not in SENT_BY:
-        return None
-    row = members.project_of_space(daemon.store, item["space_id"])
-    if row is None:
-        return None
-    body = project_record(daemon.store, item)
-    return _publish(daemon, row, "record", body) if body is not None else None
-
-
-def send_file(daemon: Daemon, item: FileItem) -> Envelope | None:
-    """A file kept anew here, sent whole when its project is shared; one over the cap stays here."""
-    row = members.project_of_space(daemon.store, item["space_id"])
-    if row is None:
-        return None
-    if item["size"] > FILE_MAX_BYTES:
-        logger.warning(
-            "file %s of a shared project stays here: %d bytes, over the %d a file may travel as",
-            item["id"],
-            item["size"],
-            FILE_MAX_BYTES,
-        )
-        return None
-    data = daemon.files.path(item).read_bytes()
-    return _publish(daemon, row, "file", project_file(item, data))
-
-
-def send_report(daemon: Daemon, space_id: str) -> Envelope | None:
-    """The owner's newest report version, sent once: nothing when it was sent already, or when this
-    side is not the project's owner (members only read the owner's)."""
-    store = daemon.store
-    row = members.project_of_space(store, space_id)
-    if row is None or row["role_of_me"] != members.OWNER:
-        return None
-    with store.tx():  # one at a time, so a version goes once
-        found = store.query(
-            "SELECT version, spec FROM reports WHERE space_id = ? ORDER BY version DESC LIMIT 1", (space_id,)
-        )
-        if not found:
-            return None
-        version = int(found[0]["version"])
-        sent = store.query(
-            "SELECT MAX(CAST(json_extract(envelope, '$.body.version') AS INTEGER)) AS v FROM people_log "
-            "WHERE share_id = ? AND author_fp = ? AND type = 'report'",
-            (row["share_id"], row["owner_fp"]),
-        )[0]["v"]
-        if sent is not None and int(sent) >= version:
-            return None
-        spec = json.loads(found[0]["spec"])
-        return _publish(daemon, row, "report", project_report(version, spec))
-
-
-def note(daemon: Daemon, space_id: str, text: str) -> Envelope:
-    """A note to the people this project is shared with, for its owner's Athena to act on only through
-    the owner's own cards. It arrives as a ``request`` record authored by this side, and stands so here
-    too, keyed by the envelope's id."""
-    words = text.strip() if isinstance(text, str) else ""
-    if not words or len(words) > NOTE_MAX:
-        raise ApiError("bad_request", f"A note is 1 to {NOTE_MAX} characters.")
-    row = members.project_of_space(daemon.store, space_id)
-    if row is None:
-        raise ApiError("bad_request", "This project is not shared with anyone.")
-    keys = members.keys_for(daemon)
-    members.ensure_member(daemon.store, keys, str(row["share_id"]))
-    if row["role_of_me"] == "viewer":
-        raise ApiError("bad_request", "You can see this project, not add to it.")
-    env = _publish(daemon, row, "request_note", project_note(words))
-    if env is None:
-        raise ApiError("bad_request", "The note could not be sent.")
-    me = members.member(daemon.store, str(row["share_id"]), keys.fingerprint)
-    fields = note_request(env, str(me["name"]) if me is not None else "")
-    daemon.records.put(space_id, "request", fields, "member", {"kind": "member", "ref": keys.fingerprint})
-    return env
-
-
-def note_request(env: Envelope, asked_by: str) -> dict[str, Any]:
-    """The ``request`` record a note stands as, on every side: open, keyed by its envelope."""
-    return {
-        "key": env["id"],
-        "asked_by": asked_by or "a person this project is shared with",
-        "what": str(env["body"]["text"]),
-        "received_at": env["created"],
-        "status": "open",
-    }
-
-
-def share(daemon: Daemon, space_id: str, my_name: str, reach: str | None = None) -> str:
-    """Share a project (``members.share``) and, the first time, send what it already holds into the
-    owner's stream: its files, then every revision that travels in the order written, then its report's
-    newest version, so whoever is let in later has it all in the history."""
-    store = daemon.store
-    keys = members.keys_for(daemon)
-    held = members.project_of_space(store, space_id)
-    share_id = members.share(store, keys, space_id, my_name, reach)
-    if held is None:
-        for item in daemon.files.list(space_id)[::-1]:  # oldest first
-            send_file(daemon, item)
-        for revision in daemon.records.revisions(space_id):
-            send_revision(daemon, revision)
-        send_report(daemon, space_id)
-    return share_id
-
-
-# --- the hooks --------------------------------------------------------------------------------------
-
-
 def attach(daemon: Daemon) -> None:
-    """Hang the streams on the daemon's stores: each fires after its write committed, and a failure
-    is logged, never raised into the write (the records' ``on_revision``, the files' ``on_ingest``, and
-    the ``report`` event every saved version is told by, after its transaction)."""
+    """Hear the daemon's stores: a removal is written with the row it removes; anything else only wakes
+    the deliverer, which publishes it (``publish``). Neither costs the write it follows."""
+    store = daemon.store
 
-    def revised(item: RecordItem) -> None:
-        send_revision(daemon, item)
+    def ours(space_id: str) -> tuple[Keys, sqlite3.Row] | None:
+        row = roster.project_of_space(store, space_id)
+        if row is None:
+            return None
+        keys = roster.keys_for(daemon)
+        return (keys, row) if roster.may_add(store, row, keys.fingerprint) else None
 
-    def kept(item: FileItem) -> None:
-        send_file(daemon, item)
+    def record_removed(space_id: str, kind: RecordKind, key: str) -> None:
+        if (mine := ours(space_id)) is not None:
+            held = items.by_key(store, str(mine[1]["share_id"]), kind, key)
+            if held is not None:
+                gone(store, *mine, held)
+                links.nudge(store)
+
+    def file_removed(space_id: str, sha256: str) -> None:
+        if (mine := ours(space_id)) is not None:
+            held = items.by_key(store, str(mine[1]["share_id"]), FILE, sha256)
+            if held is not None:
+                gone(store, *mine, held)
+                links.nudge(store)
+
+    def forgotten(space_id: str, origin: RecordOrigin) -> None:
+        """A person's words were forgotten here: they go from this copy's envelopes too."""
+        row = roster.project_of_space(store, space_id)
+        if row is None or origin["kind"] != "member":
+            return
+        share_id = str(row["share_id"])
+        log.strip(store, log.by_author(store, share_id, origin["ref"]))
+        store.run(
+            "UPDATE people_items SET local_key = '' WHERE share_id = ? AND kind != '' AND NOT EXISTS "
+            "(SELECT 1 FROM records r WHERE r.space_id = ? AND r.kind = people_items.kind "
+            "AND r.key = people_items.local_key)",
+            (share_id, space_id),
+        )
+
+    def kept(_: FileItem) -> None:
+        links.nudge(store)
 
     def heard(event: AppEvent) -> None:
-        if event.get("type") == "report" and isinstance(event.get("space_id"), str):
-            send_report(daemon, str(event["space_id"]))
+        kind = event.get("type")
+        if kind == "card_resolved":
+            card: Any = event.get("card")
+            if card["action"] == "people_admit" and card["state"] == "declined":
+                members.on_declined(daemon, card)
+        elif kind in ("records_changed", "report", "space_changed"):
+            links.nudge(store)
 
-    daemon.records.on_revision = revised
+    daemon.records.on_removed = record_removed
+    daemon.records.on_forgotten = forgotten
+    daemon.files.on_removed = file_removed
     daemon.files.on_ingest = kept
     daemon.events.listen(heard)
+
+
+def ask(daemon: Daemon, share_id: str, text: str) -> RecordItem:
+    """A request to the people of a shared project, in the person's own hand. It is a record like any
+    other: their Athenas read it as words from this person, and act on it only through their cards."""
+    row = roster.project(daemon.store, share_id)
+    keys = roster.keys_for(daemon)
+    if row is None:
+        raise ApiError("unknown_ref", "no such shared project")
+    if not roster.may_add(daemon.store, row, keys.fingerprint):
+        raise ApiError("bad_request", "You can see this project, not add to it.")
+    words = text.strip()
+    if not words or len(words) > ASK_MAX:
+        raise ApiError("bad_request", f"A request is 1 to {ASK_MAX} characters.")
+    me = roster.member(daemon.store, share_id, keys.fingerprint)
+    return daemon.records.put(
+        str(row["space_id"]),
+        "request",
+        {
+            "key": clock.mint("ask_"),
+            "asked_by": str(me["name"]) if me is not None else "",
+            "what": words,
+            "received_at": clock.now_iso(),
+            "status": "open",
+        },
+        "person",
+    )

@@ -159,6 +159,8 @@ export const places = {
   "places.rt.skip.no_engine": "Athena has no engine to think with",
   "places.rt.skip.no_twin": "no twin set up for this project",
   "places.rt.skip.nothing_to_do": "nothing to do",
+  "places.rt.skip.plan_low": "your plan is nearly used up, so it is waiting",
+  "places.rt.skip.budget_reached": "the monthly budget is reached, so it is waiting",
   "places.rt.paused": "Paused",
   "places.rt.next": "Next {when}",
   "places.rt.next.soon": "Next any moment",

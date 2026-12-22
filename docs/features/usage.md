@@ -1,0 +1,47 @@
+# Plans and budgets - how much is left, and until when
+
+Built 2026-12-22, without screens. Decisions: [ADR 0071](../adr/0071-what-is-left-of-a-plan-is-asked-of-its-own-program.md) (reading, pace, budgets), [ADR 0072](../adr/0072-routines-wait-and-accounts-change-only-as-the-person-set.md) (holding, accounts, chat, notices). A project's own limits, which refuse a call, are another thing: [Spend limits](spend.md).
+
+## What it does
+
+- Says how much of the Claude and the ChatGPT plan is used, when each limit starts again, and whether it lasts until then at the present pace (est.).
+- Says what each provider's key cost this month in Athena's own calls (est.), against a budget.
+- Holds the routines the person marked as able to wait, near a plan's end or at a budget.
+- Keeps more than one Claude account, and moves between them by hand or, when switched on, by itself.
+- Tells the person once, and lets them read and change every threshold in a chat with Athena.
+
+## How it works
+
+- **Routes** (behind the daemon's token). The `usage` event says something changed, with a `notice` when there is something to tell.
+
+  | Route | What it does |
+  | --- | --- |
+  | `GET /usage` | the plans, the keys and what is held; reads rows only |
+  | `POST /usage/refresh` | reads everything watched now |
+  | `GET /usage/history?source=&window=&days=` | the kept readings of one limit |
+  | `GET`, `POST /usage/settings` | every setting with its range and default; change one with `{key, value}`, null for the default |
+  | `GET`, `POST /usage/accounts`, `DELETE /usage/accounts/{id}` | the Claude accounts |
+  | `POST /usage/accounts/{id}/use`, `/sign_in` | make it the account of the next call; open Claude Code's own sign-in |
+  | `/usage/admin-keys/{provider}` | save or remove an organisation's admin key |
+
+- **Reading a plan.** Claude Code answers `/usage` with no model call; Codex answers `account/rateLimits/read`. Each watched plan is read every `poll_min` (15 minutes), while Settings or an open project runs on its engine, or as the person set. Under local-only nothing is started.
+- **States.** `ok`, `stale`, `unread`, `signed_out`, `unreadable`, `not_installed`, `off`, `local_only`, each but `ok` with its reason in plain words. A failed read keeps the last figures and their time. A limit past its reset is `rolled` and has no figure.
+- **Pace and forecast** (est.). Use is compared with the time gone when it was read. The forecast is from the last `pace_recent_h` (24 hours) of readings once they span an hour, else from the whole limit so far. Before `pace_after_pct` (5%) of the time is gone nothing is said.
+- **A key's month.** The ledger's metered rows and running holds, across all projects and the core, in UTC. A call whose price is not known is counted beside the sum, not hidden in it. With an admin key, what the provider says the whole organisation spent is shown apart.
+- **Holding.** `can_wait` on a routine (`POST /routines/{id}`). The run is skipped with `plan_low` or `budget_reached` and stays due. Nothing is held for a plan whose use is not known now, or while another account is about to take over.
+- **Accounts.** At most 10, the computer's own among them. A folder Athena made is signed out and deleted when its account is removed; one the person named is left alone.
+- **In a chat.** `usage_status`, `usage_settings` and `usage_set`. A change asked for in a turn that read a page, an app or the records waits for a signature.
+- **Notices.** `plan_low`, `runs_out_early`, `unused_near_reset`, `budget_near`, `budget_reached`, `switched`. A system notification, in front of the window too, since no screen shows it yet.
+- **Code.** `src/athena/usage/`: `params.py` (the settings), `readers.py`, `pace.py`, `plans.py`, `accounts.py`, `money.py`, `costs.py`, `admin_keys.py`, `acting.py` (holds, the switch, notices), `tools.py` (chat), `part.py` (the round, every minute), `routes.py`.
+
+## Verified by
+
+- `tests/test_usage_readers.py`, `test_usage_pace.py`, `test_usage_plans.py`, `test_usage_accounts.py`: real answers of both programs captured on 2026-12-21, pinned times, no provider's program started.
+- `tests/test_usage_money.py`, `test_usage_costs.py`, `test_usage_admin_keys.py`: the ledger's month, and the reports in the form the providers' documents give.
+- `tests/test_usage_holds.py`, `test_usage_switch.py`, `test_usage_notices.py`, `test_usage_tools.py`; `apps/desktop/src/lib/notify.test.ts`.
+- `scripts/usage_seam.py` (live; not in the gates): 8 of 8 on one computer (Windows on ARM64), 2026-12-22. The real daemon read both plans in 3.8 s, told a reached limit once, read an empty Claude folder as signed out, changed a setting in a chat on Claude Code, and read nothing under local-only.
+
+## Open
+
+- **Not tried for real:** two Claude accounts, the sign-in window and the sign-out, Claude's 5-hour line, both cost reports (no admin key here), and macOS.
+- No screen shows any of it yet. Outside Windows the sign-in is a command the person runs.

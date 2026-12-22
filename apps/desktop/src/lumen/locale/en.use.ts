@@ -51,6 +51,9 @@ export const use = {
   "use.kinds.stat": { one: "reading", other: "readings" },
   "use.kinds.request": { one: "request", other: "requests" },
   "use.kinds.commitment": { one: "promise", other: "promises" },
+  "use.kinds.event": { one: "event", other: "events" },
+  "use.kinds.rsvp": { one: "answer", other: "answers" },
+  "use.kinds.note": { one: "note", other: "notes" },
 
   // figures and units
   "use.unit.code": "{v} {code}",
@@ -73,6 +76,7 @@ export const use = {
   "use.record.agreement": "Agreement with {who}",
   "use.record.file": "File for {track}",
   "use.record.render": "Render of {track}",
+  "use.record.rsvp": "Answer to {event}",
 
   // a record's fields
   "use.field.title": "Title",
@@ -112,6 +116,14 @@ export const use = {
   "use.field.source": "Source",
   "use.field.overdue": "Overdue",
   "use.field.daysOverdue": "Days overdue",
+  "use.field.starts": "Starts",
+  "use.field.ends": "Ends",
+  "use.field.place": "Place",
+  "use.field.event": "Event",
+  "use.field.answer": "Answer",
+  "use.field.text": "Text",
+  "use.field.tags": "Tags",
+  "use.field.files": "Files",
 
   // who wrote a revision, and where its facts came from
   "use.by.person": "you",

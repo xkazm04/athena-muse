@@ -256,7 +256,7 @@ describe("twin rules, export, status, files and conflicts", () => {
 });
 
 describe("people (ADR 0066)", () => {
-  it("builds all fourteen routes", async () => {
+  it("builds all fifteen routes", async () => {
     expect(await called(api.peopleSelf)).toEqual({ method: "GET", url: "/people/self" });
     expect(await called(() => api.shareProject("spc_1", "Ruth"))).toEqual({
       method: "POST",
@@ -271,7 +271,7 @@ describe("people (ADR 0066)", () => {
     expect(await called(() => api.withdrawInvite("inv_1"))).toEqual({ method: "DELETE", url: "/people/invites/inv_1" });
     answer({ items: [{ invite_id: "inv_2" }] });
     expect(await api.peopleOffers()).toEqual([{ invite_id: "inv_2" }]);
-    const envelope = { v: 1, id: "env_1", type: "invite" as const, share_id: "shr_1", author_fp: "fp", seq: 1, created: "c", body: {}, sig: "s" };
+    const envelope = { v: 1, id: "env_1", type: "invite" as const, share_id: "shr_1", author_fp: "fp", seq: 1, created: "c", digest: "d", body: {}, sig: "s" };
     expect(await called(() => api.importOffer(envelope))).toEqual({
       method: "POST",
       url: "/people/offers/import",
@@ -289,7 +289,12 @@ describe("people (ADR 0066)", () => {
       url: "/people/projects/shr_1/members/fp9",
     });
     expect(await called(() => api.leaveShare("shr_1"))).toEqual({ method: "POST", url: "/people/projects/shr_1/leave" });
-    expect(await called(api.peopleOutbox)).toEqual({ method: "GET", url: "/people/outbox" });
+    answer({ items: [{ share_id: "shr_1" }] });
+    expect(await api.peopleProjects()).toEqual([{ share_id: "shr_1" }]);
+    expect(fetchMock.mock.calls.at(-1)![0]).toContain("/people/projects");
+    answer({ items: [{ invite_id: "inv_3" }] });
+    expect(await api.peopleInvites()).toEqual([{ invite_id: "inv_3" }]);
+    expect(fetchMock.mock.calls.at(-1)![0]).toContain("/people/invites");
     expect(await called(() => api.exportPeopleBundle({ again: true }))).toEqual({
       method: "POST",
       url: "/people/bundles/export",

@@ -97,6 +97,9 @@ WRITES: dict[ActionName, bool] = {
     "people_admit": True,
     "link_grant": True,
     "project_start": True,
+    "usage_status": False,
+    "usage_settings": False,
+    "usage_set": True,
 }
 
 
@@ -228,20 +231,25 @@ class Leases:
         return gone
 
 
-def chat_tools(daemon: Daemon, space_id: str) -> list[dict[str, Any]]:
+def chat_tools(daemon: Daemon, space_id: str, *, hers: bool = False) -> list[dict[str, Any]]:
     """The function tools a chat turn in this space is offered: memory, the project's own changes,
-    her browser while the desktop runs it, and its records and their report parts when it keeps any."""
+    her browser while the desktop runs it, and its records and their report parts when it keeps any.
+    `hers`: for a turn of her own, which also has the person's plans and budgets (ADR 0072). Without it
+    they are left out, so whoever lists what an outsider may be given never finds them."""
     from athena.apps import tools as apps_tools
     from athena.browser import actions as browser
     from athena.records import actions as records
     from athena.report import chat as report_parts
     from athena.turn import TOOLS
+    from athena.usage import tools as usage_tools
 
     names = ["recall", "remember", "forget"]
     if space_id != "":
         names += ["propose_brief", "add_app"]
     tools = [TOOLS[n] for n in names]  # type: ignore[index]
     tools += browser.offered(daemon, space_id) + records.offered(daemon, space_id)
+    if hers:
+        tools += usage_tools.offered()
     # A project's app tools (ADR 0025): named for the app, classed by the app's own annotations.
     return tools + report_parts.offered(daemon, space_id) + apps_tools.offered(daemon, space_id)
 
@@ -249,10 +257,12 @@ def chat_tools(daemon: Daemon, space_id: str) -> list[dict[str, Any]]:
 def _offered(daemon: Daemon, lease: Lease) -> list[dict[str, Any]]:
     """What the lease may see: a chat turn's tools and the project's view tools, narrowed to the
     lease's own names when it has them (a turn's lease names its chat tools, never a view). An agent's
-    lease also has its own tools (card_status, the notes); no other lease ever does."""
+    lease also has its own tools (card_status, the notes); no other lease ever does. Only the lease of a
+    turn the person asked for has the usage tools: not an agent's, a plain one, or an app's turn."""
     from athena.report import chat as report_parts
 
-    tools = chat_tools(daemon, lease.space_id) + mcp_views.offered(daemon, lease.space_id)
+    hers = lease.turn_id is not None and lease.lease_id is None and lease.by_app is None
+    tools = chat_tools(daemon, lease.space_id, hers=hers) + mcp_views.offered(daemon, lease.space_id)
     if lease.lease_id is not None:
         from athena.agents import tools as agent_tools
 

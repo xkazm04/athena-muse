@@ -1,6 +1,6 @@
 # Spend limits
 
-A project may cap what Athena spends on engines billed per token on the person's own key (the Muse API, the Claude API and OpenAI's API, read from their manifests): in a calendar month and in one turn. The person may also cap a month over every project. Every model call is estimated, checked and held before it is made. Decisions: [ADR 0043](../adr/0043-spend-limits-are-checked-before-the-call.md), amended by [ADR 0062](../adr/0062-spend-survives.md); the cap over every project, [ADR 0083](../adr/0083-openai-engines-are-planned-and-one-cap-covers-every-project.md) (5) and [ADR 0090](../adr/0090-the-first-run-is-the-lumen-setup.md) (4).
+A project may cap what Athena spends on engines billed per token on the person's own key (the Muse API, the Claude API and OpenAI's API, read from their manifests): in a calendar month and in one turn. The person may also cap a month over every project. Every model call is estimated, checked and held before it is made. Decisions: [ADR 0043](../adr/0043-spend-limits-are-checked-before-the-call.md), amended by [ADR 0062](../adr/0062-spend-survives.md); the cap over every project, [ADR 0083](../adr/0083-openai-engines-are-planned-and-one-cap-covers-every-project.md) (5) and [ADR 0090](../adr/0090-the-first-run-is-the-lumen-setup.md) (4). What a key costs across every project, against a budget that only warns, is in [Plans and budgets](usage.md).
 
 ## How it works
 

@@ -1,151 +1,213 @@
-"""Every envelope of a shared project, kept verbatim (ADR 0066): table ``people_log``.
+"""Every envelope of a shared project, once (ADR 0066, ADR 0070): table ``people_log``, and how far each
+author's stream stands here (``people_heads``).
 
-Authored and received alike, so the owner can send a new member the whole history with each
-envelope still carrying its author's own signature, and so ``next_seq`` needs no outbox row.
+An envelope is **placed** when it had its effect or was judged to have none: it takes the next ``turn``
+of this copy, so ``turn`` order is the order things happened here, and on the owner's side it is the
+order everyone else is sent them in: nothing arrives before what it was written after. A state is
+``applied``, or ``refused`` (it asked what its author may not, so it counts for nothing, and still keeps
+its place). One that came ahead of a missing one is ``held``, with no turn, until the missing one came.
 
-Ceremony envelopes (invite, accept) carry ``seq`` 0 and sit outside the per-author stream: ``admit``
-checks only their id, and ``history`` and ``next_seq`` never see them, so an invite's id (a
-capability) never reaches a new member.
-
-An author's envelopes are applied strictly in ``seq`` order. ``admit`` accepts ``seq == top + 1``
-as applied, keeps a later one ``held`` until the gap fills, skips an id already logged, and refuses
-another id at an occupied ``(share_id, author_fp, seq)`` as ``replayed`` (a rewound backup).
-
-An envelope signed by someone on the roster and refused for what it asks (not allowed, or the project
-closed) still takes its place: ``admit(..., refused=True)`` keeps it ``refused``, which holds its seq
-and moves the stream on like an applied one but is never applied (one refused while a gap is open
-waits as ``held_refused`` and becomes ``refused`` in its turn). The owner passes a refused envelope
-on, and ``history`` carries refused rows with the applied ones, so no other side's stream has a gap:
-each side judges it again and logs it ``refused`` there. A refused row is never applied anywhere.
-
-``settle`` marks an envelope a hold released that the door then would not apply: ``refused`` when it
-asks what is not allowed now (the project closed meanwhile), ``set_aside`` when its author was removed
-or had left by its turn. A set-aside row holds its seq too, but stays here: it ends a stream that
-nothing follows, so ``history`` leaves it out and nobody else needs it.
+A **head** says what is here of one author: the highest number with none missing, and a digest over the
+ids of everything placed. Two copies whose heads agree hold the same envelopes. The digest is what
+number alone cannot tell: an install restored from a backup writes other envelopes under numbers it
+used before, and both are its author's own words, so both are kept, and a differing digest makes the
+two sides trade that author's stream again until they agree.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
-from dataclasses import dataclass, field
-from typing import Literal, cast
+from typing import Literal, NamedTuple, cast
 
 from athena import clock
-from athena.people.wire import Envelope
+from athena.people import envelope
+from athena.people.keys import Keys
+from athena.people.wire import HELD_MAX, SEQ_MAX, Envelope, EnvelopeType
 from athena.store import Store
 
-Verdict = Literal["skipped", "replayed", "accepted"]
+State = Literal["applied", "refused"]
+NOTHING = "0" * 16
 
 
-@dataclass
-class AdmitResult:
-    status: Verdict
-    ready: list[Envelope] = field(default_factory=list)  # contiguous now, to apply in this order
-    refused: list[str] = field(default_factory=list)  # released in their turn, refused when they arrived
+class Head(NamedTuple):
+    top: int
+    ids: str  # 64 bits, hex: the XOR of each placed envelope's id digest
 
 
-def _dump(env: Envelope) -> str:
-    return json.dumps(env, separators=(",", ":"), ensure_ascii=False)
+EMPTY = Head(0, NOTHING)
 
 
-def _insert(db: sqlite3.Connection, env: Envelope, state: str) -> None:
-    db.execute(
-        "INSERT INTO people_log (envelope_id, share_id, author_fp, seq, type, state, envelope, received) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        (
-            env["id"],
-            env["share_id"],
-            env["author_fp"],
-            env["seq"],
-            env["type"],
-            state,
-            _dump(env),
-            clock.now_iso(),
-        ),
-    )
+def _mark(envelope_id: str) -> int:
+    return int.from_bytes(hashlib.sha256(envelope_id.encode("utf-8")).digest()[:8], "big")
 
 
-def record_own(store: Store, env: Envelope) -> None:
-    """Log an envelope this install authored, as applied."""
-    with store.tx() as db:
-        _insert(db, env, "applied")
+def _with(ids: str, *envelope_ids: str) -> str:
+    value = int(ids, 16)
+    for envelope_id in envelope_ids:
+        value ^= _mark(envelope_id)
+    return f"{value:016x}"
 
 
-def next_seq(store: Store, share_id: str, author_fp: str) -> int:
-    row = store.query(
-        "SELECT MAX(seq) AS top FROM people_log WHERE share_id = ? AND author_fp = ? AND seq > 0",
-        (share_id, author_fp),
-    )[0]
-    return int(row["top"] or 0) + 1
-
-
-def admit(store: Store, env: Envelope, *, refused: bool = False) -> AdmitResult:
-    """Log a received, already-verified envelope and say what is now ready to apply. ``refused``: the
-    door refused it on authority, so it takes its seq and is never applied (a ceremony envelope, seq 0,
-    has no seq to take and is not logged)."""
-    with store.tx() as db:
-        if db.execute("SELECT 1 FROM people_log WHERE envelope_id = ?", (env["id"],)).fetchone():
-            return AdmitResult("skipped")
-        share, fp, seq = env["share_id"], env["author_fp"], env["seq"]
-        if seq == 0:
-            if refused:
-                return AdmitResult("accepted")
-            _insert(db, env, "applied")
-            return AdmitResult("accepted", [env])
-        if db.execute(
-            "SELECT 1 FROM people_log WHERE share_id = ? AND author_fp = ? AND seq = ?", (share, fp, seq)
-        ).fetchone():
-            return AdmitResult("replayed")
-        top = (
-            db.execute(
-                "SELECT MAX(seq) FROM people_log WHERE share_id = ? AND author_fp = ? "
-                "AND state IN ('applied', 'refused', 'set_aside')",
-                (share, fp),
-            ).fetchone()[0]
-            or 0
-        )
-        if seq != top + 1:  # rows that took their turn are contiguous, so any seq <= top was caught above
-            _insert(db, env, "held_refused" if refused else "held")
-            return AdmitResult("accepted")
-        _insert(db, env, "refused" if refused else "applied")
-        done = AdmitResult("accepted", [] if refused else [env])
-        turn = seq + 1
-        while True:
-            row = db.execute(
-                "SELECT envelope_id, envelope, state FROM people_log WHERE share_id = ? AND author_fp = ? "
-                "AND seq = ? AND state IN ('held', 'held_refused')",
-                (share, fp, turn),
-            ).fetchone()
-            if row is None:
-                return done
-            if row["state"] == "held_refused":
-                db.execute(
-                    "UPDATE people_log SET state = 'refused' WHERE envelope_id = ?", (row["envelope_id"],)
-                )
-                done.refused.append(str(row["envelope_id"]))
-            else:
-                db.execute(
-                    "UPDATE people_log SET state = 'applied' WHERE envelope_id = ?", (row["envelope_id"],)
-                )
-                done.ready.append(cast(Envelope, json.loads(row["envelope"])))
-            turn += 1
-
-
-def settle(store: Store, envelope_id: str, state: Literal["refused", "set_aside"]) -> None:
-    """An envelope a hold released that the door then would not apply: it keeps its seq, unapplied."""
-    store.run(
-        "UPDATE people_log SET state = ? WHERE envelope_id = ? AND state = 'applied'", (state, envelope_id)
-    )
-
-
-def history(store: Store, share_id: str) -> list[Envelope]:
-    """Every applied or refused envelope of the share, ordered by (author_fp, seq): each author's stream
-    without a gap up to where it stands. A newcomer judges each one again; what was refused here is
-    refused there too."""
+def head(store: Store, share_id: str, author_fp: str) -> Head:
     rows = store.query(
-        "SELECT envelope FROM people_log WHERE share_id = ? AND state IN ('applied', 'refused') AND seq > 0 "
-        "ORDER BY author_fp, seq",
-        (share_id,),
+        "SELECT top, ids FROM people_heads WHERE share_id = ? AND author_fp = ?", (share_id, author_fp)
     )
-    return [cast(Envelope, json.loads(r["envelope"])) for r in rows]
+    return Head(int(rows[0]["top"]), str(rows[0]["ids"])) if rows else EMPTY
+
+
+def heads(store: Store, share_id: str) -> dict[str, Head]:
+    rows = store.query("SELECT author_fp, top, ids FROM people_heads WHERE share_id = ?", (share_id,))
+    return {str(r["author_fp"]): Head(int(r["top"]), str(r["ids"])) for r in rows}
+
+
+def ids_to(store: Store, share_id: str, author_fp: str, top: int) -> str:
+    """The digest over this author's envelopes placed here up to number ``top``."""
+    here = head(store, share_id, author_fp)
+    if top >= here.top:
+        return here.ids
+    later = store.query(
+        "SELECT envelope_id FROM people_log WHERE share_id = ? AND author_fp = ? AND seq > ? "
+        "AND turn IS NOT NULL",
+        (share_id, author_fp, top),
+    )
+    return _with(here.ids, *(str(r["envelope_id"]) for r in later))
+
+
+def placed(store: Store, envelope_id: str) -> bool:
+    return bool(
+        store.query("SELECT 1 FROM people_log WHERE envelope_id = ? AND turn IS NOT NULL", (envelope_id,))
+    )
+
+
+def place(store: Store, env: Envelope, state: State, item: str | None = None) -> None:
+    """Give a verified envelope its turn (one that was held gets it now) and move its author's head."""
+    share_id, fp = env["share_id"], env["author_fp"]
+    with store.tx() as db:
+        turn = db.execute(
+            "SELECT COALESCE(MAX(turn), 0) + 1 FROM people_log WHERE share_id = ? AND turn IS NOT NULL",
+            (share_id,),
+        ).fetchone()[0]
+        db.execute(
+            "INSERT INTO people_log (envelope_id, share_id, author_fp, seq, type, state, turn, item, "
+            "envelope, received) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (envelope_id) DO UPDATE "
+            "SET state = excluded.state, turn = excluded.turn, item = excluded.item",
+            (
+                env["id"],
+                share_id,
+                fp,
+                env["seq"],
+                env["type"],
+                state,
+                turn,
+                item,
+                envelope.dump(env),
+                clock.now_iso(),
+            ),
+        )
+        was = head(store, share_id, fp)
+        db.execute(
+            "INSERT INTO people_heads (share_id, author_fp, top, ids) VALUES (?, ?, ?, ?) "
+            "ON CONFLICT (share_id, author_fp) DO UPDATE SET top = excluded.top, ids = excluded.ids",
+            (share_id, fp, max(was.top, env["seq"]), _with(was.ids, env["id"])),
+        )
+
+
+def write(
+    store: Store,
+    keys: Keys,
+    share_id: str,
+    kind: EnvelopeType,
+    body: dict[str, object],
+    item: str | None = None,
+) -> Envelope:
+    """The next envelope of this side's own stream, placed as it is signed."""
+    with store.tx():
+        seq = head(store, share_id, keys.fingerprint).top + 1
+        env = envelope.make(keys, type=kind, share_id=share_id, seq=seq, body=body)
+        place(store, env, "applied", item)
+    return env
+
+
+def hold(store: Store, env: Envelope, *, refused: bool) -> bool:
+    """Keep an envelope that came ahead of a missing one, with the owner's verdict on it. False when
+    ``HELD_MAX`` of its author's wait already: it is left for the next exchange, which starts from what
+    is missing, so nobody can fill this computer with envelopes for a gap that never closes."""
+    share_id, fp = env["share_id"], env["author_fp"]
+    with store.tx() as db:
+        waiting = db.execute(
+            "SELECT COUNT(*) FROM people_log WHERE share_id = ? AND author_fp = ? AND turn IS NULL",
+            (share_id, fp),
+        ).fetchone()[0]
+        if waiting >= HELD_MAX:
+            return False
+        db.execute(
+            "INSERT OR IGNORE INTO people_log (envelope_id, share_id, author_fp, seq, type, state, turn, "
+            "item, envelope, received) VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, ?, ?)",
+            (
+                env["id"],
+                share_id,
+                fp,
+                env["seq"],
+                env["type"],
+                "held_refused" if refused else "held",
+                envelope.dump(env),
+                clock.now_iso(),
+            ),
+        )
+    return True
+
+
+def released(store: Store, share_id: str, author_fp: str) -> tuple[Envelope, bool] | None:
+    """The first held envelope of this author with nothing missing before it any more, and whether the
+    owner refused it."""
+    rows = store.query(
+        "SELECT envelope, state FROM people_log WHERE share_id = ? AND author_fp = ? AND turn IS NULL "
+        "AND seq <= ? ORDER BY seq, envelope_id LIMIT 1",
+        (share_id, author_fp, head(store, share_id, author_fp).top + 1),
+    )
+    if not rows:
+        return None
+    return cast(Envelope, json.loads(rows[0]["envelope"])), rows[0]["state"] == "held_refused"
+
+
+def tags(store: Store, share_id: str, author_fp: str, top: int = SEQ_MAX) -> dict[str, str]:
+    """``{tag: envelope id}`` of everything of this author placed here up to number ``top``: the exact
+    list two copies compare when their digests differ."""
+    rows = store.query(
+        "SELECT envelope_id FROM people_log WHERE share_id = ? AND author_fp = ? AND seq <= ? "
+        "AND turn IS NOT NULL",
+        (share_id, author_fp, top),
+    )
+    return {f"{_mark(str(r['envelope_id'])):016x}": str(r["envelope_id"]) for r in rows}
+
+
+def of_item(store: Store, share_id: str, item: str) -> list[sqlite3.Row]:
+    """The envelopes that carried this item's words."""
+    return store.query(
+        "SELECT envelope_id, envelope FROM people_log WHERE share_id = ? AND item = ? "
+        "AND type IN ('record', 'file')",
+        (share_id, item),
+    )
+
+
+def by_author(store: Store, share_id: str, author_fp: str) -> list[sqlite3.Row]:
+    """The records this author wrote here, as envelopes."""
+    return store.query(
+        "SELECT envelope_id, envelope FROM people_log WHERE share_id = ? AND author_fp = ? "
+        "AND type = 'record'",
+        (share_id, author_fp),
+    )
+
+
+def strip(store: Store, rows: list[sqlite3.Row]) -> None:
+    """Drop what these envelopes said, keeping their place and their proof (``envelope.husk``)."""
+    with store.tx() as db:
+        for row in rows:
+            env = cast(Envelope, json.loads(row["envelope"]))
+            if not envelope.is_husk(env):
+                db.execute(
+                    "UPDATE people_log SET envelope = ? WHERE envelope_id = ?",
+                    (envelope.dump(envelope.husk(env)), row["envelope_id"]),
+                )

@@ -1,212 +1,344 @@
-"""What the streams' envelopes do once they passed the door (ADR 0066): one handler per row of
-``streams.STREAMS``, registered in ``inbound.HANDLERS``.
+"""What each envelope does to this copy once the door proved it (ADR 0066, ADR 0070).
 
-The door has already checked the signature, the author's standing and role, that the body names no
-other project, and that the project still takes contributions. Each ``*_ok`` here checks only the
-body's shape, before the log takes it; what the body says is checked when it is applied, and a body
-that cannot take effect here is answered with ``not_allowed`` and its reason, which the door logs as
-``refused`` in its place (its seq held) and passes on. Nothing here raises for it.
+One handler per type that travels in a stream. A handler answers what the log keeps of it (``Kept``), or
+raises ``Refused`` when it asks for something that cannot be; the door places it either way. A handler
+runs inside the door's transaction, so an envelope is never logged without its effect or the other way
+round.
 
-- ``record``: a revision of the author's, written ``by`` member with origin ``member`` and the author's
-  fingerprint, keyed ``<fp8>:<key>`` so it never touches anyone else's record; its file references are
-  read back as this copy names its files (``streams.local_refs``). Both of the records' rules apply to
-  it (a second named source, stale evidence): a member is never the person. A kind this copy does not
-  keep yet is added to the kinds it keeps, as the person's own choice would add it, so her record tools
-  are offered there (a newcomer's copy starts with none).
-- ``file``: the bytes, checked against their size and hash, kept among the project's files with an
-  origin naming the member, and not sent on as this side's own.
-- ``report``: the owner's version, kept read-only per share in ``people_reports``; never composed,
-  recomposed or saved as this project's own report.
-- ``request_note``: a ``request`` record authored by the member, ``open``. It calls no tool and files
-  no card: Athena reads it through the records' door, as words from that person (ADR 0064), and acts
-  on it only through the person's own cards.
-
-On the owner's side each one taken is passed on to the other members as its author signed it
-(``members.forward``).
+Everything here is another person's word. A record is written ``by`` member with that person as its
+origin, so Athena reads it as theirs (ADR 0064) and nothing in it is the person's own instruction; a
+name or a title is data to show. The one exception is this side's own envelope coming back to an install
+restored from a backup, which is written as it first was.
 """
 
 from __future__ import annotations
 
-import binascii
-import hashlib
 import json
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, cast
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 from athena import clock
-from athena.contracts import RecordKind, RecordOrigin
-from athena.errors import ApiError
-from athena.people import members, streams
-from athena.people.envelope import refuse
-from athena.people.keys import unb64
-from athena.people.wire import FILE_MAX_BYTES, Envelope, Refusal
-from athena.records.kinds import KEY_MAX, NAMED_KEY
+from athena.contracts import RecordKind
+from athena.people import items, links, roster, streams, write
+from athena.people.items import EDITED_BY_ALL, FILE, Item
+from athena.people.keys import Keys
+from athena.people.parcel import hex_ok
+from athena.people.roster import name_ok, view_ok
+from athena.people.wire import (
+    FILE_MAX_BYTES,
+    PERSON_MAX_BYTES,
+    SEQ_MAX,
+    Envelope,
+    ReceivedReport,
+)
+from athena.people.write import Refused
+from athena.records.kinds import KEY_MAX
 from athena.store import Store
 
 if TYPE_CHECKING:
-    from athena.people.inbound import Ctx, Scope
+    from athena.app import Daemon
 
 FILE_NAME_MAX = 255
 TITLE_MAX = 300
-QUALIFIER = 8  # the leading characters of an author's fingerprint their keys are qualified with
-SHA256_HEX = 64
+WIRE_KEY_MAX = KEY_MAX + 80  # a key naming another record carries whose it is
+MALFORMED = "it is not in the form this version reads"
 
 
-def qualifier(fp: str) -> str:
-    return fp[:QUALIFIER]
+class Kept(NamedTuple):
+    item: str | None = None
+    words: bool = True  # False: the log keeps its place and its proof, not what it said
 
 
-def _origin(scope: Scope) -> RecordOrigin:
-    return {"kind": "member", "ref": scope.author_fp}
+@dataclass
+class Copy:
+    """This side's copy of one shared project, for the length of one parcel."""
+
+    daemon: Daemon
+    keys: Keys
+    share_id: str
+    space_id: str
+    owner_fp: str
+    owns: bool
+    ready: dict[str, Path] = field(default_factory=dict)  # files whose bytes are whole here now
+    arrived: set[str] = field(default_factory=set)  # files that came whole with this parcel
+    unlink: list[Path] = field(default_factory=list)  # bytes to delete once their removal is committed
+
+    @property
+    def me(self) -> str:
+        return self.keys.fingerprint
 
 
-def _name(store: Store, scope: Scope) -> str:
-    found = members.member(store, scope.share_id, scope.author_fp)
-    return str(found["name"]) if found is not None else ""
+def _need(ok: bool) -> None:
+    if not ok:
+        raise Refused(MALFORMED)
 
 
-# --- shapes --------------------------------------------------------------------------------------------
+def _version(raw: object) -> bool:
+    return isinstance(raw, int) and not isinstance(raw, bool) and 1 <= raw <= SEQ_MAX
 
 
-def record_ok(body: dict[str, Any]) -> bool:
-    return (
-        {"kind", "body"} <= set(body) <= {"kind", "key", "body", "origin"}
+# --- records ------------------------------------------------------------------------------------------
+
+
+def on_record(copy: Copy, env: Envelope) -> Kept:
+    body: dict[str, Any] = dict(env["body"])
+    store, author = copy.daemon.store, env["author_fp"]
+    _need(
+        {"kind", "key", "clock", "by", "body"} <= set(body) <= streams.FIELDS["record"]
         and isinstance(body["kind"], str)
+        and isinstance(body["key"], str)
+        and 0 < len(body["key"]) <= WIRE_KEY_MAX
+        and _version(body["clock"])
+        and body["by"] in streams.SENT_BY
         and isinstance(body["body"], dict)
-        and ("key" not in body or (isinstance(body["key"], str) and 0 < len(body["key"]) <= KEY_MAX))
-        and ("origin" not in body or isinstance(body["origin"], dict))
     )
+    kind = items.travels(body["kind"])
+    if kind is None:
+        raise Refused("records of that kind are not shared")
+    of = body.get("of", author)
+    if of != author and (kind not in EDITED_BY_ALL or roster.member(store, copy.share_id, of) is None):
+        raise Refused("this record is its author's alone to change")
+    item = items.record_item(of, kind, body["key"])
+    held = items.get(store, copy.share_id, item)
+    if not items.stands_over(held, body["clock"], author, env["id"]):
+        return Kept(item, words=held is None or not held.gone)
+    local = write.record(
+        copy.daemon, copy.me, copy.space_id, kind, of, author, body["by"], body["key"], body["body"]
+    )
+    if local is None:
+        local = held.local_key if held is not None else ""
+    items.keep(
+        store,
+        copy.share_id,
+        Item(item, kind, local, of, body["key"], body["clock"], author, env["id"], gone=False),
+    )
+    return Kept(item)
 
 
-def file_ok(body: dict[str, Any]) -> bool:
-    return (
-        set(body) == {"name", "sha256", "size", "data_b64"}
+# --- files --------------------------------------------------------------------------------------------
+
+
+def on_file(copy: Copy, env: Envelope) -> Kept:
+    body: dict[str, Any] = dict(env["body"])
+    store, author = copy.daemon.store, env["author_fp"]
+    _need(
+        set(body) == streams.FIELDS["file"]
         and isinstance(body["name"], str)
         and 0 < len(body["name"]) <= FILE_NAME_MAX
-        and isinstance(body["sha256"], str)
-        and len(body["sha256"]) == SHA256_HEX
+        and hex_ok(body["sha256"], 64)
         and isinstance(body["size"], int)
         and not isinstance(body["size"], bool)
         and body["size"] >= 0
-        and isinstance(body["data_b64"], str)
+        and _version(body["clock"])
     )
+    sha, size = str(body["sha256"]), int(body["size"])
+    if size > FILE_MAX_BYTES:
+        raise Refused("the file is too large to share")
+    item = items.file_item(sha)
+    held = items.get(store, copy.share_id, item)
+    if not items.stands_over(held, body["clock"], author, env["id"]):
+        return Kept(item, words=held is None or not held.gone)
+    if author != copy.me and _bytes_of(copy, author) + size > PERSON_MAX_BYTES:
+        raise Refused("this person has shared as many files here as one person may")
+    items.keep(
+        store, copy.share_id, Item(item, FILE, sha, author, "", body["clock"], author, env["id"], gone=False)
+    )
+    if not store.query("SELECT 1 FROM files WHERE space_id = ? AND sha256 = ?", (copy.space_id, sha)):
+        if sha in copy.ready:
+            keep_file(copy, sha, body["name"], author)
+        else:
+            store.run(
+                "INSERT OR REPLACE INTO people_wants (share_id, sha256, size, name, author_fp) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (copy.share_id, sha, size, body["name"], author),
+            )
+    return Kept(item)
 
 
-def report_ok(body: dict[str, Any]) -> bool:
-    return (
-        set(body) == {"version", "title", "blocks"}
-        and isinstance(body["version"], int)
-        and not isinstance(body["version"], bool)
-        and body["version"] >= 1
+def _bytes_of(copy: Copy, author: str) -> int:
+    """What this person's files take, or will, in this project."""
+    rows = copy.daemon.store.query(
+        "SELECT COALESCE(SUM(json_extract(l.envelope, '$.body.size')), 0) AS n FROM people_items i "
+        "JOIN people_log l ON l.envelope_id = i.envelope_id "
+        "WHERE i.share_id = ? AND i.kind = '' AND i.gone = 0 AND i.author_fp = ?",
+        (copy.share_id, author),
+    )
+    return int(rows[0]["n"])
+
+
+def keep_file(copy: Copy, sha: str, name: str, author: str) -> None:
+    """Take a file whose bytes are whole into the project, and owe it to everyone else."""
+    store = copy.daemon.store
+    who = roster.member(store, copy.share_id, author)
+    origin = f"shared by {who['name']}" if who is not None else "shared"
+    kept = copy.daemon.files.keep(copy.space_id, copy.ready[sha], sha, name, origin, shared=True)
+    copy.arrived.add(sha)
+    store.run("DELETE FROM people_wants WHERE share_id = ? AND sha256 = ?", (copy.share_id, sha))
+    if copy.owns:
+        for member in roster.everyone(store, copy.share_id):
+            if member["state"] == "active" and member["fp"] not in (author, copy.me):
+                links.owe(store, copy.share_id, str(member["fp"]), sha, kept["size"])
+
+
+# --- the rest -----------------------------------------------------------------------------------------
+
+
+def on_gone(copy: Copy, env: Envelope) -> Kept:
+    body: dict[str, Any] = dict(env["body"])
+    store, author = copy.daemon.store, env["author_fp"]
+    _need(set(body) == streams.FIELDS["gone"] and hex_ok(body["item"], 32) and _version(body["clock"]))
+    held = items.get(store, copy.share_id, body["item"])
+    if not items.stands_over(held, body["clock"], author, env["id"]):
+        return Kept(body["item"])
+    if held is None:  # removed before this copy heard of it
+        held = Item(body["item"], FILE, "", author, "", 0, author, "", gone=True)
+    elif not held.gone and held.local_key:
+        if held.kind == FILE:
+            path = copy.daemon.files.drop(copy.space_id, held.local_key)
+            if path is not None:
+                copy.unlink.append(path)
+        else:
+            copy.daemon.records.drop(copy.space_id, cast(RecordKind, held.kind), held.local_key)
+    streams.buried(
+        store,
+        copy.share_id,
+        held._replace(clock=body["clock"], author=author, envelope_id=env["id"]),
+    )
+    return Kept(body["item"])
+
+
+def on_report(copy: Copy, env: Envelope) -> Kept:
+    body: dict[str, Any] = dict(env["body"])
+    _need(
+        set(body) == streams.FIELDS["report"]
+        and _version(body["version"])
         and isinstance(body["title"], str)
         and len(body["title"]) <= TITLE_MAX
         and isinstance(body["blocks"], list)
         and all(isinstance(b, dict) for b in body["blocks"])
     )
-
-
-def note_ok(body: dict[str, Any]) -> bool:
-    return set(body) == {"text"} and isinstance(body["text"], str) and bool(body["text"].strip())
-
-
-# --- what each does -------------------------------------------------------------------------------------
-
-
-def on_record(store: Store, ctx: Ctx, env: Envelope, scope: Scope) -> Refusal | None:
-    body = env["body"]
-    kind = cast(RecordKind, body["kind"])
-    if kind not in streams.TRAVELS:
-        return refuse("not_allowed", "records of that kind are not shared")
-    fields = streams.local_refs(store, scope.space_id, kind, dict(cast(dict[str, Any], body["body"])))
-    if isinstance(fields, str):
-        return refuse("not_allowed", fields)
-    if kind in NAMED_KEY and "key" in body:
-        fields["key"] = body["key"]
-    if (refused := _keep(ctx, scope, kind, fields)) is not None:
-        return refused
-    members.forward(store, env, scope.author_fp)
-    return None
-
-
-def _keep(ctx: Ctx, scope: Scope, kind: RecordKind, fields: dict[str, Any]) -> Refusal | None:
-    """Write a member's revision, and keep its kind in this copy when it did not yet (the store's
-    ``set_kinds``, the call the person's own choice of kinds makes)."""
-    records = ctx.daemon.records
-    try:
-        records.put(
-            scope.space_id, kind, fields, "member", _origin(scope), qualifier=qualifier(scope.author_fp)
+    store = copy.daemon.store
+    if copy.owns:  # this side's own, come back
+        store.run(
+            "UPDATE people_projects SET reported = MAX(reported, ?) WHERE share_id = ?",
+            (body["version"], copy.share_id),
         )
-    except ApiError as e:
-        return refuse("not_allowed", e.reason)
-    kept = records.kinds(scope.space_id)
-    if kind not in kept:
-        records.set_kinds(scope.space_id, {"kinds": [*kept, kind]})
-    return None
-
-
-def on_file(store: Store, ctx: Ctx, env: Envelope, scope: Scope) -> Refusal | None:
-    body = env["body"]
-    try:
-        data = unb64(str(body["data_b64"]))
-    except (ValueError, binascii.Error):
-        return refuse("not_allowed", "the file's contents could not be read")
-    if len(data) > FILE_MAX_BYTES:
-        return refuse("too_large")
-    if len(data) != body["size"] or hashlib.sha256(data).hexdigest() != body["sha256"]:
-        return refuse("not_allowed", "the file's contents are not the file it names")
-    files = ctx.daemon.files
-    try:
-        staged = files.incoming(scope.space_id) / clock.mint("ppl_")
-        staged.write_bytes(data)
-        files.ingest(
-            scope.space_id, staged, str(body["name"]), f"shared by {_name(store, scope)}", tell=False
-        )
-    except ApiError as e:
-        return refuse("not_allowed", e.reason)
-    except OSError as e:
-        return refuse("not_allowed", f"the file could not be kept ({type(e).__name__})")
-    members.forward(store, env, scope.author_fp)
-    return None
-
-
-def on_report(store: Store, ctx: Ctx, env: Envelope, scope: Scope) -> Refusal | None:
-    if scope.author_role != "owner":  # the door refused it already; this is not a member's to send
-        return refuse("not_allowed")
-    body = env["body"]
+        return Kept()
     store.run(
-        "INSERT OR IGNORE INTO people_reports (share_id, version, title, blocks, received) "
+        "INSERT OR REPLACE INTO people_reports (share_id, version, title, blocks, received) "
         "VALUES (?, ?, ?, ?, ?)",
         (
-            scope.share_id,
+            copy.share_id,
             body["version"],
             body["title"],
             json.dumps(body["blocks"], ensure_ascii=False),
             clock.now_iso(),
         ),
     )
-    return None
+    return Kept()
 
 
-def on_note(store: Store, ctx: Ctx, env: Envelope, scope: Scope) -> Refusal | None:
-    fields = streams.note_request(env, _name(store, scope))
-    if (refused := _keep(ctx, scope, "request", fields)) is not None:
-        return refused
-    members.forward(store, env, scope.author_fp)
-    return None
+def on_project(copy: Copy, env: Envelope) -> Kept:
+    """The project's character, from its owner: this copy keeps the kinds it keeps, goes by its name
+    unless the person renamed their copy, and takes nothing new once it is closed."""
+    body: dict[str, Any] = dict(env["body"])
+    _need(
+        set(body) == streams.FIELDS["project"]
+        and name_ok(body["name"])
+        and isinstance(body["kinds"], list)
+        and all(isinstance(k, str) for k in body["kinds"])
+        and isinstance(body["closed"], bool)
+    )
+    if copy.owns:
+        return Kept()
+    daemon = copy.daemon
+    row = roster.project(daemon.store, copy.share_id)
+    assert row is not None
+    before = json.loads(row["told"]) if row["told"] else None
+    name = daemon.spaces.get(copy.space_id)["name"]
+    if name != body["name"] and (before is None or name == before["name"]):
+        daemon.spaces.update(copy.space_id, {"name": body["name"]})
+        daemon.events.publish({"type": "space_changed", "space_id": copy.space_id})
+    kept = daemon.records.kinds(copy.space_id)
+    new = [cast(RecordKind, k) for k in body["kinds"] if k in items.TRAVELS and k not in kept]
+    if new:
+        daemon.records.set_kinds(copy.space_id, {"kinds": [*kept, *new]})
+    daemon.store.run(
+        "UPDATE people_projects SET told = ?, closed = ? WHERE share_id = ?",
+        (json.dumps(body, ensure_ascii=False), int(body["closed"]), copy.share_id),
+    )
+    return Kept()
 
 
-Apply = Callable[[Store, "Ctx", Envelope, "Scope"], "Refusal | None"]
+def welcome_ok(body: dict[str, Any]) -> bool:
+    return (
+        set(body) == {"project_name", "members", "admitted", "invite_id"}
+        and name_ok(body["project_name"])
+        and isinstance(body["members"], list)
+        and all(view_ok(m) for m in body["members"])
+        and hex_ok(body["admitted"], 64)
+        and isinstance(body["invite_id"], str)
+    )
 
-#: Each stream's handler and the shape its body must have, by envelope type (one per ``STREAMS`` row).
-HANDLERS: dict[str, tuple[Apply, Callable[[dict[str, Any]], bool]]] = {
-    "record": (on_record, record_ok),
-    "file": (on_file, file_ok),
-    "report": (on_report, report_ok),
-    "request_note": (on_note, note_ok),
+
+def remove_ok(body: dict[str, Any]) -> bool:
+    return (
+        set(body) == {"fp", "upto", "why"}
+        and hex_ok(body["fp"], 64)
+        and isinstance(body["upto"], int)
+        and body["why"] in ("removed", "left", "declined")
+    )
+
+
+def on_welcome(copy: Copy, env: Envelope) -> Kept:
+    _need(welcome_ok(env["body"]))
+    store = copy.daemon.store
+    was = roster.my_state(store, copy.share_id, copy.me)
+    roster.on_welcome(store, copy.share_id, copy.me, env["body"], env["seq"])
+    if was == "pending" and roster.my_state(store, copy.share_id, copy.me) == "active":
+        back(copy)
+    return Kept()
+
+
+def back(copy: Copy) -> None:
+    """This side is in (again): what it removed or wrote while it was not may be said now."""
+    store = copy.daemon.store
+    links.answered(store, copy.share_id)
+    row = roster.project(store, copy.share_id)
+    if row is not None and roster.may_add(store, row, copy.me):
+        streams.catch_up(store, copy.keys, row)
+
+
+def on_remove(copy: Copy, env: Envelope) -> Kept:
+    _need(remove_ok(env["body"]))
+    roster.on_remove(copy.daemon.store, copy.share_id, copy.me, env["body"], env["seq"])
+    if copy.owns:
+        links.stop(copy.daemon.store, copy.share_id, str(env["body"]["fp"]))
+    return Kept()
+
+
+def on_leave(copy: Copy, env: Envelope) -> Kept:
+    """Heard by the owner, who says it to everyone in the owner's own stream (the door, once this one
+    has its place). Anyone else waits for that."""
+    _need(env["body"] == {})
+    return Kept()
+
+
+HANDLERS: dict[str, Callable[[Copy, Envelope], Kept]] = {
+    "record": on_record,
+    "file": on_file,
+    "gone": on_gone,
+    "report": on_report,
+    "project": on_project,
+    "welcome": on_welcome,
+    "remove": on_remove,
+    "leave": on_leave,
 }
 
 
-def received_reports(store: Store, share_id: str) -> list[dict[str, Any]]:
+def received_reports(store: Store, share_id: str) -> list[ReceivedReport]:
     """The owner's report versions this side was sent, newest first, as they came: to be read only."""
     rows = store.query(
         "SELECT version, title, blocks, received FROM people_reports WHERE share_id = ? "
@@ -214,11 +346,11 @@ def received_reports(store: Store, share_id: str) -> list[dict[str, Any]]:
         (share_id,),
     )
     return [
-        {
-            "version": int(r["version"]),
-            "title": str(r["title"]),
-            "blocks": json.loads(r["blocks"]),
-            "received": str(r["received"]),
-        }
+        ReceivedReport(
+            version=int(r["version"]),
+            title=str(r["title"]),
+            blocks=json.loads(r["blocks"]),
+            received=str(r["received"]),
+        )
         for r in rows
     ]

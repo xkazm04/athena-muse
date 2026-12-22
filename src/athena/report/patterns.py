@@ -51,6 +51,8 @@ KIT_WORDS: dict[str, frozenset[str]] = {
     "stat": frozenset({"metric", "unit"}),
     "request": frozenset({"status"}),
     "commitment": frozenset({"status"}),
+    "event": frozenset({"status"}),
+    "rsvp": frozenset({"answer"}),
 }
 
 

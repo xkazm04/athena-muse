@@ -30,11 +30,13 @@ from athena.contracts import (
     TEXT_MAX,
     AgreementState,
     CommitmentStatus,
+    EventStatus,
     FindingHolds,
     QuantityUnit,
     RecordKind,
     RenderState,
     RequestStatus,
+    RsvpAnswer,
     SunoPlan,
     ThreadChannel,
     TrackVerdict,
@@ -56,7 +58,7 @@ UNITS: tuple[QuantityUnit, ...] = typing.get_args(QuantityUnit)
 AS_OF: dict[RecordKind, str] = {"thread": "last_at"}
 #: Kinds keyed by the short name their writer gives (`body["key"]`), as a conversation is; each has a
 #: fallback in `key_of` when none is given.
-NAMED_KEY: frozenset[RecordKind] = frozenset({"thread", "request", "commitment"})
+NAMED_KEY: frozenset[RecordKind] = frozenset({"thread", "request", "commitment", "event", "note"})
 #: The instants a record's time may name (ADR 0061), in UTC: a day inside each end of the calendar the
 #: code computes in, so a day added to a due date, or a zone read in UTC, never leaves it.
 EARLIEST = datetime(1, 1, 2, tzinfo=UTC)
@@ -249,6 +251,45 @@ CATALOG: dict[RecordKind, KindSpec] = {
             "quote": "Optional: the words that show it, as written",
             "where": "Optional: where the words are: a file, an address or a few words",
             "at": "Optional: when it was found (ISO 8601)",
+        },
+        "numeric": [],
+    },
+    "event": {
+        "kind": "event",
+        "description": "Something on the project's calendar: when it starts and ends, where, and whether it "
+        "is planned, confirmed or cancelled. Keyed by the key it was given, else its title and start.",
+        "fields": {
+            "title": "What it is",
+            "starts_at": "When it starts (a date, or a date and time with its zone)",
+            "status": "planned, confirmed or cancelled",
+            "ends_at": "Optional: when it ends, never before it starts",
+            "place": "Optional: where it is",
+            "note": "Optional: a note",
+            "files": "Optional: the project's files that belong to it (fil_...)",
+        },
+        "numeric": [],
+    },
+    "rsvp": {
+        "kind": "rsvp",
+        "description": "One person's answer to an event: yes, no or maybe. Keyed by the event's key, so "
+        "each person has one answer to an event.",
+        "fields": {
+            "event_key": "The event's key (the key)",
+            "answer": "yes, no or maybe",
+            "note": "Optional: a note",
+        },
+        "numeric": [],
+    },
+    "note": {
+        "kind": "note",
+        "description": "Something written down for the project: a finding, a decision, minutes. Keyed by "
+        "the key it was given, else its title.",
+        "fields": {
+            "title": "What it is about",
+            "text": "What it says",
+            "tags": "Optional: words it is found by",
+            "url": "Optional: where it came from",
+            "files": "Optional: the project's files that belong to it (fil_...)",
         },
         "numeric": [],
     },
@@ -608,6 +649,44 @@ def _finding(b: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _event(b: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "title": _text(b, "title", required=True),
+        "starts_at": _when(b, "starts_at", required=True),
+        "status": _choice(b, "status", EventStatus, required=True),
+    }
+    ends = _when(b, "ends_at", required=False)
+    if ends is not None:
+        start, end = instant(str(out["starts_at"])), instant(ends)
+        if start is not None and end is not None and end < start:
+            raise _bad("ends_at is before starts_at")
+        out["ends_at"] = ends
+    _put(out, "place", _text(b, "place", required=False))
+    _put(out, "note", _text(b, "note", required=False))
+    _put(out, "files", _texts(b, "files"))
+    return out
+
+
+def _rsvp(b: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "event_key": _ref(b, "event_key", required=True),
+        "answer": _choice(b, "answer", RsvpAnswer, required=True),
+    }
+    _put(out, "note", _text(b, "note", required=False))
+    return out
+
+
+def _note(b: dict[str, Any]) -> dict[str, Any]:
+    out: dict[str, Any] = {
+        "title": _text(b, "title", required=True),
+        "text": _text(b, "text", required=True),
+    }
+    _put(out, "tags", _texts(b, "tags"))
+    _put(out, "url", _url(b, "url", required=False))
+    _put(out, "files", _texts(b, "files"))
+    return out
+
+
 _VALIDATORS = {
     "creator": _creator,
     "track": _track,
@@ -620,6 +699,9 @@ _VALIDATORS = {
     "request": _request,
     "commitment": _commitment,
     "finding": _finding,
+    "event": _event,
+    "rsvp": _rsvp,
+    "note": _note,
 }
 
 
@@ -649,7 +731,8 @@ def key_of(kind: RecordKind, body: dict[str, Any], qualifier: str = "") -> str:
 
     `body` is a cleaned body; a NAMED_KEY kind's key is not one of its fields and comes in
     `body["key"]` (record_put carries it), else: a thread's address when it has one, a request's
-    `<asked_by>@<received_at>`, a commitment's `<promised_by>@<made_at>`.
+    `<asked_by>@<received_at>`, a commitment's `<promised_by>@<made_at>`, an event's
+    `<title>@<starts_at>`, a note's title.
 
     `qualifier`: another person's records are keyed `<qualifier>:<key>`, the qualifier being the first
     eight characters of their key's fingerprint (ADR 0066), so the same key from two people is two
@@ -683,6 +766,12 @@ def key_of(kind: RecordKind, body: dict[str, Any], qualifier: str = "") -> str:
         key = f"{body['metric']}@{body['measured_at']}"
     elif kind == "finding":
         key = normalise_ref(f"{body['source']}@{body['claim']}")
+    elif kind == "event":
+        key = f"{body['title']}@{body['starts_at']}"
+    elif kind == "note":
+        key = normalise_ref(str(body["title"]))
+    elif kind == "rsvp":
+        key = str(body["event_key"])
     else:
         raise _bad(f"there is no record kind {kind!r}")
     if len(key) > KEY_MAX:
