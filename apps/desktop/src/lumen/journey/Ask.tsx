@@ -10,7 +10,7 @@ import { t } from "../locale/t";
 import { Icon } from "../shell/parts";
 import { openSheet } from "../shell/state";
 import { VoiceSlot } from "../shell/Voice";
-import { answersOf, questionsNow } from "./rules";
+import { answersOf, counted } from "./rules";
 import { signId } from "./sign";
 import { FitLine } from "../use/fit";
 
@@ -18,7 +18,7 @@ import { FitLine } from "../use/fit";
 export function counts(b: BuildUp): { answered: number; total: number } {
   const plan = b.plan;
   if (!plan) return { answered: 0, total: 0 };
-  const qs = questionsNow(plan, answersOf(b));
+  const qs = counted(plan, answersOf(b), !!b.adopts);
   return { answered: qs.filter((q) => b.answers.some((a) => a.question === q.id)).length, total: qs.length };
 }
 

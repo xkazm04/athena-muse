@@ -14,6 +14,7 @@ import { resetShell } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
 import { inOrder, moved, tonight } from "./model";
+import { counted } from "../journey/rules";
 import { adoptItem, unsandboxedOn } from "./onboard";
 import { wordedBuildUp } from "./words";
 
@@ -395,6 +396,15 @@ describe("the onboarding", () => {
     expect(set.fields).toContainEqual(["Setup", "pnpm install --frozen-lockfile\nuv sync"]);
     expect(said(set)).toContain(t("openwork.sign.freshCopy"));
     expect(said(set)).not.toContain(t("openwork.sign.noSetup"));
+  });
+
+  it("counts the consent from the start, so the total does not grow once no sandbox is picked", () => {
+    const plan = buildup([]).plan!;
+    plan.questions[1]!.when = [{ question: "containment", op: "is", value: "none" }];
+    expect(counted(plan, {}, true)).toHaveLength(3);
+    expect(counted(plan, { containment: ["none"] }, true)).toHaveLength(3);
+    expect(counted(plan, { containment: ["sandbox"] }, true)).toHaveLength(2);
+    expect(counted(plan, {}, false)).toHaveLength(2); // another build-up counts what applies now
   });
 
   it("says the fixed lines in the reader's language and leaves what was read", () => {

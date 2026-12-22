@@ -26,7 +26,7 @@ import { Blueprint, BP_PANEL } from "./Blueprint";
 import { QuestionCard } from "./Card";
 import { PictureColumn, Understanding, type FacetKey } from "./Picture";
 import { kindKeysHandler, useJourneyRegistry } from "./registry";
-import { answersOf, currentQuestion, optionLabel, optionOf, previewed, questionsNow, served, type Shown } from "./rules";
+import { answersOf, counted, currentQuestion, optionLabel, optionOf, previewed, questionsNow, served, type Shown } from "./rules";
 import {
   answerQuestion,
   assumeFor,
@@ -285,7 +285,8 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
   const qs = plan ? questionsNow(plan, a) : [];
   const next = currentQuestion(b);
   const q: Question | null = (reopened ? qs.find((x) => x.id === reopened) : null) ?? (signed ? null : next);
-  const index = q ? qs.indexOf(q) + 1 : 0;
+  const numbered = plan ? counted(plan, a, !!b?.adopts) : [];
+  const index = q ? numbered.indexOf(q) + 1 : 0;
   const rest = qs.filter((x) => !(x.id in a) && x !== q);
 
   const shown: Shown = useMemo(() => (pv ? previewed(b, pv.q, pv.values) : served(b)), [b, pv]);
@@ -453,7 +454,7 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
     if (next && !signed) list.push({ label: t("journey.prompt.rest"), run: onRest });
     list.push({
       label: t("journey.prompt.why"),
-      run: () => void say(line("journey.say.why", { n: qs.length || plan?.budget.ceiling || 0 })),
+      run: () => void say(line("journey.say.why", { n: numbered.length || plan?.budget.ceiling || 0 })),
     });
     list.push({
       label: t("journey.prompt.access"),
@@ -465,7 +466,7 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
     if (plan && !b.adopts) list.push({ label: t("journey.prompt.profile"), run: () => setWhole(true, "profile") });
     if (signed && b.space_id) list.push({ label: t("journey.prompt.open"), run: () => navigate(lumenRoute(b.space_id!, "use")) });
     return list;
-  }, [next, signed, onRest, qs.length, plan, b, setWhole, navigate]);
+  }, [next, signed, onRest, numbered.length, plan, b, setWhole, navigate]);
   usePrompts(prompts);
 
   useAskHandler(async (text) => {
@@ -521,7 +522,7 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
         b={b}
         q={q}
         index={index}
-        total={qs.length}
+        total={numbered.length}
         reopened={!!reopened}
         busy={!!busy || reading}
         preview={preview(q.id)}
