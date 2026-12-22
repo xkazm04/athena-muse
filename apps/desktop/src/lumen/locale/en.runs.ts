@@ -16,7 +16,7 @@ export const runs = {
   "runs.card.passed": "Passed: {command}",
   "runs.card.failed": "Failed: {command}",
   "runs.card.said": "The agent says",
-  "runs.card.unsandboxed": "The agent ran without a sandbox, with your rights on this computer.",
+  "runs.card.unsandboxed": "The agent ran without a sandbox, as you: it could do anything you can on this computer, approving this merge included.",
   "runs.card.unchecked": "This project has no checks, so nothing tested the change.",
   "runs.card.unread": "Athena has not read the change. Look at the branch before you sign.",
   "runs.card.clean": "It merges only when your folder has no uncommitted changes. Nothing is pushed.",

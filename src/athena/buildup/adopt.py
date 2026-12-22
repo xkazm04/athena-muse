@@ -513,8 +513,9 @@ def plan_of(found: facts_mod.Facts, read: Reading, repo: reader.Repo) -> tuple[B
             "autonomy",
             "choice",
             "Unsandboxed runs",
-            "Without a sandbox a command, the project's own tests included, runs with your full rights "
-            "and can reach files outside the project. Turn unsandboxed runs on?",
+            "Without a sandbox, the agent, setup and tests run as you. They can do anything you can on "
+            "this computer: read or change any of your files, and approve their own merge. "
+            "Turn unsandboxed runs on?",
             "Until you turn them on, no run starts without a sandbox.",
             [
                 _option(
@@ -743,7 +744,7 @@ def dress(kept: dict[str, Any], out: dict[str, Any]) -> None:
     ]
     if bp.given_of(answers).get("containment") == ["none"]:
         checks.append(
-            "Unsandboxed runs on: a command runs with your full rights"
+            "Unsandboxed runs on: they run as you, approving their own merge included"
             if agreed_unsandboxed(answers)
             else "Unsandboxed runs not turned on: no run starts"
         )

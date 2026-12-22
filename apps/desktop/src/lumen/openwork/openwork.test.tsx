@@ -237,7 +237,7 @@ describe("the work view", () => {
   it("turns unsandboxed runs on only by a held button, with the consequence said beside it", async () => {
     await open();
     await act(async () => void fireEvent.click(await within(panel("How she works")).findByRole("button", { name: "Open How she works" })));
-    expect(within(panel("How she works")).getByText(/can reach files outside the project/)).toBeTruthy();
+    expect(within(panel("How she works")).getByText(/run as you\. .*approve their own merge/)).toBeTruthy();
     await act(async () => void fireEvent.keyDown(screen.getByRole("button", { name: "Hold to turn on" }), { key: "Enter" }));
     await waitFor(() => expect(api.changeRoadmap).toHaveBeenCalledWith("spc_shop", { unsandboxed_agreed: true }));
   });

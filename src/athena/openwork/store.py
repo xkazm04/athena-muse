@@ -317,7 +317,10 @@ def markdown(name: str, plan: Roadmap) -> str:
     if plan["containment"] == "sandbox":
         held = "a sandbox"
     elif plan["unsandboxed_agreed"]:
-        held = "none: runs have your full rights and can reach files outside the project (you turned this on)"
+        held = (
+            "none: a run is you on this computer and can do anything you can, approving its own merge "
+            "included (you turned this on)"
+        )
     else:
         held = "none, and unsandboxed runs are not turned on: no run starts"
     agents = ", ".join(AGENT_NAMES[a] for a in plan["agents"]) or "none chosen"

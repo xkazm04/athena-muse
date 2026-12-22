@@ -34,9 +34,9 @@ A build-up (`buildup/adopt.py`), one question at a time, each answered already f
 project is for, the critical features to deliver, how to approach the work, what a fresh copy needs
 installed, which commands check it, how much she may decide at night (picks, approves, written), which agents (Claude Code, Codex), and how runs
 are contained (none or sandbox). Choosing none asks one more question, the consent, which names the
-consequence: without a sandbox a command, the project's own tests included, runs with the person's full
-rights and can reach files outside the project. **Only the person's own pick agrees**: not "Decide for me",
-not "Not sure", not words typed in.
+consequence: without a sandbox the agent, setup and tests run as the person and can do anything the person
+can on the computer, approving their own merge included. **Only the person's own pick agrees**: not "Decide
+for me", not "Not sure", not words typed in.
 A command too long for its option's label stands whole on the option's second line, and the signature
 lists every command whole, one to a line, setup before checks.
 

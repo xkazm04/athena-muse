@@ -20,7 +20,7 @@ from starlette.testclient import TestClient
 
 from athena.app import Daemon
 from athena.buildup import adopt
-from athena.contracts import AdoptAnswer, BuildUp, BuildUpSigned, Roadmap
+from athena.contracts import ASK_TEXT_MAX, AdoptAnswer, BuildUp, BuildUpSigned, Roadmap
 from athena.engine import EngineError
 from athena.openwork import facts, reader
 from athena.openwork import store as roadmaps
@@ -259,9 +259,7 @@ def test_the_onboarding_asks_one_thing_at_a_time_each_answered_from_the_folder(
     assert [o["label"] for o in questions["checks"]["options"]][:2] == ["npm test", "npm run lint"]
     assert questions["agents"]["suggest"] == ["claude_code"]
     assert questions["consent"]["suggest"] == ["not_yet"]
-    assert (
-        "full rights" in questions["consent"]["ask"] and "outside the project" in questions["consent"]["ask"]
-    )
+    assert "run as you" in questions["consent"]["ask"] and "your files" in questions["consent"]["ask"]
 
 
 def test_signing_makes_the_project_open_with_a_roadmap_and_the_consent_recorded(
@@ -453,6 +451,21 @@ def test_she_never_turns_unsandboxed_runs_on_herself(home: tuple[Daemon, TestCli
     signed = _sign(client, buildup_id)
     assert client.get(f"/spaces/{space_id}/roadmap").json()["unsandboxed_agreed"] is False
     assert "no run starts" in " ".join(signed["buildup"]["signature"]["checks"])
+
+
+def test_the_consent_says_that_unsandboxed_code_is_the_person(
+    home: tuple[Daemon, TestClient], repo: Path
+) -> None:
+    daemon, client = home
+    space_id, buildup_id, built = _start(client, repo)
+    ask = next(q for q in built["plan"]["questions"] if q["id"] == "consent")["ask"]
+    assert "run as you" in ask and "approve their own merge" in ask and len(ask) <= ASK_TEXT_MAX
+    _agree(client, buildup_id)
+    signed = _sign(client, buildup_id)
+    said = " ".join(signed["buildup"]["signature"]["checks"])
+    assert "run as you" in said and "approving their own merge" in said
+    kept = roadmaps.readable_path(daemon.data_dir, space_id)
+    assert kept is not None and "approving its own merge" in kept.read_text(encoding="utf-8")
 
 
 def test_a_yes_that_is_not_the_persons_own_is_no_consent() -> None:
