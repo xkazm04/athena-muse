@@ -3267,6 +3267,8 @@ export interface ReportView {
   rendered_at: string;
   dropped: number;
   reasons: string[];
+  /** Beside `reasons`, one phrase each for the window to word; a reason with no code of its own is `common.text`. */
+  reasons_code?: Phrase[];
   /** By block id, computed from records, never from the model. */
   values: { [blockId: string]: BlockValue };
   pinned: string[];

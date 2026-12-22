@@ -3393,6 +3393,9 @@ class ReportView(TypedDict):
     rendered_at: str
     dropped: int  # blocks the validation door removed
     reasons: list[str]  # why each was removed, plain words
+    # Beside `reasons`, one phrase each for the window to word (arabic.md, Decisions); a reason with no
+    # code of its own is `common.text`, read as written.
+    reasons_code: NotRequired[list[Phrase]]
     values: dict[str, BlockValue]  # by block id, computed from records, never from the model
     pinned: list[str]  # block ids
     composed_at: NotRequired[str]
