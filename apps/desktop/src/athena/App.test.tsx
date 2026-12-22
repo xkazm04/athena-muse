@@ -1,12 +1,19 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../lib/api";
-import type { AppEvent, Card, EngineStatus, ShownBlocks, SpaceSummary, Turn, TurnEvent } from "../lib/contract";
+import type { AppEvent, Card, EngineStatus, LocaleView, ShownBlocks, SpaceSummary, Tone, Turn, TurnEvent } from "../lib/contract";
 import { streamRun } from "../lib/daemon";
-import { ENGLISH, TONE } from "../main/settings/fixtures";
 import { SETTLE_MS } from "../theme";
 import { App } from "./App";
 import { resetHer, useHer } from "./store";
+
+/** The locale and tone GET /settings answers on a fresh install (ADR 0082). */
+const ENGLISH: LocaleView = { locale: "en", dir: "ltr" };
+const TONE: Tone = {
+  writing: { warmth: 1, brevity: 3, challenge: 2, initiative: 1 },
+  talking: { mode: "text", speed: 1, detail: "short", delivery: "friendly" },
+  hearing: { mode: "type", hold_key: "ControlRight" },
+};
 
 vi.mock("../lib/api", () => ({
   engine: vi.fn(),

@@ -15,7 +15,7 @@ record.
 
 Built for the Meta Global AI Developer Hackathon, Startup track (2026-10-26 to 2026-11-04). Apache-2.0.
 
-![Athena's book view: what you asked and what she did on the left, her answer with charts on the right](docs/readme/shots/15-spread.png)
+![Her book: the pages of a conversation on the left, one page open on the right with what you asked, what she did, her answer and what it cost](docs/readme/shots/15-book.png)
 
 *Screenshots show the real app on example data (a small music channel).*
 
@@ -43,13 +43,13 @@ right. Before anything goes live she shows exactly what she would do, you say ye
 and she practises on a safe copy, graded against your own answers. Then the task is yours, ready to
 run whenever you need it.
 
-| <img src="docs/readme/shots/08-chore-drawing.png" alt="Athena drawing the plan for a task while asking her next question"> | <img src="docs/readme/shots/09-chore-test-run.png" alt="The practice run, graded against your own answers"> |
+| <img src="docs/readme/shots/08-build-up.png" alt="Athena asking her first question about a new project while she draws its blueprint beside it"> | <img src="docs/readme/shots/20-business-routines.png" alt="What Athena does on her own in a project: each routine, its last run and its spending limit"> |
 |---|---|
-| She draws the plan as you talk | The practice run, graded by your own answers |
+| She draws the plan as you talk | What she does on her own, within a spending limit |
 
-| <img src="docs/readme/shots/06-chores.png" alt="A shelf of learned tasks from many areas of life"> | <img src="docs/readme/shots/07-chore-scene.png" alt="One task and how well it did in practice"> |
+| <img src="docs/readme/shots/06-chores.png" alt="A shelf of learned tasks from many areas of life"> | <img src="docs/readme/shots/07-chore.png" alt="One task from the library, and where it stands"> |
 |---|---|
-| Tasks from any area of life: health, home, money, family | One task and how well it did in practice |
+| Tasks from any area of life: health, home, money, family | One task, and where it stands |
 
 ### Keep your work in projects
 
@@ -62,7 +62,7 @@ did, how long it took and what it cost.
 |---|---|
 | A project dashboard she put together | The apps a project uses, including one on another PC |
 
-| <img src="docs/readme/shots/17-her-window.png" alt="Her small window, asking for one click of approval"> | <img src="docs/readme/shots/16-spread-costs.png" alt="Every cost, on record"> |
+| <img src="docs/readme/shots/17-her-window.png" alt="Her small window, asking for one click of approval"> | <img src="docs/readme/shots/16-book-costs.png" alt="Every cost, on record: month by month, then each call"> |
 |---|---|
 | One click to approve what matters | Every cost, on record |
 
@@ -84,7 +84,7 @@ one project can send heavy work, like rendering a video, to the stronger compute
 from wherever you are. On your phone you can talk to her and approve what's waiting, in the same look
 as your desktop.
 
-| <img src="docs/readme/shots/13-devices.png" alt="Your connected computers and phone"> | <img src="docs/readme/shots/14-devices-drawer.png" alt="One connected computer and what it may do"> |
+| <img src="docs/readme/shots/13-devices.png" alt="Your connected computers and phone"> | <img src="docs/readme/shots/14-device.png" alt="One connected computer and what it may do"> |
 |---|---|
 | Your connected computers and phone | One computer, and what it's allowed to do |
 

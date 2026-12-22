@@ -1,0 +1,266 @@
+// Home, every project and the old addresses as Lumen places (ADR 0099), over a mocked daemon: home's count of
+// what waits with the first cards and the signing sheet, its doors to her book, core memory, the chores and
+// the pages the older frame still holds; the newest projects with their life and what waits; every project
+// newest first with its facts, its column one layer up and Work here; the name form closed at the most
+// projects; and the addresses: an empty one lands home, and a stage address is rewritten in place.
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "../../lib/api";
+import { SPACES_MAX, type Card, type EngineStatus, type PendingCounts, type SpaceSummary } from "../../lib/contract";
+import { DaemonError } from "../../lib/daemon";
+import { Shell } from "../../main/App";
+import { isRedirected, parseHash, toHash } from "../../main/route";
+import { resetMain, useMain } from "../../main/store";
+import { setLocale } from "../locale/t";
+import { useLocalPrefs } from "../prefs";
+import { resetShell, useSheet } from "../shell/state";
+import { resetTurn } from "../shell/turn";
+import { resetVoice } from "../shell/words";
+import { openProject } from "./parts";
+
+vi.mock("../../lib/api");
+vi.mock("../../lib/windows");
+vi.mock("../../theme/Backdrop", () => ({ Backdrop: () => null }));
+vi.mock("../../lib/daemon", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/daemon")>()),
+  getConnection: vi.fn(),
+  subscribe: vi.fn(() => () => undefined),
+  streamRun: vi.fn(),
+}));
+
+// --- fixtures (invented) ---
+
+const engine: EngineStatus = { engine: "scripted", model: "scripted", key: "absent", simulated: true };
+
+const space = (over: Partial<SpaceSummary> = {}): SpaceSummary => ({
+  id: "spc_a",
+  name: "Taxes",
+  brief: "File the year's return\nKeep the receipts",
+  apps: [],
+  hue: 210,
+  created: "2026-12-01T10:00:00Z",
+  updated: "2026-12-10T10:00:00Z",
+  counts: { episodes: 2, facts: 3 },
+  ...over,
+});
+const A = space();
+const B = space({ id: "spc_b", name: "Garden", brief: "", hue: 120, updated: "2026-12-20T10:00:00Z", counts: { episodes: 0, facts: 1 } });
+
+const pending = (total: number): PendingCounts => ({ total, cards: total, drafts: 0, unknown: 0, overdue: 0, routines: 0 });
+
+const card = (id: string, space_id: string, label: string): Card => ({ id, space_id, action: "propose_brief", label, args: {}, state: "waiting", created: "2026-12-21T10:00:00Z" });
+
+async function open(hash: string, over: Partial<ReturnType<typeof useMain.getState>> = {}) {
+  window.location.hash = hash;
+  resetMain();
+  useMain.setState({ spaces: [A, B], spacesLoad: "ready", engine, active: "", waiting: [], ...over });
+  await act(async () => {
+    render(<Shell />);
+  });
+}
+
+const h1 = () => screen.getByRole("heading", { level: 1 }).textContent;
+const panel = (name: string) => screen.getByRole("region", { name });
+
+beforeEach(() => {
+  localStorage.clear();
+  useLocalPrefs.getState().reread();
+  resetShell();
+  resetVoice();
+  resetTurn();
+  useSheet.setState({ open: false });
+  vi.mocked(api.setActiveSpace).mockImplementation(async (id) => ({ space_id: id }));
+  vi.mocked(api.cards).mockResolvedValue([]);
+  vi.mocked(api.chores).mockResolvedValue([]);
+  vi.mocked(api.conversation).mockResolvedValue([]);
+  vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
+  vi.mocked(api.forgotten).mockResolvedValue([]);
+  vi.mocked(api.memoryConflicts).mockResolvedValue({ conflicts: [], total: 0 });
+  vi.mocked(api.ledger).mockResolvedValue({ rows: [], totals: { calls: 0, cost_usd: 0, cost_estimated: true } });
+  vi.mocked(api.retention).mockResolvedValue({ space_id: "spc_a", kept: [], stopped: [], elsewhere: "", erase: "Erasing Taxes removes its memory and its conversation." });
+  vi.mocked(api.spaceRoutines).mockResolvedValue([]);
+  vi.mocked(api.spaceSites).mockResolvedValue([]);
+  vi.mocked(api.spaceApps).mockResolvedValue([]);
+  vi.mocked(api.listAgents).mockResolvedValue([]);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+  setLocale("en");
+});
+
+describe("home", () => {
+  it("counts what waits on the person, lists the first with their project, and opens the signing sheet", async () => {
+    const waiting = [card("card_1", "spc_a", "Change the brief"), card("card_2", "", "Keep a fact"), card("card_3", "spc_b", "Order the seeds"), card("card_4", "spc_b", "Water on Friday")];
+    await open("#home", { waiting });
+    expect(h1()).toBe("4 things wait on your signature");
+    const box = panel("Waiting on your signature");
+    expect(within(box).getByText("4")).toBeTruthy();
+    expect([...box.querySelectorAll("li")].map((li) => li.textContent)).toEqual(["Change the briefTaxes", "Keep a factCore", "Order the seedsGarden"]);
+    await act(async () => void fireEvent.click(within(box).getByRole("button", { name: "Open what waits" })));
+    expect(screen.getByRole("dialog", { name: "Review and sign" })).toBeTruthy();
+  });
+
+  it("lists at most six projects, newest first, each with where it stands, what waits there and where Athena works", async () => {
+    const many = Array.from({ length: 8 }, (_, i) => space({ id: `spc_${i}`, name: `Project ${i}`, updated: `2026-12-1${i}T10:00:00Z`, counts: { episodes: 0, facts: i } }));
+    many[7] = { ...many[7]!, pending: pending(2) };
+    many[6] = { ...many[6]!, phase: "delivered" };
+    await open("#home", { spaces: many, active: "spc_5" });
+    const projects = panel("Your projects");
+    expect(within(projects).getByText("8 projects, newest first")).toBeTruthy();
+    const rows = [...projects.querySelectorAll<HTMLElement>(".lm-pl-project")];
+    expect(rows.map((r) => r.querySelector("b")!.textContent)).toEqual(["Project 7", "Project 6", "Project 5", "Project 4", "Project 3", "Project 2"]);
+    expect(rows[0]!.textContent).toContain("2 wait on you");
+    expect(rows[1]!.textContent).toContain("Delivered");
+    expect(rows[2]!.textContent).toContain("In use · Athena works here");
+    expect(rows[3]!.textContent).toContain("4 facts");
+    expect(within(projects).getByRole("button", { name: "All projects (8)" })).toBeTruthy();
+    await act(async () => void fireEvent.click(rows[0]!));
+    expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_7", phase: "use" });
+  });
+
+  it("opens a project on its own phase: Use while open, Develop once delivered or closed", () => {
+    resetMain();
+    openProject(space({ phase: "delivered" }));
+    expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_a", phase: "develop" });
+    openProject(space({ phase: "closed" }));
+    expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_a", phase: "develop" });
+    openProject(space({ phase: "active" }));
+    expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_a", phase: "use" });
+  });
+
+  it("says what her book's calls cost (est.) and whose conversation it holds, and opens her book", async () => {
+    await open("#home", { active: "spc_a", ledger: { rows: [], totals: { calls: 3, cost_usd: 0.0123, cost_estimated: true } } });
+    const book = panel("Her book");
+    expect(within(book).getByText("3 calls so far, $0.0123 (est.)")).toBeTruthy();
+    expect(within(book).getByText("Your conversation in Taxes: what you asked, what she did, and what it cost.")).toBeTruthy();
+    await act(async () => void fireEvent.click(within(book).getByRole("button", { name: "Open her book" })));
+    expect(useMain.getState().route).toEqual({ view: "athena" });
+  });
+
+  it("opens core memory and the chores, counting each, and says when core's count is not known yet", async () => {
+    vi.mocked(api.chores).mockResolvedValue([
+      { id: "care-circle", title: "A parent's care circle", short_title: "A parent's care", promise: "", category: "family", job: "claim", senses: [], featured: "proven", origin: "library" },
+    ]);
+    await open("#home");
+    expect(within(panel("Core memory")).getByText("What Athena knows in every project.")).toBeTruthy();
+    const chores = panel("Chores");
+    expect(within(chores).getByText("1 chore in the library, each with where it stands.")).toBeTruthy();
+    await act(async () => void fireEvent.click(within(chores).getByRole("button", { name: "Open the chores" })));
+    expect(useMain.getState().route).toEqual({ view: "chores" });
+    cleanup();
+    await open("#home", { coreCounts: { facts: 4, episodes: 9 } });
+    await act(async () => void fireEvent.click(within(panel("Core memory")).getByRole("button", { name: "Open core memory" })));
+    expect(useMain.getState().route).toEqual({ view: "core" });
+  });
+
+  it("says why the chores could not be read, and reads them again", async () => {
+    vi.mocked(api.chores).mockRejectedValueOnce(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));
+    await open("#home");
+    const chores = panel("Chores");
+    expect(within(chores).getByRole("alert").textContent).toContain("not reachable");
+    await act(async () => void fireEvent.click(within(chores).getByRole("button", { name: "Try again" })));
+    expect(within(panel("Chores")).queryByRole("alert")).toBeNull();
+  });
+
+  it("reaches the twins, the devices and Settings, which the older frame held", async () => {
+    await open("#home");
+    const elsewhere = panel("Twins and Settings");
+    await act(async () => void fireEvent.click(within(elsewhere).getByRole("button", { name: "Devices" })));
+    expect(useMain.getState().route).toEqual({ view: "settings", item: "devices" });
+    cleanup();
+    vi.mocked(api.twins).mockResolvedValue({ twins: [], stats: { live: 0, waiting_for_you: 0, missions_open: 0 } } as never);
+    vi.mocked(api.connections).mockResolvedValue([]);
+    await open("#home");
+    await act(async () => void fireEvent.click(within(panel("Twins and Settings")).getByRole("button", { name: "Twins" })));
+    expect(useMain.getState().route).toEqual({ view: "twins" });
+  });
+});
+
+describe("every project", () => {
+  it("with none: a start, core memory, and a title that says so", async () => {
+    await open("#projects", { spaces: [], coreCounts: { facts: 7, episodes: 4 } });
+    expect(h1()).toBe("No projects yet");
+    expect(within(panel("Start a project")).getByRole("textbox", { name: "Or name an empty project" })).toBeTruthy();
+    expect(within(panel("Core memory")).getByText("7 facts and 4 exchanges Athena keeps in every project.")).toBeTruthy();
+  });
+
+  it("one panel per project, newest first, with its brief's first line, what she keeps and what waits; Open goes to its phase and Its page to its page", async () => {
+    await open("#projects", { spaces: [A, { ...B, pending: pending(1) }] });
+    expect(h1()).toBe("2 projects");
+    const grid = screen.getByRole("region", { name: "Every project" });
+    expect([...grid.querySelectorAll(".lm-panel")].map((p) => p.getAttribute("aria-label"))).toEqual(["Start a project", "Garden", "Taxes", "Core memory"]);
+    const taxes = panel("Taxes");
+    expect(within(taxes).getByText("File the year's return")).toBeTruthy();
+    expect(taxes.textContent).toContain("3 facts, 2 exchanges");
+    expect(within(panel("Garden")).getByText("No brief yet.")).toBeTruthy();
+    expect(within(panel("Garden")).getByText("1 waits on you")).toBeTruthy();
+    await act(async () => void fireEvent.click(within(taxes).getByRole("button", { name: "Open" })));
+    expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_a", phase: "use" });
+    cleanup();
+    await open("#projects");
+    await act(async () => void fireEvent.click(within(panel("Taxes")).getByRole("button", { name: "Its page" })));
+    expect(useMain.getState().route).toEqual({ view: "project", id: "spc_a" });
+  });
+
+  it("a project one layer up lists its fields and leads to its memory; Work here makes it the active project", async () => {
+    await open("#projects", { spaces: [space({ core_recall: false }), B] });
+    await act(async () => void fireEvent.click(within(panel("Taxes")).getByRole("button", { name: "Open Taxes" })));
+    const column = screen.getByRole("complementary", { name: "About Taxes" });
+    const fields = Object.fromEntries([...column.querySelectorAll(".lm-fields > div")].map((d) => [d.querySelector("dt")!.textContent, d.querySelector("dd")!.textContent]));
+    expect(fields["Where it stands"]).toBe("In use");
+    expect(fields["What she keeps"]).toBe("3 facts, 2 exchanges");
+    expect(fields["Waiting on you"]).toBe("Nothing");
+    expect(fields["Core's facts"]).toBe("Kept out: only this project's own memory");
+    await act(async () => void fireEvent.click(within(column).getByRole("button", { name: "Work here" })));
+    expect(api.setActiveSpace).toHaveBeenCalledWith("spc_a");
+    expect(useMain.getState().active).toBe("spc_a");
+    expect(within(screen.getByRole("complementary", { name: "About Taxes" })).getByText("Athena is working in this project")).toBeTruthy();
+    await act(async () => void fireEvent.click(within(screen.getByRole("complementary", { name: "About Taxes" })).getByRole("button", { name: "Memory" })));
+    expect(useMain.getState().route).toEqual({ view: "memory", id: "spc_a" });
+  });
+
+  it("tags the project with a draft open and the one Athena works in", async () => {
+    await open("#projects", { spaces: [space({ draft: { id: "drf_1", step: "shape" } }), B], active: "spc_b" });
+    expect(panel("Taxes").querySelector(".lm-tag")?.textContent).toBe("Draft open");
+    expect(panel("Garden").querySelector(".lm-tag")?.textContent).toBe("Athena works here");
+  });
+
+  it("at the most projects there can be, the name form is closed and says why", async () => {
+    const full = Array.from({ length: SPACES_MAX }, (_, i) => space({ id: `spc_${i}`, name: `Project ${i}` }));
+    await open("#projects", { spaces: full });
+    const start = panel("Start a project");
+    expect((within(start).getByRole("textbox", { name: "Or name an empty project" }) as HTMLInputElement).disabled).toBe(true);
+    expect(within(start).getByText(`You have ${SPACES_MAX} projects, the most there can be. Erase one to start another.`)).toBeTruthy();
+  });
+});
+
+describe("the old addresses", () => {
+  it("an empty address lands on home, and the book's own addresses round-trip", () => {
+    expect(parseHash("")).toEqual({ view: "home" });
+    expect(parseHash("#")).toEqual({ view: "home" });
+    for (const hash of ["#athena/costs", "#athena/waiting", "#athena/report", "#projects/core/memory"]) expect(toHash(parseHash(hash))).toBe(hash);
+    expect(parseHash("#projects/core")).toEqual({ view: "core" });
+    expect(parseHash("#projects/core/memory")).toEqual({ view: "memory", id: "" });
+  });
+
+  it.each(["#stage", "#stage/drf_00000000c1b0", "#/stage/new"])("%s is rewritten to #start in place, adding no step to the history", async (hash) => {
+    const push = vi.spyOn(window.history, "pushState");
+    const replace = vi.spyOn(window.history, "replaceState");
+    try {
+      expect(isRedirected(hash)).toBe(true);
+      window.location.hash = hash; // the test's own step to the old address
+      const steps = window.history.length;
+      await open(hash);
+      expect(window.location.hash).toBe("#start");
+      expect(replace).toHaveBeenCalledWith(null, "", "#start");
+      expect(push).not.toHaveBeenCalled();
+      expect(window.history.length).toBe(steps);
+      expect(useMain.getState().route).toEqual({ view: "buildup", id: null });
+    } finally {
+      push.mockRestore();
+      replace.mockRestore();
+    }
+  });
+});
