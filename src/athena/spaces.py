@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 import json
 import re
 import shutil
@@ -59,6 +60,10 @@ PHASE_NEXT: dict[SpacePhase, tuple[SpacePhase, ...]] = {
     "delivered": ("active", "closed"),
     "closed": (),
 }
+
+
+#: A project, as against a need not kept yet (LIFECYCLE.md), which the cap and the list leave out.
+PROJECT = "COALESCE(life, '') != 'once'"
 
 
 def _bad(reason: str) -> ApiError:
@@ -191,6 +196,12 @@ class Spaces:
             summary["core_recall"] = False
         if r["phase"] in ("delivered", "closed"):  # omitted while active
             summary["phase"] = r["phase"]
+        if r["life"] in ("once", "open"):  # omitted for a static project, the default
+            summary["life"] = r["life"]
+            if r["expires"]:
+                summary["expires"] = r["expires"]
+        if r["kept_turn"] is not None:  # kept from a need: the answer it was kept with, "" for none
+            summary["kept_turn"] = r["kept_turn"]
         if r["engine"]:  # ADR 0032 as amended: omitted when the project follows Settings
             summary["engine"] = r["engine"]
             if r["model"]:
@@ -205,10 +216,24 @@ class Spaces:
         return summary
 
     def list(self) -> list[SpaceSummary]:
-        """Ordered by `updated` desc. Three reads, however many projects (ADR 0061)."""
-        rows = self._store.query("SELECT * FROM spaces ORDER BY updated DESC, rowid DESC")
+        """Ordered by `updated` desc. Three reads, however many projects (ADR 0061). A need not kept
+        yet is no project and is not listed (`needs` lists those)."""
+        return self._listed(f"WHERE {PROJECT}")
+
+    def needs(self) -> builtins.list[SpaceSummary]:
+        """The needs not kept yet (LIFECYCLE.md), the one last talked to first."""
+        return self._listed("WHERE life = 'once'")
+
+    def _listed(self, where: str) -> builtins.list[SpaceSummary]:
+        rows = self._store.query(f"SELECT * FROM spaces {where} ORDER BY updated DESC, rowid DESC")
         grouped = (self._counts(None), self._drafts(None))
         return [self._summary(r, grouped) for r in rows]
+
+    def is_need(self, space_id: str) -> bool:
+        """True for a need not kept yet: a space, but no project."""
+        if not space_id:
+            return False
+        return bool(self._store.query("SELECT 1 FROM spaces WHERE id = ? AND life = 'once'", (space_id,)))
 
     def get(self, space_id: str) -> SpaceSummary:
         """ApiError("unknown_ref") when absent."""
@@ -234,7 +259,7 @@ class Spaces:
         space_id = mint(SPACE_PREFIX)
         now = now_iso()
         with self._store.tx() as db:
-            if db.execute("SELECT COUNT(*) FROM spaces").fetchone()[0] >= SPACES_MAX:
+            if db.execute(f"SELECT COUNT(*) FROM spaces WHERE {PROJECT}").fetchone()[0] >= SPACES_MAX:
                 raise _bad(f"at most {SPACES_MAX} projects")
             db.execute(
                 "INSERT INTO spaces(id, name, brief, apps, hue, created, updated) VALUES (?,?,?,?,?,?,?)",

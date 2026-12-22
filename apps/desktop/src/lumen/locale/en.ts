@@ -3,6 +3,7 @@
 // key prefixed with the track's name ("setup.", "journey.", ...) belongs to that file.
 
 import { codes } from "./en.codes";
+import { once } from "./en.once";
 import { develop } from "./en.develop";
 import { figures } from "./en.figures";
 import { golden } from "./en.golden";
@@ -18,7 +19,7 @@ import { use } from "./en.use";
 import { twins } from "./en.twins";
 import { voice } from "./en.voice";
 
-export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...codes } as const;
+export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...once, ...codes } as const;
 
 export type MessageKey = keyof typeof en;
 /** One English entry: plain words, or a form per plural category with "other" always. */

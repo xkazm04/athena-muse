@@ -22,6 +22,7 @@ from athena.ledger import Ledger
 from athena.links.store import Links
 from athena.mcp import Leases
 from athena.memory import Memory
+from athena.needs import lifecycle as needs
 from athena.operations import checkers
 from athena.peer.listener import PeerHost
 from athena.people import streams
@@ -136,6 +137,7 @@ class Daemon:
         daemon.links.start(daemon)  # hears its cards decided; one declined as the app closed goes now
         finish_closes(daemon)  # ADR 0060: a close cut off before its cleanup finished is finished
         daemon.memory.sweep()  # ADR 0039: deleted memories past their undo window, old exchanges
+        needs.sweep(daemon)  # LIFECYCLE.md §4: needs left past their days are erased
         return daemon
 
     def active_space(self) -> str:

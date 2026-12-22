@@ -234,6 +234,7 @@ const ORIGIN_WORDS: Record<RecordOrigin["kind"], MessageKey> = {
 /** Where a revision came from, in words: "the site youtube.example", "you". */
 export function originWords(origin: RecordOrigin | undefined): string {
   if (!origin) return t("use.origin.unknown");
+  if (origin.kind === "model" && origin.ref === "assumed") return t("once.assumed.origin"); // a need's
   return t(ORIGIN_WORDS[origin.kind], { ref: origin.ref ? handle(origin.ref) : "" }).trim();
 }
 

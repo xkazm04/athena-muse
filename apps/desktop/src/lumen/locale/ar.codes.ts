@@ -656,4 +656,10 @@ export const codes = {
   "codes.report.map.kind": "الخريطة ترسم القراءات، فهي تذكر مكانها",
   "codes.report.gallery.kind": "معرض الصور يعرض ملفات المشروع",
   "codes.report.gallery.limit": "يطلب عرض {asked} من الصور؛ معرض الصور يعرض من 1 إلى {most}",
+  // needs: why the offer to keep one, and what a need refuses
+  "codes.needs.why.static": "ستعود إلى هذا غالبًا، والمشروع يحفظ الأرقام والأجزاء.",
+  "codes.needs.why.open": "هذا يمتد أشهرًا، وفيه ما يتجاوز إجابة واحدة.",
+  "codes.needs.not_one": "هذه ليست حاجة تنتظر الحفظ.",
+  "codes.needs.nothing_kept": "لا يُتذكَّر شيء من حاجة لم تحفظها.",
+  "codes.needs.not_shared": "احفظ هذه الحاجة مشروعًا قبل مشاركتها.",
 } as const satisfies Partial<Record<keyof typeof en, ArEntry>>;

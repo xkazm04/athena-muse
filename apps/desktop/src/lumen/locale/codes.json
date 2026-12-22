@@ -1446,6 +1446,26 @@
       "unit"
     ]
   },
+  "needs.not_one": {
+    "en": "That is not a need waiting to be kept.",
+    "slots": []
+  },
+  "needs.not_shared": {
+    "en": "Keep this need as a project before sharing it.",
+    "slots": []
+  },
+  "needs.nothing_kept": {
+    "en": "Nothing is remembered from a need you have not kept.",
+    "slots": []
+  },
+  "needs.why.open": {
+    "en": "This goes on for months, with more to do than one answer holds.",
+    "slots": []
+  },
+  "needs.why.static": {
+    "en": "You will likely come back to this, and a project keeps the figures and the parts.",
+    "slots": []
+  },
   "refusals.busy.answering": {
     "en": "Athena is still answering; try again when she is done",
     "slots": []

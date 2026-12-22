@@ -654,6 +654,8 @@ class SpaceSummary(TypedDict):
     #: project, the default. A once-need is listed by GET /needs, never by GET /spaces.
     life: NotRequired[NeedLife]
     expires: NotRequired[str]  # a once-need only: when it is forgotten (ISO 8601 UTC)
+    #: Kept from a need: the reply it was kept with, whose words stay on its page ("" when there was none).
+    kept_turn: NotRequired[str]
 
 
 class PendingItem(TypedDict):
@@ -1298,8 +1300,26 @@ class RecalledPart(TypedDict):
     at_ms: NotRequired[int]
 
 
+class ShapePart(TypedDict):
+    """A need's turn: what would shape the answer, as the `shape` event carried it."""
+
+    kind: Literal["shape"]
+    asks: list[ShapeAsk]
+    at_ms: NotRequired[int]
+
+
+class OfferPart(TypedDict):
+    """A need's turn: the offer to keep it, as the `offer` event carried it."""
+
+    kind: Literal["offer"]
+    life: NeedLife
+    why: str
+    why_code: NotRequired[Phrase]
+    at_ms: NotRequired[int]
+
+
 #: One part of a settled Athena turn, in the order the stream delivered it.
-TurnPart = TextPart | ToolPart | CardPart | BlocksPart | RecalledPart
+TurnPart = TextPart | ToolPart | CardPart | BlocksPart | RecalledPart | ShapePart | OfferPart
 
 
 class Turn(TypedDict):
@@ -3662,6 +3682,8 @@ class BlockValue(TypedDict):
     matrix: NotRequired[MatrixValue]
     map: NotRequired[MapValue]
     gallery: NotRequired[GalleryValue]
+    #: How many of the records it draws from Athena assumed (a need's, LIFECYCLE.md §2); omitted when none.
+    assumed: NotRequired[int]
 
 
 class ReportView(TypedDict):

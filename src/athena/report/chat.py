@@ -7,6 +7,8 @@ with a plain reason and the drop is disclosed on screen; a digit in a title or l
 figure is computed here from records (`compute.value`), never written by the model. Each part spans the
 full width of her window, whatever span the model asked for.
 
+In a need (LIFECYCLE.md) parts are offered before any record is kept, and may draw any kind.
+
 The chat shows only the parts that read: a `queue` asks for a verdict on each track and `cards` are
 signature controls (the reply's own cards already stand in place), so both stay on the report; a
 `callout` part repeats words, and her reply is words already. The tool is offered to a chat turn in a
@@ -27,6 +29,7 @@ from athena import regions
 from athena.browser.actions import Dispatched
 from athena.contracts import CHAT_BLOCKS_MAX, Block, BlockKind, BlueprintPart, RecordKind, ShownBlocks
 from athena.mcp_views import part_lines
+from athena.records.kinds import KINDS
 from athena.report import compute, tiles, vocab
 from athena.report.compose import files_of
 from athena.report.validate import check
@@ -118,11 +121,18 @@ def _tool(kinds: list[RecordKind], blueprint: list[BlueprintPart] | None = None)
     }
 
 
+def _kinds(daemon: Daemon, space_id: str) -> list[RecordKind]:
+    """The kinds a part may draw: the ones the project keeps; in a need, every kind, since a need keeps
+    what it is told as it goes (LIFECYCLE.md §2) and keeps no list to sign first."""
+    return list(KINDS) if daemon.spaces.is_need(space_id) else daemon.records.kinds(space_id)
+
+
 def offered(daemon: Daemon, space_id: str) -> list[dict[str, Any]]:
-    """The tool, in a project that keeps at least one record kind; its vocabulary names those kinds."""
+    """The tool, in a project that keeps at least one record kind, or a need; its vocabulary names the
+    kinds a part may draw."""
     if space_id == "" or not daemon.spaces.exists(space_id):
         return []
-    kinds = daemon.records.kinds(space_id)
+    kinds = _kinds(daemon, space_id)
     return [_tool(kinds, tiles.of(daemon, space_id))] if kinds else []
 
 
@@ -133,7 +143,7 @@ def _a(kind: Any) -> str:
 def shown(daemon: Daemon, space_id: str, raw: Any) -> ShownBlocks:
     """The parts that pass the door, full width, each with its value computed now; and why each other
     one was dropped, in her order. Reads; never writes."""
-    kinds = daemon.records.kinds(space_id)
+    kinds = _kinds(daemon, space_id)
     name = daemon.spaces.get(space_id)["name"]
     held = tiles.ids(daemon, space_id)
     blocks: list[Block] = []
@@ -200,7 +210,7 @@ def act(daemon: Daemon, space_id: str, args: dict[str, Any]) -> Dispatched:
         return Dispatched("Parts of a report are shown in a project; there is none open.", refused=True)
     if not daemon.spaces.exists(space_id):
         return Dispatched("That project is not there.", refused=True)
-    if not daemon.records.kinds(space_id):
+    if not _kinds(daemon, space_id):
         return Dispatched("This project keeps no records, so there is nothing to show.", refused=True)
     raw = args.get("blocks")
     if isinstance(raw, str):  # an engine that sends an array as JSON text

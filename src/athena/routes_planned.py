@@ -25,9 +25,6 @@ class Planned(NamedTuple):
 
 
 PLANNED: dict[str, Planned] = {
-    "needs": Planned(("GET", "POST"), "once", "the quiet list and a need's first words"),
-    "need": Planned(("DELETE",), "once", "forgetting a need now"),
-    "need_keep": Planned(("POST",), "once", "keeping a need as a project"),
     "space_schedules": Planned(("POST",), "static", "schedules that fetch"),
     "space_seen": Planned(("POST",), "static", "when you last looked"),
     "space_since": Planned(("GET",), "static", "what changed since you last looked"),

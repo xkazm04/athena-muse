@@ -1,0 +1,38 @@
+// What a need's page shows, read from the stored conversation and the turn on screen: her newest answer,
+// the parts last drawn, the asks beside that answer and the newest offer. Pure.
+
+import type { OfferPart, ShapeAsk, ShownBlocks, Turn, TurnPart } from "../../lib/contract";
+
+export interface Page {
+  /** Her newest reply's words; "" before one. */
+  answer: string;
+  /** Why her newest turn stopped; "" when it did not. */
+  stopped: string;
+  /** The parts of the newest reply that drew any, in her order. */
+  blocks: ShownBlocks[];
+  /** The asks beside the newest reply. */
+  asks: ShapeAsk[];
+  offer: OfferPart | null;
+  /** The person's last words, for asking again. */
+  asked: string;
+}
+
+const partsOf = <K extends TurnPart["kind"]>(turn: Turn | undefined, kind: K) =>
+  (turn?.parts ?? []).filter((p): p is Extract<TurnPart, { kind: K }> => p.kind === kind);
+
+export function pageOf(turns: Turn[]): Page {
+  const replies = turns.filter((x) => x.role === "athena");
+  const last = replies[replies.length - 1];
+  const newestFirst = [...replies].reverse();
+  const drew = newestFirst.find((x) => partsOf(x, "blocks").length > 0);
+  const offered = newestFirst.find((x) => partsOf(x, "offer").length > 0);
+  const person = turns.filter((x) => x.role === "person");
+  return {
+    answer: last && !last.stopped ? last.text : "",
+    stopped: last?.stopped ?? "",
+    blocks: partsOf(drew, "blocks").map((p) => p.shown),
+    asks: partsOf(last, "shape")[0]?.asks ?? [],
+    offer: partsOf(offered, "offer")[0] ?? null,
+    asked: person[person.length - 1]?.text ?? "",
+  };
+}

@@ -1,15 +1,18 @@
 // Home (ADR 0099): where the window lands with no project open. What waits on the person's signature, their
-// projects with what waits in each, her book, what she knows everywhere, the chores, and the pages the older
-// frame still holds. "Start a project" opens the build-up (`#start`). It reads only what the window already
-// keeps (the projects, the cards, the ledger, core's counts) and the chore library.
+// projects with what waits in each, the needs not kept yet, her book, what she knows everywhere, the chores,
+// and the pages the older frame still holds. The question box starts a need (docs/features/needs.md), answered
+// with nothing asked first; "Start a project" still opens the build-up (`#start`).
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { SpaceSummary } from "../../lib/contract";
-import { useMain } from "../../main/store";
+import { reasonOf, useMain } from "../../main/store";
 import { titleOf } from "../locale/said";
 import { t } from "../locale/t";
-import { usePrompts, useStageHead } from "../shell/api";
-import { usePending } from "../shell/Dock";
+import { NeedList } from "../needs/NeedList";
+import { loadNeeds, startNeed, useNeeds } from "../needs/store";
+import { useAskHandler, usePrompts, useStageHead } from "../shell/api";
+import { usePending, withRefs } from "../shell/Dock";
+import { runTurn } from "../shell/turn";
 import { PanelGrid } from "../shell/Panel";
 import { openSheet, type HeadSpec } from "../shell/state";
 import type { PanelDef, Prompt } from "../shell/types";
@@ -37,6 +40,22 @@ export function HomePlace() {
     if (useMain.getState().choresLoad === "idle") void loadChores();
   }, [loadChores]);
 
+  const needs = useNeeds((s) => s.needs);
+  const needsLoad = useNeeds((s) => s.load);
+  const needsProblem = useNeeds((s) => s.problem);
+  const [askProblem, setAskProblem] = useState("");
+  useEffect(() => void loadNeeds(), []);
+  // What is typed here is a need: its page opens and she answers there.
+  useAskHandler(async (text, refs) => {
+    setAskProblem("");
+    try {
+      await startNeed(withRefs(text, refs.map((r) => r.label)));
+    } catch (e) {
+      setAskProblem(reasonOf(e, t("once.ask.problem")));
+    }
+    return true;
+  });
+
   const head = useMemo<HeadSpec>(
     () => ({
       kicker: [t("brand.name"), t("places.home")],
@@ -50,7 +69,8 @@ export function HomePlace() {
     () => [
       { label: t("places.home.prompt.waiting"), run: () => openSheet(), when: () => count > 0 },
       { label: t("places.home.prompt.start"), run: () => useMain.getState().navigate({ view: "buildup", id: null }) },
-      { label: t("places.home.prompt.know") },
+      // about the person, so asked of her in core: a need keeps and reads no conversation of theirs
+      { label: t("places.home.prompt.know"), run: () => runTurn(t("places.home.prompt.know")) },
     ],
     [count],
   );
@@ -64,7 +84,7 @@ export function HomePlace() {
     id: "projects",
     title: t("places.home.projects"),
     sub: spaces.length ? t("places.home.projects.sub", { n: spaces.length }) : undefined,
-    span: 8,
+    span: 4,
     rows: 2,
     focusable: false,
     state: spacesLoad === "problem" && !spaces.length ? "error" : spacesLoad === "ready" || spaces.length ? (spaces.length ? "ready" : "empty") : "loading",
@@ -88,6 +108,29 @@ export function HomePlace() {
       <div className="lm-pl-actions">
         <Go to={{ view: "buildup", id: null }} label={t("places.start")} primary />
       </div>
+    ),
+  };
+
+  const quiet: PanelDef = {
+    id: "needs",
+    title: t("once.list"),
+    sub: needs.length ? t("once.list.sub", { n: needs.length }) : undefined,
+    span: 4,
+    rows: 2,
+    state: askProblem || needs.length ? "ready" : needsLoad === "problem" ? "error" : needsLoad === "ready" ? "empty" : "loading",
+    wait: t("once.list.reading"),
+    problem: needsProblem || t("once.list.problem"),
+    retry: () => void loadNeeds(),
+    empty: t("once.list.none"),
+    body: (
+      <>
+        {askProblem ? (
+          <p className="lm-on-warn" role="alert" dir="auto">
+            {askProblem}
+          </p>
+        ) : null}
+        <NeedList needs={needs} />
+      </>
     ),
   };
 
@@ -193,7 +236,7 @@ export function HomePlace() {
     ),
   };
 
-  return <PanelGrid panels={[projects, waiting, book, memory, library, elsewhere]} label={t("places.home.panels")} />;
+  return <PanelGrid panels={[projects, quiet, waiting, book, memory, library, elsewhere]} label={t("places.home.panels")} />;
 }
 
 function ProjectRow({ project, active }: { project: SpaceSummary; active: boolean }) {

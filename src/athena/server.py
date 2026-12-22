@@ -46,6 +46,7 @@ from athena.engine import Engine
 from athena.errors import ApiError
 from athena.keys import KeyStore
 from athena.links import routes as routes_links
+from athena.needs import lifecycle as needs
 from athena.needs import routes as routes_needs
 from athena.openwork import routes as routes_openwork
 from athena.peer import devices as peer_devices
@@ -104,6 +105,8 @@ async def sweep_memory(daemon: Daemon, every_s: float = SWEEP_EVERY_S) -> None:
         await asyncio.sleep(every_s)
         with contextlib.suppress(Exception):
             await asyncio.to_thread(daemon.memory.sweep)
+        with contextlib.suppress(Exception):
+            await asyncio.to_thread(needs.sweep, daemon)
 
 
 async def health(_: Request) -> Response:

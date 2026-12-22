@@ -1,0 +1,194 @@
+"""A need's life (docs/concepts/next-gen-ui/LIFECYCLE.md §1, §4): started by its first words, kept for
+`need_keep_days` after the person last talked to it, then erased with its conversation, records and files;
+or made a project, with its page as it stands.
+
+A need is a space with `life` `once`: parts, records, files and cards work in it as in a project. It is not
+listed with the projects, not counted to their cap, runs no routine, is not shared, and writes nothing to
+memory."""
+
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timedelta
+from typing import TYPE_CHECKING, Any
+
+from athena import clock
+from athena.codes import said
+from athena.contracts import (
+    BLOCKS_MAX,
+    BRIEF_MAX,
+    HUE_MAX,
+    NAME_MAX,
+    SPACE_PREFIX,
+    SPACES_MAX,
+    TEXT_MAX,
+    BlockMade,
+    SpaceSummary,
+    Turn,
+)
+from athena.errors import ApiError
+from athena.report import versions
+from athena.report.validate import check
+from athena.spaces import PROJECT
+from athena.usage.params import Params
+
+if TYPE_CHECKING:
+    from athena.app import Daemon
+
+log = logging.getLogger(__name__)
+
+
+def _name_of(text: str) -> str:
+    """The need's name: its first words, cut between words at the name cap."""
+    words = " ".join(text.split())
+    if len(words) <= NAME_MAX:
+        return words
+    cut = words[:NAME_MAX].rsplit(" ", 1)[0] if " " in words[:NAME_MAX] else words[: NAME_MAX - 1]
+    return cut[: NAME_MAX - 1].rstrip(" ,.;:") + "…"
+
+
+def _until(daemon: Daemon, talked: datetime) -> str:
+    """When a need last talked to at `talked` is forgotten."""
+    return clock.iso(talked + timedelta(days=Params(daemon.settings).number("need_keep_days")))
+
+
+def require(daemon: Daemon, space_id: str) -> None:
+    if not daemon.spaces.is_need(space_id):
+        raise ApiError("unknown_ref", said("needs.not_one"))
+
+
+def start(daemon: Daemon, text: Any) -> SpaceSummary:
+    """A need from the person's first words. Nothing is asked and nothing is signed."""
+    if not isinstance(text, str) or not 1 <= len(text.strip()) <= TEXT_MAX:
+        raise ApiError("bad_request", f"say something between 1 and {TEXT_MAX} characters")
+    text = text.strip()
+    space_id = clock.mint(SPACE_PREFIX)
+    now = clock.now()
+    daemon.store.run(
+        "INSERT INTO spaces(id, name, brief, apps, hue, created, updated, life, expires) "
+        "VALUES (?,?,?,'[]',?,?,?,'once',?)",
+        (
+            space_id,
+            _name_of(text),
+            text[:BRIEF_MAX],
+            int(space_id[len(SPACE_PREFIX) :], 16) % (HUE_MAX + 1),
+            clock.iso(now),
+            clock.iso(now),
+            _until(daemon, now),
+        ),
+    )
+    daemon.events.publish({"type": "space_changed", "space_id": space_id})
+    return daemon.spaces.get(space_id)
+
+
+def touch(daemon: Daemon, space_id: str) -> None:
+    """A turn in a need pushes its expiry out again, and puts it at the head of the quiet list."""
+    now = clock.now()
+    daemon.store.run(
+        "UPDATE spaces SET expires = ?, updated = ? WHERE id = ? AND life = 'once'",
+        (_until(daemon, now), clock.iso(now), space_id),
+    )
+
+
+def _restamp(daemon: Daemon) -> None:
+    """Each need's expiry from when it was last talked to and the days as they are set now, so a change
+    of the setting reaches the needs already there."""
+    rows = daemon.store.query(
+        "SELECT s.id, s.expires, COALESCE((SELECT MAX(t.created) FROM turns t WHERE t.space_id = s.id), "
+        "s.created) AS talked FROM spaces s WHERE s.life = 'once'"
+    )
+    for r in rows:
+        talked = clock.parse_iso(r["talked"])
+        if talked is not None and (due := _until(daemon, talked)) != r["expires"]:
+            daemon.store.run("UPDATE spaces SET expires = ? WHERE id = ?", (due, r["id"]))
+
+
+def listed(daemon: Daemon) -> list[SpaceSummary]:
+    """The quiet list: every need still kept, the one last talked to first, each with when it goes. One
+    whose time is up and that the sweep has not reached yet goes now."""
+    sweep(daemon)
+    return daemon.spaces.needs()
+
+
+def forget(daemon: Daemon, space_id: str) -> None:
+    """Erases a need as a project is erased: conversation, records, files, cards. What a paid key cost
+    stays on the ledger. Refused while Athena is answering in it."""
+    require(daemon, space_id)
+    daemon.spaces.erase(space_id)
+    daemon.agents.forget_space(space_id)
+    daemon.events.publish({"type": "space_changed", "space_id": space_id, "erased": True})
+
+
+def sweep(daemon: Daemon, now: datetime | None = None) -> int:
+    """Erases every need whose time is up; one she is answering in waits for the next sweep."""
+    _restamp(daemon)
+    rows = daemon.store.query(
+        "SELECT id FROM spaces WHERE life = 'once' AND expires < ?", (clock.iso(now or clock.now()),)
+    )
+    gone = 0
+    for r in rows:
+        try:
+            forget(daemon, r["id"])
+        except ApiError as e:
+            log.info("need %s is not erased yet: %s", r["id"], e.reason)
+        else:
+            gone += 1
+    return gone
+
+
+def keep(daemon: Daemon, space_id: str, body: dict[str, Any]) -> SpaceSummary:
+    """Makes a need a project, static or open-ended, and keeps its page as it stands: the answer it was
+    kept with is named on the project, and the parts she last showed become its report, pinned."""
+    require(daemon, space_id)
+    life = body.get("life")
+    if life not in ("static", "open"):
+        raise ApiError("bad_request", "life must be static or open")
+    count = daemon.store.query(f"SELECT COUNT(*) AS n FROM spaces WHERE {PROJECT}")[0]["n"]
+    if count >= SPACES_MAX:
+        raise ApiError("bad_request", f"at most {SPACES_MAX} projects")
+    if "name" in body:
+        daemon.spaces.update(space_id, {"name": body["name"]})  # refuses a name out of range first
+    turns = daemon.conversation.list(space_id)
+    answer = next((t for t in reversed(turns) if t["role"] == "athena" and "stopped" not in t), None)
+    daemon.store.run(
+        "UPDATE spaces SET life = ?, expires = NULL, kept_turn = ?, updated = ? WHERE id = ?",
+        ("open" if life == "open" else None, answer["id"] if answer else "", clock.now_iso(), space_id),
+    )
+    _keep_parts(daemon, space_id, turns)
+    daemon.events.publish({"type": "space_changed", "space_id": space_id})
+    return daemon.spaces.get(space_id)
+
+
+def shown_last(turns: list[Turn]) -> list[dict[str, Any]]:
+    """The parts of the newest reply that showed any: what stands on the need's page."""
+    for turn in reversed(turns):
+        found = [
+            dict(block)
+            for part in turn.get("parts") or []
+            if part["kind"] == "blocks"
+            for block in part["shown"]["blocks"]
+        ]
+        if found:
+            return found
+    return []
+
+
+def _keep_parts(daemon: Daemon, space_id: str, turns: list[Turn]) -> None:
+    """The parts on the page become the project's report, pinned so a recompose keeps them."""
+    shown = shown_last(turns)[:BLOCKS_MAX]
+    kinds = daemon.records.kinds(space_id)
+    if not shown or not kinds:
+        return
+    span = 8 if len(shown) == 1 else 4  # beside the kept answer's four columns
+    blocks = [{**b, "id": f"kept-{n + 1}", "span": span} for n, b in enumerate(shown)]
+    checked = check({"v": 1, "blocks": blocks}, kinds, daemon.spaces.get(space_id)["name"])
+    if checked.default:
+        return
+    made: dict[str, BlockMade] = {b["id"]: "reused" for b in checked.spec["blocks"]}
+    with daemon.store.tx() as db:
+        versions.save(db, space_id, checked.spec, by="person", saved="pinned", made=made, pinned=True)
+        for block in checked.spec["blocks"]:
+            db.execute(
+                "INSERT OR IGNORE INTO report_pins(space_id, block_id, pinned_at) VALUES (?,?,?)",
+                (space_id, block["id"], clock.now_iso()),
+            )

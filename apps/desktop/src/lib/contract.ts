@@ -979,6 +979,8 @@ export interface SpaceSummary {
   life?: NeedLife;
   /** A once-need only: when it is forgotten (ISO 8601 UTC). */
   expires?: string;
+  /** Kept from a need: the reply it was kept with, whose words stay on its page ("" when there was none). */
+  kept_turn?: string;
 }
 
 /** One thing waiting on the person in a project, in plain words, with what it is about. */
@@ -1637,8 +1639,22 @@ export interface RecalledPart {
   items: RecalledItem[];
   at_ms?: number;
 }
+/** A need's turn: what would shape the answer, as the `shape` event carried it. */
+export interface ShapePart {
+  kind: "shape";
+  asks: ShapeAsk[];
+  at_ms?: number;
+}
+/** A need's turn: the offer to keep it, as the `offer` event carried it. */
+export interface OfferPart {
+  kind: "offer";
+  life: NeedLife;
+  why: string;
+  why_code?: Phrase;
+  at_ms?: number;
+}
 /** One part of a settled Athena turn, in the order the stream delivered it. */
-export type TurnPart = TextPart | ToolPart | CardPart | BlocksPart | RecalledPart;
+export type TurnPart = TextPart | ToolPart | CardPart | BlocksPart | RecalledPart | ShapePart | OfferPart;
 
 /**
  * POST /run: one chat turn. `exclude` names memories to leave out of this turn only ("not this one"):
@@ -3450,6 +3466,8 @@ export interface BlockValue {
   matrix?: MatrixValue;
   map?: MapValue;
   gallery?: GalleryValue;
+  /** How many of the records it draws from Athena assumed (a need's); omitted when none. */
+  assumed?: number;
 }
 export interface ReportView {
   spec: ReportSpec;

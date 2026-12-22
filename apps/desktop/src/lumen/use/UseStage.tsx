@@ -8,6 +8,7 @@ import type { ReportView, SpaceSummary, WorkspaceSpec } from "../../lib/contract
 import { REPORT_IDLE, useMain } from "../../main/store";
 import { worded } from "../locale/said";
 import { t } from "../locale/t";
+import { useKeptPanel } from "../needs/kept";
 import { useLumen, useStageHead } from "../shell/api";
 import { accented, headDay, phaseLabel } from "../shell/Head";
 import { PanelGrid } from "../shell/Panel";
@@ -177,6 +178,7 @@ export function UseStage({ project }: StageProps) {
   useUsePrompts(project ?? null, lm.go, setRefused);
   const turnPanels = useTurnPanels(project, view, renderers, reload);
   useLensFollows(view, turnPanels);
+  const kept = useKeptPanel(project); // a project kept from a need: the answer it was kept with
 
   const drawers = useMemo<Drawer[]>(() => {
     if (!project || !view) return [];
@@ -273,7 +275,10 @@ export function UseStage({ project }: StageProps) {
       if (head.length) fit = fitParts([...head.map((p) => ({ id: p.id, span: p.span ?? 4 })), ...fit.slots.filter((x) => x.id !== MORE)], maxRows ?? 3);
       return [[...placed([...head, ...drawn, ...extra], fit, at), ...open], fit.rows];
     }
-    if (!keeps) return [[{ id: "no-records", title: t("use.none.title"), span: 12, state: "empty", empty: t("use.none"), focusable: false }], undefined];
+    if (!keeps) {
+      if (kept) return [[{ ...kept, span: 12 }, ...turnPanels], undefined];
+      return [[{ id: "no-records", title: t("use.none.title"), span: 12, state: "empty", empty: t("use.none"), focusable: false }], undefined];
+    }
     if (!view) {
       if (report.load === "problem") return [[{ id: "report", title: t("use.report"), span: 12, state: "error", problem: report.problem, retry: reload, focusable: false }], undefined];
       return [
@@ -309,11 +314,11 @@ export function UseStage({ project }: StageProps) {
       ];
     // Any other report keeps its parts' own sizes, and the rows the stage holds: whole parts only, the
     // rest counted in the last place (arrange.ts fitParts).
-    const parts = [...turnPanels, ...view.spec.blocks.map((block) => partOf(block))];
+    const parts = [...(kept ? [kept] : []), ...turnPanels, ...view.spec.blocks.map((block) => partOf(block))];
     if (maxRows === null) return [[...parts, ...open], undefined]; // not measured yet: as the report says
     const fit = fitParts(parts.map((p) => ({ id: p.id, span: p.span ?? 4, rows: p.rows })), maxRows);
     return [[...placed(parts, fit), ...open], fit.rows];
-  }, [project, keeps, view, spec, maxRows, report.load, report.problem, report.composing, renderers, reload, compose, closed, drawers, focused, turnPanels]);
+  }, [project, keeps, view, spec, maxRows, report.load, report.problem, report.composing, renderers, reload, compose, closed, drawers, focused, turnPanels, kept]);
 
   return <PanelGrid panels={panels} label={t("use.panels")} rows={rows} onHeight={onHeight} />;
 }

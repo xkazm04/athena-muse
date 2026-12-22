@@ -45,6 +45,8 @@ export function partPanel(
 ): PanelDef {
   const { state, empty } = stateOf(block, value, scope.view?.spec.callout);
   const made = scope.view?.made?.[block.id] ?? (scope.view?.default ? "reused" : "composed");
+  // A part drawn from a record she assumed says so, beside whatever else its tag says (a need's, kept or not).
+  const tag = [over.tag, value?.assumed ? t("once.assumed") : ""].filter(Boolean).join(" · ") || undefined;
   return {
     id: scope.panelId,
     title: block.title,
@@ -72,5 +74,6 @@ export function partPanel(
     },
     pointAs: block.title,
     ...over,
+    tag,
   };
 }

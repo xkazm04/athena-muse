@@ -399,4 +399,10 @@ export const codes = {
   "codes.report.map.kind": "a map draws readings, which name their place",
   "codes.report.gallery.kind": "a gallery shows the project's files",
   "codes.report.gallery.limit": "it asks to show {asked} pictures; a gallery shows 1 to {most}",
+  // needs
+  "codes.needs.why.static": "You will likely come back to this, and a project keeps the figures and the parts.",
+  "codes.needs.why.open": "This goes on for months, with more to do than one answer holds.",
+  "codes.needs.not_one": "That is not a need waiting to be kept.",
+  "codes.needs.nothing_kept": "Nothing is remembered from a need you have not kept.",
+  "codes.needs.not_shared": "Keep this need as a project before sharing it.",
 } as const satisfies Record<string, Entry>;

@@ -3,7 +3,7 @@
 // turn showed (report parts, the memories she recalled) is kept here for the use track to draw.
 
 import { create } from "zustand";
-import type { RecalledItem, RunBody, ShownBlocks, TurnEvent } from "../../lib/contract";
+import type { OfferPart, RecalledItem, RunBody, ShapeAsk, ShownBlocks, TurnEvent } from "../../lib/contract";
 import { streamRun } from "../../lib/daemon";
 import { reasonOf, useMain } from "../../main/store";
 import { said } from "../locale/said";
@@ -24,9 +24,12 @@ export interface TurnState {
   text: string;
   /** Memories left out of its recall (ADR 0048). */
   exclude: string[];
+  /** A need's turn: what would shape the answer, and the offer to keep it; null when it said neither. */
+  asks: ShapeAsk[] | null;
+  offer: OfferPart | null;
 }
 
-const IDLE: TurnState = { turnId: null, spaceId: "", blocks: [], recalled: [], running: false, text: "", exclude: [] };
+const IDLE: TurnState = { turnId: null, spaceId: "", blocks: [], recalled: [], running: false, text: "", exclude: [], asks: null, offer: null };
 
 export const useTurn = create<TurnState>()(() => ({ ...IDLE }));
 
@@ -43,8 +46,13 @@ export function abortTurn(): void {
 }
 
 /** Asks her `text` in `spaceId` (core when omitted) and streams her reply into the voice; `exclude`
- *  leaves memories out of what she recalls. */
-export async function runTurn(text: string, spaceId?: string, { exclude = [] }: { exclude?: string[] } = {}): Promise<void> {
+ *  leaves memories out of what she recalls; `answers` are a need's asks the person picked (ask id to
+ *  option id). */
+export async function runTurn(
+  text: string,
+  spaceId?: string,
+  { exclude = [], answers }: { exclude?: string[]; answers?: Record<string, string> } = {},
+): Promise<void> {
   current?.abort();
   const ctl = new AbortController();
   current = ctl;
@@ -64,7 +72,7 @@ export async function runTurn(text: string, spaceId?: string, { exclude = [] }: 
     return true;
   };
 
-  const body: RunBody = { text, ...(spaceId ? { space_id: spaceId } : {}), ...(exclude.length ? { exclude } : {}) };
+  const body: RunBody = { text, ...(spaceId ? { space_id: spaceId } : {}), ...(exclude.length ? { exclude } : {}), ...(answers ? { answers } : {}) };
   try {
     await streamRun(
       body,
@@ -91,6 +99,12 @@ export async function runTurn(text: string, spaceId?: string, { exclude = [] }: 
             break;
           case "recalled":
             useTurn.setState({ recalled: e.items });
+            break;
+          case "shape":
+            useTurn.setState({ asks: e.asks });
+            break;
+          case "offer":
+            useTurn.setState({ offer: { kind: "offer", life: e.life, why: e.why, why_code: e.why_code } });
             break;
           case "spoken":
             turnSpoken(e.line);

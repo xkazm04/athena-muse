@@ -60,6 +60,8 @@ from athena.contracts import (
 from athena.engine import Engine, EngineError, McpAccess, TextDelta, ToolCall
 from athena.errors import ApiError
 from athena.memory import Source
+from athena.needs import lifecycle as need_life
+from athena.needs import turn as need_turn
 from athena.people import roster
 from athena.records import actions as records
 from athena.report import chat as report_parts
@@ -235,6 +237,7 @@ def run_turn(
     picked: bool = False,
     exclude: Any = None,
     by_app: Asked | None = None,
+    answers: Any = None,
 ) -> Iterator[dict[str, Any]]:
     """Validates now (so the route can answer a 4xx), streams when iterated. `picked`: the person's
     `text` is one of her suggested answers, kept as picked, not typed (ADR 0028). `portal` offers a
@@ -246,8 +249,14 @@ def run_turn(
     `text` is then its words, never the person's; run it inside `by_app.acting()`."""
     text = validate(daemon, text, space_id)
     hidden = hidden_ids(exclude)
+    if answers is not None and not (
+        isinstance(answers, dict) and all(isinstance(v, str) for v in answers.values())
+    ):
+        raise ApiError("bad_request", "answers names an option for each ask, by their ids")
     # ADR 0050: every event carries the turn's id and its place in the stream.
-    return regions.stamp(_stream(daemon, engine, text, space_id, portal, design, picked, hidden, by_app))
+    return regions.stamp(
+        _stream(daemon, engine, text, space_id, portal, design, picked, hidden, by_app, answers or {})
+    )
 
 
 def _episode(text: str, reply: str) -> str:
@@ -458,7 +467,7 @@ NOT_OFFERED = "That action is not offered here."
 #: account labels the person typed and a plan's short name, said by the program of the provider that already
 #: runs the model. No page, app or other person can put a word there.
 OWN: frozenset[str] = frozenset(
-    {"recall", "remember", "forget", "propose_brief", "add_app"} | usage_tools.NAMES
+    {"recall", "remember", "forget", "propose_brief", "add_app"} | usage_tools.NAMES | need_turn.NAMES
 )
 
 
@@ -481,6 +490,9 @@ def dispatch(
     done = _door(daemon, space_id, call, asked, hidden, core=by_app is None)
     if call.name not in OWN and done.card is None:
         taint.raised(asked, _read_from(daemon, space_id, call.name, done))
+        if call.name not in records.NAMES | report_parts.NAMES and not done.refused:
+            # a need checks a record said to be read against what this turn read (needs/records.py)
+            need_turn.saw(asked.turn_id, _read_from(daemon, space_id, call.name, done), done.result)
     return done
 
 
@@ -503,6 +515,10 @@ def _door(
 ) -> Dispatched:
     """The call through its door: her browser, the records, the report parts, an app, or the catalog."""
     name = call.name
+    if name in need_turn.NAMES:  # what stands beside a need's answer
+        return need_turn.act(daemon, space_id, call.arguments, source)
+    if name == "record_put" and daemon.spaces.is_need(space_id):  # kept at once, marked by the daemon
+        return need_turn.put_record(daemon, space_id, call.arguments, source)
     if name in browser.NAMES:
         return browser.act(daemon, space_id, name, call.arguments)
     if name in records.NAMES:  # a put of a non-find files a card whatever the class says
@@ -581,6 +597,9 @@ class _Parts:
             self.parts.append({"kind": "blocks", "shown": event["shown"], "at_ms": self.elapsed()})
         elif kind == "recalled":  # kept as her instructions held them then (ADR 0048)
             self.parts.append({"kind": "recalled", "items": event["items"], "at_ms": self.elapsed()})
+        elif kind in ("shape", "offer"):  # a need's asks and offer, kept so a resumed need shows them
+            held = {k: v for k, v in event.items() if k != "type"}
+            self.parts.append(cast("TurnPart", {"kind": kind, **held, "at_ms": self.elapsed()}))
         elif kind == "error":
             self.stopped = str(event.get("reason", "")) or "The reply stopped before it finished"
 
@@ -843,17 +862,30 @@ def _stream(
     picked: bool = False,
     hidden: AbstractSet[str] = frozenset(),
     by_app: Asked | None = None,
+    answers: dict[str, str] | None = None,
 ) -> Iterator[dict[str, Any]]:
     who = by_app.label if by_app is not None else None
     surface: Surface = design.surface if design is not None else "turn"
-    with daemon.busy.turn(space_id), daemon.busy.chat(space_id), taint.turn() as outside:
+    with (
+        daemon.busy.turn(space_id),
+        daemon.busy.chat(space_id),
+        taint.turn() as outside,
+        need_turn.drawing() as drawn,
+    ):
+        # LIFECYCLE.md: a turn in a need not kept yet; a chore, a design and an app never are one
+        once = design is None and portal is None and by_app is None and daemon.spaces.is_need(space_id)
+        if once:
+            need_life.touch(daemon, space_id)  # talked to: its expiry starts again
         turn_id = mint("turn_")
         seen = _Parts()  # the turn's clock starts here
         yield {"type": "start", "turn_id": turn_id, "engine": engine.id, "simulated": engine.simulated}
         role: Role = "person" if by_app is None else "app"
-        asked = daemon.conversation.append(space_id, role, text, picked=picked, app=who)
+        # an answer to an ask is her wording the person picked, never typed (ADR 0028)
+        asked = daemon.conversation.append(space_id, role, text, picked=picked or bool(answers), app=who)
         source = Source(turn_id=asked["id"])  # ADR 0039: the turn her memory of it came from
         outside.serves(asked["id"])  # ADR 0064: her rounds and her MCP lease read and raise it
+        if once:
+            drawn.serves(asked["id"])
         if who is not None:
             outside.read(taint.ASKED.format(who))  # its words are outside words, from the first round
         # voicelines: a chat turn the person asked asks for her spoken line while speaking is on; the
@@ -869,6 +901,9 @@ def _stream(
         if design is not None:
             tools = [TOOLS["recall"], *design.tools()]
             messages[0]["content"] += "\n\n" + design.frame()
+        elif once:  # nothing is remembered from a need, and there is no project to set up
+            tools = need_turn.tools(daemon, space_id)
+            messages[0]["content"] += "\n\n" + need_turn.frame(daemon, space_id, answers or {})
         else:
             tools = [TOOLS[n] for n in ("recall", "remember", "forget")]
             if space_id != "":
@@ -956,6 +991,9 @@ def _stream(
             said: dict[str, Any] = {"type": "text", "delta": reply}
             seen.see(said)
             yield said
+        shaped = drawn.events() if once else []
+        for event in shaped:
+            seen.see(event)
         daemon.conversation.append(
             space_id,
             "athena",
@@ -968,12 +1006,13 @@ def _stream(
             duration_ms=seen.elapsed() if design is None else None,
             app=who,
         )
-        if by_app is None:  # an app's words are kept in the conversation, never in her memory
+        if by_app is None and not once:  # an app's words and a need's are never in her memory
             # ADR 0064: the exchange says what the turn read from outside, as a fact it kept would
             exchange = replace(source, read=outside.said())
             daemon.memory.append_episode(space_id, _episode(text, reply), source=exchange)
         daemon.events.publish({"type": "turn_done", "space_id": space_id, "turn_id": turn_id})
         yield from closing
+        yield from shaped
         if split is not None and (line := spoken.clean(split.line)):
             yield {"type": "spoken", "line": line}
         done: dict[str, Any] = {"type": "done", "turn_id": turn_id, "waiting": bool(cards)}

@@ -23,6 +23,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from athena.clock import mint, now_iso
+from athena.codes import said
 from athena.contracts import (
     MEMORY_TEXT_MAX,
     MEMORY_UNDO_S,
@@ -155,6 +156,8 @@ class Memory:
         self._now = now or (lambda: datetime.now(UTC))  # a test pins the clock the sweep reads
 
     def _insert(self, kind: MemoryKind, space_id: str, text: str, source: Source) -> MemoryRow:
+        if space_id and self._store.query("SELECT 1 FROM spaces WHERE id = ? AND life = 'once'", (space_id,)):
+            raise ApiError("bad_request", said("needs.nothing_kept"))
         mem_id = mint("mem_")
         self._store.run(
             "INSERT INTO memory(id, kind, text, space_id, created, by, turn_id, card_id, device, read)"

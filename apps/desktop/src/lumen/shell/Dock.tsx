@@ -39,6 +39,7 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
   const pointing = usePoint((s) => s.pointing);
   const stagePrompts = useStageHooks((s) => s.prompts);
   const [ran, setRan] = useState<string[]>([]);
+  const onHome = useMain((s) => s.route.view === "home"); // where what is typed starts a need
   useImperativeHandle(handle, () => ({ focus: () => input.current?.focus() }), []);
 
   // What the person said goes into the box, after what they typed, for them to read and send (ADR 0096).
@@ -108,7 +109,7 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
           type="text"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={t("ask.placeholder")}
+          placeholder={onHome ? t("once.ask") : t("ask.placeholder")}
           aria-label={t("ask.input")}
           autoComplete="off"
         />
