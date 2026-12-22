@@ -13,8 +13,9 @@ project's own page, memory, her book and the chores are its places ([the places]
 The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](lumen-settings.md)) are places of their own; nothing draws in the older frame any more.
 
 - **The bar.** Athena's brand and seal (resting, working while she answers, waiting while a card waits).
-  The person's projects, the open one named, the rest by name or, when the rail would not fit, by
-  coloured dot, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
+  The person's projects, the open one named, the rest by name or, when the rail would not fit (or her
+  replies stand in the header), by coloured dot that shows its name as a tag while hovered or focused from
+  the keyboard and is labelled with it all along, and "N more" beyond five, ending with All projects; with none, Start a project. Chips:
   Simulated whenever the engine is scripted, Setup, Blueprint, Replies (where her replies appear), Look
   (only on the setup) and Pages: the twins, devices and Settings.
 - **The stage.** A head with the project and phase, the question the stage answers, its tools and
@@ -85,7 +86,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   the hold; a question streamed into the bubble with the project's id, another turn's words refused; an
   unreachable turn's reason; the three reply placements kept on this computer; the Look chip only on the
   setup; B, U, D and `/`; Tab starting at the bar again after the focused thing went with its stage, and a focus
-  on the bar kept; `#lumen` and a project that is gone; the Pages menu (twins, devices, Settings)
+  on the bar kept; every project in a rail of dots labelled with its name, and the name shown on hover
+  and keyboard focus; `#lumen` and a project that is gone; the Pages menu (twins, devices, Settings)
   and the stepper's Its page; `lang` and `dir`. The places have their own tests ([the places](lumen-places.md)).
 - `lumen/shell/panel.test.tsx`: a panel's body keeps its own state from empty to ready to partial and back,
   the empty words before it (the body stands in one slot in every one of the three).

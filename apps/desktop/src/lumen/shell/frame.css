@@ -273,6 +273,7 @@
 }
 
 [data-lumen] .lm-proj {
+  position: relative;
   display: flex;
   flex: none;
   align-items: center;
@@ -473,6 +474,30 @@
 
 [data-lumen][data-reply="header"] .lm-proj {
   padding-inline: 11px;
+}
+
+/* A dot names its project while hovered or focused from the keyboard: the name stands under it as a tag
+ * (its accessible name is the button's label all along). */
+[data-lumen] .lm-rail[data-compact] .lm-proj:not([aria-current="page"]):is(:hover, :focus-visible) .lm-proj__nm,
+[data-lumen][data-reply="header"] .lm-proj:not([aria-current="page"]):is(:hover, :focus-visible) .lm-proj__nm {
+  position: absolute;
+  inset-block-start: calc(100% + 8px);
+  inset-inline-start: 0;
+  z-index: var(--lm-z-pop);
+  display: block;
+  inline-size: max-content;
+  max-inline-size: 32ch;
+  padding: 6px 10px;
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-pop);
+  border: 1px solid var(--lm-line2);
+  box-shadow: var(--lm-shadow-pop);
+  font-size: var(--lm-fs-ui);
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--lm-ink);
+  pointer-events: none;
 }
 
 [data-lumen][data-reply="header"] .lm-brand {
