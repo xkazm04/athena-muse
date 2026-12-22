@@ -12,6 +12,7 @@ import { PanelGrid } from "../shell/Panel";
 import { focusPanel, resetShell, useSheet } from "../shell/state";
 import { SinceStrip } from "./SinceStrip";
 import { BackstopOffer } from "./Backstop";
+import { describeTrustCard } from "./card";
 import { useSchedulesPanel } from "./Schedules";
 import { useStanding } from "./state";
 
@@ -140,6 +141,17 @@ describe("what changed, above a project", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add the Task Scheduler entry" })));
     expect(api.answerBackstop).toHaveBeenCalledWith(true);
     expect(screen.queryByRole("region", { name: "Running after you quit" })).toBeNull();
+  });
+});
+
+describe("the trust card on the sheet", () => {
+  it("names the site, the page and the schedule in words", () => {
+    const args = { origin: "https://shop.example", url: "https://shop.example/offers", schedule: "Offers" };
+    expect(describeTrustCard({ args } as unknown as Parameters<typeof describeTrustCard>[0]).fields).toEqual([
+      ["Site", "https://shop.example"],
+      ["Page", "https://shop.example/offers"],
+      ["Schedule", "Offers"],
+    ]);
   });
 });
 

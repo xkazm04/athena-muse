@@ -7,6 +7,7 @@ import { registerBuildStage } from "./journey/register";
 import { registerPlaces } from "./places/register";
 import { registerRuns } from "./runs/register";
 import { registerStage } from "./shell/registry";
+import { registerStanding } from "./standing/register";
 import { SettingsStage } from "./settings/SettingsStage";
 import { SetupStage, setupSteps } from "./setup/SetupStage";
 import { registerTwins } from "./twins/register";
@@ -24,6 +25,7 @@ export function registerShellStages(): void {
   registerTwins();
   registerPlaces();
   registerRuns();
+  registerStanding();
 }
 
 registerShellStages();
