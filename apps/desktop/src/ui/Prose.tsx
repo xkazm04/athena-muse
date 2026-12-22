@@ -2,8 +2,8 @@
 // below reaches the page as a React text node; there is no innerHTML anywhere on this path, so text
 // that looks like markup - a <script>, an <img onerror>, a style - is shown as the characters it is.
 
-import { memo, useMemo, useRef, useState, type ReactNode } from "react";
-import { parseInline, parseProse, revealStarts, type Block, type Inline, type Parsed } from "./markup";
+import { Fragment, memo, useMemo, useRef, useState, type ReactNode } from "react";
+import { parseInline, parseProse, revealStarts, type Block, type Inline, type Parsed, type Span } from "./markup";
 import "./prose.css";
 
 export interface ProseProps {
@@ -135,6 +135,156 @@ function Words({ text, at, starts }: { text: string; at: number; starts: readonl
     );
   }
   return <>{parts}</>;
+}
+
+// ---------- a small box: the same reading as one run of lines ----------
+
+/** One line of prose laid flat: its cells (one, or a table row's), what leads it, and its emphasis. */
+interface FlatLine {
+  /** A list item's mark: "•", "3.". */
+  lead: string;
+  /** Each cell's words and where they begin in the source. */
+  cells: { at: number; nodes: Inline[] }[];
+  /** A heading or a table's header row: one emphasis level, as in the column. */
+  strong: boolean;
+}
+
+function flatLines(blocks: Block[], live: boolean): FlatLine[] {
+  const out: FlatLine[] = [];
+  const tail = blocks.length - 1;
+  blocks.forEach((b, i) => {
+    const open = live && i === tail;
+    const cell = (span: Span, o: boolean) => ({ at: span.lines[0]?.at ?? b.start, nodes: parseInline(span, o) });
+    switch (b.kind) {
+      case "p":
+      case "quote":
+      case "h":
+        out.push({ lead: "", cells: [cell(b.body, open)], strong: b.kind === "h" });
+        return;
+      case "list":
+        b.items.forEach((item, n) => out.push({ lead: b.ordered ? `${b.first + n}.` : "•", cells: [cell(item, open && n === b.items.length - 1)], strong: false }));
+        return;
+      case "table":
+        // A grid does not fit a bubble's width: a line per row, its cells side by side, the header row first.
+        out.push({ lead: "", cells: b.head.map((c) => cell(c, false)), strong: true });
+        b.rows.forEach((row, r) => out.push({ lead: "", cells: row.map((c) => cell(c, open && r === b.rows.length - 1)), strong: false }));
+        return;
+      case "code":
+        for (const text of b.text.split("\n")) if (text.trim()) out.push({ lead: "", cells: [{ at: b.start, nodes: [{ kind: "code", text }] }], strong: false });
+        return;
+    }
+  });
+  return out;
+}
+
+const CELL_GAP = " · ";
+
+/** How far the words are typed, the class of the unseen rest, and where the reading stands in the source. */
+interface Cut {
+  shown: number;
+  rest: string;
+  pos: number;
+}
+
+const unseen = (cut: Cut, key: string, child: ReactNode) => (
+  <span key={key} className={cut.rest} aria-hidden="true">
+    {child}
+  </span>
+);
+
+/** Inline nodes with what is not typed yet held in place unseen; a node with no offset of its own (code,
+ *  a link's address) shows once the words before it are typed. */
+function typed(nodes: Inline[], cut: Cut, key: string): ReactNode[] {
+  return nodes.map((node, n): ReactNode => {
+    const k = `${key}.${n}`;
+    switch (node.kind) {
+      case "text": {
+        cut.pos = node.at + node.text.length;
+        const seen = Math.max(0, Math.min(node.text.length, cut.shown - node.at));
+        if (seen === node.text.length) return node.text;
+        const rest = unseen(cut, `${k}r`, node.text.slice(seen));
+        return seen ? (
+          <Fragment key={k}>
+            {node.text.slice(0, seen)}
+            {rest}
+          </Fragment>
+        ) : (
+          rest
+        );
+      }
+      case "br":
+        return <br key={k} />;
+      case "code": {
+        const code = (
+          <code key={k} className="prose-ic">
+            {node.text}
+          </code>
+        );
+        return cut.pos < cut.shown ? code : unseen(cut, k, code);
+      }
+      case "strong":
+        return <strong key={k}>{typed(node.children, cut, k)}</strong>;
+      case "em":
+        return <em key={k}>{typed(node.children, cut, k)}</em>;
+      case "link": {
+        const link = <Link key={k} label={typed(node.label, cut, k)} labelText={plain(node.label)} url={node.url} />;
+        return cut.pos < cut.shown ? link : unseen(cut, k, link);
+      }
+    }
+  });
+}
+
+function lineView(line: FlatLine, cut: Cut, key: string): ReactNode {
+  const parts: ReactNode[] = [];
+  const first = line.cells[0]?.at ?? 0;
+  const mark = (text: string, at: number, k: string) => (at < cut.shown ? text : unseen(cut, k, text));
+  if (line.lead) parts.push(mark(`${line.lead}\u00a0`, first, `${key}l`));
+  line.cells.forEach((c, k) => {
+    if (k) parts.push(mark(CELL_GAP, c.at, `${key}g${k}`));
+    cut.pos = c.at;
+    parts.push(...typed(c.nodes, cut, `${key}c${k}`));
+  });
+  return line.strong ? <strong key={key}>{parts}</strong> : <Fragment key={key}>{parts}</Fragment>;
+}
+
+export interface ProseLinesProps {
+  text: string;
+  /** How much of `text` is typed; what follows keeps its place unseen. All of it by default. */
+  shown?: number;
+  /** Still streaming: the last block is read provisionally (an undecided mark waits off screen). */
+  live?: boolean;
+  /** The class the unseen rest wears: the caller's own look. */
+  restClass?: string;
+}
+
+/**
+ * Prose for a small box that clamps or keeps to whole lines (her reply in the bubble, the island, the
+ * corner): the same reading as `Prose`, laid out as one run of lines inside the caller's own paragraph,
+ * so a line clamp and a whole-line fit count every line. A paragraph, a heading and a quote are lines of
+ * their own, a list item a line led by its mark, a table a line per row with its cells side by side, the
+ * header row first and bold. The whole reply is read before it is typed, so typing never reflows it.
+ */
+export function ProseLines({ text, shown = text.length, live = false, restClass = "prose-rest" }: ProseLinesProps) {
+  const last = useRef<Parsed | null>(null);
+  const lines = useMemo(() => flatLines((last.current = parseProse(text, last.current)).blocks, live), [text, live]);
+  const cut: Cut = { shown, rest: restClass, pos: 0 };
+  return (
+    <>
+      {lines.map((line, n) => (
+        <Fragment key={n}>
+          {n ? <br /> : null}
+          {lineView(line, cut, `${n}`)}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
+/** The words of `text` as `ProseLines` lays them out, for a tooltip or a reading: no marks, a line each. */
+export function proseText(text: string): string {
+  return flatLines(parseProse(text).blocks, false)
+    .map((l) => (l.lead ? `${l.lead} ` : "") + l.cells.map((c) => plain(c.nodes)).join(CELL_GAP))
+    .join("\n");
 }
 
 const plain = (nodes: Inline[]): string =>
