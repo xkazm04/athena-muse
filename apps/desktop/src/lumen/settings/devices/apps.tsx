@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import * as api from "../../../lib/api";
 import { DEVICE_APPS_MAX, type App, type AppKind, type AppNew, type AppPatch, type AppStatus } from "../../../lib/contract";
-import { t, type MessageKey } from "../../locale/t";
+import { t, wordsDir, type MessageKey } from "../../locale/t";
 import { Field, Options, Refused, Section, Switch } from "../parts";
 import { createRead, useWrites } from "../reads";
 import { Chip } from "./parts";
@@ -134,7 +134,7 @@ function OfferedRow({ app }: { app: App }) {
           <Chip words={t(word)} tone={tone} />
         </b>
         <small>{t(KIND_WORD[app.kind])}</small>
-        {app.reason ? <small>{app.reason}</small> : null}
+        {app.reason ? <small dir={wordsDir(app.reason)}>{app.reason}</small> : null}
       </span>
       <span className="lm-st-item__acts">
         <button

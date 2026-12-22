@@ -622,6 +622,37 @@
   color: var(--lm-ink3);
 }
 
+/* The language, under the looks (ADR 0089). */
+[data-lumen] .lm-pop__group {
+  display: grid;
+  gap: 4px;
+  margin-block-start: 8px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-pop__group h5 {
+  margin: 0;
+  font-weight: 500;
+  font-size: var(--lm-fs-ui);
+}
+
+[data-lumen] .lm-lang {
+  display: grid;
+  place-items: center;
+  block-size: 30px;
+  border-radius: var(--lm-r-xs);
+  border: 1px solid var(--lm-line2);
+  font: 500 var(--lm-fs-label) / 1 var(--lm-mono);
+  letter-spacing: var(--lm-track-tag);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-opt small.lm-draft {
+  margin-block-start: 3px;
+  color: var(--lm-a2);
+}
+
 /* The Replies chip's pictures: where each placement puts her words. */
 [data-lumen] .lm-ri,
 [data-lumen] .lm-lki {
@@ -930,6 +961,20 @@
   letter-spacing: var(--lm-heading-tracking);
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* Words that are data (a project's name, a brief, a question a model wrote, a record's title) carry
+ * dir="auto": an English brief on an Arabic page reads in its own direction, its stops at its own end,
+ * and still stands at the page's side (ADR 0089). */
+[data-lumen]:dir(rtl) [dir="auto"]:dir(ltr),
+[data-lumen]:dir(ltr) [dir="auto"]:dir(rtl) {
+  text-align: end;
+}
+
+/* What the person types reads in its own direction, line by line, while an empty field and its
+ * placeholder keep the page's (dir="auto" would turn an empty field left to right). */
+[data-lumen] :is(input, textarea) {
+  unicode-bidi: plaintext;
 }
 
 [data-lumen] .lm-title em {

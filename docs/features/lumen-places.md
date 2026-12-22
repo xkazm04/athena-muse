@@ -62,7 +62,7 @@ again. A place's blueprint chip says nothing on it was composed for the person.
 - Live: `turn_done` re-reads her book and memory, `memory_changed` memory and the counts, `app` a
   project's apps (store counters `turnDone`, `memoryRev`, `appsChanged`); agents re-read every 15 s
   and when the project's cards change.
-- Every word is in `lumen/locale/en.places.ts`. No contract changed: only routes the daemon already
+- Every word is in `lumen/locale/en.places.ts`, and in Arabic in `ar.places.ts` ([Arabic](arabic.md)). No contract changed: only routes the daemon already
   served.
 - Simulated where it is: the walk's data is the business fixture's simulated music channel and
   projects named "(simulated)" on the scripted engine.

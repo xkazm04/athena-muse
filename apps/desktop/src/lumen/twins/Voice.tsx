@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import * as api from "../../lib/api";
 import type { ChannelKind, Sample, TwinDetail } from "../../lib/contract";
+import { semicolon } from "../locale/format";
 import { t } from "../locale/t";
 import { usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
@@ -63,9 +64,9 @@ function Voice({ twin }: { twin: TwinDetail }) {
       retry: () => void loadPreview(twin.id),
       body: p ? (
         <div className="lm-tw-sounds">
-          <p className="lm-tw-them">{p.inbound}</p>
-          <p className="lm-tw-me">{p.text}</p>
-          {p.changed.length ? <p className="lm-tw-note">{t("twins.voice.changed", { what: p.changed.join("; ") })}</p> : null}
+          <p className="lm-tw-them" dir="auto">{p.inbound}</p>
+          <p className="lm-tw-me" dir="auto">{p.text}</p>
+          {p.changed.length ? <p className="lm-tw-note">{t("twins.voice.changed", { what: p.changed.join(semicolon()) })}</p> : null}
         </div>
       ) : null,
     },
@@ -97,7 +98,7 @@ function Voice({ twin }: { twin: TwinDetail }) {
                     )
                   }
                 >
-                  <b>{tr.label}</b>
+                  <b dir="auto">{tr.label}</b>
                   <small>{tr.detail ? `${tr.detail} · ` : ""}{t("twins.voice.from", { n: from.length })}</small>
                 </button>
                 <span className="lm-tw-item__end">
@@ -163,7 +164,7 @@ function SampleRow({ s }: { s: Sample }) {
   return (
     <li className="lm-tw-item" data-picked={s.picked ? "" : undefined}>
       <span className="lm-tw-item__main">
-        <b>{s.excerpt || s.subject}</b>
+        <b dir="auto">{s.excerpt || s.subject}</b>
         <small>{t("twins.sample.meta", { to: s.to, date: day(s.date), words: s.words })}</small>
       </span>
     </li>
@@ -196,7 +197,7 @@ function PickAgain({ twin }: { twin: TwinDetail }) {
               <label key={s.id} className="lm-tw-tick" data-on={on(s) ? "" : undefined} data-off={s.why_not ? "" : undefined}>
                 <input type="checkbox" checked={on(s)} disabled={!!s.why_not || busy} onChange={() => setPicks((p) => ({ ...p, [s.id]: !on(s) }))} />
                 <span>
-                  <b>{s.excerpt || s.subject}</b>
+                  <b dir="auto">{s.excerpt || s.subject}</b>
                   <small>{t("twins.sample.meta", { to: s.to, date: day(s.date), words: s.words })}</small>
                   {s.why_not ? <small data-why="">{s.why_not}</small> : null}
                 </span>

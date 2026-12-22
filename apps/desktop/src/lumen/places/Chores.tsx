@@ -9,7 +9,8 @@ import * as api from "../../lib/api";
 import type { ChoreDetail, Routine, SpaceSummary } from "../../lib/contract";
 import { ROUTINES_IDLE, useMain } from "../../main/store";
 import { Prose } from "../../ui/Prose";
-import { t } from "../locale/t";
+import { comma } from "../locale/format";
+import { isolated, t } from "../locale/t";
 import { usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
 import { drill, useLayers, type HeadSpec } from "../shell/state";
@@ -172,7 +173,7 @@ function useEverywhere(): PanelDef {
     state: !spaces.length ? "empty" : reading ? "loading" : failed.length && !rows.length ? "error" : failed.length ? "partial" : rows.length ? "ready" : "empty",
     wait: t("places.rt.reading"),
     problem: t("places.rt.problem"),
-    partial: failed.length ? t("places.rt.partial", { names: failed.map((s) => s.name).join(", ") }) : undefined,
+    partial: failed.length ? t("places.rt.partial", { names: failed.map((s) => s.name).join(comma()) }) : undefined,
     retry: () => {
       for (const s of failed) void loadRoutines(s.id);
     },
@@ -201,7 +202,7 @@ function Chore({ id }: { id: string }) {
   if (read.state === "problem")
     return (
       <div className="lm-problem" role="alert">
-        <p>{read.reason}</p>
+        <p dir="auto">{read.reason}</p>
         <button type="button" className="lm-btn" onClick={retry}>
           {t("panel.retry")}
         </button>
@@ -231,7 +232,7 @@ function Chore({ id }: { id: string }) {
         {chore.senses.length ? (
           <div>
             <dt>{t("places.chore.f.senses")}</dt>
-            <dd>{chore.senses.map((s) => t(SENSE[s])).join(", ")}</dd>
+            <dd>{chore.senses.map((s) => t(SENSE[s])).join(comma())}</dd>
           </div>
         ) : null}
         <div>
@@ -240,7 +241,7 @@ function Chore({ id }: { id: string }) {
         </div>
         <div>
           <dt>{t("places.chore.f.apps")}</dt>
-          <dd>{apps.length ? apps.map((a) => a.name).join(", ") : t("places.chore.none")}</dd>
+          <dd>{apps.length ? apps.map((a) => a.name).join(comma()) : t("places.chore.none")}</dd>
         </div>
       </dl>
       {bench ? (
@@ -300,12 +301,12 @@ function Chore({ id }: { id: string }) {
                 {p.question}
                 <small>
                   {t(SENSE[p.sense])} · {t("places.proofs.bar", { op: p.op === ">=" ? "≥" : "≤", bar: p.bar, measured: p.measured ?? "-", n: p.n })}
-                  {p.note ? ` · ${p.note}` : ""}
+                  {p.note ? ` · ${isolated(p.note)}` : ""}
                 </small>
               </li>
             ))}
           </ul>
-          {Object.keys(backends).length ? <small className="lm-pl-meta">{t("places.proofs.backends", { list: Object.entries(backends).map(([role, b]) => `${role}: ${b}`).join(", ") })}</small> : null}
+          {Object.keys(backends).length ? <small className="lm-pl-meta">{t("places.proofs.backends", { list: Object.entries(backends).map(([role, b]) => `${role}: ${b}`).join(comma()) })}</small> : null}
         </section>
       ) : null}
       {brief ? (

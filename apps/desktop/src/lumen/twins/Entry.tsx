@@ -156,7 +156,7 @@ function Entry({ twin }: { twin: TwinDetail }) {
                 >
                   <b>{th.subject ? t("twins.thread.as", { with: th.with, subject: th.subject }) : th.with}</b>
                   <small>
-                    {th.snippet} · {when(th.last_at)}
+                    <bdi>{th.snippet}</bdi> · {when(th.last_at)}
                   </small>
                 </button>
               </li>

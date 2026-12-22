@@ -80,7 +80,7 @@ function DraftView({ twin, d }: { twin: TwinDetail; d: TwinDraft | null }) {
       focusable: false,
       body: (
         <div className="lm-tw-sounds">
-          <p className="lm-tw-them">{d.answers}</p>
+          <p className="lm-tw-them" dir="auto">{d.answers}</p>
           <p className="lm-tw-note">{t("twins.draft.theirs")}</p>
         </div>
       ),
@@ -95,7 +95,7 @@ function DraftView({ twin, d }: { twin: TwinDetail; d: TwinDraft | null }) {
       focusable: false,
       body: (
         <div className="lm-tw-form">
-          <p className="lm-tw-me">{d.text}</p>
+          <p className="lm-tw-me" dir="auto">{d.text}</p>
           <dl className="lm-fields">
             <div>
               <dt>{t("twins.card.to")}</dt>

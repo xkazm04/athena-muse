@@ -149,7 +149,7 @@ function AgentRow({ lease, spaceId, revoke }: { lease: AgentLease; spaceId: stri
   return (
     <li className="lm-pl-agent" data-state={lease.state} data-used-up={usedUp(lease) ? "" : undefined} data-ref={lease.label}>
       <div>
-        <b>{lease.label}</b>
+        <b dir="auto">{lease.label}</b>
         <small>
           {lease.client ? `${t("places.agents.says", { client: lease.client })} · ` : ""}
           <span className="lm-pl-state" data-tone={standing.tone}>
@@ -199,7 +199,7 @@ function Notes({ lease, spaceId }: { lease: AgentLease; spaceId: string }) {
     <ul className="lm-pl-list">
       {notes.map((n) => (
         <li key={n.id}>
-          <span className="lm-pl-pre">{n.text}</span>
+          <span className="lm-pl-pre" dir="auto">{n.text}</span>
           <small>{ago(n.created)}</small>
         </li>
       ))}

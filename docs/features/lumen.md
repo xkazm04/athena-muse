@@ -50,8 +50,11 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   lists the waiting cards with their fields, a twin's draft editable, what was checked, and Simulated
   where her words came from a scripted engine. Holding the button signs (`/decisions`); Decline runs
   nothing; a receipt says what happened. The sheet keeps its warm dark in every palette.
-- **Looks and languages.** Lumen, Pearl and Dune for the setup; projects keep Lumen. The locale sets
-  `lang` and `dir` on the window, and the whole frame mirrors under Arabic.
+- **Looks and languages.** Lumen, Pearl and Dune for the setup; projects keep Lumen. English or Arabic
+  is chosen in the setup's Look menu, Arabic labelled a draft (`locale.ar.draft`). The locale sets
+  `lang` and `dir` on the window: under Arabic every word reads Arabic, the frame mirrors whole, figures
+  keep Western digits, data keeps its own direction, and she answers in Arabic
+  ([Arabic](arabic.md), ADR 0089).
 
 ## How it works
 
@@ -61,7 +64,9 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 - `src/lumen/stages.tsx`: who draws each stage; the places register theirs from `src/lumen/places/`.
 - `src/lumen/theme/`: tokens, the three palettes, the faces (Geist, Geist Mono, Instrument Serif, Noto
   Kufi Arabic; SIL OFL 1.1, licences beside the files in `lumen/fonts/`).
-- `src/lumen/locale/`: `t()`, the English catalog, `applyLocale`.
+- `src/lumen/locale/`: `t()`, the English and Arabic catalogs (`en.<track>.ts`, `ar.<track>.ts`),
+  `applyLocale`, and every Intl formatter (`format.ts`); `scripts/locale-missing.mjs` lists the keys
+  Arabic lacks.
 - `src/lumen/prefs.ts`: the palette, locale and reply placement, read from the settings once the contract
   carries them, kept in the window until then.
 - `src/lumen/voice/`: talking in the dock and her words read out ([voice](voice.md)).
@@ -87,6 +92,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   answers nothing stays done until its caller arms it.
 - `lumen/voice/voice.test.tsx`: hold to talk and every state, her replies read out, conversation on the
   ChatGPT plan ([voice](voice.md)).
+- `lumen/locale/catalog.test.ts` and `lumen/gates/formatters.test.ts`: the Arabic catalog against the
+  English one, and no formatter or list join outside the locale layer (ADR 0089).
 - `lumen/gates/sheets.test.ts` and `lumen/gates/literals.test.ts`: every sheet's tokens, floor, colours,
   layers, scope, reduced motion and logical properties; no English typed into Lumen's JSX.
 - Driven in Chromium against a scripted daemon on a simulated music channel project at 1280 × 720,

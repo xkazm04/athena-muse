@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import * as api from "../../lib/api";
 import { LINKS_MAX, LINK_LABEL_MAX, type Link, type LinkConfig, type LinkTool } from "../../lib/contract";
 import { useMain } from "../../main/store";
+import { comma } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 import { openSheet } from "../shell/state";
 import { Glyph } from "../setup/marks";
@@ -54,7 +55,7 @@ export function useLinksItem(): ItemDef {
     empty: t("settings.links.empty"),
     standing: !r.value ? undefined : waiting.length ? "missing" : live.length ? "done" : "todo",
     word: waiting.length ? t("settings.links.waitingN", { n: waiting.length }) : undefined,
-    glance: live.length ? <Glance figure={<b>{t("settings.links.count", { n: live.length })}</b>} line={live.map((l) => l.label).join(", ")} /> : null,
+    glance: live.length ? <Glance figure={<b>{t("settings.links.count", { n: live.length })}</b>} line={live.map((l) => l.label).join(comma())} /> : null,
     detail: () => <LinksDetail />,
     about: () => <LinksAbout />,
   };
@@ -97,7 +98,7 @@ function LinkRow({ link }: { link: Link }) {
   const [open, setOpen] = useState(false);
   const [asking, setAsking] = useState(false);
   const [word, tone] = STATE[link.state];
-  const where = link.space_ids?.length ? link.space_ids.map((id) => spaces.find((s) => s.id === id)?.name ?? id).join(", ") : t("settings.links.every");
+  const where = link.space_ids?.length ? link.space_ids.map((id) => spaces.find((s) => s.id === id)?.name ?? id).join(comma()) : t("settings.links.every");
   const show = () => {
     setOpen(!open);
     if (!config && !open)
@@ -115,7 +116,7 @@ function LinkRow({ link }: { link: Link }) {
             {t(word)}
           </span>
         </b>
-        <small>{t("settings.links.may", { tools: link.tools.map((x) => t(TOOL_WORDS[x][0]).toLowerCase()).join(", ") })}</small>
+        <small>{t("settings.links.may", { tools: link.tools.map((x) => t(TOOL_WORDS[x][0]).toLowerCase()).join(comma()) })}</small>
         <small>{t("settings.links.where", { where })}</small>
         <small>
           {link.state === "revoked"
@@ -240,7 +241,7 @@ function NewLink() {
           ? spaces.map((s) => (
               <button key={s.id} type="button" role="checkbox" aria-checked={chosen.includes(s.id)} className="lm-st-opt" onClick={() => setChosen(toggle(chosen, s.id))}>
                 <span className="lm-st-opt__words">
-                  <b>{s.name}</b>
+                  <b dir="auto">{s.name}</b>
                 </span>
               </button>
             ))

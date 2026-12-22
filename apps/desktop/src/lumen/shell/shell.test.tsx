@@ -341,7 +341,7 @@ describe("Lumen in the booted app", () => {
     expect(screen.getByRole("button", { name: "All projects" })).toBeTruthy();
   });
 
-  it("reaches the pages the older frame still holds from the bar, and a project's own page from its stepper", async () => {
+  it("reaches the twins, devices and Settings from the bar's Pages, and a project's own page from its stepper", async () => {
     await open("#p/spc_a/use");
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Pages" })));
     const pages = screen.getByRole("dialog", { name: "Pages" });

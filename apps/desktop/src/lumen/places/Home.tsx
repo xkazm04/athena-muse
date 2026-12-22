@@ -107,12 +107,12 @@ export function HomePlace() {
         </div>
         <Fit as="ul" className="lm-pl-list">
           {held.slice(0, 3).map((h) => (
-            <li key={h.id}>{h.title}</li>
+            <li key={h.id} dir="auto">{h.title}</li>
           ))}
           {cards.slice(0, Math.max(0, 3 - held.length)).map((c) => (
             <li key={c.id}>
-              {c.label}
-              <small>{byId(c.space_id)}</small>
+              <bdi>{c.label}</bdi>
+              <small dir="auto">{byId(c.space_id)}</small>
             </li>
           ))}
         </Fit>
@@ -204,7 +204,7 @@ function ProjectRow({ project, active }: { project: SpaceSummary; active: boolea
       <span className="lm-pl-project__name">
         <Hue hue={project.hue} />
         <span>
-          <b>{project.name}</b>
+          <b dir="auto">{project.name}</b>
           <small>
             {lifeOf(project)}
             {active ? ` · ${t("places.active")}` : ""}

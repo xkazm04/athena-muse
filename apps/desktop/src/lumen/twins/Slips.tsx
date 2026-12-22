@@ -8,6 +8,7 @@ import * as api from "../../lib/api";
 import type { Autonomy, AutonomyBody, ChannelKind, ChorePreset, TwinChannel, TwinDetail } from "../../lib/contract";
 import { AUTO_HOURS_DEFAULT, AUTO_SENDS_DEFAULT, BAR_DEFAULT, DIAL_MAX, DIAL_MIN, PASTE_MAX } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
+import { comma } from "../locale/format";
 import { t } from "../locale/t";
 import { openSheet, sign } from "../shell/state";
 import { ConnectForm } from "./connect";
@@ -307,7 +308,7 @@ function AutonomySlip({ twin }: { twin: TwinDetail }) {
     const id = `twin-auto:${twin.id}:setup`;
     sign({
       id,
-      title: t("twins.auto.title", { name: alone.map((c) => channelName(c.kind)).join(", ") }),
+      title: t("twins.auto.title", { name: alone.map((c) => channelName(c.kind)).join(comma()) }),
       meta: twin.name || t("twins.unnamed"),
       fields: set.map((c) => [channelName(c.kind), levelName(levelOf(c))] as [string, string]),
       checks: [{ text: t("twins.auto.rule", { bar: alone[0]!.bar || BAR_DEFAULT }) }, { text: t("twins.auto.ends", { hours: AUTO_HOURS_DEFAULT, sends: AUTO_SENDS_DEFAULT }) }],
@@ -315,7 +316,7 @@ function AutonomySlip({ twin }: { twin: TwinDetail }) {
       simulated: !!engine?.simulated,
       onSign: async () => {
         await run(calls, words);
-        return t("twins.auto.signed", { name: alone.map((c) => channelName(c.kind)).join(", ") });
+        return t("twins.auto.signed", { name: alone.map((c) => channelName(c.kind)).join(comma()) });
       },
     });
     openSheet(id);

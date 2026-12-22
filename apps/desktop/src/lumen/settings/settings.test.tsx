@@ -249,7 +249,7 @@ describe("the cap, the look and the manner", () => {
   it("offers Arabic as a draft, and the replies' place as the bar's chip keeps it", async () => {
     await open("#settings/look");
     const arabic = screen.getByRole("radio", { name: /العربية/ });
-    expect(arabic.textContent).toContain("Draft");
+    expect(arabic.textContent).toContain("The Arabic is a first draft, waiting for a native speaker's review.");
     await act(async () => void fireEvent.click(screen.getByRole("radio", { name: /Header/ })));
     expect(useLocalPrefs.getState().session.reply).toBe("header");
     expect(document.querySelector("[data-reply]")?.getAttribute("data-reply")).toBe("header");

@@ -281,7 +281,9 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
           <div className="lm-grid" />
           <div className="lm-vignette" />
         </div>
+        {/* A part keyed on the locale reads its words again, memoized ones too, when the language changes. */}
         <Bar
+          key={`bar:${locale}`}
           project={project}
           stage={stage}
           reply={prefs.reply}
@@ -290,7 +292,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
           blueprint={owner?.blueprint ?? "none"}
           onBlueprintKey={() => useStageHooks.getState().key?.(new KeyboardEvent("keydown", { key: "b" }))}
         />
-        <main className="lm-stage" aria-label={t("stage.label")} data-whole={owner?.whole && showStage ? "" : undefined}>
+        <main key={`stage:${locale}`} className="lm-stage" aria-label={t("stage.label")} data-whole={owner?.whole && showStage ? "" : undefined}>
           {owner?.whole && showStage ? null : <Head stepper={stepper} fallback={fallback} />}
           <div className="lm-stage__body">
             {showStage && Stage ? (
@@ -317,8 +319,8 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
           <span ref={captionRef} className="lm-caption" />
         </div>
         {prefs.reply === "float" ? <Bubble /> : null}
-        <Dock ref={askRef} project={project} reply={prefs.reply} />
-        <Sheet project={project} />
+        <Dock key={`dock:${locale}`} ref={askRef} project={project} reply={prefs.reply} />
+        <Sheet key={`sheet:${locale}`} project={project} />
         <div className="lm-grain" aria-hidden="true" />
       </div>
     </LumenContext.Provider>

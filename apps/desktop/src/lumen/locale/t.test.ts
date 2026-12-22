@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { en } from "./en";
-import { applyLocale, dirOf, getLocale, setLocale, swapCatalogForTest, t, translate } from "./t";
+import { applyLocale, dirOf, getLocale, ISOLATE, isolated, setLocale, swapCatalogForTest, t, translate, wordsDir } from "./t";
 
 afterEach(() => {
   setLocale("en");
@@ -32,6 +32,17 @@ describe("the locale layer", () => {
     }
   });
 
+  it("isolates a word slot under Arabic, so an English name keeps its order and its stops", () => {
+    const undo = swapCatalogForTest("ar", { "voice.you": "أنت: {text}" });
+    try {
+      expect(translate("ar", "voice.you", { text: "Where are we?" })).toBe(`أنت: ${ISOLATE[0]}Where are we?${ISOLATE[1]}`);
+      expect(translate("ar", "use.dropped", { n: 3 })).not.toContain(ISOLATE[0]);
+      expect(translate("en", "voice.you", { text: "Where are we?" })).toBe("You: Where are we?");
+    } finally {
+      undo();
+    }
+  });
+
   it("sets lang and dir on the root from the locale", () => {
     applyLocale("ar");
     expect(document.documentElement.getAttribute("lang")).toBe("ar");
@@ -39,6 +50,21 @@ describe("the locale layer", () => {
     applyLocale("en");
     expect(document.documentElement.getAttribute("dir")).toBe("ltr");
     expect(dirOf("ar")).toBe("rtl");
+  });
+
+  it("lets the daemon's English read in its own direction, and keeps the reader's Arabic in the page's", () => {
+    expect(wordsDir("There is no Anthropic key: add one in Settings.")).toBe("auto");
+    expect(wordsDir("Claude Code باشتراكك في Claude.")).toBeUndefined();
+    expect(wordsDir("")).toBeUndefined();
+    expect(wordsDir(undefined)).toBeUndefined();
+  });
+
+  it("isolates words joined into a line only under a right-to-left locale", () => {
+    setLocale("en");
+    expect(isolated("The tool stopped.")).toBe("The tool stopped.");
+    setLocale("ar");
+    expect(isolated("The tool stopped.")).toBe(`${ISOLATE[0]}The tool stopped.${ISOLATE[1]}`);
+    setLocale("en");
   });
 
   it("follows the locale it is set to", () => {

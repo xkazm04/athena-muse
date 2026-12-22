@@ -8,7 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import * as api from "../../lib/api";
 import type { TalkDelivery, TalkDetail, TalkMode, VoiceDirection, VoiceEngine, VoiceSide, VoiceStatus } from "../../lib/contract";
 import { useMain } from "../../main/store";
-import { t, type MessageKey } from "../locale/t";
+import { getLocale, t, translate, wordsDir, type MessageKey } from "../locale/t";
 import { Glyph } from "../setup/marks";
 import { Field, Glance, Meter, Options, Refused, Section } from "./parts";
 import { createRead, panelState, reasonOf, useWrites } from "./reads";
@@ -160,7 +160,7 @@ function SideSection({ side, status }: { side: VoiceDirection; status: VoiceStat
             </b>
             {s.state === "absent" && s.size_mb ? <small>{t("settings.voice.absentSize", { n: s.size_mb })}</small> : null}
             {s.state === "installing" ? <small>{t("settings.voice.installing", { n: s.progress ?? 0 })}</small> : null}
-            {s.reason && s.state !== "ready" ? <small>{s.reason}</small> : null}
+            {s.reason && s.state !== "ready" ? <small dir={wordsDir(s.reason)}>{s.reason}</small> : null}
           </span>
           <span className="lm-st-item__acts">
             {s.engine === "on_device" && s.state === "absent" && s.size_mb ? (
@@ -205,7 +205,8 @@ function Sample({ ready }: { ready: boolean }) {
     setProblem("");
     setPlaying(true);
     try {
-      const blob = await api.say(t("settings.voice.sampleText"));
+      // the voices on this computer speak English only (ADR 0089): the sample is said in English, as the setup's are
+      const blob = await api.say(translate("en", "settings.voice.sampleText"));
       const url = URL.createObjectURL(blob);
       const a = new Audio(url);
       audio.current = a;
@@ -225,6 +226,7 @@ function Sample({ ready }: { ready: boolean }) {
         {Glyph.play}
         {playing ? t("settings.voice.playing") : t("settings.voice.sample")}
       </button>
+      {getLocale() === "ar" ? <p className="lm-st-hint">{t("locale.voice.english")}</p> : null}
       <Refused reason={problem} />
     </>
   );

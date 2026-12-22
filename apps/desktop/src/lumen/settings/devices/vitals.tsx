@@ -12,9 +12,9 @@
 import { useEffect, type CSSProperties } from "react";
 import type { Presence } from "../../../lib/fleet";
 import type { GpuVitals, Room, Vitals } from "../../../lib/vitals";
+import { numberFormat } from "../../locale/format";
 import { t, type MessageKey } from "../../locale/t";
 import { Fact } from "./parts";
-import { intlLocale } from "./words";
 
 const ROOM_WORD: Readonly<Record<Room, MessageKey>> = {
   ok: "settings.devices.room.ok",
@@ -63,7 +63,7 @@ const pct = (n: number) => `${Math.round(n)}%`;
 export function gbFigure(mb: number): string {
   const gb = mb / 1024;
   const n = gb >= 10 ? Math.round(gb) : Math.round(gb * 10) / 10;
-  return new Intl.NumberFormat(intlLocale(), { maximumFractionDigits: 1 }).format(n);
+  return numberFormat({ maximumFractionDigits: 1 }).format(n);
 }
 
 export const gb = (mb: number) => t("settings.devices.v.gb", { size: gbFigure(mb) });

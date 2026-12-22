@@ -6,7 +6,7 @@
 
 import { useLayoutEffect, useRef, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { motionStilled } from "../../ui/look";
-import { t } from "../locale/t";
+import { t, wordsDir } from "../locale/t";
 import { Icon } from "./parts";
 import { back, focusPanel, unfocus, useLayers, usePoint } from "./state";
 import type { PanelDef } from "./types";
@@ -129,7 +129,9 @@ export function Panel({ def }: { def: PanelDef }) {
     >
       <i className="lm-shimmer" aria-hidden="true" />
       <header className="lm-ph">
-        {focused ? <Crumbs title={def.title} record={record?.title ?? null} /> : <span className="lm-pt">{def.title}</span>}
+        {focused ? <Crumbs title={def.title} record={record?.title ?? null} /> : <span className="lm-pt" dir="auto">
+            {def.title}
+          </span>}
         {def.sub ? <Sub text={def.sub} /> : null}
         <span className="lm-sp" />
         {def.tag ? <span className="lm-tag">{def.tag}</span> : null}
@@ -206,7 +208,7 @@ function Body({ def }: { def: PanelDef }) {
     case "error":
       return (
         <div className="lm-problem" role="alert">
-          <p>{def.problem ?? t("panel.problem")}</p>
+          <p dir={wordsDir(def.problem)}>{def.problem ?? t("panel.problem")}</p>
           {def.retry ? (
             <button type="button" className="lm-btn" onClick={def.retry}>
               {t("panel.retry")}
@@ -248,14 +250,18 @@ function Crumbs({ title, record }: { title: string; record: string | null }) {
       <i className="lm-chev" aria-hidden="true" />
       {record ? (
         <>
-          <button type="button" onClick={() => back()}>
+          <button type="button" onClick={() => back()} dir="auto">
             {title}
           </button>
           <i className="lm-chev" aria-hidden="true" />
-          <b aria-current="location">{record}</b>
+          <b aria-current="location" dir="auto">
+            {record}
+          </b>
         </>
       ) : (
-        <b aria-current="location">{title}</b>
+        <b aria-current="location" dir="auto">
+          {title}
+        </b>
       )}
     </nav>
   );

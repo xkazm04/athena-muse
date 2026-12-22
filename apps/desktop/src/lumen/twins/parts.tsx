@@ -80,7 +80,7 @@ export function Turn({ turn, channel, actions }: { turn: MissionTurn; channel?: 
         {decision}
         {turn.mark ? <Chip tone="quiet">{t(turn.mark === "me" ? "twins.mark.me" : turn.mark === "edited" ? "twins.mark.edited" : "twins.mark.not_me")}</Chip> : null}
       </div>
-      <p className="lm-tw-turn__t">{turn.mark === "edited" && turn.edited_text ? turn.edited_text : turn.text}</p>
+      <p className="lm-tw-turn__t" dir="auto">{turn.mark === "edited" && turn.edited_text ? turn.edited_text : turn.text}</p>
       {twin && (turn.confidence !== undefined || turn.reason || turn.risks?.length) ? (
         <p className="lm-tw-turn__m">
           {turn.confidence !== undefined ? <span>{sureness(turn.confidence, turn.bar)}</span> : null}

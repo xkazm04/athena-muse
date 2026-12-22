@@ -5,6 +5,7 @@
 
 import { useState } from "react";
 import type { BudgetTermName, BuildUp, Profile, ProfileEvidence, QuestionOption } from "../../lib/contract";
+import { comma } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 import { answersOf, diffOf, questionsNow, understanding, type Shown } from "./rules";
 import { readBuildUp, useSession } from "./session";
@@ -61,7 +62,7 @@ export function Understanding({ b, shown, onOpen, option }: { b: BuildUp; shown:
         <Ring pct={pct} />
         <div className="jr-under__t">
           <small>{t("journey.pic.iUnderstand")}</small>
-          <p className="jr-needl" title={need}>
+          <p className="jr-needl" title={need} dir="auto">
             {shown.preview && option?.says ? option.says : need}
           </p>
         </div>
@@ -149,14 +150,14 @@ export function PictureColumn({ b, shown, option }: { b: BuildUp; shown: Shown; 
       ) : null}
       <section data-k="need">
         <h6>{t("journey.pic.need")}</h6>
-        <p className="jr-need">{b.picture?.need || plan?.request || b.sentence}</p>
+        <p className="jr-need" dir="auto">{b.picture?.need || plan?.request || b.sentence}</p>
       </section>
       <section data-k="get">
         <h6>{t("journey.pic.get")}</h6>
         <ul className="jr-dl">
           {outs.map((o) => (
             <li key={o.label} data-st={o.st || undefined}>
-              {o.label}
+              <bdi>{o.label}</bdi>
               {o.gate ? ` · ${t("journey.pic.needsSignature")}` : ""}
             </li>
           ))}
@@ -167,7 +168,9 @@ export function PictureColumn({ b, shown, option }: { b: BuildUp; shown: Shown; 
         <h6>{t("journey.pic.done")}</h6>
         <ul className="jr-dl jr-done">
           {items.done.map((x) => (
-            <li key={x}>{x}</li>
+            <li key={x}>
+                <bdi>{x}</bdi>
+              </li>
           ))}
         </ul>
       </section>
@@ -176,7 +179,9 @@ export function PictureColumn({ b, shown, option }: { b: BuildUp; shown: Shown; 
           <h6>{t("journey.pic.does")}</h6>
           <ul className="jr-dl">
             {items.does.map((x) => (
-              <li key={x}>{x}</li>
+              <li key={x}>
+                <bdi>{x}</bdi>
+              </li>
             ))}
           </ul>
         </div>
@@ -184,7 +189,9 @@ export function PictureColumn({ b, shown, option }: { b: BuildUp; shown: Shown; 
           <h6>{t("journey.pic.decide")}</h6>
           <ul className="jr-dl">
             {items.decide.map((x) => (
-              <li key={x}>{x}</li>
+              <li key={x}>
+                <bdi>{x}</bdi>
+              </li>
             ))}
           </ul>
         </div>
@@ -193,7 +200,9 @@ export function PictureColumn({ b, shown, option }: { b: BuildUp; shown: Shown; 
         <h6>{t("journey.pic.behind")}</h6>
         <ul className="jr-dl">
           {items.behind.map((x) => (
-            <li key={x}>{x}</li>
+            <li key={x}>
+                <bdi>{x}</bdi>
+              </li>
           ))}
         </ul>
       </section>
@@ -287,7 +296,7 @@ function ProfileSection({ b }: { b: BuildUp }) {
         <div className="jr-dim">
           <dt>{t("journey.profile.evidence")}</dt>
           <dd>
-            <span>{profile.evidence.map(evidenceName).join(", ")}</span>
+            <span>{profile.evidence.map(evidenceName).join(comma())}</span>
           </dd>
         </div>
       </dl>

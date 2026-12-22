@@ -7,6 +7,7 @@ import * as api from "../../lib/api";
 import type { BuildUp, BuildUpSigned, SpaceSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { useMain } from "../../main/store";
+import { comma } from "../locale/format";
 import { t } from "../locale/t";
 import type { SignItem } from "../shell/types";
 
@@ -26,7 +27,7 @@ export function accessItem(b: BuildUp, onSigned: (s: BuildUpSigned) => void, onS
     fields: [
       [t("journey.sign.project"), project ?? b.plan?.title ?? b.sentence],
       [t("journey.sign.access"), t("journey.sign.readOnly")],
-      [t("journey.sign.sources"), sig.grants.map((g) => g.label).join(", ") || t("journey.sign.none")],
+      [t("journey.sign.sources"), sig.grants.map((g) => g.label).join(comma()) || t("journey.sign.none")],
       [t("journey.sign.builds"), t("journey.sign.panels", { n: tiles.length })],
     ],
     checks: [

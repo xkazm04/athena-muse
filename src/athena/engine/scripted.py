@@ -7,6 +7,7 @@ import re
 from collections.abc import Iterator
 from typing import Any
 
+from athena import language
 from athena.contracts import LABEL_MAX, EngineId, Probe
 from athena.engine import TextDelta, ToolCall, Usage, showcase
 
@@ -575,15 +576,16 @@ class ScriptedEngine:
             yield Usage(input_tokens=prompt, output_tokens=_words(answer))
             return
         call: ToolCall | None = None
+        said = SAID_AR if language.asks_arabic(system) else SAID  # ADR 0089: the language her frame asks for
         played = showcase.turn(system, person, offered) if last.get("role") != "tool" else None
         if last.get("role") == "tool":
             body = str(last.get("content") or "").strip().splitlines()
             first = body[0][:120] if body else "done"
-            reply = showcase.after(system, person, messages) or f"(Simulated) Done. {first}"
+            reply = showcase.after(system, person, messages) or said["done"].format(first=first)
         elif played is not None:  # a showcase project's question, answered with parts (ADR 0098)
             reply, call = played[0], ToolCall(showcase.CALL_ID, "show_blocks", played[1])
         else:
-            reply, call = self._reply(person, offered)
+            reply, call = self._reply(person, offered, said)
         for chunk in _chunks(reply):
             yield TextDelta(chunk)
         if call is not None:
@@ -598,23 +600,43 @@ class ScriptedEngine:
         return ""
 
     @staticmethod
-    def _reply(text: str, offered: set[Any]) -> tuple[str, ToolCall | None]:
+    def _reply(text: str, offered: set[Any], said: dict[str, str]) -> tuple[str, ToolCall | None]:
         low = text.lower()
         url = URL.search(text)
         if "remember" in low and "remember" in offered:
             fact = _rest(text, "remember")
-            return "(Simulated) I will keep that.", ToolCall("call_sim1", "remember", {"text": fact})
+            return said["keep"], ToolCall("call_sim1", "remember", {"text": fact})
         if "brief" in low and "propose_brief" in offered:
             brief = _rest(text, "brief")
-            return "(Simulated) Here is a brief for you to sign.", ToolCall(
-                "call_sim1", "propose_brief", {"brief": brief}
-            )
+            return said["brief"], ToolCall("call_sim1", "propose_brief", {"brief": brief})
         if url and "app" in low and "add_app" in offered:
-            return "(Simulated) I can add that app once you sign.", ToolCall(
-                "call_sim1", "add_app", {"origin": url.group(0)}
-            )
+            return said["app"], ToolCall("call_sim1", "add_app", {"origin": url.group(0)})
         if ("what do you know" in low or "recall" in low) and "recall" in offered:
             query = _rest(text, "recall") if "recall" in low else text.strip()
-            return "(Simulated) Let me look.", ToolCall("call_sim1", "recall", {"query": query})
-        topic = text.strip()[:80] or "that"
-        return f"(Simulated reply, no Meta key yet.) You said: {topic}", None
+            return said["look"], ToolCall("call_sim1", "recall", {"query": query})
+        topic = text.strip()[:80] or said["that"]
+        return said["echo"].format(topic=topic), None
+
+
+#: The scripted chat's lines, each labelled simulated in the words it is written in.
+SAID: dict[str, str] = {
+    "keep": "(Simulated) I will keep that.",
+    "brief": "(Simulated) Here is a brief for you to sign.",
+    "app": "(Simulated) I can add that app once you sign.",
+    "look": "(Simulated) Let me look.",
+    "that": "that",
+    "echo": "(Simulated reply, no Meta key yet.) You said: {topic}",
+    "done": "(Simulated) Done. {first}",
+}
+#: The same lines when her frame asks for Arabic (ADR 0089): a draft for a native speaker to review, still
+#: labelled simulated, in Arabic. What the person said is quoted between bidi isolates (FSI, PDI), so an
+#: English question keeps its own order inside the Arabic line.
+SAID_AR: dict[str, str] = {
+    "keep": "(محاكاة) سأحتفظ بذلك.",
+    "brief": "(محاكاة) هذا موجز ينتظر توقيعك.",
+    "app": "(محاكاة) يمكنني إضافة هذا التطبيق بعد توقيعك.",
+    "look": "(محاكاة) سأبحث في ذاكرتي.",
+    "that": "ذلك",
+    "echo": "(رد محاكاة، دون مفتاح Meta بعد.) رسالتك: \u2068{topic}\u2069",
+    "done": "(محاكاة) تم. \u2068{first}\u2069",
+}

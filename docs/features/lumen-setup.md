@@ -38,7 +38,9 @@ again" opens it too; nothing already set changes.
   first project.
 - **Looks.** Lumen, Pearl and Dune. Pearl and Dune draw the blueprint's grid as an eight-point star
   lattice, set the greeting under an arch, and put Arabic beside the English (Dune adds dunes and a
-  serif). The stage mirrors whole under an Arabic locale.
+  serif). The stage mirrors whole under an Arabic locale, where the Arabic companions step aside
+  because every word already reads Arabic; the Look menu also holds the language, Arabic marked a
+  draft (ADR 0089).
 
 ## How it works
 

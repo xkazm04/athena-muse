@@ -3,6 +3,7 @@
 // shows its rule and a planned one its reason, and neither can be picked then. Digits pick by position.
 
 import { useEffect, type ReactNode } from "react";
+import { stampOf } from "../locale/format";
 import { t } from "../locale/t";
 import { Icon } from "../shell/parts";
 import { lm } from "./run";
@@ -142,7 +143,7 @@ export function SignKind({ item, phase, cur, show = 4, button, pick }: { item: S
     return (
       <div className="lm-su-sign">
         <p className="lm-su-status" data-s="ok">
-          {t("setup.sign.done", { at: new Date(signed).toLocaleString() })}
+          {t("setup.sign.done", { at: stampOf(signed) })}
         </p>
         <div className="lm-su-row">
           <button type="button" className="lm-su-btn" data-primary="" data-enter="" onClick={() => pick(cur)}>

@@ -6,7 +6,7 @@
 import { useEffect, useMemo, type ReactNode } from "react";
 import { useMain } from "../../main/store";
 import { markSkipped } from "../../main/firstRun";
-import { t } from "../locale/t";
+import { t, useLocale } from "../locale/t";
 import { useLumen, useKeyHandler, usePrompts, useStageHead } from "../shell/api";
 import type { Prompt, StageProps, StageStep } from "../shell/types";
 import { ARABIC, type ArabicStep } from "./arabic";
@@ -123,6 +123,7 @@ export function SetupStage({ step }: StageProps) {
   );
 
   const arabic: ArabicStep = view === "hello" ? "hello" : view;
+  const locale = useLocale();
   const head = useMemo(() => {
     const spec =
       view === "hello"
@@ -136,13 +137,15 @@ export function SetupStage({ step }: StageProps) {
       kicker: spec.kicker,
       title: emTitle(spec.title, spec.em),
       titleText: spec.title.replace("{em}", spec.em),
-      tools: (
-        <span className="lm-su-ar" lang="ar" dir="rtl">
-          {ARABIC.steps[arabic]}
-        </span>
-      ),
+      // The Arabic beside the English, as a sign pairs two scripts; a page already in Arabic needs no second.
+      tools:
+        locale === "ar" ? undefined : (
+          <span className="lm-su-ar" lang="ar" dir="rtl">
+            {ARABIC.steps[arabic]}
+          </span>
+        ),
     };
-  }, [view, arabic, walk.done.engine]);
+  }, [view, arabic, walk.done.engine, locale]);
   useStageHead(head);
 
   const prompts: Prompt[] | null = useMemo(() => {

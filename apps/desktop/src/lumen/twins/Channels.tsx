@@ -9,6 +9,7 @@ import * as api from "../../lib/api";
 import type { Autonomy, ChannelKind, TwinChannel, TwinDetail, TwinRule } from "../../lib/contract";
 import { AUTO_HOURS_DEFAULT, AUTO_SENDS_DEFAULT, BAR_MAX, BAR_MIN } from "../../lib/contract";
 import { useMain } from "../../main/store";
+import { comma } from "../locale/format";
 import { t } from "../locale/t";
 import { drill, openSheet, sign } from "../shell/state";
 import { ConnectForm, ImportChat } from "./connect";
@@ -233,7 +234,7 @@ function Bar({ channel, busy, onSet }: { channel: TwinChannel; busy: boolean; on
 
 const list = (s: string) =>
   s
-    .split(",")
+    .split(/[,،]/)
     .map((x) => x.trim())
     .filter(Boolean);
 
@@ -241,9 +242,9 @@ const list = (s: string) =>
 function Rules({ twinId, channel }: { twinId: string; channel: TwinChannel }) {
   const own: TwinRule = channel.rules?.find((r) => !r.thread) ?? {};
   const slack = channel.kind === "slack";
-  const [to, setTo] = useState((own.to ?? []).join(", "));
-  const [topics, setTopics] = useState((own.topics ?? []).join(", "));
-  const [ask, setAsk] = useState((own.ask ?? []).join(", "));
+  const [to, setTo] = useState((own.to ?? []).join(comma()));
+  const [topics, setTopics] = useState((own.topics ?? []).join(comma()));
+  const [ask, setAsk] = useState((own.ask ?? []).join(comma()));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const [saved, setSaved] = useState(false);

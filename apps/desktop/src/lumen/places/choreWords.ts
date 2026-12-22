@@ -2,6 +2,7 @@
 // and the tests read from here, so the rules ("a rehearsed chore is never green") live in one place.
 
 import type { BenchWord, ChoreSummary, EngineId, FeaturedStatus, SenseName } from "../../lib/contract";
+import { dollarsOf, numberFormat } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 
 /** The library's areas, in `playbooks/taxonomy.json`'s order (a test holds the two equal). */
@@ -73,7 +74,7 @@ export function tally(chores: readonly ChoreSummary[]): Record<FeaturedStatus, n
 /** Dollars as the bench measured them on invented cases: "$10,400", "$1,234.50". */
 export function dollars(n: number): string {
   const cents = Number.isInteger(n) ? 0 : 2;
-  return `$${n.toLocaleString("en-US", { minimumFractionDigits: cents, maximumFractionDigits: cents })}`;
+  return dollarsOf(`$${numberFormat({ minimumFractionDigits: cents, maximumFractionDigits: cents }).format(n)}`);
 }
 
 /** The command that rehearses a chore on its bench. */

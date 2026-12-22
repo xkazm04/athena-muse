@@ -5,6 +5,7 @@
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 import type { BuildUp, Question } from "../../lib/contract";
+import { comma } from "../locale/format";
 import { t } from "../locale/t";
 import { Icon } from "../shell/parts";
 import { openSheet } from "../shell/state";
@@ -62,7 +63,7 @@ export function AskPanel({
         {wide ? (
           // the person's sentence beside the title steps aside whole when the head has no room for it
           <FitLine text={b.sentence} className="jr-seedh">
-            <q>{b.sentence}</q>
+            <q dir="auto">{b.sentence}</q>
           </FitLine>
         ) : null}
         <span className="jr-sp" />
@@ -93,7 +94,7 @@ export function AskPanel({
               </button>
             </div>
           ) : null}
-          {prunedNames.length ? <p className="jr-pruned">{t("journey.ask.pruned", { list: prunedNames.join(", ") })}</p> : null}
+          {prunedNames.length ? <p className="jr-pruned">{t("journey.ask.pruned", { list: prunedNames.join(comma()) })}</p> : null}
         </div>
         {answers}
         <div className="jr-cardwrap">{children}</div>
@@ -197,15 +198,15 @@ export function Ready({ b, wide }: { b: BuildUp; wide: boolean }) {
       <ol className="jr-steps">
         <li>
           <b>{built ? t("journey.ready.connected") : t("journey.ready.whenSign")}</b>
-          <span>{t("journey.ready.access", { list: sources.map((s) => s.label).join(", ") || t("journey.ready.nothing") })}</span>
+          <span>{t("journey.ready.access", { list: sources.map((s) => s.label).join(comma()) || t("journey.ready.nothing") })}</span>
         </li>
         <li>
           <b>{built ? t("journey.ready.builtStep") : t("journey.ready.then")}</b>
-          <span>{t("journey.ready.builds", { n: tiles.length, list: tiles.map((x) => x.label).join(", ") })}</span>
+          <span>{t("journey.ready.builds", { n: tiles.length, list: tiles.map((x) => x.label).join(comma()) })}</span>
         </li>
         <li>
           <b>{t("journey.ready.always")}</b>
-          <span>{gated.length ? t("journey.ready.asksFirst", { list: gated.map((x) => x.label).join(", ") }) : t("journey.ready.nothingLeaves")}</span>
+          <span>{gated.length ? t("journey.ready.asksFirst", { list: gated.map((x) => x.label).join(comma()) }) : t("journey.ready.nothingLeaves")}</span>
         </li>
       </ol>
       {b.carry.length ? (

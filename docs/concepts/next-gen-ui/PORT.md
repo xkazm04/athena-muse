@@ -7,7 +7,7 @@ The goal is the prototype's experience in `apps/desktop`, on live data where the
 serves it, with the backend built where it does not, and anything still out of reach shown as
 planned and labelled, as the prototype does.
 
-## Where things stand
+## Where things stood (21 Dec 2026)
 
 - **Frontend.** `apps/desktop/src/main/lumen/` holds an early port of one project's Use phase
   (Relay), fully mocked, about 2,600 of the prototype's 13,000 to 14,000 lines. It takes over the
@@ -25,6 +25,41 @@ planned and labelled, as the prototype does.
   an OpenAI provider and plan sign-in; a global monthly cap; separate writing and talking tone;
   voice; chat channels for twins (Slack, WhatsApp) and Outlook; an outcome view; Reuse; events
   for twins, receipts, spend and memory; any locale or right-to-left support.
+
+## Progress (22 Dec 2026)
+
+Every track of waves 0 to 2 is merged into `port/integration`; nothing is on `main` or pushed. Every
+page of the main window is Lumen, and the older frame's code is gone.
+
+| Track | Merged | What it left open |
+|---|---|---|
+| contract, shell | wave 0 | none |
+| buildup-engine, channels, develop, use, buildup-stage, setup | wave 1 (4ef184b to c512c34) | channels untried on real accounts (connectors are not the priority) |
+| settings, twins, voice, showcase, places | 98dee99, 452dc3b, 3841e09, 4f01b7a, e6dba6f | real voice models, a real ChatGPT conversation and the microphone prompt in the app not tried; `twin_seam.py` still drives the retired twin page |
+| retire | ddbe9b6 | the deleted views' behaviour guarded again (166 tests); the behaviour no longer offered is listed in [lumen-places](../../features/lumen-places.md) |
+| golden | 971cffb | 50 of 50 golden paths walk; Use draws a built-up project as its signed blueprint, but no panel shows a figure yet (decision 1 below); the real-engine run is built and untried |
+| locale | 70e0eb0 | 3,551 of 3,551 keys in Arabic, a labelled draft waiting for a native speaker; the daemon's own words stay English (decision 2) |
+| polish | running | the shell's parity items: her reply bubble, the lens caption, signature titles, the corner's Stop, the header placement at 1280 to 1366, the rail's names, tab order |
+
+Measured on 70e0eb0's tree (the locale track's last commit, a4438e0, has the same one): 3,200 Python tests and 1,035
+desktop tests pass, with every gate in [Gates for every track](#gates-for-every-track) green.
+
+**Decisions waiting for the owner**
+
+1. A report part bound to a blueprint tile, and new kinds (graph, gauge with a target, evidence matrix,
+   map, gallery), so a built-up project's panels can show figures. A contract change.
+2. The daemon's own words under Arabic (Develop's outcome and paths, card titles and fields, refusal
+   reasons): codes the window words through the catalog, or Arabic tables in the daemon.
+3. A `target` for the distribution, to show a marker and the chance of meeting it.
+4. Whether the setup reads her lines aloud once speaking is on.
+5. The showcase: "(simulated)" on every person; a project being grown opening on its build-up; whether
+   it ever leaves dev mode.
+
+**ADRs to number when the port reaches `main`** (the 0080 to 0099 range is used up): Settings as a Lumen
+place, a try previewed first, no erase-everything, people limited until phase 2
+([lumen-settings](../../features/lumen-settings.md)); the twins' channels route and the twins stage
+([lumen-twins](../../features/lumen-twins.md)); a built-up project's Use is its signed blueprint
+([golden-walks](../../features/golden-walks.md)).
 
 ## Principles
 

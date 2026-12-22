@@ -4,11 +4,12 @@
  * Lumen sheet allowed a literal colour; this file names faces, type, the frame's measures and layers. */
 
 [data-lumen] {
-  /* faces (fonts.css) */
+  /* faces (fonts.css); Noto Kufi Arabic's range is Arabic only, so every stack names it after its Latin
+   * face and Arabic sets in it wherever it stands (ADR 0089) */
   --lm-sans: "Geist", "Noto Kufi Arabic", system-ui, sans-serif;
-  --lm-mono: "Geist Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
-  --lm-brand: "Outfit", "Geist", sans-serif;
-  --lm-serif: "Instrument Serif", Georgia, serif;
+  --lm-mono: "Geist Mono", "Noto Kufi Arabic", ui-monospace, "Cascadia Code", Consolas, monospace;
+  --lm-brand: "Outfit", "Geist", "Noto Kufi Arabic", sans-serif;
+  --lm-serif: "Instrument Serif", "Noto Kufi Arabic", Georgia, serif;
   --lm-arabic: "Noto Kufi Arabic", "Geist", sans-serif;
   /* headings: the sans face; Dune sets them in Instrument Serif (palettes.css) */
   --lm-heading: var(--lm-sans);
@@ -65,6 +66,12 @@
   --lm-z-sheet: 40;
   --lm-z-toast: 45;
   --lm-z-grain: 50;
+}
+
+/* Under Arabic the mono labels set in the sans faces: Arabic has no monospaced face here, and a mono
+ * space between Arabic words reads as a gap (ADR 0089). */
+[data-lumen]:lang(ar) {
+  --lm-mono: "Noto Kufi Arabic", "Geist", system-ui, sans-serif;
 }
 
 /* A shorter window gives the chrome less of its height, so the panels keep theirs. */

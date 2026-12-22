@@ -77,8 +77,8 @@ function Option({
         {multi ? (on ? "✓" : "") : String(n)}
       </span>
       <span className="jr-ol">
-        <b>{o.label}</b>
-        {locked ? <small>{o.locked}</small> : o.detail ? <small>{o.detail}</small> : null}
+        <b dir="auto">{o.label}</b>
+        {locked ? <small dir="auto">{o.locked}</small> : o.detail ? <small dir="auto">{o.detail}</small> : null}
       </span>
       {locked ? <Lock title={o.locked} /> : needed ? <span className="jr-rec">{t("journey.card.neededTag")}</span> : suggested ? <span className="jr-rec">{t("journey.card.suggested")}</span> : null}
     </button>
@@ -294,7 +294,7 @@ export function QuestionCard(props: CardProps) {
           {". "}
         </>
       ) : null}
-      {q.because}
+      <bdi>{q.because}</bdi>
     </p>
   ) : null;
 
@@ -306,10 +306,10 @@ export function QuestionCard(props: CardProps) {
           <i aria-hidden="true" />
           <span>{q.short || t(`journey.module.${q.module}`)}</span>
         </div>
-        <h3>{q.ask}</h3>
+        <h3 dir="auto">{q.ask}</h3>
         <p className="jr-why">
           <b>{t("journey.card.why")} · </b>
-          {q.why}
+          <bdi>{q.why}</bdi>
         </p>
       </div>
       {body}

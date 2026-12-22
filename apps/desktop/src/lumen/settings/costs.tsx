@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import * as api from "../../lib/api";
 import type { LedgerPage, LedgerRow, Surface } from "../../lib/contract";
 import { useMain } from "../../main/store";
-import { t, type MessageKey } from "../locale/t";
+import { t, wordsDir, type MessageKey } from "../locale/t";
 import { engineName } from "./engine";
 import { Field, Glance, Refused, Section, usd, when } from "./parts";
 import { createRead, panelState, reasonOf } from "./reads";
@@ -187,13 +187,13 @@ function Row({ row, where }: { row: LedgerRow; where: string }) {
     <tr data-failed={row.ok ? undefined : ""}>
       <td>{when(row.ts)}</td>
       <td>
-        {where}
+        <bdi>{where}</bdi>
         <small>{t(SURFACE[row.surface])}</small>
       </td>
       <td>
         {engineName(row.engine)}
         {row.model ? <small className="lm-st-mono">{row.model}</small> : null}
-        {!row.ok && row.error ? <small className="lm-st-warnText">{row.error}</small> : null}
+        {!row.ok && row.error ? <small className="lm-st-warnText" dir={wordsDir(row.error)}>{row.error}</small> : null}
       </td>
       <td data-num="">{tokens}</td>
       <td data-num="">{row.cost_usd !== undefined ? usd(row.cost_usd, row.cost_estimated) : "—"}</td>

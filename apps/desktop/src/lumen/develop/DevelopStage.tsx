@@ -10,6 +10,7 @@ import * as api from "../../lib/api";
 import type { DevelopAnswer, DevelopPath, DevelopView, KeepItem, Outcome, SpaceSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { reasonOf, useMain } from "../../main/store";
+import { semicolon } from "../locale/format";
 import { t } from "../locale/t";
 import { useLumen, usePrompts, useStageHead } from "../shell/api";
 import { phaseLabel } from "../shell/Head";
@@ -311,7 +312,7 @@ function Delivered({ project }: { project: SpaceSummary }) {
       { label: t("develop.prompt.compare"), run: () => lm.say(PATHS.map((p) => `${pathLabel(p)}: ${view.why[p]}`).join(" ")) },
       {
         label: t("develop.prompt.forget"),
-        run: () => lm.say(dropped.length ? t("develop.say.forget", { lines: dropped.map((i) => i.memory.line).join("; ") }) : t("develop.say.forgetNone")),
+        run: () => lm.say(dropped.length ? t("develop.say.forget", { lines: dropped.map((i) => i.memory.line).join(semicolon()) }) : t("develop.say.forgetNone")),
         when: () => !archived,
       },
       { label: t("develop.prompt.receipts"), run: () => lm.focus("outcome"), when: () => (out?.receipts.length ?? 0) > 0 },
