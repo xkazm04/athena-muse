@@ -2170,6 +2170,12 @@
     "en": "The run's commit is not in the folder any more.",
     "slots": []
   },
+  "runs.merge_in_way": {
+    "en": "Your folder has {path}, which git does not track and this merge would write over. Move or rename it, then sign again.",
+    "slots": [
+      "path"
+    ]
+  },
   "runs.merge_no_folder": {
     "en": "The project's folder is not where it was.",
     "slots": []

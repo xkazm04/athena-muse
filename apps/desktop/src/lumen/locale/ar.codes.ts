@@ -723,6 +723,7 @@ export const codes = {
   "codes.runs.merge_dirty": "في مجلدك تغييرات غير مُودَعة. أودِعها أو نحِّها جانبًا، ثم وقّع من جديد.",
   "codes.runs.merge_busy": "في مجلدك دمج أو إعادة تأسيس جارية. أنهها، ثم وقّع من جديد.",
   "codes.runs.merge_conflict": "تعذّر على git دمجه. أُبقي الفرع {branch} لتدمجه بيدك.",
+  "codes.runs.merge_in_way": "في مجلدك {path}، وهو لا يتتبعه git وكان هذا الدمج سيكتب فوقه. انقله أو أعد تسميته، ثم وقّع من جديد.",
   "codes.runs.merge_no_folder": "لم يعد مجلد المشروع في مكانه.",
   "codes.runs.merge_gone": "لم يعد إيداع التشغيل في المجلد.",
   "codes.runs.merge_no_run": "هذا التشغيل ليس بانتظار الدمج.",

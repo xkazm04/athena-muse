@@ -468,6 +468,7 @@ export const codes = {
   "codes.runs.merge_dirty": "Your folder has changes that are not committed. Commit them or set them aside, then sign again.",
   "codes.runs.merge_busy": "A merge or rebase is under way in your folder. Finish it, then sign again.",
   "codes.runs.merge_conflict": "Git could not merge it. The branch {branch} is kept for you to merge by hand.",
+  "codes.runs.merge_in_way": "Your folder has {path}, which git does not track and this merge would write over. Move or rename it, then sign again.",
   "codes.runs.merge_no_folder": "The project's folder is not where it was.",
   "codes.runs.merge_gone": "The run's commit is not in the folder any more.",
   "codes.runs.merge_no_run": "That run is not waiting to be merged.",

@@ -19,9 +19,9 @@ from athena.errors import ApiError
 from athena.export import from_folder
 from athena.runs import service
 from athena.runs.agents import ClaudeCode, Codex, check_rules, run_env
-from athena.runs.git import delete_tree
+from athena.runs.git import Git, delete_tree
 from athena.server import create_app
-from runs_kit import CHECK, Kit, alive, git, goal, kit, road
+from runs_kit import CHECK, Kit, alive, git, goal, kit, make_repo, road
 
 __all__ = ["kit"]
 
@@ -568,6 +568,43 @@ def test_a_merge_waits_for_a_clean_checkout_of_the_right_branch(kit: Kit) -> Non
     kept_waiting(kit, run, "runs.merge_branch")
     git(kit.repo, "checkout", "-q", "main")
     assert sign(kit, run)["state"] == "approved"
+
+
+def test_a_signed_merge_writes_over_no_file_git_does_not_track(kit: Kit) -> None:
+    (kit.repo / ".gitignore").write_text(".env\n", encoding="utf-8", newline="\n")
+    git(kit.repo, "add", "-A")
+    git(kit.repo, "commit", "-q", "-m", "ignore the settings")
+    (kit.repo / ".env").write_text("MINE=1\n", encoding="utf-8", newline="\n")
+    # git itself keeps an untracked file from a merge only when it is not ignored
+    kit.fakes.set(
+        "claude_code",
+        fixture="runs_claude.jsonl",
+        files={".gitignore": "", ".env": "AGENT=1\n", "README.md": "# Tiny\nA tiny project.\n"},
+    )
+    run = kit.run()
+    assert card_of(kit, run)["args"]["paths"] == [".env", ".gitignore", "README.md"]
+    kept_waiting(kit, run, "runs.merge_in_way")
+    assert (kit.repo / ".env").read_text(encoding="utf-8") == "MINE=1\n"
+    (kit.repo / ".env").rename(kit.repo / "mine.env")
+    assert sign(kit, run)["state"] == "approved"
+    assert (kit.repo / "mine.env").read_text(encoding="utf-8") == "MINE=1\n"
+
+
+def test_what_is_in_a_merges_way(tmp_path: Path) -> None:
+    top = make_repo(tmp_path / "repo")
+    git_ = Git(tmp_path / "no-hooks")
+    (top / "file").write_text("mine", encoding="utf-8")
+    (top / "folder").mkdir()
+    (top / "folder" / "mine.txt").write_text("mine", encoding="utf-8")
+    (top / "empty").mkdir()
+    assert git_.in_the_way(top, ["new.txt", "README.md", "empty"]) is None
+    assert git_.in_the_way(top, ["file"]) == "file"
+    assert git_.in_the_way(top, ["file/under.txt"]) == "file"  # a file where a folder would be
+    assert git_.in_the_way(top, ["folder"]) == "folder"  # a folder with their files where a file would be
+    assert git_.in_the_way(top, ["folder/new.txt"]) is None
+    if sys.platform == "win32":  # one file to the system: a tracked name in another case is git's own
+        assert git_.in_the_way(top, ["readme.md"]) is None
+        assert git_.in_the_way(top, ["FILE"]) == "FILE"
 
 
 def test_a_merge_that_conflicts_leaves_nothing_half_done(kit: Kit) -> None:

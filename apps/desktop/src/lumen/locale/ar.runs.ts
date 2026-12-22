@@ -20,6 +20,7 @@ export const runs = {
     many: "{n} ملفًا، أسطر مضافة: {added}، أسطر محذوفة: {removed}",
     other: "{n} ملف، أسطر مضافة: {added}، أسطر محذوفة: {removed}",
   },
+  "runs.card.paths": "الملفات",
   "runs.card.check": "الفحص",
   "runs.card.passed": "نجح: {command}",
   "runs.card.failed": "لم ينجح: {command}",

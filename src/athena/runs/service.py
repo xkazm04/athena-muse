@@ -313,6 +313,8 @@ class Runs:
                 if unclean := git.unclean(top):
                     code = "runs.merge_busy" if unclean == "busy" else "runs.merge_dirty"
                     raise ApiError("bad_request", said(code))
+                if kept := git.in_the_way(top, git.incoming(top, head)):
+                    raise ApiError("bad_request", said("runs.merge_in_way", path=_shown(kept)))
                 git.merge(top, head, f"Merge {run.body['branch']}: {run.body['title']}")
             except GitError:
                 reason = said("runs.merge_conflict", branch=run.body["branch"])
@@ -578,6 +580,11 @@ class Runs:
         if not daemon.spaces.exists(run.space_id):
             return
         body, changed = run.body, run.body.get("changed") or {"files": 0, "added": 0, "removed": 0}
+        try:  # which files, so what is signed is seen: the merge writes them into the person's folder
+            top, base, head = Path(run.place["repo"]), run.place["base"], run.place.get("head")
+            paths = [_shown(p) for p in self._git().paths(top, base, head)] if head else []
+        except GitError:
+            paths = []
         card = daemon.gate.file(
             run.space_id,
             "run_merge",
@@ -589,6 +596,7 @@ class Runs:
                 "agent": body["agent"],
                 "sandboxed": body["sandboxed"],
                 **changed,
+                "paths": paths,
                 "checks": body["checks"],
                 "summary": body.get("summary", ""),
             },
@@ -755,6 +763,11 @@ def _inside(copy: Copy, top: Path, folder: Path) -> Path:
         if cwd.is_dir():
             return cwd
     return copy.root
+
+
+def _shown(path: str) -> str:
+    """A file's name as the person reads it: nothing in it can break the line or reorder it."""
+    return "".join(c if c.isprintable() else "?" for c in path)
 
 
 def _why(run: Run, reason: Said) -> None:

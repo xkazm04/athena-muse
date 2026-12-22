@@ -101,13 +101,50 @@ class Git:
 
     def unclean(self, top: Path) -> str | None:
         """`busy` while a merge or rebase is under way, `dirty` with changes to tracked files that are not
-        committed, else None. A file git does not track is left alone: git itself refuses a merge that
-        would overwrite one."""
+        committed, else None. A file git does not track is no reason by itself: see `in_the_way`."""
         for name in ("MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD"):
             if (top / self._out(["rev-parse", "--git-path", name], cwd=top)).exists():
                 return "busy"
         status = self._out(["--no-optional-locks", "status", "--porcelain", "--untracked-files=no"], cwd=top)
         return "dirty" if status else None
+
+    def paths(self, top: Path, old: str, new: str, *only: str) -> list[str]:
+        """The files that differ between two commits or trees, a rename as both its names."""
+        args = ["diff", "--name-only", "-z", "--no-renames", "--no-ext-diff", *only, old, new]
+        done = self._run(args, cwd=top)
+        if done.returncode != 0:
+            raise GitError("git diff")
+        return [path for path in done.stdout.split("\0") if path]
+
+    def incoming(self, top: Path, sha: str) -> list[str]:
+        """The files a merge of `sha` into what is checked out would write. A conflict raises before
+        anything on disk is touched."""
+        tree = self._out(["merge-tree", "--write-tree", "--no-messages", "HEAD", sha], cwd=top)
+        return self.paths(top, "HEAD", tree, "--diff-filter=d")
+
+    def in_the_way(self, top: Path, paths: list[str]) -> str | None:
+        """The first file or folder on disk that git does not track and that writing `paths` would
+        replace. Git itself keeps a merge from overwriting one only when it is not ignored."""
+        listed = self._run(["ls-files", "-z"], cwd=top)
+        if listed.returncode != 0:
+            raise GitError("git ls-files")
+        # Windows and macOS hold one file for a name in either case
+        fold = str.casefold if sys.platform in ("win32", "darwin") else str
+        tracked = {fold(path) for path in listed.stdout.split("\0") if path}
+        for path in paths:
+            parts = path.split("/")
+            for above in ("/".join(parts[:i]) for i in range(1, len(parts))):
+                at = top / above
+                if os.path.lexists(at) and (_is_link(at) or not at.is_dir()) and fold(above) not in tracked:
+                    return above
+            at = top / path
+            if not os.path.lexists(at) or fold(path) in tracked:
+                continue
+            if _is_link(at) or not at.is_dir():
+                return path
+            if self._out(["ls-files", "--others", "--", f":(literal){path}"], cwd=top):
+                return path  # a folder with files of theirs where a file would be
+        return None
 
     def _who(self, cwd: Path, copy: Copy | None = None) -> list[str]:
         if self._run(["config", "user.email"], cwd=cwd, copy=copy).returncode == 0:
@@ -199,6 +236,11 @@ class Git:
             added += int(parts[0]) if parts[0].isdigit() else 0  # "-" for a binary file
             removed += int(parts[1]) if parts[1].isdigit() else 0
         return {"files": files, "added": added, "removed": removed}
+
+
+def _is_link(path: Path) -> bool:
+    """A symbolic link, or a Windows junction."""
+    return path.is_symlink() or os.path.isjunction(path)
 
 
 def delete_tree(path: Path) -> bool:

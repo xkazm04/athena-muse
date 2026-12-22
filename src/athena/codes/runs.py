@@ -56,6 +56,10 @@ CODES: dict[str, Entry] = {
     ),
     "runs.merge_busy": "A merge or rebase is under way in your folder. Finish it, then sign again.",
     "runs.merge_conflict": "Git could not merge it. The branch {branch} is kept for you to merge by hand.",
+    "runs.merge_in_way": (
+        "Your folder has {path}, which git does not track and this merge would write over. "
+        "Move or rename it, then sign again."
+    ),
     "runs.merge_no_folder": "The project's folder is not where it was.",
     "runs.merge_gone": "The run's commit is not in the folder any more.",
     "runs.merge_no_run": "That run is not waiting to be merged.",

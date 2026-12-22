@@ -11,6 +11,7 @@ export const runs = {
   "runs.card.agent": "Agent",
   "runs.card.changed": "Changed",
   "runs.card.files": { one: "{n} file · lines added {added}, removed {removed}", other: "{n} files · lines added {added}, removed {removed}" },
+  "runs.card.paths": "Files",
   "runs.card.check": "Check",
   "runs.card.passed": "Passed: {command}",
   "runs.card.failed": "Failed: {command}",

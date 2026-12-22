@@ -23,6 +23,9 @@ export function describeRunCard(card: Card): CardView | null {
     [t("runs.card.agent"), engineName(agent)],
     [t("runs.card.changed"), t("runs.card.files", { n: num(a.files), added: num(a.added), removed: num(a.removed) })],
   ];
+  // the files whole, one to a line: the merge writes them into the person's own folder
+  const paths = Array.isArray(a.paths) ? a.paths.filter((p): p is string => typeof p === "string") : [];
+  if (paths.length) fields.push([t("runs.card.paths"), paths.join("\n")]);
   for (const c of run) fields.push([t("runs.card.check"), t(c.ok ? "runs.card.passed" : "runs.card.failed", { command: c.command })]);
   if (str(a.summary)) fields.push([t("runs.card.said"), str(a.summary)]);
   const checks: NonNullable<CardView["checks"]> = [];

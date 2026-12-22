@@ -35,13 +35,14 @@ afterEach(() => setLocale("en"));
 
 describe("the merge card", () => {
   it("says what is merged where, what passed and the agent's own words", () => {
-    const view = describeRunCard(card({}))!;
+    const view = describeRunCard(card({ paths: [".env", "README.md"] }))!;
     expect(view.fields).toEqual([
       ["Goal", "Describe the project"],
       ["Into", "main"],
       ["Branch", "athena/describe-the-project-1a2b3c"],
       ["Agent", "Claude Code"],
       ["Changed", "1 file · lines added 2, removed 0"],
+      ["Files", ".env\nREADME.md"],
       ["Check", "Passed: python check.py"],
       ["The agent says", "I added a line."],
     ]);
