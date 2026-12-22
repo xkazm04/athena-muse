@@ -256,6 +256,15 @@ def test_a_malformed_plan_names_its_problem() -> None:
     assert plans.read(draft(profile=dict(PROFILE, stakes=9))).plan is None
 
 
+def test_the_titles_key_words_are_kept_only_as_they_stand_in_it() -> None:
+    # the stage's head accents them (lumen-parity.md, the head's key word); they never add a word
+    kept = plans.read(draft(title="Can we get the deposit back?", title_key="  the   deposit "))
+    assert kept.plan is not None and kept.plan["title_key"] == "the deposit"
+    for odd in ("the bond", "", "Can we get the deposit back?", ["the deposit"]):
+        got = plans.read(draft(title="Can we get the deposit back?", title_key=odd))
+        assert got.plan is not None and "title_key" not in got.plan, odd
+
+
 def test_the_budget_is_capped() -> None:
     high = dict(PROFILE, stakes=3, reversibility=2, unknowns=2, parties=3, sensitivity=2)
     assert rules.budget(high)["ceiling"] == BUDGET_MAX
@@ -405,6 +414,7 @@ def test_signing_builds_the_project_on_the_revision_seen(
     states = {p["id"]: p["state"] for p in out["workspace"]["blueprint"]["parts"]}
     assert states["letter"] == "live" and states["said"] == "live"
     assert out["workspace"]["grants"] == out["buildup"]["signature"]["grants"]
+    assert out["workspace"]["domain"] == "Housing" and "title_key" not in out["workspace"]
     assert client.get(f"/spaces/{space['id']}/workspace").json() == out["workspace"]
     assert client.delete(f"/buildups/{b['id']}").status_code == 400  # it made the project
     assert put(client, out["buildup"], "goal", "claim").status_code == 400

@@ -168,9 +168,10 @@ Each is a matter of taste or of a decision already pending, judged on both scree
   pending decision.
 - **The bar's projects.** The prototype names every project with its role; with five projects the app
   shows dots with counts and names the open one (the polish track's rule).
-- **The stage's head.** The prototype's head reads a line of facts (role, date, counts) and accents the
-  question's key word; the app's head reads the project, phase, panels and version, and the question
-  without an accent. Recommendation: accent the key word when the daemon gives one.
+- **The stage's head.** Built (approved; the differences track): the daemon names the question's key
+  words (`question_key`, a plan's `title_key`), the head accents them, isolated under Arabic, and its
+  line of facts reads the project, its role, the day and its counts ([lumen-use.md](lumen-use.md),
+  Decisions). Was: the project, phase, panels and version, and the question without an accent.
 - **The sheet's body.** A card whose action carries a structured body shows it as raw JSON on the sheet
   (Vinohrady's commitment); the prototype shows the message as text. Recommendation: show a structured
   body as its fields; left as it is, since the trusted frame shows exactly what is signed.

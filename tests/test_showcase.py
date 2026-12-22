@@ -126,6 +126,9 @@ def test_each_report_is_its_play_and_every_part_has_something_to_show(
         play = showcase.PLAYS[name]
         assert [b["id"] for b in view["spec"]["blocks"]] == [b["id"] for b in play.report["blocks"]], name
         assert view["reasons"] == [] and view["spec"]["question"] == play.report["question"]
+        # the head accents the play's key words, which stand in its question
+        assert view["spec"]["question_key"] == play.report["question_key"], name
+        assert view["spec"]["question_key"] in view["spec"]["question"], name
         for block in view["spec"]["blocks"]:
             assert _filled(block, view["values"][block["id"]]), (name, block["id"])
     rows = d.store.query("SELECT DISTINCT engine FROM ledger WHERE surface = 'report'")

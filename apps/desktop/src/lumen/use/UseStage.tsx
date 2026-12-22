@@ -8,7 +8,7 @@ import type { ReportView, SpaceSummary, WorkspaceSpec } from "../../lib/contract
 import { REPORT_IDLE, useMain } from "../../main/store";
 import { t } from "../locale/t";
 import { useLumen, useStageHead } from "../shell/api";
-import { phaseLabel } from "../shell/Head";
+import { accented, headDay, phaseLabel } from "../shell/Head";
 import { PanelGrid } from "../shell/Panel";
 import { Icon } from "../shell/parts";
 import { useRegistry } from "../shell/registry";
@@ -324,27 +324,41 @@ function headOf(project: SpaceSummary, view: ReportView | null, load: string, sp
     // a built-up project: its plan's question, its panels, and the sources it was signed to read
     const tiles = spec.blueprint.parts.filter((p) => p.role === "tile");
     const composed = view && !view.default;
-    const title = (composed && view.spec.question) || spec.title || project.name;
+    const asked = composed ? view.spec.question : undefined;
+    const title = asked || spec.title || project.name;
+    const key = asked ? view?.spec.question_key : title === spec.title ? spec.title_key : undefined;
+    const day = headDay(view?.rendered_at);
+    // the prototype's line of facts: the project, its role (the plan's domain), the day, its counts
     return {
-      kicker: [project.name, phaseLabel("use"), t("golden.kicker.panels", { n: tiles.length }), ...(view?.version ? [t("use.kicker.version", { n: view.version })] : [])],
-      title,
+      kicker: [
+        project.name,
+        spec.domain || phaseLabel("use"),
+        ...(day ? [day] : []),
+        t("golden.kicker.panels", { n: tiles.length }),
+        ...(view?.version ? [t("use.kicker.version", { n: view.version })] : []),
+      ],
+      title: accented(title, key),
       titleText: title,
+      titleData: true,
       tools,
       sources: spec.grants.map((g) => ({ id: g.part, label: g.label, state: "idle" as const, meta: t("golden.source.unread") })),
     };
   }
   const kinds = project.kinds ?? [];
   const title = view?.spec.question || view?.spec.title || project.brief || project.name;
+  const day = headDay(view?.rendered_at);
   return {
     kicker: [
       project.name,
       phaseLabel("use"),
+      ...(day ? [day] : []),
       ...(kinds.length ? [t("use.kicker.kinds", { n: kinds.length })] : []),
       ...(view ? [t("use.kicker.parts", { n: view.spec.blocks.length })] : []),
       ...(view?.version ? [t("use.kicker.version", { n: view.version })] : []),
     ],
-    title,
+    title: accented(title, view?.spec.question ? view.spec.question_key : undefined),
     titleText: title,
+    titleData: true,
     tools,
     sources: kinds.map((k) => ({ id: k, label: kindWord(k), state: load === "reading" ? "reading" : "done", meta: t("use.source.meta") })),
   };

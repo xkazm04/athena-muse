@@ -40,7 +40,9 @@ one read-only signature.
    one access signature: a read-only grant per source, the checks, the assumptions, the outputs that still
    wait for a signature. Signing creates the project (or updates the one it grows), keeps its brief,
    record kinds and workspace spec, makes it active (`space_changed`, `active_space`), and on a real
-   engine composes the first report; a simulated one keeps the default layout.
+   engine composes the first report; a simulated one keeps the default layout. The workspace spec
+   carries the plan's title, its key words (`title_key`, which the door keeps only as they stand in the
+   title, for the stage's head to accent) and its domain (the head's role).
 4. **Growing.** A build-up that grows a project carries the earlier plan and answers; the answers that
    still hold come back as `memory`, and only what changed is asked.
 
@@ -65,7 +67,8 @@ the concept and `--check` fails on drift.
 - `tests/test_buildup_routes.py`: the door's rules on plans written for the case (each §8 rule, a
   question that changes nothing, the ceiling, connected sources), pruning with `when`, own words,
   Decide the rest, a corrected profile, an engine that stops (fail closed, then read again), signing,
-  growing, abandoning, payloads, and the first report composed on a real engine only.
+  growing, abandoning, payloads, and the first report composed on a real engine only; the title's key
+  words kept only as they stand in it, and the domain on the workspace spec.
 
 ## Measures (FRAMEWORK §10)
 

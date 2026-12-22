@@ -42,6 +42,7 @@ from athena.contracts import (
     ProfileRecurrence,
     QuestionKind,
 )
+from athena.report.validate import key_in
 
 ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 QUESTIONS_MAX = 12  # written; at most the budget's ceiling is asked
@@ -405,6 +406,9 @@ def _structure(raw: Any, *, profile: Profile | None) -> dict[str, Any]:
     }
     if raw.get("domain") is not None:
         out["domain"] = _text(raw["domain"], "domain", SHORT_MAX)
+    key = key_in(raw.get("title_key"), out["title"])  # the head's accent; dropped when not in the title
+    if key:
+        out["title_key"] = key
     out["_intake"], out["_archetype"], out["_develop"] = (
         raw.get("intake"),
         raw.get("archetype"),
@@ -499,6 +503,7 @@ def read(
     develop = _develop(d["_develop"], rules.develop_path(prof))
     plan: dict[str, Any] = {
         "title": d["title"],
+        **({"title_key": d["title_key"]} if "title_key" in d else {}),
         "request": d["request"],
         **({"domain": d["domain"]} if "domain" in d else {}),
         "profile": prof,

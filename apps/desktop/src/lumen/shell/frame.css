@@ -1006,12 +1006,20 @@
   unicode-bidi: plaintext;
 }
 
-[data-lumen] .lm-title em {
+[data-lumen] .lm-title em,
+[data-lumen] .lm-title .lm-title__key {
   font-style: normal;
   background: linear-gradient(90deg, var(--lm-a1), var(--lm-a2));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* The key words read from their own start: the gradient runs with them in a right-to-left phrase. */
+[data-lumen] .lm-title .lm-title__key:dir(rtl) {
+  background: linear-gradient(270deg, var(--lm-a1), var(--lm-a2));
+  -webkit-background-clip: text;
+  background-clip: text;
 }
 
 [data-lumen] .lm-tools {

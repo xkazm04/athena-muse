@@ -559,6 +559,10 @@ def sign(daemon: Daemon, keys: KeyStore, buildup_id: str, rev: Any) -> BuildUpSi
             "carry": signed["carry"],
             "done": plan["done"],
         }
+        if "title_key" in plan:
+            spec["title_key"] = plan["title_key"]  # the head's accent
+        if "domain" in plan:
+            spec["domain"] = plan["domain"]  # the head's role
         store(daemon).put_workspace(spec)
         daemon.settings.set(ACTIVE_SPACE_KEY, space_id)
     daemon.events.publish({"type": "space_changed", "space_id": space_id})

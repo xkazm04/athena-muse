@@ -2,8 +2,9 @@
 // answers with its tools and sources on the second (the prototype's `.head`). Where the kicker cannot
 // hold all its items, whole items step aside from the end and the full line stays as its tooltip.
 
+import type { ReactNode } from "react";
 import type { SpaceSummary } from "../../lib/contract";
-import { comma } from "../locale/format";
+import { comma, dateFormat } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
 import { Icon } from "./parts";
 import { useHead } from "./state";
@@ -67,6 +68,29 @@ export function Stepper({ steps, current, label, onStep, keys, page }: StepperPr
   );
 }
 
+/**
+ * A title with its key words accented, as the daemon gave them (a plan's `title_key`, a report's
+ * `question_key`): the first place they stand in the title, isolated so they keep their own direction
+ * under Arabic. The title as it is when there are none or they are not in it.
+ */
+export function accented(title: string, key?: string | null): ReactNode {
+  const at = key ? title.indexOf(key) : -1;
+  if (!key || at < 0 || key === title) return title;
+  return (
+    <>
+      {title.slice(0, at)}
+      <bdi className="lm-title__key">{key}</bdi>
+      {title.slice(at + key.length)}
+    </>
+  );
+}
+
+/** The day a head's facts are read on ("Tue 22 Dec"); empty when the stamp cannot be read. */
+export function headDay(at: string | undefined): string {
+  const d = at ? new Date(at) : null;
+  return d && !Number.isNaN(d.getTime()) ? dateFormat({ weekday: "short", day: "numeric", month: "short" }).format(d) : "";
+}
+
 const PHASE_LABEL: Record<Phase, MessageKey> = { build: "phase.build", use: "phase.use", develop: "phase.develop" };
 export const phaseLabel = (p: Phase) => t(PHASE_LABEL[p]);
 
@@ -111,7 +135,7 @@ export function Head({ stepper, fallback }: { stepper: StepperProps | null; fall
         {stepper ? <Stepper {...stepper} /> : null}
       </div>
       {/* The title may be data (a project's brief, in its own language): it takes its direction from its words. */}
-      <h1 className="lm-title" title={titleText} dir={typeof title === "string" ? "auto" : undefined}>
+      <h1 className="lm-title" title={titleText} dir={typeof title === "string" || spec?.titleData ? "auto" : undefined}>
         {title}
       </h1>
       {spec?.tools ? <div className="lm-tools">{spec.tools}</div> : null}
