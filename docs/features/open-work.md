@@ -277,6 +277,14 @@ word).
   person's roadmap, refused with a folder), keeping static drafts nothing, and no run without a folder.
 - In a browser at 1366 × 768 and 1920 × 1080, on the scripted engine: this repository adopted, signed,
   reordered by key and by drag and kept after a reload; `git status` unchanged.
+- `tests/test_openwork_done.py`: `goal_done` at once, by card, refused over a run and at a late signature,
+  offered on her own turn's MCP lease only, undone by Reopen.
+- On the real engine (Claude Code, Sonnet), 2026-12-22, a fresh clone of this repository: the reading took
+  8.4 s; with the purpose answered as "projects from one sentence come first", the goals drafted from the
+  answers (20 s, one call) led with that feature and took their goals from PORT.md's and LIFECYCLE.md's open
+  items. In the learn-spanish project a turn reporting the placement test marked its goal done through
+  `goal_done`. Two Claude Code (haiku) runs on a throwaway repository: the commit shown above the agent's
+  words; with the brief leaving git to Athena, the agent no longer wrote that nothing was committed.
 
 ## Not tried, not built
 
