@@ -48,7 +48,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   dock's first cell beside the question box when finished, after a while and at once when a panel or the
   sheet opens, its whole line read there too; Header, an island in the bar; Corner, three lines in the dock
   with the whole reply as a tooltip. Her lens and caption
-  show where her attention is; threads tie a claim to its evidence.
+  show where her attention is (near the window's edge the caption turns to the lens's other side, so it
+  is read whole); threads tie a claim to its evidence.
 - **The trusted frame.** The dock's card counts what waits for a signature in this project, the first
   card's title on two lines at most (whole in the card's tooltip and on the sheet); the sheet
   lists the waiting cards with their fields, a twin's draft editable, what was checked, and Simulated
@@ -102,6 +103,8 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   on the bar kept; every project in a rail of dots labelled with its name, and the name shown on hover
   and keyboard focus; `#lumen` and a project that is gone; the Pages menu (twins, devices, Settings)
   and the stepper's Its page; `lang` and `dir`. The places have their own tests ([the places](lumen-places.md)).
+- `lumen/shell/attention.test.ts`: the caption after the lens and below it where it fits, turned at the
+  window's end edge in either reading direction, above the lens near the foot.
 - `lumen/shell/panel.test.tsx`: a panel's body keeps its own state from empty to ready to partial and back,
   the empty words before it (the body stands in one slot in every one of the three).
 - `lumen/shell/hold.test.tsx`: a hold whose action was refused can be held again; one whose action

@@ -705,6 +705,24 @@
   display: none;
 }
 
+/* Near the window's edge the caption turns to the lens's other side (attention.ts). */
+[data-lumen] .lm-caption[data-flip] {
+  inset-inline: auto 16px;
+  border-end-start-radius: 999px;
+  border-end-end-radius: 4px;
+}
+
+[data-lumen] .lm-caption[data-up] {
+  inset-block: auto 10px;
+  border-end-start-radius: 999px;
+  border-start-start-radius: 4px;
+}
+
+[data-lumen] .lm-caption[data-flip][data-up] {
+  border-start-start-radius: 999px;
+  border-start-end-radius: 4px;
+}
+
 [data-lumen] .lm-caption[data-on] {
   opacity: 1;
   transform: none;

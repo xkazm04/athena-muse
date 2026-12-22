@@ -77,15 +77,20 @@ export async function look(target: Target, label?: string, { offset = [0, 0], cl
     y = r.cy + offset[1];
     litPanel(el);
   }
-  const { lens, caption } = els;
+  const { lens, caption, frame } = els;
   lens.removeAttribute("data-rest");
   caption.textContent = label ?? "";
   if (label) caption.setAttribute("data-on", "");
   else caption.removeAttribute("data-on");
+  // The caption stands after the lens in the reading direction and below it; near the window's edge it
+  // turns to the other side, so it is always read whole inside the window.
+  const tw = label ? caption.offsetWidth + 16 : 0;
+  const side = captionSide({ w: frame.clientWidth, h: frame.clientHeight }, x, y, tw, label ? caption.offsetHeight + 10 : 0, getComputedStyle(frame).direction === "rtl");
+  caption.toggleAttribute("data-flip", !!label && side.flip);
+  caption.toggleAttribute("data-up", !!label && side.up);
   // What a floating reply keeps clear of: the lens and its caption, a small element as a whole, and any
   // element named in `clear` whatever its size (a panel she presents as a whole).
-  const tw = label ? caption.offsetWidth + 16 : 0;
-  const box: Box = { x: x - 12, y: y - 14, w: 26 + tw, h: label ? 52 : 28 };
+  const box: Box = { x: side.right ? x - 12 : x - 12 - tw, y: side.up ? y - 38 : y - 14, w: 26 + tw, h: label ? 52 : 28 };
   const whole = clear && clear.isConnected ? rect(clear) : null;
   if (whole) r = whole;
   let aim: Aim;
@@ -113,6 +118,19 @@ export async function look(target: Target, label?: string, { offset = [0, 0], cl
     a.cancel();
     moving = null;
   }
+}
+
+/**
+ * Where the caption stands beside a lens at (x, y): after it in the reading direction unless that would
+ * leave the frame (`flip`), below it unless that would (`up`). `right` is the physical side it takes.
+ */
+export function captionSide(frame: { w: number; h: number }, x: number, y: number, w: number, h: number, rtl: boolean): { flip: boolean; up: boolean; right: boolean } {
+  const edge = 8;
+  const fitsRight = x + w <= frame.w - edge;
+  const fitsLeft = x - w >= edge;
+  const flip = rtl ? !fitsLeft && fitsRight : !fitsRight && fitsLeft;
+  const up = y + h > frame.h - edge && y - h >= edge;
+  return { flip, up, right: rtl ? flip : !flip };
 }
 
 /** The lens fades; a floating reply stays where it is while it is read, then folds (Voice.tsx). */
