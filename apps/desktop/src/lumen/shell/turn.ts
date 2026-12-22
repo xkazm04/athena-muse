@@ -6,6 +6,7 @@ import { create } from "zustand";
 import type { RecalledItem, RunBody, ShownBlocks, TurnEvent } from "../../lib/contract";
 import { streamRun } from "../../lib/daemon";
 import { reasonOf, useMain } from "../../main/store";
+import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { useSheet } from "./state";
 import { beginTurn, endTurn, turnDoing, turnSimulated, turnSpoken, turnText, useVoice } from "./words";
@@ -95,7 +96,7 @@ export async function runTurn(text: string, spaceId?: string, { exclude = [] }: 
             turnSpoken(e.line);
             break;
           case "error":
-            endTurn(e.reason);
+            endTurn(said(e.reason, e.reason_code));
             break;
           case "done":
             endTurn();

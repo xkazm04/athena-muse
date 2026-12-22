@@ -24,6 +24,7 @@ from athena.connectors.part import Connectors
 from athena.connectors.seal import FileSeal
 from athena.connectors.spec import load_builtin
 from athena.connectors.vault import Vault
+from codes_kit import worded
 
 __all__ = [
     "ACCOUNT",
@@ -172,3 +173,10 @@ BANNED = re.compile(r"\b(tokens?|connectors?|oauth|api|prompts?|nodes?|slots?)\b
 def assert_plain(text: str) -> None:
     """Plain words on screen: never token, connector, OAuth, API, prompt, node or slot."""
     assert not BANNED.search(text), text
+
+
+def as_said(flow: Any) -> Any:
+    """A sign-in's flow with its detail held to the code beside it (arabic.md, Decisions), then without
+    that code, as the tests compare it."""
+    worded(flow)
+    return {k: v for k, v in flow.items() if k != "detail_code"}

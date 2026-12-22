@@ -268,6 +268,10 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
         data-palette={palette}
         data-reply={prefs.reply}
         data-stage={stage}
+        // A project's own stages wear its tint, the accent from its hue (palettes.css), as the prototype
+        // tints each project; the setup, Settings, the twins and the other places keep the palette's own.
+        data-tint={project ? "" : undefined}
+        style={project ? ({ "--lm-hue": project.hue } as CSSProperties) : undefined}
         data-pointing={pointing ? "" : undefined}
         data-blueprint={blueprint ? "" : undefined}
         onClickCapture={onClickCapture}

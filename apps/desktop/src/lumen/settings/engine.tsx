@@ -10,6 +10,7 @@ import type { CandidateProbe, EngineId, EngineModels, EngineOption, KeyProvider,
 import { DaemonError } from "../../lib/daemon";
 import { useMain } from "../../main/store";
 import { comma } from "../locale/format";
+import { wordsOf } from "../locale/said";
 import { t, wordsDir, type MessageKey } from "../locale/t";
 import { Brand, Glyph } from "../setup/marks";
 import { Field, Glance, Refused, Section, Switch, usd } from "./parts";
@@ -87,7 +88,7 @@ export function optionOf(view: SettingsView | null, id: EngineId): EngineOption 
 /** Why an engine cannot be chosen here, in the daemon's words; undefined when it can. */
 export function engineBlocked(view: SettingsView | null, id: EngineId): string | undefined {
   const o = optionOf(view, id);
-  if (o && ["no_key", "not_installed", "refused", "planned"].includes(o.readiness)) return o.reason ?? t(READINESS[o.readiness][0]);
+  if (o && ["no_key", "not_installed", "refused", "planned"].includes(o.readiness)) return wordsOf(o, "reason") ?? t(READINESS[o.readiness][0]);
   return undefined;
 }
 
@@ -106,10 +107,10 @@ export function engineFact(view: SettingsView | null): { standing: Standing; lin
   if (view.engine === "scripted")
     return { standing: "todo", line: view.source === "setting" ? t("settings.engine.fact.simulatedChosen") : t("settings.engine.fact.simulated") };
   if (option && option.readiness !== "ready" && option.readiness !== "simulated")
-    return { standing: "missing", line: t("settings.engine.fact.cannot", { name: label, why: said(option.reason) }) };
+    return { standing: "missing", line: t("settings.engine.fact.cannot", { name: label, why: said(wordsOf(option, "reason")) }) };
   if (view.source === "env") return { standing: "done", line: t("settings.engine.fact.env", { name: label }) };
   if (view.source === "default") return { standing: "done", line: t("settings.engine.fact.default", { name: label }) };
-  if (option?.sign_in === "signed_out") return { standing: "missing", line: option.sign_in_reason ?? t("settings.engine.signin.out") };
+  if (option?.sign_in === "signed_out") return { standing: "missing", line: wordsOf(option, "sign_in_reason") ?? t("settings.engine.signin.out") };
   return { standing: "done", line: t("settings.engine.fact.chosen", { name: label }) };
 }
 
@@ -241,8 +242,8 @@ function EngineRow({
           {current ? <Chip words={t("settings.engine.inUse")} tone="good" /> : null}
         </b>
         <small>{t(ENGINE_HINT[id])}</small>
-        {blocked && option.reason ? <small dir={wordsDir(option.reason)}>{option.reason}</small> : null}
-        {option.sign_in && option.sign_in !== "signed_in" && option.sign_in_reason ? <small dir={wordsDir(option.sign_in_reason)}>{option.sign_in_reason}</small> : null}
+        {blocked && option.reason ? <small dir={wordsDir(wordsOf(option, "reason"))}>{wordsOf(option, "reason")}</small> : null}
+        {option.sign_in && option.sign_in !== "signed_in" && option.sign_in_reason ? <small dir={wordsDir(wordsOf(option, "sign_in_reason"))}>{wordsOf(option, "sign_in_reason")}</small> : null}
       </span>
       <span className="lm-st-item__acts">
         <button type="button" className="lm-btn lm-st-mini" aria-expanded={open} onClick={onOpen}>
@@ -254,7 +255,7 @@ function EngineRow({
             className="lm-btn lm-st-mini"
             data-primary=""
             disabled={blocked || writes.busy === `choose.${id}`}
-            title={blocked ? option.reason : undefined}
+            title={blocked ? wordsOf(option, "reason") : undefined}
             onClick={() => onChoose()}
           >
             {writes.busy === `choose.${id}` ? t("settings.engine.choosing") : t("settings.engine.choose")}

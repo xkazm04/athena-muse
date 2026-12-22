@@ -20,9 +20,11 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import Any
+from datetime import datetime
+from typing import Any, cast
 
 from athena import clock
+from athena.codes import Said, codes, day, phrase, said, texts
 from athena.contracts import (
     DevelopBasis,
     DevelopPath,
@@ -32,11 +34,13 @@ from athena.contracts import (
     GrowStep,
     KitLine,
     NextQuestion,
+    Phrase,
     Question,
     ReusePlaybook,
     ReusePreview,
     ReuseRun,
     SignField,
+    StepState,
 )
 from athena.develop import close, words
 from athena.develop.history import History
@@ -49,9 +53,11 @@ DELIVER_FIRST = "Develop comes at delivery: deliver the project first."
 #: a project that grows asks again, and what a playbook leaves open.
 GROW_MODULES = ("outcome", "after")
 REUSE_MODULES = ("outcome",)
-GROW_GOAL: NextQuestion = {"id": "goal", "ask": "What is the next round for?"}
-REUSE_GOAL: NextQuestion = {"id": "goal", "ask": "What is this run for?"}
-NO_RUN = "No receipts: nothing was done here yet, so the reuse bars have no run to measure."
+_GROW_ASK = said("develop.ask.grow")
+_REUSE_ASK = said("develop.ask.reuse")
+GROW_GOAL: NextQuestion = {"id": "goal", "ask": _GROW_ASK.text, "ask_code": _GROW_ASK.code}
+REUSE_GOAL: NextQuestion = {"id": "goal", "ask": _REUSE_ASK.text, "ask_code": _REUSE_ASK.code}
+NO_RUN = said("develop.missing.run")
 
 
 def _plan_questions(h: History) -> list[Question]:
@@ -71,34 +77,20 @@ def _waiting(h: History) -> int:
     return w["cards"] + w["drafts"] + w["unknown"] + w["overdue"]
 
 
-def suggestion(h: History) -> tuple[DevelopPath, str, DevelopBasis]:
-    """The path Athena suggests, why, and what she read it from."""
+def suggestion(h: History) -> tuple[DevelopPath, Said | str, DevelopBasis]:
+    """The path Athena suggests, why, and what she read it from. Why is the build-up's own words (its
+    answer about after delivery, as the model or the person wrote it) or hers, with its code."""
     waiting = _waiting(h)
     basis: DevelopBasis = "buildup" if h.spec is not None else "history"
     if waiting:
-        return (
-            "grow",
-            f"{words.count(waiting, 'thing')} still {'waits' if waiting == 1 else 'wait'} on you here "
-            "(a card to sign, an action that may have gone, a promise past due), so keep it going until "
-            "they settle.",
-            basis,
-        )
+        return "grow", said("develop.suggest.waiting", n=waiting), basis
     if h.spec is not None:
         return h.spec["develop"]["path"], h.spec["develop"]["why"], basis
-    said = "It was not built up with an answer about after delivery, so I read its history: "
     if h.reuses is not None:
-        return (
-            "reuse",
-            said + f"it started from the playbook {h.reuses.get('title', '')}, so this work repeats.",
-            basis,
-        )
+        return "reuse", said("develop.suggest.reuse", title=str(h.reuses.get("title", ""))), basis
     if any(a.kind in ("routine", "twin") for a in h.access):
-        return (
-            "grow",
-            said + "work still runs in it on its own (a routine, its twin), so it carries on.",
-            basis,
-        )
-    return "close", said + "nothing in it repeats or still runs, so it looks done for good.", basis
+        return "grow", said("develop.suggest.grow"), basis
+    return "close", said("develop.suggest.close"), basis
 
 
 def _sources(h: History) -> int:
@@ -108,66 +100,58 @@ def _sources(h: History) -> int:
     return len(refs)
 
 
+def _step(when: Said, label: Said, detail: Said | str, state: StepState) -> GrowStep:
+    """A step on the timeline; a detail that is data (a receipt's summary) keeps no code."""
+    step: GrowStep = {"when": when.text, "label": label.text, "state": state}
+    step["detail"] = detail if isinstance(detail, str) else detail.text
+    step["when_code"], step["label_code"] = when.code, label.code
+    if not isinstance(detail, str):
+        step["detail_code"] = detail.code
+    return step
+
+
+def _on(when: datetime) -> Said:
+    return said("common.day", day=day(when))
+
+
 def grow(h: History) -> GrowPreview:
     ask = asks(h, GROW_MODULES, GROW_GOAL)
-    started = "Built up" if h.spec is not None else "Made in conversation"
-    timeline: list[GrowStep] = [
-        {"when": words.day(h.created), "label": "Started", "detail": started, "state": "done"}
-    ]
+    started = said("develop.step.started.built" if h.spec is not None else "develop.step.started.made")
+    timeline = [_step(_on(h.created), said("develop.step.started"), started, "done")]
     if h.first is not None and h.receipts and h.first.id != h.receipts[0]["id"]:
-        timeline.append(
-            {
-                "when": words.day(h.first.at),
-                "label": "First action",
-                "detail": h.first.summary,
-                "state": "done",
-            }
-        )
+        timeline.append(_step(_on(h.first.at), said("develop.step.first"), h.first.summary, "done"))
     last = clock.parse_iso(h.receipts[0]["at"]) if h.receipts else None
     if last is not None:
-        timeline.append(
-            {
-                "when": words.day(last),
-                "label": "Last action",
-                "detail": h.receipts[0]["summary"],
-                "state": "done",
-            }
-        )
-    timeline.append(
-        {
-            "when": "Today",
-            "label": "Next build-up",
-            "detail": words.count(len(ask), "question"),
-            "state": "now",
-        }
-    )
-    timeline.append(
-        {"when": "Next", "label": "The next round", "detail": "With what carries over", "state": "next"}
-    )
-    carry: list[str] = list(h.spec["carry"][i]["line"] for i in range(len(h.spec["carry"]))) if h.spec else []
+        timeline.append(_step(_on(last), said("develop.step.last"), h.receipts[0]["summary"], "done"))
+    questions = said("develop.step.questions", n=len(ask))
+    timeline.append(_step(said("develop.step.today"), said("develop.step.buildup"), questions, "now"))
+    round_ = said("develop.step.round.detail")
+    timeline.append(_step(said("develop.step.next"), said("develop.step.round"), round_, "next"))
+    # The build-up's own lines (as its plan wrote them) are data; hers carry their codes.
+    carry: list[Said] = [said("common.text", text=c["line"]) for c in h.spec["carry"]] if h.spec else []
     if h.held.facts:
-        carry.append(f"{words.count(h.held.facts, 'fact')} in her memory, as you keep them below")
+        carry.append(said("develop.carry.facts", n=h.held.facts))
     if h.report is not None:
-        carry.append(f"The report's layout: {words.count(len(h.report['spec']['blocks']), 'part')}")
+        carry.append(said("develop.carry.layout", n=len(h.report["spec"]["blocks"])))
     sources = _sources(h)
     if sources:
-        carry.append(f"{words.count(sources, 'source')}, read-only as before")
+        carry.append(said("develop.carry.sources", n=sources))
     if h.routines:
-        carry.append(f"{words.count(h.routines, 'routine')}, as they are set")
-    carry.append("Its receipts and signed decisions, as they were")
-    return {"timeline": timeline, "carry": carry, "asks": ask}
+        carry.append(said("develop.carry.routines", n=h.routines))
+    carry.append(said("develop.carry.history"))
+    return {"timeline": timeline, "carry": texts(carry), "asks": ask, "carry_code": codes(carry)}
 
 
-def _run_unit(seconds: float) -> tuple[str, float]:
+def _run_unit(seconds: float) -> tuple[Said, float]:
     unit, size = words.unit_for(seconds)
-    return f"{unit.capitalize()} from the first sentence to the last action", size
+    return said(f"develop.run.unit.{unit}"), size
 
 
-def runs(h: History, ask: list[NextQuestion]) -> tuple[str, list[ReuseRun]]:
-    """This run, measured from receipts, and the next one, est.; ("", []) with no receipt to measure."""
+def runs(h: History, ask: list[NextQuestion]) -> tuple[Said | None, list[ReuseRun]]:
+    """This run, measured from receipts, and the next one, est.; (None, []) with no receipt to measure."""
     last = clock.parse_iso(h.receipts[0]["at"]) if h.receipts else None
     if last is None or h.first is None:
-        return "", []
+        return None, []
     total = max(0.0, (last - h.created).total_seconds())
     setup = max(0.0, (h.first.at - h.created).total_seconds())
     doing = max(0.0, total - setup)
@@ -176,28 +160,45 @@ def runs(h: History, ask: list[NextQuestion]) -> tuple[str, list[ReuseRun]]:
     if questions:
         share = min(1.0, len(ask) / len(questions))
         nxt = doing + setup * share
-        basis = (
-            f"est.: this run's time from its first action to its last ({words.span(doing)}), plus its "
-            f"setting up ({words.span(setup)}) scaled to the {len(ask)} of {len(questions)} questions the "
-            "playbook leaves open."
+        basis = said(
+            "develop.run.next.share",
+            doing=words.span_code(doing),
+            setup=words.span_code(setup),
+            ask=len(ask),
+            questions=len(questions),
         )
     else:
         nxt = doing
-        basis = (
-            f"est.: this run's time from its first action to its last ({words.span(doing)}). The setting "
-            f"up before it ({words.span(setup)}) is what the playbook shortens; how much is not known yet, "
-            "so it is left out."
-        )
+        basis = said("develop.run.next.doing", doing=words.span_code(doing), setup=words.span_code(setup))
+    measured = said("develop.measured", made=day(h.created), last=day(last))
+    this, then = said("develop.run.this"), said("develop.run.next")
     return unit, [
         {
-            "label": "This run",
+            "label": this.text,
             "value": round(total / size, 1),
             "estimate": False,
-            "basis": f"Measured from when the project was made ({words.day(h.created)}) to its last receipt "
-            f"({words.day(last)}).",
+            "basis": measured.text,
+            "label_code": this.code,
+            "basis_code": measured.code,
         },
-        {"label": "Next run", "value": round(nxt / size, 1), "estimate": True, "basis": basis},
+        {
+            "label": then.text,
+            "value": round(nxt / size, 1),
+            "estimate": True,
+            "basis": basis.text,
+            "label_code": then.code,
+            "basis_code": basis.code,
+        },
     ]
+
+
+def _kit(label: Said, detail: Said | str) -> KitLine:
+    """A kit line; a detail that is data (the parts' names, as the plan wrote them) keeps no code."""
+    line: KitLine = {"label": label.text, "detail": detail if isinstance(detail, str) else detail.text}
+    line["label_code"] = label.code
+    if not isinstance(detail, str):
+        line["detail_code"] = detail.code
+    return line
 
 
 def kit(book: ReusePlaybook) -> list[KitLine]:
@@ -206,153 +207,171 @@ def kit(book: ReusePlaybook) -> list[KitLine]:
         roles[p["role"]].append(p["label"])
     out: list[KitLine] = []
     if roles["source"]:
-        out.append(
-            {
-                "label": words.count(len(roles["source"]), "kind of source", "kinds of source"),
-                "detail": ", ".join(roles["source"]),
-            }
-        )
+        n = len(roles["source"])
+        out.append(_kit(said("develop.kit.sources", n=n), ", ".join(roles["source"])))
     if roles["tile"]:
-        out.append({"label": words.count(len(roles["tile"]), "panel"), "detail": ", ".join(roles["tile"])})
+        out.append(_kit(said("develop.kit.panels", n=len(roles["tile"])), ", ".join(roles["tile"])))
     if book["gates"]:
-        out.append({"label": words.count(len(book["gates"]), "signature"), "detail": " ".join(book["gates"])})
+        out.append(_kit(said("develop.kit.signatures", n=len(book["gates"])), " ".join(book["gates"])))
     if book.get("kinds"):
-        out.append(
-            {
-                "label": words.count(len(book.get("kinds", [])), "kind of record", "kinds of record"),
-                "detail": ", ".join(book.get("kinds", [])),
-            }
-        )
+        kinds = book.get("kinds", [])
+        out.append(_kit(said("develop.kit.kinds", n=len(kinds)), ", ".join(kinds)))
     caps = book.get("caps") or {}
     if caps:
-        limits = [f"${v:,.2f} a {'month' if k == 'month_usd' else 'turn'}" for k, v in caps.items()]
-        out.append({"label": "Spending limits", "detail": ", ".join(limits) + " (est.)"})
+        limits: list[str | Phrase] = [
+            phrase(
+                "develop.kit.limit.month" if k == "month_usd" else "develop.kit.limit.turn",
+                usd=cast("float", v),
+            )
+            for k, v in caps.items()
+        ]
+        out.append(_kit(said("develop.kit.limits"), said("develop.kit.limits.detail", limits=limits)))
     if book["questions"]:
-        out.append(
-            {
-                "label": words.count(len(book["questions"]), "question"),
-                "detail": "With your answers as the defaults",
-            }
-        )
+        n = len(book["questions"])
+        out.append(_kit(said("develop.kit.questions", n=n), said("develop.kit.questions.detail")))
     return out
 
 
 def reuse(h: History, book: ReusePlaybook) -> ReusePreview:
     ask = asks(h, REUSE_MODULES, REUSE_GOAL)
     unit, measured = runs(h, ask)
-    return {
+    out: ReusePreview = {
         "title": book["title"],
         "kit": kit(book),
-        "unit": unit,
+        "unit": unit.text if unit is not None else "",
         "runs": measured,
         "asks": ask,
         "left_out": book["left_out"],
     }
+    if unit is not None:
+        out["unit_code"] = unit.code
+    if "left_out_code" in book:
+        out["left_out_code"] = book["left_out_code"]
+    return out
 
 
-def _field(label: str, value: str) -> SignField:
-    return {"label": label, "value": value}
+def _field(label: Said, value: Said | str) -> SignField:
+    """A field of a signature; a value that is data (a project's name, a playbook's title) keeps no code."""
+    field: SignField = {"label": label.text, "value": value if isinstance(value, str) else value.text}
+    field["label_code"] = label.code
+    if not isinstance(value, str):
+        field["value_code"] = value.code
+    return field
+
+
+def _signature(title: Said, fields: list[SignField], checks: list[Said]) -> DevelopSignature:
+    return {
+        "title": title.text,
+        "fields": fields,
+        "checks": texts(checks),
+        "title_code": title.code,
+        "checks_code": codes(checks),
+    }
 
 
 def signatures(h: History, view: dict[str, Any], book: ReusePlaybook) -> dict[DevelopPath, DevelopSignature]:
     name = h.space["name"]
     shut = view["close"]
     removed, revoked = len(shut["remove"]), len(shut["revoke"])
-    accesses = words.count(revoked, "access", "accesses")
-    ending = f"{words.count(removed, 'kind')} of copy and cache removed, {accesses} ended"
+    ending = said(
+        "develop.sign.archive.value",
+        kinds=words.counted("count.kind", removed),
+        accesses=words.counted("count.access", revoked),
+    )
     grow_asks = len(view["grow"]["asks"])
     return {
-        "grow": {
-            "title": "Grow this project",
-            "fields": [
-                _field("Project", name),
-                _field("Next", f"A build-up that asks {words.count(grow_asks, 'question')}"),
-                _field("Access", "The same sources, read-only"),
+        "grow": _signature(
+            said("develop.sign.grow"),
+            [
+                _field(said("develop.sign.project"), name),
+                _field(said("develop.sign.next"), said("develop.sign.next.value", n=grow_asks)),
+                _field(said("develop.sign.access"), said("develop.sign.access.value")),
             ],
-            "checks": [
-                "The project is active again, with its memory, receipts and report.",
-                "Nothing new is connected: access stays as it was.",
-                "The next build-up asks only what changed.",
+            [
+                said("develop.check.grow.active"),
+                said("develop.check.grow.access"),
+                said("develop.check.grow.asks"),
             ],
-        },
-        "reuse": {
-            "title": "Save as a playbook and archive",
-            "fields": [
-                _field("Playbook", book["title"]),
-                _field("Keeps", "Sources, panels, signatures, limits"),
-                _field("Leaves out", "Records, files, memory, receipts, people"),
-                _field("Archive", ending),
+        ),
+        "reuse": _signature(
+            said("develop.sign.reuse"),
+            [
+                _field(said("develop.sign.playbook"), book["title"]),
+                _field(said("develop.sign.keeps"), said("develop.sign.keeps.reuse")),
+                _field(said("develop.sign.leaves"), said("develop.sign.leaves.value")),
+                _field(said("develop.sign.archive"), ending),
             ],
-            "checks": [
-                "The playbook holds no record, file, memory, receipt or person.",
-                "This project is archived: its decisions and receipts stay.",
-                "Copies and caches are deleted from this computer, and its access ends.",
-                "A closed project stays closed; the next run starts from the playbook.",
+            [
+                said("develop.check.reuse.empty"),
+                said("develop.check.reuse.archived"),
+                said("develop.check.reuse.deleted"),
+                said("develop.check.reuse.closed"),
             ],
-        },
-        "close": {
-            "title": "Archive this project",
-            "fields": [
-                _field("Project", name),
+        ),
+        "close": _signature(
+            said("develop.sign.close"),
+            [
+                _field(said("develop.sign.project"), name),
                 _field(
-                    "Keeps",
-                    f"{words.count(h.signed + h.declined, 'decision')}, "
-                    f"{words.count(h.receipts_total, 'receipt')}",
+                    said("develop.sign.keeps"),
+                    said(
+                        "develop.sign.keeps.close",
+                        decisions=words.counted("count.decision", h.signed + h.declined),
+                        receipts=words.counted("count.receipt", h.receipts_total),
+                    ),
                 ),
                 _field(
-                    "Removes",
-                    words.count(removed, "kind of copy", "kinds of copy and cache")
+                    said("develop.sign.removes"),
+                    said("develop.sign.removes.value", n=removed)
                     if removed
-                    else "Nothing copied",
+                    else said("develop.sign.removes.none"),
                 ),
                 _field(
-                    "Revokes",
-                    words.count(revoked, "access", "accesses") if revoked else "Nothing reaches out",
+                    said("develop.sign.revokes"),
+                    said("develop.sign.revokes.value", n=revoked)
+                    if revoked
+                    else said("develop.sign.revokes.none"),
                 ),
             ],
-            "checks": [
-                "Copies and caches are deleted from this computer.",
-                "Every access the project had ends now.",
-                "A closed project stays closed: reopening it means a new build-up and new access.",
-                "Erasing it later removes the archive too.",
+            [
+                said("develop.check.close.deleted"),
+                said("develop.check.close.access"),
+                said("develop.check.close.closed"),
+                said("develop.check.close.erase"),
             ],
-        },
+        ),
     }
 
 
-def why(h: History, view: dict[str, Any]) -> dict[DevelopPath, str]:
+def why(h: History, view: dict[str, Any]) -> dict[DevelopPath, Said]:
     sources = _sources(h)
     shut = view["close"]
     gates = len(gated(h))
-    return {
-        "grow": (
-            "If the work carries on: it goes on with its history"
-            + (
-                f", {words.count(h.held.facts, 'fact')} and {words.count(sources, 'source')}"
-                if h.held.facts or sources
-                else ""
-            )
-            + ", and the next build-up asks only what changed."
-        ),
-        "reuse": (
-            "If the work repeats: keep its shape as a playbook (where it reads, its panels"
-            + (f", {words.count(gates, 'signature')}" if gates else "")
-            + ") without its records or people, and archive this one."
-        ),
-        "close": (
-            "If it is done for good: the decisions and receipts stay, "
-            + (
-                f"{words.count(len(shut['remove']), 'kind of copy goes', 'kinds of copy go')}"
-                if shut["remove"]
-                else "nothing copied needs removing"
-            )
-            + (
-                f" and {words.count(len(shut['revoke']), 'access ends', 'accesses end')}."
-                if shut["revoke"]
-                else "."
-            )
-        ),
-    }
+    grow_ = (
+        said(
+            "develop.why.grow.held",
+            facts=words.counted("count.fact", h.held.facts),
+            sources=words.counted("count.source", sources),
+        )
+        if h.held.facts or sources
+        else said("develop.why.grow")
+    )
+    reuse_ = (
+        said("develop.why.reuse.gates", signatures=words.counted("count.signature", gates))
+        if gates
+        else said("develop.why.reuse")
+    )
+    removed = phrase("develop.why.removed", n=len(shut["remove"]))
+    revoked = phrase("develop.why.revoked", n=len(shut["revoke"]))
+    if shut["remove"] and shut["revoke"]:
+        close_ = said("develop.why.close.both", removed=removed, revoked=revoked)
+    elif shut["remove"]:
+        close_ = said("develop.why.close.remove", removed=removed)
+    elif shut["revoke"]:
+        close_ = said("develop.why.close.revoke", revoked=revoked)
+    else:
+        close_ = said("develop.why.close")
+    return {"grow": grow_, "reuse": reuse_, "close": close_}
 
 
 def rev_of(view: dict[str, Any]) -> int:
@@ -360,6 +379,7 @@ def rev_of(view: dict[str, Any]) -> int:
     shown = {
         "phase": view["phase"],
         "review": [(i["memory"]["id"], i["rev"]) for i in view["review"]["items"]],
+        "decisions": [(d["id"], d["rev"], d["forgotten"]) for d in view["review"].get("decisions", [])],
         "signatures": view["signatures"],
         "remove": view["close"]["remove"],
         "revoke": view["close"]["revoke"],
@@ -382,11 +402,12 @@ def build(h: History) -> DevelopView:
         parts["close"] = {**parts["close"], **h.archive["close"]}
     parts["signatures"] = signatures(h, parts, book)
     missing = [] if parts["reuse"]["runs"] else [NO_RUN]
+    whys = why(h, parts)
     out: DevelopView = {
         "space_id": h.space["id"],
         "suggest": path,
-        "because": because,
-        "why": why(h, parts),
+        "because": because if isinstance(because, str) else because.text,
+        "why": {p: w.text for p, w in whys.items()},
         "grow": parts["grow"],
         "reuse": parts["reuse"],
         "close": parts["close"],
@@ -395,8 +416,12 @@ def build(h: History) -> DevelopView:
         "rev": 0,
         "simulated": h.ledger.scripted > 0,
         "basis": basis,
-        "missing": missing,
+        "missing": texts(missing),
+        "why_code": {p: w.code for p, w in whys.items()},
+        "missing_code": codes(missing),
     }
+    if not isinstance(because, str):
+        out["because_code"] = because.code
     if h.archive is not None and h.archive.get("path") in ("grow", "reuse", "close"):
         signed: dict[str, str] = {"path": str(h.archive["path"]), "at": str(h.archive.get("signed", ""))}
         if h.archive.get("playbook"):

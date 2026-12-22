@@ -102,6 +102,8 @@ export const RECALL_EXCLUDE_MAX = 50;
 export const REVIEW_FACTS_MAX = 200;
 /** The newest exchanges a delivery review lists. */
 export const REVIEW_EPISODES = 20;
+/** The newest signed or declined cards a delivery review lists as decisions. */
+export const REVIEW_CARDS = 20;
 /** The shape of a bundle `GET /export` answers (export.md). */
 export const EXPORT_SCHEMA = 1;
 /** The shape of `GET /export/layouts`: layouts and preferences only. */
@@ -785,12 +787,12 @@ export type AuthorEvent =
   | { type: "repair"; problems: string[] }
   | { type: "written"; chore_id: string; practice: PracticeApp[] }
   | { type: "author_failed"; problems: string[] }
-  | { type: "error"; error: ErrorWord; reason: string };
+  | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase };
 
 export type PreviewEvent =
   | { type: "previewing" }
   | { type: "previewed"; expected: ExpectedCard[] }
-  | { type: "error"; error: ErrorWord; reason: string };
+  | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase };
 
 /**
  * Every job stream (POST /drafts/{id}/write, /preview, /rehearse, and GET /drafts/{id}/job?after=n)
@@ -809,7 +811,7 @@ export type RehearsalEvent =
   | { type: "phase"; /** from 1 */ index: number; app: string; message: string }
   | { type: "card"; card: Card }
   | { type: "scored"; bench: BenchSummary }
-  | { type: "error"; error: ErrorWord; reason: string };
+  | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase };
 
 export interface ChoreApp {
   app_id: string;
@@ -878,9 +880,28 @@ export interface ChoreDetail {
   backends: Record<string, string>;
 }
 
+/**
+ * Words the daemon wrote, as a code the window words through its catalog, in English and Arabic alike
+ * (the decision "The daemon's words travel as codes", docs/features/arabic.md). A phrase sits beside the
+ * field it words, named for it with `_code` and in its shape: a phrase beside a string, a list of phrases
+ * beside a list of strings, a map of phrases beside a map of strings. The field keeps the English. Every
+ * code is in the daemon's `athena.codes`; `lumen/locale/said.ts` words them, and shows the English for a
+ * code the catalog does not have.
+ */
+export interface Phrase {
+  /** A stable dotted name ("develop.sign.grow"). */
+  code: string;
+  values: Record<string, PhraseValue>;
+}
+
+/** A phrase's value: a number (`n` chooses the plural form; one named `usd` or ending `_usd` is a sum in
+ *  US dollars), a day as an ISO date, a name, a list of names or phrases, or another phrase. */
+export type PhraseValue = number | string | (string | Phrase)[] | Phrase;
+
 export interface ErrorBody {
   error: ErrorWord;
   reason: string;
+  reason_code?: Phrase;
 }
 
 export interface Health {
@@ -1004,6 +1025,8 @@ export interface RetentionLine {
   what: string;
   count: number;
   kept: string;
+  what_code?: Phrase;
+  kept_code?: Phrase;
 }
 
 /**
@@ -1019,6 +1042,9 @@ export interface Retention {
   elsewhere: string;
   /** What erasing it does, in plain words. */
   erase: string;
+  stopped_code?: Phrase[];
+  elsewhere_code?: Phrase;
+  erase_code?: Phrase;
 }
 
 /**
@@ -1113,8 +1139,45 @@ export interface KeepItem {
 }
 
 /**
+ * Where a decision a delivered project remembers comes from: an answer of its signed build-up, a card the
+ * person signed or declined, or a rule its signed plan keeps (a gate or a lock).
+ */
+export type DecisionSource = "answer" | "card" | "rule";
+
+/**
+ * One decision a delivered project carries (What I'll remember): an answer of its signed build-up, a card
+ * the person signed or declined (the newest REVIEW_CARDS), or a rule its plan keeps. Its words are data, as
+ * the plan and the card hold them; the window words what kind of decision it is.
+ *
+ * An answer is the person's to forget: forgotten, it no longer carries into the next build-up when the
+ * project grows, nor into a playbook as a default. A card and a rule are `fixed`: a signature stays on
+ * record and a rule is enforced, never only remembered. `forgotten` marks an answer switched off at an
+ * earlier signature.
+ */
+export interface KeepDecision {
+  /** "answer:<question id>", "card:<card id>" or "rule:<n>"; a call names it in `drop`. */
+  id: string;
+  source: DecisionSource;
+  /** An answer: its question's short name, else its ask; a card: its label; a rule: its words. */
+  label: string;
+  /** An answer: the labels of the options chosen, in the question's order. */
+  values?: string[];
+  /** An answer: who gave it. */
+  by?: AnswerSource;
+  /** A card: approved or declined. */
+  state?: CardState;
+  /** An answer or a card: when it was decided. */
+  at?: string;
+  fixed: boolean;
+  forgotten: boolean;
+  /** ADR 0058's revision of what it says (16 hex of a digest); a call names it. */
+  rev: string;
+}
+
+/**
  * GET /spaces/{id}/review, once the project is delivered: its facts (newest first, at most
- * REVIEW_FACTS_MAX) then its newest exchanges (REVIEW_EPISODES), and how many it keeps of each.
+ * REVIEW_FACTS_MAX) then its newest exchanges (REVIEW_EPISODES), and how many it keeps of each; and the
+ * decisions it carries (answers, cards, rules), each worded by the window as a decision.
  */
 export interface KeepReview {
   space_id: string;
@@ -1123,11 +1186,13 @@ export interface KeepReview {
   episodes: number;
   /** How long an exchange is kept; omitted while kept until deleted. */
   episode_days?: number;
+  decisions: KeepDecision[];
 }
 
 /**
  * POST /spaces/{id}/review: the person's calls. `drop` goes to the trash (restorable for a day, ADR
- * 0039); `core` moves facts to core (ADR 0038: never an exchange); the rest is kept as it is.
+ * 0039); `core` moves facts to core (ADR 0038: never an exchange); the rest is kept as it is. `drop`
+ * names decisions too (KeepDecision.id, never a fixed one): a dropped answer is forgotten.
  */
 export interface KeepBody {
   drop?: string[];
@@ -1286,6 +1351,7 @@ export interface EngineOption {
   readiness: EngineReadiness;
   /** Plain words: why it cannot be chosen, and the fix. */
   reason?: string;
+  reason_code?: Phrase;
   /** Who receives the words ("Meta", "Anthropic, through Claude Code"). Its manifest, as declared (ADR 0034). */
   provider: string;
   version: number;
@@ -1300,6 +1366,7 @@ export interface EngineOption {
   sign_in?: PlanSignIn;
   /** ADR 0095: plain words, why `sign_in` is not `signed_in` and the fix; omitted when it is. */
   sign_in_reason?: string;
+  sign_in_reason_code?: Phrase;
 }
 export interface EngineModel {
   id: string;
@@ -1497,6 +1564,7 @@ export interface Card {
   resolved?: string;
   /** What a signed card's run said, in plain words. */
   outcome?: string;
+  label_code?: Phrase;
 }
 
 // Every stored part carries `at_ms` (ADR 0024): milliseconds from the turn's start to the part's first
@@ -1752,7 +1820,7 @@ export type TurnEvent = TurnStamp &
     | { type: "tool"; name: ActionName; label: string; class: ActionClass }
     | { type: "card"; card: Card }
     | { type: "done"; turn_id: string; waiting: boolean; cost_usd?: number }
-    | { type: "error"; error: ErrorWord; reason: string }
+    | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
     // chat turns only (ADR 0022): report parts she chose to show, in place among her words; `region_rev`
     // is the records revision their figures were counted at (ADR 0050)
     | { type: "blocks"; shown: ShownBlocks; region?: Region; region_rev?: number }
@@ -2356,6 +2424,7 @@ export interface TwinChannel {
 export interface MissionBeat {
   label: string;
   done: boolean;
+  label_code?: Phrase;
 }
 
 /** One message of a mission or the dress rehearsal. The twin's turns carry its draft facts. */
@@ -2411,6 +2480,8 @@ export interface Mission {
   last_at?: string;
   /** The latest, in plain words. */
   note?: string;
+  /** Absent for a note the model wrote. */
+  note_code?: Phrase;
   /** The Gmail thread it lives on. */
   thread?: string;
   /** The dress rehearsal on a Notion practice page. */
@@ -2491,6 +2562,7 @@ export interface TwinSummary {
   /** When it first went live. */
   since?: string;
   paused_because?: string;
+  paused_because_code?: Phrase;
   /** When the task inbox is picked and reads a page. */
   inbox?: TaskInbox;
 }
@@ -2603,6 +2675,7 @@ export interface ConnectFlow {
   state: ConnectState;
   /** Plain words. */
   detail?: string;
+  detail_code?: Phrase;
   /** While waiting: Google's sign-in page, for when the browser did not open. */
   url?: string;
 }
@@ -2740,7 +2813,7 @@ export type TwinSetupEvent = TurnStamp &
     | { type: "tool"; name: ActionName; label: string; class: ActionClass }
     | { type: "card"; card: Card }
     | { type: "done"; turn_id: string; waiting: boolean; cost_usd?: number }
-    | { type: "error"; error: ErrorWord; reason: string }
+    | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
     | { type: "sketch"; ops: PieceOp[] }
     | { type: "ask"; ask: TwinAsk }
     | { type: "coverage"; coverage: PlaceCoverage; ready: boolean; readiness: number }
@@ -2750,7 +2823,7 @@ export type TwinSetupEvent = TurnStamp &
 export type TwinRehearsalEvent =
   | { type: "turn"; turn: MissionTurn }
   | { type: "outcome"; state: MissionState; filed?: TwinFiled }
-  | { type: "error"; error: ErrorWord; reason: string };
+  | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase };
 
 // --- her browser and the MCP server (ADR 0013, 0015) -------------------------------------------
 // Protocols: see contracts.py (the relay's long-poll and once-only answers; MCP as one JSON-RPC
@@ -3037,6 +3110,11 @@ export interface ReportSpec {
   callout?: string;
   /** ADR 0044: the one question the report answers; absent on a spec stored before questions were kept. */
   question?: string;
+  /**
+   * The question's key words, as they stand in it ("18 March"), for the stage's head to accent; omitted
+   * when the composition names none or its words are not in the question.
+   */
+  question_key?: string;
 }
 export interface SeriesPoint {
   t: string;
@@ -3423,6 +3501,7 @@ export interface RoutineRun {
   ended?: string;
   reason?: SkipReason;
   note?: string;
+  note_code?: Phrase;
   /** How many were there to read, when known. */
   of?: number;
   /** est.; omitted when the engine gives no price. */
@@ -4213,6 +4292,11 @@ export interface PlanExample {
 }
 export interface BuildUpPlan {
   title: string;
+  /**
+   * The title's key words, as they stand in it ("the target date"), for the stage's head to accent;
+   * omitted when the plan names none or its words are not in the title.
+   */
+  title_key?: string;
   request: string;
   domain?: string;
   profile: Profile;
@@ -4353,6 +4437,10 @@ export interface WorkspaceSpec {
   buildup_id: string;
   signed: string;
   title: string;
+  /** The plan's key words of the title, for the stage's head to accent. */
+  title_key?: string;
+  /** The plan's domain in plain words; the head's line of facts names it. */
+  domain?: string;
   intake: IntakeMode;
   archetype: Archetype;
   blueprint: Blueprint;
@@ -4375,7 +4463,7 @@ export type BuildUpEvent = TurnStamp &
     | { type: "text"; delta: string }
     | { type: "buildup"; buildup: BuildUp }
     | { type: "done"; turn_id: string; waiting: boolean; cost_usd?: number }
-    | { type: "error"; error: ErrorWord; reason: string }
+    | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
   );
 
 // --- after delivery: the outcome, and grow, reuse or close (ADR 0081, FRAMEWORK §9) -------------------
@@ -4394,6 +4482,10 @@ export interface OutcomeFact {
   estimate?: boolean;
   /** ADR 0094: how it was counted, measured or estimated, in plain words */
   basis?: string;
+  /** Absent for a report part's title. */
+  label_code?: Phrase;
+  value_code?: Phrase;
+  basis_code?: Phrase;
 }
 /** GET /spaces/{id}/outcome, once delivered. */
 export interface Outcome {
@@ -4406,25 +4498,38 @@ export interface Outcome {
   at: string;
   /** ADR 0094: what the project lacks for a whole outcome, in plain words; [] when nothing is missing */
   missing: string[];
+  headline_code?: Phrase;
+  line_code?: Phrase;
+  missing_code?: Phrase[];
 }
 export interface NextQuestion {
   id: string;
   ask: string;
+  /** Absent for a question the build-up's plan wrote. */
+  ask_code?: Phrase;
 }
 export interface GrowStep {
   when: string;
   label: string;
   detail?: string;
   state: StepState;
+  when_code?: Phrase;
+  label_code?: Phrase;
+  /** Absent for a receipt's summary. */
+  detail_code?: Phrase;
 }
 export interface GrowPreview {
   timeline: GrowStep[];
   carry: string[];
   asks: NextQuestion[];
+  carry_code?: Phrase[];
 }
 export interface KitLine {
   label: string;
   detail?: string;
+  label_code?: Phrase;
+  /** Absent for the parts' own names. */
+  detail_code?: Phrase;
 }
 export interface ReuseRun {
   label: string;
@@ -4432,6 +4537,8 @@ export interface ReuseRun {
   estimate: boolean;
   /** ADR 0094: how it was measured or estimated, in plain words */
   basis?: string;
+  label_code?: Phrase;
+  basis_code?: Phrase;
 }
 export interface ReusePreview {
   title: string;
@@ -4440,21 +4547,31 @@ export interface ReusePreview {
   runs: ReuseRun[];
   asks: NextQuestion[];
   left_out: string[];
+  unit_code?: Phrase;
+  left_out_code?: Phrase[];
 }
 export interface ClosePreview {
   keep: string[];
   remove: string[];
   revoke: string[];
   retention: Retention;
+  keep_code?: Phrase[];
+  remove_code?: Phrase[];
+  revoke_code?: Phrase[];
 }
 export interface SignField {
   label: string;
   value: string;
+  label_code?: Phrase;
+  /** Absent for a name or a title. */
+  value_code?: Phrase;
 }
 export interface DevelopSignature {
   title: string;
   fields: SignField[];
   checks: string[];
+  title_code?: Phrase;
+  checks_code?: Phrase[];
 }
 /** ADR 0094: the path last signed for the project, when, and the playbook a reuse saved. */
 export interface DevelopSigned {
@@ -4483,6 +4600,10 @@ export interface DevelopView {
   missing: string[];
   /** ADR 0094: the path signed last; omitted before any */
   signed?: DevelopSigned;
+  /** Absent for the build-up's own answer. */
+  because_code?: Phrase;
+  why_code?: Record<DevelopPath, Phrase>;
+  missing_code?: Phrase[];
 }
 /** POST /spaces/{id}/develop: the path and the memory calls under one signature; all or nothing
  *  (409 `review_stale`). */
@@ -4508,6 +4629,7 @@ export interface ReusePlaybook {
   answers: Answer[];
   left_out: string[];
   runs: number;
+  left_out_code?: Phrase[];
   /** ADR 0094: the kinds of record its workspace keeps */
   kinds?: RecordKind[];
   /** ADR 0094: its spending limits (est.), as the project had them */

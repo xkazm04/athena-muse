@@ -497,6 +497,8 @@ def edit(daemon: Daemon, space_id: str, body: ReportEditBody) -> ReportView:
     current, _, _ = _current(daemon, space_id, kinds)
     if not raw.get("question") and current.get("question"):
         raw = {**raw, "question": current["question"]}
+        if not raw.get("question_key") and current.get("question_key"):
+            raw = {**raw, "question_key": current["question_key"]}
     checked = check(raw, kinds, name, tiles.ids(daemon, space_id))
     if checked.rejected is not None or checked.default:
         why = " ".join(checked.reasons) or checked.rejected or "none of its parts can be shown"

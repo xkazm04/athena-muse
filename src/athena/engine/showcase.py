@@ -164,11 +164,15 @@ def gallery(id_: str, title: str, span: int) -> dict[str, Any]:
     }
 
 
-def _report(question: str, title: str, callout: str, blocks: list[dict[str, Any]]) -> dict[str, Any]:
+def _report(
+    question: str, title: str, callout: str, blocks: list[dict[str, Any]], key: str
+) -> dict[str, Any]:
+    """A play's report; `key` is the question's key words, which the stage's head accents."""
     return {
         "v": 1,
         "vocab": VOCAB,
         "question": question,
+        "question_key": key,
         "title": title,
         "callout": callout,
         "blocks": blocks,
@@ -228,6 +232,7 @@ def _relay() -> Play:
         "Relay release readiness",
         "The sync engine sets the date: conflict recovery has to pass before desktop and mobile can finish.",
         [chance, path, forecast, levers, signal, agents, sign],
+        "on time",
     )
     open_gates = rows(
         "open-gates",
@@ -308,6 +313,7 @@ def _eldervale() -> Play:
         "Eldervale guardian round",
         "Three frames from Noor are on the table; the build-up asks what you need from them.",
         [held, frames, mail, asked],
+        "guardian",
     )
     still = stat("still", "Noor's questions still open", count("request", status="open"), 4)
     owed = rows("owed", "What Noor still waits for", "request", {"status": "open"}, ["what", "due"], 12)
@@ -358,6 +364,7 @@ def _papertrail() -> Play:
         "Papertrail expenses for the VAT return",
         "Every scan was read on this computer; only the unsure ones came to you.",
         [drafted, months, sure, caught, promised],
+        "drafted for VAT",
     )
     checked = stat("checked", "Scans you checked by hand", count("stat", metric="reader_confidence"), 4)
     fixed = stat("fixed", "Wrong amounts caught", count("request", status="done"), 4)
@@ -412,6 +419,7 @@ def _forma() -> Play:
         "Forma backend engineer hire",
         "I map evidence to your criteria. I never score, rank or preselect people; you decide.",
         [read, evidence, flow, people, notes, gaps, sign],
+        "each applicant",
     )
     answered = stat("answered", "Questions answered", count("request", status="done"), 4)
     promised = rows(
@@ -473,6 +481,7 @@ def _vinohrady() -> Play:
         "Vinohrady flat sale",
         "Prices are read from example listings nearby; no portal or map service sees your address.",
         [asking, nearby, photos, days, papers, buyers, sign],
+        "the flat",
     )
     missing = stat(
         "missing", "Papers still missing", count("commitment", promised_to="You", status="open"), 4

@@ -22,6 +22,8 @@ import {
   type TrackVerdictBody,
 } from "../lib/contract";
 import { DaemonError } from "../lib/daemon";
+import { refusal } from "../lumen/locale/said";
+import { t } from "../lumen/locale/t";
 import { notifyDraftJob } from "../lib/notify";
 import { voiceEvent } from "../lumen/voice/status";
 import { applyLook } from "../ui/look";
@@ -52,9 +54,9 @@ export interface RoutinesState {
 
 export const ROUTINES_IDLE: RoutinesState = { load: "idle", list: [], problem: "" };
 
-/** Plain words for anything thrown at us; a daemon refusal is shown verbatim. */
-export function reasonOf(e: unknown, fallback = "Something went wrong"): string {
-  return e instanceof DaemonError ? e.reason : fallback;
+/** Plain words for anything thrown at us; a daemon refusal in the reader's words (`lumen/locale/said.ts`). */
+export function reasonOf(e: unknown, fallback = t("locale.problem")): string {
+  return e instanceof DaemonError ? refusal(e, e.reason) : fallback;
 }
 
 /** How many resolved cards the Athena view keeps. */

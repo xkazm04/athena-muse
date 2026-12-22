@@ -203,6 +203,19 @@ def test_a_named_question_reuses_this_projects_layout_without_a_model(
     assert latest["saved"] == "reused" and latest["reused"] == {"space_id": sid, "version": 1, "fit": "exact"}
 
 
+def test_a_reused_layout_keeps_its_key_words_only_where_they_stand_in_the_question(daemon: Daemon) -> None:
+    sid = project(daemon, kinds=["track"])
+    keyed = {**answer(QUEUE, CARDS), "question_key": "the owner"}
+    compose.compose(daemon, Fake([json.dumps(keyed)]), sid)
+    compose.compose(daemon, Fake([json.dumps(answer(LATEST, question="What came in lately?"))]), sid)
+    same = patterns.reuse(daemon, sid, QUESTION, None)
+    assert same is not None and same["spec"]["question_key"] == "the owner"
+    compose.compose(daemon, Fake([json.dumps(answer(LATEST, question="What came in lately?"))]), sid)
+    # the same layout for the question as the person typed it: its key words no longer stand in it
+    other = patterns.reuse(daemon, sid, "what waits for the OWNER", None)
+    assert other is not None and "question_key" not in other["spec"]
+
+
 def test_an_exact_layout_wins_over_a_compatible_one_and_the_page_now_is_never_reused(daemon: Daemon) -> None:
     sid = project(daemon, kinds=["track", "creator"])
     creators = block("cr", "stat", "Creators", 4, binding={"kind": "creator"})

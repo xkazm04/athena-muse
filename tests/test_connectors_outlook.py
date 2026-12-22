@@ -26,6 +26,7 @@ from athena.contracts import ConnectFlow, Connection
 from connectors_kit import (
     FakeProvider,
     Seen,
+    as_said,
     assert_plain,
     callback,
     conforms,
@@ -123,14 +124,14 @@ class Setup:
         assert r.status_code == 200, r.text
         conforms(r.json(), ConnectFlow)
         assert_plain(r.json().get("detail", ""))
-        return r.json()  # type: ignore[no-any-return]
+        return as_said(r.json())  # type: ignore[no-any-return]
 
     def settled(self) -> ConnectFlow:
         flow = self.connectors.vault.flows.for_connector("outlook")
         assert flow is not None and flow.wait(5)
         r = self.call("GET", "connector_flow")
         conforms(r.json(), ConnectFlow)
-        return r.json()  # type: ignore[no-any-return]
+        return as_said(r.json())  # type: ignore[no-any-return]
 
     def connection(self) -> Connection:
         listed = self.call("GET", "connectors").json()["connections"]

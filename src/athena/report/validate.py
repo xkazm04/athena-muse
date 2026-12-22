@@ -56,6 +56,15 @@ def _name(raw: dict[str, Any]) -> str:
     return f"a {kind} part" if isinstance(kind, str) and kind in vocab.BLOCKS else "a part"
 
 
+def key_in(raw: Any, words: str) -> str | None:
+    """A title's or a question's key words, for the stage's head to accent: kept only as they stand in
+    `words` (so they never add a word, nor a figure, of their own); None otherwise."""
+    if not isinstance(raw, str) or not words:
+        return None
+    key = " ".join(raw.split())
+    return key if key and key != words and key in words else None
+
+
 def _words(raw: Any, where: str, n: int) -> str:
     """A model-written string: words only, never a figure."""
     if not isinstance(raw, str):
@@ -381,6 +390,9 @@ def check(raw: Any, kinds: list[RecordKind], name: str = "", tiles: Collection[s
             spec["question"] = _words(question, "question", QUESTION_MAX)
         except _Drop as e:
             reasons.append(f"The question is not kept: {e}.")
+    found = key_in(raw.get("question_key"), spec.get("question", ""))
+    if found:
+        spec["question_key"] = found
 
     blocks: list[Any] = raw["blocks"]
     # Caps first, so the door is never wedged by the document it judges.

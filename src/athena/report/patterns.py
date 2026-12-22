@@ -36,7 +36,7 @@ from athena.contracts import (
 from athena.errors import ApiError
 from athena.report import versions
 from athena.report.tiles import ids as tiles_of
-from athena.report.validate import check, rules
+from athena.report.validate import check, key_in, rules
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -84,6 +84,8 @@ def empty(spec: ReportSpec) -> tuple[ReportSpec, list[str]]:
     out: ReportSpec = {"v": 1, "vocab": spec.get("vocab", VOCAB), "title": "", "blocks": kept}
     if isinstance(spec.get("question"), str) and spec.get("question"):
         out["question"] = spec["question"]
+        if spec.get("question_key"):
+            out["question_key"] = spec["question_key"]
     return out, dropped
 
 
@@ -167,6 +169,8 @@ def reuse(
     if hit is None:
         return None
     spec: ReportSpec = {**hit.spec, "question": asked}
+    if spec.get("question_key") and key_in(spec["question_key"], asked) is None:
+        del spec["question_key"]  # the saved layout's key words are not in this question
     if hit.space_id != space_id or not spec["title"]:
         spec["title"] = name  # another project's title speaks of that project
     with daemon.store.tx() as db:

@@ -106,6 +106,7 @@ EPISODE_DAYS_MAX = 3650  # the longest retention an exchange can be given, in da
 RECALL_EXCLUDE_MAX = 50  # memories one turn may leave out of her instructions (ADR 0048)
 REVIEW_FACTS_MAX = 200  # facts a delivery review lists, newest first (projects.md)
 REVIEW_EPISODES = 20  # the newest exchanges a delivery review lists
+REVIEW_CARDS = 20  # the newest signed or declined cards a delivery review lists as decisions
 EXPORT_SCHEMA = 1  # the shape of a bundle `GET /export` answers (export.md)
 LAYOUTS_SCHEMA = 1  # the shape of `GET /export/layouts`: layouts and preferences only (report.md)
 LEDGER_LIMIT_DEFAULT = 100
@@ -546,9 +547,26 @@ DIAL_MAX = 5
 # --- shapes ---------------------------------------------------------------------------------------
 
 
+class Phrase(TypedDict):
+    """Words the daemon wrote, as a code the window words through its catalog, in English and Arabic
+    alike (the decision "The daemon's words travel as codes", docs/features/arabic.md). A phrase sits
+    beside the field it words, named for it with `_code` and in its shape: a phrase beside a string, a
+    list of phrases beside a list of strings, a map of phrases beside a map of strings. The field keeps
+    the English. Every code is in `athena.codes`; a window that does not know one shows the English."""
+
+    code: str  # a stable dotted name ("develop.sign.grow")
+    values: dict[str, PhraseValue]
+
+
+#: A phrase's value: a number (`n` chooses the plural form; one named `usd` or ending `_usd` is a sum in
+#: US dollars), a day as an ISO date, a name, a list of names or phrases, or another phrase.
+PhraseValue = int | float | str | list[str | Phrase] | Phrase
+
+
 class ErrorBody(TypedDict):
     error: ErrorWord
     reason: str
+    reason_code: NotRequired[Phrase]
 
 
 class Health(TypedDict):
@@ -658,6 +676,8 @@ class RetentionLine(TypedDict):
     what: str
     count: int
     kept: str
+    what_code: NotRequired[Phrase]
+    kept_code: NotRequired[Phrase]
 
 
 class Retention(TypedDict):
@@ -670,6 +690,9 @@ class Retention(TypedDict):
     stopped: list[str]
     elsewhere: str  # what of it is on paired devices, in plain words
     erase: str  # what erasing it does, in plain words
+    stopped_code: NotRequired[list[Phrase]]
+    elsewhere_code: NotRequired[Phrase]
+    erase_code: NotRequired[Phrase]
 
 
 class PhaseAnswer(SpaceSummary):
@@ -751,20 +774,50 @@ class KeepItem(TypedDict):
     rev: str  # ADR 0058: the revision of its words as listed (16 hex of their digest); a call names it
 
 
+#: Where a decision a delivered project remembers comes from: an answer of its signed build-up, a card the
+#: person signed or declined, or a rule its signed plan keeps (a gate or a lock).
+DecisionSource = Literal["answer", "card", "rule"]
+
+
+class KeepDecision(TypedDict):
+    """One decision a delivered project carries (What I'll remember): an answer of its signed build-up, a
+    card the person signed or declined (the newest REVIEW_CARDS), or a rule its plan keeps. Its words are
+    data, as the plan and the card hold them; the window words what kind of decision it is.
+
+    An answer is the person's to forget: forgotten, it no longer carries into the next build-up when the
+    project grows, nor into a playbook as a default. A card and a rule are `fixed`: a signature stays on
+    record and a rule is enforced, never only remembered. `forgotten` marks an answer switched off at an
+    earlier signature."""
+
+    id: str  # "answer:<question id>", "card:<card id>" or "rule:<n>"; a call names it in `drop`
+    source: DecisionSource
+    label: str  # an answer: its question's short name, else its ask; a card: its label; a rule: its words
+    values: NotRequired[list[str]]  # an answer: the labels of the options chosen, in the question's order
+    by: NotRequired[AnswerSource]  # an answer: who gave it
+    state: NotRequired[CardState]  # a card: approved or declined
+    at: NotRequired[str]  # an answer or a card: when it was decided
+    fixed: bool
+    forgotten: bool
+    rev: str  # ADR 0058's revision of what it says (16 hex of a digest); a call names it
+
+
 class KeepReview(TypedDict):
     """GET /spaces/{id}/review, once the project is delivered: its facts (newest first, at most
-    REVIEW_FACTS_MAX) then its newest exchanges (REVIEW_EPISODES), and how many it keeps of each."""
+    REVIEW_FACTS_MAX) then its newest exchanges (REVIEW_EPISODES), and how many it keeps of each; and the
+    decisions it carries (answers, cards, rules), each worded by the window as a decision."""
 
     space_id: str
     items: list[KeepItem]
     facts: int
     episodes: int
     episode_days: NotRequired[int]  # how long an exchange is kept; omitted while kept until deleted
+    decisions: list[KeepDecision]
 
 
 class KeepBody(TypedDict):
     """POST /spaces/{id}/review: the person's calls. `drop` goes to the trash (restorable for a day,
-    ADR 0039); `core` moves facts to core (ADR 0038: never an exchange); the rest is kept as it is."""
+    ADR 0039); `core` moves facts to core (ADR 0038: never an exchange); the rest is kept as it is.
+    `drop` names decisions too (KeepDecision.id, never a fixed one): a dropped answer is forgotten."""
 
     drop: NotRequired[list[str]]
     core: NotRequired[list[str]]
@@ -859,6 +912,7 @@ class EngineOption(TypedDict):
     id: EngineId
     readiness: EngineReadiness
     reason: NotRequired[str]  # plain words: why it cannot be chosen, and the fix
+    reason_code: NotRequired[Phrase]
     # Its manifest (ADR 0034), as declared: read, never measured.
     provider: str  # who receives the words ("Meta", "Anthropic, through Claude Code")
     version: int  # the manifest's version
@@ -870,6 +924,7 @@ class EngineOption(TypedDict):
     sign_in: NotRequired[PlanSignIn]  # an engine that signs in through its program (ADR 0083)
     #: ADR 0095: plain words, why `sign_in` is not `signed_in` and the fix; omitted when it is.
     sign_in_reason: NotRequired[str]
+    sign_in_reason_code: NotRequired[Phrase]
 
 
 class EngineModel(TypedDict):
@@ -1140,6 +1195,7 @@ class Card(TypedDict):
     created: str
     resolved: NotRequired[str]
     outcome: NotRequired[str]  # what a signed card's run said, in plain words
+    label_code: NotRequired[Phrase]
 
 
 # Every stored part carries `at_ms` (ADR 0024): milliseconds from the turn's start to the part's first
@@ -1779,6 +1835,7 @@ class ErrorEvent(TurnStamp):
     type: Literal["error"]
     error: ErrorWord
     reason: str
+    reason_code: NotRequired[Phrase]
 
 
 class SketchEvent(TurnStamp):
@@ -2481,6 +2538,7 @@ class TwinChannel(TypedDict):
 class MissionBeat(TypedDict):
     label: str
     done: bool
+    label_code: NotRequired[Phrase]
 
 
 class MissionTurn(TypedDict):
@@ -2527,6 +2585,7 @@ Mission = TypedDict(
         "created": str,
         "last_at": NotRequired[str],
         "note": NotRequired[str],  # the latest, in plain words ("They said 'by Friday'.")
+        "note_code": NotRequired[Phrase],  # absent for a note the model wrote
         "thread": NotRequired[str],  # the Gmail thread it lives on
         "practice": NotRequired[bool],  # the dress rehearsal on a Notion practice page
         "filed": NotRequired[TwinFiled],
@@ -2596,6 +2655,7 @@ class TwinSummary(TypedDict):
     updated: str
     since: NotRequired[str]  # when it first went live
     paused_because: NotRequired[str]
+    paused_because_code: NotRequired[Phrase]
     inbox: NotRequired[TaskInbox]  # when the task inbox is picked and reads a page
 
 
@@ -2699,6 +2759,7 @@ class ConnectFlow(TypedDict):
 
     state: ConnectState
     detail: NotRequired[str]  # plain words
+    detail_code: NotRequired[Phrase]
     url: NotRequired[str]  # while waiting: Google's sign-in page, for when the browser did not open
 
 
@@ -3178,6 +3239,9 @@ class ReportSpec(TypedDict):
     # ADR 0044: the one question the report answers, words only. A composition must name it; a spec
     # stored before questions were kept has none and reads as an untitled question.
     question: NotRequired[str]
+    # The question's key words, as they stand in it ("18 March"), for the stage's head to accent; omitted
+    # when the composition names none or its words are not in the question.
+    question_key: NotRequired[str]
 
 
 class SeriesPoint(TypedDict):
@@ -3583,6 +3647,7 @@ class RoutineRun(TypedDict):
     ended: NotRequired[str]
     reason: NotRequired[SkipReason]  # a skip's named reason
     note: NotRequired[str]  # plain words: what it covered, why it stopped
+    note_code: NotRequired[Phrase]
     of: NotRequired[int]  # how many were there to read (the denominator), when known
     spent_usd: NotRequired[float]  # est.; omitted when the engine gives no price
 
@@ -4209,6 +4274,9 @@ class BuildUpPlan(TypedDict):
     and what done means."""
 
     title: str  # at most BUILDUP_TITLE_MAX
+    # the title's key words, as they stand in it ("the target date"), for the stage's head to accent;
+    # omitted when the plan names none or its words are not in the title
+    title_key: NotRequired[str]
     request: str  # the sentence as Athena restates it
     domain: NotRequired[str]  # plain words ("Money & tax")
     profile: Profile
@@ -4397,6 +4465,8 @@ class WorkspaceSpec(TypedDict):
     buildup_id: str
     signed: str
     title: str
+    title_key: NotRequired[str]  # the plan's key words of the title, for the stage's head to accent
+    domain: NotRequired[str]  # the plan's domain in plain words, the head's line of facts names it
     intake: IntakeMode
     archetype: Archetype
     blueprint: Blueprint
@@ -4447,6 +4517,9 @@ class OutcomeFact(TypedDict):
     receipts: list[str]
     estimate: NotRequired[bool]
     basis: NotRequired[str]  # ADR 0094: how it was counted, measured or estimated, in plain words
+    label_code: NotRequired[Phrase]  # absent for a report part's title
+    value_code: NotRequired[Phrase]
+    basis_code: NotRequired[Phrase]
 
 
 class Outcome(TypedDict):
@@ -4462,6 +4535,9 @@ class Outcome(TypedDict):
     at: str
     #: ADR 0094: what the project lacks for a whole outcome, in plain words; [] when nothing is missing.
     missing: list[str]
+    headline_code: NotRequired[Phrase]
+    line_code: NotRequired[Phrase]
+    missing_code: NotRequired[list[Phrase]]
 
 
 class NextQuestion(TypedDict):
@@ -4470,6 +4546,7 @@ class NextQuestion(TypedDict):
 
     id: str
     ask: str
+    ask_code: NotRequired[Phrase]  # absent for a question the build-up's plan wrote
 
 
 class GrowStep(TypedDict):
@@ -4477,6 +4554,9 @@ class GrowStep(TypedDict):
     label: str
     detail: NotRequired[str]
     state: StepState
+    when_code: NotRequired[Phrase]
+    label_code: NotRequired[Phrase]
+    detail_code: NotRequired[Phrase]  # absent for a receipt's summary
 
 
 class GrowPreview(TypedDict):
@@ -4485,11 +4565,14 @@ class GrowPreview(TypedDict):
     timeline: list[GrowStep]
     carry: list[str]
     asks: list[NextQuestion]
+    carry_code: NotRequired[list[Phrase]]
 
 
 class KitLine(TypedDict):
     label: str
     detail: NotRequired[str]
+    label_code: NotRequired[Phrase]
+    detail_code: NotRequired[Phrase]  # absent for the parts' own names
 
 
 class ReuseRun(TypedDict):
@@ -4499,6 +4582,8 @@ class ReuseRun(TypedDict):
     value: float
     estimate: bool
     basis: NotRequired[str]  # ADR 0094: how it was measured or estimated, in plain words
+    label_code: NotRequired[Phrase]
+    basis_code: NotRequired[Phrase]
 
 
 class ReusePreview(TypedDict):
@@ -4510,6 +4595,8 @@ class ReusePreview(TypedDict):
     runs: list[ReuseRun]
     asks: list[NextQuestion]
     left_out: list[str]
+    unit_code: NotRequired[Phrase]
+    left_out_code: NotRequired[list[Phrase]]
 
 
 class ClosePreview(TypedDict):
@@ -4519,11 +4606,16 @@ class ClosePreview(TypedDict):
     remove: list[str]
     revoke: list[str]  # the sources whose read access ends
     retention: Retention
+    keep_code: NotRequired[list[Phrase]]
+    remove_code: NotRequired[list[Phrase]]
+    revoke_code: NotRequired[list[Phrase]]
 
 
 class SignField(TypedDict):
     label: str
     value: str
+    label_code: NotRequired[Phrase]
+    value_code: NotRequired[Phrase]  # absent for a name or a title
 
 
 class DevelopSignature(TypedDict):
@@ -4532,6 +4624,8 @@ class DevelopSignature(TypedDict):
     title: str
     fields: list[SignField]
     checks: list[str]
+    title_code: NotRequired[Phrase]
+    checks_code: NotRequired[list[Phrase]]
 
 
 class DevelopSigned(TypedDict):
@@ -4561,6 +4655,9 @@ class DevelopView(TypedDict):
     basis: DevelopBasis  # ADR 0094: from the build-up's answer, or from the project's own history
     missing: list[str]  # ADR 0094: what the previews could not say, in plain words; [] when whole
     signed: NotRequired[DevelopSigned]  # ADR 0094: the path signed last; omitted before any
+    because_code: NotRequired[Phrase]  # absent for the build-up's own answer
+    why_code: NotRequired[dict[DevelopPath, Phrase]]
+    missing_code: NotRequired[list[Phrase]]
 
 
 class DevelopBody(KeepBody):
@@ -4590,6 +4687,7 @@ class ReusePlaybook(TypedDict):
     answers: list[Answer]  # without `note` or `payload`
     left_out: list[str]
     runs: int  # build-ups started from it
+    left_out_code: NotRequired[list[Phrase]]
     kinds: NotRequired[list[RecordKind]]  # ADR 0094: the kinds of record its workspace keeps
     caps: NotRequired[SpendCaps]  # ADR 0094: its spending limits (est.), as the project had them
 

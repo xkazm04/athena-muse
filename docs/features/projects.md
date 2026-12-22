@@ -112,11 +112,31 @@ changed since, or that names none (an older window), refuses the whole decision 
 `review_stale`: a `KeepStale` with the `stale` ids and the review as it stands now. The decision is
 checked and applied in one transaction: it lands whole, or nothing changes.
 
+**The decisions it carries.** The review also lists `decisions`, each a `KeepDecision` worded as a
+decision: the answers of the project's signed build-up in the plan's order ("Goal: A letter that asks
+for it back", the question's short name or the question itself, then the options chosen as they read,
+with who made it: the person, Athena when she decided the rest, assumed, or carried from the last
+round); then the 20 newest cards signed or declined; then the rules its signed plan keeps (its locks,
+then its gates). An answer is the person's to forget: `drop` names it (`answer:<question>`) with its
+`rev`, the same way an exchange is dropped, and it is then asked afresh when the project grows and is
+no default in its playbook. A card and a rule are fixed (`fixed: true`): a signature stays on record and
+a rule holds whatever she remembers, so dropping one is refused (400), and nothing names a decision in
+`core`. What was forgotten is kept per signed build-up in the project's develop state, so a project
+grown and signed again starts its new answers afresh; a forgotten answer stays listed, marked
+`forgotten`. Code: `src/athena/develop/decisions.py`.
+
 Code: `src/athena/delivery.py`. Tests: `tests/test_delivery_review.py`, with the revisions: an item's
 revision follows its words and not its stamp; an edit after the review refuses the decision with the
 current review and changes nothing, not even the call that was current (before the fix the edited
 words went to core); a call with no revision is refused the same way; revisions that do not read; a
 decision cut off after its drops leaves every row where it was (before the fix the drops stayed).
+`tests/test_develop_decisions.py`: the decisions listed in order and worded (an answer's options in the
+options' order, the question when it has no short name, who made it), the cards newest first, the rules;
+a project not built up lists only its signed cards; forgetting an answer refused with no revision, a
+card or a rule refused, an unknown one and a decision in `core` refused, nothing changed, then forgotten
+and still forgotten on the next read; a forgotten answer asked again when the project grows (before the
+fix it carried as remembered); the signature at `/develop` forgetting an answer that the playbook then
+leaves out.
 
 ## The rules that hold, shown before they bite
 
@@ -185,7 +205,8 @@ routes), [ADR 0094](../adr/0094-after-delivery-is-computed-from-what-the-project
 computed). Shown by Lumen's Develop stage (`apps/desktop/src/lumen/develop/`): the outcome as a band of
 facts with its receipts at L1 and one receipt at L2; the three paths with the suggestion marked, the grow
 timeline, the playbook with its run bars (est. hatched) and the saved playbooks, what closing keeps,
-removes and revokes; What I'll remember with a switch each; one signature on the trusted frame. A grown
+removes and revokes; What I'll remember, her decisions first, with a switch each; one signature on the
+trusted frame. A grown
 project's next build-up is started there and shown as planned while build-ups answer 501; a closed
 project shows its archive as signed; the "four weeks later" jump plays only where the engine is scripted.
 
@@ -215,12 +236,48 @@ project shows its archive as signed; the "four weeks later" jump plays only wher
   A playbook has its own name (its title, given when it is saved): erasing the project leaves it and
   `made_from` as they were (the owner's decision of 22 Dec 2026, for now).
 
+- **In the reader's words.** Every line the daemon writes here carries its code beside it (`headline_code`,
+  `because_code`, `checks_code`, ...; [arabic.md, Decisions](arabic.md#decisions)), and Develop words it
+  through the catalog, so the outcome, the paths, the timeline, the kit, the run bars, closing's lists,
+  the retention statement and the three signatures read Arabic under Arabic. A day travels as an ISO date,
+  a span and a count as phrases of their own; a report part's title, a project's or playbook's name, a
+  receipt's summary and the build-up's own lines are data and read as written.
+
+### Decisions
+
+- **Her lens while she presents the outcome** (the differences track, 22 December 2026; the owner
+  approved the parity walk's difference). It stood right of the panel's name, over the first letters of
+  its subtitle ("OUTCOME ⊙hat came of it"), and in Arabic past the name at the panel's edge. It now stands
+  at the end of the headline, as in the prototype: 16 px past its last letter, in the headline's own
+  direction, at the upper part of its last shown line (a two-line clamp's hidden line does not count).
+  Where that point would leave the panel (an English headline on an Arabic page ends at the panel's
+  edge), it stands at the line's other end, where the page reads on.
+- **What I'll remember lists her decisions, each with a switch** (the differences track, 22 December
+  2026; the owner approved the parity walk's difference). The prototype lists decisions with switches;
+  the app listed exchanges ("Person: … Athena: …"). Now it reads "Your decisions" first: each answer of
+  the signed build-up worded as a decision ("Goal: A letter that asks for it back"; a question with no
+  short name reads as the question, then the choice; how it was made at L1), each with a switch; then the cards signed and declined and the rules that hold, each with a
+  lock where a switch would stand (forgetting never unlocks anything, and a signature stays on record);
+  then the facts, each with its switch; then the conversation as one row with one switch, for all its
+  exchanges together (Athena's suggestion stays: let go). Switching an answer off goes the way an
+  exchange goes, in the same signature (`drop` with its revision). The words before it (the heading,
+  the counts, the facts' lines) are unchanged; the new words are added beside them.
+
 Code: `src/athena/develop/`. Tests: `tests/test_develop.py` (the outcome's facts and their receipts, a
 partial outcome, an estimate, the suggestion from history and from a build-up, a stale signature that
 changes nothing, grow, close keeping decisions and removing copies and access, a playbook holding
 nothing of the person, playbooks listed, started and deleted, erase), `tests/test_contract_develop.py`,
 `tests/test_develop_reads_the_buildup.py` (a built-up project's suggestion, and its outcome not led by
-the default layout's counts).
+the default layout's counts), `tests/test_codes.py` (each line's code words its English, with its values).
+
+Verified in the differences walk (22 December 2026, Chromium on the showcase daemon, Papertrail):
+while she presents the outcome the lens stands 16 px past the headline's last letter at 1280 × 720,
+1366 × 768 and 1920 × 1080 (before: at 1366 × 768 it stood at x 131 over the subtitle's first letters
+while the headline spans x 43 to 498; after: at x 443, its last letter at 427), and in Arabic at
+1366 × 768 at the English headline's left end, inside the panel (before: at x 1345, the panel's edge).
+What I'll remember: the window's test (`apps/desktop/src/lumen/develop/develop.test.tsx`, her decisions
+first, a switch for each answer, none for a forgotten one, a lock for a card and a rule, the conversation
+as one switch, the signature dropping the answer switched off with its revision).
 
 ## Open
 

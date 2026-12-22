@@ -8,6 +8,7 @@ import type {
   DevelopPath,
   DevelopView,
   GrowPreview,
+  KeepDecision,
   KeepItem,
   Outcome,
   Receipt,
@@ -17,6 +18,7 @@ import type {
 import { reasonOf, useMain } from "../../main/store";
 import { comma, stampOf } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
+import { Icon } from "../shell/parts";
 import { drill, focusPanel } from "../shell/state";
 import { useLoad } from "./load";
 
@@ -567,65 +569,149 @@ export function PlaybookView({ book, onGone }: { book: ReusePlaybook; onGone: ()
 
 interface MemoryProps {
   items: KeepItem[];
+  /** Her decisions: the build-up's answers (each with a switch), the cards and the rules (fixed). */
+  decisions?: KeepDecision[];
   forget: Record<string, boolean>;
   onToggle: ((id: string) => void) | null;
+  /** Switches several at once (the conversation's exchanges, one row): off forgets them all. */
+  onSetMany?: ((ids: string[], off: boolean) => void) | null;
   chosen: DevelopPath;
   /** The project is archived: the list reads, the switches are gone. */
   archived: boolean;
 }
 
-/** L0: what carries on, grouped, each with a switch to forget it; how many are kept. */
-export function Memory({ items, forget, onToggle, chosen, archived }: MemoryProps) {
-  const groups: [MessageKey, KeepItem[]][] = [
-    ["develop.mem.facts", items.filter((i) => i.memory.kind === "fact")],
-    ["develop.mem.episodes", items.filter((i) => i.memory.kind !== "fact")],
+const BY: Record<NonNullable<KeepDecision["by"]>, MessageKey> = {
+  you: "develop.mem.by.you",
+  athena: "develop.mem.by.athena",
+  assumed: "develop.mem.by.assumed",
+  note: "develop.mem.by.note",
+  memory: "develop.mem.by.memory",
+};
+
+/**
+ * A decision in words: an answer as its question's name and what was chosen ("Goal: A letter"), or, when
+ * its question has no short name, the question and then what was chosen ("Which floor? Floor 3"); a card
+ * as signed or declined; a rule as it holds.
+ */
+export function decisionLine(d: KeepDecision): string {
+  if (d.source === "answer") {
+    const values = (d.values ?? []).join(comma());
+    return t(/[?؟]$/.test(d.label.trim()) ? "develop.mem.decision.asked" : "develop.mem.decision", { label: d.label.trim(), values });
+  }
+  if (d.source === "card") return t(d.state === "declined" ? "develop.mem.card.declined" : "develop.mem.card.approved", { label: d.label });
+  return d.label;
+}
+
+/** One line of What I'll remember: its words, why or whence (at L1), and its switch or its lock. */
+function Row({ id, line, sub, on, fixed, onToggle }: { id: string; line: string; sub: string; on: boolean; fixed?: boolean; onToggle: ((id: string) => void) | null }) {
+  return (
+    <div className="lm-dv-mi" data-on={on ? "" : undefined} data-fixed={fixed ? "" : undefined} title={sub}>
+      <span>
+        <b dir="auto">{line}</b>
+        <small>{sub}</small>
+      </span>
+      {fixed ? (
+        <span className="lm-dv-lock" aria-hidden="true">
+          {Icon.lock}
+        </span>
+      ) : onToggle ? (
+        <button
+          type="button"
+          role="switch"
+          className="lm-dv-switch"
+          aria-checked={on}
+          aria-label={on ? t("develop.mem.forget", { line }) : t("develop.mem.keep", { line })}
+          onClick={() => onToggle(id)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * L0: her decisions first, as the prototype lists them (the build-up's answers, each with a switch; the
+ * cards signed or declined and the rules, which hold whatever she remembers), then the facts, each with a
+ * switch, and the conversation as one row; how many are kept.
+ */
+export function Memory({ items, decisions = [], forget, onToggle, onSetMany = null, chosen, archived }: MemoryProps) {
+  const answers = decisions.filter((d) => d.source === "answer");
+  const fixed: [MessageKey, KeepDecision[]][] = [
+    ["develop.mem.signed", decisions.filter((d) => d.source === "card")],
+    ["develop.mem.rules", decisions.filter((d) => d.source === "rule")],
   ];
-  const kept = items.filter((i) => !forget[i.memory.id]).length;
+  const facts = items.filter((i) => i.memory.kind === "fact");
+  const episodes = items.filter((i) => i.memory.kind !== "fact");
+  const talk = episodes.some((i) => !forget[i.memory.id]);
+  const open = answers.filter((d) => !d.forgotten);
+  const kept = items.filter((i) => !forget[i.memory.id]).length + open.filter((d) => !forget[d.id]).length;
+  const n = items.length + open.length;
+  const toggle = archived ? null : onToggle;
   return (
     <div className="lm-dv-mem">
       <p className="lm-dv-memh">{archived ? t("develop.mem.archived") : chosen === "grow" ? t("develop.mem.head.grow") : t("develop.mem.head.close")}</p>
-      {groups
+      {answers.length ? (
+        <section className="lm-dv-mg">
+          <h6>{t("develop.mem.decisions")}</h6>
+          {answers.map((d) =>
+            d.forgotten ? (
+              <Row key={d.id} id={d.id} line={decisionLine(d)} sub={t("develop.mem.forgotten")} on={false} onToggle={null} />
+            ) : (
+              <Row key={d.id} id={d.id} line={decisionLine(d)} sub={d.by ? t(BY[d.by]) : ""} on={!forget[d.id]} onToggle={toggle} />
+            ),
+          )}
+        </section>
+      ) : null}
+      {fixed
         .filter(([, list]) => list.length)
         .map(([title, list]) => (
           <section key={title} className="lm-dv-mg">
             <h6>{t(title)}</h6>
-            {list.map((i) => {
-              const on = !forget[i.memory.id];
-              return (
-                <div key={i.memory.id} className="lm-dv-mi" data-on={on ? "" : undefined} title={i.reason}>
-                  <span>
-                    <b>{i.memory.line}</b>
-                    <small>{i.reason}</small>
-                  </span>
-                  {onToggle ? (
-                    <button
-                      type="button"
-                      role="switch"
-                      className="lm-dv-switch"
-                      aria-checked={on}
-                      aria-label={on ? t("develop.mem.forget", { line: i.memory.line }) : t("develop.mem.keep", { line: i.memory.line })}
-                      onClick={() => onToggle(i.memory.id)}
-                    />
-                  ) : null}
-                </div>
-              );
-            })}
+            {list.map((d) => (
+              <Row key={d.id} id={d.id} line={decisionLine(d)} sub={t(d.source === "card" ? "develop.mem.card.sub" : "develop.mem.rule.sub")} on fixed onToggle={null} />
+            ))}
           </section>
         ))}
+      <MemoryList group="develop.mem.facts" list={facts} forget={forget} onToggle={toggle} />
+      {episodes.length ? (
+        <section className="lm-dv-mg">
+          <h6>{t("develop.mem.episodes")}</h6>
+          <Row
+            id="episodes"
+            line={t("develop.mem.conversation", { n: episodes.length })}
+            sub={episodes[0]!.reason}
+            on={talk}
+            onToggle={toggle && onSetMany ? () => onSetMany(episodes.map((i) => i.memory.id), talk) : null}
+          />
+        </section>
+      ) : null}
       <p className="lm-dv-memf">
-        <b>{t("develop.mem.kept", { kept, n: items.length })}</b>
+        <b>{t("develop.mem.kept", { kept, n })}</b>
         {t("develop.mem.where")}
       </p>
     </div>
   );
 }
 
+/** One group of memories, each with its switch. */
+function MemoryList({ group, list, forget, onToggle }: { group: MessageKey; list: KeepItem[]; forget: Record<string, boolean>; onToggle: ((id: string) => void) | null }) {
+  if (!list.length) return null;
+  return (
+    <section className="lm-dv-mg">
+      <h6>{t(group)}</h6>
+      {list.map((i) => (
+        <Row key={i.memory.id} id={i.memory.id} line={i.memory.line} sub={i.reason} on={!forget[i.memory.id]} onToggle={onToggle} />
+      ))}
+    </section>
+  );
+}
+
 /** L1 beside the memory: what the switches do, and how long an exchange stays. */
-export function MemoryColumn({ days }: { days: number | undefined }) {
+export function MemoryColumn({ days, answers = false }: { days: number | undefined; answers?: boolean }) {
   return (
     <>
       <p className="lm-lead">{t("develop.mem.lead")}</p>
       <ul className="lm-dv-list">
+        {answers ? <li>{t("develop.mem.how.answer")}</li> : null}
         <li>{t("develop.mem.how.drop")}</li>
         <li>{t("develop.mem.how.keep")}</li>
         <li>{days ? t("develop.mem.how.days", { n: days }) : t("develop.mem.how.always")}</li>

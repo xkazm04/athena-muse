@@ -260,7 +260,9 @@ switches them on every page; the choice is kept on this computer.
 
 The prototype is shown to audiences in the UAE, so the setup carries two looks beside the default,
 switched by the Look chip in the header while the setup is on the stage and kept on this computer.
-Pearl is the secondary look; Dune stays to compare. The projects keep the default look. The looks live
+Pearl is the secondary look; Dune stays to compare. The projects keep the default look, each in its own
+tint: the accent comes from the project's hue, as the scenes tint each project (the owner, second round:
+the parity walk's differences, built in the port's `differences` track). The looks live
 in `lumen/looks.css` and `lumen/looks.js`, on top of the setup's own styles: they change colour, type
 and ornament, never layout or behaviour.
 

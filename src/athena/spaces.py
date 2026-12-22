@@ -13,6 +13,7 @@ from urllib.parse import urlsplit
 from athena.browser.files import space_dir
 from athena.busy import Busy
 from athena.clock import mint, now_iso
+from athena.codes import closed
 from athena.contracts import (
     APPS_MAX,
     BRIEF_MAX,
@@ -277,9 +278,7 @@ class Spaces:
     def ensure_open(self, space_id: str, doing: str) -> None:
         """ApiError("space_closed") naming what was refused when the project is closed."""
         if self.phase(space_id) == "closed":
-            raise ApiError(
-                "space_closed", f"This project is closed, so {doing}. A closed project can only be erased."
-            )
+            raise ApiError("space_closed", closed(doing))
 
     def set_phase(self, space_id: str, wanted: Any) -> tuple[SpaceSummary, bool]:
         """Moves the project along its life: active -> delivered, delivered -> active (grow) or

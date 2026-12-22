@@ -97,10 +97,14 @@ def _check(daemon: Daemon) -> None:
 
 
 def _space(daemon: Daemon, name: str, intro: str) -> str:
+    """The project, made once; its hue is the prototype's accent, set again on a folder seeded before."""
+    hue = HUES[name]
     for s in daemon.spaces.list():
         if s["name"] == name:
+            if s["hue"] != hue:
+                daemon.spaces.update(s["id"], {"hue": hue})
             return s["id"]
-    space = daemon.spaces.create({"name": name, "brief": f"{showcase.MARK} {intro}"})["id"]
+    space = daemon.spaces.create({"name": name, "brief": f"{showcase.MARK} {intro}", "hue": hue})["id"]
     daemon.spaces.set_engine(space, "scripted")
     return space
 
@@ -1138,6 +1142,17 @@ def vinohrady(daemon: Daemon, keys: KeyStore, space: str, t0: datetime) -> None:
 
 
 # ---------- the seed ----------
+
+#: Each project's hue, the one its stages are tinted with: the prototype's accent (lumen/scenes/*.js, the
+#: first of `accent`) as a hue. Relay #5be7ff, Eldervale #ffb867, Papertrail #b69cff, Forma #ff8fb1,
+#: Vinohrady #b9f27c.
+HUES = {
+    showcase.RELAY: 189,
+    showcase.ELDERVALE: 32,
+    showcase.PAPERTRAIL: 256,
+    showcase.FORMA: 342,
+    showcase.VINOHRADY: 89,
+}
 
 INTROS = {
     showcase.RELAY: "Release readiness for a team's app.",

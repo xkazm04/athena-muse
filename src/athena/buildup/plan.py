@@ -11,7 +11,10 @@ wire carries it, or the problems in a developer's words for one repair round. On
   colour it carried;
 - an evidence option whose sources Athena can already read from a connected account becomes required:
   read, not asked;
-- the questions stand in module order, each `when` naming an earlier question.
+- the questions stand in module order, each `when` naming an earlier question; then the questions of the
+  intake's own kind (a pick, a calibrate, a sort or a place) lead, in their order, as the prototype starts
+  with them: the person answers by looking at the material first. One whose `when` names a question
+  that would then follow it keeps its place (`intake_first`).
 
 What the daemon then decides without asking (the questions beyond the budget, a question every one of
 whose options is read from a connected account) `Read.decided` names; the session answers those itself.
@@ -42,6 +45,7 @@ from athena.contracts import (
     ProfileRecurrence,
     QuestionKind,
 )
+from athena.report.validate import key_in
 
 ID = re.compile(r"[a-z][a-z0-9_-]{0,31}")
 QUESTIONS_MAX = 12  # written; at most the budget's ceiling is asked
@@ -405,6 +409,9 @@ def _structure(raw: Any, *, profile: Profile | None) -> dict[str, Any]:
     }
     if raw.get("domain") is not None:
         out["domain"] = _text(raw["domain"], "domain", SHORT_MAX)
+    key = key_in(raw.get("title_key"), out["title"])  # the head's accent; dropped when not in the title
+    if key:
+        out["title_key"] = key
     out["_intake"], out["_archetype"], out["_develop"] = (
         raw.get("intake"),
         raw.get("archetype"),
@@ -427,6 +434,18 @@ def _readable(part: dict[str, Any], connected: list[str]) -> str | None:
         if words is not None and account not in ("gmail", "outlook") and words.search(part["label"]):
             return account
     return None
+
+
+def intake_first(questions: list[dict[str, Any]], intake: str) -> list[dict[str, Any]]:
+    """The questions with those of the intake's own kind first, each kept in order; a question of that
+    kind leads only when every question its `when` names leads before it, so each `when` still names an
+    earlier question. Pure; a plan with no question of that kind keeps its order."""
+    lead: list[dict[str, Any]] = []
+    for q in questions:
+        if q["kind"] == intake and all(c["question"] in {x["id"] for x in lead} for c in q.get("when", [])):
+            lead.append(q)
+    led = {q["id"] for q in lead}
+    return lead + [q for q in questions if q["id"] not in led]
 
 
 def read(
@@ -497,15 +516,17 @@ def read(
                 locks.append(o["locked"])
     budget = rules.budget(prof)
     develop = _develop(d["_develop"], rules.develop_path(prof))
+    intake = rules.intake(prof, d["_intake"])
     plan: dict[str, Any] = {
         "title": d["title"],
+        **({"title_key": d["title_key"]} if "title_key" in d else {}),
         "request": d["request"],
         **({"domain": d["domain"]} if "domain" in d else {}),
         "profile": prof,
         "budget": budget,
-        "intake": rules.intake(prof, d["_intake"]),
+        "intake": intake,
         "archetype": rules.archetype(prof, d["_archetype"]),
-        "questions": d["questions"],
+        "questions": intake_first(d["questions"], intake),
         "parts": d["parts"],
         "gates": d["gates"],
         "locks": locks[: LINES_MAX * 2],

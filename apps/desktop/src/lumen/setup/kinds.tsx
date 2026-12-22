@@ -26,7 +26,7 @@ export function OptButton({ o, n, on, rec, onPick, preview }: { o: Opt; n?: numb
       data-opt=""
       aria-disabled={closed || undefined}
       aria-pressed={on}
-      title={o.lock ?? o.later ?? o.label}
+      title={o.lock ?? o.later ?? (o.sub ? `${o.label} · ${o.sub}` : o.label)}
       onClick={() => !closed && onPick()}
       onMouseEnter={() => !closed && preview(o.v)}
       onMouseLeave={() => preview(undefined)}

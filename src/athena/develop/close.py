@@ -23,76 +23,69 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from athena import retention
+from athena.codes import Said, codes, phrase, said, texts
 from athena.contracts import ClosePreview, ForgetSourceBody, Retention
 from athena.develop import words
 from athena.develop.history import History
-from athena.develop.playbook import SOURCES
 
 if TYPE_CHECKING:
     from athena.app import Daemon
 
 log = logging.getLogger(__name__)
 
-CACHE_WORDS = {
-    "page_reads": ("page her browser read, kept as a cache", "pages her browser read, kept as a cache"),
-    "example_drafts": (
-        "draft's context, waiting for your judgement",
-        "drafts' context, waiting for your judgement",
-    ),
-    "twin_previews": ("preview of its twin's voice", "previews of its twin's voice"),
-}
-ACCESS_WORDS = {
-    "site": "{label}: her browser's access",
-    "app": "{label}: the app and its token",
-    "agent": "{label}: an outside agent's access",
-    "routine": "{label}: a routine, stopped",
-    "twin": "Its twin: paused, it sends nothing",
-    "grant": "{label}: read access",
-}
+#: The caches closing deletes, by table; each says how many in its own words (`develop.remove.<table>`).
+CACHE_WORDS = ("page_reads", "example_drafts", "twin_previews")
 
 
-def keep(h: History) -> list[str]:
-    out: list[str] = []
+def keep(h: History) -> list[Said]:
+    out: list[Said] = []
     decided = h.signed + h.declined
     if decided:
-        out.append(f"{words.count(decided, 'decision')} you signed or declined, with what each was")
+        out.append(said("develop.keep.decisions", n=decided))
     if h.receipts_total:
-        out.append(f"{words.count(h.receipts_total, 'receipt')} of what was done")
-    out.append("The outcome as it stands, with its facts")
+        out.append(said("develop.keep.receipts", n=h.receipts_total))
+    out.append(said("develop.keep.outcome"))
     if h.turns:
-        out.append(f"The conversation: {words.count(h.turns, 'message')}")
+        out.append(said("develop.keep.turns", n=h.turns))
     own = h.records - h.outside
     if own:
-        out.append(f"{words.count(own, 'record revision')} you, Athena or your people wrote")
+        out.append(said("develop.keep.records", n=own))
     if h.files:
-        out.append(f"{words.count(h.files, 'file')}, on this computer")
+        out.append(said("develop.keep.files", n=h.files))
     if h.report_versions:
-        out.append(f"The report's {words.count(h.report_versions, 'version')}")
+        out.append(said("develop.keep.versions", n=h.report_versions))
     if h.held.facts:
-        out.append("The memories you keep in What I'll remember")
+        out.append(said("develop.keep.memories"))
     return out
 
 
-def removes(h: History) -> list[str]:
-    out: list[str] = []
+def removes(h: History) -> list[Said]:
+    out: list[Said] = []
     by_kind: dict[str, tuple[int, int]] = {}
     for c in h.copies:
         n, sources = by_kind.get(c.kind, (0, 0))
         by_kind[c.kind] = (n + c.revisions, sources + 1)
     for kind, (n, sources) in by_kind.items():
-        label = SOURCES[kind][1].lower()
         out.append(
-            f"{words.count(n, 'record revision')} copied from {label} ({words.count(sources, 'source')})"
+            said(
+                "develop.remove.copied",
+                n=n,
+                origin=phrase(f"develop.origin.{kind}"),
+                sources=words.counted("count.source", sources),
+            )
         )
-    for cache, (one, many) in CACHE_WORDS.items():
+    for cache in CACHE_WORDS:
         n = h.caches.get(cache, 0)
         if n:
-            out.append(f"{n:,} {one if n == 1 else many}")
+            out.append(said(f"develop.remove.{cache}", n=n))
     return out
 
 
-def revokes(h: History) -> list[str]:
-    return [ACCESS_WORDS[a.kind].format(label=a.label) for a in h.access]
+def revokes(h: History) -> list[Said]:
+    return [
+        said("develop.revoke.twin") if a.kind == "twin" else said(f"develop.revoke.{a.kind}", label=a.label)
+        for a in h.access
+    ]
 
 
 def _stopping(h: History) -> retention.Stopped:
@@ -102,12 +95,12 @@ def _stopping(h: History) -> retention.Stopped:
     )
 
 
-def _ended(sites: int, apps: int) -> list[str]:
-    out: list[str] = []
+def _ended(sites: int, apps: int) -> list[Said]:
+    out: list[Said] = []
     if sites:
-        out.append(f"Took {words.count(sites, 'site')} off her browser's list for it.")
+        out.append(said("develop.ended.sites", n=sites))
     if apps:
-        out.append(f"Removed {words.count(apps, 'app')} and {'its token' if apps == 1 else 'their tokens'}.")
+        out.append(said("develop.ended.apps", n=apps))
     return out
 
 
@@ -115,13 +108,22 @@ def after(h: History) -> Retention:
     """What the project will keep once closed, and what closing will stop: the retention it states."""
     held = replace(h.held, records=h.held.records - h.outside)
     kinds = [a.kind for a in h.access]
-    stopped = retention.done_lines(_stopping(h)) + _ended(kinds.count("site"), kinds.count("app"))
+    stopped = retention.done_said(_stopping(h)) + _ended(kinds.count("site"), kinds.count("app"))
     return retention.build(h.space["id"], held, stopped)
 
 
 def preview(h: History) -> ClosePreview:
     """Close: what stays, what is deleted, whose access ends, and the retention after it. Pure."""
-    return {"keep": keep(h), "remove": removes(h), "revoke": revokes(h), "retention": after(h)}
+    kept, removed, revoked = keep(h), removes(h), revokes(h)
+    return {
+        "keep": texts(kept),
+        "remove": texts(removed),
+        "revoke": texts(revoked),
+        "retention": after(h),
+        "keep_code": codes(kept),
+        "remove_code": codes(removed),
+        "revoke_code": codes(revoked),
+    }
 
 
 def remove(daemon: Daemon, h: History) -> None:
@@ -139,7 +141,7 @@ def remove(daemon: Daemon, h: History) -> None:
         db.execute("DELETE FROM sites WHERE space_id = ?", (space_id,))
 
 
-def revoke(daemon: Daemon, h: History) -> list[str]:
+def revoke(daemon: Daemon, h: History) -> list[Said]:
     """Once committed: ends the agents, routines and twin (ADR 0049) and removes the project's apps; answers
     what it did, in plain words. An app that cannot be removed is logged and left for erase."""
     space_id = h.space["id"]
@@ -154,4 +156,4 @@ def revoke(daemon: Daemon, h: History) -> list[str]:
         except Exception:  # one app never keeps the rest of the close from finishing
             log.exception("removing the app %s of %s on close", a.ref, space_id)
     sites = sum(1 for a in h.access if a.kind == "site")
-    return retention.done_lines(stopped) + _ended(sites, apps)
+    return retention.done_said(stopped) + _ended(sites, apps)

@@ -92,6 +92,22 @@ layers.
   page. A figure with nothing to draw says so in its own words, and the drawing in of the chain and the
   ring stops under reduced motion.
 
+- **The head.** The question the report answers, its key words accented when the daemon names them (a
+  report's `question_key`, a built-up plan's `title_key`), isolated so they keep their direction under
+  Arabic; the title reads as data, in its own direction. Above it the line of facts, as the prototype's:
+  the project, its role (the plan's domain; the phase for a project not built up), the day the report was
+  read, and its counts (panels or parts, the version). Items that do not fit step aside from the end.
+
+## Decisions
+
+- **The head's key word and its line of facts** (the differences track, 22 December 2026; the owner
+  approved the parity walk's difference). The prototype writes the key word into its scenes ("Can we
+  ship 1.0 on <em>18 March</em>?"); the port's daemon names it beside the question, and the door keeps it
+  only as it stands there, so it never adds a word and a question still holds no figure ("Will Relay
+  ship <em>on time</em>?"). The window accents the first place it stands. The role is the plan's domain
+  ("Software"): the prototype's own roles ("Release 1.0", "Backend Engineer") are a project's, which no
+  plan names yet. The day is the report's reading, in the reader's calendar with Western digits.
+
 ## How it works
 
 - `src/lumen/use/register.ts` registers the stage and a renderer for every kind (`registerBlock`). It is
@@ -137,7 +153,9 @@ layers.
   and that the offer shows only while the project is active.
 - `src/lumen/shell/shell.test.tsx` walks L0, L1 and L2 and back with Escape.
 - `src/lumen/use/arrange.test.ts` and `src/lumen/use/workspace.test.tsx` check a built-up project's
-  arrangement and its waiting panels (see [golden-walks.md](golden-walks.md)).
+  arrangement and its waiting panels (see [golden-walks.md](golden-walks.md)), and the head: the plan's
+  key words accented with its domain, day and counts, a composed question's key words isolated under
+  Arabic in a title read as data, and none accented that are not in it.
 - `src/lumen/use/figures.test.tsx` checks the following:
   - each figure at L0 and L1 on the daemon's values;
   - the chain marked and named;

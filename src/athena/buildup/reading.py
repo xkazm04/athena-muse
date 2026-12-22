@@ -43,6 +43,7 @@ REPAIRS = 1
 _SCHEMA = f"""{{
   "reading": "one or two plain sentences: how you read the request",
   "title": "at most {BUILDUP_TITLE_MAX} characters, a question when the request is one",
+  "title_key": "optional: the title's key words, exactly as they stand in it (the date, the thing)",
   "request": "the request as you restate it, in the person's terms",
   "domain": "plain words, like Money & tax",
   "profile": {{"stakes": 0-3, "reversibility": 0-2, "unknowns": 0-2, "parties": 0-3, "sensitivity": 0-2,

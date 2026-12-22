@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any, cast
 
+from athena.codes import Said, codes, said, texts
 from athena.contracts import (
     BRIEF_MAX,
     BUILDUP_TITLE_MAX,
@@ -34,6 +35,7 @@ from athena.contracts import (
     ReuseStarted,
 )
 from athena.develop import words
+from athena.develop.decisions import ANSWER
 from athena.develop.history import History, put_state
 from athena.errors import ApiError
 from athena.rulebook import SIGNED
@@ -79,10 +81,7 @@ SOURCES: dict[str, tuple[PartSourceKind, str]] = {
     "file": ("file", "Your files"),
 }
 
-ALWAYS_LEFT_OUT = (
-    "Who did what, and when: the playbook keeps no history.",
-    "The people in it and anything they wrote.",
-)
+ALWAYS_LEFT_OUT = (said("develop.left.history"), said("develop.left.people"))
 
 
 def _cut(text: str, limit: int) -> str:
@@ -172,22 +171,22 @@ def _outputs(h: History) -> list[PlanPart]:
     ]
 
 
-def left_out(h: History) -> list[str]:
+def left_out(h: History) -> list[Said]:
     """What the playbook leaves behind, in plain words, with how much of each the project holds."""
-    out: list[str] = []
+    out: list[Said] = []
     if h.records:
-        out.append(f"Its {words.count(h.records, 'record revision')}, and where each came from.")
+        out.append(said("develop.left.records", n=h.records))
     if h.files:
-        out.append(f"Its {words.count(h.files, 'file')}.")
+        out.append(said("develop.left.files", n=h.files))
     memories = h.held.facts + h.held.episodes
     if memories:
-        out.append(f"What Athena remembers of it: {words.count(memories, 'memory', 'memories')}.")
+        out.append(said("develop.left.memories", n=memories))
     if h.receipts_total:
-        out.append(f"Its {words.count(h.receipts_total, 'receipt')} of what was done.")
+        out.append(said("develop.left.receipts", n=h.receipts_total))
     if h.turns:
-        out.append(f"The conversation: {words.count(h.turns, 'message')}.")
+        out.append(said("develop.left.turns", n=h.turns))
     if h.buildup is not None:
-        out.append("Your notes on each answer, and what you marked on the samples.")
+        out.append(said("develop.left.notes"))
     out.extend(ALWAYS_LEFT_OUT)
     return out
 
@@ -206,11 +205,16 @@ def title_of(h: History) -> str:
     return _cut(f"{h.space['name']} playbook", BUILDUP_TITLE_MAX)
 
 
-def make(h: History, *, playbook_id: str, made: str) -> ReusePlaybook:
-    """The project's shape, from its signed build-up when it has one, else from its own history. Pure."""
+def make(h: History, *, playbook_id: str, made: str, forget: frozenset[str] = frozenset()) -> ReusePlaybook:
+    """The project's shape, from its signed build-up when it has one, else from its own history. Pure.
+    An answer the person forgot (`forget`, question ids, besides those the review marks forgotten) is
+    not a default: its question is asked afresh."""
     out: ReusePlaybook
+    left = left_out(h)
     if h.spec is not None:
         plan = h.buildup.get("plan") if h.buildup is not None else None
+        carried = h.review["decisions"] if h.review is not None else []
+        gone = forget | {d["id"].removeprefix(ANSWER) for d in carried if d["forgotten"]}
         out = {
             "id": playbook_id,
             "title": title_of(h),
@@ -225,9 +229,12 @@ def make(h: History, *, playbook_id: str, made: str) -> ReusePlaybook:
             "questions": [_question(q) for q in plan["questions"]] if plan is not None else [],
             "gates": list(h.spec["gates"]),
             "locks": list(h.spec["locks"]),
-            "answers": [_answer(a) for a in h.buildup["answers"]] if h.buildup is not None else [],
-            "left_out": left_out(h),
+            "answers": [_answer(a) for a in h.buildup["answers"] if a["question"] not in gone]
+            if h.buildup is not None
+            else [],
+            "left_out": texts(left),
             "runs": 0,
+            "left_out_code": codes(left),
         }
     else:
         out = {
@@ -242,8 +249,9 @@ def make(h: History, *, playbook_id: str, made: str) -> ReusePlaybook:
             "gates": [f"{SIGNED[a][0]}: waits for your signature." for a in gated(h)],  # type: ignore[index]
             "locks": [],
             "answers": [],
-            "left_out": left_out(h),
+            "left_out": texts(left),
             "runs": 0,
+            "left_out_code": codes(left),
         }
     if h.kinds:
         out["kinds"] = list(h.kinds)

@@ -14,6 +14,10 @@ A routine on the wire (`Routine`) carries `last_success` beside `last_run`: the 
   - `tests/test_routines_last_success.py`: outcomes, pruning, a hosted run and a skip, and the wire.
   - `apps/desktop/src/lumen/places/places.test.tsx`: Run now on a project's page, with a ran run and with a failed one, on the daemon-made fixture.
 
+## A routine's note in the reader's language
+
+A run's note that is one of the daemon's set sentences (a skip: paused, already running, a conversation open, no engine), or a line of them, carries `note_code` on read, and the project's Routines drawer words it ([arabic.md](arabic.md#the-daemons-words-as-codes)). A note a routine's own kind writes reads as written. Code: `src/athena/routines/store.py` (`_run`). Tests: `tests/test_codes.py`.
+
 ## A routine admits it was asleep
 
 Decision: [ADR 0051](../adr/0051-checks-admit-they-were-asleep-and-reconcile-on-waking.md).

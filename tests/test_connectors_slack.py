@@ -22,7 +22,7 @@ from athena.connectors.part import Connectors
 from athena.connectors.providers import slack
 from athena.connectors.service import ServiceError, services_for
 from athena.contracts import ConnectFlow, Connection
-from connectors_kit import FakeProvider, assert_plain, conforms, connectors_over, vault_over
+from connectors_kit import FakeProvider, as_said, assert_plain, conforms, connectors_over, vault_over
 
 KEY = "xoxp-1111-2222-3333-test0123456789"
 ME = "U0ALEX01"
@@ -96,7 +96,7 @@ class Setup:
         assert r.status_code == 200, r.text
         conforms(r.json(), ConnectFlow)
         assert_plain(r.json().get("detail", ""))
-        return r.json()  # type: ignore[no-any-return]
+        return as_said(r.json())  # type: ignore[no-any-return]
 
     def connection(self) -> Connection:
         listed = self.call("GET", "connectors").json()["connections"]

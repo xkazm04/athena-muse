@@ -17,6 +17,12 @@ Decision: [ADR 0044](../adr/0044-a-view-answers-one-question-and-opens-with-its-
 - **The default layout** answers "Where does this project stand?" and opens with a count. In the music channel that is the followed creators, ahead of the queue.
 - **Pins.** A pinned block goes back near its old place, but never ahead of the answer.
 - **Elsewhere.** `show_report` carries the question in its structure and names it under the title in its text.
+- **Its key words** (`question_key`, the differences track, 22 December 2026). A composition may name the
+  question's key words; the door keeps them only as they stand in the question (spaces folded), never
+  the whole question and never a word of their own, and drops them silently otherwise: the accent is the
+  stage head's, never a reason to refuse. An edit that keeps the question keeps them; a saved layout
+  reused for a question they are not in loses them. The showcase's plays name theirs ("on time", "the
+  flat").
 - **Code.**
   - `report/vocab.py`: `BlockSpec.answers`, `ANSWER_KINDS`, the composer's rules.
   - `report/validate.py`: the question in `check`, plus `rules` and `answer_first`.
@@ -24,7 +30,8 @@ Decision: [ADR 0044](../adr/0044-a-view-answers-one-question-and-opens-with-its-
   - `report/default.py`: `DEFAULT_QUESTION`.
   - The table `report_rejections` is erased with the project and carried by the export.
 - **Tests.**
-  - `tests/test_report_question.py`: the question in the door, the rules, every refusal kept and capped, the next composition told, an old report read, the question elsewhere, the route, the export and the erase.
+  - `tests/test_report_question.py`: the question in the door, the rules, every refusal kept and capped, the next composition told, an old report read, the question elsewhere, the route, the export and the erase; its key words kept only as they stand in it.
+  - `tests/test_report_versions.py`: a reused layout keeps its key words only where they stand in the question asked.
   - `tests/test_report_compose.py` and `tests/test_report_validate.py` were updated, because compositions must now keep the rules and the default layout opens with its count.
 
 ## Versions, rollback, reuse and forgetting a source

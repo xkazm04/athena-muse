@@ -10,6 +10,7 @@ import { Shell } from "../../main/App";
 import { resetMain, useMain } from "../../main/store";
 import { setLocale } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
+import { headDay } from "../shell/Head";
 import { resetShell, useHead } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
@@ -165,6 +166,47 @@ describe("a built-up project's workspace", () => {
       ["Tracker", "idle"],
       ["CI", "idle"],
     ]);
+  });
+
+  it("accents the plan's key words in the head and reads its line of facts: role, day, counts", async () => {
+    vi.mocked(api.spaceWorkspace).mockResolvedValue({ ...SPEC, title_key: "the target date", domain: "Software" });
+    await open();
+    await screen.findByRole("region", { name: "The report's parts" });
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1.textContent).toBe("Can we ship on the target date?");
+    const key = h1.querySelector("bdi.lm-title__key")!;
+    expect(key.textContent).toBe("the target date");
+    expect(h1.getAttribute("title")).toBe("Can we ship on the target date?");
+    expect(useHead.getState().spec!.kicker).toEqual(["Can we ship on the target date?", "Software", headDay(DEFAULT_VIEW.rendered_at), "3 panels"]);
+    expect(headDay(DEFAULT_VIEW.rendered_at)).toMatch(/Mon.*21|21.*Mon/);
+  });
+
+  it("accents a composed question's key words, isolated under Arabic, and none that are not in it", async () => {
+    const asked = (question_key: string): ReportView => ({
+      ...DEFAULT_VIEW,
+      default: false,
+      version: 2,
+      spec: { ...DEFAULT_VIEW.spec, question: "Will Relay ship on time?", question_key },
+    });
+    vi.mocked(api.spaceReport).mockResolvedValue(asked("on time"));
+    setLocale("ar");
+    await open();
+    await screen.findByRole("region", { name: "The report's parts" });
+    const h1 = screen.getByRole("heading", { level: 1 });
+    expect(h1.getAttribute("dir")).toBe("auto");
+    expect([...h1.childNodes].map((n) => [n.nodeName, n.textContent])).toEqual([
+      ["#text", "Will Relay ship "],
+      ["BDI", "on time"],
+      ["#text", "?"],
+    ]);
+    // the facts in Arabic, with Western digits
+    expect(useHead.getState().spec!.kicker!.slice(-1)[0]).toMatch(/2/);
+    cleanup();
+    setLocale("en");
+    vi.mocked(api.spaceReport).mockResolvedValue(asked("on schedule"));
+    await open();
+    await screen.findByRole("region", { name: "The report's parts" });
+    expect(screen.getByRole("heading", { level: 1 }).querySelector(".lm-title__key")).toBeNull();
   });
 
   it("says each waiting panel's sources and what it feeds, and draws no figure it did not read", async () => {

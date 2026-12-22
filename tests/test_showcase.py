@@ -107,6 +107,15 @@ def test_the_five_projects_are_seeded_labelled_at_their_phases(seeded: tuple[Dae
         summary = d.spaces.get(space)
         assert summary["brief"].startswith(showcase.MARK), name
         assert d.spaces.engine_of(space) == ("scripted", ""), name
+        assert summary["hue"] == FIXTURE.HUES[name], name  # the prototype's accent, its stages' tint
+    hues = {name: FIXTURE.HUES[name] for name in showcase.NAMES}
+    assert hues == {
+        showcase.RELAY: 189,  # cyan, #5be7ff
+        showcase.ELDERVALE: 32,  # amber, #ffb867
+        showcase.PAPERTRAIL: 256,  # violet, #b69cff
+        showcase.FORMA: 342,  # magenta, #ff8fb1
+        showcase.VINOHRADY: 89,  # green, #b9f27c
+    }
     assert d.spaces.get(ids[showcase.PAPERTRAIL])["phase"] == "delivered"
     signed = [s for s in ids.values() if session.store(d).workspace(s) is not None]
     assert len(signed) == 4 and session.store(d).workspace(ids[showcase.ELDERVALE]) is None
@@ -133,6 +142,9 @@ def test_each_report_is_its_play_and_every_part_has_something_to_show(
         play = showcase.PLAYS[name]
         assert [b["id"] for b in view["spec"]["blocks"]] == [b["id"] for b in play.report["blocks"]], name
         assert view["reasons"] == [] and view["spec"]["question"] == play.report["question"]
+        # the head accents the play's key words, which stand in its question
+        assert view["spec"]["question_key"] == play.report["question_key"], name
+        assert view["spec"]["question_key"] in view["spec"]["question"], name
         for block in view["spec"]["blocks"]:
             assert _filled(block, view["values"][block["id"]]), (name, block["id"])
     rows = d.store.query("SELECT DISTINCT engine FROM ledger WHERE surface = 'report'")
