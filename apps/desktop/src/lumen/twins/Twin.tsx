@@ -6,6 +6,7 @@
 import { useMemo, useState } from "react";
 import * as api from "../../lib/api";
 import type { TwinDetail } from "../../lib/contract";
+import { wordsOf } from "../locale/said";
 import { t } from "../locale/t";
 import { usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
@@ -37,7 +38,7 @@ function LiveView({ twin }: { twin: TwinDetail }) {
   };
   const head = useMemo<HeadSpec>(
     () => ({
-      kicker: [t("twins.kicker"), name, paused ? t("twins.paused.because", { why: twin.paused_because ?? stateName("paused") }) : stateName(twin.state)],
+      kicker: [t("twins.kicker"), name, paused ? t("twins.paused.because", { why: wordsOf(twin, "paused_because") ?? stateName("paused") }) : stateName(twin.state)],
       title: twin.purpose || name,
       titleText: twin.purpose || name,
       tools: (
@@ -160,7 +161,7 @@ function LiveView({ twin }: { twin: TwinDetail }) {
                 <b dir="auto">{m.title || m.goal}</b>
                 <small>
                   <bdi>{m.with}</bdi> · {channelName(m.channel)}
-                  {m.note ? <> · <bdi>{m.note}</bdi></> : null}
+                  {m.note ? <> · <bdi>{wordsOf(m, "note")}</bdi></> : null}
                 </small>
               </button>
               <span className="lm-tw-item__end">

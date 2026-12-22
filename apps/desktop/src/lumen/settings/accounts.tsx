@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { ConnectBody, Connection, ConnectorKind } from "../../lib/contract";
 import { comma } from "../locale/format";
+import { wordsOf } from "../locale/said";
 import { t, wordsDir, type MessageKey } from "../locale/t";
 import { Brand, Glyph } from "../setup/marks";
 import { Field, Glance, Refused, Section, when } from "./parts";
@@ -150,11 +151,11 @@ function AccountRow({ c }: { c: Connection }) {
       let f = await api.connect(c.kind, body);
       const until = Date.now() + 180_000;
       while (f && (f.state === "waiting" || f.state === "exchanging") && Date.now() < until) {
-        setFlow({ state: f.state, detail: f.detail ?? "", url: f.url });
+        setFlow({ state: f.state, detail: wordsOf(f, "detail") ?? "", url: f.url });
         await new Promise((r) => setTimeout(r, 1000));
         f = await api.connectFlow(c.kind);
       }
-      setFlow({ state: f?.state ?? "failed", detail: f?.detail ?? "" });
+      setFlow({ state: f?.state ?? "failed", detail: (f && wordsOf(f, "detail")) ?? "" });
       await reread();
       if (f?.state === "done") setOpen(false);
     });

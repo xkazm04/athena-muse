@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import * as api from "../../../lib/api";
 import type { Routine, RoutineRun, SpaceSummary } from "../../../lib/contract";
 import { reasonOf, ROUTINES_IDLE, useMain } from "../../../main/store";
+import { wordsOf } from "../../locale/said";
 import { t } from "../../locale/t";
 import { drill, focusPanel } from "../../shell/state";
 import type { PanelDef } from "../../shell/types";
@@ -119,7 +120,7 @@ export function RoutineRow({ routine, now, where }: { routine: Routine; now: Dat
               : t("places.rt.never")}
           {spent && busy !== "run" ? <span className="lm-pl-meta"> · {spent}</span> : null}
         </p>
-        {busy !== "run" && run?.note ? <p className="lm-pl-note" dir="auto">{run.note}</p> : null}
+        {busy !== "run" && run?.note ? <p className="lm-pl-note" dir="auto">{wordsOf(run, "note")}</p> : null}
         {busy !== "run" && run?.reason === "signed_out" ? (
           <button type="button" className="lm-link" onClick={() => focusPanel("sites")}>
             {t("places.sites.signIn")}
@@ -225,7 +226,7 @@ function Runs({ routine }: { routine: Routine }) {
             {ago(x.started, now)}
             {spentLine(x) ? ` · ${spentLine(x)}` : ""}
           </small>
-          {x.note ? <small dir="auto">{x.note}</small> : null}
+          {x.note ? <small dir="auto">{wordsOf(x, "note")}</small> : null}
         </li>
       ))}
     </ul>

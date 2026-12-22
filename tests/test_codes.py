@@ -11,6 +11,7 @@ import json
 import re
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 from starlette.testclient import TestClient
@@ -18,11 +19,15 @@ from starlette.testclient import TestClient
 from athena import codes, gate, rulebook
 from athena.app import Daemon
 from athena.codes import REGISTRY, english, phrase, refusals, said
+from athena.connectors import part
+from athena.connectors.oauth import OAuthFlow
 from athena.contracts import LABEL_MAX, ROUTES
 from athena.engine import ToolCall
 from athena.errors import ApiError
+from athena.routines import store as routine_store
 from athena.turn import dispatch, execute
 from athena.twins import missions, web
+from athena.twins import view as twin_view
 from browser_kit import ORIGIN, FakeShell, trust
 from codes_kit import worded
 from test_develop import OUTCOME, project, view
@@ -292,3 +297,69 @@ def test_every_refusal_sentence_is_one_the_daemon_raises() -> None:
     for code, entry in refusals.CODES.items():
         if isinstance(entry, str) and not codes.slots(entry):
             assert f'"{entry}"' in flat or f'"{entry}' in flat, code
+
+
+# --- the rest: engines, connected accounts, routines and twins -------------------------------------------
+
+
+def test_an_engine_without_its_key_or_its_program_says_so_in_a_code(client: TestClient) -> None:
+    answer = client.get(ROUTES["settings"]).json()
+    seen = worded(answer)
+    engines = {e["id"]: e for e in answer["engines"]}
+    assert engines["claude_api"]["reason_code"] == phrase("engines.no_key.anthropic")
+    assert "engines.no_key.openai" in seen
+
+
+def test_every_sentence_said_as_it_is_written_is_one_code_only() -> None:
+    plain = [
+        entry
+        for area in codes.SAID_AS_IS
+        for entry in area.CODES.values()
+        if isinstance(entry, str) and not codes.slots(entry)
+    ]
+    assert len(plain) == len(set(plain)) == len(codes.SENTENCES)
+
+
+def test_a_line_of_several_sentences_is_coded_only_when_each_is_one() -> None:
+    both = codes.sentences_of("You signed its draft; it is sent. It answers when they write next.")
+    assert both == phrase(
+        "common.sentences", sentences=[phrase("twins.note.signed"), phrase("twins.note.waits")]
+    )
+    assert codes.sentences_of("They asked about Friday. It answers when they write next.") is None
+
+
+def test_a_sign_in_says_where_it_stands_and_why_it_failed_in_codes() -> None:
+    done = part._done("me@example.com")
+    assert done["detail_code"] == phrase("connectors.done.as", identity="me@example.com")
+    flow = OAuthFlow.__new__(OAuthFlow)
+    flow.error, flow.detail = None, "access_denied by the person"
+    failed = part._failed(part._sign_in_failure(flow, "Google"))
+    assert failed["detail_code"] == phrase("connectors.denied", who="Google")
+    worded([done, failed, part._failed(codes.said("connectors.no_seal"))])
+
+
+def test_a_routines_skipped_run_names_why_in_a_code() -> None:
+    run = routine_store._run({"body": json.dumps({"id": "run_1", "note": "It is paused."})})
+    assert run["note_code"] == phrase("routines.skip.paused")
+    own = routine_store._run({"body": json.dumps({"id": "run_2", "note": "Found 3 new creators."})})
+    assert "note_code" not in own
+
+
+def test_a_twins_script_note_and_pause_are_coded(daemon: Daemon) -> None:
+    script = missions.beats({"with": "Okna Novak", "state": "open"}, [], True)
+    assert [b["label_code"]["code"] for b in script] == [
+        "twins.beat.write",
+        "twins.beat.hear",
+        "twins.beat.goal",
+        "twins.beat.file",
+    ]
+
+    class Rows:
+        def rows(self, *_: object) -> list[object]:
+            return []
+
+    shown = twin_view.mission(
+        cast("Any", Rows()), {"id": "m1", "note": "It is writing its reply.", "beats": script}
+    )
+    assert shown["note_code"] == phrase("twins.note.writing")
+    worded(shown)

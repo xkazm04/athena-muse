@@ -17,6 +17,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import cast
 
+from athena.codes import Said, said
 from athena.connectors.oauth import OAuthFlow
 from athena.connectors.service import Service, services_for
 from athena.connectors.vault import (
@@ -181,11 +182,11 @@ class Connectors:
         try:
             record = self.vault.connect_token(kind, key)
         except CredentialRefused:
-            return _failed(f"{label} did not accept that key. Check that you copied all of it.")
+            return _failed(said("connectors.key.refused", who=label))
         except NoSeal:
-            return _failed(NO_SEAL)
+            return _failed(said("connectors.no_seal"))
         except VaultError:
-            return _failed(f"{label} could not be reached. Check the internet connection and try again.")
+            return _failed(said("connectors.unreachable", who=label))
         return _done(record.identity)
 
     def _connect_google(self, body: ConnectBody) -> ConnectFlow:
@@ -201,7 +202,7 @@ class Connectors:
                 "gmail", client_id=client_id, client_secret=secret, reuse_client=not client_id
             )
         except NoSeal:
-            return _failed(NO_SEAL)
+            return _failed(said("connectors.no_seal"))
         except VaultError:
             raise ApiError("bad_request", NO_CLIENT) from None
         return self._flow_view(flow)
@@ -221,7 +222,7 @@ class Connectors:
                 "outlook", client_id=client_id, client_secret=secret, reuse_client=not client_id
             )
         except NoSeal:
-            return _failed(NO_SEAL)
+            return _failed(said("connectors.no_seal"))
         except VaultError:
             raise ApiError("bad_request", NO_APP) from None
         return self._flow_view(flow)
@@ -235,13 +236,16 @@ class Connectors:
         state = PHASES.get(flow.phase, "failed")
         who = SIGN_IN.get(cast("ConnectorKind", flow.connector_id), "the provider")
         if state == "waiting":
+            waiting = said("connectors.waiting", who=who)
             return {
                 "state": state,
-                "detail": f"Finish signing in with {who} in your browser.",
+                "detail": waiting.text,
+                "detail_code": waiting.code,
                 "url": flow.authorize_url,
             }
         if state == "exchanging":
-            return {"state": state, "detail": f"{who} said yes. Checking the account."}
+            checking = said("connectors.exchanging", who=who)
+            return {"state": state, "detail": checking.text, "detail_code": checking.code}
         if state == "done":
             return _done(self.vault.record(flow.connector_id).identity)
         return _failed(_sign_in_failure(flow, who))
@@ -279,44 +283,36 @@ def _status(rec: ConnectionRecord) -> ChannelStatus:
 
 
 def _done(identity: str) -> ConnectFlow:
-    return {"state": "done", "detail": f"Connected as {identity}." if identity else "Connected."}
+    done = said("connectors.done.as", identity=identity) if identity else said("connectors.done")
+    return {"state": "done", "detail": done.text, "detail_code": done.code}
 
 
-def _failed(detail: str) -> ConnectFlow:
-    return {"state": "failed", "detail": detail}
+def _failed(detail: Said) -> ConnectFlow:
+    return {"state": "failed", "detail": detail.text, "detail_code": detail.code}
 
 
-def _sign_in_failure(flow: OAuthFlow, who: str = "Google") -> str:
+def _sign_in_failure(flow: OAuthFlow, who: str = "Google") -> Said:
     """A failed sign-in in plain words, by what failed: the exchange's own error when it raised one,
     else the flow's own word (a refusal on the provider's page, a page left unanswered, a newer
     sign-in)."""
     error = flow.error
     if isinstance(error, CodeRefused):
-        if who == "Microsoft":
-            return (
-                "Microsoft did not accept the sign-in. Check the client id, and that the app's redirect "
-                "is http://localhost/callback for a public client, then try again."
-            )
-        return "Google did not accept the sign-in. Check the client id and secret, then try again."
+        return said("connectors.refused.microsoft" if who == "Microsoft" else "connectors.refused.google")
     if isinstance(error, CredentialRefused):
-        if who == "Microsoft":
-            return "Microsoft signed you in, but Outlook would not let Athena read your mail."
-        return (
-            "Google signed you in, but Gmail would not let Athena in. Check that Gmail is on in your project."
-        )
+        return said("connectors.unread.microsoft" if who == "Microsoft" else "connectors.unread.google")
     if isinstance(error, NoSeal):
-        return NO_SEAL
+        return said("connectors.no_seal")
     if isinstance(error, NoAnswer):
-        return f"{who} did not answer in time. Try again."
+        return said("connectors.no_answer", who=who)
     if isinstance(error, VaultError):
-        return f"{who} could not be reached. Check the internet connection and try again."
+        return said("connectors.unreachable", who=who)
     detail = flow.detail
     if "access_denied" in detail:
-        return f"You said no on {who}'s page, so nothing was connected."
+        return said("connectors.denied", who=who)
     if "not answered in time" in detail:
-        return f"{who}'s page was not answered in time. Try again."
+        return said("connectors.late", who=who)
     if "newer flow" in detail:
-        return "A newer sign-in took this one's place."
+        return said("connectors.newer")
     if detail == "disconnected":
-        return "The sign-in was stopped."
-    return f"Signing in with {who} did not finish. Try again."
+        return said("connectors.stopped")
+    return said("connectors.unfinished", who=who)

@@ -393,6 +393,7 @@ def options(keys: KeyStore, *, local_only: bool = False) -> list[EngineOption]:
     a rule that refuses it (local-only, an address off its manifest), its manifest as declared (ADR
     0034), and for a plan engine whether its program says it is signed in (ADR 0095). Whether the key
     works, or a local server runs, is the probe's."""
+    from athena.codes import sentence
     from athena.engine.manifest import CAPABILITIES, manifest
 
     found: list[EngineOption] = []
@@ -412,11 +413,15 @@ def options(keys: KeyStore, *, local_only: bool = False) -> list[EngineOption]:
         }
         if reason is not None:
             option["reason"] = reason
+            if (code := sentence(reason)) is not None:  # its words in the reader's language
+                option["reason_code"] = code
         if m.auth == "cli_sign_in":  # whether its program is signed in is read by its program
             state, why = plan_sign_in(engine_id)
             option["sign_in"] = state
             if why is not None:
                 option["sign_in_reason"] = why
+                if (code := sentence(why)) is not None:
+                    option["sign_in_reason_code"] = code
         found.append(option)
     return found
 

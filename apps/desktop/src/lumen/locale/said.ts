@@ -123,6 +123,14 @@ export function worded<T>(answer: T): T {
   return out as T;
 }
 
+/** One field of an answer in the reader's words, by its code beside it (`<key>_code`); undefined when the
+ *  answer has no such field. */
+export function wordsOf<T extends object>(answer: T, key: keyof T & string): string | undefined {
+  const field = answer[key];
+  if (typeof field !== "string") return undefined;
+  return said(field, (answer as Record<string, unknown>)[`${key}_code`] as Phrase | undefined);
+}
+
 /** A signature card's title in the reader's words: its code worded, else the label as filed. */
 export function titleOf(card: { label: string; label_code?: Phrase }): string {
   return said(card.label, card.label_code);

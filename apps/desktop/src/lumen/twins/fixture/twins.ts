@@ -135,19 +135,39 @@ export const TWIN_FIXTURE: TwinFixture = {
             "beats": [
               {
                 "label": "Write to Harbor Bakery",
-                "done": true
+                "done": true,
+                "label_code": {
+                  "code": "twins.beat.write",
+                  "values": {
+                    "who": "Harbor Bakery"
+                  }
+                }
               },
               {
                 "label": "Hear back from Harbor Bakery",
-                "done": true
+                "done": true,
+                "label_code": {
+                  "code": "twins.beat.hear",
+                  "values": {
+                    "who": "Harbor Bakery"
+                  }
+                }
               },
               {
                 "label": "Get what the goal asks for",
-                "done": false
+                "done": false,
+                "label_code": {
+                  "code": "twins.beat.goal",
+                  "values": {}
+                }
               },
               {
                 "label": "File the outcome to Notion",
-                "done": false
+                "done": false,
+                "label_code": {
+                  "code": "twins.beat.file",
+                  "values": {}
+                }
               }
             ],
             "created": "2026-10-29T09:40:05Z",
@@ -195,19 +215,39 @@ export const TWIN_FIXTURE: TwinFixture = {
             "beats": [
               {
                 "label": "Write to Oren Vale",
-                "done": true
+                "done": true,
+                "label_code": {
+                  "code": "twins.beat.write",
+                  "values": {
+                    "who": "Oren Vale"
+                  }
+                }
               },
               {
                 "label": "Hear back from Oren Vale",
-                "done": true
+                "done": true,
+                "label_code": {
+                  "code": "twins.beat.hear",
+                  "values": {
+                    "who": "Oren Vale"
+                  }
+                }
               },
               {
                 "label": "Get what the goal asks for",
-                "done": true
+                "done": true,
+                "label_code": {
+                  "code": "twins.beat.goal",
+                  "values": {}
+                }
               },
               {
                 "label": "File the outcome to Notion",
-                "done": true
+                "done": true,
+                "label_code": {
+                  "code": "twins.beat.file",
+                  "values": {}
+                }
               }
             ],
             "created": "2026-10-29T10:30:17Z",
@@ -263,19 +303,39 @@ export const TWIN_FIXTURE: TwinFixture = {
             "beats": [
               {
                 "label": "Write to Pia North",
-                "done": false
+                "done": false,
+                "label_code": {
+                  "code": "twins.beat.write",
+                  "values": {
+                    "who": "Pia North"
+                  }
+                }
               },
               {
                 "label": "Hear back from Pia North",
-                "done": true
+                "done": true,
+                "label_code": {
+                  "code": "twins.beat.hear",
+                  "values": {
+                    "who": "Pia North"
+                  }
+                }
               },
               {
                 "label": "Get what the goal asks for",
-                "done": false
+                "done": false,
+                "label_code": {
+                  "code": "twins.beat.goal",
+                  "values": {}
+                }
               },
               {
                 "label": "File the outcome to Notion",
-                "done": false
+                "done": false,
+                "label_code": {
+                  "code": "twins.beat.file",
+                  "values": {}
+                }
               }
             ],
             "created": "2026-10-29T11:20:32Z",
@@ -471,7 +531,11 @@ export const TWIN_FIXTURE: TwinFixture = {
         "created": "2026-09-15T09:00:02Z",
         "updated": "2026-10-26T19:30:01Z",
         "since": "2026-09-15T09:10:22Z",
-        "paused_because": "You paused it."
+        "paused_because": "You paused it.",
+        "paused_because_code": {
+          "code": "twins.paused.you",
+          "values": {}
+        }
       },
       {
         "id": "tw_000000000002",
@@ -659,19 +723,39 @@ export const TWIN_FIXTURE: TwinFixture = {
             "beats": [
               {
                 "label": "Write to Harbor Bakery",
-                "done": true
+                "done": true,
+                "label_code": {
+                  "code": "twins.beat.write",
+                  "values": {
+                    "who": "Harbor Bakery"
+                  }
+                }
               },
               {
                 "label": "Hear back from Harbor Bakery",
-                "done": true
+                "done": true,
+                "label_code": {
+                  "code": "twins.beat.hear",
+                  "values": {
+                    "who": "Harbor Bakery"
+                  }
+                }
               },
               {
                 "label": "Get what the goal asks for",
-                "done": false
+                "done": false,
+                "label_code": {
+                  "code": "twins.beat.goal",
+                  "values": {}
+                }
               },
               {
                 "label": "File the outcome to Notion",
-                "done": false
+                "done": false,
+                "label_code": {
+                  "code": "twins.beat.file",
+                  "values": {}
+                }
               }
             ],
             "created": "2026-10-29T09:40:05Z",
@@ -719,19 +803,39 @@ export const TWIN_FIXTURE: TwinFixture = {
             "beats": [
               {
                 "label": "Write to Oren Vale",
-                "done": true
+                "done": true,
+                "label_code": {
+                  "code": "twins.beat.write",
+                  "values": {
+                    "who": "Oren Vale"
+                  }
+                }
               },
               {
                 "label": "Hear back from Oren Vale",
-                "done": true
+                "done": true,
+                "label_code": {
+                  "code": "twins.beat.hear",
+                  "values": {
+                    "who": "Oren Vale"
+                  }
+                }
               },
               {
                 "label": "Get what the goal asks for",
-                "done": true
+                "done": true,
+                "label_code": {
+                  "code": "twins.beat.goal",
+                  "values": {}
+                }
               },
               {
                 "label": "File the outcome to Notion",
-                "done": true
+                "done": true,
+                "label_code": {
+                  "code": "twins.beat.file",
+                  "values": {}
+                }
               }
             ],
             "created": "2026-10-29T10:30:17Z",
@@ -787,19 +891,39 @@ export const TWIN_FIXTURE: TwinFixture = {
             "beats": [
               {
                 "label": "Write to Pia North",
-                "done": false
+                "done": false,
+                "label_code": {
+                  "code": "twins.beat.write",
+                  "values": {
+                    "who": "Pia North"
+                  }
+                }
               },
               {
                 "label": "Hear back from Pia North",
-                "done": true
+                "done": true,
+                "label_code": {
+                  "code": "twins.beat.hear",
+                  "values": {
+                    "who": "Pia North"
+                  }
+                }
               },
               {
                 "label": "Get what the goal asks for",
-                "done": false
+                "done": false,
+                "label_code": {
+                  "code": "twins.beat.goal",
+                  "values": {}
+                }
               },
               {
                 "label": "File the outcome to Notion",
-                "done": false
+                "done": false,
+                "label_code": {
+                  "code": "twins.beat.file",
+                  "values": {}
+                }
               }
             ],
             "created": "2026-10-29T11:20:32Z",
@@ -995,7 +1119,11 @@ export const TWIN_FIXTURE: TwinFixture = {
         "created": "2026-09-15T09:00:02Z",
         "updated": "2026-10-26T19:30:01Z",
         "since": "2026-09-15T09:10:22Z",
-        "paused_because": "You paused it."
+        "paused_because": "You paused it.",
+        "paused_because_code": {
+          "code": "twins.paused.you",
+          "values": {}
+        }
       },
       {
         "id": "tw_000000000002",
@@ -1256,19 +1384,39 @@ export const TWIN_FIXTURE: TwinFixture = {
           "beats": [
             {
               "label": "Write to Harbor Bakery",
-              "done": true
+              "done": true,
+              "label_code": {
+                "code": "twins.beat.write",
+                "values": {
+                  "who": "Harbor Bakery"
+                }
+              }
             },
             {
               "label": "Hear back from Harbor Bakery",
-              "done": true
+              "done": true,
+              "label_code": {
+                "code": "twins.beat.hear",
+                "values": {
+                  "who": "Harbor Bakery"
+                }
+              }
             },
             {
               "label": "Get what the goal asks for",
-              "done": false
+              "done": false,
+              "label_code": {
+                "code": "twins.beat.goal",
+                "values": {}
+              }
             },
             {
               "label": "File the outcome to Notion",
-              "done": false
+              "done": false,
+              "label_code": {
+                "code": "twins.beat.file",
+                "values": {}
+              }
             }
           ],
           "created": "2026-10-29T09:40:05Z",
@@ -1316,19 +1464,39 @@ export const TWIN_FIXTURE: TwinFixture = {
           "beats": [
             {
               "label": "Write to Oren Vale",
-              "done": true
+              "done": true,
+              "label_code": {
+                "code": "twins.beat.write",
+                "values": {
+                  "who": "Oren Vale"
+                }
+              }
             },
             {
               "label": "Hear back from Oren Vale",
-              "done": true
+              "done": true,
+              "label_code": {
+                "code": "twins.beat.hear",
+                "values": {
+                  "who": "Oren Vale"
+                }
+              }
             },
             {
               "label": "Get what the goal asks for",
-              "done": true
+              "done": true,
+              "label_code": {
+                "code": "twins.beat.goal",
+                "values": {}
+              }
             },
             {
               "label": "File the outcome to Notion",
-              "done": true
+              "done": true,
+              "label_code": {
+                "code": "twins.beat.file",
+                "values": {}
+              }
             }
           ],
           "created": "2026-10-29T10:30:17Z",
@@ -1384,19 +1552,39 @@ export const TWIN_FIXTURE: TwinFixture = {
           "beats": [
             {
               "label": "Write to Pia North",
-              "done": false
+              "done": false,
+              "label_code": {
+                "code": "twins.beat.write",
+                "values": {
+                  "who": "Pia North"
+                }
+              }
             },
             {
               "label": "Hear back from Pia North",
-              "done": true
+              "done": true,
+              "label_code": {
+                "code": "twins.beat.hear",
+                "values": {
+                  "who": "Pia North"
+                }
+              }
             },
             {
               "label": "Get what the goal asks for",
-              "done": false
+              "done": false,
+              "label_code": {
+                "code": "twins.beat.goal",
+                "values": {}
+              }
             },
             {
               "label": "File the outcome to Notion",
-              "done": false
+              "done": false,
+              "label_code": {
+                "code": "twins.beat.file",
+                "values": {}
+              }
             }
           ],
           "created": "2026-10-29T11:20:32Z",
@@ -2167,6 +2355,10 @@ export const TWIN_FIXTURE: TwinFixture = {
       "updated": "2026-10-26T19:30:01Z",
       "since": "2026-09-15T09:10:22Z",
       "paused_because": "You paused it.",
+      "paused_because_code": {
+        "code": "twins.paused.you",
+        "values": {}
+      },
       "pieces": [
         {
           "id": "p_purpose",

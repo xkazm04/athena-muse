@@ -1540,16 +1540,20 @@ def beats(mission: dict[str, Any], turns: list[dict[str, Any]], outcome: bool) -
     """The mission's script, counted from its turns: write, hear back, get the answer, and file it
     when the outcome preset is picked."""
     who = mission["with"]
+
+    def beat(label: Said, done: bool) -> MissionBeat:
+        return {"label": label.text, "done": done, "label_code": label.code}
+
     out: list[MissionBeat] = [
-        {
-            "label": cut(f"Write to {who}", LABEL_MAX),
-            "done": any(t["side"] == "twin" and "draft" not in t for t in turns),
-        },
-        {"label": cut(f"Hear back from {who}", LABEL_MAX), "done": any(t["side"] == "other" for t in turns)},
-        {"label": "Get what the goal asks for", "done": mission["state"] == "resolved"},
+        beat(
+            clipped(said("twins.beat.write", who=who), LABEL_MAX),
+            any(t["side"] == "twin" and "draft" not in t for t in turns),
+        ),
+        beat(clipped(said("twins.beat.hear", who=who), LABEL_MAX), any(t["side"] == "other" for t in turns)),
+        beat(said("twins.beat.goal"), mission["state"] == "resolved"),
     ]
     if outcome:
-        out.append({"label": "File the outcome to Notion", "done": "filed" in mission})
+        out.append(beat(said("twins.beat.file"), "filed" in mission))
     return out
 
 

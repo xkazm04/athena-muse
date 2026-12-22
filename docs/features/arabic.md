@@ -143,6 +143,12 @@ it through the catalog, in English and Arabic alike (see [Decisions](#decisions)
   `reason_code` without their callers naming it (`ApiError` looks the sentence up); a stream's error
   carries it too. Every refusal helper in the window words it (`refusal()`), and a daemon that did not
   answer at all is said in the window's own words (`locale.unreachable`).
+- **And the rest.** An engine's missing key or program and a plan engine's sign-in (`reason_code`,
+  `sign_in_reason_code`); a connected account's sign-in, where it stands and why it failed
+  (`detail_code`); a routine's skipped run (`note_code`); a twin's script, the sentences of its
+  mission's note and why it is paused; what erasing a project removes. A line of several registered
+  sentences is coded as their sequence (`sentences_of`); a line with any other sentence in it reads as
+  written.
 - **Direction.** A name or a record inside a sentence is isolated in its own direction (FSI); words in the
   reader's language inside it (a phrase in a phrase, a list of them) keep the sentence's (RLI), so a
   line that starts with a Latin name still reads right to left.
@@ -157,11 +163,14 @@ it through the catalog, in English and Arabic alike (see [Decisions](#decisions)
   - a refusal's reason other than those above: most of the daemon's 698 raise sites still say theirs
     in English (a bad request's field, a key's problem, an engine's or a provider's own words), and an
     engine switch held by a replay (`replay/hold.py`);
-  - a routine's note (`routines/`), an engine's
-    missing key and a plan engine's reason (`engine/`, `spend.py`), a connector's reason
-    (`connectors/part.py`), and a twin's mission notes and pause reason (`twins/`).
+  - a routine's note its own kind writes (outreach, stats, the inbox, watch: `routines/`), an engine
+    stopped by a rule or a seal, a plan engine that could not be asked, the turn's stop when its engine
+    lacks something (`engine/`, `spend.py`), a twin's note with a name in it (money asked for, handed
+    back) or one the model judged, and the build-up's stream lines;
+  - the tool lines in her reply ("Looked at her browser's tabs") and a pending item's line
+    (`pending.py`).
 
-  Each moves to codes area by area ([The daemon's words, as codes](#the-daemons-words-as-codes)).
+  Each moves to codes the same way ([The daemon's words, as codes](#the-daemons-words-as-codes)).
 - **The voices.** They speak English, so the samples play English, the setup's and Settings' alike;
   under Arabic both say so beside the button (`locale.voice.english`).
 - **The scripted engine's build-up golden paths.** They are English and labelled Simulated. A model

@@ -9,7 +9,11 @@ import * as api from "../../lib/api";
 import type { EngineId, KeyProvider, KeySource, Probe } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { useMain } from "../../main/store";
+import { wordsOf } from "../locale/said";
 import { t } from "../locale/t";
+
+/** An engine option's reason in the reader's words, when there is an option. */
+const wordsOfOption = (o: { reason?: string } | null | undefined): string | undefined => (o ? wordsOf(o, "reason") : undefined);
 import type { SignItem } from "../shell/types";
 import {
   accessOf,
@@ -126,7 +130,7 @@ export function SignInKind({ pick }: KindProps) {
             : state === "out"
               ? t("setup.engine.signin.out", { program })
               : state === "closed"
-                ? (o?.reason ?? t("setup.engine.signin.closed", { program }))
+                ? ((o && wordsOf(o, "reason")) ?? t("setup.engine.signin.closed", { program }))
                 : t("setup.engine.signin.unknown")}
       </p>
       <div className="lm-su-row">
@@ -439,7 +443,7 @@ function accountStep(): StepDef {
         "openai:plan": cell("openai:plan", t("setup.engine.cell.chatgptPlan.sub")),
         "openai:key": cell("openai:key", t("setup.engine.cell.key.sub")),
       },
-      later: { label: t("setup.tag.later"), title: t("setup.engine.local"), sub: local?.reason ?? t("setup.engine.local.sub") },
+      later: { label: t("setup.tag.later"), title: t("setup.engine.local"), sub: (local && wordsOf(local, "reason")) ?? t("setup.engine.local.sub") },
     },
     label: (v) => cellLabel(cellOf(v)),
     said: (v) => {
@@ -746,7 +750,7 @@ export function engineParts(): PartDef[] {
       title: t("setup.part.local"),
       state: () => "later",
       draw: () => ({ mark: "chip", label: t("setup.part.local"), value: t("setup.tag.later") }),
-      open: () => <p>{engineOption(useMain.getState().settings, "local")?.reason ?? t("setup.engine.local.sub")}</p>,
+      open: () => <p>{wordsOfOption(engineOption(useMain.getState().settings, "local")) ?? t("setup.engine.local.sub")}</p>,
     },
   ];
 }

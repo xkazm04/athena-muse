@@ -1,4 +1,5 @@
-"""Codes for engines (filled by its area's commit)."""
+"""The words of an engine's readiness and a connected account's sign-in, as Settings and the setup show
+them. Each sentence is said word for word where it is written (`engine/`, `connectors/part.py`)."""
 
 from __future__ import annotations
 
@@ -7,4 +8,54 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from athena.codes import Entry
 
-CODES: dict[str, Entry] = {}
+CODES: dict[str, Entry] = {
+    # An engine's readiness (engine/__init__.py) and whether a plan engine is signed in (engine/sign_in.py).
+    "engines.no_key.meta": "There is no Meta key: add one in Settings or set META_API_KEY",
+    "engines.no_key.anthropic": "There is no Anthropic key: add one in Settings or set ANTHROPIC_API_KEY",
+    "engines.no_key.openai": "There is no OpenAI key: add one in Settings or set OPENAI_API_KEY",
+    "engines.not_installed.muse_code": (
+        "Muse Code is not installed: put `muse` on PATH, or set another ATHENA_ENGINE"
+    ),
+    "engines.not_installed.claude_code": (
+        "Claude Code is not installed: put `claude` on PATH, or set another ATHENA_ENGINE"
+    ),
+    "engines.not_installed.codex": (
+        "Codex is not installed: put `codex` on PATH, or set another ATHENA_ENGINE"
+    ),
+    "engines.signed_out.claude": (
+        "Claude Code is not signed in: run `claude auth login` and sign in with your Claude plan"
+    ),
+    "engines.signed_out.codex": "Codex is not signed in: run `codex login` and sign in with ChatGPT",
+    "engines.codex_key": (
+        "Codex is signed in with an API key, which is billed per use, not your ChatGPT plan: run "
+        "`codex logout`, then `codex login` and sign in with ChatGPT"
+    ),
+    "engines.muse_unread": "Muse Code says whether it is signed in only when it runs; try it to find out",
+    # A connected account's sign-in (connectors/part.py): where it stands, and why it failed.
+    "connectors.waiting": "Finish signing in with {who} in your browser.",
+    "connectors.exchanging": "{who} said yes. Checking the account.",
+    "connectors.done": "Connected.",
+    "connectors.done.as": "Connected as {identity}.",
+    "connectors.no_seal": "This computer has no safe place to keep a sign-in, so nothing was connected.",
+    "connectors.key.refused": "{who} did not accept that key. Check that you copied all of it.",
+    "connectors.unreachable": "{who} could not be reached. Check the internet connection and try again.",
+    "connectors.refused.microsoft": (
+        "Microsoft did not accept the sign-in. Check the client id, and that the app's redirect is "
+        "http://localhost/callback for a public client, then try again."
+    ),
+    "connectors.refused.google": (
+        "Google did not accept the sign-in. Check the client id and secret, then try again."
+    ),
+    "connectors.unread.microsoft": (
+        "Microsoft signed you in, but Outlook would not let Athena read your mail."
+    ),
+    "connectors.unread.google": (
+        "Google signed you in, but Gmail would not let Athena in. Check that Gmail is on in your project."
+    ),
+    "connectors.no_answer": "{who} did not answer in time. Try again.",
+    "connectors.denied": "You said no on {who}'s page, so nothing was connected.",
+    "connectors.late": "{who}'s page was not answered in time. Try again.",
+    "connectors.newer": "A newer sign-in took this one's place.",
+    "connectors.stopped": "The sign-in was stopped.",
+    "connectors.unfinished": "Signing in with {who} did not finish. Try again.",
+}

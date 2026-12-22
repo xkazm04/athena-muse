@@ -129,21 +129,42 @@ def english(phrase: Phrase) -> str:
     return SLOT.sub(lambda m: _value(m.group(1), values[m.group(1)]), form)
 
 
+#: The areas whose sentences are said word for word where they are written, so a caller need not name the
+#: code: a refusal (`errors.ApiError`), an engine's readiness, a twin's or a routine's note.
+SAID_AS_IS = (refusals, engines, twins, routines)
+
+
 def _sentences() -> dict[str, str]:
-    """The refusals said without values, by their English."""
+    """The sentences said without values, by their English."""
     return {
-        entry: code for code, entry in refusals.CODES.items() if isinstance(entry, str) and not slots(entry)
+        entry: code
+        for area in SAID_AS_IS
+        for code, entry in area.CODES.items()
+        if isinstance(entry, str) and not slots(entry)
     }
 
 
-#: The refusals said without values, by their English (`refusal`).
+#: The sentences said without values, by their English (`sentence`).
 SENTENCES: dict[str, str] = _sentences()
 
 
-def refusal(reason: str) -> Phrase | None:
-    """The code of a refusal said word for word as one of the registry's sentences, else None."""
-    code = SENTENCES.get(reason)
+def sentence(text: str) -> Phrase | None:
+    """The code of words said word for word as one of the registry's sentences, else None."""
+    code = SENTENCES.get(text)
     return {"code": code, "values": {}} if code is not None else None
+
+
+def sentences_of(text: str) -> Phrase | None:
+    """The code of a line said as one of the registry's sentences, or as several of them one after another
+    (a note that gained a sentence); None when any part of it is not one."""
+    whole = sentence(text)
+    if whole is not None:
+        return whole
+    parts = [p for p in re.split(r"(?<=[.!?])\s+", text.strip()) if p]
+    found = [sentence(p) for p in parts]
+    if len(parts) < 2 or any(f is None for f in found):
+        return None
+    return {"code": "common.sentences", "values": {"sentences": [f for f in found if f is not None]}}
 
 
 def closed(doing: str) -> Said | str:

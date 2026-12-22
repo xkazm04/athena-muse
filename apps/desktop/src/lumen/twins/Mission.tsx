@@ -5,6 +5,7 @@
 
 import { useEffect, useMemo } from "react";
 import type { Mission, TwinDetail } from "../../lib/contract";
+import { wordsOf } from "../locale/said";
 import { t } from "../locale/t";
 import { usePrompts, useStageHead } from "../shell/api";
 import { PanelGrid } from "../shell/Panel";
@@ -89,11 +90,11 @@ function MissionView({ twin, m }: { twin: TwinDetail; m: Mission }) {
             {m.beats.map((b, i) => (
               <li key={i} data-done={b.done ? "" : undefined}>
                 <span aria-hidden="true">{b.done ? "✓" : "○"}</span>
-                <bdi>{b.label}</bdi>
+                <bdi>{wordsOf(b, "label")}</bdi>
               </li>
             ))}
           </ol>
-          {m.state === "handed_back" ? <p className="lm-tw-problem">{t("twins.mission.handed", { note: m.note ?? "" })}</p> : m.note ? <p className="lm-tw-note" dir="auto">{m.note}</p> : null}
+          {m.state === "handed_back" ? <p className="lm-tw-problem">{t("twins.mission.handed", { note: wordsOf(m, "note") ?? "" })}</p> : m.note ? <p className="lm-tw-note" dir="auto">{wordsOf(m, "note")}</p> : null}
           {m.filed ? <p className="lm-tw-note">{t("twins.mission.filed", { where: m.filed.where })}</p> : null}
         </div>
       ),

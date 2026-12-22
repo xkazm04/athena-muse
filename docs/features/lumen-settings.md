@@ -97,7 +97,9 @@ These need an ADR number from the Director:
 ## Open
 
 - Words for Arabic: Settings, devices and people read Arabic, as a labelled draft ([Arabic](arabic.md)).
-  The daemon's own words (a refusal, an engine's reason) stay English, in their own direction.
+  The daemon's own words read Arabic where it sends them as codes (an engine's missing key or program,
+  a plan's sign-in, a connected account's sign-in, a refusal in one of its set sentences); the rest
+  stays English, in its own direction.
 - Not tried: a real try on a key or a plan (billed), a connector signed in, a download, a second device
   or person, an erase held to the end.
 - People phase 2's list routes, then the page lists every share.

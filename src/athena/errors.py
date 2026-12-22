@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from starlette.responses import JSONResponse
 
-from athena.codes import Said, refusal
+from athena.codes import Said, sentence
 from athena.contracts import ErrorBody, ErrorWord, Phrase
 
 STATUS: dict[ErrorWord, int] = {
@@ -24,7 +24,7 @@ class ApiError(Exception):
     it carries its code beside the words (`reason_code`), for the window to word (arabic.md, Decisions)."""
 
     def __init__(self, error: ErrorWord, reason: str | Said, status: int | None = None) -> None:
-        text, code = (reason.text, reason.code) if isinstance(reason, Said) else (reason, refusal(reason))
+        text, code = (reason.text, reason.code) if isinstance(reason, Said) else (reason, sentence(reason))
         super().__init__(f"{error}: {text}")
         self.error: ErrorWord = error
         self.reason = text

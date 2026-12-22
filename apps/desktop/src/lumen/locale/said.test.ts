@@ -6,7 +6,7 @@ import { DaemonError } from "../../lib/daemon";
 import { ar } from "./ar";
 import { slotsOf } from "./check";
 import { en } from "./en";
-import { actionName, keyOf, knows, refusal, said, titleOf, worded } from "./said";
+import { actionName, keyOf, knows, refusal, said, titleOf, worded, wordsOf } from "./said";
 import { ISOLATE, setLocale } from "./t";
 
 /** The daemon's registry as `uv run python -m athena.codes` exports it (tests/test_codes.py holds it current). */
@@ -144,6 +144,21 @@ describe("an answer in the reader's words", () => {
         checks_code: [p("develop.check.close.erase")],
       }).checks,
     ).toEqual(["a", "b"]);
+  });
+});
+
+describe("one field in the reader's words", () => {
+  it("words a field by the code beside it, keeps one without, and says nothing for a field it lacks", () => {
+    const option = {
+      id: "claude_api",
+      reason: "There is no Anthropic key: add one in Settings or set ANTHROPIC_API_KEY",
+      reason_code: p("engines.no_key.anthropic"),
+    };
+    const run = { note: "Found 3 new creators." };
+    setLocale("ar");
+    expect(wordsOf(option, "reason")).toBe("لا يوجد مفتاح Anthropic: يمكن إضافته في الإعدادات أو ضبط ANTHROPIC_API_KEY");
+    expect(wordsOf(run, "note")).toBe(`${ISOLATE[0]}Found 3 new creators.${ISOLATE[1]}`);
+    expect(wordsOf(option as { id: string; reason?: string; sign_in_reason?: string }, "sign_in_reason")).toBeUndefined();
   });
 });
 

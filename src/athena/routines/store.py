@@ -20,6 +20,7 @@ from urllib.parse import urlsplit
 
 from athena import wake
 from athena.clock import mint, now_iso
+from athena.codes import sentences_of
 from athena.contracts import (
     CADENCE_MIN_S,
     ROUTINE_CEILING_CENTS,
@@ -73,6 +74,8 @@ def _iso(at: datetime) -> str:
 
 def _run(r: Any) -> RoutineRun:
     run = cast("RoutineRun", json.loads(r["body"]))
+    if "note" in run and (code := sentences_of(run["note"])) is not None:
+        run["note_code"] = code  # its sentences in the reader's language; a kind's own note reads as written
     return run
 
 

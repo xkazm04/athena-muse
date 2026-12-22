@@ -9,6 +9,7 @@ import * as api from "../../lib/api";
 import type { ChatImport, ConnectBody, ConnectFlow, ConnectorKind } from "../../lib/contract";
 import { IMPORT_MAX } from "../../lib/contract";
 import { reasonOf } from "../../main/store";
+import { wordsOf } from "../locale/said";
 import { t, type MessageKey } from "../locale/t";
 import { OUTLOOK_REDIRECT } from "../setup/channels";
 import { channelName } from "./format";
@@ -55,7 +56,7 @@ export function ConnectForm({ kind, onDone }: { kind: Connectable; onDone?: () =
         onDone?.();
       } else {
         setFlow(null);
-        setProblem(f?.detail || t("twins.connect.failed", { name: channelName(kind) }));
+        setProblem((f && wordsOf(f, "detail")) || t("twins.connect.failed", { name: channelName(kind) }));
       }
     } catch (e) {
       setFlow(null);
