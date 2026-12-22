@@ -53,14 +53,22 @@ simulated throughout.
 
 | Project | Phase | What it shows |
 |---|---|---|
-| Relay (simulated) | Use | Will the release ship by the target date: the chance and the spread of 2,000 simulated schedules, the release gates, five CI, beta and runbook signals over 14 days, the open sync issues, Mara's mail and two cards waiting to be signed |
-| Eldervale (simulated) | Build-up, at its first question | Noor's three frames as the project's own files, shown as pictures in the pick, the lens and the size questions; Noor's mail and requests |
-| Papertrail (simulated) | Delivered | The year's 1,184 scans drafted, month by month, how sure the reader was on 60 checked scans, four wrong amounts caught; Develop's outcome from three signed cards and their receipts |
-| Forma (simulated) | Use | Five applications mapped to the criteria, never scored or ranked: the panel's notes, the questions that close a gap, those past their date, and the invitations waiting to be signed |
-| Vinohrady (simulated) | Use | Asking prices per square metre and days listed for 12 example listings nearby, the papers the listing needs, two threads and two cards waiting |
+| Relay (simulated) | Use | Will the release ship by the target date: the chance on a gauge; the critical path, a graph of the eight streams' gates and what each waits on, with the chain that sets the date marked; the spread of 2,000 simulated schedules; five changes the leads could make; five CI, beta and runbook signals over 14 days as rows; the agents at work in a sandbox; and two cards waiting to be signed |
+| Eldervale (simulated) | Build-up, at its first question | Noor's three frames as the project's own files, shown as pictures in the pick, the lens and the size questions, and in a gallery with their captions that stands in the frames tile once the round is signed; Noor's mail and requests |
+| Papertrail (simulated) | Delivered | The year's 1,184 scans drafted, month by month, how sure the reader was on 60 checked scans (the accuracy tile), four wrong amounts caught (the queue tile); Develop's outcome from three signed cards and their receipts |
+| Forma (simulated) | Use | Five applications mapped to six criteria in an evidence matrix (the evidence map tile), each cell shown in work, only said or not covered, with its quote, never scored or ranked; the applicants waiting; the panel's notes, the questions that close a gap, those past their date, and the invitations waiting to be signed |
+| Vinohrady (simulated) | Use | 12 example listings nearby on a map with their asking price per square metre, the estimate's range, the listing's photos with their captions, the papers the listing needs, days listed, two threads and two cards waiting |
+
+Each project built up at seed time stands as its golden path's blueprint, and its report fills the
+tiles its records can fill, as close to the prototype as those records allow ([report.md](report.md#figures-in-panels)).
+Every other tile waits for its first reading: Relay holds no records for the prototype's lever switches
+re-running the forecast, Papertrail none for its route, mask, match, reader or readers compared, Forma
+none for its criteria order or onsite schedule, and Vinohrady none for viewings.
 
 In each project, a question about where it stands, what waits on you or what to do next is answered
-with one to three parts that the report does not already show. Any other question gets the scripted
+with one to three parts that the report does not already show. In Relay, "show me what sets the date"
+(any question asking her to show or draw) is answered with a graph of the open work that stands in the
+critical path's tile while the reply does. Any other question gets the scripted
 engine's usual reply. `browser` serves the daemon on loopback port 8790 and the window's dev server on
 1420, and prints the window's address with the daemon's token.
 
@@ -90,9 +98,12 @@ engine's usual reply. `browser` serves the daemon on loopback port 8790 and the 
     each has its receipt. The seed's figures are the prototype's: Relay's forecast is the prototype's
     seeded simulation, ported, and its 2,000 schedules are stat records. A second run changes nothing.
     `--serve PORT` then serves the folder on loopback, for `browser`.
-  - `src/athena/engine/showcase.py` holds the plays: each project's arranged report, and its three
-    replies. The scripted engine answers from them only in a project whose brief carries the showcase
-    mark.
+  - `src/athena/engine/showcase.py` holds the plays: each project's arranged report, its parts naming
+    the tiles they fill, and its three replies (Relay's a fourth, `show`). The scripted engine answers
+    from them only in a project whose brief carries the showcase mark. The seed gives Relay's gates the
+    gates they wait on (`after`), its levers as requests and its agents as promises from a sandbox;
+    Forma's evidence as findings; Vinohrady's listings their street and place; and every picture its
+    caption.
   - `devModes.ts` (`showcase`) reads `VITE_ATHENA_SHOWCASE`, and `App.tsx` skips the first run with it.
 
 ## Verified
@@ -113,6 +124,10 @@ engine's usual reply. `browser` serves the daemon on loopback port 8790 and the 
   the three prompts in each project answers with parts that pass the door, add to the report, and say
   simulated once; Papertrail's outcome and receipts; that the forecast equals the prototype's (25.7%,
   median 18 working days); that a second run changes nothing; and that a person's folder is refused.
+  Since the figures in panels it also checks that each built-up project fills exactly its play's tiles
+  from its own records (Relay's chain through the sync engine, Forma's 5 × 6 matrix, Vinohrady's 12
+  places), that "Show me what sets the date" fills Relay's critical-path tile, and that Eldervale's
+  frames stand in their tile with their captions once its round is signed.
 - **Shell:** `cargo test daemon::tests` checks that `ATHENA_DATA_DIR` replaces the data folder, and
   that an empty or missing value keeps the app's own.
 - **Driven in headless Edge** at 1280 x 860, over the inspect dev server and a daemon on a fresh

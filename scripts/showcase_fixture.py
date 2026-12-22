@@ -166,12 +166,13 @@ def _signed(daemon: Daemon, space: str, label: str, kind: RecordKind, key: str, 
     return card_id
 
 
-def _file(daemon: Daemon, space: str, source: Path, name: str) -> str:
-    """One of the prototype's painted images kept as the project's file and as a file record."""
+def _file(daemon: Daemon, space: str, source: Path, name: str, caption: str) -> str:
+    """One of the prototype's painted images kept as the project's file and as a file record, with the
+    words a gallery shows under it."""
     copy = daemon.files.incoming(space) / name
     shutil.copyfile(source, copy)
     item = daemon.files.ingest(space, copy, name, "person")
-    daemon.records.put(space, "file", {"file_id": item["id"]}, "person")
+    daemon.records.put(space, "file", {"file_id": item["id"], "caption": caption}, "person")
     return item["id"]
 
 
@@ -371,6 +372,44 @@ ISSUES = (
     ("R-436", "Merge fixtures at scale", 2, False),
 )
 MARA = "Mara Okafor (simulated)"
+LEVERS = (  # (id, the change, its owner, what it costs), shared/data-relay.js
+    (
+        "descope",
+        "Move conflict-resolution UI to the next version",
+        "A. Rao",
+        "Until then a conflict shows a plain keep-both-copies prompt.",
+    ),
+    ("lend", "Lend L. Diaz to Sync for two weeks", "L. Diaz", "The restore drill meets its goal later."),
+    ("mobile-beta", "Ship mobile as a read-only beta", "J. Park", "Approvals from the phone come later."),
+    ("canary", "Start a small canary a week early", "E. Fox", "Support is on call that weekend."),
+    ("freeze", "Freeze new scope until release", "You", "Three requests wait, Mara's CSV export among them."),
+)
+AGENTS = (  # (id, role, engine, task, status, its last line), shared/data-relay.js
+    (
+        "worker",
+        "Coding worker",
+        "Codex · sandboxed worktree",
+        "R-428 Replay interrupted merges",
+        "open",
+        "14 of 16 tests pass. Two reconnect cases still fail; retrying with the outbox drained first.",
+    ),
+    (
+        "review",
+        "Independent review",
+        "Claude · read-only",
+        "Review the worker's patch in a clean checkout",
+        "open",
+        "Starts when the worker's tests pass. Runs the suite again from scratch.",
+    ),
+    (
+        "triage",
+        "CI triage",
+        "On device",
+        "Group the flaky failures by cause",
+        "kept",
+        "14 failures, 2 causes: reconnect during replay (11), clock skew in one fixture (3).",
+    ),
+)
 
 
 def relay(daemon: Daemon, keys: KeyStore, space: str, t0: datetime) -> None:
@@ -410,20 +449,52 @@ def relay(daemon: Daemon, keys: KeyStore, space: str, t0: datetime) -> None:
         },
         "athena",
     )
-    for s in STREAMS:
+    for s in STREAMS:  # each stream's gate, and the gates it waits on: the critical path's graph
         body: dict[str, Any] = {
             "key": f"gate-{s.id}",
             "promised_by": f"{s.owner} (simulated)",
             "promised_to": "The release",
-            "what": f"{s.name}: {s.gate}",
+            "what": s.name,
             "made_at": _iso(t0 - timedelta(days=40)),
             "status": "kept" if s.remaining == 0 else "open",
             "source": "Release plan (simulated)",
-            "note": s.note,
+            "note": f"{s.gate}: {s.note}",
         }
+        if s.deps:
+            body["after"] = [f"gate-{d}" for d in s.deps]
         if s.remaining:
             body["due"] = _day(_workdays(t0, forecast.median[s.id]))
         put(space, "commitment", body, "person", tracker)
+    for key, label, owner, cost in LEVERS:  # proposed to the leads; what each changes is in its note
+        put(
+            space,
+            "request",
+            {
+                "key": f"lever-{key}",
+                "asked_by": showcase.LEVERS,
+                "what": label,
+                "received_at": _iso(t0 - timedelta(hours=1)),
+                "status": "open",
+                "note": f"{owner} (simulated) · {cost}",
+            },
+            "athena",
+        )
+    for key, role, engine, task, status, line in AGENTS:
+        put(
+            space,
+            "commitment",
+            {
+                "key": f"agent-{key}",
+                "promised_by": f"{role} (simulated)",
+                "promised_to": "You",
+                "what": task,
+                "made_at": _iso(t0 - timedelta(minutes=22)),
+                "status": status,
+                "source": showcase.SANDBOX,
+                "note": f"{engine} · {line}",
+            },
+            "athena",
+        )
     for n, (code, title, points, worker) in enumerate(ISSUES):
         note = f"{points} points" + (" · a coding worker is on it in a sandbox" if worker else "")
         issue = {
@@ -505,17 +576,17 @@ def relay(daemon: Daemon, keys: KeyStore, space: str, t0: datetime) -> None:
 
 NOOR = "Noor Haddad (simulated)"
 FRAMES = (
-    ("grove.webp", "grovekeeper-simulated.webp"),
-    ("ember.webp", "sunforged-simulated.webp"),
-    ("tide.webp", "tideborn-simulated.webp"),
+    ("grove.webp", "grovekeeper-simulated.webp", "Grovekeeper, moss and ivory (simulated)"),
+    ("ember.webp", "sunforged-simulated.webp", "Sunforged, a disc of fire (simulated)"),
+    ("tide.webp", "tideborn-simulated.webp", "Tideborn, an ice crown (simulated)"),
 )
 
 
 def eldervale(daemon: Daemon, keys: KeyStore, space: str, t0: datetime) -> None:
     put = daemon.records.put
     _kinds(daemon, space, "file", "request", "thread")
-    for source, name in FRAMES:
-        _file(daemon, space, ASSETS / source, name)
+    for source, name, caption in FRAMES:
+        _file(daemon, space, ASSETS / source, name, caption)
     put(
         space,
         "thread",
@@ -723,6 +794,58 @@ NOTES = (  # (applicant, interviewer, days ago, the note as written)
     ("drew", "ana", 1, "Great culture fit, really easy to talk to."),
     ("drew", "tom", 1, "Described agreeing ranking rules for search with merchandising."),
 )
+CRITERIA = ("API design", "Data correctness", "Testing", "Operations", "Collaboration", "Writing")
+WHERE = {
+    "pr": "The take-home's pull request",
+    "cv": "The CV",
+    "report": "The take-home's report",
+    "changelog": "A changelog they wrote",
+    "ci": "Their CI runs",
+    "trace": "A trace they attached",
+    "note": "A panel note",
+}
+EVIDENCE = {  # applicant: one (holds, where, quote) per criterion, shared/data-hiring.js
+    "alex": (
+        ("shown", "pr", "A missing key fails loudly; v1 callers keep working."),
+        ("shown", "pr", "A retry returns the first receipt instead of charging twice."),
+        ("shown", "pr", "Contract tests for v1 and v2. None for two concurrent retries."),
+        ("said", "cv", "Rotated as incident lead for the payments on-call."),
+        ("shown", "note", "Named the order of cut-overs across 14 teams and why."),
+        ("said", "cv", "Wrote the internal billing migration guide."),
+    ),
+    "sam": (
+        ("said", "cv", "Designed the schema registry API used by six teams."),
+        ("shown", "report", "Ledger totals matched to the cent, checked per partition."),
+        ("shown", "pr", "Fixtures cover out-of-order and duplicate events."),
+        ("shown", "report", "Paged twice in the migration weekend, both resolved in 20 minutes."),
+        ("missing", None, None),
+        ("shown", "report", "Four-page write-up explains backpressure and recovery."),
+    ),
+    "jo": (
+        ("shown", "changelog", "Deprecated calls warn for two releases before removal."),
+        ("said", "cv", "Timeout and retry policies so integrations never double-submit."),
+        ("shown", "ci", "Compatibility matrix across Python 3.9 to 3.13."),
+        ("missing", None, None),
+        ("shown", "note", "Triaged breaking changes with each of 31 teams."),
+        ("shown", "changelog", "Migration notes for every breaking change."),
+    ),
+    "nico": (
+        ("said", "cv", "Designed the queue endpoints for a new job scheduler."),
+        ("said", "cv", "Exactly-once job execution after the rewrite."),
+        ("shown", "report", "Chaos tests kill a region on staging every night."),
+        ("shown", "report", "Recovered from a simulated regional outage in 8 minutes."),
+        ("said", "cv", "Led a guild of six infrastructure engineers."),
+        ("shown", "report", "Runbook attached to the failover report."),
+    ),
+    "drew": (
+        ("shown", "pr", "Cursor pagination with a stable sort key."),
+        ("shown", "trace", "Fallback index returned identical results for 3 million records."),
+        ("missing", None, None),
+        ("shown", "trace", "Added query tracing and compared two slow plans."),
+        ("said", "cv", "Partnered with merchandising on ranking rules."),
+        ("missing", None, None),
+    ),
+}
 QUESTIONS = (  # (applicant, the question that closes a gap, answered)
     ("alex", "Tell us about an incident you led: what paged, and what you changed afterwards?", True),
     ("sam", "Tell us about a design you disagreed with. How was it resolved?", False),
@@ -741,9 +864,22 @@ def forma(daemon: Daemon, keys: KeyStore, space: str, t0: datetime) -> None:
         "Evidence for a backend engineer hire, mapped to criteria; never a score or a rank. "
         "Every applicant is simulated.",
     )
-    _kinds(daemon, space, "thread", "request", "commitment")
+    _kinds(daemon, space, "thread", "request", "commitment", "finding")
     mail: Any = {"kind": "connector", "ref": "mail-simulated"}
     names = {aid: f"{name} (simulated)" for aid, name, *_ in APPLICANTS}
+    for n, (aid, *_rest) in enumerate(APPLICANTS):  # read in the order the applications came
+        for claim, (holds, where, quote) in zip(CRITERIA, EVIDENCE[aid], strict=True):
+            found: dict[str, Any] = {
+                "claim": claim,
+                "source": names[aid],
+                "holds": holds,
+                "at": _iso(t0 - timedelta(days=5 - n)),
+            }
+            if where:
+                found["where"] = WHERE[where]
+            if quote:
+                found["quote"] = quote
+            put(space, "finding", found, "athena")
     for aid, _, focus, sample, ago in APPLICANTS:
         put(
             space,
@@ -848,21 +984,25 @@ def forma(daemon: Daemon, keys: KeyStore, space: str, t0: datetime) -> None:
 
 # ---------- Vinohrady ----------
 
-COMPS = (  # (street, m², asking Kč per m², days listed), example listings nearby (shared/data-home.js)
-    ("Slezská", 66, 156000, 9),
-    ("Kladská", 72, 162000, 12),
-    ("Moravská", 64, 151000, 23),
-    ("Nitranská", 69, 166000, 18),
-    ("Lužická", 67, 160000, 4),
-    ("Mánesova", 74, 170000, 34),
-    ("Slovenská", 70, 153000, 15),
-    ("Korunní", 65, 161000, 6),
-    ("Francouzská", 67, 148000, 41),
-    ("Laubova", 71, 172000, 7),
-    ("Římská", 62, 165000, 19),
-    ("Polská", 73, 168000, 27),
+# Example listings nearby (shared/data-home.js); where each is, approximately, for the map.
+COMPS = (  # (street, m², asking Kč per m², days listed, lat, lon)
+    ("Slezská", 66, 156000, 9, 50.0754, 14.4436),
+    ("Kladská", 72, 162000, 12, 50.0739, 14.4462),
+    ("Moravská", 64, 151000, 23, 50.0733, 14.4421),
+    ("Nitranská", 69, 166000, 18, 50.0766, 14.4544),
+    ("Lužická", 67, 160000, 4, 50.0728, 14.4490),
+    ("Mánesova", 74, 170000, 34, 50.0776, 14.4424),
+    ("Slovenská", 70, 153000, 15, 50.0721, 14.4477),
+    ("Korunní", 65, 161000, 6, 50.0747, 14.4471),
+    ("Francouzská", 67, 148000, 41, 50.0722, 14.4404),
+    ("Laubova", 71, 172000, 7, 50.0784, 14.4468),
+    ("Římská", 62, 165000, 19, 50.0770, 14.4336),
+    ("Polská", 73, 168000, 27, 50.0789, 14.4401),
+)  # fmt: skip
+PHOTOS = (
+    ("living.webp", "living-room-simulated.webp", "The living room (simulated)"),
+    ("dining.webp", "kitchen-and-dining-simulated.webp", "The kitchen and dining room (simulated)"),
 )
-PHOTOS = (("living.webp", "living-room-simulated.webp"), ("dining.webp", "kitchen-and-dining-simulated.webp"))
 
 
 def vinohrady(daemon: Daemon, keys: KeyStore, space: str, t0: datetime) -> None:
@@ -875,12 +1015,20 @@ def vinohrady(daemon: Daemon, keys: KeyStore, space: str, t0: datetime) -> None:
     )
     _kinds(daemon, space, "stat", "commitment", "thread", "file")
     portals: Any = {"kind": "app", "ref": "example-listings"}
-    for i, (_street, _area, rate, days) in enumerate(COMPS):  # read one minute apart this morning
+    for i, (street, _area, rate, days, lat, lon) in enumerate(COMPS):  # read one minute apart this morning
         when = _iso(t0 - timedelta(hours=2) + timedelta(minutes=i))
         put(
             space,
             "stat",
-            {"metric": "asking_price_per_m2", "value": rate, "unit": "CZK", "measured_at": when},
+            {
+                "metric": "asking_price_per_m2",
+                "value": rate,
+                "unit": "CZK",
+                "measured_at": when,
+                "subject": f"{street} (simulated)",
+                "lat": lat,
+                "lon": lon,
+            },
             "athena",
             portals,
         )
@@ -891,8 +1039,8 @@ def vinohrady(daemon: Daemon, keys: KeyStore, space: str, t0: datetime) -> None:
             "athena",
             portals,
         )
-    for source, name in PHOTOS:
-        _file(daemon, space, ASSETS / source, name)
+    for source, name, caption in PHOTOS:
+        _file(daemon, space, ASSETS / source, name, caption)
     papers = (
         ("photos", "Athena (simulated)", "Pick the best photos and tidy the clutter", "kept", None, None),
         ("floor-plan", "Athena (simulated)", "Draw the floor plan for the ad", "kept", None, None),

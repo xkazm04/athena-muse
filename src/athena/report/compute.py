@@ -387,6 +387,7 @@ def matrix(records: Records, space_id: str, block: Block, now: datetime) -> Matr
     items = matching(records, space_id, binding, now)
     if not items:
         return None
+    items = items[::-1]  # in the order they were found, and kept where two share an instant
     items.sort(key=lambda i: _instant_of(i["body"].get("at"), i))
     sources: list[str] = []
     claims: list[str] = []
@@ -470,6 +471,7 @@ def gallery(
     items = matching(records, space_id, binding, now)
     if not items:
         return None
+    items = items[::-1]  # oldest first, and in the order they were kept where two share an instant
     items.sort(key=lambda i: _instant_of(i["created"], i))
     limit = int(block["config"].get("limit", FRAMES_MAX))
     frames: list[GalleryFrame] = []
