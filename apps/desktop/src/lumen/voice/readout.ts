@@ -5,6 +5,10 @@
 // long quotation), code, an address, and anything shaped like a key or a token. The tone's `detail` says how
 // much is read: the first sentence, a short part, or all of it.
 //
+// Her spoken line comes first (voicelines): when a reply has one (a line of the window's own with its voice
+// line, or her turn's `spoken`), that line is what is heard, already as long as the tone's detail asks, and
+// her text stays whole on screen. Without one, her text is read as above: the fallback, as before.
+//
 // On this computer each line (a sentence or two, as docs/features/voice.md advises) goes to `POST /voice/say`
 // while the one before it plays. On the ChatGPT plan, only while conversation is on, the lines go one at a
 // time to a speak session; at `exact: false` the sound stops at once and the line is marked.
@@ -41,9 +45,11 @@ export interface ReadState {
   heldBack: boolean;
   /** refused: why */
   reason: string;
+  /** What is heard: her spoken line, or her text read as the fallback. */
+  heard: "spoken" | "text";
 }
 
-const NONE: ReadState = { phase: "idle", seq: 0, lines: [], heldBack: false, reason: "" };
+const NONE: ReadState = { phase: "idle", seq: 0, lines: [], heldBack: false, reason: "", heard: "text" };
 
 export const useReading = create<ReadState>()(() => ({ ...NONE }));
 
@@ -153,19 +159,27 @@ export function canRead(): boolean {
   return s.engine !== "chatgpt" || useConversation.getState().on;
 }
 
-/** Reads `text`, the reply numbered `seq`; whatever read before stops. */
-export async function readReply(seq: number, text: string): Promise<void> {
+/** What is said aloud of a reply: its spoken line when it has one, else its text by the tone's detail. */
+export function heardOf(text: string, spoken = ""): { lines: string[]; heldBack: boolean; heard: ReadState["heard"] } {
+  // The spoken line is held to the same rules as her text, though it should hold nothing to hold back.
+  const said = speakable(spoken);
+  if (said.text) return { lines: linesOf(said.text), heldBack: said.heldBack, heard: "spoken" };
+  const detail = useMain.getState().settings?.tone?.talking?.detail ?? "short";
+  const { text: clean, heldBack } = speakable(text);
+  return { lines: linesOf(portion(clean, detail)), heldBack, heard: "text" };
+}
+
+/** Reads the reply numbered `seq`: its spoken line when it has one, else `text`; whatever read before stops. */
+export async function readReply(seq: number, text: string, spoken = ""): Promise<void> {
   stopReading("idle");
   const engine = useVoiceStatus.getState().status?.speak.engine;
   if (!engine || engine === "off") return;
-  const detail = useMain.getState().settings?.tone?.talking?.detail ?? "short";
-  const { text: clean, heldBack } = speakable(text);
-  const lines = linesOf(portion(clean, detail));
+  const { lines, heldBack, heard } = heardOf(text, spoken);
   if (seq !== madeFor) {
     made = new Map();
     madeFor = seq;
   }
-  set({ phase: "making", seq, lines: lines.map((l) => ({ text: l, state: "waiting" })), heldBack, reason: "" });
+  set({ phase: "making", seq, lines: lines.map((l) => ({ text: l, state: "waiting" })), heldBack, reason: "", heard });
   if (!lines.length) return set({ phase: "done" });
   const ctl = new AbortController();
   reading = ctl;
@@ -323,8 +337,8 @@ export function stopReading(to: ReadPhase = "stopped"): void {
 
 /** Replay: the reply read again from its start. */
 export function replay(): void {
-  const { full, seq } = useWords.getState();
-  if (full) void readReply(seq, full);
+  const { full, seq, spoken } = useWords.getState();
+  if (full) void readReply(seq, full, spoken);
 }
 
 // ---------- following her words ----------
@@ -342,7 +356,7 @@ export function followReplies(): () => void {
     if (reading && useReading.getState().seq !== s.seq) stopReading("idle");
     if (s.speaking || s.seq === last || !s.full || s.failed) return;
     last = s.seq;
-    if (canRead()) void readReply(s.seq, s.full);
+    if (canRead()) void readReply(s.seq, s.full, s.spoken);
   });
   const offTalk = onConversation((on) => {
     if (on) {

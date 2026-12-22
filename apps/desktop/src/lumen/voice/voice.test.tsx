@@ -10,7 +10,7 @@ import { FIXTURE } from "../../main/report/reportStates";
 import { setLocale } from "../locale/t";
 import { PREF_KEYS, useLocalPrefs } from "../prefs";
 import { resetShell } from "../shell/state";
-import { resetTurn } from "../shell/turn";
+import { resetTurn, runTurn } from "../shell/turn";
 import { resetVoice, say } from "../shell/words";
 import { resetConversation, setConversation } from "./conversation";
 import { beginHold, canHear, cancelHold, finishHold, resetHold, setMicForTest, useHear } from "./hold";
@@ -339,6 +339,63 @@ describe("her words read out", () => {
     await waitFor(() => expect(useReading.getState().phase).toBe("done"));
     expect(api.say).toHaveBeenCalledTimes(lines.length);
     expect(played.length).toBe(lines.length * 2);
+  });
+
+  it("says her turn's spoken line when it has one, and shows her text whole; the text is read only without one", async () => {
+    vi.mocked(api.say).mockImplementation(async (text) => new Blob([text], { type: "audio/wav" }));
+    const reply = "Two cards wait for your signature: the brief for the channel and the Bandcamp app. The key sk-ant-test-0000000000000000 is stored.";
+    vi.mocked(daemon.streamRun).mockImplementation(async (_body, on) => {
+      on({ type: "start", turn_id: "turn_1", seq: 1, engine: "scripted", simulated: false });
+      on({ type: "text", turn_id: "turn_1", seq: 2, delta: reply });
+      on({ type: "spoken", turn_id: "turn_1", seq: 3, line: "Two cards wait for you." });
+      on({ type: "done", turn_id: "turn_1", seq: 4, waiting: true });
+    });
+    await open(voice(OFF, SPEAK), { settings: settings("full") });
+    await act(async () => {
+      await runTurn("What waits?", "spc_a");
+    });
+    await waitFor(() => expect(useReading.getState().phase).toBe("done"));
+    // what is heard is her spoken line; what is shown is her text, whole
+    expect(vi.mocked(api.say).mock.calls.map((c) => c[0])).toEqual(["Two cards wait for you."]);
+    expect(useReading.getState().heard).toBe("spoken");
+    expect(document.querySelector(".lm-line")?.textContent).toContain(reply);
+    const mark = screen.getByText("Said in short");
+    expect(mark.getAttribute("title")).toBe("What she said aloud, shorter than her text: Two cards wait for you.");
+    expect(screen.queryByText("Part on screen only")).toBeNull();
+    // Read again says the spoken line again
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Read again" })));
+    await waitFor(() => expect(useReading.getState().phase).toBe("done"));
+    expect(played.length).toBe(2);
+
+    // a turn without a spoken line: her text is read as before, as much as the tone's detail says
+    vi.mocked(api.say).mockClear();
+    vi.mocked(daemon.streamRun).mockImplementation(async (_body, on) => {
+      on({ type: "start", turn_id: "turn_2", seq: 1, engine: "scripted", simulated: false });
+      on({ type: "text", turn_id: "turn_2", seq: 2, delta: reply });
+      on({ type: "done", turn_id: "turn_2", seq: 3, waiting: true });
+    });
+    await act(async () => {
+      await runTurn("And now?", "spc_a");
+    });
+    await waitFor(() => expect(useReading.getState().phase).toBe("done"));
+    const read = vi.mocked(api.say).mock.calls.map((c) => c[0]).join(" ");
+    expect(read).toContain("Two cards wait for your signature");
+    expect(read).not.toContain("sk-ant");
+    expect(useReading.getState().heard).toBe("text");
+    expect(screen.getByText("Part on screen only")).toBeTruthy();
+    expect(screen.queryByText("Said in short")).toBeNull();
+  });
+
+  it("holds a spoken line to the same rules as her text", async () => {
+    vi.mocked(api.say).mockImplementation(async (text) => new Blob([text], { type: "audio/wav" }));
+    await open(voice(OFF, SPEAK), { settings: settings("short") });
+    await act(async () => {
+      await say({ text: "The key is stored, and two cards wait.", spoken: "The key sk-ant-test-0000000000000000 is stored. Two cards wait." });
+    });
+    await waitFor(() => expect(useReading.getState().phase).toBe("done"));
+    const read = vi.mocked(api.say).mock.calls.map((c) => c[0]).join(" ");
+    expect(read).not.toContain("sk-ant");
+    expect(read).toContain("Two cards wait.");
   });
 
   it("with replies in the corner, the corner offers Stop while she reads and Read again after", async () => {

@@ -70,6 +70,8 @@ export const voice = {
   "voice.read.replay": "إعادة القراءة",
   "voice.read.heldBack": "جزء على الشاشة فقط",
   "voice.read.heldBack.title": "الاقتباسات والمسودات والشيفرات والعناوين، وكل ما يشبه مفتاحًا سريًا، لا تُقرأ بصوت مسموع أبدًا.",
+  "voice.read.spoken": "قيل باختصار",
+  "voice.read.spoken.title": "ما قالته بصوت مسموع، أقصر من نصها: {line}",
   "voice.read.notRead": "لم يُقرأ بصوت مسموع",
   "voice.read.failed": "تعذّرت قراءة كلماتها بصوت مسموع.",
   "voice.read.cannotPlay": "تعذّر على هذه النافذة تشغيل الصوت.",
