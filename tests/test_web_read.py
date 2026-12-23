@@ -15,9 +15,10 @@ import pytest
 
 from athena import web
 from athena.app import Daemon
-from athena.engine import Usage
+from athena.engine import Usage, claude_code
 from athena.engine.claude_code import ClaudeCodeEngine
 from athena.engine.cli import CliCall, CliResult
+from athena.errors import ApiError
 from athena.needs import lifecycle
 from athena.usage.params import Params
 
@@ -286,3 +287,31 @@ def test_a_search_that_fails_finds_nothing(daemon: Daemon) -> None:
             yield Usage(1, 1)
 
     assert web.find(daemon, Searching(), "cake", limit=3) == [{"url": "https://x.example/a", "title": "A"}]  # type: ignore[arg-type]
+
+
+def test_a_listings_search_keeps_its_query_and_only_the_addresses_it_returned(daemon: Daemon) -> None:
+    """The overview's: "prodej bytu 2+kk Praha 7", then each page read in order."""
+    fake = Fake(captured())
+    engine = ClaudeCodeEngine("claude", model="sonnet", runner=fake)
+    found = web.find(daemon, engine, "prodej bytu 2+kk Praha 7", limit=6)
+    assert fake.calls[0].stdin == "Search: prodej bytu 2+kk Praha 7"  # nothing of the person's to take out
+    assert "a site's listings over an article about them" in fake.system[0]
+    assert "a business's own website over a directory" in fake.system[0]
+    returned = {r["url"] for r in claude_code.search_results(captured())}
+    assert found and all(f["url"] in returned for f in found)
+
+
+def test_a_pages_words_are_cut_at_the_page_text_max_setting(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    long = "<html><head><title>Listings</title></head><body>" + "<p>Byt 2+kk, 54 m2, 7 990 000 Kc.</p>" * 400
+    serve(monkeypatch, {"https://reality.example/praha-7": long + "</body></html>"})
+    need = _need(daemon)
+    Params(daemon.settings).set("page_text_max", 2000)
+    with web.turn(daemon):
+        page = web.read(daemon, need, "https://reality.example/praha-7")
+    assert page is not None and len(page["text"]) < 2100 and "(showing 2000 of" in page["text"]
+    for bad in (1999, 50001):
+        with pytest.raises(ApiError):
+            Params(daemon.settings).set("page_text_max", bad)
+    assert Daemon.open(None).usage.params.number("page_text_max") == 16000

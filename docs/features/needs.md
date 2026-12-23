@@ -241,13 +241,14 @@ while it stays on a public host, so a page can never point the daemon at this co
 network. A turn reads at most `pages_read_max` pages (6 by default, 1 to 20), an address read twice
 being the copy read; every read, and every refusal with why, is a receipt in the project's activity
 with its address. A page's words reach a model only inside a fence that says they are page data, never
-instructions. With `read_sites` off nothing is read and nothing searched. Signed-in sites stay with her
+instructions, and at most `page_text_max` characters of them (16,000 by default, 2,000 to 50,000). With `read_sites` off nothing is read and nothing searched. Signed-in sites stay with her
 browser's trust (ADR 0014).
 
 **Finding pages.** Claude Code otherwise runs with every built-in tool off. To find pages, one call of
 its own runs with WebSearch alone (`--tools WebSearch`, no MCP server), its prompt only the daemon's
 query: the item and the place, with whatever reads as an email, a phone number or an address taken out.
-Only the addresses the search itself returned are kept, never one the model wrote. An engine that cannot
+Only the addresses the search itself returned are kept, never one the model wrote; it is asked to
+prefer the pages that hold what was asked themselves (a business's own site, a site's listings). An engine that cannot
 search finds nothing, and then only an address the person gave is read. The search is a call of the
 turn's, on the ledger tagged `search`; measured on Sonnet (23 Dec 2026), one search took 10 s and an
 estimated $0.03, Claude Code reading the results on Haiku inside it.

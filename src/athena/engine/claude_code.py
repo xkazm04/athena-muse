@@ -124,8 +124,9 @@ SEARCH_SYSTEM = (
     "You find public web pages for one search. Use WebSearch once, with exactly the query you are given "
     "and nothing added to it. Then answer with one JSON object and nothing else: "
     '{"pages": [{"url": "...", "title": "..."}]}, at most {limit}, the most useful first, each an address '
-    "the search returned, never one you know or make up. Leave out a page about another place of the "
-    "same name."
+    "the search returned, never one you know or make up. Prefer the pages that hold what the query asks "
+    "for themselves: a business's own website over a directory, review or deals page about it; a site's "
+    "listings over an article about them. Leave out a page about another place of the same name."
 )
 
 

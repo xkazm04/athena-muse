@@ -92,7 +92,7 @@ TIMEOUT_S = 10.0  # a page, its robots.txt or a picture, each
 REDIRECTS_MAX = 5
 PAGE_BYTES_MAX = 2_000_000  # of a page's HTML read; the rest is not read
 ROBOTS_BYTES_MAX = 500_000
-TEXT_MAX = 12_000  # characters of a page's words kept, and shown to a model
+TEXT_MAX = 16_000  # characters of a page's words kept when no daemon says: the default of `page_text_max`
 PICTURES_MAX = 24  # pictures named on one page
 LOOSE_S = 300.0  # the window a read outside any turn counts in
 ROBOTS_KEEP_S = 3600.0  # a site's robots.txt, read once in this long
@@ -358,8 +358,9 @@ class _Words(HTMLParser):
         return title, text, pictures[:PICTURES_MAX]
 
 
-def parse(url: str, html: str) -> Page:
-    """A page's words and pictures from its HTML, as `read` keeps them."""
+def parse(url: str, html: str, text_max: int = TEXT_MAX) -> Page:
+    """A page's words and pictures from its HTML, as `read` keeps them: at most `text_max` characters of
+    its words (the setting `page_text_max`)."""
     words = _Words(url)
     try:
         words.feed(html)
@@ -370,7 +371,7 @@ def parse(url: str, html: str) -> Page:
     return {
         "url": url,
         "title": title[:200] or host_of(url),
-        "text": cut_text(text, TEXT_MAX),
+        "text": cut_text(text, text_max),
         "pictures": pictures,
         "read_at": clock.iso(clock.now()),
     }
@@ -410,7 +411,8 @@ def read(daemon: Daemon, space_id: str, url: str) -> Page | None:
         at, kind, body = fetch(url, "text/html,application/xhtml+xml;q=0.9,*/*;q=0.1", PAGE_BYTES_MAX)
         if kind not in HTML_TYPES:
             raise Refused(f"it is not a page ({kind or 'no type'})")
-        page = parse(at, body.decode("utf-8", "replace"))
+        most = int(Params(daemon.settings).number("page_text_max"))
+        page = parse(at, body.decode("utf-8", "replace"), most)
         told(daemon, space_id, at, f"Read {page['title']}", ok=True)
     except Refused as e:
         told(daemon, space_id, url, "Not read", ok=False, reason=str(e))
