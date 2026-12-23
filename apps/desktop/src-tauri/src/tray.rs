@@ -74,7 +74,12 @@ fn alive(conn: &DaemonInfo) -> bool {
 
 fn ask(app: &AppHandle) -> Close {
     let shared = app.state::<Daemon>().inner().clone();
-    let Some(Ok(conn)) = daemon::info_now(&shared) else { return Close::Quit };
+    let conn = match daemon::info_now(&shared) {
+        daemon::Now::Up(conn) => conn,
+        // Coming back after it stopped: what runs on her is not lost by closing the window now.
+        daemon::Now::Returning => return Close::Tray,
+        daemon::Now::Absent => return Close::Quit,
+    };
     on_close(crate::browser::http(&conn, "GET", "/standing", None, ASK_WAIT).map_err(|_| alive(&conn)))
 }
 

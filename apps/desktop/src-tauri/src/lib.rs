@@ -8,7 +8,7 @@ mod tray;
 use tauri::{AppHandle, Manager, RunEvent, State, WindowEvent};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
-use daemon::{Daemon, DaemonInfo};
+use daemon::{Daemon, DaemonInfo, Refusal};
 
 /// Show and focus her window, or hide it when it is already up.
 fn toggle(app: &AppHandle) {
@@ -21,13 +21,19 @@ fn toggle(app: &AppHandle) {
     }
 }
 
-/// `{url, token}` for the daemon; waits if it is still starting.
+/// `{url, token}` for the daemon; waits through its first start.
 #[tauri::command]
-async fn daemon_info(state: State<'_, Daemon>) -> Result<DaemonInfo, String> {
+async fn daemon_info(state: State<'_, Daemon>) -> Result<DaemonInfo, Refusal> {
     let shared = state.inner().clone();
     tauri::async_runtime::spawn_blocking(move || daemon::wait_for_info(&shared))
         .await
-        .map_err(|_| "Athena's background service check was interrupted".to_string())?
+        .map_err(|e| Refusal { why: "spawn", words: e.to_string() })?
+}
+
+/// "Try again" on a service that stopped.
+#[tauri::command]
+fn daemon_retry(state: State<'_, Daemon>) {
+    daemon::retry(state.inner());
 }
 
 /// Same as the global shortcut, for a button in the main window.
@@ -67,6 +73,7 @@ pub fn run() {
         .manage(tray::words())
         .invoke_handler(tauri::generate_handler![
             daemon_info,
+            daemon_retry,
             toggle_athena,
             browser::browser_reply,
             tray::tray_words

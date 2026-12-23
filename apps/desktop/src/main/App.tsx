@@ -1,21 +1,37 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import * as api from "../lib/api";
-import { getConnection, UNREACHABLE } from "../lib/daemon";
+import { getConnection, retryService, ServiceDown, UNREACHABLE } from "../lib/daemon";
 import { showcase } from "../lib/dev/devModes";
 import { Backdrop, Seal } from "../theme";
 import { useAppEvents } from "../ui";
 import { needsSetup } from "./firstRun";
+import { t, useLocale } from "../lumen/locale/t";
+import { useKeptLocale } from "../lumen/service/boot";
+import { LastWords } from "../lumen/service/LastWords";
+import { ServiceLine } from "../lumen/service/ServiceLine";
+import { SLOW_AFTER_MS, whyOf } from "../lumen/service/words";
 import { isLumenRoute, LumenShell } from "../lumen/shell/LumenShell";
 import { isRedirected, toHash } from "./route";
 import { reasonOf, useMain } from "./store";
 
-type Boot = { phase: "waking" } | { phase: "down"; reason: string } | { phase: "up" };
+type Boot = { phase: "waking" } | { phase: "down"; error: unknown } | { phase: "up" };
 
 export function App() {
   const [boot, setBoot] = useState<Boot>({ phase: "waking" });
   const setEngine = useMain((s) => s.setEngine);
   const loadAll = useMain((s) => s.loadAll);
   const navigate = useMain((s) => s.navigate);
+  const language = useMain((s) => s.settings?.locale?.locale);
+  const [slow, setSlow] = useState(false);
+  useLocale();
+  useKeptLocale(language);
+
+  useEffect(() => {
+    if (boot.phase !== "waking") return;
+    setSlow(false);
+    const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [boot.phase]);
 
   const wake = useCallback(async () => {
     setBoot({ phase: "waking" });
@@ -29,7 +45,7 @@ export function App() {
       setBoot({ phase: "up" });
       void loadAll();
     } catch (e) {
-      setBoot({ phase: "down", reason: reasonOf(e, UNREACHABLE) });
+      setBoot({ phase: "down", error: e });
     }
   }, [setEngine, loadAll, navigate]);
 
@@ -42,7 +58,10 @@ export function App() {
       <Centered>
         <Seal state="rest" size={96} label="Athena" />
         <p className="m-lead" role="status">
-          Waking Athena
+          {t("service.waking")}
+        </p>
+        <p className="m-note" role="status">
+          {slow ? t("service.slow") : null}
         </p>
       </Centered>
     );
@@ -52,10 +71,15 @@ export function App() {
       <Centered>
         <Seal state="rest" size={96} label="Athena" />
         <p className="m-lead" role="alert">
-          {boot.reason}
+          {boot.error instanceof ServiceDown ? whyOf(boot.error) : reasonOf(boot.error, UNREACHABLE)}
         </p>
-        <button type="button" className="btn btn-primary" onClick={() => void wake()}>
-          Try again
+        {boot.error instanceof ServiceDown ? (
+          <p className="m-note">
+            <LastWords words={boot.error.words} />
+          </p>
+        ) : null}
+        <button type="button" className="btn btn-primary" onClick={() => void retryService().then(wake, wake)}>
+          {t("service.retry")}
         </button>
       </Centered>
     );
@@ -92,5 +116,10 @@ export function Shell() {
 
   // Every page of the main window is a place in Lumen (ADR 0085, ADR 0099): a project's phases, the setup, a
   // build-up, Settings, the twins and the places, on the same stores and event stream.
-  return isLumenRoute(route) ? <LumenShell route={route} /> : null;
+  return (
+    <>
+      {isLumenRoute(route) ? <LumenShell route={route} /> : null}
+      <ServiceLine />
+    </>
+  );
 }

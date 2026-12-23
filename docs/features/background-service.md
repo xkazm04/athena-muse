@@ -1,0 +1,42 @@
+# The background service
+
+The desktop shell starts Athena's service (`uv run athena-daemon`), watches it and ends it
+(`apps/desktop/src-tauri/src/daemon.rs`; ADR 0002).
+
+## What the person sees
+
+- **A slow start** is waited for as long as the process lives. After 20 seconds the starting screen says it is
+  taking longer than usual.
+- **A start that fails** says why and shows the service's last lines. Try again starts a new one.
+- **A service that ends by itself** is started again, at most three times in ten minutes, after 1, 5 and 15
+  seconds. After that the window says it stopped, with its last lines, and offers Try again.
+- **While the window is not hearing it** for more than 3 seconds, one line at the top says Athena is being
+  reconnected and that what is shown may be old. It goes by itself. What is being typed stays.
+- **A request that failed** because the service was away says so and is not sent again.
+- The starting screen reads in the last language used, English or Arabic, kept in the window's own storage.
+
+## Decisions
+
+- **ADR NEXT-Q: the shell brings its service back, and never runs two.** One thread does every start. Before one,
+  the old child and its process tree have ended; if they cannot be, nothing is started and the window says so. A
+  service that already answers this data folder's `daemon.json` with its token (a dev run, or one an app that
+  crashed left behind) is used and not ended at quit; one that holds the port and does not answer blocks a second
+  start. A launcher that ends while the service still answers is not a stop. The daemon takes no lock of its own,
+  so this holds only for starts the shell makes.
+- The waits, the three restarts and the two window delays are constants, not settings: the settings are read from
+  the service that is missing.
+
+## How it works
+
+- A new service has another port and token. The window forgets its connection when a request cannot reach it,
+  refuses its token, or the event stream drops; her browser's relay asks for the connection before every poll;
+  the tray asks when it needs it. A new service answers an old event id with `resync`; a window that had heard no
+  event asks for the same itself.
+- `daemon_info` waits only through the first start. After that a window is told at once that the service is away,
+  so no request is held and sent later.
+
+## Verified
+
+`cargo test` in `apps/desktop/src-tauri` runs the supervisor against a fake child;
+`apps/desktop/src/lib/daemon.service.test.ts` and `apps/desktop/src/lumen/service/service.test.tsx` cover the
+window. Not tried: a real start, a real crash, `taskkill` on the real process tree.

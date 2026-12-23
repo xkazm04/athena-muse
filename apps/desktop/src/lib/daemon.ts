@@ -29,6 +29,31 @@ export class DaemonError extends Error {
 
 export const UNREACHABLE = "Athena's background service is not reachable";
 
+/** Why the shell has no service to hand over (src-tauri `Refusal`), other than one that is coming back. */
+export type ServiceWhy = "folder" | "spawn" | "exited" | "stopped" | "stuck";
+const WHYS: readonly string[] = ["folder", "spawn", "exited", "stopped", "stuck"];
+
+/** The service is down until the person tries again. The window words `why`; `words` are the service's
+ *  own last lines, shown as they are. */
+export class ServiceDown extends DaemonError {
+  readonly why: ServiceWhy;
+  readonly words: string;
+
+  constructor(why: ServiceWhy, words: string) {
+    super(0, "engine_unavailable", UNREACHABLE);
+    this.name = "ServiceDown";
+    this.why = why;
+    this.words = words;
+  }
+}
+
+function downOf(e: unknown): DaemonError {
+  const said = e as { why?: unknown; words?: unknown } | null;
+  if (said && typeof said.why === "string" && WHYS.includes(said.why))
+    return new ServiceDown(said.why as ServiceWhy, typeof said.words === "string" ? said.words : "");
+  return new DaemonError(0, "engine_unavailable", UNREACHABLE);
+}
+
 const STORE_KEY = "athena.connection";
 let pending: Promise<Connection> | null = null;
 
@@ -67,7 +92,7 @@ async function resolveConnection(): Promise<Connection> {
     try {
       return await invoke<Connection>("daemon_info");
     } catch (e) {
-      throw new DaemonError(0, "engine_unavailable", typeof e === "string" ? e : UNREACHABLE);
+      throw downOf(e);
     }
   }
   const found = fromLocation();
@@ -75,7 +100,7 @@ async function resolveConnection(): Promise<Connection> {
   return found;
 }
 
-/** Tests and the preview page use this to forget a cached connection. */
+/** Forget the cached connection: a service started again has another port and token. */
 export function resetConnection(): void {
   pending = null;
 }
@@ -109,8 +134,12 @@ async function send(method: string, path: string, body: unknown, signal?: AbortS
     res = await fetch(conn.url + path, init);
   } catch (e) {
     if (signal?.aborted) throw e;
+    // The next request asks where the service is now. This one is not sent again: a signature or a
+    // question must not run twice.
+    resetConnection();
     throw new DaemonError(0, "bad_request", UNREACHABLE);
   }
+  if (res.status === 401) resetConnection();
   if (!res.ok) throw await toError(res);
   return res;
 }
@@ -205,7 +234,46 @@ export function nextBackoff(ms: number): number {
   return Math.min(RECONNECT_MAX_MS, ms * 2);
 }
 
-/** Listen to /events. Reconnects with backoff; returns the function that stops it. */
+/** A window's event stream that is not connected: since when, and why when the service is down. */
+export interface Link {
+  since: number;
+  problem: ServiceDown | null;
+}
+
+const dropped = new Map<object, Link>();
+const kicks = new Set<() => void>();
+const linkListeners = new Set<() => void>();
+let link: Link | null = null;
+
+function relink(): void {
+  const all = [...dropped.values()];
+  const since = Math.min(...all.map((l) => l.since));
+  const problem = all.find((l) => l.problem)?.problem ?? null;
+  if (all.length === 0) link = null;
+  else if (!link || link.since !== since || link.problem !== problem) link = { since, problem };
+  else return;
+  for (const l of linkListeners) l();
+}
+
+/** Null while every stream is connected (or none has failed yet). */
+export const getLink = (): Link | null => link;
+
+export function onLink(listener: () => void): () => void {
+  linkListeners.add(listener);
+  return () => linkListeners.delete(listener);
+}
+
+/** "Try again" on a stopped service: the shell starts a new one, and the streams look for it at once. */
+export async function retryService(): Promise<void> {
+  resetConnection();
+  if (!isTauri()) return;
+  const { invoke } = await import("@tauri-apps/api/core");
+  await invoke("daemon_retry");
+  for (const [key, l] of dropped) dropped.set(key, { since: l.since, problem: null });
+  relink();
+  for (const kick of kicks) kick();
+}
+
 /**
  * The daemon's events, reconnecting with backoff. Each reconnect names the last event heard
  * (`last_event_id`, ADR 0084), so the daemon sends what was missed, or `resync` when it cannot.
@@ -216,9 +284,13 @@ export function subscribe(onEvent: (e: AppEvent) => void): () => void {
   let source: EventSource | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let wait = RECONNECT_MIN_MS;
+  let again = false;
+  const key = {};
 
-  const retry = () => {
+  const retry = (problem: ServiceDown | null = null) => {
     if (stopped) return;
+    dropped.set(key, { since: dropped.get(key)?.since ?? Date.now(), problem });
+    relink();
     timer = setTimeout(connect, wait);
     wait = nextBackoff(wait);
   };
@@ -233,6 +305,11 @@ export function subscribe(onEvent: (e: AppEvent) => void): () => void {
         source = es;
         es.onopen = () => {
           wait = RECONNECT_MIN_MS;
+          dropped.delete(key);
+          relink();
+          // With no event heard there is no id to name, and a service started again cannot tell that
+          // this window missed anything: read again.
+          if (again && !last) onEvent({ type: "resync" });
         };
         es.onmessage = (m: MessageEvent<string>) => {
           if (m.lastEventId) last = m.lastEventId;
@@ -246,16 +323,31 @@ export function subscribe(onEvent: (e: AppEvent) => void): () => void {
           // EventSource retries on its own but never backs off; take over so the wait is ours.
           es.close();
           if (source === es) source = null;
+          again = true;
+          resetConnection();
           retry();
         };
       },
-      () => retry(),
+      (e: unknown) => {
+        again = true;
+        retry(e instanceof ServiceDown ? e : null);
+      },
     );
   };
 
+  const kick = () => {
+    if (stopped || !timer) return;
+    clearTimeout(timer);
+    wait = RECONNECT_MIN_MS;
+    connect();
+  };
+  kicks.add(kick);
   connect();
   return () => {
     stopped = true;
+    kicks.delete(kick);
+    dropped.delete(key);
+    relink();
     if (timer) clearTimeout(timer);
     source?.close();
     source = null;

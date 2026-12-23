@@ -461,9 +461,10 @@ pub(crate) fn http(conn: &DaemonInfo, method: &str, path: &str, body: Option<&st
 /// The relay thread: long-poll the daemon for hand calls, run each, answer each once.
 pub fn start(app: AppHandle, browser: Shared, daemon: Daemon) {
     std::thread::spawn(move || {
-        let Ok(conn) = daemon::wait_for_info(&daemon) else { return };
         let wait = Duration::from_secs(POLL_WAIT_S + 10);
         loop {
+            // Asked each time round: a service started again has another port and token.
+            let Some(conn) = daemon::wait_until_up(&daemon) else { return };
             let path = format!("/browser/next?wait={POLL_WAIT_S}");
             let call = match http(&conn, "GET", &path, None, wait) {
                 Ok((200, body)) => serde_json::from_str::<Value>(&body).ok().and_then(|v| v.get("call").cloned()),
@@ -473,7 +474,7 @@ pub fn start(app: AppHandle, browser: Shared, daemon: Daemon) {
                 }
             };
             let Some(call) = call.filter(|c| c.is_object()) else { continue };
-            let (app, browser, conn) = (app.clone(), Arc::clone(&browser), conn.clone());
+            let (app, browser) = (app.clone(), Arc::clone(&browser));
             // Each call on its own thread: a five-minute download never holds up a read.
             std::thread::spawn(move || {
                 let result = dispatch(&app, &browser, &conn, &call);

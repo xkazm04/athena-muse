@@ -1,48 +1,138 @@
-//! The daemon child process: spawn, handshake, health check, shutdown.
+//! The daemon child process: spawn, handshake, watch, restart, shutdown.
 //!
 //! The shell owns the daemon's lifetime (ADR 0002). `daemon.json` `{port, token, pid}` is the
 //! handshake; the token is never logged and never put in an error message.
+//!
+//! One thread (`supervise`) does every start, so two services are never started at once, and the
+//! daemon itself takes no lock on its data folder. Before a start the old child and its tree have
+//! ended, and no service answers the handshake already in the folder.
 
 use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
-const HANDSHAKE_WAIT: Duration = Duration::from_secs(20);
 const STDERR_KEEP: usize = 12;
+/// The most of one line that is kept: a program's words are shown, bounded.
+const LINE_KEEP: usize = 300;
+/// The waits before the automatic restarts; their count is the most there are within `RESTART_WINDOW`.
+const RESTART_WAITS: [Duration; 3] = [Duration::from_secs(1), Duration::from_secs(5), Duration::from_secs(15)];
+const RESTART_WINDOW: Duration = Duration::from_secs(10 * 60);
+const LOOK_EVERY: Duration = Duration::from_millis(150);
+const WATCH_EVERY: Duration = Duration::from_millis(500);
+/// Looks in a row with nothing listening before a service that is not our child counts as gone.
+const GONE_AFTER: u32 = 6;
+/// How long ending a child may take before it counts as one that cannot be ended.
+const END_WAIT: Duration = Duration::from_secs(10);
 
 /// What a window needs to talk to the daemon.
-#[derive(Clone, Serialize)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct DaemonInfo {
     pub url: String,
     pub token: String,
 }
 
-#[derive(Deserialize)]
-struct Handshake {
+#[derive(Clone, Deserialize)]
+pub(crate) struct Handshake {
     port: u16,
     token: String,
+    #[serde(default)]
+    pid: u32,
 }
 
-type Outcome = Result<DaemonInfo, String>;
+impl Handshake {
+    fn info(&self) -> DaemonInfo {
+        DaemonInfo { url: format!("http://127.0.0.1:{}", self.port), token: self.token.clone() }
+    }
+}
+
+/// Why there is no service to talk to. The window words `why` in the person's language; `words` are
+/// the service's own last lines (or the system's error), shown as they are.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Refusal {
+    /// `away` (coming back), `folder`, `spawn`, `exited` (at start), `stopped` or `stuck`.
+    pub why: &'static str,
+    pub words: String,
+}
+
+fn refusal(why: &'static str) -> Refusal {
+    Refusal { why, words: String::new() }
+}
+
+/// The answer of one look at a handshake already in the folder.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum Probe {
+    /// An Athena service answers and takes the handshake's token.
+    Serving,
+    /// Something listens and does not answer: it may be a busy service.
+    Silent,
+    /// Nothing listens, or what does is not that service.
+    Gone,
+}
+
 type Tail = Arc<Mutex<VecDeque<String>>>;
 
-/// Shared between the starter thread, the `daemon_info` command and the exit hook.
+/// A process that is ours to end.
+pub(crate) trait Process: Send {
+    /// How it ended, once it has.
+    fn exited(&mut self) -> Option<String>;
+    /// End it with its whole tree. False when it is still running afterwards.
+    fn end(&mut self) -> bool;
+}
+
+/// Everything the supervisor asks of the system, so tests run it against a fake child.
+pub(crate) trait Host: Send + Sync {
+    fn prepare(&self) -> Result<(), String>;
+    fn handshake(&self) -> Option<Handshake>;
+    /// Remove a handshake nothing answers: it would hand the windows a dead port.
+    fn clear(&self);
+    fn probe(&self, info: &DaemonInfo) -> Probe;
+    /// Whether anything listens on the service's port.
+    fn alive(&self, info: &DaemonInfo) -> bool;
+    fn spawn(&self, tail: &Tail) -> Result<Box<dyn Process>, String>;
+    /// The service that goes on after its launcher ended.
+    fn left(&self, info: DaemonInfo, pid: u32) -> Box<dyn Process>;
+    fn now(&self) -> Duration;
+    fn pause(&self, wait: Duration);
+}
+
+enum State {
+    /// A start is under way: the first one, or a "Try again".
+    Starting,
+    Up(DaemonInfo),
+    /// It ended by itself and is being started again.
+    Restarting,
+    Down(Refusal),
+}
+
+struct Status {
+    state: State,
+    been_up: bool,
+}
+
+/// Shared between the supervisor thread, the commands, the relay and the exit hook.
 pub struct Shared {
-    outcome: Mutex<Option<Outcome>>,
-    ready: Condvar,
-    child: Mutex<Option<Child>>,
+    status: Mutex<Status>,
+    changed: Condvar,
+    child: Mutex<Option<Box<dyn Process>>>,
+    quitting: AtomicBool,
 }
 
 pub type Daemon = Arc<Shared>;
 
 pub fn new_shared() -> Daemon {
-    Arc::new(Shared { outcome: Mutex::new(None), ready: Condvar::new(), child: Mutex::new(None) })
+    Arc::new(Shared {
+        status: Mutex::new(Status { state: State::Starting, been_up: false }),
+        changed: Condvar::new(),
+        child: Mutex::new(None),
+        quitting: AtomicBool::new(false),
+    })
 }
 
 /// The data folder: `ATHENA_DATA_DIR` if set, else the app's own (`default`). An empty run
@@ -72,94 +162,338 @@ fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(3).map(Path::to_path_buf).unwrap_or_default()
 }
 
-fn finish(shared: &Shared, outcome: Outcome) {
-    *shared.outcome.lock().unwrap() = Some(outcome);
-    shared.ready.notify_all();
+fn publish(shared: &Shared, state: State) {
+    let mut status = shared.status.lock().unwrap();
+    status.been_up |= matches!(state, State::Up(_));
+    status.state = state;
+    shared.changed.notify_all();
 }
 
-/// Spawn the daemon and publish the outcome on a background thread, so the windows paint at once.
+fn quitting(shared: &Shared) -> bool {
+    shared.quitting.load(Ordering::SeqCst)
+}
+
+/// Start the daemon and keep it running, on a background thread, so the windows paint at once.
 pub fn start(shared: Daemon, data_dir: PathBuf) {
-    std::thread::spawn(move || {
-        let outcome = launch(&shared, &data_dir);
-        finish(&shared, outcome);
-    });
+    std::thread::spawn(move || supervise(&shared, &System { data_dir, started: Instant::now() }));
 }
 
-fn launch(shared: &Shared, data_dir: &Path) -> Outcome {
-    std::fs::create_dir_all(data_dir).map_err(|e| format!("Athena could not prepare its data folder: {e}"))?;
-    let handshake_path = data_dir.join("daemon.json");
-    // A stale file from an earlier run would hand the windows a dead port.
-    let _ = std::fs::remove_file(&handshake_path);
+struct Running {
+    info: DaemonInfo,
+    pid: u32,
+}
 
-    let mut cmd = Command::new("uv");
-    cmd.arg("run")
-        .arg("--project")
-        .arg(repo_root())
-        .arg("athena-daemon")
-        .arg("--data")
-        .arg(data_dir)
-        .args(port_arg())
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped());
-    // The program the Task Scheduler entry may start (LIFECYCLE.md, 5): only for the person's own
-    // data, which is what a plain start of it opens.
-    match std::env::current_exe() {
-        Ok(exe) if own_data() => cmd.env("ATHENA_SHELL_EXE", exe),
-        _ => cmd.env_remove("ATHENA_SHELL_EXE"),
-    };
+/// One start. `Err(None)` means the app is quitting.
+fn bring_up(shared: &Shared, host: &dyn Host, tail: &Tail) -> Result<Running, Option<Refusal>> {
+    host.prepare().map_err(|e| Some(Refusal { why: "folder", words: e }))?;
+    {
+        // Never two on one data folder: the old child has ended, with its tree, before a new one.
+        let mut child = shared.child.lock().unwrap();
+        if child.as_mut().is_some_and(|old| !old.end()) {
+            return Err(Some(refusal("stuck")));
+        }
+        *child = None;
+    }
+    if let Some(found) = host.handshake() {
+        // A service somebody else started on this folder (a dev run) is used and left alone.
+        match host.probe(&found.info()) {
+            Probe::Serving => return Ok(Running { info: found.info(), pid: found.pid }),
+            Probe::Silent => return Err(Some(refusal("stuck"))),
+            Probe::Gone => {}
+        }
+    }
+    host.clear();
+    {
+        // Held over the spawn, so a quit either comes first or finds the child to end.
+        let mut child = shared.child.lock().unwrap();
+        if quitting(shared) {
+            return Err(None);
+        }
+        *child = Some(host.spawn(tail).map_err(|e| Some(Refusal { why: "spawn", words: e }))?);
+    }
+    // A slow start is waited for as long as the process lives; the window says it takes long.
+    loop {
+        if quitting(shared) {
+            return Err(None);
+        }
+        if let Some(h) = host.handshake() {
+            if host.probe(&h.info()) == Probe::Serving {
+                return Ok(Running { info: h.info(), pid: h.pid });
+            }
+        }
+        let exited = shared.child.lock().unwrap().as_mut().and_then(|c| c.exited());
+        if let Some(status) = exited {
+            return Err(Some(last_words(host, "exited", tail, None, &status)));
+        }
+        host.pause(LOOK_EVERY);
+    }
+}
+
+/// Wait for the running service to end by itself; how it ended, or None when the app is quitting.
+fn watch(shared: &Shared, host: &dyn Host, run: &Running) -> Option<String> {
+    let mut ours = shared.child.lock().unwrap().is_some();
+    let mut silent = 0;
+    loop {
+        host.pause(WATCH_EVERY);
+        if quitting(shared) {
+            return None;
+        }
+        if ours {
+            let exited = shared.child.lock().unwrap().as_mut().and_then(|c| c.exited());
+            if let Some(status) = exited {
+                if !host.alive(&run.info) {
+                    return Some(status);
+                }
+                // The launcher ended and the service did not: keep it, and end it at quit.
+                let mut child = shared.child.lock().unwrap();
+                if quitting(shared) {
+                    return None;
+                }
+                *child = Some(host.left(run.info.clone(), run.pid));
+                ours = false;
+            }
+        } else if host.alive(&run.info) {
+            silent = 0;
+        } else {
+            silent += 1;
+            if silent >= GONE_AFTER {
+                return Some(String::new());
+            }
+        }
+    }
+}
+
+/// Every start and restart, on one thread.
+fn supervise(shared: &Shared, host: &dyn Host) {
+    let mut restarts: Vec<Duration> = Vec::new();
+    while !quitting(shared) {
+        let tail: Tail = Arc::new(Mutex::new(VecDeque::new()));
+        let failed = match bring_up(shared, host, &tail) {
+            Ok(run) => {
+                publish(shared, State::Up(run.info.clone()));
+                let Some(status) = watch(shared, host, &run) else { return };
+                publish(shared, State::Restarting);
+                last_words(host, "stopped", &tail, Some(&run.info.token), &status)
+            }
+            Err(Some(failed)) => failed,
+            Err(None) => return,
+        };
+        // Only a service that had been running is started again by itself; a first start that fails
+        // says so and waits for the person.
+        let again = shared.status.lock().unwrap().been_up && matches!(failed.why, "stopped" | "exited");
+        if again {
+            let now = host.now();
+            restarts.retain(|at| now.saturating_sub(*at) < RESTART_WINDOW);
+            if let Some(wait) = RESTART_WAITS.get(restarts.len()).copied() {
+                publish(shared, State::Restarting);
+                host.pause(wait);
+                restarts.push(host.now());
+                continue;
+            }
+        }
+        let why = if again { "stopped" } else { failed.why };
+        publish(shared, State::Down(Refusal { why, words: failed.words }));
+        let mut status = shared.status.lock().unwrap();
+        while matches!(status.state, State::Down(_)) && !quitting(shared) {
+            status = shared.changed.wait(status).unwrap();
+        }
+        restarts.clear();
+    }
+}
+
+/// "Try again": a stopped service gets a real new start. While one is under way there is nothing to do.
+pub fn retry(shared: &Shared) {
+    let mut status = shared.status.lock().unwrap();
+    if matches!(status.state, State::Down(_)) {
+        status.state = State::Starting;
+        shared.changed.notify_all();
+    }
+}
+
+/// The service's last lines, bounded, with its token masked.
+fn last_words(host: &dyn Host, why: &'static str, tail: &Tail, token: Option<&str>, status: &str) -> Refusal {
+    // Give the reader thread a moment to drain a dying process's last words.
+    host.pause(Duration::from_millis(200));
+    let lines: Vec<String> = tail.lock().unwrap().iter().map(|l| l.chars().take(LINE_KEEP).collect()).collect();
+    let mut words = if lines.is_empty() { status.to_string() } else { lines.join(" / ") };
+    if let Some(t) = token.filter(|t| !t.is_empty()) {
+        words = words.replace(t, "***");
+    }
+    Refusal { why, words }
+}
+
+/// The system's side of `Host`.
+struct System {
+    data_dir: PathBuf,
+    started: Instant,
+}
+
+impl System {
+    fn file(&self) -> PathBuf {
+        self.data_dir.join("daemon.json")
+    }
+}
+
+impl Host for System {
+    fn prepare(&self) -> Result<(), String> {
+        std::fs::create_dir_all(&self.data_dir).map_err(|e| e.to_string())
+    }
+
+    fn handshake(&self) -> Option<Handshake> {
+        serde_json::from_str(&std::fs::read_to_string(self.file()).ok()?).ok()
+    }
+
+    fn clear(&self) {
+        let _ = std::fs::remove_file(self.file());
+    }
+
+    /// `GET /health` first, so the token is only sent to something that answers as Athena does.
+    fn probe(&self, info: &DaemonInfo) -> Probe {
+        if !self.alive(info) {
+            return Probe::Gone;
+        }
+        match get(&info.url, "/health", None) {
+            None => Probe::Silent,
+            Some((200, body)) if body.contains("\"ok\"") && body.contains("\"version\"") => {
+                match get(&info.url, "/standing", Some(&info.token)) {
+                    Some((200, _)) => Probe::Serving,
+                    Some((401 | 403, _)) => Probe::Gone,
+                    _ => Probe::Silent,
+                }
+            }
+            Some(_) => Probe::Gone,
+        }
+    }
+
+    fn alive(&self, info: &DaemonInfo) -> bool {
+        listening(&info.url)
+    }
+
+    fn spawn(&self, tail: &Tail) -> Result<Box<dyn Process>, String> {
+        let mut cmd = Command::new("uv");
+        cmd.arg("run")
+            .arg("--project")
+            .arg(repo_root())
+            .arg("athena-daemon")
+            .arg("--data")
+            .arg(&self.data_dir)
+            .args(port_arg())
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped());
+        // The program the Task Scheduler entry may start (LIFECYCLE.md, 5): only for the person's own
+        // data, which is what a plain start of it opens.
+        match std::env::current_exe() {
+            Ok(exe) if own_data() => cmd.env("ATHENA_SHELL_EXE", exe),
+            _ => cmd.env_remove("ATHENA_SHELL_EXE"),
+        };
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            cmd.creation_flags(CREATE_NO_WINDOW);
+        }
+        let mut child = cmd.spawn().map_err(|e| e.to_string())?;
+
+        // Keep the last stderr lines so a failure can say why.
+        if let Some(stderr) = child.stderr.take() {
+            let tail = Arc::clone(tail);
+            std::thread::spawn(move || {
+                for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+                    let mut t = tail.lock().unwrap();
+                    if t.len() == STDERR_KEEP {
+                        t.pop_front();
+                    }
+                    t.push_back(line);
+                }
+            });
+        }
+        Ok(Box::new(Launched(child)))
+    }
+
+    fn left(&self, info: DaemonInfo, pid: u32) -> Box<dyn Process> {
+        Box::new(Left { info, pid })
+    }
+
+    fn now(&self) -> Duration {
+        self.started.elapsed()
+    }
+
+    fn pause(&self, wait: Duration) {
+        std::thread::sleep(wait);
+    }
+}
+
+/// `taskkill /T`: `uv run` parents the real daemon; kill the whole tree or Python outlives the app.
+fn kill_tree(pid: u32) {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-        cmd.creation_flags(CREATE_NO_WINDOW);
+        let _ = Command::new("taskkill")
+            .args(["/PID", &pid.to_string(), "/T", "/F"])
+            .creation_flags(0x0800_0000)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
     }
-    let mut child = cmd
-        .spawn()
-        .map_err(|e| format!("Athena's background service could not start ({e}). Is uv installed and on the path?"))?;
+    #[cfg(not(windows))]
+    let _ = Command::new("kill").args(["-9", &pid.to_string()]).status();
+}
 
-    // Keep the last stderr lines so a failure can say why, in plain words.
-    let tail: Tail = Arc::new(Mutex::new(VecDeque::new()));
-    if let Some(stderr) = child.stderr.take() {
-        let tail = Arc::clone(&tail);
-        std::thread::spawn(move || {
-            for line in BufReader::new(stderr).lines().map_while(Result::ok) {
-                let mut t = tail.lock().unwrap();
-                if t.len() == STDERR_KEEP {
-                    t.pop_front();
-                }
-                t.push_back(line);
-            }
-        });
-    }
-    *shared.child.lock().unwrap() = Some(child);
-
+/// Poll until `done` or `END_WAIT` passes.
+fn settles(mut done: impl FnMut() -> bool) -> bool {
     let started = Instant::now();
-    let info = loop {
-        if let Some(info) = read_handshake(&handshake_path) {
-            break info;
+    loop {
+        if done() {
+            return true;
         }
-        let exited = {
-            let mut guard = shared.child.lock().unwrap();
-            match guard.as_mut().map(Child::try_wait) {
-                Some(Ok(Some(status))) => Some(status.to_string()),
-                _ => None,
-            }
-        };
-        if let Some(status) = exited {
-            return Err(failure(&format!("Athena's background service stopped at start ({status})"), &tail, None));
+        if started.elapsed() > END_WAIT {
+            return false;
         }
-        if started.elapsed() > HANDSHAKE_WAIT {
-            return Err(failure("Athena's background service did not answer within 20 seconds", &tail, None));
-        }
-        std::thread::sleep(Duration::from_millis(150));
-    };
-
-    // The file proves the process wrote it; one health call proves it is serving.
-    if !health_ok(&info.url) {
-        return Err(failure("Athena's background service started but did not answer", &tail, Some(&info.token)));
+        std::thread::sleep(Duration::from_millis(50));
     }
-    Ok(info)
+}
+
+/// The child this app started.
+struct Launched(Child);
+
+impl Process for Launched {
+    fn exited(&mut self) -> Option<String> {
+        self.0.try_wait().ok().flatten().map(|s| s.to_string())
+    }
+
+    fn end(&mut self) -> bool {
+        if self.exited().is_some() {
+            return true;
+        }
+        #[cfg(windows)]
+        kill_tree(self.0.id());
+        let _ = self.0.kill();
+        settles(|| self.exited().is_some())
+    }
+}
+
+/// A service whose launcher is gone, known by the pid it wrote in the handshake.
+struct Left {
+    info: DaemonInfo,
+    pid: u32,
+}
+
+impl Process for Left {
+    fn exited(&mut self) -> Option<String> {
+        None
+    }
+
+    fn end(&mut self) -> bool {
+        // Only while its port is held: a pid that has ended may be another program's by now.
+        if !listening(&self.info.url) {
+            return true;
+        }
+        if self.pid != 0 {
+            kill_tree(self.pid);
+        }
+        settles(|| !listening(&self.info.url))
+    }
 }
 
 /// `ATHENA_DAEMON_PORT` pins the daemon's port (a test run keeps clear of the person's own app).
@@ -170,71 +504,81 @@ fn port_arg() -> Vec<String> {
     }
 }
 
-fn read_handshake(path: &Path) -> Option<DaemonInfo> {
-    let text = std::fs::read_to_string(path).ok()?;
-    let h: Handshake = serde_json::from_str(&text).ok()?;
-    Some(DaemonInfo { url: format!("http://127.0.0.1:{}", h.port), token: h.token })
+fn listening(url: &str) -> bool {
+    url.strip_prefix("http://").is_some_and(|addr| TcpStream::connect(addr).is_ok())
 }
 
-/// `GET /health` over a bare socket: the shell has no HTTP client and needs none for one call.
-fn health_ok(url: &str) -> bool {
-    let Some(addr) = url.strip_prefix("http://") else { return false };
-    let Ok(mut stream) = TcpStream::connect(addr) else { return false };
-    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
-    let req = format!("GET /health HTTP/1.1\r\nHost: {addr}\r\nConnection: close\r\n\r\n");
-    if stream.write_all(req.as_bytes()).is_err() {
-        return false;
+/// One `GET` over a bare socket, `(status, the first of the body)`: the shell has no HTTP client.
+fn get(url: &str, path: &str, token: Option<&str>) -> Option<(u16, String)> {
+    let addr = url.strip_prefix("http://")?;
+    let mut stream = TcpStream::connect(addr).ok()?;
+    stream.set_read_timeout(Some(Duration::from_secs(5))).ok()?;
+    let auth = token.map(|t| format!("Authorization: Bearer {t}\r\n")).unwrap_or_default();
+    let req = format!("GET {path} HTTP/1.1\r\nHost: {addr}\r\n{auth}Connection: close\r\n\r\n");
+    stream.write_all(req.as_bytes()).ok()?;
+    let mut raw = Vec::new();
+    // A reply cut short by the timeout still has its status line.
+    let _ = stream.take(4096).read_to_end(&mut raw);
+    let text = String::from_utf8_lossy(&raw);
+    let status = text.split_whitespace().nth(1)?.parse().ok()?;
+    let body = text.split_once("\r\n\r\n").map(|(_, b)| b.to_string()).unwrap_or_default();
+    Some((status, body))
+}
+
+/// For the `daemon_info` command, off the main thread. Only the first start is waited for: once the
+/// service has run, a window is told at once that it is away, so no request is held and sent later.
+pub fn wait_for_info(shared: &Shared) -> Result<DaemonInfo, Refusal> {
+    let mut status = shared.status.lock().unwrap();
+    loop {
+        match &status.state {
+            State::Up(info) => return Ok(info.clone()),
+            State::Down(why) => return Err(why.clone()),
+            State::Starting if !status.been_up => status = shared.changed.wait(status).unwrap(),
+            State::Starting | State::Restarting => return Err(refusal("away")),
+        }
     }
-    let mut head = String::new();
-    let _ = stream.take(64).read_to_string(&mut head);
-    head.starts_with("HTTP/1.1 200")
 }
 
-fn failure(what: &str, tail: &Tail, token: Option<&str>) -> String {
-    // Give the reader thread a moment to drain a dying process's last words.
-    std::thread::sleep(Duration::from_millis(200));
-    let lines: Vec<String> = tail.lock().unwrap().iter().cloned().collect();
-    let mut text = what.to_string();
-    if !lines.is_empty() {
-        text.push_str(". Its last words: ");
-        text.push_str(&lines.join(" / "));
-    }
-    match token {
-        Some(t) if !t.is_empty() => text.replace(t, "***"),
-        _ => text,
+/// Block until a service is up, however long; None once the app is quitting.
+pub fn wait_until_up(shared: &Shared) -> Option<DaemonInfo> {
+    let mut status = shared.status.lock().unwrap();
+    loop {
+        if quitting(shared) {
+            return None;
+        }
+        if let State::Up(info) = &status.state {
+            return Some(info.clone());
+        }
+        status = shared.changed.wait(status).unwrap();
     }
 }
 
-/// Block until the handshake is settled; called from the `daemon_info` command off the main thread.
-pub fn wait_for_info(shared: &Shared) -> Outcome {
-    let mut guard = shared.outcome.lock().unwrap();
-    while guard.is_none() {
-        guard = shared.ready.wait(guard).unwrap();
+/// What the service is now, without waiting.
+pub enum Now {
+    Up(DaemonInfo),
+    /// It has run and is coming back.
+    Returning,
+    Absent,
+}
+
+pub fn info_now(shared: &Shared) -> Now {
+    let status = shared.status.lock().unwrap();
+    match &status.state {
+        State::Up(info) => Now::Up(info.clone()),
+        State::Starting | State::Restarting if status.been_up => Now::Returning,
+        _ => Now::Absent,
     }
-    guard.clone().unwrap()
 }
 
-/// The handshake's outcome if it is settled, without waiting; None while the daemon is starting.
-pub fn info_now(shared: &Shared) -> Option<Outcome> {
-    shared.outcome.lock().unwrap().clone()
-}
-
-/// Stop the daemon and anything `uv` started under it.
+/// Quit: end the daemon and anything `uv` started under it, and start nothing again. A service that
+/// was started by something else is not held here, so it is left alone.
 pub fn stop(shared: &Shared) {
-    let Some(mut child) = shared.child.lock().unwrap().take() else { return };
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        // `uv run` parents the real daemon; kill the whole tree or Python outlives the app.
-        let _ = Command::new("taskkill")
-            .args(["/PID", &child.id().to_string(), "/T", "/F"])
-            .creation_flags(0x0800_0000)
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
+    shared.quitting.store(true, Ordering::SeqCst);
+    if let Some(mut child) = shared.child.lock().unwrap().take() {
+        child.end();
     }
-    let _ = child.kill();
-    let _ = child.wait();
+    let _status = shared.status.lock().unwrap();
+    shared.changed.notify_all();
 }
 
 #[cfg(test)]
@@ -253,5 +597,288 @@ mod tests {
         let own = PathBuf::from("own");
         assert_eq!(chosen_data_dir(None, own.clone()), own);
         assert_eq!(chosen_data_dir(Some(OsString::new()), own.clone()), own);
+    }
+
+    #[derive(Clone, Copy, Default)]
+    struct Life {
+        /// When it starts answering, after its spawn; never when None.
+        serves: Option<Duration>,
+        /// When it ends by itself, after its spawn.
+        exits: Option<Duration>,
+        /// It cannot be ended.
+        stubborn: bool,
+        /// Its launcher ends and the service goes on.
+        launcher_only: bool,
+    }
+
+    const STAYS: Life = Life { serves: Some(Duration::ZERO), exits: None, stubborn: false, launcher_only: false };
+
+    #[derive(Default)]
+    struct World {
+        clock: Duration,
+        /// The lives of the children to come, in order; the last one repeats.
+        lives: Vec<Life>,
+        spawned: Vec<(Duration, Life)>,
+        ended: Vec<bool>,
+        /// A service somebody else started, and how it answers.
+        other: Option<Probe>,
+        log: Vec<String>,
+    }
+
+    impl World {
+        fn serving(&self) -> Option<usize> {
+            let n = self.spawned.len().checked_sub(1)?;
+            let (at, life) = self.spawned[n];
+            let age = self.clock - at;
+            let exited = !life.launcher_only && life.exits.is_some_and(|e| age >= e);
+            (!self.ended[n] && !exited && life.serves.is_some_and(|s| age >= s)).then_some(n)
+        }
+    }
+
+    #[derive(Clone, Default)]
+    struct Fake(Arc<Mutex<World>>);
+
+    struct FakeChild(Fake, usize);
+
+    impl Process for FakeChild {
+        fn exited(&mut self) -> Option<String> {
+            let w = self.0 .0.lock().unwrap();
+            let (at, life) = w.spawned[self.1];
+            (w.ended[self.1] || life.exits.is_some_and(|e| w.clock - at >= e)).then(|| "exit code: 1".to_string())
+        }
+
+        fn end(&mut self) -> bool {
+            let mut w = self.0 .0.lock().unwrap();
+            w.log.push(format!("end {}", self.1));
+            if w.spawned[self.1].1.stubborn {
+                return false;
+            }
+            w.ended[self.1] = true;
+            true
+        }
+    }
+
+    fn port_of(info: &DaemonInfo) -> u16 {
+        info.url.rsplit(':').next().unwrap().parse().unwrap()
+    }
+
+    impl Host for Fake {
+        fn prepare(&self) -> Result<(), String> {
+            Ok(())
+        }
+
+        fn handshake(&self) -> Option<Handshake> {
+            let w = self.0.lock().unwrap();
+            if w.other.is_some() {
+                return Some(Handshake { port: 9000, token: "theirs".into(), pid: 7 });
+            }
+            let n = w.serving()?;
+            Some(Handshake { port: 5000 + n as u16, token: format!("tok{n}"), pid: 100 + n as u32 })
+        }
+
+        fn clear(&self) {}
+
+        fn probe(&self, info: &DaemonInfo) -> Probe {
+            let w = self.0.lock().unwrap();
+            match w.other {
+                Some(other) if port_of(info) == 9000 => other,
+                _ if w.serving().is_some_and(|n| 5000 + n as u16 == port_of(info)) => Probe::Serving,
+                _ => Probe::Gone,
+            }
+        }
+
+        fn alive(&self, info: &DaemonInfo) -> bool {
+            self.probe(info) != Probe::Gone
+        }
+
+        fn spawn(&self, tail: &Tail) -> Result<Box<dyn Process>, String> {
+            let mut w = self.0.lock().unwrap();
+            let n = w.spawned.len();
+            let life = *w.lives.get(n).or(w.lives.last()).expect("a life to spawn");
+            let at = w.clock;
+            w.spawned.push((at, life));
+            w.ended.push(false);
+            w.log.push(format!("spawn {n}"));
+            tail.lock().unwrap().push_back(format!("boom {n} tok{n}"));
+            Ok(Box::new(FakeChild(self.clone(), n)))
+        }
+
+        fn left(&self, info: DaemonInfo, _pid: u32) -> Box<dyn Process> {
+            Box::new(FakeChild(Fake(Arc::clone(&self.0)), usize::from(port_of(&info) - 5000)))
+        }
+
+        fn now(&self) -> Duration {
+            self.0.lock().unwrap().clock
+        }
+
+        fn pause(&self, wait: Duration) {
+            self.0.lock().unwrap().clock += wait;
+            std::thread::yield_now();
+        }
+    }
+
+    struct Run {
+        shared: Daemon,
+        fake: Fake,
+        thread: Option<std::thread::JoinHandle<()>>,
+    }
+
+    impl Run {
+        fn new(lives: &[Life], other: Option<Probe>) -> Run {
+            let fake = Fake::default();
+            {
+                let mut w = fake.0.lock().unwrap();
+                w.lives = lives.to_vec();
+                w.other = other;
+            }
+            let shared = new_shared();
+            let (s, f) = (Arc::clone(&shared), fake.clone());
+            let thread = Some(std::thread::spawn(move || supervise(&s, &f)));
+            Run { shared, fake, thread }
+        }
+
+        fn until(&self, what: &str, done: impl Fn(&World, &State) -> bool) {
+            let started = Instant::now();
+            loop {
+                {
+                    let status = self.shared.status.lock().unwrap();
+                    if done(&self.fake.0.lock().unwrap(), &status.state) {
+                        return;
+                    }
+                }
+                assert!(started.elapsed() < Duration::from_secs(20), "never: {what}; {:?}", self.log());
+                std::thread::yield_now();
+            }
+        }
+
+        fn down(&self) -> Refusal {
+            self.until("down", |_, s| matches!(s, State::Down(_)));
+            wait_for_info(&self.shared).unwrap_err()
+        }
+
+        fn log(&self) -> Vec<String> {
+            self.fake.0.lock().unwrap().log.clone()
+        }
+
+        fn quit(&mut self) {
+            stop(&self.shared);
+            self.thread.take().unwrap().join().unwrap();
+        }
+    }
+
+    fn secs(s: u64) -> Duration {
+        Duration::from_secs(s)
+    }
+
+    fn dies_after(s: u64) -> Life {
+        Life { exits: Some(secs(s)), ..STAYS }
+    }
+
+    #[test]
+    fn a_slow_start_is_waited_for_as_long_as_the_process_lives() {
+        let mut run = Run::new(&[Life { serves: Some(secs(90)), ..STAYS }], None);
+        assert_eq!(wait_for_info(&run.shared).map(|i| i.token), Ok("tok0".to_string()));
+        assert!(run.fake.now() >= secs(90));
+        run.quit();
+        assert_eq!(run.log(), ["spawn 0", "end 0"]);
+    }
+
+    #[test]
+    fn a_first_start_that_dies_waits_for_try_again_which_starts_a_new_one() {
+        let mut run = Run::new(&[Life { serves: None, ..dies_after(1) }, STAYS], None);
+        let said = run.down();
+        assert_eq!(said.why, "exited");
+        assert!(said.words.contains("boom 0"), "{}", said.words);
+        assert_eq!(run.log(), ["spawn 0"]);
+        retry(&run.shared);
+        assert_eq!(wait_for_info(&run.shared).map(|i| i.token), Ok("tok1".to_string()));
+        run.quit();
+    }
+
+    #[test]
+    fn a_service_that_ends_is_started_again_three_times_with_growing_waits_then_said() {
+        let mut run = Run::new(&[dies_after(2)], None);
+        let said = run.down();
+        assert_eq!(said.why, "stopped");
+        assert_eq!(said.words, "boom 3 ***");
+        let w = run.fake.0.lock().unwrap();
+        let at: Vec<Duration> = w.spawned.iter().map(|s| s.0).collect();
+        assert_eq!(at.len(), 4);
+        let gaps: Vec<Duration> = at.windows(2).map(|p| p[1] - p[0]).collect();
+        assert!(gaps[0] >= secs(3) && gaps[1] >= secs(7) && gaps[2] >= secs(17), "{gaps:?}");
+        // the old one was ended before each new one
+        assert_eq!(w.log, ["spawn 0", "end 0", "spawn 1", "end 1", "spawn 2", "end 2", "spawn 3"]);
+        drop(w);
+        run.quit();
+    }
+
+    #[test]
+    fn stops_further_apart_than_ten_minutes_never_use_the_restarts_up() {
+        let mut run = Run::new(&[dies_after(700)], None);
+        run.until("six starts", |w, _| w.spawned.len() >= 6);
+        run.quit();
+    }
+
+    #[test]
+    fn an_old_child_that_cannot_be_ended_stops_a_second_start() {
+        let mut run = Run::new(&[Life { stubborn: true, ..dies_after(2) }], None);
+        assert_eq!(run.down().why, "stuck");
+        retry(&run.shared);
+        assert_eq!(run.down().why, "stuck");
+        assert_eq!(run.log().iter().filter(|l| l.starts_with("spawn")).count(), 1);
+        run.quit();
+    }
+
+    #[test]
+    fn a_launcher_that_ends_while_the_service_answers_is_not_replaced() {
+        let mut run = Run::new(&[Life { launcher_only: true, ..dies_after(2) }], None);
+        wait_for_info(&run.shared).unwrap();
+        run.until("a minute on", |w, _| w.clock > secs(60));
+        run.quit();
+        assert_eq!(run.log(), ["spawn 0", "end 0"]);
+    }
+
+    #[test]
+    fn a_service_somebody_else_started_is_used_and_left_alone() {
+        let mut run = Run::new(&[STAYS], Some(Probe::Serving));
+        assert_eq!(wait_for_info(&run.shared).map(|i| i.token), Ok("theirs".to_string()));
+        run.until("a minute on", |w, _| w.clock > secs(60));
+        run.quit();
+        assert_eq!(run.log(), Vec::<String>::new());
+    }
+
+    #[test]
+    fn once_it_goes_our_own_is_started() {
+        let mut run = Run::new(&[STAYS], Some(Probe::Serving));
+        wait_for_info(&run.shared).unwrap();
+        run.fake.0.lock().unwrap().other = None;
+        run.until("our own is up", |_, s| matches!(s, State::Up(i) if i.token == "tok0"));
+        run.quit();
+    }
+
+    #[test]
+    fn a_folder_whose_service_does_not_answer_gets_no_second_one() {
+        let mut run = Run::new(&[STAYS], Some(Probe::Silent));
+        assert_eq!(run.down().why, "stuck");
+        assert_eq!(run.log(), Vec::<String>::new());
+        run.quit();
+    }
+
+    #[test]
+    fn while_it_comes_back_a_window_is_told_at_once_and_not_held() {
+        let mut run = Run::new(&[dies_after(2), Life { serves: None, ..STAYS }], None);
+        run.until("the second start", |w, _| w.spawned.len() == 2);
+        assert_eq!(wait_for_info(&run.shared), Err(refusal("away")));
+        assert!(matches!(info_now(&run.shared), Now::Returning));
+        run.quit();
+    }
+
+    #[test]
+    fn quitting_is_not_a_crash() {
+        let mut run = Run::new(&[STAYS], None);
+        wait_for_info(&run.shared).unwrap();
+        run.quit();
+        assert_eq!(run.log(), ["spawn 0", "end 0"]);
+        assert!(wait_until_up(&run.shared).is_none());
     }
 }

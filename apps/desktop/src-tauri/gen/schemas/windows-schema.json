@@ -357,6 +357,12 @@
           "markdownDescription": "Enables the daemon_info command without any pre-configured scope."
         },
         {
+          "description": "Enables the daemon_retry command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-daemon-retry",
+          "markdownDescription": "Enables the daemon_retry command without any pre-configured scope."
+        },
+        {
           "description": "Enables the toggle_athena command without any pre-configured scope.",
           "type": "string",
           "const": "allow-toggle-athena",
@@ -373,6 +379,12 @@
           "type": "string",
           "const": "deny-daemon-info",
           "markdownDescription": "Denies the daemon_info command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the daemon_retry command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-daemon-retry",
+          "markdownDescription": "Denies the daemon_retry command without any pre-configured scope."
         },
         {
           "description": "Denies the toggle_athena command without any pre-configured scope.",

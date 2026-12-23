@@ -30,6 +30,43 @@
   color: var(--muted-foreground);
 }
 
+.m-note {
+  margin: 0;
+  max-width: 60ch;
+  justify-self: center;
+  font-size: var(--fs-sm);
+  color: var(--muted-foreground);
+}
+
+/* ---- the service is away (lumen/service) ---- */
+.m-service {
+  position: fixed;
+  z-index: 1000;
+  inset-block-start: var(--sp-2);
+  inset-inline: 0;
+  margin-inline: auto;
+  width: fit-content;
+  max-width: min(90vw, 90ch);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: var(--fs-sm);
+  color: var(--foreground);
+}
+.m-service[data-shown] {
+  padding: var(--sp-2) var(--sp-4);
+  border: 1px solid var(--status-warning);
+  border-radius: 999px;
+  background: var(--background);
+}
+.m-service__words {
+  color: var(--muted-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
 /* ---- the report's parts (main/report) ---- */
 .m-error {
   margin: 0;
