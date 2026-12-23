@@ -30,11 +30,12 @@ def ordered(road: Roadmap, status: str) -> list[Goal]:
     return sorted(found, key=lambda g: rank.get(g["priority"], len(rank)))
 
 
-def pick(road: Roadmap, worked: Collection[str]) -> Goal | None:
+def pick(road: Roadmap, worked: Collection[str], waiting: Collection[str] = ()) -> Goal | None:
     """The goal to start by itself: the top queued one. Under `picks` with none queued, the first proposed
     goal of the first priority that no run has worked (`worked`: ids of goals that have one, so a run the
-    person stopped or declined is not started again behind their back)."""
-    queued = ordered(road, "queued")
+    person stopped or declined is not started again behind their back). A goal whose run still waits for
+    the signature (`waiting`) is passed over."""
+    queued = [g for g in ordered(road, "queued") if g["id"] not in waiting]
     if queued:
         return queued[0]
     if road["autonomy"] != "picks" or not road["priorities"]:

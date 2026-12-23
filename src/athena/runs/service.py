@@ -155,7 +155,8 @@ class Runs:
             sandboxed = road["containment"] == "sandbox"
             if not sandboxed and not road["unsandboxed_agreed"]:
                 raise ApiError("bad_request", said("runs.not_agreed"))
-            goal = _goal(road, goal_id)
+            waiting = self._table().waiting(space_id)
+            goal = _goal(road, goal_id, waiting)
             priority = next((p for p in road["priorities"] if p["id"] == goal["priority"]), None)
             git = self._git()
             try:
@@ -280,7 +281,7 @@ class Runs:
                 if openwork.folder_of(daemon, space_id) is None:
                     continue
                 road = openwork.roadmap(daemon, space_id)
-                goal = nights.pick(road, self.worked(space_id))
+                goal = nights.pick(road, self.worked(space_id), self._table().waiting(space_id))
                 if goal is None:
                     continue
                 return self.begin(space_id, goal["id"], night=night)
@@ -339,27 +340,43 @@ class Runs:
         run.status = "done"
         self._table().save(run)
         self._drop_copy(run)
-        self._goal(run, "done")
+        self._resolved(run, "done")
         self._changed(run.space_id)
 
     def _heard(self, event: AppEvent) -> None:
-        """A declined merge drops the run: its working copy goes, its branch stays."""
+        """A declined merge drops the run: its working copy goes, its branch stays. So does one set
+        aside at signing (its commit is gone): no card is left to decide it by."""
         if event["type"] != "card_resolved":
             return
         card = event["card"]
-        if card["action"] != "run_merge" or card["state"] != "declined":
+        if card["action"] != "run_merge" or card["state"] not in ("declined", "superseded"):
             return
         run = self._table().get(str(card["args"].get("run", "")))
-        if run is not None and run.status == "review":
-            self._declined(run)
+        if run is not None and run.status == "review" and run.body.get("card") == card["id"]:
+            self._dropped(run, card["state"])
 
-    def _declined(self, run: Run) -> None:
+    def _dropped(self, run: Run, state: str) -> None:
         run.status = "stopped"
-        _why(run, said("runs.declined"))
+        _why(run, said("runs.declined" if state == "declined" else "runs.merge_gone"))
         self._table().save(run)
         self._drop_copy(run)
-        self._goal(run, "proposed")
+        self._resolved(run, "proposed")
         self._changed(run.space_id)
+
+    def _resolved(self, run: Run, status: GoalStatus) -> None:
+        """Moves the goal of a run whose card was decided, unless it has moved on since: another run
+        holds it, or it is no longer the one in review."""
+        daemon = self._need()
+        goal = run.body["goal"]
+        held = any(
+            other.id != run.id and other.body["goal"] == goal and other.status in ("running", "review")
+            for other in self._table().of_space(run.space_id)
+        )
+        road = openwork.roadmap(daemon, run.space_id)
+        if not held and any(g["id"] == goal and g["status"] == "review" for g in road["goals"]):
+            self._goal(run, status)
+        else:
+            openwork.announce(daemon, run.space_id)  # the window reads the runs again all the same
 
     # --- a project going away -------------------------------------------------------------------------
 
@@ -718,8 +735,8 @@ class Runs:
                 card_id = run.body.get("card")
                 if card_id is None:
                     self._file_card(run)
-                elif daemon.gate.get(card_id)["state"] == "declined":
-                    self._declined(run)
+                elif (state := daemon.gate.get(card_id)["state"]) in ("declined", "superseded"):
+                    self._dropped(run, state)
             except Exception as e:
                 log.warning("a run waiting to be merged was not settled (%s)", type(e).__name__)
 
@@ -758,18 +775,24 @@ class Runs:
         return Git((data or Path.home()).resolve() / "no-hooks")
 
 
-def _goal(road: Roadmap, goal_id: str | None) -> Goal:
-    """The goal asked for, or the top queued one."""
+def _goal(road: Roadmap, goal_id: str | None, waiting: set[str]) -> Goal:
+    """The goal asked for, or the top queued one. One whose run still waits for the signature gets no
+    second run, which would start without the first one's work."""
     if goal_id is None:
         queued = nights.ordered(road, "queued")
         if not queued:
             raise ApiError("bad_request", said("runs.nothing_queued"))
-        return queued[0]
+        free = next((g for g in queued if g["id"] not in waiting), None)
+        if free is None:
+            raise ApiError("bad_request", said("runs.goal_waiting"))
+        return free
     goal = next((g for g in road["goals"] if g["id"] == goal_id), None)
     if goal is None:
         raise ApiError("unknown_ref", "no such goal")
     if goal["status"] not in ("proposed", "queued", "failed"):
         raise ApiError("bad_request", said("runs.goal_not_ready"))
+    if goal["id"] in waiting:
+        raise ApiError("bad_request", said("runs.goal_waiting"))
     return goal
 
 

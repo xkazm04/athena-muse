@@ -85,6 +85,10 @@ class RunTable:
         )
         return [self._run(r) for r in rows]
 
+    def waiting(self, space_id: str) -> set[str]:
+        """The goals of a project that have a run waiting for the signature."""
+        return {run.body["goal"] for run in self.of_space(space_id) if run.status == "review"}
+
     def with_status(self, status: RunStatus) -> list[Run]:
         rows = self._store.query("SELECT * FROM agent_runs WHERE status = ? ORDER BY started", (status,))
         return [self._run(r) for r in rows]

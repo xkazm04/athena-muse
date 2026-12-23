@@ -592,7 +592,7 @@ def test_past_the_line_the_other_agent_takes_over(kit: Kit) -> None:
     kit.road["agents"] = ["claude_code", "codex"]
     kit.plans.claude = 85.0
     assert kit.run()["agent"] == "codex"
-    kit.road["goals"][0]["status"] = "queued"
+    kit.road["goals"] = [goal("g2", "Make it quick")]  # the first still waits for its merge
     kit.plans.codex = 99.0
     assert refused(kit) == "runs.limit"
 

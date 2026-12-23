@@ -105,6 +105,8 @@ export const openwork = {
   "openwork.act.reopen": "Reopen",
   "openwork.act.requeue": "Queue again",
   "openwork.act.run": "Run now",
+  "openwork.act.merge": "Open the merge",
+  "openwork.roadmap.waiting": "A run of it waits for your signature. Sign or decline the merge to move it.",
 
   "openwork.tonight.title": "Tonight",
   "openwork.tonight.picks": "She picks from the top and runs them.",

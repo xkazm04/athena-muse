@@ -142,6 +142,13 @@ agent's own words. The commit Athena made (`committed`, its short id) stands abo
 the agent that Athena commits after it: on a real run, Claude Code had ended with "Nothing is committed".
 The person's checkout is not touched and nothing is pushed.
 
+**While a run waits for the signature** its goal is tied to the merge: a roadmap change that would move or
+remove it is refused, no second run of it starts (it would begin without the first one's work), and the
+view offers **Open the merge** on the goal and on the run's line instead. A goal in review whose run is gone
+moves as any other. A card decided late changes the goal only while it still stands in review and no other
+run holds it. A card set aside at signing (the run's commit is gone) stops the run and puts the goal back
+to proposed. A failed goal can be marked done by hand.
+
 **The merge** is a card (`run_merge`). Signing merges with `--no-ff` only when the checkout is on the
 branch the run started from and has no uncommitted changes to tracked files; otherwise the card stays, with
 the reason. Declining removes the working copy and keeps the branch.
@@ -265,6 +272,11 @@ when it did, never over a run's review. Rejected: letting her change the roadmap
 the commands, priorities or order) and marking from a chat only by card (a clean turn is the person's
 word).
 
+**ADR NEXT-i: a goal waiting for the signature moves only with its card.** Marked done, it read as merged
+when nothing was; queued again, a second run started without the first one's work, and the old card then
+moved the goal under the new run. Rejected: letting a move decline the card (a drag or a click would drop
+work the person has not read).
+
 ## Verified
 
 - `tests/test_openwork.py`: the adopted tree and `git status` unchanged, `.git` included; a planted `.env`,
@@ -277,6 +289,8 @@ word).
   person's roadmap, refused with a folder), keeping static drafts nothing, and no run without a folder.
 - In a browser at 1366 × 768 and 1920 × 1080, on the scripted engine: this repository adopted, signed,
   reordered by key and by drag and kept after a reload; `git status` unchanged.
+- `tests/test_runs_waiting.py`: the refused moves and removal, the refused second run, both verdicts of a
+  card decided late over another run and over the person's move, a card set aside.
 - `tests/test_openwork_done.py`: `goal_done` at once, by card, refused over a run and at a late signature,
   offered on her own turn's MCP lease only, undone by Reopen.
 - On the real engine (Claude Code, Sonnet), 2026-12-22, a fresh clone of this repository: the reading took

@@ -16,6 +16,7 @@ CODES: dict[str, Entry] = {
     "runs.not_agreed": "An agent would run without a sandbox, and you have not agreed to that.",
     "runs.goal_not_ready": "That goal is done, dropped, running or waiting for your signature.",
     "runs.nothing_queued": "No goal is queued.",
+    "runs.goal_waiting": ("A run of that goal waits for your signature. Sign or decline its merge first."),
     "runs.busy": "An agent is already working. One run at a time.",
     "runs.closing": "Athena is closing.",
     "runs.no_agent": "No coding agent is chosen for this project.",

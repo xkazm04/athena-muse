@@ -10,7 +10,7 @@ import { Shell } from "../../main/App";
 import { resetMain, useMain } from "../../main/store";
 import { setLocale, t } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
-import { resetShell } from "../shell/state";
+import { resetShell, useSheet } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
 import { inOrder, moved, tonight } from "./model";
@@ -348,6 +348,66 @@ describe("the work view", () => {
     expect(screen.queryByRole("button", { name: /^Move / })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add a priority" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Approve it" })).toBeNull();
+  });
+});
+
+describe("a goal whose run waits for the signature", () => {
+  const waiting: AgentRun = {
+    id: "run_w",
+    goal: "goal_1",
+    agent: "claude_code",
+    sandboxed: false,
+    branch: "athena/keep-the-basket-w",
+    started: "2026-12-20T22:05:00Z",
+    status: "review",
+    card: "card_w",
+    checks: [{ command: "npm test", ok: true }],
+  };
+  const goals = (status: Roadmap["goals"][number]["status"]) => roadmap().goals.map((g) => (g.id === "goal_1" ? { ...g, status } : g));
+  const openGoal = async () => {
+    await act(async () => void fireEvent.click(await within(panel("Roadmap")).findByRole("button", { name: /Keep the basket/ })));
+    return panel("Roadmap").querySelector<HTMLElement>(".ow-goal[data-open]")!;
+  };
+  /** What an open goal offers, its own head aside. */
+  const buttons = (row: HTMLElement) => [...row.querySelectorAll(".ow-goal__body button")].map((b) => b.textContent);
+
+  // "queued" is what an installation from before the daemon refused it may hold
+  it.each(["review", "queued"] as const)("offers the merge and none of the acts the daemon refuses (%s)", async (status) => {
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [waiting] });
+    await open({ goals: goals(status), unsandboxed_agreed: true });
+    const row = await openGoal();
+    await waitFor(() => expect(buttons(row)).toEqual(["Open the merge"]));
+    await act(async () => void fireEvent.click(within(row).getByRole("button", { name: "Open the merge" })));
+    expect(useSheet.getState()).toMatchObject({ open: true, at: "card_w" });
+    expect(api.changeRoadmap).not.toHaveBeenCalled();
+  });
+
+  it("opens the merge from the run's own line", async () => {
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [waiting] });
+    await open({ goals: goals("review") });
+    await act(async () => void fireEvent.click(await within(panel("Runs")).findByRole("button", { name: "Open the merge" })));
+    expect(useSheet.getState()).toMatchObject({ open: true, at: "card_w" });
+  });
+
+  it("still moves a goal in review whose run is gone", async () => {
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [] });
+    await open({ goals: goals("review") });
+    const row = await openGoal();
+    await waitFor(() => expect(buttons(row)).toEqual(["Mark done", "Queue again", "Drop"]));
+  });
+
+  it("offers nothing on a goal in review until the runs are read", async () => {
+    vi.mocked(api.agentRuns).mockReturnValue(new Promise(() => undefined));
+    await open({ goals: goals("review") });
+    expect(buttons(await openGoal())).toEqual([]);
+  });
+
+  it("marks a failed goal done by hand", async () => {
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [] });
+    await open({ goals: goals("failed") });
+    const row = await openGoal();
+    await act(async () => void fireEvent.click(within(row).getByRole("button", { name: "Mark done" })));
+    expect(held.goals[0]!.status).toBe("done");
   });
 });
 

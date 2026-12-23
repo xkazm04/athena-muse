@@ -29,6 +29,9 @@ CODES: dict[str, Entry] = {
     "openwork.onboard.drafting": "She is drafting the goals from your answers. Sign when they are there.",
     # GET and POST /spaces/{id}/roadmap
     "openwork.roadmap.running": "A run is working on that goal. Stop the run first.",
+    "openwork.roadmap.review": (
+        "A run of that goal waits for your signature. Sign or decline its merge first."
+    ),
     "openwork.roadmap.orphan": "A priority still has goals under it. Move or drop them first.",
     "openwork.roadmap.stale": "The roadmap changed since you read it. Read it again.",
     # POST /spaces/{id}/roadmap/draft, and its draft in the background

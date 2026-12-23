@@ -114,6 +114,8 @@ export const openwork = {
   "openwork.act.reopen": "إعادة فتح",
   "openwork.act.requeue": "إعادة إلى الانتظار",
   "openwork.act.run": "شغّلي الآن",
+  "openwork.act.merge": "افتح الدمج",
+  "openwork.roadmap.waiting": "تشغيلٌ له ينتظر توقيعك. وقّع الدمج أو ارفضه لتنقله.",
 
   "openwork.tonight.title": "الليلة",
   "openwork.tonight.picks": "تختار من الأعلى وتشغّلها.",

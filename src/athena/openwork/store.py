@@ -29,6 +29,7 @@ from athena.contracts import (
 )
 from athena.errors import ApiError
 from athena.openwork.facts import reads_as_run
+from athena.runs.store import RunTable
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -243,7 +244,7 @@ def _priorities(value: Any, had: list[Priority]) -> list[Priority]:
     return out
 
 
-def _goals(value: Any, had: list[Goal]) -> list[Goal]:
+def _goals(value: Any, had: list[Goal], waiting: typing.Collection[str]) -> list[Goal]:
     known = {g["id"]: g["status"] for g in had}
     seen: set[str] = set()
     out: list[Goal] = []
@@ -256,6 +257,9 @@ def _goals(value: Any, had: list[Goal]) -> list[Goal]:
         # only a run starts or ends a goal it is working on
         if status != was and "running" in (status, was):
             raise ApiError("bad_request", said("openwork.roadmap.running"))
+        # a run that waits for the signature moves its goal when the card is signed or declined
+        if status != was and gid in waiting:
+            raise ApiError("bad_request", said("openwork.roadmap.review"))
         out.append(
             {
                 "id": gid or mint(GOAL_PREFIX),
@@ -267,6 +271,8 @@ def _goals(value: Any, had: list[Goal]) -> list[Goal]:
         )
     if any(g["status"] == "running" and g["id"] not in seen for g in had):
         raise ApiError("bad_request", said("openwork.roadmap.running"))
+    if any(g["id"] in waiting and g["id"] not in seen for g in had):
+        raise ApiError("bad_request", said("openwork.roadmap.review"))
     return out
 
 
@@ -302,7 +308,8 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
         if "priorities" in body:
             kept["priorities"] = _priorities(body["priorities"], kept["priorities"])
         if "goals" in body:
-            kept["goals"] = _goals(body["goals"], kept["goals"])
+            waiting = RunTable(daemon.store).waiting(space_id)
+            kept["goals"] = _goals(body["goals"], kept["goals"], waiting)
         ids = {p["id"] for p in kept["priorities"]}
         if any(g["priority"] not in ids for g in kept["goals"]):
             raise ApiError("bad_request", said("openwork.roadmap.orphan"))

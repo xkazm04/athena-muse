@@ -18,6 +18,7 @@ import pytest
 from athena.app import Daemon
 from athena.contracts import AgentRun, CodingAgent, Goal, GoalStatus, Roadmap
 from athena.engine.cli import CliCall, CliResult
+from athena.errors import ApiError
 from athena.openwork import store as openwork
 from athena.runs.agents import Agent, ClaudeCode, Codex
 from athena.turn import execute
@@ -26,6 +27,7 @@ from athena.usage.readers import Programs
 HERE = Path(__file__).parent
 FAKE = HERE / "runs_fake.py"
 CHECK = "python check.py"
+_REAL = {name: getattr(openwork, name) for name in ("folder_of", "roadmap", "set_goal_status")}
 _CHECK_PY = (
     "from pathlib import Path\n"
     "assert len(Path('README.md').read_text().split()) > 2, 'README says too little'\n"
@@ -102,10 +104,11 @@ class FakeOpenwork:
         return copy.deepcopy(self.roads[space_id])
 
     def set_goal_status(self, daemon: Daemon, space_id: str, goal_id: str, status: GoalStatus) -> None:
+        found = [one for one in self.roads[space_id]["goals"] if one["id"] == goal_id]
+        if not found:  # as the daemon refuses it
+            raise ApiError("unknown_ref", "there is no such goal in this project")
         self.moves.append((goal_id, status))
-        for one in self.roads[space_id]["goals"]:
-            if one["id"] == goal_id:
-                one["status"] = status
+        found[0]["status"] = status
 
     def status(self, space_id: str, goal_id: str = "g1") -> str:
         return next(g["status"] for g in self.roads[space_id]["goals"] if g["id"] == goal_id)
@@ -207,6 +210,15 @@ def make_repo(folder: Path) -> Path:
     git(folder, "add", "-A")
     git(folder, "commit", "-q", "-m", "first")
     return folder
+
+
+def real_roadmap(kit: Kit, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Gives the kit's project the daemon's own roadmap, with what the fake held: for a test of what the
+    roadmap itself refuses."""
+    for name, function in _REAL.items():
+        monkeypatch.setattr(openwork, name, function)
+    openwork.point_at(kit.daemon, kit.space, kit.repo)
+    openwork.agree(kit.daemon, kit.space, dict(kit.road))
 
 
 @pytest.fixture

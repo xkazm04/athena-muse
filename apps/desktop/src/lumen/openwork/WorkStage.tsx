@@ -14,7 +14,7 @@ import { useStanding } from "../standing/state";
 import type { HeadSpec } from "../shell/state";
 import type { PanelDef, StageProps } from "../shell/types";
 import { usePlans, useRoadmap, useRuns } from "./data";
-import { mayRun } from "./model";
+import { mayRun, waitingRuns } from "./model";
 import { HowControls, HowSummary, PlansBody, RunsBody, RunsOff, TonightBody } from "./panels";
 import { OwnWork } from "./own";
 import { RoadmapBody } from "./roadmap";
@@ -87,6 +87,7 @@ function Work({ project }: { project: SpaceSummary }) {
 
   const built = runsLoad.state === "ready" && runsLoad.data.built;
   const canRun = built && !closed && !!plan && mayRun(plan) && !!plan.folder;
+  const waiting = runsLoad.state === "ready" ? waitingRuns(runsLoad.data.runs) : null;
 
   const roadmapState = (): Pick<PanelDef, "state" | "problem" | "retry" | "wait" | "empty"> => {
     if (handle.load.state === "reading") return { state: "loading", wait: t("openwork.roadmap.reading") };
@@ -103,7 +104,7 @@ function Work({ project }: { project: SpaceSummary }) {
     span: 6,
     rows: 2,
     ...roadmapState(),
-    body: plan ? <RoadmapBody plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} /> : undefined,
+    body: plan ? <RoadmapBody plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} waiting={waiting} /> : undefined,
     more: plan
       ? () => (
           <div className="ow-stack">

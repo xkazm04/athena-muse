@@ -8,7 +8,7 @@ import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { ago, stamp } from "../places/load";
 import { HoldButton } from "../shell/parts";
-import { focusPanel } from "../shell/state";
+import { focusPanel, openSheet } from "../shell/state";
 import { useWhole } from "../use/whole";
 import { choice, setting, type RoadmapHandle } from "./data";
 import { inOrder, mayRun, tonight, withStatus } from "./model";
@@ -136,7 +136,14 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
                 {t("openwork.runs.said", { words: run.summary })}
               </p>
             ) : null}
-            {run.card && run.status === "review" ? <p className="ow-warn">{t("openwork.runs.merge")}</p> : null}
+            {run.card && run.status === "review" ? (
+              <>
+                <p className="ow-warn">{t("openwork.runs.merge")}</p>
+                <button type="button" className="ow-mini" onClick={() => openSheet(run.card)}>
+                  {t("openwork.act.merge")}
+                </button>
+              </>
+            ) : null}
             {run.status === "running" ? (
               <button type="button" className="ow-mini" onClick={() => onStop(run)}>
                 {t("openwork.runs.stop")}
