@@ -23,6 +23,7 @@ from athena.people import members
 from missions_kit import MissionEngine, MissionWorld, live_twin
 from people_kit import Side, exchange, say_yes, share
 from runs_kit import Kit, kit
+from test_develop import view
 from test_runs import branches
 from test_twin_missions import asked_thread, engine, get, start, world
 
@@ -203,3 +204,14 @@ def test_closing_drops_a_waiting_merge_as_a_decline_does(kit: Kit) -> None:
     assert (card["state"], card["outcome"]) == ("declined", CLOSED)
     assert kit.daemon.runs.view(kit.space)["runs"][0]["status"] == "stopped"
     assert run["branch"] in branches(kit)
+
+
+def test_the_close_preview_names_the_cards_even_when_nothing_else_runs(
+    client: TestClient, daemon: Daemon
+) -> None:
+    space = daemon.spaces.create({"name": "Mix"})["id"]
+    client.post(ROUTES["space_phase"].format(id=space), json={"phase": "delivered"})
+    daemon.gate.file(space, "app_act", {}, "Erase the queue")
+    line = "Withdrew 1 waiting card: the project was closed."
+    assert line in view(client, space)["close"]["retention"]["stopped"]
+    assert client.get(ROUTES["space_retention"].format(id=space)).json()["stopped"] == []
