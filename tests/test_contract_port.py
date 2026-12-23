@@ -372,6 +372,9 @@ COMPOSITION_ROUTES = {
 
 def test_the_composition_routes_are_named_planned_by_their_package_and_wrapped_by_the_client() -> None:
     for key, (track, methods) in COMPOSITION_ROUTES.items():
+        assert f"ROUTES.{key}," in API, key
+        if key not in routes_planned.PLANNED:  # built: its package serves it now
+            continue
         planned = routes_planned.PLANNED[key]
         assert (planned.track, planned.methods) == (track, methods), key
         assert f"ROUTES.{key}," in API, key

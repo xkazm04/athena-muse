@@ -1,6 +1,6 @@
 // A need in the window (docs/features/needs.md), over a mocked daemon: home's box starts one and its page
-// asks the words; the page shows her answer, the parts marked assumed, the asks and the offer; a pick goes
-// back as an answer; Keep makes it a project; the quiet list says when each goes.
+// asks the words; the page shows the parts marked assumed, and the decision panel over it her words and
+// her questions; a pick goes back as an answer; Keep makes it a project; the quiet list says when each goes.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
@@ -79,6 +79,8 @@ async function open(hash: string) {
 }
 
 const panel = (name: string) => screen.getByRole("region", { name });
+/** The decision panel over the page (Decision.tsx): her words and her questions. */
+const decisions = () => screen.getByRole("dialog", { name: "Decisions" });
 const click = (el: Element) => act(async () => void fireEvent.click(el));
 
 beforeEach(() => {
@@ -136,13 +138,16 @@ describe("what is typed on home", () => {
 });
 
 describe("a need's page", () => {
-  it("shows her answer, the part marked assumed, the asks and the offer", async () => {
+  it("shows the part marked assumed on the page, and her words and her question on the decision panel", async () => {
     await open("#p/spc_n/use");
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Price my flat");
-    expect(within(panel("Answer")).getByText(reply.text)).toBeTruthy();
     expect(within(panel("First pass")).getByText("Simulated · Assumed")).toBeTruthy();
-    expect(within(panel("Shape it")).getByText("How fast must it sell?")).toBeTruthy();
-    expect(within(panel("Keep this?")).getByText("You will likely come back to this.")).toBeTruthy();
+    expect(within(decisions()).getByText(reply.text)).toBeTruthy();
+    expect(within(decisions()).getByRole("heading", { name: "How fast must it sell?" })).toBeTruthy();
+    // the page only informs (COMPOSITION.md 3): no card of her answer, her asks or her offer on the grid
+    for (const card of ["Answer", "Shape it", "Keep this?"]) expect(screen.queryByRole("region", { name: card })).toBeNull();
+    const grid = panel("Price my flat");
+    expect([...grid.querySelectorAll(".lm-panel:not([data-spare])")].map((p) => p.getAttribute("aria-label"))).toEqual(["First pass"]);
     expect(screen.getByText("Goes in 7 days")).toBeTruthy();
     expect(daemon.streamRun).not.toHaveBeenCalled(); // coming back asks nothing
   });
@@ -152,11 +157,11 @@ describe("a need's page", () => {
     const words = "About **€80** in all.\n\n- Batch cook twice\n- No fish\n\n| Day | Dinner |\n|---|---|\n| 1 | Bolognese |";
     vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, text: words }]);
     await open("#p/spc_n/use");
-    const answer = panel("Answer");
+    const answer = decisions();
     expect(within(answer).getByText("€80").tagName).toBe("STRONG");
     expect(within(answer).getByText("No fish").tagName).toBe("LI");
     expect(within(answer).getByRole("columnheader", { name: "Dinner" })).toBeTruthy();
-    expect(answer.textContent).not.toMatch(/\*\*|\||^- /m);
+    expect(answer.querySelector(".lm-on-words")!.textContent).not.toMatch(/\*\*|\||^- /m);
   });
 
   it("reads the answer a project was kept with the same way", async () => {
@@ -210,21 +215,25 @@ describe("a need's page", () => {
     expect(panel("The answer you kept")).toBeTruthy();
   });
 
-  it("gives the taller slot to the part with rows, not to the one that shows one figure", async () => {
+  it("gives the parts the whole grid, the one that shows one figure the narrower place", async () => {
     // Sonnet drew a wedding's budget as one figure, then the nine-line split (22 Dec 2026): the split got
-    // the short slot and showed one line and "+8 more" under an almost empty panel of one figure.
+    // the short slot and showed one line and "+8 more" under an almost empty panel of one figure. With her
+    // words on the decision panel the parts stand side by side, all three rows high.
     const stat = { id: "part-1", kind: "stat" as const, title: "Venue", span: 12, binding: { kind: "stat" as const, agg: "last" as const, field: "value" }, config: {} };
     const list = { id: "part-2", kind: "list" as const, title: "Full split", span: 12, binding: { kind: "stat" as const }, config: { fields: ["metric", "value"] } };
     const drew: Turn = { ...reply, parts: [{ kind: "blocks", shown: { blocks: [stat, list], values: {}, dropped: 0, reasons: [] } }, ...(reply.parts ?? []).slice(1)] };
     vi.mocked(api.conversation).mockResolvedValue([person, drew]);
     await open("#p/spc_n/use");
-    const rows = (name: string) => panel(name).style.getPropertyValue("--lm-rows");
-    expect([rows("Venue"), rows("Full split")]).toEqual(["1", "2"]);
+    const size = (name: string) => ["--lm-span", "--lm-rows"].map((v) => panel(name).style.getPropertyValue(v));
+    expect([size("Venue"), size("Full split")]).toEqual([
+      ["4", "3"],
+      ["8", "3"],
+    ]);
   });
 
   it("sends a pick back as an answer", async () => {
     await open("#p/spc_n/use");
-    await click(within(panel("Shape it")).getByRole("button", { name: "No hurry" }));
+    await click(within(decisions()).getByRole("button", { name: "No hurry" }));
     expect(daemon.streamRun).toHaveBeenCalledWith(
       { text: "How fast must it sell? No hurry", space_id: "spc_n", answers: { speed: "later" } },
       expect.any(Function),
@@ -248,7 +257,7 @@ describe("a need's page", () => {
     // back on the page, a turn running in this window, then a pick while it still answers
     useNeeds.setState({ first: { id: "spc_n", text: "Price my flat" } });
     await act(async () => useMain.getState().navigate({ view: "lumen", id: "spc_n", phase: "use" }));
-    await click(within(panel("Shape it")).getByRole("button", { name: "No hurry" }));
+    await click(within(decisions()).getByRole("button", { name: "No hurry" }));
     expect(api.stopTurn).toHaveBeenCalledWith("t1");
   });
 
@@ -258,13 +267,13 @@ describe("a need's page", () => {
     expect(screen.queryByText(reply.text)).toBeNull();
     vi.mocked(api.conversation).mockResolvedValue([person, reply]);
     await act(async () => useMain.setState({ turnDone: { space: "spc_n", n: 1 } }));
-    expect(within(panel("Answer")).getByText(reply.text)).toBeTruthy();
+    expect(within(decisions()).getByText(reply.text)).toBeTruthy();
   });
 
-  it("keeps it from the offer, as offered", async () => {
+  it("keeps it from its head", async () => {
     vi.mocked(api.keepNeed).mockResolvedValue({ space: need });
     await open("#p/spc_n/use");
-    await click(within(panel("Keep this?")).getByRole("button", { name: "Keep as a project" }));
+    await click(screen.getByRole("button", { name: "Keep" }));
     expect(api.keepNeed).toHaveBeenCalledWith("spc_n", { life: "static" });
   });
 
@@ -352,7 +361,7 @@ describe("a need's page drawn in threads", () => {
     expect(within(routing).getByText("Building")).toBeTruthy();
     expect(routing.querySelector(".lm-on-slot[data-building]")).toBeTruthy();
     expect(within(panel("Book first")).getByText("Waiting")).toBeTruthy();
-    expect(within(panel("Answer")).getByText("Two weeks fit three cities.")).toBeTruthy();
+    expect(within(decisions()).getByText("Two weeks fit three cities.")).toBeTruthy();
     // the look she chose is on the need at once, before the list is read again
     expect(useNeeds.getState().needs[0]?.character?.preset).toBe("journey");
     vi.mocked(api.conversation).mockResolvedValue([
@@ -395,7 +404,8 @@ describe("a need that starts with its questions", () => {
       expect(within(slot).getByText("Waits for your answers")).toBeTruthy();
       expect(within(slot).queryByText("The reply ended before this part was built.")).toBeNull();
     }
-    expect(screen.getByText("Draft project")).toBeTruthy();
+    expect(screen.getAllByText("Draft project")).toHaveLength(2); // in the head, and on the decision panel
+    expect(within(decisions()).getByText("Draft project")).toBeTruthy();
     expect(pageOf([person, asking])).toMatchObject({ mode: "questions", draft: true });
     const drawn: Turn = { ...reply, id: "turn_b", parts: [{ kind: "outline", slots: [book] }, { kind: "blocks", shown: bookPart }] };
     expect(pageOf([person, asking, person, drawn])).toMatchObject({ mode: "answer", draft: true }); // a draft until it is kept
@@ -416,7 +426,87 @@ describe("a need that starts with its questions", () => {
     await open("#p/spc_n/use");
     expect(useTurn.getState().mode).toBe("questions");
     expect(within(panel("Book first")).getByText("Drawn after your answers")).toBeTruthy();
-    expect(screen.getByText("Draft project")).toBeTruthy();
+    expect(within(decisions()).getByText("Draft project")).toBeTruthy();
     await act(async () => release());
+  });
+});
+
+// --- the decision panel over the page (COMPOSITION.md 2, 3; ADR NEXT-h) ---
+
+describe("the decision panel on a need's page", () => {
+  const where = { id: "ask-where", kind: "scope" as const, ask: "Where will you marry?", options: [{ id: "city", label: "In the city" }, { id: "country", label: "In the country" }] };
+  const style = { id: "ask-style", kind: "scope" as const, ask: "How formal is the day?", options: [{ id: "relaxed", label: "Relaxed" }, { id: "black-tie", label: "Black tie" }] };
+  const asking: Turn = { ...reply, text: "A September wedding for 90.", parts: [{ kind: "shape", asks: [where, style] }] };
+
+  it("is the page alone for a plain ask with no parts", async () => {
+    vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, text: "17 × 23 is 391.", parts: [] }]);
+    await open("#p/spc_n/use");
+    expect(within(decisions()).getByText("17 × 23 is 391.")).toBeTruthy();
+    expect(panel("Price my flat").querySelectorAll(".lm-panel:not([data-spare])")).toHaveLength(0);
+  });
+
+  it("puts the overview first, across the page, and the other parts in the row it leaves", async () => {
+    const overview = { id: "overview", kind: "overview" as const, title: "At a glance", span: 12, binding: { kind: "note" as const }, config: {} };
+    const drew: Turn = { ...reply, parts: [{ kind: "blocks", shown: { blocks: [...(reply.parts![0]!.kind === "blocks" ? reply.parts![0]!.shown.blocks : []), overview], values: {}, dropped: 0, reasons: [] } }] };
+    vi.mocked(api.conversation).mockResolvedValue([person, drew]);
+    await open("#p/spc_n/use");
+    const shown = [...panel("Price my flat").querySelectorAll<HTMLElement>(".lm-panel:not([data-spare])")];
+    expect(shown.map((p) => [p.getAttribute("aria-label"), p.style.getPropertyValue("--lm-span"), p.style.getPropertyValue("--lm-rows")])).toEqual([
+      ["At a glance", "12", "2"],
+      ["First pass", "12", "1"],
+    ]);
+  });
+
+  it("opens itself, is made small with Escape and opened again from its pill, and opens itself for the next turn", async () => {
+    vi.mocked(api.conversation).mockResolvedValue([person, asking]);
+    await open("#p/spc_n/use");
+    await act(async () => void fireEvent.keyDown(decisions(), { key: "Escape" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const pill = screen.getByRole("button", { name: "2 questions open" });
+    expect(document.activeElement).toBe(pill);
+    expect(within(panel("Price my flat")).queryByText("A September wedding for 90.")).toBeNull();
+    await click(pill);
+    expect(document.activeElement).toBe(decisions());
+    await act(async () => void fireEvent.click(within(decisions()).getByRole("button", { name: "Make the panel small" })));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    // the next turn brings its questions: the panel opens itself
+    await act(async () => void useTurn.setState({ spaceId: "spc_n", turnId: "t2" }));
+    expect(decisions()).toBeTruthy();
+  });
+
+  it("streams her reply about one question into its thread, and her changed options replace that question's", async () => {
+    vi.mocked(api.conversation).mockResolvedValue([person, asking]);
+    const garden = { ...where, options: [...where.options, { id: "garden", label: "A garden by the river", note: "Outdoors, a tent if it rains", approach: "special" as const }] };
+    const thread: Turn[] = [
+      { id: "turn_q", space_id: "spc_n", role: "person", text: "Outdoors, by water", created: "2026-12-22T10:01:00Z" },
+      { id: "turn_r", space_id: "spc_n", role: "athena", text: "A garden by the river, then.", created: "2026-12-22T10:01:02Z", parts: [{ kind: "tool", name: "ask", label: where.ask, class: "auto" }, { kind: "text", text: "A garden by the river, then." }, { kind: "shape", asks: [garden, style] }] },
+    ];
+    let finish: () => void = () => undefined;
+    vi.mocked(api.askSay).mockImplementation(async (_space, _ask, _text, on) => {
+      const ev = (e: unknown) => on(e as TurnEvent);
+      ev({ type: "start", turn_id: "t_say", engine: "scripted", model: "scripted", simulated: true, seq: 1 });
+      ev({ type: "text", turn_id: "t_say", delta: "A garden by the river, ", seq: 2 });
+      ev({ type: "text", turn_id: "t_say", delta: "then.", seq: 3 });
+      ev({ type: "shape", turn_id: "t_say", asks: [garden, style], seq: 4 });
+      await new Promise<void>((done) => (finish = done));
+      vi.mocked(api.conversation).mockResolvedValue([person, asking, ...thread]);
+      ev({ type: "done", turn_id: "t_say", waiting: false, seq: 5 });
+    });
+    await open("#p/spc_n/use");
+    const box = within(decisions()).getByRole("textbox", { name: "Say something about: Where will you marry?" });
+    fireEvent.change(box, { target: { value: "Outdoors, by water" } });
+    await act(async () => void fireEvent.submit(box.closest("form")!));
+    expect(api.askSay).toHaveBeenCalledWith("spc_n", "ask-where", "Outdoors, by water", expect.any(Function), expect.any(AbortSignal));
+    const said = within(decisions()).getByRole("list", { name: "What was said about it" });
+    expect(within(said).getByText("Outdoors, by water")).toBeTruthy();
+    expect(within(said).getByText("A garden by the river, then.")).toBeTruthy();
+    expect(within(screen.getByRole("group", { name: "Where will you marry?" })).getByRole("button", { name: /A garden by the river/ })).toBeTruthy();
+    expect(within(screen.getByRole("group", { name: "How formal is the day?" })).getAllByRole("button")).toHaveLength(2);
+    // ended, the page reads what was kept: the thread under its question, the question as it changed
+    await act(async () => finish());
+    expect(api.conversation).toHaveBeenLastCalledWith("spc_n");
+    expect(within(within(decisions()).getByRole("list", { name: "What was said about it" })).getByText("Outdoors, by water")).toBeTruthy();
+    expect(within(screen.getByRole("group", { name: "Where will you marry?" })).getAllByRole("button")).toHaveLength(3);
+    expect(pageOf([person, asking, ...thread])).toMatchObject({ answer: asking.text, asks: [garden, style], threads: { [where.ask]: [{ said: "Outdoors, by water", reply: "A garden by the river, then." }] } });
   });
 });

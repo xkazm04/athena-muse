@@ -14,7 +14,7 @@ from athena.app import Daemon
 from athena.contracts import CHARACTER_PRESETS, OverviewSpec
 from athena.engine import TextDelta, Usage
 from athena.errors import ApiError
-from athena.needs import asks, detail, lifecycle, part_prompts, threads
+from athena.needs import detail, lifecycle, part_prompts, threads
 from athena.needs import overview as need_overview
 from athena.records.kinds import validate
 from athena.report import chat
@@ -43,11 +43,10 @@ def test_the_stubs_answer_nothing_until_their_packages_fill_them(daemon: Daemon)
     for not_built in (
         lambda: detail.choose(daemon, need, "Wedding/Cake", "o1"),
         lambda: list(detail.compose(daemon, engine, need, "Wedding/Cake")),  # type: ignore[arg-type]
-        lambda: list(asks.say(daemon, engine, need, "guests", "About eighty")),  # type: ignore[arg-type]
     ):
         with pytest.raises(NotImplementedError):
             not_built()
-    for module in (asks, detail, need_overview, pictures):
+    for module in (detail, need_overview, pictures):
         assert module.routes(daemon) == []
 
 

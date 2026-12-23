@@ -1,14 +1,17 @@
 // The needs not kept yet (docs/features/needs.md): the quiet list, a need's first words on their way to
-// its page, and keeping or forgetting one. A need is no project, so it is in none of the window's lists;
+// its page, keeping or forgetting one, and the person's words in one question's thread of its decision
+// panel. A need is no project, so it is in none of the window's lists;
 // the list is read again whenever the projects are, which is what a change to any space does.
 
 import { create } from "zustand";
 import * as api from "../../lib/api";
-import type { NeedKeepBody, SpaceSummary } from "../../lib/contract";
+import type { NeedKeepBody, ShapeAsk, SpaceSummary } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
+import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { resetTurn, useTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
+import type { Saying } from "./Decision";
 
 interface NeedsState {
   needs: SpaceSummary[];
@@ -78,6 +81,7 @@ export async function forgetNeed(id: string, { leave = false }: { leave?: boolea
     resetTurn();
     resetVoice();
   }
+  if (useDecision.getState().spaceId === id) resetDecision();
   if (leave) useMain.getState().navigate({ view: "home" });
   useNeeds.setState({ needs: without(id) });
 }
@@ -90,4 +94,63 @@ export function daysLeft(need: SpaceSummary, now: Date = new Date()): number {
 
 export function resetNeeds(): void {
   useNeeds.setState({ needs: [], load: "idle", problem: "", first: null });
+  resetDecision();
+}
+
+// A question's own thread in the decision panel (ADR NEXT-h).
+
+interface DecisionState {
+  /** The need the last word was said in. */
+  spaceId: string;
+  /** The question talked about now, or last: the person's words and her reply as it streams. */
+  saying: Saying | null;
+  /** The panel's questions as her reply changed them, until the page reads what it kept. */
+  asks: ShapeAsk[] | null;
+  /** Counts the words said that ended: the page reads itself again after each. */
+  n: number;
+}
+
+export const useDecision = create<DecisionState>()(() => ({ spaceId: "", saying: null, asks: null, n: 0 }));
+
+let sayCtl: AbortController | null = null;
+
+/** The person's words about one question (POST /spaces/{id}/asks/{ask_id}/say): her short reply streams
+ *  into its thread, and a `shape` changes that question's options; the page reads itself again after. */
+export async function sayAbout(spaceId: string, ask: ShapeAsk, text: string): Promise<void> {
+  sayCtl?.abort();
+  const ctl = new AbortController();
+  sayCtl = ctl;
+  const now = (patch: Partial<Saying>) => {
+    const was = useDecision.getState().saying;
+    if (was && !ctl.signal.aborted) useDecision.setState({ saying: { ...was, ...patch } });
+  };
+  useDecision.setState({ spaceId, saying: { askId: ask.id, said: text, reply: "", running: true, problem: "" }, asks: null });
+  try {
+    await api.askSay(
+      spaceId,
+      ask.id,
+      text,
+      (e) => {
+        if (ctl.signal.aborted) return;
+        if (e.type === "text") now({ reply: (useDecision.getState().saying?.reply ?? "") + e.delta });
+        else if (e.type === "shape") useDecision.setState({ asks: e.asks });
+        else if (e.type === "error") now({ problem: said(e.reason, e.reason_code) });
+      },
+      ctl.signal,
+    );
+  } catch (e) {
+    if (!ctl.signal.aborted) now({ problem: reasonOf(e, t("decision.say.problem")) });
+  } finally {
+    if (sayCtl === ctl) {
+      sayCtl = null;
+      now({ running: false });
+      useDecision.setState({ n: useDecision.getState().n + 1 });
+    }
+  }
+}
+
+export function resetDecision(): void {
+  sayCtl?.abort();
+  sayCtl = null;
+  useDecision.setState({ spaceId: "", saying: null, asks: null, n: 0 });
 }

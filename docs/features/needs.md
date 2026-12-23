@@ -21,6 +21,7 @@ one offer to keep it.
 | `DELETE /needs/{id}` | forgets it now |
 | `POST /needs/{id}/keep` `{life, name?}` | makes it a project, `static` or `open` |
 | `POST /run` `{text, space_id, answers?}` | a turn in it; `answers` are the asks the person picked (ask id to option id). The stream carries `shape` and `offer` before `done` |
+| `POST /spaces/{id}/asks/{ask_id}/say` `{text}` | the person's words about one question, in its own thread: her short reply streams, and a `shape` event when it changed that question |
 
 ## A need is a space that is not yet a project
 
@@ -67,10 +68,40 @@ cards; what a paid key cost stays on the ledger. "Forget now" is the same, at on
 ## In the window
 
 Home's question box starts a need and opens it. The quiet list on home shows each with when it goes, to
-open, keep or forget. A need's page is `#p/<id>`: her answer, the parts, "Shape it", "Keep this?", and
-"Add what you have"; the head keeps it or forgets it on a hold. It has no phases, and is not in the bar's
-projects. Her reply is already in the page, so a floating reply rests in the corner there. Forgetting a
-need takes its words off the screen too.
+open, keep or forget. A need's page is `#p/<id>`: the parts she drew, and over them the decision panel
+with her words and her questions (below); "Add what you have" is a step away. The head keeps it or
+forgets it on a hold. It has no phases, and is not in the bar's projects. Her reply is already in the
+page, so a floating reply rests in the corner there. Forgetting a need takes its words off the screen too.
+
+## The decision panel
+
+The owner's words: "Starting from center Q&A interface", "we should be able to split per question thread
+and reduce resolved", "UI cards should be informative". A need's page only informs: its grid holds the
+parts, an overview first across the page when there is one (two rows, the others side by side in the
+row left), and no card of her answer, her asks or her offer. Her words and her questions are on a
+centred overlay over the stage, in the panel's own material, so it wears the page's character
+(`needs/Decision.tsx`).
+
+- **Her words first**, streaming as she writes, then **each question as its own thread**: the question,
+  why she asks it, and its options in a grid, as many as she gave (`options_max`), each with its label,
+  note, approach tag, cost and picture (with where it came from: "Generated", or the site's host).
+- **A pick** is sent as the person's words with `answers`; she may still be writing, and the pick stops
+  that turn and asks again (ADR NEXT-f). The question then **folds to one line**, "Where will you marry?
+  In the country", kept on the panel in the turns after it (`resolved`) and never asked again; opened, it
+  can be answered again.
+- **Words about one question** go from its own input (`POST /spaces/{id}/asks/{ask_id}/say`, at most 600
+  characters): one call with no tools, held against a turn's budget and kept on the ledger (`tag` ask).
+  She answers in a sentence or two in that thread, and may change that question's options or settle it
+  with a JSON line after her words, which never reaches the screen; the other questions stand. The
+  exchange is kept in the conversation as the person's words and her reply opening with a tool line
+  `ask` labelled with the question, so the next turn reads it, the panel draws it under its question,
+  and keeping skips it for the answer kept. While a turn runs, the words wait; while her thread reply
+  runs, picks wait.
+- **Small and open again.** Escape or its button makes it a pill at the stage's foot that says how many
+  questions are open, and the pill opens it again; focus goes with it. It opens itself when a turn starts
+  or brings new open questions, and steps aside while a part is open over the page.
+- Arabic mirrors it (logical properties), nothing is under 12 px, motion stops under reduced motion, and
+  every part of it is reached by keyboard.
 
 ## Simulated
 
@@ -85,7 +116,8 @@ and `learn-spanish`, static for the other 26, none for the plain asks.
 
 `tests/test_needs.py` and `tests/test_needs_offers.py` over the daemon and the scripted engine: parts with
 no project, nothing in memory, gone after its days, kept with its page, the exclusions, the marking of
-records. `apps/desktop/src/lumen/needs/needs.test.tsx` for the window. Screens walked in a browser at
+records. `tests/test_decision_panel.py` for the questions and their threads.
+`apps/desktop/src/lumen/needs/needs.test.tsx` and `decision.test.tsx` for the window. Screens walked in a browser at
 1366×768 and 1920×1080, in English and Arabic, on the scripted engine: no page scroll, no text under
 12 px, no panels overlapping. No real model has answered a need yet.
 

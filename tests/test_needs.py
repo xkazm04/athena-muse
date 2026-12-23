@@ -119,7 +119,8 @@ def test_a_pick_redraws_and_is_the_persons_picked_words(client: TestClient, daem
     option = ask["options"][0]
     events = _run(client, f"{ask['ask']} {option['label']}", need, answers={ask["id"]: option["id"]})
     assert _of(events, "blocks")
-    assert ask["id"] not in [a["id"] for a in _of(events, "shape")[0]["asks"]]
+    # answered, it folds on the panel: the option picked, there to be reopened
+    assert {a["id"]: a.get("resolved") for a in _of(events, "shape")[0]["asks"]}[ask["id"]] == option["id"]
     typed, picked = daemon.conversation.persons(need)
     assert typed == [FLAT] and picked == [f"{ask['ask']} {option['label']}"]
     for bad in ([1], {"a": 1}, "a"):
@@ -154,7 +155,7 @@ def test_asks_not_answered_stay_after_a_pick_until_answered(daemon: Daemon) -> N
     def asks_after(engine: Engine, words: str, answers: dict[str, str]) -> list[str]:
         events = list(turn.run_turn(daemon, engine, words, need, answers=answers))  # type: ignore[arg-type]
         shape = [e for e in events if e["type"] == "shape"]
-        return [a["ask"] for a in shape[0]["asks"]] if shape else []
+        return [a["ask"] for a in shape[0]["asks"] if "resolved" not in a] if shape else []  # open ones
 
     again = {**shaped, "asks": [_ask("where", "Where is the job?")]}
     assert asks_after(
@@ -173,7 +174,7 @@ def test_asks_not_answered_stay_after_a_pick_until_answered(daemon: Daemon) -> N
     assert asks_after(Engine("Redrawn."), "Which tone? B", {_id("Which tone?"): "b"}) == ["show the pay?"]
     assert (
         asks_after(Engine("Redrawn."), "Show the pay? A", {_id("Show the pay?"): "a"}) == []
-    )  # answered, it goes
+    )  # answered, it folds
     # words of their own are no pick: what she sets then is what stands
     list(turn.run_turn(daemon, Engine([ToolCall("c4", "shape_need", shaped)], "Again."), "Start over", need))  # type: ignore[arg-type]
     assert asks_after(Engine("Fine."), "Make it shorter", {}) == []
