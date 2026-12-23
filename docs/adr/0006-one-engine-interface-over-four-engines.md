@@ -41,6 +41,11 @@ CLI engines have no function-calling API that Athena can bind, and each must sta
    tool off on this version (the init line lists no tools). `--setting-sources ""` skips the person's
    hooks; `--bare` was rejected because it never reads the plan sign-in. Tokens come from the final
    `result` line; cached input (`cache_creation_input_tokens`, `cache_read_input_tokens`) counts as input.
+   Even so, it tells the model the signed-in account's email address, its working folder, the system and
+   the date (measured 2026-12-23), so every system file Athena writes for it ends with `AROUND_NOTE`:
+   those are not the person's, and a place, name, language or currency comes only from them or Athena.
+   Measured on Sonnet with a wedding that named no country: without it, Czechia both times, "from your
+   .cz email address"; with it, she asked where both times (4 calls).
 7. **Muse Code** (measured on 1.4.13, 2026-10-27): `muse exec --json --prompt-file <file> --model <m>
    --contributor-mode off --preset empty --no-session-log --disable-shell --disable-write
    --disable-web-tools --disable-reminders --no-foreign-personal-context --reasoning-effort low`; the
