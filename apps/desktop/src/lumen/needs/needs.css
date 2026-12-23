@@ -1,9 +1,11 @@
 /* A need's page, the answer it was kept with, and the quiet list on home (docs/features/needs.md). Lumen
    tokens only, logical properties, nothing under 12 px. */
 
+/* no wider than the panel holding them, however wide a table in them: the table scrolls in its own frame */
 [data-lumen] .lm-on-words {
   margin: 0;
-  max-inline-size: 70ch;
+  min-inline-size: 0;
+  max-inline-size: min(70ch, 100%);
   overflow-wrap: anywhere;
   font-size: var(--lm-fs-read);
   line-height: 1.6;
