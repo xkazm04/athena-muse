@@ -10,7 +10,6 @@ from typing import Any
 
 from athena.buildup import golden
 from athena.engine import ToolCall
-from athena.needs.offer import ASKS_MAX
 
 #: The golden paths the owner kept (LIFECYCLE.md §9), by id.
 KEPT: tuple[str, ...] = (
@@ -84,14 +83,15 @@ def _path(sentence: str) -> dict[str, Any] | None:
 
 def _asks(path: dict[str, Any], said: list[str]) -> list[dict[str, Any]]:
     """The path's choices that the person has not answered yet. A question it would assume holds facts of
-    an invented persona, and the one about afterwards belongs to a project: neither is asked here."""
+    an invented persona, and the one about afterwards belongs to a project: neither is asked here. The
+    daemon holds them to `asks_max` (needs/offer.py)."""
     out = []
     for q in path["questions"]:
         if q["kind"] == "assume" or q["module"] == "after" or any(q["q"] in text for text in said):
             continue
         options = [{"id": o["v"], "label": o["label"]} for o in q["options"]]
         out.append({"id": q["id"], "ask": q["q"], "why": q["why"], "options": options})
-    return out[:ASKS_MAX]
+    return out
 
 
 def _pasted(text: str) -> dict[str, str] | None:

@@ -11,8 +11,9 @@ export interface Place {
   block?: Block;
   value?: BlockValue;
   /** filled: its part is in; building: its call runs; waiting: its turn to be built has not come;
-   *  failed: it could not be built (`reason`), or the reply ended before it was. */
-  state: "filled" | "building" | "waiting" | "failed";
+   *  later: it is drawn once the person has answered the questions that set the page's scope
+   *  (COMPOSITION.md 1); failed: it could not be built (`reason`), or the reply ended before it was. */
+  state: "filled" | "building" | "waiting" | "later" | "failed";
   reason?: string;
   reason_code?: Phrase;
 }
@@ -27,8 +28,9 @@ export function glyphOf(slot: OutlineSlot): PartGlyph {
 }
 
 /** Each slot in the outline's order with what fills it now. `live`: the turn still runs, so a slot not
- *  building yet waits; once it ended, a slot neither filled nor failed was not built. */
-export function placesOf(slots: readonly OutlineSlot[], blocks: readonly ShownBlocks[], states: Readonly<Record<string, SlotNow>>, failed: readonly string[], live: boolean): Place[] {
+ *  building yet waits; once it ended, a slot neither filled nor failed was not built. `later`: the page
+ *  waits for the person's answers (questions first), so no slot is built yet and none failed. */
+export function placesOf(slots: readonly OutlineSlot[], blocks: readonly ShownBlocks[], states: Readonly<Record<string, SlotNow>>, failed: readonly string[], live: boolean, later = false): Place[] {
   const parts = new Map<string, { block: Block; value?: BlockValue }>();
   for (const shown of blocks) for (const block of shown.blocks) parts.set(block.id, { block, value: shown.values[block.id] });
   return slots.map((slot): Place => {
@@ -36,6 +38,7 @@ export function placesOf(slots: readonly OutlineSlot[], blocks: readonly ShownBl
     if (part) return { slot, ...part, state: "filled" };
     const now = states[slot.id];
     if (now?.state === "failed" || failed.includes(slot.id)) return { slot, state: "failed", reason: now?.reason, reason_code: now?.reason_code };
+    if (later) return { slot, state: "later" };
     if (!live) return { slot, state: "failed" };
     return { slot, state: now?.state === "building" ? "building" : "waiting" };
   });

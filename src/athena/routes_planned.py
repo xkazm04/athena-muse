@@ -26,10 +26,6 @@ class Planned(NamedTuple):
 
 PLANNED: dict[str, Planned] = {
     # How a page comes together (COMPOSITION.md), one group per package: each takes its own lines out.
-    #
-    # panel: the decision panel
-    "space_ask_say": Planned(("POST",), "panel", "a question's own thread in the decision panel"),
-    #
     # overview: the blueprint graphic
     "space_overview": Planned(("GET",), "overview", "the overview of a need's page"),
 }

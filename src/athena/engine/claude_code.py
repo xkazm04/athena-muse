@@ -78,6 +78,22 @@ def argv(program: str, model: str, system_file: Path) -> list[str]:
     ]
 
 
+#: Claude Code tells the model about the account and the computer it runs under (an email address, a
+#: folder, a system, the date) even with its prompt replaced and its settings off. Measured 23 Dec 2026:
+#: an address on a .cz domain made her plan a wedding in Czechia unasked. The person's place, name and
+#: language are only what they say or what Athena gives; the date may stand.
+AROUND_NOTE = (
+    "What Claude Code says about the computer or the account it runs under (an email address, a folder, "
+    "a user name, an operating system) is not about the person. Never take their place, name, language, "
+    "currency or country from it; those come only from their words or from what Athena gives you. The "
+    "date you may use."
+)
+
+
+def _with_note(system: str) -> str:
+    return system + "\n\n" + AROUND_NOTE
+
+
 SERVER = "athena"
 #: The most model calls one turn with tools on may make (Claude Code's own loop): a browser task is
 #: open, read, find, then a card, so the chat turn's six would stop it half way.
@@ -372,7 +388,7 @@ class ClaudeCodeEngine(OpLineEngine):
             work = Path(tmp)
             system_file = work / "system.md"
             system = (system_text(messages, []) or "You are Athena.") + "\n\n" + AGENT_NOTE
-            system_file.write_text(system, encoding="utf-8")
+            system_file.write_text(_with_note(system), encoding="utf-8")
             config_file = work / "mcp.json"
             server = {
                 "type": "http",
@@ -406,7 +422,7 @@ class ClaudeCodeEngine(OpLineEngine):
         with tempfile.TemporaryDirectory(prefix="athena-search-") as tmp:
             work = Path(tmp)
             system_file = work / "system.md"
-            system_file.write_text(SEARCH_SYSTEM.replace("{limit}", str(limit)), encoding="utf-8")
+            system_file.write_text(_with_note(SEARCH_SYSTEM.replace("{limit}", str(limit))), encoding="utf-8")
             call = CliCall(
                 search_argv(self.program, self.model, system_file), f"Search: {query}", self._env(), work
             )
@@ -423,7 +439,9 @@ class ClaudeCodeEngine(OpLineEngine):
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]], notes: list[str], workdir: Path
     ) -> Reply:
         system_file = workdir / "system.md"
-        system_file.write_text(system_text(messages, tools) or "You are Athena.", encoding="utf-8")
+        system_file.write_text(
+            _with_note(system_text(messages, tools) or "You are Athena."), encoding="utf-8"
+        )
         prompt = transcript(messages, notes=notes, include_system=False)
         result = self._run(CliCall(argv(self.program, self.model, system_file), prompt, self._env(), workdir))
         text, usage, error = read_stream(result.stdout)

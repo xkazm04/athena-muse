@@ -7,8 +7,15 @@ This is the first of the three lives a need can have; a kept need is a project.
 
 What the person types on home is a need. Athena answers it on its own page, with nothing asked first and
 nothing signed. The depth follows the question: a definition gets words; a decision with figures gets the
-parts of a report. Beside the answer stand at most three asks that would change it, and at most one offer
-to keep it.
+parts of a report. Beside the answer stand the questions that would change it, at most `asks_max` (5),
+each of at most `options_max` (6) options a careful planner would give: a note on what it means, the
+approach it stands for (the usual practice for the place or culture, an economic variant, one that stands
+out) and a cost where it has one, and a picture where the choice is seen while `pictures_generator` names
+a provider (none today, so they show without one). An ask's id is the daemon's, from its words. At most
+one offer to keep it, asked as the panel's closing question. What something is worth (a flat, a house, a
+car) is answered first, with a first range, or with the questions for its basic facts when they are
+missing (for a flat its size, rooms and place); its page holds a table "What sets its price", which the
+overview draws its listings from.
 
 | Route | Does |
 |---|---|
@@ -17,6 +24,7 @@ to keep it.
 | `DELETE /needs/{id}` | forgets it now |
 | `POST /needs/{id}/keep` `{life, name?}` | makes it a project, `static` or `open` |
 | `POST /run` `{text, space_id, answers?}` | a turn in it; `answers` are the asks the person picked (ask id to option id). The stream carries `shape` and `offer` before `done` |
+| `POST /spaces/{id}/asks/{ask_id}/say` `{text}` | the person's words about one question, in its own thread: her short reply streams, and a `shape` event when it changed that question |
 
 ## A need is a space that is not yet a project
 
@@ -63,10 +71,49 @@ cards; what a paid key cost stays on the ledger. "Forget now" is the same, at on
 ## In the window
 
 Home's question box starts a need and opens it. The quiet list on home shows each with when it goes, to
-open, keep or forget. A need's page is `#p/<id>`: her answer, the parts, "Shape it", "Keep this?", and
-"Add what you have"; the head keeps it or forgets it on a hold. It has no phases, and is not in the bar's
-projects. Her reply is already in the page, so a floating reply rests in the corner there. Forgetting a
-need takes its words off the screen too.
+open, keep or forget. A need's page is `#p/<id>`: the parts she drew, and over them the decision panel
+with her words and her questions (below); "Add what you have" is a step away. The head keeps it or
+forgets it on a hold. It has no phases, and is not in the bar's projects. Her reply is already in the
+page, so a floating reply rests in the corner there. Forgetting a need takes its words off the screen too.
+
+## The decision panel
+
+The owner's words: "Starting from center Q&A interface", "we should be able to split per question thread
+and reduce resolved", "UI cards should be informative". A need's page only informs: its grid holds the
+parts, an overview first across the page when there is one (two rows, the others side by side in the
+row left), and no card of her answer, her asks or her offer. Her words and her questions are on a
+centred overlay over the stage, in the panel's own material, so it wears the page's character
+(`needs/Decision.tsx`).
+
+- **Her words first**, streaming as she writes, then **each question as its own thread**: the question,
+  why she asks it, and its options in a grid, as many as she gave (`options_max`), each with its label,
+  note, approach tag, cost and picture (with where it came from: "Generated", or the site's host).
+- **A pick** is sent as the person's words with `answers`; she may still be writing, and the pick stops
+  that turn and asks again (ADR NEXT-f). The question then **folds to one line**, "Where will you marry?
+  In the country", kept on the panel in the turns after it (`resolved`) and never asked again; opened, it
+  can be answered again.
+- **Words about one question** go from its own input (`POST /spaces/{id}/asks/{ask_id}/say`, at most 600
+  characters): one call with no tools, held against a turn's budget and kept on the ledger (`tag` ask).
+  She answers in a sentence or two in that thread, and may change that question's options or settle it
+  with a JSON line after her words, which never reaches the screen; the other questions stand. The
+  exchange is kept in the conversation as the person's words and her reply opening with a tool line
+  `ask` labelled with the question, so the next turn reads it, the panel draws it under its question,
+  and keeping skips it for the answer kept. While a turn runs, the words wait; while her thread reply
+  runs, picks wait.
+- **Keeping is the closing question**, last on the panel: "Shall I keep this as a project?", its options
+  her suggested life first (static or open), the other next, then "Not now", each with a line on what
+  it means. Picking static or open calls the keep route with that life; "Not now" folds it on the page.
+  It stays on the panel through the turns after it until it is answered, made from her newest offer
+  (the `offer` event still carries it). While the page waits for its scope (questions first) it is not
+  asked; it comes once the page is drawn, or once words in a thread settle the last scope question. For a flat whose worth was asked (the outline says `worth` flat) it
+  is "Shall I keep this as a project to sell your flat?": plan the sale (static), keep watching the
+  prices (open), or the estimate is enough. The person's words about it are refused: it is answered by
+  keeping or not.
+- **Small and open again.** Escape or its button makes it a pill at the stage's foot that says how many
+  questions are open, and the pill opens it again; focus goes with it. It opens itself when a turn starts
+  or brings new open questions, and steps aside while a part is open over the page.
+- Arabic mirrors it (logical properties), nothing is under 12 px, motion stops under reduced motion, and
+  every part of it is reached by keyboard.
 
 ## Simulated
 
@@ -81,7 +128,8 @@ and `learn-spanish`, static for the other 26, none for the plain asks.
 
 `tests/test_needs.py` and `tests/test_needs_offers.py` over the daemon and the scripted engine: parts with
 no project, nothing in memory, gone after its days, kept with its page, the exclusions, the marking of
-records. `apps/desktop/src/lumen/needs/needs.test.tsx` for the window. Screens walked in a browser at
+records. `tests/test_decision_panel.py` for the questions and their threads.
+`apps/desktop/src/lumen/needs/needs.test.tsx` and `decision.test.tsx` for the window. Screens walked in a browser at
 1366×768 and 1920×1080, in English and Arabic, on the scripted engine: no page scroll, no text under
 12 px, no panels overlapping. No real model has answered a need yet.
 
@@ -179,11 +227,16 @@ answers short first, says what she assumed, then calls `shape_need`, told the pa
 same time; the asks and the offer appear as soon as it lands. With `reply_talk_waits` she starts once
 the outline is in and is told its parts. A turn's budget and cost count every thread's calls. An engine
 error in her words is the turn's error; in the outline, words alone; in a part, that slot failed.
-How a page comes together ([COMPOSITION](../concepts/next-gen-ui/COMPOSITION.md)) is wired in but not
-drawn yet: the outline may say the reply starts with the questions that set its scope (`mode`, kept while
-`questions_first` is on), and once a checklist or a table is filled a fourth thread asks
-`needs/overview.py` for the page's overview (`overview_thread`), its one call held and counted like a
-part's, shown as a part of kind `overview`; it draws nothing until its package fills it.
+How a page comes together ([COMPOSITION](../concepts/next-gen-ui/COMPOSITION.md)): on a need's first
+turn, while `questions_first` is on, the outline may say the need is a project at first glance (an event
+months ahead that they host, a move, a renovation, a course of study; never a trip, nor what something is
+worth) with `mode` `questions`, and her words are
+told the same at the same time. Then no part is built: its slots stand as dashed outlines that read
+"Drawn after your answers", the need shows "Draft project", and she writes two sentences, what she
+understood and that she will ask a few things first, and asks the questions that set its scope (each a
+`scope` ask). The first answer draws the page, answered first from then on (ADR NEXT-m). Once a checklist
+or a table is filled a fourth thread asks `needs/overview.py` for the page's overview (`overview_thread`),
+its one call held and counted like a part's, shown as a part of kind `overview`.
 
 The single run stays when threads are off, when the engine cannot make a call without tools (the
 scripted engine can only where it holds a captured play), and when the turn would read something from
@@ -306,6 +359,20 @@ estimated $0.03, Claude Code reading the results on Haiku inside it.
   each read listed, the text fenced as data. Pages are found with Claude Code's own WebSearch in a call
   that can do nothing else, so a search costs a call of the plan and only Claude Code can search; a site
   that draws its words with script, or bars robots, gives nothing. `read_sites` off undoes it.
+- **ADR NEXT-m: questions first for a project-like need; keeping asked in the panel** (23 December 2026).
+  The owner's wedding: "Starting from center Q&A interface to ask user about scope defining questions",
+  "draw full picture about the wedding rather than assume". The outline already plans the page, so it
+  also says whether the need starts with questions (`mode`), on its first turn only; her words are told
+  the same rule at the same time rather than waiting for the outline, which cost 5.7 s of first words
+  when measured (above). The two may disagree: an outline that asks first with words that answered
+  leaves no part built beside an answer; words that ask beside an outline that answers build the page
+  beside the questions. Both read as a page, and the next answer settles it. Reversible: the setting
+  `questions_first`. Keeping is asked in the panel as its closing question rather than on a card ("We
+  should not ask inside UI to keep as project or open-ended. The natural followup question in decision
+  panel should decide"): the offer is still made and sent, so a window or a test that reads it is
+  unchanged, and the head's Keep stays for a person who would keep it before it is asked. What something
+  is worth is answered first, as the owner's flat sale asks ("Athena should require basic parameters"),
+  and its keeping plans the sale.
 
 ## Open
 

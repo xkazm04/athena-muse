@@ -14,7 +14,7 @@ from athena.app import Daemon
 from athena.contracts import CHARACTER_PRESETS, OverviewSpec
 from athena.engine import TextDelta, Usage
 from athena.errors import ApiError
-from athena.needs import asks, detail, lifecycle, part_prompts, threads
+from athena.needs import detail, lifecycle, part_prompts, threads
 from athena.needs import overview as need_overview
 from athena.records.kinds import validate
 from athena.report import chat
@@ -39,13 +39,7 @@ def test_the_stubs_answer_nothing_until_their_packages_fill_them(daemon: Daemon)
     assert web.find(daemon, engine, "wedding cakes Prague", limit=5) == []  # type: ignore[arg-type]
     assert detail.get(daemon, need, "Wedding/Cake") is None
     assert need_overview.latest(daemon, need) is None
-    for not_built in (
-        lambda: list(asks.say(daemon, engine, need, "guests", "About eighty")),  # type: ignore[arg-type]
-    ):
-        with pytest.raises(NotImplementedError):
-            not_built()
-    for module in (asks, need_overview):
-        assert module.routes(daemon) == []
+    assert need_overview.routes(daemon) == []  # the last stub: overview's package fills it
 
 
 def test_the_part_prompts_moved_unchanged() -> None:

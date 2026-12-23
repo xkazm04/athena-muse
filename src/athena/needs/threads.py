@@ -16,8 +16,11 @@ three threads started together, merged into the one stream the window reads:
   is the slot's, or as the slot's `failed`.
 
 With `reply_talk_waits` the talk starts once the outline is in, told its slots, so it may name them.
-The outline may name the reply's `mode` (COMPOSITION.md 1), carried on the `outline` event and its part
-while `questions_first` is on; omitted, the reply is answered first. Once the parts are in, a fourth
+The outline may name the reply's `mode` (COMPOSITION.md 1; ADR NEXT-m), carried on the `outline` event and
+its part while `questions_first` is on, on the need's first turn only: `questions` for a need that is a
+project at first glance. Then no part is built until an answer comes (its slots stand as outlines), and
+the talk, told the same at the same time, says in two sentences what she understood and asks the questions
+that set its scope (each a `scope` ask). Omitted, the reply is answered first. Once the parts are in, a fourth
 thread draws the page's overview (COMPOSITION.md 5) while `overview_thread` is on and a checklist or a
 table was filled: `needs.overview.draw`, its one call held and counted like a part's, its spec shown as a
 part of kind `overview`, id `overview`, kept with the turn as the parts are.
@@ -68,6 +71,7 @@ from athena.contracts import (
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.engine.cli import CLI_TIMEOUT_S, STOPPED, CallLimits, call_limits
 from athena.errors import ApiError
+from athena.needs import offer as offers
 from athena.needs import overview as need_overview
 from athena.needs import part_prompts
 from athena.needs import parts as need_parts
@@ -149,6 +153,22 @@ def _first_said(daemon: Daemon, space_id: str) -> str:
     return next((t["text"] for t in daemon.conversation.said(space_id, 20) if t["role"] == "person"), "")
 
 
+def first_turn(daemon: Daemon, space_id: str) -> bool:
+    """Whether her reply is the need's first: no reply of hers stands before it (a stopped one is none)."""
+    return not any(
+        t["role"] == "athena" and "stopped" not in t for t in daemon.conversation.list(space_id, 20)
+    )
+
+
+def worth_before(daemon: Daemon, space_id: str) -> str | None:
+    """What the need values when keeping it plans a sale (`offer.WORTH`), as her replies before asked it."""
+    for t in daemon.conversation.list(space_id):
+        for p in t.get("parts") or []:
+            if p["kind"] == "shape" and any(a["id"] == offers.KEEP_SELL_ID for a in p["asks"]):
+                return "flat"
+    return None
+
+
 def _model(engine: Engine, choice: Any) -> Engine:
     """The engine a call runs on: the turn's own, or a copy on its smaller model when one is chosen and it
     has one (a choice it cannot follow is logged and runs on the turn's own)."""
@@ -209,6 +229,21 @@ OUTLINE_FRAME = (
     f"most {CHARACTER_WHY_MAX} characters."
 )
 
+OUTLINE_MODE = (
+    "## How the reply starts\n"
+    'Add "mode": "questions" to the object when the need is a project at first glance: an event months '
+    "ahead that they host (a wedding, a big party), a move, a renovation, a course of study. Plan its "
+    "slots as usual: they are drawn once the person has answered the questions that set its scope. "
+    "Anything else leaves mode out and is answered first, its questions beside the answer: a trip or a "
+    "holiday however far ahead, and what something is worth, even when they mean to sell it."
+)
+OUTLINE_WORTH = (
+    "## What something is worth\n"
+    "When they ask what something is worth (a flat, a house, a car), give the page a table slot titled "
+    "“What sets its price” in their language: what moves its price, with similar listings beside it. For "
+    'a flat or an apartment add "worth": "flat" to the object.'
+)
+
 REDRAW = (
     "## The page now\n{parts}\n"
     "The person has answered something since. Keep the title of each part still wanted, word for word: a "
@@ -242,11 +277,30 @@ TALK_FRAME = (
     "something the answer needs is missing (their file, their figures, a detail of their situation), answer "
     "anyway from what is usual, and say in a sentence what you assumed and what of theirs would replace "
     "it. Never answer only with what you would need.\n"
-    "After your answer, call shape_need once: at most three things that would change the answer, and how "
-    "often and how long this need matters. Write nothing after it. A plain question (a fact, a sum, a "
+    "After your answer, call shape_need once: the few things that would change the answer, each with the "
+    "options a careful planner would give, and how often and how long this need matters. Write nothing "
+    "after it. A plain question (a fact, a sum, a "
     "definition, a translation, a rewrite) is answered in words and calls nothing.\n"
     "Nothing from this need is remembered. Asked to remember something, say it stays with this need, and "
     "that keeping the need makes it a project."
+)
+TALK_QUESTIONS = (
+    "## A project at first glance\n"
+    "When this need is a project at first glance (an event months ahead that they host, such as a "
+    "wedding; a move, a renovation, a course of study; never a trip or a holiday, nor what something is "
+    "worth), do not answer it yet, whatever the section above says: its page is drawn once the "
+    "person has answered what sets its scope. Write two short sentences, what you understood and that you "
+    "will ask a few things first. Then call shape_need with the questions that set its scope (kind "
+    "scope), the most important first: what you would otherwise have to assume about when, where, who, "
+    "how many, how much and what matters most to them. Draw the full picture before you assume. Anything "
+    "else is answered first, as above."
+)
+TALK_WORTH = (
+    "## What something is worth\n"
+    "When they ask what something is worth (a flat, a house, a car): if its basic facts are missing (for a "
+    "flat its size, its rooms and where it is), say in a sentence that you need them for a range, and ask "
+    "them with shape_need (kind scope). With them, give a first range and say you are reading similar "
+    "listings for it."
 )
 TALK_SLOTS = (
     "## The parts beside your words\n{slots}\nYou may point the person to them by name; never repeat "
@@ -254,7 +308,7 @@ TALK_SLOTS = (
 )
 
 
-def _quoted(daemon: Daemon, space_id: str) -> str:
+def quoted(daemon: Daemon, space_id: str) -> str:
     """The need's conversation, oldest first, a line per turn: what each call reads of it. Only the
     person's words and hers: a turn in threads reads nothing from outside (`able`)."""
     turns = daemon.conversation.said(space_id, 20)
@@ -289,11 +343,16 @@ def _page_now(daemon: Daemon, space_id: str) -> tuple[list[str], dict[str, Any] 
     return out, cast("dict[str, Any] | None", space.get("character"))
 
 
-def outline_messages(daemon: Daemon, space_id: str, answers: dict[str, str]) -> list[dict[str, Any]]:
-    system = OUTLINE_FRAME.replace("{presets}", _presets())
+def outline_messages(
+    daemon: Daemon, space_id: str, answers: dict[str, str], *, ask_first: bool = False
+) -> list[dict[str, Any]]:
+    """The outline's call. `ask_first`: it may name the mode (questions first, on a need's first turn)."""
+    system = OUTLINE_FRAME.replace("{presets}", _presets()) + "\n\n" + OUTLINE_WORTH
+    if ask_first:
+        system += "\n\n" + OUTLINE_MODE
     if (words := language.json_lines(language.of(daemon.settings))) is not None:
         system += "\n\n" + words
-    asked = ["## The need, as said so far\n" + _quoted(daemon, space_id)]
+    asked = ["## The need, as said so far\n" + quoted(daemon, space_id)]
     if answers and (picked := need_turn.answered(daemon, space_id, answers)):
         asked.append("## They just answered\n" + "\n".join(picked))
     page, look = _page_now(daemon, space_id)
@@ -319,7 +378,7 @@ def build_messages(
     system = BUILD_FRAME.replace("{part}", _slot_line(slot)).replace("{lines}", lines)
     if (words := language.json_lines(language.of(daemon.settings))) is not None:
         system += "\n\n" + words
-    asked = ["## The need, as said so far\n" + _quoted(daemon, space_id)]
+    asked = ["## The need, as said so far\n" + quoted(daemon, space_id)]
     if others:
         asked.append(OTHERS.format(others="\n".join(f"- {_slot_line(o)}" for o in others)))
     kept = [
@@ -332,10 +391,12 @@ def build_messages(
     return [{"role": "system", "content": system}, {"role": "user", "content": "\n\n".join(asked)}]
 
 
-def talk_frame(system: str, slots: list[OutlineSlot] | None) -> str:
-    """Her instructions for the talk: the single run's frame for a need replaced by the talk's, and the
-    slots when she waited for them."""
-    out = system.replace(need_turn.FRAME, TALK_FRAME, 1)
+def talk_frame(system: str, slots: list[OutlineSlot] | None, *, ask_first: bool = False) -> str:
+    """Her instructions for the talk: the single run's frame for a need replaced by the talk's, what to do
+    with a project at first glance (`ask_first`, as the outline is told), and the slots when she waited
+    for them."""
+    frame = TALK_FRAME + "\n\n" + TALK_WORTH + ("\n\n" + TALK_QUESTIONS if ask_first else "")
+    out = system.replace(need_turn.FRAME, frame, 1)
     if slots:
         out += "\n\n" + TALK_SLOTS.format(slots="\n".join(f"- “{s['title']}”: {s['holds']}" for s in slots))
     return out
@@ -485,7 +546,8 @@ def run(
     thread's process."""
     params = Params(daemon.settings)
     waits = params.on("reply_talk_waits")
-    questions_first = params.on("questions_first")
+    ask_first = params.on("questions_first") and not answers and first_turn(daemon, space_id)
+    drawn.worth = worth_before(daemon, space_id)
     overview_on = params.on("overview_thread")
     at_once = max(1, int(params.number("reply_parts_at_once")))
     planner = _model(engine, params.get("reply_outline_model"))
@@ -514,7 +576,7 @@ def run(
 
     def outline() -> None:
         try:
-            asked = outline_messages(daemon, space_id, answers)
+            asked = outline_messages(daemon, space_id, answers, ask_first=ask_first)
             text, cost = _answer(daemon, planner, _plain_for(planner), space_id, asked, budget, "outline")
             counted(cost)
             inbox.put(("outline", text))
@@ -582,7 +644,7 @@ def run(
             with lock:
                 shown = [filled[s["id"]]["shown"] for s in planned if s["id"] in filled]
             context: need_overview.OverviewContext = {
-                "need": _quoted(daemon, space_id),
+                "need": quoted(daemon, space_id),
                 "slots": planned,
                 "mode": mode,
                 "blocks": [b for one in shown for b in one["blocks"]],
@@ -601,7 +663,7 @@ def run(
 
     def talking(slots: list[OutlineSlot] | None) -> None:
         told = [dict(m) for m in messages]
-        told[0]["content"] = talk_frame(str(told[0].get("content") or ""), slots)
+        told[0]["content"] = talk_frame(str(told[0].get("content") or ""), slots, ask_first=ask_first)
         words = talk(told, talk_tools)
         try:
             while True:
@@ -656,15 +718,18 @@ def run(
                         look = _wear(daemon, space_id, found.get("character")) if slots else None
                         if look is not None:
                             event["character"] = look
-                        mode = mode_of(found.get("mode"), questions_first)
+                        mode = mode_of(found.get("mode"), ask_first)
+                        drawn.worth = offers.worth_of(found.get("worth")) or drawn.worth
                         if mode == "questions":  # omitted: answered first
                             event["mode"] = mode
                         yield event
                 else:
                     log.info("reply threads: no outline (%s), so no parts this turn", item)
                 planned = slots
+                drawn.mode = mode
+                yield from drawn.send()  # asks that landed first are scope questions now, if it waits
                 gate = threading.Semaphore(at_once)
-                for slot in slots:
+                for slot in slots if mode == "answer" else ():  # questions first: built after an answer
                     building += 1
                     others = [o for o in slots if o["id"] != slot["id"]]
                     start("part", functools.partial(build, slot, others, gate))

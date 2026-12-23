@@ -105,6 +105,18 @@ def test_claude_reads_the_recorded_stream(monkeypatch: pytest.MonkeyPatch) -> No
     assert system.startswith("You are Athena.") and "### remember" in system
 
 
+def test_claude_is_told_the_account_and_the_computer_are_not_the_persons() -> None:
+    """Claude Code tells the model its account's email, its folder and its system even with its own prompt
+    replaced (measured 23 Dec: a .cz address made her plan weddings in Czechia). Athena's system file says
+    those are not the person's, on every path that writes one."""
+    from athena.engine.claude_code import AROUND_NOTE
+
+    fake = Fake(claude_text("hi"))
+    list(ClaudeCodeEngine("claude", model="sonnet", runner=fake).complete(MESSAGES, TOOLS))
+    assert fake.files[0]["system.md"].endswith(AROUND_NOTE)
+    assert "email" in AROUND_NOTE and "place" in AROUND_NOTE
+
+
 def test_claude_ids_keep_counting_across_rounds() -> None:
     op = 'OP: {"tool":"remember","args":{"text":"a"}}'
     engine = ClaudeCodeEngine("claude", model="sonnet", runner=Fake(claude_text(op), claude_text(op)))
