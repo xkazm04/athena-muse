@@ -65,6 +65,8 @@ LOOK_SUFFIX = ".base"
 KEPT_SUFFIX, MOVED_SUFFIX = ".kept.json", ".moved"
 #: A model's name as it may be handed to a program (on Windows one may be a `.cmd` shim).
 _MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/\[\]-]*")
+#: An agent's own failures: with nothing changed they are the agent's, not the goal's.
+_AGENT_BROKE = frozenset({"runs.agent_failed", "runs.no_start"})
 
 
 class LimitReached(ApiError):
@@ -163,7 +165,10 @@ class Runs:
                 closed = daemon.spaces.phase(space_id) == "closed"  # the host passes it over
                 most = 0 if closed else int(params.number("night_max_runs"))
                 waiting = self._table().waiting(space_id)
-                out["tonight"] = nights.tonight(road, self.worked(space_id), most, waiting)
+                tonight = nights.tonight(road, self.worked(space_id), most, waiting)
+                if (tonight["runs"] or tonight["proposes"]) and (why := self._stops(road, folder)):
+                    tonight["problem"], tonight["problem_code"] = why.text, why.code
+                out["tonight"] = tonight
         report = openwork.night_report(daemon, space_id)
         latest = nights.latest_night(
             clock.now().astimezone(),
@@ -208,7 +213,7 @@ class Runs:
                 raise ApiError("bad_request", said("runs.no_repo")) from None
             if base_branch is None:
                 raise ApiError("bad_request", said("runs.detached"))
-            chosen = self._choose(road, goal, space_id, sandboxed, night=night is not None)
+            chosen = self._choose(road, goal, space_id, sandboxed, night=night)
 
             run_id = clock.mint("agrun_")
             work = daemon.data_dir.resolve() / "spaces" / space_id / "work"
@@ -290,7 +295,7 @@ class Runs:
 
     def worked(self, space_id: str) -> set[str]:
         """The goals of a project some run has worked, so none is taken by itself again."""
-        return {run.body["goal"] for run in self._table().of_space(space_id)}
+        return {run.body["goal"] for run in self._table().of_space(space_id) if not run.blameless}
 
     def containable(self, road: Roadmap) -> bool:
         """An agent of the roadmap's can work contained as it asks (`begin` refuses one that cannot)."""
@@ -583,6 +588,13 @@ class Runs:
             return said("runs.linked", path=_shown(e.path))
         if reason is None and not staged and git.tip(copy) == base:
             return said("runs.nothing_changed")
+        if (
+            reason is not None
+            and reason.code["code"] in _AGENT_BROKE
+            and not staged
+            and git.tip(copy) == base
+        ):
+            run.place["blameless"] = "1"
         if reason is None:
             reason = self._commands(live, run, chosen, job, "checks", deadline, minutes)
             self._back(run, held)
@@ -737,6 +749,8 @@ class Runs:
             run.status, reason = "stopped", said(live.why or "runs.stopped")
         else:
             run.status = "review" if reason is None else "failed"
+        if run.status != "failed" or (reason is not None and reason.code["code"] not in _AGENT_BROKE):
+            run.place.pop("blameless", None)
         run.body["ended"] = clock.now_iso()
         if result.summary:
             run.body["summary"] = result.summary
@@ -753,6 +767,10 @@ class Runs:
         if run.status == "stopped":
             # The person's Stop takes the goal back off the queue; anything else leaves it as it was.
             self._goal(run, "proposed" if live.why == "runs.stopped" else run.place["was"])
+        elif run.blameless:
+            self._goal(run, run.place["was"])
+            if run.night and reason is not None and daemon.spaces.exists(run.space_id):
+                openwork.note_night(daemon, run.space_id, run.night, problem=reason, stands=True)
         else:
             self._goal(run, "review" if run.status == "review" else "failed")
         if daemon.spaces.exists(run.space_id):
@@ -861,7 +879,9 @@ class Runs:
 
     # --- the parts ------------------------------------------------------------------------------------
 
-    def _choose(self, road: Roadmap, goal: Goal, space_id: str, sandboxed: bool, *, night: bool) -> _Chosen:
+    def _choose(
+        self, road: Roadmap, goal: Goal, space_id: str, sandboxed: bool, *, night: str | None
+    ) -> _Chosen:
         """The first of the roadmap's agents that can work, within the plan's limit (`limit_near` says
         what past it means)."""
         daemon = self._need()
@@ -871,8 +891,11 @@ class Runs:
         line, near = params.number("limit_stop_pct"), params.get("limit_near")
         first: tuple[_Chosen, float] | None = None
         refused: list[Said | str] = []
-        for chosen in self._able(road["agents"], space_id, sandboxed, refused):
-            used = self._readings.used(daemon, chosen.agent.id, chosen.program[0], chosen.model, night=night)
+        broken = self._table().broken(night) if night is not None else {}
+        for chosen in self._able(road["agents"], space_id, sandboxed, refused, broken):
+            used = self._readings.used(
+                daemon, chosen.agent.id, chosen.program[0], chosen.model, night=night is not None
+            )
             if used is None or used < line:
                 return chosen
             first = first or (chosen, used)
@@ -887,7 +910,12 @@ class Runs:
         raise ApiError("engine_unavailable", refused[0] if refused else said("runs.no_agent"))
 
     def _able(
-        self, names: list[CodingAgent], space_id: str, sandboxed: bool, refused: list[Said | str]
+        self,
+        names: list[CodingAgent],
+        space_id: str,
+        sandboxed: bool,
+        refused: list[Said | str],
+        broken: dict[str, Run],
     ) -> Iterator[_Chosen]:
         """The agents of `names` that can start, in that order; why each other cannot goes in `refused`.
         Lazy, so a program is asked about its sign-in only when it is the one to be used."""
@@ -895,6 +923,9 @@ class Runs:
         for name in names:
             agent = self.agents.get(name)
             if agent is None:
+                continue
+            if (failed := broken.get(name)) is not None:  # no more of it tonight, in any project
+                refused.append(Said(failed.body["reason"], failed.body["reason_code"]))
                 continue
             if (why := agent.refusal(sandboxed)) is not None:
                 refused.append(why)
@@ -912,6 +943,36 @@ class Runs:
                 refused.append(sign_in)
                 continue
             yield _Chosen(agent, program, model)
+
+    def _stops(self, road: Roadmap, folder: Path) -> Said | None:
+        """What would keep the night from starting anything, as things stand. Only what this computer
+        answers at once: no sign-in, no plan and no git command."""
+        daemon = self._need()
+        sandboxed = road["containment"] == "sandbox"
+        if daemon.settings.local_only():
+            return said("runs.local_only")
+        if not folder.is_dir():
+            return said("runs.merge_no_folder")
+        if not sandboxed and not road["unsandboxed_agreed"]:
+            return said("runs.not_agreed")
+        agents = [a for name in road["agents"] if (a := self.agents.get(name)) is not None]
+        if not agents:
+            return said("runs.no_agent")
+        refused = [a.refusal(sandboxed) for a in agents]
+        if all(why is not None or a.find() is None for a, why in zip(agents, refused, strict=True)):
+            if refused[0] is not None:
+                return refused[0]
+            if len(agents) > 1:
+                return said("runs.none_here")
+            return said("runs.missing", agent=agents[0].name)
+        try:  # the branch checked out, from the file that names it
+            dot = folder / ".git"
+            if dot.is_file():
+                dot = folder / dot.read_text(encoding="utf-8").partition("gitdir:")[2].strip()
+            head = (dot / "HEAD").read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            return said("runs.no_repo")
+        return None if head.startswith("ref:") else said("runs.detached")
 
     def _end(self, which: _Which, why: str) -> None:
         with self._lock:

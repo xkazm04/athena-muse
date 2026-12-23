@@ -21,6 +21,7 @@ CODES: dict[str, Entry] = {
     "runs.closing": "Athena is closing.",
     "runs.no_agent": "No coding agent is chosen for this project.",
     "runs.missing": "{agent} is not on this computer.",
+    "runs.none_here": "None of the chosen coding agents is on this computer.",
     "runs.no_claude_sandbox": (
         "Claude Code on Windows has no command sandbox. Use Codex, or agree to run without one."
     ),

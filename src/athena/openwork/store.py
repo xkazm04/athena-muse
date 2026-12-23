@@ -205,7 +205,10 @@ _NIGHT = "last_night"  # in the row beside the roadmap, so it goes with the proj
 def night_report(daemon: Daemon, space_id: str) -> NightReport | None:
     """The last night that had something to say in this project."""
     row = _row(daemon, space_id)
-    return cast("NightReport | None", row[1].get(_NIGHT)) if row is not None else None
+    report = row[1].get(_NIGHT) if row is not None else None
+    if report is None:
+        return None
+    return cast("NightReport", {k: v for k, v in report.items() if k != "stands"})
 
 
 def note_night(
@@ -216,10 +219,12 @@ def note_night(
     run: str | None = None,
     problem: Said | None = None,
     if_silent: bool = False,
+    stands: bool = False,
 ) -> None:
     """Adds to `night`'s one entry: a run the host started, or why one did not start (the latest reason
     stands; a run that starts after all takes it away). `if_silent` adds the reason only to a night that
-    has nothing to say yet."""
+    has nothing to say yet. `stands`: an agent broke, which stays the night's reason whatever starts or
+    is refused after it."""
     with daemon.store.tx():
         if not daemon.spaces.exists(space_id):
             return
@@ -231,10 +236,13 @@ def note_night(
             return
         if run is not None:
             report["runs"] = [*report["runs"], run]
-            report.pop("problem", None)
-            report.pop("problem_code", None)
-        if problem is not None:
+            if not report.get("stands"):
+                report.pop("problem", None)
+                report.pop("problem_code", None)
+        if problem is not None and not report.get("stands"):
             report["problem"], report["problem_code"] = problem.text, problem.code
+            if stands:
+                report["stands"] = True
         if report == had:
             return
         _put(daemon, space_id, folder, {**body, _NIGHT: report})

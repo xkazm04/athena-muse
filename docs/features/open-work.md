@@ -198,6 +198,17 @@ that, and asks again when the roadmap changes. A goal whose run waits for the si
 `night_max_runs` counts the runs of all projects together, so the panel says so: what is listed may wait for
 a later night.
 
+**An agent that broke.** A run whose agent could not start or ended with an error, and that changed nothing
+(nothing to commit, no commit of its own), says nothing about its goal: the run is failed with the agent's
+reason and the goal goes back to where it was. A run that changed something fails its goal, and a time limit
+is the goal's own failure. At night that agent takes no more runs that night, in any project; the roadmap's
+next agent is used when the person listed one. Such a run is none of the night's runs and the goal does not
+count as worked, and its reason stands in the night's report.
+
+**Before bed.** When something is listed for tonight but would not start as things stand, Tonight says why:
+local-only, the folder gone, no consent, no agent chosen, none of them on this computer, no repository, no
+branch checked out. These are read on this computer at once; no sign-in and no plan is asked.
+
 **What came of the night** (`last_night`) is above the runs until the next night begins: how many she
 started, how many wait for the signature, failed or are still going, or why nothing started (no consent,
 local-only, the plan's limit, the night's runs gone to other projects, the folder gone). One entry a night,
@@ -341,8 +352,16 @@ share one baseline, so neither takes down what the other wrote as the person's o
 what can run code key by key (a list of keys that run something is never complete), and giving each run its
 own clone (the merge would then fetch from a folder the agent wrote).
 
+**ADR NEXT-aa: an agent's own error with nothing changed is not the goal's failure.** Signed out, one agent
+marked every queued goal failed in a night. The night holds the agent back instead, from the run's own row,
+so it holds across a restart. Rejected: asking the agent whether it is signed in before each run (a call that
+can spend the plan, and it misses every other cause), and pausing the whole night (the other agent may
+work). A goal that makes its agent err before changing anything stays queued and is tried once a night.
+
 ## Verified
 
+- `tests/test_runs_cause.py`: the goal left where it was, the broken agent not started again that night in any
+  project, the next agent taking over, and each thing tonight may say.
 - `tests/test_runs_kept.py`: what the agent writes into settings, hooks, `info`, `config.worktree` and
   `remotes` is put back and named, a planted filter never runs, and a killed daemon's next start puts it back
   with the added files moved aside.

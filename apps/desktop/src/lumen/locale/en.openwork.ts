@@ -136,6 +136,8 @@ export const openwork = {
   "openwork.night.stopped": { one: "{n} stopped", other: "{n} stopped" },
   "openwork.night.none": "Nothing started: {why}",
   "openwork.night.next": "One more did not start: {why}",
+  "openwork.night.broke": "No more runs with that agent tonight: {why}",
+  "openwork.tonight.stopped": "None of this will start as things stand: {why}",
   "openwork.tonight.blocked": "No run starts: unsandboxed runs are off.",
   "openwork.off.turnOn": "Turn them on in How she works",
 

@@ -25,6 +25,12 @@ class Run:
     body: dict[str, Any] = field(default_factory=dict)
     place: dict[str, str] = field(default_factory=dict)
 
+    @property
+    def blameless(self) -> bool:
+        """Its agent could not start or ended with an error, and nothing was changed: it says nothing
+        about its goal."""
+        return bool(self.place.get("blameless"))
+
     def wire(self) -> AgentRun:
         seen = {k: v for k, v in self.body.items() if k not in _OURS}
         if self.night:
@@ -95,10 +101,17 @@ class RunTable:
         rows = self._store.query("SELECT * FROM agent_runs WHERE status = ? ORDER BY started", (status,))
         return [self._run(r) for r in rows]
 
+    def _of_night(self, night: str) -> list[Run]:
+        rows = self._store.query("SELECT * FROM agent_runs WHERE night = ? ORDER BY started", (night,))
+        return [self._run(r) for r in rows]
+
     def on_night(self, night: str) -> int:
-        return int(
-            self._store.query("SELECT COUNT(*) AS n FROM agent_runs WHERE night = ?", (night,))[0]["n"]
-        )
+        """The runs a night has used: one whose agent broke and changed nothing is not one."""
+        return sum(not run.blameless for run in self._of_night(night))
+
+    def broken(self, night: str) -> dict[str, Run]:
+        """The agents that broke on a night, each with the run that says how."""
+        return {run.body["agent"]: run for run in self._of_night(night) if run.blameless}
 
     def last_started(self, space_id: str) -> str:
         rows = self._store.query("SELECT MAX(started) AS at FROM agent_runs WHERE space_id = ?", (space_id,))

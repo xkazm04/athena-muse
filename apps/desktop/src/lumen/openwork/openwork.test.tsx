@@ -464,6 +464,28 @@ describe("tonight and last night", () => {
     expect(box.textContent!.match(/Started by itself/g)).toHaveLength(2);
   });
 
+  it("says before bed what would stop tonight, and says the missing consent once", async () => {
+    const tonight = { runs: ["goal_1"], proposes: [], problem: "No coding agent is chosen for this project.", problem_code: { code: "runs.no_agent", values: {} } };
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [], tonight });
+    await open({ unsandboxed_agreed: true });
+    await waitFor(() => expect(panel("Tonight").textContent).toContain("None of this will start as things stand: No coding agent is chosen"));
+    cleanup();
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [], tonight: { ...tonight, problem: "An agent would run without a sandbox, and you have not agreed to that.", problem_code: { code: "runs.not_agreed", values: {} } } });
+    await open();
+    await waitFor(() => expect(within(panel("Tonight")).getByText("Keep the basket")).toBeTruthy());
+    expect(panel("Tonight").textContent).not.toContain("as things stand");
+  });
+
+  it("says why an agent takes no more runs tonight, beside the run that broke", async () => {
+    vi.mocked(api.agentRuns).mockResolvedValue({
+      runs: [run({ status: "failed" })],
+      last_night: { night: "2026-12-20", runs: ["run_n"], problem: "Claude Code stopped with an error: Not logged in", problem_code: { code: "runs.agent_failed", values: { agent: "Claude Code", why: "Not logged in" } } },
+    });
+    await open();
+    await waitFor(() => expect(panel("Runs").textContent).toContain("No more runs with that agent tonight: "));
+    expect(panel("Runs").textContent).not.toContain("did not start");
+  });
+
   it("says why nothing started, in the reader's words", async () => {
     vi.mocked(api.agentRuns).mockResolvedValue({
       runs: [],

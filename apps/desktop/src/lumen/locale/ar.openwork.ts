@@ -198,6 +198,8 @@ export const openwork = {
   },
   "openwork.night.none": "لم يبدأ شيء: {why}",
   "openwork.night.next": "ولم يبدأ تشغيل آخر: {why}",
+  "openwork.night.broke": "لا تشغيل آخر بهذا الوكيل الليلة: {why}",
+  "openwork.tonight.stopped": "لن يبدأ شيء من هذا على الوضع الحالي: {why}",
   "openwork.tonight.blocked": "لا يبدأ أي تشغيل: التشغيل دون عزل غير مفعّل.",
   "openwork.off.turnOn": "فعّله في «طريقة عملها»",
 

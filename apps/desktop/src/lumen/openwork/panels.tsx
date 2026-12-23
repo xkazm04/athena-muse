@@ -65,6 +65,11 @@ export function TonightBody({
     <div ref={ref} className="ow-stack">
       <p className="ow-line">{t(`openwork.tonight.${plan.autonomy}`)}</p>
       {!closed && !mayRun(plan) ? <RunsOff /> : null}
+      {tonight?.problem && !(tonight.problem_code?.code === "runs.not_agreed" && !mayRun(plan)) ? (
+        <p className="ow-warn" dir="auto">
+          {t("openwork.tonight.stopped", { why: said(tonight.problem, tonight.problem_code) })}
+        </p>
+      ) : null}
       {runs.length ? (
         <div className="lm-whole-group" data-line-group="">
           <h4>{plan.autonomy === "picks" ? t("openwork.tonight.picked") : t("openwork.tonight.queued")}</h4>
@@ -162,13 +167,16 @@ export function LastNight({ report, runs }: { report: NightReport; runs: AgentRu
     return n ? [t(`openwork.night.${status}`, { n })] : [];
   });
   const why = report.problem ? said(report.problem, report.problem_code) : "";
+  // a run that did start and whose agent broke is not "one more that did not start"
+  const code = report.problem_code?.code;
+  const after = code === "runs.agent_failed" || code === "runs.no_start" ? "openwork.night.broke" : "openwork.night.next";
   return (
     <div className="ow-night">
       <h4>{t("openwork.night.title")}</h4>
       {mine.length ? <p className="ow-meta">{[t("openwork.night.ran", { n: mine.length }), ...counted].join(" · ")}</p> : null}
       {why ? (
         <p className="ow-warn" dir="auto">
-          {mine.length ? t("openwork.night.next", { why }) : t("openwork.night.none", { why })}
+          {mine.length ? t(after, { why }) : t("openwork.night.none", { why })}
         </p>
       ) : null}
     </div>
