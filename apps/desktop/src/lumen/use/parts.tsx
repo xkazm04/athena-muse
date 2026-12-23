@@ -21,6 +21,7 @@ import { EvidenceRows, RecordCard } from "./records";
 import { Column, Figure, FROM, Glance, useFocused } from "./pieces";
 import { FIGURES, figureNone, RowsBody, RowsMore } from "./figures";
 import { LINES, linesNone } from "./lines";
+import { OVERVIEW, overviewNone } from "./overview";
 
 // ---------- shared pieces ----------
 
@@ -491,6 +492,8 @@ export const RENDERERS: Record<BlockKind, BlockRenderer> = {
   ...FIGURES,
   // a table, a checklist and a timeline (lines.tsx)
   ...LINES,
+  // the blueprint graphic of a need's page (overview.tsx)
+  ...OVERVIEW,
 };
 
 const EMPTY: Record<BlockKind, MessageKey> = {
@@ -513,6 +516,7 @@ const EMPTY: Record<BlockKind, MessageKey> = {
   table: "figures.empty.table",
   checklist: "figures.empty.checklist",
   timeline: "figures.empty.timeline",
+  overview: "overview.empty",
 };
 
 /** A part's state from its value: no value is partly shown (the rest of the report stands); a value that
@@ -520,7 +524,7 @@ const EMPTY: Record<BlockKind, MessageKey> = {
 export function stateOf(block: Block, value: BlockValue | undefined, callout: string | undefined): { state: PanelState; empty?: string } {
   if (block.kind === "callout") return callout ? { state: "ready" } : { state: "empty", empty: t(EMPTY.callout) };
   if (!value) return { state: "partial" };
-  const figured = figureNone(block, value) ?? linesNone(block, value);
+  const figured = figureNone(block, value) ?? linesNone(block, value) ?? overviewNone(block, value);
   if (figured !== null) return figured ? { state: "empty", empty: t(EMPTY[block.kind]) } : { state: "ready" };
   const none =
     (block.kind === "stat" && statFigure(value) === null) ||

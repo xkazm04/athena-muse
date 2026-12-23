@@ -350,6 +350,9 @@ BlockKind = Literal[
     "table",
     "checklist",
     "timeline",
+    # COMPOSITION.md 5: the blueprint graphic a need's fourth thread draws (BlockValue.overview). Never in
+    # the composer's kit or `show_blocks`, so the vocabulary the report composes against stays VOCAB 4.
+    "overview",
 ]
 BindingAgg = Literal["count", "sum", "last", "series"]
 #: Where a piece of work in a graph stands: still open, open past its due time, done, or dropped.
@@ -1362,6 +1365,7 @@ class OutlinePart(TypedDict):
     kind: Literal["outline"]
     slots: list[OutlineSlot]
     failed: NotRequired[list[str]]  # the ids of the slots whose parts were not built
+    mode: NotRequired[OutlineMode]  # COMPOSITION.md 1; omitted: answer
     at_ms: NotRequired[int]
 
 
@@ -2002,6 +2006,14 @@ class NeedForgotten(TypedDict):
 class ShapeOption(TypedDict):
     id: str
     label: str
+    # The decision panel (COMPOSITION.md 2): what the option means, at most OPTION_NOTE_MAX; the approach
+    # it stands for; its picture where the choice is visual; what it would cost.
+    note: NotRequired[str]
+    approach: NotRequired[OptionApproach]
+    picture: NotRequired[PictureRef]
+    cost: NotRequired[float]
+    currency: NotRequired[str]  # ISO 4217, beside `cost`
+    life: NotRequired[KeepLife]  # on a keep ask's options only: how the need lives when picked
 
 
 class ShapeAsk(TypedDict):
@@ -2011,6 +2023,8 @@ class ShapeAsk(TypedDict):
     ask: str
     why: NotRequired[str]
     options: list[ShapeOption]
+    kind: NotRequired[AskKind]  # COMPOSITION.md 2, 3; omitted: scope
+    resolved: NotRequired[str]  # the option id picked, when the panel keeps an answered question folded
 
 
 class ShapeEvent(TurnStamp):
@@ -2066,14 +2080,17 @@ class Character(CharacterAxes):
     hue: int  # 0..HUE_MAX
     by: CharacterBy  # who set it last; Athena never overwrites the person's
     why: NotRequired[str]  # Athena's one sentence, at most CHARACTER_WHY_MAX; omitted on the person's
+    #: COMPOSITION.md 7: the palette the page wears (the wedding turns light); omitted: the person's palette.
+    palette: NotRequired[Palette]
 
 
 class CharacterPresetDef(TypedDict):
     axes: CharacterAxes
     hue: int
+    palette: NotRequired[Palette]  # omitted: the person's palette
 
 
-#: Each preset's axes and hue, the same table in contract.ts (a first proposal the owner reviews).
+#: Each preset's axes, hue and palette, the same table in contract.ts (a first proposal the owner reviews).
 CHARACTER_PRESETS: dict[CharacterPreset, CharacterPresetDef] = {
     "celebration": {
         "axes": {
@@ -2085,6 +2102,7 @@ CHARACTER_PRESETS: dict[CharacterPreset, CharacterPresetDef] = {
             "tempo": "calm",
         },
         "hue": 345,
+        "palette": "pearl",  # COMPOSITION.md 7: light, with subtle pink gradients
     },
     "journey": {
         "axes": {
@@ -2221,6 +2239,9 @@ class OutlineEvent(TurnStamp):
     slots: list[OutlineSlot]  # 0..OUTLINE_SLOTS_MAX; none: her words alone
     #: The look she chose; omitted when the person chose one, or she named none.
     character: NotRequired[Character]
+    #: COMPOSITION.md 1: `questions`, a project-like need starts with the questions that set its scope, in
+    #: the decision panel; omitted: answer.
+    mode: NotRequired[OutlineMode]
 
 
 SlotState = Literal["building", "failed"]
@@ -2234,6 +2255,144 @@ class SlotEvent(TurnStamp):
     state: SlotState
     reason: NotRequired[str]  # failed: in plain words
     reason_code: NotRequired[Phrase]  # the same, as a code the window translates
+
+
+# --- how a page comes together (docs/concepts/next-gen-ui/COMPOSITION.md) -------------------------------
+
+#: How a need's reply starts (COMPOSITION.md 1): answered first, or with the questions that set its scope.
+OutlineMode = Literal["answer", "questions"]
+#: A question of the decision panel (COMPOSITION.md 2, 3): one that sets the scope, one about a detail, or
+#: keep, the closing question whose answer decides how the need lives.
+AskKind = Literal["scope", "detail", "keep"]
+#: The considered approach an option stands for: usual, the practice for the place or culture; economic;
+#: special, the one that stands out.
+OptionApproach = Literal["usual", "economic", "special"]
+#: How a need lives once a keep ask's option is picked: a static or an open-ended project, or not kept.
+KeepLife = Literal["static", "open", "none"]
+#: Where a picture came from: a site's page it was read from, or drawn by a generator. The window labels each.
+PictureOrigin = Literal["site", "generated"]
+ASKS_CEILING = 8  # questions in the decision panel at once; the setting asks_max moves within 1..this
+OPTIONS_CEILING = 8  # options one question holds; the setting options_max moves within 2..this
+OPTION_NOTE_MAX = 120  # an option's note, in a few words
+
+
+class PictureRef(TypedDict):
+    """A picture an option, a tile or a detail shows, served by the daemon, and where it came from."""
+
+    src: str  # GET /spaces/{id}/pictures/{picture_id}
+    alt: str
+    origin: PictureOrigin
+    site: NotRequired[str]  # origin site: the address of the page it was read from
+    prompt: NotRequired[str]  # origin generated: what the generator was asked to draw
+
+
+class AskSayBody(TypedDict):
+    """POST /spaces/{id}/asks/{ask_id}/say (NDJSON, TurnEvent): the person's words about one question, in
+    its own thread; her short reply may replace that ask (a `shape` event with it changed)."""
+
+    text: str
+
+
+#: The layer under a checklist line (COMPOSITION.md 4, 6): options to choose between, a plan to the day
+#: (its timeline), or a letter (a draft to the guests).
+ItemDetailKind = Literal["choose", "plan", "letter"]
+
+
+class DetailOption(TypedDict):
+    """One way of doing a checklist line, in its layer."""
+
+    id: str
+    label: str
+    note: NotRequired[str]  # at most OPTION_NOTE_MAX
+    approach: NotRequired[OptionApproach]
+    cost: NotRequired[float]
+    currency: NotRequired[str]  # ISO 4217, beside `cost`
+    picture: NotRequired[PictureRef]
+    site: NotRequired[str]  # the supplier's page it came from
+    chosen: NotRequired[bool]
+
+
+class LetterDraft(TypedDict):
+    """A letter or an email a line delivers: a draft only; nothing is sent this round."""
+
+    to: str
+    subject: str
+    body: str
+
+
+class ItemDetail(TypedDict):
+    """GET /spaces/{id}/items/{record_id}/detail: the layer under one checklist line, composed for it."""
+
+    key: str  # the line's item key (`<list>/<text>`), which stays when it is ticked
+    title: str
+    kind: ItemDetailKind
+    brief: str  # what the decision needs, in a few sentences
+    options: list[DetailOption]  # choose; empty otherwise
+    plan: NotRequired[ShownBlocks]  # plan: its timeline as a part ("Plan to the day")
+    letter: NotRequired[LetterDraft]  # letter
+    assumed: bool  # figures not taken from the person or from something read
+    composed: str  # ISO 8601
+
+
+class DetailEvent(TurnStamp):
+    """On the detail stream: the layer as composed."""
+
+    type: Literal["detail"]
+    detail: ItemDetail
+
+
+#: POST /spaces/{id}/items/{record_id}/detail (NDJSON): her words as she composes, then the layer.
+DetailStreamEvent = StartEvent | TextEvent | DetailEvent | DoneEvent | ErrorEvent
+
+
+class ChooseBody(TypedDict):
+    """POST /spaces/{id}/items/{record_id}/choose -> ItemDetail: one of the layer's options; the line's
+    cost follows it."""
+
+    option: str
+
+
+#: How the blueprint graphic is drawn (COMPOSITION.md 5): a collage of the items with their price tags, a
+#: map of them, a dashboard of figures (similar flats' prices nearby), or a board of groups.
+OverviewKind = Literal["collage", "map", "dashboard", "board"]
+OVERVIEW_TILES_MAX = 24  # tiles one overview draws; past it they are left out
+
+
+class OverviewTile(TypedDict):
+    id: str
+    label: str
+    item: NotRequired[str]  # the checklist line it stands for, by its item key
+    price: NotRequired[float]
+    currency: NotRequired[str]  # ISO 4217, beside `price`
+    picture: NotRequired[PictureRef]
+    group: NotRequired[str]
+    weight: NotRequired[int]  # 1..3, how large it is drawn
+
+
+class ListingRow(TypedDict):
+    """One similar listing on a dashboard (a flat nearby), as read from its page."""
+
+    label: str
+    area_m2: float
+    price: float
+    currency: str  # ISO 4217
+    per_m2: float
+    place: str
+    site: str  # the address of the page it was read from
+
+
+class OverviewSpec(TypedDict):
+    """The blueprint graphic of a need's page, drawn by its fourth thread: the value of a part of kind
+    `overview` (BlockValue.overview); GET /spaces/{id}/overview answers the newest drawn, else 404."""
+
+    kind: OverviewKind
+    title: str
+    tiles: list[OverviewTile]  # at most OVERVIEW_TILES_MAX
+    listings: NotRequired[list[ListingRow]]  # a dashboard's; at most the setting listings_max
+    total: NotRequired[float]
+    currency: NotRequired[str]  # ISO 4217, beside `total`
+    note: NotRequired[str]
+    assumed: bool  # figures not taken from the person or from something read
 
 
 # --- static projects: schedules and what changed ------------------------------------------------------
@@ -3776,6 +3935,10 @@ class ItemBody(TypedDict):
     cells: NotRequired[dict[str, str | float]]  # a row's other columns, by column name
     note: NotRequired[str]
     group: NotRequired[str]  # a checklist line's group head, at most ITEM_GROUP_MAX
+    # COMPOSITION.md 4: a checklist line's estimated cost, and the layer composed under it.
+    cost: NotRequired[float]
+    currency: NotRequired[str]  # ISO 4217, beside `cost`
+    detail: NotRequired[ItemDetailKind]
 
 
 class RecordOrigin(TypedDict):
@@ -4019,6 +4182,9 @@ class CheckItem(TypedDict):
     done: bool
     when: NotRequired[str]
     group: NotRequired[str]  # its group head (ItemBody.group), for a checklist drawn in groups
+    cost: NotRequired[float]  # ItemBody.cost: its estimated cost
+    currency: NotRequired[str]  # ISO 4217, beside `cost`
+    detail: NotRequired[ItemDetailKind]  # the layer under it (GET /spaces/{id}/items/{record_id}/detail)
 
 
 class ChecklistValue(TypedDict):
@@ -4066,6 +4232,7 @@ class BlockValue(TypedDict):
     table: NotRequired[TableValue]
     checklist: NotRequired[ChecklistValue]
     timeline: NotRequired[TimelineValue]
+    overview: NotRequired[OverviewSpec]  # COMPOSITION.md 5: drawn by a need's fourth thread, not computed
     #: How many of the records it draws from Athena assumed (a need's, LIFECYCLE.md §2); omitted when none.
     assumed: NotRequired[int]
 

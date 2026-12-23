@@ -104,6 +104,27 @@ SHAPES = {
         "ItemBody",
         "CheckItem",
     ),
+    # How a page comes together (COMPOSITION.md): the decision panel, a checklist line's cost and its layer,
+    # the blueprint graphic, and the look's palette.
+    "composition": (
+        "PictureRef",
+        "ShapeOption",
+        "ShapeAsk",
+        "AskSayBody",
+        "OutlinePart",
+        "ItemBody",
+        "CheckItem",
+        "DetailOption",
+        "LetterDraft",
+        "ItemDetail",
+        "ChooseBody",
+        "OverviewTile",
+        "ListingRow",
+        "OverviewSpec",
+        "BlockValue",
+        "Character",
+        "CharacterPresetDef",
+    ),
 }
 
 ENUMS = {
@@ -156,6 +177,16 @@ ENUMS = {
         "PartVariant",
         "SlotState",
     ),
+    "composition": (
+        "OutlineMode",
+        "AskKind",
+        "OptionApproach",
+        "KeepLife",
+        "PictureOrigin",
+        "ItemDetailKind",
+        "OverviewKind",
+        "BlockKind",
+    ),
 }
 
 CAPS = {
@@ -181,6 +212,7 @@ CAPS = {
         "OUTLINE_SLOTS_MAX",
         "OUTLINE_HOLDS_MAX",
     ),
+    "composition": ("ASKS_CEILING", "OPTIONS_CEILING", "OPTION_NOTE_MAX", "OVERVIEW_TILES_MAX"),
 }
 
 
@@ -230,11 +262,16 @@ def _ts_table(name: str) -> str:
 
 def test_the_character_presets_are_the_same_table_on_both_sides() -> None:
     # ADR NEXT-a (lumen.md): each preset's six axes and hue, key for key and in the same order.
+    # COMPOSITION.md 7: a preset may name the palette it wears.
     rows = re.findall(
-        r"^\s+(\w+): \{ axes: \{ (.*?) \}, hue: (\d+) \},$", _ts_table("CHARACTER_PRESETS"), re.M
+        r'^\s+(\w+): \{ axes: \{ (.*?) \}, hue: (\d+)(?:, palette: "(\w+)")? \},$',
+        _ts_table("CHARACTER_PRESETS"),
+        re.M,
     )
     ts = {
-        name: {"axes": dict(re.findall(r'(\w+): "(\w+)"', axes)), "hue": int(hue)} for name, axes, hue in rows
+        name: {"axes": dict(re.findall(r'(\w+): "(\w+)"', axes)), "hue": int(hue)}
+        | ({"palette": palette} if palette else {})
+        for name, axes, hue, palette in rows
     }
     assert list(ts) == list(contracts.CHARACTER_PRESETS) == list(typing.get_args(contracts.CharacterPreset))
     assert ts == contracts.CHARACTER_PRESETS
@@ -245,6 +282,7 @@ def test_the_character_presets_are_the_same_table_on_both_sides() -> None:
         for axis, value in preset["axes"].items():
             assert value in typing.get_args(hints[axis]), (name, axis)
         assert 0 <= preset["hue"] <= contracts.HUE_MAX, name
+        assert preset.get("palette", "lumen") in typing.get_args(contracts.Palette), name
 
 
 def test_the_variants_each_kind_takes_are_the_same_on_both_sides() -> None:
@@ -269,3 +307,51 @@ def test_the_outline_and_slot_events_match_key_for_key() -> None:
     for kind, name in (("outline", "OutlineEvent"), ("slot", "SlotEvent")):
         py = {k: v for k, v in _py_keys(name).items() if k not in stamp}
         assert _ts_event_keys(kind) == py, name
+
+
+# --- how a page comes together (COMPOSITION.md) ----------------------------------------------------------
+
+
+def test_the_celebration_wears_pearl_and_no_other_preset_names_a_palette() -> None:
+    # COMPOSITION.md 7: the wedding turns light; every other look keeps the person's palette.
+    named = {name: p["palette"] for name, p in contracts.CHARACTER_PRESETS.items() if "palette" in p}
+    assert named == {"celebration": "pearl"}
+
+
+def test_the_outline_event_and_part_carry_the_reply_mode() -> None:
+    hints = typing.get_type_hints(contracts.OutlineEvent, include_extras=True)
+    assert typing.get_args(typing.get_args(hints["mode"])[0]) == ("answer", "questions")
+    assert _ts_event_keys("outline")["mode"] is True
+    assert _py_keys("OutlinePart")["mode"] is True
+
+
+def test_the_detail_stream_carries_the_turn_events_and_the_layer() -> None:
+    members = typing.get_args(contracts.DetailStreamEvent)
+    kinds = [typing.get_args(typing.get_type_hints(m)["type"])[0] for m in members]
+    assert kinds == ["start", "text", "detail", "done", "error"]
+    m = re.search(r"export type DetailStreamEvent = TurnStamp &(.*?)\n  \);", TS, re.S)
+    assert m and re.findall(r"type: \"(\w+)\"", m.group(1)) == kinds
+    assert re.search(r'\| \{ type: "detail"; detail: ItemDetail \}', m.group(1))
+    stamp = set(contracts.TurnStamp.__annotations__)
+    assert {k: v for k, v in _py_keys("DetailEvent").items() if k not in stamp} == {
+        "type": False,
+        "detail": False,
+    }
+
+
+def test_the_detail_layer_is_not_a_chat_turn_event() -> None:
+    # The layer streams on its own route; a chat turn's stream never carries it.
+    m = re.search(r"export type TurnEvent =(.*?);\n", TS, re.S)
+    assert m and 'type: "detail"' not in m.group(1)
+
+
+def test_the_overview_is_a_part_the_composer_never_offers() -> None:
+    # BlockKind gains overview, drawn by a need's fourth thread only: the composer's kit and show_blocks
+    # leave it out, so the report's vocabulary stays at VOCAB.
+    from athena.report import chat, vocab
+
+    assert "overview" in typing.get_args(contracts.BlockKind)
+    assert "overview" not in vocab.BLOCKS and "overview" not in chat.CHAT_KINDS
+    assert contracts.VOCAB == 4
+    assert typing.get_type_hints(contracts.BlockValue)["overview"] is contracts.OverviewSpec
+    assert _py_keys("BlockValue")["overview"] is True

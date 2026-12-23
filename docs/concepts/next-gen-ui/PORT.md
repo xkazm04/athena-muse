@@ -270,6 +270,17 @@ Wave 0's contract track laid this down on `port/contract`.
   door (the vocabulary stays 4: no part was added), a checklist line's `group` on its `item` and in
   `CheckItem`, and the settings `reply_threads`, `reply_talk_waits`, `reply_parts_at_once`,
   `reply_outline_model` and `reply_build_model`, declared for the threads to read.
+- **composition (23 Dec; [COMPOSITION](COMPOSITION.md)).** The decision panel: `ShapeAsk.kind` (`AskKind`
+  scope, detail, keep) and `resolved`, `ShapeOption` with a note, an `OptionApproach`, a `PictureRef`, a
+  cost and a keep ask's `KeepLife`, the caps `ASKS_CEILING` and `OPTIONS_CEILING`, `AskSayBody`; questions
+  first as the outline's `mode` (`OutlineMode`, on the `outline` event and `OutlinePart`). A checklist
+  line's cost and its layer: `ItemBody` and `CheckItem` gain `cost`, `currency` and `detail`
+  (`ItemDetailKind` choose, plan, letter); `ItemDetail` with its `DetailOption`s, a plan as a part, a
+  `LetterDraft` (a draft only), the `DetailStreamEvent` stream and `ChooseBody`. The blueprint graphic:
+  `BlockKind` `overview`, whose value is `BlockValue.overview`, an `OverviewSpec` of `OverviewTile`s and a
+  dashboard's `ListingRow`s (`OverviewKind`, `OVERVIEW_TILES_MAX`); never in the composer's kit, so the
+  vocabulary stays 4. The look's palette: `Character.palette` and `CharacterPresetDef.palette`, the
+  celebration preset wearing Pearl. `tests/test_contract_port.py`, key "composition".
 
 ## Gates for every track
 

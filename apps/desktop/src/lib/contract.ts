@@ -341,7 +341,10 @@ export type BlockKind =
   | "gallery"
   | "table"
   | "checklist"
-  | "timeline";
+  | "timeline"
+  // COMPOSITION.md 5: the blueprint graphic a need's fourth thread draws (BlockValue.overview), never in
+  // the composer's kit or show_blocks, so the vocabulary the report composes against stays VOCAB 4
+  | "overview";
 export type BindingAgg = "count" | "sum" | "last" | "series";
 /** Where a piece of work in a graph stands: still open, open past its due time, done, or dropped. */
 export type GraphNodeState = "open" | "late" | "done" | "dropped";
@@ -1696,6 +1699,8 @@ export interface OutlinePart {
   slots: OutlineSlot[];
   /** The ids of the slots whose parts were not built. */
   failed?: string[];
+  /** COMPOSITION.md 1; omitted: answer. */
+  mode?: OutlineMode;
   at_ms?: number;
 }
 /** One part of a settled Athena turn, in the order the stream delivered it. */
@@ -1922,8 +1927,10 @@ export type TurnEvent = TurnStamp &
     | { type: "offer"; life: NeedLife; why: string; why_code?: Phrase }
     // a need's turn with threads on (ADR NEXT-e, needs.md): the page's plan before its parts, each slot
     // outlined at once and filled when its part arrives (a `blocks` event whose block id is the slot's).
-    // `character` is the look she chose, omitted when the person chose one or she named none
-    | { type: "outline"; slots: OutlineSlot[]; character?: Character }
+    // `character` is the look she chose, omitted when the person chose one or she named none; `mode`
+    // questions: a project-like need starts with the questions that set its scope (COMPOSITION.md 1),
+    // omitted: answer
+    | { type: "outline"; slots: OutlineSlot[]; character?: Character; mode?: OutlineMode }
     // one slot of the outline is being built, or could not be (`reason` in plain words, and as a code)
     | { type: "slot"; id: string; state: SlotState; reason?: string; reason_code?: Phrase }
     // stage turns only (ADR 0007)
@@ -1958,6 +1965,16 @@ export interface NeedForgotten {
 export interface ShapeOption {
   id: string;
   label: string;
+  /** The decision panel (COMPOSITION.md 2): what the option means, at most OPTION_NOTE_MAX. */
+  note?: string;
+  approach?: OptionApproach;
+  /** Where the choice is visual. */
+  picture?: PictureRef;
+  cost?: number;
+  /** ISO 4217, beside `cost`. */
+  currency?: string;
+  /** On a keep ask's options only: how the need lives when picked. */
+  life?: KeepLife;
 }
 /** One thing that would shape the answer on screen; skipping it is always possible. */
 export interface ShapeAsk {
@@ -1965,6 +1982,10 @@ export interface ShapeAsk {
   ask: string;
   why?: string;
   options: ShapeOption[];
+  /** COMPOSITION.md 2, 3; omitted: scope. */
+  kind?: AskKind;
+  /** The option id picked, when the panel keeps an answered question folded. */
+  resolved?: string;
 }
 
 // --- a page's character, and a reply in three threads (ADR NEXT-a, lumen.md; ADR NEXT-e, needs.md) ----
@@ -2012,14 +2033,18 @@ export interface Character extends CharacterAxes {
   by: CharacterBy;
   /** Athena's one sentence, at most CHARACTER_WHY_MAX; omitted on the person's. */
   why?: string;
+  /** COMPOSITION.md 7: the palette the page wears (the wedding turns light); omitted: the person's palette. */
+  palette?: Palette;
 }
 export interface CharacterPresetDef {
   axes: CharacterAxes;
   hue: number;
+  /** Omitted: the person's palette. */
+  palette?: Palette;
 }
-/** Each preset's axes and hue, the same table in contracts.py (a first proposal the owner reviews). */
+/** Each preset's axes, hue and palette, the same table in contracts.py (a first proposal the owner reviews). */
 export const CHARACTER_PRESETS: Readonly<Record<CharacterPreset, CharacterPresetDef>> = {
-  celebration: { axes: { warmth: "warm", voice: "serif", density: "airy", shape: "soft", material: "velvet", tempo: "calm" }, hue: 345 },
+  celebration: { axes: { warmth: "warm", voice: "serif", density: "airy", shape: "soft", material: "velvet", tempo: "calm" }, hue: 345, palette: "pearl" },
   journey: { axes: { warmth: "warm", voice: "round", density: "even", shape: "soft", material: "glass", tempo: "even" }, hue: 190 },
   ledger: { axes: { warmth: "cool", voice: "sans", density: "compact", shape: "crisp", material: "paper", tempo: "brisk" }, hue: 215 },
   case: { axes: { warmth: "cool", voice: "serif", density: "even", shape: "crisp", material: "paper", tempo: "calm" }, hue: 230 },
@@ -2065,6 +2090,153 @@ export interface OutlineSlot {
   lines?: number;
 }
 export type SlotState = "building" | "failed";
+
+// --- how a page comes together (docs/concepts/next-gen-ui/COMPOSITION.md) -------------------------------
+
+/** How a need's reply starts (COMPOSITION.md 1): answered first, or with the questions that set its scope. */
+export type OutlineMode = "answer" | "questions";
+/**
+ * A question of the decision panel (COMPOSITION.md 2, 3): one that sets the scope, one about a detail, or
+ * keep, the closing question whose answer decides how the need lives.
+ */
+export type AskKind = "scope" | "detail" | "keep";
+/** The approach an option stands for: usual (the practice for the place or culture), economic, special. */
+export type OptionApproach = "usual" | "economic" | "special";
+/** How a need lives once a keep ask's option is picked: a static or an open-ended project, or not kept. */
+export type KeepLife = "static" | "open" | "none";
+/** Where a picture came from: a site's page it was read from, or drawn by a generator. Each is labelled. */
+export type PictureOrigin = "site" | "generated";
+/** Questions in the decision panel at once; the setting asks_max moves within 1..this. */
+export const ASKS_CEILING = 8;
+/** Options one question holds; the setting options_max moves within 2..this. */
+export const OPTIONS_CEILING = 8;
+/** An option's note, in a few words. */
+export const OPTION_NOTE_MAX = 120;
+
+/** A picture an option, a tile or a detail shows, served by the daemon, and where it came from. */
+export interface PictureRef {
+  /** GET /spaces/{id}/pictures/{picture_id}. */
+  src: string;
+  alt: string;
+  origin: PictureOrigin;
+  /** Origin site: the address of the page it was read from. */
+  site?: string;
+  /** Origin generated: what the generator was asked to draw. */
+  prompt?: string;
+}
+/**
+ * POST /spaces/{id}/asks/{ask_id}/say (NDJSON, TurnEvent): the person's words about one question, in its own
+ * thread; her short reply may replace that ask (a `shape` event with it changed).
+ */
+export interface AskSayBody {
+  text: string;
+}
+
+/** The layer under a checklist line (COMPOSITION.md 4, 6): options to choose between, a plan to the day, or a letter. */
+export type ItemDetailKind = "choose" | "plan" | "letter";
+/** One way of doing a checklist line, in its layer. */
+export interface DetailOption {
+  id: string;
+  label: string;
+  /** At most OPTION_NOTE_MAX. */
+  note?: string;
+  approach?: OptionApproach;
+  cost?: number;
+  /** ISO 4217, beside `cost`. */
+  currency?: string;
+  picture?: PictureRef;
+  /** The supplier's page it came from. */
+  site?: string;
+  chosen?: boolean;
+}
+/** A letter or an email a line delivers: a draft only; nothing is sent this round. */
+export interface LetterDraft {
+  to: string;
+  subject: string;
+  body: string;
+}
+/** GET /spaces/{id}/items/{record_id}/detail: the layer under one checklist line, composed for it. */
+export interface ItemDetail {
+  /** The line's item key (`<list>/<text>`), which stays when it is ticked. */
+  key: string;
+  title: string;
+  kind: ItemDetailKind;
+  /** What the decision needs, in a few sentences. */
+  brief: string;
+  /** Choose; empty otherwise. */
+  options: DetailOption[];
+  /** Plan: its timeline as a part ("Plan to the day"). */
+  plan?: ShownBlocks;
+  letter?: LetterDraft;
+  /** Figures not taken from the person or from something read. */
+  assumed: boolean;
+  /** ISO 8601. */
+  composed: string;
+}
+/** POST /spaces/{id}/items/{record_id}/detail (NDJSON): her words as she composes, then the layer. */
+export type DetailStreamEvent = TurnStamp &
+  (
+    | { type: "start"; turn_id: string; engine: EngineId; simulated: boolean }
+    | { type: "text"; delta: string }
+    | { type: "detail"; detail: ItemDetail }
+    | { type: "done"; turn_id: string; waiting: boolean; cost_usd?: number }
+    | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
+  );
+/** POST /spaces/{id}/items/{record_id}/choose -> ItemDetail: one of the layer's options; the line's cost follows it. */
+export interface ChooseBody {
+  option: string;
+}
+
+/**
+ * How the blueprint graphic is drawn (COMPOSITION.md 5): a collage of the items with their price tags, a map of
+ * them, a dashboard of figures (similar flats' prices nearby), or a board of groups.
+ */
+export type OverviewKind = "collage" | "map" | "dashboard" | "board";
+/** Tiles one overview draws; past it they are left out. */
+export const OVERVIEW_TILES_MAX = 24;
+export interface OverviewTile {
+  id: string;
+  label: string;
+  /** The checklist line it stands for, by its item key. */
+  item?: string;
+  price?: number;
+  /** ISO 4217, beside `price`. */
+  currency?: string;
+  picture?: PictureRef;
+  group?: string;
+  /** 1..3, how large it is drawn. */
+  weight?: number;
+}
+/** One similar listing on a dashboard (a flat nearby), as read from its page. */
+export interface ListingRow {
+  label: string;
+  area_m2: number;
+  price: number;
+  /** ISO 4217. */
+  currency: string;
+  per_m2: number;
+  place: string;
+  /** The address of the page it was read from. */
+  site: string;
+}
+/**
+ * The blueprint graphic of a need's page, drawn by its fourth thread: the value of a part of kind `overview`
+ * (BlockValue.overview); GET /spaces/{id}/overview answers the newest drawn, else 404.
+ */
+export interface OverviewSpec {
+  kind: OverviewKind;
+  title: string;
+  /** At most OVERVIEW_TILES_MAX. */
+  tiles: OverviewTile[];
+  /** A dashboard's; at most the setting listings_max. */
+  listings?: ListingRow[];
+  total?: number;
+  /** ISO 4217, beside `total`. */
+  currency?: string;
+  note?: string;
+  /** Figures not taken from the person or from something read. */
+  assumed: boolean;
+}
 
 /** POST /spaces/{id}/schedules: a `fetch` routine; one of `every_minutes` and `at`. */
 export interface ScheduleBody {
@@ -3495,6 +3667,12 @@ export interface ItemBody {
   note?: string;
   /** A checklist line's group head, at most ITEM_GROUP_MAX. */
   group?: string;
+  /** COMPOSITION.md 4: a checklist line's estimated cost. */
+  cost?: number;
+  /** ISO 4217, beside `cost`. */
+  currency?: string;
+  /** The layer composed under it. */
+  detail?: ItemDetailKind;
 }
 /** POST /records/{id}/tick: an item ticked, or the tick taken back. */
 export interface TickBody {
@@ -3693,6 +3871,12 @@ export interface CheckItem {
   when?: string;
   /** Its group head (ItemBody.group), for a checklist drawn in groups. */
   group?: string;
+  /** ItemBody.cost: its estimated cost. */
+  cost?: number;
+  /** ISO 4217, beside `cost`. */
+  currency?: string;
+  /** The layer under it (GET /spaces/{id}/items/{record_id}/detail). */
+  detail?: ItemDetailKind;
 }
 export interface ChecklistValue {
   items: CheckItem[];
@@ -3738,6 +3922,8 @@ export interface BlockValue {
   table?: TableValue;
   checklist?: ChecklistValue;
   timeline?: TimelineValue;
+  /** COMPOSITION.md 5: drawn by a need's fourth thread, not computed. */
+  overview?: OverviewSpec;
   /** How many of the records it draws from Athena assumed (a need's); omitted when none. */
   assumed?: number;
 }
