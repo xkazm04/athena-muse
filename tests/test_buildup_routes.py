@@ -481,7 +481,12 @@ def test_a_real_engines_signature_composes_the_first_report(
     b = started(client)
     assert b["simulated"] is False
     b = client.post(f"/buildups/{b['id']}/decide-rest").json()
-    client.post(f"/buildups/{b['id']}/sign", json={"rev": b["rev"]})
+    space = client.post(f"/buildups/{b['id']}/sign", json={"rev": b["rev"]}).json()["space"]["id"]
+    assert spawned == []  # no records yet: nothing to arrange
+    record = {"asked_by": "me", "what": "the deposit", "received_at": "2026-12-23", "status": "open"}
+    assert (
+        client.post(f"/spaces/{space}/records", json={"kind": "request", "body": record}).status_code == 200
+    )
     assert len(spawned) == 1
 
 

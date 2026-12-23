@@ -4,7 +4,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { BlueprintPart, BuildUp, EngineStatus, ReportView, SpaceSummary, WorkspaceSpec } from "../../lib/contract";
+import type { BlueprintPart, BuildUp, EngineStatus, RecordItem, ReportView, SpaceSummary, WorkspaceSpec } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { Shell } from "../../main/App";
 import { resetMain, useMain } from "../../main/store";
@@ -229,6 +229,25 @@ describe("a built-up project's workspace", () => {
     expect(within(column).getByText("waits for your signature")).toBeTruthy();
     expect(await within(column).findByText("The odds for 18 March")).toBeTruthy();
     expect(api.buildUp).toHaveBeenCalledWith("bld_r");
+  });
+
+  it("offers to arrange a waiting page once something is kept, and no longer once a report stands", async () => {
+    await open();
+    await screen.findByRole("region", { name: "The report's parts" });
+    expect(screen.queryByRole("button", { name: "Ask Athena to arrange it" })).toBeNull(); // nothing kept: nothing to arrange
+    expect(api.spaceRecords).toHaveBeenCalledWith("spc_r");
+    cleanup();
+    const record = { id: "rec_1", space_id: "spc_r", kind: "request", key: "k", rev: 1, by: "person", body: {}, created: "2026-12-23T10:00:00Z" } as unknown as RecordItem;
+    vi.mocked(api.spaceRecords).mockResolvedValue([record]);
+    const composed: ReportView = { ...DEFAULT_VIEW, default: false, version: 1 };
+    vi.mocked(api.composeReport).mockResolvedValue(composed);
+    await open();
+    const ask = await screen.findByRole("button", { name: "Ask Athena to arrange it" });
+    await act(async () => void fireEvent.click(ask));
+    expect(api.composeReport).toHaveBeenCalledWith("spc_r");
+    expect(screen.queryByRole("button", { name: "Ask Athena to arrange it" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ask Athena to arrange the report again from your records" })).toBeNull();
+    expect(screen.queryByText("Arrange again")).toBeNull();
   });
 
   it("draws a panel from the report's part of the same id once the report has one", async () => {

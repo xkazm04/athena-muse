@@ -331,14 +331,31 @@ def _carry_pins(fresh: ReportSpec, current: ReportSpec, pinned: list[str]) -> Re
     return out
 
 
+def signed_question(title: str) -> str | None:
+    """The question a build-up answers, when its title is one a report can hold (words, no figures)."""
+    return title if title.endswith("?") and not any(c.isdigit() for c in title) else None
+
+
+def _built_for(daemon: Daemon, space_id: str) -> str | None:
+    """The signed question of a built-up project whose report was never arranged."""
+    from athena.buildup import session  # the build-up imports this module to compose
+
+    if _stored(daemon, space_id) is not None:
+        return None
+    spec = session.store(daemon).workspace(space_id)
+    return signed_question(spec["title"]) if spec is not None else None
+
+
 def compose(
     daemon: Daemon, engine: Engine, space_id: str, question: str | None = None, *, trigger: str = "asked"
 ) -> ReportView:
     """One engine call; the answer passes the validation door before it is stored (a failure keeps the
     last good spec); pinned blocks are kept by id; one ledger row, surface `report`, tagged with the
     layout marker (`trigger` is `asked` or `shape`). A `question` the person named (already in words)
-    is the report's, whatever the model wrote."""
+    is the report's, whatever the model wrote; a built-up project's first composition answers the
+    question it was built for."""
     kinds = kinds_of(daemon, space_id)
+    question = question or _built_for(daemon, space_id)
     space = daemon.spaces.get(space_id)
     name = space["name"]
     decided = decisions.for_turn(daemon, space_id)

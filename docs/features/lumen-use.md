@@ -64,7 +64,9 @@ layers.
 - **A built-up project** (22 Dec 2026, [golden-walks.md](golden-walks.md)). It stands as its signed
   blueprint: one panel per tile in the archetype's arrangement, drawn by the report's part of the same id
   or waiting for its first reading with its drawing and its sources, never a guessed figure. Every stage
-  keeps whole panels in the rows its height holds and counts the rest in the last place.
+  keeps whole panels in the rows its height holds and counts the rest in the last place. While its page
+  has never been arranged and something is kept, the head offers to arrange it
+  ([report.md](report.md#a-built-up-page-fills-as-the-first-facts-arrive)).
 - **Figures in panels** (22 Dec 2026, [report.md](report.md#figures-in-panels)). A tile is drawn by the
   report's part that names it (`tile`), under the tile's id and label. A part of her reply that fills a
   tile takes the tile's place while the reply stands, keeping its own id so the lens follows it. Five more

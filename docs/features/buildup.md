@@ -42,7 +42,9 @@ one read-only signature.
    one access signature: a read-only grant per source, the checks, the assumptions, the outputs that still
    wait for a signature. Signing creates the project (or updates the one it grows), keeps its brief,
    record kinds and workspace spec, makes it active (`space_changed`, `active_space`), and on a real
-   engine composes the first report; a simulated one keeps the default layout. The workspace spec
+   engine composes the report when the project already keeps records (a growth); a new project's is
+   composed by its first record ([report.md](report.md#a-built-up-page-fills-as-the-first-facts-arrive)),
+   and a simulated engine keeps the default layout at signing. The workspace spec
    carries the plan's title, its key words (`title_key`, which the door keeps only as they stand in the
    title, for the stage's head to accent) and its domain (the head's role).
 4. **Growing.** A build-up that grows a project carries the earlier plan and answers; the answers that

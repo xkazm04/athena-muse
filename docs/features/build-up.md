@@ -36,6 +36,9 @@ Built 2026-12-21 (the port's wave 1, the build stage). Design: the Lumen prototy
   what she assumed. Holding signs it; the tiles glide into the panels of Use. A build-up that grows a
   project names that project in its head and its signature, not the plan it replayed. The
   project opens a moment after signing, unless the person has gone to another page meanwhile.
+- **What it keeps, and when its page is arranged.** The project keeps the record kinds its panels can
+  be filled from, and calls no model for its report until a record arrives
+  ([report.md](report.md#a-built-up-page-fills-as-the-first-facts-arrive)).
 - **Whole words** (the golden walks, 22 Dec 2026; [golden-walks.md](golden-walks.md)).
   - Blueprint names and answer values wrap rather than end in an ellipsis.
   - The person's sentence beside the card's title steps aside whole when the head has no room.

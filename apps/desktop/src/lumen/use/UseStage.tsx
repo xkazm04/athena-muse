@@ -4,6 +4,7 @@
 // tools open drawers over the stage (L1): the report's versions, and the shared bar's promises.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import * as api from "../../lib/api";
 import type { ReportView, SpaceSummary, WorkspaceSpec } from "../../lib/contract";
 import { REPORT_IDLE, useMain } from "../../main/store";
 import { worded } from "../locale/said";
@@ -82,6 +83,29 @@ function useShortHead(probe: RefObject<HTMLElement | null>, ready: boolean): boo
   return short;
 }
 
+/** Whether anything is kept yet in a project whose built-up page was never arranged (`waiting`, its
+ *  default report): only then is there something to arrange. Asked again with each read of the report,
+ *  which a change to the records brings. */
+function useAnyRecords(spaceId: string, waiting: ReportView | null): boolean {
+  const [holds, setHolds] = useState("");
+  useEffect(() => {
+    if (!waiting) return;
+    let live = true;
+    Promise.resolve()
+      .then(() => api.spaceRecords(spaceId))
+      .then(
+        (records) => {
+          if (live) setHolds(records?.length ? spaceId : "");
+        },
+        () => undefined, // not read: no offer, and the first record still composes the page
+      );
+    return () => {
+      live = false;
+    };
+  }, [spaceId, waiting]);
+  return waiting !== null && holds === spaceId;
+}
+
 /** The head's tools: what could not be drawn, a refresh that failed, the drawers, and arranging again. */
 function Tools({
   view,
@@ -103,7 +127,7 @@ function Tools({
   onCompose: () => void;
   onRetry: () => void;
   closed: boolean;
-  /** Offer to arrange the report: not for a built-up project, whose archetype arranges its panels. */
+  /** Offer to arrange the report: a built-up project's only while its page waits over kept records. */
   arrange?: boolean;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -171,6 +195,7 @@ export function UseStage({ project }: StageProps) {
   const view = report.view;
   const ws = useWorkspace(id, project?.built_up === true);
   const spec = ws.status === "ready" ? ws.spec : null;
+  const unarranged = useAnyRecords(id, spec && view?.default ? view : null);
   // the rows the stage's height holds, so the panels are arranged to fit it whole (arrange.ts)
   const [maxRows, setMaxRows] = useState<number | null>(null);
   const onHeight = useCallback((h: number, gap: number) => {
@@ -227,11 +252,11 @@ export function UseStage({ project }: StageProps) {
               onCompose={compose}
               onRetry={reload}
               closed={closed}
-              arrange={!spec}
+              arrange={!spec || unarranged}
             />,
           )
         : null,
-    [project, view, spec, chips, report.load, report.composing, report.composeProblem, report.problem, refused, compose, reload, closed],
+    [project, view, spec, unarranged, chips, report.load, report.composing, report.composeProblem, report.problem, refused, compose, reload, closed],
   );
   useStageHead(head);
 

@@ -202,6 +202,19 @@ The owner approved this on 22 December 2026. The decision is in [golden-walks.md
 
   `tests/test_records_kinds.py` covers the finding kind and the new fields.
 
+## A built-up page fills as the first facts arrive
+
+A signature used to compose the report over no records, after which the trigger left it for an hour and then composed only when a kind went from none to some. Now a signature over no records calls no model: the signed blueprint stands, its panels waiting, and the first record of a kind composes the page by the trigger's own rule, minutes after signing. The hourly limit (`RECOMPOSE_MIN_S`) and what happens to an arrangement the person asked for or edited are unchanged.
+
+- **The question travels.** A built-up project's first composition, whether the first record started it or the person asked for it, answers the question the build-up answers (the workspace's title when it is one and holds no figure, which a report's question cannot). Later compositions are as before. A growth of a project that keeps records composes at its signature, as before.
+- **Arrange.** A built-up page that still waits, in a project that keeps at least one record, offers "Ask Athena to arrange it" in its head. Once a report stands the head is as before.
+- **Code.** `src/athena/report/compose.py` (`signed_question`), `src/athena/buildup/session.py` (`sign`, `_kinds`), `src/athena/report/vocab.py` (`kind_for`), `apps/desktop/src/lumen/use/UseStage.tsx`.
+- **Tests.** `tests/test_buildup_fill.py` (no call at signing, the question, a growth, every tile of the 50 golden blueprints through the door), `lumen/use/workspace.test.tsx`.
+
+### Decisions
+
+- **ADR NEXT-x: a signed tile brings the record kind that can fill it.** A build-up kept requests, promises, files when it reads one and readings when its evidence was numbers, so a comparison grid, a map or a picture could be signed with nothing able to fill it. A tile drawn as a spread, a line or a map now brings `stat`, a picture `file`, a grid `finding`; every other drawing is filled by a list or a count of what is kept already. Figures are read from readings only, not from the days something is overdue, though the door would take that. A kind no tile needs is not added, and a growth only adds.
+
 ## Open
 
 - Lumen's Use workspace shows the question, the versions, the marks, rollback, edit and reuse ([lumen-use.md](lumen-use.md)); the older report page is retired (ADR 0099). No screen lists the refusals (`/report/rejections`) yet.

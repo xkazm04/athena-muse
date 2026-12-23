@@ -295,6 +295,28 @@ GLYPH_FITS: dict[PartGlyph, tuple[BlockKind, ...]] = {
     "question": ("stat", "list"),
 }
 
+#: The record kind a drawing needs, where no count or list of another kind can fill it: a figure over
+#: time, its spread and its place are readings, pictures are the project's files, and a comparison grid is
+#: findings. A drawing not named is filled from whatever a built-up project keeps already (a graph from its
+#: requests and promises). ADR NEXT-x.
+_GLYPH_KIND: dict[PartGlyph, RecordKind] = {
+    "dist": "stat",
+    "range": "stat",
+    "spark": "stat",
+    "curve": "stat",
+    "map": "stat",
+    "image": "file",
+    "triptych": "file",
+    "gallery": "file",
+    "matrix": "finding",
+}
+
+
+def kind_for(glyph: PartGlyph) -> RecordKind | None:
+    """The record kind a project must keep for a tile of this drawing to be filled; None when any does."""
+    return _GLYPH_KIND.get(glyph)
+
+
 #: The parts that may open a view (ADR 0044): the answer comes first, the evidence after it.
 ANSWER_KINDS: tuple[BlockKind, ...] = tuple(k for k, spec in BLOCKS.items() if spec["answers"])
 

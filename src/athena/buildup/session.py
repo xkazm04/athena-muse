@@ -5,7 +5,8 @@ the door (`plan.read`) checks and completes; then the person answers, has Athena
 answers in their own words (`say` with a question), and each answer prunes what no longer applies.
 Every read computes the wire view from what is kept (`view`). `sign` takes the revision the person saw,
 creates the project (or updates the one it grows), keeps its brief, its record kinds and its workspace
-spec, makes it the active project, and starts the report's composition on a real engine.
+spec, makes it the active project, and on a real engine arranges the report again when the project already
+keeps records.
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ from athena.develop import decisions
 from athena.engine import Engine, EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
+from athena.report import vocab
 from athena.settings import ACTIVE_SPACE_KEY
 
 if typing.TYPE_CHECKING:
@@ -529,14 +531,17 @@ def _brief(plan: BuildUpPlan) -> str:
 
 def _kinds(plan: BuildUpPlan, view_now: BuildUp, had: list[RecordKind]) -> list[RecordKind]:
     """The record kinds the workspace keeps: what is asked and what is promised always, the files it
-    reads when a source is a file, and readings when the evidence is numbers."""
+    reads when a source is a file, readings when the evidence is numbers, and what a signed tile needs to
+    be filled at all (`vocab.kind_for`)."""
     kinds: list[RecordKind] = [*had]
     want: list[RecordKind] = ["request", "commitment"]
     if any(p["role"] == "source" and p.get("kind") == "file" for p in view_now["blueprint"]["parts"]):
         want.append("file")
     if "numbers" in plan["profile"]["evidence"]:
         want.append("stat")
-    kinds += [k for k in want if k not in kinds]
+    tiles = [p for p in view_now["blueprint"]["parts"] if p["role"] == "tile"]
+    want += [k for p in tiles if (k := vocab.kind_for(p.get("glyph", "question")))]
+    kinds += [k for k in dict.fromkeys(want) if k not in kinds]
     return kinds
 
 
@@ -600,17 +605,18 @@ def sign(daemon: Daemon, keys: KeyStore, buildup_id: str, rev: Any) -> BuildUpSi
         daemon.settings.set(ACTIVE_SPACE_KEY, space_id)
     daemon.events.publish({"type": "space_changed", "space_id": space_id})
     daemon.events.publish({"type": "active_space", "space_id": space_id})
-    if not kept["simulated"]:
+    # With no records there is nothing to arrange: the first one composes the page (`on_records_changed`).
+    if not kept["simulated"] and any(daemon.records.count(space_id, k) for k in kinds):
         _compose(daemon, keys, space_id, plan)
     return {"buildup": signed, "space": daemon.spaces.get(space_id), "workspace": spec}
 
 
 def _compose(daemon: Daemon, keys: KeyStore, space_id: str, plan: BuildUpPlan) -> None:
     """The report composes for the question the build-up answers, off this thread, on the project's
-    engine; until it does (or if it cannot) the default layout stands."""
+    engine; until it does (or if it cannot) the page stands as it was."""
     from athena.report import compose  # imported here: the report reads the records this module sets
 
-    question = plan["title"] if plan["title"].endswith("?") else None
+    question = compose.signed_question(plan["title"])
 
     def run() -> None:
         try:
