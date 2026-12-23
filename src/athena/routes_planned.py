@@ -35,8 +35,7 @@ PLANNED: dict[str, Planned] = {
     "space_item_choose": Planned(("POST",), "detail", "choosing an option in a line's layer"),
     "space_picture": Planned(("GET",), "detail", "the pictures a decision shows"),
     #
-    # overview: the blueprint graphic
-    "space_overview": Planned(("GET",), "overview", "the overview of a need's page"),
+    # overview: the blueprint graphic, served by needs/overview.py
 }
 
 

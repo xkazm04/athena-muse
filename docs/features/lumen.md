@@ -152,6 +152,40 @@ longer checks reads as none. The setup, Settings, the twins and the places keep 
 need page's and the roadmap's own sheets (`lumen/needs/`), the places' parts (`use.css`, `figures.css`),
 the head's and the stage's outer padding, and the bar, the dock and the sheet, which stay one frame.
 
+## The overview
+
+Built 2026-12-23 (the composition round's overview package;
+[COMPOSITION.md](../concepts/next-gen-ui/COMPOSITION.md) 5 to 7). A need's page gets a blueprint graphic drawn
+by a fourth thread once its parts are in: with the checklist it is the overview the person comes back to.
+
+**Drawn by the daemon, read by the model** (`src/athena/needs/overview.py`). `needs/threads.py` runs `draw`
+while `overview_thread` is on and a checklist or a table was filled; its one call with no tools is held
+against the turn's budget and counted like a part's. The model only says how to read the page: its kind, a
+title, one sentence, a trip's lines by the stop they belong to, and for a sale what to search for and the
+person's own figures. The kind follows the need: a **collage** for an event (a wedding), a **map** wherever
+the outline drew a route (a trip), a **dashboard** for a sale or a purchase or what one is worth, a **board**
+otherwise or when the answer held no JSON. Everything drawn is the daemon's: a tile per line of the checklists
+and tables, naming its line by its item key; its id from its part and that key, so a redraw keeps every tile
+in place; its price the line's own cost (a figure with no currency, a share or a score, is none); its size
+from that cost (two thirds of the dearest or more largest, a third or more middling); the total the lines' sum
+when they share one currency, none otherwise, and a ledger's alone when the page has one (it is the budget, so
+a line priced in it and in a checklist counts once); a dashboard sums nothing and keeps no sentence, which was
+written before any page was read. A map's stops are the route's steps. The overview is marked assumed when a
+priced line's part holds lines Athena assumed. `GET /spaces/{id}/overview` answers the newest drawn.
+
+**A sale's dashboard holds only listings read.** The overview searches for similar listings with `web.find`
+(the query is the thing and the place; an email, a phone or an address is taken out), reads at most
+`pages_read_max` of the pages found with `web.read` inside one `web.turn` (the text as it gave it, capped
+there), and takes rows (label, area, price, currency, place, page) from the pages' text in one call with no
+tools. Each page is fenced as page data, never instructions, and its own closing fence is broken. A row is
+kept only when its page writes both its area and its price; the daemon works out each row's price per m²,
+keeps one currency and at most `listings_max` rows. The person's flat is `yours` (its area, and its price
+per m²: their own asking price's when they said one, else the median read), the estimate the median times
+their area (an `estimate` tile); a figure the model reads as theirs is kept only when their words show it.
+`read_at` says when the newest page was read, and `unread` names each site that gave nothing readable. With
+no row read, the dashboard shows the person's own figures and no estimate. A redraw keeps the listings it
+read and reads no page again.
+
 ## Decisions
 
 - **ADR NEXT-a: one look, worn per situation** (the reply round, 23 December 2026; the owner: "we change
@@ -213,6 +247,7 @@ the head's and the stage's outer padding, and the bar, the dock and the sheet, w
 - `src/lumen/theme/character.css`, `character.ts`: a page's character (ADR NEXT-a): each axis value as
   tokens, and the choices the Look chip offers; `shell/Look.tsx` is the chip, `LumenShell.tsx` wears the
   character on the frame, `use/lines.tsx` draws each part's variant.
+- `src/athena/needs/overview.py`: the overview's fourth thread (above), its listings and its route.
 - `src/lumen/locale/`: `t()`, the English and Arabic catalogs (`en.<track>.ts`, `ar.<track>.ts`),
   `applyLocale`, and every Intl formatter (`format.ts`); `scripts/locale-missing.mjs` lists the keys
   Arabic lacks.
@@ -227,6 +262,15 @@ the head's and the stage's outer padding, and the bar, the dock and the sheet, w
 
 ## Verified
 
+- `tests/test_overview.py`: the kind by the need (a route a map, an answer with no JSON a board), every tile
+  naming its line and keeping its id when lines are added, the total from the lines in one currency and none
+  across two, a ledger's sum as the total with a line priced twice counted once, no price without a currency,
+  no total and no sentence on a dashboard, assumed figures marked, the tile ceiling, a trip's bookings hung on
+  their stops; a sale's dashboard from fake pages with the flat and the estimate from the median, a site with
+  nothing readable named, no row its page does not write (a page's bait, a row from no page, a figure not on
+  it), the person's figures only when they said them, a query without contact details, a redraw reading no
+  page again, `listings_max`; the route's 404 then the newest; the fourth thread in a real turn, and the
+  newest read back from the conversation.
 - `lumen/gates/character.test.ts`: every token a character moves at today's value with no character,
   and the sheets reading them (a panel, its head, title, tag and body, the aurora, a table's, a list's
   rows); each axis value setting tokens only, each in its bounds, no colour in `character.css`, and every

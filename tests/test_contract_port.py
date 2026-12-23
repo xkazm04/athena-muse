@@ -373,9 +373,10 @@ COMPOSITION_ROUTES = {
 
 def test_the_composition_routes_are_named_planned_by_their_package_and_wrapped_by_the_client() -> None:
     for key, (track, methods) in COMPOSITION_ROUTES.items():
-        planned = routes_planned.PLANNED[key]
-        assert (planned.track, planned.methods) == (track, methods), key
         assert f"ROUTES.{key}," in API, key
+        if (planned := routes_planned.PLANNED.get(key)) is None:
+            continue  # built by its package now (test_routes_planned: planned or built, never both)
+        assert (planned.track, planned.methods) == (track, methods), key
     # a line's layer is addressed by a record id: an item's key, `<list>/<text>`, holds a slash
     assert (
         "{record_id}"
