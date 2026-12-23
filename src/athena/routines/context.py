@@ -297,6 +297,12 @@ class RunContext:
             self.kept += 1
         return done.item
 
+    def can_draft(self, channel: ChannelKind) -> str:
+        """Whether a draft on `channel` could be made now: `ok`, `no_twin` or `no_channel`."""
+        from athena.twins import web
+
+        return web.reach(self.daemon, self.space_id, channel)
+
     def draft(
         self,
         channel: ChannelKind,
@@ -304,6 +310,8 @@ class RunContext:
         purpose: str,
         context: str,
         thread_key: str | None = None,
+        thread: dict[str, Any] | None = None,
+        answers: str | None = None,
     ) -> str | None:
         """A message in the project's twin's voice on `channel`, filed as a `twin_send_web` card the
         person may edit (twins.web.draft). Answers the card id, or None when the project has no live
@@ -316,8 +324,12 @@ class RunContext:
         self.check_ceiling()
         engine = self.engine()
         mark = self.ledger_mark()
+        given = {"thread": thread, "answers": answers}
+        more: dict[str, Any] = {k: v for k, v in given.items() if v is not None}
         try:
-            card = web.draft(self.daemon, engine, self.space_id, channel, to, purpose, context, thread_key)
+            card = web.draft(
+                self.daemon, engine, self.space_id, channel, to, purpose, context, thread_key, **more
+            )
         finally:
             self.charge_since(mark)
         if card is None:

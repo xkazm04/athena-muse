@@ -52,6 +52,15 @@ The outreach routine drafts a first message to a creator of a kept song only whe
 
 - **ADR NEXT-s: who is written to again.** A first message is sent once. What cannot be known to have failed counts as sent, since writing to a person twice costs more than not writing. Only a decline can be undone, and only by the person's own act (keeping another song), never by time.
 
+## No reply is lost, and every creator is read
+
+- **Owed until drafted.** The inbox drafts a reply first and writes the thread record after it, so a run cut off in between leaves the reply for the next. A card that already answers that message (waiting, signed or declined) is not made twice. With no twin, or none on business mail, the thread is kept, the reply stays owed, the note says how many wait, and it is drafted when it can be, listed or not.
+- **Mail with no date** is said in the note and told by its row's words, so it is not opened and paid for again until the row changes.
+- **In turn.** The watch starts with the creators read longest ago, so all are read under any ceiling. One page that is signed out, unreadable or answered in the wrong shape is one unread page; the note says which and why, once. When every page asked to sign in, the run is skipped `signed_out`. A spending limit or a stopped engine still ends the run.
+- **Kept without a table change.** What is owed, what need not be opened again and whose turn it is are digests in `standing_found` (`routines/marks.py`): no words, erased with the project. A card names the message it answers (`args.answers`).
+- **Code.** `src/athena/routines/inbox.py`, `watch.py`, `marks.py`; `twins/web.py` (`reach`, `draft`).
+- **Tests.** `tests/test_routine_kinds_inbox.py`, `tests/test_routine_kinds_watch.py`.
+
 ## Open
 
 - No window shows `last_success` yet.

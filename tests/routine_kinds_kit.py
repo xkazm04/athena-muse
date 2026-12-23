@@ -15,6 +15,7 @@ from typing import Any
 
 from athena.app import Daemon
 from athena.contracts import ChannelKind, RecordItem, RecordKind, Routine, RoutineKind
+from athena.errors import ApiError
 from athena.records.actions import _onto_latest
 from athena.routines.context import CeilingReached, PageText, RunContext
 from athena.twins import web
@@ -53,6 +54,7 @@ class FakeContext(RunContext):
     twin: bool = True
     channels: set[str] = field(default_factory=lambda: {"mail_web", "bio", "comment"})  # the twin's
     at_ceiling: bool = False  # every extract raises CeilingReached
+    draft_fails: Exception | None = None  # a draft that does not come about
     reads: list[str] = field(default_factory=list)
     calls: list[Call] = field(default_factory=list)
     drafts: list[dict[str, Any]] = field(default_factory=list)
@@ -113,6 +115,11 @@ class FakeContext(RunContext):
         if channel == "bio" and not body.get("bio_links"):
             raise web.Unreachable("no bio link kept")
 
+    def can_draft(self, channel: ChannelKind) -> str:
+        if not self.twin:
+            return "no_twin"
+        return "ok" if channel in self.channels else "no_channel"
+
     def draft(
         self,
         channel: ChannelKind,
@@ -120,7 +127,17 @@ class FakeContext(RunContext):
         purpose: str,
         context: str,
         thread_key: str | None = None,
+        thread: dict[str, Any] | None = None,
+        answers: str | None = None,
     ) -> str | None:
+        if (
+            thread_key
+            and thread is None
+            and not self.daemon.records.latest(self.space_id, "thread", thread_key)
+        ):
+            raise ApiError("unknown_ref", "that conversation is not among the project's records")
+        if self.draft_fails is not None:
+            raise self.draft_fails
         if not self.twin:
             return None
         self._refuse(channel, creator_key)
@@ -131,6 +148,8 @@ class FakeContext(RunContext):
             "context": context,
             "thread_key": thread_key,
         }
+        if answers is not None:
+            args["answers"] = answers
         card = self.daemon.gate.file(self.space_id, "twin_send_web", args, f"Send: {purpose}")
         self.drafts.append(args)
         self.cards += 1

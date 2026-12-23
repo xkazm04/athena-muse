@@ -11,9 +11,10 @@ import pytest
 
 from athena.app import Daemon
 from athena.routines import inbox
-from athena.routines.context import CeilingReached, Partial, Skip
+from athena.routines.context import CeilingReached, Partial, RunContext, Skip
 from records_kit import project
-from routine_kinds_kit import SITE, FakeContext, assert_fenced, context
+from routine_kinds_kit import SITE, FakeContext, assert_fenced, context, routine
+from twins_web_kit import DraftEngine, web_twin
 
 INBOX = f"{SITE}/mail"
 LUMEN = f"{SITE}/channel/lumen-tide-sim"
@@ -153,16 +154,17 @@ def test_no_twin_keeps_the_thread_and_says_so(daemon: Daemon) -> None:
     ctx.answer("message", message())
     inbox.run(ctx)
     assert len(daemon.records.latest(space, "thread")) == 1
-    assert "No twin is set up" in ctx.note
+    assert "No twin is set up" in ctx.note and "1 reply is waiting" in ctx.note
 
 
 def test_a_thread_that_will_not_open_makes_the_run_partial(daemon: Daemon) -> None:
     _, ctx = setup(daemon)
     ctx.pages[M1] = Partial("timed out")
     ctx.answer("threads", {"threads": [row("/mail/m1", LUMEN_MAIL)]})
-    with pytest.raises(Partial):
+    with pytest.raises(Partial) as stopped:
         inbox.run(ctx)
-    assert "1 conversation could not be opened" in ctx.note
+    assert "1 conversation could not be opened" in str(stopped.value) and "timed out" in str(stopped.value)
+    assert "could not be opened" not in ctx.note  # said once: the host joins the two
 
 
 def test_the_ceiling_ends_the_run(daemon: Daemon) -> None:
@@ -170,3 +172,154 @@ def test_the_ceiling_ends_the_run(daemon: Daemon) -> None:
     ctx.at_ceiling = True
     with pytest.raises(CeilingReached):
         inbox.run(ctx)
+
+
+# --- a reply owed is drafted by a later run ----------------------------------------------------------
+
+
+def waiting_drafts(d: Daemon) -> list[dict[str, Any]]:
+    return [c for c in d.gate.list("waiting") if c["action"] == "twin_send_web"]
+
+
+def next_run(d: Daemon, space: str, *, at: str = AT, listed: bool = True) -> FakeContext:
+    _, ctx = setup(d, space)
+    rows = [row("/mail/m1", LUMEN_MAIL, at=at)] if listed else []
+    ctx.answer("threads", {"threads": rows})
+    ctx.answer("message", message(at=at))
+    return ctx
+
+
+@pytest.mark.parametrize("stop", [CeilingReached("the run's ceiling"), RuntimeError("cut off")])
+def test_a_run_cut_off_before_the_draft_leaves_the_reply_for_the_next(
+    daemon: Daemon, stop: Exception
+) -> None:
+    space, ctx = setup(daemon)
+    ctx.draft_fails = stop
+    ctx.answer("threads", {"threads": [row("/mail/m1", LUMEN_MAIL)]})
+    ctx.answer("message", message())
+    with pytest.raises(type(stop)):
+        inbox.run(ctx)
+    assert daemon.records.latest(space, "thread") == []  # not marked as read
+    again = next_run(daemon, space)
+    inbox.run(again)
+    assert len(waiting_drafts(daemon)) == 1 and len(daemon.records.latest(space, "thread")) == 1
+
+
+def test_a_run_cut_off_after_the_draft_does_not_draft_it_twice(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    space, ctx = setup(daemon)
+    ctx.answer("threads", {"threads": [row("/mail/m1", LUMEN_MAIL)]})
+    ctx.answer("message", message())
+
+    def cut(*a: Any, **k: Any) -> Any:
+        raise RuntimeError("cut off")
+
+    monkeypatch.setattr(ctx, "put", cut)
+    with pytest.raises(RuntimeError):
+        inbox.run(ctx)
+    for state in ("waiting", "approved", "declined"):
+        daemon.store.run("UPDATE cards SET state = ?", (state,))
+        again = next_run(daemon, space)
+        inbox.run(again)
+        assert again.drafts == []
+        daemon.store.run("DELETE FROM records WHERE kind = 'thread'")
+
+
+@pytest.mark.parametrize("lacking", ["twin", "channel"])
+def test_a_reply_owed_is_drafted_once_the_twin_can(daemon: Daemon, lacking: str) -> None:
+    space, ctx = setup(daemon)
+    if lacking == "twin":
+        ctx.twin = False
+    else:
+        ctx.channels = set()
+    ctx.answer("threads", {"threads": [row("/mail/m1", LUMEN_MAIL)]})
+    ctx.answer("message", message())
+    inbox.run(ctx)
+    assert len(daemon.records.latest(space, "thread")) == 1 and "1 reply is waiting" in ctx.note
+
+    still = next_run(daemon, space)
+    still.twin, still.channels = ctx.twin, ctx.channels
+    inbox.run(still)
+    assert still.reads == [INBOX]  # nothing to open it for yet
+    assert "1 reply is waiting" in still.note
+
+    able = next_run(daemon, space)
+    inbox.run(able)
+    assert len(able.drafts) == 1 and "waiting" not in able.note
+    after = next_run(daemon, space)
+    inbox.run(after)
+    assert after.reads == [INBOX] and after.drafts == []
+
+
+def test_a_reply_owed_is_drafted_though_the_mailbox_no_longer_lists_it(daemon: Daemon) -> None:
+    space, ctx = setup(daemon)
+    ctx.twin = False
+    ctx.answer("threads", {"threads": [row("/mail/m1", LUMEN_MAIL)]})
+    ctx.answer("message", message())
+    inbox.run(ctx)
+    later = next_run(daemon, space, listed=False)
+    inbox.run(later)
+    assert later.reads == [INBOX, M1] and len(later.drafts) == 1
+
+
+@pytest.mark.parametrize("known", [False, True])
+def test_mail_with_no_date_is_said_and_not_opened_at_every_run(daemon: Daemon, known: bool) -> None:
+    space, ctx = setup(daemon)
+    undated = {k: v for k, v in row("/mail/m1", LUMEN_MAIL).items() if k != "at"}
+    if known:
+        daemon.records.put(
+            space, "thread", {"key": M1, "creator_key": LUMEN, "channel": "mail_web", "last_at": AT}, "person"
+        )
+    ctx.answer("threads", {"threads": [undated]})
+    ctx.answer("message", {"message": {"from": LUMEN_MAIL, "text": "Hi"}})
+    inbox.run(ctx)
+    assert ctx.reads == [INBOX, M1] and ctx.drafts == [] and "no date" in ctx.note
+    again = next_run(daemon, space)
+    again.answers = {"threads": [{"threads": [undated]}]}
+    inbox.run(again)
+    assert again.reads == [INBOX] and "no date" in again.note
+    moved = next_run(daemon, space)
+    moved.answers = {"threads": [{"threads": [{**undated, "snippet": "And another thing"}]}]}
+    moved.answer("message", {"message": {"from": LUMEN_MAIL, "text": "Hi"}})
+    inbox.run(moved)
+    assert moved.reads == [INBOX, M1]  # the row changed, so it is looked at
+
+
+def test_a_reply_past_a_page_of_creators_is_answered(daemon: Daemon) -> None:
+    space, ctx = setup(daemon)
+    with daemon.records.batch():
+        for n in range(501):
+            daemon.records.put(
+                space,
+                "creator",
+                {"name": f"C{n}", "channel_url": f"{SITE}/c/{n}", "followed": False},
+                "athena",
+            )
+    ctx.answer("threads", {"threads": [row("/mail/m1", LUMEN_MAIL)]})
+    ctx.answer("message", message())
+    inbox.run(ctx)
+    assert len(ctx.drafts) == 1
+
+
+def test_the_real_draft_writes_in_a_conversation_not_kept_yet(daemon: Daemon) -> None:
+    space, _ = web_twin(daemon, ("mail_web",))
+    daemon.records.put(
+        space,
+        "creator",
+        {"name": "Lumen Tide", "channel_url": LUMEN, "followed": True, "emails": [LUMEN_MAIL]},
+        "athena",
+    )
+    real = RunContext(daemon, space, routine(space, "inbox", INBOX), engine_of=lambda: DraftEngine())
+    assert real.can_draft("mail_web") == "ok" and real.can_draft("bio") == "no_channel"
+    card = real.draft(
+        "mail_web",
+        LUMEN,
+        "reply",
+        "Which plan?",
+        thread_key=M1,
+        thread={"subject": "Night Ferry", "url": M1},
+        answers=AT,
+    )
+    found = daemon.gate.get(str(card))
+    assert found["args"]["subject"] == "Re: Night Ferry" and found["args"]["answers"] == AT

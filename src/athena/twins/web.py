@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import re
 from datetime import date
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from athena.browser import sites
 from athena.browser.sites import origin_of
@@ -62,6 +62,7 @@ if TYPE_CHECKING:
     from athena.engine import Engine
 
 WEB_CHANNELS: tuple[ChannelKind, ...] = ("mail_web", "bio", "comment")
+Reach = Literal["ok", "no_twin", "no_channel"]
 PURPOSES = ("offer", "reply")
 PASTE_PREFIX = "ps_"
 SUBJECT_MAX = 200
@@ -180,6 +181,14 @@ def _channel(daemon: Daemon, twin_id: str, kind: ChannelKind) -> TwinChannel | N
     from athena.twins import view  # view reads this module for its channels
 
     return next((c for c in view.channels(daemon, twin_id) if c["kind"] == kind), None)
+
+
+def reach(daemon: Daemon, space_id: str, channel: ChannelKind) -> Reach:
+    """Whether the project's twin could draft on `channel` now, asked without drafting."""
+    twin_id = twin_of(daemon, space_id)
+    if twin_id is None or daemon.twins.row(twin_id)["state"] != "live":
+        return "no_twin"
+    return "ok" if _channel(daemon, twin_id, channel) is not None else "no_channel"
 
 
 # --- pasted messages ----------------------------------------------------------------------------------
@@ -377,13 +386,18 @@ def draft(
     purpose: str,
     context: str,
     thread_key: str | None = None,
+    *,
+    thread: dict[str, Any] | None = None,
+    answers: str | None = None,
 ) -> Card | None:
     """One model call in the project's twin's voice for `channel` (compile_voice(..., channel)); files a
     `twin_send_web` card the person may edit. None when the project has no live twin; NoChannel when
     its twin does not speak on that channel. `to` is the creator's record body (for a comment, the
     track's: the comment goes under it); `purpose` is "offer" or "reply". A creator with no address or
     link for the channel is Unreachable in plain words; a model that fails or writes nothing is
-    EngineError (ledgered)."""
+    EngineError (ledgered). `thread` is the conversation's body when its record is not kept yet (the
+    inbox drafts before it marks a message as read); `answers` is the time of the message this replies
+    to, kept on the card so it is not replied to twice."""
     if channel not in WEB_CHANNELS:
         raise ApiError("bad_request", "a web channel is mail_web, bio or comment")
     if purpose not in PURPOSES:
@@ -395,7 +409,8 @@ def draft(
     if held is None:
         raise NoChannel(channel)
     creator_key, who, where = _recipient(daemon, space_id, channel, to)
-    thread = _thread(daemon, space_id, thread_key) if thread_key else None
+    if thread is None and thread_key:
+        thread = _thread(daemon, space_id, thread_key)
     new_thread = channel == "mail_web" and thread is None
     offer = offer_fact(daemon, twin_id, space_id) if purpose == "offer" else ""
     rules, user = prompt(channel, who, purpose, offer, context, new_thread=new_thread)
@@ -436,6 +451,8 @@ def draft(
         args["subject"] = _subject(thread, str(found.get("subject") or ""), who)
     if thread_key:
         args["thread_key"] = thread_key
+    if answers:
+        args["answers"] = answers
     return daemon.gate.file(space_id, "twin_send_web", args, _label(channel, who))
 
 

@@ -123,4 +123,4 @@ Decision (ADR NEXT-D): **a signed card changes only what it showed as changing.*
 - The older pages show neither origin nor unit. Lumen's Use workspace shows both, and money in its currency, from a figure down to each revision ([lumen-use.md](lumen-use.md)).
 - A due date alone is read in UTC, not in the person's time zone.
 - No routine finds requests or promises yet: the inbox could file them as cards.
-- The routines' own reads (outreach, inbox, watch) and a twin's web drafts still read `Records.latest`, one page of 500: past it they decide on the newest page only (ADR 0061 moved pending, the report and forgetting a source).
+- The routines' own reads (outreach, inbox, watch) and a twin's choice of the track a comment goes under read every record (`Records.every`), as pending, the report and forgetting a source do (ADR 0061).

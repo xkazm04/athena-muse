@@ -10,7 +10,7 @@ from athena.app import Daemon
 from athena.routines import watch
 from athena.routines.context import CeilingReached, Partial, Skip
 from records_kit import project
-from routine_kinds_kit import SITE, FakeContext, assert_fenced, context, fenced_text
+from routine_kinds_kit import SITE, FakeContext, assert_fenced, context, fenced_text, routine
 
 LUMEN = f"{SITE}/channel/lumen-tide-sim"
 PAPER = f"{SITE}/channel/paper-orbit-sim"
@@ -75,8 +75,9 @@ def test_a_failing_creator_page_is_skipped_and_the_run_is_partial(daemon: Daemon
     with pytest.raises(Partial) as stopped:
         watch.run(ctx)
     assert ctx.of == 2
-    assert "Read 1 of 2 followed creators" in ctx.note and "1 creator page could not be read" in ctx.note
-    assert str(stopped.value) == ctx.note
+    assert "Read 1 of 2 followed creators" in ctx.note and "could not be read" not in ctx.note
+    said = str(stopped.value)  # which and why, once: the host joins it to the note
+    assert "1 creator page could not be read" in said and "Paper Orbit (the page did not load)" in said
     assert len(daemon.records.latest(space, "track")) == 1  # the page that loaded still counted
 
 
@@ -112,3 +113,71 @@ def test_a_signed_out_page_skips_the_run(daemon: Daemon) -> None:
     with pytest.raises(Skip) as skipped:
         watch.run(ctx)
     assert skipped.value.reason == "signed_out"
+
+
+# --- every creator in turn ---------------------------------------------------------------------------
+
+
+class Capped(FakeContext):
+    """Lets `room` pages be listed before the run's ceiling is reached."""
+
+    room = 1
+
+    def extract(self, system: str, user: str, key: str) -> dict[str, object]:
+        self.at_ceiling = len(self.calls) >= self.room
+        return super().extract(system, user, key)
+
+
+def test_under_a_ceiling_every_creator_is_read_in_turn(daemon: Daemon) -> None:
+    space = project(daemon)
+    urls = [LUMEN, PAPER, QUIET]
+    for url in urls:
+        follow(daemon, space, url, url)
+    read: list[str] = []
+    for _ in range(3):
+        ctx = Capped(daemon=daemon, space_id=space, routine=routine(space, "watch"))
+        for url in urls:
+            ctx.page(f"{url}/videos", "Videos")
+        ctx.answer("tracks", uploads())
+        with pytest.raises(CeilingReached):
+            watch.run(ctx)
+        read.append(ctx.reads[0])
+    assert sorted(read) == sorted(f"{url}/videos" for url in urls)
+
+
+@pytest.mark.parametrize(
+    ("failure", "said"),
+    [
+        (Skip("signed_out", "it asks for a password"), "it asks for a password"),
+        (Partial("Athena did not answer in the shape asked."), "shape asked"),
+    ],
+)
+def test_one_page_that_fails_is_one_unread_page(daemon: Daemon, failure: Exception, said: str) -> None:
+    space, ctx = setup(daemon)
+    follow(daemon, space, PAPER, "Paper Orbit")
+    ctx.pages[f"{PAPER}/videos"] = failure
+    ctx.answer("tracks", uploads(("/watch?v=lt2", "Glass Harbour")))
+    with pytest.raises(Partial) as stopped:
+        watch.run(ctx)
+    assert said in str(stopped.value) and "Paper Orbit" in str(stopped.value)
+    assert len(daemon.records.latest(space, "track")) == 1
+
+
+def test_when_every_page_is_signed_out_the_run_says_so(daemon: Daemon) -> None:
+    space, ctx = setup(daemon)
+    follow(daemon, space, PAPER, "Paper Orbit")
+    for url in (LUMEN, PAPER):
+        ctx.pages[f"{url}/videos"] = Skip("signed_out", "it asks for a password")
+    with pytest.raises(Skip) as skipped:
+        watch.run(ctx)
+    assert skipped.value.reason == "signed_out" and len(ctx.reads) == 2
+
+
+def test_a_followed_creator_past_a_page_of_records_is_read(daemon: Daemon) -> None:
+    space, ctx = setup(daemon)
+    with daemon.records.batch():
+        for n in range(501):
+            follow(daemon, space, f"{SITE}/channel/u{n}", f"U{n}", followed=False)
+    ctx.answer("tracks", uploads())
+    watch.run(ctx)
+    assert ctx.of == 1

@@ -17,7 +17,6 @@ removed does not come back with the next run.
 
 from __future__ import annotations
 
-import hashlib
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urljoin
 
@@ -27,8 +26,9 @@ from athena.contracts import RecordKind
 from athena.errors import ApiError
 from athena.records.actions import put_as
 from athena.records.kinds import KEY_MAX, normalise_ref, normalise_url
-from athena.routines import pages
+from athena.routines import marks, pages
 from athena.routines.context import Partial, RunContext, Skip
+from athena.routines.marks import digest_of
 from athena.usage.params import Params
 
 if TYPE_CHECKING:
@@ -48,10 +48,6 @@ NO_NOTES = "This project keeps no notes any more, so nothing was kept."
 CAPPED = "Only the first ones were kept; the limit for one run is a setting."
 UNTRUSTED = "This project does not trust that site, so nothing was read."
 CUT = "Part of this page was not read, so something on it may be missing."
-
-
-def digest_of(key: str) -> str:
-    return hashlib.sha256(key.encode("utf-8")).hexdigest()
 
 
 def _item(page_url: str, raw: dict[str, Any]) -> tuple[str, dict[str, Any]] | None:
@@ -77,18 +73,6 @@ def _plain(text: str) -> str:
     return " ".join(text.split()).casefold()
 
 
-def _seen(daemon: Daemon, space: str, digest: str) -> bool:
-    sql = "SELECT 1 FROM standing_found WHERE space_id = ? AND digest = ?"
-    return bool(daemon.store.query(sql, (space, digest)))
-
-
-def _mark(daemon: Daemon, space: str, digest: str) -> None:
-    daemon.store.run(
-        "INSERT OR IGNORE INTO standing_found(space_id, digest, created) VALUES (?,?,?)",
-        (space, digest, now_iso()),
-    )
-
-
 def _unfound(
     daemon: Daemon, space: str, listed: list[tuple[str, dict[str, Any]]]
 ) -> list[tuple[str, dict[str, Any], list[str]]]:
@@ -104,14 +88,14 @@ def _unfound(
     for key, by_text in groups.items():
         # the first of a title is remembered by the title alone, the next ones by their number
         found = 0
-        while _seen(daemon, space, digest_of(key if not found else f"{key}\0{found + 1}")):
+        while marks.seen(daemon, space, digest_of(key if not found else f"{key}\0{found + 1}")):
             found += 1
         kept = daemon.records.latest(space, "note", key)
         texts = {_plain(str(kept[0]["body"].get("text", "")))} if kept else set()
         unseen = [
             (text, body)
             for text, body in by_text.items()
-            if text not in texts and not _seen(daemon, space, digest_of(f"{key}\0\0{text}"))
+            if text not in texts and not marks.seen(daemon, space, digest_of(f"{key}\0\0{text}"))
         ]
         more = max(0, len(by_text) - found)
         for n, (text, body) in enumerate(unseen[:more], start=found + 1):
@@ -119,7 +103,9 @@ def _unfound(
             record_key = key if n == 1 else f"{key[: KEY_MAX - 10].strip()} #{mine[:8]}"
             new[id(body)] = (record_key, [digest_of(key if n == 1 else f"{key}\0{n}"), mine])
         for text, _ in unseen[more:]:
-            _mark(daemon, space, digest_of(f"{key}\0\0{text}"))  # one found before, worded anew
+            marks.mark(
+                daemon, space, digest_of(f"{key}\0\0{text}"), now_iso()
+            )  # one found before, worded anew
     out: list[tuple[str, dict[str, Any], list[str]]] = []
     for key, body in listed:
         if "url" in body:
@@ -147,7 +133,7 @@ def run(ctx: RunContext) -> None:
     ctx.found = len(listed)
     refused = 0
     for key, body, digests in _unfound(daemon, space, listed):
-        if _seen(daemon, space, digests[0]):
+        if marks.seen(daemon, space, digests[0]):
             continue
         if not daemon.records.latest(space, "note", key):  # else kept already, by another hand
             if ctx.kept >= most:
@@ -169,6 +155,6 @@ def run(ctx: RunContext) -> None:
                 continue
             ctx.kept += 1
         for digest in digests:
-            _mark(daemon, space, digest)
+            marks.mark(daemon, space, digest, now_iso())
     if refused:
         raise Partial(f"{pages.plural(refused, 'item')} could not be kept.")
