@@ -220,6 +220,30 @@ describe("a project's Build-up phase", () => {
     expect(said.some((s) => s.includes("no build-up on record"))).toBe(false);
   });
 
+  it("takes the person to the project they signed, unless they have gone elsewhere since", async () => {
+    const sign = async () => {
+      const b = read();
+      fake.rest(b.id);
+      cleanup();
+      await open(`#build/${b.id}`, []);
+      const item = useSheet.getState().local[0]!;
+      await act(async () => {
+        await item.onSign(item);
+      });
+      return fake.get(b.id).space_id!;
+    };
+    const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 900))));
+
+    const stayed = await sign();
+    await settle();
+    expect(window.location.hash).toBe(`#p/${stayed}/use`);
+
+    await sign();
+    await go({ view: "projects" });
+    await settle();
+    expect(window.location.hash).toBe("#projects");
+  });
+
   it("discards a growth, then offers to grow again", async () => {
     const made = signed(read());
     const growth = read("Also plan the release party", made.id);

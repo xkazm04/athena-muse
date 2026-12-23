@@ -36,6 +36,7 @@ import {
   decideRest,
   dismissFailure,
   openBuildUp,
+  openSigned,
   readBuildUp,
   refreshBuildUp,
   startBuildUp,
@@ -371,10 +372,10 @@ function Journey({ b, project, onGrow, onDiscarded }: { b: BuildUp } & InProject
       void say(b.adopts ? t("openwork.sign.done") : t("journey.sign.done")); // her line asking for it is done with
       morph(stageRef.current, motionStilled());
       unfocus();
-      setTimeout(() => {
+      openSigned(s.space.id, () => {
         closeSheet();
         navigate(lumenRoute(s.space.id, "use"));
-      }, 700);
+      });
     },
     [navigate, b.adopts],
   );

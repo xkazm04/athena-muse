@@ -7,7 +7,8 @@ import { create } from "zustand";
 import * as api from "../../lib/api";
 import type { BuildUp, BuildUpEvent, BuildUpSayBody, KindPayload, Profile, Question } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
-import { reasonOf } from "../../main/store";
+import { lumenRoute, toHash } from "../../main/route";
+import { reasonOf, useMain } from "../../main/store";
 import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { beginTurn, endTurn, turnSimulated, turnText, useVoice } from "../shell/words";
@@ -51,7 +52,24 @@ export const useSession = create<SessionState>()(() => ({ ...IDLE }));
 
 let reader: AbortController | null = null;
 
+let moving: ReturnType<typeof setTimeout> | undefined;
+/** How long a signed build-up stays on screen before its project opens. */
+const SIGNED_MS = 700;
+
+/** Opens the project a build-up was signed into once its signature has been seen, unless the person went
+ *  somewhere else meanwhile: a page they chose is never taken from them. */
+export function openSigned(id: string, open: () => void): void {
+  const at = useMain.getState().route;
+  // the build-up's own address gives way to its project's Build-up phase the moment it is signed
+  const still = new Set([toHash(at), toHash(lumenRoute(id, "build"))]);
+  clearTimeout(moving);
+  moving = setTimeout(() => {
+    if (still.has(toHash(useMain.getState().route))) open();
+  }, SIGNED_MS);
+}
+
 export function resetSession(): void {
+  clearTimeout(moving);
   reader?.abort();
   reader = null;
   useSession.setState({ ...IDLE });
