@@ -3783,6 +3783,9 @@ export interface NoteBody {
   url?: string;
   /** `fil_...` of this project. */
   files?: string[];
+  /** A schedule's find only: the one figure the person asked about, as the page writes it, and what it was before it last changed. */
+  figure?: string;
+  figure_was?: string;
 }
 /** One line of something the person works through or compares: a table's row, a thing to tick, a step. */
 export interface ItemBody {

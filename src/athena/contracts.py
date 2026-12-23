@@ -4038,6 +4038,10 @@ class NoteBody(TypedDict):
     tags: NotRequired[list[str]]
     url: NotRequired[str]
     files: NotRequired[list[str]]  # `fil_...` of this project
+    #: A schedule's find only: the one figure the person asked about, as the page writes it ("8.7M EGP"),
+    #: and what it was before it last changed.
+    figure: NotRequired[str]
+    figure_was: NotRequired[str]
 
 
 class ItemBody(TypedDict):
