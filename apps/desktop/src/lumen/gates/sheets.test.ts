@@ -71,12 +71,15 @@ const scale = Object.fromEntries(
   [...readFileSync(appTokens, "utf8").matchAll(/--(fs-[\w-]+):\s*(\d+(?:\.\d+)?)px;/g)].map((m) => [m[1]!, Number(m[2])]),
 );
 
-/** Lumen's type tokens (theme/tokens.css), resolved in px on that scale. */
+/** Lumen's type tokens (theme/tokens.css, and a page's character in theme/character.css), resolved in px
+ * on that scale; a token may name another Lumen type token. */
 function lumenType(): Record<string, number> {
-  const css = files.find((f) => f.name === "theme/tokens.css")!.css;
+  const css = ["theme/tokens.css", "theme/character.css"].map((n) => files.find((f) => f.name === n)!.css).join("\n");
   const out: Record<string, number> = {};
-  for (const [prop, value] of declarations(css)) {
+  for (const [prop, given] of declarations(css)) {
     if (!prop.startsWith("--lm-fs-")) continue;
+    const named = /^var\((--lm-fs-[\w-]+)\)$/.exec(given);
+    const value = named ? declarations(css).find(([p]) => p === named[1])?.[1] ?? given : given;
     const m = /^(?:calc\()?var\(--(fs-[\w-]+)\)(?:\s*([+-])\s*(\d+(?:\.\d+)?)px\))?$/.exec(value);
     expect(m, `${prop}: ${value} is built from the app's scale`).toBeTruthy();
     const base = scale[m![1]!];

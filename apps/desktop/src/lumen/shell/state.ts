@@ -143,7 +143,7 @@ export function dropRef(label: string): void {
 
 // ---------- the open popover ----------
 
-export type PopName = "replies" | "look" | "pages" | "projects";
+export type PopName = "replies" | "look" | "pages" | "projects" | "character";
 
 export const usePop = create<{ open: PopName | null }>()(() => ({ open: null }));
 
