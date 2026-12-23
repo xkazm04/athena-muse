@@ -4,7 +4,7 @@
 
 import type { ReactNode } from "react";
 import { create } from "zustand";
-import type { AskHandler, BackHandler, KeyHandler, PointedRef, Prompt, SignItem } from "./types";
+import type { AskHandler, BackHandler, KeyHandler, PointedRef, Prompt, SheetRun, SignItem } from "./types";
 
 // ---------- layers ----------
 
@@ -78,16 +78,40 @@ interface SheetState {
   receipts: Record<string, { at: string; words: string; declined?: boolean }>;
   /** Bumped when something new waits, so the dock's card pulses. */
   pulse: number;
+  /** Decisions under way, refused or just made, by id. */
+  runs: Record<string, SheetRun>;
+  /** What the person typed over an item's words, by id, with the words it was typed over. */
+  edits: Record<string, { base: string; text: string }>;
 }
 
-export const useSheet = create<SheetState>()(() => ({ open: false, at: null, local: [], receipts: {}, pulse: 0 }));
+export const useSheet = create<SheetState>()(() => ({ open: false, at: null, local: [], receipts: {}, pulse: 0, runs: {}, edits: {} }));
 
 export function openSheet(id?: string): void {
   useSheet.setState({ open: true, at: id ?? useSheet.getState().at });
 }
 
+/** Closes the sheet. What it showed of a finished decision goes; a running or refused one stays. */
 export function closeSheet(): void {
-  useSheet.setState({ open: false });
+  const runs = Object.entries(useSheet.getState().runs).filter(([, r]) => r.status === "running" || r.status === "refused");
+  useSheet.setState({ open: false, runs: Object.fromEntries(runs) });
+}
+
+export function setRun(id: string, run: SheetRun): void {
+  useSheet.setState({ runs: { ...useSheet.getState().runs, [id]: run } });
+}
+
+/** Changes a run that is still kept; one that is gone stays gone. */
+export function patchRun(id: string, patch: Partial<SheetRun>): void {
+  const run = useSheet.getState().runs[id];
+  if (run) setRun(id, { ...run, ...patch });
+}
+
+/** Keeps what the person typed over `base`; the same words as `base` are no edit. */
+export function setEdit(id: string, base: string, text: string): void {
+  const edits = { ...useSheet.getState().edits };
+  if (text === base) delete edits[id];
+  else edits[id] = { base, text };
+  useSheet.setState({ edits });
 }
 
 /** A track holds something for a signature; the same id replaces what it held. */
@@ -196,7 +220,7 @@ export const useStageHooks = create<StageHooks>()(() => ({ prompts: null, ask: n
 /** Tests start from a clean shell. */
 export function resetShell(): void {
   useLayers.setState({ focused: null, record: null, slot: null, blueprint: false });
-  useSheet.setState({ open: false, at: null, local: [], receipts: {}, pulse: 0 });
+  useSheet.setState({ open: false, at: null, local: [], receipts: {}, pulse: 0, runs: {}, edits: {} });
   usePoint.setState({ pointing: false, refs: [] });
   usePop.setState({ open: null });
   useStageHooks.setState({ prompts: null, ask: null, key: null });

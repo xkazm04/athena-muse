@@ -114,6 +114,49 @@ export interface SignItem {
   onSign: (item: SignItem, body?: string) => Promise<string | void> | string | void;
 }
 
+/** One item on the sheet, whether a card or a track's. */
+export interface SheetItem {
+  id: string;
+  /** The project it belongs to; absent: what a track holds, shown wherever the person is. */
+  space?: string;
+  title: string;
+  /** Each field's name and value: words, or a structure shown as its own fields. */
+  fields: [string, ReactNode][];
+  body?: string;
+  /** The words as they were drafted, to say the text is edited and to put them back. */
+  original?: string;
+  checks: { text: string; warn?: boolean }[];
+  /** Said above the hold: the action may already have happened. */
+  warning?: string;
+  note: ReactNode;
+  action: string;
+  /** Said in the buttons' place while a signature takes its time. */
+  working?: string;
+  /** Answers what happened, for the receipt; `aside`: the card was set aside and nothing was sent. */
+  sign: (body?: string) => Promise<string | { aside: string }>;
+  decline?: () => Promise<string>;
+  /** The words may be copied out: the button's words, and what it says once copied. */
+  copy?: { label: string; done: string };
+}
+
+/**
+ * A decision the person gave on the sheet. It is kept here rather than on the sheet, so it goes on, and is
+ * seen on the dock, when the sheet is closed or the project is left.
+ */
+export interface SheetRun {
+  item: SheetItem;
+  how: "sign" | "decline";
+  status: "running" | "refused" | "done" | "aside";
+  /** It has taken long enough to be said. */
+  slow: boolean;
+  /** Why it was refused, or set aside. */
+  why: string;
+  /** A refusal the person has seen on the sheet. */
+  seen: boolean;
+  /** Refusals so far: the hold starts again after each. */
+  tries: number;
+}
+
 export type Side = "l" | "r" | "t" | "b";
 
 export interface LookOptions {

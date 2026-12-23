@@ -4,7 +4,7 @@
 // words are simulated, and signs only on a full hold (`/decisions/{card_id}`). Its warm dark is the same
 // in every palette, so it always looks the same.
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { Card, EngineStatus, SpaceSummary } from "../../lib/contract";
 import { reasonOf, useMain, whereName } from "../../main/store";
@@ -17,29 +17,8 @@ import { when } from "../use/format";
 import { HoldButton, Icon, useCutTip } from "./parts";
 import { PeerNote } from "./peer";
 import { useRegistry } from "./registry";
-import { closeSheet, receipt, useSheet } from "./state";
-import type { SignItem } from "./types";
-
-/** One item on the sheet, whether a card or a track's. */
-interface SheetItem {
-  id: string;
-  title: string;
-  /** Each field's name and value: words, or a structure shown as its own fields (`Signed`). */
-  fields: [string, ReactNode][];
-  body?: string;
-  checks: { text: string; warn?: boolean }[];
-  /** Said above the hold: the action may already have happened. */
-  warning?: string;
-  note: ReactNode;
-  action: string;
-  /** Said in the buttons' place while a signature takes its time. */
-  working?: string;
-  /** Answers what happened, for the receipt; `aside`: the card was set aside and nothing was sent. */
-  sign: (body?: string) => Promise<string | { aside: string }>;
-  decline?: () => Promise<string>;
-  /** The words may be copied out: the button's words, and what it says once copied. */
-  copy?: { label: string; done: string };
-}
+import { closeSheet, patchRun, receipt, setEdit, setRun, useSheet } from "./state";
+import type { SheetItem, SheetRun, SignItem } from "./types";
 
 /**
  * A value of a card's arguments exactly as it is signed: words whole, a figure or a yes or no as JSON
@@ -114,7 +93,9 @@ export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatu
   const peer = typeof card.args.peer_id === "string" ? card.args.peer_id : "";
   return {
     id: card.id,
+    space: card.space_id,
     title: titleOf(card),
+    original: body === undefined ? undefined : typeof card.args.drafted === "string" ? card.args.drafted : body,
     warning: tried === null ? undefined : tried ? t("sheet.tried", { when: when(tried) }) : t("sheet.tried.sometime"),
     fields: [[t("sheet.field.project"), whereName(spaces, card.space_id)], ...(own || change ? [] : [[t("sheet.field.action"), actionName(card.action)] as [string, ReactNode]]), ...args],
     body,
@@ -152,6 +133,7 @@ function localItem(item: SignItem): SheetItem {
     title: item.title,
     fields: item.fields ?? [],
     body: item.body,
+    original: item.body,
     checks,
     note: item.simulated ? t("sheet.note.simulatedLocal") : t("sheet.note.local"),
     action: item.action ?? t("sheet.hold"),
@@ -176,27 +158,69 @@ function SheetTitle({ text }: { text: string }) {
 export function Sheet({ project }: { project: SpaceSummary | null }) {
   const open = useSheet((s) => s.open);
   if (!open) return null;
-  return <SheetOpen project={project} />;
+  return <SheetOpen key={project?.id ?? ""} project={project} />;
+}
+
+/**
+ * Gives the person's decision to the daemon and keeps its course in the store, so it goes on when the sheet
+ * is closed. One finished while the sheet is closed leaves nothing but its receipt.
+ */
+async function decide(item: SheetItem, how: "sign" | "decline", body: string | undefined): Promise<void> {
+  const { id } = item;
+  const tries = useSheet.getState().runs[id]?.tries ?? 0;
+  setRun(id, { item, how, status: "running", slow: false, why: "", seen: false, tries });
+  const waited = how === "sign" ? setTimeout(() => patchRun(id, { slow: true }), SLOW_MS) : undefined;
+  try {
+    const words = how === "sign" ? await item.sign(body) : await item.decline!();
+    const edits = { ...useSheet.getState().edits };
+    delete edits[id];
+    useSheet.setState({ edits });
+    if (typeof words === "string") {
+      receipt(id, words, how === "decline");
+      patchRun(id, { status: "done" });
+    } else patchRun(id, { status: "aside", why: words.aside });
+    if (!useSheet.getState().open) closeSheet();
+  } catch (e) {
+    patchRun(id, { status: "refused", why: reasonOf(e, t("sheet.problem")), tries: tries + 1 });
+  } finally {
+    clearTimeout(waited);
+    patchRun(id, { slow: false });
+  }
 }
 
 function SheetOpen({ project }: { project: SpaceSummary | null }) {
   const at = useSheet((s) => s.at);
   const receipts = useSheet((s) => s.receipts);
+  const runs = useSheet((s) => s.runs);
   const spaces = useMain((s) => s.spaces);
   const engine = useMain((s) => s.engine);
   const { cards, held } = usePending(project);
-  // What was decided here stays on the sheet with its receipt until the sheet closes.
-  const [kept, setKept] = useState<Record<string, SheetItem>>({});
-  // Why a card was set aside at signing: not a receipt, since nothing was signed for and nothing ran.
-  const [aside, setAside] = useState<Record<string, string>>({});
 
   const items = useMemo(() => {
     const live = [...held.map(localItem), ...cards.map((c) => cardItem(c, spaces, engine))];
     const ids = new Set(live.map((i) => i.id));
-    return [...live, ...Object.values(kept).filter((i) => !ids.has(i.id))];
-  }, [held, cards, spaces, engine, kept]);
+    // What is being decided, or was just decided here, stays though the daemon no longer lists it.
+    const decided = Object.values(runs)
+      .filter((r) => r.status !== "refused" && !ids.has(r.item.id) && (!project || !r.item.space || r.item.space === project.id))
+      .map((r) => r.item);
+    return [...live, ...decided];
+  }, [held, cards, spaces, engine, runs, project]);
 
-  const item = items.find((i) => i.id === at) ?? items[0] ?? null;
+  // The item being read stays: another filed meanwhile joins the others, and one decided elsewhere says so
+  // in its place until the person moves on.
+  const last = useRef<SheetItem | null>(null);
+  const found = items.find((i) => i.id === at);
+  const gone = !found && at !== null && last.current?.id === at;
+  const item = found ?? (gone ? last.current : (items[0] ?? null));
+  useLayoutEffect(() => {
+    if (!item || gone) return;
+    last.current = item;
+    if (at !== item.id) useSheet.setState({ at: item.id });
+  });
+  const run = item ? runs[item.id] : undefined;
+  useEffect(() => {
+    if (item && run?.status === "refused" && !run.seen) patchRun(item.id, { seen: true });
+  }, [item, run]);
 
   return (
     <section className="lm-sheet" data-lm-sheet="" role="dialog" aria-label={t("sheet.label")}>
@@ -213,20 +237,12 @@ function SheetOpen({ project }: { project: SpaceSummary | null }) {
           item={item}
           items={items}
           done={receipts[item.id] ?? null}
-          aside={aside[item.id] ?? null}
-          onSigning={(it, on) =>
-            setKept((k) => {
-              const next = { ...k };
-              if (on) next[it.id] = it;
-              else delete next[it.id];
-              return next;
-            })
-          }
-          onDone={(it) => setKept((k) => ({ ...k, [it.id]: it }))}
-          onAside={(it, why) => {
-            setKept((k) => ({ ...k, [it.id]: it }));
-            setAside((a) => ({ ...a, [it.id]: why }));
-            useSheet.setState({ at: it.id });
+          run={run}
+          gone={gone && !receipts[item.id]}
+          onNext={() => {
+            last.current = null;
+            useSheet.setState({ at: items[0]?.id ?? null });
+            if (!items.length) closeSheet();
           }}
         />
       ) : (
@@ -242,52 +258,27 @@ function ItemView({
   item,
   items,
   done,
-  aside,
-  onSigning,
-  onDone,
-  onAside,
+  run,
+  gone,
+  onNext,
 }: {
   item: SheetItem;
   items: SheetItem[];
   done: { at: string; words: string; declined?: boolean } | null;
-  aside: string | null;
-  /** The item stays on the sheet while its signature runs, also when the cards are read again. */
-  onSigning: (item: SheetItem, on: boolean) => void;
-  onDone: (item: SheetItem) => void;
-  onAside: (item: SheetItem, why: string) => void;
+  run: SheetRun | undefined;
+  /** It was decided somewhere else while it was being read. */
+  gone: boolean;
+  onNext: () => void;
 }) {
-  const [body, setBody] = useState(item.body ?? "");
-  const [busy, setBusy] = useState(false);
-  const [slow, setSlow] = useState(false);
-  const [problem, setProblem] = useState("");
+  const edit = useSheet((s) => s.edits[item.id]);
+  const body = edit && edit.base === item.body ? edit.text : (item.body ?? "");
   const [copied, setCopied] = useState(false);
-  // A refused signature is held again from the start: a new hold button each try.
-  const [tries, setTries] = useState(0);
-  useEffect(() => setBody(item.body ?? ""), [item.body]);
-
-  const finish = async (how: "sign" | "decline") => {
-    setBusy(true);
-    setProblem("");
-    const waited = how === "sign" ? setTimeout(() => setSlow(true), SLOW_MS) : undefined;
-    if (how === "sign") onSigning(item, true);
-    try {
-      const words = how === "sign" ? await item.sign(item.body !== undefined ? body : undefined) : await item.decline!();
-      if (typeof words === "string") {
-        onDone(item);
-        receipt(item.id, words, how === "decline");
-        useSheet.setState({ at: item.id });
-      } else onAside(item, words.aside);
-    } catch (e) {
-      if (how === "sign") onSigning(item, false);
-      setProblem(reasonOf(e, t("sheet.problem")));
-      useSheet.setState({ at: item.id });
-      setTries((n) => n + 1);
-    } finally {
-      clearTimeout(waited);
-      setSlow(false);
-      setBusy(false);
-    }
-  };
+  const busy = run?.status === "running";
+  const slow = busy && !!run?.slow;
+  const problem = run?.status === "refused" && !gone ? run.why : "";
+  const aside = run?.status === "aside" ? run.why : null;
+  const fixed = !!done || aside !== null || gone || busy;
+  const finish = (how: "sign" | "decline") => void decide(item, how, item.body !== undefined ? body : undefined);
 
   return (
     <>
@@ -312,7 +303,17 @@ function ItemView({
           </dl>
         ) : null}
         {item.body !== undefined ? (
-          <textarea aria-label={t("sheet.body")} spellCheck={false} value={body} readOnly={!!done || aside !== null} onChange={(e) => setBody(e.target.value)} />
+          <textarea aria-label={t("sheet.body")} spellCheck={false} value={body} readOnly={fixed} onChange={(e) => setEdit(item.id, item.body!, e.target.value)} />
+        ) : null}
+        {item.original !== undefined && body !== item.original ? (
+          <p className="lm-sheet__edited">
+            <span>{t("sheet.edited")}</span>
+            {fixed ? null : (
+              <button type="button" className="lm-btn lm-sheet__copy" onClick={() => setEdit(item.id, item.body!, item.original!)}>
+                {t("sheet.edited.undo")}
+              </button>
+            )}
+          </p>
         ) : null}
         {item.copy && item.body !== undefined ? (
           <button
@@ -342,7 +343,7 @@ function ItemView({
           {problem}
         </p>
       ) : null}
-      {item.warning && !done && aside === null ? (
+      {item.warning && !done && aside === null && !gone ? (
         <p className="lm-sheet__problem" role="note" dir="auto">
           {item.warning}
         </p>
@@ -358,6 +359,15 @@ function ItemView({
             <span aria-hidden="true">{done.declined ? "×" : "✓"}</span>
             {done.declined ? t("sheet.receipt.declined", { when: clock(done.at), words: done.words }) : t("sheet.receipt", { when: clock(done.at), words: done.words })}
           </div>
+        ) : gone ? (
+          <>
+            <span className="lm-note lm-note--gone" role="status">
+              {t("sheet.gone")}
+            </span>
+            <button type="button" className="lm-decline" onClick={onNext}>
+              {items.length ? t("sheet.gone.next") : t("sheet.close")}
+            </button>
+          </>
         ) : slow ? (
           <div className="lm-receipt" role="status">
             <span aria-hidden="true">…</span>
@@ -367,11 +377,11 @@ function ItemView({
           <>
             <span className="lm-note">{item.note}</span>
             {item.decline ? (
-              <button type="button" className="lm-decline" disabled={busy} onClick={() => void finish("decline")}>
+              <button type="button" className="lm-decline" disabled={busy} onClick={() => finish("decline")}>
                 {t("sheet.decline")}
               </button>
             ) : null}
-            <HoldButton key={tries} disabled={busy} onDone={() => void finish("sign")}>
+            <HoldButton key={run?.tries ?? 0} disabled={busy} onDone={() => finish("sign")}>
               {item.action}
             </HoldButton>
           </>

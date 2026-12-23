@@ -188,6 +188,22 @@
   border-color: var(--lm-sig-line3);
 }
 
+/* The person's own words over a draft: said under them, with the way back. */
+[data-lumen] .lm-sheet__edited {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-sig-ink2);
+}
+
+[data-lumen] .lm-note--gone {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-sig-ink2);
+}
+
 [data-lumen] .lm-checks {
   display: grid;
   gap: 6px;

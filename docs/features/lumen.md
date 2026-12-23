@@ -63,7 +63,12 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   fields, every key and value as signed, in order, nothing cut), a twin's draft editable, what was checked, and Simulated
   where her words came from a scripted engine. Holding the button signs (`/decisions`); Decline runs
   nothing; a receipt says what happened, and a refused signature says why beside the button, however
-  long the card. The sheet keeps its warm dark in every palette. A card's
+  long the card. **The card being read stays** (ADR NEXT-P): the sheet holds the one it shows, so a card filed
+  meanwhile joins the others; one decided somewhere else says so in its place before the next is read.
+  What the person typed over a draft is kept by card, through a new card, another tab, a closed sheet or
+  another project, until that card is decided or the original is put back, and the sheet says the text is
+  edited. A signature that outlasts the sheet shows on the dock as running, then, if refused, as refused
+  with the reason until it is opened; several run side by side. The sheet keeps its warm dark in every palette. A card's
   title and the action it signs read in the reader's language where the daemon filed them as codes
   (her turn's brief, forget and apps, her browser's hands, a twin's sends and notes, and who asks around
   an outside agent's card); a name, an address or a value inside one reads as written.

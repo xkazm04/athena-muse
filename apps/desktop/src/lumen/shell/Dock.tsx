@@ -215,6 +215,12 @@ function SigCard({ project }: { project: SpaceSummary | null }) {
   const open = useSheet((s) => s.open);
   const pulse = useSheet((s) => s.pulse);
   const receipts = useSheet((s) => s.receipts);
+  const runs = useSheet((s) => s.runs);
+  // What the person signed and the sheet no longer shows: still running, or refused and not yet read.
+  const mine = Object.values(runs).filter((r) => r.how === "sign" && (!project || !r.item.space || r.item.space === project.id));
+  const refused = mine.find((r) => r.status === "refused" && !r.seen && (cards.some((c) => c.id === r.item.id) || held.some((h) => h.id === r.item.id)));
+  const running = open ? [] : mine.filter((r) => r.status === "running" && r.slow);
+  const signing = refused ?? running[0];
   // A card the gate just filed: the card pulses (twice, in dock.css), each time one arrives.
   const [pulsing, setPulsing] = useState(false);
   useEffect(() => {
@@ -239,21 +245,28 @@ function SigCard({ project }: { project: SpaceSummary | null }) {
   const last = Object.entries(receipts).sort((a, b) => b[1].at.localeCompare(a[1].at))[0];
   const first = held[0] ?? null;
   const card = first ? null : (cards[0] ?? null);
-  const title = first?.title ?? (card ? titleOf(card) : undefined) ?? (last ? t("sig.signed.title") : t("sig.none.title"));
-  const meta = first?.meta ?? (card ? t("sig.card.meta", { when: clock(card.created) }) : last ? t("sig.signed.meta", { when: clock(last[1].at) }) : t("sig.none.meta"));
+  const title = signing?.item.title ?? first?.title ?? (card ? titleOf(card) : undefined) ?? (last ? t("sig.signed.title") : t("sig.none.title"));
+  const meta = refused
+    ? refused.why
+    : running.length
+      ? t("sig.running.meta", { n: running.length })
+      : (first?.meta ?? (card ? t("sig.card.meta", { when: clock(card.created) }) : last ? t("sig.signed.meta", { when: clock(last[1].at) }) : t("sig.none.meta")));
   return (
     <div className="lm-sigdock">
-      <div className="lm-siglabel">{count ? t("sig.waiting") : t("sig.nothing")}</div>
+      <div className="lm-siglabel" aria-live="polite">
+        {refused ? t("sig.refused") : running.length ? t("sig.running") : count ? t("sig.waiting") : t("sig.nothing")}
+      </div>
       <button
         type="button"
         className="lm-sigcard"
-        data-empty={count ? undefined : ""}
+        data-empty={count || signing ? undefined : ""}
+        data-refused={refused ? "" : undefined}
         data-pulse={pulsing ? "" : undefined}
         data-two={twoLines ? "" : undefined}
         aria-expanded={open}
-        aria-label={count ? t("sig.open", { n: count }) : t("sig.open.none")}
+        aria-label={signing ? `${refused ? t("sig.refused") : t("sig.running")}: ${title}. ${meta}` : count ? t("sig.open", { n: count }) : t("sig.open.none")}
         title={`${title}\n${meta}`}
-        onClick={() => (open ? closeSheet() : openSheet())}
+        onClick={() => (open ? closeSheet() : openSheet(signing?.item.id))}
       >
         <span className="lm-lock" aria-hidden="true">
           {Icon.lock}
@@ -262,7 +275,9 @@ function SigCard({ project }: { project: SpaceSummary | null }) {
           <span className="lm-sigcard__t" dir="auto" ref={titleRef}>
             {title}
           </span>
-          <span className="lm-sigcard__m">{meta}</span>
+          <span className="lm-sigcard__m" dir="auto">
+            {meta}
+          </span>
         </span>
         {count ? <span className="lm-sigcard__n">{count}</span> : null}
       </button>
