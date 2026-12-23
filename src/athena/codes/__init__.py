@@ -36,6 +36,7 @@ from athena.codes import (
     cards,
     character,
     common,
+    detail,
     develop,
     engines,
     needs,
@@ -66,6 +67,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "report": report.CODES,
     "needs": needs.CODES,
     "character": character.CODES,
+    "detail": detail.CODES,  # the layer under a checklist line, and its pictures
     "openwork": openwork.CODES,
     "runs": runs.CODES,
     "standing": standing.CODES,

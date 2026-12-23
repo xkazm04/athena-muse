@@ -33,7 +33,6 @@ PLANNED: dict[str, Planned] = {
     # detail: a checklist line's layer and its pictures
     "space_item_detail": Planned(("GET", "POST"), "detail", "the layer under a checklist line"),
     "space_item_choose": Planned(("POST",), "detail", "choosing an option in a line's layer"),
-    "space_picture": Planned(("GET",), "detail", "the pictures a decision shows"),
     #
     # overview: the blueprint graphic
     "space_overview": Planned(("GET",), "overview", "the overview of a need's page"),

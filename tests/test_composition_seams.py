@@ -46,7 +46,7 @@ def test_the_stubs_answer_nothing_until_their_packages_fill_them(daemon: Daemon)
     ):
         with pytest.raises(NotImplementedError):
             not_built()
-    for module in (asks, detail, need_overview, pictures):
+    for module in (asks, detail, need_overview):
         assert module.routes(daemon) == []
 
 
