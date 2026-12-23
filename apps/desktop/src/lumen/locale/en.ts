@@ -2,6 +2,7 @@
 // this one. Each wave 1 track keeps its words in its own file so parallel work never edits one list; a
 // key prefixed with the track's name ("setup.", "journey.", ...) belongs to that file.
 
+import { character } from "./en.character";
 import { codes } from "./en.codes";
 import { once } from "./en.once";
 import { develop } from "./en.develop";
@@ -22,7 +23,7 @@ import { standing } from "./en.standing";
 import { twins } from "./en.twins";
 import { voice } from "./en.voice";
 
-export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...codes } as const;
+export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...character, ...codes } as const;
 
 export type MessageKey = keyof typeof en;
 /** One English entry: plain words, or a form per plural category with "other" always. */

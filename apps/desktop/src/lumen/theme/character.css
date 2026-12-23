@@ -1,0 +1,147 @@
+/* A page's character (ADR NEXT-a, docs/features/lumen.md "One look, worn per situation"): one core look,
+ * worn per situation on six axes. The frame carries each axis as an attribute (shell/LumenShell.tsx) on a
+ * need's or a project's own stages; each value here sets tokens only (theme/tokens.css), never a style of
+ * its own, so every sheet that reads the tokens follows and nothing per case is hardcoded. A preset is a
+ * set of these values (CHARACTER_PRESETS in the contract), never a look of its own.
+ *
+ * What never moves: the dark spatial stage of the palette, light as attention (the lens, a lit panel, the
+ * threads), the type scale and its 12 px floor, the grid and its slots, the contrast floors, reduced
+ * motion. Colours stay in palettes.css: warmth and material read the leans and fills named there for each
+ * palette. The middle value of each axis (neutral, even, glass, sans) is the core as it stands. */
+
+/* ---------- warmth: the ink's and the aurora's lean ---------- */
+
+[data-lumen][data-warmth="warm"] {
+  --lm-ink: var(--lm-warm-ink);
+  --lm-ink2: var(--lm-warm-ink2);
+  --lm-aurora-1: color-mix(in oklab, color-mix(in oklab, var(--lm-a3) 62%, var(--lm-warm-lean)) 85%, transparent);
+  --lm-aurora-2: color-mix(in oklab, color-mix(in oklab, var(--lm-a2) 72%, var(--lm-warm-lean)) 34%, transparent);
+}
+
+[data-lumen][data-warmth="cool"] {
+  --lm-ink: var(--lm-cool-ink);
+  --lm-ink2: var(--lm-cool-ink2);
+  --lm-aurora-1: color-mix(in oklab, color-mix(in oklab, var(--lm-a3) 62%, var(--lm-cool-lean)) 85%, transparent);
+  --lm-aurora-2: color-mix(in oklab, color-mix(in oklab, var(--lm-a2) 72%, var(--lm-cool-lean)) 30%, transparent);
+}
+
+/* ---------- voice: the heading face, and a panel's title ---------- */
+
+[data-lumen][data-voice="sans"] {
+  --lm-heading: var(--lm-sans);
+  --lm-heading-weight: 500;
+  --lm-heading-tracking: -0.035em;
+}
+
+[data-lumen][data-voice="serif"] {
+  --lm-heading: var(--lm-serif);
+  --lm-heading-weight: 400;
+  --lm-heading-tracking: -0.005em;
+  --lm-pt-face: var(--lm-serif);
+  --lm-pt-weight: 400;
+  --lm-fs-pt: calc(var(--fs-md) + 1.5px); /* 16.5: the serif's small eye needs the lead's size */
+  --lm-pt-tracking: 0.005em;
+  --lm-pt-case: none;
+}
+
+[data-lumen][data-voice="round"] {
+  --lm-heading: var(--lm-round);
+  --lm-heading-weight: 500;
+  --lm-heading-tracking: -0.02em;
+  --lm-pt-face: var(--lm-round);
+  --lm-pt-weight: 500;
+  --lm-fs-pt: calc(var(--fs-sm) + 1px); /* 14 */
+  --lm-pt-tracking: 0.01em;
+  --lm-pt-case: none;
+}
+
+[data-lumen][data-voice="mono"] {
+  --lm-heading: var(--lm-mono);
+  --lm-heading-weight: 500;
+  --lm-heading-tracking: -0.045em;
+}
+
+/* ---------- density: a panel's padding, a line's padding and its height ---------- */
+
+[data-lumen][data-density="airy"] {
+  --lm-pad-x: 22px;
+  --lm-pad-head: 18px;
+  --lm-pad-y: 12px;
+  --lm-pad-foot: 18px;
+  --lm-row: 0.6em;
+  --lm-leading: 1.6;
+}
+
+[data-lumen][data-density="compact"] {
+  --lm-pad-x: 14px;
+  --lm-pad-head: 11px;
+  --lm-pad-y: 8px;
+  --lm-pad-foot: 10px;
+  --lm-row: 0.24em;
+  --lm-leading: 1.32;
+}
+
+/* ---------- shape: corners, from soft to crisp ---------- */
+
+[data-lumen][data-shape="soft"] {
+  --lm-panel-r: 26px;
+  --lm-piece-r: 15px;
+  --lm-tag-r: 999px;
+  --lm-mark-r: 50%;
+}
+
+[data-lumen][data-shape="crisp"] {
+  --lm-panel-r: 6px;
+  --lm-piece-r: 4px;
+  --lm-tag-r: 3px;
+  --lm-mark-r: 1px;
+}
+
+/* ---------- material: what a panel is made of ---------- */
+
+[data-lumen][data-material="paper"] {
+  --lm-panel-fill: var(--lm-paper-fill);
+  --lm-panel-edge: var(--lm-paper-edge);
+  --lm-panel-blur: blur(6px);
+  --lm-panel-shadow: var(--lm-paper-shadow);
+  --lm-panel-texture: var(--lm-paper-grain);
+  --lm-panel-texture-size: 180px 180px;
+  --lm-rule: var(--lm-paper-rule);
+}
+
+[data-lumen][data-material="velvet"] {
+  --lm-panel-fill: var(--lm-velvet-fill);
+  --lm-panel-edge: var(--lm-velvet-edge);
+  --lm-panel-blur: blur(28px) saturate(1.4);
+  --lm-panel-shadow: var(--lm-velvet-shadow);
+  --lm-panel-texture: radial-gradient(120% 70% at 50% 0%, var(--lm-velvet-sheen), transparent 72%);
+  --lm-panel-texture-size: 100% 100%;
+}
+
+[data-lumen][data-material="grid"] {
+  --lm-panel-fill: var(--lm-grid-fill);
+  --lm-panel-edge: var(--lm-grid-edge);
+  --lm-panel-blur: blur(16px);
+  --lm-panel-texture: linear-gradient(var(--lm-grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--lm-grid-line) 1px, transparent 1px);
+  --lm-panel-texture-size: 16px 16px;
+  --lm-rule: var(--lm-grid-edge);
+}
+
+/* ---------- tempo: how long things take to settle, and how they land ---------- */
+
+[data-lumen][data-tempo="calm"] {
+  --lm-tempo: 1.4;
+  --lm-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-lumen][data-tempo="brisk"] {
+  --lm-tempo: 0.7;
+  --lm-spring: cubic-bezier(0.3, 1.7, 0.6, 1);
+}
+
+/* Reduced motion stills every tempo: the spring settles as the ease does (tokens.css), whatever the page. */
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen][data-tempo] {
+    --lm-spring: var(--lm-ease);
+  }
+}

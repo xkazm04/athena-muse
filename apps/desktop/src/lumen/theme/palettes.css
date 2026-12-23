@@ -391,6 +391,81 @@
   --lm-tint-deep: hsl(var(--lm-hue, 40) 60% 22%);
 }
 
+/* ---------- a page's character: warmth and material in each palette (theme/character.css) ----------
+ * Warmth leans the ink and the aurora's light warm or cool; material gives a panel its fill, edge, shadow
+ * and texture: paper is matte with a fine grain, velvet deep in the page's own hue with a sheen at its
+ * top, grid a blueprint's ruled field. Neutral and glass are the palette's own above. Every pair keeps body
+ * ink at 4.5:1 or more on a panel and the accent at 3:1 or more, at every hue (gates/tint.test.ts). */
+[data-lumen] {
+  --lm-warm-ink: #f6efe6;
+  --lm-warm-ink2: #c6bcac;
+  --lm-warm-lean: #ff8a4c;
+  --lm-cool-ink: #eaf1fc;
+  --lm-cool-ink2: #aab7cd;
+  --lm-cool-lean: #3f6bff;
+
+  --lm-paper-fill: linear-gradient(180deg, rgba(31, 34, 45, 0.9), rgba(24, 27, 37, 0.93));
+  --lm-paper-edge: rgba(255, 255, 255, 0.1);
+  --lm-paper-rule: rgba(255, 255, 255, 0.1);
+  --lm-paper-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 40px -24px rgba(0, 0, 0, 0.7);
+  --lm-paper-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+
+  --lm-velvet-fill: linear-gradient(180deg, hsl(var(--lm-hue, 200) 42% 13% / 0.86), hsl(var(--lm-hue, 200) 38% 7% / 0.93));
+  --lm-velvet-edge: hsl(var(--lm-hue, 200) 60% 72% / 0.16);
+  --lm-velvet-sheen: hsl(var(--lm-hue, 200) 85% 78% / 0.1);
+  --lm-velvet-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 34px 70px -30px rgba(0, 0, 0, 0.85);
+
+  --lm-grid-fill: linear-gradient(180deg, hsl(var(--lm-hue, 200) 55% 9% / 0.8), hsl(var(--lm-hue, 200) 50% 6% / 0.86));
+  --lm-grid-edge: hsl(var(--lm-hue, 200) 90% 72% / 0.22);
+  --lm-grid-line: hsl(var(--lm-hue, 200) 90% 72% / 0.07);
+}
+
+[data-lumen][data-palette="pearl"] {
+  --lm-warm-ink: #2a221b;
+  --lm-warm-ink2: #574a3e;
+  --lm-warm-lean: #e0a060;
+  --lm-cool-ink: #18222b;
+  --lm-cool-ink2: #435059;
+  --lm-cool-lean: #7fa6d8;
+
+  --lm-paper-fill: linear-gradient(180deg, rgba(255, 253, 248, 0.97), rgba(250, 246, 237, 0.97));
+  --lm-paper-edge: rgba(120, 92, 48, 0.2);
+  --lm-paper-rule: rgba(120, 92, 48, 0.17);
+  --lm-paper-shadow: 0 1px 2px rgba(80, 60, 25, 0.08), 0 24px 50px -30px rgba(80, 60, 25, 0.35);
+  --lm-paper-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.3  0 0 0 0 0.22  0 0 0 0 0.1  0 0 0 .06 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+
+  --lm-velvet-fill: linear-gradient(180deg, hsl(var(--lm-hue, 200) 42% 94% / 0.94), hsl(var(--lm-hue, 200) 36% 90% / 0.95));
+  --lm-velvet-edge: hsl(var(--lm-hue, 200) 40% 40% / 0.2);
+  --lm-velvet-sheen: rgba(255, 255, 255, 0.55);
+  --lm-velvet-shadow: 0 2px 6px -2px rgba(80, 60, 25, 0.1), 0 44px 90px -36px rgba(80, 60, 25, 0.45);
+
+  --lm-grid-fill: linear-gradient(180deg, hsl(var(--lm-hue, 200) 40% 97% / 0.94), hsl(var(--lm-hue, 200) 36% 95% / 0.95));
+  --lm-grid-edge: hsl(var(--lm-hue, 200) 45% 35% / 0.24);
+  --lm-grid-line: hsl(var(--lm-hue, 200) 50% 35% / 0.08);
+}
+
+[data-lumen][data-palette="dune"] {
+  --lm-warm-ink: #fbefdc;
+  --lm-warm-ink2: #dcc6a4;
+  --lm-warm-lean: #ff9a4a;
+  --lm-cool-ink: #eef0ea;
+  --lm-cool-ink2: #c6c8bd;
+  --lm-cool-lean: #3fb5a6;
+
+  --lm-paper-fill: linear-gradient(180deg, rgba(43, 32, 22, 0.9), rgba(32, 23, 15, 0.93));
+  --lm-paper-edge: rgba(240, 212, 165, 0.15);
+  --lm-paper-rule: rgba(240, 212, 165, 0.13);
+  --lm-paper-shadow: inset 0 1px 0 rgba(255, 232, 196, 0.05), 0 18px 40px -24px rgba(0, 0, 0, 0.75);
+
+  --lm-velvet-fill: linear-gradient(180deg, hsl(var(--lm-hue, 40) 38% 13% / 0.86), hsl(var(--lm-hue, 40) 34% 7% / 0.93));
+  --lm-velvet-edge: hsl(var(--lm-hue, 40) 55% 72% / 0.16);
+  --lm-velvet-sheen: hsl(var(--lm-hue, 40) 80% 78% / 0.1);
+
+  --lm-grid-fill: linear-gradient(180deg, hsl(var(--lm-hue, 40) 45% 9% / 0.8), hsl(var(--lm-hue, 40) 40% 6% / 0.86));
+  --lm-grid-edge: hsl(var(--lm-hue, 40) 70% 72% / 0.22);
+  --lm-grid-line: hsl(var(--lm-hue, 40) 70% 72% / 0.07);
+}
+
 /* On a project's own stages (its phases, its page, its memory) the frame wears its tint: the accents are
  * the project's, in whichever palette is on. The sheet keeps its warm dark; Pearl's primary stays sea teal
  * and Dune's gold, Lumen's is its accent. */

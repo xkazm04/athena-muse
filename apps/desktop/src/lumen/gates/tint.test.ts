@@ -109,3 +109,134 @@ describe("a project's tint", () => {
     for (const hue of [189, 32, 256, 342, 89]) expect(contrast(of(hue), bg)).toBeGreaterThanOrEqual(AAA);
   });
 });
+
+// ---------- a page's character (theme/character.css, ADR NEXT-a in docs/features/lumen.md) ----------
+// Every warmth on every material in every palette keeps body ink on a panel at 4.5:1 or more, and the
+// accent (the tint, at every hue) at 3:1 or more. A panel is translucent, so each stop of its fill is laid
+// over each of the palette's backgrounds, and its texture (paper's grain, velvet's sheen, a blueprint's
+// lines) over that at its strongest; a fill or a texture in the page's hue is read at every hue.
+
+const sheet = (path: string) => readFileSync(fileURLToPath(new URL(path, import.meta.url)), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const CHAR = sheet("../theme/character.css");
+const TOKENS = sheet("../theme/tokens.css");
+const RAW = readFileSync(fileURLToPath(new URL("../theme/palettes.css", import.meta.url)), "utf8");
+
+/** The declarations of the rules in `source` whose selector is exactly `selector`. */
+function ruleIn(source: string, selector: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const m of source.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (m[1]!.trim() !== selector) continue;
+    for (const d of m[2]!.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)) out[d[1]!] = d[2]!.trim();
+  }
+  return out;
+}
+
+/** A grain's colour at its strongest, from the noise's colour matrix in a palette rule's data URI. */
+function grains(selector: string): Record<string, RGBA> {
+  const out: Record<string, RGBA> = {};
+  for (const m of RAW.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (m[1]!.replace(/\/\*[\s\S]*?\*\//g, "").trim() !== selector) continue;
+    const g = /(--[\w-]+-grain):\s*url\("[^"]*values='0 0 0 0 ([\d.]+)\s+0 0 0 0 ([\d.]+)\s+0 0 0 0 ([\d.]+)\s+0 0 0 ([\d.]+) 0'/.exec(m[2]!);
+    if (g) out[g[1]!] = [Number(g[2]), Number(g[3]), Number(g[4]), Number(g[5])];
+  }
+  return out;
+}
+
+type RGBA = [number, number, number, number];
+const splitArgs = (s: string): string[] => {
+  const out: string[] = [];
+  let depth = 0;
+  let cur = "";
+  for (const ch of s) {
+    if (ch === "(") depth++;
+    if (ch === ")") depth--;
+    if (ch === "," && depth === 0) {
+      out.push(cur.trim());
+      cur = "";
+    } else cur += ch;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+};
+
+/** The colours a value paints with (each stop of a gradient), at a hue, var() read in `tokens`. */
+function paints(value: string, hue: number, tokens: Record<string, string>, grain: Record<string, RGBA> = {}): RGBA[] {
+  const v = value.trim();
+  const ref = /^var\((--[\w-]+)\)$/.exec(v);
+  if (ref) {
+    if (grain[ref[1]!]) return [grain[ref[1]!]!];
+    const next = tokens[ref[1]!];
+    expect(next, `${ref[1]} is named`).toBeDefined();
+    return paints(next!, hue, tokens, grain);
+  }
+  if (v === "transparent" || v === "none") return [];
+  const hexed = /^#([0-9a-f]{6})$/i.exec(v);
+  if (hexed) return [[...hex(v), 1]];
+  const rgba = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(v);
+  if (rgba) return [[Number(rgba[1]) / 255, Number(rgba[2]) / 255, Number(rgba[3]) / 255, Number(rgba[4])]];
+  const hsla = /^hsl\(var\(--lm-hue, \d+\) (\d+)% (\d+)%(?: \/ ([\d.]+))?\)$/.exec(v);
+  if (hsla) return [[...hsl(hue, Number(hsla[1]), Number(hsla[2])), Number(hsla[3] ?? 1)]];
+  const gradient = /^(?:repeating-)?(?:linear|radial)-gradient\((.*)\)$/.exec(v);
+  if (gradient) {
+    return splitArgs(gradient[1]!).flatMap((stop) => {
+      const colourOf = /^(var\([^)]*\)|#[0-9a-f]{6}|rgba\([^)]*\)|hsl\((?:[^()]|\([^()]*\))*\)|transparent)/i.exec(stop);
+      return colourOf ? paints(colourOf[1]!, hue, tokens, grain) : []; // an angle, a size or a place
+    });
+  }
+  const list = splitArgs(v);
+  if (list.length > 1) return list.flatMap((layer) => paints(layer, hue, tokens, grain));
+  throw new Error(`a colour the gate cannot read: ${v}`);
+}
+
+const over = (top: RGBA, under: RGB): RGB => [0, 1, 2].map((i) => top[3] * top[i]! + (1 - top[3]) * under[i]!) as RGB;
+
+const CORE = ruleIn(TOKENS, "[data-lumen]");
+const WARMTHS = ["warm", "neutral", "cool"] as const;
+const MATERIALS = ["glass", "paper", "velvet", "grid"] as const;
+const SELECTOR = { lumen: "[data-lumen]", pearl: '[data-lumen][data-palette="pearl"]', dune: '[data-lumen][data-palette="dune"]' } as const;
+const HUE_STEP = 5;
+
+describe("a page's character", () => {
+  it.each(Object.entries(PALETTES))("keeps body ink at 4.5:1 and the accent at 3:1 on every panel in %s, at every hue", (name, p) => {
+    const tokens = { ...CORE, ...p.own };
+    const grain = { ...grains("[data-lumen]"), ...(name === "lumen" ? {} : grains(SELECTOR[name as keyof typeof SELECTOR])) };
+    const grounds = ["--lm-bg", "--lm-bg2"].map((k) => hex(p.own[k]!));
+    const accents = ["--lm-tint", "--lm-tint-2"].map((k) => tint(p.tint[k]));
+    const lows: string[] = [];
+    for (const material of MATERIALS) {
+      const look = material === "glass" ? {} : ruleIn(CHAR, `[data-lumen][data-material="${material}"]`);
+      const fill = look["--lm-panel-fill"] ?? CORE["--lm-panel-fill"]!;
+      const texture = look["--lm-panel-texture"] ?? CORE["--lm-panel-texture"]!;
+      for (const warmth of WARMTHS) {
+        const lean = warmth === "neutral" ? {} : ruleIn(CHAR, `[data-lumen][data-warmth="${warmth}"]`);
+        const inks = ["--lm-ink", "--lm-ink2"].map((k) => hex((lean[k] ? tokens[/^var\((--[\w-]+)\)$/.exec(lean[k]!)![1]!] : tokens[k])!));
+        let ink = Infinity;
+        let accent = Infinity;
+        for (let hue = 0; hue < 360; hue += HUE_STEP) {
+          const panels = grounds.flatMap((g) => paints(fill, hue, tokens, grain).map((stop) => over(stop, g)));
+          const marked = panels.flatMap((panel) => [panel, ...paints(texture, hue, tokens, grain).map((mark) => over(mark, panel))]);
+          for (const panel of marked) {
+            for (const i of inks) ink = Math.min(ink, contrast(i, panel));
+            for (const a of accents) accent = Math.min(accent, contrast(a(hue), panel));
+          }
+        }
+        if (ink < 4.5 || accent < 3) lows.push(`${warmth} ${material}: ink ${ink.toFixed(2)}, accent ${accent.toFixed(2)}`);
+      }
+    }
+    expect(lows).toEqual([]);
+  });
+
+  it("names a fill, an edge and a texture for every material off glass, and an ink and a lean for every warmth off neutral, in each palette", () => {
+    for (const [name, sel] of Object.entries(SELECTOR)) {
+      const own = name === "lumen" ? rule(sel) : { ...BASE, ...rule(sel) };
+      for (const m of ["paper", "velvet", "grid"]) for (const k of ["fill", "edge"]) expect(own[`--lm-${m}-${k}`], `${name} --lm-${m}-${k}`).toBeDefined();
+      for (const w of ["warm", "cool"]) for (const k of ["ink", "ink2", "lean"]) expect(own[`--lm-${w}-${k}`], `${name} --lm-${w}-${k}`).toBeDefined();
+    }
+  });
+
+  it("can tell a low contrast when it sees one", () => {
+    const tokens = { "--lm-dim": "rgba(255, 255, 255, 0.9)" };
+    const [panel] = paints("linear-gradient(180deg, var(--lm-dim), transparent 70%)", 0, tokens).map((s) => over(s, [0, 0, 0]));
+    expect(contrast(hex("#eef1f8"), panel!)).toBeLessThan(1.5);
+  });
+});

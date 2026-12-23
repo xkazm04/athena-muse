@@ -10,6 +10,7 @@
   --lm-mono: "Geist Mono", "Noto Kufi Arabic", ui-monospace, "Cascadia Code", Consolas, monospace;
   --lm-brand: "Outfit", "Geist", "Noto Kufi Arabic", sans-serif;
   --lm-serif: "Instrument Serif", "Noto Kufi Arabic", Georgia, serif;
+  --lm-round: "Outfit", "Noto Kufi Arabic", "Geist", system-ui, sans-serif; /* a page's round voice (character.css) */
   --lm-arabic: "Noto Kufi Arabic", "Geist", sans-serif;
   /* headings: the sans face; Dune sets them in Instrument Serif (palettes.css) */
   --lm-heading: var(--lm-sans);
@@ -49,10 +50,48 @@
   --lm-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --lm-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
+  /* A page's character (theme/character.css, ADR NEXT-a in docs/features/lumen.md). Each value here is the
+   * core look as it stood before characters, so a page with none reads exactly as it did; an axis moves
+   * only these tokens, within the bounds lumen.md names, and the stage, panel and part sheets read them.
+   * density: a panel's padding, a line's padding and its height */
+  --lm-pad-x: 18px;
+  --lm-pad-head: 14px;
+  --lm-pad-y: 10px;
+  --lm-pad-foot: 14px;
+  --lm-row: 0.4em;
+  --lm-leading: 1.45;
+  /* shape: a panel's corners, a card's inside it, a tag's, and a timeline's stops */
+  --lm-panel-r: var(--lm-r);
+  --lm-piece-r: var(--lm-r-sm);
+  --lm-tag-r: 6px;
+  --lm-mark-r: 50%;
+  /* voice: the heading face (--lm-heading above) and a panel's title */
+  --lm-pt-face: var(--lm-mono);
+  --lm-pt-weight: 500;
+  --lm-fs-pt: var(--lm-fs-ui); /* 13: a panel's title, as today */
+  --lm-pt-tracking: 0.12em;
+  --lm-pt-case: uppercase;
+  /* material: a panel's fill, edge, blur, shadow and texture, and the rules between its lines */
+  --lm-panel-fill: var(--lm-glass);
+  --lm-panel-edge: var(--lm-line);
+  --lm-panel-blur: blur(22px) saturate(1.25);
+  --lm-panel-shadow: var(--lm-shadow-panel);
+  --lm-panel-texture: none;
+  --lm-panel-texture-size: auto;
+  --lm-panel-texture-blend: normal;
+  --lm-rule: var(--lm-line);
+  /* tempo: every duration of the stage and its parts is multiplied by it */
+  --lm-tempo: 1;
+  /* warmth: the aurora's three lights and the ink (palettes.css names the leans) */
+  --lm-aurora-1: color-mix(in oklab, var(--lm-a3) 85%, transparent);
+  --lm-aurora-2: color-mix(in oklab, var(--lm-a2) 32%, transparent);
+  --lm-aurora-3: color-mix(in oklab, var(--lm-a1) 18%, transparent);
+
   /* layers, back to front */
   --lm-z-aurora: -3;
   --lm-z-grid: -2;
   --lm-z-vignette: -1;
+  --lm-z-texture: -1; /* a panel's texture, under its words (material) */
   --lm-z-in: 1;
   --lm-z-scan: 3;
   --lm-z-bp: 5;

@@ -8,6 +8,7 @@
   max-block-size: 100%;
   overflow: auto;
   font-size: var(--lm-fs-ui);
+  line-height: var(--lm-leading);
   color: var(--lm-ink);
 }
 
@@ -19,10 +20,10 @@
 }
 [data-lumen] .lm-l-table th,
 [data-lumen] .lm-l-table td {
-  padding-block: 0.35em;
+  padding-block: calc(var(--lm-row) * 0.875);
   padding-inline: 0 1em;
   text-align: start;
-  border-block-end: 1px solid var(--lm-line);
+  border-block-end: 1px solid var(--lm-rule);
   vertical-align: top;
 }
 [data-lumen] .lm-l-table td[data-figure] {
@@ -68,14 +69,14 @@
   list-style: none;
 }
 [data-lumen] .lm-l-checks li + li {
-  border-block-start: 1px solid var(--lm-line);
+  border-block-start: 1px solid var(--lm-rule);
 }
 [data-lumen] .lm-l-checks label {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: baseline;
   gap: 0.6em;
-  padding-block: 0.4em;
+  padding-block: var(--lm-row);
   cursor: pointer;
 }
 [data-lumen] .lm-l-checks input {
@@ -99,7 +100,7 @@
   display: grid;
   grid-template-columns: minmax(6em, max-content) 1fr;
   gap: 0.8em;
-  padding-block: 0.4em;
+  padding-block: var(--lm-row);
   padding-inline-start: 1.1em;
 }
 [data-lumen] .lm-l-steps ol[data-undated] li {
@@ -116,10 +117,10 @@
   content: "";
   position: absolute;
   inset-inline-start: calc(0.2em - 3px);
-  inset-block-start: 0.85em;
+  inset-block-start: calc(var(--lm-row) + 0.45em);
   inline-size: 7px;
   block-size: 7px;
-  border-radius: 50%;
+  border-radius: var(--lm-mark-r);
   background: var(--lm-a1);
 }
 [data-lumen] .lm-l-steps li[data-past]::after,
