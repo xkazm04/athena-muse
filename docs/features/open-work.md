@@ -94,7 +94,7 @@ should I do next?" without it, she said she had only the brief and put the secon
 
 Five panels on the project's Use stage (`lumen/openwork`): **Roadmap** (priorities reordered by dragging
 the handle or with the arrow keys; goals under them with their status and what can be done next),
-**Tonight** (what she would work on under the chosen autonomy, and the night's hours and count),
+**Tonight** (what the night host would work on, and the night's hours and count, both changed there),
 **Runs**, **Your plans** (what is left, from `GET /usage`) and **How she works** (autonomy, containment and
 its consent, agents, setup, checks). Detail opens in place. Until a version can start runs, Runs says
 "Not available yet". While unsandboxed runs are off (the default), Runs and Tonight say that no run starts
@@ -175,6 +175,20 @@ the reason. Declining removes the working copy and keeps the branch.
 roadmap that lets her pick also offers the first proposed goal of the first priority that no run has worked
 yet. One run at a time on this computer. **Stop** (`POST /runs/{id}/stop`), closing or erasing the project
 and quitting Athena end the whole process tree at once.
+
+**Tonight is the host's own rule.** `GET /spaces/{id}/runs` answers `tonight`: the goals the night host
+would start, asked of the rule it starts them with, again after each, up to `night_max_runs`; under
+*approves* also the proposed goals that would fill the rest of a night once queued. The window draws only
+that, and asks again when the roadmap changes. A goal whose run waits for the signature is not listed.
+`night_max_runs` counts the runs of all projects together, so the panel says so: what is listed may wait for
+a later night.
+
+**What came of the night** (`last_night`) is above the runs until the next night begins: how many she
+started, how many wait for the signature, failed or are still going, or why nothing started (no consent,
+local-only, the plan's limit, the night's runs gone to other projects, the folder gone). One entry a night,
+with the reason in force at the latest try; being busy with another run is not a reason. A project whose
+roadmap held nothing for the night says nothing. It is kept in the project's `open_projects` row, so it
+survives a restart, is exported and goes with the project. A run she started by herself says so.
 
 **The plan's limit.** Before a start she reads what is used of that agent's plan. Past `limit_stop_pct`,
 `limit_near` decides: `pause` starts nothing, `switch` takes the roadmap's other agent, `essential` starts
@@ -300,6 +314,11 @@ every run and read as the agent's fault. The second look costs the setup and the
 failure and only within the run's time. Rejected: running every check before every agent (it would cost the
 passing runs too).
 
+**ADR NEXT-k: what a night holds is computed where it is run.** The window had a rule of its own, which
+listed proposed goals of every priority as what she would pick, and a night that started nothing said so only
+in a log. The report sits in the project's own row beside the roadmap. Rejected: a table of reports (one
+night is all that is asked for), and a second rule in the window kept equal by tests.
+
 ## Verified
 
 - `tests/test_openwork.py`: the adopted tree and `git status` unchanged, `.git` included; a planted `.env`,
@@ -317,6 +336,8 @@ passing runs too).
 - `tests/test_runs_output.py`: the tail of a check and of setup, its bounds, colour codes and bytes that
   are not UTF-8, a program that prints without end against the time limit and Stop, the second look with
   each thing it may say or leave unsaid, its copy removed, the tail in no brief.
+- `tests/test_runs_night.py`: the night host driven over several shapes of roadmap against what `tonight`
+  said, and the report: what started, each reason, a restart, the next night, erasing.
 - `tests/test_openwork_done.py`: `goal_done` at once, by card, refused over a run and at a late signature,
   offered on her own turn's MCP lease only, undone by Reopen.
 - On the real engine (Claude Code, Sonnet), 2026-12-22, a fresh clone of this repository: the reading took

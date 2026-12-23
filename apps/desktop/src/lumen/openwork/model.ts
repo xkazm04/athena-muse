@@ -1,7 +1,7 @@
-// What the work view computes from a roadmap, with no screen: the person's order, a priority's goals, and
-// what tonight holds at each level of deciding. Pure.
+// What the work view computes from a roadmap, with no screen: the person's order, a priority's goals and
+// what may be done with each. What a night holds is the daemon's to say (`AgentRuns.tonight`). Pure.
 
-import type { AgentRun, Goal, GoalStatus, NightAutonomy, Priority, Roadmap } from "../../lib/contract";
+import type { AgentRun, Goal, GoalStatus, Priority, Roadmap } from "../../lib/contract";
 
 /** `list` with the item at `from` moved to `to`; the same list when it would not move. */
 export function moved<T>(list: readonly T[], from: number, to: number): T[] {
@@ -18,24 +18,6 @@ export const goalsOf = (plan: Roadmap, priority: Priority): Goal[] => plan.goals
 /** Every goal, the first priority's first. */
 export function inOrder(plan: Roadmap): Goal[] {
   return plan.priorities.flatMap((p) => goalsOf(plan, p));
-}
-
-export interface Tonight {
-  mode: NightAutonomy;
-  /** What runs tonight without a further word: queued goals, and (picks) what she would take. */
-  runs: Goal[];
-  /** What she proposes and waits on (approves). */
-  proposes: Goal[];
-}
-
-/** Tonight by the level agreed, at most `max` goals in all. */
-export function tonight(plan: Roadmap, max: number): Tonight {
-  const goals = inOrder(plan);
-  const queued = goals.filter((g) => g.status === "queued").slice(0, max);
-  const rest = goals.filter((g) => g.status === "proposed").slice(0, Math.max(0, max - queued.length));
-  if (plan.autonomy === "picks") return { mode: "picks", runs: [...queued, ...rest], proposes: [] };
-  if (plan.autonomy === "approves") return { mode: "approves", runs: queued, proposes: rest };
-  return { mode: "written", runs: queued, proposes: [] };
 }
 
 export type GoalAct = "queue" | "unqueue" | "drop" | "restore" | "done" | "reopen" | "requeue" | "run" | "work" | "merge";

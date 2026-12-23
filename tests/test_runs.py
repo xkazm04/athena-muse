@@ -827,7 +827,8 @@ def test_the_night_host_starts_nothing_without_consent_or_past_the_limit(kit: Ki
 def test_the_routes_start_list_and_stop_runs(kit: Kit) -> None:
     client = TestClient(create_app(kit.daemon, "window"), headers={"Authorization": "Bearer window"})
     runs = ROUTES["space_runs"].format(id=kit.space)
-    assert client.get(runs).json() == {"runs": []}
+    listed = client.get(runs).json()
+    assert listed == {"runs": [], "tonight": {"runs": ["g1"], "proposes": []}}
     kit.road["unsandboxed_agreed"] = False
     no = client.post(runs, json={})
     assert no.status_code == 400 and no.json()["reason_code"]["code"] == "runs.not_agreed"

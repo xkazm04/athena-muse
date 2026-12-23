@@ -27,6 +27,8 @@ class Run:
 
     def wire(self) -> AgentRun:
         seen = {k: v for k, v in self.body.items() if k not in _OURS}
+        if self.night:
+            seen["night"] = self.night
         return cast("AgentRun", {"id": self.id, "status": self.status, "started": self.started, **seen})
 
 

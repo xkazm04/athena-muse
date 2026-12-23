@@ -525,6 +525,21 @@
   min-inline-size: 0;
 }
 
+/* what came of the last night, above the runs */
+[data-lumen] .ow-night {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-block-end: 8px;
+  border-block-end: 1px solid var(--lm-line);
+}
+
+[data-lumen] .ow-night h4 {
+  margin: 0;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink2);
+}
+
 /* what a failed command printed: outside words, folded, in the command's own letters */
 [data-lumen] .ow-failed {
   display: flex;

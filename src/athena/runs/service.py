@@ -150,7 +150,26 @@ class Runs:
         daemon = self._need()
         if not daemon.spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
-        return {"runs": [run.wire() for run in self._table().of_space(space_id)]}
+        out: AgentRuns = {"runs": [run.wire() for run in self._table().of_space(space_id)]}
+        params = daemon.usage.params
+        folder = openwork.folder_of(daemon, space_id)
+        if folder is not None:
+            road = openwork.roadmap(daemon, space_id)
+            if road["priorities"]:
+                closed = daemon.spaces.phase(space_id) == "closed"  # the host passes it over
+                most = 0 if closed else int(params.number("night_max_runs"))
+                waiting = self._table().waiting(space_id)
+                out["tonight"] = nights.tonight(road, self.worked(space_id), most, waiting)
+        report = openwork.night_report(daemon, space_id)
+        latest = nights.latest_night(
+            clock.now().astimezone(),
+            int(params.number("night_from_hour")),
+            int(params.number("night_until_hour")),
+        )
+        # kept until the next night begins: what an earlier one came to is no longer news
+        if report is not None and (latest is None or report["night"] >= latest):
+            out["last_night"] = report
+        return out
 
     def begin(self, space_id: str, goal_id: str | None = None, *, night: str | None = None) -> AgentRun:
         """Starts a run of `goal_id`, or of the top queued goal. Raises ApiError with why none starts."""
@@ -166,8 +185,10 @@ class Runs:
             if self._live:
                 raise ApiError("space_busy", said("runs.busy"))
             folder = openwork.folder_of(daemon, space_id)
-            if folder is None or not folder.is_dir():
+            if folder is None:
                 raise ApiError("bad_request", said("runs.not_adopted"))
+            if not folder.is_dir():
+                raise ApiError("bad_request", said("runs.merge_no_folder"))
             road = openwork.roadmap(daemon, space_id)
             sandboxed = road["containment"] == "sandbox"
             if not sandboxed and not road["unsandboxed_agreed"]:
@@ -277,9 +298,10 @@ class Runs:
     # --- the night host -------------------------------------------------------------------------------
 
     def tick(self, now: datetime | None = None) -> AgentRun | None:
-        """Starts one run when `now` is in the night window and the night's limits allow."""
+        """Starts one run when `now` is in the night window and the night's limits allow. A project whose
+        roadmap holds something for the night is told what was started, or why nothing was."""
         daemon = self._daemon
-        if daemon is None or self._closing or self._live or daemon.settings.local_only():
+        if daemon is None or self._closing or self._live:
             return None
         params = daemon.usage.params
         night = nights.night_of(
@@ -287,9 +309,16 @@ class Runs:
             int(params.number("night_from_hour")),
             int(params.number("night_until_hour")),
         )
-        table = self._table()
-        if night is None or table.on_night(night) >= int(params.number("night_max_runs")):
+        if night is None:
             return None
+        table = self._table()
+        most = int(params.number("night_max_runs"))
+        local = daemon.settings.local_only()
+        held: Said | None = None  # why no project gets a run now
+        if local:
+            held = said("runs.local_only")
+        elif table.on_night(night) >= most:
+            held = said("runs.night_used", n=most)
         spaces = [s["id"] for s in daemon.spaces.list() if s["id"]]
         for space_id in sorted(spaces, key=table.last_started):  # the longest left waits no longer
             try:
@@ -298,15 +327,31 @@ class Runs:
                 if openwork.folder_of(daemon, space_id) is None:
                     continue
                 road = openwork.roadmap(daemon, space_id)
-                goal = nights.pick(road, self.worked(space_id), self._table().waiting(space_id))
+                goal = nights.pick(road, self.worked(space_id), table.waiting(space_id))
                 if goal is None:
                     continue
-                return self.begin(space_id, goal["id"], night=night)
+                if held is not None:
+                    # that the night's runs went elsewhere does not write over a reason of its own
+                    openwork.note_night(daemon, space_id, night, problem=held, if_silent=not local)
+                    continue
+                run = self.begin(space_id, goal["id"], night=night)
+                openwork.note_night(daemon, space_id, night, run=run["id"])
+                return run
             except ApiError as e:
                 log.info("no night run in a project: %s", e.code["code"] if e.code else e.error)
+                if e.error != "space_busy":  # busy passes by itself
+                    why = Said(e.reason, e.code) if e.code else said("runs.night_broke")
+                    self._tell(space_id, night, why)
             except Exception as e:
                 log.warning("a night run did not start (%s)", type(e).__name__)
+                self._tell(space_id, night, said("runs.night_broke"))
         return None
+
+    def _tell(self, space_id: str, night: str, why: Said) -> None:
+        try:
+            openwork.note_night(self._need(), space_id, night, problem=why)
+        except Exception as e:  # what broke the run may break the note: the host goes on
+            log.warning("a night's reason was not kept (%s)", type(e).__name__)
 
     # --- the merge card -------------------------------------------------------------------------------
 

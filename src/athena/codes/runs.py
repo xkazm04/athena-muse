@@ -36,6 +36,12 @@ CODES: dict[str, Entry] = {
         "{agent} has used {pct}% of its plan, past your line of {line}%. "
         "Only goals of your first priority run now."
     ),
+    # Why a night started nothing.
+    "runs.night_used": (
+        "The night's {n} run went to other projects.",
+        "The night's {n} runs went to other projects.",
+    ),
+    "runs.night_broke": "Something went wrong in Athena when she tried to start a run.",
     # Why a run failed or was stopped.
     "runs.stopped": "You stopped it.",
     "runs.stopped_closing": "Athena stopped while it ran.",

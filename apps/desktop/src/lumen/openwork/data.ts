@@ -4,7 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../../lib/api";
-import type { AgentRun, Roadmap, RoadmapBody, UsagePlan, UsageSetting } from "../../lib/contract";
+import type { AgentRun, NightReport, Roadmap, RoadmapBody, Tonight, UsagePlan, UsageSetting } from "../../lib/contract";
 import { reasonOf } from "../../main/store";
 import { t } from "../locale/t";
 import { useRead, type Load } from "../places/load";
@@ -69,13 +69,16 @@ export interface Runs {
   /** False while this version of the daemon cannot run agents (501). */
   built: boolean;
   runs: AgentRun[];
+  /** What the night host would start, by its own rule; omitted with no folder or roadmap. */
+  tonight?: Tonight;
+  lastNight?: NightReport;
 }
 
 export function useRuns(id: string, updated: string): [Load<Runs>, () => void] {
   const [load, reload] = useRead<Runs>(
     () =>
       api.agentRuns(id).then(
-        (r) => ({ built: true, runs: [...r.runs].sort((a, b) => b.started.localeCompare(a.started)) }),
+        (r) => ({ built: true, runs: [...r.runs].sort((a, b) => b.started.localeCompare(a.started)), tonight: r.tonight, lastNight: r.last_night }),
         (e: unknown) => {
           if (api.isNotBuilt(e)) return { built: false, runs: [] };
           throw e;
@@ -113,11 +116,16 @@ export function usePlans(): [Load<Plans>, () => void] {
   return [load, reload];
 }
 
-/** A setting's number, or `fallback` while the settings are not read. */
-export function setting(settings: readonly UsageSetting[] | undefined, key: string, fallback: number): number {
+/** A setting's number; undefined while the settings are not read. */
+export function numberOf(settings: readonly UsageSetting[] | undefined, key: string): number | undefined {
   const found = settings?.find((s) => s.key === key);
   const value = found?.value ?? found?.default;
-  return typeof value === "number" ? value : fallback;
+  return typeof value === "number" ? value : undefined;
+}
+
+/** A setting's number, or `fallback` while the settings are not read. */
+export function setting(settings: readonly UsageSetting[] | undefined, key: string, fallback: number): number {
+  return numberOf(settings, key) ?? fallback;
 }
 
 export function choice(settings: readonly UsageSetting[] | undefined, key: string, fallback: string): string {

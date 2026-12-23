@@ -1,17 +1,17 @@
 // The work view's other panels: what tonight holds, the runs, what is left of the plans, and how she
 // works (with the one consent the person gives by holding the button).
 
-import { useState, type FormEvent } from "react";
-import type { AgentRun, CodingAgent, Containment, Goal, NightAutonomy, Roadmap, RunCheck, UsagePlan, UsageSetting } from "../../lib/contract";
-import { dateFormat } from "../locale/format";
+import { useState, type FormEvent, type ReactNode } from "react";
+import type { AgentRun, CodingAgent, Containment, Goal, NightAutonomy, NightReport, Roadmap, RunCheck, Tonight, UsagePlan, UsageSetting } from "../../lib/contract";
+import { dateFormat, numberFormat } from "../locale/format";
 import { said } from "../locale/said";
 import { isolated, t } from "../locale/t";
 import { ago, stamp } from "../places/load";
 import { HoldButton } from "../shell/parts";
 import { focusPanel, openSheet } from "../shell/state";
 import { useWhole } from "../use/whole";
-import { choice, setting, type RoadmapHandle } from "./data";
-import { inOrder, mayRun, tonight, withStatus } from "./model";
+import { choice, numberOf, setting, type RoadmapHandle } from "./data";
+import { inOrder, mayRun, withStatus } from "./model";
 
 const AGENTS: readonly CodingAgent[] = ["claude_code", "codex"];
 
@@ -31,11 +31,25 @@ const agentName = (a: CodingAgent) => t(`openwork.agent.${a}`);
 /** A night hour as the reader's locale writes a time ("22:00", "10 PM"). */
 const hour = (h: number) => dateFormat({ hour: "numeric", minute: "2-digit" }).format(new Date(2026, 0, 1, h));
 
-export function TonightBody({ plan, handle, closed, settings }: { plan: Roadmap; handle: RoadmapHandle; closed: boolean; settings?: readonly UsageSetting[] }) {
-  const max = setting(settings, "night_max_runs", 3);
-  const night = tonight(plan, max);
+export function TonightBody({
+  plan,
+  tonight,
+  handle,
+  closed,
+  settings,
+}: {
+  plan: Roadmap;
+  /** The daemon's answer; null while it is not read. */
+  tonight: Tonight | null;
+  handle: RoadmapHandle;
+  closed: boolean;
+  settings?: readonly UsageSetting[];
+}) {
   // the goals that do not fit step aside whole, counted, and read at L1
-  const { ref, more } = useWhole<HTMLDivElement>("tonight", plan);
+  const { ref, more } = useWhole<HTMLDivElement>("tonight", `${plan.goals.map((g) => g.id + g.status).join()}|${tonight?.runs.join()}|${tonight?.proposes.join()}`);
+  const goalsNamed = (ids: readonly string[]) => ids.flatMap((id) => plan.goals.find((g) => g.id === id) ?? []);
+  const runs = goalsNamed(tonight?.runs ?? []);
+  const proposes = goalsNamed(tonight?.proposes ?? []);
   const priorityOf = (g: Goal) => plan.priorities.find((p) => p.id === g.priority)?.title ?? "";
   const list = (goals: Goal[]) => (
     <ul className="ow-list">
@@ -49,15 +63,15 @@ export function TonightBody({ plan, handle, closed, settings }: { plan: Roadmap;
   );
   return (
     <div ref={ref} className="ow-stack">
-      <p className="ow-line">{t(`openwork.tonight.${night.mode}`)}</p>
+      <p className="ow-line">{t(`openwork.tonight.${plan.autonomy}`)}</p>
       {!closed && !mayRun(plan) ? <RunsOff /> : null}
-      {night.runs.length ? (
+      {runs.length ? (
         <div className="lm-whole-group" data-line-group="">
-          <h4>{night.mode === "picks" ? t("openwork.tonight.picked") : t("openwork.tonight.queued")}</h4>
-          {list(night.runs)}
+          <h4>{plan.autonomy === "picks" ? t("openwork.tonight.picked") : t("openwork.tonight.queued")}</h4>
+          {list(runs)}
         </div>
       ) : null}
-      {night.proposes.length ? (
+      {proposes.length ? (
         // its head and Approve go with the last goal under it: nothing is approved unseen at L0
         <div className="lm-whole-group" data-line-group="">
           {/* the button heads what it approves: at 1366 x 768 a list of three would push it out of the panel */}
@@ -68,20 +82,95 @@ export function TonightBody({ plan, handle, closed, settings }: { plan: Roadmap;
                 type="button"
                 className="ow-mini"
                 disabled={handle.saving}
-                onClick={() => void handle.save({ goals: withStatus(plan.goals, new Set(night.proposes.map((g) => g.id)), "queued") }, true)}
+                onClick={() => void handle.save({ goals: withStatus(plan.goals, new Set(proposes.map((g) => g.id)), "queued") }, true)}
               >
-                {t("openwork.tonight.approve", { n: night.proposes.length })}
+                {t("openwork.tonight.approve", { n: proposes.length })}
               </button>
             )}
           </div>
-          {list(night.proposes)}
+          {list(proposes)}
         </div>
       ) : null}
       {more}
-      {!night.runs.length && !night.proposes.length ? <p className="ow-none">{night.mode === "written" ? t("openwork.tonight.nothingQueued") : t("openwork.tonight.nothing")}</p> : null}
-      <p className="ow-meta" data-line-first="">
-        {t("openwork.tonight.hours", { from: hour(setting(settings, "night_from_hour", 22)), to: hour(setting(settings, "night_until_hour", 6)), n: max })}
-      </p>
+      {tonight && !runs.length && !proposes.length ? <p className="ow-none">{plan.autonomy === "written" ? t("openwork.tonight.nothingQueued") : t("openwork.tonight.nothing")}</p> : null}
+      <NightHours settings={settings}>
+        {closed ? null : (
+          <button type="button" className="lm-link" onClick={() => focusPanel("tonight")}>
+            {t("openwork.tonight.change")}
+          </button>
+        )}
+      </NightHours>
+    </div>
+  );
+}
+
+/** The night's hours and how many runs it takes, once the settings are read. The number is every project's
+ *  together, so what is listed above may wait for a later night. */
+function NightHours({ settings, children }: { settings?: readonly UsageSetting[]; children?: ReactNode }) {
+  const from = numberOf(settings, "night_from_hour");
+  const to = numberOf(settings, "night_until_hour");
+  const max = numberOf(settings, "night_max_runs");
+  if (from === undefined || to === undefined || max === undefined) return null;
+  return (
+    <p className="ow-meta" data-line-first="">
+      {from === to ? t("openwork.tonight.never") : t("openwork.tonight.hours", { from: hour(from), to: hour(to), n: max })} {children}
+    </p>
+  );
+}
+
+const NIGHT_SETTINGS = ["night_from_hour", "night_until_hour", "night_max_runs"] as const;
+
+/** L1: the night's hours and number of runs, to change, within each setting's range. */
+export function NightControls({ settings, closed, onSet }: { settings?: readonly UsageSetting[]; closed: boolean; onSet: (key: string, value: number) => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const set = (key: string, value: number) => {
+    setBusy(true);
+    void onSet(key, value).finally(() => setBusy(false));
+  };
+  return (
+    <div className="ow-stack ow-controls">
+      {closed
+        ? null
+        : NIGHT_SETTINGS.map((key) => {
+            const found = settings?.find((s) => s.key === key);
+            const value = numberOf(settings, key);
+            if (value === undefined || found?.min === undefined || found.max === undefined) return null;
+            const low = found.min;
+            const choices = Array.from({ length: found.max - low + 1 }, (_, i) => low + i);
+            return (
+              <label key={key} className="ow-field">
+                <span>{t(`openwork.tonight.set.${key}`)}</span>
+                <select className="lm-pl-input" value={value} disabled={busy} onChange={(e) => set(key, Number(e.target.value))}>
+                  {choices.map((n) => (
+                    <option key={n} value={n}>
+                      {key === "night_max_runs" ? numberFormat().format(n) : hour(n)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            );
+          })}
+    </div>
+  );
+}
+
+/** What came of the last night, above the runs: how they stand, or why nothing started. */
+export function LastNight({ report, runs }: { report: NightReport; runs: AgentRun[] }) {
+  const mine = runs.filter((r) => report.runs.includes(r.id));
+  const counted = (["review", "failed", "running", "done", "stopped"] as const).flatMap((status) => {
+    const n = mine.filter((r) => r.status === status).length;
+    return n ? [t(`openwork.night.${status}`, { n })] : [];
+  });
+  const why = report.problem ? said(report.problem, report.problem_code) : "";
+  return (
+    <div className="ow-night">
+      <h4>{t("openwork.night.title")}</h4>
+      {mine.length ? <p className="ow-meta">{[t("openwork.night.ran", { n: mine.length }), ...counted].join(" · ")}</p> : null}
+      {why ? (
+        <p className="ow-warn" dir="auto">
+          {mine.length ? t("openwork.night.next", { why }) : t("openwork.night.none", { why })}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -124,6 +213,7 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
             </div>
             <p className="ow-meta">
               {agentName(run.agent)} · {run.sandboxed ? t("openwork.runs.sandboxed") : <b className="ow-bare">{t("openwork.runs.unsandboxed")}</b>} · {t("openwork.runs.started", { when: ago(run.started) })}
+              {run.night ? ` · ${t("openwork.runs.byItself")}` : ""}
             </p>
             <p className="ow-meta">
               <bdi dir="ltr" className="ow-code">
