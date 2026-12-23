@@ -7,7 +7,7 @@
 
 import type { BinCount, RangeValue, SeriesPoint, SideCost, StageCount } from "../../lib/contract";
 import { t } from "../locale/t";
-import { Fragment, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { FitList } from "./fit";
 
 /** The longest label's length in characters, so every row's bar starts at one line (at most 45%). */
@@ -224,8 +224,10 @@ export function Costs({ sides, name, onOpen }: { sides: SideCost[]; name: string
             </b>
           </>
         );
-        const item = (
+        return (
           <div key={`${s.label}-${i}`} role="listitem" className="lm-u-bars__item" title={say} data-ref={say}>
+            {/* inside the way it opens, so what does not fit is counted in ways */}
+            {head === null ? null : <div className="lm-u-quiet">{head ? t("use.cost.apart", { unit: head }) : t("use.cost.noUnit")}</div>}
             {onOpen ? (
               <button type="button" className="lm-u-bars__row" onClick={() => onOpen(i)}>
                 {row}
@@ -234,15 +236,6 @@ export function Costs({ sides, name, onOpen }: { sides: SideCost[]; name: string
               <span className="lm-u-bars__row">{row}</span>
             )}
           </div>
-        );
-        if (head === null) return item;
-        return (
-          <Fragment key={`${head}-${i}`}>
-            <div role="listitem" className="lm-u-quiet">
-              {head ? t("use.cost.apart", { unit: head }) : t("use.cost.noUnit")}
-            </div>
-            {item}
-          </Fragment>
         );
       })}
     </FitList>
