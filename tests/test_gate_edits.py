@@ -126,3 +126,19 @@ def test_a_run_that_fails_tells_the_windows_how_the_card_stands(daemon: Daemon) 
     resolved = [e["card"] for e in heard if e["type"] == "card_resolved"]
     assert len(resolved) == 1 and resolved[0]["state"] == "waiting"
     assert resolved[0]["args"]["pending"]["key"] == "k"
+
+
+def test_a_window_that_cannot_be_told_does_not_hide_why_the_run_failed(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broke(_: Card) -> str:
+        raise ApiError("bad_request", "Nobody heard.")
+
+    def deaf(_: Any) -> None:
+        raise RuntimeError("closing")
+
+    daemon.gate.set_executor(broke)
+    card = twin_card(daemon)
+    monkeypatch.setattr(daemon.events, "publish", deaf)
+    with pytest.raises(ApiError, match="Nobody heard"):
+        daemon.gate.resolve(card["id"], "approve")

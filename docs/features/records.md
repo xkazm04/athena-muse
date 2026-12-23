@@ -104,6 +104,7 @@ Decision (ADR NEXT-D): **a signed card changes only what it showed as changing.*
 - **A proposed brief** follows the same rule with the brief it was filed over (`args.was`, `src/athena/briefs.py`).
 - **Cards filed before this.** A record card's changes are read from the record's revisions: where its body differs from the last revision written before the card (one written in the same second counts as newer). A record removed before the upgrade left no revisions, so such a card writes it again. A brief card has no old brief, so any change to the project after the card was filed refuses it once.
 - **On the sheet.** Each field is named in words with what it was and what is proposed; after a refusal, what it is now. Nothing of the card's own bookkeeping is listed.
+- **Its title** names a status or a date only when signing sets it. Her window's card (`ui/CardView.tsx`) says the same two things in English: what is there now after a refusal, and that a card may already have run.
 - **Tests.** `tests/test_records_actions.py`, `tests/test_briefs.py`, and the sheet in `apps/desktop/src/lumen/shell/shell.test.tsx`.
 
 ## Open

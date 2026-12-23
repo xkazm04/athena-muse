@@ -2,6 +2,7 @@
 // was against its bar, why the one send rule held it, and its risk list. A WhatsApp draft is the person's
 // to send: signing sends nothing, so the frame offers its words to copy and says so (ADR 0097).
 
+import { triedAt } from "../../lib/cards";
 import type { Card, ChannelKind } from "../../lib/contract";
 import { t } from "../locale/t";
 import type { CardView } from "../shell/types";
@@ -30,6 +31,5 @@ export function describeTwinCard(card: Card): CardView | null {
   }
   checks.unshift({ text: t("twins.card.rule") });
   // A send that may already have gone (no answer, or a run cut off) is held as a second one.
-  const again = a.resend === true || !!a.pending || !!a.interrupted;
-  return { fields, checks, action: t(again ? "twins.card.action.again" : "twins.card.action") };
+  return { fields, checks, action: t(triedAt(card) !== null ? "twins.card.action.again" : "twins.card.action") };
 }

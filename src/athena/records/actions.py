@@ -12,6 +12,7 @@ The tools are offered only in a project that keeps at least one kind.
 from __future__ import annotations
 
 import json
+from collections.abc import Collection
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -172,8 +173,21 @@ def _name_of(daemon: Daemon, space_id: str, kind: RecordKind, key: str, field: s
     return key or "an unnamed one"
 
 
-def label_of(daemon: Daemon, space_id: str, kind: RecordKind, key: str, body: dict[str, Any]) -> str:
-    """What a put keeps, in plain words."""
+def label_of(
+    daemon: Daemon,
+    space_id: str,
+    kind: RecordKind,
+    key: str,
+    body: dict[str, Any],
+    shown: Collection[str] | None = None,
+) -> str:
+    """What a put keeps, in plain words. With `shown`, how it stands (a status, a date) is named only
+    from those fields: a card over a record there already says what signing sets, not what it leaves."""
+
+    def stands(**words: str) -> str:
+        said = [w for f, w in words.items() if w and (shown is None or f in shown)]
+        return f" ({', '.join(said)})" if said else ""
+
     if kind == "creator":
         what = f"creator {body['name']}"
     elif kind == "track":
@@ -184,8 +198,8 @@ def label_of(daemon: Daemon, space_id: str, kind: RecordKind, key: str, body: di
         what = f"{channel} thread with {creator}"
     elif kind == "agreement":
         creator = _name_of(daemon, space_id, "creator", body["creator_key"], "name")
-        plan = f", plan {body['plan']}" if body.get("plan") else ""
-        what = f"agreement with {creator} ({body['state']}{plan})"
+        plan = f"plan {body['plan']}" if body.get("plan") else ""
+        what = f"agreement with {creator}{stands(state=body['state'], plan=plan)}"
     elif kind == "file":
         try:
             name = daemon.files.get(space_id, body["file_id"])["name"]
@@ -196,23 +210,23 @@ def label_of(daemon: Daemon, space_id: str, kind: RecordKind, key: str, body: di
             f" for {_name_of(daemon, space_id, 'track', track, 'title')}" if track else ""
         )
     elif kind == "render":
-        what = (
-            f"render of {_name_of(daemon, space_id, 'track', body['track_key'], 'title')} ({body['state']})"
-        )
+        track = _name_of(daemon, space_id, "track", body["track_key"], "title")
+        what = f"render of {track}{stands(state=body['state'])}"
     elif kind == "release":
         what = f'release "{body["title"]}"'
     elif kind == "request":
-        due = f", due {body['due']}" if body.get("due") else ""
-        what = f"request from {body['asked_by']}: {body['what']} ({body['status']}{due})"
+        due = f"due {body['due']}" if body.get("due") else ""
+        what = f"request from {body['asked_by']}: {body['what']}{stands(status=body['status'], due=due)}"
     elif kind == "commitment":
-        due = f", due {body['due']}" if body.get("due") else ""
+        due = f"due {body['due']}" if body.get("due") else ""
         who = f"{body['promised_by']} to {body['promised_to']}"
-        what = f"promise by {who}: {body['what']} ({body['status']}{due})"
+        what = f"promise by {who}: {body['what']}{stands(status=body['status'], due=due)}"
     elif kind == "finding":
-        what = f"finding on {body['claim']} from {body['source']} ({body['holds']})"
+        what = f"finding on {body['claim']} from {body['source']}{stands(holds=body['holds'])}"
     elif kind == "event":
-        place = f", {body['place']}" if body.get("place") else ""
-        what = f"event {body['title']} on {body['starts_at']}{place} ({body['status']})"
+        held = [("starts_at", f" on {body['starts_at']}"), ("place", f", {body.get('place')}")]
+        when = "".join(w for f, w in held if body.get(f) and (shown is None or f in shown))
+        what = f"event {body['title']}{when}{stands(status=body['status'])}"
     elif kind == "rsvp":
         event = _name_of(daemon, space_id, "event", body["event_key"], "title")
         what = f"your answer to {event}: {body['answer']}"
@@ -315,10 +329,13 @@ def put_as(
         appended = not before or before[0]["id"] != item["id"]
         return Put(item=item, appended=appended, label=label)
     at_filing = found[0]["body"] if found else {}
+    named = {f: at_filing.get(f) for f in named_by_writer if cleaned.get(f) != at_filing.get(f)}
+    if found:
+        label = label_of(daemon, space_id, kind, key_of, cleaned, named)
     card_args: dict[str, Any] = {
         "kind": kind,
         "body": cleaned,
-        "named": {f: at_filing.get(f) for f in named_by_writer if cleaned.get(f) != at_filing.get(f)},
+        "named": named,
         "kept": bool(found),
     }
     if kind in NAMED_KEY:

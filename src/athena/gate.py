@@ -27,6 +27,7 @@ import logging
 import sqlite3
 import threading
 from collections.abc import Callable, Mapping
+from contextlib import suppress
 from contextvars import ContextVar
 from typing import Any, Literal, Protocol
 
@@ -245,8 +246,11 @@ class Gate:
         try:
             if runs:
                 card = self._run(card)
-        finally:  # also when the run raised: the windows read how the card stands now
-            self._events.publish({"type": "card_resolved", "card": self.get(card_id)})
+        except BaseException:  # the windows read how the card stands now, and why it failed is kept
+            with suppress(Exception):
+                self._events.publish({"type": "card_resolved", "card": self.get(card_id)})
+            raise
+        self._events.publish({"type": "card_resolved", "card": card})
         return card
 
     def _run(self, card: Card) -> Card:

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { triedAt } from "../lib/cards";
 import type { Card, DecisionEdit, Verdict } from "../lib/contract";
 import { DaemonError } from "../lib/daemon";
 import "./ui.css";
@@ -95,6 +96,17 @@ export function webChannelLine(card: Card): string | null {
   return null;
 }
 
+/** What is there now, on a card whose signature was refused because it changed: each field it would write
+ *  with its value now, or the brief as it is. The main window's sheet words the fields. */
+function now(card: Card): [string, string][] {
+  const { named, was, body } = card.args as Record<string, unknown>;
+  const plain = (v: unknown) => (v === undefined || v === null || v === "" ? "nothing" : typeof v === "object" ? JSON.stringify(v) : String(v));
+  if (card.action === "propose_brief") return [["The brief now", plain(was)]];
+  if (!named || typeof named !== "object") return [];
+  const next = (body ?? {}) as Record<string, unknown>;
+  return Object.entries(named).map(([f, v]) => [f.replace(/_/g, " "), `now ${plain(v)}; signing makes it ${plain(next[f])}`]);
+}
+
 /** A card Athena filed: nothing happens until the person signs it, and it runs once. A twin's draft
  *  shows its text in a field: signing sends the person's words only when they changed them. */
 export function CardView({ card, onDecide, onResolved, where }: CardViewProps) {
@@ -124,6 +136,9 @@ export function CardView({ card, onDecide, onResolved, where }: CardViewProps) {
   const fieldId = `card-text-${card.id}`;
   // The label cuts a new brief short; the person signs the whole of it, so the card shows it whole.
   const brief = card.action === "propose_brief" && typeof card.args.brief === "string" ? card.args.brief : null;
+  // A signature refused because what it writes over changed since: what is there now, beside the new.
+  const moved = waiting && card.args.moved === true;
+  const standing = moved ? now(card) : [];
   const noun = card.action === "twin_note" ? "note" : "message";
 
   return (
@@ -176,6 +191,21 @@ export function CardView({ card, onDecide, onResolved, where }: CardViewProps) {
         ) : (
           <p className="card-label">{drafted}</p>
         ))}
+      {moved && (
+        <div className="card-detail" data-role="card-moved">
+          <p className="card-action">This changed after the card was made</p>
+          {standing.map(([field, words]) => (
+            <p key={field} className="card-quote">
+              {field}: {words}
+            </p>
+          ))}
+        </div>
+      )}
+      {waiting && triedAt(card) !== null && (
+        <p className="card-problem" role="note">
+          This may already have happened. Check before you sign: signing tries it a second time.
+        </p>
+      )}
       {waiting && (
         <div className="card-actions">
           <button

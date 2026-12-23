@@ -40,6 +40,20 @@ describe("CardView", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it("shows what is there now after a signature was refused because it changed", () => {
+    const { rerender } = render(<CardView card={{ ...card, args: { brief: "file by April", was: "file by June", moved: true } }} onDecide={vi.fn()} />);
+    expect(screen.getByText("The brief now: file by June")).toBeTruthy();
+    rerender(<CardView card={{ ...card, action: "record_put", args: { kind: "request", body: { due: "2026-12-24" }, named: { due: "2026-12-30" }, moved: true } }} onDecide={vi.fn()} />);
+    expect(screen.getByText("due: now 2026-12-30; signing makes it 2026-12-24")).toBeTruthy();
+  });
+
+  it("says a card that may already have run is a second try", () => {
+    const { rerender } = render(<CardView card={{ ...card, args: { ...card.args, interrupted: { at: "2026-12-23T10:00:00Z" } } }} onDecide={vi.fn()} />);
+    expect(screen.getByRole("note").textContent).toContain("signing tries it a second time");
+    rerender(<CardView card={card} onDecide={vi.fn()} />);
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
   it("gives an ordinary card no text to edit", () => {
     render(<CardView card={card} onDecide={vi.fn()} />);
     expect(screen.queryByRole("textbox")).toBeNull();

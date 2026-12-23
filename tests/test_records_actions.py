@@ -260,6 +260,14 @@ def test_signing_changes_only_what_the_card_would_change(signing: Daemon) -> Non
     assert (kept["status"], kept["due"], kept["note"]) == ("done", "2026-12-30", "Send it by mail")
 
 
+def test_a_card_is_named_by_what_signing_sets(signing: Daemon) -> None:
+    space = _asked(signing)
+    noted = signing.gate.get(_file(signing, space, note="The short one"))["label"]
+    assert noted == "Keep: request from Mara: A quote"  # not the status and date it leaves alone
+    moved = signing.gate.get(_file(signing, space, due="2026-12-24"))["label"]
+    assert moved == "Keep: request from Mara: A quote (due 2026-12-24)"
+
+
 def test_a_field_changed_since_filing_refuses_the_signature_until_it_was_shown(signing: Daemon) -> None:
     space = _asked(signing)
     card_id = _file(signing, space, due="2026-12-24")
