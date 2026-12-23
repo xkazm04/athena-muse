@@ -1,4 +1,4 @@
-"""A question's own thread in the decision panel (COMPOSITION.md 2; ADR NEXT-h, needs.md): the person's words
+"""A question's own thread in the decision panel (COMPOSITION.md 2; ADR NEXT-m, needs.md): the person's words
 about one question, answered in a few words by her, which may change that question's options (a `shape`
 event with it changed) while the others stand, and may settle it (`resolved`).
 
@@ -218,6 +218,7 @@ def _said(
                 daemon, space_id, offers.Shaped([now], {(now["id"], o): p for o, p in drawn.items()})
             )
             asks = [now if a["id"] == ask["id"] else a for a in need_turn.newest_asks(daemon, space_id)]
+            asks = need_turn.closing(daemon, space_id, asks)  # the last scope settled: keeping is asked
             shape = {"type": "shape", "asks": asks}
             parts.append({"kind": "shape", "asks": asks})
             yield shape

@@ -270,6 +270,19 @@ describe("a need's page", () => {
     expect(within(decisions()).getByText(reply.text)).toBeTruthy();
   });
 
+  it("keeps it from the closing question with the life picked; not now folds it and keeps nothing", async () => {
+    const keep = { id: "keep", kind: "keep" as const, ask: "Shall I keep this as a project?", why: "You will likely come back to this.", options: [{ id: "static", label: "Keep it as a project", life: "static" as const }, { id: "open", label: "Keep it open-ended", life: "open" as const }, { id: "none", label: "Not now", life: "none" as const }] };
+    vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, parts: [...(reply.parts ?? []).filter((p) => p.kind !== "shape"), { kind: "shape", asks: [ask, keep] }] }]);
+    vi.mocked(api.keepNeed).mockResolvedValue({ space: need });
+    await open("#p/spc_n/use");
+    const asked = within(decisions()).getByRole("group", { name: "Shall I keep this as a project?" });
+    await click(within(asked).getByRole("button", { name: /^Not now/ }));
+    expect(api.keepNeed).not.toHaveBeenCalled();
+    await click(within(decisions()).getByRole("button", { name: /Shall I keep this as a project\?.*Not now/ }));
+    await click(within(decisions()).getByRole("button", { name: /^Keep it open-ended/ }));
+    expect(api.keepNeed).toHaveBeenCalledWith("spc_n", { life: "open" });
+  });
+
   it("keeps it from its head", async () => {
     vi.mocked(api.keepNeed).mockResolvedValue({ space: need });
     await open("#p/spc_n/use");
@@ -321,6 +334,9 @@ describe("what a page is read from", () => {
     const page = pageOf([person, reply, later]);
     expect([page.answer, page.asks, page.blocks.length, page.offer?.life, page.asked]).toEqual(["Words only.", [], 1, "static", "Price my flat"]);
     expect(pageOf([person, { ...later, stopped: "No engine" }]).stopped).toBe("No engine");
+    // a reply in threads may send its questions again (played on Sonnet, 23 Dec 2026): the last stand
+    const again = { ...ask, id: "speed-2", ask: "Which part of the city?" };
+    expect(pageOf([person, { ...reply, parts: [{ kind: "shape", asks: [ask] }, { kind: "shape", asks: [ask, again] }] }]).asks).toEqual([ask, again]);
     expect(daysLeft({ ...need, expires: "2026-12-22T11:00:00Z" }, new Date("2026-12-22T10:00:00Z"))).toBe(1);
   });
 });
@@ -389,7 +405,7 @@ describe("a need's page drawn in threads", () => {
   });
 });
 
-// --- questions first (COMPOSITION.md 1, ADR NEXT-h): the page waits for the answers that set its scope ---
+// --- questions first (COMPOSITION.md 1, ADR NEXT-m): the page waits for the answers that set its scope ---
 
 describe("a need that starts with its questions", () => {
   const scope = { id: "ask-where", kind: "scope" as const, ask: "Where will you marry?", options: [{ id: "city", label: "In the city" }, { id: "country", label: "In the country" }] };
@@ -431,7 +447,7 @@ describe("a need that starts with its questions", () => {
   });
 });
 
-// --- the decision panel over the page (COMPOSITION.md 2, 3; ADR NEXT-h) ---
+// --- the decision panel over the page (COMPOSITION.md 2, 3; ADR NEXT-m) ---
 
 describe("the decision panel on a need's page", () => {
   const where = { id: "ask-where", kind: "scope" as const, ask: "Where will you marry?", options: [{ id: "city", label: "In the city" }, { id: "country", label: "In the country" }] };

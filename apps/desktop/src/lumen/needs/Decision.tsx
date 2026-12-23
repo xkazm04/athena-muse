@@ -1,4 +1,4 @@
-// The decision panel (COMPOSITION.md 2, 3; ADR NEXT-h, docs/features/needs.md): a centred overlay over a
+// The decision panel (COMPOSITION.md 2, 3; ADR NEXT-m, docs/features/needs.md): a centred overlay over a
 // need's page where its questions are asked and decided. It holds the conversation: her words first, then
 // each question as its own thread, its options in a grid (a picture where the choice is seen, its label,
 // a note, the approach it stands for and its cost); the person may say something about one question in
@@ -8,7 +8,8 @@
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import * as api from "../../lib/api";
-import type { KeepLife, OptionApproach, PictureRef, ShapeAsk, ShapeOption } from "../../lib/contract";
+import type { OptionApproach, PictureRef, ShapeAsk, ShapeOption } from "../../lib/contract";
+import { typingIn } from "../../ui/keys";
 import { t, type MessageKey } from "../locale/t";
 import { figure } from "../use/format";
 
@@ -66,11 +67,29 @@ const APPROACH: Record<OptionApproach, MessageKey> = {
   economic: "decision.approach.economic",
   special: "decision.approach.special",
 };
-const KEEP: Record<KeepLife, { label: MessageKey; note: MessageKey }> = {
-  static: { label: "decision.keep.static", note: "decision.keep.static.note" },
-  open: { label: "decision.keep.open", note: "decision.keep.open.note" },
-  none: { label: "decision.keep.none", note: "decision.keep.none.note" },
+/** The closing question's words in the reader's language, by its id (`needs.offer`): whether to keep the
+ *  need as a project, or for a flat whose worth was asked, whether to plan its sale; and its options' by id. */
+type KeepWords = { ask: MessageKey; why?: MessageKey; options: Record<string, { label: MessageKey; note?: MessageKey }> };
+const KEEP: Record<string, KeepWords> = {
+  keep: {
+    ask: "decision.keep.ask",
+    options: {
+      static: { label: "decision.keep.static", note: "decision.keep.static.note" },
+      open: { label: "decision.keep.open", note: "decision.keep.open.note" },
+      none: { label: "decision.keep.none", note: "decision.keep.none.note" },
+    },
+  },
+  "keep-sell": {
+    ask: "decision.keep.sell.ask",
+    why: "decision.keep.sell.why",
+    options: {
+      sell: { label: "decision.keep.sell.sell", note: "decision.keep.sell.sell.note" },
+      watch: { label: "decision.keep.sell.watch", note: "decision.keep.sell.watch.note" },
+      no: { label: "decision.keep.sell.no" },
+    },
+  },
 };
+const keepWords = (ask: ShapeAsk): KeepWords | null => (ask.kind === "keep" ? (KEEP[ask.id] ?? null) : null);
 
 const NO_THREADS: Readonly<Record<string, readonly ThreadLine[]>> = {};
 
@@ -82,6 +101,19 @@ export function Decision(props: DecisionProps): ReactNode {
   useEffect(() => {
     if (autoFocus) ref.current?.focus();
   }, [autoFocus]);
+  // Escape on the page makes it small too, once the keyboard's owner (shell/keys.ts) has stepped back
+  // nothing (a sheet, a popover, a layer); Escape in a field outside it only leaves the field.
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    const down = (e: globalThis.KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented && !typingIn(e.target)) close.current();
+    };
+    window.addEventListener("keydown", down);
+    return () => window.removeEventListener("keydown", down);
+  }, []);
   const onKey = (e: KeyboardEvent<HTMLElement>) => {
     if (e.key !== "Escape") return;
     e.stopPropagation();
@@ -134,8 +166,10 @@ type QuestionProps = DecisionProps & { ask: ShapeAsk; reopened: boolean; onReope
 
 function Question({ ask, reopened, onReopen, disabled, running, onPick, onSay, threads, saying, spaceId, keepWhy, keepDeclined }: QuestionProps) {
   const keep = ask.kind === "keep";
-  const question = keep ? t("decision.keep.ask") : ask.ask;
-  const resolved = keep ? (keepDeclined ? "none" : undefined) : ask.resolved;
+  const words = keepWords(ask);
+  const question = words ? t(words.ask) : ask.ask;
+  // keeping folds when "not now" was picked on this page; picked otherwise, the page is a project's
+  const resolved = keep ? (keepDeclined ? ask.options.find((o) => o.life === "none")?.id : undefined) : ask.resolved;
   const picked = ask.options.find((o) => o.id === resolved);
   if (resolved !== undefined && !reopened) {
     return (
@@ -151,7 +185,7 @@ function Question({ ask, reopened, onReopen, disabled, running, onPick, onSay, t
       </li>
     );
   }
-  const why = keep ? keepWhy || ask.why : ask.why;
+  const why = words?.why ? t(words.why) : keep ? keepWhy || ask.why : ask.why;
   const lines = (threads ?? NO_THREADS)[ask.ask] ?? [];
   const now = saying && saying.askId === ask.id ? saying : null;
   return (
@@ -189,14 +223,17 @@ function Question({ ask, reopened, onReopen, disabled, running, onPick, onSay, t
   );
 }
 
-/** An option's words: a keep option says its life in the reader's language. */
+/** An option's words: a keep option's are said in the reader's language. */
 function labelOf(ask: ShapeAsk, option: ShapeOption): string {
-  return ask.kind === "keep" && option.life ? t(KEEP[option.life].label) : option.label;
+  const words = keepWords(ask)?.options[option.id];
+  return words ? t(words.label) : option.label;
 }
 
 function Option({ spaceId, ask, option, first, chosen, disabled, onPick }: { spaceId: string; ask: ShapeAsk; option: ShapeOption; first: boolean; chosen: boolean; disabled: boolean; onPick: () => void }) {
-  const keep = ask.kind === "keep" && option.life ? KEEP[option.life] : null;
-  const note = keep ? t(keep.note) : option.note;
+  const words = keepWords(ask)?.options[option.id];
+  const note = words ? (words.note ? t(words.note) : undefined) : option.note;
+  // her suggestion is the offer's life, first of the plain closing question
+  const suggested = ask.kind === "keep" && ask.id === "keep" && first;
   const cost = option.cost !== undefined && option.currency ? figure(option.cost, option.currency) : "";
   return (
     <button type="button" className="lm-dc-opt" data-approach={option.approach} data-picture={option.picture ? "" : undefined} aria-pressed={chosen} disabled={disabled} onClick={onPick}>
@@ -209,10 +246,10 @@ function Option({ spaceId, ask, option, first, chosen, disabled, onPick }: { spa
           {note}
         </span>
       ) : null}
-      {option.approach || cost || (keep && first) ? (
+      {option.approach || cost || suggested ? (
         <span className="lm-dc-opt__meta">
           {option.approach ? <span className="lm-dc-opt__tag">{t(APPROACH[option.approach])}</span> : null}
-          {keep && first ? <span className="lm-dc-opt__tag">{t("decision.keep.suggested")}</span> : null}
+          {suggested ? <span className="lm-dc-opt__tag">{t("decision.keep.suggested")}</span> : null}
           {cost ? (
             <span className="lm-dc-opt__cost" title={t("decision.cost.title")}>
               {t("decision.cost", { cost })}

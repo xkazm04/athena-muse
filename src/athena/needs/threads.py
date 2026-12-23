@@ -16,7 +16,7 @@ three threads started together, merged into the one stream the window reads:
   is the slot's, or as the slot's `failed`.
 
 With `reply_talk_waits` the talk starts once the outline is in, told its slots, so it may name them.
-The outline may name the reply's `mode` (COMPOSITION.md 1; ADR NEXT-h), carried on the `outline` event and
+The outline may name the reply's `mode` (COMPOSITION.md 1; ADR NEXT-m), carried on the `outline` event and
 its part while `questions_first` is on, on the need's first turn only: `questions` for a need that is a
 project at first glance. Then no part is built until an answer comes (its slots stand as outlines), and
 the talk, told the same at the same time, says in two sentences what she understood and asks the questions
@@ -71,6 +71,7 @@ from athena.contracts import (
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.engine.cli import CLI_TIMEOUT_S, STOPPED, CallLimits, call_limits
 from athena.errors import ApiError
+from athena.needs import offer as offers
 from athena.needs import overview as need_overview
 from athena.needs import part_prompts
 from athena.needs import parts as need_parts
@@ -159,6 +160,15 @@ def first_turn(daemon: Daemon, space_id: str) -> bool:
     )
 
 
+def worth_before(daemon: Daemon, space_id: str) -> str | None:
+    """What the need values when keeping it plans a sale (`offer.WORTH`), as her replies before asked it."""
+    for t in daemon.conversation.list(space_id):
+        for p in t.get("parts") or []:
+            if p["kind"] == "shape" and any(a["id"] == offers.KEEP_SELL_ID for a in p["asks"]):
+                return "flat"
+    return None
+
+
 def _model(engine: Engine, choice: Any) -> Engine:
     """The engine a call runs on: the turn's own, or a copy on its smaller model when one is chosen and it
     has one (a choice it cannot follow is logged and runs on the turn's own)."""
@@ -222,9 +232,16 @@ OUTLINE_FRAME = (
 OUTLINE_MODE = (
     "## How the reply starts\n"
     'Add "mode": "questions" to the object when the need is a project at first glance: an event months '
-    "ahead (a wedding, a party), a sale, a move, a renovation, a course of study. Plan its slots as usual: "
-    "they are drawn once the person has answered the questions that set its scope. Anything else leaves "
-    "mode out and is answered first."
+    "ahead that they host (a wedding, a big party), a move, a renovation, a course of study. Plan its "
+    "slots as usual: they are drawn once the person has answered the questions that set its scope. "
+    "Anything else leaves mode out and is answered first, its questions beside the answer: a trip or a "
+    "holiday however far ahead, and what something is worth, even when they mean to sell it."
+)
+OUTLINE_WORTH = (
+    "## What something is worth\n"
+    "When they ask what something is worth (a flat, a house, a car), give the page a table slot titled "
+    "“What sets its price” in their language: what moves its price, with similar listings beside it. For "
+    'a flat or an apartment add "worth": "flat" to the object.'
 )
 
 REDRAW = (
@@ -269,13 +286,21 @@ TALK_FRAME = (
 )
 TALK_QUESTIONS = (
     "## A project at first glance\n"
-    "When this need is a project at first glance (an event months ahead, a sale, a move, a renovation, a "
-    "course of study), do not answer it yet, whatever the section above says: its page is drawn once the "
+    "When this need is a project at first glance (an event months ahead that they host, such as a "
+    "wedding; a move, a renovation, a course of study; never a trip or a holiday, nor what something is "
+    "worth), do not answer it yet, whatever the section above says: its page is drawn once the "
     "person has answered what sets its scope. Write two short sentences, what you understood and that you "
     "will ask a few things first. Then call shape_need with the questions that set its scope (kind "
     "scope), the most important first: what you would otherwise have to assume about when, where, who, "
     "how many, how much and what matters most to them. Draw the full picture before you assume. Anything "
     "else is answered first, as above."
+)
+TALK_WORTH = (
+    "## What something is worth\n"
+    "When they ask what something is worth (a flat, a house, a car): if its basic facts are missing (for a "
+    "flat its size, its rooms and where it is), say in a sentence that you need them for a range, and ask "
+    "them with shape_need (kind scope). With them, give a first range and say you are reading similar "
+    "listings for it."
 )
 TALK_SLOTS = (
     "## The parts beside your words\n{slots}\nYou may point the person to them by name; never repeat "
@@ -322,7 +347,7 @@ def outline_messages(
     daemon: Daemon, space_id: str, answers: dict[str, str], *, ask_first: bool = False
 ) -> list[dict[str, Any]]:
     """The outline's call. `ask_first`: it may name the mode (questions first, on a need's first turn)."""
-    system = OUTLINE_FRAME.replace("{presets}", _presets())
+    system = OUTLINE_FRAME.replace("{presets}", _presets()) + "\n\n" + OUTLINE_WORTH
     if ask_first:
         system += "\n\n" + OUTLINE_MODE
     if (words := language.json_lines(language.of(daemon.settings))) is not None:
@@ -370,7 +395,8 @@ def talk_frame(system: str, slots: list[OutlineSlot] | None, *, ask_first: bool 
     """Her instructions for the talk: the single run's frame for a need replaced by the talk's, what to do
     with a project at first glance (`ask_first`, as the outline is told), and the slots when she waited
     for them."""
-    out = system.replace(need_turn.FRAME, TALK_FRAME + ("\n\n" + TALK_QUESTIONS if ask_first else ""), 1)
+    frame = TALK_FRAME + "\n\n" + TALK_WORTH + ("\n\n" + TALK_QUESTIONS if ask_first else "")
+    out = system.replace(need_turn.FRAME, frame, 1)
     if slots:
         out += "\n\n" + TALK_SLOTS.format(slots="\n".join(f"- “{s['title']}”: {s['holds']}" for s in slots))
     return out
@@ -521,6 +547,7 @@ def run(
     params = Params(daemon.settings)
     waits = params.on("reply_talk_waits")
     ask_first = params.on("questions_first") and not answers and first_turn(daemon, space_id)
+    drawn.worth = worth_before(daemon, space_id)
     overview_on = params.on("overview_thread")
     at_once = max(1, int(params.number("reply_parts_at_once")))
     planner = _model(engine, params.get("reply_outline_model"))
@@ -692,6 +719,7 @@ def run(
                         if look is not None:
                             event["character"] = look
                         mode = mode_of(found.get("mode"), ask_first)
+                        drawn.worth = offers.worth_of(found.get("worth")) or drawn.worth
                         if mode == "questions":  # omitted: answered first
                             event["mode"] = mode
                         yield event

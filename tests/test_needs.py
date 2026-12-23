@@ -155,7 +155,8 @@ def test_asks_not_answered_stay_after_a_pick_until_answered(daemon: Daemon) -> N
     def asks_after(engine: Engine, words: str, answers: dict[str, str]) -> list[str]:
         events = list(turn.run_turn(daemon, engine, words, need, answers=answers))  # type: ignore[arg-type]
         shape = [e for e in events if e["type"] == "shape"]
-        return [a["ask"] for a in shape[0]["asks"] if "resolved" not in a] if shape else []  # open ones
+        asks = shape[0]["asks"] if shape else []
+        return [a["ask"] for a in asks if "resolved" not in a and a.get("kind") != "keep"]  # open ones
 
     again = {**shaped, "asks": [_ask("where", "Where is the job?")]}
     assert asks_after(

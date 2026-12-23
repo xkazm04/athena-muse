@@ -97,7 +97,7 @@ export function resetNeeds(): void {
   resetDecision();
 }
 
-// A question's own thread in the decision panel (ADR NEXT-h).
+// A question's own thread in the decision panel (ADR NEXT-m).
 
 interface DecisionState {
   /** The need the last word was said in. */

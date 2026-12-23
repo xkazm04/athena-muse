@@ -1,4 +1,4 @@
-// English for the decision panel (COMPOSITION.md 2, 3; ADR NEXT-h): a need's questions asked and decided in
+// English for the decision panel (COMPOSITION.md 2, 3; ADR NEXT-m): a need's questions asked and decided in
 // the centre, each its own thread, keeping as the closing question. Keys start with "decision.". The panel
 // package owns this file.
 
@@ -43,11 +43,19 @@ export const decision = {
 
   // keeping is the closing question
   "decision.keep.ask": "Shall I keep this as a project?",
-  "decision.keep.static": "Keep as a project",
-  "decision.keep.static.note": "It has an end: a plan to finish, kept until it is done.",
-  "decision.keep.open": "Keep as open-ended",
-  "decision.keep.open.note": "It goes on: something to tend and grow, with no end date.",
+  "decision.keep.static": "Keep it as a project",
+  "decision.keep.static.note": "What you know, an overview and schedules that fetch; it waits for you.",
+  "decision.keep.open": "Keep it open-ended",
+  "decision.keep.open.note": "I work on it between your visits, goal by goal.",
   "decision.keep.none": "Not now",
   "decision.keep.none.note": "It stays a need and goes on its own after its days.",
   "decision.keep.suggested": "Her suggestion",
+  // a flat whose worth was asked: keeping it plans the sale (the overview package's words)
+  "decision.keep.sell.ask": "Shall I keep this as a project to sell your flat?",
+  "decision.keep.sell.why": "I'd keep the listings I read, build the steps to sell with their costs, and watch the prices.",
+  "decision.keep.sell.sell": "Yes, plan the sale",
+  "decision.keep.sell.sell.note": "Steps to sell, the price dashboard, deadlines",
+  "decision.keep.sell.watch": "Keep watching the prices",
+  "decision.keep.sell.watch.note": "The dashboard read again now and then",
+  "decision.keep.sell.no": "No, the estimate is enough",
 } satisfies Record<string, Entry>;

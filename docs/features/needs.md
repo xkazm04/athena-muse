@@ -12,7 +12,10 @@ each of at most `options_max` (6) options a careful planner would give: a note o
 approach it stands for (the usual practice for the place or culture, an economic variant, one that stands
 out) and a cost where it has one, and a picture where the choice is seen while `pictures_generator` names
 a provider (none today, so they show without one). An ask's id is the daemon's, from its words. At most
-one offer to keep it.
+one offer to keep it, asked as the panel's closing question. What something is worth (a flat, a house, a
+car) is answered first, with a first range, or with the questions for its basic facts when they are
+missing (for a flat its size, rooms and place); its page holds a table "What sets its price", which the
+overview draws its listings from.
 
 | Route | Does |
 |---|---|
@@ -97,6 +100,15 @@ centred overlay over the stage, in the panel's own material, so it wears the pag
   `ask` labelled with the question, so the next turn reads it, the panel draws it under its question,
   and keeping skips it for the answer kept. While a turn runs, the words wait; while her thread reply
   runs, picks wait.
+- **Keeping is the closing question**, last on the panel: "Shall I keep this as a project?", its options
+  her suggested life first (static or open), the other next, then "Not now", each with a line on what
+  it means. Picking static or open calls the keep route with that life; "Not now" folds it on the page.
+  It stays on the panel through the turns after it until it is answered, made from her newest offer
+  (the `offer` event still carries it). While the page waits for its scope (questions first) it is not
+  asked; it comes once the page is drawn, or once words in a thread settle the last scope question. For a flat whose worth was asked (the outline says `worth` flat) it
+  is "Shall I keep this as a project to sell your flat?": plan the sale (static), keep watching the
+  prices (open), or the estimate is enough. The person's words about it are refused: it is answered by
+  keeping or not.
 - **Small and open again.** Escape or its button makes it a pill at the stage's foot that says how many
   questions are open, and the pill opens it again; focus goes with it. It opens itself when a turn starts
   or brings new open questions, and steps aside while a part is open over the page.
@@ -217,11 +229,12 @@ the outline is in and is told its parts. A turn's budget and cost count every th
 error in her words is the turn's error; in the outline, words alone; in a part, that slot failed.
 How a page comes together ([COMPOSITION](../concepts/next-gen-ui/COMPOSITION.md)): on a need's first
 turn, while `questions_first` is on, the outline may say the need is a project at first glance (an event
-months ahead, a sale, a move, a renovation, a course of study) with `mode` `questions`, and her words are
+months ahead that they host, a move, a renovation, a course of study; never a trip, nor what something is
+worth) with `mode` `questions`, and her words are
 told the same at the same time. Then no part is built: its slots stand as dashed outlines that read
 "Drawn after your answers", the need shows "Draft project", and she writes two sentences, what she
 understood and that she will ask a few things first, and asks the questions that set its scope (each a
-`scope` ask). The first answer draws the page, answered first from then on (ADR NEXT-h). Once a checklist
+`scope` ask). The first answer draws the page, answered first from then on (ADR NEXT-m). Once a checklist
 or a table is filled a fourth thread asks `needs/overview.py` for the page's overview (`overview_thread`),
 its one call held and counted like a part's, shown as a part of kind `overview`.
 
@@ -285,7 +298,7 @@ cost, and gave the café one part where Sonnet gave two, so it stays on the turn
   send it, and leaving a page does not. A turn walked away from still costs its calls. The owner may
   choose Stop instead.
 
-- **ADR NEXT-h: questions first for a project-like need; keeping asked in the panel** (23 December 2026).
+- **ADR NEXT-m: questions first for a project-like need; keeping asked in the panel** (23 December 2026).
   The owner's wedding: "Starting from center Q&A interface to ask user about scope defining questions",
   "draw full picture about the wedding rather than assume". The outline already plans the page, so it
   also says whether the need starts with questions (`mode`), on its first turn only; her words are told
@@ -293,7 +306,12 @@ cost, and gave the café one part where Sonnet gave two, so it stays on the turn
   when measured (above). The two may disagree: an outline that asks first with words that answered
   leaves no part built beside an answer; words that ask beside an outline that answers build the page
   beside the questions. Both read as a page, and the next answer settles it. Reversible: the setting
-  `questions_first`.
+  `questions_first`. Keeping is asked in the panel as its closing question rather than on a card ("We
+  should not ask inside UI to keep as project or open-ended. The natural followup question in decision
+  panel should decide"): the offer is still made and sent, so a window or a test that reads it is
+  unchanged, and the head's Keep stays for a person who would keep it before it is asked. What something
+  is worth is answered first, as the owner's flat sale asks ("Athena should require basic parameters"),
+  and its keeping plans the sale.
 
 ## Open
 

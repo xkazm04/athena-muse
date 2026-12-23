@@ -47,6 +47,20 @@ KEEP_LIVES: dict[KeepLife, tuple[str, str]] = {
     "open": ("Keep it open-ended", "I work on it between your visits, goal by goal."),
     "none": ("Not now", "It stays a need and goes on its own after its days."),
 }
+#: What a need's outline may say it values (`worth`), when keeping it plans a sale: a flat alone so far.
+WORTH = ("flat",)
+#: The closing question for a flat whose worth was asked (the owner's flat sale; the overview package's
+#: words): keeping it plans the sale, watches its prices, or the estimate was enough.
+KEEP_SELL_ID = "keep-sell"
+KEEP_SELL_ASK = "Shall I keep this as a project to sell your flat?"
+KEEP_SELL_WHY = (
+    "I'd keep the listings I read, build the steps to sell with their costs, and watch the prices."
+)
+KEEP_SELL: tuple[tuple[str, str, KeepLife, str], ...] = (
+    ("sell", "Yes, plan the sale", "static", "Steps to sell, the price dashboard, deadlines"),
+    ("watch", "Keep watching the prices", "open", "The dashboard read again now and then"),
+    ("no", "No, the estimate is enough", "none", ""),
+)
 
 RECURRENCE = ("one_off", "recurring", "ongoing")
 HORIZON = ("hours", "weeks", "months")
@@ -105,9 +119,29 @@ def offer(args: dict[str, Any]) -> OfferPart | None:
     return {"kind": "offer", "life": life, "why": default.text, "why_code": default.code}
 
 
-def keep_ask(made: OfferPart) -> ShapeAsk:
-    """The decision panel's closing question (COMPOSITION.md 3), from the offer: her suggestion first, the
-    other life next, then not keeping it, each with a line on what it means."""
+def worth_of(raw: Any) -> str | None:
+    """What the outline says the need values, when it is one keeping would plan a sale of; None else."""
+    return raw if raw in WORTH else None
+
+
+def keep_ask(made: OfferPart | None, *, worth: str | None = None) -> ShapeAsk | None:
+    """The decision panel's closing question (COMPOSITION.md 3): for a flat whose worth was asked, whether
+    to plan its sale; else from the offer, her suggestion first, the other life next, then not keeping it,
+    each with a line on what it means. None with no offer."""
+    if worth == "flat":
+        sale: list[ShapeOption] = [
+            {"id": key, "label": label, "life": life, **({"note": note} if note else {})}  # type: ignore[typeddict-item]
+            for key, label, life, note in KEEP_SELL
+        ]
+        return {
+            "id": KEEP_SELL_ID,
+            "kind": "keep",
+            "ask": KEEP_SELL_ASK,
+            "why": KEEP_SELL_WHY,
+            "options": sale,
+        }
+    if made is None:
+        return None
     first: KeepLife = "open" if made["life"] == "open" else "static"
     order: tuple[KeepLife, ...] = (first, "static" if first == "open" else "open", "none")
     options: list[ShapeOption] = [

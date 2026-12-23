@@ -55,7 +55,7 @@ export function pageOf(turns: Turn[]): Page {
   let asks: ShapeAsk[] = [];
   for (const turn of [...turns].reverse()) {
     if (turn.role !== "athena") continue;
-    const shape = partsOf(turn, "shape")[0];
+    const shape = partsOf(turn, "shape").at(-1); // a reply in threads may send them again: the last stands
     if (shape) {
       asks = shape.asks;
       break;
@@ -84,7 +84,7 @@ export function pageOf(turns: Turn[]): Page {
     draft: answers.some((x) => partsOf(x, "outline").some((p) => p.mode === "questions")),
     asks,
     threads,
-    offer: partsOf(offered, "offer")[0] ?? null,
+    offer: partsOf(offered, "offer").at(-1) ?? null,
     asked: said || asked,
   };
 }

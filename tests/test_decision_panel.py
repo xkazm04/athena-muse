@@ -1,4 +1,4 @@
-"""The decision panel's questions (COMPOSITION.md 2, 3; ADR NEXT-h, needs.md): the options a careful planner
+"""The decision panel's questions (COMPOSITION.md 2, 3; ADR NEXT-m, needs.md): the options a careful planner
 would give, each with a note, the approach it stands for and its cost; a picture for an option that is seen,
 asked of `pictures.generate` only while a generator is named; the caps the settings `asks_max` and
 `options_max`; ids the daemon's, from the question's words."""
@@ -200,7 +200,7 @@ def test_questions_first_off_answers_first_and_builds_its_parts(daemon: Daemon) 
     assert threads.OUTLINE_MODE not in _sent(engine, "outline") and threads.TALK_QUESTIONS not in _sent(
         engine, "talk"
     )
-    assert [a.get("kind") for a in _of(events, "shape")[-1]["asks"]] == ["detail", None]
+    assert [a.get("kind") for a in _of(events, "shape")[-1]["asks"]] == ["detail", None, "keep"]
 
 
 # --- the decision panel (COMPOSITION.md 2): resolved questions fold and stay; a question's own thread ---
@@ -274,11 +274,11 @@ def test_an_answered_question_folds_and_stays_and_can_be_answered_again(daemon: 
             answers={where: "country"},
         )
     )
-    assert [(a["id"], a.get("resolved")) for a in asks] == [(where, "country"), (style, None)]
+    assert [(a["id"], a.get("resolved")) for a in asks] == [(where, "country"), (style, None), ("keep", None)]
     # her words of their own: the folded one stays, the open one is hers to ask again
     engine = Rounds("Noted.")
     asks = _shaped(_asked(daemon, need, engine, "We'd like it outdoors"))
-    assert [(a["id"], a.get("resolved")) for a in asks] == [(where, "country")]
+    assert [(a["id"], a.get("resolved")) for a in asks] == [(where, "country"), ("keep", None)]
     system = engine.sent[0][0]["content"]
     settled = "## Settled before\nAsked and answered; never ask them again:\n"
     assert settled + "- Where will you marry? → In the country" in system
@@ -286,7 +286,7 @@ def test_an_answered_question_folds_and_stays_and_can_be_answered_again(daemon: 
     asks = _shaped(
         _asked(daemon, need, Rounds("Redrawn."), "Where will you marry? In the city", answers={where: "city"})
     )
-    assert [(a["id"], a.get("resolved")) for a in asks] == [(where, "city")]
+    assert [(a["id"], a.get("resolved")) for a in asks] == [(where, "city"), ("keep", None)]
 
 
 def test_a_word_in_a_questions_thread_is_answered_briefly_and_may_change_it(daemon: Daemon) -> None:
@@ -315,13 +315,14 @@ def test_a_word_in_a_questions_thread_is_answered_briefly_and_may_change_it(daem
     words = "".join(e["delta"] for e in events if e["type"] == "text")
     assert words.strip() == "A garden by the river, then: I'll look for one near you." and "{" not in words
     [shape] = [e for e in events if e["type"] == "shape"]
-    changed, kept = shape["asks"]
+    changed, kept, closing = shape["asks"]
     assert (
         changed["id"] == where
         and changed["ask"] == "Where will you marry?"
         and changed["resolved"] == "garden"
     )
     assert [o["id"] for o in changed["options"]] == ["city", "garden"] and kept["id"] == style
+    assert closing["id"] == "keep"  # keeping stays the closing question
     # told the question, its options and the need; kept in the conversation as a thread
     asked = engine.sent[0][1]["content"]
     assert (
@@ -402,3 +403,129 @@ def test_the_scripted_engine_answers_a_questions_thread_with_its_echo(daemon: Da
     assert events[0]["type"] == "start" and events[-1]["type"] == "done"
     assert "".join(e["delta"] for e in events if e["type"] == "text") and events[0]["simulated"] is True
     assert need_turn.is_thread(daemon.conversation.list(need)[-1])
+
+
+# --- keeping is the closing question (COMPOSITION.md 3, ADR NEXT-m) ---
+
+
+def test_keeping_is_the_panels_closing_question_and_keeps_with_the_life_chosen(
+    client: TestClient, daemon: Daemon
+) -> None:
+    need = client.post("/needs", json={"text": WEDDING}).json()["need"]["id"]
+    events = _asked(daemon, need, Rounds([ToolCall("c1", "shape_need", SCOPE)], "A first pass."), WEDDING)
+    *questions, keep = _shaped(events)
+    assert [a["id"] for a in questions] == [offers.ask_id(a["ask"]) for a in SCOPE["asks"]]
+    assert (keep["id"], keep["kind"], keep["ask"]) == ("keep", "keep", "Shall I keep this as a project?")
+    assert [(o["id"], o["life"]) for o in keep["options"]] == [
+        ("static", "static"),
+        ("open", "open"),
+        ("none", "none"),
+    ]
+    assert all(o["note"] for o in keep["options"]) and keep["why"]
+    assert [e["life"] for e in events if e["type"] == "offer"] == ["static"]  # drawn as this question
+    # it stays, last, until it is answered: through a turn that made no offer, and after a pick
+    where = offers.ask_id("Where will you marry?")
+    shown = _shaped(_asked(daemon, need, Rounds("Noted."), "We'd like it outdoors"))
+    assert [a["id"] for a in shown] == ["keep"]
+    _asked(daemon, need, Rounds([ToolCall("c2", "shape_need", SCOPE)], "Again."), "Start over")
+    picked = _shaped(
+        _asked(daemon, need, Rounds("Redrawn."), "Where will you marry? Country", answers={where: "country"})
+    )
+    assert (picked[0]["id"], picked[0].get("resolved")) == (where, "country") and picked[-1]["id"] == "keep"
+    # her words about it are no thread: it is answered by keeping or not
+    with pytest.raises(ApiError) as refused:
+        asks.say(daemon, Plain("never"), need, "keep", "Yes")
+    assert refused.value.error == "bad_request"
+    # picking one keeps it with the life it carries, by the keep route
+    life = next(o["life"] for o in keep["options"] if o["id"] == "open")
+    kept = client.post(f"/needs/{need}/keep", json={"life": life})
+    assert kept.status_code == 200 and daemon.spaces.get(need).get("life") == "open"
+
+
+def test_a_draft_asks_its_keeping_once_its_page_is_drawn(daemon: Daemon) -> None:
+    engine = Threaded({**OUTLINE, "mode": "questions"}, None, ASKING, "  ")
+    need, events = _turn(daemon, engine, WEDDING)
+    asks = _of(events, "shape")[-1]["asks"]
+    assert [a["kind"] for a in asks] == ["scope", "scope"] and _of(events, "offer")  # offered, not asked yet
+    first, second = asks
+    pick = {first["id"]: first["options"][0]["id"]}
+    _, drawn = _turn(daemon, Threaded(), f"{first['ask']} x", need, answers=pick)
+    last = _of(drawn, "shape")[-1]["asks"]
+    assert [a["id"] for a in last][:2] == [first["id"], second["id"]] and last[0]["resolved"]
+    assert (
+        last[-1]["id"] == "keep" and last[-1]["options"][0]["life"] == "static"
+    )  # last, the open one above it
+
+
+FLAT_WORTH = "What is my flat worth? 68 m², three rooms, in Karlín, Prague."
+WORTH_OUTLINE = {
+    "slots": [
+        {
+            "kind": "table",
+            "title": "What sets its price",
+            "holds": "Size, rooms, place and similar listings",
+            "lines": 6,
+        }
+    ],
+    "worth": "flat",
+}
+
+
+def test_a_flats_worth_is_answered_first_and_closes_with_keeping_it_to_sell(daemon: Daemon) -> None:
+    ranged = [
+        TextDelta("About 7.9 to 8.6 million CZK; I'm reading similar listings for it."),
+        ToolCall("c1", "shape_need", {"asks": [], "recurrence": "one_off", "horizon": "weeks"}),
+    ]
+    table = {"rows": [{"factor": "Size", "value": "68 m²"}], "source": "you"}
+    engine = Threaded(WORTH_OUTLINE, {"What sets its price": table}, ranged, "  ")
+    need, events = _turn(daemon, engine, FLAT_WORTH)
+    assert "mode" not in _of(events, "outline")[0]  # answered first, on its first turn too
+    outline, talk = _sent(engine, "outline"), _sent(engine, "talk")
+    assert (
+        threads.OUTLINE_WORTH in outline and "What sets its price" in outline and threads.TALK_WORTH in talk
+    )
+    [keep] = [a for a in _of(events, "shape")[-1]["asks"] if a["kind"] == "keep"]
+    assert keep["id"] == "keep-sell" and keep["ask"] == "Shall I keep this as a project to sell your flat?"
+    assert (
+        keep["why"]
+        == "I'd keep the listings I read, build the steps to sell with their costs, and watch the prices."
+    )
+    assert [(o["id"], o["label"], o["life"]) for o in keep["options"]] == [
+        ("sell", "Yes, plan the sale", "static"),
+        ("watch", "Keep watching the prices", "open"),
+        ("no", "No, the estimate is enough", "none"),
+    ]
+    assert [o.get("note") for o in keep["options"]] == [
+        "Steps to sell, the price dashboard, deadlines",
+        "The dashboard read again now and then",
+        None,
+    ]
+    # the next turn's outline need not say it again: the need values a flat until it is kept
+    _, later = _turn(daemon, Threaded({"slots": []}), "And if I sell in spring?", need)
+    assert [a["id"] for a in _of(later, "shape")[-1]["asks"]][-1] == "keep-sell"
+
+
+def test_words_that_settle_the_last_question_of_a_pages_scope_ask_its_keeping(daemon: Daemon) -> None:
+    need, events = _turn(daemon, Threaded({**OUTLINE, "mode": "questions"}, None, ASKING, "  "), WEDDING)
+    first, second = _of(events, "shape")[-1]["asks"]
+
+    def settle(ask: dict[str, Any]) -> list[dict[str, Any]]:
+        settles = Plain("Noted.\n" + json.dumps({"resolved": ask["options"][1]["id"]}))
+        [shape] = [e for e in asks.say(daemon, settles, need, ask["id"], "This one") if e["type"] == "shape"]
+        return list(shape["asks"])
+
+    assert [a["kind"] for a in settle(first)] == ["scope", "scope"]  # one still sets its scope
+    now = settle(second)
+    assert [a["id"] for a in now] == [first["id"], second["id"], "keep"] and all(
+        a.get("resolved") for a in now[:2]
+    )
+
+
+def test_the_last_questions_a_reply_in_threads_sent_are_those_that_stand(daemon: Daemon) -> None:
+    """Played on Sonnet (23 Dec 2026): after the first answer the carried questions were sent with the
+    outline and hers again later, both kept in the turn, and the page read the first."""
+    need = lifecycle.start(daemon, WEDDING)["id"]
+    where, style = offers.asks(SCOPE["asks"], asks_max=5, options_max=6).asks
+    sent = [{"kind": "shape", "asks": [where]}, {"kind": "shape", "asks": [where, style]}]
+    daemon.conversation.append(need, "athena", "Redrawn.", parts=sent)  # type: ignore[arg-type]
+    assert need_turn.newest_asks(daemon, need) == [where, style]

@@ -198,6 +198,8 @@ class Drawn:
         self.read: list[tuple[str, str]] = []
         #: How the reply started (COMPOSITION.md 1), once its outline named it; None in a single run.
         self.mode: OutlineMode | None = None
+        #: What the outline says the need values when keeping it plans a sale (`offer.WORTH`).
+        self.worth: str | None = None
         #: Her open questions, at most: the setting `asks_max`, read when `shape_need` lands.
         self.asks_max = ASKS_CEILING
         self._serves: list[str] = []
@@ -232,14 +234,20 @@ class Drawn:
     def asks_now(self) -> list[ShapeAsk]:
         """The panel's questions in its order: the folded ones (her asking one again is dropped); then the
         open ones, carried first unless she asked them again (by id or words), at most `asks_max`, each a
-        scope question while the page waits for its scope."""
-        folded = [a for a in self.carried if "resolved" in a][-ASKS_CEILING:]
+        scope question while the page waits for its scope; then keeping, the closing question, once the
+        page no longer waits for its scope."""
+        carried = [a for a in self.carried if a.get("kind") != "keep"]
+        folded = [a for a in carried if "resolved" in a][-ASKS_CEILING:]
         hers = [a for a in self.asks if not _among(a, folded)]
-        held = [a for a in self.carried if "resolved" not in a and not _among(a, hers)]
+        held = [a for a in carried if "resolved" not in a and not _among(a, hers)]
         open_now = [*held, *hers][: self.asks_max]
         if self.mode == "questions":
             open_now = [{**a, "kind": "scope"} for a in open_now]
-        return [*folded, *open_now]
+        # this turn's offer, or the one carried until the person answers it by keeping or not
+        held_keep = next((a for a in self.carried if a.get("kind") == "keep"), None)
+        keep = offers.keep_ask(self.offer, worth=self.worth) if self.offer or self.worth else held_keep
+        waits = self.mode == "questions"  # the page waits for its scope: keeping is asked once it is drawn
+        return [*folded, *open_now, *([keep] if keep is not None and not waits else [])]
 
     def _now(self) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []
@@ -362,13 +370,37 @@ def newest_asks(daemon: Daemon, space_id: str) -> list[ShapeAsk]:
     for turn in reversed(daemon.conversation.list(space_id)):
         if turn["role"] != "athena":
             continue
-        for part in turn.get("parts") or []:
+        for part in reversed(
+            turn.get("parts") or []
+        ):  # a reply in threads may send them again: the last stands
             if part["kind"] == "shape":
                 asks: list[ShapeAsk] = part["asks"]
                 return asks
         if not is_thread(turn):
             return []
     return []
+
+
+def newest_offer(daemon: Daemon, space_id: str) -> OfferPart | None:
+    """Her newest offer to keep the need, from the replies that answered it; None before one."""
+    for turn in reversed(daemon.conversation.list(space_id)):
+        if turn["role"] == "athena" and not is_thread(turn):
+            for part in reversed(turn.get("parts") or []):
+                if part["kind"] == "offer":
+                    made: OfferPart = part
+                    return made
+    return None
+
+
+def closing(daemon: Daemon, space_id: str, asks: list[ShapeAsk]) -> list[ShapeAsk]:
+    """The questions after a word in one question's thread changed one: keeping, the closing question,
+    joins them once no question that sets the page's scope is open, made from her newest offer."""
+    if any(a.get("kind") == "keep" or (a.get("kind") == "scope" and "resolved" not in a) for a in asks):
+        return asks
+    from athena.needs import threads
+
+    keep = offers.keep_ask(newest_offer(daemon, space_id), worth=threads.worth_before(daemon, space_id))
+    return [*asks, keep] if keep is not None else asks
 
 
 def _picked(ask: ShapeAsk, option_id: str) -> str:
@@ -385,12 +417,17 @@ def answered(daemon: Daemon, space_id: str, answers: dict[str, str]) -> list[str
 
 def unanswered(daemon: Daemon, space_id: str, answers: dict[str, str]) -> list[ShapeAsk]:
     """What stays on the panel beside her next answer: every question answered before or picked now,
-    folded (`resolved`, the option picked), and after a pick, those not answered yet, as they stand. The
-    closing question is asked again from her next offer, never carried; words of the person's own pick
-    nothing, so they carry the folded ones alone."""
+    folded (`resolved`, the option picked), and after a pick, those not answered yet, as they stand; words
+    of the person's own pick nothing, so they carry the folded ones alone. The closing question stays until
+    it is answered by keeping or not (her next offer asks it again in its words); while it waited for the
+    page's scope, it is made from her newest offer."""
     out: list[ShapeAsk] = []
-    for ask in newest_asks(daemon, space_id):
+    asks = newest_asks(daemon, space_id)
+    if not any(a.get("kind") == "keep" for a in asks) and (made := newest_offer(daemon, space_id)):
+        asks = [*asks, *([keep] if (keep := offers.keep_ask(made)) else [])]
+    for ask in asks:
         if ask.get("kind") == "keep":
+            out.append(ask)
             continue
         picked = answers.get(ask["id"])
         if picked is not None and any(o["id"] == picked for o in ask["options"]):
@@ -413,7 +450,7 @@ def frame(daemon: Daemon, space_id: str, answers: dict[str, str]) -> str:
     ]
     if settled:
         out += "\n\n## Settled before\nAsked and answered; never ask them again:\n" + "\n".join(settled)
-    if left := [a for a in carried if "resolved" not in a]:
+    if left := [a for a in carried if "resolved" not in a and a.get("kind") != "keep"]:
         still = "\n".join(f"- {a['ask']}" for a in left)
         out += (
             "\n\n## Still asked beside your answer\nNot answered yet; they stay on the page as they are, so "

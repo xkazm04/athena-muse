@@ -1,4 +1,4 @@
-// The decision panel (Decision.tsx; COMPOSITION.md 2, ADR NEXT-h): each question its own thread, its
+// The decision panel (Decision.tsx; COMPOSITION.md 2, ADR NEXT-m): each question its own thread, its
 // options as many as she gave with a note, the approach each stands for, a cost and a picture; a resolved
 // question folded to one line and opened again; words about one question sent from its own input; Escape
 // makes it small. Fixtures invented.
@@ -115,6 +115,16 @@ describe("the decision panel", () => {
     expect(props.onClose).toHaveBeenCalledTimes(1);
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Make the panel small" })));
     expect(props.onClose).toHaveBeenCalledTimes(2);
+    // Escape on the page, once the keyboard's owner stepped back nothing; in a field elsewhere it stays the field's
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    expect(props.onClose).toHaveBeenCalledTimes(3);
+    const elsewhere = document.body.appendChild(document.createElement("input"));
+    fireEvent.keyDown(elsewhere, { key: "Escape" });
+    const owned = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    owned.preventDefault();
+    window.dispatchEvent(owned);
+    expect(props.onClose).toHaveBeenCalledTimes(3);
+    elsewhere.remove();
     cleanup();
     const onOpen = vi.fn();
     render(<DecisionPill asks={[where, cake]} onOpen={onOpen} autoFocus />);
@@ -130,5 +140,64 @@ describe("the decision panel", () => {
     expect(screen.getByRole("dialog", { name: "القرارات" })).toBeTruthy();
     expect(screen.getAllByText("المعتاد").length).toBeGreaterThan(0);
     expect(screen.getByText("سؤال واحد مفتوح")).toBeTruthy();
+  });
+});
+
+describe("keeping, the closing question", () => {
+  const keep: ShapeAsk = {
+    id: "keep",
+    kind: "keep",
+    ask: "Shall I keep this as a project?",
+    why: "You will likely come back to this.",
+    options: [
+      { id: "static", label: "Keep it as a project", life: "static" },
+      { id: "open", label: "Keep it open-ended", life: "open" },
+      { id: "none", label: "Not now", life: "none" },
+    ],
+  };
+  const sell: ShapeAsk = {
+    id: "keep-sell",
+    kind: "keep",
+    ask: "Shall I keep this as a project to sell your flat?",
+    options: [
+      { id: "sell", label: "Yes, plan the sale", life: "static" },
+      { id: "watch", label: "Keep watching the prices", life: "open" },
+      { id: "no", label: "No, the estimate is enough", life: "none" },
+    ],
+  };
+
+  it("asks last whether to keep it, each life with a line on what it means, her suggestion first", async () => {
+    const props = panel({ asks: [where, keep], keepWhy: "You will likely come back to this." });
+    const asked = screen.getByRole("group", { name: "Shall I keep this as a project?" });
+    const [first, second, none] = within(asked).getAllByRole("button");
+    expect(first!.textContent).toContain("What you know, an overview and schedules that fetch; it waits for you.");
+    expect(within(first!).getByText("Her suggestion")).toBeTruthy();
+    expect(second!.textContent).toContain("Keep it open-ended");
+    expect(screen.getByText("You will likely come back to this.")).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: /Shall I keep/ })).toBeNull(); // answered by keeping, not in words
+    expect(screen.queryByText(/questions? open/)).toBeNull(); // the closing question is not counted as open
+    await act(async () => void fireEvent.click(none!));
+    expect(props.onPick).toHaveBeenCalledWith(keep, keep.options[2]);
+    cleanup();
+    panel({ asks: [keep], keepDeclined: true });
+    expect(screen.getByRole("button", { name: /Shall I keep this as a project\?.*Not now/ }).getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("for a flat whose worth was asked, asks whether to plan its sale, in English and in Arabic", () => {
+    panel({ asks: [sell] });
+    expect(screen.getByRole("heading", { name: "Shall I keep this as a project to sell your flat?" })).toBeTruthy();
+    expect(screen.getByText("I'd keep the listings I read, build the steps to sell with their costs, and watch the prices.")).toBeTruthy();
+    const [plan, watch, no] = within(screen.getByRole("group", { name: "Shall I keep this as a project to sell your flat?" })).getAllByRole("button");
+    expect([plan!.textContent, watch!.textContent, no!.textContent]).toEqual([
+      "Yes, plan the saleSteps to sell, the price dashboard, deadlines",
+      "Keep watching the pricesThe dashboard read again now and then",
+      "No, the estimate is enough",
+    ]);
+    cleanup();
+    setLocale("ar");
+    panel({ asks: [sell] });
+    expect(screen.getByRole("heading", { name: "هل أحتفظ بهذا مشروعًا لبيع شقتك؟" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /نعم، خطِّطي للبيع/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /لا، يكفيني التقدير/ })).toBeTruthy();
   });
 });

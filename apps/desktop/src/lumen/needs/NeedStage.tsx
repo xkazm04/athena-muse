@@ -3,7 +3,7 @@
 // the decision panel, a centred overlay over the page (Decision.tsx), each question its own thread,
 // keeping as its closing question. The head keeps it or forgets it. Nothing here is a project: the need
 // goes on its own after its days. A reply drawn in threads (ADR NEXT-e) outlines each part in its place
-// first, dashed, and fills it there when it arrives; a need that starts with its questions (ADR NEXT-h)
+// first, dashed, and fills it there when it arrives; a need that starts with its questions (ADR NEXT-m)
 // keeps its outlines until the person has answered.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
