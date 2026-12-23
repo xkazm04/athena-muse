@@ -4221,6 +4221,7 @@ class CheckItem(TypedDict):
     cost: NotRequired[float]  # ItemBody.cost: its estimated cost
     currency: NotRequired[str]  # ISO 4217, beside `cost`
     detail: NotRequired[ItemDetailKind]  # the layer under it (GET /spaces/{id}/items/{record_id}/detail)
+    assumed: NotRequired[bool]  # beside `cost`: Athena assumed it (the record's origin); omitted: not
 
 
 class ChecklistValue(TypedDict):
@@ -4230,6 +4231,12 @@ class ChecklistValue(TypedDict):
     done: int  # of all the items, shown or not
     total: int
     more: int  # items past LINES_MAX, not shown
+    # COMPOSITION.md 4: the sum of its lines' costs, shown or not, in the one currency most of them are in;
+    # omitted when no line has a cost. A line in another currency is never converted: it is counted apart.
+    cost_total: NotRequired[float]
+    cost_currency: NotRequired[str]  # ISO 4217; omitted when the lines summed name none
+    cost_assumed: NotRequired[bool]  # a cost in the sum was assumed
+    cost_apart: NotRequired[int]  # lines with a cost in another currency, left out of the sum
 
 
 class TimelineStep(TypedDict):

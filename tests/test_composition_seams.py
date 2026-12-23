@@ -37,17 +37,14 @@ def test_the_stubs_answer_nothing_until_their_packages_fill_them(daemon: Daemon)
     assert pictures.generate(daemon, need, "a three-tier white cake", n=2) == []
     assert pictures.path_of(daemon, need, "pic_x") is None
     assert web.find(daemon, engine, "wedding cakes Prague", limit=5) == []  # type: ignore[arg-type]
-    assert web.read(daemon, need, "https://example.com") is None
     assert detail.get(daemon, need, "Wedding/Cake") is None
     assert need_overview.latest(daemon, need) is None
     for not_built in (
-        lambda: detail.choose(daemon, need, "Wedding/Cake", "o1"),
-        lambda: list(detail.compose(daemon, engine, need, "Wedding/Cake")),  # type: ignore[arg-type]
         lambda: list(asks.say(daemon, engine, need, "guests", "About eighty")),  # type: ignore[arg-type]
     ):
         with pytest.raises(NotImplementedError):
             not_built()
-    for module in (asks, detail, need_overview, pictures):
+    for module in (asks, need_overview):
         assert module.routes(daemon) == []
 
 

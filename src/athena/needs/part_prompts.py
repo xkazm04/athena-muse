@@ -1,7 +1,7 @@
 """What one part of a need's page is asked to answer (ADR NEXT-e, needs.md): the lines each kind answers, as
 `needs/parts.py` takes them, and what each variant asks of them. `needs/threads.py` puts them in each
-part's call (BUILD_FRAME's `{lines}`). Moved out of threads.py unchanged, so a checklist line's cost and
-its layer (COMPOSITION.md 4) can be asked for here; the detail package owns this file."""
+part's call (BUILD_FRAME's `{lines}`). Moved out of threads.py, so a checklist line's cost and its layer
+(COMPOSITION.md 4) are asked for here: `needs/detail.line_fields` reads them back."""
 
 from __future__ import annotations
 
@@ -11,7 +11,13 @@ from athena.contracts import COLUMNS_MAX, ITEM_GROUP_MAX, OutlineSlot
 LINES_OF: dict[str, str] = {
     "table": '{"columns": ["...", "..."], "rows": [["...", 12], ["...", 30]]}: at most '
     f"{COLUMNS_MAX} columns, the first naming each row; a figure is a number, never text.",
-    "checklist": '{"items": [{"text": "..."}, {"text": "..."}]}: each a thing to do, bring, book or check.',
+    "checklist": '{"items": [{"text": "...", "cost": 450, "currency": "EUR", "detail": "choose"}, '
+    '{"text": "..."}]}: '
+    "each a thing to do, bring, book or check. On a line that costs money give `cost`, a number, and "
+    "`currency`, its code like EUR: what the person named, else your estimate for their place. On a line "
+    'that needs more than a tick give `detail`: "choose" where they pick between ways of doing it (a '
+    'venue, a cake, the music), "plan" on the line that is the plan of the day itself, "letter" on a line '
+    "that is a letter or an email to write (to the guests). Most lines have neither.",
     "timeline": '{"steps": [{"when": "...", "text": "..."}]}: `when` a date like 2027-04-01, a time like '
     "08:30, or a few words, in order.",
 }

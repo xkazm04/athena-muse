@@ -23,6 +23,13 @@ three paragraphs), before `content_block_stop`. `agent()` hands the deltas over 
 While a block could still be a repeat of words already said, its deltas are held back; a whole repeat
 is dropped unseen, and a block that turns out to differ is said from its start.
 
+One call may search (ADR NEXT-g, needs.md "Reading public pages"; measured on 2.1.357 with Sonnet, 23 Dec
+2026): `search()` runs `--tools WebSearch` with `--allowedTools WebSearch` and nothing else, no MCP server,
+its prompt only the daemon's query. The init line then lists `"tools": ["WebSearch"]`; the tool's own
+result comes on the `user` line as `tool_use_result.results[].content[]` ({title, url}), and the
+tool_result's text repeats them after `Links: `. The addresses kept are those, in the model's order where
+it chose some, never one it wrote that the search did not return.
+
 The person may have more than one Claude account, each signed in by Claude Code in a folder of its own
 (ADR 0072). An engine built for one names that folder in the environment of its calls and reads nothing in
 it; with none named, the calls run on the computer's own sign-in, exactly as before.
@@ -36,6 +43,7 @@ import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 
 from athena.contracts import EngineId
 from athena.engine import EngineError, McpAccess, TextDelta, Usage
@@ -107,6 +115,107 @@ def agent_argv(program: str, model: str, system_file: Path, config_file: Path, t
         str(AGENT_TURNS_MAX),
         "--include-partial-messages",
     ]
+
+
+#: The one built-in tool a search call may use, and its rounds: the search, then the answer.
+SEARCH_TOOL = "WebSearch"
+SEARCH_TURNS_MAX = 3
+SEARCH_SYSTEM = (
+    "You find public web pages for one search. Use WebSearch once, with exactly the query you are given "
+    "and nothing added to it. Then answer with one JSON object and nothing else: "
+    '{"pages": [{"url": "...", "title": "..."}]}, at most {limit}, the most useful first, each an address '
+    "the search returned, never one you know or make up. Prefer the pages that hold what the query asks "
+    "for themselves: a business's own website over a directory, review or deals page about it; a site's "
+    "listings over an article about them. Leave out a page about another place of the same name."
+)
+
+
+def search_argv(program: str, model: str, system_file: Path) -> list[str]:
+    return [
+        program,
+        "-p",
+        "--output-format",
+        "stream-json",
+        "--verbose",
+        "--model",
+        model,
+        "--system-prompt-file",
+        str(system_file),
+        "--tools",
+        SEARCH_TOOL,
+        "--allowedTools",
+        SEARCH_TOOL,
+        "--strict-mcp-config",
+        "--setting-sources",
+        "",
+        "--no-session-persistence",
+        "--max-turns",
+        str(SEARCH_TURNS_MAX),
+    ]
+
+
+def _address(url: str) -> str:
+    """An address as it is compared: scheme and host lower-cased, fragment and trailing slash dropped."""
+    parts = urlsplit(url.strip())
+    return urlunsplit(
+        (parts.scheme.lower(), parts.netloc.lower(), parts.path.rstrip("/") or "/", parts.query, "")
+    )
+
+
+def search_results(lines: list[str]) -> list[dict[str, str]]:
+    """The pages a run's WebSearch returned, in its order, each {url, title}, read from the tool's own
+    result (see the notes above); never from the model's words."""
+    out: list[dict[str, str]] = []
+
+    def add(title: Any, url: Any) -> None:
+        if not isinstance(url, str) or not url.startswith(("http://", "https://")):
+            return
+        if all(_address(o["url"]) != _address(url) for o in out):
+            out.append({"url": url, "title": str(title or "")[:200]})
+
+    for line in lines:
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if not isinstance(event, dict) or event.get("type") != "user":
+            continue
+        result = event.get("tool_use_result")
+        for one in (result.get("results") if isinstance(result, dict) else None) or []:
+            for hit in (one.get("content") if isinstance(one, dict) else None) or []:
+                if isinstance(hit, dict):
+                    add(hit.get("title"), hit.get("url"))
+        for part in (event.get("message") or {}).get("content") or []:
+            text = part.get("content") if isinstance(part, dict) else None
+            if not isinstance(text, str) or "Links: " not in text:
+                continue
+            try:
+                listed = json.loads(text.split("Links: ", 1)[1].split("\n", 1)[0])
+            except ValueError:
+                continue
+            for hit in listed if isinstance(listed, list) else []:
+                if isinstance(hit, dict):
+                    add(hit.get("title"), hit.get("url"))
+    return out
+
+
+def chosen(results: list[dict[str, str]], text: str, limit: int) -> list[dict[str, str]]:
+    """The pages the model chose, in its order, each one the search returned; the results in their own
+    order when it chose none of them. An address it wrote that the search did not return is dropped."""
+    by = {_address(r["url"]): r for r in results}
+    picked: list[dict[str, str]] = []
+    start, end = text.find("{"), text.rfind("}")
+    try:
+        answer = json.loads(text[start : end + 1]) if 0 <= start < end else None
+    except ValueError:
+        answer = None
+    pages = answer.get("pages") if isinstance(answer, dict) else None
+    for page in pages if isinstance(pages, list) else []:
+        url = page.get("url") if isinstance(page, dict) else None
+        hit = by.get(_address(url)) if isinstance(url, str) else None
+        if hit is not None and hit not in picked:
+            picked.append(hit)
+    return (picked or results)[:limit]
 
 
 def tools_on() -> bool:
@@ -289,6 +398,25 @@ class ClaudeCodeEngine(OpLineEngine):
             raise EngineError(f"Claude Code answered with an error: {error}")
         if usage is None:
             raise EngineError("Claude Code stopped without an answer; is it signed in? Run claude once.")
+        yield usage
+
+    def search(self, query: str, limit: int) -> Iterator[dict[str, str] | Usage]:
+        """One call that searches the web for `query` with Claude Code's WebSearch, and nothing else: the
+        pages it returned that the model chose (at most `limit`), then the call's usage."""
+        with tempfile.TemporaryDirectory(prefix="athena-search-") as tmp:
+            work = Path(tmp)
+            system_file = work / "system.md"
+            system_file.write_text(SEARCH_SYSTEM.replace("{limit}", str(limit)), encoding="utf-8")
+            call = CliCall(
+                search_argv(self.program, self.model, system_file), f"Search: {query}", self._env(), work
+            )
+            result = self._run(call)
+        text, usage, error = read_stream(result.stdout)
+        if error is not None:
+            raise EngineError(f"Claude Code answered with an error: {error}")
+        if usage is None:
+            raise EngineError(f"Claude Code stopped without an answer (exit {result.code})")
+        yield from chosen(search_results(result.stdout), text, limit)
         yield usage
 
     def _call(

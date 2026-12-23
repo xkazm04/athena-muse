@@ -611,14 +611,41 @@ def checklist(records: Records, space_id: str, block: Block, now: datetime) -> C
         for field in ("cost", "currency", "detail"):  # COMPOSITION.md 4: its cost and its layer
             if field in item["body"]:
                 line[field] = item["body"][field]
+        if "cost" in line and item.get("origin") == ASSUMED:
+            line["assumed"] = True
         out.append(line)
     shown = out[:LINES_MAX]
-    return {
+    value: ChecklistValue = {
         "items": shown,
         "done": sum(1 for i in out if i["done"]),
         "total": len(out),
         "more": len(out) - len(shown),
     }
+    value.update(costs_of(out))
+    return value
+
+
+def costs_of(lines: list[CheckItem]) -> ChecklistValue:
+    """A checklist's cost (COMPOSITION.md 4): the sum of its lines' costs in the currency most of them are
+    in (the first line's, when as many are in another), the rest counted apart, never converted at a
+    rate Athena would have to assume; nothing when no line has a cost. A cost with no currency is one
+    currency of its own."""
+    costed = [line for line in lines if isinstance(line.get("cost"), int | float)]
+    if not costed:
+        return cast("ChecklistValue", {})
+    counts: dict[str | None, int] = {}
+    for line in costed:
+        counts[line.get("currency")] = counts.get(line.get("currency"), 0) + 1
+    main = max(counts, key=lambda c: counts[c])  # the first of the most, as dicts keep their order
+    summed = [line for line in costed if line.get("currency") == main]
+    out = cast("ChecklistValue", {"cost_total": round(sum(float(line["cost"]) for line in summed), 2)})
+    if main is not None:
+        out["cost_currency"] = main
+    if any(line.get("assumed") for line in summed):
+        out["cost_assumed"] = True
+    if apart := len(costed) - len(summed):
+        out["cost_apart"] = apart
+    return out
 
 
 def timeline(records: Records, space_id: str, block: Block, now: datetime) -> TimelineValue | None:
