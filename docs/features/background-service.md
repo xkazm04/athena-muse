@@ -10,7 +10,7 @@ The desktop shell starts Athena's service (`uv run athena-daemon`), watches it a
 - **A start that fails** says why and shows the service's last lines. Try again starts a new one.
 - **A service that ends by itself** is started again, at most three times in ten minutes, after 1, 5 and 15
   seconds. After that the window says it stopped, with its last lines, and offers Try again.
-- **While the window is not hearing it** for more than 3 seconds, one line at the top says Athena is being
+- **While the window is not hearing it** for more than 3 seconds, one line above the field says Athena is being
   reconnected and that what is shown may be old. It goes by itself. What is being typed stays.
 - **A request that failed** because the service was away says so and is not sent again.
 - The starting screen reads in the last language used, English or Arabic, kept in the window's own storage.
