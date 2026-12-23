@@ -369,6 +369,12 @@
           "markdownDescription": "Enables the toggle_athena command without any pre-configured scope."
         },
         {
+          "description": "Enables the tray_words command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-tray-words",
+          "markdownDescription": "Enables the tray_words command without any pre-configured scope."
+        },
+        {
           "description": "Denies the browser_reply command without any pre-configured scope.",
           "type": "string",
           "const": "deny-browser-reply",
@@ -391,6 +397,12 @@
           "type": "string",
           "const": "deny-toggle-athena",
           "markdownDescription": "Denies the toggle_athena command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the tray_words command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-tray-words",
+          "markdownDescription": "Denies the tray_words command without any pre-configured scope."
         },
         {
           "description": "Default core plugins set.\n#### This default permission set includes:\n\n- `core:path:default`\n- `core:event:default`\n- `core:window:default`\n- `core:webview:default`\n- `core:app:default`\n- `core:image:default`\n- `core:resources:default`\n- `core:menu:default`\n- `core:tray:default`",

@@ -125,3 +125,63 @@ pub fn run() {
         }
     });
 }
+
+#[cfg(test)]
+mod tests {
+    use serde_json::Value;
+
+    const CAPABILITIES: [&str; 3] = [
+        include_str!("../capabilities/default.json"),
+        include_str!("../capabilities/main.json"),
+        include_str!("../capabilities/page.json"),
+    ];
+    /// Commands no capability has to grant: none today. One listed here is refused to every window.
+    const UNGRANTED: [&str; 0] = [];
+
+    /// The names between `open` and the next `]`.
+    fn listed<'a>(source: &'a str, open: &str) -> Vec<&'a str> {
+        let rest = source.split_once(open).expect(open).1;
+        let list = rest.split_once(']').expect("a closing bracket").0;
+        list.split(',')
+            .map(|n| n.trim().trim_matches('"').rsplit("::").next().unwrap_or(""))
+            .filter(|n| !n.is_empty())
+            .collect()
+    }
+
+    /// The windows each capability that grants `command` covers.
+    fn granted_to(command: &str) -> Vec<String> {
+        let permission = format!("allow-{}", command.replace('_', "-"));
+        CAPABILITIES
+            .iter()
+            .map(|c| serde_json::from_str::<Value>(c).expect("a capability is JSON"))
+            .filter(|c| c["permissions"].as_array().unwrap().iter().any(|p| p == permission.as_str()))
+            .flat_map(|c| c["windows"].as_array().unwrap().clone())
+            .map(|w| w.as_str().unwrap().to_string())
+            .collect()
+    }
+
+    fn handled() -> Vec<&'static str> {
+        listed(include_str!("lib.rs"), "generate_handler![")
+    }
+
+    #[test]
+    fn every_command_is_declared_and_granted() {
+        let declared = listed(include_str!("../build.rs"), ".commands(&[");
+        assert!(handled().len() >= 4, "{:?}", handled());
+        for command in handled() {
+            assert!(declared.contains(&command), "{command} is not declared in build.rs");
+            assert!(UNGRANTED.contains(&command) || !granted_to(command).is_empty(), "no capability grants {command}");
+        }
+    }
+
+    #[test]
+    fn the_shells_own_controls_are_for_the_main_window_and_a_page_gets_one_command() {
+        for command in ["tray_words", "daemon_retry"] {
+            assert_eq!(granted_to(command), ["main"], "{command}");
+        }
+        for command in handled() {
+            let on_pages = granted_to(command).iter().any(|w| w.starts_with("page"));
+            assert_eq!(on_pages, command == "browser_reply", "{command}");
+        }
+    }
+}
