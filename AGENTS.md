@@ -12,7 +12,7 @@ Chores are data under `playbooks/<id>/`, rehearsed on a headless bench (ADR 0005
 
 ```bash
 node scripts/preflight.mjs   # toolchain
-node scripts/check.mjs       # docs gate (links, no machine paths)
+node scripts/check.mjs       # docs gate: links, and no machine path in any text file
 uv sync && pnpm install      # dependencies
 uv run ruff check src tests && uv run ruff format --check src tests && uv run mypy && uv run pytest -q
 pnpm -C apps/desktop typecheck && pnpm -C apps/desktop lint && pnpm -C apps/desktop test
