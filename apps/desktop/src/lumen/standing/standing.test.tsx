@@ -369,6 +369,15 @@ const note = (key: string, title: string, created: string, ref: string, tags = [
 });
 
 describe("the schedules and their finds on a static project's own report", () => {
+  it("keeps what was found before the site moved to www", async () => {
+    vi.mocked(api.spaceRoutines).mockResolvedValue([routine({ url: "https://www.listings.example/flats" })]);
+    vi.mocked(api.spaceRecords).mockResolvedValue([note("o", "Kept before", "2026-12-20T09:00:00Z", SITE)]);
+    await act(async () => {
+      render(<Finds />);
+    });
+    expect(document.querySelector(".lm-st-find b")?.textContent).toBe("Kept before");
+  });
+
   it("shows a changed figure as was and now, each named for a screen reader", async () => {
     const changed = { ...note("f", "Flat", "2026-12-22T09:00:00Z", SITE), rev: 2 };
     changed.body = { ...changed.body, figure: "8.7M EGP", figure_was: "9.4M EGP" };

@@ -20,9 +20,12 @@ import "./standing.css";
 /** The tag a schedule's find carries (`routines/fetch.py` TAG). */
 const FOUND = "found";
 
+/** A site however it is reached: a schedule that moved to https or `www.` keeps what it found before. */
+const siteOf = (origin: string): string => origin.replace(/^https?:\/\/(www\.)?/, "");
+
 const foundBy = (routine: Routine, note: RecordItem): boolean => {
   const tags = note.body.tags;
-  return Array.isArray(tags) && tags.includes(FOUND) && note.origin?.kind === "site" && note.origin.ref === originOf(routine.url);
+  return Array.isArray(tags) && tags.includes(FOUND) && note.origin?.kind === "site" && siteOf(note.origin.ref) === siteOf(originOf(routine.url));
 };
 
 const textOf = (v: unknown): string => (typeof v === "string" ? v : "");
