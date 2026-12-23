@@ -195,6 +195,13 @@ describe("what Athena does on her own, on a project's page", () => {
     expect(within(sites).getByRole("button", { name: "Sign in again" })).toBeTruthy();
   });
 
+  it("a run with no engine says where one is chosen", async () => {
+    const inbox = byKind("inbox");
+    await open([{ ...inbox, url: "https://mail.example.test/inbox", last_run: { ...inbox.last_run!, reason: "no_engine", note: "" } }]);
+    await act(async () => void fireEvent.click(within(rowOf(inbox.name)).getByRole("button", { name: "Choose an engine" })));
+    expect(useMain.getState().route).toEqual({ view: "settings", item: "engine" });
+  });
+
   it("its last runs are one layer down, read from the daemon when opened", async () => {
     const stats = byKind("stats");
     await open();

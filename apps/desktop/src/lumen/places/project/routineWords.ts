@@ -3,7 +3,9 @@
 // already in screen words and is shown as given, beside the line.
 
 import type { Phrase, Routine, RoutineKind, RoutineRun, SkipReason } from "../../../lib/contract";
+import { useMain } from "../../../main/store";
 import { t, type MessageKey } from "../../locale/t";
+import { focusPanel } from "../../shell/state";
 import { ago } from "../load";
 
 const SKIP: Record<SkipReason, MessageKey> = {
@@ -25,6 +27,24 @@ const SIGNED_OUT: Partial<Record<RoutineKind, MessageKey>> = {
   inbox: "places.rt.skip.signed_out.inbox",
   stats: "places.rt.skip.signed_out.stats",
 };
+
+/** Where the person ends what keeps a routine waiting, or null when no page of Athena's does it (her
+ *  browser is the desktop app). The sign-in is on the project's Sites panel. */
+export function endOf(reason: SkipReason | undefined, spaceId: string): { label: MessageKey; go: () => void } | null {
+  const { navigate } = useMain.getState();
+  if (reason === "signed_out") {
+    const go = () => {
+      const { route } = useMain.getState();
+      if (route.view === "project" && route.id === spaceId) return focusPanel("sites");
+      navigate({ view: "project", id: spaceId });
+      setTimeout(() => focusPanel("sites"), 0); // a new stage starts with nothing focused
+    };
+    return { label: "places.sites.signIn", go };
+  }
+  if (reason === "no_engine") return { label: "places.rt.end.engine", go: () => navigate({ view: "settings", item: "engine" }) };
+  if (reason === "budget_reached") return { label: "places.rt.end.budget", go: () => navigate({ view: "settings", item: "costs" }) };
+  return null;
+}
 
 /** What `of` counts, by what it reads (only these kinds say how many there were). */
 const OF: Partial<Record<RoutineKind, MessageKey>> = {

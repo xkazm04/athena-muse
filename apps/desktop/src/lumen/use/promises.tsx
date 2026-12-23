@@ -8,6 +8,7 @@ import * as api from "../../lib/api";
 import type { PendingKind, PendingView, Receipt, ReceiptOutcome, RecordItem, RecordOrigin, RuleSource, SourceForgotten, SpaceRules } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
 import { t, type MessageKey } from "../locale/t";
+import { endOf } from "../places/project/routineWords";
 import { HoldButton } from "../shell/parts";
 import { drill, openSheet } from "../shell/state";
 import { kindCount, originWords, when } from "./format";
@@ -45,10 +46,11 @@ export function Waiting({ spaceId }: { spaceId: string }) {
       <Said load={load} retry={retry} empty={(d) => (d.items.length ? null : t("use.pending.none"))}>
         {(d) => (
           <section className="lm-records" aria-label={t("use.pending.heading")}>
-            <h5>{t("use.pending.count", { n: d.counts.total })}</h5>
+            <h5>{d.counts.total ? t("use.pending.count", { n: d.counts.total }) : t("use.pending.none")}</h5>
             <div className="lm-rows">
               {d.items.map((item, i) => {
-                const meta = [t(PENDING[item.kind]), item.since ? when(item.since) : ""].filter(Boolean).join(" · ");
+                const end = item.kind === "routine_blocked" ? endOf(item.reason, spaceId) : null;
+                const meta = [t(PENDING[item.kind]), item.since ? when(item.since) : "", end ? t(end.label) : ""].filter(Boolean).join(" · ");
                 const card = item.kind === "card" || item.kind === "twin_draft";
                 const record = item.kind === "overdue_request" || item.kind === "overdue_commitment" || item.kind === "unknown";
                 const inner = (
@@ -57,17 +59,17 @@ export function Waiting({ spaceId }: { spaceId: string }) {
                       <b>{item.line}</b>
                       <small>{meta}</small>
                     </span>
-                    {card || record ? <i className="lm-chev" aria-hidden="true" /> : null}
+                    {card || record || end ? <i className="lm-chev" aria-hidden="true" /> : null}
                   </>
                 );
-                return card || record ? (
+                return card || record || end ? (
                   <button
                     key={`${item.ref}-${i}`}
                     type="button"
                     className="lm-row"
                     data-ref={item.line}
                     title={item.line}
-                    onClick={() => (card ? openSheet(item.ref) : drill(item.line, <RecordById id={item.ref} />))}
+                    onClick={() => (end ? end.go() : card ? openSheet(item.ref) : drill(item.line, <RecordById id={item.ref} />))}
                   >
                     {inner}
                   </button>

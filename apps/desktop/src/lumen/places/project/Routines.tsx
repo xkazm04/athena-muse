@@ -9,11 +9,11 @@ import type { Routine, RoutineRun, SpaceSummary } from "../../../lib/contract";
 import { reasonOf, ROUTINES_IDLE, useMain } from "../../../main/store";
 import { wordsOf } from "../../locale/said";
 import { t } from "../../locale/t";
-import { drill, focusPanel } from "../../shell/state";
+import { drill } from "../../shell/state";
 import type { PanelDef } from "../../shell/types";
 import { since } from "../load";
 import { Fit, Refusal } from "../parts";
-import { needsUrl, nextLine, runLine, spentLine, toneOf, URL_ASK } from "./routineWords";
+import { endOf, needsUrl, nextLine, runLine, spentLine, toneOf, URL_ASK } from "./routineWords";
 
 /** "12 minutes ago" and "next in 4 hours" move on by themselves. */
 export function useNow(): Date {
@@ -89,6 +89,7 @@ export function RoutineRow({ routine, now, where }: { routine: Routine; now: Dat
   const paused = routine.state === "paused";
   const ask = needsUrl(routine) ? URL_ASK[routine.kind] : undefined;
   const spent = spentLine(run);
+  const end = run?.outcome === "skipped" ? endOf(run.reason, routine.space_id) : null;
   const urlId = `lm-pl-url-${routine.id}`;
 
   const doing = async (what: Exclude<Busy, null>, act: () => Promise<unknown>, fallback: string) => {
@@ -121,9 +122,9 @@ export function RoutineRow({ routine, now, where }: { routine: Routine; now: Dat
           {spent && busy !== "run" ? <span className="lm-pl-meta"> · {spent}</span> : null}
         </p>
         {busy !== "run" && run?.note ? <p className="lm-pl-note" dir="auto">{wordsOf(run, "note")}</p> : null}
-        {busy !== "run" && run?.reason === "signed_out" ? (
-          <button type="button" className="lm-link" onClick={() => focusPanel("sites")}>
-            {t("places.sites.signIn")}
+        {busy !== "run" && end ? (
+          <button type="button" className="lm-link" onClick={end.go}>
+            {t(end.label)}
           </button>
         ) : null}
       </div>

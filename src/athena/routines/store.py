@@ -5,8 +5,8 @@ completions: the next run is due a cadence after the last run that did its work 
 failed), never after a skip and never after an in-progress marker (a run is written once, when it
 ends). `last_success` is the newest run whose outcome is `ran` (a partial, a skip or a failure is not
 a success), so a routine failing quietly shows how long ago it last worked. Each routine keeps its
-newest RUNS_KEPT runs, and its newest success however old; older ones are pruned on write. Both tables
-are erased with the space.
+newest RUNS_KEPT runs, and its newest success and newest completed run however old; older ones are
+pruned on write. Both tables are erased with the space.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any, cast
 from urllib.parse import urlsplit
@@ -30,6 +31,7 @@ from athena.contracts import (
     RoutineBody,
     RoutineKind,
     RoutineRun,
+    SkipReason,
 )
 from athena.errors import ApiError
 from athena.store import Store
@@ -52,6 +54,26 @@ NEEDS: dict[RoutineKind, tuple[RecordKind, ...]] = {
 COMPLETED = ("ran", "partial", "failed")
 SUCCESS = "ran"  # the outcome of a run that did all it set out to
 TWIN_POLL_ENV = "ATHENA_TWIN_POLL"
+#: The skips only the person can end. A run skipped for one of these is waiting for them.
+BLOCKING: tuple[SkipReason, ...] = ("signed_out", "no_browser", "no_engine", "budget_reached")
+#: Skips that say nothing of the routine: what was true before them still is. `plan_low` ends by itself.
+PASSING: tuple[SkipReason, ...] = ("running", "live_turn", "paused", "plan_low")
+_NEWEST = (
+    "(SELECT x.body FROM routine_runs x WHERE x.routine_id = r.id AND {which}"
+    " ORDER BY x.started DESC, x.rowid DESC LIMIT 1)"
+)
+#: Per routine, its newest completed run and its newest run that says something of it.
+STANDING = (
+    "SELECT r.id, r.space_id, r.state, "
+    + _NEWEST.format(which="x.outcome IN ('ran', 'partial', 'failed')")
+    + " AS completed, "
+    + _NEWEST.format(
+        which="(x.outcome != 'skipped' OR json_extract(x.body, '$.reason') NOT IN ("
+        + ", ".join(f"'{reason}'" for reason in PASSING)
+        + "))"
+    )
+    + " AS told FROM routines r LEFT JOIN spaces s ON s.id = r.space_id WHERE {where}"
+)
 
 
 def twin_cadence() -> int | None:
@@ -72,8 +94,19 @@ def _iso(at: datetime) -> str:
     return at.astimezone(UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
-def _run(r: Any) -> RoutineRun:
-    run = cast("RoutineRun", json.loads(r["body"]))
+@dataclass(frozen=True)
+class Standing:
+    """What the person may have to act on in one routine (ADR NEXT-t)."""
+
+    routine_id: str
+    space_id: str
+    on: bool
+    failed: RoutineRun | None  # its newest completed run, when that one failed: it stays until one works
+    blocked: RoutineRun | None  # the skip only the person can end, while no later run got past it
+
+
+def _run(r: Any, column: str = "body") -> RoutineRun:
+    run = cast("RoutineRun", json.loads(r[column]))
     if "note" in run and (code := sentences_of(run["note"])) is not None:
         run["note_code"] = code  # its sentences in the reader's language; a kind's own note reads as written
     return run
@@ -164,16 +197,24 @@ class Routines:
         )
         return [self._routine(r, now) for r in rows]
 
-    def last_outcomes(self) -> list[tuple[str, str, bool, str | None]]:
-        """(id, project, on, its newest run's outcome or None) of every routine in a project that is not
-        closed, in one read (ADR 0061: the project list); `last_run` read for all at once."""
-        rows = self._store.query(
-            "SELECT r.id, r.space_id, r.state, (SELECT x.outcome FROM routine_runs x"
-            " WHERE x.routine_id = r.id ORDER BY x.started DESC, x.rowid DESC LIMIT 1) AS last"
-            " FROM routines r LEFT JOIN spaces s ON s.id = r.space_id"
-            " WHERE r.space_id != '' AND COALESCE(s.phase, '') != 'closed'"
-        )
-        return [(r["id"], r["space_id"], r["state"] != "paused", r["last"]) for r in rows]
+    def standing(self, space_id: str | None = None) -> list[Standing]:
+        """What holds of each routine's runs, in one read (ADR 0061: the project list), for every
+        routine in a project that is not closed, or for one project's."""
+        where = "r.space_id != '' AND COALESCE(s.phase, '') != 'closed'"
+        params: tuple[str, ...] = ()
+        if space_id is not None:
+            where, params = f"{where} AND r.space_id = ?", (space_id,)
+        out = []
+        for r in self._store.query(STANDING.format(where=where), params):
+            worked = _run(r, "completed") if r["completed"] else None
+            told = _run(r, "told") if r["told"] else None
+            on = r["state"] != "paused"
+            failed = worked if on and worked and worked["outcome"] == "failed" else None
+            blocked = None
+            if on and told and told["outcome"] == "skipped" and told.get("reason") in BLOCKING:
+                blocked = told
+            out.append(Standing(r["id"], r["space_id"], on, failed, blocked))
+        return out
 
     def ids(self) -> list[str]:
         return [r["id"] for r in self._store.query("SELECT id FROM routines ORDER BY created, rowid")]
@@ -360,8 +401,10 @@ class Routines:
                 "SELECT id FROM (SELECT id FROM routine_runs WHERE routine_id = ? "
                 "ORDER BY started DESC, rowid DESC LIMIT ?) "
                 "UNION SELECT id FROM (SELECT id FROM routine_runs WHERE routine_id = ? AND outcome = ? "
-                "ORDER BY started DESC, rowid DESC LIMIT 1))",
-                (rid, rid, RUNS_KEPT, rid, SUCCESS),
+                "ORDER BY started DESC, rowid DESC LIMIT 1) "
+                "UNION SELECT id FROM (SELECT id FROM routine_runs WHERE routine_id = ? "
+                "AND outcome IN ('ran', 'partial', 'failed') ORDER BY started DESC, rowid DESC LIMIT 1))",
+                (rid, rid, RUNS_KEPT, rid, SUCCESS, rid),
             )
         return True
 

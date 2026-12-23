@@ -192,15 +192,29 @@ The vision: "Resume each with its own goals, permissions and pending decisions."
 | `card` | any other card waiting for a signature | the card |
 | `unknown` | an action that may have happened (receipt `unknown`, ADR 0041) that nothing settled since | the receipt |
 | `overdue_commitment`, `overdue_request` | a promise or a request still open past its due time | the record's revision |
-| `routine_failing` | an open project's routine, on, whose last run failed | the routine |
-| `routine_missed` | a routine that missed runs while the daemon was asleep (ADR 0051), for a day | the routine |
+| `routine_failing` | an open project's routine, on, whose newest completed run failed; it stays until a run works | the routine |
+| `routine_blocked` | one only the person can end, with its `reason`: signed out, her browser closed, no engine, a budget reached | the routine |
+| `routine_missed` | a routine that missed runs while the daemon was asleep (ADR 0051), for a day; told, never counted | the routine |
 
 - **The latest outcome per key decides** ([ADR 0061](../adr/0061-complete-records-and-fast-lists.md)). A key is one action's attempts. It may have happened while its newest `unknown` receipt has no `ok` after it: an `ok` settles it (it went), and a `failed` attempt ends only itself, so a refused re-send never settles the try before it and a failure before an uncertain try never hides it. A key is one line, its newest `unknown` receipt. A waiting card that carries it says it instead (a signed send that went unconfirmed: "may have gone already"); once the person declines that card, the receipt is listed again, since the first try may still have gone. A twin's automatic send is listed while a mission keeps its key pending (its reconcile found it in Sent mail, or let it go when the conversation moved on).
+- **Only what the person can act on is counted** (ADR NEXT-t, below).
 - **A line never holds a message's body**: it names a recipient, a page, a title.
 - **On the summary.** `GET /spaces` and `GET /spaces/{id}` carry `pending` (`PendingCounts`: total, cards, drafts, unknown, overdue, routines), omitted when nothing waits. Other answers that return a summary leave it out.
 - **The list costs the same at any size** ([ADR 0061](../adr/0061-complete-records-and-fast-lists.md)). `GET /spaces` counts what waits in every project at once (`pending.counts_all`, one `now` for the request) and reads the summaries in three grouped reads: 8 SELECTs at 5 projects as at 200, where it was 551 for 50 empty projects and 3,201 for 200 busy ones (measured: in-memory store, median 209 ms before and 10.3 ms after at 200 projects). The partial indexes `cards_waiting` and `receipts_unknown` serve it. A project's own summary and `/pending` still read its full view, and the counts equal it.
 - **Code.** `src/athena/pending.py`: `gather` reads one project, `build` is pure over what it read and the time; `counts_all` counts every project in grouped reads. `Receipts.unknown`, `Records.open_everywhere`, `Routines.last_outcomes`, `wake.missed_now`, and `Spaces.list` (grouped memory counts and drafts). The routes are in `routes_state.py`.
 - **Tests.** `tests/test_pending.py`: every kind in order with its line and reference, settled receipts left out, the bound, an empty list, a project over the routes with its counts on the summary, core and a closed project, and a twin's automatic send that waits only while its mission keeps it pending. `tests/test_pending_outcomes.py`: the latest outcome per key in every order of `ok`, `failed` and `unknown`, another key never settling this one, and a signed send whose re-send was refused: its card is the one line while it waits, and its receipt is listed once it is declined. `tests/test_spaces_list_cost.py`: the list's SELECTs counted at 5 and at 200 busy projects (the same, at most 12), the partial indexes in the plans, and the list's counts equal to each project's view on a seeded fixture.
+
+### What counts as waiting
+
+**ADR NEXT-t.** A count is a request for the person's time, so it holds only what they can act on.
+
+- **Missed runs** are told for a day and are in no total. The line says it caught up only when a run finished after waking. A routine that cannot run at all yet (no page set, a site not trusted) has no such line.
+- **Blocked** is one line per routine while its newest run that says something of it was skipped `signed_out`, `no_browser`, `no_engine` or `budget_reached`. A skip as `running`, `live_turn`, `paused` or `plan_low` says nothing of it (`plan_low` ends by itself). A run that got further, or found nothing to do, ends the block.
+- **Failing** holds from a failed run until one runs or ends partial. A skip after it does not hide it. While the routine is blocked too, its one line says both.
+- **One rule.** `Routines.standing` reads it for one project and for all, so `/pending` and the list's counts agree; a routine keeps its newest completed run however many skips follow.
+- **The window** says where to end a block: the project's Sites panel, Settings' engine or costs. A closed browser is the desktop app's to open. A run that meets a sign-in page tells the project's site, so the Sites panel says signed out too, and signed in again when a later read gets through.
+- **Code.** `src/athena/pending.py`, `src/athena/routines/store.py` (`standing`), `routines/context.py` (`_tell_site`), `apps/desktop/src/lumen/use/promises.tsx`, `places/project/routineWords.ts` (`endOf`).
+- **Tests.** `tests/test_pending.py` (every history, listed and counted alike), `tests/test_routines_context.py`, `lumen/use/promises.test.tsx`, `lumen/places/project/routines.test.tsx`.
 
 ## After delivery: the outcome, then grow, reuse or close
 

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { Receipt, RecordItem } from "../../lib/contract";
 import { resetMain, useMain } from "../../main/store";
-import { resetShell, useSheet } from "../shell/state";
+import { resetShell, useLayers, useSheet } from "../shell/state";
 import { Receipts, Rules, Sources, Waiting } from "./promises";
 
 vi.mock("../../lib/api");
@@ -64,6 +64,44 @@ describe("the shared bar's promises", () => {
     expect(within(list).getByText(/A routine failing/)).toBeTruthy();
     act(() => void fireEvent.click(within(list).getByRole("button", { name: /Send the agreement to Mara/ })));
     expect(useSheet.getState()).toMatchObject({ open: true, at: "card_1" });
+  });
+
+  it("a blocked routine says where to end it, and a told line is in no count", async () => {
+    vi.mocked(api.pending).mockResolvedValue({
+      space_id: "spc_a",
+      items: [
+        { kind: "routine_blocked", ref: "rtn_1", line: "The inbox is waiting: sign in again.", reason: "signed_out" },
+        { kind: "routine_blocked", ref: "rtn_2", line: "Offers are waiting: no engine.", reason: "no_engine" },
+        { kind: "routine_blocked", ref: "rtn_3", line: "Numbers are held: the budget.", reason: "budget_reached" },
+        { kind: "routine_blocked", ref: "rtn_4", line: "Watch is waiting: her browser is closed.", reason: "no_browser" },
+      ],
+      counts: { total: 4, cards: 0, drafts: 0, unknown: 0, overdue: 0, routines: 4 },
+      at: "2026-12-21T09:00:00Z",
+    });
+    render(<Waiting spaceId="spc_a" />);
+    const list = await screen.findByRole("region", { name: "Waiting" });
+    expect(within(list).queryByRole("button", { name: /her browser is closed/ })).toBeNull();
+    const go = (name: RegExp) => act(() => void fireEvent.click(within(list).getByRole("button", { name })));
+    go(/no engine.*Choose an engine/);
+    expect(useMain.getState().route).toEqual({ view: "settings", item: "engine" });
+    go(/the budget.*See what was spent/);
+    expect(useMain.getState().route).toEqual({ view: "settings", item: "costs" });
+    go(/sign in again\..*Sign in again/);
+    expect(useMain.getState().route).toEqual({ view: "project", id: "spc_a" });
+    await waitFor(() => expect(useLayers.getState().focused).toBe("sites"));
+  });
+
+  it("says nothing waits when a missed run is all there is to tell", async () => {
+    vi.mocked(api.pending).mockResolvedValue({
+      space_id: "spc_a",
+      items: [{ kind: "routine_missed", ref: "rtn_1", line: "Watch missed 2 runs while Athena was asleep." }],
+      counts: { total: 0, cards: 0, drafts: 0, unknown: 0, overdue: 0, routines: 0 },
+      at: "2026-12-21T09:00:00Z",
+    });
+    render(<Waiting spaceId="spc_a" />);
+    const list = await screen.findByRole("region", { name: "Waiting" });
+    expect(within(list).getByText("Nothing waits on you here.")).toBeTruthy();
+    expect(within(list).getByText("Watch missed 2 runs while Athena was asleep.")).toBeTruthy();
   });
 
   it("shows every rule with where it comes from", async () => {

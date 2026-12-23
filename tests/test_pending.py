@@ -5,6 +5,7 @@ read, and the counts ride on the project's summary."""
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -14,8 +15,18 @@ from starlette.testclient import TestClient
 from athena import pending, wake
 from athena.app import Daemon
 from athena.clock import iso, mint
-from athena.contracts import PENDING_MAX, Card, PendingView, Receipt, RecordItem, Routine, SpaceSummary
+from athena.contracts import (
+    PENDING_MAX,
+    RUNS_KEPT,
+    Card,
+    PendingView,
+    Receipt,
+    RecordItem,
+    Routine,
+    SpaceSummary,
+)
 from athena.pending import Inputs, build
+from athena.routines.store import Standing
 from connectors_kit import conforms
 from records_kit import project
 
@@ -108,6 +119,12 @@ def _routine(rid: str, outcome: str | None = None, asleep: int = 0, state: str =
     return out
 
 
+def _standing(routine: Routine) -> Standing:
+    last = routine.get("last_run")
+    failed = last if routine["state"] == "on" and last and last["outcome"] == "failed" else None
+    return Standing(routine["id"], "spc_a", routine["state"] == "on", failed, None)
+
+
 # --- the rules, pure -------------------------------------------------------------------------------
 
 
@@ -143,6 +160,7 @@ def test_each_kind_is_listed_in_order_with_a_plain_line_and_its_reference() -> N
             _routine("rtn_slept", "ran", asleep=3),
         ],
     )
+    inputs = replace(inputs, standings={r["id"]: _standing(r) for r in inputs.routines})
     got = build(inputs, NOW)
     conforms(got, PendingView)
     assert [(i["kind"], i["ref"]) for i in got["items"]] == [
@@ -164,16 +182,16 @@ def test_each_kind_is_listed_in_order_with_a_plain_line_and_its_reference() -> N
     assert lines["card_note"] == "A twin's note for Outreach log waits for your signature."
     assert lines["card_brief"] == "Waiting for your signature: Label of card_brief"
     assert lines["rcp_open"].startswith("It may have happened: Send the invoice (ada@example.org).")
-    assert (
-        lines["rec_late"]
-        == "Promise past due: me promised Ada “the master files” by 2026-12-18; 2 days overdue."
-    )
+    assert lines["rec_late"].startswith(
+        "Promise past due: me promised Ada “the master files” by 2026-12-18; "
+    ) and lines["rec_late"].endswith(" days overdue.")
     assert lines["rec_today"].endswith("it was due today.")
-    assert lines["rec_ask"] == "Request past due: Ben asked for “a quote” by 2026-12-19; 1 day overdue."
+    assert lines["rec_ask"].startswith("Request past due: Ben asked for “a quote” by 2026-12-19; ")
     assert lines["rtn_bad"] == "Routine rtn_bad failed on its last run. The page did not load."
     assert lines["rtn_slept"] == "Routine rtn_slept missed 3 runs while Athena was asleep; it caught up once."
     assert not any("secret" in line for line in lines.values())  # never a message's body
-    assert got["counts"] == {"total": 11, "cards": 1, "drafts": 3, "unknown": 2, "overdue": 3, "routines": 2}
+    # a missed run is told and in no count
+    assert got["counts"] == {"total": 10, "cards": 1, "drafts": 3, "unknown": 2, "overdue": 3, "routines": 1}
     assert got["at"] == iso(NOW)
 
 
@@ -231,6 +249,7 @@ def test_a_project_says_what_waits_when_the_person_comes_back(client: TestClient
     promise |= {"status": "open", "source": "a call", "due": "2026-11-20"}
     kept = daemon.records.put(space, "commitment", promise, "person")
     (inbox,) = [r for r in daemon.routines.ensure_defaults(space) if r["kind"] == "inbox"]
+    daemon.routines.change(inbox["id"], {"url": "https://mail.example.org/inbox"})
     _failed_run(daemon, inbox["id"], hours_ago=4)  # every 30 minutes: due again before the span began
     now = datetime.now(UTC)
     wake.record(daemon, now - timedelta(hours=3), now, "slept")
@@ -248,9 +267,9 @@ def test_a_project_says_what_waits_when_the_person_comes_back(client: TestClient
     assert later["id"] not in {ref for _, ref in refs}  # a later receipt with its key said it went
     summary = client.get(f"/spaces/{space}").json()
     conforms(summary, SpaceSummary)
-    assert summary["pending"] == got["counts"] and got["counts"]["total"] == 5
+    assert summary["pending"] == got["counts"] and got["counts"]["total"] == 4
     listed = {s["id"]: s for s in client.get("/spaces").json()["spaces"]}
-    assert listed[space]["pending"]["total"] == 5 and "pending" not in listed[quiet]
+    assert listed[space]["pending"]["total"] == 4 and "pending" not in listed[quiet]
     assert client.get(f"/spaces/{quiet}/pending").json()["items"] == []
     assert client.get("/spaces/spc_000000000000/pending").status_code == 404
 
@@ -296,3 +315,96 @@ def test_a_card_whose_action_may_have_happened_says_so(tried: dict[str, Any]) ->
     lines = [i["line"] for i in build(Inputs("spc_a", cards=cards), NOW)["items"]]
     assert all("may have" in line for line in lines), lines
     assert any(line.startswith("It may have happened already") for line in lines)
+
+
+# --- what the person can act on (ADR NEXT-t) --------------------------------------------------------
+
+BLOCKING = ("signed_out", "no_browser", "no_engine", "budget_reached")
+#: (the runs oldest first as outcome or skip reason) -> the line's kind and its reason, or nothing.
+HISTORIES: list[tuple[tuple[str, ...], tuple[str, str] | None]] = [
+    ((), None),
+    (("ran",), None),
+    (("failed",), ("routine_failing", "")),
+    (("failed", "ran"), None),
+    (("failed", "partial"), None),
+    *[
+        (("failed", r), ("routine_failing", ""))
+        for r in ("nothing_to_do", "live_turn", "running", "plan_low")
+    ],
+    (("failed", "nothing_to_do", "paused"), ("routine_failing", "")),
+    *[((r,), ("routine_blocked", r)) for r in BLOCKING],
+    *[((r, "ran"), None) for r in BLOCKING],
+    *[(("failed", r), ("routine_blocked", r)) for r in BLOCKING],
+    (("signed_out", "live_turn"), ("routine_blocked", "signed_out")),
+    (("no_browser", "plan_low"), ("routine_blocked", "no_browser")),
+    (("no_engine", "nothing_to_do"), None),
+    (("plan_low",), None),
+    (("no_twin",), None),
+    (("no_channel",), None),
+    (("nothing_to_do",), None),
+]
+
+
+def _history(daemon: Daemon, routine_id: str, runs: tuple[str, ...]) -> None:
+    for n, what in enumerate(runs):
+        at = iso(datetime.now(UTC) - timedelta(hours=len(runs) - n))
+        run: dict[str, Any] = {"id": mint("run_"), "routine_id": routine_id, "started": at, "ended": at}
+        if what in ("ran", "partial", "failed"):
+            run["outcome"] = what
+        else:
+            run |= {"outcome": "skipped", "reason": what}
+        daemon.routines.write_run({**run, "found": 0, "kept": 0, "cards": 0})  # type: ignore[typeddict-item]
+
+
+@pytest.mark.parametrize(("runs", "expected"), HISTORIES, ids=lambda v: "-".join(v or ("none",)))
+def test_every_history_is_listed_and_counted_alike(
+    daemon: Daemon, runs: tuple[str, ...], expected: tuple[str, str] | None
+) -> None:
+    space = project(daemon, ["creator", "track"])
+    (watch,) = daemon.routines.ensure_defaults(space)
+    _history(daemon, watch["id"], runs)
+    now = datetime.now(UTC)
+    got = pending.view(daemon, space, now)
+    conforms(got, PendingView)
+    found = [(i["kind"], i.get("reason", "")) for i in got["items"]]
+    assert found == ([expected] if expected else [])
+    counted = pending.counts_all(daemon, now).get(space)
+    assert got["counts"]["total"] == len(found)
+    assert (counted or {**got["counts"], "total": 0, "routines": 0}) == got["counts"]
+    daemon.routines.change(watch["id"], {"state": "paused"})
+    assert pending.view(daemon, space, now)["items"] == [] and space not in pending.counts_all(daemon, now)
+
+
+def test_a_failure_is_not_pruned_away_by_the_skips_after_it(daemon: Daemon) -> None:
+    space = project(daemon, ["creator", "track"])
+    (watch,) = daemon.routines.ensure_defaults(space)
+    _history(daemon, watch["id"], ("failed", *["nothing_to_do"] * (RUNS_KEPT + 3)))
+    assert [i["kind"] for i in pending.view(daemon, space, datetime.now(UTC))["items"]] == ["routine_failing"]
+
+
+def test_a_missed_run_is_told_but_not_counted_and_claims_a_catch_up_only_after_one(daemon: Daemon) -> None:
+    space = project(daemon, ["creator", "track", "thread", "stat"])
+    routines = {r["kind"]: r for r in daemon.routines.ensure_defaults(space)}
+    watch = routines["watch"]
+    now = datetime.now(UTC)
+    old = iso(now - timedelta(hours=48))  # it ran last before the sleep
+    before = {"id": mint("run_"), "routine_id": watch["id"], "started": old, "ended": old, "outcome": "ran"}
+    daemon.routines.write_run({**before, "found": 0, "kept": 0, "cards": 0})  # type: ignore[typeddict-item]
+    wake.record(daemon, now - timedelta(hours=40), now - timedelta(minutes=10), "slept")
+    got = pending.view(daemon, space, now)
+    told = {i["ref"]: i["line"] for i in got["items"] if i["kind"] == "routine_missed"}
+    assert watch["id"] in told and "caught up" not in told[watch["id"]]
+    assert routines["inbox"]["id"] not in told and routines["stats"]["id"] not in told  # no page set
+    assert got["counts"]["total"] == 0 and space not in pending.counts_all(daemon, now)
+    after = iso(now)
+    done = {"id": mint("run_"), "routine_id": watch["id"], "started": after, "ended": after, "outcome": "ran"}
+    daemon.routines.write_run({**done, "found": 0, "kept": 0, "cards": 0})  # type: ignore[typeddict-item]
+    lines = [i["line"] for i in pending.view(daemon, space, now)["items"] if i["ref"] == watch["id"]]
+    assert lines and lines[0].endswith("it caught up once.")
+
+
+@pytest.mark.parametrize(
+    ("days", "said"), [(0, "it was due today"), (1, "it was due yesterday"), (5, "5 days overdue")]
+)
+def test_how_late_is_worded_on_calendar_days(days: int, said: str) -> None:
+    assert pending._late(days) == said

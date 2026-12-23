@@ -19,12 +19,17 @@ the rules are tested without a daemon. Each item is one plain line and a referen
     it, or let it go when the conversation moved on).
 - **overdue_request**, **overdue_commitment**: a request or a promise still open past its due time
   (`report.compute.overdue`, read at `now`).
-- **routine_failing**: an open project's routine, on, whose last run failed.
-- **routine_missed**: a routine that missed runs while the daemon was asleep (ADR 0051), for a day.
+- **routine_failing**: an open project's routine, on, whose newest completed run failed. It stays
+  until a run works: a skip after it does not hide it (ADR NEXT-t).
+- **routine_blocked**: one that only the person can end (`reason`): signed out, her browser closed, no
+  engine, a budget reached. It is the routine's one line while it holds. `plan_low` ends by itself.
+- **routine_missed**: a routine that missed runs while the daemon was asleep (ADR 0051), for a day. It
+  is told and never counted, and says it caught up only when a run finished after waking. One that
+  cannot run at all yet (no page set, a site not trusted) has no such line.
 
 Items come in that order of kinds (what waits on a signature first), oldest first within a kind (by
-the instant, ADR 0061), at most PENDING_MAX; the counts count them all. A line names a recipient, a
-page or a title, never a message's body.
+the instant, ADR 0061), at most PENDING_MAX; the counts count every one the person can act on. A line
+names a recipient, a page or a title, never a message's body.
 """
 
 from __future__ import annotations
@@ -33,7 +38,6 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from athena import wake
 from athena.clock import iso
 from athena.contracts import (
     PENDING_MAX,
@@ -45,11 +49,13 @@ from athena.contracts import (
     Receipt,
     RecordItem,
     Routine,
+    SkipReason,
 )
 from athena.gate import target_of
 from athena.receipts import cut
 from athena.records.kinds import EARLIEST, instant
 from athena.report.compute import days_overdue, due_by, overdue
+from athena.routines.store import Standing
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -63,8 +69,19 @@ ORDER: tuple[PendingKind, ...] = (
     "overdue_commitment",
     "overdue_request",
     "routine_failing",
+    "routine_blocked",
     "routine_missed",
 )
+#: Every kind but a missed run, which asks nothing of the person.
+COUNTED = tuple(kind for kind in ORDER if kind != "routine_missed")
+#: The routines that read one page, and cannot run before it is set.
+NEEDS_PAGE = ("inbox", "stats", "fetch")
+BLOCKED_WORDS: dict[SkipReason, str] = {
+    "signed_out": "is waiting: the site asked you to sign in again.",
+    "no_browser": "is waiting: her browser is closed. Open Athena's desktop app.",
+    "no_engine": "is waiting: Athena has no engine to work with. Choose one in Settings.",
+    "budget_reached": "is held: this month's budget is reached. Ask Athena to raise it.",
+}
 TWIN_CARDS = ("twin_send", "twin_send_web", "twin_note")
 OVERDUE: tuple[PendingKind, ...] = ("overdue_commitment", "overdue_request")
 LINE_MAX = 240
@@ -82,6 +99,7 @@ class Inputs:
     open_keys: frozenset[str] = frozenset()  # keys a twin's mission still keeps pending
     records: list[RecordItem] = field(default_factory=list)  # its latest requests and promises
     routines: list[Routine] = field(default_factory=list)  # its routines (none for a closed project)
+    standings: dict[str, Standing] = field(default_factory=dict)  # by routine: failing or blocked
 
 
 #: The keys of a project's `unknown` receipts that an `ok` with the same key came after (ADR 0061): it
@@ -103,6 +121,7 @@ def gather(daemon: Daemon, space_id: str, now: datetime | None = None) -> Inputs
     open_keys: set[str] = set()
     records: list[RecordItem] = []
     routines: list[Routine] = []
+    standings: dict[str, Standing] = {}
     if space_id:
         for row in store.query("SELECT id FROM twins WHERE space_id = ?", (space_id,)):
             for mission in daemon.twins.rows("missions", row["id"]):
@@ -115,6 +134,7 @@ def gather(daemon: Daemon, space_id: str, now: datetime | None = None) -> Inputs
                 records.extend(daemon.records.every(space_id, kind))  # every key (ADR 0061)
         if daemon.spaces.phase(space_id) != "closed":
             routines = daemon.routines.of_space(space_id, now)
+            standings = {s.routine_id: s for s in daemon.routines.standing(space_id)}
     return Inputs(
         space_id=space_id,
         cards=cards,
@@ -123,6 +143,7 @@ def gather(daemon: Daemon, space_id: str, now: datetime | None = None) -> Inputs
         open_keys=frozenset(open_keys),
         records=records,
         routines=routines,
+        standings=standings,
     )
 
 
@@ -171,9 +192,12 @@ def _unknown(receipt: Receipt) -> PendingItem:
 
 
 def _late(days: int) -> str:
+    """`days` as `days_overdue` counts them: the local calendar days since the day it was due."""
     if days == 0:
         return "it was due today"
-    return f"{days} day{'s' if days != 1 else ''} overdue"
+    if days == 1:
+        return "it was due yesterday"
+    return f"{days} days overdue"
 
 
 def _record(item: RecordItem, now: datetime) -> PendingItem | None:
@@ -195,24 +219,57 @@ def _record(item: RecordItem, now: datetime) -> PendingItem | None:
     return {"kind": kind, "ref": item["id"], "line": _line(line), "since": due}
 
 
-def _routines(routine: Routine) -> list[PendingItem]:
-    out: list[PendingItem] = []
+def _caught_up(routine: Routine, woke: str) -> bool:
+    """Whether a run finished after waking: nothing else says it caught up."""
+    after = instant(woke)
     last = routine.get("last_run")
-    if routine["state"] == "on" and last is not None and last["outcome"] == "failed":
-        note = f" {last['note']}" if last.get("note") else ""
+    done = [routine.get("last_success"), last if last and last["outcome"] == "partial" else None]
+    if last and last["outcome"] == "ran":
+        done.append(last)
+    for run in done:
+        ended = instant(run.get("ended", run["started"])) if run else None
+        if after and ended and ended >= after:
+            return True
+    return False
+
+
+def _routines(routine: Routine, standing: Standing | None) -> list[PendingItem]:
+    out: list[PendingItem] = []
+    name = routine["name"]
+    if standing is not None and standing.blocked is not None:
+        run = standing.blocked
+        reason = run["reason"]
+        line = f"{name} {BLOCKED_WORDS[reason]}"
+        if reason == "budget_reached" and run.get("note"):
+            line += f" {run['note']}"
+        if standing.failed is not None:
+            line += " Its last full run failed."
+        out.append(
+            {
+                "kind": "routine_blocked",
+                "ref": routine["id"],
+                "line": _line(line),
+                "since": run["started"],
+                "reason": reason,
+            }
+        )
+    elif standing is not None and standing.failed is not None:
+        note = f" {standing.failed['note']}" if standing.failed.get("note") else ""
         out.append(
             {
                 "kind": "routine_failing",
                 "ref": routine["id"],
-                "line": _line(f"{routine['name']} failed on its last run.{note}"),
-                "since": last["started"],
+                "line": _line(f"{name} failed on its last run.{note}"),
+                "since": standing.failed["started"],
             }
         )
     asleep = routine.get("asleep")
-    if asleep is not None:
+    cannot_run = "trust" in routine or (routine["kind"] in NEEDS_PAGE and not routine.get("url"))
+    if asleep is not None and not cannot_run:
         n = asleep["missed"]
         runs = f"{n} run{'s' if n != 1 else ''}"
-        line = f"{routine['name']} missed {runs} while Athena was asleep; it caught up once."
+        line = f"{name} missed {runs} while Athena was asleep"
+        line += "; it caught up once." if _caught_up(routine, asleep["until"]) else "."
         out.append(
             {"kind": "routine_missed", "ref": routine["id"], "line": _line(line), "since": asleep["until"]}
         )
@@ -250,7 +307,7 @@ def build(inputs: Inputs, now: datetime) -> PendingView:
         if late is not None:
             items.append(late)
     for routine in inputs.routines:
-        items.extend(_routines(routine))
+        items.extend(_routines(routine, inputs.standings.get(routine["id"])))
     rank = {kind: n for n, kind in enumerate(ORDER)}
     items.sort(key=lambda i: (rank[i["kind"]], _since(i)))
     return {
@@ -266,12 +323,12 @@ def counts(items: list[PendingItem]) -> PendingCounts:
         return sum(1 for i in items if i["kind"] in kinds)
 
     return {
-        "total": len(items),
+        "total": n(*COUNTED),
         "cards": n("card"),
         "drafts": n("twin_draft"),
         "unknown": n("unknown"),
         "overdue": n("overdue_request", "overdue_commitment"),
-        "routines": n("routine_failing", "routine_missed"),
+        "routines": n("routine_failing", "routine_blocked"),
     }
 
 
@@ -323,7 +380,7 @@ GROUP BY u.space_id
 def counts_all(daemon: Daemon, now: datetime) -> dict[str, PendingCounts]:
     """What waits in every project at `now`, counted (ADR 0061): the counts `view` gives each project, in
     grouped reads whose number does not grow with the projects (cards, receipts, requests and promises,
-    routines, spans asleep). A project where nothing waits is not in it."""
+    routines). A project where nothing waits is not in it."""
     store = daemon.store
     tally: dict[str, dict[PendingKind, int]] = {}
 
@@ -338,12 +395,11 @@ def counts_all(daemon: Daemon, now: datetime) -> dict[str, PendingCounts]:
     for item in daemon.records.open_everywhere(("request", "commitment")):
         if item["space_id"] and overdue(item["body"], now):
             add(item["space_id"], "overdue_commitment" if item["kind"] == "commitment" else "overdue_request")
-    missed = wake.missed_now(store, now)
-    for routine_id, space_id, on, last in daemon.routines.last_outcomes():
-        if on and last == "failed":
-            add(space_id, "routine_failing")
-        if routine_id in missed:
-            add(space_id, "routine_missed")
+    for standing in daemon.routines.standing():
+        if standing.blocked is not None:
+            add(standing.space_id, "routine_blocked")
+        elif standing.failed is not None:
+            add(standing.space_id, "routine_failing")
     return {space_id: _counted(kinds) for space_id, kinds in tally.items() if sum(kinds.values())}
 
 
@@ -352,10 +408,10 @@ def _counted(kinds: dict[PendingKind, int]) -> PendingCounts:
         return sum(kinds.get(name, 0) for name in names)
 
     return {
-        "total": n(*ORDER),
+        "total": n(*COUNTED),
         "cards": n("card"),
         "drafts": n("twin_draft"),
         "unknown": n("unknown"),
         "overdue": n("overdue_request", "overdue_commitment"),
-        "routines": n("routine_failing", "routine_missed"),
+        "routines": n("routine_failing", "routine_blocked"),
     }

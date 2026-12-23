@@ -276,3 +276,20 @@ def test_draft_files_the_twins_card_or_answers_none(daemon: Daemon, monkeypatch:
     assert asked[0]["rest"] == ("offer", "They make synthwave.", None)
     monkeypatch.setattr(web, "draft", lambda *a, **k: None)
     assert ctx.draft("bio", CREATOR, "offer", "") is None and ctx.cards == 1
+
+
+def test_a_sign_in_page_a_run_met_is_told_to_the_projects_site(daemon: Daemon) -> None:
+    ctx = _ctx(daemon)
+    trust(daemon, ctx.space_id)
+    said: list[dict[str, Any]] = []
+    daemon.events.publish = said.append  # type: ignore[method-assign,assignment]
+    with FakeShell(daemon.relay) as shell:
+        shell.pages[PAGE] = {"password": True}
+        with pytest.raises(Skip):
+            ctx.read(PAGE)
+        site = daemon.sites.get(ctx.space_id, ORIGIN)
+        assert site["access"] == "signed_out" and site["reason"] and site["checked_at"]
+        assert [e["type"] for e in said] == ["site"]
+        shell.pages[PAGE] = {}
+        ctx.read(PAGE)  # signed in again: said too
+    assert daemon.sites.get(ctx.space_id, ORIGIN)["access"] == "signed_in"

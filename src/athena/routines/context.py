@@ -26,7 +26,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
-from athena.contracts import ChannelKind, RecordItem, RecordKind, Routine, SkipReason
+from athena.contracts import ChannelKind, RecordItem, RecordKind, Routine, SiteAccess, SkipReason
 from athena.usage.params import Params
 
 if TYPE_CHECKING:
@@ -181,6 +181,7 @@ class RunContext:
             output = str(found.get("output", ""))
             password = bool(found.get("ok")) and output.strip() != "nothing matched" and "password" in output
             access, reason = sites.decide(origin, sites.Seen(True, url=final, password=password))
+            self._tell_site(origin, access, reason)
             if access == "signed_out":
                 raise Skip("signed_out", reason)
             limit = int(Params(daemon.settings).number("page_read_chars"))
@@ -193,6 +194,18 @@ class RunContext:
         finally:
             if isinstance(tab, int):
                 daemon.relay.call("close", tab=tab)
+
+    def _tell_site(self, origin: str, access: SiteAccess, reason: str) -> None:
+        """What a run's read saw, said to the project's site, so the Sites panel agrees: a sign-in page,
+        or signed in again after one."""
+        from athena.browser import sites
+
+        daemon = self.daemon
+        stored = daemon.sites.get(self.space_id, origin)["access"]
+        if access == "signed_out" or (access == "signed_in" and stored == "signed_out"):
+            site, changed = daemon.sites.looked(self.space_id, origin, access, reason)
+            if changed:
+                sites.publish(daemon, self.space_id, site)
 
     def _text(self, tab: int, host: str, limit: int) -> tuple[str, int]:
         """The page's text up to `limit` (a long page comes in packets that name the next cursor), and
