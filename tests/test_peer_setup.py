@@ -344,6 +344,10 @@ def test_she_speaks_first_and_picks_up_after_a_card(setup_daemon: Daemon, host: 
     second = Script([])
     list(setup.run_setup_turn(setup_daemon, second, None, start=True))  # type: ignore[arg-type]
     assert second.seen[0][0][-1]["content"] == setup.CONTINUE
+    third = Script([])
+    list(setup.run_setup_turn(setup_daemon, third, "What is Tailscale?", start=False))  # type: ignore[arg-type]
+    opened, _, asked, reply = setup_daemon.conversation.list(setup.SETUP_SPACE)
+    assert "answers" not in opened and reply["answers"] == asked["id"]
     assert setup_daemon.conversation.list("") == []  # no project saw any of it
     with pytest.raises(ApiError):
         setup.run_setup_turn(setup_daemon, first, "  ", start=False)  # type: ignore[arg-type]
