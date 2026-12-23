@@ -6,15 +6,19 @@ scripted, not a person: it measures what the framework fixes (questions against 
 decides herself, locks, gates, grants), not what only people can show (answers changed after the
 workspace was built, time to the first overview, signatures declined, whether she understood).
 
-    uv run python -m athena.buildup.measure     # the table, as docs/features/buildup.md quotes it
+    uv run python -m athena.buildup.measure            # the table, as docs/features/buildup.md quotes it
+    uv run python -m athena.buildup.measure --decided  # what the decisions cost her instructions
 """
 
 from __future__ import annotations
 
+import statistics
+import sys
 from typing import Any, NamedTuple
 
 from athena.app import Daemon
 from athena.buildup import blueprint as bp
+from athena.buildup import decided as carried
 from athena.buildup import golden, session
 from athena.engine.scripted import ScriptedEngine
 from athena.keys import KeyStore
@@ -34,6 +38,7 @@ class Walk(NamedTuple):
     sketch: int  # parts in the first sketch, from the sentence alone
     built: int  # parts in the signed workspace
     understanding: int
+    told: int  # characters the decisions add to her instructions (decided.py)
 
 
 def walk(daemon: Daemon, path: dict[str, Any]) -> Walk:
@@ -69,6 +74,7 @@ def walk(daemon: Daemon, path: dict[str, Any]) -> Walk:
         sketch=sketch,
         built=len(signed["workspace"]["blueprint"]["parts"]),
         understanding=bp.understanding(plan, answers),
+        told=len(carried.for_turn(daemon, signed["space"]["id"]) or ""),
     )
 
 
@@ -103,5 +109,13 @@ def table(rows: list[Walk]) -> str:
     return "\n".join(lines)
 
 
+def cost(rows: list[Walk]) -> str:
+    sizes = [w.told for w in rows]
+    return (
+        f"{len(sizes)} paths: the decisions add a median of {round(statistics.median(sizes))} characters to "
+        f"her instructions, at most {max(sizes)}."
+    )
+
+
 if __name__ == "__main__":
-    print(table(walks()))
+    print(cost(walks()) if "--decided" in sys.argv[1:] else table(walks()))
