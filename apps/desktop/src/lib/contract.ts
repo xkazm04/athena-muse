@@ -2226,6 +2226,19 @@ export interface ListingRow {
   /** The address of the page it was read from. */
   site: string;
 }
+
+/** The person's own on a dashboard (their flat): as they described it, its area, its price per m² (from
+ *  their asking price when they said one, else the median of the listings read) and their asking price. */
+export interface OverviewYours {
+  label: string;
+  area_m2?: number;
+  per_m2?: number;
+  /** Their asking price, only when they said one. */
+  price?: number;
+  /** ISO 4217, beside `per_m2` and `price`. */
+  currency?: string;
+}
+
 /**
  * The blueprint graphic of a need's page, drawn by its fourth thread: the value of a part of kind `overview`
  * (BlockValue.overview); GET /spaces/{id}/overview answers the newest drawn, else 404.
@@ -2243,6 +2256,12 @@ export interface OverviewSpec {
   note?: string;
   /** Figures not taken from the person or from something read. */
   assumed: boolean;
+  /** A dashboard's: when its newest listing page was read, ISO 8601. */
+  read_at?: string;
+  /** A dashboard's: the sites that gave nothing readable, by host. */
+  unread?: string[];
+  /** A dashboard's: the person's own. */
+  yours?: OverviewYours;
 }
 
 /** POST /spaces/{id}/schedules: a `fetch` routine; one of `every_minutes` and `at`. */

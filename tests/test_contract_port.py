@@ -123,6 +123,7 @@ SHAPES = {
         "ChooseBody",
         "OverviewTile",
         "ListingRow",
+        "OverviewYours",
         "OverviewSpec",
         "BlockValue",
         "Character",
