@@ -21,8 +21,9 @@ import { use } from "./en.use";
 import { standing } from "./en.standing";
 import { twins } from "./en.twins";
 import { voice } from "./en.voice";
+import { threads } from "./en.threads";
 
-export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...codes } as const;
+export const en = { ...shell, ...setup, ...journey, ...use, ...develop, ...voice, ...settings, ...settingsDevices, ...settingsPeople, ...twins, ...places, ...golden, ...locale, ...figures, ...standing, ...once, ...runs, ...openwork, ...threads, ...codes } as const;
 
 export type MessageKey = keyof typeof en;
 /** One English entry: plain words, or a form per plural category with "other" always. */

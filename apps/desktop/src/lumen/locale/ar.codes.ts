@@ -688,6 +688,10 @@ export const codes = {
   "codes.needs.not_one": "هذه ليست حاجة تنتظر الحفظ.",
   "codes.needs.nothing_kept": "لا يُتذكَّر شيء من حاجة لم تحفظها.",
   "codes.needs.not_shared": "احفظ هذه الحاجة مشروعًا قبل مشاركتها.",
+  "codes.needs.slot.engine": "تعذّر على النموذج بناؤه: {why}",
+  "codes.needs.slot.unread": "عادت أسطره بصيغة تعذّرت قراءتها.",
+  "codes.needs.slot.refused": "تعذّر رسمه: {why}",
+  "codes.needs.slot.stopped": "توقّف الرد قبل أن يُبنى.",
   // character: why a page's character is refused
   "codes.character.not_one": "طابع الصفحة هو نمطه المسبق ومحاوره الستة ودرجة لون.",
   "codes.character.extra": "ليس في طابع الصفحة {key}.",

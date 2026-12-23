@@ -9,8 +9,9 @@ from typing import Any
 
 from athena import language, spoken
 from athena.contracts import LABEL_MAX, EngineId, Probe, TalkDetail
-from athena.engine import TextDelta, ToolCall, Usage, showcase
+from athena.engine import EngineError, TextDelta, ToolCall, Usage, showcase
 from athena.needs import scripted as need_scripted
+from athena.needs import scripted_threads
 
 URL = re.compile(r"https?://[^\s,;)\"']+", re.IGNORECASE)
 
@@ -569,6 +570,21 @@ class ScriptedEngine:
     def probe(self) -> Probe:
         return {"ok": True, "model": "scripted", "latency_ms": 0}
 
+    def threads_for(self, sentence: str) -> bool:
+        """Whether a need begun with these words is answered in threads (ADR NEXT-e): only where a play
+        of them was captured on a real model."""
+        return scripted_threads.plays(sentence)
+
+    def plain(self, messages: list[dict[str, Any]]) -> Iterator[TextDelta | Usage]:
+        """A call with no tools in a reply in threads: the outline or a part, as captured."""
+        system = str(messages[0].get("content") or "") if messages else ""
+        asked = self._last_person(messages)
+        answer = scripted_threads.answer(system, asked, arabic=language.asks_arabic(system))
+        if answer is None:
+            raise EngineError("no captured play holds these words")
+        yield TextDelta(answer)
+        yield Usage(input_tokens=_words(system) + _words(asked), output_tokens=_words(answer))
+
     def complete(
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
     ) -> Iterator[TextDelta | ToolCall | Usage]:
@@ -604,7 +620,9 @@ class ScriptedEngine:
         arabic = language.asks_arabic(system)  # ADR 0089: the language her frame asks for
         said = SAID_AR if arabic else SAID
         # a need's turn (LIFECYCLE.md §9): a kept golden path or a plain ask
-        need = need_scripted.turn(messages, arabic=arabic) if "shape_need" in offered else None
+        need = (
+            need_scripted.turn(messages, arabic=arabic, offered=offered) if "shape_need" in offered else None
+        )
         played = showcase.turn(system, person, offered) if last.get("role") != "tool" else None
         more: list[ToolCall] = []
         if need is not None:

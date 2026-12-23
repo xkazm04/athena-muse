@@ -160,6 +160,38 @@ part's title, marked assumed as `record_put` marks it; drawn again, the list hol
 line with the same words keeps its tick. In a project the part ties to records kept the usual way. She is
 told these go in a part, never in her words, and her words then say only what the parts do not show.
 
+## A reply in three threads
+
+A need's reply is three threads at once (`src/athena/needs/threads.py`): her words, a plan of the page
+and its parts. The **outline** is one call with no tools: which parts the page holds (a table, a
+checklist or a timeline, only for what the person would sort, tick or come back to; none for a plain
+question), each with a title, what it holds, about how many lines and how it is drawn, and the look of
+the page (a preset of the need's character, an axis only where it differs). The window draws each part
+at once in its place as a dashed outline with its title and what it will hold, building or waiting.
+Each **part** is then one call with no tools, at most `reply_parts_at_once` at a time, that answers its
+lines; they are kept as `parts.keep` keeps them and fill the outline in place, the part's id being its
+slot's, a slot's id being its title's, so a redraw keeps a ticked line. A part that cannot be built
+says why in its place. Her **words** are the run as before, less `show_blocks` and `record_put`: she
+answers short first, says what she assumed, then calls `shape_need`, told the page is drawn at the
+same time; the asks and the offer appear as soon as it lands. With `reply_talk_waits` she starts once
+the outline is in and is told its parts. A turn's budget and cost count every thread's calls. An engine
+error in her words is the turn's error; in the outline, words alone; in a part, that slot failed.
+
+The single run stays when threads are off, when the engine cannot make a call without tools (the
+scripted engine can only where it holds a captured play), and when the turn would read something from
+outside that a part could not see: an address in the person's words, or an app or site of the need's
+own. The scripted engine replays the six paths played on Sonnet (23 Dec 2026), outline and parts as
+Sonnet answered them, every line labelled simulated (`needs/threads_played.json`), and answers a plain
+ask with an outline of no parts.
+
+Measured on Claude Code with Sonnet on the owner's plan, 23 Dec 2026, medians of eight need turns (six
+paths, an Arabic dinner plan, a trip's pick), threads off → on: first words 18.9 → 3.8 s, first part
+14.1 → 8.6 s, done 19.3 → 11.0 s; parts drawn 9 → 21, none failed; lists left in her words 3 → 0;
+model calls a turn 3.4 → 6.4; estimated cost a turn $0.050 → $0.058. Her words waiting for the outline
+(three paths): first words 2.9 → 8.6 s, done 10.9 → 15.2 s, nothing better on the page, so it is off.
+The outline on Haiku (two paths) landed later (5.1 and 5.7 s against 4.9 and 4.2) at a tenth of its
+cost, and gave the café one part where Sonnet gave two, so it stays on the turn's model.
+
 ## Decisions
 
 - **ADR NEXT-b: a need keeps records without a signature, and the daemon marks them** (22 December 2026).
@@ -181,9 +213,23 @@ told these go in a part, never in her words, and her words then say only what th
   revision. A column's name and a head may hold digits: they are the table's own words, never a figure
   of the model's. Vocabulary 4.
 
+- **ADR NEXT-e: a need's reply is three threads, words, outline and parts** (23 December 2026). The
+  single run wrote its words only after it had drawn every part, so the person read nothing for 13 to
+  33 s; the parts were one call that held all of them. Threads put her words first and draw the page
+  beside them as it is built (numbers above). They cost about two thirds more model calls, a sixth more
+  estimated cost. The single run stays where a part would need what only her run reads (an address, a
+  need's app or site) or the engine cannot call without tools. Played, she wrote her answer again after
+  `shape_need` in 20 of 20 threaded turns: words after it that are at least `reply_repeat_share` of her
+  answer's words are not shown (0 of 18 replies showed it twice), and its answer tells her the turn is
+  over. A plain ask chose a look and called `shape_need` for nothing; a page of no parts keeps its
+  look, and she is told a plain question calls nothing (17 × 23: done 4.8 → 2.3 s, 4 → 2 calls).
+
 ## Open
 
 - Only text can fill a gap: there is no upload of a PDF or a photo.
+- Leaving a need's page while she answers did not end the turn when played: the daemon does not close a
+  turn's stream when the window leaves, so its threads' calls ran to their end and nothing of the turn
+  was kept.
 - A card a need files (an app to add, a page step) stands among the waiting cards like any other.
 - A project kept from a need gets no default routines; its person adds what should run.
 - A need kept as open-ended has no way to its roadmap yet.

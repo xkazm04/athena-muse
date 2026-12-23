@@ -61,6 +61,7 @@ from athena.engine import Engine, EngineError, McpAccess, TextDelta, ToolCall
 from athena.errors import ApiError
 from athena.memory import Source
 from athena.needs import lifecycle as need_life
+from athena.needs import threads as need_threads
 from athena.needs import turn as need_turn
 from athena.openwork import done as goal_done
 from athena.openwork import store as roadmaps
@@ -620,6 +621,12 @@ class _Parts:
         elif kind in ("shape", "offer"):  # a need's asks and offer, kept so a resumed need shows them
             held = {k: v for k, v in event.items() if k != "type"}
             self.parts.append(cast("TurnPart", {"kind": kind, **held, "at_ms": self.elapsed()}))
+        elif kind == "outline":  # a need's page planned in threads (ADR NEXT-e), with the slots not filled
+            self.parts.append({"kind": "outline", "slots": event["slots"], "at_ms": self.elapsed()})
+        elif kind == "slot" and event.get("state") == "failed":
+            outline = next((p for p in reversed(self.parts) if p["kind"] == "outline"), None)
+            if outline is not None:
+                outline.setdefault("failed", []).append(event["id"])
         elif kind == "error":
             self.stopped = str(event.get("reason", "")) or "The reply stopped before it finished"
 
@@ -948,12 +955,13 @@ def _stream(
 
         agentic = design is None and portal is None and daemon.mcp_url is not None
         budget = Budget(space_id)  # the per-turn spending limit counts this turn's calls together
-        if agentic and getattr(engine, "tools_on", False):
-            words = _agent(
-                daemon, engine, messages, tools, space_id, surface, asked["id"], budget, hidden, by_app
-            )
-        else:
-            words = _rounds(
+
+        def talk(messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Generator[Any, None, Rounds]:
+            if agentic and getattr(engine, "tools_on", False):
+                return _agent(
+                    daemon, engine, messages, tools, space_id, surface, asked["id"], budget, hidden, by_app
+                )
+            return _rounds(
                 daemon,
                 engine,
                 messages,
@@ -967,6 +975,13 @@ def _stream(
                 hidden,
                 by_app,
             )
+
+        if once and need_threads.able(daemon, engine, text, space_id):  # ADR NEXT-e: words, outline, parts
+            words = need_threads.run(
+                daemon, engine, messages, tools, space_id, budget, drawn, talk, answers or {}
+            )
+        else:
+            words = talk(messages, tools)
         outcome = yield from seen.watch(spoken.through(words, split) if split is not None else words)
         if outcome is None:
             if design is None and portal is None and seen.stopped is not None:

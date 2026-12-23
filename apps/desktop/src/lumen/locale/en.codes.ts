@@ -431,6 +431,10 @@ export const codes = {
   "codes.needs.not_one": "That is not a need waiting to be kept.",
   "codes.needs.nothing_kept": "Nothing is remembered from a need you have not kept.",
   "codes.needs.not_shared": "Keep this need as a project before sharing it.",
+  "codes.needs.slot.engine": "The model could not build it: {why}",
+  "codes.needs.slot.unread": "Its lines came back in a form that could not be read.",
+  "codes.needs.slot.refused": "It could not be drawn: {why}",
+  "codes.needs.slot.stopped": "The reply stopped before it was built.",
   // character
   "codes.character.not_one": "A page's character is its preset, its six axes and a hue.",
   "codes.character.extra": "A page's character has no {key}.",

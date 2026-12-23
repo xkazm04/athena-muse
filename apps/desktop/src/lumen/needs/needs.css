@@ -159,3 +159,61 @@
     transition: none;
   }
 }
+
+/* ---------- a slot of the outline before its part (ADR NEXT-e) ----------
+   The part's place, reserved as the stage reserves a panel: a dashed line, the drawing of what it will
+   be as an outline, what it will hold and whether it is being built. Filled in place when it arrives. */
+
+[data-lumen] .lm-panel:has(> .lm-pb > .lm-pb__body > .lm-on-slot):not([data-focus]) {
+  background: color-mix(in oklab, var(--lm-glass) 55%, transparent);
+  border-style: dashed;
+  border-color: var(--lm-pending-line);
+}
+
+[data-lumen] .lm-on-slot {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: 6px;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+[data-lumen] .lm-on-slot .lm-w-art {
+  min-block-size: 40px;
+}
+
+[data-lumen] .lm-on-slot-holds {
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.35;
+  color: var(--lm-ink2);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-on-slot-state {
+  margin: 0;
+  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
+  letter-spacing: var(--lm-track-label);
+  text-transform: uppercase;
+  color: var(--lm-ink4);
+}
+
+/* while it is built, its drawing breathes; waiting, it stays still */
+[data-lumen] .lm-on-slot[data-building] .lm-w-ghost {
+  animation: lm-on-slot-build 1.6s var(--lm-ease) infinite alternate;
+}
+
+@keyframes lm-on-slot-build {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-on-slot[data-building] .lm-w-ghost {
+    animation: none;
+  }
+}

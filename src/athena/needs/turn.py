@@ -2,13 +2,14 @@
 beside her answer.
 
 The asks and the offer are held for the turn while it runs, from her own rounds and from her MCP lease
-alike, and sent once, as `shape` and `offer`, before `done`. What the turn read from outside is held with
-them, so a record that says it was read can be checked against it."""
+alike, and sent once, as `shape` and `offer`, before `done`; in a reply in threads (`needs/threads.py`)
+they are sent as soon as `shape_need` lands, and again only when a later call changes them. What the turn
+read from outside is held with them, so a record that says it was read can be checked against it."""
 
 from __future__ import annotations
 
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 
@@ -28,7 +29,7 @@ SHAPE_NEED: dict[str, Any] = {
     "function": {
         "name": "shape_need",
         "description": "Set beside your answer what would shape it, and say how long this need matters. "
-        "Call it once, before you write your answer. Asking is never a condition of answering.",
+        "Call it once, where your instructions say. Asking is never a condition of answering.",
         "parameters": {
             "type": "object",
             "properties": {
@@ -111,6 +112,10 @@ FRAME = (
 )
 
 
+#: What `shape_need` answers in a reply in threads, where her words came first.
+SET_AFTER = "Set beside your answer, which is on the page already: your turn is over, so write nothing more."
+
+
 class Drawn:
     """What one turn sets beside its answer, and what it read from outside."""
 
@@ -120,6 +125,9 @@ class Drawn:
         self.offer: OfferPart | None = None
         self.read: list[tuple[str, str]] = []
         self._serves: list[str] = []
+        #: Told each time `shape_need` lands (a reply in threads sends them at once); None: before `done`.
+        self.on_set: Callable[[], None] | None = None
+        self._sent: list[dict[str, Any]] | None = None
 
     def serves(self, turn_id: str) -> None:
         with _LOCK:
@@ -131,8 +139,21 @@ class Drawn:
         self.carried = asks
 
     def events(self) -> list[dict[str, Any]]:
-        """The turn's `shape` and `offer` events, when there is something in them. Asks carried from the
-        last answer come first, unless she asked them again (by id or words); then hers, at most ASKS_MAX."""
+        """The turn's `shape` and `offer` events, when there is something in them and they were not sent
+        already as they stand (`send`). Asks carried from the last answer come first, unless she asked them
+        again (by id or words); then hers, at most ASKS_MAX."""
+        out = self._now()
+        return [] if self._sent is not None and out == self._sent else out
+
+    def send(self) -> list[dict[str, Any]]:
+        """The events as they stand now, kept as sent; nothing when they were sent so already."""
+        out = self._now()
+        if out == self._sent:
+            return []
+        self._sent = out
+        return [dict(e) for e in out]
+
+    def _now(self) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []
         ids = {a["id"] for a in self.asks}
         words = {" ".join(a["ask"].casefold().split()) for a in self.asks}
@@ -186,6 +207,9 @@ def act(daemon: Daemon, space_id: str, args: dict[str, Any], source: Source) -> 
         return Dispatched("That is only for a need, while you answer it.", refused=True)
     held.asks = offers.asks(args.get("asks"))
     held.offer = offers.offer(args)
+    if held.on_set is not None:  # a reply in threads: her words came first (needs/threads.py)
+        held.on_set()
+        return Dispatched(SET_AFTER)
     return Dispatched("Set beside your answer.")
 
 

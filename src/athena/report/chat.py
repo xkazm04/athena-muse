@@ -190,9 +190,10 @@ def _a(kind: Any) -> str:
     return f"A {kind} part" if isinstance(kind, str) and kind in vocab.BLOCKS else "A part"
 
 
-def shown(daemon: Daemon, space_id: str, raw: Any) -> ShownBlocks:
+def shown(daemon: Daemon, space_id: str, raw: Any, ids: list[str] | None = None) -> ShownBlocks:
     """The parts that pass the door, full width, each with its value computed now; and why each other
-    one was dropped, in her order. Reads; never writes."""
+    one was dropped, in her order. `ids`: the daemon's own id for each part, in order (a need's slot, its
+    outline's); else `part-<n>`. Reads; never writes."""
     kinds = _kinds(daemon, space_id)
     name = daemon.spaces.get(space_id)["name"]
     held = tiles.ids(daemon, space_id)
@@ -220,7 +221,8 @@ def shown(daemon: Daemon, space_id: str, raw: Any) -> ShownBlocks:
             continue
         item = {k: v for k, v in item.items() if k not in LINES}
         # The id and the width are the daemon's: one part per row at chat width (ADR 0022).
-        checked = check({"v": 1, "blocks": [{**item, "id": f"part-{n + 1}", "span": 12}]}, kinds, name, held)
+        block_id = ids[n] if ids is not None and n < len(ids) else f"part-{n + 1}"
+        checked = check({"v": 1, "blocks": [{**item, "id": block_id, "span": 12}]}, kinds, name, held)
         if checked.default:
             reasons.extend(checked.reasons or [f"{_a(kind)}: it could not be shown."])
             continue
@@ -278,9 +280,10 @@ def _said(result: ShownBlocks) -> str:
     return "\n\n".join(out)
 
 
-def act(daemon: Daemon, space_id: str, args: dict[str, Any]) -> Dispatched:
+def act(daemon: Daemon, space_id: str, args: dict[str, Any], ids: list[str] | None = None) -> Dispatched:
     """One `show_blocks` call from a model: the parts it can show stream as one `blocks` line in place
-    among her words, with any drop disclosed; a call with nothing to show is refused in plain words."""
+    among her words, with any drop disclosed; a call with nothing to show is refused in plain words.
+    `ids` as `shown` takes them."""
     if space_id == "":
         return Dispatched("Parts of a report are shown in a project; there is none open.", refused=True)
     if not daemon.spaces.exists(space_id):
@@ -296,7 +299,7 @@ def act(daemon: Daemon, space_id: str, args: dict[str, Any]) -> Dispatched:
     if not isinstance(raw, list) or not raw:
         return Dispatched(f"Send 1 to {CHAT_BLOCKS_MAX} parts in blocks.", refused=True)
     rev = regions.rev_of(daemon.store, space_id)  # ADR 0050: the revision its figures were counted at
-    result = shown(daemon, space_id, raw)
+    result = shown(daemon, space_id, raw, ids)
     event = {"type": "blocks", "shown": result, "region": "records", "region_rev": rev}
     # Every part dropped: the disclosure still streams, and the call is refused (ADR 0023).
     return Dispatched(_said(result), [event], refused=not result["blocks"])
