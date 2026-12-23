@@ -178,9 +178,21 @@ def _refigure(ctx: RunContext, key: str, seen: dict[str, Any]) -> bool | None:
 def _first_look(ctx: RunContext) -> bool:
     """No run of the schedule has listed its page yet, so what is there now was there already."""
     daemon, routine = ctx.daemon, ctx.routine["id"]
+    again = digest_of("again", routine)
+    if marks.seen(daemon, ctx.space_id, again):  # its page moved to another host
+        marks.drop(daemon, ctx.space_id, again)
+        return True
     if marks.seen(daemon, ctx.space_id, digest_of("started", routine)):
         return False
     return not daemon.routines.recent(routine, 1, looked=True)
+
+
+def follow(daemon: Daemon, space: str, routine_id: str, was: str, now: str) -> None:
+    """Points a schedule at the address its page moved to. On another host the items have other addresses,
+    so the next look is a first one: they were there already. Between www and https they are known."""
+    daemon.routines.change(routine_id, {"url": now})
+    if not address.same_host(was, now):
+        marks.mark(daemon, space, digest_of("again", routine_id), now_iso())
 
 
 def _listed_mark(routine_id: str) -> str:
@@ -202,17 +214,17 @@ def _blind(ctx: RunContext) -> Said | None:
     return said("routines.fetch.blind", n=n) if ever else None
 
 
-def _moved(ctx: RunContext, url: str, address: str) -> PageText:
-    """The page's site moved to `address`. On a site the project already trusts the schedule follows;
+def _moved(ctx: RunContext, url: str, to: str) -> PageText:
+    """The page's site moved to `to`. On a site the project already trusts the schedule follows;
     else nothing is read there, one card asks for it, and the run says where it went."""
     from athena.standing import trust
 
     daemon = ctx.daemon
-    if daemon.sites.trusted(ctx.space_id, origin_of(address)):
-        daemon.routines.change(ctx.routine["id"], {"url": address})
-        return ctx.read(address)
-    trust.moved(daemon, ctx.routine, address)
-    words = said("routines.fetch.moved", was=host_of(origin_of(url)), to=host_of(origin_of(address)))
+    if daemon.sites.trusted(ctx.space_id, origin_of(to)):
+        follow(daemon, ctx.space_id, ctx.routine["id"], url, to)
+        return ctx.read(to)
+    trust.moved(daemon, ctx.routine, to)
+    words = said("routines.fetch.moved", was=host_of(origin_of(url)), to=host_of(origin_of(to)))
     raise Failed(words.text, words, moved=url)
 
 

@@ -36,3 +36,12 @@ def place(url: str) -> str:
     query = f"?{parts.query}" if parts.query else ""
     fragment = f"#{parts.fragment}" if parts.fragment else ""
     return f"//{host}{parts.path.rstrip('/')}{query}{fragment}"
+
+
+def same_host(one: str, other: str) -> bool:
+    """The two addresses are on one host, with `www.` or without, over http or https."""
+    return _host(one) == _host(other)
+
+
+def _host(url: str) -> str:
+    return urlsplit(url).netloc.lower().removeprefix("www.")

@@ -146,3 +146,22 @@ def test_with_the_setting_off_it_is_counted_and_not_told(
         pages.listings = [A]
         host.run_now(routine)
     assert told(events) == [] and counted(client, space) == (1, 1)
+
+
+def test_what_is_listed_after_a_move_to_another_host_is_a_starting_point(
+    daemon: Daemon, pages: Pages, events: list[dict[str, Any]]
+) -> None:
+    space, routine = made(daemon, pages)
+    with Pages() as new, LoopbackShell(daemon.relay) as shell:
+        host = Host(daemon, Priced)
+        pages.listings = [A, B]
+        host.run_now(routine)
+        new.listings = [A, B]
+        shell.pages[f"{pages.origin}/listings"] = {"final": f"{new.origin}/listings"}
+        daemon.sites.add(space, new.origin, "", f"{new.origin}/listings", "x", for_schedule=True)
+        assert host.run_now(routine)["outcome"] == "ran"  # the site was trusted already: it follows
+        assert daemon.routines.get(routine)["url"] == f"{new.origin}/listings"
+        assert told(events) == [] and since.new_finds(daemon) == {}
+        new.listings = [A, B, C]
+        host.run_now(routine)
+    assert [n["n"] for n in told(events)] == [1]

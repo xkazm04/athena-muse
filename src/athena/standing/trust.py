@@ -90,6 +90,7 @@ def trust(daemon: Daemon, space_id: str, origin: str, url: str, name: str) -> No
 
 def sign(daemon: Daemon, card: Card) -> str:
     """A signed `site_trust`. Checked again: a card may outlive its schedules or its project."""
+    from athena.routines import fetch
     from athena.standing import backstop, schedules
 
     space_id, args = card["space_id"], card["args"]
@@ -101,7 +102,7 @@ def sign(daemon: Daemon, card: Card) -> str:
         raise _set_aside()
     trust(daemon, space_id, origin, url, str(args.get("schedule", "")))
     for routine in moves:
-        daemon.routines.change(routine["id"], {"url": url})
+        fetch.follow(daemon, space_id, routine["id"], str(args.get("was", "")), url)
         revoke(daemon, space_id, sites.origin_of(str(args.get("was", ""))))  # nothing reads it now
     backstop.reconcile(daemon)
     return _done(origin)
