@@ -8,7 +8,8 @@
 
 [data-lumen] .lm-look__pop {
   inline-size: 360px;
-  max-block-size: calc(100vh - var(--lm-bar) - var(--lm-head) - 40px);
+  /* it ends above the dock, which stands over the stage's head, and scrolls past that */
+  max-block-size: calc(100vh - var(--lm-bar) - var(--lm-head) - var(--lm-dock) - 24px);
   overflow-y: auto;
   gap: 6px;
 }
@@ -161,7 +162,9 @@
 
 [data-lumen] .lm-seg button[aria-pressed="true"] {
   background: var(--lm-raised);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--lm-a1) 45%, transparent);
   color: var(--lm-ink);
+  font-weight: 600;
 }
 
 [data-lumen] .lm-seg button:disabled {

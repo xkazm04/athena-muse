@@ -82,7 +82,10 @@ export function ledgerOf(value: TableValue): Ledger | null {
   const sum = (list: TableRow[], i: number) => list.reduce((s, r) => s + ((r.cells[i] as number | null) ?? 0), 0);
   const last = rows[rows.length - 1]!;
   const above = rows.slice(0, -1);
-  const given = figures.some(Boolean) && rows.length >= 3 && !value.more && figures.every((f, i) => !f || (typeof last.cells[i] === "number" && near(last.cells[i] as number, sum(above, i)))) ? last : null;
+  // her last row is the sum when, in every column of numbers it fills, it equals the rows above (a total
+  // row leaves a per-guest column empty), and it fills at least one
+  const fills = figures.map((f, i) => f && typeof last.cells[i] === "number");
+  const given = fills.some(Boolean) && rows.length >= 3 && !value.more && fills.every((f, i) => !f || near(last.cells[i] as number, sum(above, i))) ? last : null;
   const body = given ? above : rows;
   return { figures, aligned, given, sums: figures.map((f, i) => (f ? sum(body, i) : null)) };
 }
@@ -99,8 +102,9 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
   // the sum's label stands in the first column that is not all figures; no column to sum, no sum
   const labelAt = ledger ? ledger.figures.findIndex((f) => !f) : -1;
   const summed = !!ledger && ledger.figures.some(Boolean);
-  // a ledger sets every figure to the end, numbers and figures written with their unit alike
-  const fig = (c: Cell, i: number) => (typeof c === "number" || (ledger?.aligned[i] && figureLike(c)) ? "" : undefined);
+  // a ledger sets a column of figures to the end, numbers and figures written with their unit alike; a
+  // column with words in it stays as written, its numbers too
+  const fig = (c: Cell, i: number) => ((ledger ? ledger.aligned[i] && figureLike(c) : typeof c === "number") ? "" : undefined);
   const sumCell = (s: number | null, i: number): string => {
     if (i === labelAt) return value.more ? t("character.ledger.shown", { n: body.length }) : t("character.ledger.sum");
     if (s === null) return "";

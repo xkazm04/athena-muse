@@ -151,9 +151,12 @@
 
 /* a ledger: figures to the end in tabular numerals, a rule under the heads, the sum under a double rule */
 [data-lumen] .lm-l-table[data-variant="ledger"] :is(th, td)[data-figure] {
-  padding-inline: 1em 0;
+  /* the plain cell's own gap after it, so a ledger is no wider than the table it draws */
   text-align: end;
   font-variant-numeric: tabular-nums;
+}
+[data-lumen] .lm-l-table[data-variant="ledger"] :is(th, td)[data-figure]:last-child {
+  padding-inline-end: 0;
 }
 [data-lumen] .lm-l-table[data-variant="ledger"] thead th {
   border-block-end-color: var(--lm-ink4);

@@ -154,12 +154,18 @@ describe("a table as a ledger", () => {
   });
 
   it("keeps a total she wrote as the sum when it is one, and draws it under the rule, out of the sort", () => {
-    // Sonnet's wedding budget (22 Dec 2026): nine lines and a "Total" row of 18,000 they add up to
+    // Sonnet's wedding budget (22 Dec 2026): a per-guest column only some lines fill, and a "Total" row
+    // of 18,000 that leaves it empty and equals the lines above
     const wedding: BlockValue = {
       table: {
-        columns: ["text", "Total (€)"],
-        heads: ["Item", "Total (€)"],
-        rows: [...rows(3).map((r, i) => ({ ...r, cells: [r.cells[0]!, [8100, 3150, 6750][i]!] })), { record_id: "t", cells: ["Total", 18000] }],
+        columns: ["text", "Per guest (€)", "Total (€)"],
+        heads: ["Item", "Per guest (€)", "Total (€)"],
+        rows: [
+          { record_id: "a", cells: ["Food", 90, 8100] },
+          { record_id: "b", cells: ["Drinks", 35, 3150] },
+          { record_id: "c", cells: ["Venue hire", null, 6750] },
+          { record_id: "t", cells: ["Total", null, 18000] },
+        ],
         more: 0,
       },
     };
@@ -168,6 +174,12 @@ describe("a table as a ledger", () => {
     const foot = container.querySelector("tfoot tr")!;
     expect(foot.getAttribute("data-sum")).toBe("given");
     expect(foot.textContent).toBe("Total18,000");
+    cleanup();
+    // a last row that is not the sum is a line like the others, and the sum is worked out under it
+    const off = render(body(as("table", "ledger"), { table: { ...wedding.table!, rows: [...wedding.table!.rows.slice(0, 3), { record_id: "t", cells: ["Cake", null, 400] }] } }));
+    expect(off.container.querySelectorAll("tbody tr")).toHaveLength(4);
+    expect(off.container.querySelector("tfoot tr")!.getAttribute("data-sum")).toBe("worked");
+    expect(off.container.querySelector("tfoot td:last-child")!.textContent).toBe("18,400");
   });
 
   it("sums only the rows shown when more were left out, and says so", () => {
@@ -197,6 +209,7 @@ describe("a table as a ledger", () => {
     expect(container.querySelector("tfoot")).toBeNull();
     expect(screen.getByText("2.7 kg").hasAttribute("data-figure")).toBe(true);
     expect(screen.getByText("14 kg").hasAttribute("data-figure")).toBe(false); // a column with words in it stays as written
+    expect(screen.getByText("1,200").hasAttribute("data-figure")).toBe(false); // its numbers too
     expect(figureLike("Coffee beans")).toBe(false);
   });
 
