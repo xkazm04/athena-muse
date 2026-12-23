@@ -211,7 +211,7 @@ export const places = {
     other: "{n} محادثة",
   },
   "places.recall": "معلومات المساحة الأساسية تصل إلى هذا المشروع",
-  "places.recall.on": "ما تعرفه Athena في كل مكان يصل إلى هنا",
+  "places.recall.on": "تصل المعلومة الأساسية حين يطابقها ما تقوله هنا",
   "places.recall.off": "معزول: ذاكرة هذا المشروع وحدها",
   "places.recall.help": "أما محادثات المساحة الأساسية فلا تصل إلى أي مشروع في الحالتين.",
   "places.recall.problem": "تعذّر التغيير.",

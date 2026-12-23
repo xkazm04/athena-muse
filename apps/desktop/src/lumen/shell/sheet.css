@@ -80,6 +80,8 @@
 
 [data-lumen] .lm-sb {
   display: grid;
+  /* one card with a long name does not widen the sheet */
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   min-block-size: 0;
   overflow: auto;

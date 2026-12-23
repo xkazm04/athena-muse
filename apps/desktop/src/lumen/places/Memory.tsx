@@ -241,6 +241,9 @@ function Tell({ spaceRef, onKept }: { spaceRef: string; onKept: () => void }) {
   );
 }
 
+/** How tall the words are drawn: about as many rows as they take, and it scrolls past twelve. */
+const rowsFor = (words: string) => Math.min(12, Math.max(4, words.split("\n").reduce((n, line) => n + Math.ceil((line.length || 1) / 50), 1)));
+
 /** One memory one layer down: its words, where it came from, and what the person may do with it. */
 function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; project: SpaceSummary | null; row: MemoryRow; spaces: SpaceSummary[]; onDone: () => void }) {
   // The list holds a line, cut: the words edited are the whole memory, and nothing is saved before it.
@@ -295,7 +298,7 @@ function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; 
         <textarea
           className="lm-pl-input"
           dir="auto"
-          rows={Math.min(12, Math.max(4, words.split("\n").length + 1))}
+          rows={rowsFor(words)}
           maxLength={MEMORY_TEXT_MAX}
           value={words}
           disabled={busy || !read}

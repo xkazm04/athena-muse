@@ -110,7 +110,7 @@ export const places = {
   "places.memory.facts.n": { one: "{n} fact", other: "{n} facts" },
   "places.memory.episodes.n": { one: "{n} exchange", other: "{n} exchanges" },
   "places.recall": "Core's facts reach this project",
-  "places.recall.on": "What Athena knows everywhere comes in here",
+  "places.recall.on": "A core fact comes in when what you say here matches it",
   "places.recall.off": "Kept out: only this project's own memory",
   "places.recall.help": "Core's exchanges never reach a project either way.",
   "places.recall.problem": "It could not be changed.",
