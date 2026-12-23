@@ -2,7 +2,8 @@
 turn's events while it stays; when it leaves (its stream is closed, the page changed, the window shut into
 the tray) the turn runs to its end on its own thread and is kept, so coming back shows the finished page,
 and `turn_done` says it ended as it always did. Stop ends it: `POST /turns/{id}/stop` closes the turn
-where it stands, and a CLI engine's call running for it is told at once (`engine.cli.call_limits`)."""
+where it stands, and the model call running for it, on a CLI or over HTTP, is told at once
+(`engine.cli.call_limits`)."""
 
 from __future__ import annotations
 

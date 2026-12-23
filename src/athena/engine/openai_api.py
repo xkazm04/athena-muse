@@ -41,6 +41,9 @@ import httpx
 from athena.contracts import EngineId, Probe
 from athena.engine import EngineError, TextDelta, ToolCall, Usage, ending
 from athena.engine.claude_api import BACKOFF, RETRIES, WAIT_MAX, _retriable, _retry_after
+from athena.engine.cli import pause as wait_for
+from athena.engine.cli import report, under
+from athena.engine.cli import watched as unstopped
 from athena.engine.meta import _http_error, http_client, redirected
 
 DEFAULT_BASE_URL = "https://api.openai.com/v1"
@@ -84,6 +87,13 @@ def read_usage(raw: Any) -> Usage | None:
     )
 
 
+def _reported(raw: Any) -> Usage | None:
+    """`read_usage`, told at once to whoever books the call, so a broken reply keeps the counts."""
+    if (usage := read_usage(raw)) is not None:
+        report(usage)
+    return usage
+
+
 def error_code(body: bytes | str) -> str:
     """The code (else the type) of an OpenAI error body; "" when it names none. Never its message."""
     try:
@@ -109,7 +119,7 @@ class OpenAiEngine:
         model: str = DEFAULT_MODEL,
         base_url: str = DEFAULT_BASE_URL,
         transport: httpx.BaseTransport | None = None,
-        wait: Callable[[float], None] = time.sleep,
+        wait: Callable[[float], None] | None = None,
     ) -> None:
         """`wait` sleeps before a retry (tests pass one that records instead)."""
         self._key = key
@@ -195,6 +205,11 @@ class OpenAiEngine:
     def complete(
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
     ) -> Iterator[TextDelta | ToolCall | Usage]:
+        return under(self._complete(messages, tools))
+
+    def _complete(
+        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+    ) -> Iterator[TextDelta | ToolCall | Usage]:
         body = self.request(messages, tools)
         url = f"{self._base}/chat/completions"
         client = self._client()
@@ -204,7 +219,7 @@ class OpenAiEngine:
                 with client.stream("POST", url, json=body, headers=self._headers()) as resp:
                     if resp.status_code >= 400:  # turned away before a word: nothing has been shown
                         resp.read()
-                        pause = self._pause(resp, attempt)
+                        seconds = self._pause(resp, attempt)
                     else:
                         if resp.is_redirect:
                             raise redirected(resp, WHO)
@@ -212,12 +227,12 @@ class OpenAiEngine:
                         got = ending.Chat()
                         if "application/json" in resp.headers.get("content-type", ""):  # not streamed
                             data = ending.read_json(resp.read(), WHO)
-                            yield from ending.chat_whole(data, WHO, read_usage, got)
+                            yield from ending.chat_whole(data, WHO, _reported, got)
                         else:
-                            yield from ending.chat_stream(resp.iter_lines(), WHO, read_usage, got)
+                            yield from ending.chat_stream(unstopped(resp.iter_lines()), WHO, _reported, got)
                         yield from ending.chat_end(got, WHO, self.model, self.max_tokens)
                         return
-                self._wait(pause)  # the same body, the same model
+                wait_for(seconds, self._wait)  # the same body, the same model
         except httpx.HTTPError as e:
             raise (ending.cut_off(WHO) if began else EngineError("Could not reach OpenAI")) from e
 

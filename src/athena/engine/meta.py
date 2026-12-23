@@ -17,7 +17,10 @@ import httpx
 
 from athena.contracts import EngineId, Probe
 from athena.engine import EngineError, TextDelta, ToolCall, Usage, ending
+from athena.engine.cli import report, under
+from athena.engine.cli import watched as unstopped
 from athena.engine.manifest import endpoint_refusal, is_loopback, manifest
+from athena.engine.wire import watched
 
 TIMEOUT = httpx.Timeout(60.0, connect=10.0)
 MAX_TOKENS = 8192  # the most one reply may run to; a spend estimate reserves this much output
@@ -43,13 +46,14 @@ def http_client(
     cloud host keeps the environment's proxy, which tunnels https to the same host. `on_request` sees
     every request before it is sent, and may raise to stop it."""
     hooks: dict[str, list[Callable[..., Any]]] = {"request": [on_request]} if on_request else {}
-    return httpx.Client(
+    client = httpx.Client(
         timeout=timeout,
         transport=transport,
         follow_redirects=False,
         trust_env=not is_loopback(_host(base)),
         event_hooks=hooks,
     )
+    return watched(client)  # a Stop and the time limit reach a blocking read
 
 
 def redirected(resp: httpx.Response, who: str) -> EngineError:
@@ -77,6 +81,13 @@ def _usage(raw: Any) -> Usage | None:
     if not isinstance(raw, dict) or raw.get("prompt_tokens") is None or raw.get("completion_tokens") is None:
         return None
     return Usage(int(raw["prompt_tokens"]), int(raw["completion_tokens"]))
+
+
+def _reported(raw: Any) -> Usage | None:
+    """`_usage`, told at once to whoever books the call, so a broken reply keeps the counts."""
+    if (usage := _usage(raw)) is not None:
+        report(usage)
+    return usage
 
 
 class ChatEngine:
@@ -129,6 +140,11 @@ class ChatEngine:
     def complete(
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
     ) -> Iterator[TextDelta | ToolCall | Usage]:
+        return under(self._complete(messages, tools))
+
+    def _complete(
+        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+    ) -> Iterator[TextDelta | ToolCall | Usage]:
         body: dict[str, Any] = {
             "model": self.model,
             "messages": messages,
@@ -162,9 +178,10 @@ class ChatEngine:
                         got = ending.Chat()
                         if "application/json" in resp.headers.get("content-type", ""):
                             data = ending.read_json(resp.read(), self._who)
-                            yield from ending.chat_whole(data, self._who, _usage, got)
+                            yield from ending.chat_whole(data, self._who, _reported, got)
                         else:
-                            yield from ending.chat_stream(resp.iter_lines(), self._who, _usage, got)
+                            lines = unstopped(resp.iter_lines())
+                            yield from ending.chat_stream(lines, self._who, _reported, got)
                         yield from ending.chat_end(got, self._who, self.model, self.max_tokens)
                         return
         except httpx.HTTPError as e:

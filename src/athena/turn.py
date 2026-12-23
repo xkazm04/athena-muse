@@ -60,6 +60,7 @@ from athena.contracts import (
     tool_event,
 )
 from athena.engine import Engine, EngineError, McpAccess, TextDelta, ToolCall
+from athena.engine.cli import CallLimits, call_limits, current_limits, under
 from athena.errors import ApiError
 from athena.memory import CUT, CUT_ASK, Source, memory_sha
 from athena.needs import lifecycle as need_life
@@ -82,8 +83,9 @@ if TYPE_CHECKING:
     from athena.links.asked import Asked
 
 HISTORY_TURNS = 20
-#: How long a turn's MCP lease lives: the CLI's own limit and a margin.
+#: How long a turn's MCP lease lives at least; longer when an answer may run longer, by a margin.
 AGENT_LEASE_S = 420.0
+AGENT_LEASE_MARGIN_S = 120.0
 #: How often a turn a connected app asked for looks whether the person disconnected the app.
 ENDED_POLL_S = 0.25
 EPISODE_PART_MAX = 600
@@ -691,6 +693,12 @@ class _Parts:
             stream.close()
 
 
+def _answer_limits(daemon: Daemon) -> CallLimits:
+    """The thread's Stop, with a fresh clock of the person's `answer_max_s` (ADR NEXT-p)."""
+    seconds = Params(daemon.settings).number("answer_max_s")
+    return replace(current_limits(), timeout_s=seconds, deadline=None, named=True)
+
+
 def _rounds(
     daemon: Daemon,
     engine: Engine,
@@ -739,7 +747,7 @@ def _rounds(
         quiet = design is not None and design.one_line and any(part.strip() for part in reply_parts)
         try:
             with daemon.spend.held(engine, space_id, messages, tools, turn, surface=surface) as hold:
-                for chunk in hold.watch(engine.complete(messages, tools)):
+                for chunk in hold.watch(under(engine.complete(messages, tools), _answer_limits(daemon))):
                     if _ended(by_app):
                         yield _disconnected(by_app)
                         return None
@@ -887,9 +895,10 @@ def _agent_run(
     assert daemon.mcp_url is not None
     inbox: queue.Queue[tuple[str, Any]] = queue.Queue()
     names = frozenset(t["function"]["name"] for t in tools)
+    limits = _answer_limits(daemon)
     lease = daemon.mcp.mint(
         space_id,
-        ttl=AGENT_LEASE_S,
+        ttl=max(AGENT_LEASE_S, (limits.timeout_s or 0) + AGENT_LEASE_MARGIN_S),
         tools=names,
         sink=lambda e: inbox.put(("event", e)),
         turn_id=turn_id,
@@ -901,13 +910,14 @@ def _agent_run(
 
     def work() -> None:
         try:
-            for item in agent(messages, access):
-                inbox.put(("item", item))
+            with call_limits(limits.started()):
+                for item in agent(messages, access):
+                    inbox.put(("item", item))
             inbox.put(("end", None))
         except EngineError as e:
-            inbox.put(("end", e.reason))
+            inbox.put(("end", e))
         except Exception as e:  # a crash in the reader must still end the turn
-            inbox.put(("end", f"the engine stopped ({type(e).__name__})"))
+            inbox.put(("end", EngineError(f"the engine stopped ({type(e).__name__})")))
 
     # The run keeps this turn's limits (a Stop ends its process, `engine.cli.call_limits`).
     inside = contextvars.copy_context()
@@ -917,7 +927,7 @@ def _agent_run(
     try:
         while True:
             if _ended(by_app):
-                error = _disconnected(by_app)["reason"]
+                error = EngineError(_disconnected(by_app)["reason"])
                 break
             try:
                 kind, item = inbox.get(timeout=None if by_app is None else ENDED_POLL_S)
@@ -938,8 +948,8 @@ def _agent_run(
     finally:
         daemon.mcp.drop(lease.token)
     if error is not None:
-        hold.failed(error)
-        yield {"type": "error", "error": "engine_unavailable", "reason": error}
+        hold.failed(error.reason)
+        yield _engine_error(error)
         return None
     return ["".join(parts)], cards, None  # its cost is the hold's, once the row is written
 

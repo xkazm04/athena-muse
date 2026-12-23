@@ -25,6 +25,19 @@ A project may cap what Athena spends on engines billed per token on the person's
   The reason names the amounts, marked est.
 - **Plan and local engines run free of limits.** Claude Code, Codex, Muse Code and the simulated engine are never refused and never counted.
 - **Reserve, then record.** A running call holds its estimate. Leaving the hold writes the call's one ledger row, in a `finally`, however it ended: answered, failed, or left mid-stream when its reader went away (ADR 0062). The row's cost is its reported usage, priced; else, once the call reached the provider (a chunk or usage arrived), its estimate, labelled est.; else none. The month's spend is the sum of every metered row of the month, so a restart forgets none of it.
+- **What a provider reported is booked, however the call ended** (ADR NEXT-p).
+  - A Claude API stream that broke, was stopped or was left books the input its `message_start` reported
+    and an estimate of the output that came (4 characters a token, thinking and tool input included).
+    OpenAI and Muse report usage only at the end, so a broken call keeps its reserved estimate unless the
+    counts had arrived.
+  - A Claude refusal reports usage whether or not Anthropic bills it
+    ([its pricing](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/pricing),
+    read 2026-12-23). After any output it is billed. Before any output it is billed in `bio`,
+    `frontier_llm` and `reasoning_extraction`, and booked at $0 in `cyber`, `cryptanalysis`,
+    `general_harms` or with no category. A category Athena does not know is booked as billed, so a limit
+    is never passed unseen.
+  - A refusal or filter on OpenAI's API or Muse books the usage it reported.
+  - Claude Code's error results book their reported tokens and cost.
 - **Durable holds.** A metered call's hold is a row (`spend_holds`), checked and written in one transaction, so two calls at once cannot both take the last of a limit, even from two connections. Its first chunk marks it. At start, a hold the last run left becomes its call's row: its estimate if the call had reached the provider, stamped when it did; nothing if not. A call's own end never writes a second row. A project's holds are erased with it; a call still running then files its row as erased (ADR 0062).
 - **Where it shows.**
   - A chat or design turn ends with an error carrying the reason, and the turn is kept with it.

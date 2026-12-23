@@ -17,13 +17,14 @@ import sys
 import tempfile
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager, nullcontext
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import IO, Any
 
-from athena.contracts import EngineId, Probe
+from athena.codes import said
+from athena.contracts import EngineId, Phrase, Probe
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.engine.oplines import parse_reply
 
@@ -44,12 +45,51 @@ STRIPPED_KEYS = (
 )
 
 
+class Ended(EngineError):
+    """A call ended by a Stop or its time limit, with the code of those words."""
+
+    def __init__(self, reason: str, code: Phrase | None = None) -> None:
+        super().__init__(reason)
+        self.code = code
+
+
 @dataclass(frozen=True)
 class CallLimits:
     """What ends a model call early: a wall clock (None: none at all, a draft's writing) and a Stop."""
 
     timeout_s: float | None = CLI_TIMEOUT_S
     cancel: threading.Event | None = None
+    #: When the clock runs out (`time.monotonic`), fixed once a call starts (`started`), so its retries
+    #: share one clock.
+    deadline: float | None = None
+    #: The limit is the person's `answer_max_s`: its end names that setting.
+    named: bool = False
+
+    def started(self) -> CallLimits:
+        if self.timeout_s is None or self.deadline is not None:
+            return self
+        return replace(self, deadline=time.monotonic() + self.timeout_s)
+
+    def left(self) -> float | None:
+        """Seconds of the clock left; None when it has none or has not started."""
+        return None if self.deadline is None else self.deadline - time.monotonic()
+
+    def ended(self) -> Ended | None:
+        """Why the call ends now; None while it may go on."""
+        if self.cancel is not None and self.cancel.is_set():
+            words = said("engines.stopped")
+            return Ended(words.text, words.code)
+        left = self.left()
+        if left is None or left > 0:
+            return None
+        if self.named:
+            words = said("engines.time_limit", seconds=int(self.timeout_s or 0))
+            return Ended(words.text, words.code)
+        return Ended(f"The model took longer than {self.timeout_s or 0:g} seconds and was stopped")
+
+    def check(self) -> None:
+        if (end := self.ended()) is not None:
+            raise end
 
 
 #: The limits of the calls made on this thread; unset means the default (CLI_TIMEOUT_S, no Stop), read
@@ -72,6 +112,80 @@ def call_limits(limits: CallLimits) -> Iterator[None]:
         yield
     finally:
         _LIMITS.reset(token)
+
+
+def under[T](items: Iterable[T], limits: CallLimits | None = None) -> Iterator[T]:
+    """One call's answer read under `limits` (the thread's own when None), its clock started at the first
+    step. Each step runs inside them and none of them stays set between steps, so it is safe in a
+    generator; a call whose Stop is already pressed never starts."""
+    held = (limits or current_limits()).started()
+    iterator = iter(items)
+    try:
+        with call_limits(held):
+            held.check()
+        while True:
+            with call_limits(held):
+                try:
+                    item = next(iterator)
+                except StopIteration:
+                    return
+            yield item
+    finally:
+        close = getattr(iterator, "close", None)
+        if callable(close):
+            with call_limits(held):
+                close()
+
+
+def watched[T](lines: Iterable[T]) -> Iterator[T]:
+    """`lines` already received are not read on past a Stop or the time limit."""
+    for line in lines:
+        current_limits().check()
+        yield line
+
+
+def pause(seconds: float, wait: Callable[[float], None] | None = None) -> None:
+    """A retry's wait, ended by a Stop or the time limit. `wait` replaces the sleep (tests)."""
+    limits = current_limits()
+    limits.check()
+    if wait is not None:
+        wait(seconds)
+    else:
+        until = time.monotonic() + seconds
+        while (rest := until - time.monotonic()) > 0:
+            time.sleep(min(WATCH_S, rest))
+            limits.check()
+    limits.check()
+
+
+#: Who takes what a provider has reported of the call being read on this thread (its spend hold).
+_REPORT: contextvars.ContextVar[Callable[[Usage], None] | None] = contextvars.ContextVar(
+    "athena_call_report", default=None
+)
+
+
+@contextmanager
+def reporting(sink: Callable[[Usage], None]) -> Iterator[None]:
+    token = _REPORT.set(sink)
+    try:
+        yield
+    finally:
+        _REPORT.reset(token)
+
+
+def report(usage: Usage) -> None:
+    """What the provider has reported so far, so it is booked however the call ends (ADR NEXT-p). The
+    latest one stands; a finished call's `Usage` replaces it."""
+    if (sink := _REPORT.get()) is not None:
+        sink(usage)
+
+
+class Spent(EngineError):
+    """A program's error result that reported what the call used before it failed."""
+
+    def __init__(self, reason: str, usage: Usage | None) -> None:
+        super().__init__(reason)
+        self.usage = usage
 
 
 def stopped() -> bool:
@@ -144,7 +258,7 @@ class _Watch:
         self._limits = limits
         self._done = threading.Event()
         self._job = _Job(proc)
-        self.why: str | None = None
+        self.why: Ended | None = None
         self._thread = threading.Thread(target=self._watch, name="cli-watch", daemon=True)
 
     def __enter__(self) -> _Watch:
@@ -160,21 +274,17 @@ class _Watch:
         kill_tree(self._proc, self._job)
 
     def _watch(self) -> None:
-        timeout, cancel = self._limits.timeout_s, self._limits.cancel
-        deadline = None if timeout is None else time.monotonic() + timeout
+        limits = self._limits.started()
         while not self._done.wait(WATCH_S):
-            if cancel is not None and cancel.is_set():
-                self.why = STOPPED
-            elif deadline is not None and time.monotonic() >= deadline:
-                self.why = f"The model took longer than {timeout or 0:g} seconds and was stopped"
-            else:
+            if (end := limits.ended()) is None:
                 continue
+            self.why = end
             self.end()
             return
 
     def raise_if_stopped(self) -> None:
         if self.why is not None:
-            raise EngineError(self.why)
+            raise self.why
 
 
 @dataclass(frozen=True)
@@ -282,6 +392,20 @@ class Reply:
     usage: Usage | None
 
 
+def _summed(usages: list[Usage | None]) -> Usage | None:
+    counted = [u for u in usages if u is not None]
+    if not counted:
+        return None
+    costs = [u.cost_usd for u in counted if u.cost_usd is not None]
+    return Usage(
+        sum(u.input_tokens for u in counted),
+        sum(u.output_tokens for u in counted),
+        round(sum(costs), 8) if costs else None,
+        sum(u.cache_read_tokens for u in counted),
+        sum(u.cache_write_tokens for u in counted),
+    )
+
+
 class OpLineEngine:
     """The shared half of a CLI engine. A subclass says how to run one call and read its output."""
 
@@ -311,9 +435,19 @@ class OpLineEngine:
 
     def _once(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]], notes: list[str]) -> Reply:
         with tempfile.TemporaryDirectory(prefix="athena-engine-") as tmp:
-            return self._call(messages, tools, notes, Path(tmp))
+            try:
+                return self._call(messages, tools, notes, Path(tmp))
+            except Spent as e:
+                if e.usage is not None:
+                    report(e.usage)
+                raise
 
     def complete(
+        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+    ) -> Iterator[TextDelta | ToolCall | Usage]:
+        return under(self._complete(messages, tools))  # a second ask shares the first one's clock
+
+    def _complete(
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
     ) -> Iterator[TextDelta | ToolCall | Usage]:
         notes, self._notes = self._notes, []
@@ -324,7 +458,12 @@ class OpLineEngine:
         if broken and not calls:
             # Nothing would run and the turn would end; hand the notes back now, once.
             retry = [*messages, {"role": "assistant", "content": reply.text}]
-            again = self._once(retry, tools, broken)
+            try:
+                again = self._once(retry, tools, broken)
+            except Spent as e:  # both asks are booked, not the failed one alone
+                if (both := _summed([*usages, e.usage])) is not None:
+                    report(both)
+                raise
             usages.append(again.usage)
             second = parse_reply(again.text, first=self._next_id)
             calls = list(second.calls)
@@ -337,16 +476,8 @@ class OpLineEngine:
             follows = bool(messages) and messages[-1].get("role") == "tool"
             yield TextDelta("\n\n" + visible if follows else visible)
         yield from calls
-        counted = [u for u in usages if u is not None]
-        if counted:
-            costs = [u.cost_usd for u in counted if u.cost_usd is not None]
-            yield Usage(
-                sum(u.input_tokens for u in counted),
-                sum(u.output_tokens for u in counted),
-                round(sum(costs), 8) if costs else None,
-                sum(u.cache_read_tokens for u in counted),
-                sum(u.cache_write_tokens for u in counted),
-            )
+        if (total := _summed(usages)) is not None:
+            yield total
 
     def plain(self, messages: list[dict[str, Any]]) -> Iterator[TextDelta | Usage]:
         """One call with no tools and nothing carried from or to another call (a reply's outline and its

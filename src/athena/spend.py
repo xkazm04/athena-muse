@@ -74,6 +74,7 @@ from athena.contracts import (
     UnmeteredEngine,
 )
 from athena.engine import EngineError, Usage
+from athena.engine.cli import reporting
 from athena.engine.manifest import MANIFESTS
 from athena.engine.prices import estimate
 from athena.errors import ApiError
@@ -257,6 +258,8 @@ class Hold:
     #: A chunk or usage arrived: the call reached the provider, so it is paid for.
     reached: bool = False
     usage: Usage | None = None
+    #: What the provider had reported by the time a call broke or was left (ADR NEXT-p).
+    partial: Usage | None = None
     error: str | None = None
     ok: bool = False
     cost_usd: float | None = None
@@ -275,10 +278,21 @@ class Hold:
             self.usage = item
 
     def watch(self, answer: Iterable[_T]) -> Iterator[_T]:
-        """The engine's answer, passed through `see`."""
-        for item in answer:
+        """The engine's answer, passed through `see`; what it reports on the way is kept too."""
+        iterator = iter(answer)
+        while True:
+            with reporting(self._heard):
+                try:
+                    item = next(iterator)
+                except StopIteration:
+                    return
             self.see(item)
             yield item
+
+    def _heard(self, usage: Usage) -> None:
+        """A provider's count before the call ended: it reached the provider."""
+        self.see(None)
+        self.partial = usage
 
     def failed(self, reason: str) -> None:
         """The call ended in an error that was not raised (an agent run reports it as a value)."""
@@ -551,6 +565,7 @@ class Spend:
         if hold._settled:
             return
         hold._settled = True
+        hold.usage = hold.usage or hold.partial
         cost = _cost(hold)
         with self._store.tx() as db:
             space_id = self._filed(db, hold.space_id)

@@ -47,7 +47,16 @@ from urllib.parse import urlsplit, urlunsplit
 
 from athena.contracts import EngineId
 from athena.engine import EngineError, McpAccess, TextDelta, Usage
-from athena.engine.cli import CliCall, OpLineEngine, Reply, Runner, Streamer, child_env, stream_cli
+from athena.engine.cli import (
+    CliCall,
+    OpLineEngine,
+    Reply,
+    Runner,
+    Spent,
+    Streamer,
+    child_env,
+    stream_cli,
+)
 from athena.engine.oplines import system_text, transcript
 
 DEFAULT_MODEL = "sonnet"
@@ -411,6 +420,8 @@ class ClaudeCodeEngine(OpLineEngine):
                 if line_error is not None:
                     error = line_error
         if error is not None:
+            if usage is not None:
+                yield usage  # booked before the error goes on (ADR NEXT-p)
             raise EngineError(f"Claude Code answered with an error: {error}")
         if usage is None:
             raise EngineError("Claude Code stopped without an answer; is it signed in? Run claude once.")
@@ -429,6 +440,8 @@ class ClaudeCodeEngine(OpLineEngine):
             result = self._run(call)
         text, usage, error = read_stream(result.stdout)
         if error is not None:
+            if usage is not None:
+                yield usage
             raise EngineError(f"Claude Code answered with an error: {error}")
         if usage is None:
             raise EngineError(f"Claude Code stopped without an answer (exit {result.code})")
@@ -446,7 +459,7 @@ class ClaudeCodeEngine(OpLineEngine):
         result = self._run(CliCall(argv(self.program, self.model, system_file), prompt, self._env(), workdir))
         text, usage, error = read_stream(result.stdout)
         if error is not None:
-            raise EngineError(f"Claude Code answered with an error: {error}")
+            raise Spent(f"Claude Code answered with an error: {error}", usage)
         if usage is None:
             low = result.stderr.lower()
             if "login" in low or "not logged in" in low or "authenticat" in low:

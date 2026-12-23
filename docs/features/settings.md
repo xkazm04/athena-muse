@@ -158,6 +158,15 @@ and the stored choice is shown again.
     tools stay declared, the last result says no steps are left, and a tool she asks for then is not run.
     If it says nothing, she says she ran out of steps and what she had begun. The call is held and booked
     like any other. A design turn keeps its own ending. ADR NEXT-p.
+- **Stop and the time limit** (`engine/cli.py` `CallLimits`, `engine/wire.py`, ADR NEXT-p). Stop reaches
+  every engine: a CLI's process tree is killed, and an HTTP engine's read is made in 0.1 s slices with the
+  limits looked at between them, so it ends within a second while waiting for the first byte, between
+  words or in a retry's wait, and its connection is closed. Connecting and the TLS handshake are bounded by
+  the 10 s connect timeout only.
+  - `answer_max_s` (600 s by default, 60 to 3600) is one model call's time from its first byte to its
+    last, across its retries; a turn puts it on each of its calls, the agent engines' runs included, and
+    the end names the setting. A call outside a turn keeps the 300 s default, a draft's writing its own
+    limits, and the calls of a reply in three threads the 300 s default.
 - **A project's own engine** (ADR 0032 as amended). `POST /spaces/{id}/engine` (`{engine, model?}`)
   gives a project its own engine and model, refused in the same words as a Settings choice that
   cannot run; `DELETE` puts it back on Settings; `SpaceSummary` shows `engine` and `model` when set.

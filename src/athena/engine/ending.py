@@ -206,6 +206,8 @@ def chat_end(got: Chat, who: str, model: str, max_tokens: int) -> Iterator[TextD
     the reply was cut short; then the usage, when the provider said it."""
     stop = refused(who) if got.refused else filtered(who) if got.finish == "content_filter" else None
     if stop is not None:
+        if got.usage is not None:
+            yield got.usage  # booked before the turn stops
         raise stop
     read = [(call_id, name, _arguments(raw)) for call_id, name, raw in got.calls]
     if got.finish == "length":

@@ -33,9 +33,11 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import time
 import weakref
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
+from dataclasses import replace
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from typing import Any
@@ -45,6 +47,9 @@ import httpx
 from athena.clock import mint
 from athena.contracts import EngineId, Probe
 from athena.engine import EngineError, TextDelta, ToolCall, Usage, ending
+from athena.engine.cli import pause as wait_for
+from athena.engine.cli import report, under
+from athena.engine.cli import watched as unstopped
 from athena.engine.meta import _http_error, http_client, redirected
 
 DEFAULT_BASE_URL = "https://api.anthropic.com"
@@ -62,6 +67,12 @@ RETRIES = 2
 BACKOFF = (1.0, 2.0)
 #: The longest wait a turn is held for; when the API asks for longer, the turn stops and says so.
 WAIT_MAX = 20.0
+#: A refusal with no output is not billed in these categories, nor with none (Anthropic's refusals
+#: pricing page, read 2026-12-23: `bio`, `frontier_llm` and `reasoning_extraction` are billed). A category
+#: not named here is taken as billed, so a cap is never passed unseen.
+FREE_BEFORE_OUTPUT = ("cyber", "cryptanalysis", "general_harms")
+#: Characters a token, for the words that came before a stream broke (as `spend` estimates them).
+CHARS_PER_TOKEN = 4
 #: Replies kept for their thinking beyond the live tool loop's (a bench or a replay reuses an engine).
 SAID_MAX = 32
 REFUSED = ending.Told("engines.answer.refused.claude").reason
@@ -171,10 +182,16 @@ def _known_usage(usage: Any) -> Usage | None:
     )
 
 
-def _events(resp: httpx.Response) -> Iterator[tuple[str, dict[str, Any]]]:
+def _category(said: Any) -> str:
+    """The refusal's `stop_details.category`, "" when it names none."""
+    details = said.get("stop_details") if isinstance(said, dict) else None
+    return str(details.get("category") or "") if isinstance(details, dict) else ""
+
+
+def _events(lines: Iterable[str]) -> Iterator[tuple[str, dict[str, Any]]]:
     """The server-sent events of a stream, as (type, payload)."""
     event = ""
-    for line in resp.iter_lines():
+    for line in lines:
         if line.startswith("event:"):
             event = line[6:].strip()
             continue
@@ -204,7 +221,7 @@ class ClaudeApiEngine:
         model: str = DEFAULT_MODEL,
         base_url: str = DEFAULT_BASE_URL,
         transport: httpx.BaseTransport | None = None,
-        wait: Callable[[float], None] = time.sleep,
+        wait: Callable[[float], None] | None = None,
     ) -> None:
         """`wait` sleeps before a retry (tests pass one that records instead)."""
         self._key = key
@@ -369,6 +386,11 @@ class ClaudeApiEngine:
     def complete(
         self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
     ) -> Iterator[TextDelta | ToolCall | Usage]:
+        return under(self._complete(messages, tools))
+
+    def _complete(
+        self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
+    ) -> Iterator[TextDelta | ToolCall | Usage]:
         body = self.request(messages, tools)
         body["stream"] = True
         url = f"{self._base}/v1/messages"
@@ -379,7 +401,7 @@ class ClaudeApiEngine:
                 with client.stream("POST", url, json=body, headers=self._headers()) as resp:
                     if resp.status_code >= 400:  # turned away before a word: nothing has been shown
                         resp.read()
-                        pause = self._pause(resp, attempt)
+                        seconds = self._pause(resp, attempt)
                     else:
                         if resp.is_redirect:
                             raise redirected(resp, "Anthropic")
@@ -389,7 +411,7 @@ class ClaudeApiEngine:
                         else:
                             yield from self._stream(resp)
                         return
-                self._wait(pause)  # the same body, the same model
+                wait_for(seconds, self._wait)  # the same body, the same model
         except httpx.HTTPError as e:
             raise (ending.cut_off(WHO) if began else EngineError("Could not reach Anthropic")) from e
 
@@ -401,14 +423,30 @@ class ClaudeApiEngine:
         input_tokens: int | None = None
         output_tokens: int | None = None
         read = wrote = 0  # of the input, what the prompt cache served and wrote (counts are cumulative)
-        stop = ""
+        stop = category = ""
         finished = False
-        for kind, data in _events(resp):
+        came = 0  # characters of output so far, thinking and tool input included
+
+        def so_far() -> None:
+            """What is known now, so a stream that breaks or is stopped books it."""
+            if input_tokens is not None:
+                words = math.ceil(came / CHARS_PER_TOKEN)
+                report(
+                    Usage(
+                        input_tokens,
+                        max(words, output_tokens or 0),
+                        cache_read_tokens=read,
+                        cache_write_tokens=wrote,
+                    )
+                )
+
+        for kind, data in _events(unstopped(resp.iter_lines())):
             if kind == "message_start":
                 usage = (data.get("message") or {}).get("usage") or {}
                 if usage.get("input_tokens") is not None:
                     input_tokens = _input_tokens(usage)
                     read, wrote = _cached(usage)
+                    so_far()
             elif kind == "content_block_start":
                 blocks[int(data.get("index") or 0)] = dict(data.get("content_block") or {})
             elif kind == "content_block_delta":
@@ -418,6 +456,8 @@ class ClaudeApiEngine:
                     continue
                 block = blocks[index]
                 step = delta.get("type")
+                came += sum(len(str(delta.get(k) or "")) for k in ("text", "partial_json", "thinking"))
+                so_far()
                 if step == "text_delta":
                     text = str(delta.get("text") or "")
                     block["text"] = str(block.get("text") or "") + text
@@ -435,6 +475,7 @@ class ClaudeApiEngine:
                     blocks[index]["input"] = _args("".join(partial.pop(index)))
             elif kind == "message_delta":
                 stop = str((data.get("delta") or {}).get("stop_reason") or stop)
+                category = _category(data.get("delta")) or category
                 usage = data.get("usage") or {}
                 if usage.get("output_tokens") is not None:
                     output_tokens = int(usage["output_tokens"])
@@ -454,7 +495,7 @@ class ClaudeApiEngine:
             if input_tokens is None or output_tokens is None
             else Usage(input_tokens, output_tokens, cache_read_tokens=read, cache_write_tokens=wrote)
         )
-        yield from self._close([blocks[i] for i in sorted(blocks)], stop, known)
+        yield from self._close([blocks[i] for i in sorted(blocks)], stop, known, category, came > 0)
 
     def _whole(self, data: Any) -> Iterator[TextDelta | ToolCall | Usage]:
         if not isinstance(data, dict) or not isinstance(data.get("content"), list):
@@ -463,14 +504,21 @@ class ClaudeApiEngine:
         for block in blocks:
             if block.get("type") == "text" and block.get("text"):
                 yield TextDelta(str(block["text"]))
-        yield from self._close(blocks, str(data.get("stop_reason") or ""), _known_usage(data.get("usage")))
+        came = any(b.get("text") or b.get("thinking") or b.get("type") == "tool_use" for b in blocks)
+        stop = str(data.get("stop_reason") or "")
+        yield from self._close(blocks, stop, _known_usage(data.get("usage")), _category(data), came)
 
     def _close(
-        self, blocks: list[dict[str, Any]], stop: str, usage: Usage | None
+        self, blocks: list[dict[str, Any]], stop: str, usage: Usage | None, category: str, came: bool
     ) -> Iterator[TextDelta | ToolCall | Usage]:
         """After the text: the refusal; the tool calls (kept with the reply for its replay), or the line
         that says the reply was cut short; then the usage, when the API said it."""
         if stop == "refusal":
+            # a refusal reports its usage whether or not it is billed: booked as the pricing page bills it
+            if not came and (not category or category in FREE_BEFORE_OUTPUT):
+                yield replace(usage or Usage(0, 0), cost_usd=0.0)
+            elif usage is not None:
+                yield usage
             raise ending.Told("engines.answer.refused.claude")
         kept = [b for b in blocks if not (b.get("type") == "text" and not b.get("text"))]
         calls = [b for b in kept if b.get("type") == "tool_use"]
