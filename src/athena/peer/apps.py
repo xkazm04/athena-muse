@@ -9,7 +9,8 @@
   :class:`~athena.contracts.AppAnswer`. The app must be offered (404 ``not_offered``), the tool in B's
   own listing (404 ``no_such_tool``), and a tool B's listing marks gated must carry the approving
   card's id (403 ``approval_missing``), which B records and cannot verify. An app that did not answer
-  is 502 ``app_unreachable``. Every call and every refusal is a row in B's peer audit (``app_call``);
+  is 502 ``app_unreachable``; one it was sent to that answered nothing is 504
+  ``app_no_answer``. Every call and every refusal is a row in B's peer audit (``app_call``);
   an ``agent`` in the body (the outside agent that asked on A) is kept in that row as text, beside the
   approval, and never decides anything.
 - ``GET /peer/apps/{app_id}/file?path=`` -> the bytes of one file under the app's output folder
@@ -20,6 +21,8 @@
 raises :class:`~athena.errors.ApiError` in plain words when the call did not reach the app (the
 device unknown or silent, or a refusal at its door); :func:`call_remote` answers the app's
 :class:`~athena.contracts.AppAnswer` whenever the app itself answered, its own errors included.
+:func:`call_remote` raises :class:`NoAnswer` when the call may have reached the app and nothing came
+back, so it may have run (ADR NEXT-O).
 """
 
 from __future__ import annotations
@@ -27,6 +30,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import socket
 from contextlib import suppress
 from http.client import HTTPConnection
 from pathlib import Path
@@ -50,7 +54,7 @@ from athena.contracts import (
     OfferedList,
 )
 from athena.errors import ApiError
-from athena.peer.client import MAX_ANSWER_BYTES, call
+from athena.peer.client import CALL_TIMEOUT_S, MAX_ANSWER_BYTES, call
 from athena.peer.listener import BinaryReply, PeerRequest, PeerRoute, Reply, peer_error, peer_of
 
 if TYPE_CHECKING:
@@ -73,6 +77,13 @@ TOO_LARGE = "that file is larger than a file brought in may be"
 OVER_ALLOWANCE = "that file is larger than the agent may still bring in"
 _ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 _ACCESS: tuple[str, ...] = get_args(ActionClass)
+
+
+class NoAnswer(ApiError):
+    """The call was sent and no usable answer came: nobody knows whether it ran."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__("bad_request", reason, 504)
 
 
 # --- the offering side (B) ------------------------------------------------------------------------
@@ -146,8 +157,11 @@ def call_route(host: PeerHost, daemon: Daemon, request: PeerRequest) -> Reply:
         audit("approval_missing")
         return peer_error(403, "approval_missing", "that tool needs the person's signature first")
     token = daemon.apps.token("", row.app_id)
-    answer, reached = daemon.app_clients.attempt(row, token, tool, arguments)
-    if not reached:
+    answer, reach = daemon.app_clients.attempt(row, token, tool, arguments)
+    if reach == "no_answer":
+        audit("app_no_answer")
+        return peer_error(504, "app_no_answer", answer["text"])
+    if reach == "not_reached":
         audit("app_unreachable")
         return peer_error(502, "app_unreachable", answer["text"])
     audit("error" if answer["is_error"] else "ran")
@@ -307,19 +321,37 @@ def call_remote(
     if agent is not None and " ".join(agent.split()):
         body["agent"] = " ".join(agent.split())[:AGENT_MAX]
     path = f"{PREFIX}{quote(remote_app_id, safe='')}/call"
+    if not _listening(url):  # found out before anything is sent, so this one is certain
+        raise ApiError("bad_request", f"{name} did not answer", 502)
     answer = call(url, "POST", path, body, token=token, timeout=CALL_WAIT_S)
     if not answer.reached:
-        raise ApiError("bad_request", f"{name} did not answer", 502)
+        if answer.failure == "ConnectionRefusedError":
+            raise ApiError("bad_request", f"{name} did not answer", 502)
+        raise NoAnswer(f"{name} did not answer")
     if answer.status != 200:
-        if answer.body.get("error") == "app_unreachable":
-            said = answer.body.get("reason")
-            why = " ".join(said.split())[:REASON_MAX] if isinstance(said, str) else ""
+        said = answer.body.get("reason")
+        why = " ".join(said.split())[:REASON_MAX] if isinstance(said, str) else ""
+        word = answer.body.get("error")
+        if word == "app_unreachable":
             raise ApiError("bad_request", f"the app on {name} did not answer. {why}".strip(), 502)
-        raise _refused(name, answer.status, answer.body)
+        if word == "app_no_answer" or answer.status >= 500:
+            raise NoAnswer(f"the app on {name} did not answer. {why}".strip())
+        raise _refused(name, answer.status, answer.body)  # turned away at its door: nothing ran
     text, is_error = answer.body.get("text"), answer.body.get("is_error")
     if not isinstance(text, str) or not isinstance(is_error, bool):
-        raise ApiError("bad_request", f"{name} answered something Athena could not read", 502)
+        raise NoAnswer(f"{name} answered something Athena could not read")
     return {"text": text, "is_error": is_error}
+
+
+def _listening(url: str) -> bool:
+    """Whether the peer takes a connection now. Asked before a call, so that a device that is off reads
+    as never reached and not as a call that may have run."""
+    parts = urlsplit(url)
+    try:
+        with socket.create_connection((parts.hostname or "", parts.port or 80), timeout=CALL_TIMEOUT_S):
+            return True
+    except (OSError, ValueError):
+        return False
 
 
 def fetch_remote(

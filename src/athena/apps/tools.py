@@ -4,7 +4,9 @@ Names: ``<slug>__<tool>`` for this device's instance, ``<slug>_on_<device_slug>_
 device's (the call goes through :mod:`athena.peer.apps`), and ``app_fetch`` for pulling a file from an
 app's output folder into the project's files. A name over APP_TOOL_NAME_MAX, or one a model could not
 call, is not offered. A call runs under ``app_read`` (the tool's access is auto) or files an
-``app_act`` card (gated); the signed card runs the call once. Offered only inside a project, from the
+``app_act`` card (gated); the signed card runs the call once. A call ends three ways (ADR NEXT-O):
+answered (the app's own error included), not reached (nothing ran), or sent with no answer (it may
+have run; never repeated on her own). Offered only inside a project, from the
 last probe's tool list (an app found unreachable keeps its tools; a call tries it again).
 """
 
@@ -18,9 +20,11 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any
 
+from athena.apps.client import Reach
 from athena.apps.store import AppRow
 from athena.browser.actions import Dispatched
-from athena.clock import mint
+from athena.clock import mint, now_iso
+from athena.codes import Said, said
 from athena.contracts import (
     APP_FILE_MAX_BYTES,
     APP_TOOL_NAME_MAX,
@@ -44,6 +48,8 @@ _NAME = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
 ANSWER_MAX = 20_000
 OUTCOME_MAX = 600
 DESCRIPTION_MAX = 1000
+#: What she, or an agent, is told after a call that may have run.
+UNSURE = "No answer came back, so it may have run. Do not call it again before the person has checked."
 FILED = "Filed for the person to sign. Nothing has run yet."
 
 
@@ -232,14 +238,14 @@ def _run(
     arguments: dict[str, Any],
     approval_id: str | None,
     agent: str | None = None,
-) -> tuple[AppAnswer, bool]:
-    """(answer, reached). A transport failure marks the app unreachable. `agent` is the asking
-    agent's name, sent to a paired device for its audit only."""
+) -> tuple[AppAnswer, Reach]:
+    """(answer, how it ended). A call with no answer of any kind marks the app unreachable. `agent` is
+    the asking agent's name, sent to a paired device for its audit only."""
     if entry.remote is None:
         token = daemon.apps.token(space_id, entry.row.app_id)
-        answer, reached = daemon.app_clients.attempt(entry.row, token, entry.tool["name"], arguments)
+        answer, reach = daemon.app_clients.attempt(entry.row, token, entry.tool["name"], arguments)
     else:
-        from athena.peer.apps import call_remote
+        from athena.peer.apps import NoAnswer, call_remote
 
         named = {"agent": agent} if agent is not None else {}
         try:
@@ -252,22 +258,24 @@ def _run(
                 approval_id,
                 **named,
             )
-            reached = True
+            reach = "answered"
+        except NoAnswer as e:
+            answer, reach = {"text": e.reason, "is_error": True}, "no_answer"
         except ApiError as e:
-            answer, reached = (
+            answer, reach = (
                 {"text": f"{entry.where} could not be reached: {e.reason}", "is_error": True},
-                False,
+                "not_reached",
             )
-    if not reached:
+    if reach != "answered":
         _unreachable(daemon, space_id, entry, answer["text"])
     # Into the action running now (a signed card, an agent's unattended call), if any (ADR 0041).
-    went = reached and not answer["is_error"]
+    went = reach == "answered" and not answer["is_error"]
     note_receipt(
         target=f"{entry.where}: {entry.tool['name']}",
-        outcome="ok" if went else "failed",
+        outcome="ok" if went else "unknown" if reach == "no_answer" else "failed",
         reason="" if went else (answer["text"] or "the app answered with an error"),
     )
-    return answer, reached
+    return answer, reach
 
 
 def _label(entry: Entry, arguments: dict[str, Any]) -> str:
@@ -283,11 +291,9 @@ def act(daemon: Daemon, space_id: str, name: str, arguments: dict[str, Any]) -> 
     if entry is None:
         return Dispatched("That app tool is not offered here.", refused=True)
     if entry.tool["access"] == "auto":
-        answer, reached = _run(daemon, space_id, entry, arguments, None)
+        answer, reach = _run(daemon, space_id, entry, arguments, None)
         line = tool_event("app_read", f"{entry.where}: {entry.tool['name']}")
-        if not reached:
-            return Dispatched(f"Refused: {answer['text']} Nothing ran.", [line], refused=True)
-        return Dispatched(_fence(entry.where, answer["text"]), [line], refused=answer["is_error"])
+        return _told(entry, answer, reach, line)
     args: dict[str, Any] = {"app_id": entry.row.app_id, "tool": entry.tool["name"], "arguments": arguments}
     if entry.remote is not None:
         args["peer_id"] = entry.remote["peer_id"]
@@ -305,16 +311,28 @@ def run_unattended(
     entry = _entries(daemon, space_id).get(name)
     if entry is None:
         return Dispatched("That app tool is not offered here.", refused=True)
-    answer, reached = _run(daemon, space_id, entry, arguments, approval_id, agent)
-    line = tool_event("app_act", _short(f"{agent} ran without asking: {_label(entry, arguments)}", 300))
-    if not reached:
+    answer, reach = _run(daemon, space_id, entry, arguments, approval_id, agent)
+    ran = "ran" if reach == "answered" else "tried"
+    line = tool_event("app_act", _short(f"{agent} {ran} without asking: {_label(entry, arguments)}", 300))
+    return _told(entry, answer, reach, line)
+
+
+def _told(entry: Entry, answer: AppAnswer, reach: Reach, line: Any) -> Dispatched:
+    """What the caller is told of one call that had no card: her turn, or an agent's."""
+    if reach == "not_reached":
         return Dispatched(f"Refused: {answer['text']} Nothing ran.", [line], refused=True)
-    return Dispatched(_fence(entry.where, answer["text"]), [line], refused=answer["is_error"])
+    if reach == "no_answer":
+        return Dispatched(f"Refused: {answer['text']} {UNSURE}", [line], refused=True)
+    fenced = _fence(entry.where, answer["text"])
+    if answer["is_error"] and entry.tool["access"] != "auto":
+        fenced = f"It answered with an error and may have acted in part. {fenced}"
+    return Dispatched(fenced, [line], refused=answer["is_error"])
 
 
 def execute(daemon: Daemon, card: Card) -> str:
-    """Runs a signed `app_act` card's call, once. It raises only before the call is made (the app or
-    the device's instance is gone), which returns the card to waiting; after, it answers in words."""
+    """Runs a signed `app_act` card's call, once, and answers what the app said. Anything else raises,
+    so the card waits again (ADR NEXT-O): not reached, nothing ran; the app's own error or no answer,
+    and the card keeps that it may already have happened (`interrupted`)."""
     space_id = card["space_id"]
     args = card["args"]
     row = daemon.apps.get(space_id, str(args.get("app_id", "")))
@@ -332,19 +350,23 @@ def execute(daemon: Daemon, card: Card) -> str:
     given = args.get("arguments")
     arguments: dict[str, Any] = given if isinstance(given, dict) else {}
     entry = Entry(row, remote, tool)
-    answer, reached = _run(
-        daemon, space_id, entry, dict(arguments), card["id"] if remote is not None else None
-    )
+    answer, reach = _run(daemon, space_id, entry, dict(arguments), card["id"] if remote is not None else None)
     text = _short(answer["text"], OUTCOME_MAX)
-    if not reached:
-        return f"Not done: {text}"
+    if reach == "not_reached":
+        raise ApiError("bad_request", said("cards.app.unreached", where=entry.where, why=text))
+    if reach == "no_answer":
+        raise _maybe(daemon, card, said("cards.app.unanswered", where=entry.where))
     if answer["is_error"]:
-        return (
-            f"{entry.where} answered with an error: {text}"
-            if text
-            else f"{entry.where} answered with an error."
-        )
+        why = said("cards.app.error", where=entry.where, said=text) if text else None
+        raise _maybe(daemon, card, why or said("cards.app.error.silent", where=entry.where))
     return f"Done. {entry.where} answered: {text}" if text else "Done."
+
+
+def _maybe(daemon: Daemon, card: Card, why: Said) -> ApiError:
+    """The problem of a run that may have happened: the card keeps that, so every window and her next
+    turn say it before it is signed again."""
+    daemon.gate.amend(card["id"], {"interrupted": {"at": now_iso(), "why": why.text}})
+    return ApiError("bad_request", why)
 
 
 # --- app_fetch -------------------------------------------------------------------------------------

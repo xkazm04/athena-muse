@@ -17,6 +17,18 @@ For the two program kinds, the row shows its **copies**: this computer, and any 
 
 Her side: inside the project she is offered each tool as `<app>__<tool>`, and each paired copy's as `<app>_on_<device>__<tool>`, so she can split one job across both computers herself. A tool that only reads runs at once (`app_read`); any other files a card (`app_act`), on this computer, even for the other computer's copy. `app_fetch` brings a file from an app's output folder into the project's files. She can also propose an app with `add_app` by kind; a command she proposes is shown word for word on its card.
 
+## When a signed call does not go through (ADR NEXT-O)
+
+A call ends one of three ways, on this computer and on a paired one, signed or unattended:
+
+- **Not reached**: nothing ran. The card waits again with why; the receipt says `failed`.
+- **The app answered with an error**: it did not go through as signed, and it may have acted in part. The card waits again with the app's own words, quoted and bounded; the receipt says `failed`.
+- **Sent, and no answer came** (a timeout, a connection lost after sending, an answer that cannot be read): nobody knows. The receipt says `unknown`, and nothing is repeated on its own.
+
+After the last two the card keeps `interrupted`, so the sheet says it may already have happened before it is signed again, and her next turn and the agent's `card_status` are told the same, never "signed and done". Where it cannot be told whether the request left, it counts as sent: only a connection that never opened, or a failure before the call was written, counts as not reached. A paired computer that takes no connection is not reached; its own app answering nothing comes back as `app_no_answer`.
+
+ADR NEXT-O: an app's action ends approved only when the app answered it without an error. An error answer is held with the uncertain ends, not with the sure failures, because an app may act before it fails.
+
 ## How it works
 
 - **Where apps live.** The two browser kinds stay the origins in `spaces.apps`, so chores, drafts and the stage read them unchanged; the kind is derived from the host. Programs, device-level apps and attached copies are the `apps` and `app_remotes` tables, erased with their project (`src/athena/apps/store.py`). Routes: `src/athena/apps/routes.py` (`/spaces/{id}/apps*`, `/apps*`).
@@ -27,7 +39,7 @@ Her side: inside the project she is offered each tool as `<app>__<tool>`, and ea
 
 ## Verified
 
-- Tests: `tests/test_apps_store.py`, `test_apps_routes.py`, `test_apps_client.py` (both transports against stdlib fakes, reaping, a dead child restarted once, the token never echoed), `test_apps_tools.py`, `test_peer_apps.py` (two daemons over a real loopback socket: listing, grant, class floor, approval id, file escapes, end to end through her tools); desktop `lumen/places/places.test.tsx` (the request body per kind, the Apps panel) and `lumen/settings/devices/apps.test.tsx` (the apps this computer offers).
+- Tests: `tests/test_apps_store.py`, `test_apps_routes.py`, `test_apps_client.py` (both transports against stdlib fakes, reaping, a dead child restarted once, the token never echoed), `test_apps_tools.py` (the three ends of a signed, a paired and an unattended call), `test_peer_apps.py` (two daemons over a real loopback socket: listing, grant, class floor, approval id, file escapes, end to end through her tools); desktop `lumen/places/places.test.tsx` (the request body per kind, the Apps panel) and `lumen/settings/devices/apps.test.tsx` (the apps this computer offers).
 - **The seam on the real Gravitone** (`scripts/apps_seam.py`, 2026-11-04, 6/6): two daemons on this computer and Gravitone's agent door in local mode with an `act` token. A wires Gravitone (four tools: `gt_read`, `gt_spend` on their own; `gt_launch`, `gt_job` ask first); B offers it with an output folder; A attaches B's copy; a read runs on both copies; a `gt_job status` on B's copy is a card on A that, signed, runs once with the card's id in B's audit; a file comes home byte-identical. It found one defect no unit test had: Gravitone's top-level `oneOf`, now flattened.
 
 ## Open

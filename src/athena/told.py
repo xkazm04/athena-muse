@@ -105,6 +105,13 @@ def _failed(card: Card, why: str, clean: frozenset[str]) -> str:
     return f"- {_title(card, clean)}" + (f" (what happened: {said})" if said else "")
 
 
+def _maybe(card: Card) -> bool:
+    """Whether a waiting card's action may already have happened: a run cut off or answered with an error
+    (`interrupted`), or a send nobody heard back from (`pending`, `resend`)."""
+    args = card["args"]
+    return bool(args.get("interrupted") or args.get("pending") or args.get("resend") is True)
+
+
 def _part(head: str, lines: list[str], rest: str) -> list[str]:
     if not lines:
         return []
@@ -116,16 +123,24 @@ def cards(daemon: Daemon, space_id: str, since: str) -> str:
     """The section of her instructions; "" when no card waits and none was decided since `since`, a wire
     time."""
     waiting, decided, unsent, clean = daemon.gate.standing(space_id, since)
+    maybe = [c for c in waiting if _maybe(c)]
+    failed = [c for c in waiting if c["id"] in unsent and not _maybe(c)]
     listed = [
         *_part(
             "Waiting for the person's signature, not done:",
-            [f"- {_title(c, clean)}" for c in waiting if c["id"] not in unsent],
+            [f"- {_title(c, clean)}" for c in waiting if c["id"] not in unsent and not _maybe(c)],
             "waiting",
         ),
         *_part(
             "Signed, but it did not go through, so it is not done; the card is back with the person:",
-            [_failed(c, unsent[c["id"]], clean) for c in waiting if c["id"] in unsent],
+            [_failed(c, unsent[c["id"]], clean) for c in failed],
             "that did not go through",
+        ),
+        *_part(
+            "Signed, and it may already have happened, in whole or in part: never say it is done, or that "
+            "nothing happened; the card is back with the person:",
+            [f"- {_title(c, clean)}" for c in maybe],
+            "that may have happened",
         ),
         *_part(
             "Decided since your earlier replies; this stands over what you said then:",

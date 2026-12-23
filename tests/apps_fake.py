@@ -62,9 +62,11 @@ def answer(message: dict[str, Any]) -> dict[str, Any] | None:
 @dataclass
 class HttpApp:
     """A loopback HTTP app. `echo_auth` makes every call answer an error quoting the Authorization
-    header it got (a server that quotes the token back)."""
+    header it got (a server that quotes the token back). `on_call` is how a tools/call goes wrong:
+    "error" answers the app's own error, "http500" a server error, "drop" reads the call and hangs up."""
 
     echo_auth: bool = False
+    on_call: str = ""
     calls: list[dict[str, Any]] = field(default_factory=list)
     auth: list[str] = field(default_factory=list)
     server: ThreadingHTTPServer | None = None
@@ -95,6 +97,14 @@ class HttpApp:
                             "error": {"code": -1, "message": said},
                         }
                         return self._send(200, error)
+                    if app.on_call == "drop":
+                        self.close_connection = True
+                        return None
+                    if app.on_call == "http500":
+                        return self._send(500, {})
+                    if app.on_call == "error":
+                        said = {"content": [{"type": "text", "text": "half the queue went"}], "isError": True}
+                        return self._send(200, {"jsonrpc": "2.0", "id": message["id"], "result": said})
                 reply = answer(message)
                 if reply is None:
                     self.send_response(202)

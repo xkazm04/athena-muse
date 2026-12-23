@@ -44,6 +44,19 @@ CODES: dict[str, Entry] = {
         "filling in and sending there still wait for your signature."
     ),
     "cards.forget": "Forget: {line}",
+    # A signed app action that did not go through (apps/tools.py); `said` is the app's own words.
+    "cards.app.unreached": "{where} was not reached, so nothing ran. {why}",
+    "cards.app.unanswered": (
+        "No answer came back from {where}, so it may have happened. Check there before you sign it again."
+    ),
+    "cards.app.error": (
+        "{where} answered with an error, so it did not go through as you signed it. It may have acted in "
+        "part. Its own words: “{said}”"
+    ),
+    "cards.app.error.silent": (
+        "{where} answered with an error, so it did not go through as you signed it. It may have acted in "
+        "part."
+    ),
     # A fact that takes the place of another (turn.py): signed, the old one goes to the trash.
     "cards.replace": 'Replace "{old}" with "{new}"?',
     "cards.replace.read": 'Replace "{old}" with "{new}"? It came from a turn that read {read}.',

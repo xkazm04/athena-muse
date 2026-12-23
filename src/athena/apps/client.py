@@ -9,6 +9,9 @@
   process tree ended). Stdout is the protocol, one JSON-RPC message per line; stderr is drained on a
   thread and its last lines kept for a reason. A child that died is started again on the next call,
   once; when that one fails too the app answers unreachable until it is checked again.
+- A call ends one of three ways (:data:`Reach`): the app answered (its own error included); it was
+  not reached, so nothing ran; or the call left and no usable answer came, so nobody knows. A failure
+  before the request is written is the second; one after it, or one that cannot be told, the third.
 - The class of a tool: readOnlyHint, or destructiveHint false and openWorldHint false -> auto; else
   gated. A hint counts only as the JSON boolean it is spelled as.
 
@@ -25,6 +28,7 @@ import json
 import os
 import queue
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -32,9 +36,9 @@ import time
 import urllib.error
 import urllib.request
 from collections import deque
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass, field
-from typing import IO, Any
+from typing import IO, Any, Literal
 from urllib.parse import urlsplit
 
 from athena.apps.store import AppRow
@@ -59,18 +63,41 @@ STDERR_LINES = 20
 STDERR_QUOTED = 300
 #: A description longer than this is cut: it reaches her tool list.
 DESCRIPTION_MAX = 1000
+#: How one tools/call ended: an answer (the app's own error included), never reached (nothing ran), or
+#: sent with no usable answer (it may have run).
+Reach = Literal["answered", "not_reached", "no_answer"]
+#: A connection that failed this way never carried the request.
+_NEVER_SENT = (ConnectionRefusedError, socket.gaierror)
 AGAIN = "The tool stopped again after it was started again; check the app to try once more."
 
 
 class AppFailure(Exception):
     """A call that did not reach the app, or got no usable answer. The sentence is plain words, safe
-    to show (never a token). `refused` = the app answered and said no (a token it does not take)."""
+    to show (never a token). `refused` = the app answered and said no (a token it does not take).
+    `sent` = the call may have left Athena; false only where it certainly did not."""
 
-    def __init__(self, sentence: str, *, refused: bool = False, status: int | None = None) -> None:
+    def __init__(
+        self, sentence: str, *, refused: bool = False, status: int | None = None, sent: bool = True
+    ) -> None:
         super().__init__(sentence)
         self.sentence = sentence
         self.refused = refused
         self.status = status
+        self.sent = sent
+
+
+class _ErrorStatus(AppFailure):
+    """The app answered with an HTTP error: it was reached, and may have acted before it failed."""
+
+
+@contextlib.contextmanager
+def _before_sending() -> Iterator[None]:
+    """A failure in here happened before the call was written: nothing ran."""
+    try:
+        yield
+    except AppFailure as e:
+        e.sent = False
+        raise
 
 
 @dataclass(frozen=True)
@@ -200,11 +227,13 @@ def _post(
     except urllib.error.URLError as exc:
         if isinstance(exc.reason, TimeoutError):
             raise AppFailure("It did not answer in time.") from None
-        raise AppFailure("Nothing answered at its address.") from None
+        if isinstance(exc.reason, _NEVER_SENT):
+            raise AppFailure("Nothing answered at its address.", sent=False) from None
+        raise AppFailure("The connection to it failed.") from None
     except (TimeoutError, ConnectionError, http.client.HTTPException):
         raise AppFailure("It stopped answering in the middle of a reply.") from None
     except OSError:
-        raise AppFailure("Nothing answered at its address.") from None
+        raise AppFailure("The connection to it failed.") from None
 
 
 def _header(headers: Mapping[str, str], name: str) -> str:
@@ -263,7 +292,7 @@ class _HttpSession:
         message = {"jsonrpc": "2.0", "id": ident, "method": method, "params": params}
         status, raw, content_type = self._send(message, initialized=initialized)
         if not 200 <= status < 300:
-            raise AppFailure(f"It answered with an error (HTTP {status}).", status=status)
+            raise _ErrorStatus(f"It answered with an error (HTTP {status}).", status=status)
         text = raw.decode("utf-8", errors="replace")
         if "text/event-stream" in content_type.lower():
             candidates = _sse_messages(text)
@@ -292,14 +321,16 @@ class _HttpSession:
     def call(self, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
         """A session the app ended (404 with a session id) is opened again once: nothing ran."""
         if not self.protocol_version:
-            self.initialize()
+            with _before_sending():
+                self.initialize()
         params = {"name": name, "arguments": arguments}
         try:
             return self.request("tools/call", params)
         except AppFailure as e:
             if e.status != 404 or not self.session_id:
                 raise
-        self.initialize()
+        with _before_sending():
+            self.initialize()
         return self.request("tools/call", params)
 
 
@@ -445,6 +476,9 @@ def end_tree(proc: subprocess.Popen[bytes]) -> None:
 class _Died(AppFailure):
     """The child was gone before the request was written: nothing reached it, so a restart is safe."""
 
+    def __init__(self, sentence: str) -> None:
+        super().__init__(sentence, sent=False)
+
 
 def _rpc(
     child: _Child, method: str, params: dict[str, Any] | None, *, notify: bool = False
@@ -564,9 +598,8 @@ class AppClients:
 
     def attempt(
         self, row: AppRow, token: str | None, tool: str, arguments: dict[str, object]
-    ) -> tuple[AppAnswer, bool]:
-        """One tools/call, and whether it reached the app: False is a transport failure (the app is
-        unreachable), True an answer, the app's own error included."""
+    ) -> tuple[AppAnswer, Reach]:
+        """One tools/call and how it ended (:data:`Reach`). Never raises."""
         self.reap_idle()
         try:
             if row.kind == "mcp_http":
@@ -574,14 +607,20 @@ class AppClients:
             elif row.kind == "mcp_stdio":
                 result = self._stdio_call(row, tool, dict(arguments))
             else:
-                return {"text": "This app has no tools to call.", "is_error": True}, True
-        except _RpcError as e:
-            return {"text": self._words(row, token, e), "is_error": True}, True
+                return {"text": "This app has no tools to call.", "is_error": True}, "not_reached"
         except AppFailure as e:
-            return {"text": self._words(row, token, e), "is_error": True}, False
+            reach: Reach = "no_answer"
+            if not e.sent or e.refused:
+                reach = "not_reached"
+            elif isinstance(e, _RpcError | _ErrorStatus):
+                reach = "answered"
+            return {"text": self._words(row, token, e), "is_error": True}, reach
+        except Exception as e:  # it cannot be told whether the call left, so it may have
+            said = f"It could not be called ({type(e).__name__})."
+            return {"text": said, "is_error": True}, "no_answer"
         answer = answer_of(result)
         answer["text"] = redact(answer["text"], [token or ""])
-        return answer, True
+        return answer, "answered"
 
     def reap_idle(self) -> None:
         """Stops stdio children unused for APP_IDLE_S."""
@@ -635,7 +674,8 @@ class AppClients:
     def _http_call(
         self, row: AppRow, token: str | None, tool: str, arguments: dict[str, Any]
     ) -> dict[str, Any]:
-        session = self._session(row, token)
+        with _before_sending():
+            session = self._session(row, token)
         with session.lock:
             return session.call(tool, arguments)
 
@@ -697,23 +737,28 @@ class AppClients:
             return tools
 
     def _stdio_call(self, row: AppRow, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        slot = self._slot(row)
+        with _before_sending():
+            slot = self._slot(row)
         with slot.lock:
-            child = self._ready(slot)
+            with _before_sending():
+                child = self._ready(slot)
             try:
                 result = _rpc(child, "tools/call", {"name": tool, "arguments": arguments})
             except _Died:
                 # Gone before the call was written: nothing ran, so it is started again once.
                 if slot.restarted:
-                    raise AppFailure(AGAIN) from None
+                    raise AppFailure(AGAIN, sent=False) from None
                 slot.restarted = True
                 end_tree(child.proc)
-                child = self._start(slot)
+                with _before_sending():
+                    child = self._start(slot)
                 result = _rpc(child, "tools/call", {"name": tool, "arguments": arguments})
             except AppFailure as e:
                 if not child.alive():
                     said = child.said()
-                    raise type(e)(f"{e.sentence} It said: {said}" if said else e.sentence) from None
+                    told = type(e)(f"{e.sentence} It said: {said}" if said else e.sentence)
+                    told.sent = e.sent
+                    raise told from None
                 raise
             finally:
                 child.last_used = self.clock()

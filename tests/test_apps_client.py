@@ -4,11 +4,15 @@ is reaped when unused and at shutdown, and a dead one is started again once."""
 
 from __future__ import annotations
 
+import json
+import urllib.error
+import urllib.request
 from collections.abc import Iterator
 
 import pytest
 
 from apps_fake import HttpApp, stdio_argv
+from athena.apps import client
 from athena.apps.client import AppClients, access_of
 from athena.apps.store import AppRow
 from athena.contracts import APP_IDLE_S
@@ -69,8 +73,8 @@ def test_an_address_off_this_computer_is_refused(clients: AppClients) -> None:
         probe = clients.probe(http_row(url), TOKEN)
         assert probe.status == "refused" and probe.tools == []
         assert probe.reason == "Athena calls an app only at an address on this computer."
-        answer, reached = clients.attempt(http_row(url), TOKEN, "look", {})
-        assert answer["is_error"] and not reached
+        answer, reach = clients.attempt(http_row(url), TOKEN, "look", {})
+        assert answer["is_error"] and reach == "not_reached"
 
 
 def test_an_app_that_is_down_answers_unreachable_without_raising(clients: AppClients) -> None:
@@ -87,8 +91,8 @@ def test_an_app_that_is_down_answers_unreachable_without_raising(clients: AppCli
 
 def test_a_token_the_app_quotes_back_is_never_in_the_answer(clients: AppClients) -> None:
     with HttpApp(echo_auth=True) as app:
-        answer, reached = clients.attempt(http_row(app.url), TOKEN, "look", {})
-    assert reached and answer["is_error"]
+        answer, reach = clients.attempt(http_row(app.url), TOKEN, "look", {})
+    assert reach == "answered" and answer["is_error"]
     assert TOKEN not in answer["text"] and "[redacted]" in answer["text"]
 
 
@@ -137,11 +141,48 @@ def test_a_dead_child_is_started_again_once(clients: AppClients) -> None:
 def test_a_child_that_keeps_dying_answers_unreachable(clients: AppClients) -> None:
     row = stdio_row("--crash-on-call")
     assert clients.probe(row, None).status == "ok"
-    died, reached = clients.attempt(row, None, "look", {})
-    assert not reached and "the fake fell over" in died["text"]  # its last words are the reason
-    again, reached = clients.attempt(row, None, "look", {})  # started again once, and it dies again
-    assert not reached and again["is_error"]
-    spent, reached = clients.attempt(row, None, "look", {})
-    assert not reached and "stopped again" in spent["text"]
+    died, reach = clients.attempt(row, None, "look", {})
+    assert reach == "no_answer" and "the fake fell over" in died["text"]  # its last words are the reason
+    again, reach = clients.attempt(row, None, "look", {})  # started again once, and it dies again
+    assert reach == "no_answer" and again["is_error"]
+    spent, reach = clients.attempt(row, None, "look", {})
+    assert reach == "not_reached" and "stopped again" in spent["text"]
     assert clients._stdio["app_cli"].child is None  # nothing was started for the third
     assert clients.probe(row, None).status == "ok"  # checking it again starts it afresh
+
+
+@pytest.mark.parametrize(
+    ("how", "reach"), [("drop", "no_answer"), ("http500", "answered"), ("error", "answered")]
+)
+def test_a_call_that_left_is_answered_or_unanswered(clients: AppClients, how: str, reach: str) -> None:
+    with HttpApp(on_call=how) as app:
+        answer, got = clients.attempt(http_row(app.url), TOKEN, "look", {})
+    assert got == reach and answer["is_error"]
+
+
+@pytest.mark.parametrize(
+    ("failure", "reach"),
+    [
+        (ConnectionRefusedError(), "not_reached"),
+        (TimeoutError(), "no_answer"),
+        (ConnectionResetError(), "no_answer"),
+    ],
+)
+def test_only_a_connection_that_never_opened_is_surely_unsent(
+    monkeypatch: pytest.MonkeyPatch, failure: OSError, reach: str
+) -> None:
+    """`initialize` goes through; the call's own send then fails as `failure` wraps it."""
+
+    class Opener:
+        def open(self, request: urllib.request.Request, timeout: float) -> object:
+            message = json.loads(request.data)  # type: ignore[arg-type]
+            if message["method"] == "tools/call":
+                raise urllib.error.URLError(failure)
+            return real.open(request, timeout=timeout)
+
+    real = client._OPENER
+    monkeypatch.setattr(client, "_OPENER", Opener())
+    clients = AppClients()
+    with HttpApp() as app:
+        _answer, got = clients.attempt(http_row(app.url), TOKEN, "look", {})
+    assert got == reach

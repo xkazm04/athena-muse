@@ -9,7 +9,7 @@ Everything Athena, a twin, a routine or an outside agent did on the person's beh
 - who acted: `person` (a signed card), `twin`, `routine`, `athena` or `agent:<label>`;
 - what was done and where it went: a recipient, a page, a host, an app's tool;
 - a short summary, never a message's text;
-- what came of it: `ok`, `failed` with the problem, or `unknown` when it was sent and no answer came;
+- what came of it: `ok`, `failed` with the problem (an app that answered with an error included), or `unknown` when it was sent and no answer came;
 - the card or signed limits behind it, the agent's lease, and one idempotency key.
 
 A signed card's run is also one **operation** (ADR 0056), written with the signature and ended with

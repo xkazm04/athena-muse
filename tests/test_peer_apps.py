@@ -255,3 +255,16 @@ def test_without_devices_the_offers_route_is_absent() -> None:
         assert got.status_code == 404
     finally:
         d.store.close()
+
+
+def test_a_call_the_offered_app_never_answered_is_told_apart_from_one_never_made(
+    rig: Rig, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    answer = {"text": "It did not answer in time.", "is_error": True}
+    monkeypatch.setattr(rig.b.app_clients, "attempt", lambda *a: (answer, "no_answer"))
+    with pytest.raises(peer_apps.NoAnswer):
+        peer_apps.call_remote(rig.a, rig.b_id, rig.app_id, "look", {}, None)
+    monkeypatch.setattr(rig.b.app_clients, "attempt", lambda *a: (answer, "not_reached"))
+    with pytest.raises(ApiError) as never:
+        peer_apps.call_remote(rig.a, rig.b_id, rig.app_id, "look", {}, None)
+    assert not isinstance(never.value, peer_apps.NoAnswer)

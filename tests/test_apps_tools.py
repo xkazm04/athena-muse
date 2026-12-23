@@ -6,20 +6,24 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from apps_fake import TOOLS, FakeApps, HttpApp
-from athena import mcp
+from athena import mcp, told
+from athena.agents import tools as agent_tools
 from athena.app import Daemon
 from athena.apps import tools as apps_tools
 from athena.apps.client import access_of
 from athena.apps.store import AppRow
 from athena.browser.actions import Dispatched
-from athena.contracts import AppAnswer, AppRemote, AppTool
+from athena.contracts import AppAnswer, AppRemote, AppTool, Card
 from athena.engine import ToolCall
 from athena.errors import ApiError
+from athena.peer import apps as peer_apps
+from athena.peer.client import CallResult
 from athena.turn import dispatch, execute
 
 LISTED: list[AppTool] = [
@@ -247,3 +251,132 @@ def test_a_schema_with_a_top_level_one_of_is_flattened_for_the_model() -> None:
     plain = {"type": "object", "properties": {"q": {"type": "string"}}}
     assert flat_schema(plain) is plain
     assert flat_schema(None) == {"type": "object"}
+
+
+# --- a signed action that did not go through (ADR NEXT-O) ------------------------------------------
+
+
+def signed_erase(d: Daemon, space: str) -> str:
+    done = call(d, space, "queue__erase")
+    assert done.card is not None
+    return done.card["id"]
+
+
+def told_of(d: Daemon, space: str) -> str:
+    return told.cards(d, space, "2000-01-01T00:00:00Z")
+
+
+def test_an_app_that_was_not_reached_leaves_the_card_waiting_with_why(signing: Daemon) -> None:
+    space = signing.spaces.create({"name": "Mix"})["id"]
+    with HttpApp() as gone:
+        url = gone.url
+    wire(signing, row(space, url))
+    card = signed_erase(signing, space)
+    with pytest.raises(ApiError) as refused:
+        signing.gate.resolve(card, "approve")
+    assert "was not reached, so nothing ran" in refused.value.reason
+    after = signing.gate.get(card)
+    assert after["state"] == "waiting" and "interrupted" not in after["args"]
+    assert [r["outcome"] for r in signing.receipts.page(space, 10)["receipts"]] == ["failed"]
+    said = told_of(signing, space)
+    assert "signed and done" not in said and "did not go through, so it is not done" in said
+
+
+@pytest.mark.parametrize("how", ["error", "http500"])
+def test_an_app_that_answered_an_error_leaves_the_card_waiting(
+    signing: Daemon, app: HttpApp, how: str
+) -> None:
+    space = signing.spaces.create({"name": "Mix"})["id"]
+    wire(signing, row(space, app.url))
+    card = signed_erase(signing, space)
+    app.on_call = how
+    with pytest.raises(ApiError) as refused:
+        signing.gate.resolve(card, "approve")
+    assert "may have acted in part" in refused.value.reason
+    assert ("half the queue went" if how == "error" else "HTTP 500") in refused.value.reason
+    after = signing.gate.get(card)
+    assert after["state"] == "waiting" and triedness(after)
+    assert [r["outcome"] for r in signing.receipts.page(space, 10)["receipts"]] == ["failed"]
+    said = told_of(signing, space)
+    assert "signed and done" not in said and "may already have happened" in said
+    assert "half the queue went" not in said  # the app's words never reach her instructions
+
+
+def test_a_call_nothing_answered_is_uncertain_and_never_repeated(signing: Daemon, app: HttpApp) -> None:
+    space = signing.spaces.create({"name": "Mix"})["id"]
+    wire(signing, row(space, app.url))
+    card = signed_erase(signing, space)
+    app.on_call = "drop"
+    with pytest.raises(ApiError) as refused:
+        signing.gate.resolve(card, "approve")
+    assert "may have happened" in refused.value.reason
+    assert len(app.calls) == 1
+    after = signing.gate.get(card)
+    assert after["state"] == "waiting" and triedness(after)
+    op = signing.gate.operations.get(card)
+    assert op is not None and op.state == "uncertain"
+    assert [r["outcome"] for r in signing.receipts.page(space, 10)["receipts"]] == ["unknown"]
+    assert "may already have happened" in told_of(signing, space)
+    # A second signature that cannot reach the app still says the first try may have happened.
+    signing.apps = FakeApps([row(space)])  # type: ignore[arg-type, assignment]
+    with pytest.raises(ApiError, match="was not reached"):
+        signing.gate.resolve(card, "approve")
+    assert triedness(signing.gate.get(card))
+
+
+def test_an_agent_is_not_told_that_nothing_ran_after_an_uncertain_end(signing: Daemon, app: HttpApp) -> None:
+    space = signing.spaces.create({"name": "Mix"})["id"]
+    wire(signing, row(space, app.url))
+    card = signed_erase(signing, space)
+    app.on_call = "drop"
+    with pytest.raises(ApiError):
+        signing.gate.resolve(card, "approve")
+    lease = SimpleNamespace(cards={card})
+    said = agent_tools.card_status(signing, lease, {"card_id": card})["content"][0]["text"]  # type: ignore[arg-type]
+    assert "may already have happened" in said and "Nothing has run" not in said
+
+
+def triedness(card: Card) -> bool:
+    return isinstance(card["args"].get("interrupted"), dict)
+
+
+@pytest.mark.parametrize(
+    ("status", "error", "said"),
+    [(502, "app_unreachable", "was not reached"), (504, "app_no_answer", "may have happened")],
+)
+def test_a_paired_computers_app_fails_the_same_three_ways(
+    signing: Daemon, monkeypatch: pytest.MonkeyPatch, status: int, error: str, said: str
+) -> None:
+    space = signing.spaces.create({"name": "Mix"})["id"]
+    wire(signing, row(space), remotes={"app_q": [remote()]})
+    monkeypatch.setattr(peer_apps, "_keyed", lambda d, p: ("http://127.0.0.1:9", "t"))
+    monkeypatch.setattr(peer_apps, "_listening", lambda url: True)
+    monkeypatch.setattr(
+        peer_apps, "call", lambda *a, **k: CallResult(status, {"error": error, "reason": "why"})
+    )
+    done = call(signing, space, "queue_on_studio_pc__erase")
+    assert done.card is not None
+    with pytest.raises(ApiError, match=said):
+        signing.gate.resolve(done.card["id"], "approve")
+    assert signing.gate.get(done.card["id"])["state"] == "waiting"
+
+
+@pytest.mark.parametrize(
+    ("how", "outcome", "words"),
+    [
+        ("error", "failed", "may have acted in part"),
+        ("drop", "unknown", "may have run"),
+    ],
+)
+def test_an_unattended_call_has_the_same_answers(
+    daemon: Daemon, app: HttpApp, how: str, outcome: str, words: str
+) -> None:
+    space = daemon.spaces.create({"name": "Mix"})["id"]
+    wire(daemon, row(space, app.url))
+    app.on_call = how
+    with daemon.receipts.action("agent:Code", space, "app_act", summary="s") as acting:
+        done = apps_tools.run_unattended(daemon, space, "queue__erase", {}, "card_1", "Code")
+        if done.refused:
+            acting.note(outcome="failed", reason=done.result)
+    assert done.refused and words in done.result and "Nothing ran" not in done.result
+    assert [r["outcome"] for r in daemon.receipts.page(space, 10)["receipts"]] == [outcome]
