@@ -1412,6 +1412,9 @@ class Turn(TypedDict):
     # ADR 0024: the engine stopped this Athena turn, in plain words; its parts are what streamed first.
     # Omitted on a turn that finished.
     stopped: NotRequired[str]
+    # The code of those words, when they are one of the daemon's own sentences (`engines.stopped`: the
+    # person pressed Stop, ADR NEXT-p).
+    stopped_code: NotRequired[Phrase]
     # The connected app that asked, by the person's name for it: on its question (role `app`) and on her
     # answer to it. Omitted on every other turn.
     app: NotRequired[str]

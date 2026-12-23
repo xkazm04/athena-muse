@@ -158,6 +158,18 @@ describe("a page of her book", () => {
     expect(within(pages).getByRole("button", { name: /Draft the letter/ }).textContent).toContain("Stopped: the engine stopped answering");
   });
 
+  it("says a reply the person stopped in their own language, as they stopped it", async () => {
+    vi.mocked(api.conversation).mockResolvedValue([
+      turn("t1", "person", "Draft the letter", "2026-12-20T10:00:00Z"),
+      turn("t2", "athena", "Dear", "2026-12-20T10:00:05Z", { stopped: "You stopped it here.", stopped_code: { code: "engines.stopped", values: {} } }),
+    ]);
+    await open("#athena");
+    act(() => setLocale("ar"));
+    const page = await screen.findByRole("button", { name: /Draft the letter/ });
+    expect(page.textContent).toContain("توقّف هنا بطلبك.");
+    expect(page.textContent).not.toContain("You stopped");
+  });
+
   it("says why the conversation could not be read, and reads again on the retry", async () => {
     vi.mocked(api.conversation).mockRejectedValueOnce(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));
     await open("#athena");

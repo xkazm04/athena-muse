@@ -229,6 +229,9 @@ export async function runTurn(
   }
 }
 
+/** The person pressed Stop on this kept reply: a fact, not a failure. */
+export const byPerson = (reply: Turn): boolean => reply.stopped_code?.code === "engines.stopped";
+
 /** The stream of `turnId` was lost before it ended. She may still be writing, or have finished: her reply
  *  is read back now, when `turn_done` names the turn, and when the person asks. */
 function lose(words: TurnWords, space: string, turnId: string): Promise<void> {
@@ -248,7 +251,7 @@ function lose(words: TurnWords, space: string, turnId: string): Promise<void> {
     }
     lost.delete(turnId);
     const streamed = reply.text || (reply.parts ?? []).map((p) => (p.kind === "text" ? p.text : "")).join("");
-    words.kept(streamed, reply.stopped);
+    words.kept(streamed, reply.stopped && said(reply.stopped, reply.stopped_code), byPerson(reply));
   };
   const again = () => void read(true);
   lost.set(turnId, { space, read: () => void read(false) });

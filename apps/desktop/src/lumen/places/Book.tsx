@@ -12,14 +12,14 @@ import { CORE, type Card, type LedgerPage, type SpaceSummary, type Turn } from "
 import { useMain } from "../../main/store";
 import { exchangesOf, type Exchange } from "../../spread/model";
 import { Prose } from "../../ui/Prose";
-import { titleOf } from "../locale/said";
+import { said, titleOf } from "../locale/said";
 import { isolated, t } from "../locale/t";
 import { useAskHandler, usePrompts, useStageHead } from "../shell/api";
 import { withRefs, usePending } from "../shell/Dock";
 import { PanelGrid } from "../shell/Panel";
 import { drill, focusPanel, openSheet, useLayers, type HeadSpec } from "../shell/state";
 import type { PanelDef, StageProps } from "../shell/types";
-import { runTurn } from "../shell/turn";
+import { byPerson, runTurn } from "../shell/turn";
 import { ago, firstLine, stamp, usd, useRead } from "./load";
 import { Fit, Whose } from "./parts";
 
@@ -141,10 +141,16 @@ export function BookPlace({ step }: StageProps) {
   return <PanelGrid panels={[pages, waiting, decided, costs, whosePanel(project, spaces, setPicked)]} label={t("places.book.panels")} />;
 }
 
+/** Why a reply ended early; the person's own Stop is said as it was when they pressed it. */
+function stoppedLine(x: Exchange): string {
+  const why = said(x.stopped ?? "", x.reply?.stopped_code);
+  return x.reply && byPerson(x.reply) ? why : t("places.book.stopped", { why });
+}
+
 function pageLine(x: Exchange): string {
   const answer = firstLine(answerOf(x.parts));
   const when = ago(x.reply?.created ?? x.person?.created);
-  if (x.stopped !== undefined) return [t("places.book.stopped", { why: x.stopped }), when].filter(Boolean).join(" · ");
+  if (x.stopped !== undefined) return [stoppedLine(x), when].filter(Boolean).join(" · ");
   if (x.unanswered) return [t("places.book.unanswered"), when].filter(Boolean).join(" · ");
   const cost = x.reply?.cost_usd !== undefined ? t("places.book.cost", { cost: usd(x.reply.cost_usd) }) : "";
   return [answer, when, cost].filter(Boolean).join(" · ");
@@ -182,7 +188,7 @@ function Page({ x }: { x: Exchange }) {
           <Prose text={answer} className="lm-pl-prose" />
         </section>
       ) : null}
-      {x.stopped !== undefined ? <p className="lm-pl-refusal">{t("places.book.stopped", { why: x.stopped })}</p> : null}
+      {x.stopped !== undefined ? <p className={x.reply && byPerson(x.reply) ? "lm-pl-meta" : "lm-pl-refusal"}>{stoppedLine(x)}</p> : null}
       {x.unanswered ? <p className="lm-pl-meta">{t("places.book.unanswered")}</p> : null}
       {reply ? (
         <p className="lm-pl-meta">

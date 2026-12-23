@@ -7,6 +7,7 @@ import json
 import sqlite3
 
 from athena.clock import mint, now_iso
+from athena.codes import sentence
 from athena.contracts import Role, Turn, TurnPart
 from athena.store import Store
 
@@ -42,6 +43,8 @@ def _turn(r: sqlite3.Row) -> Turn:
         t["duration_ms"] = int(r["duration_ms"])
     if r["stopped"] is not None:
         t["stopped"] = r["stopped"]
+        if (code := sentence(r["stopped"])) is not None:
+            t["stopped_code"] = code
     if r["app"] is not None:
         t["app"] = r["app"]
     if r["answers"] is not None:

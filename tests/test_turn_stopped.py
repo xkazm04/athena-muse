@@ -95,6 +95,7 @@ def test_stop_mid_words_keeps_the_words_the_line_and_the_cost(
     roles, reply = kept(daemon)
     assert roles == ["person", "athena"]
     assert reply["text"] == "Two tracks" and reply["stopped"] == LINE and reply["id"] == driven.turn_id
+    assert reply["stopped_code"] == {"code": "engines.stopped", "values": {}}
     assert [p["text"] for p in reply["parts"] if p["kind"] == "text"] == ["Two tracks"]
     assert reply["cost_usd"] == pytest.approx(0.02)
     assert sentence(LINE) == {"code": "engines.stopped", "values": {}}

@@ -310,6 +310,12 @@ describe("a stream that is lost", () => {
     expect(read()).toEqual(["Two tracks wait."]);
   });
 
+  it("reads a reply the person stopped as a fact, not as a failure", async () => {
+    vi.mocked(api.conversation).mockResolvedValue([kept({ text: "Two ", stopped: "You stopped it here.", stopped_code: { code: "engines.stopped", values: {} } })]);
+    await cutOff();
+    expect(useVoice.getState()).toMatchObject({ full: "Two \nYou stopped it here.", failed: false, lost: null });
+  });
+
   it("takes the reply at once when it is kept already, a stopped one with its reason", async () => {
     vi.mocked(api.conversation).mockResolvedValue([kept({ text: "", stopped: "Meta is rate limiting", parts: [{ kind: "text", text: "Two " }] })]);
     await cutOff();

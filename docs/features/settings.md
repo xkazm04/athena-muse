@@ -164,7 +164,7 @@ and the stored choice is shown again.
   words or in a retry's wait, and its connection is closed. Connecting and the TLS handshake are bounded by
   the 10 s connect timeout only.
   - A turn the person stopped is kept: their question, the words that had come (or none), the line "You
-    stopped it here." as the window said it, and what its calls cost; `turn_done` is published as for any
+    stopped it here." as the window said it, with its code (`Turn.stopped_code`), and what its calls cost; `turn_done` is published as for any
     ended turn. A design or a chore's turn stores nothing. Like any stopped turn, the reply is in no later
     history and is not remembered as an exchange, so her next turn reads the question alone.
   - The Stop holds in the calls a need's reply in threads makes under its own limits too, so a silent

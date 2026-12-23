@@ -118,8 +118,9 @@ export interface TurnWords {
   end: (reason?: string) => void;
   /** Its stream was lost: `why` stands under what came, and `again` reads the kept reply. */
   lost: (why: string, again: () => void) => void;
-  /** The reply as the conversation kept it, in place of what streamed; `reason` when it was stopped. */
-  kept: (text: string, reason?: string) => void;
+  /** The reply as the conversation kept it, in place of what streamed; `reason` when it was stopped,
+   *  which is no failure when the person stopped it (`asked`). */
+  kept: (text: string, reason?: string, asked?: boolean) => void;
   /** The person stopped it: `why` stands under what came, as a fact and not a failure. */
   stopped: (why: string) => void;
   /** It was stopped by the next question: nothing of it is to come back. */
@@ -158,9 +159,9 @@ export function answerTurn(you: string, where: string | null): TurnWords {
     end: (reason) => put({ full: under(streamed, reason), speaking: false, doing: "", failed: !!reason, lost: null }),
     stopped: (why) => put({ full: under(streamed, why), speaking: false, doing: "", failed: false, lost: null }),
     lost: (why, again) => put({ full: under(streamed, why), speaking: false, doing: "", failed: true, lost: again }),
-    kept: (text, reason) => {
+    kept: (text, reason, asked) => {
       streamed = text;
-      put({ full: under(text, reason), speaking: false, doing: "", failed: !!reason, lost: null });
+      put({ full: under(text, reason), speaking: false, doing: "", failed: !!reason && !asked, lost: null });
     },
   };
 }
