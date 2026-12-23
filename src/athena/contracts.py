@@ -2555,6 +2555,9 @@ class Goal(TypedDict):
     title: str
     done_when: str
     status: GoalStatus
+    #: Queued to go on from the work an earlier run of this goal left (an AgentRun id whose `kept` is true);
+    #: omitted when the next run starts over.
+    continues: NotRequired[str]
 
 
 class Roadmap(TypedDict):
@@ -2633,6 +2636,16 @@ class AgentRun(TypedDict):
     used: NotRequired[RunUsed]
     card: NotRequired[str]  # its merge card, when one is filed (action `run_merge`)
     night: NotRequired[str]  # the night it was started in by itself (the date it began); omitted by day
+    continues: NotRequired[str]  # the earlier run whose work it went on from
+    kept: NotRequired[bool]  # its branch still holds work that is not merged, so a new run can go on from it
+    #: The repository's own settings (by key) and files (`hooks/pre-commit`) that something changed while it
+    #: ran and Athena put back; omitted when nothing was.
+    restored: NotRequired[list[str]]
+    #: Its merge is signed, and setup and the checks run now on the merged result: its branch had moved on
+    #: since the run started. Stopping the run stops that, and the card waits again.
+    merging: NotRequired[bool]
+    #: What they last came to there; `already`: that one fails on the branch alone too.
+    merged_checks: NotRequired[list[RunCheck]]
 
 
 class Tonight(TypedDict):
@@ -2641,6 +2654,10 @@ class Tonight(TypedDict):
 
     runs: list[str]  # started without a further word
     proposes: list[str]  # what she would take once the person approves it
+    #: Why none of it would start as things stand (no agent chosen or found, no branch checked out), in
+    #: plain words: what the person can put right before the night.
+    problem: NotRequired[str]
+    problem_code: NotRequired[Phrase]
 
 
 class NightReport(TypedDict):
@@ -2648,7 +2665,7 @@ class NightReport(TypedDict):
 
     night: str  # the date it began
     runs: list[str]  # AgentRun ids, in the order they started
-    problem: NotRequired[str]  # why a run did not start, in plain words
+    problem: NotRequired[str]  # why a run did not start, or came to nothing by no fault of its goal
     problem_code: NotRequired[Phrase]
 
 
@@ -5357,6 +5374,9 @@ class AccessSignature(TypedDict):
     assumptions: list[AssumedLine]
     gates: list[str]
     rev: int
+    #: A growth only: the person changed the project's brief since the last signature, so it stays as they
+    #: wrote it and what the growth adds goes under it.
+    brief_kept: NotRequired[bool]
     #: A folder's onboarding only: the commands a run will execute, whole; an option's label may be cut.
     commands: NotRequired[list[str]]
     #: The same, for what runs in a run's fresh copy before its agent starts.

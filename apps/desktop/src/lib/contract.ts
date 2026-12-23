@@ -2384,6 +2384,9 @@ export interface Goal {
   title: string;
   done_when: string;
   status: GoalStatus;
+  /** Queued to go on from the work an earlier run of this goal left (an AgentRun id whose `kept` is true);
+   *  omitted when the next run starts over. */
+  continues?: string;
 }
 /** GET and POST /spaces/{id}/roadmap. Lists are in the person's order. */
 export interface Roadmap {
@@ -2458,12 +2461,27 @@ export interface AgentRun {
   card?: string;
   /** The night it was started in by itself (the date it began); omitted by day. */
   night?: string;
+  /** The earlier run whose work it went on from. */
+  continues?: string;
+  /** Its branch still holds work that is not merged, so a new run can go on from it. */
+  kept?: boolean;
+  /** The repository's own settings (by key) and files (`hooks/pre-commit`) that something changed while it
+   *  ran and Athena put back; omitted when nothing was. */
+  restored?: string[];
+  /** Its merge is signed, and setup and the checks run now on the merged result: its branch had moved on
+   *  since the run started. Stopping the run stops that, and the card waits again. */
+  merging?: boolean;
+  /** What they last came to there; `already`: on the branch alone too. */
+  merged_checks?: RunCheck[];
 }
 /** What the night host would do with the roadmap as it stands, by the rule it starts runs with. Goal ids,
  *  in the order it would take them, at most the night's number of runs. */
 export interface Tonight {
   runs: string[];
   proposes: string[];
+  /** Why none of it would start as things stand: what the person can put right before the night. */
+  problem?: string;
+  problem_code?: Phrase;
 }
 /** The last night she could have worked in this project: what she started, or why nothing did. */
 export interface NightReport {
@@ -5435,6 +5453,9 @@ export interface AccessSignature {
   assumptions: AssumedLine[];
   gates: string[];
   rev: number;
+  /** A growth only: the person changed the project's brief since the last signature, so it stays as they
+   *  wrote it and what the growth adds goes under it. */
+  brief_kept?: boolean;
   /** A folder's onboarding only: the commands a run will execute, whole; an option's label may be cut. */
   commands?: string[];
   /** The same, for what runs in a run's fresh copy before its agent starts. */
