@@ -115,7 +115,7 @@ describe("core's memory and a project's", () => {
       { fact: 5 },
     );
     await open("#projects/core");
-    expect(h1()).toBe("What Athena knows in every project");
+    expect(h1()).toBe("What Athena keeps in core");
     expect(api.memory).toHaveBeenCalledWith("", "fact", 200);
     expect(api.memory).toHaveBeenCalledWith("", "episode", 200);
     const facts = panel("Facts");
@@ -145,7 +145,7 @@ describe("core's memory and a project's", () => {
     expect(h1()).toBe("What Athena keeps in Garden");
     await act(async () => void fireEvent.change(screen.getByRole("combobox", { name: "Whose memory" }), { target: { value: "" } }));
     expect(useMain.getState().route).toEqual({ view: "core" });
-    expect(h1()).toBe("What Athena knows in every project");
+    expect(h1()).toBe("What Athena keeps in core");
   });
 
   it("reads again when a memory changes or a turn ends", async () => {

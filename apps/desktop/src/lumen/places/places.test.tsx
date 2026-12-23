@@ -116,8 +116,8 @@ describe("every old address lands on its Lumen home", () => {
     ["#home", "Nothing waits on you"],
     ["#projects", "2 projects"],
     ["#projects/spc_a", "Taxes"],
-    ["#projects/core", "What Athena knows in every project"],
-    ["#projects/core/memory", "What Athena knows in every project"],
+    ["#projects/core", "What Athena keeps in core"],
+    ["#projects/core/memory", "What Athena keeps in core"],
     ["#projects/spc_a/memory", "What Athena keeps in Taxes"],
     ["#athena", "Your conversation in Core"],
     ["#athena/p1", "Your conversation in Core"],
@@ -149,7 +149,7 @@ describe("home", () => {
     await open("#home", { coreCounts: { facts: 4, episodes: 9 } });
     const projects = panel("Your projects");
     expect([...projects.querySelectorAll(".lm-pl-project b")].map((b) => b.textContent)).toEqual(["Garden", "Taxes"]);
-    expect(within(panel("Core memory")).getByText("4 facts and 9 exchanges Athena keeps in every project.")).toBeTruthy();
+    expect(within(panel("Core memory")).getByText("4 facts and 9 exchanges Athena keeps in core.")).toBeTruthy();
     expect(within(panel("Waiting on your signature")).getByText("Nothing waits on your signature.")).toBeTruthy();
     await act(async () => void fireEvent.click(within(projects).getByRole("button", { name: "Start a project" })));
     expect(window.location.hash).toBe("#start");

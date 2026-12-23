@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
+from athena import recall_terms
 from athena.clock import mint, now_iso
 from athena.codes import said
 from athena.contracts import (
@@ -40,7 +41,6 @@ from athena.settings import Settings
 from athena.store import Store
 
 LINE_MAX = 240
-TERMS_MAX = 12
 #: What replicates between devices (ADR 0017): write-once kinds in the core space, ids shaped like our own.
 REPLICATED_KINDS = ("episode", "fact")
 _MEM_ID = re.compile(r"^mem_[0-9a-f]{12}$")
@@ -168,14 +168,6 @@ def _forgotten(r: sqlite3.Row) -> ForgottenRow:
     return cast("ForgottenRow", {**_row(r), "deleted": r["deleted"], "restore_until": r["until"]})
 
 
-def _terms(query: str) -> list[str]:
-    seen: list[str] = []
-    for t in re.findall(r"\w+", query.lower()):
-        if t not in seen:
-            seen.append(t)
-    return seen[:TERMS_MAX]
-
-
 class Memory:
     def __init__(self, store: Store, now: Callable[[], datetime] | None = None) -> None:
         self._store = store
@@ -234,11 +226,13 @@ class Memory:
         skip: Collection[str] = (),
         core: bool = True,
     ) -> list[MemoryRow]:
-        """Full-text over episodes and facts inside `scope(space_id)`. An episode whose stored text is
-        in `exclude`, and a memory whose id is in `skip` (a handful each: each is one bound value), is
-        left out before the limit, so the next match takes its place. `core=False` keeps core's facts
-        out of a project's recall whatever the project lets in (a connected app asked)."""
-        terms = _terms(query)
+        """The memories inside `scope(space_id)` that the words of `query` find (`recall_terms`), best
+        first: facts and exchanges have `limit` places each, so neither crowds the other out. An
+        episode whose stored text is in `exclude`, and a memory whose id is in `skip` (a handful each:
+        each is one bound value), is left out before the limit, so the next match takes its place.
+        `core=False` keeps core's facts out of a project's recall whatever the project lets in (a
+        connected app asked)."""
+        terms = recall_terms.terms(query)
         if not terms:
             return []
         scope = self.scope(space_id) if core else Scope(space_id, core_facts=False)
@@ -246,21 +240,43 @@ class Memory:
         out = ",".join("?" * len(exclude))
         sent = f"AND NOT (m.kind = 'episode' AND m.text IN ({out})) " if exclude else ""
         sent += f"AND m.id NOT IN ({','.join('?' * len(skip))}) " if skip else ""
-        if self._store.fts:
-            match = " OR ".join(f'"{t}"' for t in terms)
-            rows = self._store.query(
-                "SELECT m.* FROM memory_fts JOIN memory m ON m.rowid = memory_fts.rowid "
-                f"WHERE memory_fts MATCH ? AND {inside} {sent}"
-                "ORDER BY memory_fts.rank LIMIT ?",
-                (match, *params, *exclude, *skip, limit),
-            )
-        else:
-            like = " OR ".join("lower(m.text) LIKE ?" for _ in terms)
-            rows = self._store.query(
-                f"SELECT m.* FROM memory m WHERE ({like}) AND {inside} {sent}ORDER BY m.rowid DESC LIMIT ?",
-                (*(f"%{t}%" for t in terms), *params, *exclude, *skip, limit),
-            )
-        return [_row(r) for r in rows]
+        within = f"{inside} {sent}AND m.kind = ? "
+        bound = (*params, *exclude, *skip)
+        found: list[tuple[float, int, sqlite3.Row]] = []
+        for kind in ("fact", "episode"):
+            if self._store.fts:
+                rows = self._store.query(
+                    "SELECT m.*, m.rowid AS at, memory_fts.rank AS score FROM memory_fts "
+                    "JOIN memory m ON m.rowid = memory_fts.rowid "
+                    f"WHERE memory_fts MATCH ? AND {within}ORDER BY memory_fts.rank LIMIT ?",
+                    (recall_terms.match(terms), *bound, kind, limit),
+                )
+            else:
+                patterns = recall_terms.likes(terms)
+                like = " OR ".join("lower(m.text) LIKE ?" for _ in patterns)
+                rows = self._store.query(
+                    f"SELECT m.*, m.rowid AS at, 0 AS score FROM memory m WHERE ({like}) AND {within}"
+                    "ORDER BY m.rowid DESC LIMIT ?",
+                    (*patterns, *bound, kind, limit),
+                )
+            ranked = [(float(r["score"]), -r["at"], r) for r in rows]
+            if len(ranked) < limit:
+                have = {r["id"] for r in rows}
+                ranked += self._marked(within, (*bound, kind), terms, have)[: limit - len(ranked)]
+            found += ranked
+        return [_row(r) for *_, r in sorted(found, key=lambda f: f[:2])]
+
+    def _marked(
+        self, within: str, bound: tuple[str, ...], terms: list[recall_terms.Term], have: set[str]
+    ) -> list[tuple[float, int, sqlite3.Row]]:
+        """The rows written with Arabic vowel marks that hold a word asked for: the index splits a word
+        at each mark, so these are read and compared without them. Behind every match of the index."""
+        rows = self._store.query(
+            f"SELECT m.*, m.rowid AS at FROM memory m WHERE m.text GLOB ? AND {within}",
+            (f"*[{recall_terms.MARKS}]*", *bound),
+        )
+        scored = [(recall_terms.score(r["text"], terms), r) for r in rows if r["id"] not in have]
+        return sorted(((float(-n) / 1000, -r["at"], r) for n, r in scored if n), key=lambda f: f[:2])
 
     def kept(self, space_id: str, limit: int = 12, *, skip: Collection[str] = ()) -> list[MemoryRow]:
         """Exactly this space's facts (core's when ""), newest first: the frame's kept lines. A fact

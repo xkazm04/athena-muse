@@ -1,4 +1,4 @@
-// What Athena keeps (ADR 0039, ADR 0099): a project's memory, or core's, what she knows in every project.
+// What Athena keeps (ADR 0039, ADR 0099): a project's memory, or core's, whose facts a project recalls by match.
 // The facts and the exchanges, newest first, each with where it came from; one layer down every word of it
 // is read and can be changed (the list holds only a line), it can be forgotten (restorable for a day, from Forgotten), a project's fact made core and a core
 // fact moved back into a project. A fact can be told in the person's own words. A project says whether

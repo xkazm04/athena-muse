@@ -41,8 +41,8 @@ export const places = {
   "places.home.book.none": "Your conversation with Athena: what you asked, what she did, and what it cost.",
   "places.home.book.cost": { one: "{n} call so far, {cost} (est.)", other: "{n} calls so far, {cost} (est.)" },
   "places.home.book.open": "Open her book",
-  "places.home.memory.line": "{facts} facts and {episodes} exchanges Athena keeps in every project.",
-  "places.home.memory.unknown": "What Athena knows in every project.",
+  "places.home.memory.line": "{facts} facts and {episodes} exchanges Athena keeps in core.",
+  "places.home.memory.unknown": "What Athena keeps in core.",
   "places.home.memory.open": "Open core memory",
   "places.home.chores.line": { one: "{n} chore in the library, each with where it stands.", other: "{n} chores in the library, each with where it stands." },
   "places.home.chores.open": "Open the chores",
@@ -178,6 +178,7 @@ export const places = {
   "places.rt.next.none": "Next: not planned",
   "places.rt.spent": "{cost} est.",
   "places.rt.spent.under": "under $0.01 est.",
+  "places.rt.cut": "part of the page was not read",
 
   // sites
   "places.sites": "Sites",
@@ -327,7 +328,7 @@ export const places = {
   // memory
   "places.mem.panels": "What Athena keeps",
   "places.mem.title": "What Athena keeps in {name}",
-  "places.mem.title.core": "What Athena knows in every project",
+  "places.mem.title.core": "What Athena keeps in core",
   "places.mem.facts": "Facts",
   "places.mem.episodes": "Exchanges",
   "places.mem.fact": "A fact",
@@ -361,7 +362,7 @@ export const places = {
   "places.mem.forgot": "Forgotten. It can be restored for a day.",
   "places.mem.forget.problem": "It could not be forgotten.",
   "places.mem.core": "Make it core",
-  "places.mem.core.help": "Athena knows it in every project.",
+  "places.mem.core.help": "A project reaches it when what you say there matches it.",
   "places.mem.cored": "It is core now.",
   "places.mem.core.problem": "It could not be made core.",
   "places.mem.move": "Back into a project",
@@ -382,7 +383,7 @@ export const places = {
   "places.mem.conflict.deleted": "another computer forgot it",
   "places.mem.conflict.corrected": "another computer changed its words",
   "places.mem.whose": "Whose memory",
-  "places.mem.whose.line": "Core's is what Athena knows in every project; each project keeps its own.",
+  "places.mem.whose.line": "A fact in core reaches a project when what you say there matches it; each project keeps its own.",
   "places.mem.prompt.know": "What do you know here?",
   "places.mem.prompt.forget": "What would you forget first?",
 

@@ -342,8 +342,10 @@ def _frame(
             listed = [f"{urlsplit(s['origin']).netloc} ({said[s['access']]})" for s in sites]
             parts.append("Sites your browser opens on its own here: " + ", ".join(listed))
     kept_ids = {r["id"] for r in kept}
-    found = daemon.memory.recall(space_id, text, exclude=_sent(history), skip=hidden, core=by_app is None)
-    recalled = [r for r in found if r["id"] not in kept_ids]
+    # a fact already kept above uses none of the places recall has
+    recalled = daemon.memory.recall(
+        space_id, text, exclude=_sent(history), skip=hidden | kept_ids, core=by_app is None
+    )
     entries = daemon.memory.entries((*kept, *recalled), _memory_chars(daemon), CUT_ASK)
     if kept:
         parts.append("### Kept for this project" if space_id else "### Kept")

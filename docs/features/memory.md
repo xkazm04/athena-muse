@@ -51,6 +51,26 @@ A memory's listed line is cut at 240 characters (`MemoryRow.line`); its words ar
   break continues indented, so a memory's words never read as a heading or another entry.
   `tests/test_memory_whole.py`.
 
+### What she recalls
+
+No model call, no dependency, no table of its own (`recall_terms.py`, `Memory.recall`):
+
+- Common words of English, Czech and Arabic are left out, so they use none of a question's twelve
+  places; a question of nothing but those searches nothing.
+- An inflected word also searches its start, one or two letters cut; the word found whole counts
+  beside it, so a name beats a common start. An Arabic word searches with and without its article,
+  joined particles, attached pronoun and hamza, and a memory written with vowel marks is read
+  without them. Latin marks are the full-text index's own.
+- Facts have eight places and exchanges eight of their own; a fact already shown as kept uses none.
+  A core fact reaches a project by match only, and the window says that.
+
+Measured 2026-12-23 on `tests/memory_recall_set.json` (83 invented memories, 63 questions; a third
+held out until the end): the expected memory in the first eight, dev 26/36 before and 36/36 after,
+held out 15/18 and 18/18; questions that should find nothing and did, 3/9 and 9/9. The set and the
+change were written by the same hand, so it says the named gaps are closed, not how often a person's
+own questions land. Over 5,000 memories on this computer a recall took 2 ms at the median and 24 ms
+for the slowest question.
+
 ### A fact from a turn that read outside words (ADR 0064)
 
 A turn is tainted once an answer from outside enters it: a page or a tab in her browser, an answer

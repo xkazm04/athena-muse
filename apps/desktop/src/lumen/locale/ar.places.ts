@@ -79,8 +79,8 @@ export const places = {
     other: "{n} اتصال حتى الآن، {cost} (تقديرًا)",
   },
   "places.home.book.open": "فتح كتابها",
-  "places.home.memory.line": "تحفظ Athena في كل مشروع {facts} من المعلومات و{episodes} من المحادثات.",
-  "places.home.memory.unknown": "ما تعرفه Athena في كل مشروع.",
+  "places.home.memory.line": "تحفظ Athena في المساحة الأساسية {facts} من المعلومات و{episodes} من المحادثات.",
+  "places.home.memory.unknown": "ما تحفظه Athena في المساحة الأساسية.",
   "places.home.memory.open": "فتح الذاكرة الأساسية",
   "places.home.chores.line": {
     zero: "لا أعمال جاهزة في المكتبة بعد.",
@@ -307,6 +307,7 @@ export const places = {
   "places.rt.next.none": "التشغيل التالي: غير مجدول",
   "places.rt.spent": "{cost} تقديرًا",
   "places.rt.spent.under": "أقل من $0.01 تقديرًا",
+  "places.rt.cut": "لم يُقرأ جزء من الصفحة",
 
   // sites
   "places.sites": "المواقع",
@@ -513,7 +514,7 @@ export const places = {
   // memory
   "places.mem.panels": "ما تحفظه Athena",
   "places.mem.title": "ما تحفظه Athena في {name}",
-  "places.mem.title.core": "ما تعرفه Athena في كل مشروع",
+  "places.mem.title.core": "ما تحفظه Athena في المساحة الأساسية",
   "places.mem.facts": "المعلومات",
   "places.mem.episodes": "المحادثات",
   "places.mem.fact": "معلومة",
@@ -547,7 +548,7 @@ export const places = {
   "places.mem.forgot": "نُسيت. يمكن استعادتها خلال يوم.",
   "places.mem.forget.problem": "تعذّر نسيانها.",
   "places.mem.core": "جعلها أساسية",
-  "places.mem.core.help": "تعرفها Athena في كل مشروع.",
+  "places.mem.core.help": "يصل إليها المشروع حين يطابقها ما تقوله فيه.",
   "places.mem.cored": "أصبحت أساسية الآن.",
   "places.mem.core.problem": "تعذّر جعلها أساسية.",
   "places.mem.move": "إعادتها إلى مشروع",
@@ -575,7 +576,7 @@ export const places = {
   "places.mem.conflict.deleted": "نسيها حاسوب آخر",
   "places.mem.conflict.corrected": "غيّر حاسوب آخر نصها",
   "places.mem.whose": "أي ذاكرة",
-  "places.mem.whose.line": "ذاكرة المساحة الأساسية هي ما تعرفه Athena في كل مشروع؛ ولكل مشروع ذاكرته الخاصة.",
+  "places.mem.whose.line": "تصل معلومة المساحة الأساسية إلى المشروع حين يطابقها ما تقوله فيه؛ ولكل مشروع ذاكرته الخاصة.",
   "places.mem.prompt.know": "ماذا تعرفين هنا؟",
   "places.mem.prompt.forget": "ماذا ستنسين أولًا؟",
 
