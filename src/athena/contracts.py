@@ -680,6 +680,20 @@ class SpaceSummary(TypedDict):
     kept_turn: NotRequired[str]
     #: A signed build-up made it, so it has a workspace (GET /spaces/{id}/workspace); omitted otherwise.
     built_up: NotRequired[bool]
+    #: How its page wears Lumen (ADR NEXT-a, lumen.md); omitted when none was chosen, and the window wears
+    #: the core look with the space's hue.
+    character: NotRequired[Character]
+
+
+class SpacePatch(TypedDict):
+    """POST /spaces/{id}: what to change; an omitted key is kept. `character` is stored as the person's
+    (`by: "person"`, no `why`) whatever was sent; null clears it."""
+
+    name: NotRequired[str]
+    brief: NotRequired[str]
+    apps: NotRequired[list[str]]
+    hue: NotRequired[int]
+    character: NotRequired[Character | None]
 
 
 class PendingItem(TypedDict):
@@ -1342,8 +1356,17 @@ class OfferPart(TypedDict):
     at_ms: NotRequired[int]
 
 
+class OutlinePart(TypedDict):
+    """Kept with a need's turn: the outline as it was sent, and the slots that were not filled."""
+
+    kind: Literal["outline"]
+    slots: list[OutlineSlot]
+    failed: NotRequired[list[str]]  # the ids of the slots whose parts were not built
+    at_ms: NotRequired[int]
+
+
 #: One part of a settled Athena turn, in the order the stream delivered it.
-TurnPart = TextPart | ToolPart | CardPart | BlocksPart | RecalledPart | ShapePart | OfferPart
+TurnPart = TextPart | ToolPart | CardPart | BlocksPart | RecalledPart | ShapePart | OfferPart | OutlinePart
 
 
 class Turn(TypedDict):
@@ -1991,19 +2014,226 @@ class ShapeAsk(TypedDict):
 
 
 class ShapeEvent(TurnStamp):
-    """A once-need's turns only: at most 3 asks, sent once, before `done`."""
+    """A once-need's turns only: at most 3 asks, before `done`. Sent when she sets them; a later one in
+    the same turn replaces it (the talk thread may set them while parts are still being built)."""
 
     type: Literal["shape"]
     asks: list[ShapeAsk]
 
 
 class OfferEvent(TurnStamp):
-    """A once-need's turns only: at most one offer to keep it, before `done`."""
+    """A once-need's turns only: at most one offer to keep it, before `done`. Sent when she sets it; a
+    later one in the same turn replaces it (the talk thread may set it while parts are still being
+    built)."""
 
     type: Literal["offer"]
     life: NeedLife  # static or open
     why: str
     why_code: NotRequired[Phrase]
+
+
+# --- a page's character, and a reply in three threads (ADR NEXT-a, lumen.md; ADR NEXT-e, needs.md) -----
+
+#: Where a look started: one preset per kind of situation (a first proposal the owner reviews case by case).
+CharacterPreset = Literal[
+    "celebration", "journey", "ledger", "case", "home", "care", "study", "workshop", "venture", "play"
+]
+CharacterWarmth = Literal["warm", "neutral", "cool"]
+#: The heading face: Geist, Instrument Serif, Outfit, Geist Mono.
+CharacterVoice = Literal["sans", "serif", "round", "mono"]
+CharacterDensity = Literal["airy", "even", "compact"]
+CharacterShape = Literal["soft", "even", "crisp"]
+CharacterMaterial = Literal["glass", "paper", "velvet", "grid"]
+CharacterTempo = Literal["calm", "even", "brisk"]
+CharacterBy = Literal["athena", "person"]
+CHARACTER_WHY_MAX = 160  # Athena's one sentence on why a page wears its look
+
+
+class CharacterAxes(TypedDict):
+    warmth: CharacterWarmth
+    voice: CharacterVoice
+    density: CharacterDensity
+    shape: CharacterShape
+    material: CharacterMaterial
+    tempo: CharacterTempo
+
+
+class Character(CharacterAxes):
+    """How a need's or a project's page wears Lumen: one core look, tailored on six axes and a hue. The
+    preset names where it started; the axes are what it wears (ADR NEXT-a, lumen.md)."""
+
+    preset: CharacterPreset
+    hue: int  # 0..HUE_MAX
+    by: CharacterBy  # who set it last; Athena never overwrites the person's
+    why: NotRequired[str]  # Athena's one sentence, at most CHARACTER_WHY_MAX; omitted on the person's
+
+
+class CharacterPresetDef(TypedDict):
+    axes: CharacterAxes
+    hue: int
+
+
+#: Each preset's axes and hue, the same table in contract.ts (a first proposal the owner reviews).
+CHARACTER_PRESETS: dict[CharacterPreset, CharacterPresetDef] = {
+    "celebration": {
+        "axes": {
+            "warmth": "warm",
+            "voice": "serif",
+            "density": "airy",
+            "shape": "soft",
+            "material": "velvet",
+            "tempo": "calm",
+        },
+        "hue": 345,
+    },
+    "journey": {
+        "axes": {
+            "warmth": "warm",
+            "voice": "round",
+            "density": "even",
+            "shape": "soft",
+            "material": "glass",
+            "tempo": "even",
+        },
+        "hue": 190,
+    },
+    "ledger": {
+        "axes": {
+            "warmth": "cool",
+            "voice": "sans",
+            "density": "compact",
+            "shape": "crisp",
+            "material": "paper",
+            "tempo": "brisk",
+        },
+        "hue": 215,
+    },
+    "case": {
+        "axes": {
+            "warmth": "cool",
+            "voice": "serif",
+            "density": "even",
+            "shape": "crisp",
+            "material": "paper",
+            "tempo": "calm",
+        },
+        "hue": 230,
+    },
+    "home": {
+        "axes": {
+            "warmth": "warm",
+            "voice": "round",
+            "density": "airy",
+            "shape": "soft",
+            "material": "paper",
+            "tempo": "calm",
+        },
+        "hue": 95,
+    },
+    "care": {
+        "axes": {
+            "warmth": "neutral",
+            "voice": "round",
+            "density": "airy",
+            "shape": "soft",
+            "material": "glass",
+            "tempo": "calm",
+        },
+        "hue": 165,
+    },
+    "study": {
+        "axes": {
+            "warmth": "neutral",
+            "voice": "serif",
+            "density": "even",
+            "shape": "even",
+            "material": "paper",
+            "tempo": "calm",
+        },
+        "hue": 40,
+    },
+    "workshop": {
+        "axes": {
+            "warmth": "cool",
+            "voice": "mono",
+            "density": "compact",
+            "shape": "crisp",
+            "material": "grid",
+            "tempo": "brisk",
+        },
+        "hue": 250,
+    },
+    "venture": {
+        "axes": {
+            "warmth": "neutral",
+            "voice": "sans",
+            "density": "even",
+            "shape": "even",
+            "material": "glass",
+            "tempo": "brisk",
+        },
+        "hue": 30,
+    },
+    "play": {
+        "axes": {
+            "warmth": "warm",
+            "voice": "round",
+            "density": "even",
+            "shape": "soft",
+            "material": "velvet",
+            "tempo": "brisk",
+        },
+        "hue": 290,
+    },
+}
+
+#: How a part is drawn for its situation, not only coloured: a table as a ledger or as cards, a checklist
+#: as steps or in groups, a timeline as a route, a schedule or milestones.
+PartVariant = Literal["plain", "ledger", "cards", "steps", "groups", "route", "schedule", "milestones"]
+#: The variants each kind may be drawn as; a kind not here is drawn one way and takes none.
+VARIANTS: dict[BlockKind, tuple[PartVariant, ...]] = {
+    "table": ("plain", "ledger", "cards"),
+    "checklist": ("plain", "steps", "groups"),
+    "timeline": ("plain", "route", "schedule", "milestones"),
+}
+ITEM_GROUP_MAX = 40  # a checklist line's group head (ItemBody.group)
+
+OUTLINE_SLOTS_MAX = 3  # the need page's slots beside the answer (lumen/needs/slots.ts ROWS)
+OUTLINE_HOLDS_MAX = 120  # what a slot will show, in a few words
+
+
+class OutlineSlot(TypedDict):
+    """One slot of a need page's outline: a part promised before it is built."""
+
+    id: str  # the id of the part that will fill it (its Block.id)
+    kind: BlockKind  # the build fills table, checklist and timeline; others are refused
+    title: str  # names its list, as a part's title does
+    holds: str  # what it will show, in a few words: read on the outline while it is built
+    variant: NotRequired[PartVariant]
+    lines: NotRequired[int]  # lines it expects, 1..LINES_MAX, for its slot
+
+
+class OutlineEvent(TurnStamp):
+    """A need's turn with threads on: the page's plan before its parts; each slot is outlined at once and
+    filled when its part arrives (a `blocks` event whose block id is the slot's)."""
+
+    type: Literal["outline"]
+    slots: list[OutlineSlot]  # 0..OUTLINE_SLOTS_MAX; none: her words alone
+    #: The look she chose; omitted when the person chose one, or she named none.
+    character: NotRequired[Character]
+
+
+SlotState = Literal["building", "failed"]
+
+
+class SlotEvent(TurnStamp):
+    """A need's turn with threads on: one slot of the outline is being built, or could not be."""
+
+    type: Literal["slot"]
+    id: str
+    state: SlotState
+    reason: NotRequired[str]  # failed: in plain words
+    reason_code: NotRequired[Phrase]  # the same, as a code the window translates
 
 
 # --- static projects: schedules and what changed ------------------------------------------------------
@@ -3545,6 +3775,7 @@ class ItemBody(TypedDict):
     done: NotRequired[bool]  # ticked
     cells: NotRequired[dict[str, str | float]]  # a row's other columns, by column name
     note: NotRequired[str]
+    group: NotRequired[str]  # a checklist line's group head, at most ITEM_GROUP_MAX
 
 
 class RecordOrigin(TypedDict):
@@ -3623,6 +3854,9 @@ class Block(TypedDict):
     # The blueprint tile it fills, by the tile's id; one of the project's workspace (GET
     # /spaces/{id}/workspace), else refused. A part whose id is a tile's fills it.
     tile: NotRequired[str]
+    # How it is drawn for its situation (ADR NEXT-a, lumen.md); omitted: plain. Only one VARIANTS names
+    # for its kind, else refused.
+    variant: NotRequired[PartVariant]
 
 
 class ReportSpec(TypedDict):

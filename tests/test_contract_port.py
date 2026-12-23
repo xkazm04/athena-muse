@@ -92,6 +92,17 @@ SHAPES = {
         "GlobalSpend",
         "GlobalSpendBody",
     ),
+    "reply threads, character": (
+        "CharacterAxes",
+        "Character",
+        "CharacterPresetDef",
+        "OutlineSlot",
+        "OutlinePart",
+        "SpacePatch",
+        "SpaceSummary",
+        "Block",
+        "ItemBody",
+    ),
 }
 
 ENUMS = {
@@ -132,6 +143,18 @@ ENUMS = {
         "EngineReadiness",
     ),
     "channels, events (ADR 0084)": ("ConnectorKind", "ChannelKind", "AppEventType"),
+    "reply threads, character": (
+        "CharacterPreset",
+        "CharacterWarmth",
+        "CharacterVoice",
+        "CharacterDensity",
+        "CharacterShape",
+        "CharacterMaterial",
+        "CharacterTempo",
+        "CharacterBy",
+        "PartVariant",
+        "SlotState",
+    ),
 }
 
 CAPS = {
@@ -151,6 +174,12 @@ CAPS = {
         "VOICE_SPEED_MAX",
     ),
     "engines, setup (ADR 0083)": ("LEDGER_MONTHS_MAX",),
+    "reply threads, character": (
+        "CHARACTER_WHY_MAX",
+        "ITEM_GROUP_MAX",
+        "OUTLINE_SLOTS_MAX",
+        "OUTLINE_HOLDS_MAX",
+    ),
 }
 
 
@@ -190,3 +219,52 @@ def test_the_build_up_stream_carries_the_turn_events_and_the_build_up() -> None:
     assert kinds == ["start", "text", "buildup", "done", "error"]
     m = re.search(r"export type BuildUpEvent = TurnStamp &(.*?)\n  \);", TS, re.S)
     assert m and re.findall(r"type: \"(\w+)\"", m.group(1)) == kinds
+
+
+def _ts_table(name: str) -> str:
+    m = re.search(rf"export const {name}[^=]*=\s*\{{(.*?)\n\}};", TS, re.S)
+    assert m, name
+    return m.group(1)
+
+
+def test_the_character_presets_are_the_same_table_on_both_sides() -> None:
+    # ADR NEXT-a (lumen.md): each preset's six axes and hue, key for key and in the same order.
+    rows = re.findall(
+        r"^\s+(\w+): \{ axes: \{ (.*?) \}, hue: (\d+) \},$", _ts_table("CHARACTER_PRESETS"), re.M
+    )
+    ts = {
+        name: {"axes": dict(re.findall(r'(\w+): "(\w+)"', axes)), "hue": int(hue)} for name, axes, hue in rows
+    }
+    assert list(ts) == list(contracts.CHARACTER_PRESETS) == list(typing.get_args(contracts.CharacterPreset))
+    assert ts == contracts.CHARACTER_PRESETS
+    axes = list(contracts.CharacterAxes.__annotations__)
+    for name, preset in contracts.CHARACTER_PRESETS.items():
+        assert list(preset["axes"]) == axes, name
+        hints = typing.get_type_hints(contracts.CharacterAxes)
+        for axis, value in preset["axes"].items():
+            assert value in typing.get_args(hints[axis]), (name, axis)
+        assert 0 <= preset["hue"] <= contracts.HUE_MAX, name
+
+
+def test_the_variants_each_kind_takes_are_the_same_on_both_sides() -> None:
+    rows = re.findall(r"^\s+(\w+): \[(.*?)\],$", _ts_table("VARIANTS"), re.M)
+    ts = {kind: tuple(re.findall(r'"(\w+)"', names)) for kind, names in rows}
+    assert ts == contracts.VARIANTS
+    kinds, variants = set(typing.get_args(contracts.BlockKind)), set(typing.get_args(contracts.PartVariant))
+    for kind, names in contracts.VARIANTS.items():
+        assert kind in kinds and set(names) <= variants and names[0] == "plain", kind
+
+
+def _ts_event_keys(kind: str) -> dict[str, bool]:
+    """A turn event's keys as the TurnEvent union spells them inline, each mapped to whether optional."""
+    m = re.search(rf"\| \{{ type: \"{kind}\";(.*?)\}}\n", TS)
+    assert m, kind
+    return {"type": False} | {k: bool(q) for k, q in re.findall(r"(\w+)(\??):", m.group(1))}
+
+
+def test_the_outline_and_slot_events_match_key_for_key() -> None:
+    # The stamp (turn_id, seq) is TurnStamp's, optional on the TypeScript side for recorded events.
+    stamp = set(contracts.TurnStamp.__annotations__)
+    for kind, name in (("outline", "OutlineEvent"), ("slot", "SlotEvent")):
+        py = {k: v for k, v in _py_keys(name).items() if k not in stamp}
+        assert _ts_event_keys(kind) == py, name

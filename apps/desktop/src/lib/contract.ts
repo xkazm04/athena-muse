@@ -1001,6 +1001,23 @@ export interface SpaceSummary {
   kept_turn?: string;
   /** A signed build-up made it, so it has a workspace (GET /spaces/{id}/workspace); omitted otherwise. */
   built_up?: boolean;
+  /**
+   * How its page wears Lumen (ADR NEXT-a, lumen.md); omitted when none was chosen, and the window wears
+   * the core look with the space's hue.
+   */
+  character?: Character;
+}
+
+/**
+ * POST /spaces/{id}: what to change; an omitted key is kept. `character` is stored as the person's
+ * (`by: "person"`, no `why`) whatever was sent; null clears it.
+ */
+export interface SpacePatch {
+  name?: string;
+  brief?: string;
+  apps?: string[];
+  hue?: number;
+  character?: Character | null;
 }
 
 /** One thing waiting on the person in a project, in plain words, with what it is about. */
@@ -1673,8 +1690,16 @@ export interface OfferPart {
   why_code?: Phrase;
   at_ms?: number;
 }
+/** Kept with a need's turn: the outline as it was sent, and the slots that were not filled. */
+export interface OutlinePart {
+  kind: "outline";
+  slots: OutlineSlot[];
+  /** The ids of the slots whose parts were not built. */
+  failed?: string[];
+  at_ms?: number;
+}
 /** One part of a settled Athena turn, in the order the stream delivered it. */
-export type TurnPart = TextPart | ToolPart | CardPart | BlocksPart | RecalledPart | ShapePart | OfferPart;
+export type TurnPart = TextPart | ToolPart | CardPart | BlocksPart | RecalledPart | ShapePart | OfferPart | OutlinePart;
 
 /**
  * POST /run: one chat turn. `exclude` names memories to leave out of this turn only ("not this one"):
@@ -1890,9 +1915,17 @@ export type TurnEvent = TurnStamp &
     // the ear, shorter than her text, which stays whole; once, before `done`, when she wrote one. Never a
     // draft, a quote, code, an address or a key; at most SPOKEN_MAX characters
     | { type: "spoken"; line: string }
-    // a once-need's turns only (LIFECYCLE.md): at most 3 asks, and at most one offer to keep it
+    // a once-need's turns only (LIFECYCLE.md): at most 3 asks, and at most one offer to keep it; each is
+    // sent when she sets it, and a later one in the same turn replaces it (the talk thread may set them
+    // while parts are still being built)
     | { type: "shape"; asks: ShapeAsk[] }
     | { type: "offer"; life: NeedLife; why: string; why_code?: Phrase }
+    // a need's turn with threads on (ADR NEXT-e, needs.md): the page's plan before its parts, each slot
+    // outlined at once and filled when its part arrives (a `blocks` event whose block id is the slot's).
+    // `character` is the look she chose, omitted when the person chose one or she named none
+    | { type: "outline"; slots: OutlineSlot[]; character?: Character }
+    // one slot of the outline is being built, or could not be (`reason` in plain words, and as a code)
+    | { type: "slot"; id: string; state: SlotState; reason?: string; reason_code?: Phrase }
     // stage turns only (ADR 0007)
     | { type: "sketch"; ops: SketchOp[] }
     | { type: "ask"; ask: Ask }
@@ -1933,6 +1966,105 @@ export interface ShapeAsk {
   why?: string;
   options: ShapeOption[];
 }
+
+// --- a page's character, and a reply in three threads (ADR NEXT-a, lumen.md; ADR NEXT-e, needs.md) ----
+
+/** Where a look started: one preset per kind of situation (a first proposal the owner reviews case by case). */
+export type CharacterPreset =
+  | "celebration"
+  | "journey"
+  | "ledger"
+  | "case"
+  | "home"
+  | "care"
+  | "study"
+  | "workshop"
+  | "venture"
+  | "play";
+export type CharacterWarmth = "warm" | "neutral" | "cool";
+/** The heading face: Geist, Instrument Serif, Outfit, Geist Mono. */
+export type CharacterVoice = "sans" | "serif" | "round" | "mono";
+export type CharacterDensity = "airy" | "even" | "compact";
+export type CharacterShape = "soft" | "even" | "crisp";
+export type CharacterMaterial = "glass" | "paper" | "velvet" | "grid";
+export type CharacterTempo = "calm" | "even" | "brisk";
+export type CharacterBy = "athena" | "person";
+/** Athena's one sentence on why a page wears its look. */
+export const CHARACTER_WHY_MAX = 160;
+
+export interface CharacterAxes {
+  warmth: CharacterWarmth;
+  voice: CharacterVoice;
+  density: CharacterDensity;
+  shape: CharacterShape;
+  material: CharacterMaterial;
+  tempo: CharacterTempo;
+}
+/**
+ * How a need's or a project's page wears Lumen: one core look, tailored on six axes and a hue. The preset
+ * names where it started; the axes are what it wears (ADR NEXT-a, lumen.md).
+ */
+export interface Character extends CharacterAxes {
+  preset: CharacterPreset;
+  /** 0..HUE_MAX. */
+  hue: number;
+  /** Who set it last; Athena never overwrites the person's. */
+  by: CharacterBy;
+  /** Athena's one sentence, at most CHARACTER_WHY_MAX; omitted on the person's. */
+  why?: string;
+}
+export interface CharacterPresetDef {
+  axes: CharacterAxes;
+  hue: number;
+}
+/** Each preset's axes and hue, the same table in contracts.py (a first proposal the owner reviews). */
+export const CHARACTER_PRESETS: Readonly<Record<CharacterPreset, CharacterPresetDef>> = {
+  celebration: { axes: { warmth: "warm", voice: "serif", density: "airy", shape: "soft", material: "velvet", tempo: "calm" }, hue: 345 },
+  journey: { axes: { warmth: "warm", voice: "round", density: "even", shape: "soft", material: "glass", tempo: "even" }, hue: 190 },
+  ledger: { axes: { warmth: "cool", voice: "sans", density: "compact", shape: "crisp", material: "paper", tempo: "brisk" }, hue: 215 },
+  case: { axes: { warmth: "cool", voice: "serif", density: "even", shape: "crisp", material: "paper", tempo: "calm" }, hue: 230 },
+  home: { axes: { warmth: "warm", voice: "round", density: "airy", shape: "soft", material: "paper", tempo: "calm" }, hue: 95 },
+  care: { axes: { warmth: "neutral", voice: "round", density: "airy", shape: "soft", material: "glass", tempo: "calm" }, hue: 165 },
+  study: { axes: { warmth: "neutral", voice: "serif", density: "even", shape: "even", material: "paper", tempo: "calm" }, hue: 40 },
+  workshop: { axes: { warmth: "cool", voice: "mono", density: "compact", shape: "crisp", material: "grid", tempo: "brisk" }, hue: 250 },
+  venture: { axes: { warmth: "neutral", voice: "sans", density: "even", shape: "even", material: "glass", tempo: "brisk" }, hue: 30 },
+  play: { axes: { warmth: "warm", voice: "round", density: "even", shape: "soft", material: "velvet", tempo: "brisk" }, hue: 290 },
+};
+
+/**
+ * How a part is drawn for its situation, not only coloured: a table as a ledger or as cards, a checklist as
+ * steps or in groups, a timeline as a route, a schedule or milestones.
+ */
+export type PartVariant = "plain" | "ledger" | "cards" | "steps" | "groups" | "route" | "schedule" | "milestones";
+/** The variants each kind may be drawn as; a kind not here is drawn one way and takes none. */
+export const VARIANTS: Readonly<Partial<Record<BlockKind, readonly PartVariant[]>>> = {
+  table: ["plain", "ledger", "cards"],
+  checklist: ["plain", "steps", "groups"],
+  timeline: ["plain", "route", "schedule", "milestones"],
+};
+/** A checklist line's group head (ItemBody.group). */
+export const ITEM_GROUP_MAX = 40;
+
+/** The need page's slots beside the answer (lumen/needs/slots.ts ROWS). */
+export const OUTLINE_SLOTS_MAX = 3;
+/** What a slot will show, in a few words. */
+export const OUTLINE_HOLDS_MAX = 120;
+
+/** One slot of a need page's outline: a part promised before it is built. */
+export interface OutlineSlot {
+  /** The id of the part that will fill it (its Block.id). */
+  id: string;
+  /** The build fills table, checklist and timeline; others are refused. */
+  kind: BlockKind;
+  /** Names its list, as a part's title does. */
+  title: string;
+  /** What it will show, in a few words: read on the outline while it is built. */
+  holds: string;
+  variant?: PartVariant;
+  /** Lines it expects, 1..LINES_MAX, for its slot. */
+  lines?: number;
+}
+export type SlotState = "building" | "failed";
 
 /** POST /spaces/{id}/schedules: a `fetch` routine; one of `every_minutes` and `at`. */
 export interface ScheduleBody {
@@ -3361,6 +3493,8 @@ export interface ItemBody {
   /** A row's other columns, by column name. */
   cells?: { [column: string]: string | number };
   note?: string;
+  /** A checklist line's group head, at most ITEM_GROUP_MAX. */
+  group?: string;
 }
 /** POST /records/{id}/tick: an item ticked, or the tick taken back. */
 export interface TickBody {
@@ -3396,6 +3530,8 @@ export interface Block {
   config: { [key: string]: unknown };
   /** The blueprint tile it fills, by the tile's id (GET /spaces/{id}/workspace); a part whose id is a tile's fills it. */
   tile?: string;
+  /** How it is drawn for its situation (ADR NEXT-a, lumen.md); omitted: plain. Only one VARIANTS names for its kind. */
+  variant?: PartVariant;
 }
 export interface ReportSpec {
   v: number;

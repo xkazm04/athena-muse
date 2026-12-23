@@ -259,6 +259,12 @@ Wave 0's contract track laid this down on `port/contract`.
   refusal's `reason` (`ErrorBody`, the streams' error events), the outcome and the develop view, the
   retention statement, a card's label, an engine's reasons, a connect's detail, a routine run's note,
   and a twin's mission note, beats and pause. All optional; `tests/test_contract_codes.py`.
+- **reply threads, character (23 Dec; ADR NEXT-e, [needs](../../features/needs.md#decisions), and ADR NEXT-a,
+  [lumen](../../features/lumen.md#decisions)).** A page's `Character`: a preset, six axes (warmth, voice,
+  density, shape, material, tempo), a hue and who set it, on `SpaceSummary.character` and through
+  `SpacePatch` (now in the contract), with the `CHARACTER_PRESETS` table the owner reviews case by case.
+  `Block.variant` (`PartVariant`, the kinds in `VARIANTS`), `ItemBody.group`, and the reply's outline:
+  `OutlineSlot`, the `outline` and `slot` turn events, `OutlinePart`. `tests/test_contract_port.py`.
 
 ## Gates for every track
 

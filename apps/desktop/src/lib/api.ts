@@ -89,6 +89,7 @@ import {
   type SiteList,
   type SpaceErased,
   type SpaceList,
+  type SpacePatch,
   type SpaceSummary,
   type ThreadList,
   type TurnEvent,
@@ -262,7 +263,8 @@ export interface SpaceDraft {
   hue?: number;
 }
 
-export type SpacePatch = Partial<SpaceDraft>;
+/** POST /spaces/{id}: what to change (contract.ts); `character: null` clears the look. */
+export type { SpacePatch };
 
 /** Fills `{name}` slots in a ROUTES template. A core space is addressed as "core", never "". */
 function path(template: string, params: Record<string, string> = {}): string {
