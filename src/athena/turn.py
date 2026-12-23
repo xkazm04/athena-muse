@@ -23,7 +23,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 from urllib.parse import urlsplit
 
-from athena import admission, clock, language, manner, regions, spoken, taint
+from athena import admission, briefs, clock, language, manner, regions, spoken, taint
 from athena.app import Daemon
 from athena.apps import tools as apps_tools
 from athena.apps.client import is_loopback_url
@@ -406,7 +406,7 @@ def _refuse_or_label(daemon: Daemon, space_id: str, call: ToolCall) -> tuple[Sai
         brief = str(args.get("brief", "")).strip()
         if not brief or len(brief) > BRIEF_MAX:
             return f"A brief must be between 1 and {BRIEF_MAX} characters."
-        return said("cards.brief", brief=_short(brief, 100)), {"brief": brief}
+        return said("cards.brief", brief=_short(brief, 100)), briefs.propose(daemon, space_id, brief)
     if call.name == "add_app":
         return _add_app(daemon, space_id, args)
     mem_id = str(args.get("id", ""))
@@ -1224,8 +1224,7 @@ def execute(daemon: Daemon, card: Card) -> str:
     daemon.spaces.ensure_open(space_id, "nothing signed in it runs; decline the card instead")
     args = card["args"]
     if card["action"] == "propose_brief":
-        daemon.spaces.update(space_id, {"brief": args["brief"]})
-        return "The project's brief is changed."
+        return briefs.sign(daemon, card)
     if card["action"] == "add_app":
         return _sign_add_app(daemon, space_id, args)
     if card["action"] == "app_act":

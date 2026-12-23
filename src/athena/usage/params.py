@@ -129,6 +129,24 @@ CATALOGUE: tuple[Param, ...] = (
         "fetch_max_items", "Keep at most this many new finds from one fetch", "number", 30.0, 1, 200, "finds"
     ),
     Param("since_lines", "Changes shown above a project before the rest fold", "number", 3.0, 1, 12, "lines"),
+    Param(
+        "page_read_chars",
+        "Characters of one page a schedule reads, its links apart",
+        "number",
+        20_000.0,
+        5_000,
+        60_000,
+        "characters",
+    ),
+    Param(
+        "memory_frame_chars",
+        "Characters of memory one turn is given, at most",
+        "number",
+        6_000.0,
+        2_000,
+        24_000,
+        "characters",
+    ),
     # A reply in three threads (ADR NEXT-e, needs.md): declared here, read by the threads.
     Param("reply_threads", "Answer in three threads: words, the page's outline, its parts", "flag", True),
     Param("reply_talk_waits", "Start her words after the outline, so they can name its parts", "flag", False),

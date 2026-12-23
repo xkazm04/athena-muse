@@ -20,7 +20,7 @@ import sqlite3
 from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
 from athena.clock import mint, now_iso
 from athena.codes import said
@@ -137,8 +137,7 @@ def _row(r: sqlite3.Row) -> MemoryRow:
 
 
 def _forgotten(r: sqlite3.Row) -> ForgottenRow:
-    row = _row(r)
-    return {**row, "deleted": r["deleted"], "restore_until": r["until"]}
+    return cast("ForgottenRow", {**_row(r), "deleted": r["deleted"], "restore_until": r["until"]})
 
 
 def _terms(query: str) -> list[str]:

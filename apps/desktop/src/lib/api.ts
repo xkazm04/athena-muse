@@ -56,6 +56,7 @@ import {
   type MemoryBody,
   type MemoryKind,
   type MemoryPage,
+  type MemoryDetail,
   type MemoryRow,
   type Mission,
   type NewDraftBody,
@@ -243,6 +244,7 @@ import {
   type NeedForgotten,
   type ScheduleBody,
   type SeenAnswer,
+  type SeenBody,
   type SinceAnswer,
   type StandingView,
   type AdoptBody,
@@ -308,8 +310,12 @@ export const memory = (spaceIdOrCore: string, kind?: MemoryKind, limit?: number)
 export const makeCore = (spaceId: string, memId: string) =>
   request<Pick<MemoryRow, "id" | "kind">>("POST", path(ROUTES.memory_core, { id: spaceRef(spaceId), mem_id: memId }));
 // Memory the person can correct (ADR 0039): a fact in their words, new words, the trash and back.
-export const addMemory = (spaceIdOrCore: string, text: string) =>
-  request<MemoryRow>("POST", path(ROUTES.space_memory, { id: spaceRef(spaceIdOrCore) }), { text } satisfies MemoryText);
+/** `replaces`: the fact of the same space the new one takes the place of. */
+export const addMemory = (spaceIdOrCore: string, text: string, replaces?: string) =>
+  request<MemoryRow>("POST", path(ROUTES.space_memory, { id: spaceRef(spaceIdOrCore) }), (replaces ? { text, replaces } : { text }) satisfies MemoryText);
+/** One memory with every word of it: what an edit starts from. */
+export const memoryDetail = (spaceIdOrCore: string, memId: string) =>
+  request<MemoryDetail>("GET", path(ROUTES.memory_item, { id: spaceRef(spaceIdOrCore), mem_id: memId }));
 export const editMemory = (spaceIdOrCore: string, memId: string, text: string) =>
   request<MemoryRow>(
     "POST",
@@ -317,8 +323,9 @@ export const editMemory = (spaceIdOrCore: string, memId: string, text: string) =
     { text } satisfies MemoryText,
   );
 /** Into the trash: restorable for a day (MEMORY_UNDO_S), then swept. */
-export const deleteMemory = (spaceIdOrCore: string, memId: string) =>
-  request<ForgottenRow>("DELETE", path(ROUTES.memory_item, { id: spaceRef(spaceIdOrCore), mem_id: memId }));
+/** `withExchange`: the exchange a fact came from goes with it. */
+export const deleteMemory = (spaceIdOrCore: string, memId: string, withExchange = false) =>
+  request<ForgottenRow>("DELETE", path(ROUTES.memory_item, { id: spaceRef(spaceIdOrCore), mem_id: memId }) + (withExchange ? "?exchange=1" : ""));
 /** A core fact back into a project. */
 export const moveMemory = (memId: string, toSpaceId: string) =>
   request<MemoryRow>(
@@ -876,8 +883,9 @@ export const keepNeed = (id: string, body: NeedKeepBody) =>
 export const forgetNeed = (id: string) => request<NeedForgotten>("DELETE", path(ROUTES.need, { id }));
 export const addSchedule = (spaceId: string, body: ScheduleBody) =>
   request<{ routine: Routine }>("POST", path(ROUTES.space_schedules, { id: spaceId }), body);
-export const markSeen = (spaceId: string) =>
-  request<SeenAnswer>("POST", path(ROUTES.space_seen, { id: spaceId }), {});
+/** `until` is the `at` of the answer that was on screen. */
+export const markSeen = (spaceId: string, until?: string) =>
+  request<SeenAnswer>("POST", path(ROUTES.space_seen, { id: spaceId }), (until ? { until } : {}) satisfies SeenBody);
 export const changesSince = (spaceId: string) =>
   request<SinceAnswer>("GET", path(ROUTES.space_since, { id: spaceId }));
 export const removeRoutine = (id: string) => request<RoutineRemoved>("DELETE", path(ROUTES.routine, { id }));

@@ -62,7 +62,7 @@ describe("a routine's last run, in time past", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(NOW);
     const change: ChangeItem = { at: plus(30), kind: "run", title: "Prices" };
-    const answer: SinceAnswer = { changes: [change] };
+    const answer: SinceAnswer = { at: change.at, changes: [change] };
     vi.mocked(api.spaceRoutines).mockResolvedValue([]);
     vi.mocked(api.changesSince).mockResolvedValue(answer);
     const { findByText } = render(<SinceStrip spaceId={stats.space_id} />);

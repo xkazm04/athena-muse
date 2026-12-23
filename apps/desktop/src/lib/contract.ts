@@ -1262,6 +1262,11 @@ export interface KeepBody {
   drop?: string[];
   core?: string[];
   /**
+   * Every exchange of the project goes, those past the listed ones too: how many the person was shown
+   * (KeepReview.episodes). Another number now refuses the whole decision as stale.
+   */
+  drop_exchanges?: number;
+  /**
    * ADR 0058: the revision each id in `drop` or `core` was reviewed at (its KeepItem.rev). One missing,
    * or words changed since, refuse the whole decision with 409 `review_stale` (KeepStale).
    */
@@ -1290,6 +1295,16 @@ export interface ForgottenRow extends MemoryRow {
   deleted: string;
   /** MEMORY_UNDO_S after `deleted`; swept for good after it. */
   restore_until: string;
+  /** The exchange it came from, when that was forgotten with it (its id). */
+  exchange?: string;
+}
+
+/** One memory whole: `row.line` is cut at 240 characters, `text` is every word. An edit starts from it. */
+export interface MemoryDetail {
+  row: MemoryRow;
+  text: string;
+  /** The exchange a fact came from, while it is kept in the same space. */
+  exchange?: MemoryRow;
 }
 
 export interface ForgottenList {
@@ -1302,6 +1317,8 @@ export interface ForgottenList {
  */
 export interface MemoryText {
   text: string;
+  /** A new fact only: the fact of the same space it takes the place of. */
+  replaces?: string;
 }
 
 /** POST /spaces/core/memory/{mem_id}/move: the project a core fact moves into. */
@@ -2266,8 +2283,14 @@ export interface ChangeItem {
   title: string;
   code?: Phrase;
 }
+/** What the person was shown was read then (`SinceAnswer.at`); anything newer stays new. Omitted: now. */
+export interface SeenBody {
+  until?: string;
+}
 export interface SinceAnswer {
   since?: string;
+  /** When this was read: what `markSeen` answers with. */
+  at: string;
   changes: ChangeItem[];
   /** How many the strip shows before folding the rest (a setting). */
   lines?: number;

@@ -57,7 +57,7 @@ const standing = (over: Partial<StandingView["backstop"]> = {}, active = 1): Sta
   backstop: { available: true, registered: false, ...over },
 });
 
-const answer = (over: Partial<SinceAnswer> = {}): SinceAnswer => ({ since: "2026-12-19T09:00:00Z", changes, lines: 3, ...over });
+const answer = (over: Partial<SinceAnswer> = {}): SinceAnswer => ({ since: "2026-12-19T09:00:00Z", at: "2026-12-22T10:30:00Z", changes, lines: 3, ...over });
 
 async function strip() {
   let view!: ReturnType<typeof render>;

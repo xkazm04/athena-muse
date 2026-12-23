@@ -121,6 +121,7 @@ def _came_due(daemon: Daemon, space_id: str, after: datetime, now: datetime) -> 
 
 def since(daemon: Daemon, space_id: str) -> SinceAnswer:
     row = _row(daemon, space_id)
+    read = clock.now_iso()
     mark = row["seen_at"] or row["created"]
     after = clock.parse_iso(mark) or clock.now()
     changes = [
@@ -130,6 +131,7 @@ def since(daemon: Daemon, space_id: str) -> SinceAnswer:
     ]
     changes.sort(key=lambda c: c["at"], reverse=True)
     out: SinceAnswer = {
+        "at": read,
         "changes": changes[:RECORDS_PAGE_MAX],
         "lines": int(Params(daemon.settings).number("since_lines")),
     }

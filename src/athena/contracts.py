@@ -902,6 +902,9 @@ class KeepBody(TypedDict):
 
     drop: NotRequired[list[str]]
     core: NotRequired[list[str]]
+    # Every exchange of the project goes, those past the listed ones too: how many the person was shown
+    # (KeepReview.episodes). Another number now refuses the whole decision as stale.
+    drop_exchanges: NotRequired[int]
     # ADR 0058: the revision each id in `drop` or `core` was reviewed at (its KeepItem.rev). One missing,
     # or words changed since, refuse the whole decision with 409 `review_stale` (KeepStale).
     revs: NotRequired[dict[str, str]]
@@ -929,6 +932,16 @@ class ForgottenRow(MemoryRow):
 
     deleted: str
     restore_until: str  # MEMORY_UNDO_S after `deleted`; swept for good after it
+    exchange: NotRequired[str]  # the exchange it came from, when that was forgotten with it (its id)
+
+
+class MemoryDetail(TypedDict):
+    """GET /spaces/{id}/memory/{mem_id}: one memory whole. `row.line` is cut at 240 characters; `text` is
+    every word, line breaks included, and the only thing the person's edit may start from."""
+
+    row: MemoryRow
+    text: str
+    exchange: NotRequired[MemoryRow]  # the exchange a fact came from, while it is kept in the same space
 
 
 class ForgottenList(TypedDict):
@@ -940,6 +953,7 @@ class MemoryText(TypedDict):
     words for one memory): 1 to MEMORY_TEXT_MAX characters."""
 
     text: str
+    replaces: NotRequired[str]  # a new fact only: the fact of the same space it takes the place of
 
 
 class MemoryMoveBody(TypedDict):
@@ -2426,6 +2440,13 @@ class SeenAnswer(TypedDict):
     since: NotRequired[str]
 
 
+class SeenBody(TypedDict):
+    """POST /spaces/{id}/seen: what the person was shown was read then (`SinceAnswer.at`); anything newer
+    stays new. Omitted: now."""
+
+    until: NotRequired[str]
+
+
 class ChangeItem(TypedDict):
     at: str
     kind: str  # a record kind, `run`, or `due`
@@ -2437,6 +2458,7 @@ class SinceAnswer(TypedDict):
     """GET /spaces/{id}/since: what changed since the person last looked, newest first."""
 
     since: NotRequired[str]
+    at: str  # when this was read: what `seen` answers with
     changes: list[ChangeItem]
     lines: NotRequired[int]  # how many the strip shows before folding the rest (a setting)
 

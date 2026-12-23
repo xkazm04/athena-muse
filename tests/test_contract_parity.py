@@ -275,7 +275,7 @@ def test_memory_shapes_match() -> None:
     # on the other.
     for name in ("MemoryRow", "ForgottenRow", "ForgottenList", "MemoryText", "MemoryMoveBody"):
         assert _ts_interface_keys(name) == _py_keys(name), name
-    for name in ("MemorySettings", "MemorySettingsBody", "CoreRecallBody", "SpaceSummary"):
+    for name in ("MemoryDetail", "MemorySettings", "MemorySettingsBody", "CoreRecallBody", "SpaceSummary"):
         assert _ts_interface_keys(name) == _py_keys(name), name
     assert _ts_union("MemoryBy") == set(typing.get_args(contracts.MemoryBy))
     # ADR 0052: what a paired device withdrew, and the conflicts kept aside.
@@ -285,6 +285,12 @@ def test_memory_shapes_match() -> None:
     for cap in ("MEMORY_TEXT_MAX", "MEMORY_UNDO_S", "EPISODE_DAYS_MAX", "CONFLICTS_LISTED"):
         m = re.search(rf"export const {cap} = (\d+);", TS)
         assert m and int(m.group(1)) == getattr(contracts, cap), cap
+
+
+def test_since_shapes_match() -> None:
+    # What changed since the person looked, and up to where they saw it.
+    for name in ("SinceAnswer", "SeenBody", "SeenAnswer", "ChangeItem"):
+        assert _ts_interface_keys(name) == _py_keys(name), name
 
 
 def test_manner_shapes_match() -> None:
