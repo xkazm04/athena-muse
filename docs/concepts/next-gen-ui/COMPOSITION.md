@@ -14,8 +14,9 @@ reply's threads are ADR NEXT-e in [needs.md](../../features/needs.md).
    is visual, and always include considered approaches: the usual practice for the place or culture, an
    economic variant. The questioning is the most reactive and analytical part: it draws the full picture
    before it assumes.
-3. **The page only informs.** No ask cards and no keep card on the grid. Keeping is the natural next
-   question in the decision panel, and its answer decides how the project lives.
+3. **The page only informs.** No ask cards, no answer card and no keep card on the grid: her words and the
+   questions live in the decision panel's conversation. Keeping is the natural next question there, and its
+   answer decides how the project lives.
 4. **Built in the background:** the checklist, each item with its estimated cost. An item opens a nested
    detail layer composed for that item, holding what its decision needs (music examples, cake types with
    pictures). An item can be a deliverable: the letter or email to the guests.
