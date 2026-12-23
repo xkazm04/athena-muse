@@ -23,11 +23,11 @@ import { useKeyboardOwner, type KeyboardOwner } from "./keys";
 import { useStageOwner } from "./registry";
 import { Sheet } from "./Sheet";
 import { addRef, closePop, closeSheet, setBlueprint, setPointing, unfocus, useLayers, usePoint, usePop, useStageHooks } from "./state";
-import { abortTurn, useTurn } from "./turn";
+import { leaveTurn, useTurn } from "./turn";
 import type { Phase, PlaceKey, StageKey, StageProps } from "./types";
 import { Bubble } from "./Voice";
 import { LookChip } from "./Look";
-import { setHere, useVoice } from "./words";
+import { leaveStage, setHere, useVoice } from "./words";
 import { useVoiceFront } from "../voice/Mic";
 import "./frame.css";
 import "./stage.css";
@@ -168,7 +168,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
     applyLocale(prefs.locale);
   }, [prefs.locale]);
 
-  // A new stage starts with nothing focused, no threads, no lens, and no turn of the last one drawing. A
+  // A new stage starts with nothing focused, no threads, no lens, and no parts of a turn drawing on it. A
   // place's own address (the memory's project, the chore) is part of it: another one is another stage.
   // It is cleared before the new stage's own effects run (a layout effect runs before every passive one), so a
   // stage that opens what its address names (her book's `#athena/costs`, a chore) is not undone after it.
@@ -189,7 +189,10 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
       const lost = document.activeElement;
       if (frameRef.current && (!lost || lost === document.body || !lost.isConnected)) restartTabs(frameRef.current);
     }
-    return () => abortTurn();
+    return () => {
+      leaveTurn();
+      leaveStage();
+    };
   }, [stageId]);
 
   const lensRef = useRef<HTMLDivElement>(null);

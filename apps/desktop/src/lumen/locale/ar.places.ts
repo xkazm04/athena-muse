@@ -97,6 +97,14 @@ export const places = {
   "places.home.prompt.start": "بدء مشروع",
   "places.home.prompt.know": "ماذا تعرفين عني؟",
 
+  // build-ups that stopped before their signature
+  "places.unfinished": "غير مكتملة",
+  "places.unfinished.reading": "ما زالت قيد القراءة",
+  "places.unfinished.stopped": "توقفت القراءة",
+  "places.unfinished.ready": "جاهزة للتوقيع",
+  "places.unfinished.answered": "المُجاب عنها: {n} من {total}",
+  "places.unfinished.problem": "تعذّرت قراءة عمليات البناء غير المكتملة.",
+
   // every project
   "places.projects": "المشاريع",
   "places.projects.panels": "كل المشاريع",

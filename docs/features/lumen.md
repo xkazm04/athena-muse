@@ -37,6 +37,7 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   **Settings** is a place of its own at `#settings/<item>`, in the person's palette: [Settings in Lumen](lumen-settings.md).
 - **The dock.** The question box (`/` focuses it) streams her turn from `/run` with the project's id;
   suggestions above it, whole chips only; Alt and click on the stage adds a thing to the question.
+  **Her answer follows the person** (ADR NEXT-i): see Decisions.
   **Talking** ([voice](voice.md), ADR 0096): the microphone in the box, or the hold key alone (Right Ctrl by
   default), records while held, shows a level meter and puts her transcript of it in the box, never
   sent. Off, not downloaded (with the size and Download), downloading, listening, writing it down and
@@ -153,6 +154,17 @@ need page's and the roadmap's own sheets (`lumen/needs/`), the places' parts (`u
 the head's and the stage's outer padding, and the bar, the dock and the sheet, which stay one frame.
 
 ## Decisions
+
+- **ADR NEXT-i: her answer follows the person** (23 December 2026). Changing page mid-reply left half a
+  sentence in the dock, drawn and read aloud as finished. Now the window keeps reading the turn, one a
+  project: its words wait with the project, show as still coming or whole when it is open again, and are
+  read aloud once, there. Keeping the stream was chosen over letting go and reading the reply back on
+  `turn_done`: it keeps what she is doing, her spoken line and why a turn stopped, none of which needs a
+  second read. A reply and a stopped turn are kept under the stream's own turn id and name the question
+  they answer (`Turn.answers`), so the book and a model's history pair them when two turns overlap, and
+  pinning a part needs no search. A stream lost before the end says so under what came, reads the kept
+  reply when `turn_done` names it, and offers to fetch it; a fragment is never read aloud. A stage's
+  opening line, which nobody asked for, is not said over a reply still coming or not read yet.
 
 - **ADR NEXT-a: one look, worn per situation** (the reply round, 23 December 2026; the owner: "we change
   color pallette per use case but the styling remains same and untailored. We hardcode the style instead

@@ -37,6 +37,15 @@ export const journey = {
   "journey.project.none": "This project has no build-up on record. It may have been made on the classic page.",
   "journey.project.grow": "Grow it with a new build-up",
 
+  // discarding an unsigned build-up
+  "journey.discard.offer": "Discard",
+  "journey.discard.keep": "Keep it",
+  "journey.discard.hold": "Hold to discard",
+  "journey.discard.new": "Removes the sentence, your answers and the plan. Nothing was built.",
+  "journey.discard.grow": "Removes this growth and its answers. The project stays as it is.",
+  "journey.discard.adopt": "Removes what she read of the folder and your answers. The project and the folder stay; point her at the folder again to start over.",
+  "journey.discard.problem": "It could not be discarded.",
+
   // the panel that asks
   "journey.ask.title": "Shaping the project",
   "journey.ask.count": "✓ {n} of {total}",

@@ -119,6 +119,13 @@ def test_the_tray_stays_only_for_a_goal_the_night_host_would_take(
     worked = Run("agrun_1", space, "stopped", "2026-12-20T23:00:00Z", None, body={"goal": "g0"}, place={})
     RunTable(daemon.store).insert(worked)
     assert night.projects(daemon) == 0
+    # one whose run waits for the signature is passed over too, even queued again
+    opened.roads[space] = road(("p1", "queued"))
+    assert night.projects(daemon) == 1
+    held = Run("agrun_2", space, "review", "2026-12-21T23:00:00Z", None, body={"goal": "g0"}, place={})
+    RunTable(daemon.store).insert(held)
+    assert night.projects(daemon) == 0
+    daemon.store.run("DELETE FROM agent_runs WHERE id = 'agrun_2'")
     # in a sandbox the host cannot start Claude Code, which has none; Codex it can
     opened.roads[space] = road(("p1", "queued"), containment="sandbox")
     assert night.projects(daemon) == 0

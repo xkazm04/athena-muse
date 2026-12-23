@@ -1,0 +1,79 @@
+---
+product: "Athena on Muse"
+stack: "Python 3.12 daemon (uv, Starlette, SQLite) + Tauri 2 / React 18 / TypeScript desktop"
+vault: []                      # -> <main checkout>/.perfect/, git-ignored; never inside a worktree, which is removed
+vault_subdir: Perfect
+base_branch: port/integration  # until the Lumen port reaches main; then main
+wave_size: 3
+lot_caps: {}
+pool_target: 10
+round_shape: round
+cooldown_rounds: 2
+commit_format: "type(scope): sentence"   # AGENTS.md; the scope is the area, never the word perfect
+context_map: context-map.json
+active_runs_ledger: ""         # none; read `git worktree list` and each live tree's `git status` instead
+locale_count: 2                # English and Arabic
+---
+
+# /perfect overlay for Athena on Muse
+
+## Gates
+
+- always, parts that do not depend on each other side by side: `node scripts/gates.mjs` runs them all; one by one: `node scripts/check.mjs`; `uv run ruff check src tests`; `uv run ruff format --check src tests`; `uv run mypy`; `uv run pytest -q` (split by test file into shards run side by side; five shards took 7 minutes on 2026-12-23, their times summing to 17); `pnpm -C apps/desktop typecheck`; `pnpm -C apps/desktop lint`; `pnpm -C apps/desktop test`
+- when `apps/desktop/src-tauri` changed: `cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml`
+- when files are added, moved or removed: `node <registry>/scripts/personas-door.mjs contexts refresh`
+- builder: the static gates for the side it touched, plus the test files of its write set and of every caller it changed; the Director runs the whole suite once at the end of the wave
+- visual: `pnpm -C apps/desktop app:showcase:browser` in the wave's tree on a port of its own; Lumen and Pearl, English and Arabic, 1280x720 and 1920x1080. Say so when a wave that changed rendering was not looked at.
+
+## Class B
+
+- `apps/desktop/src/lumen/locale/en.*.ts` and `ar.*.ts`: one pair per area; anchored inserts only, and every key in both
+- `docs/features/*.md`
+
+## Class C
+
+- The git index; `context-map.json`; `.ai/registry-map.json`; this overlay
+- `src/athena/contracts.py` and `apps/desktop/src/lib/contract.ts`: one commit changes both, made by the Director before the builders start
+- Generated: `apps/desktop/src/lumen/locale/en.codes.ts` and `codes.json` (`uv run python -m athena.codes`)
+- ADR numbers: a builder writes `ADR NEXT-<letter>`; the number is picked when the work reaches main
+
+## Repo law
+
+- AGENTS.md is the authority; read it first. `.claude/spark/config.md` "Repo law" also binds.
+- One commit per feature with its tests and its doc line. One decision, one ADR.
+- A threshold is always a setting with a range and a default, changed on a screen and in a chat.
+- A chosen engine that cannot run stops the turn with the reason; nothing falls back to another provider.
+- Simulated data is labelled on screen. Untried means written down as untried.
+- Every string the window shows has an English and an Arabic key; a daemon sentence the window shows travels as a code.
+- No text under 12 px, colours through tokens, a reduced-motion rule in each sheet.
+- A fake of an outside program is made from a captured real answer.
+- No spending on any API key, no real send, and no coding-agent run on this repository: the owner starts those.
+
+## Context sources
+
+- `context-map.json`: a session scan of 2026-12-23 (36 contexts, every source and test file in exactly one). The Personas app does not know this repository, so no `.personas/` outbox is written.
+
+## Smoke
+
+- `pnpm -C apps/desktop app:showcase:browser`: the seeded showcase in a browser, without the Tauri shell.
+
+## Opportunity arcs
+
+- The owner's priority is the design of projects and the golden paths, not connectors.
+- Open lists already waiting for the owner: `docs/concepts/next-gen-ui/PORT.md` ("Open for the owner", "Not tried").
+
+## Vetoes
+
+- None recorded yet.
+
+## User taste
+
+- Full scope and real behaviour when a tested rule holds the risk; name the rule.
+- An app is reached through its own surface, not through a wrapper.
+
+## Skill improvement log
+
+- 2026-12-23 (perfect 2.11.0): overlay and context map written by init.
+- 2026-12-23, round 1: 12 directions proposed, 8 accepted and shipped by three builders and the Director on contracts committed first; no write set was crossed. The Director's review found four defects that passing tests had not, the full gate two more, and the look in a browser three.
+- 2026-12-23: give builders `pytest`, not `python -m pytest`: the second puts the repository on the path, so an import that works for them fails in the gate.
+- 2026-12-23, friction: 3 builders reporting, 2 lines from one of them, 3 causes with the gate's own, 1 seen twice, 1 fixed. The table is in the vault of the main checkout, which git ignores.

@@ -27,6 +27,8 @@ class Run:
 
     def wire(self) -> AgentRun:
         seen = {k: v for k, v in self.body.items() if k not in _OURS}
+        if self.night:
+            seen["night"] = self.night
         return cast("AgentRun", {"id": self.id, "status": self.status, "started": self.started, **seen})
 
 
@@ -84,6 +86,10 @@ class RunTable:
             (space_id, limit),
         )
         return [self._run(r) for r in rows]
+
+    def waiting(self, space_id: str) -> set[str]:
+        """The goals of a project that have a run waiting for the signature."""
+        return {run.body["goal"] for run in self.of_space(space_id) if run.status == "review"}
 
     def with_status(self, status: RunStatus) -> list[Run]:
         rows = self._store.query("SELECT * FROM agent_runs WHERE status = ? ORDER BY started", (status,))

@@ -21,7 +21,7 @@ import { DaemonError } from "../../lib/daemon";
 import { VOICE_SAY_MAX, type TalkDetail } from "../../lib/contract";
 import { useMain } from "../../main/store";
 import { t } from "../locale/t";
-import { spokenOf, useVoice as useWords } from "../shell/words";
+import { spokenOf, useHere, useVoice as useWords, type VoiceState } from "../shell/words";
 import { onConversation, useConversation } from "./conversation";
 import { claim, playBlob, stopSound } from "./player";
 import { openSession, silentTrack, SessionEnded, type Session } from "./realtime";
@@ -345,6 +345,12 @@ export function replay(): void {
 
 let started = 0;
 
+/** A turn's reply that settled while the person had left its project waits to be read there. */
+function waits({ from, where }: VoiceState): boolean {
+  const here = useHere.getState().id;
+  return from !== undefined && where !== null && where !== here && from !== here;
+}
+
 /** Reads each reply of hers as it settles while speaking is on; returns the stop. */
 export function followReplies(): () => void {
   started++;
@@ -353,14 +359,16 @@ export function followReplies(): () => void {
   // effects run) is read once it settles; one already settled is not read again.
   const now = useWords.getState();
   let last = now.speaking ? now.seq - 1 : now.seq;
-  const offWords = useWords.subscribe((s) => {
+  const follow = (s: VoiceState) => {
     if (mine !== started) return;
     // Her next reply begins: the one before it stops being read.
     if (reading && useReading.getState().seq !== s.seq) stopReading("idle");
-    if (s.speaking || s.seq === last || !s.full || s.failed) return;
+    if (s.speaking || s.seq === last || !s.full || s.failed || waits(s)) return;
     last = s.seq;
     if (canRead()) void readReply(s.seq, s.full, spokenOf(s));
-  });
+  };
+  const offWords = useWords.subscribe(follow);
+  const offHere = useHere.subscribe(() => follow(useWords.getState()));
   const offTalk = onConversation((on) => {
     if (on) {
       if (useVoiceStatus.getState().status?.speak.engine === "chatgpt") void speakSession().catch(() => undefined);
@@ -371,6 +379,7 @@ export function followReplies(): () => void {
   });
   return () => {
     offWords();
+    offHere();
     offTalk();
     stopReading("idle");
     endSpeaking();

@@ -39,6 +39,15 @@ export const journey = {
   "journey.project.none": "لا يوجد بناء مسجل لهذا المشروع. ربما أُنشئ من الصفحة الكلاسيكية.",
   "journey.project.grow": "توسيعه ببناء جديد",
 
+  // discarding an unsigned build-up
+  "journey.discard.offer": "تجاهل",
+  "journey.discard.keep": "أبقِه",
+  "journey.discard.hold": "اضغط مطوّلاً للتجاهل",
+  "journey.discard.new": "يزيل الجملة وإجاباتك والخطة. لم يُبنَ شيء.",
+  "journey.discard.grow": "يزيل هذا التوسيع وإجاباته. يبقى المشروع كما هو.",
+  "journey.discard.adopt": "يزيل ما قرأته من المجلد وإجاباتك. يبقى المشروع والمجلد؛ وجّهها إلى المجلد من جديد للبدء من أوله.",
+  "journey.discard.problem": "تعذّر التجاهل.",
+
   // the panel that asks
   "journey.ask.title": "تشكيل المشروع",
   "journey.ask.count": "✓ {n} من {total}",

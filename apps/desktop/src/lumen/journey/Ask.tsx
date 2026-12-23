@@ -192,7 +192,7 @@ export function Ready({ b, wide }: { b: BuildUp; wide: boolean }) {
         <p className="jr-why">
           {t("journey.ready.fromYou", { n: n("you") + n("note") + n("memory") })}
           {n("athena") ? `, ${t("journey.ready.byMe", { n: n("athena") })}` : ""}
-          {n("assumed") ? `, ${t("journey.ready.assumed", { n: n("assumed") })}` : ""}. {wide ? t("journey.ready.changeAbove") : t("journey.ready.changeLeft")}
+          {n("assumed") ? `, ${t("journey.ready.assumed", { n: n("assumed") })}` : ""}.{built ? "" : ` ${wide ? t("journey.ready.changeAbove") : t("journey.ready.changeLeft")}`}
         </p>
       </div>
       <ol className="jr-steps">

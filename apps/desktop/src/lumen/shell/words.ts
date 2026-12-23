@@ -6,6 +6,9 @@
 // the ear, shorter and more direct than the text, which stays whole on screen. A line of the window's own
 // comes with its voice line from the catalog (`lumen/voice/lines.ts`); her turn's comes from the daemon
 // (`spoken`). The reading (`lumen/voice/readout.ts`) speaks it, and reads the text as before without one.
+//
+// A turn asked in the dock keeps its own words (`answerTurn`) while other lines are said: leaving its
+// project does not end it, and coming back shows it, still coming or whole (ADR NEXT-i, lumen.md).
 
 import { create } from "zustand";
 import { motionStilled } from "../../ui/look";
@@ -31,6 +34,10 @@ export interface VoiceState {
   spoken: Spoken;
   /** The project her words belong to, shown only while it is open (`useAway`); null: they belong anywhere. */
   where: string | null;
+  /** A turn's words: the project that was open when it was asked; absent on a line said to the window. */
+  from?: string | null;
+  /** The stream of her turn was lost before it ended: reads the kept reply back. */
+  lost: (() => void) | null;
 }
 
 /**
@@ -50,7 +57,7 @@ export function spokenOf({ spoken }: { spoken: Spoken }): string {
   return typeof spoken === "function" ? spoken() : spoken;
 }
 
-const EMPTY: VoiceState = { full: "", shown: 0, you: null, speaking: false, doing: "", simulated: false, failed: false, seq: 0, spoken: "", where: null };
+const EMPTY: VoiceState = { full: "", shown: 0, you: null, speaking: false, doing: "", simulated: false, failed: false, seq: 0, spoken: "", where: null, from: undefined, lost: null };
 
 export const useVoice = create<VoiceState>()(() => ({ ...EMPTY }));
 
@@ -58,7 +65,101 @@ export const useVoice = create<VoiceState>()(() => ({ ...EMPTY }));
 export const useHere = create<{ id: string | null }>()(() => ({ id: null }));
 
 export function setHere(id: string | null): void {
-  if (useHere.getState().id !== id) useHere.setState({ id });
+  if (useHere.getState().id === id) return;
+  useHere.setState({ id });
+  const turn = held.get(id);
+  if (!turn) return;
+  if (useVoice.getState().seq !== turn.seq) take(turn);
+  settle(turn);
+}
+
+/** The turns whose words the person has not seen whole, by the project they belong to. */
+const held = new Map<string | null, VoiceState>();
+
+let numbered = 0;
+/** A new number per reply, never one given before: a turn's words come back under their own. */
+const nextSeq = (): number => (numbered = Math.max(numbered, useVoice.getState().seq) + 1);
+
+/** The reply whose words came, or came back, since this stage opened: the person may not have read it yet. */
+let fresh: number | null = null;
+
+/** The stage is left: a reply that stood whole on it was seen there. */
+export function leaveStage(): void {
+  fresh = null;
+}
+
+/** Her reply stands on this stage, still coming or not read yet. */
+function replyStands(): boolean {
+  const { from, where, speaking, lost, seq } = useVoice.getState();
+  if (from === undefined || (where !== null && where !== useHere.getState().id)) return false;
+  return speaking || lost !== null || seq === fresh;
+}
+
+/** The voice takes a turn's words, over whatever it says now. */
+function take(turn: VoiceState): void {
+  typing?.abort();
+  typing = null;
+  fresh = turn.seq;
+  useVoice.setState({ ...turn });
+}
+
+/** Seen whole where it belongs: it need not come back. */
+function settle(turn: VoiceState): void {
+  const here = useHere.getState().id;
+  if (!turn.speaking && !turn.lost && (turn.where === null || turn.where === here)) held.delete(turn.where);
+}
+
+export interface TurnWords {
+  simulated: (on: boolean) => void;
+  text: (delta: string) => void;
+  doing: (label: string) => void;
+  spoken: (line: string) => void;
+  /** It ended; `reason` when it stopped, shown verbatim in place of what did not come. */
+  end: (reason?: string) => void;
+  /** Its stream was lost: `why` stands under what came, and `again` reads the kept reply. */
+  lost: (why: string, again: () => void) => void;
+  /** The reply as the conversation kept it, in place of what streamed; `reason` when it was stopped. */
+  kept: (text: string, reason?: string) => void;
+  /** It was stopped by the next question: nothing of it is to come back. */
+  drop: () => void;
+}
+
+/** The words of a turn asked in the dock. They show as they come, stay with their project while the
+ *  person is elsewhere or another line is said, and come back when that project is open again. A newer
+ *  turn of the same project replaces them. */
+export function answerTurn(you: string, where: string | null): TurnWords {
+  let turn: VoiceState = { ...EMPTY, you, speaking: true, seq: nextSeq(), where, from: useHere.getState().id };
+  held.set(where, turn);
+  take(turn);
+  /** The words so far, without the reason `lost` put under them. */
+  let streamed = "";
+  const put = (patch: Partial<VoiceState>) => {
+    if (held.has(where) && held.get(where) !== turn) return; // a newer turn of this project took over
+    turn = { ...turn, ...patch };
+    turn.shown = turn.full.length;
+    held.set(where, turn);
+    if (useVoice.getState().seq === turn.seq || (where !== null && where === useHere.getState().id)) take(turn);
+    if (useVoice.getState().seq === turn.seq) settle(turn);
+  };
+  const under = (words: string, reason?: string) => (reason ? (words ? `${words}\n${reason}` : reason) : words);
+  return {
+    drop: () => {
+      if (held.get(where) === turn) held.delete(where);
+    },
+    simulated: (simulated) => put({ simulated }),
+    text: (delta) => {
+      streamed += delta;
+      put({ full: streamed, doing: "" });
+    },
+    doing: (doing) => put({ doing }),
+    spoken: (spoken) => put({ spoken }),
+    end: (reason) => put({ full: under(streamed, reason), speaking: false, doing: "", failed: !!reason, lost: null }),
+    lost: (why, again) => put({ full: under(streamed, why), speaking: false, doing: "", failed: true, lost: again }),
+    kept: (text, reason) => {
+      streamed = text;
+      put({ full: under(text, reason), speaking: false, doing: "", failed: !!reason, lost: null });
+    },
+  };
 }
 
 /** Her words belong to another project than the one open: they wait there, unseen here. */
@@ -82,16 +183,19 @@ const sleep = (ms: number, signal: AbortSignal) =>
     });
   });
 
-/** She says a line, with its voice line when it is a `Line`. Calm motion or reduced motion shows it at once. Resolves when it is typed. */
-export async function say(line: string | Line, { you }: { you?: string } = {}): Promise<void> {
+/** She says a line, with its voice line when it is a `Line`. Calm motion or reduced motion shows it at once.
+ *  Resolves when it is typed. `opening`: a stage's own first line, which nobody asked for, so it is not
+ *  said over a reply that stands. */
+export async function say(line: string | Line, { you, opening }: { you?: string; opening?: boolean } = {}): Promise<void> {
+  if (opening && replyStands()) return;
   typing?.abort();
   const ctl = new AbortController();
   typing = ctl;
-  const seq = useVoice.getState().seq + 1;
+  const seq = nextSeq();
   const still = motionStilled();
   const { text, spoken } = typeof line === "string" ? { text: line, spoken: "" } : line;
   const where = useHere.getState().id;
-  useVoice.setState({ full: text, shown: still ? text.length : 0, you: you ?? null, speaking: !still, doing: "", failed: false, seq, spoken, where });
+  useVoice.setState({ full: text, shown: still ? text.length : 0, you: you ?? null, speaking: !still, doing: "", failed: false, seq, spoken, where, from: undefined, lost: null });
   if (still) return;
   // A few characters per frame-sized step, so a long line still types at CPS without a render per character.
   const step = 3;
@@ -110,7 +214,7 @@ export async function say(line: string | Line, { you }: { you?: string } = {}): 
 export function beginTurn(you: string, where: string | null = useHere.getState().id): void {
   typing?.abort();
   typing = null;
-  useVoice.setState({ full: "", shown: 0, you, speaking: true, doing: "", simulated: false, failed: false, seq: useVoice.getState().seq + 1, spoken: "", where });
+  useVoice.setState({ full: "", shown: 0, you, speaking: true, doing: "", simulated: false, failed: false, seq: nextSeq(), spoken: "", where, from: undefined, lost: null });
 }
 
 export function turnSimulated(on: boolean): void {
@@ -151,5 +255,7 @@ export function finishTyping(): void {
 export function resetVoice(): void {
   typing?.abort();
   typing = null;
+  held.clear();
+  fresh = null;
   useVoice.setState({ ...EMPTY });
 }

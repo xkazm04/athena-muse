@@ -525,6 +525,51 @@
   min-inline-size: 0;
 }
 
+/* what came of the last night, above the runs */
+[data-lumen] .ow-night {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-block-end: 8px;
+  border-block-end: 1px solid var(--lm-line);
+}
+
+[data-lumen] .ow-night h4 {
+  margin: 0;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink2);
+}
+
+/* what a failed command printed: outside words, folded, in the command's own letters */
+[data-lumen] .ow-failed {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .ow-failed summary {
+  cursor: pointer;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink2);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .ow-failed pre {
+  margin: 0;
+  max-block-size: 12em;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--lm-line);
+  border-radius: 8px;
+  font-family: var(--lm-mono, ui-monospace, monospace);
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] .ow-priority,
   [data-lumen] .ow-meter > i {

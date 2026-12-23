@@ -94,7 +94,7 @@ should I do next?" without it, she said she had only the brief and put the secon
 
 Five panels on the project's Use stage (`lumen/openwork`): **Roadmap** (priorities reordered by dragging
 the handle or with the arrow keys; goals under them with their status and what can be done next),
-**Tonight** (what she would work on under the chosen autonomy, and the night's hours and count),
+**Tonight** (what the night host would work on, and the night's hours and count, both changed there),
 **Runs**, **Your plans** (what is left, from `GET /usage`) and **How she works** (autonomy, containment and
 its consent, agents, setup, checks). Detail opens in place. Until a version can start runs, Runs says
 "Not available yet". While unsandboxed runs are off (the default), Runs and Tonight say that no run starts
@@ -142,6 +142,30 @@ agent's own words. The commit Athena made (`committed`, its short id) stands abo
 the agent that Athena commits after it: on a real run, Claude Code had ended with "Nothing is committed".
 The person's checkout is not touched and nothing is pushed.
 
+**While a run waits for the signature** its goal is tied to the merge: a roadmap change that would move or
+remove it is refused, no second run of it starts (it would begin without the first one's work), and the
+view offers **Open the merge** on the goal and on the run's line instead. A goal in review whose run is gone
+moves as any other. A card decided late changes the goal only while it still stands in review and no other
+run holds it. A card set aside at signing (the run's commit is gone) stops the run and puts the goal back
+to proposed. A failed goal can be marked done by hand.
+
+**A failed check says why.** A setup command or check that did not pass keeps the end of what it printed,
+both streams together: `run_tail_lines` lines, at most 4000 characters. Terminal colour and title codes are
+removed, and what looks like a key or a password is held back, as in a file she reads. The command is read as
+it prints and only the last 64 KB are held, so one that prints without end fills neither memory nor disk; Stop
+and the time limit end it as they end any command. The Runs panel shows it folded, as plain text marked as the
+command's own output. It goes into no prompt. A command that passed keeps nothing.
+
+When a check fails and time is left, it is run again on the commit the run started from, in a second copy
+on no branch, after the same setup; the checks before it run there too, since one may need what an earlier
+one made. The run is failed either way. A check that fails there too is marked as failed before the agent
+started, and when that holds for every failed check the run's reason says so. Nothing is said when it cannot
+be known: no time left, stopped, setup fails there, or the check is ended before it answers. Stop during this
+look ends it and leaves the run failed. The copy is removed afterwards, and at the next start if the daemon
+died. In the tests' own fake repository (two files, a check that starts Python once, no setup) the second look
+added 0.4 s to a run of 2 s (median of 7, Windows, 2026-12-23). That is not a real project: there it costs
+the setup again and the checks again.
+
 **The merge** is a card (`run_merge`). Signing merges with `--no-ff` only when the checkout is on the
 branch the run started from and has no uncommitted changes to tracked files; otherwise the card stays, with
 the reason. Declining removes the working copy and keeps the branch.
@@ -151,6 +175,20 @@ the reason. Declining removes the working copy and keeps the branch.
 roadmap that lets her pick also offers the first proposed goal of the first priority that no run has worked
 yet. One run at a time on this computer. **Stop** (`POST /runs/{id}/stop`), closing or erasing the project
 and quitting Athena end the whole process tree at once.
+
+**Tonight is the host's own rule.** `GET /spaces/{id}/runs` answers `tonight`: the goals the night host
+would start, asked of the rule it starts them with, again after each, up to `night_max_runs`; under
+*approves* also the proposed goals that would fill the rest of a night once queued. The window draws only
+that, and asks again when the roadmap changes. A goal whose run waits for the signature is not listed.
+`night_max_runs` counts the runs of all projects together, so the panel says so: what is listed may wait for
+a later night.
+
+**What came of the night** (`last_night`) is above the runs until the next night begins: how many she
+started, how many wait for the signature, failed or are still going, or why nothing started (no consent,
+local-only, the plan's limit, the night's runs gone to other projects, the folder gone). One entry a night,
+with the reason in force at the latest try; being busy with another run is not a reason. A project whose
+roadmap held nothing for the night says nothing. It is kept in the project's `open_projects` row, so it
+survives a restart, is exported and goes with the project. A run she started by herself says so.
 
 **The plan's limit.** Before a start she reads what is used of that agent's plan. Past `limit_stop_pct`,
 `limit_near` decides: `pause` starts nothing, `switch` takes the roadmap's other agent, `essential` starts
@@ -195,6 +233,7 @@ Athena's.
 
 | Setting | Default | What it bounds |
 | --- | --- | --- |
+| `run_tail_lines` | 40 | lines kept of a failed command's output (5 to 200) |
 | `adopt_read_kb` | 96 | how much of a folder she reads, altogether |
 | `adopt_file_kb` | 24 | how much of one file |
 | `adopt_commits` | 30 | how many of the last commits |
@@ -265,6 +304,21 @@ when it did, never over a run's review. Rejected: letting her change the roadmap
 the commands, priorities or order) and marking from a chat only by card (a clean turn is the person's
 word).
 
+**ADR NEXT-i: a goal waiting for the signature moves only with its card.** Marked done, it read as merged
+when nothing was; queued again, a second run started without the first one's work, and the old card then
+moved the goal under the new run. Rejected: letting a move decline the card (a drag or a click would drop
+work the person has not read).
+
+**ADR NEXT-j: a failed check is asked whether it failed before.** A check that was already failing failed
+every run and read as the agent's fault. The second look costs the setup and the checks once more, only on a
+failure and only within the run's time. Rejected: running every check before every agent (it would cost the
+passing runs too).
+
+**ADR NEXT-k: what a night holds is computed where it is run.** The window had a rule of its own, which
+listed proposed goals of every priority as what she would pick, and a night that started nothing said so only
+in a log. The report sits in the project's own row beside the roadmap. Rejected: a table of reports (one
+night is all that is asked for), and a second rule in the window kept equal by tests.
+
 ## Verified
 
 - `tests/test_openwork.py`: the adopted tree and `git status` unchanged, `.git` included; a planted `.env`,
@@ -277,6 +331,13 @@ word).
   person's roadmap, refused with a folder), keeping static drafts nothing, and no run without a folder.
 - In a browser at 1366 × 768 and 1920 × 1080, on the scripted engine: this repository adopted, signed,
   reordered by key and by drag and kept after a reload; `git status` unchanged.
+- `tests/test_runs_waiting.py`: the refused moves and removal, the refused second run, both verdicts of a
+  card decided late over another run and over the person's move, a card set aside.
+- `tests/test_runs_output.py`: the tail of a check and of setup, its bounds, colour codes and bytes that
+  are not UTF-8, a program that prints without end against the time limit and Stop, the second look with
+  each thing it may say or leave unsaid, its copy removed, the tail in no brief.
+- `tests/test_runs_night.py`: the night host driven over several shapes of roadmap against what `tonight`
+  said, and the report: what started, each reason, a restart, the next night, erasing.
 - `tests/test_openwork_done.py`: `goal_done` at once, by card, refused over a run and at a late signature,
   offered on her own turn's MCP lease only, undone by Reopen.
 - On the real engine (Claude Code, Sonnet), 2026-12-22, a fresh clone of this repository: the reading took

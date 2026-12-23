@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 from athena.contracts import Roadmap
 from athena.openwork import store as openwork
 from athena.runs import night as nights
+from athena.runs.store import RunTable
 from athena.usage.params import Params
 
 if TYPE_CHECKING:
@@ -19,12 +20,13 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 
-def waiting_work(road: Roadmap, worked: Collection[str] = ()) -> bool:
+def waiting_work(road: Roadmap, worked: Collection[str] = (), waiting: Collection[str] = ()) -> bool:
     """A night run could start on this roadmap: an agent is chosen, the containment can be used, and the
-    host would take a goal of it (`worked`: ids of the goals a run has worked already)."""
+    host would take a goal of it (`worked`: ids of the goals a run has worked already; `waiting`: of those
+    whose run waits for the signature)."""
     if not road["agents"] or (road["containment"] == "none" and not road["unsandboxed_agreed"]):
         return False
-    return nights.pick(road, worked) is not None
+    return nights.pick(road, worked, waiting) is not None
 
 
 def open_projects(daemon: Daemon) -> list[str]:
@@ -50,7 +52,7 @@ def projects(daemon: Daemon) -> int:
             if any(g["status"] == "running" for g in road["goals"]) or (
                 starts
                 and openwork.folder_of(daemon, space_id) is not None
-                and waiting_work(road, daemon.runs.worked(space_id))
+                and waiting_work(road, daemon.runs.worked(space_id), RunTable(daemon.store).waiting(space_id))
                 and daemon.runs.containable(road)
             ):
                 found += 1

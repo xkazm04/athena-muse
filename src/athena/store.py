@@ -381,6 +381,7 @@ _ADDED = (
     ("turns", "duration_ms", "INTEGER"),  # ADR 0024: how long an Athena turn took, start to stored
     ("turns", "stopped", "TEXT"),  # ADR 0024: why the engine stopped the turn, in plain words
     ("turns", "picked", "INTEGER"),  # ADR 0028: 1 on a person's turn that picked her suggestion
+    ("turns", "answers", "TEXT"),  # the question a reply answers, by its turn id
     ("turns", "app", "TEXT"),  # the connected app that asked, on its question and on her answer; NULL none
     # ADR 0039: where a memory came from, NULL on a row stored before it was kept
     ("memory", "by", "TEXT"),  # person, athena, twin, agent or device

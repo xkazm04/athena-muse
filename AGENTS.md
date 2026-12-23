@@ -12,11 +12,15 @@ Chores are data under `playbooks/<id>/`, rehearsed on a headless bench (ADR 0005
 
 ```bash
 node scripts/preflight.mjs   # toolchain
-node scripts/check.mjs       # docs gate (links, no machine paths)
+node scripts/check.mjs       # docs gate: links, and no machine path in any text file
 uv sync && pnpm install      # dependencies
 uv run ruff check src tests && uv run ruff format --check src tests && uv run mypy && uv run pytest -q
 pnpm -C apps/desktop typecheck && pnpm -C apps/desktop lint && pnpm -C apps/desktop test
 ```
+
+`node scripts/gates.mjs` runs all of these side by side and ends in one table, the Python tests dealt over
+shards by each file's last time; `--only`, `--shards` and `--rust` narrow or widen it, and each part's
+output stays in `runs/gates/`.
 
 Dev modes ([features/dev-modes](docs/features/dev-modes.md), ADR 0065): `pnpm -C apps/desktop app:inspect`
 stamps each element with its source (`;` then `i`, right-click copies `apps/desktop/src/...:LINE`);

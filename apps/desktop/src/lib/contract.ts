@@ -1747,6 +1747,10 @@ export interface Turn {
   /** The connected app that asked, by the person's name for it: on its question (role `app`) and on her
    *  answer to it. Omitted on every other turn. */
   app?: string;
+  /** The question an Athena turn answers, by that turn's id: two turns may run in one project at once, so
+   *  where a reply stands says nothing about what it answers. Omitted on a person's turn, on words she
+   *  said first, and on turns stored before it was kept. */
+  answers?: string;
 }
 
 export interface TurnList {
@@ -2351,6 +2355,11 @@ export interface RoadmapBody {
 export interface RunCheck {
   command: string;
   ok: boolean;
+  /** A failed command's last lines, outside words: shown as text, never as Athena's. */
+  tail?: string;
+  /** A failed check, run again on the commit the run started from: true when it fails there too, so the
+   *  agent did not break it; false when it passes there. Omitted when that is not known. */
+  already?: boolean;
 }
 export interface RunChanged {
   files: number;
@@ -2383,9 +2392,26 @@ export interface AgentRun {
   changed?: RunChanged;
   used?: RunUsed;
   card?: string;
+  /** The night it was started in by itself (the date it began); omitted by day. */
+  night?: string;
+}
+/** What the night host would do with the roadmap as it stands, by the rule it starts runs with. Goal ids,
+ *  in the order it would take them, at most the night's number of runs. */
+export interface Tonight {
+  runs: string[];
+  proposes: string[];
+}
+/** The last night she could have worked in this project: what she started, or why nothing did. */
+export interface NightReport {
+  night: string;
+  runs: string[];
+  problem?: string;
+  problem_code?: Phrase;
 }
 export interface AgentRuns {
   runs: AgentRun[];
+  tonight?: Tonight;
+  last_night?: NightReport;
 }
 export interface RunStartBody {
   goal?: string;

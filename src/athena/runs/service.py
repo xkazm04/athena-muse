@@ -9,11 +9,12 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import os
 import re
 import threading
 import time
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -30,12 +31,14 @@ from athena.contracts import (
     Goal,
     GoalStatus,
     Roadmap,
+    RunCheck,
 )
 from athena.engine import DEFAULT_MODELS, engine_model
 from athena.errors import ApiError
 from athena.gate import SetAside
 from athena.openwork import store as openwork
 from athena.runs import night as nights
+from athena.runs import output
 from athena.runs.agents import Agent, Job, Result, Session, default_agents, run_env
 from athena.runs.brief import branch_name, brief
 from athena.runs.git import Copy, Git, GitError, LinkedFolder, delete_tree
@@ -55,6 +58,8 @@ NIGHT_TICK_S = 60.0
 STOP_WAIT_S = 30.0
 #: How much of the commit Athena made is shown: git's own short length.
 COMMIT_CHARS = 7
+#: The second working copy of a run, beside its own: the commit the run started from, for its checks.
+LOOK_SUFFIX = ".base"
 #: A model's name as it may be handed to a program (on Windows one may be a `.cmd` shim).
 _MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/\[\]-]*")
 
@@ -73,6 +78,17 @@ class _Chosen:
     model: str
 
 
+@dataclass(frozen=True)
+class _Ran:
+    """One command's end: whether it passed, what ended it (None: itself) and the end of what it
+    printed when it did not pass."""
+
+    ok: bool
+    why: str | None = None  # "stopped" or "timeout"
+    printed: str = ""
+    started: bool = True
+
+
 @dataclass
 class _Live:
     """A run being worked now."""
@@ -80,6 +96,7 @@ class _Live:
     space_id: str
     stop: threading.Event = field(default_factory=threading.Event)
     why: str = ""  # the code of why it was ended from outside
+    judged: bool = False  # its checks have failed it: a Stop now only ends the second look
     program: Program | None = None
     thread: threading.Thread | None = None
 
@@ -133,7 +150,26 @@ class Runs:
         daemon = self._need()
         if not daemon.spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
-        return {"runs": [run.wire() for run in self._table().of_space(space_id)]}
+        out: AgentRuns = {"runs": [run.wire() for run in self._table().of_space(space_id)]}
+        params = daemon.usage.params
+        folder = openwork.folder_of(daemon, space_id)
+        if folder is not None:
+            road = openwork.roadmap(daemon, space_id)
+            if road["priorities"]:
+                closed = daemon.spaces.phase(space_id) == "closed"  # the host passes it over
+                most = 0 if closed else int(params.number("night_max_runs"))
+                waiting = self._table().waiting(space_id)
+                out["tonight"] = nights.tonight(road, self.worked(space_id), most, waiting)
+        report = openwork.night_report(daemon, space_id)
+        latest = nights.latest_night(
+            clock.now().astimezone(),
+            int(params.number("night_from_hour")),
+            int(params.number("night_until_hour")),
+        )
+        # kept until the next night begins: what an earlier one came to is no longer news
+        if report is not None and (latest is None or report["night"] >= latest):
+            out["last_night"] = report
+        return out
 
     def begin(self, space_id: str, goal_id: str | None = None, *, night: str | None = None) -> AgentRun:
         """Starts a run of `goal_id`, or of the top queued goal. Raises ApiError with why none starts."""
@@ -149,13 +185,16 @@ class Runs:
             if self._live:
                 raise ApiError("space_busy", said("runs.busy"))
             folder = openwork.folder_of(daemon, space_id)
-            if folder is None or not folder.is_dir():
+            if folder is None:
                 raise ApiError("bad_request", said("runs.not_adopted"))
+            if not folder.is_dir():
+                raise ApiError("bad_request", said("runs.merge_no_folder"))
             road = openwork.roadmap(daemon, space_id)
             sandboxed = road["containment"] == "sandbox"
             if not sandboxed and not road["unsandboxed_agreed"]:
                 raise ApiError("bad_request", said("runs.not_agreed"))
-            goal = _goal(road, goal_id)
+            waiting = self._table().waiting(space_id)
+            goal = _goal(road, goal_id, waiting)
             priority = next((p for p in road["priorities"] if p["id"] == goal["priority"]), None)
             git = self._git()
             try:
@@ -259,9 +298,10 @@ class Runs:
     # --- the night host -------------------------------------------------------------------------------
 
     def tick(self, now: datetime | None = None) -> AgentRun | None:
-        """Starts one run when `now` is in the night window and the night's limits allow."""
+        """Starts one run when `now` is in the night window and the night's limits allow. A project whose
+        roadmap holds something for the night is told what was started, or why nothing was."""
         daemon = self._daemon
-        if daemon is None or self._closing or self._live or daemon.settings.local_only():
+        if daemon is None or self._closing or self._live:
             return None
         params = daemon.usage.params
         night = nights.night_of(
@@ -269,9 +309,16 @@ class Runs:
             int(params.number("night_from_hour")),
             int(params.number("night_until_hour")),
         )
-        table = self._table()
-        if night is None or table.on_night(night) >= int(params.number("night_max_runs")):
+        if night is None:
             return None
+        table = self._table()
+        most = int(params.number("night_max_runs"))
+        local = daemon.settings.local_only()
+        held: Said | None = None  # why no project gets a run now
+        if local:
+            held = said("runs.local_only")
+        elif table.on_night(night) >= most:
+            held = said("runs.night_used", n=most)
         spaces = [s["id"] for s in daemon.spaces.list() if s["id"]]
         for space_id in sorted(spaces, key=table.last_started):  # the longest left waits no longer
             try:
@@ -280,15 +327,31 @@ class Runs:
                 if openwork.folder_of(daemon, space_id) is None:
                     continue
                 road = openwork.roadmap(daemon, space_id)
-                goal = nights.pick(road, self.worked(space_id))
+                goal = nights.pick(road, self.worked(space_id), table.waiting(space_id))
                 if goal is None:
                     continue
-                return self.begin(space_id, goal["id"], night=night)
+                if held is not None:
+                    # that the night's runs went elsewhere does not write over a reason of its own
+                    openwork.note_night(daemon, space_id, night, problem=held, if_silent=not local)
+                    continue
+                run = self.begin(space_id, goal["id"], night=night)
+                openwork.note_night(daemon, space_id, night, run=run["id"])
+                return run
             except ApiError as e:
                 log.info("no night run in a project: %s", e.code["code"] if e.code else e.error)
+                if e.error != "space_busy":  # busy passes by itself
+                    why = Said(e.reason, e.code) if e.code else said("runs.night_broke")
+                    self._tell(space_id, night, why)
             except Exception as e:
                 log.warning("a night run did not start (%s)", type(e).__name__)
+                self._tell(space_id, night, said("runs.night_broke"))
         return None
+
+    def _tell(self, space_id: str, night: str, why: Said) -> None:
+        try:
+            openwork.note_night(self._need(), space_id, night, problem=why)
+        except Exception as e:  # what broke the run may break the note: the host goes on
+            log.warning("a night's reason was not kept (%s)", type(e).__name__)
 
     # --- the merge card -------------------------------------------------------------------------------
 
@@ -339,27 +402,43 @@ class Runs:
         run.status = "done"
         self._table().save(run)
         self._drop_copy(run)
-        self._goal(run, "done")
+        self._resolved(run, "done")
         self._changed(run.space_id)
 
     def _heard(self, event: AppEvent) -> None:
-        """A declined merge drops the run: its working copy goes, its branch stays."""
+        """A declined merge drops the run: its working copy goes, its branch stays. So does one set
+        aside at signing (its commit is gone): no card is left to decide it by."""
         if event["type"] != "card_resolved":
             return
         card = event["card"]
-        if card["action"] != "run_merge" or card["state"] != "declined":
+        if card["action"] != "run_merge" or card["state"] not in ("declined", "superseded"):
             return
         run = self._table().get(str(card["args"].get("run", "")))
-        if run is not None and run.status == "review":
-            self._declined(run)
+        if run is not None and run.status == "review" and run.body.get("card") == card["id"]:
+            self._dropped(run, card["state"])
 
-    def _declined(self, run: Run) -> None:
+    def _dropped(self, run: Run, state: str) -> None:
         run.status = "stopped"
-        _why(run, said("runs.declined"))
+        _why(run, said("runs.declined" if state == "declined" else "runs.merge_gone"))
         self._table().save(run)
         self._drop_copy(run)
-        self._goal(run, "proposed")
+        self._resolved(run, "proposed")
         self._changed(run.space_id)
+
+    def _resolved(self, run: Run, status: GoalStatus) -> None:
+        """Moves the goal of a run whose card was decided, unless it has moved on since: another run
+        holds it, or it is no longer the one in review."""
+        daemon = self._need()
+        goal = run.body["goal"]
+        held = any(
+            other.id != run.id and other.body["goal"] == goal and other.status in ("running", "review")
+            for other in self._table().of_space(run.space_id)
+        )
+        road = openwork.roadmap(daemon, run.space_id)
+        if not held and any(g["id"] == goal and g["status"] == "review" for g in road["goals"]):
+            self._goal(run, status)
+        else:
+            openwork.announce(daemon, run.space_id)  # the window reads the runs again all the same
 
     # --- a project going away -------------------------------------------------------------------------
 
@@ -398,6 +477,8 @@ class Runs:
                 result, reason = self._agent(live, chosen, job, deadline, minutes)
                 if not live.stop.is_set():
                     reason = self._take(live, run, chosen, job, copy, left, deadline, minutes, reason)
+                    if reason is not None and reason.code["code"] == "runs.check_failed":
+                        reason = self._look_before(live, run, chosen, job, deadline, reason)
         except Exception as e:
             log.warning("a run broke (%s)", type(e).__name__)
             reason = said("runs.broke")
@@ -516,26 +597,105 @@ class Runs:
                 break
             if time.monotonic() >= deadline:
                 return said("runs.too_long", n=int(minutes))
-            argv: list[str] | str = command
-            if job.sandboxed:
-                argv = chosen.agent.check_argv(chosen.program, command, job, number)
-            ok, timed_out = False, False
-            try:
-                program = Program(argv, cwd=job.cwd, env=run_env(), shell=not job.sandboxed, output=False)
-            except OSError:
-                pass
-            else:
-                live.program = program
-                with watched(program, live.stop, deadline) as watch:
-                    code = program.wait()
-                ok, timed_out = watch.why is None and code == 0, watch.why == "timeout"
-            run.body[part].append({"command": command, "ok": ok})
-            if timed_out:
+            ran = self._command(live, chosen, job, command, number, deadline)
+            done: RunCheck = {"command": command, "ok": ran.ok}
+            if not ran.ok and ran.printed:
+                done["tail"] = ran.printed
+            run.body[part].append(done)
+            if ran.why == "timeout":
                 return said("runs.too_long", n=int(minutes))
-            if part == "setup" and not ok and not live.stop.is_set():
+            if part == "setup" and not ran.ok and not live.stop.is_set():
                 return said("runs.setup_failed", command=command)
         failed = next((c["command"] for c in run.body.get(part, []) if not c["ok"]), None)
         return said("runs.check_failed", command=failed) if failed is not None and part == "checks" else None
+
+    def _command(
+        self, live: _Live, chosen: _Chosen, job: Job, command: str, number: int, deadline: float
+    ) -> _Ran:
+        """One command of the roadmap's, in `job`'s copy."""
+        argv: list[str] | str = command
+        if job.sandboxed:
+            argv = chosen.agent.check_argv(chosen.program, command, job, number)
+        try:
+            program = Program(
+                argv, cwd=job.cwd, env=run_env(), shell=not job.sandboxed, keep=output.RAW_BYTES
+            )
+        except OSError:
+            return _Ran(ok=False, started=False)
+        live.program = program
+        with watched(program, live.stop, deadline) as watch:
+            code = program.wait()
+        ok = watch.why is None and code == 0
+        lines = int(self._need().usage.params.number("run_tail_lines"))
+        return _Ran(ok, watch.why, "" if ok else output.tail(program.printed(), lines))
+
+    def _look_before(
+        self,
+        live: _Live,
+        run: Run,
+        chosen: _Chosen,
+        job: Job,
+        deadline: float,
+        reason: Said,
+    ) -> Said:
+        """Runs the checks that failed once more, on the commit the run started from, and says of each
+        whether it failed there too (`already`); what cannot be known is left out. The run is failed
+        either way; answers why, naming a check the agent broke before one that was broken already."""
+        checks: list[RunCheck] = run.body["checks"]
+        if live.stop.is_set() or time.monotonic() >= deadline:
+            return reason
+        live.judged = True
+        run.place["failed"] = next(c["command"] for c in checks if not c["ok"])
+        self._table().save(run)  # a daemon that dies from here still knows how the run ended
+        try:
+            self._second_look(live, run, chosen, job, checks, deadline)
+        except Exception as e:
+            log.warning("a run's checks were not looked at again (%s)", type(e).__name__)
+        failed = [c for c in checks if not c["ok"]]
+        broke = next((c["command"] for c in failed if c.get("already") is not True), None)
+        if broke is None:
+            return said("runs.check_failed_before", command=failed[0]["command"])
+        return said("runs.check_failed", command=broke)
+
+    def _second_look(
+        self,
+        live: _Live,
+        run: Run,
+        chosen: _Chosen,
+        job: Job,
+        checks: list[RunCheck],
+        deadline: float,
+    ) -> None:
+        """The setup and the checks again, in a copy of the run's base on no branch. The checks that
+        passed are run too, up to the last that failed: a later one may need what an earlier one made."""
+        git = self._git()
+        repo, root = Path(run.place["repo"]), _look_at(run)
+        scratch = job.scratch / "base"
+        scratch.mkdir(parents=True, exist_ok=True)
+        try:
+            copy = git.add_look(repo, root, run.place["base"])
+            inside = job.cwd.relative_to(run.place["work"])
+            job = replace(job, cwd=_there(copy.root, inside), scratch=scratch)
+            with git.kept(repo):
+                for number, command in enumerate(job.setup):
+                    if (
+                        live.stop.is_set()
+                        or not self._command(live, chosen, job, command, number, deadline).ok
+                    ):
+                        return
+                if job.setup:
+                    git.after_setup(copy)
+                last = max(n for n, c in enumerate(checks) if not c["ok"])
+                for number, check in enumerate(checks[: last + 1]):
+                    if live.stop.is_set() or time.monotonic() >= deadline:
+                        return
+                    ran = self._command(live, chosen, job, check["command"], number, deadline)
+                    if ran.why is not None or not ran.started:
+                        return
+                    if not check["ok"]:
+                        check["already"] = not ran.ok
+        finally:
+            self._remove_tree(repo, root)
 
     def _finish(
         self,
@@ -550,7 +710,7 @@ class Runs:
         daemon = self._need()
         if self._landed(run, copy):  # said whatever else happened: the branch needs a look
             run.status, reason = "failed", said("runs.moved_branch", branch=run.place["base_branch"])
-        elif live.stop.is_set():
+        elif live.stop.is_set() and not live.judged:
             run.status, reason = "stopped", said(live.why or "runs.stopped")
         else:
             run.status = "review" if reason is None else "failed"
@@ -702,15 +862,21 @@ class Runs:
             try:
                 copy = Copy(Path(run.place["work"]), Path(run.place.get("gitdir", "")))
                 moved = bool(run.place.get("gitdir")) and self._landed(run, copy)
-                run.status = "failed" if moved else "stopped"
+                failed = run.place.get("failed")  # its checks had failed it already
+                run.status = "failed" if moved or failed else "stopped"
                 run.body["ended"] = clock.now_iso()
-                branch = run.place["base_branch"]
-                _why(run, said("runs.moved_branch", branch=branch) if moved else said("runs.stopped_closing"))
+                if moved:
+                    reason = said("runs.moved_branch", branch=run.place["base_branch"])
+                elif failed:
+                    reason = said("runs.check_failed", command=failed)
+                else:
+                    reason = said("runs.stopped_closing")
+                _why(run, reason)
                 table.save(run)
                 self._drop_copy(run)
                 if daemon.data_dir is not None:
                     delete_tree(daemon.data_dir / "spaces" / run.space_id / "work" / f"{run.id}.scratch")
-                self._goal(run, "failed" if moved else run.place["was"])
+                self._goal(run, "failed" if moved or failed else run.place["was"])
             except Exception as e:
                 log.warning("a run left open was not settled (%s)", type(e).__name__)
         for run in table.with_status("review"):
@@ -718,23 +884,29 @@ class Runs:
                 card_id = run.body.get("card")
                 if card_id is None:
                     self._file_card(run)
-                elif daemon.gate.get(card_id)["state"] == "declined":
-                    self._declined(run)
+                elif (state := daemon.gate.get(card_id)["state"]) in ("declined", "superseded"):
+                    self._dropped(run, state)
             except Exception as e:
                 log.warning("a run waiting to be merged was not settled (%s)", type(e).__name__)
 
     def _drop_copy(self, run: Run) -> None:
-        """Removes a run's working copy, and its branch when nothing was committed on it."""
-        root, top = Path(run.place["work"]), Path(run.place["repo"])
+        """Removes a run's working copies, and its branch when nothing was committed on it."""
+        top = Path(run.place["repo"])
+        if os.path.lexists(_look_at(run)):  # left by a daemon that died while it looked again
+            self._remove_tree(top, _look_at(run))
+        if self._remove_tree(top, Path(run.place["work"])) and top.is_dir():
+            self._git().drop_empty_branch(top, run.body["branch"], run.place["base"])
+
+    def _remove_tree(self, top: Path, root: Path) -> bool:
+        """Removes one working copy and git's note of it; False when `root` is not one of hers."""
         data = self._need().data_dir
         if data is None or not root.is_relative_to(data.resolve() / "spaces"):
-            return  # only ever deletes under her own folder, wherever a row points
+            return False  # only ever deletes under her own folder, wherever a row points
         if not delete_tree(root):
             log.warning("a run's working copy could not be removed")
         if top.is_dir():
-            git = self._git()
-            git.forget_copy(top, root)
-            git.drop_empty_branch(top, run.body["branch"], run.place["base"])
+            self._git().forget_copy(top, root)
+        return True
 
     def _goal(self, run: Run, status: GoalStatus | str) -> None:
         try:
@@ -758,18 +930,24 @@ class Runs:
         return Git((data or Path.home()).resolve() / "no-hooks")
 
 
-def _goal(road: Roadmap, goal_id: str | None) -> Goal:
-    """The goal asked for, or the top queued one."""
+def _goal(road: Roadmap, goal_id: str | None, waiting: set[str]) -> Goal:
+    """The goal asked for, or the top queued one. One whose run still waits for the signature gets no
+    second run, which would start without the first one's work."""
     if goal_id is None:
         queued = nights.ordered(road, "queued")
         if not queued:
             raise ApiError("bad_request", said("runs.nothing_queued"))
-        return queued[0]
+        free = next((g for g in queued if g["id"] not in waiting), None)
+        if free is None:
+            raise ApiError("bad_request", said("runs.goal_waiting"))
+        return free
     goal = next((g for g in road["goals"] if g["id"] == goal_id), None)
     if goal is None:
         raise ApiError("unknown_ref", "no such goal")
     if goal["status"] not in ("proposed", "queued", "failed"):
         raise ApiError("bad_request", said("runs.goal_not_ready"))
+    if goal["id"] in waiting:
+        raise ApiError("bad_request", said("runs.goal_waiting"))
     return goal
 
 
@@ -791,6 +969,17 @@ def _inside(copy: Copy, top: Path, folder: Path) -> Path:
         if cwd.is_dir():
             return cwd
     return copy.root
+
+
+def _look_at(run: Run) -> Path:
+    work = Path(run.place["work"])
+    return work.with_name(work.name + LOOK_SUFFIX)
+
+
+def _there(root: Path, inside: Path) -> Path:
+    """The same folder of another copy, when the base has it."""
+    found = root / inside
+    return found if found.is_dir() else root
 
 
 def _shown(path: str) -> str:

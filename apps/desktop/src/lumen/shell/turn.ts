@@ -1,16 +1,18 @@
 // A question from the dock as her turn: `POST /run` with the open project's id, streamed into the voice
 // as it arrives. Events of another turn, or at or below the last applied, are refused (ADR 0050). What a
-// turn showed (report parts, the memories she recalled) is kept here for the use track to draw.
+// turn showed (report parts, the memories she recalled) is kept here for the use track to draw, while its
+// page stands. Its words are read on after that, one turn a project, so her answer follows the person
+// (ADR NEXT-i). A stream lost before the turn ended reads the kept reply back, under the turn's own id.
 
 import { create } from "zustand";
-import type { Character, OfferPart, OutlineSlot, Phrase, RecalledItem, RunBody, ShapeAsk, ShownBlocks, SlotState, TurnEvent } from "../../lib/contract";
+import { CORE, type Character, type OfferPart, type OutlineSlot, type Phrase, type RecalledItem, type RunBody, type ShapeAsk, type ShownBlocks, type SlotState, type Turn, type TurnEvent } from "../../lib/contract";
 import * as api from "../../lib/api";
 import { streamRun } from "../../lib/daemon";
 import { reasonOf, useMain } from "../../main/store";
 import { said } from "../locale/said";
 import { t } from "../locale/t";
 import { useSheet } from "./state";
-import { beginTurn, endTurn, turnDoing, turnSimulated, turnSpoken, turnText, useVoice } from "./words";
+import { answerTurn, type TurnWords } from "./words";
 
 export interface TurnState {
   /** The turn on screen, from its `start`. */
@@ -47,17 +49,22 @@ const IDLE: TurnState = { turnId: null, spaceId: "", blocks: [], recalled: [], r
 
 export const useTurn = create<TurnState>()(() => ({ ...IDLE }));
 
-let current: AbortController | null = null;
+/** The turn drawing into `useTurn`: the one whose page stands. */
+let current: { ctl: AbortController; space: string; words: TurnWords | null } | null = null;
+/** Each project's turn being read, by its id ("" for core). */
+const readers = new Map<string, AbortController>();
+/** The turns whose stream was lost, by id: each reads its kept reply back. */
+const lost = new Map<string, { space: string; read: () => void }>();
 
-/** Stops the turn on screen from drawing (another project): the turn itself runs to its end in the daemon
- *  and is kept, so coming back shows it (ADR NEXT-f). */
-export function abortTurn(): void {
-  current?.abort();
+useMain.subscribe((state, before) => {
+  if (state.turnDone !== before.turnDone) lost.get(state.turnDone.turn ?? "")?.read();
+});
+
+/** The page the turn drew on is left: it draws no more parts there. The turn runs on and its words are
+ *  still read (ADR NEXT-i). */
+export function leaveTurn(): void {
   current = null;
-  if (useTurn.getState().running) {
-    useTurn.setState({ running: false });
-    endTurn();
-  }
+  if (useTurn.getState().running) useTurn.setState({ running: false });
 }
 
 /** Asks her `text` in `spaceId` (core when omitted) and streams her reply into the voice; `exclude`
@@ -68,17 +75,28 @@ export async function runTurn(
   spaceId?: string,
   { exclude = [], answers }: { exclude?: string[]; answers?: Record<string, string> } = {},
 ): Promise<void> {
-  // A new question here stops the one still running in this window (a pick, Try again): its late parts
+  // A new question here stops the one still running on this page (a pick, Try again): its late parts
   // would draw over the new ones. Leaving a page does not stop a turn (ADR NEXT-f).
   const before = useTurn.getState();
   if (current && before.running && before.turnId) stopInDaemon(before.turnId);
-  current?.abort();
+  const key = spaceId ?? "";
+  current?.ctl.abort();
+  if (current && current.space !== key) current.words?.drop(); // stopped: nothing more of it comes
+  readers.get(key)?.abort(); // one left in this project: she finishes it, the dock is the new one's
+  for (const [id, turn] of lost) if (turn.space === key) lost.delete(id);
   const ctl = new AbortController();
-  current = ctl;
+  const mine: NonNullable<typeof current> = { ctl, space: key, words: null };
+  current = mine;
+  readers.set(key, ctl);
   let lastSeq = 0;
   let turnId: string | null = null;
-  beginTurn(text, spaceId || null); // her words stay with the project the turn is in
-  useTurn.setState({ ...IDLE, spaceId: spaceId ?? "", running: true, text, exclude });
+  let ended = false;
+  const words = answerTurn(text, spaceId || null); // her words stay with the project the turn is in
+  mine.words = words;
+  useTurn.setState({ ...IDLE, spaceId: key, running: true, text, exclude });
+  const draw = (patch: Partial<TurnState>) => {
+    if (current === mine) useTurn.setState(patch);
+  };
 
   const accept = (e: TurnEvent): boolean => {
     if (ctl.signal.aborted) return false;
@@ -99,14 +117,14 @@ export async function runTurn(
         if (!accept(e)) return;
         switch (e.type) {
           case "start":
-            useTurn.setState({ turnId: e.turn_id });
-            turnSimulated(e.simulated);
+            draw({ turnId: e.turn_id });
+            words.simulated(e.simulated);
             break;
           case "text":
-            turnText(e.delta);
+            words.text(e.delta);
             break;
           case "tool":
-            turnDoing(e.label);
+            words.doing(e.label);
             break;
           case "card":
             // The gate filed a card: the sheet's card pulses; the store reads the cards again.
@@ -114,46 +132,82 @@ export async function runTurn(
             void useMain.getState().loadCards();
             break;
           case "blocks":
-            useTurn.setState({ blocks: [e.shown, ...useTurn.getState().blocks] });
+            draw({ blocks: [e.shown, ...useTurn.getState().blocks] });
             break;
           case "recalled":
-            useTurn.setState({ recalled: e.items });
+            draw({ recalled: e.items });
             break;
           case "shape":
-            useTurn.setState({ asks: e.asks });
+            draw({ asks: e.asks });
             break;
           case "offer":
-            useTurn.setState({ offer: { kind: "offer", life: e.life, why: e.why, why_code: e.why_code } });
+            draw({ offer: { kind: "offer", life: e.life, why: e.why, why_code: e.why_code } });
             break;
           case "outline":
-            useTurn.setState({ outline: e.slots, slots: {}, ...(e.character ? { look: { spaceId: spaceId ?? "", character: e.character } } : {}) });
-            if (e.character) wearCharacter(spaceId ?? "", e.character);
+            draw({ outline: e.slots, slots: {}, ...(e.character ? { look: { spaceId: key, character: e.character } } : {}) });
+            if (e.character && current === mine) wearCharacter(key, e.character);
             break;
           case "slot":
-            useTurn.setState({ slots: { ...useTurn.getState().slots, [e.id]: { state: e.state, reason: e.reason, reason_code: e.reason_code } } });
+            draw({ slots: { ...useTurn.getState().slots, [e.id]: { state: e.state, reason: e.reason, reason_code: e.reason_code } } });
             break;
           case "spoken":
-            turnSpoken(e.line);
+            words.spoken(e.line);
             break;
           case "error":
-            endTurn(said(e.reason, e.reason_code));
+            ended = true;
+            words.end(said(e.reason, e.reason_code));
             break;
           case "done":
-            endTurn();
+            ended = true;
+            words.end();
             break;
         }
       },
       ctl.signal,
     );
-    if (!ctl.signal.aborted && useVoice.getState().speaking) endTurn();
+    if (!ctl.signal.aborted && !ended) {
+      if (turnId) void lose(words, key, turnId);
+      else words.end();
+    }
   } catch (e) {
-    if (!ctl.signal.aborted) endTurn(reasonOf(e, t("ask.unreachable")));
+    if (!ctl.signal.aborted && !ended) {
+      if (turnId) void lose(words, key, turnId);
+      else words.end(reasonOf(e, t("ask.unreachable")));
+    }
   } finally {
-    if (current === ctl) {
+    if (readers.get(key) === ctl) readers.delete(key);
+    if (current === mine) {
       current = null;
       useTurn.setState({ running: false });
     }
   }
+}
+
+/** The stream of `turnId` was lost before it ended. She may still be writing, or have finished: her reply
+ *  is read back now, when `turn_done` names the turn, and when the person asks. */
+function lose(words: TurnWords, space: string, turnId: string): Promise<void> {
+  const read = async (asked: boolean) => {
+    let turns: Turn[];
+    try {
+      turns = await api.conversation(space || CORE);
+    } catch (e) {
+      if (lost.has(turnId)) words.lost(`${t("ask.lost")}\n${reasonOf(e, t("ask.unreachable"))}`, again);
+      return;
+    }
+    if (!lost.has(turnId)) return; // a newer turn took its place
+    const reply = turns.find((x) => x.id === turnId && x.role === "athena");
+    if (!reply) {
+      words.lost(asked ? `${t("ask.lost")}\n${t("ask.lost.unread")}` : t("ask.lost"), again);
+      return;
+    }
+    lost.delete(turnId);
+    const streamed = reply.text || (reply.parts ?? []).map((p) => (p.kind === "text" ? p.text : "")).join("");
+    words.kept(streamed, reply.stopped);
+  };
+  const again = () => void read(true);
+  lost.set(turnId, { space, read: () => void read(false) });
+  words.lost(t("ask.lost"), again);
+  return read(false);
 }
 
 function stopInDaemon(turnId: string): void {
@@ -169,8 +223,14 @@ function wearCharacter(spaceId: string, character: Character): void {
   if (spaces.some((s) => s.id === spaceId)) useMain.setState({ spaces: spaces.map((s) => (s.id === spaceId ? { ...s, character } : s)) });
 }
 
+/** The turn on screen is put away (its need was forgotten): it is read no more. Other projects' turns
+ *  keep coming. */
 export function resetTurn(): void {
-  current?.abort();
+  const space = useTurn.getState().spaceId;
+  current?.ctl.abort();
   current = null;
+  readers.get(space)?.abort();
+  readers.delete(space);
+  for (const [id, turn] of lost) if (turn.space === space) lost.delete(id);
   useTurn.setState({ ...IDLE });
 }

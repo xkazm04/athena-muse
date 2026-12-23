@@ -163,6 +163,33 @@ the first overview, signatures declined) wait for real use.
   for those values, and an option that says none of them leaves the plan's path. A workspace signed
   before this keeps the path it was signed with.
 
+- **ADR NEXT-B: an unsigned build-up is found, resumed or discarded** (23 December 2026). Before, one
+  left part way was reachable only by the browser's history and could not be discarded, and a project
+  grown with a wrong sentence reopened it for good. Home (the newest, above the projects) and
+  every project's page (all of them, a panel only while there is one) list the ones with no project:
+  the sentence, how far it got and when it was touched. A growth and a folder's onboarding belong to
+  their project's Build-up phase. Each is discarded on
+  every project's page or its own: a quiet offer opens the hold, with what goes said beside it; the
+  daemon already refused a signed one and one being read. A discarded onboarding leaves the project
+  and the folder: pointing at the folder again starts a new one on the same project
+  (`tests/test_buildup_adopt_discard.py`).
+
+- **ADR NEXT-B2: the answers reach her after signing** (23 December 2026). Before, how sure it must be,
+  privacy, autonomy and cadence shaped the tiles and then stopped mattering: her instructions and the
+  report's composer saw the request and the done-when lines. A project's signed build-up (the one its
+  workspace spec names, so a growth's once it is signed) now adds a section after the brief
+  (`buildup/decided.py`): that these are the person's decisions, the plan's locks, one line per answer
+  in the words the blueprint carries it in, saying when Athena decided or assumed it (also once a
+  growth carries it over), and the person's own words quoted as data. An answer forgotten at delivery
+  is left out, and so is what a folder's onboarding settled that the roadmap holds and the person
+  changes there (features, checks, setup, autonomy, agents, containment, consent). At most 2000
+  characters (a constant, not a setting): a line that does not fit is left out whole and counted, the
+  person's own decisions kept first. The report's composer gets the same section, and it is part of the
+  layout key only where there is one. Cost over the 50 golden paths, each walked with the outcome
+  answered by the person and the rest decided for them (`python -m athena.buildup.measure --decided`,
+  about 3 s): median 628 characters, largest 1,007; own words add to that up to the bound. Whether her
+  replies change on a real model is not measured (`tests/test_buildup_decided.py`: what she is told).
+
 ## Open
 
 - The lock and gate lexicon is English; a plan in Arabic is locked only by what the model writes.

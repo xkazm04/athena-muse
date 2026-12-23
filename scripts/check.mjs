@@ -1,27 +1,40 @@
-// Docs gate: every relative markdown link resolves; no machine-absolute paths in committed text.
-import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
-import { join, dirname, resolve, extname } from "node:path";
+// Docs gate: every relative markdown link resolves, and no text file names a path on someone's machine.
+// It reads what git tracks or would add, so ignored folders and other checkouts are left alone.
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, extname, resolve } from "node:path";
 
-const SKIP = new Set([".git", "node_modules", ".spark", ".contest", "reference"]);
-const files = [];
-(function walk(d) {
-  for (const n of readdirSync(d)) {
-    if (SKIP.has(n)) continue;
-    const p = join(d, n);
-    statSync(p).isDirectory() ? walk(p) : extname(p) === ".md" && files.push(p);
-  }
-})(".");
+/** A folder whose pages quote another project's links. */
+const QUOTED = /(^|\/)reference\//;
+/** A home folder on Windows (also as Git Bash and source code write it), macOS or Linux. The case and the
+ *  character before it matter: `/v1/users/me` is an address and `src/home/view.tsx` is a file. */
+const MACHINE = /\b[A-Za-z]:[\\/]{1,2}Users[\\/]{1,2}[\w.-]+|(?<![\w.}~-])(\/[a-z])?\/Users\/[\w.-]+|(?<![\w.}~-])\/home\/[a-z_][\w.-]*\//;
+
+const listed = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], { encoding: "utf8", maxBuffer: 1 << 26 });
+const files = [...new Set(listed.split("\0"))].filter((f) => f && existsSync(f)); // a deleted file is listed until it is committed
 
 const bad = [];
+let pages = 0;
+let texts = 0;
 for (const f of files) {
-  const text = readFileSync(f, "utf8");
-  if (/[A-Za-z]:\Users\|\/Users\/[a-z]+\//.test(text)) bad.push(`${f}: machine-absolute path`);
+  const bytes = readFileSync(f);
+  if (bytes.includes(0)) continue; // not text
+  const text = bytes.toString("utf8");
+  texts++;
+  text.split("\n").forEach((line, i) => {
+    if (MACHINE.test(line)) bad.push(`${f}:${i + 1}: machine-absolute path`);
+  });
+  if (extname(f) !== ".md" || QUOTED.test(f)) continue;
+  pages++;
   for (const m of text.matchAll(/\]\(([^)#\s]+)(#[^)]*)?\)/g)) {
     const t = m[1];
     if (/^[a-z]+:/i.test(t)) continue;
     if (!existsSync(resolve(dirname(f), t))) bad.push(`${f}: broken link ${t}`);
   }
 }
-console.log(`${files.length} markdown files checked`);
-if (bad.length) { console.error(bad.join("\n")); process.exit(1); }
+console.log(`${pages} markdown files and ${texts} text files checked`);
+if (bad.length) {
+  console.error(bad.join("\n"));
+  process.exit(1);
+}
 console.log("docs gate green");

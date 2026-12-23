@@ -31,11 +31,19 @@ const failed = (x: Exchange): boolean => x.stopped !== undefined || x.unanswered
 
 /** The conversation as exchanges, oldest first. */
 export function exchangesOf(turns: readonly Turn[]): Exchange[] {
+  // A reply that names its question pairs with it, however the two were stored: two turns may run at
+  // once. One that names none (older rows) answers the question just before it, unless a later reply names it.
   const pairs: { person: Turn | null; reply: Turn | null }[] = [];
+  const asked = new Map<string, (typeof pairs)[number]>();
+  const named = new Set(turns.flatMap((t) => t.answers ?? []));
   for (const t of turns) {
-    const open = pairs[pairs.length - 1];
-    if (t.role !== "athena") pairs.push({ person: t, reply: null });
-    else if (open && open.reply === null && open.person !== null) open.reply = t;
+    const last = pairs[pairs.length - 1];
+    const open = t.answers !== undefined ? asked.get(t.answers) : last?.person && !named.has(last.person.id) ? last : undefined;
+    if (t.role !== "athena") {
+      const pair = { person: t, reply: null };
+      pairs.push(pair);
+      asked.set(t.id, pair);
+    } else if (open && open.reply === null) open.reply = t;
     else pairs.push({ person: null, reply: t });
   }
   const out: Exchange[] = [];

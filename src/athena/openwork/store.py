@@ -17,18 +17,20 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
 from athena.clock import mint, now_iso
-from athena.codes import said
+from athena.codes import Said, said
 from athena.contracts import (
     CodingAgent,
     Containment,
     Goal,
     GoalStatus,
     NightAutonomy,
+    NightReport,
     Priority,
     Roadmap,
 )
 from athena.errors import ApiError
 from athena.openwork.facts import reads_as_run
+from athena.runs.store import RunTable
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -195,6 +197,50 @@ def set_goal_status(daemon: Daemon, space_id: str, goal_id: str, status: GoalSta
     _announce(daemon, space_id)
 
 
+# --- what came of the last night -----------------------------------------------------------------------
+
+_NIGHT = "last_night"  # in the row beside the roadmap, so it goes with the project
+
+
+def night_report(daemon: Daemon, space_id: str) -> NightReport | None:
+    """The last night that had something to say in this project."""
+    row = _row(daemon, space_id)
+    return cast("NightReport | None", row[1].get(_NIGHT)) if row is not None else None
+
+
+def note_night(
+    daemon: Daemon,
+    space_id: str,
+    night: str,
+    *,
+    run: str | None = None,
+    problem: Said | None = None,
+    if_silent: bool = False,
+) -> None:
+    """Adds to `night`'s one entry: a run the host started, or why one did not start (the latest reason
+    stands; a run that starts after all takes it away). `if_silent` adds the reason only to a night that
+    has nothing to say yet."""
+    with daemon.store.tx():
+        if not daemon.spaces.exists(space_id):
+            return
+        row = _row(daemon, space_id)
+        folder, body = row if row is not None else ("", empty())
+        had = body.get(_NIGHT)
+        report: dict[str, Any] = dict(had) if had and had["night"] == night else {"night": night, "runs": []}
+        if if_silent and (report["runs"] or "problem" in report):
+            return
+        if run is not None:
+            report["runs"] = [*report["runs"], run]
+            report.pop("problem", None)
+            report.pop("problem_code", None)
+        if problem is not None:
+            report["problem"], report["problem_code"] = problem.text, problem.code
+        if report == had:
+            return
+        _put(daemon, space_id, folder, {**body, _NIGHT: report})
+    announce(daemon, space_id)
+
+
 # --- the person's changes ------------------------------------------------------------------------------
 
 
@@ -243,7 +289,7 @@ def _priorities(value: Any, had: list[Priority]) -> list[Priority]:
     return out
 
 
-def _goals(value: Any, had: list[Goal]) -> list[Goal]:
+def _goals(value: Any, had: list[Goal], waiting: typing.Collection[str]) -> list[Goal]:
     known = {g["id"]: g["status"] for g in had}
     seen: set[str] = set()
     out: list[Goal] = []
@@ -256,6 +302,9 @@ def _goals(value: Any, had: list[Goal]) -> list[Goal]:
         # only a run starts or ends a goal it is working on
         if status != was and "running" in (status, was):
             raise ApiError("bad_request", said("openwork.roadmap.running"))
+        # a run that waits for the signature moves its goal when the card is signed or declined
+        if status != was and gid in waiting:
+            raise ApiError("bad_request", said("openwork.roadmap.review"))
         out.append(
             {
                 "id": gid or mint(GOAL_PREFIX),
@@ -267,6 +316,8 @@ def _goals(value: Any, had: list[Goal]) -> list[Goal]:
         )
     if any(g["status"] == "running" and g["id"] not in seen for g in had):
         raise ApiError("bad_request", said("openwork.roadmap.running"))
+    if any(g["id"] in waiting and g["id"] not in seen for g in had):
+        raise ApiError("bad_request", said("openwork.roadmap.review"))
     return out
 
 
@@ -302,7 +353,8 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
         if "priorities" in body:
             kept["priorities"] = _priorities(body["priorities"], kept["priorities"])
         if "goals" in body:
-            kept["goals"] = _goals(body["goals"], kept["goals"])
+            waiting = RunTable(daemon.store).waiting(space_id)
+            kept["goals"] = _goals(body["goals"], kept["goals"], waiting)
         ids = {p["id"] for p in kept["priorities"]}
         if any(g["priority"] not in ids for g in kept["goals"]):
             raise ApiError("bad_request", said("openwork.roadmap.orphan"))

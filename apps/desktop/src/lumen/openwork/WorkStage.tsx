@@ -2,7 +2,7 @@
 // roadmap with the person's priorities, what tonight holds, the runs, what is left of the plans, and how
 // she works. Detail opens in place. What no version can do yet is said, never drawn as if it could.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as api from "../../lib/api";
 import type { AgentRun, Goal, SpaceSummary } from "../../lib/contract";
 import { reasonOf } from "../../main/store";
@@ -14,8 +14,8 @@ import { useStanding } from "../standing/state";
 import type { HeadSpec } from "../shell/state";
 import type { PanelDef, StageProps } from "../shell/types";
 import { usePlans, useRoadmap, useRuns } from "./data";
-import { mayRun } from "./model";
-import { HowControls, HowSummary, PlansBody, RunsBody, RunsOff, TonightBody } from "./panels";
+import { mayRun, waitingRuns } from "./model";
+import { HowControls, HowSummary, LastNight, NightControls, PlansBody, RunsBody, RunsOff, TonightBody } from "./panels";
 import { OwnWork } from "./own";
 import { RoadmapBody } from "./roadmap";
 import "./openwork.css";
@@ -84,9 +84,18 @@ function Work({ project }: { project: SpaceSummary }) {
   );
   const onRun = (goal: Goal) => void act(api.startRun(project.id, { goal: goal.id }));
   const onStop = (run: AgentRun) => void act(api.stopRun(run.id));
+  const onSet = (key: string, value: number) => act(api.setUsageSetting(key, value).then(reloadPlans));
+
+  // tonight is the daemon's to say: ask again once the roadmap on screen changes
+  const seenPlan = useRef(plan);
+  useEffect(() => {
+    if (seenPlan.current && plan && seenPlan.current !== plan) reloadRuns();
+    seenPlan.current = plan;
+  }, [plan, reloadRuns]);
 
   const built = runsLoad.state === "ready" && runsLoad.data.built;
   const canRun = built && !closed && !!plan && mayRun(plan) && !!plan.folder;
+  const waiting = runsLoad.state === "ready" ? waitingRuns(runsLoad.data.runs) : null;
 
   const roadmapState = (): Pick<PanelDef, "state" | "problem" | "retry" | "wait" | "empty"> => {
     if (handle.load.state === "reading") return { state: "loading", wait: t("openwork.roadmap.reading") };
@@ -103,7 +112,7 @@ function Work({ project }: { project: SpaceSummary }) {
     span: 6,
     rows: 2,
     ...roadmapState(),
-    body: plan ? <RoadmapBody plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} /> : undefined,
+    body: plan ? <RoadmapBody plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} waiting={waiting} /> : undefined,
     more: plan
       ? () => (
           <div className="ow-stack">
@@ -124,14 +133,22 @@ function Work({ project }: { project: SpaceSummary }) {
   };
 
   const settings = plansLoad.state === "ready" ? plansLoad.data.settings : undefined;
+  const tonight = runsLoad.state === "ready" && runsLoad.data.built ? (runsLoad.data.tonight ?? { runs: [], proposes: [] }) : null;
   const tonightPanel: PanelDef = {
     id: "tonight",
     title: t("openwork.tonight.title"),
     span: 3,
     ...fromPlan(),
-    body: plan ? <TonightBody plan={plan} handle={handle} closed={closed} settings={settings} /> : undefined,
-    // the tray and the Task Scheduler entry, where night work is looked at
-    more: plan ? () => <BackstopLine /> : undefined,
+    body: plan ? <TonightBody plan={plan} tonight={tonight} handle={handle} closed={closed} settings={settings} /> : undefined,
+    // the night's hours and number, then the tray and the Task Scheduler entry, where night work is looked at
+    more: plan
+      ? () => (
+          <div className="ow-stack">
+            <NightControls settings={settings} closed={closed} onSet={onSet} />
+            <BackstopLine />
+          </div>
+        )
+      : undefined,
   };
 
   // what stands between the person and a run, said in the panel they look for one in
@@ -139,6 +156,7 @@ function Work({ project }: { project: SpaceSummary }) {
   const off = built && !closed && !!plan?.folder && !mayRun(plan);
   const idle = canRun && !plan.goals.some((g) => g.status === "queued" || g.status === "running");
   const note = off ? <RunsOff /> : idle ? <p className="ow-meta">{t("openwork.runs.how")}</p> : null;
+  const lastNight = runsLoad.state === "ready" ? runsLoad.data.lastNight : undefined;
 
   const runsPanel: PanelDef = {
     id: "runs",
@@ -148,12 +166,13 @@ function Work({ project }: { project: SpaceSummary }) {
       ? { state: "loading", wait: t("openwork.runs.reading") }
       : runsLoad.state === "problem"
         ? { state: "error", problem: runsLoad.reason, retry: reloadRuns }
-        : runs.length || note
+        : runs.length || note || lastNight
           ? { state: "ready" }
           : { state: "empty", empty: runsLoad.data.built ? t("openwork.runs.none") : t("openwork.runs.notBuilt") }),
     body:
-      runs.length || note ? (
+      runs.length || note || lastNight ? (
         <div className="ow-stack">
+          {lastNight ? <LastNight report={lastNight} runs={runs} /> : null}
           {note}
           {runs.length ? <RunsBody runs={runs} plan={plan} onStop={onStop} /> : <p className="ow-none">{t("openwork.runs.none")}</p>}
         </div>

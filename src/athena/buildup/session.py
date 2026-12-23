@@ -160,6 +160,12 @@ def start(daemon: Daemon, keys: KeyStore, sentence: Any, grows: Any = None) -> B
                 # an answer the person forgot at delivery is asked again, never carried (develop/decisions.py)
                 gone = decisions.forgotten(daemon, grows, spec["buildup_id"])
                 kept["memory"] = [a for a in earlier.get("answers", []) if a["question"] not in gone]
+                # who first gave an answer the person did not: carried over, it says so (decided.py), for
+                # as long as it is carried; one the person has given since is theirs
+                first = earlier.get("was", {})
+                gave = {a["question"]: a["source"] for a in kept["memory"]}
+                gave = {q: first.get(q) if how == "memory" else how for q, how in gave.items()}
+                kept["was"] = {q: how for q, how in gave.items() if how in ("athena", "assumed")}
     engine_id = _engine_id(daemon, keys, grows or "")
     kept.update(engine=engine_id, simulated=engine_id == "scripted")
     return view(store(daemon).create(kept))

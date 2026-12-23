@@ -106,6 +106,15 @@ CATALOGUE: tuple[Param, ...] = (
     Param("night_max_runs", "Agent runs in one night, at most", "number", 3.0, 1, 20, "runs"),
     Param("run_max_minutes", "One agent run lasts at most", "number", 30.0, 5, 180, "minutes"),
     Param(
+        "run_tail_lines",
+        "Keep this many of the last lines a failed check or setup command printed",
+        "number",
+        40.0,
+        5,
+        200,
+        "lines",
+    ),
+    Param(
         "limit_stop_pct", "Start no agent run past this share of a plan", "number", 80.0, 50, 97, "percent"
     ),
     Param(

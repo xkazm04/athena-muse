@@ -2481,3 +2481,28 @@
   -webkit-line-clamp: none;
   overflow: visible;
 }
+
+/* Discarding an unsigned build-up: a quiet offer, and once it is asked for the hold with what goes beside
+   it, on a line of its own after everything else. */
+[data-lumen] .lm-discard {
+  margin-inline-start: 0;
+  padding-block: 4px;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .jr-discard {
+  order: 1;
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-discard small {
+  flex: 1 1 200px;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.4;
+  color: var(--lm-ink3);
+}

@@ -17,10 +17,13 @@ import { PanelGrid } from "../shell/Panel";
 import { openSheet, type HeadSpec } from "../shell/state";
 import type { PanelDef, Prompt } from "../shell/types";
 import { usd } from "./load";
-import { ClampLine, Fit, Go, Hue, lifeOf, openProject, waitingOf } from "./parts";
+import { UnfinishedRow, useUnfinished } from "./unfinished";
+import { ClampLine, Fit, Go, Hue, lifeOf, openProject, waitingOf, Refusal } from "./parts";
 
 /** How many projects the home lists before "All projects". */
 export const HOME_PROJECTS = 6;
+/** How many unfinished build-ups the home lists, above the projects; the rest are on every project's page. */
+export const HOME_UNFINISHED = 1;
 
 export function HomePlace() {
   const spaces = useMain((s) => s.spaces);
@@ -35,6 +38,7 @@ export function HomePlace() {
   const choresProblem = useMain((s) => s.choresProblem);
   const loadChores = useMain((s) => s.loadChores);
   const { cards, held, count } = usePending(null);
+  const unfinished = useUnfinished();
 
   useEffect(() => {
     if (useMain.getState().choresLoad === "idle") void loadChores();
@@ -92,21 +96,25 @@ export function HomePlace() {
     problem: spacesProblem || t("places.projects.problem"),
     retry: () => void loadSpaces(),
     empty: t("places.projects.none"),
-    body: spaces.length ? (
+    body: (
       <div className="lm-pl-stack">
-        <Fit className="lm-rows">
-          {recent.map((s) => (
-            <ProjectRow key={s.id} project={s} active={s.id === active} />
-          ))}
-        </Fit>
+        {spaces.length || unfinished.items.length ? (
+          <Fit className="lm-rows">
+            {unfinished.items.slice(0, HOME_UNFINISHED).map((b) => (
+              <UnfinishedRow key={b.id} b={b} />
+            ))}
+            {recent.map((s) => (
+              <ProjectRow key={s.id} project={s} active={s.id === active} />
+            ))}
+          </Fit>
+        ) : null}
+        <Refusal text={unfinished.problem} />
         <div className="lm-pl-actions">
           <Go to={{ view: "buildup", id: null }} label={t("places.start")} primary />
-          <Go to={{ view: "projects" }} label={t("places.projects.all.n", { n: spaces.length })} />
+          {spaces.length || unfinished.items.length > HOME_UNFINISHED ? (
+            <Go to={{ view: "projects" }} label={t("places.projects.all.n", { n: spaces.length })} />
+          ) : null}
         </div>
-      </div>
-    ) : (
-      <div className="lm-pl-actions">
-        <Go to={{ view: "buildup", id: null }} label={t("places.start")} primary />
       </div>
     ),
   };

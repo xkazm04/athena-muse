@@ -10,10 +10,10 @@ import { Shell } from "../../main/App";
 import { resetMain, useMain } from "../../main/store";
 import { setLocale, t } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
-import { resetShell } from "../shell/state";
+import { resetShell, useSheet } from "../shell/state";
 import { resetTurn } from "../shell/turn";
 import { resetVoice } from "../shell/words";
-import { inOrder, moved, tonight } from "./model";
+import { inOrder, moved } from "./model";
 import { counted } from "../journey/rules";
 import { AdoptReady, adoptItem, unsandboxedOn } from "./onboard";
 import { wordedBuildUp } from "./words";
@@ -63,7 +63,9 @@ const roadmap = (over: Partial<Roadmap> = {}): Roadmap => ({
   ...over,
 });
 const SETTINGS: UsageSetting[] = [
-  { key: "night_max_runs", label: "Runs", kind: "number", value: 3 },
+  { key: "night_from_hour", label: "From", kind: "number", value: 22, min: 0, max: 23 },
+  { key: "night_until_hour", label: "Until", kind: "number", default: 7, min: 0, max: 23 },
+  { key: "night_max_runs", label: "Runs", kind: "number", value: 3, min: 1, max: 20 },
   { key: "limit_stop_pct", label: "Stop", kind: "number", value: 75 },
 ];
 
@@ -114,13 +116,8 @@ describe("the model", () => {
     expect(moved(same, 0, -1)).toBe(same);
   });
 
-  it("holds tonight by the level agreed, in the order of the priorities", () => {
-    const plan = roadmap();
-    expect(inOrder(plan).map((g) => g.id)).toEqual(["goal_1", "goal_2"]);
-    expect(tonight(plan, 3)).toMatchObject({ runs: [{ id: "goal_1" }], proposes: [{ id: "goal_2" }] });
-    expect(tonight({ ...plan, autonomy: "picks" }, 3).runs.map((g) => g.id)).toEqual(["goal_1", "goal_2"]);
-    expect(tonight({ ...plan, autonomy: "written" }, 3)).toMatchObject({ runs: [{ id: "goal_1" }], proposes: [] });
-    expect(tonight(plan, 1).proposes).toEqual([]);
+  it("orders goals by the priorities", () => {
+    expect(inOrder(roadmap()).map((g) => g.id)).toEqual(["goal_1", "goal_2"]);
   });
 });
 
@@ -137,6 +134,7 @@ describe("the work view", () => {
   });
 
   it("approves what she proposes, with the button above the list so a short panel shows it", async () => {
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [], tonight: { runs: ["goal_1"], proposes: ["goal_2"] } });
     await open();
     const approve = await screen.findByRole("button", { name: "Approve it" });
     const proposed = within(panel("Tonight")).getByText("Count after an order");
@@ -291,6 +289,48 @@ describe("the work view", () => {
     await waitFor(() => expect(within(runs).getByText("It changed nothing.")).toBeTruthy());
   });
 
+  it("shows what a failed command printed, folded and as plain text, and when its check failed before", async () => {
+    const run: AgentRun = {
+      id: "run_4",
+      goal: "goal_1",
+      agent: "claude_code",
+      sandboxed: false,
+      branch: "athena/keep-the-basket-4",
+      started: "2026-12-20T22:05:00Z",
+      status: "failed",
+      setup: [{ command: "npm ci", ok: true }],
+      checks: [
+        { command: "npm test", ok: false, tail: "<img src=x onerror=alert(1)>\n**not** markup", already: true },
+        { command: "npm run lint", ok: false, tail: "1 problem", already: false },
+        { command: "npm run types", ok: false },
+      ],
+    };
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [run] });
+    await open();
+    const runs = panel("Runs");
+    await waitFor(() => expect(runs.querySelectorAll("details").length).toBe(2));
+    const [first] = runs.querySelectorAll("details");
+    expect(first!.open).toBe(false);
+    expect(first!.querySelector("summary")!.textContent).toContain("npm test");
+    expect(first!.textContent).toContain(t("openwork.runs.output"));
+    const pre = first!.querySelector("pre")!;
+    expect(pre.textContent).toBe("<img src=x onerror=alert(1)>\n**not** markup");
+    expect(pre.querySelector("*")).toBeNull();
+    expect(pre.tabIndex).toBe(0);
+    Object.defineProperty(pre, "scrollHeight", { value: 700 });
+    fireEvent(first!, new Event("toggle"));
+    expect(pre.scrollTop).toBe(700); // its end is where a program says what went wrong
+    expect(within(runs).getByText(/failed before the agent started/).textContent).toContain("npm test");
+    expect(within(runs).queryAllByText(/failed before the agent started/)).toHaveLength(1);
+
+    // the run's reason says it already: it is not said twice
+    cleanup();
+    const reason = "A check did not pass, and it did not pass before the agent started either: npm test";
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [{ ...run, reason, reason_code: { code: "runs.check_failed_before", values: { command: "npm test" } } }] });
+    await open();
+    await waitFor(() => expect(within(panel("Runs")).getAllByText(/before the agent started/)).toHaveLength(1));
+  });
+
   it("names the commit Athena made above the agent's own words, whatever they say of commits", async () => {
     const run: AgentRun = {
       id: "run_3",
@@ -348,6 +388,142 @@ describe("the work view", () => {
     expect(screen.queryByRole("button", { name: /^Move / })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add a priority" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Approve it" })).toBeNull();
+  });
+});
+
+describe("tonight and last night", () => {
+  const run = (over: Partial<AgentRun>): AgentRun => ({
+    id: "run_n",
+    goal: "goal_1",
+    agent: "claude_code",
+    sandboxed: false,
+    branch: "athena/keep-the-basket-n",
+    started: "2026-12-20T22:05:00Z",
+    status: "review",
+    checks: [],
+    night: "2026-12-20",
+    ...over,
+  });
+
+  it("draws only what the daemon says of tonight, whatever the roadmap holds", async () => {
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [], tonight: { runs: ["goal_2", "gone"], proposes: [] } });
+    await open({ autonomy: "picks" });
+    const night = panel("Tonight");
+    await waitFor(() => expect(within(night).getByText("Count after an order")).toBeTruthy());
+    expect(within(night).queryByText("Keep the basket")).toBeNull();
+    expect(night.textContent).toContain("at most 3 runs a night for all your projects together");
+  });
+
+  it("asks again after the person changes the roadmap", async () => {
+    vi.mocked(api.agentRuns).mockResolvedValueOnce({ runs: [], tonight: { runs: ["goal_1"], proposes: ["goal_2"] } });
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [], tonight: { runs: ["goal_1", "goal_2"], proposes: [] } });
+    await open();
+    await act(async () => void fireEvent.click(await screen.findByRole("button", { name: "Approve it" })));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Approve it" })).toBeNull());
+    expect(within(panel("Tonight")).getByText("Count after an order")).toBeTruthy();
+  });
+
+  it("changes the night's hours and number where they are shown, within the settings' ranges", async () => {
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [], tonight: { runs: [], proposes: [] } });
+    vi.mocked(api.setUsageSetting).mockResolvedValue(SETTINGS);
+    await open();
+    await act(async () => void fireEvent.click(await within(panel("Tonight")).findByRole("button", { name: "Change" })));
+    const runs = screen.getByRole<HTMLSelectElement>("combobox", { name: "Runs a night, all projects together" });
+    expect([runs.options.length, runs.options[0]!.value, runs.value]).toEqual([20, "1", "3"]);
+    expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Night work ends" }).value).toBe("7");
+    const reads = vi.mocked(api.usageSettings).mock.calls.length;
+    await act(async () => void fireEvent.change(runs, { target: { value: "5" } }));
+    expect(api.setUsageSetting).toHaveBeenCalledWith("night_max_runs", 5);
+    await waitFor(() => expect(vi.mocked(api.usageSettings).mock.calls.length).toBeGreaterThan(reads));
+  });
+
+  it("says no hours it has not read", async () => {
+    vi.mocked(api.usageSettings).mockReturnValue(new Promise(() => undefined));
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [], tonight: { runs: ["goal_1"], proposes: [] } });
+    await open();
+    await waitFor(() => expect(within(panel("Tonight")).getByText("Keep the basket")).toBeTruthy());
+    expect(panel("Tonight").textContent).not.toContain("a night for all");
+  });
+
+  it("says above the runs what came of last night, and which runs started by themselves", async () => {
+    const runs = [run({}), run({ id: "run_f", goal: "goal_2", status: "failed" }), run({ id: "run_day", night: undefined, status: "done" })];
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs, last_night: { night: "2026-12-20", runs: ["run_n", "run_f"] } });
+    await open();
+    const box = panel("Runs");
+    await waitFor(() => expect(within(box).getByText("2 runs · 1 waits for your signature · 1 failed")).toBeTruthy());
+    const night = box.querySelector(".ow-night")!;
+    expect(night.compareDocumentPosition(box.querySelector(".ow-runs")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(box.textContent!.match(/Started by itself/g)).toHaveLength(2);
+  });
+
+  it("says why nothing started, in the reader's words", async () => {
+    vi.mocked(api.agentRuns).mockResolvedValue({
+      runs: [],
+      last_night: { night: "2026-12-20", runs: [], problem: "An agent would run without a sandbox, and you have not agreed to that.", problem_code: { code: "runs.not_agreed", values: {} } },
+    });
+    await open({ unsandboxed_agreed: true });
+    await waitFor(() => expect(panel("Runs").textContent).toContain("Nothing started: "));
+    expect(panel("Runs").textContent).toContain("you have not agreed to that");
+  });
+});
+
+describe("a goal whose run waits for the signature", () => {
+  const waiting: AgentRun = {
+    id: "run_w",
+    goal: "goal_1",
+    agent: "claude_code",
+    sandboxed: false,
+    branch: "athena/keep-the-basket-w",
+    started: "2026-12-20T22:05:00Z",
+    status: "review",
+    card: "card_w",
+    checks: [{ command: "npm test", ok: true }],
+  };
+  const goals = (status: Roadmap["goals"][number]["status"]) => roadmap().goals.map((g) => (g.id === "goal_1" ? { ...g, status } : g));
+  const openGoal = async () => {
+    await act(async () => void fireEvent.click(await within(panel("Roadmap")).findByRole("button", { name: /Keep the basket/ })));
+    return panel("Roadmap").querySelector<HTMLElement>(".ow-goal[data-open]")!;
+  };
+  /** What an open goal offers, its own head aside. */
+  const buttons = (row: HTMLElement) => [...row.querySelectorAll(".ow-goal__body button")].map((b) => b.textContent);
+
+  // "queued" is what an installation from before the daemon refused it may hold
+  it.each(["review", "queued"] as const)("offers the merge and none of the acts the daemon refuses (%s)", async (status) => {
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [waiting] });
+    await open({ goals: goals(status), unsandboxed_agreed: true });
+    const row = await openGoal();
+    await waitFor(() => expect(buttons(row)).toEqual(["Open the merge"]));
+    await act(async () => void fireEvent.click(within(row).getByRole("button", { name: "Open the merge" })));
+    expect(useSheet.getState()).toMatchObject({ open: true, at: "card_w" });
+    expect(api.changeRoadmap).not.toHaveBeenCalled();
+  });
+
+  it("opens the merge from the run's own line", async () => {
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [waiting] });
+    await open({ goals: goals("review") });
+    await act(async () => void fireEvent.click(await within(panel("Runs")).findByRole("button", { name: "Open the merge" })));
+    expect(useSheet.getState()).toMatchObject({ open: true, at: "card_w" });
+  });
+
+  it("still moves a goal in review whose run is gone", async () => {
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [] });
+    await open({ goals: goals("review") });
+    const row = await openGoal();
+    await waitFor(() => expect(buttons(row)).toEqual(["Mark done", "Queue again", "Drop"]));
+  });
+
+  it("offers nothing on a goal in review until the runs are read", async () => {
+    vi.mocked(api.agentRuns).mockReturnValue(new Promise(() => undefined));
+    await open({ goals: goals("review") });
+    expect(buttons(await openGoal())).toEqual([]);
+  });
+
+  it("marks a failed goal done by hand", async () => {
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [] });
+    await open({ goals: goals("failed") });
+    const row = await openGoal();
+    await act(async () => void fireEvent.click(within(row).getByRole("button", { name: "Mark done" })));
+    expect(held.goals[0]!.status).toBe("done");
   });
 });
 
@@ -497,6 +673,15 @@ describe("the onboarding", () => {
     const byRule = { ...drafted, goals: "by_rule" as const };
     const line = adoptItem(byRule, "", vi.fn(), vi.fn())!.checks!.find((c) => c.text === t("openwork.sign.goalsByRule"));
     expect(line?.warn).toBe(true);
+  });
+
+  it("offers a change of answers until the signature, and none after it", () => {
+    const b = { ...buildup([["checks", ["c1"], "you"]]), state: "ready" as const };
+    render(<AdoptReady b={b} wide={false} />);
+    expect(screen.queryByText(t("openwork.ready.change"))).not.toBeNull();
+    cleanup();
+    render(<AdoptReady b={{ ...b, state: "signed" }} wide={false} />);
+    expect(screen.queryByText(t("openwork.ready.change"))).toBeNull();
   });
 
   it("puts every command on the signature whole, one to a line", () => {

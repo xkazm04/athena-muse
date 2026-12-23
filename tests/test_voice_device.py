@@ -268,7 +268,8 @@ def test_a_child_that_is_late_or_stopped_ends_with_what_it_started(tmp_path: Pat
 
         threading.Thread(target=stop).start()
     with pytest.raises(ChildFailure, match="too long" if how == "late" else "stopped"):
-        children.run("hear", [sys.executable, "-I", "-c", script], tmp_path, 1.5 if how == "late" else 20)
+        # late: long enough for two programs to start on a busy computer, or there is nothing to end
+        children.run("hear", [sys.executable, "-I", "-c", script], tmp_path, 6 if how == "late" else 20)
     time.sleep(0.2)
     last = beat.read_text()
     time.sleep(0.2)

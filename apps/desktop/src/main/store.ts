@@ -88,7 +88,7 @@ interface Data {
    *  place reads its rows again. */
   memoryRev: number;
   /** The last finished turn, numbered so a repeat is new: her book reads its pages again. */
-  turnDone: { space: string; n: number };
+  turnDone: { space: string; turn?: string; n: number };
   /** The last `app` event (a project's apps changed; "" for this computer's own), numbered so a repeat is
    *  new: a project's page reads its apps again. */
   appsChanged: { space: string; n: number };
@@ -168,7 +168,7 @@ const initial = (): Data => ({
   settings: null,
   settingsProblem: "",
   memoryRev: 0,
-  turnDone: { space: "", n: 0 },
+  turnDone: { space: "", turn: "", n: 0 },
   appsChanged: { space: "", n: 0 },
   sites: {},
   wheel: null,
@@ -349,7 +349,7 @@ export const useMain = create<MainState>()((set, get) => ({
         void s.loadSpaces();
         void s.loadLedger();
         void s.loadCoreCounts();
-        set({ turnDone: { space: e.space_id ?? "", n: s.turnDone.n + 1 }, memoryRev: s.memoryRev + 1 });
+        set({ turnDone: { space: e.space_id ?? "", turn: e.turn_id ?? "", n: s.turnDone.n + 1 }, memoryRev: s.memoryRev + 1 });
         break;
       case "memory_changed":
         // A memory written, changed, forgotten or restored (ADR 0084): the counts and the memory place follow.

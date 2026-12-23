@@ -190,8 +190,9 @@ def test_nothing_is_pushed(kit: Kit, tmp_path: Path) -> None:
 def test_a_check_that_fails_fails_the_run_and_keeps_the_branch(kit: Kit) -> None:
     kit.road["checks"] = [CHECK, f'"{sys.executable}" -c "raise SystemExit(3)"']
     run = kit.run()
-    assert run["status"] == "failed" and reason(run) == "runs.check_failed"
-    assert [c["ok"] for c in run["checks"]] == [True, False]
+    # that command fails on the commit the run started from too, and the reason says so
+    assert run["status"] == "failed" and reason(run) == "runs.check_failed_before"
+    assert [(c["ok"], c.get("already")) for c in run["checks"]] == [(True, None), (False, True)]
     assert git(kit.repo, "rev-list", "--count", f"main..{run['branch']}") == "1"
     assert "card" not in run and copies(kit) == [] and kit.work.status(kit.space) == "failed"
 
@@ -592,7 +593,7 @@ def test_past_the_line_the_other_agent_takes_over(kit: Kit) -> None:
     kit.road["agents"] = ["claude_code", "codex"]
     kit.plans.claude = 85.0
     assert kit.run()["agent"] == "codex"
-    kit.road["goals"][0]["status"] = "queued"
+    kit.road["goals"] = [goal("g2", "Make it quick")]  # the first still waits for its merge
     kit.plans.codex = 99.0
     assert refused(kit) == "runs.limit"
 
@@ -826,7 +827,8 @@ def test_the_night_host_starts_nothing_without_consent_or_past_the_limit(kit: Ki
 def test_the_routes_start_list_and_stop_runs(kit: Kit) -> None:
     client = TestClient(create_app(kit.daemon, "window"), headers={"Authorization": "Bearer window"})
     runs = ROUTES["space_runs"].format(id=kit.space)
-    assert client.get(runs).json() == {"runs": []}
+    listed = client.get(runs).json()
+    assert listed == {"runs": [], "tonight": {"runs": ["g1"], "proposes": []}}
     kit.road["unsandboxed_agreed"] = False
     no = client.post(runs, json={})
     assert no.status_code == 400 and no.json()["reason_code"]["code"] == "runs.not_agreed"

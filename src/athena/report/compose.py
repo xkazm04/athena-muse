@@ -29,6 +29,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from athena import language, regions
+from athena.buildup import decided as decisions
 from athena.clock import mint, now_iso
 from athena.codes import phrase
 from athena.contracts import (
@@ -120,15 +121,19 @@ def layout_key(
     counts: dict[str, int],
     pins: list[str],
     question: str | None = None,
+    decided: str | None = None,
 ) -> str:
     """What a composition's layout depends on, hashed short: the name, the brief, the kinds kept, the
-    kinds that hold records, the pins, and the question the person asked when they asked one (ADR 0063:
-    a new question is a new layout, not a repeat). The number of records is left out on purpose. A
-    composition without a question keys as it did before questions were keyed."""
+    kinds that hold records, the pins, the question the person asked when they asked one (ADR 0063:
+    a new question is a new layout, not a repeat), and what the build-up decided, when it was built up.
+    The number of records is left out on purpose. A composition without a question or decisions keys as
+    it did before they were keyed."""
     held = sorted(k for k in kinds if counts.get(k, 0) > 0)
     inputs: list[object] = [name, brief, sorted(kinds), held, sorted(pins)]
     if question is not None:
         inputs.append(question)
+    if decided is not None:
+        inputs.append(["decided", decided])
     raw = json.dumps(inputs, ensure_ascii=False)
     return hashlib.sha256(raw.encode()).hexdigest()[:12]
 
@@ -220,7 +225,11 @@ def _counts(daemon: Daemon, space_id: str, kinds: list[RecordKind]) -> dict[str,
 
 
 def _prompt(
-    daemon: Daemon, space_id: str, kinds: list[RecordKind], question: str | None = None
+    daemon: Daemon,
+    space_id: str,
+    kinds: list[RecordKind],
+    question: str | None = None,
+    decided: str | None = None,
 ) -> list[dict[str, Any]]:
     space = daemon.spaces.get(space_id)
     spec, default, _ = _current(daemon, space_id, kinds)
@@ -238,6 +247,7 @@ def _prompt(
         question=question,
         locale=language.of(daemon.settings),
         tiles=tiles.of(daemon, space_id),
+        decided=decided,
     )
 
 
@@ -254,10 +264,12 @@ def prompt_for(
     question: str | None = None,
     locale: Locale = "en",
     tiles: list[BlueprintPart] | None = None,
+    decided: str | None = None,
 ) -> list[dict[str, Any]]:
     """The composer's messages for a project in this state: with the reasons its last answer was
     refused (ADR 0044) and the question the person named, when there are, its blueprint's tiles when it
-    was built up, and its words in the person's language (ADR 0089). Pure."""
+    was built up with what its build-up decided, and its words in the person's language (ADR 0089).
+    Pure."""
     pinned = set(pins)
     marked = dict(spec)
     marked["blocks"] = [{**b, "pinned": True} if b["id"] in pinned else dict(b) for b in spec["blocks"]]
@@ -267,6 +279,7 @@ def prompt_for(
         f"Project: {name}",
         f"Brief: {brief or '(none)'}",
         "",
+        *([decided, ""] if decided else []),
         "How many records of each kind it keeps today. This is context for choosing blocks only; "
         "never write these numbers anywhere in your answer.",
         counted,
@@ -328,9 +341,10 @@ def compose(
     kinds = kinds_of(daemon, space_id)
     space = daemon.spaces.get(space_id)
     name = space["name"]
-    messages = _prompt(daemon, space_id, kinds, question)
+    decided = decisions.for_turn(daemon, space_id)
+    messages = _prompt(daemon, space_id, kinds, question, decided)
     counts, pins = _counts(daemon, space_id, kinds), _pins(daemon, space_id)
-    key = layout_key(name, space["brief"], kinds, counts, pins, question)
+    key = layout_key(name, space["brief"], kinds, counts, pins, question, decided)
     try:
         answer = call_model(daemon, engine, space_id, messages, "report", f"layout:{trigger}:{key}")
     except EngineError as e:

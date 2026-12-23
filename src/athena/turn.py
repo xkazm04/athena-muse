@@ -29,6 +29,7 @@ from athena.apps import tools as apps_tools
 from athena.apps.client import is_loopback_url
 from athena.browser import actions as browser
 from athena.browser.actions import Dispatched
+from athena.buildup import decided as decisions
 from athena.chores import reads
 from athena.chores.portal import SEPARATOR, Portal
 from athena.chores.spec import ChoreError, find_chore, load_chore
@@ -322,6 +323,8 @@ def _frame(
             parts.append(shared)
         if space["brief"]:
             parts.append(space["brief"])
+        if decided := decisions.for_turn(daemon, space_id):  # what the person decided in its build-up
+            parts.append(decided)
         if plan := roadmaps.for_turn(daemon, space_id):  # LIFECYCLE.md, 6: an open-ended project's plan
             parts.append(plan)
         if space["apps"]:
@@ -999,6 +1002,8 @@ def _stream(
                     duration_ms=seen.elapsed(),
                     stopped=seen.stopped,
                     app=who,
+                    turn_id=turn_id,
+                    answers=asked["id"],
                 )
                 daemon.events.publish({"type": "turn_done", "space_id": space_id, "turn_id": turn_id})
             return
@@ -1048,6 +1053,8 @@ def _stream(
             parts=seen.parts if design is None else None,
             duration_ms=seen.elapsed() if design is None else None,
             app=who,
+            turn_id=turn_id,
+            answers=asked["id"],
         )
         if by_app is None and not once:  # an app's words and a need's are never in her memory
             # ADR 0064: the exchange says what the turn read from outside, as a fact it kept would

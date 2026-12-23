@@ -212,3 +212,30 @@ describe("the page being written", () => {
     }
   });
 });
+
+describe("two questions at once", () => {
+  const q = (id: string) => ({ ...person(id), id });
+  const a = (answers: string, text: string) => athena([{ kind: "text", text }], { answers });
+  const pairs = (turns: Turn[]) => exchangesOf(turns).map((x) => [x.person?.text ?? null, x.reply?.text ?? null]);
+  const both = [
+    ["P1", "A1"],
+    ["P2", "A2"],
+  ];
+
+  it("pairs each reply with the question it names, in either order of replies", () => {
+    expect(pairs([q("P1"), q("P2"), a("P1", "A1"), a("P2", "A2")])).toEqual(both);
+    expect(pairs([q("P1"), q("P2"), a("P2", "A2"), a("P1", "A1")])).toEqual(both);
+  });
+
+  it("leaves a question a later reply names to that reply, and stands a reply whose question is not there alone", () => {
+    // an older row that names none does not take the question the next one names
+    expect(pairs([q("P1"), athena([{ kind: "text", text: "Said." }]), a("P1", "A1")])).toEqual([
+      ["P1", "A1"],
+      [null, "Said."],
+    ]);
+    expect(pairs([a("P0", "A0"), q("P1"), a("P1", "A1")])).toEqual([
+      [null, "A0"],
+      ["P1", "A1"],
+    ]);
+  });
+});

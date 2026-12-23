@@ -16,6 +16,7 @@ CODES: dict[str, Entry] = {
     "runs.not_agreed": "An agent would run without a sandbox, and you have not agreed to that.",
     "runs.goal_not_ready": "That goal is done, dropped, running or waiting for your signature.",
     "runs.nothing_queued": "No goal is queued.",
+    "runs.goal_waiting": ("A run of that goal waits for your signature. Sign or decline its merge first."),
     "runs.busy": "An agent is already working. One run at a time.",
     "runs.closing": "Athena is closing.",
     "runs.no_agent": "No coding agent is chosen for this project.",
@@ -35,6 +36,12 @@ CODES: dict[str, Entry] = {
         "{agent} has used {pct}% of its plan, past your line of {line}%. "
         "Only goals of your first priority run now."
     ),
+    # Why a night started nothing.
+    "runs.night_used": (
+        "The night's {n} run went to other projects.",
+        "The night's {n} runs went to other projects.",
+    ),
+    "runs.night_broke": "Something went wrong in Athena when she tried to start a run.",
     # Why a run failed or was stopped.
     "runs.stopped": "You stopped it.",
     "runs.stopped_closing": "Athena stopped while it ran.",
@@ -45,6 +52,9 @@ CODES: dict[str, Entry] = {
     "runs.agent_failed": "{agent} stopped with an error: {why}",
     "runs.setup_failed": "Setup did not pass, so no agent was started: {command}",
     "runs.check_failed": "A check did not pass: {command}",
+    "runs.check_failed_before": (
+        "A check did not pass, and it did not pass before the agent started either: {command}"
+    ),
     "runs.nothing_changed": "It changed nothing.",
     "runs.left_branch": "The agent left its branch, so nothing was taken from its working copy.",
     "runs.broke": "Something went wrong in Athena while this ran.",

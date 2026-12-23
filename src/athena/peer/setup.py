@@ -797,8 +797,9 @@ def _stream(
         turn_id = mint("turn_")
         yield {"type": "start", "turn_id": turn_id, "engine": engine.id, "simulated": engine.simulated}
         hidden: str | None = None
+        asked: str | None = None
         if text:
-            daemon.conversation.append(SETUP_SPACE, "person", text)
+            asked = daemon.conversation.append(SETUP_SPACE, "person", text)["id"]
         elif start:
             hidden = CONTINUE if daemon.conversation.list(SETUP_SPACE, 1) else SETUP_OPENING
         design = SetupDesign(daemon, service)
@@ -814,7 +815,13 @@ def _stream(
             reply = f"I filed a card for you to sign: {cards[0]['label']}" if cards else design.fallback()
             yield {"type": "text", "delta": reply}
         daemon.conversation.append(
-            SETUP_SPACE, "athena", reply, cost_usd=cost_total, card_id=cards[0]["id"] if cards else None
+            SETUP_SPACE,
+            "athena",
+            reply,
+            cost_usd=cost_total,
+            card_id=cards[0]["id"] if cards else None,
+            turn_id=turn_id,
+            answers=asked,
         )
         done: dict[str, Any] = {"type": "done", "turn_id": turn_id, "waiting": bool(cards)}
         if cost_total is not None:
