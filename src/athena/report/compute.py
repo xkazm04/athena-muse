@@ -608,6 +608,9 @@ def checklist(records: Records, space_id: str, block: Block, now: datetime) -> C
             line["when"] = item["body"]["when"]
         if isinstance(item["body"].get("group"), str):
             line["group"] = item["body"]["group"]
+        for field in ("cost", "currency", "detail"):  # COMPOSITION.md 4: its cost and its layer
+            if field in item["body"]:
+                line[field] = item["body"][field]
         out.append(line)
     shown = out[:LINES_MAX]
     return {

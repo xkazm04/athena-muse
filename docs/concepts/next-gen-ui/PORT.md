@@ -270,6 +270,28 @@ Wave 0's contract track laid this down on `port/contract`.
   door (the vocabulary stays 4: no part was added), a checklist line's `group` on its `item` and in
   `CheckItem`, and the settings `reply_threads`, `reply_talk_waits`, `reply_parts_at_once`,
   `reply_outline_model` and `reply_build_model`, declared for the threads to read.
+- **composition (23 Dec; [COMPOSITION](COMPOSITION.md)).** The decision panel: `ShapeAsk.kind` (`AskKind`
+  scope, detail, keep) and `resolved`, `ShapeOption` with a note, an `OptionApproach`, a `PictureRef`, a
+  cost and a keep ask's `KeepLife`, the caps `ASKS_CEILING` and `OPTIONS_CEILING`, `AskSayBody`; questions
+  first as the outline's `mode` (`OutlineMode`, on the `outline` event and `OutlinePart`). A checklist
+  line's cost and its layer: `ItemBody` and `CheckItem` gain `cost`, `currency` and `detail`
+  (`ItemDetailKind` choose, plan, letter); `ItemDetail` with its `DetailOption`s, a plan as a part, a
+  `LetterDraft` (a draft only), the `DetailStreamEvent` stream and `ChooseBody`. The blueprint graphic:
+  `BlockKind` `overview`, whose value is `BlockValue.overview`, an `OverviewSpec` of `OverviewTile`s and a
+  dashboard's `ListingRow`s (`OverviewKind`, `OVERVIEW_TILES_MAX`); never in the composer's kit, so the
+  vocabulary stays 4. The look's palette: `Character.palette` and `CharacterPresetDef.palette`, the
+  celebration preset wearing Pearl. `tests/test_contract_port.py`, key "composition".
+  Planned (501): `space_ask_say` (panel), `space_item_detail`, `space_item_choose`, `space_picture`
+  (detail), `space_overview` (overview); a line's layer is addressed by any revision's record id, since an
+  item's key holds a slash. Kept: the settings `questions_first`, `asks_max`, `options_max`, `read_sites`,
+  `pages_read_max`, `pictures_site`, `pictures_generate`, `pictures_generator` (none until the owner
+  says), `pictures_generated_max`, `overview_thread` and `listings_max`; a character's palette checked at
+  the door; a checklist line's cost, currency and layer kept on its `item` and carried in `CheckItem`;
+  the outline's mode carried on its event and part; the fourth thread run and its spec shown as a part.
+  Stubs with their final signatures, one owner each: `needs/asks.py` (panel), `needs/detail.py`,
+  `needs/part_prompts.py`, `pictures/`, `web/` (detail), `needs/overview.py` (overview), and the
+  window's `needs/Decision.tsx`, `use/detail.tsx`, `use/overview.tsx` and locale files
+  `decision`, `detail`, `overview`. `tests/test_composition_seams.py`.
 
 ## Gates for every track
 

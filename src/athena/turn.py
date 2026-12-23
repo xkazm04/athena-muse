@@ -49,6 +49,7 @@ from athena.contracts import (
     Card,
     MemoryBy,
     MemoryRow,
+    OutlinePart,
     RecalledItem,
     RecallHow,
     Role,
@@ -622,7 +623,10 @@ class _Parts:
             held = {k: v for k, v in event.items() if k != "type"}
             self.parts.append(cast("TurnPart", {"kind": kind, **held, "at_ms": self.elapsed()}))
         elif kind == "outline":  # a need's page planned in threads (ADR NEXT-e), with the slots not filled
-            self.parts.append({"kind": "outline", "slots": event["slots"], "at_ms": self.elapsed()})
+            planned: OutlinePart = {"kind": "outline", "slots": event["slots"], "at_ms": self.elapsed()}
+            if event.get("mode") == "questions":  # COMPOSITION.md 1; omitted: answered first
+                planned["mode"] = "questions"
+            self.parts.append(planned)
         elif kind == "slot" and event.get("state") == "failed":
             outline = next((p for p in reversed(self.parts) if p["kind"] == "outline"), None)
             if outline is not None:

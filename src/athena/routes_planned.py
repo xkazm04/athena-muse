@@ -24,7 +24,20 @@ class Planned(NamedTuple):
     what: str  # what it will do, in plain words, after "builds"
 
 
-PLANNED: dict[str, Planned] = {}
+PLANNED: dict[str, Planned] = {
+    # How a page comes together (COMPOSITION.md), one group per package: each takes its own lines out.
+    #
+    # panel: the decision panel
+    "space_ask_say": Planned(("POST",), "panel", "a question's own thread in the decision panel"),
+    #
+    # detail: a checklist line's layer and its pictures
+    "space_item_detail": Planned(("GET", "POST"), "detail", "the layer under a checklist line"),
+    "space_item_choose": Planned(("POST",), "detail", "choosing an option in a line's layer"),
+    "space_picture": Planned(("GET",), "detail", "the pictures a decision shows"),
+    #
+    # overview: the blueprint graphic
+    "space_overview": Planned(("GET",), "overview", "the overview of a need's page"),
+}
 
 
 def reason(key: str) -> str:

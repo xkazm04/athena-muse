@@ -21,12 +21,15 @@ import { shell } from "./en.shell";
 import { standing } from "./en.standing";
 import { threads } from "./en.threads";
 import { gaps } from "./en.gaps";
+import { decision } from "./en.decision";
+import { detail } from "./en.detail";
+import { overview } from "./en.overview";
 import { use } from "./en.use";
 import { twins } from "./en.twins";
 import { voice } from "./en.voice";
 import { translate, type MessageKey } from "./t";
 
-const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, codes };
+const FILES: Record<string, Record<string, unknown>> = { shell, setup, journey, use, develop, voice, settings, settingsDevices, settingsPeople, twins, places, golden, locale, figures, standing, once, runs, openwork, threads, character, gaps, decision, detail, overview, codes };
 
 describe("the English catalog's files", () => {
   it("never define one key twice, so no file silently overrides another", () => {

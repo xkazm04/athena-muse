@@ -12,7 +12,14 @@ import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
-from athena.contracts import USAGE_BUDGET_MAX, UsageProvider, UsageSetting, UsageSettingKind
+from athena.contracts import (
+    ASKS_CEILING,
+    OPTIONS_CEILING,
+    USAGE_BUDGET_MAX,
+    UsageProvider,
+    UsageSetting,
+    UsageSettingKind,
+)
 from athena.errors import ApiError
 from athena.usage.pace import EARLY, RECENT
 
@@ -128,6 +135,30 @@ CATALOGUE: tuple[Param, ...] = (
         1,
         "of words",
     ),
+    # How a page comes together (COMPOSITION.md): declared here, read by the panel, detail and overview.
+    Param("questions_first", "Start a project-like need with the questions that set its scope", "flag", True),
+    Param(
+        "asks_max",
+        "Questions in the decision panel at once, at most",
+        "number",
+        5.0,
+        1,
+        ASKS_CEILING,
+        "questions",
+    ),
+    Param(
+        "options_max", "Options one question offers, at most", "number", 6.0, 2, OPTIONS_CEILING, "options"
+    ),
+    Param("read_sites", "Read public pages of real sites, never signed in", "flag", True),
+    Param("pages_read_max", "Pages read for one turn, at most", "number", 6.0, 1, 20, "pages"),
+    Param("pictures_site", "Show a supplier's own pictures from its website", "flag", True),
+    Param("pictures_generate", "Show generated pictures for a general choice", "flag", True),
+    Param("pictures_generator", "Generate pictures with", "choice", "none", choices=("none", "openai")),
+    Param(
+        "pictures_generated_max", "Generated pictures for one item, at most", "number", 4.0, 0, 8, "pictures"
+    ),
+    Param("overview_thread", "Draw the page's overview beside its parts", "flag", True),
+    Param("listings_max", "Similar listings an overview shows, at most", "number", 12.0, 1, 30, "listings"),
     Param("notices", "Tell you about limits and budgets", "flag", True),
     Param(
         "notify_budget_pct",

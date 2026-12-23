@@ -179,6 +179,11 @@ answers short first, says what she assumed, then calls `shape_need`, told the pa
 same time; the asks and the offer appear as soon as it lands. With `reply_talk_waits` she starts once
 the outline is in and is told its parts. A turn's budget and cost count every thread's calls. An engine
 error in her words is the turn's error; in the outline, words alone; in a part, that slot failed.
+How a page comes together ([COMPOSITION](../concepts/next-gen-ui/COMPOSITION.md)) is wired in but not
+drawn yet: the outline may say the reply starts with the questions that set its scope (`mode`, kept while
+`questions_first` is on), and once a checklist or a table is filled a fourth thread asks
+`needs/overview.py` for the page's overview (`overview_thread`), its one call held and counted like a
+part's, shown as a part of kind `overview`; it draws nothing until its package fills it.
 
 The single run stays when threads are off, when the engine cannot make a call without tools (the
 scripted engine can only where it holds a captured play), and when the turn would read something from

@@ -699,6 +699,7 @@ export const codes = {
   "codes.character.axis": "قيمة {axis} في الصفحة واحدة من {values}، لا «{value}».",
   "codes.character.hue": "درجة لون الصفحة عدد صحيح من 0 إلى {most}.",
   "codes.character.why": "سبب Athena لطابع الصفحة جملة واحدة لا تتجاوز {most} حرفًا.",
+  "codes.character.palette": "لوحة ألوان الصفحة واحدة من {palettes}، لا «{palette}».",
   "codes.openwork.adopt.path": "أعطِ المسار الكامل للمجلد.",
   "codes.openwork.adopt.missing": "لا يوجد مجلد في هذا المسار.",
   "codes.openwork.adopt.wide": "هذا قرص كامل أو مجلدك الرئيسي. أشِر إلى مجلد مشروع واحد.",
