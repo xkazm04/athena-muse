@@ -109,7 +109,7 @@ class LoopbackShell(PacketShell):
 
     def answer(self, call: dict[str, Any]) -> dict[str, Any]:
         out = super().answer(call)
-        if call["hand"] == "open" and out["ok"]:
+        if call["hand"] == "open" and out["ok"] and "//127.0.0.1:" in out["tab"]["url"]:
             tab = self.tabs[out["tab"]["id"]]
             with urllib.request.urlopen(tab["url"], timeout=5) as answered:
                 html = answered.read().decode("utf-8")

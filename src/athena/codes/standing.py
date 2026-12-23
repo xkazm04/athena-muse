@@ -25,6 +25,12 @@ CODES: dict[str, Entry] = {
     # the signature for a schedule's site
     "standing.trust.done": "{site} is trusted in this project; its schedules run from now.",
     "standing.trust.unneeded": "No schedule reads this site any more, so nothing was changed.",
+    # a site that moved
+    "standing.moved.card": (
+        'Let Athena open and read {to} in this project? The page of the schedule "{name}" moved there '
+        "from {was}. Clicking, filling in and sending there still wait for your signature."
+    ),
+    "standing.moved.back": "The page answers at its old address again, so nothing was changed.",
     # when a schedule runs
     "standing.when.every": ("every minute", "every {n} minutes"),
     "standing.when.at": "every day at {at}",
@@ -32,6 +38,11 @@ CODES: dict[str, Entry] = {
     "standing.since.ran": ("Checked once, new: {new}", "Checked {n} times, new: {new}"),
     "standing.since.partial": "Its last run stopped part way",
     "standing.since.failed": "Its last run did not work",
+    "standing.since.unread": "Its page could not be read",
+    "standing.since.moved": "Its page moved to another address",
+    "standing.since.blind": (
+        "May have stopped working: it used to list items and the last {n} runs saw none"
+    ),
     "standing.since.signed_out": "Could not run: the site asked to sign in again",
     "standing.since.no_browser": "Could not run: her browser was closed",
     "standing.since.no_engine": "Cannot run: she has no engine to work with. Choose one in Settings",

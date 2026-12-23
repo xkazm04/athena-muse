@@ -14,7 +14,7 @@ import { nextLine, runLine } from "../places/project/routineWords";
 import { useNow } from "../places/project/Routines";
 import { hostOf } from "../places/project/Sites";
 import type { PanelDef } from "../shell/types";
-import { originOf, whenLine } from "./Schedules";
+import { Blind, originOf, whenLine } from "./Schedules";
 import "./standing.css";
 
 /** The tag a schedule's find carries (`routines/fetch.py` TAG). */
@@ -83,6 +83,7 @@ export function useFindsPanel(project: SpaceSummary | null): PanelDef | null {
                   {whenLine(r)} · <bdi>{hostOf(originOf(r.url))}</bdi> · {r.last_run ? `${runLine(r, r.last_run)} · ` : ""}
                   {nextLine(r, now)}
                 </small>
+                <Blind routine={r} />
               </li>,
               ...found
                 .filter((note) => foundBy(r, note))

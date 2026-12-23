@@ -286,6 +286,24 @@ describe("the schedules on a project's page", () => {
     expect(toneOf(routine({ last_run: { ...last, note_code: code("routines.fetch.cut") } }))).toBe("warn");
   });
 
+  it("says one may have stopped working, past a later skip, and stops once it lists again", async () => {
+    const run = { id: "run_1", routine_id: "rtn_1", started: "2026-12-22T09:00:00Z", outcome: "ran" as const, found: 0, kept: 0, cards: 0 };
+    const note = "This may have stopped working: it used to list items and the last 3 runs saw none.";
+    const blind = { ...run, note, note_code: { code: "routines.fetch.blind", values: { n: 3 } } };
+    const skipped = { ...run, id: "run_2", outcome: "skipped" as const, reason: "no_browser" as const };
+    await page([routine({ last_run: skipped, last_success: blind })]);
+    expect(document.querySelector(".lm-st-detail .lm-st-blind")!.textContent).toContain("stopped working");
+    cleanup();
+    await page([routine({ last_run: { ...run, found: 2 }, last_success: { ...run, found: 2 } })]);
+    expect(document.querySelector(".lm-st-blind")).toBeNull();
+  });
+
+  it("names both addresses on the card for a page that moved", () => {
+    const view = describeTrustCard({ args: { origin: "https://www.a.example", url: "https://www.a.example/l", was: "https://a.example/l", schedule: "Flats" } } as never);
+    expect(view.fields).toContainEqual(["Moved from", "https://a.example/l"]);
+    expect(view.fields).toContainEqual(["Page", "https://www.a.example/l"]);
+  });
+
   it("says one waits on a signature and opens its card", async () => {
     await page([routine({ trust: "waiting", trust_card: "card_9" })]);
     expect(document.body.textContent).toContain("Waiting on your signature");

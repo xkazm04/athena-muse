@@ -49,6 +49,7 @@ export const standing = {
   "standing.backstop.add": "Add the entry",
   "standing.backstop.problem": "The Task Scheduler entry was not changed.",
   "standing.card.site": "Site",
+  "standing.card.was": "Moved from",
   "standing.card.page": "Page",
   "standing.card.schedule": "Schedule",
   "standing.finds.title": "What the schedules found",

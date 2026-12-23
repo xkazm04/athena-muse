@@ -15,6 +15,7 @@ site's probe address in a hidden tab and decides with `decide`, a pure table:
 - the page could not be reached: `unknown`, with the reason;
 - the page ended on another site (a sign-in host): `signed_out`;
 - the page's address is a sign-in route (`/login`, `/signin`, `/auth`...): `signed_out`;
+- another site whose host is a sign-in one (`login.`, `accounts.`, `sso.`...) is a sign-in, not a move;
 - the page shows a password field: `signed_out`;
 - otherwise: `signed_in`.
 
@@ -66,6 +67,8 @@ SIGN_IN_SEGMENTS = frozenset(
         "challenge",
     }
 )
+#: First parts of a host that serves sign-ins: a redirect there is a sign-out, not a move.
+SIGN_IN_HOSTS = frozenset({"login", "signin", "sign-in", "auth", "sso", "accounts", "account", "id", "idp"})
 _SEGMENT = re.compile(r"[^/]+")
 
 
@@ -114,11 +117,15 @@ def sign_in_path(url: str) -> bool:
     return any(seg in SIGN_IN_SEGMENTS for seg in _SEGMENT.findall(path))
 
 
+def sign_in_host(url: str) -> bool:
+    return (urlsplit(url).hostname or "").split(".")[0] in SIGN_IN_HOSTS
+
+
 def moved_to(origin: str, seen: Seen) -> str:
     """The address on another site a look ended on when that page is not a sign-in (another
     address of the same company, such as `www.` to `studio.`); empty otherwise. Onboarding offers it
     as the site to use instead, so the move is caught while the chore is set up (ADR 0014)."""
-    if not seen.reached or seen.password or sign_in_path(seen.url):
+    if not seen.reached or seen.password or sign_in_path(seen.url) or sign_in_host(seen.url):
         return ""
     landed = origin_of(seen.url)
     if not landed or landed == origin:

@@ -20,14 +20,15 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urljoin
 
-from athena.browser.sites import origin_of
+from athena.browser.sites import host_of, origin_of
 from athena.clock import now_iso
+from athena.codes import Said, said, sentence
 from athena.contracts import RecordKind
 from athena.errors import ApiError
 from athena.records.actions import put_as
 from athena.records.kinds import KEY_MAX, normalise_ref, normalise_url
 from athena.routines import marks, pages
-from athena.routines.context import Partial, RunContext, Skip
+from athena.routines.context import Failed, Moved, PageText, Partial, RunContext, Skip
 from athena.routines.marks import digest_of
 from athena.usage.params import Params
 
@@ -115,6 +116,73 @@ def _unfound(
     return out
 
 
+def _listed_mark(routine_id: str) -> str:
+    return digest_of("listed", routine_id)
+
+
+def _blind(ctx: RunContext) -> Said | None:
+    """What to say when this run listed nothing, as did the ones before it, on a page that used to list
+    items. Counted are the runs that listed their page: one that could not read it is said as failed."""
+    daemon, routine = ctx.daemon, ctx.routine["id"]
+    if ctx.found:
+        marks.mark(daemon, ctx.space_id, _listed_mark(routine), now_iso())
+        return None
+    n = int(Params(daemon.settings).number("blind_after_runs"))
+    before = [r for r in daemon.routines.recent(routine) if looked(r)]
+    if len(before) < n - 1 or any(r["found"] for r in before[: n - 1]):
+        return None
+    ever = marks.seen(daemon, ctx.space_id, _listed_mark(routine)) or any(r["found"] for r in before)
+    return said("routines.fetch.blind", n=n) if ever else None
+
+
+def looked(run: dict[str, Any]) -> bool:
+    """The run listed what its page showed. One written before this was kept counts when it ran whole
+    or stopped part way."""
+    return bool(run.get("looked", run["outcome"] in ("ran", "partial")))
+
+
+def _moved(ctx: RunContext, url: str, address: str) -> PageText:
+    """The page's site moved to `address`. On a site the project already trusts the schedule follows;
+    else nothing is read there, one card asks for it, and the run says where it went."""
+    from athena.standing import trust
+
+    daemon = ctx.daemon
+    if daemon.sites.trusted(ctx.space_id, origin_of(address)):
+        daemon.routines.change(ctx.routine["id"], {"url": address})
+        return ctx.read(address)
+    trust.moved(daemon, ctx.routine, address)
+    words = said("routines.fetch.moved", was=host_of(origin_of(url)), to=host_of(origin_of(address)))
+    raise Failed(words.text, words, moved=url)
+
+
+def _read(ctx: RunContext, url: str) -> PageText:
+    """The schedule's page. Nothing of it read is a failed run, which is tried once more."""
+    try:
+        try:
+            page = ctx.read(url)
+        except Moved as e:
+            page = _moved(ctx, url, e.address)
+    except Partial as e:
+        raise Failed(str(e), unread=True) from e
+    return page
+
+
+def _sentences(ctx: RunContext, parts: list[Said]) -> None:
+    """The run's note: its sentences, each worded by its code in the window."""
+    ctx.note = " ".join(p.text for p in parts)
+    if parts:
+        codes = [p.code for p in parts]
+        ctx.extra["run"]["note_code"] = (
+            codes[0] if len(codes) == 1 else {"code": "common.sentences", "values": {"sentences": codes}}
+        )
+
+
+def _fixed(words: str) -> Said:
+    code = sentence(words)
+    assert code is not None  # every fixed note of a schedule is one of the registry's sentences
+    return Said(words, code)
+
+
 def run(ctx: RunContext) -> None:
     url, ask = ctx.routine.get("url"), ctx.routine.get("ask")
     if not url or not ask:
@@ -124,13 +192,25 @@ def run(ctx: RunContext) -> None:
         raise Skip("nothing_to_do", UNTRUSTED)  # asked by hand: a tick does not admit it
     if "note" not in daemon.records.kinds(space):
         raise Partial(NO_NOTES)  # the person took the kind away: theirs to give back
-    page = pages.checked(ctx.read(url))
-    if page.cut:
-        ctx.note = CUT
-    answer = ctx.extract(pages.system(TASK), f"What to keep: {ask}\n\n{pages.fenced(page)}", "items")
+    run_keeps: dict[str, Any] = ctx.extra.setdefault("run", {"looked": False})
+    page = pages.checked(_read(ctx, url))
+    from athena.standing import trust
+
+    trust.unmoved(daemon, ctx.routine)
+    notes: list[Said] = [_fixed(CUT)] if page.cut else []
+    _sentences(ctx, notes)
+    answer = ctx.extract(
+        pages.system(TASK), f"What to keep: {ask}\n\n{pages.fenced(page)}", "items", bare_list=True
+    )
+    if not isinstance(answer.get("items"), list):
+        raise Partial("Athena did not answer in the shape asked, so the run stopped there.")
     most = int(Params(daemon.settings).number("fetch_max_items"))
     listed = [found for raw in pages.items(answer, "items") if (found := _item(page.url, raw))]
     ctx.found = len(listed)
+    run_keeps["looked"] = True
+    if blind := _blind(ctx):
+        notes.append(blind)
+        _sentences(ctx, notes)
     refused = 0
     for key, body, digests in _unfound(daemon, space, listed):
         if marks.seen(daemon, space, digests[0]):
@@ -138,7 +218,8 @@ def run(ctx: RunContext) -> None:
         if not daemon.records.latest(space, "note", key):  # else kept already, by another hand
             if ctx.kept >= most:
                 if CAPPED not in ctx.note:
-                    ctx.note = f"{ctx.note} {CAPPED}".strip()
+                    notes.append(_fixed(CAPPED))
+                    _sentences(ctx, notes)
                 continue  # not marked: the next run takes it
             done = put_as(
                 daemon,

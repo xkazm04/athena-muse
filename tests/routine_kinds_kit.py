@@ -74,7 +74,7 @@ class FakeContext(RunContext):
             raise found
         return found
 
-    def extract(self, system: str, user: str, key: str) -> dict[str, Any]:
+    def extract(self, system: str, user: str, key: str, *, bare_list: bool = False) -> dict[str, Any]:
         if self.at_ceiling:
             raise CeilingReached("the run's ceiling")
         self.calls.append(Call(system, user, key))

@@ -201,6 +201,12 @@
   text-align: start;
 }
 
+[data-lumen] .lm-st-row small.lm-st-blind,
+[data-lumen] .lm-st-detail small.lm-st-blind {
+  flex-basis: 100%;
+  color: var(--lm-warn);
+}
+
 /* The signature a schedule waits for, lined up with the words beside it. */
 [data-lumen] .lm-st-sign {
   padding-inline: 0;

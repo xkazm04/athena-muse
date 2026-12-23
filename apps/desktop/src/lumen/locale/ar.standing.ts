@@ -59,6 +59,7 @@ export const standing = {
   "standing.backstop.add": "إضافة الإدخال",
   "standing.backstop.problem": "لم يتغيّر إدخال مجدول المهام.",
   "standing.card.site": "الموقع",
+  "standing.card.was": "انتقلت من",
   "standing.card.page": "الصفحة",
   "standing.card.schedule": "الجدول",
   "standing.finds.title": "ما وجدته الجداول",

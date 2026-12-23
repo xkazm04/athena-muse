@@ -52,6 +52,35 @@ def ask(daemon: Daemon, space_id: str, origin: str, url: str, name: str) -> Card
     )
 
 
+def moved(daemon: Daemon, routine: Routine, url: str) -> None:
+    """The schedule's page is at `url` now, on a site the project does not trust: one card asks for it,
+    and signing it moves the schedule there. None while one waits for that site, none once declined."""
+    space_id, origin, was = routine["space_id"], sites.origin_of(url), routine.get("url", "")
+    if waiting(daemon, space_id, origin) is not None:
+        return
+    for card in daemon.gate.list("declined"):
+        args = card["args"]
+        if card["action"] == ACTION and args.get("routine") == routine["id"] and args.get("origin") == origin:
+            return
+    args = {"origin": origin, "url": url, "schedule": routine["name"], "was": was, "routine": routine["id"]}
+    label = said(
+        "standing.moved.card",
+        to=sites.host_of(origin),
+        name=routine["name"],
+        was=sites.host_of(sites.origin_of(was)),
+    )
+    daemon.gate.file(space_id, ACTION, args, label)
+
+
+def _moving(daemon: Daemon, space_id: str, args: dict[str, Any]) -> list[Routine]:
+    """The schedule a card for a moved page would move: still there, still at the address it left."""
+    return [
+        r
+        for r in daemon.routines.of_space(space_id)
+        if r["id"] == args.get("routine") and r.get("url") == args.get("was")
+    ]
+
+
 def trust(daemon: Daemon, space_id: str, origin: str, url: str, name: str) -> None:
     """Puts the site on the project's trust list, for a signature just given. `name`: what needs it."""
     site = daemon.sites.add(space_id, origin, "", url, name, for_schedule=True)
@@ -66,9 +95,14 @@ def sign(daemon: Daemon, card: Card) -> str:
     space_id, args = card["space_id"], card["args"]
     schedules.open_project(daemon, space_id)
     origin, url = sites.probe_address(str(args.get("url", "")))
-    if origin != args.get("origin") or not _wanting(daemon, space_id, origin):
+    moves = _moving(daemon, space_id, args) if "routine" in args else []
+    wanted = moves if "routine" in args else _wanting(daemon, space_id, origin)
+    if origin != args.get("origin") or not wanted:
         raise _set_aside()
     trust(daemon, space_id, origin, url, str(args.get("schedule", "")))
+    for routine in moves:
+        daemon.routines.change(routine["id"], {"url": url})
+        revoke(daemon, space_id, sites.origin_of(str(args.get("was", ""))))  # nothing reads it now
     backstop.reconcile(daemon)
     return _done(origin)
 
@@ -80,10 +114,25 @@ def signed(daemon: Daemon, card: Card) -> str | None:
 
 
 def withdraw(daemon: Daemon, space_id: str, origin: str) -> None:
-    """Takes the waiting card away once no schedule of the project reads its site."""
-    card = waiting(daemon, space_id, origin)
-    if card is not None and not _wanting(daemon, space_id, origin):
-        daemon.gate.withdraw(card["id"], said("standing.trust.unneeded").text)
+    """Takes the waiting card away once no schedule of the project reads its site, and the card for a
+    moved page once its schedule is gone."""
+    for card in daemon.gate.list("waiting"):
+        args = card["args"]
+        if card["action"] != ACTION or card["space_id"] != space_id:
+            continue
+        if "routine" in args:
+            needed = bool(_moving(daemon, space_id, args))
+        else:
+            needed = args.get("origin") != origin or bool(_wanting(daemon, space_id, origin))
+        if not needed:
+            daemon.gate.withdraw(card["id"], said("standing.trust.unneeded").text)
+
+
+def unmoved(daemon: Daemon, routine: Routine) -> None:
+    """The page answers at its own address again: the card for where it had gone is taken away."""
+    for card in daemon.gate.list("waiting"):
+        if card["action"] == ACTION and card["args"].get("routine") == routine["id"]:
+            daemon.gate.withdraw(card["id"], said("standing.moved.back").text)
 
 
 def revoke(daemon: Daemon, space_id: str, origin: str) -> None:
@@ -100,7 +149,12 @@ def start(daemon: Daemon) -> None:
         card = event.get("card")
         if event.get("type") != "card_resolved" or card["action"] != ACTION:
             return
-        for routine in _wanting(daemon, card["space_id"], str(card["args"].get("origin", ""))):
+        found = _wanting(daemon, card["space_id"], str(card["args"].get("origin", "")))
+        moves = card["args"].get("routine")
+        found += [
+            r for r in daemon.routines.of_space(card["space_id"]) if r["id"] == moves and r not in found
+        ]
+        for routine in found:
             daemon.routines.publish(routine)
 
     daemon.events.listen(hear)

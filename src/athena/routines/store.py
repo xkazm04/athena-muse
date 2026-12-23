@@ -34,7 +34,9 @@ from athena.contracts import (
     SkipReason,
 )
 from athena.errors import ApiError
+from athena.settings import Settings
 from athena.store import Store
+from athena.usage.params import Params
 
 if TYPE_CHECKING:
     from athena.events import Events
@@ -108,8 +110,21 @@ class Standing:
     blocked: RoutineRun | None  # the skip only the person can end, while no later run got past it
 
 
+#: What a run keeps in its row for the daemon alone, never on the wire: `unread`, nothing of its page
+#: was read; `again`, it was already the one more try for such a miss; `looked`, its page's items were
+#: listed; `moved`, the address the schedule had when its page was found to have moved.
+KEPT = ("unread", "again", "looked", "moved")
+
+
+def forget_kept(run: RoutineRun) -> None:
+    """Takes what only the daemon reads off a run."""
+    for name in KEPT:
+        cast("dict[str, Any]", run).pop(name, None)
+
+
 def _run(r: Any, column: str = "body") -> RoutineRun:
     run = cast("RoutineRun", json.loads(r[column]))
+    forget_kept(run)
     if "note" in run and (code := sentences_of(run["note"])) is not None:
         run["note_code"] = code  # its sentences in the reader's language; a kind's own note reads as written
     return run
@@ -186,6 +201,7 @@ class Routines:
             out["last_success"] = success
         if r["kind"] == "fetch":
             self._mark_untrusted(r["space_id"], r["url"] or "", out)
+            self._mark_moved(r["id"], out)
         if out["state"] == "on" and "trust" not in out:
             out["next_at"] = _iso(self.due_at(r["id"], int(r["cadence_s"]), r["created"]))
         asleep = wake.routine_asleep(self._store, r["id"], now)  # ADR 0051: what it missed while asleep
@@ -261,16 +277,34 @@ class Routines:
         )
         return _run(rows[0]) if rows else None
 
+    def recent(self, routine_id: str, *, completed: bool = True) -> list[dict[str, Any]]:
+        """The routine's runs, newest first, as kept (`KEPT` included): the completed ones, or all."""
+        marks = ",".join("?" for _ in COMPLETED)
+        only, params = (f" AND outcome IN ({marks})", COMPLETED) if completed else ("", ())
+        rows = self._store.query(
+            f"SELECT body FROM routine_runs WHERE routine_id = ?{only} ORDER BY started DESC, rowid DESC",
+            (routine_id, *params),
+        )
+        return [json.loads(r["body"]) for r in rows]
+
     def due_at(self, routine_id: str, cadence_s: int, created: str) -> datetime:
         """A cadence after the last completed run; at once (its creation) when it never completed. One
         set for a time of day (`fetch`) is due at the first such time after either."""
         done = self.last_completed(routine_id)
-        rows = self._store.query("SELECT at_time FROM routines WHERE id = ?", (routine_id,))
+        rows = self._store.query("SELECT at_time, url FROM routines WHERE id = ?", (routine_id,))
         if rows and rows[0]["at_time"]:
-            return next_daily(_parse(done["started"] if done else created), rows[0]["at_time"])
-        if done is None:
+            usual = next_daily(_parse(done["started"] if done else created), rows[0]["at_time"])
+        elif done is None:
             return _parse(created)
-        return _parse(done["started"]) + timedelta(seconds=cadence_s)
+        else:
+            usual = _parse(done["started"]) + timedelta(seconds=cadence_s)
+        kept = self.recent(routine_id)[:1]
+        if kept and kept[0].get("moved") and rows and rows[0]["url"] != kept[0]["moved"]:
+            return _parse(created)  # its page was moved to where the person signed for: now
+        if kept and kept[0].get("unread") and not kept[0].get("again"):
+            minutes = Params(Settings(self._store)).number("fetch_retry_minutes")
+            return min(usual, _parse(kept[0]["ended"]) + timedelta(minutes=minutes))
+        return usual
 
     def due(self, routine_id: str, now: datetime | None = None) -> bool:
         rows = self._store.query("SELECT * FROM routines WHERE id = ?", (routine_id,))
@@ -358,6 +392,17 @@ class Routines:
         if cards:
             out["trust_card"] = cards[0]["id"]
 
+    def _mark_moved(self, routine_id: str, out: Routine) -> None:
+        """A `fetch` whose site moved waits on the card that would trust the new address."""
+        cards = self._store.query(
+            "SELECT id FROM cards WHERE action = 'site_trust' AND state = 'waiting'"
+            " AND json_extract(args, '$.routine') = ? ORDER BY created, rowid LIMIT 1",
+            (routine_id,),
+        )
+        if cards:
+            out["trust"], out["trust_card"] = "waiting", cards[0]["id"]
+            out.pop("next_at", None)
+
     def add_fetch(
         self, space_id: str, name: str, url: str, ask: str, cadence_s: int, at: str | None
     ) -> Routine:
@@ -385,6 +430,14 @@ class Routines:
             found = db.execute("SELECT space_id FROM routines WHERE id = ?", (run["routine_id"],)).fetchone()
             if found is None:
                 return False
+            if cast("dict[str, Any]", run).get("unread"):  # one more try for one miss, never a second
+                before = db.execute(
+                    "SELECT body FROM routine_runs WHERE routine_id = ? AND outcome IN "
+                    "('ran', 'partial', 'failed') ORDER BY started DESC, rowid DESC LIMIT 1",
+                    (run["routine_id"],),
+                ).fetchone()
+                last = json.loads(before["body"]) if before else {}
+                cast("dict[str, Any]", run)["again"] = bool(last.get("unread")) and not last.get("again")
             db.execute(
                 "INSERT INTO routine_runs(id, space_id, routine_id, started, ended, outcome, body) "
                 "VALUES (?,?,?,?,?,?,?)",

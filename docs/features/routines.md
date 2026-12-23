@@ -79,3 +79,7 @@ A project gets a default routine for the kinds of record it keeps. A build-up ke
 - No window shows `last_success` yet.
 - No window shows a routine's `asleep` line or the daemon's status yet.
 - A send found on waking keeps its first receipt `unknown`; its card says it went.
+
+## A schedule's page that cannot be read
+
+A `fetch` run that read nothing of its page is `failed`, not `partial`, and is tried once more after `fetch_retry_minutes`. Other kinds keep their own words for a page they could not read. Its run also says when the page moved, or may have stopped listing anything ([standing.md](standing.md)). Code: `routines/fetch.py`, `routines/store.py` (`due_at`). Tests: `tests/test_standing_blind.py`.

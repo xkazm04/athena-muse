@@ -16,6 +16,7 @@ from athena.contracts import RECORDS_PAGE_MAX, ChangeItem, SeenAnswer, SinceAnsw
 from athena.errors import ApiError
 from athena.records.kinds import instant
 from athena.report.compute import due_by
+from athena.routines import fetch
 from athena.usage.params import Params
 
 if TYPE_CHECKING:
@@ -82,6 +83,30 @@ def _finds(daemon: Daemon, space_id: str, mark: str) -> list[ChangeItem]:
     return [_change(r["created"], r["kind"], _title(json.loads(r["body"]), r["key"])) for r in rows]
 
 
+def _why(run: dict[str, Any]) -> str:
+    """The code of a run that did not run whole."""
+    if run.get("unread"):
+        return "standing.since.unread"
+    if run.get("moved"):
+        return "standing.since.moved"
+    return SKIPPED.get(run.get("reason", "")) or f"standing.since.{run['outcome']}"
+
+
+def _blind_of(daemon: Daemon, routine_id: str, name: str) -> list[ChangeItem]:
+    """The line for a schedule that may have stopped working: said while the newest run that listed its
+    page says so, however long ago it last found something."""
+    newest = next((r for r in daemon.routines.recent(routine_id) if fetch.looked(r)), None)
+    if newest is None:
+        return []
+    code = newest.get("note_code") or {}
+    parts = code.get("values", {}).get("sentences", [code])
+    for part in parts:
+        if part.get("code") == "routines.fetch.blind":
+            words = said("standing.since.blind", n=part["values"]["n"])
+            return [_change(newest.get("ended") or newest["started"], "run", name, words)]
+    return []
+
+
 def _said_of(name: str, mine: list[dict[str, Any]]) -> list[ChangeItem]:
     """What one routine's runs since the mark come to: how it stands now when that needs saying, and
     what it found while it worked, however it stands."""
@@ -93,8 +118,7 @@ def _said_of(name: str, mine: list[dict[str, Any]]) -> list[ChangeItem]:
     new = sum(r["kept"] for r in worked)
     out: list[ChangeItem] = []
     if last["outcome"] != "ran":
-        code = SKIPPED.get(last.get("reason", "")) or f"standing.since.{last['outcome']}"
-        out.append(_change(last.get("ended") or last["started"], "run", name, said(code)))
+        out.append(_change(last.get("ended") or last["started"], "run", name, said(_why(last))))
     if new:  # a run that looked and found nothing changed nothing
         at = worked[-1].get("ended") or worked[-1]["started"]
         out.append(_change(at, "run", name, said("standing.since.ran", n=len(worked), new=new)))
@@ -121,6 +145,7 @@ def _runs(daemon: Daemon, space_id: str, mark: str) -> list[ChangeItem]:
         if name is None:
             continue
         out.extend(_said_of(name, mine))
+        out.extend(_blind_of(daemon, routine_id, name))
     return out
 
 

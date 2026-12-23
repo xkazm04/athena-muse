@@ -42,7 +42,7 @@ import contextlib
 import logging
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any, cast
 
 from starlette.concurrency import run_in_threadpool
 
@@ -53,8 +53,8 @@ from athena.errors import ApiError
 from athena.keys import KeyStore
 from athena.memory import Swept, unheld
 from athena.peer.replicate import conflicts_dir, drop_conflicts
-from athena.routines.context import CeilingReached, Partial, RunContext, Skip
-from athena.routines.store import TWIN_PREFIX, new_run
+from athena.routines.context import CeilingReached, Failed, Partial, RunContext, Skip
+from athena.routines.store import TWIN_PREFIX, forget_kept, new_run
 from athena.standing import backstop
 from athena.wake import Mark, Wake, missed_by, record
 
@@ -310,6 +310,12 @@ class Host:
         except (Partial, CeilingReached) as e:
             run["outcome"] = "partial"
             note = _note(ctx.note, str(e))
+        except Failed as e:
+            run["outcome"] = "failed"
+            note = _note(ctx.note, str(e))
+            ctx.extra.setdefault("run", {}).update(e.keep)
+            if e.code is not None:
+                run["note_code"] = e.code.code
         except (ApiError, EngineError) as e:
             run["outcome"] = "failed"
             note = _note(ctx.note, e.reason)
@@ -318,6 +324,7 @@ class Host:
             run["outcome"] = "failed"
             note = _note(ctx.note, f"It stopped on an unexpected error ({type(e).__name__}).")
         run["ended"] = now_iso()
+        cast("dict[str, Any]", run).update(ctx.extra.get("run", {}))  # what the next run reads
         run["found"] = ctx.found
         run["kept"] = ctx.kept
         run["cards"] = ctx.cards
@@ -344,7 +351,9 @@ class Host:
         routines = self._daemon.routines
         if quiet and run["outcome"] == "skipped" and self._repeats(routine, run):
             return run, False
-        if not routines.write_run(run):
+        written = routines.write_run(run)
+        forget_kept(run)
+        if not written:
             return run, False
         with contextlib.suppress(ApiError):
             routines.publish(routines.get(routine["id"]))

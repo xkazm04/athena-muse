@@ -12,6 +12,8 @@ export function describeTrustCard(card: Card): CardView {
   return {
     fields: [
       [t("standing.card.site"), str(a.origin)],
+      // a page that moved: where it was, beside where it is now
+      ...(str(a.was) ? [[t("standing.card.was"), str(a.was)] as [string, string]] : []),
       [t("standing.card.page"), str(a.url)],
       [t("standing.card.schedule"), str(a.schedule)],
     ],

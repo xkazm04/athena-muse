@@ -26,6 +26,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from athena.codes import Said
 from athena.contracts import ChannelKind, RecordItem, RecordKind, Routine, SiteAccess, SkipReason
 from athena.usage.params import Params
 
@@ -54,6 +55,24 @@ class Skip(Exception):
 
 class Partial(Exception):
     """Stopped part-way; the message says what was covered and why it stopped."""
+
+
+class Moved(Skip):
+    """The page's address ended on another one that is no sign-in: the site moved. A routine that does
+    not know the case reads it as the sign-out it is a kind of; a schedule files a card for `address`."""
+
+    def __init__(self, address: str, note: str) -> None:
+        super().__init__("signed_out", note)
+        self.address = address
+
+
+class Failed(Exception):
+    """The run did not work, said in plain words. `keep` is written on the run for the next one to read."""
+
+    def __init__(self, words: str, code: Said | None = None, **keep: Any) -> None:
+        super().__init__(words)
+        self.code = code
+        self.keep = keep
 
 
 class CeilingReached(Exception):
@@ -180,8 +199,11 @@ class RunContext:
             found = daemon.relay.call("page_find", {"role": "password"}, tab=tab)
             output = str(found.get("output", ""))
             password = bool(found.get("ok")) and output.strip() != "nothing matched" and "password" in output
-            access, reason = sites.decide(origin, sites.Seen(True, url=final, password=password))
+            look = sites.Seen(True, url=final, password=password)
+            access, reason = sites.decide(origin, look)
             self._tell_site(origin, access, reason)
+            if moved := sites.moved_to(origin, look):
+                raise Moved(moved, reason)  # nothing is read from there
             if access == "signed_out":
                 raise Skip("signed_out", reason)
             limit = int(Params(daemon.settings).number("page_read_chars"))
@@ -262,10 +284,11 @@ class RunContext:
             unlisted = True
         return f"\n\n{LINKS_HEADING}\n{output}", unlisted
 
-    def extract(self, system: str, user: str, key: str) -> dict[str, Any]:
+    def extract(self, system: str, user: str, key: str, *, bare_list: bool = False) -> dict[str, Any]:
         """One tool-less model call (surface `routine`, one ledger row), answered as the JSON object under
         `key`. Adds its cost to `spent_usd`; raises CeilingReached before a call when the spend so far
-        leaves no room (a call with no price counts as a tenth of the ceiling)."""
+        leaves no room (a call with no price counts as a tenth of the ceiling). `bare_list`: an answer
+        that is the list itself, not wrapped under `key`, is taken as it is."""
         from athena.drafts.author import first_object
 
         self.check_ceiling()
@@ -278,6 +301,8 @@ class RunContext:
         )
         self.charge(cost)
         found = first_object(text, key)
+        if bare_list and isinstance(found, list) and all(isinstance(v, dict) for v in found):
+            return {key: found}
         if not isinstance(found, dict):
             raise Partial("Athena did not answer in the shape asked, so the run stopped there.")
         return found

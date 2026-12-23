@@ -17,6 +17,7 @@ import { hostOf } from "../places/project/Sites";
 import { focusPanel, openSheet, useLayers } from "../shell/state";
 import type { PanelDef } from "../shell/types";
 import { BackstopLine, BackstopOffer } from "./Backstop";
+import { blindOf } from "./blind";
 import { useStanding } from "./state";
 import "./standing.css";
 
@@ -80,6 +81,7 @@ export function useSchedulesPanel(project: SpaceSummary): PanelDef {
                   {whenLine(r)} · <bdi>{hostOf(originOf(r.url))}</bdi> · {nextLine(r, now)}
                   {cutShort(r.last_run) ? ` · ${t("places.rt.cut")}` : null}
                 </small>
+                <Blind routine={r} />
                 <SignIt routine={r} />
               </li>
             ))}
@@ -111,6 +113,16 @@ export function originOf(url: string | undefined): string {
   } catch {
     return url ?? "";
   }
+}
+
+/** That the schedule may have stopped working, while its runs say so. */
+export function Blind({ routine }: { routine: Routine }) {
+  const words = blindOf(routine);
+  return words ? (
+    <small className="lm-st-blind" dir="auto">
+      {words}
+    </small>
+  ) : null;
 }
 
 /** The signature a schedule waits for, on the sheet; nothing once its site is trusted. */
@@ -148,6 +160,7 @@ function ScheduleRow({ routine }: { routine: Routine }) {
         {whenLine(routine)} · {nextLine(routine, now)}
         {cutShort(routine.last_run) ? ` · ${t("places.rt.cut")}` : null}
       </small>
+      <Blind routine={routine} />
       <small dir="ltr" className="lm-st-url">
         {routine.url}
       </small>
