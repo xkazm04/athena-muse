@@ -1393,6 +1393,10 @@ class Turn(TypedDict):
     # The connected app that asked, by the person's name for it: on its question (role `app`) and on her
     # answer to it. Omitted on every other turn.
     app: NotRequired[str]
+    # The question an Athena turn answers, by that turn's id: two turns may run in one project at once, so
+    # where a reply stands says nothing about what it answers. Omitted on a person's turn, on words she
+    # said first, and on turns stored before it was kept.
+    answers: NotRequired[str]
 
 
 class TurnList(TypedDict):
@@ -2540,6 +2544,10 @@ class RoadmapBody(TypedDict):
 class RunCheck(TypedDict):
     command: str
     ok: bool
+    tail: NotRequired[str]  # a failed command's last lines, outside words: shown as text, never as Athena's
+    #: A failed check, run again on the commit the run started from: true when it fails there too, so the
+    #: agent did not break it; false when it passes there. Omitted when that is not known.
+    already: NotRequired[bool]
 
 
 class RunChanged(TypedDict):
@@ -2575,12 +2583,32 @@ class AgentRun(TypedDict):
     changed: NotRequired[RunChanged]
     used: NotRequired[RunUsed]
     card: NotRequired[str]  # its merge card, when one is filed (action `run_merge`)
+    night: NotRequired[str]  # the night it was started in by itself (the date it began); omitted by day
+
+
+class Tonight(TypedDict):
+    """What the night host would do with the roadmap as it stands, by the rule it starts runs with. Goal
+    ids, in the order it would take them, at most the night's number of runs."""
+
+    runs: list[str]  # started without a further word
+    proposes: list[str]  # what she would take once the person approves it
+
+
+class NightReport(TypedDict):
+    """The last night she could have worked in this project: what she started, or why nothing did."""
+
+    night: str  # the date it began
+    runs: list[str]  # AgentRun ids, in the order they started
+    problem: NotRequired[str]  # why a run did not start, in plain words
+    problem_code: NotRequired[Phrase]
 
 
 class AgentRuns(TypedDict):
     """GET /spaces/{id}/runs, newest first."""
 
     runs: list[AgentRun]
+    tonight: NotRequired[Tonight]  # omitted for a project with no folder or no roadmap
+    last_night: NotRequired[NightReport]  # omitted until a night had something to say
 
 
 class RunStartBody(TypedDict):

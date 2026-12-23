@@ -29,6 +29,7 @@ from athena.apps import tools as apps_tools
 from athena.apps.client import is_loopback_url
 from athena.browser import actions as browser
 from athena.browser.actions import Dispatched
+from athena.buildup import decided as decisions
 from athena.chores import reads
 from athena.chores.portal import SEPARATOR, Portal
 from athena.chores.spec import ChoreError, find_chore, load_chore
@@ -322,6 +323,8 @@ def _frame(
             parts.append(shared)
         if space["brief"]:
             parts.append(space["brief"])
+        if decided := decisions.for_turn(daemon, space_id):  # what the person decided in its build-up
+            parts.append(decided)
         if plan := roadmaps.for_turn(daemon, space_id):  # LIFECYCLE.md, 6: an open-ended project's plan
             parts.append(plan)
         if space["apps"]:
