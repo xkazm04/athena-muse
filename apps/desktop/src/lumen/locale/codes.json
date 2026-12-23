@@ -111,10 +111,31 @@
     "en": "Handing her browser to you",
     "slots": []
   },
+  "cards.agent.left": {
+    "en": "That agent is no longer connected, so nothing was allowed.",
+    "slots": []
+  },
+  "cards.agent.revoked": {
+    "en": "That agent's access was ended, so nothing was allowed.",
+    "slots": []
+  },
   "cards.app.command": {
     "en": "Let this project start a tool with the command: {command}",
     "slots": [
       "command"
+    ]
+  },
+  "cards.app.error": {
+    "en": "{where} answered with an error, so it did not go through as you signed it. It may have acted in part. Its own words: “{said}”",
+    "slots": [
+      "said",
+      "where"
+    ]
+  },
+  "cards.app.error.silent": {
+    "en": "{where} answered with an error, so it did not go through as you signed it. It may have acted in part.",
+    "slots": [
+      "where"
     ]
   },
   "cards.app.site": {
@@ -127,6 +148,19 @@
     "en": "Add the app answering at {address} to this project",
     "slots": [
       "address"
+    ]
+  },
+  "cards.app.unanswered": {
+    "en": "No answer came back from {where}, so it may have happened. Check there before you sign it again.",
+    "slots": [
+      "where"
+    ]
+  },
+  "cards.app.unreached": {
+    "en": "{where} was not reached, so nothing ran. {why}",
+    "slots": [
+      "where",
+      "why"
     ]
   },
   "cards.asks": {
@@ -161,6 +195,34 @@
     "slots": [
       "line"
     ]
+  },
+  "cards.forget.already": {
+    "en": "It was already gone.",
+    "slots": []
+  },
+  "cards.forget.changed": {
+    "en": "This memory changed after the card was made, so it was not forgotten. Decline it and ask again.",
+    "slots": []
+  },
+  "cards.forget.done": {
+    "en": "Forgotten. You can restore it for a day, under Memory.",
+    "slots": []
+  },
+  "cards.forget.filed": {
+    "en": "Asked to forget a kept memory",
+    "slots": []
+  },
+  "cards.forget.old": {
+    "en": "This card was made before Athena kept the whole memory on it. Decline it and ask again.",
+    "slots": []
+  },
+  "cards.forget.signed": {
+    "en": "Forget a kept memory",
+    "slots": []
+  },
+  "cards.memory.gone": {
+    "en": "About a memory that is gone",
+    "slots": []
   },
   "cards.page.click": {
     "en": "Click {element} on {site}",
@@ -284,6 +346,12 @@
       "new",
       "old",
       "read"
+    ]
+  },
+  "cards.replaced": {
+    "en": "Replace a kept fact with \"{new}\"",
+    "slots": [
+      "new"
     ]
   },
   "cards.schedule": {
@@ -2228,6 +2296,14 @@
     "en": "A trend part",
     "slots": []
   },
+  "retention.card.closed": {
+    "en": "The project was closed.",
+    "slots": []
+  },
+  "retention.card.closed.tried": {
+    "en": "The project was closed. It may already have happened.",
+    "slots": []
+  },
   "retention.elsewhere": {
     "en": "Its memory is not on your paired devices: only core's memory is shared between them.",
     "slots": []
@@ -2288,6 +2364,15 @@
     "en": {
       "one": "Revoked the access of {n} outside agent.",
       "other": "Revoked the access of {n} outside agents."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "retention.stopped.cards": {
+    "en": {
+      "one": "Withdrew {n} waiting card: the project was closed.",
+      "other": "Withdrew {n} waiting cards: the project was closed."
     },
     "slots": [
       "n"
@@ -2358,6 +2443,12 @@
     "en": "twin, with its voice, missions and messages",
     "slots": []
   },
+  "routines.fetch.blind": {
+    "en": "This may have stopped working: it used to list items and the last {n} runs saw none.",
+    "slots": [
+      "n"
+    ]
+  },
   "routines.fetch.capped": {
     "en": "Only the first ones were kept; the limit for one run is a setting.",
     "slots": []
@@ -2365,6 +2456,13 @@
   "routines.fetch.cut": {
     "en": "Part of this page was not read, so something on it may be missing.",
     "slots": []
+  },
+  "routines.fetch.moved": {
+    "en": "The page moved from {was} to {to}, so nothing was read there.",
+    "slots": [
+      "to",
+      "was"
+    ]
   },
   "routines.fetch.no_notes": {
     "en": "This project keeps no notes any more, so nothing was kept.",
@@ -2438,7 +2536,7 @@
     "slots": []
   },
   "runs.declined": {
-    "en": "You declined the merge.",
+    "en": "The merge was declined.",
     "slots": []
   },
   "runs.detached": {
@@ -2758,6 +2856,16 @@
       "least"
     ]
   },
+  "standing.finds.notice": {
+    "en": {
+      "one": "{name}: {n} new or changed",
+      "other": "{name}: {n} new or changed"
+    },
+    "slots": [
+      "n",
+      "name"
+    ]
+  },
   "standing.full": {
     "en": {
       "one": "This project already has {n} schedule, the most it may hold.",
@@ -2765,6 +2873,18 @@
     },
     "slots": [
       "n"
+    ]
+  },
+  "standing.moved.back": {
+    "en": "The page answers at its old address again, so nothing was changed.",
+    "slots": []
+  },
+  "standing.moved.card": {
+    "en": "Let Athena open and read {to} in this project? The page of the schedule \"{name}\" moved there from {was}. Clicking, filling in and sending there still wait for your signature.",
+    "slots": [
+      "name",
+      "to",
+      "was"
     ]
   },
   "standing.name": {
@@ -2781,9 +2901,22 @@
     "en": "Keep this need as a project first; nothing runs for a need answered once.",
     "slots": []
   },
+  "standing.since.blind": {
+    "en": "May have stopped working: it used to list items and the last {n} runs saw none",
+    "slots": [
+      "n"
+    ]
+  },
   "standing.since.budget_reached": {
     "en": "Waiting: the monthly budget is reached. Raise it in Settings",
     "slots": []
+  },
+  "standing.since.changed": {
+    "en": "was {was}, now {now}",
+    "slots": [
+      "now",
+      "was"
+    ]
   },
   "standing.since.commitment": {
     "en": "A promise came due",
@@ -2795,6 +2928,10 @@
   },
   "standing.since.failed": {
     "en": "Its last run did not work",
+    "slots": []
+  },
+  "standing.since.moved": {
+    "en": "Its page moved to another address",
     "slots": []
   },
   "standing.since.no_browser": {
@@ -2825,6 +2962,16 @@
   },
   "standing.since.signed_out": {
     "en": "Could not run: the site asked to sign in again",
+    "slots": []
+  },
+  "standing.since.start": {
+    "en": "A starting point: {n} already there",
+    "slots": [
+      "n"
+    ]
+  },
+  "standing.since.unread": {
+    "en": "Its page could not be read",
     "slots": []
   },
   "standing.sites_full": {
@@ -2897,7 +3044,7 @@
     "slots": []
   },
   "twins.note.declined": {
-    "en": "You declined its last draft.",
+    "en": "Its last draft was declined.",
     "slots": []
   },
   "twins.note.filing": {

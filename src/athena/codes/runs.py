@@ -51,7 +51,7 @@ CODES: dict[str, Entry] = {
     "runs.stopped": "You stopped it.",
     "runs.stopped_closing": "Athena stopped while it ran.",
     "runs.stopped_closed": "The project was closed while it ran.",
-    "runs.declined": "You declined the merge.",
+    "runs.declined": "The merge was declined.",
     "runs.too_long": ("It ran past its {n} minute.", "It ran past its {n} minutes."),
     "runs.no_start": "{agent} could not be started.",
     "runs.agent_failed": "{agent} stopped with an error: {why}",

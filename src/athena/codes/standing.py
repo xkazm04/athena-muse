@@ -38,7 +38,7 @@ CODES: dict[str, Entry] = {
     "standing.since.ran": ("Checked once, new: {new}", "Checked {n} times, new: {new}"),
     "standing.since.partial": "Its last run stopped part way",
     "standing.since.failed": "Its last run did not work",
-    "standing.since.start": "a starting point: {n} already there",
+    "standing.since.start": "A starting point: {n} already there",
     "standing.finds.notice": ("{name}: {n} new or changed", "{name}: {n} new or changed"),
     "standing.since.changed": "was {was}, now {now}",
     "standing.since.unread": "Its page could not be read",

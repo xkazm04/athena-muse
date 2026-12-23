@@ -43,5 +43,5 @@ CODES: dict[str, Entry] = {
     "twins.note.filing": "Filing the outcome waits for your signature.",
     "twins.note.by_hand": "You send it yourself in WhatsApp. Drop in a fresh export when they answer.",
     "twins.note.signed": "You signed its draft; it is sent.",
-    "twins.note.declined": "You declined its last draft.",
+    "twins.note.declined": "Its last draft was declined.",
 }

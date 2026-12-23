@@ -1524,11 +1524,11 @@ def declined(daemon: Daemon, card: Card) -> None:
             mission.pop("_card", None)
             if mission["state"] == "open":
                 mission.update(
-                    state="handed_back", note="You declined its draft, so this conversation is yours now."
+                    state="handed_back", note="Its draft was declined, so this conversation is yours now."
                 )
             else:
                 mission["note"] = cut(
-                    f"{mission.get('note', '')} You declined its last draft.".strip(), DETAIL_MAX
+                    f"{mission.get('note', '')} Its last draft was declined.".strip(), DETAIL_MAX
                 )
         _settled(daemon, twin_id, row["space_id"], mission, True)
 

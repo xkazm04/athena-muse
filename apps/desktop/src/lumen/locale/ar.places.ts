@@ -565,7 +565,7 @@ export const places = {
   "places.mem.edit.problem": "تعذّر حفظ النص.",
   "places.mem.forget": "اضغط مطولًا للنسيان",
   "places.mem.forget.exchange": "انسَ أيضًا المحادثة التي جاءت منها",
-  "places.mem.forget.stays": "تبقى المحادثة نفسها، وتقرأ Athena آخر جزء منها. وتبقى البطاقات الموقَّعة أيضًا.",
+  "places.mem.forget.stays": "تبقى المحادثة نفسها، وتقرأ Athena آخر جزء منها. وتبقى البطاقة الموقَّعة من دون تلك الكلمات.",
   "places.mem.forgot": "نُسيت. يمكن استعادتها خلال يوم.",
   "places.mem.forget.problem": "تعذّر نسيانها.",
   "places.mem.core": "جعلها أساسية",
