@@ -490,6 +490,9 @@ def _add_app(daemon: Daemon, space_id: str, args: dict[str, Any]) -> tuple[Said,
     return title, clean
 
 
+#: The line a turn the person stopped is kept with: what the window said as they pressed Stop.
+STOPPED_BY_YOU = said("engines.stopped").text
+
 NOT_OFFERED = "That action is not offered here."
 
 #: Added to the last tool result before the closing call (ADR NEXT-p).
@@ -633,6 +636,11 @@ class _Parts:
         self.parts: list[TurnPart] = []
         self.started = clock.monotonic_ms()
         self.stopped: str | None = None
+        #: The person's Stop, once the turn knows it: words that come after it were never shown.
+        self.cancel: threading.Event | None = None
+
+    def pressed(self) -> bool:
+        return self.cancel is not None and self.cancel.is_set()
 
     def elapsed(self) -> int:
         return max(0, clock.monotonic_ms() - self.started)
@@ -642,7 +650,7 @@ class _Parts:
         if kind == "text":
             delta = str(event.get("delta", ""))
             last = self.parts[-1] if self.parts else None
-            if not delta:
+            if not delta or self.pressed():
                 return
             if last is not None and last["kind"] == "text":
                 last["text"] += delta
@@ -990,6 +998,34 @@ def _stream(
             drawn.serves(asked["id"])
         if who is not None:
             outside.read(taint.ASKED.format(who))  # its words are outside words, from the first round
+        # the person's Stop, when the turn is driven (`driven`); an app's turn is ended by disconnecting it
+        seen.cancel = current_limits().cancel if by_app is None else None
+        budget = Budget(space_id)  # the per-turn spending limit counts this turn's calls together
+
+        def keep(reason: str) -> None:
+            """ADR 0024: the stopped turn is kept, with what streamed before it and why it stopped, so a
+            reload shows the try and its reason instead of a question standing alone."""
+            words = "".join(p["text"] for p in seen.parts if p["kind"] == "text")
+            daemon.conversation.append(
+                space_id,
+                "athena",
+                spoken.without(words.strip()) if seen.pressed() else "",
+                cost_usd=budget.cost_usd if seen.pressed() else None,
+                parts=seen.parts,
+                duration_ms=seen.elapsed(),
+                stopped=reason,
+                app=who,
+                turn_id=turn_id,
+                answers=asked["id"],
+            )
+            daemon.events.publish({"type": "turn_done", "space_id": space_id, "turn_id": turn_id})
+
+        def left() -> None:
+            """The stream is closed where it stands: kept when the person's Stop closed it (ADR NEXT-p).
+            A design or a chore's turn stores nothing, as when it ends in an error."""
+            if seen.pressed() and design is None and portal is None and by_app is None:
+                keep(STOPPED_BY_YOU)
+
         # voicelines: a chat turn the person asked asks for her spoken line while speaking is on; the
         # line is taken out of her words as they stream and sent once, as `spoken`, before `done`
         chat = design is None and portal is None and by_app is None
@@ -999,7 +1035,11 @@ def _stream(
         if design is None and portal is None and held:  # before her reply (ADR 0048)
             recalled: dict[str, Any] = {"type": "recalled", "items": held}
             seen.see(recalled)
-            yield recalled
+            try:
+                yield recalled
+            except GeneratorExit:
+                left()
+                raise
         if design is not None:
             tools = [TOOLS["recall"], *design.tools()]
             messages[0]["content"] += "\n\n" + design.frame()
@@ -1029,7 +1069,6 @@ def _stream(
             outside.read(taint.PORTAL.format(portal.chore.app(portal.app_id).name))
 
         agentic = design is None and portal is None and daemon.mcp_url is not None
-        budget = Budget(space_id)  # the per-turn spending limit counts this turn's calls together
 
         def talk(messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Generator[Any, None, Rounds]:
             if agentic and getattr(engine, "tools_on", False):
@@ -1057,23 +1096,15 @@ def _stream(
             )
         else:
             words = talk(messages, tools)
-        outcome = yield from seen.watch(spoken.through(words, split) if split is not None else words)
+        stream = spoken.through(words, split) if split is not None else words
+        try:
+            outcome = yield from seen.watch(stream)
+        except GeneratorExit:  # the words so far are closed first, so their calls are booked
+            left()
+            raise
         if outcome is None:
             if design is None and portal is None and seen.stopped is not None:
-                # ADR 0024: the stopped turn is kept, with what streamed before it and why it stopped,
-                # so a reload shows the try and its reason instead of a question standing alone.
-                daemon.conversation.append(
-                    space_id,
-                    "athena",
-                    "",
-                    parts=seen.parts,
-                    duration_ms=seen.elapsed(),
-                    stopped=seen.stopped,
-                    app=who,
-                    turn_id=turn_id,
-                    answers=asked["id"],
-                )
-                daemon.events.publish({"type": "turn_done", "space_id": space_id, "turn_id": turn_id})
+                keep(STOPPED_BY_YOU if seen.pressed() else seen.stopped)
             return
         reply_parts, cards, cost_total = outcome
 

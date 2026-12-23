@@ -167,6 +167,9 @@ and the stored choice is shown again.
     stopped it here." as the window said it, and what its calls cost; `turn_done` is published as for any
     ended turn. A design or a chore's turn stores nothing. Like any stopped turn, the reply is in no later
     history and is not remembered as an exchange, so her next turn reads the question alone.
+  - The Stop holds in the calls a need's reply in threads makes under its own limits too, so a silent
+    model there ends as well. A turn a connected app asked for is ended by disconnecting the app, with
+    that reason.
   - `answer_max_s` (600 s by default, 60 to 3600) is one model call's time from its first byte to its
     last, across its retries; a turn puts it on each of its calls, the agent engines' runs included, and
     the end names the setting. A call outside a turn keeps the 300 s default, a draft's writing its own

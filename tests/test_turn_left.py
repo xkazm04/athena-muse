@@ -140,8 +140,9 @@ def test_stop_ends_a_turn_the_window_left_and_tells_its_engine_call(
     assert stopped.status_code == 200 and stopped.json() == {"turn_id": first["turn_id"], "stopped": True}
     _settled(daemon, space)
     assert told == [True]
-    # as before: a turn the person stopped leaves the question standing, and the call is on the ledger
-    assert daemon.conversation.list(space)[-1]["role"] == "person"
+    # a turn the person stopped is kept with the line that says so (ADR NEXT-p), and its call booked
+    kept = daemon.conversation.list(space)[-1]
+    assert (kept["role"], kept["text"], kept["stopped"]) == ("athena", "Here", "You stopped it here.")
     [row] = daemon.ledger.page(50, space)["rows"]
     assert row["ok"] is False and daemon.spend.view(space)["held_usd"] == 0
     again = client.post(f"/turns/{first['turn_id']}/stop")

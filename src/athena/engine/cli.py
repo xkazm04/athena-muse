@@ -64,6 +64,11 @@ class CallLimits:
     deadline: float | None = None
     #: The limit is the person's `answer_max_s`: its end names that setting.
     named: bool = False
+    #: The Stops of the work these limits are set inside: they end this call too (`call_limits`).
+    outer: tuple[threading.Event, ...] = ()
+
+    def pressed(self) -> bool:
+        return any(e.is_set() for e in (*self.outer, self.cancel) if e is not None)
 
     def started(self) -> CallLimits:
         if self.timeout_s is None or self.deadline is not None:
@@ -76,9 +81,8 @@ class CallLimits:
 
     def ended(self) -> Ended | None:
         """Why the call ends now; None while it may go on."""
-        if self.cancel is not None and self.cancel.is_set():
-            words = said("engines.stopped")
-            return Ended(words.text, words.code)
+        if self.pressed():
+            return Ended(STOPPED)
         left = self.left()
         if left is None or left > 0:
             return None
@@ -106,7 +110,12 @@ def current_limits() -> CallLimits:
 
 @contextmanager
 def call_limits(limits: CallLimits) -> Iterator[None]:
-    """Every model call made inside runs under `limits` (a draft's job sets them on its thread)."""
+    """Every model call made inside runs under `limits` (a draft's job sets them on its thread). A Stop
+    already set around them still holds: a turn's Stop ends the calls a reply in threads makes under its
+    own (needs/threads.py)."""
+    around = _LIMITS.get()
+    if around is not None and around.cancel is not None and around.cancel is not limits.cancel:
+        limits = replace(limits, outer=(*around.outer, around.cancel))
     token = _LIMITS.set(limits)
     try:
         yield
@@ -190,8 +199,7 @@ class Spent(EngineError):
 
 def stopped() -> bool:
     """Whether the person pressed Stop on the work running on this thread."""
-    cancel = current_limits().cancel
-    return cancel is not None and cancel.is_set()
+    return current_limits().pressed()
 
 
 def check_stopped() -> None:

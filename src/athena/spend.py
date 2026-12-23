@@ -143,6 +143,9 @@ class Budget:
 
     space_id: str
     spent_usd: float = 0.0
+    #: What every call of the turn counted, paid per call or not (None: no figure), for a turn that
+    #: ends before its rounds answer.
+    cost_usd: float | None = None
     _adding: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
 
 
@@ -579,9 +582,11 @@ class Spend:
             if not recovered:
                 hold.row = self._write(hold, space_id, cost)
         hold.cost_usd = cost
-        if hold.turn is not None and cost is not None and hold.guessed.metered:
+        if hold.turn is not None and cost is not None:
             with hold.turn._adding:
-                hold.turn.spent_usd += cost
+                hold.turn.cost_usd = (hold.turn.cost_usd or 0.0) + cost
+                if hold.guessed.metered:
+                    hold.turn.spent_usd += cost
 
     def _write(self, hold: Hold, space_id: str, cost: float | None) -> LedgerRow:
         return self._ledger.record(

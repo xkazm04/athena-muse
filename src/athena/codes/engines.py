@@ -33,7 +33,7 @@ CODES: dict[str, Entry] = {
     "engines.muse_unread": "Muse Code says whether it is signed in only when it runs; try it to find out",
     # How an answer ended, and why a call was turned away (engine/ending.py, ADR NEXT-p).
     "engines.who.local": "The local model",
-    "engines.stopped": "You stopped her.",
+    "engines.stopped": "You stopped it here.",
     "engines.time_limit": (
         "The answer ran past its time limit of {seconds} seconds and was stopped. The setting is "
         '"End an answer that takes longer than this".'
