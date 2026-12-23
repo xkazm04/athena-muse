@@ -1,6 +1,6 @@
 // What Athena keeps (ADR 0039, ADR 0099): a project's memory, or core's, what she knows in every project.
-// The facts and the exchanges, newest first, each with where it came from; one layer down its words can be
-// changed, it can be forgotten (restorable for a day, from Forgotten), a project's fact made core and a core
+// The facts and the exchanges, newest first, each with where it came from; one layer down every word of it
+// is read and can be changed (the list holds only a line), it can be forgotten (restorable for a day, from Forgotten), a project's fact made core and a core
 // fact moved back into a project. A fact can be told in the person's own words. A project says whether
 // core's facts reach it; core lists what a paired computer holds otherwise. It reads again whenever a
 // memory changes (`memory_changed`) or a turn ends.
@@ -8,7 +8,7 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import { DaemonError } from "../../lib/daemon";
-import { CORE, MEMORY_TEXT_MAX, type ForgottenRow, type MemoryConflicts, type MemoryKind, type MemoryPage, type MemoryRow, type SpaceSummary } from "../../lib/contract";
+import { CORE, MEMORY_TEXT_MAX, type ForgottenRow, type MemoryConflicts, type MemoryDetail, type MemoryKind, type MemoryPage, type MemoryRow, type SpaceSummary } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
 import { t, type MessageKey } from "../locale/t";
 import { usePrompts, useStageHead } from "../shell/api";
@@ -243,7 +243,13 @@ function Tell({ spaceRef, onKept }: { spaceRef: string; onKept: () => void }) {
 
 /** One memory one layer down: its words, where it came from, and what the person may do with it. */
 function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; project: SpaceSummary | null; row: MemoryRow; spaces: SpaceSummary[]; onDone: () => void }) {
-  const [words, setWords] = useState(row.line);
+  // The list holds a line, cut: the words edited are the whole memory, and nothing is saved before it.
+  const [whole, reread] = useRead<MemoryDetail>(() => api.memoryDetail(spaceRef, row.id), `${spaceRef}:${row.id}`, t("places.mem.whole.problem"));
+  const [draft, setDraft] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const read = whole.state === "ready";
+  const base = saved ?? (read ? whole.data.text.replace(/\r\n?/g, "\n") : row.line);
+  const words = draft ?? base;
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState("");
   const [done, setDone] = useState("");
@@ -284,15 +290,42 @@ function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; 
       </dl>
       <label className="lm-pl-field">
         <span className="lm-pl-label">{t("places.mem.words")}</span>
-        <textarea className="lm-pl-input" rows={4} maxLength={MEMORY_TEXT_MAX} value={words} disabled={busy} onChange={(e) => setWords(e.target.value)} />
+        <textarea
+          className="lm-pl-input"
+          dir="auto"
+          rows={Math.min(12, Math.max(4, words.split("\n").length + 1))}
+          maxLength={MEMORY_TEXT_MAX}
+          value={words}
+          disabled={busy || !read}
+          onChange={(e) => setDraft(e.target.value)}
+        />
       </label>
+      {whole.state === "reading" ? <p className="lm-pl-meta">{t("places.mem.whole.reading")}</p> : null}
+      {whole.state === "problem" ? (
+        <div className="lm-pl-actions">
+          <Refusal text={whole.reason} />
+          <button type="button" className="lm-btn" onClick={reread}>
+            {t("places.mem.whole.again")}
+          </button>
+        </div>
+      ) : null}
       <div className="lm-pl-actions">
         <button
           type="button"
           className="lm-btn"
           data-primary=""
-          disabled={busy || !words.trim() || words.trim() === row.line}
-          onClick={() => void act(() => api.editMemory(spaceRef, row.id, words.trim()), t("places.mem.saved"), t("places.mem.edit.problem"))}
+          disabled={busy || !read || !words.trim() || words.trim() === base.trim()}
+          onClick={() =>
+            void act(
+              async () => {
+                await api.editMemory(spaceRef, row.id, words.trim());
+                setSaved(words.trim());
+                setDraft(null);
+              },
+              t("places.mem.saved"),
+              t("places.mem.edit.problem"),
+            )
+          }
         >
           {t("places.mem.save")}
         </button>

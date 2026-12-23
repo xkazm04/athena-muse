@@ -145,9 +145,12 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         return JSONResponse(memory.page(space_id, cast("MemoryKind | None", kind), limit))
 
     async def memory_item(request: Request) -> Response:
-        """ADR 0039: new words for one memory (POST), or delete it into the trash (DELETE)."""
+        """ADR 0039: one memory whole (GET), new words for it (POST), or delete it into the trash
+        (DELETE)."""
         space_id = _known(request.path_params["id"])
         mem_id = request.path_params["mem_id"]
+        if request.method == "GET":
+            return JSONResponse(memory.detail(space_id, mem_id))
         if request.method == "DELETE":
             out: Any = memory.delete(space_id, mem_id)
         else:
@@ -369,7 +372,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/spaces", spaces_index, methods=["GET", "POST"]),
         Route("/spaces/{id}", space_item, methods=["GET", "POST", "DELETE"]),
         Route("/spaces/{id}/memory", space_memory, methods=["GET", "POST"]),
-        Route("/spaces/{id}/memory/{mem_id}", memory_item, methods=["POST", "DELETE"]),
+        Route("/spaces/{id}/memory/{mem_id}", memory_item, methods=["GET", "POST", "DELETE"]),
         Route("/spaces/{id}/memory/{mem_id}/core", memory_core, methods=["POST"]),
         Route("/spaces/{id}/memory/{mem_id}/move", memory_move, methods=["POST"]),
         Route("/spaces/{id}/forgotten", memory_forgotten, methods=["GET"]),

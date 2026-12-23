@@ -46,8 +46,13 @@ const B = space({ id: "spc_b", name: "Garden", brief: "", hue: 120, updated: "20
 const row = (id: string, line: string, over: Partial<MemoryRow> = {}): MemoryRow => ({ id, kind: "fact", line, created: "2026-12-20T10:00:00Z", space_id: "", by: "person", ...over });
 const page = (rows: MemoryRow[], total = rows.length) => ({ rows, showing: rows.length, total });
 
+/** Every word of each memory the daemon holds, where it is more than the listed line. */
+let words: Record<string, string> = {};
+let listed: MemoryRow[] = [];
+
 /** The daemon's memory, per kind: what `api.memory(ref, kind)` answers. */
 function remembers(facts: MemoryRow[], episodes: MemoryRow[] = [], totals: Partial<Record<MemoryKind, number>> = {}) {
+  listed = [...facts, ...episodes];
   vi.mocked(api.memory).mockImplementation(async (_ref, kind) => (kind === "fact" ? page(facts, totals.fact) : page(episodes, totals.episode)));
 }
 
@@ -83,6 +88,13 @@ beforeEach(() => {
   vi.mocked(api.forgotten).mockResolvedValue([]);
   vi.mocked(api.memoryConflicts).mockResolvedValue({ conflicts: [], total: 0 });
   vi.mocked(api.spaces).mockResolvedValue([A, B]);
+  words = {};
+  listed = [];
+  vi.mocked(api.memoryDetail).mockImplementation(async (ref, id) => {
+    const found = listed.find((r) => r.id === id && r.space_id === ref);
+    if (!found) throw new DaemonError(404, "unknown_ref", "no such memory here");
+    return { row: found, text: words[id] ?? found.line };
+  });
 });
 
 afterEach(() => {
@@ -200,6 +212,41 @@ describe("one memory, one layer down", () => {
     vi.mocked(api.editMemory).mockResolvedValueOnce(row("mem_1", "Files in May", { edited: "2026-12-22T10:00:00Z" }));
     await act(async () => void fireEvent.click(save));
     expect(within(record).getByRole("status").textContent).toBe("Saved.");
+    expect(within(record).queryByRole("alert")).toBeNull();
+  });
+
+  it("edits every word of a long memory, not the line, and its line breaks stay", async () => {
+    const whole = `The boiler log.\n${"Each morning the gauge was read. ".repeat(12)}\nValve seven sticks.`;
+    words = { mem_1: whole };
+    const record = await openFact("#projects/spc_a/memory", row("mem_1", "The boiler log. Each morning…", { space_id: "spc_a" }));
+    expect(api.memoryDetail).toHaveBeenCalledWith("spc_a", "mem_1");
+    const box = within(record).getByRole("textbox", { name: "Its words" }) as HTMLTextAreaElement;
+    expect(box.value).toBe(whole);
+    const save = within(record).getByRole("button", { name: "Save the words" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(box, { target: { value: whole.replace("seven", "nine") } });
+    vi.mocked(api.editMemory).mockResolvedValue(undefined as never);
+    await act(async () => void fireEvent.click(save));
+    expect(api.editMemory).toHaveBeenCalledWith("spc_a", "mem_1", whole.replace("seven", "nine"));
+    expect(save.disabled).toBe(true);
+  });
+
+  it("saves nothing before every word is read, nor when they could not be read", async () => {
+    let fail!: (e: unknown) => void;
+    vi.mocked(api.memoryDetail).mockImplementationOnce(() => new Promise((_ok, no) => (fail = no)));
+    words = { mem_1: "Files in April, on the second Monday." };
+    const record = await openFact("#projects/spc_a/memory", row("mem_1", "Files in April", { space_id: "spc_a" }));
+    const box = () => within(record).getByRole("textbox", { name: "Its words" }) as HTMLTextAreaElement;
+    const save = () => within(record).getByRole("button", { name: "Save the words" }) as HTMLButtonElement;
+    expect(box().disabled).toBe(true);
+    expect(save().disabled).toBe(true);
+    await act(async () => fail(new DaemonError(500, "bad_request", "The database is busy.")));
+    expect(within(record).getByRole("alert").textContent).toContain("The database is busy.");
+    expect(box().disabled).toBe(true);
+    expect(save().disabled).toBe(true);
+    await act(async () => void fireEvent.click(within(record).getByRole("button", { name: "Read it again" })));
+    expect(box().value).toBe("Files in April, on the second Monday.");
+    expect(box().disabled).toBe(false);
     expect(within(record).queryByRole("alert")).toBeNull();
   });
 

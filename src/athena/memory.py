@@ -17,7 +17,7 @@ from __future__ import annotations
 import hashlib
 import re
 import sqlite3
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
@@ -29,6 +29,7 @@ from athena.contracts import (
     MEMORY_UNDO_S,
     ForgottenRow,
     MemoryBy,
+    MemoryDetail,
     MemoryKind,
     MemoryPage,
     MemoryRow,
@@ -117,6 +118,33 @@ def line(text: str) -> str:
     """A memory's words on one line, LINE_MAX at most: how a row is shown."""
     one = " ".join(text.split())
     return one if len(one) <= LINE_MAX else one[: LINE_MAX - 1].rstrip() + "…"
+
+
+#: What a memory cut to fit a turn's budget ends with, in her instructions (`recall` gives more of it)
+#: and in what `recall` answers.
+CUT_ASK = " … [cut: ask recall for it]"
+CUT = " … [cut]"
+
+
+def _cut(text: str, room: int, mark: str) -> str:
+    """`text` in at most `room` characters, cut at a word and saying so."""
+    if len(text) <= room:
+        return text
+    head = max(0, room - len(mark))
+    at = max(text.rfind(" ", 0, head + 1), text.rfind("\n", 0, head + 1))
+    return text[: at if at > 0 else head].rstrip() + mark
+
+
+def fit(texts: Sequence[str], budget: int, mark: str) -> list[str]:
+    """Every text inside one budget of characters, in the given order. The shortest are served first
+    and each takes at most an equal share of what is left, so a huge one gets only what the others
+    did not need and never pushes them out."""
+    out = [""] * len(texts)
+    left = budget
+    for n, i in enumerate(sorted(range(len(texts)), key=lambda k: len(texts[k]))):
+        out[i] = _cut(texts[i], left // (len(texts) - n), mark)
+        left -= len(out[i])
+    return out
 
 
 _PROVENANCE = ("by", "turn_id", "card_id", "device", "edited", "read")
@@ -265,6 +293,27 @@ class Memory:
         if not rows:
             raise ApiError("unknown_ref", "no such memory")
         return _row(rows[0])
+
+    def detail(self, space_id: str, mem_id: str) -> MemoryDetail:
+        """One memory kept in exactly `space_id` with every word of it, line breaks included: what the
+        person reads and what an edit starts from. ApiError("unknown_ref") otherwise."""
+        with self._store.tx() as db:
+            row = self._own(db, space_id, mem_id)
+            return {"row": _row(row), "text": row["text"]}
+
+    def entries(self, rows: Sequence[MemoryRow], budget: int, mark: str) -> list[str]:
+        """Each row as an entry of her instructions or of `recall`: its id and its whole words, inside
+        `budget` characters for all of them together (`fit`). A line break continues indented, so a
+        memory's words never read as a heading or another entry."""
+        held: dict[str, str] = {}
+        if rows:
+            marks = ",".join("?" * len(rows))
+            found = self._store.query(
+                f"SELECT id, text FROM memory WHERE id IN ({marks})", tuple(r["id"] for r in rows)
+            )
+            held = {r["id"]: "\n".join(r["text"].strip().splitlines()) for r in found}
+        words = fit([held.get(r["id"], r["line"]) for r in rows], budget, mark)
+        return [f"- [{r['id']}] " + w.replace("\n", "\n  ") for r, w in zip(rows, words, strict=True)]
 
     def by_card(self, card_id: str) -> bool:
         """Whether a memory the signed card `card_id` wrote is here, kept or in the trash (ADR 0064):

@@ -7,8 +7,8 @@ chat stays in core), [ADR 0039](../adr/0039-memory-the-person-can-correct-and-wh
 (what a turn recalled, shown; "not this one"), [ADR 0052](../adr/0052-forget-reaches-paired-devices-by-deletion-markers.md)
 (forget reaches paired devices), [ADR 0058](../adr/0058-forget-holds.md) (forget holds),
 [ADR 0064](../adr/0064-a-fact-from-a-turn-that-read-outside-words-is-kept-only-once-signed.md) (a fact
-from a turn that read outside words is kept only once signed). Daemon only: no window draws these
-controls yet.
+from a turn that read outside words is kept only once signed). Lumen's Memory place draws the
+reading, correcting and forgetting (`places/Memory.tsx`).
 
 ## What it does
 
@@ -36,6 +36,21 @@ came from), `card_id` (a signed card that wrote it), `device` (the paired device
 from), `edited` (when the person changed its words) and `read` (what the turn it came from had read
 from outside, ADR 0064). Each is omitted when unknown, so a row stored before this reads as it did.
 
+### A long memory is whole
+
+A memory's listed line is cut at 240 characters (`MemoryRow.line`); its words are not.
+
+- `GET /spaces/{id}/memory/{mem_id}` answers `MemoryDetail`: the row and every word, line breaks
+  included. The window edits that and nothing else: until it is read, or when it could not be read,
+  nothing can be saved (before: one word changed in a 464-character memory saved the 240-character
+  line over it).
+- Her instructions and the `recall` tool carry whole words inside `memory_frame_chars` characters
+  (Settings; 6,000, 2,000 to 24,000) for all of a turn's memories together. The shortest are served
+  first and each takes at most an equal share of what is left, so a huge one is cut at a word, ends
+  `… [cut: ask recall for it]` (`[cut]` in `recall`'s own answer), and pushes no other out. A line
+  break continues indented, so a memory's words never read as a heading or another entry.
+  `tests/test_memory_whole.py`.
+
 ### A fact from a turn that read outside words (ADR 0064)
 
 A turn is tainted once an answer from outside enters it: a page or a tab in her browser, an answer
@@ -60,6 +75,7 @@ tainted turn reaches paired computers only once signed; `read` stays on this com
 | Route | Does |
 |---|---|
 | `POST /spaces/{id}/memory {text}` | adds a fact in the person's own words (`by: person`) |
+| `GET /spaces/{id}/memory/{mem_id}` | one memory whole (`MemoryDetail`) |
 | `POST /spaces/{id}/memory/{mem_id} {text}` | changes a memory's words; recall follows at once |
 | `DELETE /spaces/{id}/memory/{mem_id}` | deletes it into the trash (a `ForgottenRow` with `restore_until`) |
 | `GET /spaces/{id}/forgotten` | what can still be restored, last deleted first |
@@ -201,7 +217,7 @@ made core in one call: [projects.md](projects.md#the-review-at-delivery-what-it-
 
 ## Open
 
-- No window shows the switch, the provenance or the correction controls yet. Lumen's Use stage shows
+- Lumen's Use stage shows
   what a turn recalled in a project, with "not this one" asking again without it
   ([lumen-use.md](lumen-use.md)); a stored turn's recalled part is drawn nowhere.
 - Design turns, a chore's portal and the twin's setup do not say what they recalled, and take no

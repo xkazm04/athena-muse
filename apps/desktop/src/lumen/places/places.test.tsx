@@ -96,6 +96,7 @@ beforeEach(() => {
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
   vi.mocked(api.forgotten).mockResolvedValue([]);
   vi.mocked(api.memoryConflicts).mockResolvedValue({ conflicts: [], total: 0 } as never);
+  vi.mocked(api.memoryDetail).mockImplementation(async (ref, id) => ({ row: fact(id, "Files jointly with Sam", { space_id: ref }), text: "Files jointly with Sam" }));
   vi.mocked(api.retention).mockResolvedValue({ space_id: "spc_a", kept: [], stopped: [], elsewhere: "", erase: "Erasing Taxes removes its memory and its conversation." });
   vi.mocked(api.spaceRoutines).mockResolvedValue([]);
   vi.mocked(api.spaceSites).mockResolvedValue([]);

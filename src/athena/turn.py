@@ -61,7 +61,7 @@ from athena.contracts import (
 )
 from athena.engine import Engine, EngineError, McpAccess, TextDelta, ToolCall
 from athena.errors import ApiError
-from athena.memory import Source
+from athena.memory import CUT, CUT_ASK, Source
 from athena.needs import lifecycle as need_life
 from athena.needs import threads as need_threads
 from athena.needs import turn as need_turn
@@ -75,6 +75,7 @@ from athena.spend import Budget, Hold, SpendRefused
 from athena.standing import tools as standing_tools
 from athena.standing import trust as standing_trust
 from athena.usage import tools as usage_tools
+from athena.usage.params import Params
 
 if TYPE_CHECKING:
     from athena.drafts.shape import Design
@@ -297,6 +298,11 @@ def _item(row: MemoryRow, how: RecallHow) -> RecalledItem:
     return item
 
 
+def _memory_chars(daemon: Daemon) -> int:
+    """How many characters of memory one turn, or one `recall`, is given (a setting)."""
+    return int(Params(daemon.settings).number("memory_frame_chars"))
+
+
 def _frame(
     daemon: Daemon,
     space_id: str,
@@ -335,15 +341,16 @@ def _frame(
             said = {"signed_in": "signed in", "signed_out": "not signed in", "unknown": "not checked yet"}
             listed = [f"{urlsplit(s['origin']).netloc} ({said[s['access']]})" for s in sites]
             parts.append("Sites your browser opens on its own here: " + ", ".join(listed))
-    if kept:
-        parts.append("### Kept for this project" if space_id else "### Kept")
-        parts.extend(f"- [{r['id']}] {r['line']}" for r in kept)
     kept_ids = {r["id"] for r in kept}
     found = daemon.memory.recall(space_id, text, exclude=_sent(history), skip=hidden, core=by_app is None)
     recalled = [r for r in found if r["id"] not in kept_ids]
+    entries = daemon.memory.entries((*kept, *recalled), _memory_chars(daemon), CUT_ASK)
+    if kept:
+        parts.append("### Kept for this project" if space_id else "### Kept")
+        parts.extend(entries[: len(kept)])
     if recalled:
         parts.append("### From memory")
-        parts.extend(f"- [{r['id']}] {r['line']}" for r in recalled)
+        parts.extend(entries[len(kept) :])
     items = [_item(r, "kept") for r in kept] + [_item(r, "found") for r in recalled]
     return "\n\n".join(parts), items
 
@@ -1147,7 +1154,7 @@ def _run_auto(
         # Asked for outright, so nothing the history holds is left out, only what the person left
         # out of this turn (ADR 0048); the ids are what `forget` takes.
         rows = daemon.memory.recall(space_id, str(call.arguments.get("query", "")), skip=hidden, core=core)
-        result = "\n".join(f"- [{r['id']}] {r['line']}" for r in rows) or "Nothing found."
+        result = "\n".join(daemon.memory.entries(rows, _memory_chars(daemon), CUT)) or "Nothing found."
         return Dispatched(result, [tool_event("recall", "Looked through memory")])
     if call.name != "remember":  # an AUTO action this turn did not offer (the stage's sketch, ask)
         return Dispatched("That action is not offered here.", refused=True)
