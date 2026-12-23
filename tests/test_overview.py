@@ -214,6 +214,21 @@ def test_the_tiles_stop_at_the_ceiling(daemon: Daemon) -> None:
     assert spec is not None and len(spec["tiles"]) == OVERVIEW_TILES_MAX
 
 
+def test_past_the_ceiling_the_lines_with_no_cost_go_first(daemon: Daemon) -> None:
+    """Played (a wedding on Sonnet): 24 tiles of more lines; the collage holds what has a price, so a priced
+    line is never the one left out while a line with none stays."""
+    need = lifecycle.start(daemon, WEDDING)["id"]
+    for n in range(OVERVIEW_TILES_MAX):
+        _line(daemon, need, "Long", f"Thing {n}", order=n)
+    for n in range(3):
+        _line(daemon, need, "Long", f"Priced {n}", cost=100 + n, currency="EUR", order=100 + n)
+    shown = _shown(daemon, need, {"kind": "checklist", "title": "Long"})
+    spec = ov.draw(daemon, None, need, _context("x", [_slot("checklist", "Long")], shown, Model()))  # type: ignore[arg-type]
+    assert spec is not None and len(spec["tiles"]) == OVERVIEW_TILES_MAX
+    assert [t["label"] for t in spec["tiles"] if "price" in t] == ["Priced 0", "Priced 1", "Priced 2"]
+    assert spec.get("total") == 303.0  # every priced line on its tile, so its tags add up to the total
+
+
 def test_a_trip_is_a_map_of_its_stops_with_the_bookings_hung_on_them(daemon: Daemon) -> None:
     need = lifecycle.start(daemon, "Two weeks in Japan")["id"]
     for n, (when, text) in enumerate(

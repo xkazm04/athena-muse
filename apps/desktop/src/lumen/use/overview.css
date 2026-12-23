@@ -77,6 +77,13 @@
   outline-offset: 2px;
 }
 
+/* the lines with no cost, as one tile that opens their list: quieter than a priced line */
+[data-lumen] .lm-ov-more {
+  border-style: dashed;
+  background: transparent;
+  color: var(--lm-ink2);
+}
+
 [data-lumen] .lm-ov-tile[data-weight="3"] {
   background: color-mix(in oklab, var(--lm-a1) 9%, var(--lm-wash));
 }

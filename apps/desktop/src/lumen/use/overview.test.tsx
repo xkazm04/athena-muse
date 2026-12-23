@@ -92,10 +92,10 @@ afterEach(() => {
 });
 
 describe("a collage", () => {
-  it("draws a tile per line, its price tag and size, the total, and says what was assumed", () => {
+  it("draws a tile per line with a cost, its price tag and size, the rest as one, the total, and says what was assumed", () => {
     body(WEDDING);
     const tiles = screen.getAllByRole("listitem");
-    expect(tiles.map((x) => x.textContent)).toEqual([expect.stringContaining("Venue"), expect.stringContaining("Cake"), expect.stringContaining("Letter to the guests")]);
+    expect(tiles.map((x) => x.textContent)).toEqual([expect.stringContaining("Venue"), expect.stringContaining("Cake"), "1 more to do"]);
     expect(tiles[0]!.getAttribute("data-weight")).toBe("3");
     expect(plain(tiles[0]!.textContent)).toContain("CZK 120,000");
     expect(plain(screen.getByText(/129,000/).textContent)).toBe("CZK 129,000"); // the total, as the daemon summed it
@@ -119,6 +119,24 @@ describe("a collage", () => {
     expect(api.spaceRecords).toHaveBeenCalledWith("spc_w", "item");
     panel.remove();
     expect(openLine({ id: "stop:x", label: "Tokyo" }, "spc_w")).toBe(false); // a stop is no line
+  });
+
+  it("holds what has a price: the lines with none are one tile that opens their list at L1", () => {
+    const panel = document.createElement("div");
+    panel.dataset.lmPanel = "need-slot-slot-a";
+    document.body.append(panel);
+    const letters = [3, 4].map((n) => ({ id: `slot-a~${n}`, label: `Thing ${n}`, item: `Wedding/Thing ${n}`, weight: 1 }));
+    body({ ...WEDDING, tiles: [...WEDDING.tiles, ...letters] });
+    expect(screen.queryByText("Letter to the guests")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "3 more to do", description: "Open the list they are in" }));
+    expect(useLayers.getState().focused).toBe("need-slot-slot-a");
+    expect(useLayers.getState().record).toBeNull(); // the list itself, at L1
+    panel.remove();
+    cleanup();
+    // with no line priced there is nothing to hold: every line is its tile, as on a board
+    const bare = WEDDING.tiles.map((x) => ({ ...x, price: undefined, currency: undefined }));
+    body({ ...WEDDING, tiles: bare, total: undefined, currency: undefined });
+    expect(screen.getAllByRole("listitem").map((x) => x.textContent)).toEqual([expect.stringContaining("Venue"), expect.stringContaining("Cake"), expect.stringContaining("Letter to the guests")]);
   });
 
   it("says so when the line's record is gone", async () => {
@@ -177,7 +195,7 @@ describe("a dashboard", () => {
     // listings are asking prices, and her first words' range is general knowledge: the figure says which it is
     expect(document.querySelector("[data-lm-figure]")!.getAttribute("data-ref")).toContain("Estimate from asking prices read");
     expect(screen.getByRole("img", { name: "Listings by price per m², your flat marked" })).toBeTruthy();
-    expect(within(screen.getByRole("group", { name: "Steps to sell" })).getByText("Energy certificate")).toBeTruthy();
+    expect(screen.queryByText("Energy certificate")).toBeNull(); // the checklist's lines stay in the checklist
   });
 
   it("with no listing read shows the person's own figures and says none were read", () => {

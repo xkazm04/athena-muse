@@ -180,7 +180,7 @@ def draw(daemon: Daemon, engine: Engine, space_id: str, context: OverviewContext
             spec["unread"] = listed.unread
     hung = _hung(said.get("stops"), steps) if kind == "map" else {}
     tiles.extend(_line_tiles(lines, hung))
-    del tiles[OVERVIEW_TILES_MAX:]
+    _ceiling(tiles)
     priced = [ln for ln in lines if ln.cost is not None]
     # a ledger is the page's budget: its sum is the total, so a line priced in it and in a checklist too
     # is counted once; with none, every priced line is
@@ -198,6 +198,17 @@ def draw(daemon: Daemon, engine: Engine, space_id: str, context: OverviewContext
     with _LOCK:
         DRAWN.setdefault(daemon.store, {})[space_id] = spec
     return spec
+
+
+def _ceiling(tiles: list[OverviewTile]) -> None:
+    """At most OVERVIEW_TILES_MAX tiles; past it the lines with no cost go first, from the last, so every
+    priced line keeps its tile (the collage holds what has a price, and its tags add up to the total)."""
+    over = len(tiles) - OVERVIEW_TILES_MAX
+    if over > 0:
+        bare = {n for n, t in enumerate(tiles) if "item" in t and "price" not in t}
+        cut = set(sorted(bare)[-over:])
+        tiles[:] = [t for n, t in enumerate(tiles) if n not in cut]
+    del tiles[OVERVIEW_TILES_MAX:]
 
 
 def kind_of(said: Any, slots: list[OutlineSlot], *, stops: int) -> OverviewKind:

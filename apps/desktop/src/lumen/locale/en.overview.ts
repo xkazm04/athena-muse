@@ -18,6 +18,8 @@ export const overview = {
   "overview.assumed": "Figures assumed by Athena, to check.",
   "overview.tile.open": "Open “{name}” in its list",
   "overview.picture.generated": "Generated",
+  "overview.more": { one: "{n} more to do", other: "{n} more to do" },
+  "overview.more.open": "Open the list they are in",
   "overview.map.loose": "Not tied to one stop",
   "overview.board.other": "Other",
   "overview.dash.per_m2": "{v}/m²",
@@ -33,7 +35,6 @@ export const overview = {
   // the estimate's figure, named for a reader: her first words' range is general knowledge, this is read
   "overview.dash.head": "Estimate from asking prices read",
   "overview.dash.strip": "Listings by price per m², your flat marked",
-  "overview.dash.steps": "Steps to sell",
   "overview.from.pages": "From pages read",
   "overview.from.parts": "From the page's lines",
   "overview.col.listing": "Listing",

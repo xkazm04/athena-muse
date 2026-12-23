@@ -11,7 +11,7 @@ import * as api from "../../lib/api";
 import type { Block, BlockValue, ListingRow, OverviewSpec, OverviewTile, OverviewYours, PictureRef } from "../../lib/contract";
 import { andList } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
-import { drill } from "../shell/state";
+import { drill, focusPanel } from "../shell/state";
 import type { BlockRenderer } from "../shell/types";
 import { usePart } from "./context";
 import { day, figure, num } from "./format";
@@ -34,18 +34,29 @@ const KIND_WORDS: Record<OverviewSpec["kind"], MessageKey> = {
 
 // ---------- a tile opens its line ----------
 
+/** The panel of the part a line's tile stands in: a tile's id starts with its part's id; a panel's id ends
+ *  with it (`need-slot-<id>` on a need's page, `kept-<id>` on the project it is kept as). */
+function partPanelOf(tile: OverviewTile): string | undefined {
+  const part = tile.id.split("~")[0] ?? "";
+  return part ? document.querySelector<HTMLElement>(`[data-lm-panel$="-${part.replace(/[^\w-]/g, "")}"]`)?.dataset.lmPanel : undefined;
+}
+
 /** A line's tile opened: the panel of the part it is a line of takes the stage (L1) and the line's record
  *  opens over it (L2), the step a click on the line itself takes; an item with a layer shows its layer
- *  there. A tile's id starts with its part's id; a panel's id ends with it. */
+ *  there. */
 export function openLine(tile: OverviewTile, spaceId: string): boolean {
   const item = tile.item;
   if (!item) return false;
-  const part = tile.id.split("~")[0] ?? "";
-  const panel = part ? document.querySelector<HTMLElement>(`[data-lm-panel$="-${part.replace(/[^\w-]/g, "")}"]`) : null;
-  const id = panel?.dataset.lmPanel;
+  const id = partPanelOf(tile);
   if (!id) return false;
   drill(tile.label, <LineRecord spaceId={spaceId} item={item} />, id);
   return true;
+}
+
+/** The tile of the lines with no cost opened: the list the first of them is in takes the stage (L1). */
+function openList(tile: OverviewTile): void {
+  const id = partPanelOf(tile);
+  if (id) focusPanel(id);
 }
 
 /** The record of the line a tile stands for, by its item key. */
@@ -175,14 +186,28 @@ function Tile({ tile, small = false }: { tile: OverviewTile; small?: boolean }) 
 
 const lines = (spec: OverviewSpec) => spec.tiles.filter((x) => !!x.item);
 
+/** A collage holds what has a price: a tile per line with a cost, and the rest as one tile, "N more to do",
+ *  that opens their list (the owner's rule; reversible: lumen.md "The overview"). With no line priced there
+ *  is nothing to hold, and every line is its tile. */
 function Collage({ spec }: { spec: OverviewSpec }) {
+  const all = lines(spec);
+  const priced = all.filter((x) => x.price !== undefined);
+  const shown = priced.length ? priced : all;
+  const rest = priced.length ? all.filter((x) => x.price === undefined) : [];
   return (
     <div className="lm-ov-collage" role="list" aria-label={spec.title}>
-      {lines(spec).map((tile) => (
+      {shown.map((tile) => (
         <div key={tile.id} role="listitem" className="lm-ov-cell" data-weight={tile.weight ?? 1}>
           <Tile tile={tile} />
         </div>
       ))}
+      {rest.length ? (
+        <div role="listitem" className="lm-ov-cell" data-weight={1}>
+          <button type="button" className="lm-ov-tile lm-ov-more" data-weight={1} title={t("overview.more.open")} onClick={() => openList(rest[0]!)}>
+            <span className="lm-ov-label">{t("overview.more", { n: rest.length })}</span>
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -248,7 +273,6 @@ function Dashboard({ spec }: { spec: OverviewSpec }) {
   const yours = spec.yours;
   const estimate = spec.tiles.find((x) => x.id === ESTIMATE);
   const head = estimate?.price !== undefined ? money(estimate.price, estimate.currency) : yours?.per_m2 !== undefined ? perM2(yours.per_m2, yours.currency) : null;
-  const steps = lines(spec);
   return (
     <div className="lm-ov-dash">
       <Glance
@@ -265,13 +289,6 @@ function Dashboard({ spec }: { spec: OverviewSpec }) {
           {yours.price !== undefined ? ` · ${t("overview.dash.asking", { v: money(yours.price, yours.currency) })}` : ""}
           {estimate?.price !== undefined ? ` · ${t("overview.dash.estimate", { v: money(estimate.price, estimate.currency) })}` : ""}
         </p>
-      ) : null}
-      {steps.length ? (
-        <div className="lm-ov-loose" role="group" aria-label={t("overview.dash.steps")}>
-          {steps.map((tile) => (
-            <Tile key={tile.id} tile={tile} small />
-          ))}
-        </div>
       ) : null}
     </div>
   );

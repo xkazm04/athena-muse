@@ -194,12 +194,17 @@ no row read, the dashboard shows the person's own figures and no estimate. A red
 read and reads no page again.
 
 **Drawn in the window as a part** (`lumen/use/overview.tsx`), wearing the page's character like any panel.
-A collage sizes its tiles by their weight with their price tags, a picture only when the chosen option has
-one, saying where it came from; a map draws the stops in order joined by legs, each booking under its stop
+A collage holds what has a price: a tile per line with a cost, sized by its weight with its price tag, a
+picture only when the chosen option has one, saying where it came from; the lines with no cost are one tile,
+"N more to do", that opens their list at L1 (with no line priced, every line is its tile). Past the tiles'
+ceiling the daemon leaves out lines with no cost first, so the tags add up to the total. This is the owner's
+rule of 23 December and reversible: the spec still carries every line, so drawing each again is the window's
+change alone; a map draws the stops in order joined by legs, each booking under its stop
 and the rest beside; a dashboard leads with the estimate (or the person's own price per m²), then one
 line: the median asking price, the range, how many listings from which sites and when, and the sites that
 gave nothing (listings are asking prices, and the estimate and the L1 column say so);
-a strip of the listings by price per m² with the person's flat marked; and the steps to sell. A board
+a strip of the listings by price per m² with the person's flat marked; the steps to sell stay in their
+checklist, never repeated as chips. A board
 draws the lines in their groups. Figures Athena assumed say so. A tile opens its line: the panel of its
 part takes the stage and the line's record opens over it (L2), the step a click on the line itself takes.
 L1 lists the rows: the listings by price per m² with their sites, or the lines with their group or stop,
