@@ -10,6 +10,7 @@ import { setLocale } from "../locale/t";
 import { resetShell, useLayers } from "../shell/state";
 import type { PartScope } from "./context";
 import { useChosen } from "./detail";
+import { LineAtL2 } from "./lines";
 import { Scoped } from "./panel";
 import { RENDERERS } from "./parts";
 
@@ -195,6 +196,7 @@ describe("a line with a layer under it", () => {
     await open("Open “Plan to the day”");
     expect(await screen.findByText("Ceremony")).toBeTruthy();
     expect(screen.getByText("Tick the line once you are happy with the plan.")).toBeTruthy();
+    expect(screen.getByText("Times you did not give are Athena's proposals.")).toBeTruthy();
     expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
   });
 
@@ -233,5 +235,24 @@ describe("a line with a layer under it", () => {
     expect((await screen.findByRole("alert")).textContent).toContain("The model could not compose it: busy");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Try again" })));
     await waitFor(() => expect(api.composeItemDetail).toHaveBeenCalledTimes(2));
+  });
+});
+
+describe("a line opened from outside its part (an overview's tile)", () => {
+  const rev = (body: Record<string, unknown>) => ({ id: "rec_2", space_id: "spc_w", kind: "item" as const, key: `Wedding/${String(body.text)}`, rev: 2, body: { list: "Wedding", ...body }, by: "athena" as const, created: "2026-12-23T10:00:00Z" });
+
+  it("opens the layer under it when it has one, by any revision's record id", async () => {
+    vi.mocked(api.recordHistory).mockResolvedValue([rev({ text: "Order the cake", cost: 350, currency: "EUR", detail: "choose" })]);
+    vi.mocked(api.itemDetail).mockResolvedValue(CAKE);
+    render(<LineAtL2 spaceId="spc_w" recordId="rec_1" panelId="p" />);
+    expect(await screen.findByRole("list", { name: "3 options" })).toBeTruthy();
+    expect(api.itemDetail).toHaveBeenCalledWith("spc_w", "rec_2");
+  });
+
+  it("shows the line's record as it stands when it has none", async () => {
+    vi.mocked(api.recordHistory).mockResolvedValue([rev({ text: "Ask two witnesses", order: 5 })]);
+    render(<LineAtL2 spaceId="spc_w" recordId="rec_1" panelId="p" />);
+    expect((await screen.findAllByText(/Ask two witnesses/)).length).toBeGreaterThan(0);
+    expect(api.itemDetail).not.toHaveBeenCalled();
   });
 });

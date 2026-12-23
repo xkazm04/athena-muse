@@ -209,7 +209,8 @@ another currency is never converted: it is counted apart, and the total says how
 (`report/compute.py`).
 
 A line with a layer has a door after its cost; it opens the layer at L2 in the part's column, titled by
-the line. The layer is composed the first time it is opened (`POST /spaces/{id}/items/{record_id}/detail`,
+the line. A step from outside the part (an overview's tile) opens the same L2 by the line's record id
+(`LineAtL2` in `use/lines.tsx`): the layer when the line has one, else the line's record. The layer is composed the first time it is opened (`POST /spaces/{id}/items/{record_id}/detail`,
 streamed: her brief first, then the layer) and kept by the line's key, so opening it again reads it
 (`GET`) and a redraw of the checklist that keeps the line's words keeps the layer, the choice and the
 cost chosen, as a tick is kept. Its routes take any revision's record id. Three kinds:

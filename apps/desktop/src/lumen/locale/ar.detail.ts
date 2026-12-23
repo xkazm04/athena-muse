@@ -29,6 +29,7 @@ export const detail = {
   "detail.problem": "تعذّرت كتابة هذا.",
   "detail.retry": "حاول مرة أخرى",
   "detail.assumed": "الأرقام التي لا يجاورها موقع تقديرات من Athena.",
+  "detail.assumed.plan": "الأوقات التي لم تذكرها اقتراحات من Athena.",
   "detail.options": {
     zero: "لا خيارات",
     one: "خيار واحد",

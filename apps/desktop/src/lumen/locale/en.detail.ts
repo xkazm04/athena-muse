@@ -25,6 +25,7 @@ export const detail = {
   "detail.problem": "This could not be composed.",
   "detail.retry": "Try again",
   "detail.assumed": "Figures without a site beside them are Athena's estimates.",
+  "detail.assumed.plan": "Times you did not give are Athena's proposals.",
   // its options
   "detail.options": { one: "{n} option", other: "{n} options" },
   "detail.approach.usual": "The usual",

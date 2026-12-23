@@ -405,3 +405,23 @@ def test_a_layer_offers_at_most_the_options_a_question_does(disk: Daemon) -> Non
     Params(disk.settings).set("options_max", 6)
     events = _composed(disk, engine, need, "Book the venue")
     assert len(events[2]["detail"]["options"]) == 4
+
+
+def test_a_page_that_cannot_be_read_gives_way_to_the_next_the_search_found(
+    disk: Daemon, _web: list[str]
+) -> None:
+    need = _need(disk)
+    found = [
+        {"url": "https://gone.example/cakes", "title": "Gone"},
+        {"url": "https://bakery.example/cakes", "title": "Bakeshop Praha"},
+    ]
+    events = _composed(disk, Layered(found=found), need, "Order the cake")
+    suppliers = [o for o in events[3]["detail"]["options"] if "site" in o]
+    assert suppliers and all(o["site"] == "https://bakery.example/cakes" for o in suppliers)
+    reads = [
+        (r["target"], r["outcome"])
+        for r in disk.receipts.page(need, 20)["receipts"]
+        if r["action"] == "page_read"
+    ]
+    assert sorted(reads) == [("https://bakery.example/cakes", "ok"), ("https://gone.example/cakes", "failed")]
+    assert detail.FOUND_MAX > detail.SUPPLIERS_MAX

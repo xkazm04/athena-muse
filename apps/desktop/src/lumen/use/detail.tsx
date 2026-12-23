@@ -116,7 +116,7 @@ const whence = (p: PictureRef): string => (p.origin === "site" && p.site ? t("de
 
 function Picture({ spaceId, picture }: { spaceId: string; picture: PictureRef | undefined }) {
   const url = usePicture(spaceId, picture);
-  if (!picture) return <span className="lm-d-plate" aria-hidden="true" />;
+  if (!picture) return null; // an option with no picture takes no room for one
   return (
     <span className="lm-d-pic">
       {url ? <img src={url} alt={picture.alt} draggable={false} /> : <span className="lm-d-plate" aria-hidden="true" />}
@@ -149,7 +149,7 @@ type Phase = "reading" | "composing" | "ready" | "failed";
 function Option({ spaceId, option, onChoose, busy }: { spaceId: string; option: DetailOption; onChoose: () => void; busy: boolean }) {
   const estimated = typeof option.cost === "number" && !option.site;
   return (
-    <li className="lm-d-option" data-chosen={option.chosen ? "" : undefined} data-site={option.site ? "" : undefined}>
+    <li className="lm-d-option" data-chosen={option.chosen ? "" : undefined} data-site={option.site ? "" : undefined} data-pictured={option.picture ? "" : undefined}>
       <Picture spaceId={spaceId} picture={option.picture} />
       <div className="lm-d-words">
         <b dir="auto">{option.label}</b>
@@ -230,12 +230,19 @@ export function ItemDetailLayer({ spaceId, item, panelId = "", timeline }: ItemD
   const [round, setRound] = useState(0);
   const put = useChosen((s) => s.put);
   const live = useRef(true);
-
   useEffect(() => {
     live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    // this read's own: a read put aside (the layer closed, or read again) never acts on what it answers
+    let mine = true;
     const stop = new AbortController();
     const onEvent = (e: DetailStreamEvent) => {
-      if (!live.current) return;
+      if (!mine) return;
       if (e.type === "text") setWords((w) => w + e.delta);
       else if (e.type === "detail") setLayer(e.detail);
       else if (e.type === "done") setPhase("ready");
@@ -247,7 +254,7 @@ export function ItemDetailLayer({ spaceId, item, panelId = "", timeline }: ItemD
     const compose = () => {
       setPhase("composing");
       api.composeItemDetail(spaceId, item.record_id, onEvent, stop.signal).catch((e: unknown) => {
-        if (!live.current || stop.signal.aborted) return;
+        if (!mine || stop.signal.aborted) return;
         setProblem(reasonOf(e, t("detail.problem")));
         setPhase("failed");
       });
@@ -257,12 +264,12 @@ export function ItemDetailLayer({ spaceId, item, panelId = "", timeline }: ItemD
     setWords("");
     api.itemDetail(spaceId, item.record_id).then(
       (kept) => {
-        if (!live.current) return;
+        if (!mine) return;
         setLayer(kept);
         setPhase("ready");
       },
       (e: unknown) => {
-        if (!live.current) return;
+        if (!mine) return;
         if (e instanceof DaemonError && e.status === 404) compose();
         else {
           setProblem(reasonOf(e, t("detail.problem")));
@@ -271,7 +278,7 @@ export function ItemDetailLayer({ spaceId, item, panelId = "", timeline }: ItemD
       },
     );
     return () => {
-      live.current = false;
+      mine = false;
       stop.abort();
     };
   }, [spaceId, item.record_id, round]);
@@ -327,7 +334,7 @@ export function ItemDetailLayer({ spaceId, item, panelId = "", timeline }: ItemD
       ) : null}
       {layer?.kind === "plan" && layer.plan ? <Plan spaceId={spaceId} panelId={panelId} plan={layer.plan} timeline={timeline} /> : null}
       {layer?.kind === "letter" && layer.letter ? <Letter letter={layer.letter} /> : null}
-      {layer?.assumed ? <p className="lm-d-note lm-d-assumed">{t("detail.assumed")}</p> : null}
+      {layer?.assumed ? <p className="lm-d-note lm-d-assumed">{t(layer.kind === "plan" ? "detail.assumed.plan" : "detail.assumed")}</p> : null}
       {problem ? (
         <div className="lm-d-problem" role="alert">
           <p>{problem}</p>

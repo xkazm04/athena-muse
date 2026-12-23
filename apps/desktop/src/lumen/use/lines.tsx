@@ -15,7 +15,7 @@
 
 import { useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import * as api from "../../lib/api";
-import type { Block, BlockValue, CheckItem, PartVariant, TableRow, TableValue, TimelineStep, TimelineValue } from "../../lib/contract";
+import type { Block, BlockValue, CheckItem, ItemDetailKind, PartVariant, RecordItem, TableRow, TableValue, TimelineStep, TimelineValue } from "../../lib/contract";
 import { reasonOf } from "../../main/store";
 import { back, drill } from "../shell/state";
 import { dateFormat, relativeFormat } from "../locale/format";
@@ -24,6 +24,7 @@ import type { BlockRenderer } from "../shell/types";
 import { PartContext, usePart } from "./context";
 import { ItemDetailLayer, retotal, useChosen, type CostNow } from "./detail";
 import { day, fieldWord, figure, num } from "./format";
+import { RecordCard, Said, useLoad } from "./records";
 import { Column, FROM } from "./pieces";
 import { useWhole } from "./whole";
 
@@ -401,6 +402,44 @@ function Door({ item, block }: { item: CheckItem; block: Block }) {
     <button type="button" className="lm-l-door" data-kind={item.detail} aria-label={t("detail.open", { line: item.text })} onClick={open}>
       {t(`detail.door.${item.detail}`)}
     </button>
+  );
+}
+
+const KINDS: readonly ItemDetailKind[] = ["choose", "plan", "letter"];
+
+/** A line as its door opens it, from its latest revision. */
+function lineOf(r: RecordItem): CheckItem {
+  const b = r.body;
+  const kind = KINDS.find((k) => k === b.detail);
+  return {
+    record_id: r.id,
+    key: r.key,
+    text: typeof b.text === "string" ? b.text : r.key,
+    done: b.done === true,
+    ...(typeof b.cost === "number" ? { cost: b.cost } : {}),
+    ...(typeof b.currency === "string" ? { currency: b.currency } : {}),
+    ...(kind ? { detail: kind } : {}),
+  };
+}
+
+/**
+ * L2 of one checklist line from outside its part, by any revision's record id (an overview's tile opens
+ * its line so, through the shell's own `drill`): the layer under it when it has one, as its door opens
+ * it, else the line's record as it stands. `drill(text, <LineAtL2 .../>, panelId)`.
+ */
+export function LineAtL2({ spaceId, recordId, panelId }: { spaceId: string; recordId: string; panelId: string }) {
+  const [load, retry] = useLoad<RecordItem[]>(recordId, () => api.recordHistory(recordId), t("use.history.problem"));
+  return (
+    <Said load={load} retry={retry}>
+      {(rows) => {
+        const latest = rows[rows.length - 1];
+        if (!latest) return null;
+        const item = lineOf(latest);
+        if (!item.detail) return <RecordCard record={latest} />;
+        const block: Block = { id: `line-${latest.key}`, kind: "checklist", title: String(latest.body.list ?? ""), span: 12, config: {} };
+        return <ItemDetailLayer spaceId={spaceId} item={item} block={block} panelId={panelId} timeline={LINES.timeline.body} onClose={back} />;
+      }}
+    </Said>
   );
 }
 

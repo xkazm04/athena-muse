@@ -567,12 +567,15 @@
 }
 [data-lumen] .lm-d-option {
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: 1fr auto;
   gap: 8px;
   padding: 10px;
   border: 1px solid var(--lm-rule);
   border-radius: var(--lm-r);
   background: var(--lm-bg2);
+}
+[data-lumen] .lm-d-option[data-pictured] {
+  grid-template-rows: auto 1fr auto;
 }
 [data-lumen] .lm-d-option[data-chosen] {
   border-color: var(--lm-a1);
