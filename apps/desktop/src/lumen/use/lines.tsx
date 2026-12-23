@@ -2,11 +2,18 @@
 // person can sort a table by any column, tick a checklist (each tick a revision of the item, kept and
 // taken back by ticking again) and read a plan's steps in order with today marked among dated ones. Every
 // word and figure is the daemon's (report/compute.py); a sort is the window's own and is not kept.
+//
+// Each is drawn for its situation by the part's variant (Block.variant, VARIANTS; ADR NEXT-a in
+// docs/features/lumen.md): a table as a ledger (figures to the end, a sum under them) or as cards; a
+// checklist as numbered steps with its progress, or in groups; a timeline as a route of stops, a day's
+// schedule, or dated milestones. Plain, or none, draws as before. Sorting and ticking work in each; the
+// page's character reaches every variant through the tokens (theme/character.css).
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import * as api from "../../lib/api";
-import type { Block, BlockValue, CheckItem, TableRow, TimelineStep } from "../../lib/contract";
+import type { Block, BlockValue, CheckItem, PartVariant, TableRow, TableValue, TimelineStep, TimelineValue } from "../../lib/contract";
 import { reasonOf } from "../../main/store";
+import { relativeFormat } from "../locale/format";
 import { t } from "../locale/t";
 import type { BlockRenderer } from "../shell/types";
 import { usePart } from "./context";
@@ -29,25 +36,84 @@ function compare(a: Cell, b: Cell): number {
   return a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
 }
 
-function Table({ value, all }: { value: NonNullable<BlockValue["table"]>; all: boolean }) {
-  const [sort, setSort] = useState<{ at: number; up: boolean } | null>(null);
-  const rows = useMemo(() => {
-    if (!sort) return value.rows;
-    const filled = value.rows.filter((r) => r.cells[sort.at] !== null);
-    const empty = value.rows.filter((r) => r.cells[sort.at] === null);
-    filled.sort((a, b) => compare(a.cells[sort.at] ?? null, b.cells[sort.at] ?? null) * (sort.up ? 1 : -1));
-    return [...filled, ...empty];
-  }, [value.rows, sort]);
-  // A head that only names its field is said in words; the table's own heads are its words.
-  const heads = value.heads.map((h, i) => (h === value.columns[i] ? fieldWord(h) : h));
+type Sort = { at: number; up: boolean } | null;
+
+/** The rows in the person's sort, the ones with nothing in its column last; the rows' own order without one. */
+function sorted(rows: TableRow[], sort: Sort): TableRow[] {
+  if (!sort) return rows;
+  const filled = rows.filter((r) => r.cells[sort.at] !== null);
+  const empty = rows.filter((r) => r.cells[sort.at] === null);
+  filled.sort((a, b) => compare(a.cells[sort.at] ?? null, b.cells[sort.at] ?? null) * (sort.up ? 1 : -1));
+  return [...filled, ...empty];
+}
+
+const nextSort = (s: Sort, i: number): Sort => (s?.at === i ? { at: i, up: !s.up } : { at: i, up: true });
+
+/** A head that only names its field is said in words; the table's own heads are its words. */
+const headsOf = (value: TableValue) => value.heads.map((h, i) => (h === value.columns[i] ? fieldWord(h) : h));
+
+/**
+ * A ledger's foot: the columns that are all figures, and either the row the lines already end with that
+ * equals the sum of the rows above it in each of them (a model's "Total", in whatever words), or the sums
+ * worked out here. None when no column is all figures.
+ */
+export interface Ledger {
+  /** The columns of numbers (a cell left empty counts as none yet): these are summed. */
+  figures: boolean[];
+  /** The columns whose every cell reads as a figure ("2.7 kg", "3 days", 1200): these stand at the end. */
+  aligned: boolean[];
+  /** The last row, when it already is the sum. */
+  given: TableRow | null;
+  sums: (number | null)[];
+}
+
+/** A cell that reads as a figure: a number, or one written with a short unit after it ("2.7 kg", "40 m²"). */
+const FIGURE_LIKE = /^[-−+]?\d[\d.,\u00a0\u202f]*\s?[^\s\d]{0,6}$/u;
+export const figureLike = (c: Cell): boolean => typeof c === "number" || (typeof c === "string" && FIGURE_LIKE.test(c.trim()));
+
+/** Within half a percent: a written total of rounded figures still reads as their sum. */
+const near = (a: number, b: number) => Math.abs(a - b) <= 0.005 * Math.max(1, Math.abs(a), Math.abs(b));
+
+export function ledgerOf(value: TableValue): Ledger | null {
+  const rows = value.rows;
+  const figures = value.columns.map((_, i) => rows.some((r) => typeof r.cells[i] === "number") && rows.every((r) => r.cells[i] === null || typeof r.cells[i] === "number"));
+  const aligned = value.columns.map((_, i) => rows.some((r) => r.cells[i] !== null) && rows.every((r) => r.cells[i] === null || figureLike(r.cells[i] ?? null)));
+  if (!aligned.some(Boolean)) return null;
+  const sum = (list: TableRow[], i: number) => list.reduce((s, r) => s + ((r.cells[i] as number | null) ?? 0), 0);
+  const last = rows[rows.length - 1]!;
+  const above = rows.slice(0, -1);
+  const given = figures.some(Boolean) && rows.length >= 3 && !value.more && figures.every((f, i) => !f || (typeof last.cells[i] === "number" && near(last.cells[i] as number, sum(above, i)))) ? last : null;
+  const body = given ? above : rows;
+  return { figures, aligned, given, sums: figures.map((f, i) => (f ? sum(body, i) : null)) };
+}
+
+function Table({ value, all, variant }: { value: TableValue; all: boolean; variant: PartVariant | undefined }) {
+  const [sort, setSort] = useState<Sort>(null);
+  const ledger = useMemo(() => (variant === "ledger" ? ledgerOf(value) : null), [value, variant]);
+  const body = useMemo(() => (ledger?.given ? value.rows.slice(0, -1) : value.rows), [ledger, value.rows]);
+  const rows = useMemo(() => sorted(body, sort), [body, sort]);
+  const heads = headsOf(value);
+  const onSort = (i: number) => setSort((s) => nextSort(s, i));
+  if (variant === "cards") return <Cards value={value} rows={rows} heads={heads} sort={sort} onSort={onSort} all={all} />;
+  const assumed = body.some((r) => r.assumed);
+  // the sum's label stands in the first column that is not all figures; no column to sum, no sum
+  const labelAt = ledger ? ledger.figures.findIndex((f) => !f) : -1;
+  const summed = !!ledger && ledger.figures.some(Boolean);
+  // a ledger sets every figure to the end, numbers and figures written with their unit alike
+  const fig = (c: Cell, i: number) => (typeof c === "number" || (ledger?.aligned[i] && figureLike(c)) ? "" : undefined);
+  const sumCell = (s: number | null, i: number): string => {
+    if (i === labelAt) return value.more ? t("character.ledger.shown", { n: body.length }) : t("character.ledger.sum");
+    if (s === null) return "";
+    return labelAt < 0 && i === 0 ? t("character.ledger.sum.in", { sum: num(s) }) : num(s);
+  };
   return (
-    <div className="lm-l-table" data-all={all ? "" : undefined}>
+    <div className="lm-l-table" data-variant={variant ?? "plain"} data-all={all ? "" : undefined}>
       <table>
         <thead>
           <tr>
             {heads.map((h, i) => (
-              <th key={i} scope="col" dir="auto" aria-sort={sort?.at === i ? (sort.up ? "ascending" : "descending") : undefined}>
-                <button type="button" title={t("figures.table.sort", { column: h })} onClick={() => setSort((s) => (s?.at === i ? { at: i, up: !s.up } : { at: i, up: true }))}>
+              <th key={i} scope="col" dir="auto" data-figure={ledger?.aligned[i] ? "" : undefined} aria-sort={sort?.at === i ? (sort.up ? "ascending" : "descending") : undefined}>
+                <button type="button" title={t("figures.table.sort", { column: h })} onClick={() => onSort(i)}>
                   {h}
                 </button>
               </th>
@@ -58,29 +124,95 @@ function Table({ value, all }: { value: NonNullable<BlockValue["table"]>; all: b
           {rows.map((r) => (
             <tr key={r.record_id} data-assumed={r.assumed ? "" : undefined} title={r.assumed ? t("figures.table.assumed") : undefined}>
               {r.cells.map((c, i) => (
-                <td key={i} dir="auto" data-figure={typeof c === "number" ? "" : undefined}>
+                <td key={i} dir="auto" data-figure={fig(c, i)}>
                   {cellText(c)}
                 </td>
               ))}
             </tr>
           ))}
         </tbody>
+        {ledger && summed ? (
+          <tfoot>
+            {ledger.given ? (
+              <tr data-sum="given" data-assumed={ledger.given.assumed ? "" : undefined} title={t("character.ledger.given.title")}>
+                {ledger.given.cells.map((c, i) => (
+                  <td key={i} dir="auto" data-figure={typeof c === "number" ? "" : undefined}>
+                    {cellText(c)}
+                  </td>
+                ))}
+              </tr>
+            ) : (
+              <tr data-sum="worked" data-assumed={assumed ? "" : undefined} title={t("character.ledger.sum.title")}>
+                {ledger.sums.map((s, i) => (
+                  <td key={i} dir="auto" data-figure={s !== null ? "" : undefined}>
+                    {sumCell(s, i)}
+                  </td>
+                ))}
+              </tr>
+            )}
+          </tfoot>
+        ) : null}
       </table>
       {value.more ? <p className="lm-from">{t("figures.more", { n: value.more })}</p> : null}
     </div>
   );
 }
 
-function TableBody({ value }: Props) {
-  return value?.table ? <Table value={value.table} all={false} /> : null;
+/** A table as cards: each row a card named by its first cell, its other cells as label and value; the
+ *  heads above sort them as a table's do. */
+function Cards({ value, rows, heads, sort, onSort, all }: { value: TableValue; rows: TableRow[]; heads: string[]; sort: Sort; onSort: (i: number) => void; all: boolean }) {
+  return (
+    <div className="lm-l-cards" data-variant="cards" data-all={all ? "" : undefined}>
+      <div className="lm-l-sortby" role="group" aria-label={t("character.cards.sort")}>
+        <span aria-hidden="true">{t("character.cards.sort")}</span>
+        {heads.map((h, i) => (
+          <button
+            key={i}
+            type="button"
+            dir="auto"
+            title={t("figures.table.sort", { column: h })}
+            aria-pressed={sort?.at === i}
+            data-sort={sort?.at === i ? (sort.up ? "ascending" : "descending") : undefined}
+            onClick={() => onSort(i)}
+          >
+            {h}
+          </button>
+        ))}
+      </div>
+      <ul>
+        {rows.map((r) => (
+          <li key={r.record_id} className="lm-l-card" data-assumed={r.assumed ? "" : undefined} title={r.assumed ? t("figures.table.assumed") : undefined}>
+            <b dir="auto">{cellText(r.cells[0] ?? null)}</b>
+            <dl>
+              {r.cells.slice(1).map((c, j) =>
+                c === null ? null : (
+                  <div key={j}>
+                    <dt dir="auto">{heads[j + 1]}</dt>
+                    <dd dir="auto" data-figure={typeof c === "number" ? "" : undefined}>
+                      {cellText(c)}
+                    </dd>
+                  </div>
+                ),
+              )}
+            </dl>
+          </li>
+        ))}
+      </ul>
+      {value.more ? <p className="lm-from">{t("figures.more", { n: value.more })}</p> : null}
+    </div>
+  );
 }
 
-function TableMore({ value }: Props) {
+function TableBody({ block, value }: Props) {
+  return value?.table ? <Table value={value.table} all={false} variant={block.variant} /> : null;
+}
+
+function TableMore({ block, value }: Props) {
   const tb = value?.table;
   if (!tb) return null;
   return (
     <Column lead={t("figures.table.lead", { n: tb.rows.length + tb.more, m: tb.columns.length })} from={FROM()}>
-      <Table value={tb} all />
+      <Table value={tb} all variant={block.variant} />
     </Column>
   );
 }
@@ -102,7 +234,7 @@ function useTicks(items: CheckItem[]) {
         if (!live) return;
         const now: Record<string, boolean> = {};
         for (const r of records) if (keys.has(r.key)) now[r.key] = r.body.done === true;
-        setTicks(now);
+        setTicks((made) => ({ ...now, ...made })); // a tick made while the records were read stands
       })
       .catch(() => undefined); // the part's own value stands
     return () => {
@@ -122,25 +254,70 @@ function useTicks(items: CheckItem[]) {
   return { done, tick, problem };
 }
 
-function Checks({ value }: { value: NonNullable<BlockValue["checklist"]> }) {
+/** A checklist's groups in the order each first appears, the lines without one last; null when none has one. */
+export function groupsOf(items: CheckItem[]): [string | null, CheckItem[]][] | null {
+  if (!items.some((i) => i.group)) return null;
+  const out = new Map<string, CheckItem[]>();
+  for (const i of items) if (i.group) out.set(i.group, [...(out.get(i.group) ?? []), i]);
+  const none = items.filter((i) => !i.group);
+  const groups: [string | null, CheckItem[]][] = [...out.entries()];
+  if (none.length) groups.push([null, none]);
+  return groups;
+}
+
+function Checks({ value, variant }: { value: NonNullable<BlockValue["checklist"]>; variant: PartVariant | undefined }) {
   const { done, tick, problem } = useTicks(value.items);
+  const line = (i: CheckItem, n?: number) => (
+    <li key={i.key} data-done={done(i) ? "" : undefined}>
+      <label>
+        {n !== undefined ? (
+          <span className="lm-l-n" aria-hidden="true">
+            {num(n)}
+          </span>
+        ) : null}
+        <input type="checkbox" checked={done(i)} onChange={() => tick(i)} />
+        <span dir="auto">{i.text}</span>
+        {i.when ? (
+          <small dir="auto" className="lm-l-when">
+            {i.when}
+          </small>
+        ) : null}
+      </label>
+    </li>
+  );
+  // the ticks made here count at once; the lines not drawn count as the daemon read them
+  const ticked = value.done + value.items.reduce((d, i) => d + (done(i) ? 1 : 0) - (i.done ? 1 : 0), 0);
+  const groups = variant === "groups" ? groupsOf(value.items) : null;
+  let body: ReactNode;
+  if (variant === "steps") {
+    const words = { done: num(ticked), total: num(value.total) };
+    body = (
+      <>
+        <p className="lm-l-progress" role="status" aria-label={t("character.steps.label", words)}>
+          <b aria-hidden="true">{t("character.steps.progress", words)}</b>
+          <span className="lm-l-bar" aria-hidden="true" style={{ "--lm-done": value.total ? ticked / value.total : 0 } as CSSProperties}>
+            <i />
+          </span>
+        </p>
+        <ol>{value.items.map((i, n) => line(i, n + 1))}</ol>
+      </>
+    );
+  } else if (groups) {
+    body = groups.map(([g, items]) => (
+      <section key={g ?? ""} className="lm-l-group" data-none={g === null ? "" : undefined}>
+        <h4>
+          <span dir="auto">{g ?? t("character.groups.other")}</span>
+          <small>{t("character.groups.count", { done: num(items.filter(done).length), total: num(items.length) })}</small>
+        </h4>
+        <ul>{items.map((i) => line(i))}</ul>
+      </section>
+    ));
+  } else {
+    body = <ul>{value.items.map((i) => line(i))}</ul>;
+  }
   return (
-    <div className="lm-l-checks">
-      <ul>
-        {value.items.map((i) => (
-          <li key={i.key} data-done={done(i) ? "" : undefined}>
-            <label>
-              <input type="checkbox" checked={done(i)} onChange={() => tick(i)} />
-              <span dir="auto">{i.text}</span>
-              {i.when ? (
-                <small dir="auto" className="lm-l-when">
-                  {i.when}
-                </small>
-              ) : null}
-            </label>
-          </li>
-        ))}
-      </ul>
+    <div className="lm-l-checks" data-variant={variant === "steps" || groups ? variant : "plain"}>
+      {body}
       {value.more ? <p className="lm-from">{t("figures.more", { n: value.more })}</p> : null}
       {problem ? (
         <p className="lm-from" role="alert">
@@ -151,16 +328,16 @@ function Checks({ value }: { value: NonNullable<BlockValue["checklist"]> }) {
   );
 }
 
-function ChecklistBody({ value }: Props) {
-  return value?.checklist ? <Checks value={value.checklist} /> : null;
+function ChecklistBody({ block, value }: Props) {
+  return value?.checklist ? <Checks value={value.checklist} variant={block.variant} /> : null;
 }
 
-function ChecklistMore({ value }: Props) {
+function ChecklistMore({ block, value }: Props) {
   const cl = value?.checklist;
   if (!cl) return null;
   return (
     <Column lead={t("figures.check.lead", { done: num(cl.done), total: num(cl.total) })} from={FROM()}>
-      <Checks value={cl} />
+      <Checks value={cl} variant={block.variant} />
     </Column>
   );
 }
@@ -168,11 +345,33 @@ function ChecklistMore({ value }: Props) {
 // ---------- timeline ----------
 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_MS = 86_400_000;
+
+/** Whether a step's `when` reads as a date, so its instant is a day the reader can be told. */
+const readsAsDate = (s: TimelineStep): boolean => !!s.at && !!s.when && (DATE_ONLY.test(s.when) || !Number.isNaN(Date.parse(s.when)));
 
 /** When a step happens, in the reader's words: a date it names as a day, a few words as written. */
-const whenOf = (s: TimelineStep): string => (s.at && s.when && (DATE_ONLY.test(s.when) || !Number.isNaN(Date.parse(s.when))) ? day(s.at) : (s.when ?? ""));
+const whenOf = (s: TimelineStep): string => (readsAsDate(s) ? day(s.at) : (s.when ?? ""));
 
-function Steps({ value }: { value: NonNullable<BlockValue["timeline"]> }) {
+/** Days from today to the day a step names (its UTC date, as a date-only `when` is kept). */
+export function daysTo(at: string, now: Date = new Date()): number {
+  const d = new Date(at);
+  return Math.round((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())) / DAY_MS);
+}
+
+/** "in 12 days", "tomorrow", "3 days ago", in the reader's language; "Today" for today. */
+const fromToday = (days: number): string => (days === 0 ? t("character.milestone.today") : relativeFormat({ numeric: "auto" }).format(days, "day"));
+
+/** A time of day as a step's `when` writes it ("09:00", "2 pm", "14.30"), for a schedule's column; the
+ *  words as written when they name no time. */
+const TIME = /\b\d{1,2}(?:[:.]\d{2})?\s?(?:am|pm|a\.m\.|p\.m\.)|\b\d{1,2}[:.]\d{2}\b/i;
+export const timeOf = (s: TimelineStep): string => (s.when ? (TIME.exec(s.when)?.[0] ?? s.when) : "");
+
+const More = ({ value }: { value: TimelineValue }) => (value.more ? <p className="lm-from">{t("figures.more", { n: value.more })}</p> : null);
+
+const Done = ({ s }: { s: TimelineStep }) => (s.done ? <small className="lm-l-when"> · {t("figures.steps.done")}</small> : null);
+
+function Plain({ value }: { value: TimelineValue }) {
   const now = Date.now();
   // Among dated steps, today stands before the first step still to come.
   const next = value.dated ? value.steps.findIndex((s) => s.at !== undefined && Date.parse(s.at) >= now) : -1;
@@ -197,30 +396,122 @@ function Steps({ value }: { value: NonNullable<BlockValue["timeline"]> }) {
         )}
         <span dir="auto">
           {s.text}
-          {s.done ? <small className="lm-l-when"> · {t("figures.steps.done")}</small> : null}
+          <Done s={s} />
         </span>
       </li>,
     );
   });
   return (
-    <div className="lm-l-steps">
+    <div className="lm-l-steps" data-variant="plain">
       <ol data-undated={undated ? "" : undefined}>{items}</ol>
-      {value.more ? <p className="lm-from">{t("figures.more", { n: value.more })}</p> : null}
+      <More value={value} />
     </div>
   );
 }
 
-function TimelineBody({ value }: Props) {
-  return value?.timeline ? <Steps value={value.timeline} /> : null;
+/** A route: legs drawn as a line through its stops, the first and the last stop marked as its ends. */
+function Route({ value }: { value: TimelineValue }) {
+  const last = value.steps.length - 1;
+  const now = Date.now();
+  return (
+    <div className="lm-l-steps lm-l-route" data-variant="route">
+      <ol>
+        {value.steps.map((s, n) => {
+          const past = value.dated && s.at !== undefined && Date.parse(s.at) < now;
+          const when = whenOf(s);
+          return (
+            <li key={s.record_id} data-end={n === 0 ? "from" : n === last && !value.more ? "to" : undefined} data-done={s.done ? "" : undefined} data-past={past ? "" : undefined}>
+              {when ? (
+                <span className="lm-l-when" dir="auto">
+                  {when}
+                </span>
+              ) : null}
+              <span dir="auto">
+                {s.text}
+                <Done s={s} />
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <More value={value} />
+    </div>
+  );
 }
 
-function TimelineMore({ value }: Props) {
+/** One day by the hour: a time column from each step's `when`, the day named when every step names it. */
+function Schedule({ value }: { value: TimelineValue }) {
+  const days = new Set(value.steps.map((s) => (s.at ? s.at.slice(0, 10) : "")));
+  const first = value.steps[0]?.at;
+  const oneDay = value.dated && days.size === 1 && first ? day(first) : "";
+  return (
+    <div className="lm-l-steps lm-l-schedule" data-variant="schedule">
+      {oneDay ? <p className="lm-l-day">{t("character.schedule.day", { day: oneDay })}</p> : null}
+      <ol>
+        {value.steps.map((s) => (
+          <li key={s.record_id} data-done={s.done ? "" : undefined}>
+            <span className="lm-l-time" dir="auto">
+              {timeOf(s)}
+            </span>
+            <span dir="auto">
+              {s.text}
+              <Done s={s} />
+            </span>
+          </li>
+        ))}
+      </ol>
+      <More value={value} />
+    </div>
+  );
+}
+
+/** Dated markers, each "in N days" when its `when` reads as a date; the next one still to come lit. */
+function Milestones({ value }: { value: TimelineValue }) {
+  const now = new Date();
+  const days = value.steps.map((s) => (s.at && readsAsDate(s) ? daysTo(s.at, now) : null));
+  const next = days.findIndex((d) => d !== null && d >= 0);
+  return (
+    <div className="lm-l-steps lm-l-milestones" data-variant="milestones">
+      <ol>
+        {value.steps.map((s, n) => {
+          const d = days[n] ?? null;
+          return (
+            <li key={s.record_id} data-past={d !== null && d < 0 ? "" : undefined} data-next={n === next ? "" : undefined} data-done={s.done ? "" : undefined}>
+              <span className="lm-l-when" dir="auto">
+                {whenOf(s)}
+              </span>
+              <span dir="auto">
+                {s.text}
+                <Done s={s} />
+              </span>
+              {d !== null ? <small className="lm-l-rel">{fromToday(d)}</small> : null}
+            </li>
+          );
+        })}
+      </ol>
+      <More value={value} />
+    </div>
+  );
+}
+
+function Steps({ value, variant }: { value: TimelineValue; variant: PartVariant | undefined }) {
+  if (variant === "route") return <Route value={value} />;
+  if (variant === "schedule") return <Schedule value={value} />;
+  if (variant === "milestones") return <Milestones value={value} />;
+  return <Plain value={value} />;
+}
+
+function TimelineBody({ block, value }: Props) {
+  return value?.timeline ? <Steps value={value.timeline} variant={block.variant} /> : null;
+}
+
+function TimelineMore({ block, value }: Props) {
   const tl = value?.timeline;
   if (!tl) return null;
   const n = tl.steps.length + tl.more;
   return (
     <Column lead={t(tl.dated ? "figures.steps.dated" : "figures.steps.listed", { n })} from={FROM()}>
-      <Steps value={tl} />
+      <Steps value={tl} variant={block.variant} />
     </Column>
   );
 }
