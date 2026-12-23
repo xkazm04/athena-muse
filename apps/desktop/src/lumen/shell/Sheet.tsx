@@ -12,55 +12,23 @@ import { actionName, titleOf } from "../locale/said";
 import { t } from "../locale/t";
 import { triedAt } from "../../lib/cards";
 import { describeChange, MACHINERY } from "./changes";
+import { doesOf, leftover } from "./describe";
 import { clock, usePending } from "./Dock";
 import { when } from "../use/format";
-import { HoldButton, Icon, useCutTip } from "./parts";
+import { HoldButton, Icon } from "./parts";
 import { PeerNote } from "./peer";
 import { useRegistry } from "./registry";
+import { Signed } from "./signed";
+
 import { closeSheet, patchRun, receipt, setEdit, setRun, useSheet } from "./state";
 import type { SheetItem, SheetRun, SignItem } from "./types";
 
-/**
- * A value of a card's arguments exactly as it is signed: words whole, a figure or a yes or no as JSON
- * writes it, a list as its items in order, and a structure (a record's body) as its own fields, named
- * by their keys, in order, to any depth. Nothing is cut, hidden or reworded: the sheet scrolls instead.
- */
-export function Signed({ value }: { value: unknown }): ReactNode {
-  if (Array.isArray(value)) {
-    if (!value.length) return <code dir="ltr">[]</code>;
-    return (
-      <ol className="lm-meta__list">
-        {value.map((v, i) => (
-          <li key={i} dir="auto">
-            <Signed value={v} />
-          </li>
-        ))}
-      </ol>
-    );
-  }
-  if (value !== null && typeof value === "object") {
-    const entries = Object.entries(value);
-    if (!entries.length) return <code dir="ltr">{"{}"}</code>;
-    return (
-      <dl className="lm-meta lm-meta--in">
-        {entries.map(([k, v]) => (
-          <div key={k}>
-            <dt dir="auto">{k}</dt>
-            <dd dir="auto">
-              <Signed value={v} />
-            </dd>
-          </div>
-        ))}
-      </dl>
-    );
-  }
-  if (value === "") return <code dir="ltr">""</code>;
-  return typeof value === "string" ? value : <code dir="ltr">{JSON.stringify(value) ?? String(value)}</code>;
-}
+/** How long a note may be when the person edits it (the daemon's `EDITABLE`). */
+const NOTE_MAX = 4000;
 
 /** The words a twin's draft carries, which the person may change before signing (ADR 0009). */
 function draftText(card: Card): string | undefined {
-  if (card.action !== "twin_send" && card.action !== "twin_send_web") return undefined;
+  if (card.action !== "twin_send" && card.action !== "twin_send_web" && card.action !== "twin_note") return undefined;
   const v = card.args.text ?? card.args.body;
   return typeof v === "string" ? v : undefined;
 }
@@ -68,9 +36,10 @@ function draftText(card: Card): string | undefined {
 export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatus | null): SheetItem {
   const simulated = !!engine?.simulated;
   const body = draftText(card);
-  // A track that files this kind of card says what its args mean; any other card shows its args.
+  // A track or the shell says what this kind of card's args mean; any other card shows its args, and says
+  // that it has no words for them.
   const own = useRegistry.getState().cards[card.action]?.(card) ?? null;
-  // A record card and a brief say what they would change; any other card shows its args.
+  // A record card and a brief say what they would change.
   const change = own ? null : describeChange(card, spaces);
   const args: [string, ReactNode][] = own
     ? own.fields
@@ -79,7 +48,10 @@ export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatu
       : Object.entries(card.args)
         .filter(([k]) => !MACHINERY.has(k) && !(body !== undefined && (k === "text" || k === "body")))
         .map(([k, v]) => [k, <Signed key={k} value={v} />]);
+  // What no field carries stays in the folded exact details; a card with no words shows it all above.
+  const exact = own ? leftover(card.args, own.shown ?? [], MACHINERY) : change ? leftover(card.args, change.shown, MACHINERY) : undefined;
   const checks: SheetItem["checks"] = [
+    ...(own || change ? [] : [{ text: t("sheet.check.unworded"), warn: true }]),
     ...(own?.checks ?? change?.checks ?? []),
     { text: t("sheet.check.gated") },
     { text: t("sheet.check.filed", { where: whereName(spaces, card.space_id), when: clock(card.created) }) },
@@ -99,6 +71,9 @@ export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatu
     warning: tried === null ? undefined : tried ? t("sheet.tried", { when: when(tried) }) : t("sheet.tried.sometime"),
     fields: [[t("sheet.field.project"), whereName(spaces, card.space_id)], ...(own || change ? [] : [[t("sheet.field.action"), actionName(card.action)] as [string, ReactNode]]), ...args],
     body,
+    limit: card.action === "twin_note" ? NOTE_MAX : undefined,
+    does: doesOf(card),
+    exact,
     checks,
     note: peer ? <PeerNote spaceId={card.space_id} peerId={peer} simulated={simulated} /> : simulated ? t("sheet.note.simulated") : t("sheet.note.card"),
     action: again ? t("sheet.hold.again") : (own?.action ?? t("sheet.hold")),
@@ -143,17 +118,6 @@ function localItem(item: SignItem): SheetItem {
 
 /** How long a signature runs before the sheet says it is still running, in ms. */
 const SLOW_MS = 800;
-
-/** The item's title in the sheet's head; cut short at 1280 wide, its whole is the tooltip. */
-function SheetTitle({ text }: { text: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useCutTip(ref, text);
-  return (
-    <span ref={ref} className="lm-sh__t" dir="auto">
-      {text}
-    </span>
-  );
-}
 
 export function Sheet({ project }: { project: SpaceSummary | null }) {
   const open = useSheet((s) => s.open);
@@ -203,7 +167,11 @@ function SheetOpen({ project }: { project: SpaceSummary | null }) {
     const decided = Object.values(runs)
       .filter((r) => r.status !== "refused" && !ids.has(r.item.id) && (!project || !r.item.space || r.item.space === project.id))
       .map((r) => r.item);
-    return [...live, ...decided];
+    const all = [...live, ...decided];
+    // Past a few, they are walked and listed by project, so each project's stand together.
+    if (all.length <= TABS_MAX) return all;
+    const order = [...new Set(all.map((i) => i.space))];
+    return order.flatMap((space) => all.filter((i) => i.space === space));
   }, [held, cards, spaces, engine, runs, project]);
 
   // The item being read stays: another filed meanwhile joins the others, and one decided elsewhere says so
@@ -226,11 +194,14 @@ function SheetOpen({ project }: { project: SpaceSummary | null }) {
     <section className="lm-sheet" data-lm-sheet="" role="dialog" aria-label={t("sheet.label")}>
       <header className="lm-sh">
         <span className="lm-badge">{t("sheet.badge")}</span>
-        <SheetTitle text={item?.title ?? t("sheet.empty.title")} />
+        <span className="lm-sh__t" dir="auto">
+          {item?.title ?? t("sheet.empty.title")}
+        </span>
         <button type="button" className="lm-x" aria-label={t("sheet.close")} onClick={closeSheet}>
           {Icon.x}
         </button>
       </header>
+      {items.length > TABS_MAX ? <Places items={items} at={item?.id ?? ""} /> : null}
       {item ? (
         <ItemView
           key={item.id}
@@ -251,6 +222,71 @@ function SheetOpen({ project }: { project: SpaceSummary | null }) {
         </div>
       )}
     </section>
+  );
+}
+
+/** How many waiting items still stand as tabs. */
+const TABS_MAX = 4;
+
+/** Past a few items: which one of how many, the ones before and after, and the whole list by project. */
+function Places({ items, at }: { items: SheetItem[]; at: string }) {
+  const spaces = useMain((s) => s.spaces);
+  const [list, setList] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const i = items.findIndex((x) => x.id === at);
+  const go = (id: string) => useSheet.setState({ at: id });
+  const groups = [...new Set(items.map((x) => x.space))];
+  return (
+    <nav
+      className="lm-sheet__places"
+      aria-label={t("sheet.tabs")}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !list) return;
+        e.stopPropagation();
+        setList(false);
+        toggle.current?.focus();
+      }}
+    >
+      <button type="button" className="lm-decline" disabled={i <= 0} onClick={() => go(items[i - 1]!.id)}>
+        {t("sheet.places.previous")}
+      </button>
+      <span aria-live="polite">{i < 0 ? "" : t("sheet.places.at", { at: i + 1, n: items.length })}</span>
+      <button type="button" className="lm-decline" disabled={i >= items.length - 1} onClick={() => go(items[i + 1]!.id)}>
+        {t("sheet.places.next")}
+      </button>
+      <button ref={toggle} type="button" className="lm-decline lm-sheet__all" aria-expanded={list} onClick={() => setList(!list)}>
+        {t("sheet.places.all")}
+      </button>
+      {list ? (
+        <div className="lm-sheet__list">
+          {groups.map((space) => {
+            const name = spaces.find((s) => s.id === space)?.name ?? t("sheet.places.other");
+            return (
+              <div key={space ?? ""} role="group" aria-label={name}>
+                <b dir="auto">{name}</b>
+                {items
+                  .filter((x) => x.space === space)
+                  .map((x) => (
+                    <button
+                      key={x.id}
+                      type="button"
+                      dir="auto"
+                      aria-current={x.id === at ? "true" : undefined}
+                      onClick={() => {
+                        go(x.id);
+                        setList(false);
+                        toggle.current?.focus();
+                      }}
+                    >
+                      {x.title}
+                    </button>
+                  ))}
+              </div>
+            );
+          })}
+        </div>
+      ) : null}
+    </nav>
   );
 }
 
@@ -283,7 +319,7 @@ function ItemView({
   return (
     <>
       <div className="lm-sb">
-        {items.length > 1 ? (
+        {items.length > 1 && items.length <= TABS_MAX ? (
           <div className="lm-sheet__tabs" role="tablist" aria-label={t("sheet.tabs")}>
             {items.map((i) => (
               <button key={i.id} type="button" role="tab" dir="auto" aria-selected={i.id === item.id} onClick={() => useSheet.setState({ at: i.id })}>
@@ -292,6 +328,7 @@ function ItemView({
             ))}
           </div>
         ) : null}
+        {item.does ? <p className="lm-sheet__does">{item.does}</p> : null}
         {item.fields.length ? (
           <dl className="lm-meta">
             {item.fields.map(([k, v], i) => (
@@ -303,7 +340,7 @@ function ItemView({
           </dl>
         ) : null}
         {item.body !== undefined ? (
-          <textarea aria-label={t("sheet.body")} spellCheck={false} value={body} readOnly={fixed} onChange={(e) => setEdit(item.id, item.body!, e.target.value)} />
+          <textarea aria-label={t("sheet.body")} spellCheck={false} maxLength={item.limit} value={body} readOnly={fixed} onChange={(e) => setEdit(item.id, item.body!, e.target.value)} />
         ) : null}
         {item.original !== undefined && body !== item.original ? (
           <p className="lm-sheet__edited">
@@ -328,6 +365,12 @@ function ItemView({
           >
             {copied ? item.copy.done : item.copy.label}
           </button>
+        ) : null}
+        {item.exact ? (
+          <details className="lm-exact">
+            <summary>{t("sheet.exact")}</summary>
+            <Signed value={item.exact} />
+          </details>
         ) : null}
         <ul className="lm-checks" aria-label={t("sheet.checks")}>
           {item.checks.map((c, i) => (

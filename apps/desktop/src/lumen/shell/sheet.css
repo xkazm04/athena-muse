@@ -39,7 +39,8 @@
 
 [data-lumen] .lm-sh {
   display: flex;
-  align-items: center;
+  flex: none;
+  align-items: flex-start;
   gap: 10px;
   padding: 16px 20px;
   border-block-end: 1px solid var(--lm-sig-line);
@@ -48,11 +49,9 @@
 [data-lumen] .lm-sh__t {
   flex: 1;
   min-inline-size: 0;
-  overflow: hidden;
   font-weight: 500;
   font-size: var(--lm-fs-lead);
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 [data-lumen] .lm-badge {
@@ -110,6 +109,81 @@
   border-color: var(--lm-sig-line3);
   background: var(--lm-sig-wash);
   color: var(--lm-sig-ink-strong);
+}
+
+/* Past four cards: which one, the ones beside it, and the list, above the card that scrolls. */
+[data-lumen] .lm-sheet__places {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 20px;
+  border-block-end: 1px solid var(--lm-sig-line);
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-sig-ink2);
+}
+
+[data-lumen] .lm-sheet__places .lm-decline {
+  block-size: 30px;
+  padding-inline: 10px;
+  border-radius: 9px;
+}
+
+[data-lumen] .lm-sheet__places .lm-decline:disabled {
+  opacity: 0.5;
+}
+
+[data-lumen] .lm-sheet__places .lm-sheet__all {
+  margin-inline-start: auto;
+}
+
+[data-lumen] .lm-sheet__list {
+  display: grid;
+  flex-basis: 100%;
+  gap: 10px;
+  max-block-size: 180px;
+  overflow: auto;
+}
+
+[data-lumen] .lm-sheet__list > div {
+  display: grid;
+  gap: 2px;
+}
+
+[data-lumen] .lm-sheet__list button {
+  padding: 4px 8px;
+  border-radius: 8px;
+  text-align: start;
+  overflow-wrap: anywhere;
+  color: var(--lm-sig-ink);
+}
+
+[data-lumen] .lm-sheet__list button:hover,
+[data-lumen] .lm-sheet__list button[aria-current] {
+  background: var(--lm-sig-wash);
+}
+
+[data-lumen] .lm-sheet__does {
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  line-height: 1.45;
+  color: var(--lm-sig-ink2);
+}
+
+/* Ids and anything with no words of its own: folded, and open to anyone. */
+[data-lumen] .lm-exact {
+  font-size: var(--lm-fs-meta);
+  overflow-wrap: anywhere;
+  color: var(--lm-sig-ink3);
+}
+
+[data-lumen] .lm-exact summary {
+  cursor: pointer;
+}
+
+[data-lumen] .lm-exact > .lm-meta {
+  margin-block-start: 8px;
 }
 
 [data-lumen] .lm-meta {

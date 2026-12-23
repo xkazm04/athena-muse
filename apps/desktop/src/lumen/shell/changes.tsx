@@ -10,6 +10,8 @@ import { fieldValue, fieldWord, kindWord } from "../use/format";
 
 export interface Change {
   fields: [string, ReactNode][];
+  /** The args the fields carry, by name or by path. */
+  shown: string[];
   checks: { text: string; warn?: boolean }[];
 }
 
@@ -82,7 +84,9 @@ function record(card: Card): Change | null {
         said(kind, body, f)
       ),
     ]);
-  return { fields, checks: moved === true ? [{ text: t("sheet.check.moved"), warn: true }] : [] };
+  // A field of the body that is not among the changed ones stays in the exact details.
+  const shown = ["kind", ...(changed.length ? changed : Object.keys(body)).map((f) => `body.${f}`), "named", "kept", "moved"];
+  return { fields, shown, checks: moved === true ? [{ text: t("sheet.check.moved"), warn: true }] : [] };
 }
 
 function brief(card: Card, spaces: SpaceSummary[]): Change | null {
@@ -92,6 +96,7 @@ function brief(card: Card, spaces: SpaceSummary[]): Change | null {
   const now = space ? space.brief : typeof was === "string" ? was : "";
   const since = moved === true || (typeof was === "string" && was !== now);
   return {
+    shown: ["brief"],
     fields: [
       [t("sheet.change.briefNow"), now || t("use.blank")],
       [t("sheet.change.briefNew"), proposed],

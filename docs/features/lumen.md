@@ -25,7 +25,7 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   the breadcrumb "Overview › Name" and a column beside it; L2 a record in that column. Escape steps back
   one layer. Every panel reserves a dashed outline before its data arrives, and says reading, empty,
   refused (with Try again) or partly shown. A name cut short by its box (a panel's name in a narrow
-  panel, the sheet's title, a setup node's words, a place's two-line clamp, the place intake's own floor,
+  panel, a setup node's words, a place's two-line clamp, the place intake's own floor,
   a twin's purpose) keeps its whole as the tooltip (the parity walk).
 - **Use, live.** The project's report from the daemon, each part a panel in three layers, drawn by the
   Use workspace ([lumen-use.md](lumen-use.md)). An empty report offers "Ask Athena to arrange it"; a
@@ -61,7 +61,12 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   card's title on two lines at most (whole in the card's tooltip and on the sheet); the sheet
   lists the waiting cards with their fields (a structured value, such as a record's body, as its own
   fields, every key and value as signed, in order, nothing cut), a twin's draft editable, what was checked, and Simulated
-  where her words came from a scripted engine. Holding the button signs (`/decisions`); Decline runs
+  where her words came from a scripted engine. **Read what you sign** (ADR NEXT-P): every action says in a
+  sentence what a signature does and lists its facts as labelled fields in the reader's language, whole. Ids, and
+  any argument with no words of its own, are in one folded "Exact details"; an action nothing describes says that
+  it has no plain words and shows every value (`shell/describe.tsx`, held to the daemon's list by
+  `gates/cards.test.ts`). The title stands whole. Past four waiting items the tabs give way to "3 of 40" with
+  previous and next and a list by project that opens on demand. Holding the button signs (`/decisions`); Decline runs
   nothing; a receipt says what happened, and a refused signature says why beside the button, however
   long the card. **The card being read stays** (ADR NEXT-P): the sheet holds the one it shows, so a card filed
   meanwhile joins the others; one decided somewhere else says so in its place before the next is read.

@@ -285,7 +285,7 @@ describe("Lumen in the booted app", () => {
       papers: ["Energy certificate", "Floor plan"],
       source: { kind: "mail", thread: "buyer-1" },
     };
-    const commitment = card({ id: "card_9", action: "app_act", label: "Keep a promise", args: { kind: "commitment", key: "deposit", body } });
+    const commitment = card({ id: "card_9", action: "card_status", label: "Keep a promise", args: { kind: "commitment", key: "deposit", body } });
     await open("#p/spc_a/use", { waiting: [commitment] });
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "1 waiting for your signature: review and sign" })));
     const sheet = screen.getByRole("dialog", { name: "Review and sign" });
@@ -373,7 +373,7 @@ describe("Lumen in the booted app", () => {
   });
 
   it("lists none of a card's own bookkeeping as a field", async () => {
-    const meta = await onSheet(card({ action: "app_act", label: "Run the tool", args: { tool: "post", interrupted: { at: "2026-12-21T10:00:00Z" }, pending: { key: "k" }, resend: true, idempotency_key: "k", turn_id: "turn_1", replaces: "mem_1", replaces_sha: "ab" } }));
+    const meta = await onSheet(card({ action: "card_status", label: "Run the tool", args: { tool: "post", interrupted: { at: "2026-12-21T10:00:00Z" }, pending: { key: "k" }, resend: true, idempotency_key: "k", turn_id: "turn_1", replaces: "mem_1", replaces_sha: "ab" } }));
     expect(rows(meta).map((r) => r[0])).toEqual(["Project", "Action", "tool"]);
   });
 

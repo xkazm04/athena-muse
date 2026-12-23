@@ -25,11 +25,13 @@ export function describeTwinCard(card: Card): CardView | null {
   const risks = Array.isArray(a.risks) ? a.risks.filter((r): r is string => typeof r === "string") : [];
   const checks: CardView["checks"] = risks.map((r) => ({ text: t("twins.card.risk", { risk: r }), warn: true }));
   if (a.resend === true) checks.push({ text: t("twins.card.resend"), warn: true });
+  // the words stand in the sheet's text box; the twin's and the mission's ids go to the exact details
+  const shown = ["to", ...(str(a.to) ? [] : ["where"]), "channel", "subject", "confidence", "bar", "reason", "answers", "risks", "text", "body"];
   if (byHand(channel)) {
     checks.unshift({ text: t("twins.card.byHand"), warn: true });
-    return { fields, checks, action: t("twins.card.byHand.action"), copy: { label: t("twins.copy"), done: t("twins.copied") } };
+    return { fields, shown, checks, action: t("twins.card.byHand.action"), copy: { label: t("twins.copy"), done: t("twins.copied") } };
   }
   checks.unshift({ text: t("twins.card.rule") });
   // A send that may already have gone (no answer, or a run cut off) is held as a second one.
-  return { fields, checks, action: t(triedAt(card) !== null ? "twins.card.action.again" : "twins.card.action") };
+  return { fields, shown, checks, action: t(triedAt(card) !== null ? "twins.card.action.again" : "twins.card.action") };
 }

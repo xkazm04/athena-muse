@@ -123,6 +123,12 @@ export interface SheetItem {
   /** Each field's name and value: words, or a structure shown as its own fields. */
   fields: [string, ReactNode][];
   body?: string;
+  /** The longest the person's own words may be. */
+  limit?: number;
+  /** What a signature does, in a sentence. */
+  does?: string;
+  /** What the card carries that no field says: ids, and arguments with no words. Folded. */
+  exact?: Record<string, unknown>;
   /** The words as they were drafted, to say the text is edited and to put them back. */
   original?: string;
   checks: { text: string; warn?: boolean }[];
@@ -216,7 +222,9 @@ export interface StageOwner {
 /** How the trusted frame shows one kind of card, from its args: a track that files the card knows its args. */
 export interface CardView {
   /** Label and value rows after the project's, in place of the raw args. */
-  fields: [string, string][];
+  fields: [string, ReactNode][];
+  /** The args the fields carry whole, by name ("url", "args.value"); the rest go to the exact details. */
+  shown?: readonly string[];
   /** What the person should know before signing, before the frame's own checks. */
   checks?: { text: string; warn?: boolean }[];
   /** The hold button's words. */

@@ -36,5 +36,7 @@ export function describeRunCard(card: Card): CardView | null {
   if (restored.length) checks.push({ text: t("runs.card.restored", { names: restored.map(isolated).join(comma()) }), warn: true });
   checks.push({ text: t("runs.card.unread") }, { text: t("runs.card.clean") });
   if (run.length) checks.push({ text: t("runs.card.moved", { branch: isolated(str(a.where)) }) });
-  return { fields, checks, action: t("runs.card.action"), working: t("runs.card.working") };
+  // the checks' own entries and anything else the card carries stay in the exact details
+  const shown = ["goal", "where", "branch", "agent", "files", "added", "removed", "paths", "summary", "sandboxed", "restored"];
+  return { fields, shown, checks, action: t("runs.card.action"), working: t("runs.card.working") };
 }

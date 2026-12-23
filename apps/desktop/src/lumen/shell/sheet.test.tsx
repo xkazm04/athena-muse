@@ -54,7 +54,7 @@ async function open(cards: Card[], hash = "#p/spc_a/use") {
   waiting = cards;
   window.location.hash = hash;
   resetMain();
-  useMain.setState({ spaces: [space("spc_a", "Music"), space("spc_b", "Shop")], spacesLoad: "ready", engine, active: "spc_a", waiting: cards });
+  useMain.setState({ spaces: [space("spc_a", "Music"), space("spc_b", "Shop")], spacesLoad: "ready", engine, active: "spc_a", waiting: cards, chores: [], choresLoad: "ready" });
   await act(async () => {
     render(<Shell />);
   });
@@ -193,5 +193,100 @@ describe("the card you are reading stays", () => {
     expect(dockCard().textContent).toContain("no to the first");
     await act(async () => second.resolve({ ...card("c2"), state: "approved", outcome: "Sent." }));
     expect(dockCard().textContent).toContain("no to the first");
+  });
+});
+
+/** The fields of the card on the sheet, by label. */
+const facts = () =>
+  Object.fromEntries(
+    [...sheet().querySelector(".lm-sb > .lm-meta")!.querySelectorAll(":scope > div")].map((d) => [d.querySelector("dt")!.textContent!.replace(/[\u2066-\u2069]/g, ""), d.querySelector("dd")!.textContent!]),
+  );
+const exact = () => sheet().querySelector<HTMLDetailsElement>("details.lm-exact")!;
+const bare = (s: string | null | undefined) => (s ?? "").replace(/[\u2066-\u2069]/g, "");
+
+const filedAs = (action: Card["action"], args: Record<string, unknown>, over: Partial<Card> = {}) => card("c9", { action, args, label: "Do it", ...over });
+
+async function show(c: Card) {
+  await open([c]);
+  await openSheetByDock();
+}
+
+describe("read what you sign", () => {
+  it("says an upload's file, size and site, and folds the ids away", async () => {
+    await show(
+      filedAs(
+        "page_upload",
+        { tab: 4, load: "ld_1", url: "https://files.example.com/send?x=1", origin: "https://files.example.com", args: { ref: "e12", expect: "Attach", file_id: "file_77" } },
+        { label_code: { code: "cards.page.upload", values: { name: "lease.pdf", size: 48213, element: { code: "cards.element.any", values: {} }, site: "files.example.com" } } },
+      ),
+    );
+    expect(sheet().textContent).toContain("The file leaves this computer.");
+    expect(facts()).toMatchObject({ File: "lease.pdf", Site: "https://files.example.com", "Page address": "https://files.example.com/send?x=1" });
+    expect(bare(facts()["Size"])).toBe("48,213 bytes");
+    expect(Object.keys(facts())).not.toContain("args");
+    expect(exact().open).toBe(false);
+    expect(exact().textContent).toContain("file_77");
+    expect(exact().textContent).toContain("ld_1");
+  });
+
+  it("says an app's tool with each argument under its own name, and shows one it does not know", async () => {
+    vi.mocked(api.spaceApps).mockResolvedValue([{ app_id: "app_1", label: "Studio", remotes: [] }] as never);
+    await show(filedAs("app_act", { app_id: "app_1", tool: "post_track", arguments: { title: "Night drive", public: false }, extra: "kept in sight" }));
+    expect(facts()).toMatchObject({ App: "Studio", Tool: "post_track", "Its “title”": "Night drive", "Its “public”": "false" });
+    expect(exact().textContent).toContain("kept in sight");
+  });
+
+  it("says an agent's limits, and copes when the card does not carry the newer ones", async () => {
+    await show(filedAs("agent_grant", { lease_id: "lse_1", tools: ["a__post"], max_calls: 3 }));
+    expect(Object.keys(facts())).toEqual(["Project", "Tools", "Calls without asking"]);
+    cleanup();
+    resetShell();
+    await show(filedAs("agent_grant", { lease_id: "lse_1", tools: ["a__post"], max_calls: 3, label: "Builder", minutes: 30, file_bytes: 2048 }));
+    expect(facts()).toMatchObject({ Agent: "Builder" });
+    expect(bare(facts()["For"])).toBe("30 minutes");
+    expect(bare(facts()["Largest file"])).toBe("2,048 bytes");
+  });
+
+  it("shows a fact to forget whole when the card carries it, else as the title has it", async () => {
+    const long = "The deposit is held by the agency until the keys are returned. ".repeat(4).trim();
+    await show(filedAs("forget", { id: "mem_1", text: long, sha: "ab12" }));
+    expect(facts()["What she forgets"]).toBe(long);
+    cleanup();
+    resetShell();
+    await show(filedAs("forget", { id: "mem_1" }, { label_code: { code: "cards.forget", values: { line: "The deposit is held…" } } }));
+    expect(facts()["What she forgets (as the card's title has it)"]).toContain("The deposit is held");
+    expect(exact().textContent).toContain("mem_1");
+  });
+
+  it("lets a twin's note be read and edited as words", async () => {
+    await show(filedAs("twin_note", { twin_id: "t1", where: "Notion: Outcomes", subject: "Outcome: call", text: "They said yes.", confidence: 90, risks: [] }));
+    expect(text().value).toBe("They said yes.");
+    expect(facts()).toMatchObject({ Page: "Notion: Outcomes", Title: "Outcome: call" });
+  });
+
+  it("says an action it has no words for is not complete, and shows everything it carries", async () => {
+    await show(filedAs("card_status", { something: "new" }));
+    expect(sheet().textContent).toContain("has no plain words for this kind of action");
+    expect(sheet().textContent).toContain("new");
+  });
+
+  it("past four cards, says which one of how many, steps through them and lists them by project", async () => {
+    const cards = ["c1", "c2", "c3", "c4", "c5"].map((id) => card(id, id > "c3" ? { space_id: "spc_b" } : {}));
+    await open(cards, "#home");
+    await openSheetByDock();
+    expect(within(sheet()).queryByRole("tablist")).toBeNull();
+    expect(bare(sheet().textContent)).toContain("1 of 5");
+    const previous = within(sheet()).getByRole<HTMLButtonElement>("button", { name: "Previous card" });
+    expect(previous.disabled).toBe(true);
+    await act(async () => void fireEvent.click(within(sheet()).getByRole("button", { name: "Next card" })));
+    expect(text().value).toBe("Draft of c2");
+    expect(bare(sheet().textContent)).toContain("2 of 5");
+    const all = within(sheet()).getByRole("button", { name: "All waiting" });
+    expect(within(sheet()).queryByRole("group", { name: "Shop" })).toBeNull();
+    await act(async () => void fireEvent.click(all));
+    expect(within(sheet()).getByRole("group", { name: "Music" })).toBeTruthy();
+    await act(async () => void fireEvent.click(within(within(sheet()).getByRole("group", { name: "Shop" })).getByRole("button", { name: "Reply c5" })));
+    expect(text().value).toBe("Draft of c5");
+    expect(within(sheet()).queryByRole("group", { name: "Shop" })).toBeNull();
   });
 });
