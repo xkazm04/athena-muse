@@ -61,6 +61,19 @@ export function statFigure(value: BlockValue | undefined, word?: string): string
   return null;
 }
 
+/** What a figure does not hold, in words (ADR NEXT-r): the totals or the readings in other units, never
+ *  converted, and the records a sum found no figure in. */
+export function leftOut(value: BlockValue | undefined): string[] {
+  const apart = value?.apart ?? [];
+  const sums = apart.filter((a) => typeof a.value === "number");
+  const out = sums.length ? [t("use.apart.sum", { amounts: sums.map((a) => figure(a.value!, a.unit)).join(" · ") })] : [];
+  for (const a of apart) {
+    if (typeof a.value !== "number") out.push(a.unit ? t("use.apart.readings", { n: a.count, unit: a.unit }) : t("use.apart.noUnit", { n: a.count }));
+  }
+  if (value?.without) out.push(t("use.without", { n: value.without }));
+  return out;
+}
+
 /** A day in the reader's locale: "21 Dec". */
 export function day(iso: string | undefined): string {
   const d = iso ? new Date(iso) : null;

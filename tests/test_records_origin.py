@@ -235,8 +235,12 @@ def test_the_report_adds_one_unit_only_and_says_which(daemon: Daemon) -> None:
 
     dollars = {**stat(70, metric="revenue", at="2026-11-03T00:00:00Z"), "unit": "USD"}
     daemon.records.put(space, "stat", dollars, "person")
-    assert value(daemon.records, space, _b({**rev, "agg": "sum"}), []) == {}  # euros and dollars never add
-    assert "series" not in value(daemon.records, space, _b({**rev, "agg": "series"}, "trend"), [])
+    added = value(daemon.records, space, _b({**rev, "agg": "sum"}), [])  # euros and dollars never add
+    assert added == {"value": 150.0, "unit": "EUR", "apart": [{"value": 70.0, "count": 1, "unit": "USD"}]}
+    drawn = value(daemon.records, space, _b({**rev, "agg": "series"}, "trend"), [])
+    assert [p["v"] for p in drawn["series"]] == [100.0, 50.0] and drawn["apart"] == [
+        {"count": 1, "unit": "USD"}
+    ]
     assert value(daemon.records, space, _b({**rev, "agg": "last"}), []) == {"value": 70.0, "unit": "USD"}
 
     fees = {"kind": "agreement", "field": "fee", "agg": "sum"}

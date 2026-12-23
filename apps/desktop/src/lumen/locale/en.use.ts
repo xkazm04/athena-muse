@@ -263,6 +263,12 @@ export const use = {
     other: "{n} ways of being wrong, each weighed from your records where they carry a figure.",
   },
   "use.cost.sides": "Ways of being wrong",
+  "use.apart.sum": "Also {amounts}, not added",
+  "use.apart.readings": { one: "{n} reading in {unit} not drawn", other: "{n} readings in {unit} not drawn" },
+  "use.apart.noUnit": { one: "{n} reading with no unit not drawn", other: "{n} readings with no unit not drawn" },
+  "use.without": { one: "{n} record had no figure", other: "{n} records had no figure" },
+  "use.cost.apart": "In {unit}, not compared",
+  "use.cost.noUnit": "With no unit, not compared",
 
   // a part with nothing to show
   "use.empty.stat": "Nothing to count yet.",

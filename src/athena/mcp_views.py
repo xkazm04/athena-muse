@@ -154,7 +154,37 @@ def _row(block: Block, item: RecordItem, only: list[str] | None = None) -> str:
     return " · ".join(c for c in cells if c) or (item["key"] if only is None else "")
 
 
+def _left_out(block: Block, value: BlockValue) -> list[dict[str, Any]]:
+    """What a figure does not hold, said beside it (ADR NEXT-r): each other unit's total or readings,
+    never added or converted, and a sum's records with no figure."""
+    out: list[dict[str, Any]] = []
+    for a in value.get("apart") or []:
+        unit = a.get("unit", "no unit")
+        if "value" in a:
+            label = f"Also, in another unit and not added ({_records(a['count'])})"
+            out.append({"label": label, "value": a["value"], "unit": unit})
+        else:
+            label = f"Readings in {unit}, not added to or drawn with these"
+            out.append({"label": label, "value": a["count"]})
+    if n := value.get("without"):
+        out.append({"label": "Left out of the sum", "value": n, "unit": f"{_record(n)} with no figure"})
+    return out
+
+
+def _record(n: int) -> str:
+    return "record" if n == 1 else "records"
+
+
+def _records(n: int) -> str:
+    return f"{n} {_record(n)}"
+
+
 def _figures(block: Block, value: BlockValue) -> list[dict[str, Any]]:
+    """`_drawn`'s figures, then what they leave out (`_left_out`)."""
+    return [*_drawn(block, value), *_left_out(block, value)]
+
+
+def _drawn(block: Block, value: BlockValue) -> list[dict[str, Any]]:
     """{label, value, unit?} per figure, every value read from `value`, which compute.py counted from
     records. A stat's one figure has no label of its own: the part's title names it. The unit the
     records hold names their figures; the part's own word stands in only where they hold none (a count,
@@ -348,7 +378,8 @@ def part_lines(block: Block, value: BlockValue, only: list[str] | None = None) -
     tool result (ADR 0022) both read parts this way."""
     figures, rows = _figures(block, value), _rows(block, value, only)
     if block["kind"] == "stat":
-        return [f"{block['title']}: {_shown(figures[0])}"]
+        beside = [f"- {f['label']}: {_shown(f)}" for f in figures[1:]]
+        return [f"{block['title']}: {_shown(figures[0])}", *beside]
     lines = [f"{block['title']}:"]
     lines.extend(f"- {f['label']}: {_shown(f, block['kind'])}" for f in figures)
     lines.extend(f"- {r}" for r in rows)

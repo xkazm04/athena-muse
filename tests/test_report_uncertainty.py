@@ -18,7 +18,10 @@ from athena.report import compose, compute
 from athena.report.chat import shown
 from athena.report.validate import check, rules
 from athena.report.vocab import composer_docs
+from records_kit import utc_days
 from report_kit import MUSIC, QUESTION, Fake, block, project, put, spec, stat, use_sql_records
+
+pytestmark = pytest.mark.usefixtures(utc_days.__name__)
 
 VIEWS = {"kind": "stat", "filter": {"metric": "views"}, "field": "value"}
 CARDS = block("c", "cards", "For your signature", 4)
@@ -94,7 +97,7 @@ def test_a_range_and_a_distribution_read_the_records_figures(daemon: Daemon) -> 
     assert len(compute.value(daemon.records, sid, default, [])["bins"]) == 5
 
 
-def test_no_readings_or_two_units_give_no_value_never_a_spread_of_nothing(daemon: Daemon) -> None:
+def test_no_readings_give_no_value_and_two_units_are_never_spread_together(daemon: Daemon) -> None:
     sid = project(daemon)
     spread = _one(block("r", "range", "Watch time", binding={**VIEWS, "filter": {"metric": "watch"}}))
     assert compute.value(daemon.records, sid, spread, []) == {}
@@ -102,9 +105,11 @@ def test_no_readings_or_two_units_give_no_value_never_a_spread_of_nothing(daemon
     put(
         daemon, sid, "stat", "watch@2", {"metric": "watch", "value": 9, "unit": "minutes", "measured_at": "b"}
     )
-    assert compute.value(daemon.records, sid, spread, []) == {}
+    mixed = compute.value(daemon.records, sid, spread, [])  # the first one's unit, the other counted
+    assert (mixed["range"]["n"], mixed["unit"]) == (1, "hours")
+    assert mixed["apart"] == [{"count": 1, "unit": "minutes"}]
     bars = _one(block("d", "distribution", "Watch", binding={**VIEWS, "filter": {"metric": "watch"}}))
-    assert compute.value(daemon.records, sid, bars, []) == {}
+    assert compute.value(daemon.records, sid, bars, [])["apart"] == [{"count": 1, "unit": "minutes"}]
     put(daemon, sid, "stat", "watch@2", {"metric": "watch", "value": 5, "unit": "hours", "measured_at": "b"})
     assert compute.value(daemon.records, sid, spread, [])["unit"] == "hours"
 
@@ -139,7 +144,7 @@ def test_what_being_wrong_costs_is_added_up_where_the_records_carry_it(daemon: D
         "sides": [
             {"label": "If an offer is signed unseen", "count": 2, "cost": 150.5, "unit": "USD"},
             {"label": "If a declined one comes back", "count": 1},  # nothing at stake recorded, never 0
-            {"label": "If a late promise slips again", "count": 1, "cost": 9, "unit": "days"},
+            {"label": "If a late promise slips again", "count": 1, "cost": 10, "unit": "days"},
         ]
     }
 

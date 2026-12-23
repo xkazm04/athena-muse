@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+import pytest
 from starlette.testclient import TestClient
 
 from athena import pending
@@ -14,7 +15,9 @@ from athena.app import Daemon
 from athena.contracts import RECORDS_PAGE_MAX
 from athena.report.compute import value
 from athena.report.forget import _only
-from records_kit import project
+from records_kit import project, utc_days
+
+pytestmark = pytest.mark.usefixtures(utc_days.__name__)
 
 NOW = datetime(2026, 12, 21, 9, 0, tzinfo=UTC)
 PAST = "2026-12-01"

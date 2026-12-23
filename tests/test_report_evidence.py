@@ -14,7 +14,9 @@ from athena import clock
 from athena.app import Daemon
 from athena.contracts import EVIDENCE_MAX, Binding, Block
 from athena.report import compute
-from records_kit import CREATOR, creator, project, stat, track
+from records_kit import CREATOR, creator, project, stat, track, utc_days
+
+pytestmark = pytest.mark.usefixtures(utc_days.__name__)
 
 NOBODY = "spc_000000000000"
 
@@ -109,8 +111,8 @@ def test_an_overdue_request_carries_its_computed_days(
     )
     items = got["items"]
     assert isinstance(items, list) and len(items) == 1
-    assert items[0]["figure"] == 4 and items[0]["unit"] == "days"
-    assert items[0]["computed"] == {"overdue": True, "days_overdue": 4}
+    assert items[0]["figure"] == 5 and items[0]["unit"] == "days"
+    assert items[0]["computed"] == {"overdue": True, "days_overdue": 5}
 
 
 def test_the_list_is_capped_and_the_total_counts_every_record(client: TestClient, daemon: Daemon) -> None:

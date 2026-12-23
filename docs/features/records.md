@@ -63,8 +63,8 @@ Keys and writing:
 
 - `report/compute.py` has three pure functions of a body and a time passed in: `overdue`, `days_overdue` and `due_by`.
   - One is overdue while its status is `open` and its due time has passed.
-  - A due date without a time is due by the end of that day in UTC.
-  - `days_overdue` counts whole days past due, starting at 0.
+  - A due date without a time is due by the end of the person's own day ([the person's day](#the-persons-day)).
+  - `days_overdue` is the days of the person's calendar since the due day.
 - `computed()` gives them to the report as read-time fields (the kind catalog's `computed`):
   - a block may filter on `{"overdue": true}`;
   - a block may add `days_overdue`, in days (`BlockValue.unit` is `days`);
@@ -106,6 +106,16 @@ Decision (ADR NEXT-q): **a record is known by what tells it from another**, so t
 - **The model** is told to name `subject` whenever there can be more than one. A put that leaves it out is a reading of no subject, not of the one named before.
 - **Tests.** `tests/test_records_keys.py`: three rents, the unchanged key, long keys, two requests and two promises, the older key on one computer and between two, no field carried across subjects, sources, both kinds of waiting card.
 
+## The person's day
+
+Decision (ADR NEXT-r): **what is due is read in the person's own zone**, this computer's, in one place (`report/compute.py`: `ZONE`, `due_by`, `local_day`).
+
+- A due date with no time holds through the end of that day, across a change of the clocks too. A due time that names no zone is local, as the window shows it. One that names its zone is that instant.
+- `days_overdue` is the difference of the two calendar days: 0 later the same day for a due time, 1 the day after. A date is never 0 days overdue.
+- Only due dates: a record's other times are compared as before, with no zone read as UTC (ADR 0061). Pending and "since you looked" use the same `due_by`.
+- **The window's counts follow the clock.** The projects' waiting counts and the open report are read again when the local day turns and when the person comes back to the window, never while it is hidden (`main/store.ts`). `records_changed` reads the counts again too.
+- **Tests.** `tests/test_report_due.py` sets each zone itself (Prague, Dubai, New York, the days the clocks move); `main/store.test.ts` covers the day turning and coming back.
+
 ## Signing keeps newer changes
 
 Decision (ADR NEXT-D): **a signed card changes only what it showed as changing.**
@@ -121,6 +131,5 @@ Decision (ADR NEXT-D): **a signed card changes only what it showed as changing.*
 ## Open
 
 - The older pages show neither origin nor unit. Lumen's Use workspace shows both, and money in its currency, from a figure down to each revision ([lumen-use.md](lumen-use.md)).
-- A due date alone is read in UTC, not in the person's time zone.
 - No routine finds requests or promises yet: the inbox could file them as cards.
 - The routines' own reads (outreach, inbox, watch) and a twin's choice of the track a comment goes under read every record (`Records.every`), as pending, the report and forgetting a source do (ADR 0061).

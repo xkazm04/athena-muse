@@ -7,6 +7,8 @@ import { t } from "../locale/t";
 import { useLayers } from "../shell/state";
 import { usePart } from "./context";
 import { FitLine, useSize } from "./fit";
+import { leftOut } from "./format";
+import type { BlockValue } from "../../lib/contract";
 
 export function useFocused(): boolean {
   const { panelId } = usePart();
@@ -19,6 +21,19 @@ export function Figure({ text, title }: { text: string; title: string }) {
     <b className="lm-figure lm-u-figure" data-lm-figure="" dir="auto" data-ref={t("use.figure.ref", { name: title, value: text })} title={text}>
       {text}
     </b>
+  );
+}
+
+/** At L1, each thing the figure does not hold (format.ts `leftOut`). */
+export function LeftOut({ value }: { value: BlockValue | undefined }) {
+  return (
+    <>
+      {leftOut(value).map((line) => (
+        <p key={line} className="lm-u-quiet">
+          {line}
+        </p>
+      ))}
+    </>
   );
 }
 

@@ -5,7 +5,6 @@ being revised where it is, never doubled, here and on the other side of a shared
 from __future__ import annotations
 
 from collections.abc import Iterator
-from pathlib import Path
 from typing import Any
 
 import pytest

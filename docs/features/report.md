@@ -79,7 +79,7 @@ Decision: [ADR 0046](../adr/0046-uncertainty-is-drawn-into-the-answer-by-code.md
   - **`range`**: the lowest, median and highest reading, how many there are, and the quartiles from four readings on. A range may open a view as its answer.
   - **`distribution`**: equal bins from the lowest reading to the highest, each with a count; 2 to 8 bins, 5 by default.
   - **`error_cost`**: for up to three ways of being wrong, named in words, the records each one reads and their figures added up (a fee, the days a promise is late).
-- **Honest values.** No readings, or readings in two units, give no value. A way of being wrong whose records carry no figure shows how many records it read, and no cost.
+- **Honest values.** No readings give no value. A way of being wrong whose records carry no figure shows how many records it read, and no cost. Two units: see [figures over two units](#figures-over-two-units).
 - **Vocabulary 2.** The kit's version moved to 2, so the composer is taught the new parts.
 - **Elsewhere.** `show_report` shows each as figures: lowest, median, highest; one bin per figure; one cost per way.
 - **Not yet.** Her replies drop them with a plain reason, and the default layout does not use them. The desktop's report window cannot draw them yet.
@@ -92,6 +92,16 @@ Decision: [ADR 0046](../adr/0046-uncertainty-is-drawn-into-the-answer-by-code.md
 - **Tests.**
   - `tests/test_report_uncertainty.py`: the arithmetic, values from records, no value from nothing or from two units, costs where the records carry them, the door, a range first, the host's figures and text, and the reply's refusal.
   - `tests/test_report_question.py` was updated, because a range is now an answer too.
+
+## Figures over two units
+
+Decision (ADR NEXT-r), replacing "two units give no value" (ADR 0046, and ADR 0042's same rule for sums and series): **a figure is of one unit, and says what it left out**. Nothing is converted.
+
+- A sum, a trend's line, a range and bins are of the unit most of their records are in (the first one's when as many are in another), as a checklist's cost is. `BlockValue.apart` names the other units: a sum's with their totals, a drawing's with how many readings it did not draw.
+- A sum says how many of its records had no figure (`without`), except days overdue, which an on-time request has none of. A last reading is unchanged. A gauge and a map over two units still show nothing.
+- **Error cost.** Each way adds its own main unit; what a way holds in another is in the part's `apart`. The panel shows one amount per unit, compares only ways in one unit ("Most at stake" and the bars), and draws the others apart.
+- **Said the same everywhere.** The panel, a reply's part and what an outside host is told (`mcp_views._left_out`) all name what was left out. A panel with records but no figure says so, never "Nothing to count yet".
+- **Tests.** `tests/test_report_units.py`, `apps/desktop/src/lumen/use/units.test.tsx`.
 
 ## Keep a reply's part, and take the layouts along
 

@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import typing
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta, tzinfo
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from athena.app import Daemon
 from athena.contracts import RecordKind
+from athena.report import compute
 
 ALL: list[RecordKind] = list(typing.get_args(RecordKind))
 CREATOR = "https://youtube.example/@lumen"
@@ -60,3 +65,35 @@ def renderable(d: Daemon, space: str, tmp: Path) -> str:
         "person",
     )
     return found["key"]
+
+
+class Zone(tzinfo):
+    """A zone with one summer a year, for the days of 2027: no test leans on the computer's own, and
+    the zone database is not installed. `summer` is the local time the clocks move on and back."""
+
+    def __init__(self, hours: int, summer: tuple[datetime, datetime] | None = None) -> None:
+        self.hours, self.summer = hours, summer
+
+    def dst(self, when: datetime | None) -> timedelta:
+        if self.summer is None or when is None:
+            return timedelta(0)
+        on, off = self.summer
+        return timedelta(hours=1) if on <= when.replace(tzinfo=None) < off else timedelta(0)
+
+    def utcoffset(self, when: datetime | None) -> timedelta:
+        return timedelta(hours=self.hours) + self.dst(when)
+
+    def tzname(self, when: datetime | None) -> str:
+        return "zone"
+
+
+PRAGUE = Zone(1, (datetime(2027, 3, 28, 2), datetime(2027, 10, 31, 3)))
+NEW_YORK = Zone(-5, (datetime(2027, 3, 14, 2), datetime(2027, 11, 7, 2)))
+DUBAI = Zone(4)
+
+
+@pytest.fixture
+def utc_days(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """The person's days are UTC's, for a test whose dates and times are written against them."""
+    monkeypatch.setattr(compute, "ZONE", UTC)
+    yield

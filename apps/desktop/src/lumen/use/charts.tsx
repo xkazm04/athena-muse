@@ -7,7 +7,7 @@
 
 import type { BinCount, RangeValue, SeriesPoint, SideCost, StageCount } from "../../lib/contract";
 import { t } from "../locale/t";
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import { FitList } from "./fit";
 
 /** The longest label's length in characters, so every row's bar starts at one line (at most 45%). */
@@ -182,14 +182,33 @@ export function Stages({ stages, onOpen, name }: { stages: StageCount[]; onOpen?
   );
 }
 
+/** The ways that carry a figure, by its unit: the unit most of them are in first, the first one's when
+ *  as many are in another. Two units are never compared or added. */
+export function byUnit(sides: SideCost[]): { unit: string; sides: SideCost[] }[] {
+  const groups = new Map<string, SideCost[]>();
+  for (const s of sides) {
+    if (typeof s.cost !== "number") continue;
+    const held = groups.get(s.unit ?? "");
+    if (held) held.push(s);
+    else groups.set(s.unit ?? "", [s]);
+  }
+  return [...groups].map(([unit, of]) => ({ unit, sides: of })).sort((a, b) => b.sides.length - a.sides.length);
+}
+
 /** What being wrong costs, one row per way: the figures at stake added up, or how many records it read
  *  where they carry no figure ("nothing at stake recorded", never "nothing lost"). */
 export function Costs({ sides, name, onOpen }: { sides: SideCost[]; name: string; onOpen?: (i: number) => void }) {
-  const costs = sides.map((s) => s.cost ?? 0);
-  const max = Math.max(1, ...costs);
+  const [main, ...others] = byUnit(sides);
+  // the ways in the main unit and those with no figure, then each other unit's apart, on its own scale
+  const apart = new Set(others.flatMap((g) => g.sides));
+  const groups = [{ unit: main?.unit ?? "", sides: sides.filter((s) => !apart.has(s)) }, ...others];
+  const rows = groups.flatMap((g, gi) => {
+    const max = Math.max(1, ...g.sides.map((s) => s.cost ?? 0));
+    return g.sides.map((s, at) => ({ s, i: sides.indexOf(s), max, head: gi > 0 && at === 0 ? g.unit : null }));
+  });
   return (
     <FitList className="lm-u-fit lm-u-costs" label={name} style={{ "--lm-u-l": longest(sides) } as CSSProperties}>
-      {sides.map((s, i) => {
+      {rows.map(({ s, i, max, head }) => {
         const at = typeof s.cost === "number" ? figure(s.cost, s.unit) : null;
         const say = at ? t("use.cost.say", { label: s.label, cost: at, n: s.count }) : t("use.cost.none", { label: s.label, n: s.count });
         const row = (
@@ -205,7 +224,7 @@ export function Costs({ sides, name, onOpen }: { sides: SideCost[]; name: string
             </b>
           </>
         );
-        return (
+        const item = (
           <div key={`${s.label}-${i}`} role="listitem" className="lm-u-bars__item" title={say} data-ref={say}>
             {onOpen ? (
               <button type="button" className="lm-u-bars__row" onClick={() => onOpen(i)}>
@@ -215,6 +234,15 @@ export function Costs({ sides, name, onOpen }: { sides: SideCost[]; name: string
               <span className="lm-u-bars__row">{row}</span>
             )}
           </div>
+        );
+        if (head === null) return item;
+        return (
+          <Fragment key={`${head}-${i}`}>
+            <div role="listitem" className="lm-u-quiet">
+              {head ? t("use.cost.apart", { unit: head }) : t("use.cost.noUnit")}
+            </div>
+            {item}
+          </Fragment>
         );
       })}
     </FitList>

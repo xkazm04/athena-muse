@@ -238,6 +238,7 @@ export const useMain = create<MainState>()((set, get) => ({
   },
 
   loadAll: async () => {
+    followClock();
     const s = get();
     await Promise.all([
       s.loadSettings(),
@@ -322,6 +323,8 @@ export const useMain = create<MainState>()((set, get) => ({
       }
       case "report":
       case "records_changed": {
+        // what waits in each project is counted from its records
+        if (e.type === "records_changed") void s.loadSpaces();
         // Its figures are computed on read: Athena arranged it again, or its records changed.
         const open = openReport(s);
         if (open && e.space_id === open) void s.loadReport(open);
@@ -493,8 +496,41 @@ function openReport(s: MainState): string | undefined {
 const kindsOf = (spaces: SpaceSummary[], id: string): string =>
   [...(spaces.find((x) => x.id === id)?.kinds ?? [])].sort().join(",");
 
+/** How often the window looks whether the local day turned. */
+const CLOCK_MS = 60_000;
+let unfollow: (() => void) | null = null;
+
+/** The waiting counts and the open report's figures are computed on read, and time alone changes them (a
+ *  due date passes): they are read again when the local day turns and when the person comes back to the
+ *  window, never while it is hidden (standing/SinceStrip.tsx's pattern). Started once. */
+function followClock(): void {
+  if (unfollow || typeof window === "undefined") return;
+  const today = () => new Date().toDateString();
+  let day = today();
+  const read = () => {
+    if (document.visibilityState === "hidden") return;
+    day = today();
+    const s = useMain.getState();
+    void s.loadSpaces();
+    const open = openReport(s);
+    if (open) void s.loadReport(open);
+  };
+  const timer = setInterval(() => {
+    if (today() !== day) read();
+  }, CLOCK_MS);
+  window.addEventListener("athena:back", read);
+  document.addEventListener("visibilitychange", read);
+  unfollow = () => {
+    clearInterval(timer);
+    window.removeEventListener("athena:back", read);
+    document.removeEventListener("visibilitychange", read);
+    unfollow = null;
+  };
+}
+
 /** Tests start from a clean store. */
 export function resetMain(): void {
+  unfollow?.();
   useMain.setState(initial());
 }
 

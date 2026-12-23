@@ -18,7 +18,9 @@ from athena.app import Daemon
 from athena.errors import ApiError
 from athena.records.kinds import EARLIEST, LATEST, instant
 from athena.report.compute import due_by, value
-from records_kit import project
+from records_kit import project, utc_days
+
+pytestmark = pytest.mark.usefixtures(utc_days.__name__)
 
 NOW = datetime(2026, 12, 21, 9, 0, tzinfo=UTC)
 EAST = "2026-12-01T10:00:00+02:00"  # 08:00 UTC: the earlier of the two

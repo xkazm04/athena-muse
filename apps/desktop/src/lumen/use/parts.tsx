@@ -13,12 +13,12 @@ import { reasonOf } from "../../main/store";
 import { t, type MessageKey } from "../locale/t";
 import type { BlockRenderer, PanelState } from "../shell/types";
 import { drill, openSheet } from "../shell/state";
-import { Bins, Costs, Line, Spread, Stages } from "./charts";
+import { Bins, byUnit, Costs, Line, Spread, Stages } from "./charts";
 import { usePart } from "./context";
 import { FitLine, FitList } from "./fit";
-import { bindingWords, day, figure, fieldValue, fieldWord, handle, kindWord, num, recordName, saidFields, statFigure, when, wordOf } from "./format";
+import { bindingWords, day, figure, fieldValue, fieldWord, handle, kindWord, leftOut, num, recordName, saidFields, statFigure, when, wordOf } from "./format";
 import { EvidenceRows, RecordCard } from "./records";
-import { Column, Figure, FROM, Glance, useFocused } from "./pieces";
+import { Column, Figure, FROM, Glance, LeftOut, useFocused } from "./pieces";
 import { FIGURES, figureNone, RowsBody, RowsMore } from "./figures";
 import { LINES, linesNone } from "./lines";
 import { OVERVIEW, overviewNone } from "./overview";
@@ -49,7 +49,9 @@ function StatBody({ block, value }: { block: Block; value: BlockValue | undefine
         : b?.agg === "sum"
           ? t("use.stat.sum", { field: fieldWord(b.field ?? "") })
           : undefined;
-  return <Glance figure={fig} title={block.title} line={line} />;
+  const notes = leftOut(value);
+  // a sum whose records hold no figure still says what it found
+  return <Glance figure={fig ?? (value?.without ? t("use.blank") : null)} title={block.title} line={notes.length ? notes.join(" · ") : line} />;
 }
 
 function StatMore({ block, value }: { block: Block; value: BlockValue | undefined }) {
@@ -59,6 +61,7 @@ function StatMore({ block, value }: { block: Block; value: BlockValue | undefine
   const how = b?.agg === "sum" ? "use.stat.how.sum" : b?.agg === "last" ? "use.stat.how.last" : "use.stat.how.count";
   return (
     <Column lead={t(how, { figure: fig, what: bindingWords(b) ?? "", field: fieldWord(b?.field ?? "") })} stats={[[block.title, fig]]} from={FROM()}>
+      <LeftOut value={value} />
       {b ? <EvidenceRows binding={b} word={word} /> : null}
     </Column>
   );
@@ -73,7 +76,8 @@ function TrendBody({ block, value }: { block: Block; value: BlockValue | undefin
   const last = pts[pts.length - 1];
   const first = pts[0];
   const delta = last && first ? last.v - first.v : 0;
-  const line = last && first && pts.length > 1 ? t(delta >= 0 ? "use.trend.up" : "use.trend.down", { delta: figure(Math.abs(delta), value?.unit, word), since: day(first.t) }) : undefined;
+  const moved = last && first && pts.length > 1 ? t(delta >= 0 ? "use.trend.up" : "use.trend.down", { delta: figure(Math.abs(delta), value?.unit, word), since: day(first.t) }) : undefined;
+  const line = [moved, ...leftOut(value)].filter(Boolean).join(" · ") || undefined;
   return (
     <Glance
       figure={last ? figure(last.v, value?.unit, word) : null}
@@ -100,6 +104,7 @@ function TrendMore({ block, value }: { block: Block; value: BlockValue | undefin
     : [];
   return (
     <Column lead={t("use.trend.lead", { n: pts.length, what: bindingWords(block.binding) ?? "" })} stats={stats} from={FROM()}>
+      <LeftOut value={value} />
       {block.binding ? <EvidenceRows binding={block.binding} word={word} heading={t("use.trend.readings")} /> : null}
     </Column>
   );
@@ -338,7 +343,7 @@ function RangeBody({ block, value }: { block: Block; value: BlockValue | undefin
     <Glance
       figure={f(r.median)}
       title={block.title}
-      line={t("use.range.line", { low: f(r.low), high: f(r.high), n: r.n })}
+      line={[t("use.range.line", { low: f(r.low), high: f(r.high), n: r.n }), ...leftOut(value)].join(" · ")}
       wide
       graphic={(size) => <Spread range={r} unit={value?.unit} word={word} size={size} name={block.title} />}
     />
@@ -361,6 +366,7 @@ function RangeMore({ block, value }: { block: Block; value: BlockValue | undefin
   return (
     <Column lead={r ? t("use.range.lead", { n: r.n, low: f(r.low), high: f(r.high), median: f(r.median) }) : t("use.blank")} stats={stats} from={FROM()}>
       {r && r.n < 4 ? <p className="lm-u-quiet">{t("use.range.few")}</p> : null}
+      <LeftOut value={value} />
       {block.binding ? <EvidenceRows binding={block.binding} word={word} heading={t("use.range.readings")} /> : null}
     </Column>
   );
@@ -380,7 +386,7 @@ function BinsBody({ block, value }: { block: Block; value: BlockValue | undefine
     <Glance
       figure={bins.length ? t("use.bins.span", { low: f(peak.low), high: f(peak.high) }) : null}
       title={block.title}
-      line={bins.length ? t("golden.bins.line", { n: total }) : undefined}
+      line={bins.length ? [t("golden.bins.line", { n: total }), ...leftOut(value)].join(" · ") : undefined}
       wide
       graphic={(size) => (bins.length ? <Bins bins={bins} unit={value?.unit} word={word} size={size} axis={focused} name={block.title} /> : null)}
     />
@@ -404,6 +410,7 @@ function BinsMore({ block, value }: { block: Block; value: BlockValue | undefine
           </div>
         ))}
       </div>
+      <LeftOut value={value} />
       {block.binding ? <EvidenceRows binding={block.binding} word={word} heading={t("use.range.readings")} /> : null}
     </Column>
   );
@@ -411,27 +418,28 @@ function BinsMore({ block, value }: { block: Block; value: BlockValue | undefine
 
 // ---------- error cost ----------
 
-function costTotal(value: BlockValue | undefined): string | null {
-  const sides = value?.sides ?? [];
-  const priced = sides.filter((s) => typeof s.cost === "number");
-  if (!priced.length) return null;
-  const units = new Set(priced.map((s) => s.unit ?? ""));
-  if (units.size > 1) return null; // two units are never added
-  return figure(
-    priced.reduce((a, s) => a + (s.cost ?? 0), 0),
-    priced[0]?.unit,
-  );
+/** Every amount at stake, one per unit, never added across units: each unit's sides, and what a side
+ *  holds in a unit other than its own (`apart`). Null when no side carries a figure. */
+function costTotals(value: BlockValue | undefined): string | null {
+  const totals = new Map<string, number>();
+  for (const group of byUnit(value?.sides ?? [])) {
+    for (const s of group.sides) totals.set(group.unit, (totals.get(group.unit) ?? 0) + (s.cost ?? 0));
+  }
+  for (const a of value?.apart ?? []) totals.set(a.unit ?? "", (totals.get(a.unit ?? "") ?? 0) + (a.value ?? 0));
+  if (!totals.size) return null;
+  return [...totals].map(([unit, n]) => figure(n, unit || undefined)).join(" · ");
 }
 
 function CostBody({ block, value }: { block: Block; value: BlockValue | undefined }) {
   const sides = value?.sides ?? [];
-  const top = sides.reduce<(typeof sides)[number] | null>((a, s) => ((s.cost ?? -1) > (a?.cost ?? -1) ? s : a), null);
-  const total = costTotal(value);
+  // only sides in one unit are compared: the unit most of them are in
+  const top = byUnit(sides)[0]?.sides.reduce((a, s) => ((s.cost ?? 0) > (a.cost ?? 0) ? s : a));
+  const total = costTotals(value);
   return (
     <div className="lm-u-pipe">
       <div className="lm-u-said">
         <Figure text={total ?? num(sides.reduce((a, s) => a + s.count, 0))} title={block.title} />
-        <FitLine text={top && typeof top.cost === "number" ? t("use.cost.line", { label: top.label }) : t("use.cost.lineNone")} />
+        <FitLine text={top ? t("use.cost.line", { label: top.label }) : t("use.cost.lineNone")} />
       </div>
       <Costs sides={sides} name={block.title} />
     </div>
@@ -446,6 +454,7 @@ function CostMore({ block, value }: { block: Block; value: BlockValue | undefine
       stats={sides.map((s) => [s.label, typeof s.cost === "number" ? figure(s.cost, s.unit) : t("use.cost.nothing")])}
       from={FROM()}
     >
+      <LeftOut value={value} />
       <SubRecords block={block} which="sides" />
     </Column>
   );
@@ -527,7 +536,7 @@ export function stateOf(block: Block, value: BlockValue | undefined, callout: st
   const figured = figureNone(block, value) ?? linesNone(block, value) ?? overviewNone(block, value);
   if (figured !== null) return figured ? { state: "empty", empty: t(EMPTY[block.kind]) } : { state: "ready" };
   const none =
-    (block.kind === "stat" && statFigure(value) === null) ||
+    (block.kind === "stat" && statFigure(value) === null && !value.without) ||
     (block.kind === "trend" && !value.series?.length) ||
     ((block.kind === "queue" || block.kind === "list" || block.kind === "thread") && !value.items?.length) ||
     (block.kind === "pipeline" && !value.stages?.length) ||

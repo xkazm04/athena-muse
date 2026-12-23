@@ -1,5 +1,5 @@
 // The window's store, where a test of the shell does not reach: what `turn_done` says ended.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../lib/api";
 import { resetMain, useMain } from "./store";
 
@@ -27,5 +27,59 @@ describe("a card filed or resolved", () => {
     useMain.getState().handleEvent({ type: "card_resolved", card: { ...card, state: "approved" } });
     expect(api.spaces).toHaveBeenCalledTimes(2);
     expect(useMain.getState().cardsRev).toBe(2);
+  });
+});
+
+describe("what is counted follows the clock", () => {
+  let hidden = false;
+  const see = (state: boolean) => {
+    hidden = state;
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2027, 0, 10, 23, 58));
+    vi.clearAllMocks();
+    vi.spyOn(document, "visibilityState", "get").mockImplementation(() => (hidden ? "hidden" : "visible"));
+    hidden = false;
+    vi.mocked(api.spaces).mockResolvedValue([]);
+    vi.mocked(api.cards).mockResolvedValue([]);
+    vi.mocked(api.memory).mockResolvedValue({ items: [], total: 0 } as never);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const started = async () => {
+    await useMain.getState().loadAll().catch(() => undefined);
+    await useMain.getState().loadAll().catch(() => undefined);
+    vi.mocked(api.spaces).mockClear();
+  };
+
+  it("reads the waiting counts again when the local day turns, once", async () => {
+    await started();
+    vi.advanceTimersByTime(60_000);
+    expect(api.spaces).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(3 * 60_000);
+    expect(api.spaces).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads nothing while hidden, and reads when the person comes back", async () => {
+    await started();
+    see(true);
+    vi.advanceTimersByTime(10 * 60_000);
+    window.dispatchEvent(new Event("athena:back"));
+    expect(api.spaces).not.toHaveBeenCalled();
+    see(false);
+    expect(api.spaces).toHaveBeenCalledTimes(1);
+    window.dispatchEvent(new Event("athena:back"));
+    expect(api.spaces).toHaveBeenCalledTimes(2);
+  });
+
+  it("reads the waiting counts again when records change", () => {
+    useMain.getState().handleEvent({ type: "records_changed", space_id: "spc_a", kinds: ["request"], revisions: 1 });
+    expect(api.spaces).toHaveBeenCalledTimes(1);
   });
 });

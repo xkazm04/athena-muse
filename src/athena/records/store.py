@@ -64,9 +64,9 @@ from athena.records.kinds import (
     check_kind,
     instant,
     key_of,
-    older_key,
     no_such_kind,
     normalise_ref,
+    older_key,
     validate,
 )
 from athena.store import Store

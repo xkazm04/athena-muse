@@ -16,8 +16,10 @@ from athena.report.compute import computed, days_overdue, due_by, overdue, value
 from athena.report.default import default_spec
 from athena.report.validate import validate
 from athena.report.vocab import composer_docs
-from records_kit import project
+from records_kit import project, utc_days
 from report_kit import block, spec
+
+pytestmark = pytest.mark.usefixtures(utc_days.__name__)
 
 AT = "2026-12-01T09:00:00Z"
 NOW = datetime(2026, 12, 21, 15, 0, tzinfo=UTC)
@@ -55,10 +57,10 @@ def promise(**extra: Any) -> dict[str, Any]:
         ({"status": "open", "due": "2026-12-21T14:59:59+00:00"}, True, 0),  # past due by a second: day 0
         ({"status": "open", "due": "2026-12-21T15:00:01Z"}, False, None),
         ({"status": "open", "due": "2026-12-21"}, False, None),  # a bare date is due by the day's end
-        ({"status": "open", "due": "2026-12-20"}, True, 0),
-        ({"status": "open", "due": "2026-12-10"}, True, 10),
+        ({"status": "open", "due": "2026-12-20"}, True, 1),  # the day after
+        ({"status": "open", "due": "2026-12-10"}, True, 11),
         ({"status": "open", "due": "2026-12-21T16:00:00+02:00"}, True, 0),  # 14:00 UTC
-        ({"status": "open", "due": "2026-12-01T10:00"}, True, 20),  # no zone: read as UTC
+        ({"status": "open", "due": "2026-12-01T10:00"}, True, 20),  # no zone: the person's, UTC here
         ({"status": "done", "due": "2026-12-10"}, False, None),
         ({"status": "kept", "due": "2026-12-10"}, False, None),
         ({"status": "released", "due": "2026-12-10"}, False, None),
@@ -73,7 +75,7 @@ def test_overdue_is_open_and_past_due_at_the_time_passed_in(
     assert days_overdue(body, NOW) == days
 
 
-def test_a_due_date_alone_passes_at_the_end_of_that_day_in_utc() -> None:
+def test_a_due_date_alone_passes_at_the_end_of_that_day() -> None:
     assert due_by("2026-12-21") == datetime(2026, 12, 22, tzinfo=UTC)
     assert due_by("2026-12-21T08:00:00Z") == datetime(2026, 12, 21, 8, tzinfo=UTC)
     assert due_by("not a date") is None
@@ -81,7 +83,7 @@ def test_a_due_date_alone_passes_at_the_end_of_that_day_in_utc() -> None:
 
 def test_computed_fields_are_only_for_requests_and_promises() -> None:
     item: Any = {"kind": "request", "body": {"status": "open", "due": "2026-12-19"}}
-    assert computed(item, NOW) == {"overdue": True, "days_overdue": 1}
+    assert computed(item, NOW) == {"overdue": True, "days_overdue": 2}
     item["body"]["status"] = "done"
     assert computed(item, NOW) == {"overdue": False}
     assert computed({**item, "kind": "stat"}, NOW) == {}
@@ -169,7 +171,7 @@ def test_the_report_counts_and_adds_overdue_at_the_time_given(daemon: Daemon) ->
     on_time = {"kind": "request", "filter": {"overdue": False}, "agg": "count"}
     assert value(daemon.records, space, _b("stat", on_time), [], NOW) == {"count": 3}
     days = {"kind": "request", "field": "days_overdue", "agg": "sum"}
-    assert value(daemon.records, space, _b("stat", days), [], NOW) == {"value": 12.0, "unit": "days"}
+    assert value(daemon.records, space, _b("stat", days), [], NOW) == {"value": 14.0, "unit": "days"}
     # a week later the same records give other figures: the clock is an input, not a kept field
     later = datetime(2026, 12, 31, 12, 0, tzinfo=UTC)
     assert value(daemon.records, space, _b("stat", {**late, "agg": "count"}), [], later) == {"count": 3}

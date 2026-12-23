@@ -18,8 +18,8 @@ import type { BlockRenderer } from "../shell/types";
 import { Line, type Box } from "./charts";
 import { usePart } from "./context";
 import { FitLine, FitList, useSize } from "./fit";
-import { bindingWords, compact, day, figure, num, wordOf } from "./format";
-import { Column, Figure, FROM, Glance, useFocused } from "./pieces";
+import { bindingWords, compact, day, figure, leftOut, num, wordOf } from "./format";
+import { Column, Figure, FROM, Glance, LeftOut, useFocused } from "./pieces";
 import { EvidenceRows, RecordCard, Said, useLoad } from "./records";
 
 // ---------- shared ----------
@@ -727,6 +727,7 @@ export function RowsBody({ block, value }: { block: Block; value: BlockValue | u
           <SignalRow key={r.label} row={r} word={word} name={block.title} />
         ))}
       </FitList>
+      {value?.apart?.length ? <FitLine text={leftOut(value).join(" · ")} /> : null}
     </div>
   );
 }
@@ -745,6 +746,7 @@ export function RowsMore({ block, value }: { block: Block; value: BlockValue | u
       })}
       from={FROM()}
     >
+      <LeftOut value={value} />
       {focused
         ? subs.map((s) => <EvidenceRows key={s.label} binding={s.binding} heading={s.label} word={word} />)
         : null}

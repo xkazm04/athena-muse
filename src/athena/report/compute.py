@@ -5,15 +5,18 @@ A count of nothing is a real `count: 0`; a sum or a last reading over no records
 omitted), never 0. So is a range, a distribution or a cost at stake (ADR 0046): uncertainty is drawn
 from the records' own figures, and none means no value.
 
-A figure carries its unit (ADR 0042): a money field's currency, or a stat's `unit`. A sum or a series
-adds or draws one unit only: figures in two units (euros and dollars, views and percent) give no value
-rather than a mixed one, and money beside figures with no unit is never assumed to share its currency.
-The value then names its unit (`unit`); a last reading names its own.
+A figure carries its unit (ADR 0042): a money field's currency, or a stat's `unit`. A sum, a series, a
+range and bins are of one unit (ADR NEXT-r): the one most of their records are in, the first one's when
+as many are in another. The others are never converted or mixed in: they are named in `apart` (a sum's
+with their totals), and money beside figures with no unit is never assumed to share its currency. A sum
+says how many of its records had no figure (`without`). The value names its unit (`unit`); a last
+reading names its own. A gauge and a map over two units still give no value.
 
 Requests and promises are overdue by computation, never by a kept field: `overdue` and `days_overdue`
 are pure functions of a body and the time passed in, and a block reads them as if they were fields
-(`{"overdue": true}` as a filter, `days_overdue` as a figure in days). A due date without a time is
-due by the end of that day in UTC.
+(`{"overdue": true}` as a filter, `days_overdue` as a figure in days). They are read in the person's own
+zone, this computer's (ADR NEXT-r): a due date without a time holds through the end of that day, a due
+time that names no zone is local, and days overdue are the days of the person's calendar since.
 
 Readings, conversations and rows are put in order by the instant their time names, never by its text
 (ADR 0061): `10:00+02:00` is earlier than `09:30Z`.
@@ -37,7 +40,7 @@ from __future__ import annotations
 
 import statistics
 from collections.abc import Mapping
-from datetime import datetime, timedelta
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from typing import Any, cast
 
 from athena import clock
@@ -75,6 +78,7 @@ from athena.contracts import (
     SeriesPoint,
     SideCost,
     StageCount,
+    SumApart,
     TableRow,
     TableValue,
     TimelineStep,
@@ -90,16 +94,43 @@ from athena.report import vocab
 OPEN = "open"
 
 
+#: The person's zone, which due dates are read in (ADR NEXT-r). None is this computer's; a test sets one.
+ZONE: tzinfo | None = None
+
+
+def local_day(when: datetime) -> date:
+    """The day `when` falls on in the person's calendar."""
+    try:
+        return when.astimezone(ZONE).date()
+    except (OSError, OverflowError, ValueError):  # the computer's zone does not reach that far
+        return when.date()
+
+
+def _local(written: datetime) -> datetime:
+    """A time written with no zone, as the instant it names where the person is."""
+    try:
+        here = written.astimezone() if ZONE is None else written.replace(tzinfo=ZONE)
+        return here.astimezone(UTC)
+    except (OSError, OverflowError, ValueError):  # the computer's zone does not reach that far
+        return written.replace(tzinfo=UTC)
+
+
+def _date_alone(due: str) -> bool:
+    return "T" not in due and " " not in due.strip()
+
+
 def due_by(due: str) -> datetime | None:
-    """The instant `due` passes: a date and time as given (UTC when it names no zone), a bare date at
-    the end of that day in UTC. None when it is not a time, or not one inside the range the code
-    computes in (ADR 0061: a due date kept before that rule is read as none, never an overflow)."""
+    """The instant `due` passes: a date and time that names its zone as given, one that names none in the
+    person's (`ZONE`), a bare date at the end of that day there. None when it is not a time, or not one
+    inside the range the code computes in (ADR 0061: a due date kept before that rule is read as none,
+    never an overflow)."""
     when = instant(due)
     if when is None:
         return None
-    if "T" not in due and " " not in due.strip():  # a date alone: due by the day's end
-        return when + timedelta(days=1)
-    return when
+    written = datetime.fromisoformat(due.strip())
+    if written.tzinfo is not None:
+        return when
+    return _local(written + timedelta(days=1) if _date_alone(due) else written)
 
 
 def overdue(body: dict[str, Any], now: datetime) -> bool:
@@ -112,12 +143,15 @@ def overdue(body: dict[str, Any], now: datetime) -> bool:
 
 
 def days_overdue(body: dict[str, Any], now: datetime) -> int | None:
-    """Whole days past due at `now` (0 on the first day), or None when it is not overdue."""
+    """Days of the person's calendar from the due day to `now`'s (0 later the same day for a due time, 1
+    the day after), or None when it is not overdue."""
     if not overdue(body, now):
         return None
-    passes = due_by(str(body["due"]))
+    due = str(body["due"])
+    passes = due_by(due)
     assert passes is not None
-    return (now - passes) // timedelta(days=1)
+    day = datetime.fromisoformat(due.strip()).date() if _date_alone(due) else local_day(passes)
+    return (local_day(now) - day).days
 
 
 def computed(item: RecordItem, now: datetime) -> dict[str, Any]:
@@ -208,6 +242,43 @@ def one_unit(units: list[str | None]) -> tuple[bool, str | None]:
     return True, unit
 
 
+Figure = tuple[str, float, str | None]  # (when, figure, unit)
+
+
+def split(found: list[Figure]) -> tuple[str | None, list[Figure], list[tuple[str | None, list[Figure]]]]:
+    """(the main unit, its figures, the others by unit): all of them when they may go together
+    (`one_unit`), else the unit most are in, the first one's when as many are in another, as a
+    checklist's cost is (`costs_of`)."""
+    ok, unit = one_unit([u for _, _, u in found])
+    if ok:
+        return unit, found, []
+    groups: dict[str | None, list[Figure]] = {}
+    for one in found:
+        groups.setdefault(one[2], []).append(one)
+    (main, mine), *rest = sorted(groups.items(), key=lambda g: -len(g[1]))  # stable: the first of the most
+    return main, mine, rest
+
+
+def apart_of(figures: list[Figure], *, added: bool) -> list[SumApart]:
+    """What a figure counted apart, by unit and most records first; `added` gives each its total."""
+    groups: dict[str | None, list[float]] = {}
+    for _, v, unit in figures:
+        groups.setdefault(unit, []).append(v)
+    out: list[SumApart] = []
+    for unit, values in sorted(groups.items(), key=lambda g: -len(g[1])):
+        one: SumApart = {"count": len(values)}
+        if added:
+            one["value"] = sum(values)
+        if unit is not None:
+            one["unit"] = unit
+        out.append(one)
+    return out
+
+
+def _others(rest: list[tuple[str | None, list[Figure]]]) -> list[Figure]:
+    return [one for _, figures in rest for one in figures]
+
+
 def _numbers(
     records: Records, space_id: str, binding: Binding, now: datetime
 ) -> list[tuple[str, float, str | None]]:
@@ -264,40 +335,45 @@ def binned(figures: list[float], bins: int) -> list[BinCount]:
     return [{"low": edges[i], "high": edges[i + 1], "count": counts[i]} for i in range(bins)]
 
 
-def _side(records: Records, space_id: str, side: dict[str, Any], now: datetime) -> SideCost:
+def _side(
+    records: Records, space_id: str, side: dict[str, Any], now: datetime
+) -> tuple[SideCost, list[Figure]]:
+    """What one way of being wrong has at stake in its main unit, and its figures in any other."""
     binding: Binding = side["binding"]
     found = _numbers(records, space_id, binding, now)
     out: SideCost = {"label": side["label"], "count": len(matching(records, space_id, binding, now))}
-    ok, unit = one_unit([u for _, _, u in found])
-    if found and ok:  # nothing at stake recorded is absent, never 0; two units are never added
-        out["cost"] = sum(v for _, v, _ in found)
+    unit, mine, rest = split(found)
+    if mine:  # nothing at stake recorded is absent, never 0; two units are never added
+        out["cost"] = sum(v for _, v, _ in mine)
         if unit is not None:
             out["unit"] = unit
-    return out
+    return out, _others(rest)
 
 
 def _series(
     records: Records, space_id: str, binding: Binding, now: datetime
-) -> tuple[list[SeriesPoint], str | None]:
-    """The latest SERIES_MAX readings of a series binding, oldest first, and their unit; none when they
-    are in two units (never drawn as one line)."""
-    drawn = _numbers(records, space_id, binding, now)[-vocab.SERIES_MAX :]
-    ok, unit = one_unit([u for _, _, u in drawn])
-    if not ok:
-        return [], None
-    return [{"t": t, "v": v} for t, v, _ in drawn], unit
+) -> tuple[list[SeriesPoint], str | None, list[Figure]]:
+    """The latest SERIES_MAX readings of a series binding in its main unit, oldest first, that unit, and
+    the readings in any other (never drawn on the same line)."""
+    unit, mine, rest = split(_numbers(records, space_id, binding, now))
+    return [{"t": t, "v": v} for t, v, _ in mine[-vocab.SERIES_MAX :]], unit, _others(rest)
 
 
-def trend_rows(records: Records, space_id: str, block: Block, now: datetime) -> list[TrendRow]:
-    """A trend's rows, in the part's order, each its own series."""
+def trend_rows(
+    records: Records, space_id: str, block: Block, now: datetime
+) -> tuple[list[TrendRow], list[Figure]]:
+    """A trend's rows, in the part's order, each its own series in its own main unit, and the readings no
+    row draws."""
     out: list[TrendRow] = []
+    others: list[Figure] = []
     for row in block["config"].get("rows", []):
-        points, unit = _series(records, space_id, row["binding"], now)
+        points, unit, rest = _series(records, space_id, row["binding"], now)
         drawn: TrendRow = {"label": row["label"], "series": points}
         if unit is not None:
             drawn["unit"] = unit
         out.append(drawn)
-    return out
+        others += rest
+    return out, others
 
 
 def _state(body: dict[str, Any], now: datetime) -> GraphNodeState:
@@ -726,7 +802,9 @@ def value(
     binding = block.get("binding")
     out: BlockValue = {}
     if kind == "trend" and "rows" in block["config"]:
-        out["rows"] = trend_rows(records, space_id, block, at)
+        out["rows"], others = trend_rows(records, space_id, block, at)
+        if others:
+            out["apart"] = apart_of(others, added=False)
     elif kind == "graph":
         work = graph(records, space_id, block, at)
         if work is not None:
@@ -773,13 +851,17 @@ def value(
     elif kind in ("queue", "list", "thread"):
         out["items"] = _items(records, space_id, block, at)
     elif kind == "error_cost":
-        out["sides"] = [_side(records, space_id, side, at) for side in block["config"].get("sides", [])]
+        sides = [_side(records, space_id, side, at) for side in block["config"].get("sides", [])]
+        out["sides"] = [side for side, _ in sides]
+        if others := [one for _, rest in sides for one in rest]:
+            out["apart"] = apart_of(others, added=True)
     elif binding is not None and kind in ("range", "distribution"):
-        # ADR 0046: no readings, or readings in two units, give no value: never a spread of nothing.
-        found = _numbers(records, space_id, binding, at)
-        ok, unit = one_unit([u for _, _, u in found])
-        if found and ok:
-            readings = [v for _, v, _ in found]
+        # ADR 0046: no readings give no value: never a spread of nothing. Two units: the main one's.
+        unit, mine, rest = split(_numbers(records, space_id, binding, at))
+        if rest:
+            out["apart"] = apart_of(_others(rest), added=False)
+        if mine:
+            readings = [v for _, v, _ in mine]
             if kind == "range":
                 out["range"] = spread(readings)
             else:
@@ -791,25 +873,29 @@ def value(
         if agg == "count":
             out["count"] = _count(records, space_id, binding, at)
         elif agg == "series":
-            drawn = _numbers(records, space_id, binding, at)[-vocab.SERIES_MAX :]
-            ok, unit = one_unit([u for _, _, u in drawn])
-            if ok:  # two units are never drawn as one line
-                points: list[SeriesPoint] = [{"t": t, "v": v} for t, v, _ in drawn]
-                out["series"] = points
-                if unit is not None:
-                    out["unit"] = unit
+            out["series"], unit, others = _series(records, space_id, binding, at)
+            if unit is not None:
+                out["unit"] = unit
+            if others:
+                out["apart"] = apart_of(others, added=False)
         else:
             figures = _numbers(records, space_id, binding, at)
-            if figures and agg == "last":  # no records: the value is absent, never 0
+            if agg == "sum":
+                unit, mine, rest = split(figures)
+                if mine:  # no figures: the value is absent, never 0
+                    out["value"] = sum(v for _, v, _ in mine)
+                    if unit is not None:
+                        out["unit"] = unit
+                if rest:  # two units are never added: the others are named
+                    out["apart"] = apart_of(_others(rest), added=True)
+                # a computed figure that is absent is not a missing one (a request on time has no days)
+                counted = binding.get("field") != "days_overdue"
+                if counted and (missing := _count(records, space_id, binding, at) - len(figures)):
+                    out["without"] = missing
+            elif figures:
                 out["value"] = figures[-1][1]
                 if figures[-1][2] is not None:
                     out["unit"] = figures[-1][2]
-            elif figures:
-                ok, unit = one_unit([u for _, _, u in figures])
-                if ok:  # two units are never added
-                    out["value"] = sum(v for _, v, _ in figures)
-                    if unit is not None:
-                        out["unit"] = unit
     if n := assumed_in(records, space_id, block, at):
         out["assumed"] = n
     return out

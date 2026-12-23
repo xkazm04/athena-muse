@@ -123,7 +123,8 @@ describe("the Use workspace's renderers", () => {
       </>,
     );
     const fig = container.querySelector("[data-lm-figure]")!;
-    expect(fig.textContent).toBe("7"); // two currencies are never added: the figure counts the records
+    expect(fig.textContent?.replace(/\u00a0/g, " ")).toBe("AED 3,000 · $200"); // two currencies are never added: both are shown
+    expect(screen.getByText("In USD, not compared")).toBeTruthy();
     expect(screen.getByText("No figure")).toBeTruthy();
     expect(screen.getByText("Most at stake: Paid a creator who never delivered")).toBeTruthy();
   });
