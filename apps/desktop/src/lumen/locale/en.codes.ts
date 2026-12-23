@@ -420,12 +420,21 @@ export const codes = {
   "codes.report.table.sort": "a table sorts by one of its columns, up or down",
   "codes.report.checklist.kind": "a checklist ticks the items of one list",
   "codes.report.timeline.kind": "a timeline draws the items of one list, or events",
+  "codes.report.variant.none": "a {kind} part is drawn one way and takes no variant",
+  "codes.report.variant.unknown": "a {kind} part is drawn as {ways}, not as “{variant}”",
   // needs
   "codes.needs.why.static": "You will likely come back to this, and a project keeps the figures and the parts.",
   "codes.needs.why.open": "This goes on for months, with more to do than one answer holds.",
   "codes.needs.not_one": "That is not a need waiting to be kept.",
   "codes.needs.nothing_kept": "Nothing is remembered from a need you have not kept.",
   "codes.needs.not_shared": "Keep this need as a project before sharing it.",
+  // character
+  "codes.character.not_one": "A page's character is its preset, its six axes and a hue.",
+  "codes.character.extra": "A page's character has no {key}.",
+  "codes.character.preset": "There is no preset “{preset}”; the presets are {presets}.",
+  "codes.character.axis": "A page's {axis} is one of {values}, not “{value}”.",
+  "codes.character.hue": "A page's hue is a whole number from 0 to {most}.",
+  "codes.character.why": "Athena's reason for a page's character is one sentence of at most {most} characters.",
   // openwork
   "codes.openwork.adopt.path": "Give the folder's full path.",
   "codes.openwork.adopt.missing": "There is no folder at that path.",

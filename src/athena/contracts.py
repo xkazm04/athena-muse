@@ -4018,6 +4018,7 @@ class CheckItem(TypedDict):
     text: str
     done: bool
     when: NotRequired[str]
+    group: NotRequired[str]  # its group head (ItemBody.group), for a checklist drawn in groups
 
 
 class ChecklistValue(TypedDict):

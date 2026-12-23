@@ -19,10 +19,12 @@ from athena.contracts import (
     REPORT_TITLE_MAX,
     SIDES_MAX,
     TREND_ROWS_MAX,
+    VARIANTS,
     VOCAB,
     Binding,
     Block,
     BlockKind,
+    PartVariant,
     Phrase,
     RecordKind,
     ReportSpec,
@@ -164,6 +166,18 @@ def _tile(raw: dict[str, Any], tiles: Collection[str] | None) -> str | None:
     return tile
 
 
+def _variant(raw: Any, kind: BlockKind) -> PartVariant:
+    """How a part is drawn for its situation (ADR NEXT-a, lumen.md): one of the variants VARIANTS names for
+    its kind; a kind it names none for is drawn one way."""
+    ways = VARIANTS.get(kind)
+    if ways is None:
+        raise _Drop(said("report.variant.none", kind=kind))
+    if not isinstance(raw, str) or raw not in ways:
+        named: list[str | Phrase] = list(ways)
+        raise _Drop(said("report.variant.unknown", kind=kind, ways=named, variant=_cut(str(raw), 40)))
+    return raw
+
+
 def _rows(config: dict[str, Any], kinds: list[RecordKind]) -> list[dict[str, Any]]:
     """A trend's rows: 2 to TREND_ROWS_MAX labelled series, each read as a trend reads one."""
     rows = config.get("rows")
@@ -200,6 +214,8 @@ def _block(raw: dict[str, Any], kinds: list[RecordKind], tiles: Collection[str] 
     tile = _tile(raw, tiles)
     if tile is not None:
         block["tile"] = tile
+    if raw.get("variant") is not None:  # omitted: plain; kept as given
+        block["variant"] = _variant(raw["variant"], bk)
     spec = vocab.BLOCKS[bk]
     rowed = bk == "trend" and "rows" in config  # a trend's rows each carry their own binding
     if spec["needs_binding"] and not rowed:

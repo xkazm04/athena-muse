@@ -3691,6 +3691,8 @@ export interface CheckItem {
   text: string;
   done: boolean;
   when?: string;
+  /** Its group head (ItemBody.group), for a checklist drawn in groups. */
+  group?: string;
 }
 export interface ChecklistValue {
   items: CheckItem[];

@@ -34,6 +34,7 @@ from pathlib import Path
 
 from athena.codes import (
     cards,
+    character,
     common,
     develop,
     engines,
@@ -64,6 +65,7 @@ AREAS: dict[str, Mapping[str, Entry]] = {
     "twins": twins.CODES,
     "report": report.CODES,
     "needs": needs.CODES,
+    "character": character.CODES,
     "openwork": openwork.CODES,
     "runs": runs.CODES,
     "standing": standing.CODES,

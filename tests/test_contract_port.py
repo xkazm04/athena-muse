@@ -102,6 +102,7 @@ SHAPES = {
         "SpaceSummary",
         "Block",
         "ItemBody",
+        "CheckItem",
     ),
 }
 

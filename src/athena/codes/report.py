@@ -60,4 +60,7 @@ CODES: dict[str, Entry] = {
     "report.table.sort": "a table sorts by one of its columns, up or down",
     "report.checklist.kind": "a checklist ticks the items of one list",
     "report.timeline.kind": "a timeline draws the items of one list, or events",
+    # How a part is drawn for its situation (ADR NEXT-a, lumen.md).
+    "report.variant.none": "a {kind} part is drawn one way and takes no variant",
+    "report.variant.unknown": "a {kind} part is drawn as {ways}, not as “{variant}”",
 }

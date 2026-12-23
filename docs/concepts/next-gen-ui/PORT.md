@@ -265,6 +265,11 @@ Wave 0's contract track laid this down on `port/contract`.
   `SpacePatch` (now in the contract), with the `CHARACTER_PRESETS` table the owner reviews case by case.
   `Block.variant` (`PartVariant`, the kinds in `VARIANTS`), `ItemBody.group`, and the reply's outline:
   `OutlineSlot`, the `outline` and `slot` turn events, `OutlinePart`. `tests/test_contract_port.py`.
+  Kept: a space's `character` (the person's through `POST /spaces/{id}`, Athena's through
+  `Spaces.set_character`, which never overwrites the person's), a part's variant checked at the report's
+  door (the vocabulary stays 4: no part was added), a checklist line's `group` on its `item` and in
+  `CheckItem`, and the settings `reply_threads`, `reply_talk_waits`, `reply_parts_at_once`,
+  `reply_outline_model` and `reply_build_model`, declared for the threads to read.
 
 ## Gates for every track
 

@@ -364,6 +364,43 @@
       "who"
     ]
   },
+  "character.axis": {
+    "en": "A page's {axis} is one of {values}, not “{value}”.",
+    "slots": [
+      "axis",
+      "value",
+      "values"
+    ]
+  },
+  "character.extra": {
+    "en": "A page's character has no {key}.",
+    "slots": [
+      "key"
+    ]
+  },
+  "character.hue": {
+    "en": "A page's hue is a whole number from 0 to {most}.",
+    "slots": [
+      "most"
+    ]
+  },
+  "character.not_one": {
+    "en": "A page's character is its preset, its six axes and a hue.",
+    "slots": []
+  },
+  "character.preset": {
+    "en": "There is no preset “{preset}”; the presets are {presets}.",
+    "slots": [
+      "preset",
+      "presets"
+    ]
+  },
+  "character.why": {
+    "en": "Athena's reason for a page's character is one sentence of at most {most} characters.",
+    "slots": [
+      "most"
+    ]
+  },
   "common.day": {
     "en": "{day}",
     "slots": [
@@ -1894,6 +1931,20 @@
   "report.timeline.kind": {
     "en": "a timeline draws the items of one list, or events",
     "slots": []
+  },
+  "report.variant.none": {
+    "en": "a {kind} part is drawn one way and takes no variant",
+    "slots": [
+      "kind"
+    ]
+  },
+  "report.variant.unknown": {
+    "en": "a {kind} part is drawn as {ways}, not as “{variant}”",
+    "slots": [
+      "kind",
+      "variant",
+      "ways"
+    ]
   },
   "report.who.callout": {
     "en": "A callout part",

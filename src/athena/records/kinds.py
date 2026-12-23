@@ -27,6 +27,7 @@ from typing import Any, NotRequired, TypedDict
 from urllib.parse import urlsplit, urlunsplit
 
 from athena.contracts import (
+    ITEM_GROUP_MAX,
     TEXT_MAX,
     AgreementState,
     CommitmentStatus,
@@ -305,6 +306,7 @@ CATALOG: dict[RecordKind, KindSpec] = {
             "done": "Optional: true once ticked",
             "cells": "Optional: a table row's other columns, as {column: words or a number}",
             "note": "Optional: a note",
+            "group": f"Optional: a checklist line's group head, at most {ITEM_GROUP_MAX} characters",
         },
         "numeric": [],
     },
@@ -741,6 +743,10 @@ def _item(b: dict[str, Any]) -> dict[str, Any]:
         out["done"] = _flag(b, "done")
     _put(out, "cells", _cells(b))
     _put(out, "note", _text(b, "note", required=False))
+    group = _text(b, "group", required=False)
+    if group is not None and len(group) > ITEM_GROUP_MAX:
+        raise _bad(f"group is a few words, at most {ITEM_GROUP_MAX} characters")
+    _put(out, "group", group)
     return out
 
 

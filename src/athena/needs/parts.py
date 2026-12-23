@@ -99,6 +99,8 @@ def _lines(part: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]] 
         body: dict[str, Any] = {"text": str(line["text"]).replace("**", "").strip()}
         if isinstance(line.get("when"), str) and line["when"].strip():
             body["when"] = line["when"].strip()
+        if kind == "checklist" and isinstance(line.get("group"), str) and line["group"].strip():
+            body["group"] = line["group"].strip()
         bodies.append(body)
     return bodies, {}
 

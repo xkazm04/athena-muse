@@ -419,6 +419,7 @@ _ADDED = (
     ("records", "shared", "INTEGER"),
     ("files", "shared", "INTEGER"),
     ("sites", "for_schedule", "INTEGER"),  # 1: trusted only for a schedule, and goes with the last one
+    ("spaces", "character", "TEXT"),  # ADR NEXT-a (lumen.md): how its page wears Lumen, JSON; NULL is none
 )
 
 #: Indexes over columns `_ADDED` brings: what a shared project has not considered yet, in order written.

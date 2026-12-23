@@ -19,6 +19,7 @@ from athena.needs import turn as need_turn
 from athena.records.kinds import key_of, validate
 from athena.report import chat, compute
 from athena.report.validate import check
+from test_needs import Engine
 
 BUDGET = (
     "| Item | € |\n|---|---|\n| Venue, food and drink | 8,800 |\n| **Photography** | 2000 |\n| Rings | 900 |"
@@ -259,3 +260,69 @@ def test_a_project_says_how_many_records_it_keeps_beside_its_facts(
     listed = {s["id"]: s for s in client.get("/spaces").json()["spaces"]}
     assert listed[need]["counts"] == {"episodes": 0, "facts": 0, "records": 2}
     assert client.get(f"/spaces/{need}").json()["counts"]["records"] == 2
+
+
+# --- a part's variant and a checklist line's group (ADR NEXT-a, lumen.md) ---------------------------------
+
+
+def test_a_variant_not_in_variants_is_refused_in_words() -> None:
+    def part(kind: str, variant: object) -> dict[str, Any]:
+        binding = {"kind": "item", "filter": {"list": "Papers"}}
+        return {
+            "id": "p",
+            "kind": kind,
+            "title": "Papers",
+            "span": 12,
+            "binding": binding,
+            "variant": variant,
+        }
+
+    kept = check({"v": 1, "blocks": [part("timeline", "route")]}, ["item"])
+    assert not kept.reasons and kept.spec["blocks"][0]["variant"] == "route"
+    plain = check({"v": 1, "blocks": [part("table", "plain")]}, ["item"])
+    assert plain.spec["blocks"][0]["variant"] == "plain"  # kept as given
+    assert "variant" not in check({"v": 1, "blocks": [part("table", None)]}, ["item"]).spec["blocks"][0]
+    for kind, variant, says, code in (
+        ("table", "route", "a table part is drawn as plain, ledger, cards, not as “route”", "unknown"),
+        ("checklist", 3, "a checklist part is drawn as plain, steps, groups, not as “3”", "unknown"),
+        ("stat", "plain", "a stat part is drawn one way and takes no variant", "none"),
+    ):
+        stat = {"binding": {"kind": "stat", "filter": {"metric": "x"}}} if kind == "stat" else {}
+        refused = check({"v": 1, "blocks": [{**part(kind, variant), **stat}]}, ["item", "stat"])
+        assert refused.default and refused.reasons == [f"“Papers”: {says}."], refused.reasons
+        assert refused.codes[0]["values"]["why"]["code"] == f"report.variant.{code}"  # type: ignore[index]
+
+
+def test_a_checklist_lines_group_and_its_variant_are_kept(daemon: Daemon) -> None:
+
+    assert (
+        validate("item", {"list": "P", "text": "t", "group": " Before the bank "})["group"]
+        == "Before the bank"
+    )
+    assert "group" not in validate("item", {"list": "P", "text": "t", "group": "  "})
+    with pytest.raises(ApiError):
+        validate("item", {"list": "P", "text": "t", "group": "x" * 41})
+    need = lifecycle.start(daemon, "Get our mortgage papers together")["id"]
+    lines = [{"text": "Payslips", "group": "Income"}, {"text": "Passports", "group": "Who you are"}, "Tea"]
+    part = {"kind": "checklist", "title": "Papers", "variant": "groups", "items": lines}
+    engine = Engine([ToolCall("c1", "show_blocks", {"blocks": [part]})], "Here they are.")
+    list(turn.run_turn(daemon, engine, "What papers?", need))  # type: ignore[arg-type]
+    kept = {i["body"]["text"]: i["body"].get("group") for i in daemon.records.every(need, "item")}
+    assert kept == {"Payslips": "Income", "Passports": "Who you are", "Tea": None}
+    reply = daemon.conversation.list(need)[-1]
+    [shown] = [p["shown"] for p in reply.get("parts", []) if p["kind"] == "blocks"]
+    [block] = shown["blocks"]
+    assert block["variant"] == "groups"  # in the BlocksPart as given
+    items = shown["values"][block["id"]]["checklist"]["items"]
+    assert [(i["text"], i.get("group")) for i in items] == [
+        ("Payslips", "Income"),
+        ("Passports", "Who you are"),
+        ("Tea", None),
+    ]
+    # a timeline's step brings no group: only a checklist line does
+    done = _show(
+        daemon, need, {"kind": "timeline", "title": "Plan", "steps": [{"text": "Bank", "group": "X"}]}
+    )
+    assert not done.refused and all(
+        "group" not in i["body"] for i in daemon.records.every(need, "item") if i["body"]["list"] == "Plan"
+    )

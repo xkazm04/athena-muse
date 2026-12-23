@@ -606,6 +606,8 @@ def checklist(records: Records, space_id: str, block: Block, now: datetime) -> C
         }
         if isinstance(item["body"].get("when"), str):
             line["when"] = item["body"]["when"]
+        if isinstance(item["body"].get("group"), str):
+            line["group"] = item["body"]["group"]
         out.append(line)
     shown = out[:LINES_MAX]
     return {

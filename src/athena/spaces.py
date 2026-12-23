@@ -7,6 +7,7 @@ import json
 import re
 import shutil
 import sqlite3
+import typing
 from pathlib import Path
 from typing import Any, cast
 from urllib.parse import urlsplit
@@ -14,15 +15,22 @@ from urllib.parse import urlsplit
 from athena.browser.files import space_dir
 from athena.busy import Busy
 from athena.clock import mint, now_iso
-from athena.codes import closed
+from athena.codes import closed, said
 from athena.contracts import (
     APPS_MAX,
     BRIEF_MAX,
+    CHARACTER_PRESETS,
+    CHARACTER_WHY_MAX,
     HUE_MAX,
     NAME_MAX,
     SPACE_PREFIX,
     SPACES_MAX,
+    Character,
+    CharacterAxes,
+    CharacterBy,
     DraftBadge,
+    Phrase,
+    PhraseValue,
     SpaceCounts,
     SpaceErased,
     SpacePhase,
@@ -149,6 +157,67 @@ def _hue(v: Any) -> int:
     return v
 
 
+#: The values each of a character's six axes takes, as the contract names them (ADR NEXT-a, lumen.md).
+AXES: dict[str, tuple[str, ...]] = {
+    axis: typing.get_args(hint) for axis, hint in typing.get_type_hints(CharacterAxes).items()
+}
+_CHARACTER_KEYS = frozenset({*AXES, "preset", "hue", "by", "why"})
+
+
+def _refused(code: str, **values: PhraseValue) -> ApiError:
+    return ApiError("bad_request", said(code, **values))
+
+
+def _shown(value: Any) -> str:
+    """What was sent, as a refusal names it: on one line, at most 40 characters."""
+    return " ".join(str(value).split())[:40]
+
+
+def character_of(raw: Any, by: CharacterBy) -> Character:
+    """A page's character checked strictly, as `by` sets it: a known preset, each axis one of its values,
+    a hue from 0 to HUE_MAX, and on Athena's a `why` of one sentence at most CHARACTER_WHY_MAX long. The
+    `by` sent is never read, and the person's keeps no `why`. ApiError("bad_request") in plain words."""
+    if not isinstance(raw, dict):
+        raise _refused("character.not_one")
+    extra = sorted(str(k) for k in set(raw) - _CHARACTER_KEYS)
+    if extra:
+        raise _refused("character.extra", key=_shown(extra[0]))
+    preset = raw.get("preset")
+    if not isinstance(preset, str) or preset not in CHARACTER_PRESETS:
+        presets: list[str | Phrase] = list(CHARACTER_PRESETS)
+        raise _refused("character.preset", preset=_shown(preset), presets=presets)
+    out: dict[str, Any] = {}
+    for axis, values in AXES.items():
+        value = raw.get(axis)
+        if not isinstance(value, str) or value not in values:
+            named: list[str | Phrase] = list(values)
+            raise _refused("character.axis", axis=axis, values=named, value=_shown(value))
+        out[axis] = value
+    hue = raw.get("hue")
+    if isinstance(hue, bool) or not isinstance(hue, int) or not 0 <= hue <= HUE_MAX:
+        raise _refused("character.hue", most=HUE_MAX)
+    out |= {"preset": preset, "hue": hue, "by": by}
+    why = raw.get("why")
+    if by == "athena" and why is not None:
+        line = " ".join(why.split()) if isinstance(why, str) else ""
+        if not line or len(line) > CHARACTER_WHY_MAX:
+            raise _refused("character.why", most=CHARACTER_WHY_MAX)
+        out["why"] = line
+    return cast("Character", out)
+
+
+def _stored_character(text: str | None) -> Character | None:
+    """The character a row keeps, while it still checks; one kept under axes or presets that have since
+    changed reads as none chosen, never as a guess."""
+    if not text:
+        return None
+    try:
+        raw = json.loads(text)
+        return character_of(raw, "athena" if raw.get("by") == "athena" else "person")
+    except (ValueError, AttributeError, ApiError):
+        return None
+
+
 class Spaces:
     def __init__(self, store: Store, busy: Busy, data_dir: Path | None = None) -> None:
         self._store = store
@@ -219,6 +288,9 @@ class Spaces:
             summary["kept_turn"] = r["kept_turn"]
         if r["id"] in built:  # omitted for a project no build-up made: its workspace is not asked for
             summary["built_up"] = True
+        character = _stored_character(r["character"])
+        if character is not None:  # ADR NEXT-a (lumen.md): omitted when none was chosen
+            summary["character"] = character
         if r["engine"]:  # ADR 0032 as amended: omitted when the project follows Settings
             summary["engine"] = r["engine"]
             if r["model"]:
@@ -302,10 +374,32 @@ class Spaces:
             if len(apps) + wired[0]["n"] > APPS_MAX:
                 raise _bad(f"a project holds at most {APPS_MAX} apps")
         hue = _hue(patch["hue"]) if "hue" in patch else current["hue"]
-        self._store.run(
-            "UPDATE spaces SET name = ?, brief = ?, apps = ?, hue = ?, updated = ? WHERE id = ?",
-            (name, brief, json.dumps(apps), hue, now_iso(), space_id),
-        )
+        sets = "name = ?, brief = ?, apps = ?, hue = ?, updated = ?"
+        values: list[Any] = [name, brief, json.dumps(apps), hue, now_iso()]
+        if "character" in patch:  # the person's, whatever `by` was sent; null clears it (ADR NEXT-a)
+            raw = patch["character"]
+            sets += ", character = ?"
+            values.append(None if raw is None else json.dumps(character_of(raw, "person")))
+        self._store.run(f"UPDATE spaces SET {sets} WHERE id = ?", (*values, space_id))
+        return self.get(space_id)
+
+    def set_character(self, space_id: str, character: Any) -> SpaceSummary | None:
+        """Athena's character for a page (`by: "athena"`), checked as the person's is. None, and nothing
+        written, while the one it keeps is the person's: Athena never overwrites it. A need kept as a
+        project is the same space, so it keeps it. ApiError("unknown_ref") for a space not on record,
+        ApiError("bad_request") for one that does not check. The caller publishes `space_changed`."""
+        checked = character_of(character, "athena")
+        with self._store.tx() as db:
+            rows = db.execute("SELECT character FROM spaces WHERE id = ?", (space_id,)).fetchall()
+            if not rows:
+                raise ApiError("unknown_ref", "no such project")
+            kept = _stored_character(rows[0]["character"])
+            if kept is not None and kept["by"] == "person":
+                return None
+            db.execute(
+                "UPDATE spaces SET character = ?, updated = ? WHERE id = ?",
+                (json.dumps(checked), now_iso(), space_id),
+            )
         return self.get(space_id)
 
     def phase(self, space_id: str) -> SpacePhase:

@@ -59,3 +59,17 @@ def test_a_setting_is_kept_refused_out_of_range_and_put_back() -> None:
     assert params.budget("anthropic") is None
     params.set("budget_usd.anthropic", 20)
     assert params.budget("anthropic") == 20.0
+
+
+def test_the_reply_threads_settings_are_declared_for_the_threads_to_read() -> None:
+    # ADR NEXT-e (needs.md): declared in the one catalogue; the threads read them.
+    params = Daemon.open(None).usage.params
+    assert params.on("reply_threads") and not params.on("reply_talk_waits")
+    assert params.number("reply_parts_at_once") == 3
+    assert params.get("reply_outline_model") == params.get("reply_build_model") == "same"
+    params.set("reply_parts_at_once", 1)
+    params.set("reply_build_model", "small")
+    assert (params.number("reply_parts_at_once"), params.get("reply_build_model")) == (1, "small")
+    for key, bad in (("reply_parts_at_once", 4), ("reply_parts_at_once", 0), ("reply_outline_model", "big")):
+        with pytest.raises(ApiError):
+            params.set(key, bad)

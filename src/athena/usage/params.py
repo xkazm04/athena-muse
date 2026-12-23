@@ -113,6 +113,12 @@ CATALOGUE: tuple[Param, ...] = (
         "fetch_max_items", "Keep at most this many new finds from one fetch", "number", 30.0, 1, 200, "finds"
     ),
     Param("since_lines", "Changes shown above a project before the rest fold", "number", 3.0, 1, 12, "lines"),
+    # A reply in three threads (ADR NEXT-e, needs.md): declared here, read by the threads.
+    Param("reply_threads", "Answer in three threads: words, the page's outline, its parts", "flag", True),
+    Param("reply_talk_waits", "Start her words after the outline, so they can name its parts", "flag", False),
+    Param("reply_parts_at_once", "Parts built at the same time, at most", "number", 3.0, 1, 3, "parts"),
+    Param("reply_outline_model", "Model that plans the page", "choice", "same", choices=("same", "small")),
+    Param("reply_build_model", "Model that builds the parts", "choice", "same", choices=("same", "small")),
     Param("notices", "Tell you about limits and budgets", "flag", True),
     Param(
         "notify_budget_pct",
