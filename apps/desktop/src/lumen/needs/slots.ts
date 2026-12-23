@@ -100,11 +100,13 @@ export function pagePlan(parts: readonly PagePart[]): Placed[] {
   const top = parts[0]!.kind === OVERVIEW ? 0 : -1;
   const ranked = pageOrder(parts.slice(top + 1)).map((n) => n + top + 1);
   if (top === 0 && !ranked.length) return [{ at: 0, span: 12, rows: PAGE_ROWS }];
-  // three parts beside an overview each need two rows to show their lines (played: the wedding's and the
-  // trip's lists stood one row tall showing only "11 more"), so the overview takes one row across
-  const tall = top === 0 ? (ranked.length >= 3 ? 1 : overviewRows(parts[0]!.overview)) : PAGE_ROWS;
   // the column: of the lists that read as one, the one that matters most, the longest among equals
-  const column = ranked.filter((n) => columnar(parts[n]!)).sort((a, b) => RANK[parts[a]!.weight ?? "supporting"] - RANK[parts[b]!.weight ?? "supporting"] || parts[b]!.lines - parts[a]!.lines)[0];
+  const lists = ranked.filter((n) => columnar(parts[n]!)).sort((a, b) => RANK[parts[a]!.weight ?? "supporting"] - RANK[parts[b]!.weight ?? "supporting"] || parts[b]!.lines - parts[a]!.lines);
+  const column = lists[0];
+  // The overview is drawn from the parts, so the parts' lines come first: with three parts, or a second
+  // long list beside the column, each needs two rows to show its lines (played: the wedding's and the
+  // trip's lists stood one row tall showing only "11 more"), and the overview takes one row across.
+  const tall = top === 0 ? (ranked.length >= 3 || lists.length >= 2 ? 1 : overviewRows(parts[0]!.overview)) : PAGE_ROWS;
   const of = (list: number[]) => list.map((n) => parts[n]!);
   if (column !== undefined && (top === 0 ? tall >= 2 : ranked.length >= 2)) {
     const others = ranked.filter((n) => n !== column);

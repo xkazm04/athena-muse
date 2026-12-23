@@ -40,6 +40,7 @@ export const overview = {
   "overview.dash.head": "Estimate from asking prices read",
   "overview.dash.you": "Your flat",
   "overview.dash.median": "median {v}",
+  "overview.dash.head.median": "Median asking price per m² read",
   "overview.dash.strip": "Listings by price per m², your flat marked",
   "overview.from.pages": "From pages read",
   "overview.from.parts": "From the page's lines",

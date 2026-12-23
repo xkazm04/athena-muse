@@ -204,7 +204,7 @@ function RouteMap({ spec }: { spec: OverviewSpec }) {
           <li key={stop.id} className="lm-ov-stop" data-end={n === 0 || n === stops.length - 1 ? "" : undefined}>
             <i className="lm-ov-dot" aria-hidden="true" />
             <b dir="auto">{stop.label}</b>
-            {stop.group ? <small dir="auto">{stop.group}</small> : null}
+            {stop.group ? <small dir="auto">{/^\d{4}-\d{2}-\d{2}$/.test(stop.group) ? day(stop.group) : stop.group}</small> : null}
             <div className="lm-ov-hung">
               {lines(spec)
                 .filter((x) => x.group === stop.id)
@@ -255,11 +255,17 @@ function Range({ rows, yours }: { rows: ListingRow[]; yours: OverviewYours | und
           <span className="lm-ov-range__you" style={pos(mine)} data-end={at(mine, lo, hi) > 70 ? "" : undefined} title={perM2(mine, currency)}>
             <b>{t("overview.dash.you")}</b> {own ? t("overview.dash.median", { v: said(mine) }) : said(mine)}
           </span>
-        ) : null}
+        ) : (
+          // no flat of theirs on it: the median is named above its tick, where nothing else stands
+          <span className="lm-ov-range__you" style={pos(mid)} data-end={at(mid, lo, hi) > 70 ? "" : undefined} data-mid="" title={perM2(mid, currency)}>
+            {t("overview.dash.median", { v: said(mid) })}
+          </span>
+        )}
       </div>
       <div className="lm-ov-range__scale">
         <span title={perM2(lo, currency)}>{said(lo)}</span>
-        {own ? null : (
+        {/* under the track the median is named only clear of the ends, never over their figures */}
+        {own || mine === undefined || at(mid, lo, hi) < 25 || at(mid, lo, hi) > 75 ? null : (
           <span className="lm-ov-range__m" style={pos(mid)} title={perM2(mid, currency)}>
             {t("overview.dash.median", { v: said(mid) })}
           </span>
@@ -276,9 +282,19 @@ function Dashboard({ spec }: { spec: OverviewSpec }) {
   const rows = spec.listings ?? [];
   const yours = spec.yours;
   const estimate = spec.tiles.find((x) => x.id === ESTIMATE);
-  const exact = estimate?.price !== undefined ? money(estimate.price, estimate.currency) : yours?.per_m2 !== undefined ? perM2(yours.per_m2, yours.currency) : null;
-  const head = estimate?.price !== undefined ? rough(estimate.price, estimate.currency) : exact;
-  const named = estimate?.price !== undefined ? t("overview.dash.head") : spec.title;
+  // the figure: the estimate, else their own price per m², else the median of what was read
+  const mid = rows.length ? median(rows.map((r) => r.per_m2)) : undefined;
+  const exact =
+    estimate?.price !== undefined
+      ? money(estimate.price, estimate.currency)
+      : yours?.per_m2 !== undefined
+        ? perM2(yours.per_m2, yours.currency)
+        : mid !== undefined
+          ? perM2(mid, rows[0]!.currency)
+          : null;
+  const byMedian = estimate?.price === undefined && yours?.per_m2 === undefined && mid !== undefined;
+  const head = estimate?.price !== undefined ? rough(estimate.price, estimate.currency) : byMedian ? t("overview.dash.per_m2", { v: rough(mid!, rows[0]!.currency) }) : exact;
+  const named = estimate?.price !== undefined ? t("overview.dash.head") : byMedian ? t("overview.dash.head.median") : spec.title;
   return (
     <div className="lm-ov-dash" data-listings={rows.length ? "" : undefined}>
       <div className="lm-ov-dash__est">

@@ -88,7 +88,8 @@ and reduce resolved", "UI cards should be informative", and on the night of UI w
 panel is overcrowded, cannot batch questions". A need's page only informs: its grid holds the parts and
 no card of her answer, her asks or her offer. Her words and her questions are on a panel in the page's
 own material, so it wears the page's character (`needs/Decision.tsx`): centred over the stage while
-nothing is drawn yet, docked at the stage's end once a part is (the page keeps the rest of the width),
+nothing is drawn yet or every part waits for the answers, docked at the stage's end once a part is (the
+page keeps the rest of the width),
 and none at all for a plain ask, whose answer is the page's own words, set large when it is a line.
 
 - **Where each part stands** is the page's, not the model's (ADR NEXT-n): the outline gives each part a

@@ -45,6 +45,12 @@ describe("the places of a need's page", () => {
       [1, 4, 3],
       [2, 8, 1],
     ]);
+    // played (wedding, UI night): a second long list under the collage stood one row tall, "11 more" alone
+    expect(sizes(pagePlan([overview("collage", 9), part("table", 9, { columns: 2 }), part("timeline", 11)]))).toEqual([
+      [0, 12, 1],
+      [1, 6, 2],
+      [2, 6, 2],
+    ]);
     // played (wedding, trip): three lists stood a row tall each, showing only "11 more"
     expect(sizes(pagePlan([overview("collage", 16), part("table", 12), part("timeline", 11), part("checklist", 12)]))).toEqual([
       [0, 12, 1],

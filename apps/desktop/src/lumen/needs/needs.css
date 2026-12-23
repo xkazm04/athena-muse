@@ -165,10 +165,8 @@
 
 [data-lumen] .lm-on-slot-state {
   margin: 0;
-  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
-  letter-spacing: var(--lm-track-label);
-  text-transform: uppercase;
-  color: var(--lm-ink4);
+  font: 500 var(--lm-fs-meta) / 1.2 var(--lm-sans);
+  color: var(--lm-ink3);
 }
 
 /* while it is built, its drawing breathes; waiting, it stays still */
@@ -222,10 +220,23 @@
   padding: 8px 2px;
 }
 
-/* a need's page is composed by the model, so its titles run as long as its words: never in capitals */
+/* a need's page is composed by the model, so its titles run as long as its words: never in capitals, and
+   a panel's title keeps its width before its tag does (played: "Wh…" beside "Drawn after your answers") */
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer) {
   --lm-pt-case: none;
   --lm-pt-tracking: 0.005em;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-ph > .lm-pt {
+  flex-shrink: 0;
+}
+
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-ph > .lm-tag {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* the page's grid leaves the docked panel its column */
@@ -237,8 +248,8 @@
   pointer-events: auto;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  inline-size: min(640px, 100%);
-  max-block-size: min(100%, 600px);
+  inline-size: min(760px, 100%);
+  max-block-size: min(100%, 640px);
   min-block-size: 0;
   border: 1px solid var(--lm-panel-edge);
   border-radius: var(--lm-panel-r);
@@ -504,9 +515,10 @@
 }
 
 /* its options, as many as she gave: rows, two abreast where the panel is wide */
+/* centred, three options stand in one row; docked, one under another */
 [data-lumen] .lm-dc-opts {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 6px;
 }
 

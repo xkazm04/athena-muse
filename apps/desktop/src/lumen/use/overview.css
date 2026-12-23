@@ -194,7 +194,7 @@
     scrollbar-width: thin;
   }
   /* the lines hung on the stops or on none are the page's lists' own: one row tall, the route alone stands */
-  [data-lumen] :is(.lm-ov-loose, .lm-ov-hung) {
+  [data-lumen] .lm-ov-map :is(.lm-ov-loose, .lm-ov-hung) {
     display: none;
   }
   [data-lumen] .lm-ov-stop {
@@ -303,6 +303,7 @@
 [data-lumen] .lm-ov-dash {
   display: grid;
   grid-template-columns: minmax(12em, max-content) minmax(0, 1fr);
+  align-content: start; /* at L1, with the room of the stage, it stands at the top, not at its foot */
   align-items: end;
   gap: 10px 32px;
   min-block-size: 0;
@@ -395,6 +396,15 @@
   margin-inline-start: -1.5px;
   border-radius: 2px;
   background: var(--lm-ink);
+}
+
+/* the median named above its tick: a thin tick of its own already stands there */
+[data-lumen] .lm-ov-range__you[data-mid] {
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-ov-range__you[data-mid]::after {
+  display: none;
 }
 
 /* near the end the name stands to the mark's start, so it never runs off the panel */

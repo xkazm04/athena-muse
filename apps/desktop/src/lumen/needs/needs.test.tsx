@@ -144,6 +144,7 @@ describe("a need's page", () => {
     expect(within(panel("First pass")).getByText("Simulated · Assumed")).toBeTruthy();
     expect(within(decisions()).getByText(reply.text)).toBeTruthy();
     expect(within(decisions()).getByRole("heading", { name: "How fast must it sell?" })).toBeTruthy();
+    expect(decisions().getAttribute("data-place")).toBe("dock"); // beside a drawn page, never over it
     // the page only informs (COMPOSITION.md 3): no card of her answer, her asks or her offer on the grid
     for (const card of ["Answer", "Shape it", "Keep this?"]) expect(screen.queryByRole("region", { name: card })).toBeNull();
     const grid = panel("Price my flat");
@@ -426,6 +427,8 @@ describe("a need that starts with its questions", () => {
       expect(within(slot).queryByText("The reply ended before this part was built.")).toBeNull();
     }
     expect(screen.getAllByText("Draft project")).toHaveLength(2); // in the head, and on the decision panel
+    // every part waits for the answers, so the questions stand in the centre (the owner: "center Q&A")
+    expect(decisions().getAttribute("data-place")).toBe("centre");
     expect(within(decisions()).getByText("Draft project")).toBeTruthy();
     expect(pageOf([person, asking])).toMatchObject({ mode: "questions", draft: true });
     const drawn: Turn = { ...reply, id: "turn_b", parts: [{ kind: "outline", slots: [book] }, { kind: "blocks", shown: bookPart }] };

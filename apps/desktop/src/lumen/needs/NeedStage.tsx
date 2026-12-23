@@ -141,7 +141,9 @@ export function NeedStage({ project }: StageProps) {
 
   // Where the panel stands: beside a page that holds a part or a slot; her words alone for a plain ask
   // with no question and nothing drawn; else over the page, centred.
-  const drawnAny = blocks.some((shown) => shown.blocks.length > 0) || (slots?.length ?? 0) > 0;
+  // the panel docks beside a page that holds something; parts that wait for the answers hold nothing yet,
+  // so the questions stand in the centre (the owner: "Starting from center Q&A interface")
+  const drawnAny = blocks.some((shown) => shown.blocks.length > 0) || ((slots?.length ?? 0) > 0 && !later);
   const place: DecisionPlace = drawnAny ? "dock" : !asks.length && !offer && !draft ? "answer" : "centre";
   const pill = small && place !== "answer";
   const toOpen = useCallback(() => {

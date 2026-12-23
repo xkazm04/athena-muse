@@ -83,6 +83,7 @@ export const overview = {
   "overview.dash.head": "تقدير من الأسعار المطلوبة المقروءة",
   "overview.dash.you": "شقتك",
   "overview.dash.median": "الوسيط {v}",
+  "overview.dash.head.median": "وسيط السعر المطلوب للمتر المربع المقروء",
   "overview.dash.strip": "العروض حسب سعر المتر المربع، وشقتك معلَّمة",
   "overview.from.pages": "من صفحات مقروءة",
   "overview.from.parts": "من بنود الصفحة",

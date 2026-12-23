@@ -234,6 +234,17 @@ describe("a dashboard", () => {
     expect(plain(screen.getByText(/Your flat:/).closest("p")!.textContent)).toBe("Your flat: 2+kk, 54 m², Praha 7");
   });
 
+  it("with no estimate and no flat of theirs, stands the median read as its figure, named above its tick", () => {
+    // played (sale, UI night): no figure stood at all, and the median's name lay over the range's high end
+    body({ ...SALE, tiles: [SALE.tiles[1]!], yours: { label: "flat, Vinohrady" } });
+    const figure = document.querySelector<HTMLElement>("[data-lm-figure]")!;
+    expect(plain(figure.textContent)).toBe("CZK 140K/m²");
+    expect(figure.getAttribute("data-ref")).toContain("Median asking price per m² read");
+    const range = screen.getByRole("img", { name: "Listings by price per m², your flat marked" });
+    expect(range.querySelectorAll(".lm-ov-range__m")).toHaveLength(0); // not again under the track
+    expect(plain(range.querySelector("[data-mid]")!.textContent)).toBe("median CZK 140K/m²");
+  });
+
   it("names the person's own asking price when they said one", () => {
     body({ ...SALE, yours: { ...SALE.yours!, price: 7900000, per_m2: 146296 } });
     expect(plain(screen.getByText(/Your flat:/).closest("p")!.textContent)).toBe("Your flat: 2+kk, 54 m², Praha 7 · asking CZK 7,900,000");

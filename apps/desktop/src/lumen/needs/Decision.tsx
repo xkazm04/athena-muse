@@ -216,7 +216,7 @@ export function Decision(props: DecisionProps): ReactNode {
         </button>
       </header>
       <div className="lm-dc__body">
-        <Words clamp={place === "dock" && !!current}>{words}</Words>
+        <Words clamp={!!current}>{words}</Words>
         {folded.length ? (
           <ul className="lm-dc__done" aria-label={t("decision.done")}>
             {folded.map((ask) => (

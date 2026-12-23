@@ -216,7 +216,8 @@ ceiling the daemon leaves out lines with no cost first, so the tags add up to th
 rule of 23 December and reversible: the spec still carries every line, so drawing each again is the window's
 change alone; a map draws the stops in order joined by legs, each booking under its stop
 and the rest beside; a dashboard leads with the estimate said to its precision (CZK 11.1M, the exact
-figure its tooltip; played: "CZK 11,111,391" from four asking prices), or the person's own price per m²;
+figure its tooltip; played: "CZK 11,111,391" from four asking prices), or the person's own price per m²,
+else the median read (played: the sale's dashboard stood with no figure);
 beside it a range of the listings by price per m², its ends and median named and the person's flat named
 on its mark, rounded (the median said once when the flat stands on it); under it one line of how many
 listings from which sites and when, and the sites that gave nothing (listings are asking prices, and the
