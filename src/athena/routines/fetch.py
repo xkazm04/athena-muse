@@ -26,8 +26,8 @@ from athena.codes import Said, said, sentence
 from athena.contracts import RecordKind
 from athena.errors import ApiError
 from athena.records.actions import put_as
-from athena.records.kinds import KEY_MAX, normalise_ref, normalise_url
-from athena.routines import marks, pages
+from athena.records.kinds import FIGURE_MAX, KEY_MAX, normalise_ref, normalise_url
+from athena.routines import address, figures, marks, pages
 from athena.routines.context import Failed, Moved, PageText, Partial, RunContext, Skip
 from athena.routines.marks import digest_of
 from athena.usage.params import Params
@@ -37,10 +37,12 @@ if TYPE_CHECKING:
 
 TASK = (
     "You read a web page and list the items on it that match what the person wants to keep. Answer "
-    '{"items": [{"title": "...", "url": "...", "text": "..."}]}: one entry per matching item, its title '
+    '{"items": [{"title": "...", "url": "...", "text": "...", "figure": "..."}]}: one entry per '
+    "matching item, its title "
     "as the page shows it, its address as the page links it (omit url when the item has none; never "
-    "invent one), and text: what the page says about it, in at most two lines. Nothing matching: an "
-    "empty list."
+    "invent one), and text: what the page says about it, in at most two lines. Where what to keep asks "
+    "about one figure (a price, a rent, a count, a date), add figure: that figure as the page writes "
+    "it, and omit it when the page shows none. Nothing matching: an empty list."
 )
 TAG = "found"
 #: Kept at once by a schedule, with no card: what `ask` names is the person's own wish.
@@ -63,10 +65,15 @@ def _item(page_url: str, raw: dict[str, Any]) -> tuple[str, dict[str, Any]] | No
             url = normalise_url(urljoin(page_url, link))
         except (ApiError, ValueError):
             url = ""
-    key = normalise_ref(url or title)[:KEY_MAX].strip()
+    key = normalise_ref(address.without_tracking(url) if url else title)[:KEY_MAX].strip()
     body: dict[str, Any] = {"title": title, "text": pages.text(raw.get("text")) or title, "tags": [TAG]}
     if url:
         body["url"] = url
+    figure = raw.get("figure")
+    if isinstance(figure, int | float) and not isinstance(figure, bool):
+        figure = str(figure)
+    if figure := " ".join(pages.text(figure).split())[:FIGURE_MAX].strip():
+        body["figure"] = figure
     return key, body
 
 
@@ -114,6 +121,58 @@ def _unfound(
         elif id(body) in new:
             out.append((new[id(body)][0], body, new[id(body)][1]))
     return out
+
+
+def _digests_of(url: str, key: str) -> list[str]:
+    """What an item with an address is remembered by: its key, its place however it is reached, and the
+    whole address, which is what was kept before session parts were dropped."""
+    return [digest_of(key), digest_of("place", address.place(url)), digest_of(normalise_ref(url)[:KEY_MAX])]
+
+
+def _kept(daemon: Daemon, space: str) -> dict[str, str]:
+    """The key of each find kept with an address, by the address's place."""
+    out: dict[str, str] = {}
+    for record in daemon.records.every(space, "note"):
+        url, tags = record["body"].get("url"), record["body"].get("tags") or []
+        if url and TAG in tags:
+            out.setdefault(address.place(str(url)), record["key"])
+    return out
+
+
+def _refigure(ctx: RunContext, key: str, seen: dict[str, Any]) -> bool | None:
+    """The find under `key` was listed again with `seen`'s figure. Another value is a new revision of its
+    note, the old one in `figure_was`, its text renewed unless a person wrote the note's words; the first
+    figure read is recorded without a word. True when the figure changed; None when it could not be
+    kept."""
+    daemon, space = ctx.daemon, ctx.space_id
+    figure = seen.get("figure")
+    found = daemon.records.latest(space, "note", key)
+    if not figure or not found:  # none this time is no change; a removed find does not come back
+        return False
+    body = dict(found[0]["body"])
+    was = body.get("figure")
+    if was and figures.same(str(was), figure):
+        return False
+    revisions = daemon.store.query(
+        "SELECT by, origin_kind, origin_ref FROM records WHERE space_id = ? AND kind = 'note' AND key = ?"
+        " ORDER BY rev",
+        (space, key),
+    )
+    site = next(
+        (r["origin_ref"] for r in revisions if r["by"] == "routine" and r["origin_kind"] == "site"), None
+    )
+    if site is None:  # not a schedule's note: its fields are not a schedule's to change
+        return False
+    body["figure"] = figure
+    if was:
+        body["figure_was"] = was
+        if all(r["by"] == "routine" for r in revisions):
+            body["text"] = seen["text"]
+    try:
+        daemon.records.put(space, "note", body, "routine", {"kind": "site", "ref": site}, at=key)
+    except ApiError:
+        return None
+    return bool(was)
 
 
 def _listed_mark(routine_id: str) -> str:
@@ -212,8 +271,32 @@ def run(ctx: RunContext) -> None:
         notes.append(blind)
         _sentences(ctx, notes)
     refused = 0
+    kept = _kept(daemon, space)
+    titles = [key for key, body in listed if "url" not in body]
+    compared: set[str] = set()
+
+    def compare(key: str, body: dict[str, Any]) -> None:
+        nonlocal refused
+        if key in compared:  # one item listed twice: the first says its figure
+            return
+        compared.add(key)
+        changed = _refigure(ctx, key, body)
+        if changed is None:
+            refused += 1
+        elif changed:
+            run_keeps["changed"] = run_keeps.get("changed", 0) + 1
+
+    for key, body in listed:  # an item found before, listed with its figure; one title may name several
+        if "url" in body:
+            compare(kept.get(address.place(body["url"]), key), body)
+        elif titles.count(key) == 1:
+            compare(key, body)
     for key, body, digests in _unfound(daemon, space, listed):
-        if marks.seen(daemon, space, digests[0]):
+        if "url" in body:
+            digests = _digests_of(body["url"], key)
+            if address.place(body["url"]) in kept or any(marks.seen(daemon, space, d) for d in digests):
+                continue
+        elif marks.seen(daemon, space, digests[0]):
             continue
         if not daemon.records.latest(space, "note", key):  # else kept already, by another hand
             if ctx.kept >= most:
@@ -235,6 +318,8 @@ def run(ctx: RunContext) -> None:
                 refused += 1
                 continue
             ctx.kept += 1
+            if "url" in body:
+                kept[address.place(body["url"])] = key
         for digest in digests:
             marks.mark(daemon, space, digest, now_iso())
     if refused:

@@ -56,6 +56,7 @@ from athena.money import CURRENCIES, MoneyError, check_currency, parse
 FINDS: frozenset[RecordKind] = frozenset({"creator", "track"})
 
 KINDS: tuple[RecordKind, ...] = typing.get_args(RecordKind)
+FIGURE_MAX = 80  # a figure as its page writes it
 KEY_MAX = 512  # a given key (a thread's), and any computed one
 LIST_MAX = 50  # items in a list field (bio links, emails, job ids, reasons)
 EMAIL_MAX = 254
@@ -716,6 +717,9 @@ def _note(b: dict[str, Any]) -> dict[str, Any]:
     _put(out, "tags", _texts(b, "tags"))
     _put(out, "url", _url(b, "url", required=False))
     _put(out, "files", _texts(b, "files"))
+    for name in ("figure", "figure_was"):  # a schedule's find only: what the person asked about
+        figure = _text(b, name, required=False)
+        _put(out, name, figure[:FIGURE_MAX] if figure else None)
     return out
 
 

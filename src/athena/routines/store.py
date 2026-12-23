@@ -112,8 +112,9 @@ class Standing:
 
 #: What a run keeps in its row for the daemon alone, never on the wire: `unread`, nothing of its page
 #: was read; `again`, it was already the one more try for such a miss; `looked`, its page's items were
-#: listed; `moved`, the address the schedule had when its page was found to have moved.
-KEPT = ("unread", "again", "looked", "moved")
+#: listed; `moved`, the address the schedule had when its page was found to have moved; `changed`, the
+#: finds whose figure it saw change.
+KEPT = ("unread", "again", "looked", "moved", "changed")
 
 
 def forget_kept(run: RoutineRun) -> None:

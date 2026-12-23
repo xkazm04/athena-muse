@@ -81,7 +81,7 @@ Decision: [ADR 0070](../adr/0070-two-copies-say-what-they-have.md). Any project 
 
 - **`event`**: something that happens. It holds `title`, `starts_at`, `status` (planned, confirmed or cancelled), and optionally `ends_at`, `place`, `note` and `files`.
 - **`rsvp`**: one person's answer to one event: `event_key`, `answer` (yes, no or maybe), and optionally `note`. In a shared project each person has their own.
-- **`note`**: words kept for the project: `title`, `text`, and optionally `tags`, `url` and `files`.
+- **`note`**: words kept for the project: `title`, `text`, and optionally `tags`, `url` and `files`. A schedule's find may also hold `figure`, the one figure the person asked about as its page writes it, and `figure_was`, what it was before it last changed ([standing.md](standing.md)).
 
 **The person writes records themselves.** `POST /spaces/{id}/records` puts one, and `DELETE /records/{id}` removes one with every revision of it. In a shared project a removal goes from everyone's copy ([People](people.md)). A signed card still keeps what Athena proposes.
 

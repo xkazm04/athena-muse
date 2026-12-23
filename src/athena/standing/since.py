@@ -83,6 +83,22 @@ def _finds(daemon: Daemon, space_id: str, mark: str) -> list[ChangeItem]:
     return [_change(r["created"], r["kind"], _title(json.loads(r["body"]), r["key"])) for r in rows]
 
 
+def _changed(daemon: Daemon, space_id: str, mark: str) -> list[ChangeItem]:
+    """Finds whose figure a schedule saw change after `mark`: was and now."""
+    rows = daemon.store.query(
+        "SELECT kind, key, body, created FROM records WHERE space_id = ? AND kind = 'note' AND rev > 1"
+        " AND by = 'routine' AND created > ? AND json_extract(body, '$.figure_was') IS NOT NULL"
+        " ORDER BY created DESC, rowid DESC LIMIT ?",
+        (space_id, mark, RECORDS_PAGE_MAX),
+    )
+    out: list[ChangeItem] = []
+    for r in rows:
+        body = json.loads(r["body"])
+        words = said("standing.since.changed", was=str(body["figure_was"]), now=str(body["figure"]))
+        out.append(_change(r["created"], r["kind"], _title(body, r["key"]), words))
+    return out
+
+
 def _why(run: dict[str, Any]) -> str:
     """The code of a run that did not run whole."""
     if run.get("unread"):
@@ -172,6 +188,7 @@ def since(daemon: Daemon, space_id: str) -> SinceAnswer:
     after = clock.parse_iso(mark) or clock.now()
     changes = [
         *_finds(daemon, space_id, mark),
+        *_changed(daemon, space_id, mark),
         *_runs(daemon, space_id, mark),
         *_came_due(daemon, space_id, after, clock.now()),
     ]
