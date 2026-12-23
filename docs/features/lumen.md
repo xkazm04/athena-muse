@@ -186,6 +186,17 @@ their area (an `estimate` tile); a figure the model reads as theirs is kept only
 no row read, the dashboard shows the person's own figures and no estimate. A redraw keeps the listings it
 read and reads no page again.
 
+**Drawn in the window as a part** (`lumen/use/overview.tsx`), wearing the page's character like any panel.
+A collage sizes its tiles by their weight with their price tags, a picture only when the chosen option has
+one, saying where it came from; a map draws the stops in order joined by legs, each booking under its stop
+and the rest beside; a dashboard leads with the estimate (or the person's own price per m²), then one
+line: the median, the range, how many listings from which sites and when, and the sites that gave nothing;
+a strip of the listings by price per m² with the person's flat marked; and the steps to sell. A board
+draws the lines in their groups. Figures Athena assumed say so. A tile opens its line: the panel of its
+part takes the stage and the line's record opens over it (L2), the step a click on the line itself takes.
+L1 lists the rows: the listings by price per m² with their sites, or the lines with their group or stop,
+their cost and the total. The need's page draws it first, full width.
+
 ## Decisions
 
 - **ADR NEXT-a: one look, worn per situation** (the reply round, 23 December 2026; the owner: "we change
@@ -247,7 +258,8 @@ read and reads no page again.
 - `src/lumen/theme/character.css`, `character.ts`: a page's character (ADR NEXT-a): each axis value as
   tokens, and the choices the Look chip offers; `shell/Look.tsx` is the chip, `LumenShell.tsx` wears the
   character on the frame, `use/lines.tsx` draws each part's variant.
-- `src/athena/needs/overview.py`: the overview's fourth thread (above), its listings and its route.
+- `src/athena/needs/overview.py`: the overview's fourth thread (above), its listings and its route;
+  `src/lumen/use/overview.tsx` and `overview.css` draw it.
 - `src/lumen/locale/`: `t()`, the English and Arabic catalogs (`en.<track>.ts`, `ar.<track>.ts`),
   `applyLocale`, and every Intl formatter (`format.ts`); `scripts/locale-missing.mjs` lists the keys
   Arabic lacks.
@@ -270,7 +282,11 @@ read and reads no page again.
   nothing readable named, no row its page does not write (a page's bait, a row from no page, a figure not on
   it), the person's figures only when they said them, a query without contact details, a redraw reading no
   page again, `listings_max`; the route's 404 then the newest; the fourth thread in a real turn, and the
-  newest read back from the conversation.
+  newest read back from the conversation. `use/overview.test.tsx`: a collage's tiles, sizes, tags, total and
+  its assumed label, a picture's site; a tile opening its line's record from L0 and L1, and saying so when it
+  is gone; no total across two currencies; a map's stops in order with the bookings hung; a dashboard's line,
+  estimate, flat (with an asking price when said) and strip, none read showing the person's own figures, its
+  listings at L1 by price per m²; being drawn, empty and ready; a board's groups; the panel's head.
 - `lumen/gates/character.test.ts`: every token a character moves at today's value with no character,
   and the sheets reading them (a panel, its head, title, tag and body, the aurora, a table's, a list's
   rows); each axis value setting tokens only, each in its bounds, no colour in `character.css`, and every
