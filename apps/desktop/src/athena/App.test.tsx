@@ -25,6 +25,7 @@ vi.mock("../lib/api", () => ({
   decide: vi.fn(),
   settings: vi.fn(),
   setLook: vi.fn(),
+  stopTurn: vi.fn(),
 }));
 
 let emitApp: (e: AppEvent) => void = () => undefined;
@@ -387,17 +388,20 @@ describe("her window: the book folded to one page", () => {
     expect(composer()).toBeTruthy();
   });
 
-  it("Stop aborts the reply, and its page says you stopped her", async () => {
+  it("Stop aborts the reply and ends her turn in the daemon, and its page says you stopped her", async () => {
     await bootOnNewPage();
+    m.stopTurn.mockResolvedValue({ turn_id: "turn_9", stopped: true });
     let signal: AbortSignal | undefined;
-    run.mockImplementationOnce((_b, _on, s) => {
+    run.mockImplementationOnce((_b, on, s) => {
       signal = s;
+      on({ type: "start", turn_id: "turn_9", engine: "muse", model: "muse-1", simulated: false, seq: 1 } as TurnEvent);
       return new Promise<void>((_, reject) => s!.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
     });
     m.conversation.mockResolvedValue([turn("t1", "person", "Long story please")]);
     type("Long story please");
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Stop" })));
     expect(signal!.aborted).toBe(true);
+    await waitFor(() => expect(m.stopTurn).toHaveBeenCalledWith("turn_9")); // leaving alone would keep her working (ADR NEXT-f)
     await waitFor(() => expect(book().getAttribute("data-page")).toBe("p1"));
     expect(screen.getByText("You stopped her before she wrote anything.")).toBeTruthy();
   });

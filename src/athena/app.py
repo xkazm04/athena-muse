@@ -16,6 +16,7 @@ from athena.connectors.part import Connectors
 from athena.conversation import Conversation
 from athena.drafts.jobs import Jobs, recover
 from athena.drafts.store import Drafts
+from athena.driven import Turns
 from athena.events import Events
 from athena.gate import Gate
 from athena.ledger import Ledger
@@ -74,6 +75,7 @@ class Daemon:
     app_clients: AppClients = field(default_factory=AppClients)  # live app connections (ADR 0025)
     jobs: Jobs = field(default_factory=Jobs)  # each draft's last background job (ADR 0020)
     runs: Runs = field(default_factory=Runs)  # coding agents on a roadmap's goals (LIFECYCLE.md, 6)
+    turns: Turns = field(default_factory=Turns)  # chat turns running now, each to its end (ADR NEXT-f)
 
     @classmethod
     def open(

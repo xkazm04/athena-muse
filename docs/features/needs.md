@@ -224,12 +224,25 @@ cost, and gave the café one part where Sonnet gave two, so it stays on the turn
   over. A plain ask chose a look and called `shape_need` for nothing; a page of no parts keeps its
   look, and she is told a plain question calls nothing (17 × 23: done 4.8 → 2.3 s, 4 → 2 calls).
 
+- **ADR NEXT-f: a turn whose window left runs to its end and is kept** (23 December 2026). Played, leaving
+  a need's page while she answered ended nothing: the daemon neither closed nor finished a turn's stream
+  when the window stopped reading, so the threads' calls ran to their end, nothing of the turn was kept,
+  and its busy hold lasted until the stream was collected. The owner chose "Tray, keeps working": every
+  chat turn (`POST /run`, the single run and threads alike) runs on a thread of its own
+  (`src/athena/driven.py`). The window reads its events while it stays; once it leaves they are dropped,
+  and the turn ends as it would have, is kept, its calls each on the ledger once, publishes `turn_done`
+  as before, and a need's page reads itself again then. Stop still stops it: `POST /turns/{id}/stop`
+  closes the turn where it stands and tells a CLI engine's call at once, leaving the question standing as
+  a Stop always did; the Spread's Stop and a new question in the same Lumen window (a pick, Try again)
+  send it, and leaving a page does not. A turn walked away from still costs its calls. The owner may
+  choose Stop instead.
+
 ## Open
 
 - Only text can fill a gap: there is no upload of a PDF or a photo.
-- Leaving a need's page while she answers did not end the turn when played: the daemon does not close a
-  turn's stream when the window leaves, so its threads' calls ran to their end and nothing of the turn
-  was kept.
+- Coming back to a need while a turn it left still runs shows the page as it was, until the turn ends and
+  the page reads it; a question asked there meanwhile runs beside it, and "Forget now" is refused until
+  it ends.
 - A card a need files (an app to add, a page step) stands among the waiting cards like any other.
 - A project kept from a need gets no default routines; its person adds what should run.
 - A need kept as open-ended has no way to its roadmap yet.

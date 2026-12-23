@@ -1,11 +1,11 @@
-"""Routes over the engine and the turn: /engine, /engine/key, /engine/probe, /run, Settings'
+"""Routes over the engine and the turn: /engine, /engine/key, /engine/probe, /run and Stop on it, Settings'
 (routes_settings.py), which shares this module's key custody and engine announcement, and one engine
 before it is chosen (routes_engines.py)."""
 
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Generator
 from typing import Any
 
 import httpx
@@ -17,7 +17,7 @@ from starlette.routing import BaseRoute, Route
 from athena import engine as engine_mod
 from athena import routes_engines, routes_settings
 from athena.app import Daemon
-from athena.contracts import EngineId, EngineStatus, KeyProvider
+from athena.contracts import EngineId, EngineStatus, KeyProvider, TurnStopped
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.keys import PROVIDERS, KeyStore
@@ -122,19 +122,30 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
             daemon, engine, text, space_id, exclude=data.get("exclude"), answers=data.get("answers")
         )
         first = next(events)  # takes the project's turn slot now, so a busy project answers 409
+        # ADR NEXT-f: the turn runs off the request; a window that leaves stops reading, not the turn
+        turn = daemon.turns.drive(first, events)
 
-        def lines() -> Iterator[bytes]:
-            yield _line(first)
-            for event in events:
-                yield _line(event)
+        def lines() -> Generator[bytes]:
+            read = turn.events()
+            try:
+                for event in read:
+                    yield _line(event)
+            finally:
+                read.close()
 
         return StreamingResponse(lines(), media_type="application/x-ndjson")
+
+    async def stop_turn(request: Request) -> Response:
+        turn_id = request.path_params["id"]
+        stopped: TurnStopped = {"turn_id": turn_id, "stopped": daemon.turns.stop(turn_id)}
+        return JSONResponse(stopped)
 
     return [
         Route("/engine", get_engine, methods=["GET"]),
         Route("/engine/key", engine_key, methods=["POST", "DELETE"]),
         Route("/engine/probe", probe, methods=["POST"]),
         Route("/run", run, methods=["POST"]),
+        Route("/turns/{id}/stop", stop_turn, methods=["POST"]),
         *routes_settings.routes(daemon, keys, announce),
         *routes_engines.routes(daemon, keys, lambda: TRANSPORT),
     ]
