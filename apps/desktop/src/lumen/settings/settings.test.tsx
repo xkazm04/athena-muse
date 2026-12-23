@@ -195,6 +195,44 @@ describe("the engine", () => {
     expect(row.textContent).toContain("It answered on claude-haiku in 640 ms");
   });
 
+  describe("with a model of the person's", () => {
+    const MODELS = { engine: "claude_api" as const, source: "provider" as const, models: [{ id: "claude-sonnet", label: "Claude Sonnet", default: true }, { id: "claude-opus", label: "Claude Opus" }] };
+    const row = () => screen.getByText("Claude API", { selector: ".lm-st-item b" }).closest("li")!;
+    const tryIt = () => act(async () => void fireEvent.click(within(row()).getByRole("button", { name: "Try" })));
+    const pick = (id: string) => act(async () => void fireEvent.change(within(row()).getByLabelText("Model"), { target: { value: id } }));
+
+    it("chooses the model that was picked to try", async () => {
+      vi.mocked(api.engineModels).mockResolvedValue(MODELS);
+      vi.mocked(api.chooseEngine).mockResolvedValue(view({ engine: "claude_api", choice: "claude_api", model: "claude-opus", choice_model: "claude-opus" }));
+      await open("#settings/engine");
+      await tryIt();
+      await pick("claude-opus");
+      await act(async () => void fireEvent.click(within(row()).getByRole("button", { name: "Use claude-opus" })));
+      expect(api.chooseEngine).toHaveBeenLastCalledWith("claude_api", undefined, "claude-opus");
+      expect(document.querySelector(".lm-st-now")!.textContent).toContain("claude-opus");
+    });
+
+    it("chooses the engine's default as no model, so a newer default is followed", async () => {
+      vi.mocked(api.engineModels).mockResolvedValue(MODELS);
+      await open("#settings/engine");
+      await tryIt();
+      await act(async () => void fireEvent.click(within(row()).getByRole("button", { name: "Choose" })));
+      expect(api.chooseEngine).toHaveBeenLastCalledWith("claude_api", undefined, undefined);
+    });
+
+    it("changes the model of the engine in use, and says one no longer offered", async () => {
+      vi.mocked(api.engineModels).mockResolvedValue(MODELS);
+      await open("#settings/engine", view({ engine: "claude_api", choice: "claude_api", model: "claude-old", choice_model: "claude-old" }));
+      expect(within(row()).queryByRole("button", { name: /^(Choose|Use )/ })).toBeNull();
+      await tryIt();
+      expect((within(row()).getByLabelText("Model") as HTMLSelectElement).selectedOptions[0]!.textContent).toBe("claude-old (chosen, no longer offered)");
+      expect(within(row()).queryByRole("button", { name: /^(Choose|Use )/ })).toBeNull();
+      await pick("claude-sonnet");
+      await act(async () => void fireEvent.click(within(row()).getByRole("button", { name: "Use claude-sonnet" })));
+      expect(api.chooseEngine).toHaveBeenLastCalledWith("claude_api", undefined, undefined);
+    });
+  });
+
   it("offers to switch anyway when a project holds the switch", async () => {
     vi.mocked(api.chooseEngine).mockRejectedValueOnce(new DaemonError(409, "switch_held", "Music channel replays first: its last replay failed.")).mockResolvedValueOnce(view({ engine: "claude_api" }));
     await open("#settings/engine");
@@ -202,7 +240,7 @@ describe("the engine", () => {
     await act(async () => void fireEvent.click(within(row).getByRole("button", { name: "Choose" })));
     expect(row.textContent).toContain("Music channel replays first");
     await act(async () => void fireEvent.click(within(row).getByRole("button", { name: "Switch anyway" })));
-    expect(api.chooseEngine).toHaveBeenLastCalledWith("claude_api", true);
+    expect(api.chooseEngine).toHaveBeenLastCalledWith("claude_api", true, undefined);
     expect(useMain.getState().settings?.engine).toBe("claude_api");
   });
 

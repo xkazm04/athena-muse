@@ -4,7 +4,7 @@
 // what would leave this computer (a preview sends nothing) and says what a real one costs before it is sent:
 // on a key it is a real call, billed to that key. A key is never shown back, only where it rests.
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { CandidateProbe, EngineId, EngineModels, EngineOption, KeyProvider, KeySource, SettingsView } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
@@ -162,9 +162,9 @@ function EngineDetail() {
   const [open, setOpen] = useState<EngineId | null>(null);
   if (!view) return null;
   const fact = engineFact(view);
-  const choose = (id: EngineId, override = false) =>
+  const choose = (id: EngineId, model?: string, override = false) =>
     void writes.run(`choose.${id}`, async () => {
-      putSettings(await api.chooseEngine(id, override || undefined));
+      putSettings(await api.chooseEngine(id, override || undefined, model));
     });
   const options = ENGINE_ORDER.map((id) => optionOf(view, id)).filter((o): o is EngineOption => !!o);
   return (
@@ -172,6 +172,7 @@ function EngineDetail() {
       <Section title={t("settings.engine.now")}>
         <p className="lm-st-now">
           <b>{engineName(view.engine)}</b>
+          {view.model && view.engine !== "scripted" ? <bdi className="lm-st-mono">{view.model}</bdi> : null}
           <span>{fact.line}</span>
         </p>
         {view.blocked ? <p className="lm-st-warn">{t("settings.engine.blockedNote")}</p> : null}
@@ -185,7 +186,9 @@ function EngineDetail() {
               current={view.engine === o.id}
               open={open === o.id}
               onOpen={() => setOpen(open === o.id ? null : o.id)}
-              onChoose={(override) => choose(o.id, override)}
+              onChoose={(model, override) => choose(o.id, model, override)}
+              using={view.engine === o.id ? view.model : undefined}
+              kept={view.choice === o.id ? view.choice_model : undefined}
               writes={writes}
               keys={view.keys}
             />
@@ -212,6 +215,8 @@ function EngineRow({
   open,
   onOpen,
   onChoose,
+  using,
+  kept,
   writes,
   keys,
 }: {
@@ -219,7 +224,11 @@ function EngineRow({
   current: boolean;
   open: boolean;
   onOpen: () => void;
-  onChoose: (override?: boolean) => void;
+  onChoose: (model?: string, override?: boolean) => void;
+  /** The model the next turn runs on, for the engine in use. */
+  using?: string;
+  /** The model chosen with this engine; undefined for its default. */
+  kept?: string;
   writes: Writes;
   keys: SettingsView["keys"];
 }) {
@@ -227,6 +236,11 @@ function EngineRow({
   const [rw, tone] = READINESS[option.readiness];
   const blocked = ["no_key", "not_installed", "refused", "planned"].includes(option.readiness);
   const refusal = writes.refused[`choose.${id}`];
+  // The model picked under Try is the one Choose takes; the engine's own default is chosen as no model.
+  const [pick, setPick] = useState<ModelPick | null>(null);
+  const asked = open && pick && !pick.standard ? pick.id : undefined;
+  const named = open && pick && (current || !pick.standard) ? pick.id : undefined;
+  const other = !current || (open && pick !== null && using !== undefined && pick.id !== using);
   // ADR 0055: a project that replays before switching holds the switch; the person may switch anyway.
   const held = refusal !== undefined && writes.codes[`choose.${id}`] === "switch_held";
   return (
@@ -249,16 +263,16 @@ function EngineRow({
         <button type="button" className="lm-btn lm-st-mini" aria-expanded={open} onClick={onOpen}>
           {t("settings.engine.try")}
         </button>
-        {!current ? (
+        {other ? (
           <button
             type="button"
             className="lm-btn lm-st-mini"
             data-primary=""
             disabled={blocked || writes.busy === `choose.${id}`}
             title={blocked ? wordsOf(option, "reason") : undefined}
-            onClick={() => onChoose()}
+            onClick={() => onChoose(asked)}
           >
-            {writes.busy === `choose.${id}` ? t("settings.engine.choosing") : t("settings.engine.choose")}
+            {writes.busy === `choose.${id}` ? t("settings.engine.choosing") : named ? t("settings.engine.chooseModel", { model: named }) : t("settings.engine.choose")}
           </button>
         ) : null}
       </span>
@@ -267,7 +281,7 @@ function EngineRow({
           <Refused reason={refusal} what={t("settings.engine.choice")} />
           {held ? (
             <div className="lm-st-acts">
-              <button type="button" className="lm-btn lm-st-mini" onClick={() => onChoose(true)}>
+              <button type="button" className="lm-btn lm-st-mini" onClick={() => onChoose(asked, true)}>
                 {t("settings.engine.override")}
               </button>
             </div>
@@ -276,10 +290,69 @@ function EngineRow({
       ) : null}
       {open ? (
         <div className="lm-st-item__more">
-          <Try id={id} option={option} keyKept={KEY_OF[id] ? hasKey(keys?.[KEY_OF[id]!]) : true} />
+          <Try id={id} kept={kept} model={pick?.id ?? ""} onModel={setPick} option={option} keyKept={KEY_OF[id] ? hasKey(keys?.[KEY_OF[id]!]) : true} />
         </div>
       ) : null}
     </li>
+  );
+}
+
+/** A model picked for an engine; `standard` is the one the engine runs when none is chosen. */
+export interface ModelPick {
+  id: string;
+  standard: boolean;
+}
+
+/** The models an engine offers, one picked: the one kept, else its default, as soon as they are read. A kept
+ *  model it offers no more stays in the list, named so, until another is picked. */
+export function ModelField({ id, kept, value, onPick }: { id: EngineId; kept?: string; value: string; onPick: (pick: ModelPick) => void }) {
+  const [models, setModels] = useState<EngineModels | null>(null);
+  const [problem, setProblem] = useState("");
+  const pick = useRef(onPick);
+  pick.current = onPick;
+  useEffect(() => {
+    let live = true;
+    setModels(null);
+    setProblem("");
+    api
+      .engineModels(id)
+      .then((m) => {
+        if (!live) return;
+        setModels(m ?? null);
+        const first = m?.models.find((x) => x.default) ?? m?.models[0];
+        if (kept) pick.current({ id: kept, standard: false });
+        else if (first) pick.current({ id: first.id, standard: !!first.default });
+      })
+      .catch((e) => live && setProblem(reasonOf(e)));
+    return () => {
+      live = false;
+    };
+  }, [id, kept]);
+  if (!models?.models.length)
+    return (
+      <p className="lm-st-hint" role="status">
+        {problem || models?.reason || (models ? t("settings.try.model.none") : t("settings.reading"))}
+      </p>
+    );
+  const gone = kept && !models.models.some((m) => m.id === kept);
+  return (
+    <Field label={t("settings.try.model")} hint={models.reason}>
+      {(p) => (
+        <select
+          {...p}
+          className="lm-st-select"
+          value={value}
+          onChange={(e) => onPick({ id: e.target.value, standard: !!models.models.find((m) => m.id === e.target.value)?.default })}
+        >
+          {gone ? <option value={kept}>{t("settings.try.model.gone", { name: kept })}</option> : null}
+          {models.models.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.default ? t("settings.try.model.default", { name: m.label }) : m.label}
+            </option>
+          ))}
+        </select>
+      )}
+    </Field>
   );
 }
 
@@ -300,27 +373,12 @@ function costWords(option: EngineOption, probe: CandidateProbe): string {
 }
 
 /** Try an engine before choosing it: the models it offers, what a try would send, then the try itself. */
-function Try({ id, option, keyKept }: { id: EngineId; option: EngineOption; keyKept: boolean }) {
-  const [models, setModels] = useState<EngineModels | null>(null);
-  const [modelsProblem, setModelsProblem] = useState("");
-  const [model, setModel] = useState("");
+function Try({ id, kept, model, onModel, option, keyKept }: { id: EngineId; kept?: string; model: string; onModel: (pick: ModelPick) => void; option: EngineOption; keyKept: boolean }) {
   const [st, setSt] = useState<TryState>({ s: "idle" });
-
-  useEffect(() => {
-    let live = true;
-    api
-      .engineModels(id)
-      .then((m) => {
-        if (!live) return;
-        setModels(m ?? null);
-        const pick = m?.models.find((x) => x.default) ?? m?.models[0];
-        if (pick) setModel(pick.id);
-      })
-      .catch((e) => live && setModelsProblem(reasonOf(e)));
-    return () => {
-      live = false;
-    };
-  }, [id]);
+  const pickModel = (pick: ModelPick) => {
+    onModel(pick);
+    setSt({ s: "idle" }); // what was shown or sent was for the other model
+  };
 
   const probe = async (preview: boolean) => {
     const before = st.s === "previewed" ? st.probe : null;
@@ -338,23 +396,7 @@ function Try({ id, option, keyKept }: { id: EngineId; option: EngineOption; keyK
     <>
       <div className="lm-st-field">
         <span className="lm-st-hint">{t("settings.try.models")}</span>
-        {models?.models.length ? (
-          <Field label={t("settings.try.model")} hint={models.reason}>
-            {(p) => (
-              <select {...p} className="lm-st-select" value={model} onChange={(e) => setModel(e.target.value)}>
-                {models.models.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.default ? t("settings.try.model.default", { name: m.label }) : m.label}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-        ) : (
-          <p className="lm-st-hint" role="status">
-            {modelsProblem || models?.reason || (models ? t("settings.try.model.none") : t("settings.reading"))}
-          </p>
-        )}
+        <ModelField id={id} kept={kept} value={model} onPick={pickModel} />
       </div>
       {!keyKept ? <p className="lm-st-warn">{t("settings.try.noKey")}</p> : null}
       {shown ? <Sent probe={shown} after={st.s === "sent"} /> : null}

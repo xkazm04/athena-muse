@@ -33,6 +33,7 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   - its apps by kind, a paired computer's copy attached or detached, and adding one kind first;
   - the outside agents that may use it: connected with a name, a length and optional limits for calls
     without asking, the config shown once, notes, and revoking;
+  - the engine it runs on: what Settings has, or one of its own with its own model;
   - erasing it on a hold, in the daemon's words for what goes; a project she is working in says so.
 - **Memory** (`#projects/core`, `#projects/<id|core>/memory`). Facts (with "Tell Athena something to
   keep"), exchanges, what was forgotten in the last day (restore), and core's conflicts with paired

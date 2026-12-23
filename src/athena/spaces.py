@@ -143,7 +143,8 @@ def _apps(v: Any) -> list[str]:
     return out
 
 
-def _model(v: Any) -> str:
+def model_word(v: Any) -> str:
+    """A model's name as the person sends it, checked; "" is the engine's default."""
     if not isinstance(v, str):
         raise _bad("send the model as text")
     name = v.strip()
@@ -483,7 +484,7 @@ class Spaces:
         self.get(space_id)  # unknown_ref first
         self._store.run(
             "UPDATE spaces SET engine = ?, model = ?, updated = ? WHERE id = ?",
-            (engine, _model(model), now_iso(), space_id),
+            (engine, model_word(model), now_iso(), space_id),
         )
         return self.get(space_id)
 

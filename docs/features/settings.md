@@ -163,10 +163,22 @@ and the stored choice is shown again.
   limits looked at between them, so it ends within a second while waiting for the first byte, between
   words or in a retry's wait, and its connection is closed. Connecting and the TLS handshake are bounded by
   the 10 s connect timeout only.
+  - A turn the person stopped is kept: their question, the words that had come (or none), the line "You
+    stopped it here." as the window said it, and what its calls cost; `turn_done` is published as for any
+    ended turn. A design or a chore's turn stores nothing. Like any stopped turn, the reply is in no later
+    history and is not remembered as an exchange, so her next turn reads the question alone.
   - `answer_max_s` (600 s by default, 60 to 3600) is one model call's time from its first byte to its
     last, across its retries; a turn puts it on each of its calls, the agent engines' runs included, and
     the end names the setting. A call outside a turn keeps the 300 s default, a draft's writing its own
     limits, and the calls of a reply in three threads the 300 s default.
+- **The model chosen is the model that runs** (ADR NEXT-u). `POST /settings/engine` takes `model` beside
+  the engine; both are stored together, so a model never follows to another engine, and choosing without
+  one goes back to the engine's default. It stands over `ATHENA_MODEL`, as a project's own does. Every
+  surface that follows Settings runs on it, a coding agent's run too; a project that replays before
+  switching holds a new model as it holds a new engine. `GET /settings` says `model`, what the next turn
+  runs on, and `choice_model`, what was chosen. In the window the model picked under Try is the one Choose
+  takes, and a chosen model its provider lists no more stays shown, named so, until another is picked. A
+  project's page has the same choice (`lumen/places/project/Engine.tsx`).
 - **A project's own engine** (ADR 0032 as amended). `POST /spaces/{id}/engine` (`{engine, model?}`)
   gives a project its own engine and model, refused in the same words as a Settings choice that
   cannot run; `DELETE` puts it back on Settings; `SpaceSummary` shows `engine` and `model` when set.

@@ -119,7 +119,7 @@ def settings_engine(daemon: Daemon, keys: KeyStore) -> tuple[EngineId, str] | No
         chosen = engine_mod.choose(keys, daemon.settings.engine_choice())
     except engine_mod.EngineError:
         return None
-    return chosen, _model(chosen, "")
+    return chosen, _model(chosen, daemon.settings.engine_model())
 
 
 def runs_on(daemon: Daemon, keys: KeyStore, space_id: str) -> tuple[EngineId, str] | None:

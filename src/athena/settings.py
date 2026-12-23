@@ -40,6 +40,7 @@ if TYPE_CHECKING:
 
 ACTIVE_SPACE_KEY = "active_space_id"
 ENGINE_KEY = "engine"
+ENGINE_MODEL_KEY = "engine_model"  # the model chosen with it; "" or no row: the engine's default
 LOCAL_ONLY_KEY = "local_only"
 THEME_KEY = "theme"
 TYPE_SCALE_KEY = "type_scale"
@@ -220,6 +221,18 @@ class Settings:
         this version does not know is answered as it is, not as the default: the engine module stops
         the turn on it with the reason (ADR 0059), so a downgrade never hands it to another provider."""
         return self.get(ENGINE_KEY)
+
+    def engine_model(self) -> str:
+        """The model chosen with the engine in Settings, or "" for that engine's default (ADR NEXT-u).
+        It belongs to that choice alone: with no engine chosen here there is no model either."""
+        return self.get(ENGINE_MODEL_KEY).strip() if self.engine_choice() else ""
+
+    def set_engine(self, engine: str, model: str = "") -> None:
+        """Stores the engine and its model together, so a model never follows to another engine. The
+        caller checks both."""
+        with self.tx():
+            self.set(ENGINE_KEY, engine)
+            self.set(ENGINE_MODEL_KEY, model)
 
     def local_only(self) -> bool:
         """Local-only (ADR 0034): on keeps every turn on this computer. Off when the row is missing

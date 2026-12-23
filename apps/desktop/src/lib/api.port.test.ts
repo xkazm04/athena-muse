@@ -38,6 +38,7 @@ describe("settings and engines", () => {
       url: "/settings/engine",
       body: { engine: "claude_api" },
     });
+    expect((await called(() => api.chooseEngine("claude_api", undefined, "m"))).body).toEqual({ engine: "claude_api", model: "m" });
     expect(await called(() => api.chooseEngine("claude_api", true))).toEqual({
       method: "POST",
       url: "/settings/engine",

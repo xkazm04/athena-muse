@@ -958,7 +958,7 @@ def _model(daemon: Daemon, agent: CodingAgent, space_id: str) -> str:
     if own is not None and own[0] == agent and own[1].strip():
         return own[1].strip()
     if own is None and daemon.settings.engine_choice() == agent:
-        return engine_model(agent)
+        return daemon.settings.engine_model() or engine_model(agent)
     return DEFAULT_MODELS[agent]
 
 

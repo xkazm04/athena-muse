@@ -30,7 +30,8 @@ from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.keys import KeyStore
 from athena.replay import hold
-from athena.settings import ENGINE_IDS, ENGINE_KEY
+from athena.settings import ENGINE_IDS
+from athena.spaces import model_word
 
 HELD_LISTED = 3  # projects named in a held Settings change; the rest are counted
 
@@ -79,6 +80,7 @@ def view(daemon: Daemon, keys: KeyStore) -> SettingsView:
         "memory": daemon.settings.memory(),
         "engine": engine_id,
         "source": source,
+        "model": engine_mod.daemon_status(daemon, keys)["model"],
         "local_only": local_only,
         "keys": keys.sources(),
         "engines": engine_mod.options(keys, local_only=local_only),
@@ -86,6 +88,8 @@ def view(daemon: Daemon, keys: KeyStore) -> SettingsView:
     chosen = engine_mod.known(stored)
     if chosen is not None:  # an unknown stored id is no engine of the contract's; `blocked` names it
         out["choice"] = chosen
+        if daemon.settings.engine_model():
+            out["choice_model"] = daemon.settings.engine_model()
     if blocked is not None:  # shown, not raised: Settings is where the person fixes it (ADR 0032)
         out["blocked"] = blocked
     if daemon.data_dir is not None:
@@ -126,12 +130,15 @@ def routes(daemon: Daemon, keys: KeyStore, announce: Callable[[], EngineStatus])
     async def engine(request: Request) -> Response:
         body = await _body(request)
         wanted = runnable_or_refuse(body.get("engine"))
+        model = model_word(body.get("model", ""))
+        if wanted == "scripted" and model:
+            raise ApiError("bad_request", "the simulated engine takes no model")
         override = _override(body.get("override"))
-        to = (wanted, "")
+        to = (wanted, model)
         held = await run_in_threadpool(hold.followers, daemon, keys, to)
         if held and not override:  # ADR 0055: projects that follow Settings and replay before switching
             raise ApiError("switch_held", _held_by(held))
-        daemon.settings.set(ENGINE_KEY, wanted)
+        daemon.settings.set_engine(wanted, model)
         for space_id, why in held:
             hold.overridden(daemon, space_id, to, why)
         announce()

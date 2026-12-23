@@ -365,7 +365,8 @@ export function engineSign(): SignItem {
     simulated: false,
     onSign: async () => {
       try {
-        putView(await api.chooseEngine(id, held ? true : undefined));
+        // the same engine signed again keeps the model chosen for it in Settings
+        putView(await api.chooseEngine(id, held ? true : undefined, view?.choice === id ? view.choice_model : undefined));
       } catch (e) {
         if (e instanceof DaemonError && e.error === "switch_held") {
           useWalk.getState().set((w) => {

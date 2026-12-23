@@ -48,6 +48,7 @@ from athena.settings import (
     DEFAULT_LOOK,
     ENGINE_IDS,
     ENGINE_KEY,
+    ENGINE_MODEL_KEY,
     EPISODE_DAYS_KEY,
     LOOK_ROWS,
     MANNER_ROWS,
@@ -122,7 +123,7 @@ KEPT_OUT: dict[str, str] = {
         "what a twin's draft read before the person judged it, not yet redacted: only the judged, "
         "redacted examples are taken along"
     ),
-    "standing_found": "digests of what schedules found before, so it is not found twice: no words",
+    "standing_found": "digests of what schedules and routines found, read or still owe: no words",
     "asleep": "when this computer's daemon could not run its checks: about this computer, not your work",
     "operations": "what Athena was in the middle of doing (ADR 0056): the receipts carry what came of it",
     "spend_holds": "the model calls running when the bundle was made (ADR 0062): the ledger carries each one",
@@ -243,7 +244,9 @@ def _settings(db: sqlite3.Connection, left_out: list[ExportLeftOut]) -> ExportSe
     }
     if raw.get(ENGINE_KEY) in ENGINE_IDS:
         out["engine"] = cast("EngineId", raw[ENGINE_KEY])
-    known = {ACTIVE_SPACE_KEY, ENGINE_KEY, EPISODE_DAYS_KEY}
+        if raw.get(ENGINE_MODEL_KEY, "").strip():
+            out["engine_model"] = raw[ENGINE_MODEL_KEY].strip()
+    known = {ACTIVE_SPACE_KEY, ENGINE_KEY, ENGINE_MODEL_KEY, EPISODE_DAYS_KEY}
     known |= {key for key, _ in LOOK_ROWS.values()} | {key for key, _ in MANNER_ROWS.values()}
     for key in sorted(set(raw) - known):
         left_out.append(

@@ -441,6 +441,11 @@ def engine_model(engine_id: EngineId) -> str:
     return chosen or DEFAULT_MODELS[engine_id]
 
 
+def _named_model(engine_id: EngineId, model: str) -> str:
+    """The model that runs: the one chosen, else the engine's default. The scripted engine has none."""
+    return engine_model(engine_id) if engine_id == "scripted" else (model.strip() or engine_model(engine_id))
+
+
 def model_name() -> str:
     """The Muse API engine's model (kept for callers that ask without an engine)."""
     return engine_model("muse")
@@ -458,7 +463,7 @@ def build_engine(
     claude_folder: Path | None = None,
 ) -> Engine:
     """Builds the chosen engine, or says in plain words why it cannot. `stored` is the Settings
-    choice (ADR 0012), or with `project` the project's own, and `model` its own model over the
+    choice (ADR 0012), or with `project` the project's own, and `model` the one chosen with it, over the
     environment's (ADR 0032 as amended); `local_only` refuses any engine whose manifest sends the
     words off this computer (ADR 0034); `runner` replaces the CLI subprocess call (tests);
     `claude_folder` is the Claude Code folder of the account it runs on (ADR 0072), None the computer's
@@ -527,11 +532,11 @@ def _construct(
     raise EngineError(PLANNED.get(engine_id) or f"{LABELS[engine_id]} has no adapter in this version")
 
 
-def status(keys: KeyStore, stored: str = "", *, local_only: bool = False) -> EngineStatus:
-    """The engine `choose` picks, as the windows show it, with why it cannot run when it cannot (the
-    next turn stops on that reason). Raises EngineError on a bad ATHENA_ENGINE. A stored id this
-    version does not know names no engine that runs: `scripted` stands in the required field, not
-    simulated, and `blocked` says why the next turn stops (ADR 0059)."""
+def status(keys: KeyStore, stored: str = "", *, model: str = "", local_only: bool = False) -> EngineStatus:
+    """The engine `choose` picks and its `model` (its default when none), as the windows show it, with why
+    it cannot run when it cannot (the next turn stops on that reason). Raises EngineError on a bad
+    ATHENA_ENGINE. A stored id this version does not know names no engine that runs: `scripted` stands in
+    the required field, not simulated, and `blocked` says why the next turn stops (ADR 0059)."""
     try:
         engine_id = choose(keys, stored)
     except UnknownEngine as e:
@@ -544,7 +549,7 @@ def status(keys: KeyStore, stored: str = "", *, local_only: bool = False) -> Eng
         }
     out: EngineStatus = {
         "engine": engine_id,
-        "model": engine_model(engine_id),
+        "model": _named_model(engine_id, model),
         "key": keys.source(),
         "simulated": engine_id == "scripted",
     }
@@ -556,11 +561,11 @@ def status(keys: KeyStore, stored: str = "", *, local_only: bool = False) -> Eng
 
 def _stored(daemon: Daemon, space_id: str) -> tuple[str, str, bool]:
     """(engine, model, whether they are the project's own) as stored: the project's when it has an engine,
-    else the Settings choice."""
+    else the Settings choice, with the model chosen there (ADR NEXT-u)."""
     own = daemon.spaces.engine_of(space_id)
     if own is not None and own[0].strip():
         return own[0], own[1], True
-    return daemon.settings.engine_choice(), "", False
+    return daemon.settings.engine_choice(), daemon.settings.engine_model(), False
 
 
 def would_run(daemon: Daemon, keys: KeyStore, space_id: str = "") -> tuple[EngineId, str]:
@@ -568,7 +573,7 @@ def would_run(daemon: Daemon, keys: KeyStore, space_id: str = "") -> tuple[Engin
     whether it can run. Raises EngineError when the stored choice names no engine this version knows."""
     stored, model, _ = _stored(daemon, space_id)
     engine_id = choose(keys, stored)
-    return engine_id, model.strip() or engine_model(engine_id)
+    return engine_id, _named_model(engine_id, model)
 
 
 def for_daemon(
@@ -600,4 +605,7 @@ def for_daemon(
 
 def daemon_status(daemon: Daemon, keys: KeyStore) -> EngineStatus:
     """`status` for a daemon: its Settings choice and local-only, from its rows."""
-    return status(keys, daemon.settings.engine_choice(), local_only=daemon.settings.local_only())
+    settings = daemon.settings
+    return status(
+        keys, settings.engine_choice(), model=settings.engine_model(), local_only=settings.local_only()
+    )

@@ -1,6 +1,6 @@
 // A project's own page (ADR 0099), beside its phases on the stepper: everything about the project that is
 // not its report. Its name and brief (saved as they are left), whether Athena works here, what she does on
-// her own, what she keeps and whether core's facts reach it, the sites she opens, the apps and the outside
+// her own, what she keeps and whether core's facts reach it, the engine it runs on, the sites she opens, the apps and the outside
 // agents it lets in, and erasing it, held, with the daemon's own words for what that takes. The report and
 // its records are Use's; the delivery and what comes next are Develop's.
 
@@ -22,6 +22,7 @@ import { Go, Hold, lifeOf, Refusal, Switch, waitingOf } from "../parts";
 import { useAgentsPanel } from "./Agents";
 import { useSchedulesPanel } from "../../standing/Schedules";
 import { useAppsPanel } from "./Apps";
+import { useEnginePanel } from "./Engine";
 import { useRoutinesPanel } from "./Routines";
 import { useSitesPanel } from "./Sites";
 
@@ -69,12 +70,13 @@ function Page({ project }: { project: SpaceSummary }) {
   const routines = useRoutinesPanel(project);
   const memory = useMemoryPanel(project);
   const sites = useSitesPanel(project);
+  const engine = useEnginePanel(project);
   const erase = useErasePanel(project);
   const apps = useAppsPanel(project);
   const agents = useAgentsPanel(project);
   const schedules = useSchedulesPanel(project);
   const standing = project.life === "once" ? [] : [schedules]; // nothing runs for a need answered once
-  return <PanelGrid panels={[about, routines, ...standing, memory, sites, erase, apps, agents]} label={t("places.page.panels")} />;
+  return <PanelGrid panels={[about, routines, ...standing, memory, engine, sites, erase, apps, agents]} label={t("places.page.panels")} />;
 }
 
 // ---------- its name and brief ----------

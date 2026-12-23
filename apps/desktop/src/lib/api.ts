@@ -378,12 +378,12 @@ export const setLook = (body: LookBody) => request<SettingsView>("POST", ROUTES.
  * `override` switches even where a project that follows Settings holds the switch for a replay
  * (409 `switch_held`, ADR 0055); the daemon keeps a receipt in each project it moved.
  */
-export const chooseEngine = (engine: EngineId, override?: boolean) =>
-  request<SettingsView>(
-    "POST",
-    ROUTES.settings_engine,
-    (override ? { engine, override } : { engine }) satisfies EngineChoiceBody,
-  );
+export const chooseEngine = (engine: EngineId, override?: boolean, model?: string) =>
+  request<SettingsView>("POST", ROUTES.settings_engine, {
+    engine,
+    ...(model ? { model } : {}),
+    ...(override ? { override } : {}),
+  } satisfies EngineChoiceBody);
 /** Local-only keeps every turn on this computer (ADR 0034); a chosen cloud engine then stops with why. */
 export const setLocalOnly = (on: boolean) =>
   request<SettingsView>("POST", ROUTES.settings_local_only, { local_only: on } satisfies LocalOnlyBody);
