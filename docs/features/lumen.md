@@ -94,7 +94,7 @@ edges and textures of each material.
 
 | Axis | Values (core first) | Tokens it moves | Bounds |
 | --- | --- | --- | --- |
-| warmth | neutral, warm, cool | `--lm-ink`, `--lm-ink2` (to the palette's `--lm-warm-ink*` or `--lm-cool-ink*`), `--lm-aurora-1`, `--lm-aurora-2` (leaning to `--lm-warm-lean` or `--lm-cool-lean`) | ink 4.5:1 on every material's panel in every palette (the tint gate) |
+| warmth | neutral, warm, cool | `--lm-ink`, `--lm-ink2` (to the palette's `--lm-warm-ink*` or `--lm-cool-ink*`), `--lm-aurora-1`, `--lm-aurora-2` (leaning to `--lm-warm-lean` or `--lm-cool-lean`) | ink 4.5:1 on every material's panel in every palette, over the aurora's lights too (the tint gate); a leaned light at 70 (warm) or 75 (cool) of the core's 85 |
 | voice | sans, serif, round, mono | `--lm-heading`, `--lm-heading-weight`, `--lm-heading-tracking`; serif and round also a panel's title: `--lm-pt-face`, `--lm-pt-weight`, `--lm-fs-pt`, `--lm-pt-tracking`, `--lm-pt-case` | faces already loaded (Geist, Instrument Serif, Outfit, Geist Mono); title 13, serif 16.5, round 14 px, on the app's scale |
 | density | even, airy, compact | `--lm-pad-x`, `--lm-pad-head`, `--lm-pad-y`, `--lm-pad-foot`, `--lm-row`, `--lm-leading` | pads 8 to 24 px, leading 1.3 to 1.7 (core 18/14/10/14 px, 0.4em, 1.45; airy 22/18/12/18, 0.6em, 1.6; compact 14/11/8/10, 0.24em, 1.32) |
 | shape | even, soft, crisp | `--lm-panel-r`, `--lm-piece-r`, `--lm-tag-r`, `--lm-mark-r` | a panel 4 to 28 px (core `--lm-r`, `--lm-r-sm`, 6 px, round marks; soft 26/15 px, pill tags; crisp 6/4/3/1 px) |
@@ -103,8 +103,14 @@ edges and textures of each material.
 
 A character also carries a **hue** (0 to 359), worn as the page's tint in place of the project's own.
 
+**A look may carry its palette** (ADR NEXT-n). A character may name Lumen, Pearl or Dune, and its page
+wears it on its own stages only: every other project keeps Lumen's, the setup and Settings the person's.
+Celebration names Pearl, so a wedding's page is daylight; Pearl on a project's page lights its aurora
+with three soft glows of the page's hue (`--lm-tint-glow*`), a rose page rose, never the deep accents.
+The Look chip shows the palette the page wears and gives it its usual one back, or another.
+
 **A preset is a set of axis values and a hue** (`CHARACTER_PRESETS` in the contract), never a look of its
-own: no sheet names a preset. Celebration (warm, serif, airy, soft, velvet, calm, 345), Journey (warm,
+own: no sheet names a preset. Celebration (warm, serif, airy, soft, velvet, calm, 345, Pearl), Journey (warm,
 round, even, soft, glass, even, 190), Ledger (cool, sans, compact, crisp, paper, brisk, 215), Case (cool,
 serif, even, crisp, paper, calm, 230), Home (warm, round, airy, soft, paper, calm, 95), Care (neutral,
 round, airy, soft, glass, calm, 165), Study (neutral, serif, even, even, paper, calm, 40), Workshop (cool,
@@ -212,6 +218,16 @@ their cost and the total. The need's page draws it first, full width.
   a mark's corners, never the bar's, the dock's or the sheet's (the frame stays one frame). For the
   owner: a project with a character keeps Lumen as its palette, as projects do today; whether it should
   wear the person's Pearl or Dune is open (the gallery forces them in the browser to show they hold).
+- **ADR NEXT-n: a look may carry its palette** (the composition round, 23 December 2026; the owner, on
+  a wedding: "Project transforms into light themed UI as more fitting for the event, possible subtle pink
+  gradients"). A character may name a palette, and its page wears it there only, after the frame's own
+  `data-palette`, so the setup, Settings, the places and every other project keep theirs; a preset may
+  name one (Celebration names Pearl). Pearl on a project's page lights its aurora with the page's hue in
+  three soft glows. Chosen over a celebration palette of its own (a fourth palette for one situation is
+  the per-case look ADR NEXT-a refused) and over tinting Lumen's night pink (the owner asked for light).
+  The Look chip gives the page its usual palette back, a project's being Lumen's as ADR NEXT-a keeps it.
+  The contrast gate now reads the aurora's lights under every panel too; leaned lights were made a little
+  fainter to keep warm and cool ink on Lumen's glass at 4.5:1.
 
 - **A finished floating reply rests in the dock's first cell** (the polish track, 22 December 2026). The
   prototype folds it to one line above the suggestions, over the panels' bottom padding. In the port the
@@ -256,8 +272,8 @@ their cost and the total. The need's page draws it first, full width.
 - `src/lumen/theme/`: tokens, the three palettes, the faces (Geist, Geist Mono, Instrument Serif, Noto
   Kufi Arabic; SIL OFL 1.1, licences beside the files in `lumen/fonts/`).
 - `src/lumen/theme/character.css`, `character.ts`: a page's character (ADR NEXT-a): each axis value as
-  tokens, and the choices the Look chip offers; `shell/Look.tsx` is the chip, `LumenShell.tsx` wears the
-  character on the frame, `use/lines.tsx` draws each part's variant.
+  tokens, the palette it may carry (ADR NEXT-n), and the choices the Look chip offers; `shell/Look.tsx` is
+  the chip, `LumenShell.tsx` wears the character on the frame, `use/lines.tsx` draws each part's variant.
 - `src/athena/needs/overview.py`: the overview's fourth thread (above), its listings and its route;
   `src/lumen/use/overview.tsx` and `overview.css` draw it.
 - `src/lumen/locale/`: `t()`, the English and Arabic catalogs (`en.<track>.ts`, `ar.<track>.ts`),
@@ -292,7 +308,10 @@ their cost and the total. The need's page draws it first, full width.
   rows); each axis value setting tokens only, each in its bounds, no colour in `character.css`, and every
   preset a set of axis values. `gates/tint.test.ts`: every warmth on every material in Lumen, Pearl and
   Dune, at every fifth hue, keeps body ink at 4.5:1 or more and the accent at 3:1 or more, fill and
-  texture laid over both backgrounds. `use/lines.test.tsx`: the ledger (its sum worked out, a written
+  texture laid over both backgrounds, and over each of the aurora's lights at its strongest (Pearl's on a
+  project's page soft glows of its hue). `shell/palette.test.tsx`: Celebration's Pearl worn on its page
+  only, every other project, Settings and the setup keeping theirs; the Look chip's palette, and the
+  page's usual one given back. `use/lines.test.tsx`: the ledger (its sum worked out, a written
   total kept, the rows shown summed when more were left out, figures with units aligned, no sum without
   numbers), cards sorted, steps counted as ticked, groups in order with Other last, a route's ends, a
   schedule's times and its day, milestones from today; `LINES_MAX` lines and the empty state in each.
