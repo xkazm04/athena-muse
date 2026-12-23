@@ -621,6 +621,42 @@
       "n"
     ]
   },
+  "detail.busy": {
+    "en": "Its layer is being composed already.",
+    "slots": []
+  },
+  "detail.engine": {
+    "en": "The model could not compose it: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "detail.no_layer": {
+    "en": "That line has no layer under it.",
+    "slots": []
+  },
+  "detail.no_line": {
+    "en": "That line is not in this need or project any more.",
+    "slots": []
+  },
+  "detail.no_option": {
+    "en": "There is no option “{option}” in this layer.",
+    "slots": [
+      "option"
+    ]
+  },
+  "detail.not_choose": {
+    "en": "Only a layer of options has one to choose.",
+    "slots": []
+  },
+  "detail.not_composed": {
+    "en": "Its layer has not been composed yet.",
+    "slots": []
+  },
+  "detail.unread": {
+    "en": "Its layer came back in a form that could not be read.",
+    "slots": []
+  },
   "develop.ask.grow": {
     "en": "What is the next round for?",
     "slots": []
@@ -1704,6 +1740,20 @@
   },
   "openwork.roadmap.stale": {
     "en": "The roadmap changed since you read it. Read it again.",
+    "slots": []
+  },
+  "pictures.generate.none": {
+    "en": "No picture generator is set up (“{provider}”).",
+    "slots": [
+      "provider"
+    ]
+  },
+  "pictures.generate.off": {
+    "en": "Generated pictures are off in Settings.",
+    "slots": []
+  },
+  "pictures.unknown": {
+    "en": "That picture is not kept here.",
     "slots": []
   },
   "refusals.busy.answering": {

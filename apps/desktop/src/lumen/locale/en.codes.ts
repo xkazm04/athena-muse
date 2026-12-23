@@ -449,6 +449,18 @@ export const codes = {
   "codes.character.hue": "A page's hue is a whole number from 0 to {most}.",
   "codes.character.why": "Athena's reason for a page's character is one sentence of at most {most} characters.",
   "codes.character.palette": "A page's palette is one of {palettes}, not “{palette}”.",
+  // detail
+  "codes.detail.no_line": "That line is not in this need or project any more.",
+  "codes.detail.no_layer": "That line has no layer under it.",
+  "codes.detail.not_composed": "Its layer has not been composed yet.",
+  "codes.detail.no_option": "There is no option “{option}” in this layer.",
+  "codes.detail.not_choose": "Only a layer of options has one to choose.",
+  "codes.detail.engine": "The model could not compose it: {why}",
+  "codes.detail.unread": "Its layer came back in a form that could not be read.",
+  "codes.detail.busy": "Its layer is being composed already.",
+  "codes.pictures.unknown": "That picture is not kept here.",
+  "codes.pictures.generate.off": "Generated pictures are off in Settings.",
+  "codes.pictures.generate.none": "No picture generator is set up (“{provider}”).",
   // openwork
   "codes.openwork.adopt.path": "Give the folder's full path.",
   "codes.openwork.adopt.missing": "There is no folder at that path.",

@@ -61,6 +61,7 @@ TABLES: dict[str, dict[str, str]] = {
     "turns": {},
     "cards": {},
     "records": {},
+    "item_details": {},  # the layer under a checklist line: its options, the one chosen, a plan, a letter
     "reports": {},
     "report_pins": {},
     "report_rejections": {},  # why a composition was refused (ADR 0044): plain reasons, never a figure

@@ -185,6 +185,9 @@ A_KEPT_NEED = Fence(
     None, "a kept need's roadmap call: it offers no tools; its answer is a roadmap the person steers"
 )
 THE_FENCE = Fence(None, "the fence itself, or a reader looking for one: it fences no new text")
+A_LAYER = Fence(
+    None, "a public page read for a checklist line's layer: its call offers no tools; its answer is options"
+)
 
 #: Every place in `src/athena` that fences outside text, by module and qualified name (the module alone
 #: for its own lines), and what a turn that can remember makes of it (ADR 0064). The fence is the code's
@@ -211,6 +214,7 @@ FENCES: dict[str, Fence] = {
     "athena.connectors.service.Service._attempt": A_TWIN,
     "athena.engine.scripted._twin_json": THE_FENCE,
     "athena.mcp_views.as_text": AN_OUTSIDE_LEASE,  # the views an outside host reads
+    "athena.needs.detail._pages_text": A_LAYER,  # COMPOSITION.md 4: the suppliers a search found
     "athena.openwork.draft._messages": A_KEPT_NEED,  # LIFECYCLE.md, 6: a need kept as open-ended
     "athena.records.actions._fence": THE_RECORDS,
     "athena.records.actions._list": THE_RECORDS,
@@ -230,4 +234,5 @@ FENCES: dict[str, Fence] = {
     "athena.twins.threads.goals": A_TWIN,
     "athena.twins.voice.compile_voice": A_TWIN,
     "athena.twins.web.prompt": A_TWIN,
+    "athena.web.fenced": A_LAYER,
 }

@@ -80,6 +80,53 @@
   padding-block: var(--lm-row);
   cursor: pointer;
 }
+/* a line with a cost or a layer: the tick and its words, then its cost at the end as a ledger's figure */
+[data-lumen] .lm-l-checks li[data-costed] {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+}
+[data-lumen] .lm-l-checks li[data-costed] label {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+[data-lumen] .lm-l-cost {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: end;
+}
+[data-lumen] .lm-l-checks li[data-done] .lm-l-cost {
+  text-decoration: none;
+}
+[data-lumen] .lm-l-cost[data-assumed] {
+  color: var(--lm-ink2);
+}
+/* the checklist's total, last, under a double rule as a ledger's sum; it stays in view and gives way last */
+[data-lumen] .lm-l-total {
+  position: sticky;
+  inset-block-end: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  margin: 0;
+  padding-block: var(--lm-row);
+  border-block-start: 3px double var(--lm-ink4);
+  background: var(--lm-bg2);
+}
+[data-lumen] .lm-l-total-label {
+  flex: 1 1 auto;
+  font: 500 var(--lm-fs-label) / 1.3 var(--lm-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lm-ink2);
+}
+[data-lumen] .lm-l-total .lm-l-cost {
+  font-weight: 600;
+}
+[data-lumen] .lm-l-total[data-assumed] .lm-l-cost {
+  color: var(--lm-ink2);
+}
 [data-lumen] .lm-l-checks input {
   inline-size: 1em;
   block-size: 1em;
@@ -474,7 +521,181 @@
   color: var(--lm-a1);
 }
 
+/* a line's door to the layer under it, after its cost (detail.tsx) */
+[data-lumen] .lm-l-door {
+  flex: none;
+  padding-block: 2px;
+  padding-inline: 8px;
+  border: 1px solid var(--lm-line2);
+  border-radius: 999px;
+  background: none;
+  color: var(--lm-a1);
+  font: 500 var(--lm-fs-label) / 1.3 var(--lm-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color calc(160ms * var(--lm-tempo, 1)) ease;
+}
+[data-lumen] .lm-l-door:hover,
+[data-lumen] .lm-l-door:focus-visible {
+  border-color: var(--lm-a1);
+}
+
+/* the layer under a line, at L2: its brief, its options as a grid of cards, its plan, its letter */
+[data-lumen] .lm-d {
+  display: grid;
+  gap: 14px;
+  font-size: var(--lm-fs-ui);
+  line-height: var(--lm-leading);
+}
+[data-lumen] .lm-d-brief {
+  margin: 0;
+  color: var(--lm-ink);
+}
+[data-lumen] .lm-d-note {
+  margin: 0;
+  color: var(--lm-ink3);
+  font-size: var(--lm-fs-meta);
+}
+[data-lumen] .lm-d-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-lumen] .lm-d-option {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--lm-rule);
+  border-radius: var(--lm-r);
+  background: var(--lm-bg2);
+}
+[data-lumen] .lm-d-option[data-pictured] {
+  grid-template-rows: auto 1fr auto;
+}
+[data-lumen] .lm-d-option[data-chosen] {
+  border-color: var(--lm-a1);
+  box-shadow: inset 0 0 0 1px var(--lm-a1);
+}
+/* a picture at its own ratio, never a large frame: one height, as wide as its ratio makes it, at most the card */
+[data-lumen] .lm-d-pic {
+  position: relative;
+  display: block;
+  justify-self: start;
+  block-size: 160px;
+  max-inline-size: 100%;
+  aspect-ratio: var(--lm-d-ratio, auto);
+  overflow: hidden;
+  border-radius: calc(var(--lm-r) / 2);
+  background: var(--lm-wash);
+}
+/* still loading: the same small box, of its ratio when its size is known, else a square */
+[data-lumen] .lm-d-pic[data-loading] {
+  aspect-ratio: var(--lm-d-ratio, 1 / 1);
+}
+[data-lumen] .lm-d-pic img {
+  display: block;
+  block-size: 100%;
+  inline-size: auto;
+  max-inline-size: 100%;
+  object-fit: cover;
+}
+/* where the picture came from, always on it: the supplier's host, or generated */
+[data-lumen] .lm-d-whence {
+  position: absolute;
+  inset-block-end: 6px;
+  inset-inline-start: 6px;
+  max-inline-size: calc(100% - 12px);
+  overflow: hidden;
+  padding-block: 1px;
+  padding-inline: 6px;
+  border-radius: 999px;
+  background: var(--lm-bg2);
+  color: var(--lm-ink2);
+  font: 500 var(--lm-fs-label) / 1.4 var(--lm-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-lumen] .lm-d-words {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-inline-size: 0;
+}
+[data-lumen] .lm-d-words p {
+  margin: 2px 0 0;
+  color: var(--lm-ink2);
+  font-size: var(--lm-fs-meta);
+}
+[data-lumen] .lm-d-approach,
+[data-lumen] .lm-d-from {
+  color: var(--lm-ink3);
+  font: 500 var(--lm-fs-label) / 1.3 var(--lm-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+[data-lumen] .lm-d-from {
+  color: var(--lm-a1);
+  text-transform: none;
+}
+[data-lumen] .lm-d-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+[data-lumen] .lm-d-end .lm-l-cost {
+  font-weight: 600;
+}
+[data-lumen] .lm-d-none {
+  color: var(--lm-ink3);
+  font-size: var(--lm-fs-meta);
+}
+[data-lumen] .lm-d-letter {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+[data-lumen] .lm-d-letter dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+[data-lumen] .lm-d-letter dt {
+  color: var(--lm-ink3);
+  font: 500 var(--lm-fs-label) / 1.6 var(--lm-mono);
+  text-transform: uppercase;
+}
+[data-lumen] .lm-d-letter dd {
+  margin: 0;
+}
+[data-lumen] .lm-d-letter-body {
+  justify-self: stretch;
+  padding: 14px;
+  border: 1px solid var(--lm-rule);
+  border-radius: calc(var(--lm-r) / 2);
+  background: var(--lm-bg2);
+  white-space: pre-wrap;
+}
+[data-lumen] .lm-d-problem {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  color: var(--lm-ink2);
+}
+[data-lumen] .lm-d-problem p {
+  margin: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-l-door {
+    transition: none;
+  }
   [data-lumen] .lm-l-table,
   [data-lumen] .lm-l-cards,
   [data-lumen] .lm-l-checks,

@@ -82,6 +82,9 @@ CREATE INDEX IF NOT EXISTS records_latest ON records (space_id, kind, key, rev D
 CREATE TABLE IF NOT EXISTS reports (
   space_id TEXT NOT NULL, version INTEGER NOT NULL, spec TEXT NOT NULL, composed_at TEXT NOT NULL,
   by TEXT NOT NULL, PRIMARY KEY (space_id, version));
+CREATE TABLE IF NOT EXISTS item_details (
+  space_id TEXT NOT NULL, key TEXT NOT NULL, body TEXT NOT NULL, composed TEXT NOT NULL,
+  PRIMARY KEY (space_id, key));
 CREATE TABLE IF NOT EXISTS report_pins (
   space_id TEXT NOT NULL, block_id TEXT NOT NULL, pinned_at TEXT NOT NULL, PRIMARY KEY (space_id, block_id));
 CREATE TABLE IF NOT EXISTS report_rejections (
@@ -275,6 +278,7 @@ RECORD_TABLES = (
     "routines",
     "routine_runs",
     "standing_found",  # what a schedule found before, as digests (standing, LIFECYCLE.md)
+    "item_details",  # the layer under a checklist line, by the line's key (COMPOSITION.md 4, 6)
 )
 
 #: A project's process apps and their instances on paired devices (ADR 0025, 0026): erased with the space.

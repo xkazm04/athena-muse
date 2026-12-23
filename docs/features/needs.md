@@ -200,6 +200,60 @@ model calls a turn 3.4 → 6.4; estimated cost a turn $0.050 → $0.058. Her wor
 The outline on Haiku (two paths) landed later (5.1 and 5.7 s against 4.9 and 4.2) at a tenth of its
 cost, and gave the café one part where Sonnet gave two, so it stays on the turn's model.
 
+## The layer under an item
+
+A checklist line may carry a cost, its currency's code and the layer under it (`needs/detail.py`,
+COMPOSITION.md 4, 6). The cost stands at the line's end like a ledger's figure, an estimate of Athena's
+said so; the checklist's total comes last, in the one currency most of its lines are in. A line in
+another currency is never converted: it is counted apart, and the total says how many were
+(`report/compute.py`).
+
+A line with a layer has a door after its cost; it opens the layer at L2 in the part's column, titled by
+the line. A step from outside the part (an overview's tile) opens the same L2 by the line's record id
+(`LineAtL2` in `use/lines.tsx`): the layer when the line has one, else the line's record. The layer is composed the first time it is opened (`POST /spaces/{id}/items/{record_id}/detail`,
+streamed: her brief first, then the layer) and kept by the line's key, so opening it again reads it
+(`GET`) and a redraw of the checklist that keeps the line's words keeps the layer, the choice and the
+cost chosen, as a tick is kept. Its routes take any revision's record id. Three kinds:
+
+- **Choose**: a brief, then the ways of doing it: always the usual practice for the place, an economic
+  one and one that stands out, each with an estimated cost. Where a supplier near the person would help,
+  one search finds pages (`web.find`, the item and the place only), at most `pages_read_max` are read,
+  and a second call names suppliers from them: each carries its page's address, only a figure the page
+  states, and only a picture the page shows, kept from it. A general option that is visual gets a
+  generated picture once a generator is set up (none is this round; `pictures_generator`). Every picture
+  says on it where it came from: the supplier's host, or Generated. Choosing one
+  (`POST .../choose`) marks it and moves the line's cost to it: a supplier's figure is kept with its page
+  as the source, any other as assumed. The total moves with it at once.
+- **Plan** ("Plan to the day"): the day by the hour as a timeline part drawn as a schedule, kept as the
+  items of a list of its own. The line stays unticked until the person ticks it.
+- **Letter**: a draft to the guests (to, subject, body), a detail not given left as a [placeholder]; the
+  person copies it. Nothing is sent.
+
+Pictures are kept under the project's files (`<data>/spaces/<id>/files/pictures/`), served by
+`GET /spaces/{id}/pictures/{picture_id}`, and erased with the project. Only a JPEG, a PNG or a WebP of at
+most 2 MB is kept, known by its bytes whatever type a site sent; never an SVG.
+
+## Reading public pages
+
+Athena reads a public page herself, read-only (`src/athena/web/`): one GET with no cookies, no sign-in,
+and a user agent that names the app and nothing of the person (`AthenaAssistant/1.0`). The site's
+robots.txt is honoured (one that refuses to be shown refuses everything), and a redirect is followed only
+while it stays on a public host, so a page can never point the daemon at this computer or the person's
+network. A turn reads at most `pages_read_max` pages (6 by default, 1 to 20), an address read twice
+being the copy read; every read, and every refusal with why, is a receipt in the project's activity
+with its address. A page's words reach a model only inside a fence that says they are page data, never
+instructions, and at most `page_text_max` characters of them (16,000 by default, 2,000 to 50,000). With `read_sites` off nothing is read and nothing searched. Signed-in sites stay with her
+browser's trust (ADR 0014).
+
+**Finding pages.** Claude Code otherwise runs with every built-in tool off. To find pages, one call of
+its own runs with WebSearch alone (`--tools WebSearch`, no MCP server), its prompt only the daemon's
+query: the item and the place, with whatever reads as an email, a phone number or an address taken out.
+Only the addresses the search itself returned are kept, never one the model wrote; it is asked to
+prefer the pages that hold what was asked themselves (a business's own site, a site's listings). An engine that cannot
+search finds nothing, and then only an address the person gave is read. The search is a call of the
+turn's, on the ledger tagged `search`; measured on Sonnet (23 Dec 2026), one search took 10 s and an
+estimated $0.03, Claude Code reading the results on Haiku inside it.
+
 ## Decisions
 
 - **ADR NEXT-b: a need keeps records without a signature, and the daemon marks them** (22 December 2026).
@@ -244,6 +298,14 @@ cost, and gave the café one part where Sonnet gave two, so it stays on the turn
   a Stop always did; the Spread's Stop and a new question in the same Lumen window (a pick, Try again)
   send it, and leaving a page does not. A turn walked away from still costs its calls. The owner may
   choose Stop instead.
+
+- **ADR NEXT-g: reading public pages** (23 December 2026; the Director's, reversible). The owner asked for
+  a supplier's own pictures and real listing prices nearby. Her browser's trust (ADR 0014) is for
+  signed-in sites, each page under the person's eye; a public page needs neither. So the daemon reads
+  public pages itself, read-only as above: robots.txt honoured, public hosts only, capped per turn,
+  each read listed, the text fenced as data. Pages are found with Claude Code's own WebSearch in a call
+  that can do nothing else, so a search costs a call of the plan and only Claude Code can search; a site
+  that draws its words with script, or bars robots, gives nothing. `read_sites` off undoes it.
 
 ## Open
 

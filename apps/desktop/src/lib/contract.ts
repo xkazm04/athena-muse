@@ -2151,6 +2151,9 @@ export interface PictureRef {
   site?: string;
   /** Origin generated: what the generator was asked to draw. */
   prompt?: string;
+  /** Its size in pixels, as its own header says it; the window keeps its ratio while it loads. */
+  width?: number;
+  height?: number;
 }
 /**
  * POST /spaces/{id}/asks/{ask_id}/say (NDJSON, TurnEvent): the person's words about one question, in its own
@@ -3933,6 +3936,8 @@ export interface CheckItem {
   currency?: string;
   /** The layer under it (GET /spaces/{id}/items/{record_id}/detail). */
   detail?: ItemDetailKind;
+  /** Beside `cost`: Athena assumed it (the record's origin); omitted: not. */
+  assumed?: boolean;
 }
 export interface ChecklistValue {
   items: CheckItem[];
@@ -3940,6 +3945,17 @@ export interface ChecklistValue {
   done: number;
   total: number;
   more: number;
+  /**
+   * COMPOSITION.md 4: the sum of its lines' costs, shown or not, in the one currency most of them are in;
+   * omitted when no line has a cost. A line in another currency is never converted: it is counted apart.
+   */
+  cost_total?: number;
+  /** ISO 4217; omitted when the lines summed name none. */
+  cost_currency?: string;
+  /** A cost in the sum was assumed. */
+  cost_assumed?: boolean;
+  /** Lines with a cost in another currency, left out of the sum. */
+  cost_apart?: number;
 }
 export interface TimelineStep {
   record_id: string;
