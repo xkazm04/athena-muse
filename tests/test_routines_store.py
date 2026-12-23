@@ -45,7 +45,7 @@ def test_a_default_no_longer_called_for_goes_when_it_never_ran_else_pauses(daemo
 
 
 def test_a_change_is_validated(daemon: Daemon) -> None:
-    routine_id = _kinds(daemon, project(daemon, ["stat"]))["stats"]
+    routine_id = _kinds(daemon, project(daemon, ["creator", "stat"]))["stats"]
     changed = daemon.routines.change(
         routine_id, {"state": "paused", "cadence_s": CADENCE_MIN_S, "url": "https://studio.example/analytics"}
     )

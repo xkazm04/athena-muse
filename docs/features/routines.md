@@ -61,6 +61,19 @@ The outreach routine drafts a first message to a creator of a kept song only whe
 - **Code.** `src/athena/routines/inbox.py`, `watch.py`, `marks.py`; `twins/web.py` (`reach`, `draft`).
 - **Tests.** `tests/test_routine_kinds_inbox.py`, `tests/test_routine_kinds_watch.py`.
 
+## Only what was signed runs
+
+A project gets a default routine for the kinds of record it keeps. A build-up keeps `stat` whenever its evidence is numbers (a VAT return, bug triage, a database upgrade: 18 of the 50 golden paths, counted 2026-12-23), and each of those got a daily "Read the channel's numbers", on, asking for an analytics page no signature had mentioned. It now comes only to a channel. None of the 50 signed build-ups gets any default routine.
+
+- **A channel.** A project that keeps `stat` and `creator` or `track`. Nothing marks a project as a channel; those two kinds are the ones only a channel keeps (a creator it follows, a song on a creator's channel), and no build-up asks for them.
+- **What was already made.** A stats routine in a project that is not a channel stays as it is when it has a page address or has ever run to an end (ran, partial or failed). Otherwise the pass that makes the defaults retires it, saying nothing: removed when it never ran, else paused with its runs.
+- **Code.** `src/athena/routines/store.py` (`ANY_OF`, `ensure_defaults`).
+- **Tests.** `tests/test_routines_signed.py`: every golden path signed, the channel rule, and both ways an older one goes.
+
+### Decisions
+
+- **ADR NEXT-ac: a channel is told by what it keeps.** A page address or a finished run is the person's own act, so it outranks the kinds. No new field on a project: a flag would have to be set for every channel that exists, and the kinds already say it.
+
 ## Open
 
 - No window shows `last_success` yet.

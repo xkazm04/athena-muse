@@ -50,6 +50,9 @@ NEEDS: dict[RoutineKind, tuple[RecordKind, ...]] = {
     "stats": ("stat",),
     "outreach": ("agreement", "thread"),
 }
+#: And one of these. Many projects keep readings; only a channel, which follows creators or keeps their
+#: songs, has an analytics page to read them from (ADR NEXT-ac).
+ANY_OF: dict[RoutineKind, tuple[RecordKind, ...]] = {"stats": ("creator", "track")}
 #: Outcomes that are a completion: the cadence counts from them.
 COMPLETED = ("ran", "partial", "failed")
 SUCCESS = "ran"  # the outcome of a run that did all it set out to
@@ -441,7 +444,8 @@ class Routines:
 
     def ensure_defaults(self, space_id: str) -> list[Routine]:
         """The project's default routines for the kinds it keeps (watch: creator+track; inbox: thread;
-        stats: stat; outreach: agreement+thread) and one `twin:<id>` routine per live twin; idempotent."""
+        stats: stat, in a channel; outreach: agreement+thread) and one `twin:<id>` routine per live twin;
+        idempotent."""
         from athena.routines.kinds import CADENCE_S
 
         rows = self._store.query("SELECT kinds, life, kept_turn FROM spaces WHERE id = ?", (space_id,))
@@ -455,11 +459,19 @@ class Routines:
             r["kind"]: r for r in self._store.query("SELECT * FROM routines WHERE space_id = ?", (space_id,))
         }
         for kind, needs in NEEDS.items():
-            wanted = all(k in kept for k in needs)
+            fed = all(k in kept for k in needs)
+            wanted = fed and (kind not in ANY_OF or any(k in kept for k in ANY_OF[kind]))
             row = have.get(kind)
             if wanted and row is None:
                 self._insert(space_id, mint(ROUTINE_PREFIX), kind, CADENCE_S[kind])
-            elif not wanted and row is not None and row["state"] == "on":
+            # One made before this project had to be a channel is the person's once they gave it a page
+            # or it ran to an end.
+            elif (
+                not wanted
+                and row is not None
+                and row["state"] == "on"
+                and not (fed and (row["url"] or self.last_completed(row["id"])))
+            ):
                 self._retire(row["id"])
         # One routine per live twin of the project; a twin that is gone takes its routine with it. A
         # twin that is paused keeps its routine, which skips `no_twin` until it is live again.
