@@ -9,11 +9,12 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import os
 import re
 import threading
 import time
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -30,12 +31,14 @@ from athena.contracts import (
     Goal,
     GoalStatus,
     Roadmap,
+    RunCheck,
 )
 from athena.engine import DEFAULT_MODELS, engine_model
 from athena.errors import ApiError
 from athena.gate import SetAside
 from athena.openwork import store as openwork
 from athena.runs import night as nights
+from athena.runs import output
 from athena.runs.agents import Agent, Job, Result, Session, default_agents, run_env
 from athena.runs.brief import branch_name, brief
 from athena.runs.git import Copy, Git, GitError, LinkedFolder, delete_tree
@@ -55,6 +58,8 @@ NIGHT_TICK_S = 60.0
 STOP_WAIT_S = 30.0
 #: How much of the commit Athena made is shown: git's own short length.
 COMMIT_CHARS = 7
+#: The second working copy of a run, beside its own: the commit the run started from, for its checks.
+LOOK_SUFFIX = ".base"
 #: A model's name as it may be handed to a program (on Windows one may be a `.cmd` shim).
 _MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/\[\]-]*")
 
@@ -73,6 +78,17 @@ class _Chosen:
     model: str
 
 
+@dataclass(frozen=True)
+class _Ran:
+    """One command's end: whether it passed, what ended it (None: itself) and the end of what it
+    printed when it did not pass."""
+
+    ok: bool
+    why: str | None = None  # "stopped" or "timeout"
+    printed: str = ""
+    started: bool = True
+
+
 @dataclass
 class _Live:
     """A run being worked now."""
@@ -80,6 +96,7 @@ class _Live:
     space_id: str
     stop: threading.Event = field(default_factory=threading.Event)
     why: str = ""  # the code of why it was ended from outside
+    judged: bool = False  # its checks have failed it: a Stop now only ends the second look
     program: Program | None = None
     thread: threading.Thread | None = None
 
@@ -415,6 +432,8 @@ class Runs:
                 result, reason = self._agent(live, chosen, job, deadline, minutes)
                 if not live.stop.is_set():
                     reason = self._take(live, run, chosen, job, copy, left, deadline, minutes, reason)
+                    if reason is not None and reason.code["code"] == "runs.check_failed":
+                        reason = self._look_before(live, run, chosen, job, deadline, reason)
         except Exception as e:
             log.warning("a run broke (%s)", type(e).__name__)
             reason = said("runs.broke")
@@ -533,26 +552,105 @@ class Runs:
                 break
             if time.monotonic() >= deadline:
                 return said("runs.too_long", n=int(minutes))
-            argv: list[str] | str = command
-            if job.sandboxed:
-                argv = chosen.agent.check_argv(chosen.program, command, job, number)
-            ok, timed_out = False, False
-            try:
-                program = Program(argv, cwd=job.cwd, env=run_env(), shell=not job.sandboxed, output=False)
-            except OSError:
-                pass
-            else:
-                live.program = program
-                with watched(program, live.stop, deadline) as watch:
-                    code = program.wait()
-                ok, timed_out = watch.why is None and code == 0, watch.why == "timeout"
-            run.body[part].append({"command": command, "ok": ok})
-            if timed_out:
+            ran = self._command(live, chosen, job, command, number, deadline)
+            done: RunCheck = {"command": command, "ok": ran.ok}
+            if not ran.ok and ran.printed:
+                done["tail"] = ran.printed
+            run.body[part].append(done)
+            if ran.why == "timeout":
                 return said("runs.too_long", n=int(minutes))
-            if part == "setup" and not ok and not live.stop.is_set():
+            if part == "setup" and not ran.ok and not live.stop.is_set():
                 return said("runs.setup_failed", command=command)
         failed = next((c["command"] for c in run.body.get(part, []) if not c["ok"]), None)
         return said("runs.check_failed", command=failed) if failed is not None and part == "checks" else None
+
+    def _command(
+        self, live: _Live, chosen: _Chosen, job: Job, command: str, number: int, deadline: float
+    ) -> _Ran:
+        """One command of the roadmap's, in `job`'s copy."""
+        argv: list[str] | str = command
+        if job.sandboxed:
+            argv = chosen.agent.check_argv(chosen.program, command, job, number)
+        try:
+            program = Program(
+                argv, cwd=job.cwd, env=run_env(), shell=not job.sandboxed, keep=output.RAW_BYTES
+            )
+        except OSError:
+            return _Ran(ok=False, started=False)
+        live.program = program
+        with watched(program, live.stop, deadline) as watch:
+            code = program.wait()
+        ok = watch.why is None and code == 0
+        lines = int(self._need().usage.params.number("run_tail_lines"))
+        return _Ran(ok, watch.why, "" if ok else output.tail(program.printed(), lines))
+
+    def _look_before(
+        self,
+        live: _Live,
+        run: Run,
+        chosen: _Chosen,
+        job: Job,
+        deadline: float,
+        reason: Said,
+    ) -> Said:
+        """Runs the checks that failed once more, on the commit the run started from, and says of each
+        whether it failed there too (`already`); what cannot be known is left out. The run is failed
+        either way; answers why, naming a check the agent broke before one that was broken already."""
+        checks: list[RunCheck] = run.body["checks"]
+        if live.stop.is_set() or time.monotonic() >= deadline:
+            return reason
+        live.judged = True
+        run.place["failed"] = next(c["command"] for c in checks if not c["ok"])
+        self._table().save(run)  # a daemon that dies from here still knows how the run ended
+        try:
+            self._second_look(live, run, chosen, job, checks, deadline)
+        except Exception as e:
+            log.warning("a run's checks were not looked at again (%s)", type(e).__name__)
+        failed = [c for c in checks if not c["ok"]]
+        broke = next((c["command"] for c in failed if c.get("already") is not True), None)
+        if broke is None:
+            return said("runs.check_failed_before", command=failed[0]["command"])
+        return said("runs.check_failed", command=broke)
+
+    def _second_look(
+        self,
+        live: _Live,
+        run: Run,
+        chosen: _Chosen,
+        job: Job,
+        checks: list[RunCheck],
+        deadline: float,
+    ) -> None:
+        """The setup and the checks again, in a copy of the run's base on no branch. The checks that
+        passed are run too, up to the last that failed: a later one may need what an earlier one made."""
+        git = self._git()
+        repo, root = Path(run.place["repo"]), _look_at(run)
+        scratch = job.scratch / "base"
+        scratch.mkdir(parents=True, exist_ok=True)
+        try:
+            copy = git.add_look(repo, root, run.place["base"])
+            inside = job.cwd.relative_to(run.place["work"])
+            job = replace(job, cwd=_there(copy.root, inside), scratch=scratch)
+            with git.kept(repo):
+                for number, command in enumerate(job.setup):
+                    if (
+                        live.stop.is_set()
+                        or not self._command(live, chosen, job, command, number, deadline).ok
+                    ):
+                        return
+                if job.setup:
+                    git.after_setup(copy)
+                last = max(n for n, c in enumerate(checks) if not c["ok"])
+                for number, check in enumerate(checks[: last + 1]):
+                    if live.stop.is_set() or time.monotonic() >= deadline:
+                        return
+                    ran = self._command(live, chosen, job, check["command"], number, deadline)
+                    if ran.why is not None or not ran.started:
+                        return
+                    if not check["ok"]:
+                        check["already"] = not ran.ok
+        finally:
+            self._remove_tree(repo, root)
 
     def _finish(
         self,
@@ -567,7 +665,7 @@ class Runs:
         daemon = self._need()
         if self._landed(run, copy):  # said whatever else happened: the branch needs a look
             run.status, reason = "failed", said("runs.moved_branch", branch=run.place["base_branch"])
-        elif live.stop.is_set():
+        elif live.stop.is_set() and not live.judged:
             run.status, reason = "stopped", said(live.why or "runs.stopped")
         else:
             run.status = "review" if reason is None else "failed"
@@ -719,15 +817,21 @@ class Runs:
             try:
                 copy = Copy(Path(run.place["work"]), Path(run.place.get("gitdir", "")))
                 moved = bool(run.place.get("gitdir")) and self._landed(run, copy)
-                run.status = "failed" if moved else "stopped"
+                failed = run.place.get("failed")  # its checks had failed it already
+                run.status = "failed" if moved or failed else "stopped"
                 run.body["ended"] = clock.now_iso()
-                branch = run.place["base_branch"]
-                _why(run, said("runs.moved_branch", branch=branch) if moved else said("runs.stopped_closing"))
+                if moved:
+                    reason = said("runs.moved_branch", branch=run.place["base_branch"])
+                elif failed:
+                    reason = said("runs.check_failed", command=failed)
+                else:
+                    reason = said("runs.stopped_closing")
+                _why(run, reason)
                 table.save(run)
                 self._drop_copy(run)
                 if daemon.data_dir is not None:
                     delete_tree(daemon.data_dir / "spaces" / run.space_id / "work" / f"{run.id}.scratch")
-                self._goal(run, "failed" if moved else run.place["was"])
+                self._goal(run, "failed" if moved or failed else run.place["was"])
             except Exception as e:
                 log.warning("a run left open was not settled (%s)", type(e).__name__)
         for run in table.with_status("review"):
@@ -741,17 +845,23 @@ class Runs:
                 log.warning("a run waiting to be merged was not settled (%s)", type(e).__name__)
 
     def _drop_copy(self, run: Run) -> None:
-        """Removes a run's working copy, and its branch when nothing was committed on it."""
-        root, top = Path(run.place["work"]), Path(run.place["repo"])
+        """Removes a run's working copies, and its branch when nothing was committed on it."""
+        top = Path(run.place["repo"])
+        if os.path.lexists(_look_at(run)):  # left by a daemon that died while it looked again
+            self._remove_tree(top, _look_at(run))
+        if self._remove_tree(top, Path(run.place["work"])) and top.is_dir():
+            self._git().drop_empty_branch(top, run.body["branch"], run.place["base"])
+
+    def _remove_tree(self, top: Path, root: Path) -> bool:
+        """Removes one working copy and git's note of it; False when `root` is not one of hers."""
         data = self._need().data_dir
         if data is None or not root.is_relative_to(data.resolve() / "spaces"):
-            return  # only ever deletes under her own folder, wherever a row points
+            return False  # only ever deletes under her own folder, wherever a row points
         if not delete_tree(root):
             log.warning("a run's working copy could not be removed")
         if top.is_dir():
-            git = self._git()
-            git.forget_copy(top, root)
-            git.drop_empty_branch(top, run.body["branch"], run.place["base"])
+            self._git().forget_copy(top, root)
+        return True
 
     def _goal(self, run: Run, status: GoalStatus | str) -> None:
         try:
@@ -814,6 +924,17 @@ def _inside(copy: Copy, top: Path, folder: Path) -> Path:
         if cwd.is_dir():
             return cwd
     return copy.root
+
+
+def _look_at(run: Run) -> Path:
+    work = Path(run.place["work"])
+    return work.with_name(work.name + LOOK_SUFFIX)
+
+
+def _there(root: Path, inside: Path) -> Path:
+    """The same folder of another copy, when the base has it."""
+    found = root / inside
+    return found if found.is_dir() else root
 
 
 def _shown(path: str) -> str:

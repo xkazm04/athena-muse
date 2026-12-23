@@ -149,6 +149,23 @@ moves as any other. A card decided late changes the goal only while it still sta
 run holds it. A card set aside at signing (the run's commit is gone) stops the run and puts the goal back
 to proposed. A failed goal can be marked done by hand.
 
+**A failed check says why.** A setup command or check that did not pass keeps the end of what it printed,
+both streams together: `run_tail_lines` lines, at most 4000 characters. Terminal colour and title codes are
+removed, and what looks like a key or a password is held back, as in a file she reads. The command is read as
+it prints and only the last 64 KB are held, so one that prints without end fills neither memory nor disk; Stop
+and the time limit end it as they end any command. The Runs panel shows it folded, as plain text marked as the
+command's own output. It goes into no prompt. A command that passed keeps nothing.
+
+When a check fails and time is left, it is run again on the commit the run started from, in a second copy
+on no branch, after the same setup; the checks before it run there too, since one may need what an earlier
+one made. The run is failed either way. A check that fails there too is marked as failed before the agent
+started, and when that holds for every failed check the run's reason says so. Nothing is said when it cannot
+be known: no time left, stopped, setup fails there, or the check is ended before it answers. Stop during this
+look ends it and leaves the run failed. The copy is removed afterwards, and at the next start if the daemon
+died. In the tests' own fake repository (two files, a check that starts Python once, no setup) the second look
+added 0.4 s to a run of 2 s (median of 7, Windows, 2026-12-23). That is not a real project: there it costs
+the setup again and the checks again.
+
 **The merge** is a card (`run_merge`). Signing merges with `--no-ff` only when the checkout is on the
 branch the run started from and has no uncommitted changes to tracked files; otherwise the card stays, with
 the reason. Declining removes the working copy and keeps the branch.
@@ -202,6 +219,7 @@ Athena's.
 
 | Setting | Default | What it bounds |
 | --- | --- | --- |
+| `run_tail_lines` | 40 | lines kept of a failed command's output (5 to 200) |
 | `adopt_read_kb` | 96 | how much of a folder she reads, altogether |
 | `adopt_file_kb` | 24 | how much of one file |
 | `adopt_commits` | 30 | how many of the last commits |
@@ -277,6 +295,11 @@ when nothing was; queued again, a second run started without the first one's wor
 moved the goal under the new run. Rejected: letting a move decline the card (a drag or a click would drop
 work the person has not read).
 
+**ADR NEXT-j: a failed check is asked whether it failed before.** A check that was already failing failed
+every run and read as the agent's fault. The second look costs the setup and the checks once more, only on a
+failure and only within the run's time. Rejected: running every check before every agent (it would cost the
+passing runs too).
+
 ## Verified
 
 - `tests/test_openwork.py`: the adopted tree and `git status` unchanged, `.git` included; a planted `.env`,
@@ -291,6 +314,9 @@ work the person has not read).
   reordered by key and by drag and kept after a reload; `git status` unchanged.
 - `tests/test_runs_waiting.py`: the refused moves and removal, the refused second run, both verdicts of a
   card decided late over another run and over the person's move, a card set aside.
+- `tests/test_runs_output.py`: the tail of a check and of setup, its bounds, colour codes and bytes that
+  are not UTF-8, a program that prints without end against the time limit and Stop, the second look with
+  each thing it may say or leave unsaid, its copy removed, the tail in no brief.
 - `tests/test_openwork_done.py`: `goal_done` at once, by card, refused over a run and at a late signature,
   offered on her own turn's MCP lease only, undone by Reopen.
 - On the real engine (Claude Code, Sonnet), 2026-12-22, a fresh clone of this repository: the reading took

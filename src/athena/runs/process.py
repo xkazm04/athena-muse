@@ -5,7 +5,10 @@ outside the job; the job also ends when its last handle closes, so a daemon that
 with it. Elsewhere it leads a process group of its own (a daemon that is killed leaves it running).
 
 `watched` ends the tree on a Stop, at a deadline, and once the program itself has ended, since what it
-left running would hold its output open for ever."""
+left running would hold its output open for ever.
+
+A program started with `keep` has both its streams read into one, of which only the last bytes are held,
+so it may print without end."""
 
 from __future__ import annotations
 
@@ -26,6 +29,7 @@ from athena.engine import cli
 WATCH_S = 0.1
 #: How long after the program ended what it left running may still write before the tree is ended.
 LINGER_S = 2.0
+_CHUNK = 65536
 _CREATE_SUSPENDED = 0x00000004
 _KILL_ON_JOB_CLOSE = 0x00002000
 _EXTENDED_LIMITS = 9  # JobObjectExtendedLimitInformation
@@ -69,9 +73,11 @@ class Program:
         errors: Path | None = None,
         output: bool = True,
         shell: bool = False,
+        keep: int = 0,
     ) -> None:
-        """`errors` receives stderr (dropped when None); `output` False drops stdout too. Raises OSError
-        when it could not be started."""
+        """`errors` receives stderr (dropped when None); `output` False drops stdout too. `keep` instead
+        holds that many of the last bytes of both, for `printed`. Raises OSError when it could not be
+        started."""
         flags = 0
         if sys.platform == "win32":
             flags = subprocess.CREATE_NO_WINDOW | _CREATE_SUSPENDED
@@ -82,11 +88,11 @@ class Program:
                 cwd=cwd,
                 env=env,
                 stdin=subprocess.PIPE if stdin is not None else subprocess.DEVNULL,
-                stdout=subprocess.PIPE if output else subprocess.DEVNULL,
-                stderr=sink if sink is not None else subprocess.DEVNULL,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
+                stdout=subprocess.PIPE if output or keep else subprocess.DEVNULL,
+                stderr=subprocess.STDOUT if keep else sink if sink is not None else subprocess.DEVNULL,
+                text=not keep,
+                encoding=None if keep else "utf-8",
+                errors=None if keep else "replace",
                 shell=shell,
                 creationflags=flags,
                 start_new_session=sys.platform != "win32",
@@ -96,12 +102,31 @@ class Program:
                 sink.close()  # the child has its own handle
         self._job: cli._Job | None = None
         self._lock = threading.Lock()
+        self._kept = bytearray()
+        self._reader: threading.Thread | None = None
         if sys.platform == "win32":
             self._hold()
         if stdin is not None:
             # On its own thread: a program that does not read would otherwise hold the run before it is
             # watched.
             threading.Thread(target=self._say, args=(stdin,), name="run-stdin", daemon=True).start()
+        if keep:
+            # read as it comes, so a full pipe never holds the program
+            self._reader = threading.Thread(target=self._drain, args=(keep,), name="run-output", daemon=True)
+            self._reader.start()
+
+    def _drain(self, keep: int) -> None:
+        assert self._proc.stdout is not None
+        with contextlib.suppress(OSError, ValueError):
+            while chunk := self._proc.stdout.read1(_CHUNK):  # type: ignore[attr-defined]
+                self._kept += chunk
+                del self._kept[:-keep]
+
+    def printed(self) -> bytes:
+        """The last bytes it printed, once it was closed."""
+        if self._reader is not None:
+            self._reader.join(LINGER_S)
+        return bytes(self._kept)
 
     def _say(self, words: str) -> None:
         assert self._proc.stdin is not None
@@ -170,7 +195,12 @@ class Program:
         self.kill()
         with contextlib.suppress(subprocess.TimeoutExpired):
             self._proc.wait(timeout=10)
-        for pipe in (self._proc.stdin, self._proc.stdout):
+        pipes = [self._proc.stdin, self._proc.stdout]
+        if self._reader is not None:
+            self._reader.join(LINGER_S)
+            if self._reader.is_alive():
+                pipes.pop()  # something outside the tree holds it open: closing would wait for that
+        for pipe in pipes:
             if pipe is not None:
                 with contextlib.suppress(OSError, ValueError):
                     pipe.close()

@@ -2,10 +2,10 @@
 // works (with the one consent the person gives by holding the button).
 
 import { useState, type FormEvent } from "react";
-import type { AgentRun, CodingAgent, Containment, Goal, NightAutonomy, Roadmap, UsagePlan, UsageSetting } from "../../lib/contract";
+import type { AgentRun, CodingAgent, Containment, Goal, NightAutonomy, Roadmap, RunCheck, UsagePlan, UsageSetting } from "../../lib/contract";
 import { dateFormat } from "../locale/format";
 import { said } from "../locale/said";
-import { t } from "../locale/t";
+import { isolated, t } from "../locale/t";
 import { ago, stamp } from "../places/load";
 import { HoldButton } from "../shell/parts";
 import { focusPanel, openSheet } from "../shell/state";
@@ -86,6 +86,25 @@ export function TonightBody({ plan, handle, closed, settings }: { plan: Roadmap;
   );
 }
 
+/** A setup command or check that did not pass: whether it failed before the agent did anything, and the end
+ *  of what it printed, folded. Those are the command's own words, shown as plain text and nothing else. */
+function FailedCommand({ check }: { check: RunCheck }) {
+  return (
+    <div className="ow-failed">
+      {check.already ? <p className="ow-warn">{t("openwork.runs.already", { command: isolated(check.command) })}</p> : null}
+      {check.tail ? (
+        <details>
+          <summary>{t("openwork.runs.tail", { command: isolated(check.command) })}</summary>
+          <p className="ow-meta">{t("openwork.runs.output")}</p>
+          <pre dir="ltr" tabIndex={0} aria-label={t("openwork.runs.tail", { command: check.command })}>
+            {check.tail}
+          </pre>
+        </details>
+      ) : null}
+    </div>
+  );
+}
+
 export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadmap | null; onStop: (run: AgentRun) => void }) {
   const titleOf = (run: AgentRun) => (plan ? inOrder(plan).find((g) => g.id === run.goal)?.title : undefined) ?? run.branch;
   return (
@@ -122,6 +141,11 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
                 {said(run.reason, run.reason_code)}
               </p>
             ) : null}
+            {[...setup, ...run.checks]
+              .filter((c) => !c.ok && (c.tail || c.already))
+              .map((c, i) => (
+                <FailedCommand key={`${i}:${c.command}`} check={c} />
+              ))}
             {run.committed ? (
               // hers, above the agent's own words: the agent works before she commits, and may say otherwise
               <p className="ow-meta">

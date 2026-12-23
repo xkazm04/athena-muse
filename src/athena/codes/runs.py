@@ -46,6 +46,9 @@ CODES: dict[str, Entry] = {
     "runs.agent_failed": "{agent} stopped with an error: {why}",
     "runs.setup_failed": "Setup did not pass, so no agent was started: {command}",
     "runs.check_failed": "A check did not pass: {command}",
+    "runs.check_failed_before": (
+        "A check did not pass, and it did not pass before the agent started either: {command}"
+    ),
     "runs.nothing_changed": "It changed nothing.",
     "runs.left_branch": "The agent left its branch, so nothing was taken from its working copy.",
     "runs.broke": "Something went wrong in Athena while this ran.",

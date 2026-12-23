@@ -190,8 +190,9 @@ def test_nothing_is_pushed(kit: Kit, tmp_path: Path) -> None:
 def test_a_check_that_fails_fails_the_run_and_keeps_the_branch(kit: Kit) -> None:
     kit.road["checks"] = [CHECK, f'"{sys.executable}" -c "raise SystemExit(3)"']
     run = kit.run()
-    assert run["status"] == "failed" and reason(run) == "runs.check_failed"
-    assert [c["ok"] for c in run["checks"]] == [True, False]
+    # that command fails on the commit the run started from too, and the reason says so
+    assert run["status"] == "failed" and reason(run) == "runs.check_failed_before"
+    assert [(c["ok"], c.get("already")) for c in run["checks"]] == [(True, None), (False, True)]
     assert git(kit.repo, "rev-list", "--count", f"main..{run['branch']}") == "1"
     assert "card" not in run and copies(kit) == [] and kit.work.status(kit.space) == "failed"
 

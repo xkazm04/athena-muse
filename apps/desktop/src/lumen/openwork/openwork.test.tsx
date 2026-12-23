@@ -291,6 +291,38 @@ describe("the work view", () => {
     await waitFor(() => expect(within(runs).getByText("It changed nothing.")).toBeTruthy());
   });
 
+  it("shows what a failed command printed, folded and as plain text, and when its check failed before", async () => {
+    const run: AgentRun = {
+      id: "run_4",
+      goal: "goal_1",
+      agent: "claude_code",
+      sandboxed: false,
+      branch: "athena/keep-the-basket-4",
+      started: "2026-12-20T22:05:00Z",
+      status: "failed",
+      setup: [{ command: "npm ci", ok: true }],
+      checks: [
+        { command: "npm test", ok: false, tail: "<img src=x onerror=alert(1)>\n**not** markup", already: true },
+        { command: "npm run lint", ok: false, tail: "1 problem", already: false },
+        { command: "npm run types", ok: false },
+      ],
+    };
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [run] });
+    await open();
+    const runs = panel("Runs");
+    await waitFor(() => expect(runs.querySelectorAll("details").length).toBe(2));
+    const [first] = runs.querySelectorAll("details");
+    expect(first!.open).toBe(false);
+    expect(first!.querySelector("summary")!.textContent).toContain("npm test");
+    expect(first!.textContent).toContain(t("openwork.runs.output"));
+    const pre = first!.querySelector("pre")!;
+    expect(pre.textContent).toBe("<img src=x onerror=alert(1)>\n**not** markup");
+    expect(pre.querySelector("*")).toBeNull();
+    expect(pre.tabIndex).toBe(0);
+    expect(within(runs).getByText(/failed before the agent started/).textContent).toContain("npm test");
+    expect(within(runs).queryAllByText(/failed before the agent started/)).toHaveLength(1);
+  });
+
   it("names the commit Athena made above the agent's own words, whatever they say of commits", async () => {
     const run: AgentRun = {
       id: "run_3",

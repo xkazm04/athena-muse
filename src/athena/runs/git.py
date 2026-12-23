@@ -106,6 +106,12 @@ class Git:
         self._out(["worktree", "add", "-q", "-b", branch, str(at), base], cwd=top)
         return Copy(at, Path(self._out(["rev-parse", "--absolute-git-dir"], cwd=at)))
 
+    def add_look(self, top: Path, at: Path, base: str) -> Copy:
+        """A working copy of `base` on no branch: nothing done in it moves one."""
+        at.parent.mkdir(parents=True, exist_ok=True)
+        self._out(["worktree", "add", "-q", "--detach", str(at), base], cwd=top)
+        return Copy(at, Path(self._out(["rev-parse", "--absolute-git-dir"], cwd=at)))
+
     def has(self, top: Path, sha: str) -> bool:
         return self._run(["cat-file", "-e", f"{sha}^{{commit}}"], cwd=top).returncode == 0
 
