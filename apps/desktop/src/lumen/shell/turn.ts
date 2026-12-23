@@ -3,7 +3,7 @@
 // turn showed (report parts, the memories she recalled) is kept here for the use track to draw.
 
 import { create } from "zustand";
-import type { OfferPart, RecalledItem, RunBody, ShapeAsk, ShownBlocks, TurnEvent } from "../../lib/contract";
+import type { Character, OfferPart, OutlineSlot, Phrase, RecalledItem, RunBody, ShapeAsk, ShownBlocks, SlotState, TurnEvent } from "../../lib/contract";
 import { streamRun } from "../../lib/daemon";
 import { reasonOf, useMain } from "../../main/store";
 import { said } from "../locale/said";
@@ -27,9 +27,22 @@ export interface TurnState {
   /** A need's turn: what would shape the answer, and the offer to keep it; null when it said neither. */
   asks: ShapeAsk[] | null;
   offer: OfferPart | null;
+  /** A need's turn in threads (ADR NEXT-e): the page's outline before its parts, null without one. */
+  outline: OutlineSlot[] | null;
+  /** Each slot of it being built or failed, by its id; a slot not here waits, one filled is in `blocks`. */
+  slots: Record<string, SlotNow>;
+  /** The look the outline chose for the space it ran in, worn at once (the need's store reads it). */
+  look: { spaceId: string; character: Character } | null;
 }
 
-const IDLE: TurnState = { turnId: null, spaceId: "", blocks: [], recalled: [], running: false, text: "", exclude: [], asks: null, offer: null };
+/** One slot's state while its part is built. */
+export interface SlotNow {
+  state: SlotState;
+  reason?: string;
+  reason_code?: Phrase;
+}
+
+const IDLE: TurnState = { turnId: null, spaceId: "", blocks: [], recalled: [], running: false, text: "", exclude: [], asks: null, offer: null, outline: null, slots: {}, look: null };
 
 export const useTurn = create<TurnState>()(() => ({ ...IDLE }));
 
@@ -106,6 +119,13 @@ export async function runTurn(
           case "offer":
             useTurn.setState({ offer: { kind: "offer", life: e.life, why: e.why, why_code: e.why_code } });
             break;
+          case "outline":
+            useTurn.setState({ outline: e.slots, slots: {}, ...(e.character ? { look: { spaceId: spaceId ?? "", character: e.character } } : {}) });
+            if (e.character) wearCharacter(spaceId ?? "", e.character);
+            break;
+          case "slot":
+            useTurn.setState({ slots: { ...useTurn.getState().slots, [e.id]: { state: e.state, reason: e.reason, reason_code: e.reason_code } } });
+            break;
           case "spoken":
             turnSpoken(e.line);
             break;
@@ -128,6 +148,13 @@ export async function runTurn(
       useTurn.setState({ running: false });
     }
   }
+}
+
+/** A look chosen in a turn, on its space in the main store at once, so the frame wears it before the
+ *  projects are read again (a need's summary is the need store's, which follows `look`). */
+function wearCharacter(spaceId: string, character: Character): void {
+  const { spaces } = useMain.getState();
+  if (spaces.some((s) => s.id === spaceId)) useMain.setState({ spaces: spaces.map((s) => (s.id === spaceId ? { ...s, character } : s)) });
 }
 
 export function resetTurn(): void {

@@ -32,6 +32,9 @@ CODES: dict[str, Entry] = {
     "report.who.matrix": "A matrix part",
     "report.who.map": "A map part",
     "report.who.gallery": "A gallery part",
+    "report.who.table": "A table part",
+    "report.who.checklist": "A checklist part",
+    "report.who.timeline": "A timeline part",
     # The tile a part fills.
     "report.tile.not_id": "its tile is not a tile's id",
     "report.tile.no_blueprint": "it fills the tile “{tile}”, but this project has no blueprint",

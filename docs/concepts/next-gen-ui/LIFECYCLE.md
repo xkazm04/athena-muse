@@ -18,6 +18,8 @@ Every need starts as **once**. The person turns it into a project; Athena may of
 ## 2. Answer first
 
 - No questions to get through and no signature before the first answer.
+- Her words, the plan of the page and its parts come at once, three threads: each part stands outlined in
+  its place and fills in as it is built (ADR NEXT-e).
 - The depth follows the question. A short question gets a short answer; a detailed one gets figures and
   panels. Drawing nothing but words is a valid result.
 - While the answer is on screen, Athena thinks about what would shape it and asks beside it, up to three at a

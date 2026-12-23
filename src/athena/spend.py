@@ -51,6 +51,7 @@ from __future__ import annotations
 
 import json
 import math
+import threading
 import time
 import typing
 from collections.abc import Callable, Iterable, Iterator
@@ -136,10 +137,12 @@ class Guess:
 
 @dataclass
 class Budget:
-    """What one turn has spent so far (est.), against the per-turn cap."""
+    """What one turn has spent so far (est.), against the per-turn cap. A reply in threads settles its calls
+    from several threads at once (needs/threads.py), so what they add is added under one lock."""
 
     space_id: str
     spent_usd: float = 0.0
+    _adding: threading.Lock = field(default_factory=threading.Lock, repr=False, compare=False)
 
 
 def money(usd: float) -> str:
@@ -562,7 +565,8 @@ class Spend:
                 hold.row = self._write(hold, space_id, cost)
         hold.cost_usd = cost
         if hold.turn is not None and cost is not None and hold.guessed.metered:
-            hold.turn.spent_usd += cost
+            with hold.turn._adding:
+                hold.turn.spent_usd += cost
 
     def _write(self, hold: Hold, space_id: str, cost: float | None) -> LedgerRow:
         return self._ledger.record(

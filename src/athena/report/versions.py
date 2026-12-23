@@ -57,8 +57,12 @@ def bound_kinds(spec: ReportSpec) -> list[RecordKind]:
 
 
 def signature(block: Block) -> str:
-    """What a part shows: its kind, what it reads and how; never its id, title, width or place."""
-    return json.dumps([block["kind"], block.get("binding"), block["config"]], sort_keys=True)
+    """What a part shows: its kind, what it reads and how, and how it is drawn (its variant, when it names
+    one: a part without one keeps the signature it always had); never its id, title, width or place."""
+    shown: list[Any] = [block["kind"], block.get("binding"), block["config"]]
+    if block.get("variant") is not None:
+        shown.append(block["variant"])
+    return json.dumps(shown, sort_keys=True)
 
 
 def marks(

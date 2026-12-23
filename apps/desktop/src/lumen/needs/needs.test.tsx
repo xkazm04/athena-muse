@@ -4,7 +4,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { EngineStatus, Roadmap, SpaceSummary, Turn, TurnEvent } from "../../lib/contract";
+import type { EngineStatus, OutlineSlot, Roadmap, ShownBlocks, SpaceSummary, Turn, TurnEvent } from "../../lib/contract";
 import * as daemon from "../../lib/daemon";
 import { Shell } from "../../main/App";
 import { resetMain, useMain } from "../../main/store";
@@ -13,8 +13,9 @@ import { useLocalPrefs } from "../prefs";
 import { resetShell } from "../shell/state";
 import { resetTurn, useTurn } from "../shell/turn";
 import { beginTurn, resetVoice, turnText, useVoice } from "../shell/words";
+import { placesOf, unplaced } from "./outline";
 import { pageOf } from "./page";
-import { daysLeft, forgetNeed, resetNeeds } from "./store";
+import { daysLeft, forgetNeed, resetNeeds, useNeeds } from "./store";
 
 vi.mock("../../lib/api");
 vi.mock("../../lib/windows");
@@ -283,5 +284,69 @@ describe("what a page is read from", () => {
     expect([page.answer, page.asks, page.blocks.length, page.offer?.life, page.asked]).toEqual(["Words only.", [], 1, "static", "Price my flat"]);
     expect(pageOf([person, { ...later, stopped: "No engine" }]).stopped).toBe("No engine");
     expect(daysLeft({ ...need, expires: "2026-12-22T11:00:00Z" }, new Date("2026-12-22T10:00:00Z"))).toBe(1);
+  });
+});
+
+// --- a reply in threads (ADR NEXT-e): the outline first, its parts filling it in place ---
+
+const route: OutlineSlot = { id: "slot-route", kind: "timeline", title: "The route", holds: "Where you sleep each night", lines: 4, variant: "route" };
+const book: OutlineSlot = { id: "slot-book", kind: "checklist", title: "Book first", holds: "What sells out before April", lines: 3 };
+const bookPart: ShownBlocks = {
+  blocks: [{ id: "slot-book", kind: "checklist", title: "Book first", span: 12, binding: { kind: "item", filter: { list: "Book first" } }, config: {} }],
+  values: { "slot-book": { checklist: { items: [{ record_id: "rec_b", key: "Book first/flights", text: "Flights", done: false }], done: 0, total: 1, more: 0 } } },
+  dropped: 0,
+  reasons: [],
+};
+
+describe("a need's page drawn in threads", () => {
+  it("outlines each part in its place while it is built, fills it when it comes, and says why one failed", async () => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((r) => (release = r));
+    vi.mocked(api.conversation).mockResolvedValue([person]);
+    vi.mocked(api.spaceRecords).mockResolvedValue([]);
+    vi.mocked(daemon.streamRun).mockImplementation(async (_body, on) => {
+      const ev = (e: unknown) => on(e as TurnEvent);
+      ev({ type: "start", turn_id: "t1", engine: "scripted", model: "scripted", simulated: true, seq: 1 });
+      ev({ type: "outline", turn_id: "t1", seq: 2, slots: [route, book], character: { preset: "journey", warmth: "warm", voice: "round", density: "even", shape: "soft", material: "glass", tempo: "even", hue: 200, by: "athena", why: "A trip." } });
+      ev({ type: "slot", turn_id: "t1", seq: 3, id: "slot-route", state: "building" });
+      ev({ type: "text", turn_id: "t1", seq: 4, delta: "Two weeks fit three cities." });
+      await held;
+      ev({ type: "blocks", turn_id: "t1", seq: 5, shown: bookPart });
+      ev({ type: "slot", turn_id: "t1", seq: 6, id: "slot-route", state: "failed", reason: "The model could not build it: busy", reason_code: { code: "needs.slot.engine", values: { why: "busy" } } });
+      ev({ type: "done", turn_id: "t1", waiting: false, seq: 7 });
+    });
+    useNeeds.setState({ needs: [need], load: "ready", first: { id: "spc_n", text: "Plan Japan" } });
+    await open("#p/spc_n/use");
+    // mid-build: both slots stand dashed in their places, one building, one waiting; her words already there
+    const routing = panel("The route");
+    expect(within(routing).getByText("Where you sleep each night")).toBeTruthy();
+    expect(within(routing).getByText("Building")).toBeTruthy();
+    expect(routing.querySelector(".lm-on-slot[data-building]")).toBeTruthy();
+    expect(within(panel("Book first")).getByText("Waiting")).toBeTruthy();
+    expect(within(panel("Answer")).getByText("Two weeks fit three cities.")).toBeTruthy();
+    // the look she chose is on the need at once, before the list is read again
+    expect(useNeeds.getState().needs[0]?.character?.preset).toBe("journey");
+    vi.mocked(api.conversation).mockResolvedValue([
+      person,
+      { ...reply, text: "Two weeks fit three cities.", parts: [{ kind: "outline", slots: [route, book], failed: ["slot-route"] }, { kind: "blocks", shown: bookPart }] },
+    ]);
+    await act(async () => release());
+    expect(within(panel("Book first")).getByText("Flights")).toBeTruthy();
+    expect(panel("Book first").querySelector(".lm-on-slot")).toBeNull();
+    expect(within(panel("The route")).getByText("The model could not build it: busy")).toBeTruthy();
+  });
+
+  it("is read back from the turn: the outline's order, its parts, and the slots not filled", () => {
+    const drawn: Turn = { ...reply, parts: [{ kind: "outline", slots: [route, book], failed: ["slot-route"] }, { kind: "blocks", shown: bookPart }] };
+    const page = pageOf([person, reply, drawn]);
+    expect([page.outline.map((s) => s.id), page.failed, page.blocks.length]).toEqual([["slot-route", "slot-book"], ["slot-route"], 1]);
+    const places = placesOf(page.outline, page.blocks, {}, page.failed, false);
+    expect(places.map((p) => p.state)).toEqual(["failed", "filled"]);
+    expect(placesOf([route, book], [], { "slot-book": { state: "building" } }, [], true).map((p) => p.state)).toEqual(["waiting", "building"]);
+    expect(placesOf([route], [], {}, [], false)[0]?.state).toBe("failed"); // the reply ended before it was built
+    expect(unplaced([book], [bookPart, reply.parts![0]!.kind === "blocks" ? reply.parts![0]!.shown : bookPart]).map((s) => s.blocks[0]?.id)).toEqual(["part-1"]);
+    // a plain ask drawn in threads: an outline of no slots, so no parts stand from the reply before
+    const plain: Turn = { ...reply, id: "turn_c", text: "APR is the yearly cost.", parts: [{ kind: "outline", slots: [] }] };
+    expect(pageOf([person, reply, plain]).blocks).toEqual([]);
   });
 });

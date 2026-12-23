@@ -348,6 +348,15 @@ class OpLineEngine:
                 sum(u.cache_write_tokens for u in counted),
             )
 
+    def plain(self, messages: list[dict[str, Any]]) -> Iterator[TextDelta | Usage]:
+        """One call with no tools and nothing carried from or to another call (a reply's outline and its
+        parts, needs/threads.py): its words whole, then its usage. Safe beside a running `complete`."""
+        reply = self._once(messages, [], [])
+        if reply.text:
+            yield TextDelta(reply.text)
+        if reply.usage is not None:
+            yield reply.usage
+
     def probe(self) -> Probe:
         started = time.monotonic()
         try:

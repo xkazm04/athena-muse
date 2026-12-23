@@ -35,6 +35,15 @@ useMain.subscribe((state, before) => {
   if (state.spaces !== before.spaces && useNeeds.getState().load !== "idle") void loadNeeds();
 });
 
+// The look a need's outline chose (ADR NEXT-e) is worn at once: its summary takes it before the list is
+// read again, so the frame that reads `character` changes while the parts are still being built.
+useTurn.subscribe((state, before) => {
+  const look = state.look;
+  if (!look || look === before.look) return;
+  const needs = useNeeds.getState().needs;
+  if (needs.some((n) => n.id === look.spaceId)) useNeeds.setState({ needs: needs.map((n) => (n.id === look.spaceId ? { ...n, character: look.character } : n)) });
+});
+
 /** Starts a need from the person's words and opens its page, which asks them. Throws the daemon's words. */
 export async function startNeed(text: string): Promise<void> {
   const { need } = await api.startNeed({ text });

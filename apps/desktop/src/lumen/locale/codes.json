@@ -1564,6 +1564,26 @@
     "en": "Nothing is remembered from a need you have not kept.",
     "slots": []
   },
+  "needs.slot.engine": {
+    "en": "The model could not build it: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "needs.slot.refused": {
+    "en": "It could not be drawn: {why}",
+    "slots": [
+      "why"
+    ]
+  },
+  "needs.slot.stopped": {
+    "en": "The reply stopped before it was built.",
+    "slots": []
+  },
+  "needs.slot.unread": {
+    "en": "Its lines came back in a form that could not be read.",
+    "slots": []
+  },
   "needs.why.open": {
     "en": "This goes on for months, with more to do than one answer holds.",
     "slots": []
@@ -1954,6 +1974,10 @@
     "en": "A cards part",
     "slots": []
   },
+  "report.who.checklist": {
+    "en": "A checklist part",
+    "slots": []
+  },
   "report.who.distribution": {
     "en": "A distribution part",
     "slots": []
@@ -2006,8 +2030,16 @@
     "en": "A stat part",
     "slots": []
   },
+  "report.who.table": {
+    "en": "A table part",
+    "slots": []
+  },
   "report.who.thread": {
     "en": "A thread part",
+    "slots": []
+  },
+  "report.who.timeline": {
+    "en": "A timeline part",
     "slots": []
   },
   "report.who.title": {

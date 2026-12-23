@@ -119,6 +119,15 @@ CATALOGUE: tuple[Param, ...] = (
     Param("reply_parts_at_once", "Parts built at the same time, at most", "number", 3.0, 1, 3, "parts"),
     Param("reply_outline_model", "Model that plans the page", "choice", "same", choices=("same", "small")),
     Param("reply_build_model", "Model that builds the parts", "choice", "same", choices=("same", "small")),
+    Param(
+        "reply_repeat_share",
+        "Her words after setting the asks are not shown when this share of them repeats her answer",
+        "number",
+        0.6,
+        0.3,
+        1,
+        "of words",
+    ),
     Param("notices", "Tell you about limits and budgets", "flag", True),
     Param(
         "notify_budget_pct",

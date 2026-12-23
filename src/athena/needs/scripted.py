@@ -128,9 +128,12 @@ def _calls(path: dict[str, Any], said: list[str], words: dict[str, str]) -> list
     return calls
 
 
-def turn(messages: list[dict[str, Any]], *, arabic: bool = False) -> tuple[str, list[ToolCall]] | None:
+def turn(
+    messages: list[dict[str, Any]], *, arabic: bool = False, offered: set[Any] | None = None
+) -> tuple[str, list[ToolCall]] | None:
     """Her words and calls for a need's completion, or None for a sentence no kept path or plain ask
-    tells (the ordinary echo answers it)."""
+    tells (the ordinary echo answers it). Only the tools `offered` are called: in a reply in threads her
+    run puts nothing and shows nothing (ADR NEXT-e)."""
     said = [str(m.get("content") or "") for m in messages if m.get("role") == "user"]
     if not said:
         return None
@@ -144,4 +147,5 @@ def turn(messages: list[dict[str, Any]], *, arabic: bool = False) -> tuple[str, 
     if after_calls:
         which = "first" if len(said) == 1 else "again"
         return words[which].format(title=path["title"]), []
-    return "", _calls(path, said, words)
+    calls = _calls(path, said, words)
+    return "", [c for c in calls if offered is None or c.name in offered]

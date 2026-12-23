@@ -33,6 +33,7 @@ from athena import regions
 from athena.browser.actions import Dispatched
 from athena.contracts import (
     CHAT_BLOCKS_MAX,
+    VARIANTS,
     Block,
     BlockKind,
     BlockValue,
@@ -81,6 +82,16 @@ WHEN_LINES = (
     "few words). `source` as in record_put. Your words then say only what the part does not show."
 )
 
+#: How a table, a checklist or a timeline may be drawn for its situation (ADR NEXT-a, lumen.md).
+VARIANT = (
+    "Optional, a table, a checklist or a timeline only: how it is drawn for its situation. A table as "
+    "ledger (money in and out) or cards (options to compare); a checklist as steps (done in order) or "
+    "groups (things by kind, each line's `group`); a timeline as route (legs of a journey), schedule (a "
+    "day by the hour) or milestones (dated deadlines). Omitted: plain."
+)
+#: Every variant a kind takes, in the order VARIANTS names them.
+VARIANT_NAMES = list(dict.fromkeys(v for ways in VARIANTS.values() for v in ways))
+
 #: Why each other part of the kit stays on the report, said when one is asked for.
 NOT_IN_CHAT: dict[str, str] = {
     "queue": "a queue asks for a verdict on each track, which the project's report does",
@@ -125,6 +136,7 @@ def _tool(
             "type": "string",
             "description": "Optional: the id of the blueprint tile it fills",
         },
+        "variant": {"type": "string", "enum": VARIANT_NAMES, "description": VARIANT},
     }
     if lines:
         item |= {
@@ -178,9 +190,10 @@ def _a(kind: Any) -> str:
     return f"A {kind} part" if isinstance(kind, str) and kind in vocab.BLOCKS else "A part"
 
 
-def shown(daemon: Daemon, space_id: str, raw: Any) -> ShownBlocks:
+def shown(daemon: Daemon, space_id: str, raw: Any, ids: list[str] | None = None) -> ShownBlocks:
     """The parts that pass the door, full width, each with its value computed now; and why each other
-    one was dropped, in her order. Reads; never writes."""
+    one was dropped, in her order. `ids`: the daemon's own id for each part, in order (a need's slot, its
+    outline's); else `part-<n>`. Reads; never writes."""
     kinds = _kinds(daemon, space_id)
     name = daemon.spaces.get(space_id)["name"]
     held = tiles.ids(daemon, space_id)
@@ -208,7 +221,8 @@ def shown(daemon: Daemon, space_id: str, raw: Any) -> ShownBlocks:
             continue
         item = {k: v for k, v in item.items() if k not in LINES}
         # The id and the width are the daemon's: one part per row at chat width (ADR 0022).
-        checked = check({"v": 1, "blocks": [{**item, "id": f"part-{n + 1}", "span": 12}]}, kinds, name, held)
+        block_id = ids[n] if ids is not None and n < len(ids) else f"part-{n + 1}"
+        checked = check({"v": 1, "blocks": [{**item, "id": block_id, "span": 12}]}, kinds, name, held)
         if checked.default:
             reasons.extend(checked.reasons or [f"{_a(kind)}: it could not be shown."])
             continue
@@ -266,9 +280,10 @@ def _said(result: ShownBlocks) -> str:
     return "\n\n".join(out)
 
 
-def act(daemon: Daemon, space_id: str, args: dict[str, Any]) -> Dispatched:
+def act(daemon: Daemon, space_id: str, args: dict[str, Any], ids: list[str] | None = None) -> Dispatched:
     """One `show_blocks` call from a model: the parts it can show stream as one `blocks` line in place
-    among her words, with any drop disclosed; a call with nothing to show is refused in plain words."""
+    among her words, with any drop disclosed; a call with nothing to show is refused in plain words.
+    `ids` as `shown` takes them."""
     if space_id == "":
         return Dispatched("Parts of a report are shown in a project; there is none open.", refused=True)
     if not daemon.spaces.exists(space_id):
@@ -284,7 +299,7 @@ def act(daemon: Daemon, space_id: str, args: dict[str, Any]) -> Dispatched:
     if not isinstance(raw, list) or not raw:
         return Dispatched(f"Send 1 to {CHAT_BLOCKS_MAX} parts in blocks.", refused=True)
     rev = regions.rev_of(daemon.store, space_id)  # ADR 0050: the revision its figures were counted at
-    result = shown(daemon, space_id, raw)
+    result = shown(daemon, space_id, raw, ids)
     event = {"type": "blocks", "shown": result, "region": "records", "region_rev": rev}
     # Every part dropped: the disclosure still streams, and the call is refused (ADR 0023).
     return Dispatched(_said(result), [event], refused=not result["blocks"])

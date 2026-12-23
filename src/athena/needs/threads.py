@@ -1,0 +1,686 @@
+"""A need's reply in three threads (ADR NEXT-e, needs.md): her words, the page's outline, and its parts.
+
+Measured on Sonnet (22 Dec 2026): in one run she shaped the need, drew every part with its lines, then
+wrote, so her first words came last (18.7 s on the family trip, the page at 23.5 s). Here the turn is
+three threads started together, merged into the one stream the window reads:
+
+- **talk** (a): the need's run as before (`_agent` or `_rounds`), offered neither `show_blocks` nor
+  `record_put`, told to answer in a few sentences first, then `shape_need`. Her asks and offer go out
+  as soon as `shape_need` lands; a later call replaces them.
+- **outline** (b): one call with no tools (`reply_outline_model`) that answers JSON only: the slots of
+  the page (a table, a checklist or a timeline, at most OUTLINE_SLOTS_MAX) and the page's character.
+  The daemon mints each slot's id from its title, so a part redrawn under the same title keeps its
+  place and a line kept with the same words keeps its tick. Sent as `outline` at once.
+- **parts** (c): per slot, one call with no tools (`reply_build_model`), at most `reply_parts_at_once`
+  at a time, answering the lines `needs/parts.py` keeps; each arrives as a `blocks` event whose block id
+  is the slot's, or as the slot's `failed`.
+
+With `reply_talk_waits` the talk starts once the outline is in, told its slots, so it may name them.
+The single run stays (`able`): threads off, an engine that cannot make a call without tools, or a turn
+that would read outside material the parts could not see (a link in the person's words, the need's
+apps or sites). An engine error in the talk is the turn's error; in the outline it means no parts; in a
+part, that slot's `failed`. A Stop (the stream closed) ends every thread's process. Every call is held
+against the same per-turn budget, and the turn's cost is all of them.
+
+Records written by parts built at once are safe: the store is one connection under one lock, each
+line is appended in its own transaction, and each part writes only the items of its own list (keyed
+`<list>/<text>`). The one read-then-write, adding the `item` kind, is done once before any part starts."""
+
+from __future__ import annotations
+
+import contextvars
+import copy
+import functools
+import hashlib
+import json
+import logging
+import queue
+import re
+import threading
+from collections.abc import Callable, Generator, Iterator
+from typing import TYPE_CHECKING, Any, cast
+
+from athena import language
+from athena.codes import said
+from athena.contracts import (
+    CHARACTER_PRESETS,
+    CHARACTER_WHY_MAX,
+    COLUMNS_MAX,
+    HUE_MAX,
+    ITEM_GROUP_MAX,
+    LINES_MAX,
+    OUTLINE_HOLDS_MAX,
+    OUTLINE_SLOTS_MAX,
+    VARIANTS,
+    Card,
+    EngineId,
+    OutlineSlot,
+)
+from athena.engine import EngineError, TextDelta, ToolCall, Usage
+from athena.engine.cli import CLI_TIMEOUT_S, STOPPED, CallLimits, call_limits
+from athena.errors import ApiError
+from athena.needs import parts as need_parts
+from athena.needs import turn as need_turn
+from athena.report import chat as report_parts
+from athena.spaces import AXES
+from athena.spend import SpendRefused
+from athena.usage.params import Params
+
+if TYPE_CHECKING:
+    from athena.app import Daemon
+    from athena.engine import Engine
+    from athena.spend import Budget
+
+log = logging.getLogger(__name__)
+
+#: What the talk's run hands back, as `_agent` and `_rounds` do; None after it streamed an error.
+Rounds = tuple[list[str], list[Card], float | None] | None
+#: The talk: the need's run as today, over these messages and tools.
+Talk = Callable[[list[dict[str, Any]], list[dict[str, Any]]], Generator[dict[str, Any], None, Rounds]]
+#: One call with no tools: the engine's answer, as `Engine.complete` streams it.
+Plain = Callable[[list[dict[str, Any]]], Iterator[TextDelta | ToolCall | Usage]]
+
+#: The kinds a slot may be: the parts that bring their own lines (needs/parts.py).
+KINDS = ("table", "checklist", "timeline")
+#: The tools the talk is not offered: the parts are built beside her words.
+NOT_TALK = frozenset({"show_blocks", "record_put"})
+#: An engine's own smaller model, for `reply_outline_model` / `reply_build_model` "small". An engine
+#: not named here has none, and the call runs on the turn's own model.
+SMALL: dict[EngineId, str] = {
+    "claude_code": "haiku",
+    "claude_api": "claude-haiku-5-5",
+    "scripted": "scripted",
+}
+#: Engines whose `complete` with no tools is already one stateless call with no tools.
+COMPLETES_PLAIN: frozenset[EngineId] = frozenset({"muse", "claude_api", "openai_api", "local"})
+#: Outside material the parts could not see: an address in the person's words.
+LINK = re.compile(r"(https?://|www\.)\S+", re.I)
+#: A slot's id: the daemon's, from its title.
+SLOT_PREFIX = "slot-"
+_DIGIT = re.compile(r"\d")
+
+
+# --- when the reply is threaded ------------------------------------------------------------------------
+
+
+def plain_of(engine: Engine) -> Plain | None:
+    """How this engine makes one call with no tools, or None when it cannot: a CLI engine's own `plain`
+    (stateless, no op lines), an API engine's `complete` with no tools. The scripted engine has its own."""
+    own = getattr(engine, "plain", None)
+    if callable(own):
+        return cast("Plain", own)
+    if engine.id in COMPLETES_PLAIN:
+        return lambda messages: engine.complete(messages, [])
+    return None
+
+
+def able(daemon: Daemon, engine: Engine, text: str, space_id: str) -> bool:
+    """Whether this need's turn is answered in three threads; else the single run, as before. Threads are
+    on (`reply_threads`); the engine can make a call with no tools (the scripted engine only where it holds
+    a captured play of the words); and nothing outside would be read that the parts could not see: no
+    address in the person's words, and no app or site of the need's own."""
+    if not Params(daemon.settings).on("reply_threads") or plain_of(engine) is None:
+        return False
+    plays = getattr(engine, "threads_for", None)
+    if callable(plays) and not plays(_first_said(daemon, space_id) or text):
+        return False
+    if LINK.search(text):
+        return False
+    space = daemon.spaces.get(space_id)
+    return not space["apps"] and not daemon.sites.list(space_id)
+
+
+def _first_said(daemon: Daemon, space_id: str) -> str:
+    """The person's first words in the need: what it was begun with."""
+    return next((t["text"] for t in daemon.conversation.said(space_id, 20) if t["role"] == "person"), "")
+
+
+def _model(engine: Engine, choice: Any) -> Engine:
+    """The engine a call runs on: the turn's own, or a copy on its smaller model when one is chosen and it
+    has one (a choice it cannot follow is logged and runs on the turn's own)."""
+    if choice != "small":
+        return engine
+    small = SMALL.get(engine.id)
+    if small is None:
+        log.info("reply threads: %s has no smaller model; the call runs on %s", engine.id, engine.model)
+        return engine
+    if small == engine.model:
+        return engine
+    other = copy.copy(engine)
+    other.model = small
+    return other
+
+
+# --- what each call is told ------------------------------------------------------------------------------
+
+
+def _presets() -> str:
+    lines = []
+    for name, preset in CHARACTER_PRESETS.items():
+        axes = preset["axes"]
+        lines.append(f"- {name}: {', '.join(str(axes[a]) for a in AXES)} (hue {preset['hue']})")  # type: ignore[literal-required]
+    return "\n".join(lines)
+
+
+OUTLINE_FRAME = (
+    "You plan the page that stands beside Athena's answer to a person's need. Another writer answers in "
+    "words at the same time; you only say which parts the page holds, and how it looks. Answer with one "
+    "JSON object and nothing else:\n"
+    '{"slots": [{"kind": "...", "title": "...", "holds": "...", "lines": 8, "variant": "..."}], '
+    '"character": {"preset": "...", "hue": 200, "why": "..."}}\n\n'
+    "## Slots\n"
+    "A slot is only for what the person would sort, tick, compare or come back to:\n"
+    "- table: rows compared in columns (a budget, options side by side, stock and when to reorder)\n"
+    "- checklist: things to do, bring, book or check\n"
+    "- timeline: steps by date or in order\n"
+    "None for a plain question, a definition, a sum, a translation, a rewrite or anything a few sentences "
+    f'answer: then "slots": []. At most {OUTLINE_SLOTS_MAX}, the most useful first, never two that '
+    "would hold the same lines. Each slot:\n"
+    "- kind: table, checklist or timeline\n"
+    "- title: a few words, no digits; it names the part\n"
+    f"- holds: what it will show, at most {OUTLINE_HOLDS_MAX} characters; the person reads it while the part "
+    "is built\n"
+    f"- lines: how many lines it will hold, 1 to {LINES_MAX}\n"
+    "- variant, only when one fits: a table as ledger (money in and out) or cards (options to compare); a "
+    "checklist as steps (done in order) or groups (things by kind); a timeline as route (legs of a "
+    "journey), schedule (a day by the hour) or milestones (dated deadlines)\n\n"
+    "## Character\n"
+    "With no slots, leave the character out: a page of words keeps the look it has. "
+    "How the page looks: start from the preset that fits the need's nature, and name an axis only where "
+    "this need differs from its preset. Presets, with their warmth, voice, density, shape, material, tempo "
+    "and hue:\n{presets}\n"
+    "Axes: warmth warm/neutral/cool; voice sans/serif/round/mono; density airy/even/compact; shape "
+    "soft/even/crisp; material glass/paper/velvet/grid; tempo calm/even/brisk. hue: 0 to "
+    f"{HUE_MAX}, the page's accent. why: one sentence the person reads on why the page looks this way, at "
+    f"most {CHARACTER_WHY_MAX} characters."
+)
+
+REDRAW = (
+    "## The page now\n{parts}\n"
+    "The person has answered something since. Keep the title of each part still wanted, word for word: a "
+    "line they ticked keeps its tick. Drop a part their answer makes useless, and add one only for what it "
+    "brings."
+)
+LOOK_NOW = "## Its look now\n{look}\nKeep it unless their answer changes what the need is."
+
+BUILD_FRAME = (
+    "You fill one part of the page beside Athena's answer to a person's need. Another writer answers in "
+    "words, and the other parts are built beside yours. Answer with one JSON object and nothing else.\n\n"
+    "## The part\n{part}\n\n"
+    "## Its lines\n{lines}\n"
+    f"At most {LINES_MAX} lines, each short. Fill it from the person's words; where something is missing, "
+    'use what is usual: the page marks what was assumed. Add "source": "you" only when every figure in '
+    "it is in the person's own words. No markdown, no title, no comment."
+)
+#: The lines each kind answers, as `needs/parts.py` takes them.
+LINES_OF: dict[str, str] = {
+    "table": '{"columns": ["...", "..."], "rows": [["...", 12], ["...", 30]]}: at most '
+    f"{COLUMNS_MAX} columns, the first naming each row; a figure is a number, never text.",
+    "checklist": '{"items": [{"text": "..."}, {"text": "..."}]}: each a thing to do, bring, book or check.',
+    "timeline": '{"steps": [{"when": "...", "text": "..."}]}: `when` a date like 2027-04-01, a time like '
+    "08:30, or a few words, in order.",
+}
+#: What each variant asks of the lines.
+DRAWN_AS: dict[str, str] = {
+    "ledger": "Drawn as a ledger: money, one row a line of it, its amounts as numbers in one column.",
+    "cards": "Drawn as cards: one row an option, its columns what tells the options apart.",
+    "steps": "Drawn as steps: the lines in the order they are done.",
+    "groups": f'Drawn in groups: each line has a "group", a head of at most {ITEM_GROUP_MAX} characters.',
+    "route": "Drawn as a route: one step a leg of the journey, `when` its day or date.",
+    "schedule": "Drawn as a schedule: one step a slot of the day, `when` its time like 08:30.",
+    "milestones": "Drawn as milestones: one step a dated deadline, `when` its date.",
+}
+OTHERS = "## The other parts of this page (never repeat their lines)\n{others}"
+LINES_NOW = "## Its lines now\nKeep a line's words when it still holds, so the person's tick stays:\n{lines}"
+
+TALK_FRAME = (
+    "## This is a need, not a project\n"
+    "The person asked this from Athena's home. Answer it now, on this page. Never hold the answer back to "
+    "ask something first, and never ask for a signature to answer.\n"
+    "The page beside your words is drawn at the same time, from the same question: its tables, checklists "
+    "and timelines are built there by others. So never write a table, a checklist, a list of steps or a "
+    "schedule in your words, and never repeat what such a part holds.\n"
+    "Write your answer first, and short: a few sentences on what matters most and what to do first. Let "
+    "the depth follow the question: a fact gets a sentence, and words alone is a fine answer. When "
+    "something the answer needs is missing (their file, their figures, a detail of their situation), answer "
+    "anyway from what is usual, and say in a sentence what you assumed and what of theirs would replace "
+    "it. Never answer only with what you would need.\n"
+    "After your answer, call shape_need once: at most three things that would change the answer, and how "
+    "often and how long this need matters. Write nothing after it. A plain question (a fact, a sum, a "
+    "definition, a translation, a rewrite) is answered in words and calls nothing.\n"
+    "Nothing from this need is remembered. Asked to remember something, say it stays with this need, and "
+    "that keeping the need makes it a project."
+)
+TALK_SLOTS = (
+    "## The parts beside your words\n{slots}\nYou may point the person to them by name; never repeat "
+    "their lines."
+)
+
+
+def _quoted(daemon: Daemon, space_id: str) -> str:
+    """The need's conversation, oldest first, a line per turn: what each call reads of it. Only the
+    person's words and hers: a turn in threads reads nothing from outside (`able`)."""
+    turns = daemon.conversation.said(space_id, 20)
+    lines = []
+    for t in turns:
+        who = {"person": "Person", "athena": "Athena"}.get(t["role"])
+        if who is not None and t["text"].strip():
+            lines.append(f"{who}: {t['text'].strip()}")
+    return "\n\n".join(lines)
+
+
+def _page_now(daemon: Daemon, space_id: str) -> tuple[list[str], dict[str, Any] | None]:
+    """The parts on the need's page now, one line each, and the look it wears (None: none chosen)."""
+    out: list[str] = []
+    for turn in reversed(daemon.conversation.list(space_id)):
+        if turn["role"] != "athena" or turn.get("stopped"):
+            continue
+        parts = turn.get("parts") or []
+        outlines = [p for p in parts if p["kind"] == "outline"]
+        if outlines:
+            out = [f"- {s['kind']} “{s['title']}”: {s['holds']}" for s in outlines[-1]["slots"]]
+        else:
+            out = [
+                f"- {b['kind']} “{b['title']}”"
+                for p in parts
+                if p["kind"] == "blocks"
+                for b in p["shown"]["blocks"]
+            ]
+        if out:
+            break
+    space = daemon.spaces.get(space_id)
+    return out, cast("dict[str, Any] | None", space.get("character"))
+
+
+def outline_messages(daemon: Daemon, space_id: str, answers: dict[str, str]) -> list[dict[str, Any]]:
+    system = OUTLINE_FRAME.replace("{presets}", _presets())
+    if (words := language.json_lines(language.of(daemon.settings))) is not None:
+        system += "\n\n" + words
+    asked = ["## The need, as said so far\n" + _quoted(daemon, space_id)]
+    if answers and (picked := need_turn.answered(daemon, space_id, answers)):
+        asked.append("## They just answered\n" + "\n".join(picked))
+    page, look = _page_now(daemon, space_id)
+    if page and answers:
+        asked.append(REDRAW.format(parts="\n".join(page)))
+    if look is not None and answers:
+        axes = ", ".join(f"{a} {look[a]}" for a in AXES)
+        asked.append(LOOK_NOW.format(look=f"{look['preset']}: {axes}, hue {look['hue']}"))
+    asked.append("Plan the page for the person's last words.")
+    return [{"role": "system", "content": system}, {"role": "user", "content": "\n\n".join(asked)}]
+
+
+def _slot_line(slot: OutlineSlot) -> str:
+    how = f", drawn as {slot['variant']}" if slot.get("variant") else ""
+    lines = f", about {slot['lines']} lines" if slot.get("lines") else ""
+    return f"A {slot['kind']} titled “{slot['title']}”: {slot['holds']}{lines}{how}."
+
+
+def build_messages(
+    daemon: Daemon, space_id: str, slot: OutlineSlot, others: list[OutlineSlot]
+) -> list[dict[str, Any]]:
+    lines = LINES_OF[slot["kind"]]
+    if (drawn := DRAWN_AS.get(slot.get("variant") or "")) is not None:
+        lines += "\n" + drawn
+    system = BUILD_FRAME.replace("{part}", _slot_line(slot)).replace("{lines}", lines)
+    if (words := language.json_lines(language.of(daemon.settings))) is not None:
+        system += "\n\n" + words
+    asked = ["## The need, as said so far\n" + _quoted(daemon, space_id)]
+    if others:
+        asked.append(OTHERS.format(others="\n".join(f"- {_slot_line(o)}" for o in others)))
+    kept = [
+        i["body"] for i in daemon.records.every(space_id, "item") if i["body"].get("list") == slot["title"]
+    ]
+    if kept:
+        kept.sort(key=lambda b: float(b.get("order") or 0))
+        asked.append(LINES_NOW.format(lines="\n".join(f"- {b['text']}" for b in kept[:LINES_MAX])))
+    asked.append(f"Fill the {slot['kind']} “{slot['title']}” now.")
+    return [{"role": "system", "content": system}, {"role": "user", "content": "\n\n".join(asked)}]
+
+
+def talk_frame(system: str, slots: list[OutlineSlot] | None) -> str:
+    """Her instructions for the talk: the single run's frame for a need replaced by the talk's, and the
+    slots when she waited for them."""
+    out = system.replace(need_turn.FRAME, TALK_FRAME, 1)
+    if slots:
+        out += "\n\n" + TALK_SLOTS.format(slots="\n".join(f"- “{s['title']}”: {s['holds']}" for s in slots))
+    return out
+
+
+# --- reading what a call answered ------------------------------------------------------------------------
+
+
+def json_of(text: str) -> dict[str, Any] | None:
+    """The one JSON object an answer holds, fences and words around it left out; None when it holds none."""
+    start, end = text.find("{"), text.rfind("}")
+    if start < 0 or end <= start:
+        return None
+    try:
+        found = json.loads(text[start : end + 1])
+    except ValueError:
+        return None
+    return found if isinstance(found, dict) else None
+
+
+def slot_id(title: str) -> str:
+    """A slot's id, stable by its title: drawn again under the same words, it is the same part."""
+    key = " ".join(title.casefold().split())
+    return SLOT_PREFIX + hashlib.sha1(key.encode("utf-8")).hexdigest()[:10]
+
+
+def slots_of(raw: Any) -> tuple[list[OutlineSlot], list[str]]:
+    """The slots an outline names, checked strictly, and why each other was dropped (for the log)."""
+    if not isinstance(raw, list):
+        return [], ["its slots are not a list"] if raw is not None else []
+    out: list[OutlineSlot] = []
+    dropped: list[str] = []
+    for n, item in enumerate(raw, 1):
+        if len(out) >= OUTLINE_SLOTS_MAX:
+            dropped.append(f"slot {n}: a page holds at most {OUTLINE_SLOTS_MAX}")
+            continue
+        if not isinstance(item, dict):
+            dropped.append(f"slot {n}: not an object")
+            continue
+        kind, title, holds = item.get("kind"), item.get("title"), item.get("holds")
+        if kind not in KINDS:
+            dropped.append(f"slot {n}: the kind {str(kind)[:20]!r} is not one the build fills")
+            continue
+        if not isinstance(title, str) or not title.strip() or _DIGIT.search(title) or len(title) > 60:
+            dropped.append(f"slot {n}: its title is not a few words without digits")
+            continue
+        if not isinstance(holds, str) or not holds.strip():
+            dropped.append(f"slot {n}: it does not say what it holds")
+            continue
+        title = " ".join(title.split())
+        sid = slot_id(title)
+        if any(s["id"] == sid for s in out):
+            dropped.append(f"slot {n}: another slot has the title “{title}”")
+            continue
+        slot: OutlineSlot = {"id": sid, "kind": kind, "title": title, "holds": " ".join(holds.split())}
+        if len(slot["holds"]) > OUTLINE_HOLDS_MAX:
+            slot["holds"] = slot["holds"][: OUTLINE_HOLDS_MAX - 1].rstrip() + "…"
+        lines = item.get("lines")
+        if isinstance(lines, int | float) and not isinstance(lines, bool):
+            slot["lines"] = max(1, min(LINES_MAX, int(lines)))
+        variant = item.get("variant")
+        if isinstance(variant, str) and variant in VARIANTS.get(kind, ()):
+            slot["variant"] = variant
+        elif variant not in (None, "", "plain"):
+            dropped.append(f"slot {n}: a {kind} is not drawn as {str(variant)[:20]!r}; drawn plain")
+        out.append(slot)
+    return out, dropped
+
+
+def character_of(raw: Any) -> dict[str, Any] | None:
+    """The look an outline names, as `spaces.set_character` takes it: its preset's axes, changed only where
+    it named another value, its hue or the preset's, and its why. None when it names no preset."""
+    if not isinstance(raw, dict) or raw.get("preset") not in CHARACTER_PRESETS:
+        return None
+    preset = CHARACTER_PRESETS[raw["preset"]]
+    out: dict[str, Any] = {"preset": raw["preset"], **preset["axes"]}
+    for axis, values in AXES.items():
+        if raw.get(axis) in values:
+            out[axis] = raw[axis]
+    hue = raw.get("hue")
+    ok = isinstance(hue, int) and not isinstance(hue, bool) and 0 <= hue <= HUE_MAX
+    out["hue"] = hue if ok else preset["hue"]
+    why = raw.get("why")
+    if isinstance(why, str) and why.strip():
+        line = " ".join(why.split())
+        out["why"] = line if len(line) <= CHARACTER_WHY_MAX else line[: CHARACTER_WHY_MAX - 1].rstrip() + "…"
+    return out
+
+
+# --- the threads -----------------------------------------------------------------------------------------
+
+
+class _Failed(Exception):
+    def __init__(self, code: str, **values: Any) -> None:
+        self.said = said(code, **values)
+        super().__init__(self.said.text)
+
+
+def _answer(
+    daemon: Daemon,
+    engine: Engine,
+    plain: Plain,
+    space_id: str,
+    messages: list[dict[str, Any]],
+    budget: Budget,
+    tag: str,
+) -> tuple[str, float | None]:
+    """One call with no tools, held against the turn's budget; its words and what it cost."""
+    words: list[str] = []
+    with daemon.spend.held(engine, space_id, messages, [], budget, surface="turn", tag=tag) as hold:
+        for item in hold.watch(plain(messages)):
+            if isinstance(item, TextDelta):
+                words.append(item.text)
+    return "".join(words), hold.cost_usd
+
+
+def _plain_for(engine: Engine) -> Plain:
+    plain = plain_of(engine)
+    assert plain is not None  # `able` said so for the turn's engine, and a copy keeps its class
+    return plain
+
+
+def run(
+    daemon: Daemon,
+    engine: Engine,
+    messages: list[dict[str, Any]],
+    tools: list[dict[str, Any]],
+    space_id: str,
+    budget: Budget,
+    drawn: need_turn.Drawn,
+    talk: Talk,
+    answers: dict[str, str],
+) -> Generator[dict[str, Any], None, Rounds]:
+    """The three threads, merged into one stream; answers what the talk's run answers, with the cost of
+    every call of the turn. Closing it (a Stop) ends every thread's process."""
+    params = Params(daemon.settings)
+    waits = params.on("reply_talk_waits")
+    at_once = max(1, int(params.number("reply_parts_at_once")))
+    planner = _model(engine, params.get("reply_outline_model"))
+    builder = _model(engine, params.get("reply_build_model"))
+    inbox: queue.Queue[tuple[str, Any]] = queue.Queue()
+    stop = threading.Event()
+    limits = CallLimits(CLI_TIMEOUT_S, stop)
+    talk_tools = [t for t in tools if t.get("function", {}).get("name") not in NOT_TALK]
+    costs: list[float] = []
+    lock = threading.Lock()
+
+    def counted(cost: float | None) -> None:
+        if cost is not None:
+            with lock:
+                costs.append(cost)
+
+    def start(name: str, work: Callable[[], None]) -> None:
+        inside = contextvars.copy_context()
+
+        def limited() -> None:
+            with call_limits(limits):
+                work()
+
+        threading.Thread(target=inside.run, args=(limited,), name=f"athena-{name}", daemon=True).start()
+
+    def outline() -> None:
+        try:
+            asked = outline_messages(daemon, space_id, answers)
+            text, cost = _answer(daemon, planner, _plain_for(planner), space_id, asked, budget, "outline")
+            counted(cost)
+            inbox.put(("outline", text))
+        except (EngineError, SpendRefused) as e:
+            inbox.put(("outline_failed", e.reason))
+        except Exception as e:  # a crash in the plan must still let the turn end
+            log.exception("reply threads: the outline crashed")
+            inbox.put(("outline_failed", type(e).__name__))
+
+    def build(slot: OutlineSlot, others: list[OutlineSlot], gate: threading.Semaphore) -> None:
+        try:
+            with gate:
+                if stop.is_set():
+                    raise _Failed("needs.slot.stopped")
+                inbox.put(("event", {"type": "slot", "id": slot["id"], "state": "building"}))
+                inbox.put(("event", _built(slot, others)))
+        except _Failed as f:
+            inbox.put(("event", _slot_failed(slot, f.said)))
+        except Exception as e:
+            log.exception("reply threads: building %s crashed", slot["id"])
+            inbox.put(("event", _slot_failed(slot, said("needs.slot.engine", why=type(e).__name__))))
+        finally:
+            inbox.put(("part_end", slot["id"]))
+
+    def _built(slot: OutlineSlot, others: list[OutlineSlot]) -> dict[str, Any]:
+        asked = build_messages(daemon, space_id, slot, others)
+        try:
+            text, cost = _answer(daemon, builder, _plain_for(builder), space_id, asked, budget, "part")
+        except (EngineError, SpendRefused) as e:
+            if stop.is_set() or e.reason == STOPPED:
+                raise _Failed("needs.slot.stopped") from e
+            raise _Failed("needs.slot.engine", why=e.reason) from e
+        counted(cost)
+        lines = json_of(text)
+        if lines is None:
+            log.info("reply threads: %s answered no JSON: %s", slot["id"], text[:200])
+            raise _Failed("needs.slot.unread")
+        part: dict[str, Any] = {"kind": slot["kind"], "title": slot["title"]}
+        part |= {k: v for k, v in lines.items() if k in need_parts.CARRIES[slot["kind"]] or k == "columns"}
+        if lines.get("source") == "you":
+            part["source"] = "you"
+        if slot.get("variant"):
+            part["variant"] = slot["variant"]
+        tied = need_parts.keep(daemon, space_id, part, drawn.read)
+        if isinstance(tied, str):
+            raise _Failed("needs.slot.refused", why=tied)
+        done = report_parts.act(daemon, space_id, {"blocks": [tied]}, ids=[slot["id"]])
+        if done.refused or not done.events:
+            raise _Failed("needs.slot.refused", why=done.result.split("\n\n")[0][:200])
+        return dict(done.events[0])
+
+    def talking(slots: list[OutlineSlot] | None) -> None:
+        told = [dict(m) for m in messages]
+        told[0]["content"] = talk_frame(str(told[0].get("content") or ""), slots)
+        words = talk(told, talk_tools)
+        try:
+            while True:
+                if stop.is_set():
+                    words.close()
+                    inbox.put(("talk_end", None))
+                    return
+                try:
+                    event = next(words)
+                except StopIteration as done:
+                    inbox.put(("talk_end", done.value))
+                    return
+                inbox.put(("event", event))
+        except Exception as e:
+            log.exception("reply threads: the talk crashed")
+            reason = f"the engine stopped ({type(e).__name__})"
+            inbox.put(("event", {"type": "error", "error": "engine_unavailable", "reason": reason}))
+            inbox.put(("talk_end", None))
+
+    # One read-then-write, before the parts: the need keeps `item` records (needs/parts.py).
+    kinds = daemon.records.kinds(space_id)
+    if "item" not in kinds:
+        daemon.records.set_kinds(space_id, {"kinds": [*kinds, "item"]})
+    drawn.on_set = lambda: inbox.put(("shaped", None))
+    start("outline", outline)
+    if not waits:
+        start("talk", lambda: talking(None))
+    outline_done, talk_done, building = False, False, 0
+    talked: Rounds = None
+    spoke: list[str] = []  # the talk's words, as sent
+    before: str | None = None  # her words when shape_need landed; None until it did
+    after: list[dict[str, Any]] = []  # her words after it, held while they could be her answer again
+    try:
+        while not (outline_done and talk_done and building == 0):
+            kind, item = inbox.get()
+            if kind == "outline" or kind == "outline_failed":
+                outline_done = True
+                slots: list[OutlineSlot] = []
+                if kind == "outline":
+                    found = json_of(item)
+                    if found is None:
+                        log.info("reply threads: the outline answered no JSON: %s", str(item)[:200])
+                    else:
+                        slots, dropped = slots_of(found.get("slots"))
+                        for why in dropped:
+                            log.info("reply threads: outline %s", why)
+                        event: dict[str, Any] = {"type": "outline", "slots": slots}
+                        # a page of words keeps its look: measured on Sonnet, it chose one for "17 times 23"
+                        look = _wear(daemon, space_id, found.get("character")) if slots else None
+                        if look is not None:
+                            event["character"] = look
+                        yield event
+                else:
+                    log.info("reply threads: no outline (%s), so no parts this turn", item)
+                gate = threading.Semaphore(at_once)
+                for slot in slots:
+                    building += 1
+                    others = [o for o in slots if o["id"] != slot["id"]]
+                    start("part", functools.partial(build, slot, others, gate))
+                if waits:
+                    start("talk", functools.partial(talking, slots))
+            elif kind == "part_end":
+                building -= 1
+            elif kind == "talk_end":
+                talk_done = True
+                talked = item
+                if item is None:  # it streamed its error: the turn's error, and the other threads end
+                    stop.set()
+                    return None
+                later = "".join(str(e.get("delta", "")) for e in after)
+                if after and repeats(later, before or "", params.number("reply_repeat_share")):
+                    log.info("reply threads: her words after shape_need repeat her answer; not shown")
+                else:
+                    spoke.extend(str(e.get("delta", "")) for e in after)
+                    yield from after
+            elif kind == "shaped":
+                if before is None:
+                    before = "".join(spoke)
+                yield from drawn.send()
+            elif item.get("type") == "text" and before is not None and before.strip():
+                after.append(item)  # measured on Sonnet: she may write the same answer again once it lands
+            else:
+                if item.get("type") == "text":
+                    spoke.append(str(item.get("delta", "")))
+                yield item
+    finally:
+        stop.set()
+        drawn.on_set = None
+    if talked is None:
+        return None
+    _, cards, cost = talked
+    total = [c for c in (cost, *costs) if c is not None]
+    return ["".join(spoke)], cards, round(sum(total), 8) if total else None
+
+
+_WORD = re.compile(r"\w+")
+
+
+def repeats(later: str, earlier: str, share: float) -> bool:
+    """Whether words she wrote after `shape_need` say her answer again: at least `share` of them are words
+    of what she said before it (measured on Sonnet, 23 Dec 2026: the answer again, reworded)."""
+    words = _WORD.findall(later.casefold())
+    seen = set(_WORD.findall(earlier.casefold()))
+    return bool(words) and sum(w in seen for w in words) / len(words) >= share
+
+
+def _wear(daemon: Daemon, space_id: str, raw: Any) -> dict[str, Any] | None:
+    """The look the outline chose, stored as Athena's on the need; None when it named none, it did not
+    check, or the person's own is kept (never over theirs)."""
+    look = character_of(raw)
+    if look is None:
+        return None
+    try:
+        stored = daemon.spaces.set_character(space_id, look)
+    except ApiError as e:
+        log.info("reply threads: the outline's character was refused: %s", e.reason)
+        return None
+    if stored is None or "character" not in stored:
+        return None
+    daemon.events.publish({"type": "space_changed", "space_id": space_id})
+    return cast("dict[str, Any]", stored["character"])
+
+
+def _slot_failed(slot: OutlineSlot, why: Any) -> dict[str, Any]:
+    return {"type": "slot", "id": slot["id"], "state": "failed", "reason": why.text, "reason_code": why.code}
