@@ -53,7 +53,7 @@ export interface LumenApi extends LumenFrame {
   thread: (a: Element | string, b: Element | string, opts?: ThreadOptions) => SVGGElement | null;
   clearThreads: (all?: boolean) => void;
   // her words; a `Line` carries her voice line beside its text (lumen/voice/lines.ts)
-  say: (line: string | Line, opts?: { you?: string }) => Promise<void>;
+  say: (line: string | Line, opts?: { you?: string; opening?: boolean }) => Promise<void>;
   // layers
   focus: (panelId: string) => void;
   unfocus: () => void;

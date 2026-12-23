@@ -400,6 +400,7 @@ function Journey({ b, project, onGrow, onDiscarded }: { b: BuildUp } & InProject
         panels: t("journey.ready.panels", { n: parts.filter((p) => p.role === "tile").length }),
         sources: t("journey.ready.sources", { n: parts.filter((p) => p.role === "source").length }),
       }),
+      { opening: true },
     );
   }, [item, b.blueprint.parts]);
 

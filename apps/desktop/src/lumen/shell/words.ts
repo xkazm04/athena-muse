@@ -80,10 +80,26 @@ let numbered = 0;
 /** A new number per reply, never one given before: a turn's words come back under their own. */
 const nextSeq = (): number => (numbered = Math.max(numbered, useVoice.getState().seq) + 1);
 
+/** The reply whose words came, or came back, since this stage opened: the person may not have read it yet. */
+let fresh: number | null = null;
+
+/** The stage is left: a reply that stood whole on it was seen there. */
+export function leaveStage(): void {
+  fresh = null;
+}
+
+/** Her reply stands on this stage, still coming or not read yet. */
+function replyStands(): boolean {
+  const { from, where, speaking, lost, seq } = useVoice.getState();
+  if (from === undefined || (where !== null && where !== useHere.getState().id)) return false;
+  return speaking || lost !== null || seq === fresh;
+}
+
 /** The voice takes a turn's words, over whatever it says now. */
 function take(turn: VoiceState): void {
   typing?.abort();
   typing = null;
+  fresh = turn.seq;
   useVoice.setState({ ...turn });
 }
 
@@ -167,8 +183,11 @@ const sleep = (ms: number, signal: AbortSignal) =>
     });
   });
 
-/** She says a line, with its voice line when it is a `Line`. Calm motion or reduced motion shows it at once. Resolves when it is typed. */
-export async function say(line: string | Line, { you }: { you?: string } = {}): Promise<void> {
+/** She says a line, with its voice line when it is a `Line`. Calm motion or reduced motion shows it at once.
+ *  Resolves when it is typed. `opening`: a stage's own first line, which nobody asked for, so it is not
+ *  said over a reply that stands. */
+export async function say(line: string | Line, { you, opening }: { you?: string; opening?: boolean } = {}): Promise<void> {
+  if (opening && replyStands()) return;
   typing?.abort();
   const ctl = new AbortController();
   typing = ctl;
@@ -237,5 +256,6 @@ export function resetVoice(): void {
   typing?.abort();
   typing = null;
   held.clear();
+  fresh = null;
   useVoice.setState({ ...EMPTY });
 }

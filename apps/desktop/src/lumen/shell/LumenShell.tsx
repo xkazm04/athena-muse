@@ -27,7 +27,7 @@ import { leaveTurn, useTurn } from "./turn";
 import type { Phase, PlaceKey, StageKey, StageProps } from "./types";
 import { Bubble } from "./Voice";
 import { LookChip } from "./Look";
-import { setHere, useVoice } from "./words";
+import { leaveStage, setHere, useVoice } from "./words";
 import { useVoiceFront } from "../voice/Mic";
 import "./frame.css";
 import "./stage.css";
@@ -189,7 +189,10 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
       const lost = document.activeElement;
       if (frameRef.current && (!lost || lost === document.body || !lost.isConnected)) restartTabs(frameRef.current);
     }
-    return () => leaveTurn();
+    return () => {
+      leaveTurn();
+      leaveStage();
+    };
   }, [stageId]);
 
   const lensRef = useRef<HTMLDivElement>(null);

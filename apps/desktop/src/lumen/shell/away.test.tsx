@@ -201,6 +201,56 @@ describe("her answer follows the person", () => {
   });
 });
 
+describe("a stage's opening line", () => {
+  const opening = () => act(async () => void say("This stage opens with a line.", { opening: true }));
+
+  it("gives way to a reply still coming, one that ended on this stage and one that came back to it", async () => {
+    await open("#p/spc_a/use");
+    const run = await ask("What waits?", "turn_1");
+    await text(run, "turn_1", "Two tracks ");
+    await go("#p/spc_a/develop");
+    await opening();
+    expect(useVoice.getState()).toMatchObject({ speaking: true, full: "Two tracks " });
+    await text(run, "turn_1", "wait.");
+    await done(run, "turn_1");
+    await opening();
+    expect(useVoice.getState().full).toBe("Two tracks wait.");
+
+    const second = await ask("And then?", "turn_2");
+    await go("#p/spc_b/use");
+    await act(async () => void say("A line of this page."));
+    await text(second, "turn_2", "Nothing.");
+    await done(second, "turn_2");
+    await go("#p/spc_a/develop");
+    await opening();
+    expect(useVoice.getState().full).toBe("Nothing.");
+  });
+
+  it("is said over a reply that was whole before the stage opened, and over another project's", async () => {
+    await open("#p/spc_a/use");
+    const run = await ask("What waits?", "turn_1");
+    await text(run, "turn_1", "Two tracks wait.");
+    await done(run, "turn_1");
+    await go("#p/spc_a/develop");
+    await opening();
+    expect(useVoice.getState().full).toBe("This stage opens with a line.");
+
+    await ask("And then?", "turn_2");
+    await go("#p/spc_b/use");
+    await opening();
+    expect(useVoice.getState().full).toBe("This stage opens with a line.");
+  });
+
+  it("does not hold back a line she says because the person did something", async () => {
+    await open("#p/spc_a/use");
+    const run = await ask("What waits?", "turn_1");
+    await text(run, "turn_1", "Two tracks wait.");
+    await done(run, "turn_1");
+    await act(async () => void say("Marked."));
+    expect(useVoice.getState().full).toBe("Marked.");
+  });
+});
+
 describe("read aloud", () => {
   it("never reads a fragment on leaving, and reads the whole reply once, where its project is", async () => {
     await open("#p/spc_a/use", true);

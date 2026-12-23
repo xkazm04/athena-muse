@@ -246,12 +246,12 @@ function Delivered({ project }: { project: SpaceSummary }) {
       const panel = document.querySelector<HTMLElement>('[data-lm-panel="outcome"]');
       const big = panel?.querySelector<HTMLElement>(".lm-dv-big");
       if (panel && big?.offsetWidth) await lm.look(big, undefined, { offset: headlineEnd(big, panel), clear: panel });
-      if (me.live) await lm.say(`${out.headline}. ${out.line}`);
+      if (me.live) await lm.say(`${out.headline}. ${out.line}`, { opening: true });
       if (!me.live) return;
       const card = document.querySelector<HTMLElement>(".lm-dv-path[aria-pressed='true']");
       const cards = document.querySelector<HTMLElement>(".lm-dv-paths");
       if (card?.offsetWidth) await lm.look(card, undefined, { offset: [2 - card.offsetWidth / 2, 2 - card.offsetHeight / 2], clear: cards });
-      if (me.live) await lm.say(suggest);
+      if (me.live) await lm.say(suggest, { opening: true });
       if (me.live) lm.rest();
     })();
   }, [out, view, id, lm]);
