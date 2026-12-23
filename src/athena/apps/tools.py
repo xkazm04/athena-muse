@@ -293,7 +293,7 @@ def act(daemon: Daemon, space_id: str, name: str, arguments: dict[str, Any]) -> 
     if entry.tool["access"] == "auto":
         answer, reach = _run(daemon, space_id, entry, arguments, None)
         line = tool_event("app_read", f"{entry.where}: {entry.tool['name']}")
-        return _told(entry, answer, reach, line)
+        return _told(entry, answer, reach, line, _fence(entry.where, answer["text"]))
     args: dict[str, Any] = {"app_id": entry.row.app_id, "tool": entry.tool["name"], "arguments": arguments}
     if entry.remote is not None:
         args["peer_id"] = entry.remote["peer_id"]
@@ -314,16 +314,15 @@ def run_unattended(
     answer, reach = _run(daemon, space_id, entry, arguments, approval_id, agent)
     ran = "ran" if reach == "answered" else "tried"
     line = tool_event("app_act", _short(f"{agent} {ran} without asking: {_label(entry, arguments)}", 300))
-    return _told(entry, answer, reach, line)
+    return _told(entry, answer, reach, line, _fence(entry.where, answer["text"]))
 
 
-def _told(entry: Entry, answer: AppAnswer, reach: Reach, line: Any) -> Dispatched:
+def _told(entry: Entry, answer: AppAnswer, reach: Reach, line: Any, fenced: str) -> Dispatched:
     """What the caller is told of one call that had no card: her turn, or an agent's."""
     if reach == "not_reached":
         return Dispatched(f"Refused: {answer['text']} Nothing ran.", [line], refused=True)
     if reach == "no_answer":
         return Dispatched(f"Refused: {answer['text']} {UNSURE}", [line], refused=True)
-    fenced = _fence(entry.where, answer["text"])
     if answer["is_error"] and entry.tool["access"] != "auto":
         fenced = f"It answered with an error and may have acted in part. {fenced}"
     return Dispatched(fenced, [line], refused=answer["is_error"])
