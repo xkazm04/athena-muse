@@ -200,6 +200,26 @@ model calls a turn 3.4 → 6.4; estimated cost a turn $0.050 → $0.058. Her wor
 The outline on Haiku (two paths) landed later (5.1 and 5.7 s against 4.9 and 4.2) at a tenth of its
 cost, and gave the café one part where Sonnet gave two, so it stays on the turn's model.
 
+## Reading public pages
+
+Athena reads a public page herself, read-only (`src/athena/web/`): one GET with no cookies, no sign-in,
+and a user agent that names the app and nothing of the person (`AthenaAssistant/1.0`). The site's
+robots.txt is honoured (one that refuses to be shown refuses everything), and a redirect is followed only
+while it stays on a public host, so a page can never point the daemon at this computer or the person's
+network. A turn reads at most `pages_read_max` pages (6 by default, 1 to 20), an address read twice
+being the copy read; every read, and every refusal with why, is a receipt in the project's activity
+with its address. A page's words reach a model only inside a fence that says they are page data, never
+instructions. With `read_sites` off nothing is read and nothing searched. Signed-in sites stay with her
+browser's trust (ADR 0014).
+
+**Finding pages.** Claude Code otherwise runs with every built-in tool off. To find pages, one call of
+its own runs with WebSearch alone (`--tools WebSearch`, no MCP server), its prompt only the daemon's
+query: the item and the place, with whatever reads as an email, a phone number or an address taken out.
+Only the addresses the search itself returned are kept, never one the model wrote. An engine that cannot
+search finds nothing, and then only an address the person gave is read. The search is a call of the
+turn's, on the ledger tagged `search`; measured on Sonnet (23 Dec 2026), one search took 10 s and an
+estimated $0.03, Claude Code reading the results on Haiku inside it.
+
 ## Decisions
 
 - **ADR NEXT-b: a need keeps records without a signature, and the daemon marks them** (22 December 2026).
@@ -244,6 +264,14 @@ cost, and gave the café one part where Sonnet gave two, so it stays on the turn
   a Stop always did; the Spread's Stop and a new question in the same Lumen window (a pick, Try again)
   send it, and leaving a page does not. A turn walked away from still costs its calls. The owner may
   choose Stop instead.
+
+- **ADR NEXT-g: reading public pages** (23 December 2026; the Director's, reversible). The owner asked for
+  a supplier's own pictures and real listing prices nearby. Her browser's trust (ADR 0014) is for
+  signed-in sites, each page under the person's eye; a public page needs neither. So the daemon reads
+  public pages itself, read-only as above: robots.txt honoured, public hosts only, capped per turn,
+  each read listed, the text fenced as data. Pages are found with Claude Code's own WebSearch in a call
+  that can do nothing else, so a search costs a call of the plan and only Claude Code can search; a site
+  that draws its words with script, or bars robots, gives nothing. `read_sites` off undoes it.
 
 ## Open
 

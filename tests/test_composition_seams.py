@@ -37,7 +37,6 @@ def test_the_stubs_answer_nothing_until_their_packages_fill_them(daemon: Daemon)
     assert pictures.generate(daemon, need, "a three-tier white cake", n=2) == []
     assert pictures.path_of(daemon, need, "pic_x") is None
     assert web.find(daemon, engine, "wedding cakes Prague", limit=5) == []  # type: ignore[arg-type]
-    assert web.read(daemon, need, "https://example.com") is None
     assert detail.get(daemon, need, "Wedding/Cake") is None
     assert need_overview.latest(daemon, need) is None
     for not_built in (
