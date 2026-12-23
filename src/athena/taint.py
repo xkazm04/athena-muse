@@ -26,6 +26,7 @@ from __future__ import annotations
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -44,8 +45,6 @@ MEMBER = "words from {}"
 ASKED = "what {} asked"  # a connected app's question, by the person's name for it: tainted from the start
 PORTAL = "the page of {}"  # a chore's portal, by its app's name
 TOOL = "a tool's answer"  # any other door: it taints all the same (fail closed)
-#: Card titles and outcomes in her instructions (ADR NEXT-w), when a listed card is not plainly hers.
-CARDS = "words on this project's cards"
 #: Who asked, when no running turn of hers did: what it read is out of Athena's sight (ADR 0064).
 AGENT = "an outside agent"  # an agent's lease (ADR 0027): its own reading and other agents' notes
 HOST = "an outside host"  # a plain lease, `POST /mcp/lease`
@@ -135,6 +134,27 @@ def read_by(source: Source) -> str | None:
     return HOST if source.turn_id is None else ENDED
 
 
+#: Who asks for the call running now, set by the one door every call goes through (`turn.dispatch`).
+_ASKING: ContextVar[Source | None] = ContextVar("athena_asking", default=None)
+
+
+@contextmanager
+def asking(source: Source) -> Iterator[None]:
+    """One call `source` asks for: a card filed meanwhile is told apart by what its turn had read."""
+    token = _ASKING.set(source)
+    try:
+        yield
+    finally:
+        _ASKING.reset(token)
+
+
+def clean() -> bool:
+    """Whether a card filed now is worded by a turn of hers that read nothing from outside. False when
+    no turn's call is running: whose words it holds is not known."""
+    source = _ASKING.get()
+    return source is not None and read_by(source) is None
+
+
 def ask(fact: str, read: str) -> str:
     """The card a fact from a tainted turn, or from out of sight, waits on."""
     if read in UNSEEN:
@@ -191,9 +211,9 @@ AN_OVERVIEW = Fence(
 )
 THE_FENCE = Fence(None, "the fence itself, or a reader looking for one: it fences no new text")
 THE_CARDS = Fence(
-    CARDS,
-    "card titles and outcomes in a chat turn's instructions: the turn is tainted from the start when a "
-    "listed card is not her own memory or the project's own change",
+    None,
+    "card titles in a chat turn's instructions: only a card filed by a turn that had read nothing from "
+    "outside is listed by its title; any other by the kind of action, in Athena's words (told.py)",
 )
 A_LAYER = Fence(
     None, "a public page read for a checklist line's layer: its call offers no tools; its answer is options"

@@ -171,8 +171,8 @@ def test_the_episode_of_a_tainted_turn_says_what_it_read(daemon: Daemon) -> None
     steered_turn(daemon, space)
     list(turn.run_turn(daemon, Keeps("glaze on Fridays"), "remember the glaze", space))  # type: ignore[arg-type]
     episodes = daemon.memory.page(space, "episode", 10)["rows"]
-    # the first turn's card still waits, and its words are in the second turn's instructions (ADR NEXT-w)
-    assert [e.get("read") for e in reversed(episodes)] == [f"the page on {SITE}", taint.CARDS]
+    # the first turn's card still waits; the second is told of it without its words (ADR NEXT-w)
+    assert [e.get("read") for e in reversed(episodes)] == [f"the page on {SITE}", None]
 
 
 # --- every door an outside answer comes through ---------------------------------------------------

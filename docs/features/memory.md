@@ -206,8 +206,11 @@ day) and is the last thing in her instructions, so what stands before it is the 
   reads, with their state and outcome. Twelve of each at most (`CARDS_LISTED`); the rest are counted.
 - A title is at most 160 characters and an outcome 120, each on one line inside a fence. No card's
   arguments are told. A memory that was forgotten, replaced or kept is not quoted again from its card.
-- A listed card that is not her own memory or the project's own change (a page's, an app's, an agent's, a
-  sender's words) makes the turn tainted: its `remember` waits for the person's signature.
+- **Only words of her own.** A card is listed by its title when the turn that filed it had read nothing from
+  outside (`cards.clean`, kept at filing), or when Athena words it from the signed roadmap (a run's merge).
+  Any other (a page's, an app's, an agent's, a sender's words) is listed by the kind of action, in Athena's
+  words, and "what exactly is on the card". So the list taints nothing: a tainted turn's `remember` waits on
+  a card, and if that card tainted the next turn, no later fact would be kept without a signature.
 - A turn an app asked for, a chore's turn (which has its own list) and a need get no card list. A design
   turn gets neither.
 

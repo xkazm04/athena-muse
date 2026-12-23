@@ -46,6 +46,8 @@ PAGE_HANDS: frozenset[str] = frozenset(
 #: Actions whose shell hand has another name.
 SHELL_NAME: dict[str, str] = {"page_upload": "upload", "page_download": "download", "wheel_handoff": "wheel"}
 ON_A_TAB: frozenset[str] = PAGE_HANDS | frozenset(SHELL_NAME)
+#: The hands that change a page or send from it; the others only look.
+CHANGES: frozenset[str] = ON_A_TAB - {"page_read", "page_find", "page_wait", "page_scroll"}
 NAMES: frozenset[str] = ON_A_TAB | frozenset({"page_open", "tabs_read", "file_list"})
 
 VALUE_MAX = 4000

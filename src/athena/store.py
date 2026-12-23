@@ -372,6 +372,7 @@ _ADDED = (
     ("drafts", "rubbed", "TEXT"),  # her guesses the person rubbed out (labels)
     ("cards", "outcome", "TEXT"),
     ("cards", "label_code", "TEXT"),  # the label's code and values, JSON (arabic.md, Decisions); NULL none
+    ("cards", "clean", "INTEGER"),  # 1: filed by a turn that had read nothing from outside (ADR NEXT-w)
     ("spaces", "kinds", "TEXT"),  # business Phase 1: the record kinds a project keeps, JSON list
     ("spaces", "core_recall", "INTEGER"),  # ADR 0038: 0 keeps core's facts out; NULL or 1 lets them in
     ("spaces", "phase", "TEXT"),  # delivered or closed; NULL = active (projects.md)

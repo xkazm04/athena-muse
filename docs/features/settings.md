@@ -164,6 +164,8 @@ and the stored choice is shown again.
   - A filing's result says the card waits, is not done, is not to be filed again, and that no step which
     only works once it is signed is taken. The same action with the same arguments in one turn answers with
     the card already filed. Nothing filed runs without its signature, a page action included.
+  - Once a step that changes a page waits (a click, a field, a form), a later round files no further one:
+    signed in another order, a form would go before it was filled in. She says what comes next instead.
   - A design turn, a chore's turn and an engine that runs its own tools end as they did.
   - When she says nothing, she still says what she filed ("I filed 3 cards for you to sign.").
 - **Stop and the time limit** (`engine/cli.py` `CallLimits`, `engine/wire.py`, ADR NEXT-p). Stop reaches

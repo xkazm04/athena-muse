@@ -11,8 +11,9 @@ import pytest
 
 from athena import turn
 from athena.app import Daemon
+from athena.browser.actions import Dispatched
 from athena.contracts import TOOL_ROUNDS_MAX
-from athena.engine import TextDelta, ToolCall, Usage
+from athena.engine import TextDelta, ToolCall, Usage, scripted
 from browser_kit import ORIGIN, FakeShell
 
 
@@ -58,6 +59,10 @@ def brief(n: int, text: str = "Grow better tea") -> ToolCall:
 
 def run(daemon: Daemon, engine: Script, space: str, text: str = "do it") -> list[dict[str, Any]]:
     return list(turn.run_turn(daemon, engine, text, space))  # type: ignore[arg-type]
+
+
+def tool(name: str) -> dict[str, Any]:
+    return {"type": "function", "function": {"name": name, "parameters": {"type": "object"}}}
 
 
 def cards(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -161,3 +166,29 @@ def test_a_page_action_waiting_on_its_card_is_not_repeated(daemon: Daemon, space
         assert not any(c["hand"] == "open" for c in shell.calls)
     assert [c["action"] for c in cards(events)] == ["page_open"]
     assert "Do not file it again" in results(engine.seen[1])[0]
+
+
+def test_a_form_is_not_filed_while_filling_it_in_still_waits(
+    daemon: Daemon, space: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def files(daemon: Daemon, space_id: str, name: str, args: dict[str, Any]) -> Dispatched:
+        card = daemon.gate.file(space_id, name, args, name)  # type: ignore[arg-type]
+        return Dispatched(f"Filed for the person to sign: {name}", [{"type": "card", "card": card}], card)
+
+    monkeypatch.setattr(turn.browser, "act", files)
+    monkeypatch.setattr(
+        turn.browser, "offered", lambda daemon, space_id: [tool("page_fill"), tool("page_submit")]
+    )
+    fill = ToolCall("p1", "page_fill", {"element": "e1", "value": "Dana"})
+    send = ToolCall("p2", "page_submit", {"element": "e2"})
+    engine = Script([fill], [send], [note(1)], [TextDelta("Sign the first, then I send it.")])
+    events = run(daemon, engine, space)
+    assert [c["action"] for c in cards(events)] == ["page_fill", "record_put"]
+    assert results(engine.seen[2])[-1] == turn.PAGE_WAITS
+
+
+def test_the_simulated_engine_adds_nothing_after_a_card(daemon: Daemon, space: str) -> None:
+    assert turn.CARD_WAITS.startswith(scripted.CARD_FILED)
+    run(daemon, scripted.ScriptedEngine(), space, "brief: grow better tea")  # type: ignore[arg-type]
+    assert len(daemon.gate.list("waiting")) == 1
+    assert "Done" not in daemon.conversation.list(space)[-1]["text"]

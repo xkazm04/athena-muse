@@ -13,6 +13,9 @@ from athena.engine import EngineError, TextDelta, ToolCall, Usage, showcase
 from athena.needs import scripted as need_scripted
 from athena.needs import scripted_threads
 
+#: How the answer to a call that filed a card begins its note (`turn.CARD_WAITS`).
+CARD_FILED = "(The card waits for the person's signature"
+
 URL = re.compile(r"https?://[^\s,;)\"']+", re.IGNORECASE)
 
 
@@ -628,9 +631,12 @@ class ScriptedEngine:
         if need is not None:
             reply, more = need
         elif last.get("role") == "tool":
-            body = str(last.get("content") or "").strip().splitlines()
-            first = body[0][:120] if body else "done"
-            reply = showcase.after(system, person, messages) or said["done"].format(first=first)
+            whole = str(last.get("content") or "").strip()
+            first = whole.splitlines()[0][:120] if whole else "done"
+            if CARD_FILED in whole:  # the card says the rest; her words stand before it
+                reply = ""
+            else:
+                reply = showcase.after(system, person, messages) or said["done"].format(first=first)
         elif played is not None:  # a showcase project's question, answered with parts (ADR 0098)
             reply, call = played[0], ToolCall(showcase.CALL_ID, "show_blocks", played[1])
         else:

@@ -528,6 +528,13 @@ ALREADY_FILED = (
     "Already filed as card {card} for the person to sign, so it was not filed again. It is not done."
 )
 
+#: The result of a further step on a page while an earlier step of this turn waits for its signature: signed
+#: in another order, a form would go before it was filled in (ADR NEXT-w).
+PAGE_WAITS = (
+    "Not filed: an earlier step on a page waits for the person's signature, and this one may only work after "
+    "it. Say what comes next, and ask for it once they have signed."
+)
+
 #: Added to the last tool result before the closing call (ADR NEXT-p).
 NO_STEPS_LEFT = (
     "(No more steps are left in this turn. Answer now, from what you have read; do not ask for another tool.)"
@@ -580,7 +587,8 @@ def dispatch(
     `OWN` taints the turn `source` names, whatever it says; a `remember` in a tainted turn files a
     card (ADR 0064). `by_app`: the connected app whose turn this is, which recalls none of core's facts."""
     asked = source or Source()
-    done = _door(daemon, space_id, call, asked, hidden, core=by_app is None)
+    with taint.asking(asked):
+        done = _door(daemon, space_id, call, asked, hidden, core=by_app is None)
     if call.name not in OWN and done.card is None:
         taint.raised(asked, _read_from(daemon, space_id, call.name, done))
         if call.name not in records.NAMES | report_parts.NAMES and not done.refused:
@@ -776,6 +784,7 @@ def _rounds(
     begun: list[str] = []  # the tool lines of this turn, for when she runs out of steps
     asked: dict[str, str] = {}  # the card each action of this turn filed, by its name and arguments
     goes_on = design is None and portal is None
+    page_waits = False  # a step that changes a page was filed in an earlier round
     for step in range(TOOL_ROUNDS_MAX + 1):
         closing = step == TOOL_ROUNDS_MAX
         if closing:
@@ -845,7 +854,7 @@ def _rounds(
                 ],
             }
         )
-        filed = False
+        filed = page_filed = False
         for call in calls:
             name = call.name
             if design is not None and design.owns(name):
@@ -869,6 +878,9 @@ def _rounds(
                 result = ALREADY_FILED.format(card=asked[same])
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
                 continue
+            if page_waits and name in browser.CHANGES:
+                messages.append({"role": "tool", "tool_call_id": call.id, "content": PAGE_WAITS})
+                continue
             if by_app is None:
                 done = dispatch(daemon, space_id, call, source=source, hidden=hidden)
             elif _ended(by_app):
@@ -886,9 +898,11 @@ def _rounds(
                 cards.append(done.card)
                 filed = True
                 asked[same] = done.card["id"]
+                page_filed = page_filed or name in browser.CHANGES
                 if goes_on:
                     result = f"{result}\n{CARD_WAITS}"
             messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
+        page_waits = page_waits or page_filed
         if (filed and not goes_on) or (design is not None and design.round_done()):
             break
     return reply_parts, cards, cost_total
@@ -1126,11 +1140,8 @@ def _stream(
             outside.read(taint.PORTAL.format(portal.chore.app(portal.app_id).name))
         if chat and not once:  # ADR NEXT-w: what waits here, and what was decided since she last spoke
             history = daemon.conversation.said(space_id, HISTORY_TURNS, cut=True)
-            section, carries = told.cards(daemon, space_id, history[0]["created"])
-            if section:
+            if section := told.cards(daemon, space_id, history[0]["created"]):
                 messages[0]["content"] += "\n\n" + section
-            if carries:
-                outside.read(taint.CARDS)
         if design is None:  # last, so what stands before it is the same from turn to turn
             messages[0]["content"] += "\n\n" + told.today()
 

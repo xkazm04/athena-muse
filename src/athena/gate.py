@@ -31,6 +31,7 @@ from contextlib import suppress
 from contextvars import ContextVar
 from typing import Any, Literal, Protocol
 
+from athena import taint
 from athena.clock import mint, now_iso
 from athena.codes import Said, said
 from athena.contracts import TEXT_MAX, ActionName, Card, CardState, Verdict
@@ -168,14 +169,15 @@ class Gate:
                 else f"{asker} asks: {label}"
             )
         text, code = _label(label)
+        clean = int(asker is None and filing is None and taint.clean())
         card_id = mint("card_")
         with self._store.tx():
             if filing is not None:
                 filing.admit()
             self._store.run(
-                "INSERT INTO cards(id, space_id, action, label, args, state, created, label_code) "
-                "VALUES (?,?,?,?,?,'waiting',?,?)",
-                (card_id, space_id, action, text, json.dumps(args), now_iso(), code),
+                "INSERT INTO cards(id, space_id, action, label, args, state, created, label_code, clean) "
+                "VALUES (?,?,?,?,?,'waiting',?,?,?)",
+                (card_id, space_id, action, text, json.dumps(args), now_iso(), code, clean),
             )
             if filing is not None:
                 filing.filed(card_id, space_id)
@@ -525,10 +527,13 @@ class Gate:
             raise ApiError("unknown_ref", "no such card")
         return _card(rows[0])
 
-    def standing(self, space_id: str, since: str) -> tuple[list[Card], list[Card], dict[str, str]]:
+    def standing(
+        self, space_id: str, since: str
+    ) -> tuple[list[Card], list[Card], dict[str, str], frozenset[str]]:
         """A project's cards as a turn is told of them: the waiting ones, newest first; the ones decided
-        at or after `since`, last decided first; and, for a waiting card whose signed run did not go or may
-        not have, what its latest receipt says."""
+        at or after `since`, last decided first; for a waiting card whose signed run did not go or may
+        not have, what its latest receipt says; and which of them a turn that had read nothing from
+        outside filed."""
         waiting = self._store.query(
             "SELECT * FROM cards WHERE space_id = ? AND state = 'waiting' ORDER BY rowid DESC", (space_id,)
         )
@@ -544,7 +549,8 @@ class Gate:
         )
         latest = {r["card_id"]: (r["outcome"], r["reason"] or "") for r in receipts}
         unsent = {card: reason for card, (outcome, reason) in latest.items() if outcome != "ok"}
-        return [_card(r) for r in waiting], [_card(r) for r in decided], unsent
+        clean = frozenset(r["id"] for r in [*waiting, *decided] if r["clean"])
+        return [_card(r) for r in waiting], [_card(r) for r in decided], unsent, clean
 
     def list(self, state: CardState | None = None) -> list[Card]:
         if state is None:
