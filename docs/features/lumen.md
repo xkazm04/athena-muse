@@ -115,8 +115,11 @@ round, even, soft, velvet, brisk, 290).
 
 - a table as a **ledger**: figures, and figures written with a short unit ("2.7 kg"), set to the end in
   tabular numerals; under a double rule the sum of each column of numbers, labelled Sum (or "Sum of the
-  30 shown" when more were left out); a last row she wrote that equals the sum of the rows above stands
-  there instead, out of the sort. A column with words in it, or none of numbers, gets no sum.
+  30 shown" when more were left out); a row she wrote that equals the sum of the rows above it stands
+  there instead, out of the sort, wherever it stood: the last row after two or more, any row after three
+  or more, so two small figures and their sum stay lines. The rows after her total were worked from it
+  ("left of the €90 limit"): they stand under it, in her words, and are not summed. A column with words
+  in it, or none of numbers, gets no sum.
 - a table as **cards**: each row a card named by its first cell, the heads above sorting them.
 - a checklist as **steps**: numbered, "3 of 9" with a bar; or in **groups**: a head for each `group` in
   the order each first comes, with its own count, the lines without one last under Other.

@@ -53,17 +53,22 @@ const nextSort = (s: Sort, i: number): Sort => (s?.at === i ? { at: i, up: !s.up
 const headsOf = (value: TableValue) => value.heads.map((h, i) => (h === value.columns[i] ? fieldWord(h) : h));
 
 /**
- * A ledger's foot: the columns that are all figures, and either the row the lines already end with that
- * equals the sum of the rows above it in each of them (a model's "Total", in whatever words), or the sums
- * worked out here. None when no column is all figures.
+ * A ledger's foot: the columns that are all figures, and either her own total (in whatever words), a row
+ * that equals the sum of the rows above it in each of them wherever it stands, with the rows after it
+ * worked from it ("left of the €90 limit"), or the sums worked out here. None when no column is figures.
  */
 export interface Ledger {
   /** The columns of numbers (a cell left empty counts as none yet): these are summed. */
   figures: boolean[];
   /** The columns whose every cell reads as a figure ("2.7 kg", "3 days", 1200): these stand at the end. */
   aligned: boolean[];
-  /** The last row, when it already is the sum. */
+  /** The lines summed and sorted: the rows above her total, or every row. */
+  body: TableRow[];
+  /** Her total, when one of the rows is the sum of the rows above it. */
   given: TableRow | null;
+  /** The rows after her total: worked from it, drawn under it, never summed. */
+  after: TableRow[];
+  /** The sum of each column of figures over `body`; null for a column with no figure in it. */
   sums: (number | null)[];
 }
 
@@ -74,26 +79,43 @@ export const figureLike = (c: Cell): boolean => typeof c === "number" || (typeof
 /** Within half a percent: a written total of rounded figures still reads as their sum. */
 const near = (a: number, b: number) => Math.abs(a - b) <= 0.005 * Math.max(1, Math.abs(a), Math.abs(b));
 
+/** Rows above a total she wrote: two when it is the last row, three when rows follow it, since two small
+ *  figures and their sum ("5, 2, 7 days") are as likely lines of their own. */
+const ABOVE_LAST = 2;
+const ABOVE_INNER = 3;
+
 export function ledgerOf(value: TableValue): Ledger | null {
   const rows = value.rows;
   const figures = value.columns.map((_, i) => rows.some((r) => typeof r.cells[i] === "number") && rows.every((r) => r.cells[i] === null || typeof r.cells[i] === "number"));
   const aligned = value.columns.map((_, i) => rows.some((r) => r.cells[i] !== null) && rows.every((r) => r.cells[i] === null || figureLike(r.cells[i] ?? null)));
   if (!aligned.some(Boolean)) return null;
-  const sum = (list: TableRow[], i: number) => list.reduce((s, r) => s + ((r.cells[i] as number | null) ?? 0), 0);
-  const last = rows[rows.length - 1]!;
-  const above = rows.slice(0, -1);
-  // her last row is the sum when, in every column of numbers it fills, it equals the rows above (a total
-  // row leaves a per-guest column empty), and it fills at least one
-  const fills = figures.map((f, i) => f && typeof last.cells[i] === "number");
-  const given = fills.some(Boolean) && rows.length >= 3 && !value.more && fills.every((f, i) => !f || near(last.cells[i] as number, sum(above, i))) ? last : null;
-  const body = given ? above : rows;
-  return { figures, aligned, given, sums: figures.map((f, i) => (f ? sum(body, i) : null)) };
+  const sum = (list: TableRow[], i: number): number | null =>
+    list.some((r) => typeof r.cells[i] === "number") ? list.reduce((s, r) => s + ((r.cells[i] as number | null) ?? 0), 0) : null;
+  // her total is a row that, in every column of numbers it fills, equals the rows above it (a total row
+  // leaves a per-guest column empty), and fills at least one; the first such row, wherever it stands
+  const totalAt = value.more
+    ? -1
+    : rows.findIndex((row, at) => {
+        if (at < (at === rows.length - 1 ? ABOVE_LAST : ABOVE_INNER)) return false;
+        const fills = figures.map((f, i) => f && typeof row.cells[i] === "number");
+        const above = rows.slice(0, at);
+        return fills.some(Boolean) && fills.every((f, i) => !f || near(row.cells[i] as number, sum(above, i) ?? 0));
+      });
+  const body = totalAt < 0 ? rows : rows.slice(0, totalAt);
+  return {
+    figures,
+    aligned,
+    body,
+    given: totalAt < 0 ? null : rows[totalAt]!,
+    after: totalAt < 0 ? [] : rows.slice(totalAt + 1),
+    sums: figures.map((f, i) => (f ? sum(body, i) : null)),
+  };
 }
 
 function Table({ value, all, variant }: { value: TableValue; all: boolean; variant: PartVariant | undefined }) {
   const [sort, setSort] = useState<Sort>(null);
   const ledger = useMemo(() => (variant === "ledger" ? ledgerOf(value) : null), [value, variant]);
-  const body = useMemo(() => (ledger?.given ? value.rows.slice(0, -1) : value.rows), [ledger, value.rows]);
+  const body = useMemo(() => ledger?.body ?? value.rows, [ledger, value.rows]);
   const rows = useMemo(() => sorted(body, sort), [body, sort]);
   const heads = headsOf(value);
   const onSort = (i: number) => setSort((s) => nextSort(s, i));
@@ -101,7 +123,7 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
   const assumed = body.some((r) => r.assumed);
   // the sum's label stands in the first column that is not all figures; no column to sum, no sum
   const labelAt = ledger ? ledger.figures.findIndex((f) => !f) : -1;
-  const summed = !!ledger && ledger.figures.some(Boolean);
+  const summed = !!ledger && ledger.sums.some((n) => n !== null);
   // a ledger sets a column of figures to the end, numbers and figures written with their unit alike; a
   // column with words in it stays as written, its numbers too
   const fig = (c: Cell, i: number) => ((ledger ? ledger.aligned[i] && figureLike(c) : typeof c === "number") ? "" : undefined);
@@ -135,16 +157,27 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
             </tr>
           ))}
         </tbody>
-        {ledger && summed ? (
+        {ledger && (ledger.given || summed) ? (
           <tfoot>
             {ledger.given ? (
-              <tr data-sum="given" data-assumed={ledger.given.assumed ? "" : undefined} title={t("character.ledger.given.title")}>
-                {ledger.given.cells.map((c, i) => (
-                  <td key={i} dir="auto" data-figure={typeof c === "number" ? "" : undefined}>
-                    {cellText(c)}
-                  </td>
+              <>
+                <tr data-sum="given" data-assumed={ledger.given.assumed ? "" : undefined} title={t("character.ledger.given.title")}>
+                  {ledger.given.cells.map((c, i) => (
+                    <td key={i} dir="auto" data-figure={typeof c === "number" ? "" : undefined}>
+                      {cellText(c)}
+                    </td>
+                  ))}
+                </tr>
+                {ledger.after.map((r) => (
+                  <tr key={r.record_id} data-sum="after" data-assumed={r.assumed ? "" : undefined} title={t("gaps.ledger.after.title")}>
+                    {r.cells.map((c, i) => (
+                      <td key={i} dir="auto" data-figure={typeof c === "number" ? "" : undefined}>
+                        {cellText(c)}
+                      </td>
+                    ))}
+                  </tr>
                 ))}
-              </tr>
+              </>
             ) : (
               <tr data-sum="worked" data-assumed={assumed ? "" : undefined} title={t("character.ledger.sum.title")}>
                 {ledger.sums.map((s, i) => (

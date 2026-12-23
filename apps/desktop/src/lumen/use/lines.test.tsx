@@ -182,6 +182,89 @@ describe("a table as a ledger", () => {
     expect(off.container.querySelector("tfoot td:last-child")!.textContent).toBe("18,400");
   });
 
+  it("reads her total wherever it stands: the rows after it are worked from it, drawn under it and never summed", () => {
+    // Sonnet's Arabic week of dinners (threads, 23 Dec 2026): five costs, her estimated total of 82, then
+    // what is left of the €90 limit. Read as a last-row total only, it was summed with both: 172.
+    const dinners: BlockValue = {
+      table: {
+        columns: ["text", "التكلفة التقديرية (€)"],
+        heads: ["الفئة", "التكلفة التقديرية (€)"],
+        rows: [
+          { record_id: "a", cells: ["اللحوم والدواجن", 28], assumed: true },
+          { record_id: "b", cells: ["الخضار والفواكه الطازجة", 20], assumed: true },
+          { record_id: "c", cells: ["الألبان والبيض والأجبان", 14], assumed: true },
+          { record_id: "d", cells: ["الأرز والمعكرونة والخبز", 10], assumed: true },
+          { record_id: "e", cells: ["البقوليات والمعلبات والتوابل", 10], assumed: true },
+          { record_id: "t", cells: ["المجموع التقديري", 82], assumed: true },
+          { record_id: "l", cells: ["المتبقي من حد 90 يورو", 8], assumed: true },
+        ],
+        more: 0,
+      },
+      assumed: 7,
+    };
+    const ledger = ledgerOf(dinners.table!)!;
+    expect(ledger.given?.record_id).toBe("t");
+    expect(ledger.after.map((r) => r.record_id)).toEqual(["l"]);
+    expect(ledger.body.map((r) => r.record_id)).toEqual(["a", "b", "c", "d", "e"]);
+    const { container } = render(body(as("table", "ledger"), dinners));
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(5);
+    const foot = [...container.querySelectorAll("tfoot tr")];
+    expect(foot.map((r) => r.getAttribute("data-sum"))).toEqual(["given", "after"]); // no sum of her own added
+    expect(foot.map((r) => [...r.querySelectorAll("td")].map((c) => c.textContent))).toEqual([
+      ["المجموع التقديري", "82"],
+      ["المتبقي من حد 90 يورو", "8"],
+    ]);
+    expect(container.textContent).not.toContain("172");
+    cleanup();
+    // in English: a budget with its total and a per-head line after it, sorted by a head, the foot stays
+    const budget: BlockValue = {
+      table: {
+        columns: ["text", "€"],
+        heads: ["Item", "€"],
+        rows: [
+          { record_id: "a", cells: ["Venue", 3000] },
+          { record_id: "b", cells: ["Food", 6300] },
+          { record_id: "c", cells: ["Music", 900] },
+          { record_id: "t", cells: ["Total", 10200] },
+          { record_id: "h", cells: ["Per guest, 90 guests", 113] },
+        ],
+        more: 0,
+      },
+    };
+    const en = render(body(as("table", "ledger"), budget));
+    fireEvent.click(screen.getByRole("button", { name: "€" }));
+    expect([...en.container.querySelectorAll("tbody tr")].map((r) => r.querySelector("td")!.textContent)).toEqual(["Music", "Venue", "Food"]);
+    expect([...en.container.querySelectorAll("tfoot tr")].map((r) => r.textContent)).toEqual(["Total10,200", "Per guest, 90 guests113"]);
+    cleanup();
+    // three small figures where one is the sum of the two above it are lines, not her total
+    const small = ledgerOf({ columns: ["text", "days"], heads: ["Item", "Days"], rows: [
+      { record_id: "a", cells: ["Coffee", 5] },
+      { record_id: "b", cells: ["Milk", 2] },
+      { record_id: "c", cells: ["Cups", 7] },
+      { record_id: "d", cells: ["Lids", 4] },
+    ], more: 0 })!;
+    expect(small.given).toBeNull();
+    expect(small.sums).toEqual([null, 18]);
+  });
+
+  it("draws no sum for a column of figures with none in the lines it sums", () => {
+    const table: BlockValue = {
+      table: {
+        columns: ["text", "Paid (€)", "Due (€)"],
+        heads: ["Item", "Paid (€)", "Due (€)"],
+        rows: [
+          { record_id: "a", cells: ["Venue", null, 3000] },
+          { record_id: "b", cells: ["Food", null, 6300] },
+          { record_id: "c", cells: ["Music", null, 900] },
+        ],
+        more: 0,
+      },
+    };
+    expect(ledgerOf(table.table!)!.sums).toEqual([null, null, 10200]);
+    const { container } = render(body(as("table", "ledger"), table));
+    expect([...container.querySelectorAll("tfoot td")].map((c) => c.textContent)).toEqual(["Sum", "", "10,200"]);
+  });
+
   it("sums only the rows shown when more were left out, and says so", () => {
     const { container } = render(body(as("table", "ledger"), { table: { columns: ["text", "€"], heads: ["Item", "€"], rows: rows(LINES_MAX), more: 4 } }));
     expect(container.querySelectorAll("tbody tr")).toHaveLength(LINES_MAX);
