@@ -195,6 +195,22 @@ made core in one call: [projects.md](projects.md#the-review-at-delivery-what-it-
   erased project's fact ids in the erase's transaction; `Memory.marks_page` serves them; `Memory.withdraw` applies a peer's; `restore`
   stops serving the marker for the words it brings back. Kept out of an export.
 
+## Where things stand
+
+Every chat turn is told the date, and the person's own is told of the project's cards (ADR NEXT-w,
+`src/athena/told.py`). Decision: the date is the computer's (weekday, date and UTC offset, no time of
+day) and is the last thing in her instructions, so what stands before it is the same from turn to turn.
+
+- **The cards.** Those waiting for a signature; those signed that did not go through, with what happened
+  (never called waiting); and those decided no earlier than the oldest exchange still in the history she
+  reads, with their state and outcome. Twelve of each at most (`CARDS_LISTED`); the rest are counted.
+- A title is at most 160 characters and an outcome 120, each on one line inside a fence. No card's
+  arguments are told. A memory that was forgotten, replaced or kept is not quoted again from its card.
+- A listed card that is not her own memory or the project's own change (a page's, an app's, an agent's, a
+  sender's words) makes the turn tainted: its `remember` waits for the person's signature.
+- A turn an app asked for, a chore's turn (which has its own list) and a need get no card list. A design
+  turn gets neither.
+
 ## Verified
 
 - `tests/test_memory_scope.py`: a full turn's prompt in project A never holds a core exchange or

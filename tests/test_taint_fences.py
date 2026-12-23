@@ -64,7 +64,16 @@ def test_every_fence_says_what_a_turn_makes_of_it() -> None:
 
 
 def test_a_fence_a_turn_reads_names_a_source_its_card_says() -> None:
-    sources = {taint.PAGE, taint.BROWSER, taint.APP, taint.APP_FILE, taint.RECORDS, taint.PORTAL, taint.ASKED}
+    sources = {
+        taint.PAGE,
+        taint.BROWSER,
+        taint.APP,
+        taint.APP_FILE,
+        taint.RECORDS,
+        taint.PORTAL,
+        taint.ASKED,
+        taint.CARDS,
+    }
     for where, fence in taint.FENCES.items():
         assert fence.why, where
         assert fence.reads is None or fence.reads in sources, where

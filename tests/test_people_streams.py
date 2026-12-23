@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from athena import regions, turn
+from athena import regions, taint, turn
 from athena.app import Daemon
 from athena.engine import TextDelta, ToolCall, Usage
 from athena.errors import ApiError
@@ -370,7 +370,8 @@ def test_a_members_words_never_keep_a_fact_or_sign_a_card(people: People) -> Non
     assert olga.daemon.memory.page(space, "fact", 50)["rows"] == []  # nothing kept
     asks = [c for c in olga.daemon.gate.list("waiting") if c["action"] == "remember"]
     assert len(asks) == 1 and "4711" in asks[0]["label"]
-    read = "this project's records and words from Ada"  # the door named whose words, by their origin
+    # the card waiting is in her instructions; then the door named whose words, by their origin
+    read = f"{taint.CARDS} and this project's records and words from Ada"
     assert asks[0]["args"]["read"] == read
     assert asks[0]["label"].endswith(f"It came from a turn that read {read}.")
     assert olga.daemon.gate.get(waiting["id"])["state"] == "waiting"  # and no card was signed

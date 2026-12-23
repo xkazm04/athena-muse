@@ -525,6 +525,27 @@ class Gate:
             raise ApiError("unknown_ref", "no such card")
         return _card(rows[0])
 
+    def standing(self, space_id: str, since: str) -> tuple[list[Card], list[Card], dict[str, str]]:
+        """A project's cards as a turn is told of them: the waiting ones, newest first; the ones decided
+        at or after `since`, last decided first; and, for a waiting card whose signed run did not go or may
+        not have, what its latest receipt says."""
+        waiting = self._store.query(
+            "SELECT * FROM cards WHERE space_id = ? AND state = 'waiting' ORDER BY rowid DESC", (space_id,)
+        )
+        decided = self._store.query(
+            "SELECT * FROM cards WHERE space_id = ? AND state != 'waiting' AND resolved >= ?"
+            " ORDER BY resolved DESC, rowid DESC",
+            (space_id, since),
+        )
+        receipts = self._store.query(
+            "SELECT r.card_id, r.outcome, r.reason FROM receipts r JOIN cards c ON c.id = r.card_id"
+            " WHERE c.space_id = ? AND c.state = 'waiting' ORDER BY r.rowid",
+            (space_id,),
+        )
+        latest = {r["card_id"]: (r["outcome"], r["reason"] or "") for r in receipts}
+        unsent = {card: reason for card, (outcome, reason) in latest.items() if outcome != "ok"}
+        return [_card(r) for r in waiting], [_card(r) for r in decided], unsent
+
     def list(self, state: CardState | None = None) -> list[Card]:
         if state is None:
             rows = self._store.query("SELECT * FROM cards ORDER BY rowid DESC")

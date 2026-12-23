@@ -23,7 +23,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 from urllib.parse import urlsplit
 
-from athena import admission, briefs, clock, language, manner, regions, spoken, taint
+from athena import admission, briefs, clock, language, manner, regions, spoken, taint, told
 from athena.app import Daemon
 from athena.apps import tools as apps_tools
 from athena.apps.client import is_loopback_url
@@ -1098,6 +1098,15 @@ def _stream(
             )
             # ADR 0064: the chore's page (its view, the pages read before) is in her instructions
             outside.read(taint.PORTAL.format(portal.chore.app(portal.app_id).name))
+        if chat and not once:  # ADR NEXT-w: what waits here, and what was decided since she last spoke
+            history = daemon.conversation.said(space_id, HISTORY_TURNS)
+            section, carries = told.cards(daemon, space_id, history[0]["created"])
+            if section:
+                messages[0]["content"] += "\n\n" + section
+            if carries:
+                outside.read(taint.CARDS)
+        if design is None:  # last, so what stands before it is the same from turn to turn
+            messages[0]["content"] += "\n\n" + told.today()
 
         agentic = design is None and portal is None and daemon.mcp_url is not None
 

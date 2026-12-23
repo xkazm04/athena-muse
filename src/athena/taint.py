@@ -44,6 +44,8 @@ MEMBER = "words from {}"
 ASKED = "what {} asked"  # a connected app's question, by the person's name for it: tainted from the start
 PORTAL = "the page of {}"  # a chore's portal, by its app's name
 TOOL = "a tool's answer"  # any other door: it taints all the same (fail closed)
+#: Card titles and outcomes in her instructions (ADR NEXT-w), when a listed card is not plainly hers.
+CARDS = "words on this project's cards"
 #: Who asked, when no running turn of hers did: what it read is out of Athena's sight (ADR 0064).
 AGENT = "an outside agent"  # an agent's lease (ADR 0027): its own reading and other agents' notes
 HOST = "an outside host"  # a plain lease, `POST /mcp/lease`
@@ -188,6 +190,11 @@ AN_OVERVIEW = Fence(
     None, "an overview's listings call: it offers no tools; a row is kept only where its page writes it"
 )
 THE_FENCE = Fence(None, "the fence itself, or a reader looking for one: it fences no new text")
+THE_CARDS = Fence(
+    CARDS,
+    "card titles and outcomes in a chat turn's instructions: the turn is tainted from the start when a "
+    "listed card is not her own memory or the project's own change",
+)
 A_LAYER = Fence(
     None, "a public page read for a checklist line's layer: its call offers no tools; its answer is options"
 )
@@ -230,6 +237,8 @@ FENCES: dict[str, Fence] = {
     "athena.routines.pages.fenced": A_ROUTINE,
     "athena.routines.stats.run": A_ROUTINE,
     "athena.routines.watch.run": A_ROUTINE,
+    "athena.told._line": THE_CARDS,
+    "athena.told.cards": THE_CARDS,
     "athena.turn._asked_by_app": AN_APPS_ASK,
     "athena.twins.missions._answer": A_TWIN,
     "athena.twins.panels._mail_message": A_TWIN,
