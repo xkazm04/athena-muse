@@ -16,6 +16,7 @@ import pytest
 from athena.app import Daemon
 from athena.contracts import Card
 from athena.gate import Gate
+from athena.memory import memory_sha
 from athena.operations import INTERRUPTED, NOT_RUN
 from athena.turn import execute
 from athena.twins import missions
@@ -59,6 +60,12 @@ def opened(home: Path) -> Iterator[list[Daemon]]:
 def receipts_of(daemon: Daemon, card_id: str) -> list[dict[str, Any]]:
     rows = daemon.store.query("SELECT * FROM receipts WHERE card_id = ? ORDER BY rowid", (card_id,))
     return [dict(r) for r in rows]
+
+
+def forget_args(row: Any) -> dict[str, Any]:
+    """A forget card's arguments as a turn files them (ADR NEXT-O)."""
+    text = row["line"]
+    return {"id": row["id"], "text": text, "sha": memory_sha(text)}
 
 
 def dies_before_the_receipt(monkeypatch: pytest.MonkeyPatch, daemon: Daemon) -> None:
@@ -110,7 +117,7 @@ def test_a_forget_cut_off_before_its_receipt_is_found_done_at_the_next_start(
     daemon = Daemon.open(home)
     opened.append(daemon)
     row = daemon.memory.write_fact("", "Alex takes oat milk")
-    card = daemon.gate.file("", "forget", {"id": row["id"]}, "Forget: Alex takes oat milk")
+    card = daemon.gate.file("", "forget", forget_args(row), "Forget: Alex takes oat milk")
     daemon.gate.set_executor(lambda c: execute(daemon, c))
     dies_before_the_receipt(monkeypatch, daemon)
     with pytest.raises(Crash):
@@ -129,7 +136,7 @@ def test_a_forget_cut_off_before_it_ran_goes_back_as_it_was(home: Path, opened: 
     daemon = Daemon.open(home)
     opened.append(daemon)
     row = daemon.memory.write_fact("", "Alex takes oat milk")
-    card = daemon.gate.file("", "forget", {"id": row["id"]}, "Forget: Alex takes oat milk")
+    card = daemon.gate.file("", "forget", forget_args(row), "Forget: Alex takes oat milk")
     daemon.gate.set_executor(lambda _c: die(daemon, "after approve"))
     with pytest.raises(Crash):
         daemon.gate.resolve(card["id"], "approve")

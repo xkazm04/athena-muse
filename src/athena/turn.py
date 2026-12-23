@@ -458,7 +458,9 @@ def _refuse_or_label(daemon: Daemon, space_id: str, call: ToolCall) -> tuple[Sai
         row = daemon.memory.seen(space_id, mem_id)  # ADR 0038: only what this view sees
     except ApiError:
         return "There is no such memory."
-    return said("cards.forget", line=_short(row["line"], 100)), {"id": mem_id}
+    text = daemon.memory.detail(row["space_id"], mem_id)["text"]  # whole, as it is filed
+    args = {"id": mem_id, "text": text, "sha": memory_sha(text)}
+    return said("cards.forget", line=_short(row["line"], 100)), args
 
 
 def _command(argv: list[str]) -> str:
@@ -653,9 +655,11 @@ def _door(
         return Dispatched(checked, refused=True)
     label, args = checked
     card = daemon.gate.file(space_id, name, args, label)
+    # the conversation keeps its lines: a forget's words are on its card alone (ADR NEXT-O)
+    line = said("cards.forget.filed") if name == "forget" else label
     return Dispatched(
         "Filed for the person to sign. Nothing has changed yet.",
-        [tool_event(name, label.text), {"type": "card", "card": card}],
+        [tool_event(name, line.text), {"type": "card", "card": card}],
         card,
     )
 
@@ -1380,7 +1384,7 @@ def _ask_to_keep(
         else:
             code = "cards.replace.unseen" if read in taint.UNSEEN else "cards.replace.read"
             label = said(code, read=read, **words)
-        shown = label.text
+        shown = said("cards.replaced", new=words["new"]).text  # the old words stay off the line
         why = "it removes the old fact, so nothing changes until they sign"
     card = daemon.gate.file(space_id, "remember", args, label)
     return Dispatched(
@@ -1409,15 +1413,35 @@ def _keep(daemon: Daemon, card: Card) -> str:
     old = str(args.get("replaces") or "")
     with daemon.store.tx() as db:
         row = db.execute("SELECT space_id, text FROM memory WHERE id = ?", (old,)).fetchone()
-        if row is None:  # nothing replaced, or the old fact is gone already
+        if row is not None:
+            if row["space_id"] != space_id or memory_sha(row["text"]) != args.get("replaces_sha"):
+                raise ApiError(
+                    "bad_request", "The fact it replaces changed since this card was filed; decline it."
+                )
+            daemon.memory.replace(space_id, old, text, source=source)
+        else:  # nothing replaced, or the old fact is gone already
             daemon.memory.write_fact(space_id, text, source=source)
-            return "Kept."
-        if row["space_id"] != space_id or memory_sha(row["text"]) != args.get("replaces_sha"):
-            raise ApiError(
-                "bad_request", "The fact it replaces changed since this card was filed; decline it."
-            )
-        daemon.memory.replace(space_id, old, text, source=source)
-    return "Replaced."
+        if old:  # signed, the old words are on no card (ADR NEXT-O)
+            daemon.gate.reword(card["id"], args, said("cards.replaced", new=_short(text, ASKED_SHOWN)))
+    return "Replaced." if row is not None else "Kept."
+
+
+def _forget(daemon: Daemon, card: Card) -> str:
+    """A signed `forget` card (ADR NEXT-O): the memory goes to the trash, restorable for a day, and its
+    words leave the card and its receipt. Refused when the words changed since the card held them, or
+    when the card holds no digest of them; one already gone is signed and says so."""
+    args = card["args"]
+    mem_id, sha = str(args.get("id", "")), str(args.get("sha", ""))
+    if not sha:
+        raise ApiError("bad_request", said("cards.forget.old"))
+    with daemon.store.tx() as db:
+        row = db.execute("SELECT text FROM memory WHERE id = ?", (mem_id,)).fetchone()
+        if row is not None:
+            if memory_sha(row["text"]) != sha:
+                raise ApiError("bad_request", said("cards.forget.changed"))
+            daemon.memory.forget(mem_id, seen_from=card["space_id"])  # ADR 0038: still in this scope
+        daemon.gate.reword(card["id"], {"id": mem_id, "sha": sha}, said("cards.forget.signed"))
+    return said("cards.forget.done" if row is not None else "cards.forget.already").text
 
 
 def _run_portal(
@@ -1458,8 +1482,7 @@ def execute(daemon: Daemon, card: Card) -> str:
     if card["action"] == "project_start":  # a project a connected app asked for
         return daemon.links.start_project(daemon, card)
     if card["action"] == "forget":
-        daemon.memory.forget(args["id"], seen_from=space_id)  # ADR 0038: still in this view's scope
-        return "Forgotten."
+        return _forget(daemon, card)
     if card["action"] == "remember":  # a fact from a turn that read something from outside (ADR 0064)
         return _keep(daemon, card)
     if card["action"] == "run_merge":  # an agent's branch, merged into the person's code

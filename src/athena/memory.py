@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
-from athena import recall_terms
+from athena import memory_scrub, recall_terms
 from athena.clock import mint, now_iso
 from athena.codes import said
 from athena.contracts import (
@@ -546,8 +546,10 @@ class Memory:
     def sweep(self) -> Swept:
         """Ends what the person's rules say has ended: deleted memories past their undo window (their
         ids are kept, no words, so a paired device cannot bring them back) and exchanges older than
-        the retention setting. Never a fact. When it ended any, the log is checkpointed and emptied
-        (ADR 0058): with secure delete on, the words are then in no byte of the database's files."""
+        the retention setting. Never a fact. The copies of their words that cards, receipts and the
+        conversation's lines hold go with them (`memory_scrub`). When it ended any, the log is checkpointed
+        and emptied (ADR 0058): with secure delete on, the words are then in no byte of the database's
+        files."""
         now = _stamp(self._now())
         days = self._settings.episode_days()
         with self._store.tx() as db:
@@ -555,13 +557,20 @@ class Memory:
                 "INSERT OR IGNORE INTO memory_gone(id, gone) SELECT id, ? FROM memory_trash WHERE until <= ?",
                 (now, now),
             )
+            went = db.execute(
+                "SELECT id, text, card_id FROM memory_trash WHERE until <= ?", (now,)
+            ).fetchall()
             trash = db.execute("DELETE FROM memory_trash WHERE until <= ?", (now,)).rowcount
             episodes = 0
             if days is not None:
                 cutoff = _stamp(self._now() - timedelta(days=days))
+                went += db.execute(
+                    "SELECT id, text, card_id FROM memory WHERE kind = 'episode' AND created < ?", (cutoff,)
+                ).fetchall()
                 episodes = db.execute(
                     "DELETE FROM memory WHERE kind = 'episode' AND created < ?", (cutoff,)
                 ).rowcount
+            memory_scrub.scrub(db, went)
         if trash or episodes:
             self._store.checkpoint()
         return Swept(trash=trash, episodes=episodes)

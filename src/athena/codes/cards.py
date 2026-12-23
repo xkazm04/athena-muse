@@ -44,6 +44,20 @@ CODES: dict[str, Entry] = {
         "filling in and sending there still wait for your signature."
     ),
     "cards.forget": "Forget: {line}",
+    # What stands in its place once signed, and what signing it comes to (turn.py, ADR NEXT-O).
+    "cards.forget.filed": "Asked to forget a kept memory",
+    "cards.forget.signed": "Forget a kept memory",
+    "cards.forget.done": "Forgotten. You can restore it for a day, under Memory.",
+    "cards.forget.already": "It was already gone.",
+    "cards.forget.changed": (
+        "This memory changed after the card was made, so it was not forgotten. Decline it and ask again."
+    ),
+    "cards.forget.old": (
+        "This card was made before Athena kept the whole memory on it. Decline it and ask again."
+    ),
+    "cards.replaced": 'Replace a kept fact with "{new}"',
+    # A card or a line that quoted a memory now gone for good (memory_scrub.py).
+    "cards.memory.gone": "About a memory that is gone",
     # A signed app action that did not go through (apps/tools.py); `said` is the app's own words.
     "cards.app.unreached": "{where} was not reached, so nothing ran. {why}",
     "cards.app.unanswered": (

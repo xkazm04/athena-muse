@@ -16,7 +16,7 @@ from athena.busy import Busy
 from athena.contracts import Card
 from athena.engine import TextDelta, ToolCall, Usage
 from athena.errors import ApiError
-from athena.memory import Memory
+from athena.memory import Memory, memory_sha
 from athena.spaces import Spaces
 from athena.store import Store
 
@@ -129,13 +129,17 @@ def test_forget_aimed_outside_the_view_is_refused(daemon: Daemon) -> None:
     assert e.value.error == "unknown_ref"
     assert daemon.memory.get(core_fact)["id"] == core_fact
     daemon.spaces.set_core_recall(a, True)
-    assert turn.execute(daemon, filed.card) == "Forgotten."
+    assert turn.execute(daemon, filed.card).startswith("Forgotten.")
 
     # A card filed in B for B's own fact still signs; one carried to A does not.
-    card: Card = {**filed.card, "space_id": a, "args": {"id": beta_fact}}
+    card: Card = {
+        **filed.card,
+        "space_id": a,
+        "args": {"id": beta_fact, "sha": memory_sha("the beta otter codename is Kelp")},
+    }
     with pytest.raises(ApiError):
         turn.execute(daemon, card)
-    assert turn.execute(daemon, {**card, "space_id": b}) == "Forgotten."
+    assert turn.execute(daemon, {**card, "space_id": b}).startswith("Forgotten.")
 
 
 def test_make_core_aimed_at_another_projects_memory_is_refused(daemon: Daemon) -> None:

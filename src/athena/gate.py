@@ -48,7 +48,7 @@ from athena.operations import (
     Operations,
     digest,
 )
-from athena.receipts import BROKE, Acting, Receipts
+from athena.receipts import ACTING, BROKE, Acting, Receipts
 from athena.store import Store
 
 log = logging.getLogger(__name__)
@@ -520,6 +520,19 @@ class Gate:
                 "UPDATE cards SET args = ?, label = ?, label_code = ? WHERE id = ?",
                 (json.dumps(args), text, code, card_id),
             )
+
+    def reword(self, card_id: str, args: dict[str, Any], label: Said) -> None:
+        """Puts `args` and `label` in place of what a card held and said, and of its receipts' summaries:
+        where its words must go (a signed forget, ADR NEXT-O). Inside the run, its receipt too."""
+        with self._store.tx():
+            self._store.run(
+                "UPDATE cards SET args = ?, label = ?, label_code = ? WHERE id = ?",
+                (json.dumps(args), label.text, json.dumps(label.code), card_id),
+            )
+            self._store.run("UPDATE receipts SET summary = ? WHERE card_id = ?", (label.text, card_id))
+        acting = ACTING.get()
+        if acting is not None and acting.card_id == card_id:
+            acting.summary = label.text
 
     def get(self, card_id: str) -> Card:
         rows = self._store.query("SELECT * FROM cards WHERE id = ?", (card_id,))

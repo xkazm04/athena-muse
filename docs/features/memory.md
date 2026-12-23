@@ -112,11 +112,33 @@ overwrites the words in the database and its full-text index, the log is emptied
 ended anything, and a replication conflict kept for that memory goes with it (ADR 0058).
 A signed `forget` card goes to the trash too.
 
+**What "kept N days" removes (ADR NEXT-O).** The retention setting ends what she *recalls*: the exchange
+in her memory, and the copies of it that recalled parts hold. The messages themselves stay in the
+project's conversation, which she reads the last part of, until the person erases the project; nothing
+deletes a message by age. The settings lines say so.
+
+### A signed forget (ADR NEXT-O)
+
+- The card holds the memory whole (`text`) and its digest (`sha`). Signing is refused when the words
+  changed since; a card filed without a digest is refused with "ask again"; a memory already gone is
+  signed and says so. The outcome says it can be restored for a day.
+- Signed, the words are on no card and in no receipt summary: the card reads "Forget a kept memory". A
+  signed replacement drops the old words from its card the same way. The line in the conversation never
+  held them.
+- When the memory goes for good (the day passed and the sweep ran), so do the other copies
+  (`memory_scrub.py`): the card that kept it, any card about it, her `remember` and `forget` lines that
+  quoted it, and its place in recalled parts. A declined card keeps its words while the memory exists.
+- The messages of a conversation are not rewritten: words said there stay until the project is erased.
+  The daemon's event replay buffer is in memory only and goes when it stops.
+
+ADR NEXT-O: the copies go when the restore window closes, not at signing, except the card being signed,
+so a restored memory comes back to a conversation that reads as it did. `tests/test_forget_signed.py`.
+
 ### Forget and correct, all the way (ADR NEXT-E)
 
 - **The exchange too.** `MemoryDetail.exchange` is the exchange of the turn a fact came from, while
   both are kept in one space. The window offers it with a switch, off by default, and says what stays:
-  the conversation itself, which she reads the last part of, and signed cards. `DELETE
+  the conversation itself, which she reads the last part of. `DELETE
   ?exchange=1` moves both to the trash in one transaction (`ForgottenRow.exchange` names it);
   restoring brings back each by itself.
 - **A new fact in an old one's place.** The person: `POST` with `replaces`, a fact of the same space.

@@ -233,7 +233,10 @@ def test_the_chat_forget_card_goes_to_the_trash_too(daemon: Daemon) -> None:
     a = daemon.spaces.create({"name": "A"})["id"]
     fact = daemon.memory.write_fact(a, "the spare key is under the pot")
     filed = turn.dispatch(daemon, a, ToolCall("f", "forget", {"id": fact["id"]}))
-    assert filed.card is not None and turn.execute(daemon, filed.card) == "Forgotten."
+    assert (
+        filed.card is not None
+        and turn.execute(daemon, filed.card) == "Forgotten. You can restore it for a day, under Memory."
+    )
     assert daemon.memory.recall(a, "spare key") == []
     assert daemon.memory.restore(a, fact["id"])["id"] == fact["id"]
 
