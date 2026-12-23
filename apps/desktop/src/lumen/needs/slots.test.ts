@@ -2,7 +2,7 @@
 // whole grid, an overview first across it.
 import { describe, expect, it } from "vitest";
 import { fitParts } from "../use/arrange";
-import { keptOrder, keptRows, pageSizes } from "./slots";
+import { keptOrder, keptParts, keptRows, pageSizes } from "./slots";
 
 describe("the places of a need's page", () => {
   it("gives the parts the whole grid, side by side, a figure the narrower beside a part with rows", () => {
@@ -54,6 +54,11 @@ describe("the places of a need's page", () => {
     expect(fit.slots.map((x) => x.id)).toContain("kept-slot-list"); // the checklist stands with it
     expect(keptRows(order, { "kept-slot-list": 9 }, 3)).not.toHaveProperty("overview"); // it keeps its rows
     expect(keptOrder(overview, lines, answer, 2)[0]).toEqual({ id: "overview", span: 12, rows: 1 });
+    // played: the wedding kept its route and its budget before its checklist, which stood under "more"
+    const kept = keptParts([{ kind: "timeline" }, { kind: "table" }, { kind: "overview" }, { kind: "checklist" }]);
+    expect(kept.overview).toEqual({ kind: "overview" });
+    expect(kept.parts.map((b) => b.kind)).toEqual(["checklist", "timeline", "table"]);
+    expect(keptParts([{ kind: "timeline" }, { kind: "checklist" }]).parts.map((b) => b.kind)).toEqual(["timeline", "checklist"]); // no overview: as composed
     // with no overview, the page stands as it did: the answer first
     expect(keptOrder(undefined, lines, answer, 3).map((p) => p.id)).toEqual(["kept-answer", "kept-slot-list", "kept-slot-budget"]);
   });
