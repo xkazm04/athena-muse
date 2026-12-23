@@ -1530,6 +1530,41 @@
       "n"
     ]
   },
+  "engines.answer.cut_off": {
+    "en": "{who}'s answer was cut off before it finished",
+    "slots": [
+      "who"
+    ]
+  },
+  "engines.answer.errored": {
+    "en": "{who} stopped the answer with an error ({kind})",
+    "slots": [
+      "kind",
+      "who"
+    ]
+  },
+  "engines.answer.filtered": {
+    "en": "{who}'s content filter stopped the answer, so the turn stopped; Athena does not hand it to another model",
+    "slots": [
+      "who"
+    ]
+  },
+  "engines.answer.refused": {
+    "en": "{who}'s model declined to go on with this, so the turn stopped; Athena does not hand a refused turn to another model",
+    "slots": [
+      "who"
+    ]
+  },
+  "engines.answer.refused.claude": {
+    "en": "Claude declined to go on with this, so the turn stopped; Athena does not hand a refused turn to another model",
+    "slots": []
+  },
+  "engines.answer.unreadable": {
+    "en": "{who} sent a reply Athena could not read",
+    "slots": [
+      "who"
+    ]
+  },
   "engines.codex_key": {
     "en": "Codex is signed in with an API key, which is billed per use, not your ChatGPT plan: run `codex logout`, then `codex login` and sign in with ChatGPT",
     "slots": []
@@ -1550,6 +1585,19 @@
     "en": "There is no OpenAI key: add one in Settings or set OPENAI_API_KEY",
     "slots": []
   },
+  "engines.no_model": {
+    "en": "{who} has no model {model} for this key; change the model in Settings or on the project's page",
+    "slots": [
+      "model",
+      "who"
+    ]
+  },
+  "engines.no_model.local": {
+    "en": "The local model {model} is not there; pull it first (ollama pull {model}), or change the model in Settings or on the project's page",
+    "slots": [
+      "model"
+    ]
+  },
   "engines.not_installed.claude_code": {
     "en": "Claude Code is not installed: put `claude` on PATH, or set another ATHENA_ENGINE",
     "slots": []
@@ -1568,6 +1616,34 @@
   },
   "engines.signed_out.codex": {
     "en": "Codex is not signed in: run `codex login` and sign in with ChatGPT",
+    "slots": []
+  },
+  "engines.stopped": {
+    "en": "You stopped it here.",
+    "slots": []
+  },
+  "engines.their_words": {
+    "en": "{who} answered with an error ({status}). Its own words: \"{words}\"",
+    "slots": [
+      "status",
+      "who",
+      "words"
+    ]
+  },
+  "engines.time_limit": {
+    "en": "The answer ran past its time limit of {seconds} seconds and was stopped. The setting is \"End an answer that takes longer than this\".",
+    "slots": [
+      "seconds"
+    ]
+  },
+  "engines.too_long": {
+    "en": "This conversation is too long for {model}. Start a new project, or choose a model with more room in Settings or on the project's page.",
+    "slots": [
+      "model"
+    ]
+  },
+  "engines.who.local": {
+    "en": "The local model",
     "slots": []
   },
   "figure.bytes": {
