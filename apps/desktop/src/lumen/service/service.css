@@ -1,0 +1,41 @@
+/* The service is away: one line over the suggestions, above the field. Nothing can be asked while it
+ * lasts, so it covers nothing in use, and the page keeps its shape. */
+
+[data-lumen] .lm-service {
+  position: absolute;
+  z-index: var(--lm-z-toast);
+  inset-block-end: 76px;
+  inset-inline: 0;
+  inline-size: fit-content;
+  max-inline-size: min(600px, 90%);
+  margin-inline: auto;
+}
+
+[data-lumen] .lm-service[data-shown] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 12px;
+  padding: 7px 16px;
+  border: 1px solid color-mix(in oklab, var(--lm-warn) 45%, transparent);
+  border-radius: var(--lm-r-sm);
+  background: var(--lm-bg2);
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink);
+}
+
+[data-lumen]:has(> .lm-service[data-shown]) .lm-suggest {
+  visibility: hidden;
+}
+
+[data-lumen] .lm-service__words {
+  max-inline-size: 100%;
+  color: var(--lm-ink3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-service :is(button) {
+    transition: none;
+  }
+}

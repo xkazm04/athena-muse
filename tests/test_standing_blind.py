@@ -11,7 +11,7 @@ from typing import Any
 import pytest
 from starlette.testclient import TestClient
 
-from athena import clock
+from athena import clock, pending
 from athena.app import Daemon
 from athena.engine import TextDelta, ToolCall, Usage
 from athena.routines.host import Host
@@ -203,6 +203,29 @@ def test_a_moved_page_asks_for_one_signature_and_reads_nothing_there(
         assert signing.routines.due(routine)
         run = host.run_now(routine)
     assert (run["outcome"], run["found"]) == ("ran", 1)
+
+
+@pytest.mark.parametrize(("verdict", "after"), [("approve", (0, 0)), ("decline", (0, 1))])
+def test_a_moved_page_waits_once(
+    signing: Daemon, client: TestClient, pages: Pages, verdict: str, after: tuple[int, int]
+) -> None:
+    """The card is what waits: the failed run is not counted beside it, nor once it is signed. Declined,
+    the schedule still cannot read its page, and that is what waits."""
+
+    def counted() -> tuple[int, int]:
+        now = clock.now()
+        one, everywhere = pending.view(signing, space, now)["counts"], pending.counts_all(signing, now)
+        assert everywhere.get(space, {"total": 0})["total"] == one["total"]
+        return one["cards"], one["routines"]
+
+    space, routine = made(signing, pages)
+    with Pages() as new, LoopbackShell(signing.relay) as shell:
+        moved(shell, pages.origin, new.origin)
+        Host(signing, Lister).run_now(routine)
+        assert counted() == (1, 0)
+        [card] = waiting(signing)
+        assert client.post(f"/decisions/{card['id']}", json={"verdict": verdict}).status_code == 200
+        assert counted() == after
 
 
 def test_a_declined_move_is_not_asked_again(signing: Daemon, client: TestClient, pages: Pages) -> None:

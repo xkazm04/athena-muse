@@ -42,8 +42,10 @@ function Figure({ note }: { note: RecordItem }) {
       <span className="lm-st-said">{t("standing.finds.was")}</span>
       <s>
         <bdi>{was}</bdi>
-      </s>
-      <span aria-hidden="true">{" → "}</span>
+      </s>{" "}
+      <span aria-hidden="true" className="lm-st-to">
+        →
+      </span>{" "}
       <span className="lm-st-said">{t("standing.finds.now")}</span>
       <b>
         <bdi>{now}</bdi>

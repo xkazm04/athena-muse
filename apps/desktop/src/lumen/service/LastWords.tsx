@@ -4,7 +4,7 @@ import { t } from "../locale/t";
 export function LastWords({ words }: { words: string }) {
   if (!words) return null;
   return (
-    <span className="m-service__words">
+    <span className="lm-service__words">
       {t("service.lastWords")} <bdi dir="ltr">{words}</bdi>
     </span>
   );

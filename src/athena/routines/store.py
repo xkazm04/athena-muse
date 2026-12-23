@@ -71,7 +71,7 @@ _NEWEST = (
 )
 #: Per routine, its newest completed run and its newest run that says something of it.
 STANDING = (
-    "SELECT r.id, r.space_id, r.state, "
+    "SELECT r.id, r.space_id, r.state, r.url, "
     + _NEWEST.format(which="x.outcome IN ('ran', 'partial', 'failed')")
     + " AS completed, "
     + _NEWEST.format(
@@ -228,11 +228,21 @@ class Routines:
         if space_id is not None:
             where, params = f"{where} AND r.space_id = ?", (space_id,)
         out = []
+        asked = {
+            r["routine"]
+            for r in self._store.query(
+                "SELECT json_extract(args, '$.routine') AS routine FROM cards"
+                " WHERE action = 'site_trust' AND state = 'waiting'"
+            )
+        }
         for r in self._store.query(STANDING.format(where=where), params):
             worked = _run(r, "completed") if r["completed"] else None
             told = _run(r, "told") if r["told"] else None
             on = r["state"] != "paused"
             failed = worked if on and worked and worked["outcome"] == "failed" else None
+            moved = json.loads(r["completed"]).get("moved") if failed else None
+            if moved and (r["id"] in asked or r["url"] != moved):
+                failed = None  # the card asking for its new site is what waits, or it was signed since
             blocked = None
             if on and told and told["outcome"] == "skipped" and told.get("reason") in BLOCKING:
                 blocked = told

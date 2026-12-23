@@ -8,7 +8,6 @@ import { needsSetup } from "./firstRun";
 import { t, useLocale } from "../lumen/locale/t";
 import { useKeptLocale } from "../lumen/service/boot";
 import { LastWords } from "../lumen/service/LastWords";
-import { ServiceLine } from "../lumen/service/ServiceLine";
 import { SLOW_AFTER_MS, whyOf } from "../lumen/service/words";
 import { isLumenRoute, LumenShell } from "../lumen/shell/LumenShell";
 import { isRedirected, toHash } from "./route";
@@ -116,10 +115,5 @@ export function Shell() {
 
   // Every page of the main window is a place in Lumen (ADR 0085, ADR 0099): a project's phases, the setup, a
   // build-up, Settings, the twins and the places, on the same stores and event stream.
-  return (
-    <>
-      {isLumenRoute(route) ? <LumenShell route={route} /> : null}
-      <ServiceLine />
-    </>
-  );
+  return isLumenRoute(route) ? <LumenShell route={route} /> : null;
 }

@@ -11,6 +11,7 @@ import { useSession } from "../journey/session";
 import { applyLocale, setLocale, t, useLocale } from "../locale/t";
 import { loadNeeds, useNeeds } from "../needs/store";
 import { persistToSettings, resolvePrefs, setPrefsPersist, useLocalPrefs } from "../prefs";
+import { ServiceLine } from "../service/ServiceLine";
 import "../stages";
 import { wornBy } from "../theme/character";
 import { DEFAULT_PALETTE } from "../theme/palette";
@@ -334,6 +335,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
           blueprint={owner?.blueprint ?? "none"}
           onBlueprintKey={() => useStageHooks.getState().key?.(new KeyboardEvent("keydown", { key: "b" }))}
         />
+        <ServiceLine />
         <main key={`stage:${locale}`} className="lm-stage" aria-label={t("stage.label")} data-whole={owner?.whole && showStage ? "" : undefined}>
           {owner?.whole && showStage ? null : <Head stepper={stepper} fallback={fallback} look={project ? <LookChip space={project} /> : null} />}
           <div className="lm-stage__body">

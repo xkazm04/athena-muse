@@ -196,6 +196,34 @@
   white-space: nowrap;
 }
 
+[data-lumen] .lm-st-figure :is(b, bdi, s) {
+  font-size: inherit;
+}
+
+/* From the old figure to the new one: it turns with the line under a right-to-left locale. */
+[data-lumen] .lm-st-to {
+  display: inline-block;
+}
+
+[data-lumen] .lm-st-to:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+/* A changed figure is two figures: they go under the title, which keeps its line. */
+[data-lumen] .lm-st-find:has(s) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+[data-lumen] .lm-st-find:has(s) > b {
+  flex: 1 1 60%;
+}
+
+[data-lumen] .lm-st-find:has(s) > .lm-st-figure {
+  order: 1;
+  flex: 1 0 100%;
+}
+
 [data-lumen] .lm-st-figure s {
   color: var(--lm-ink3);
 }

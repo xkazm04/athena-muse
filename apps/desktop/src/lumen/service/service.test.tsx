@@ -41,7 +41,7 @@ afterEach(() => {
 });
 
 const after = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
-const line = () => document.querySelector(".m-service[aria-live=polite]")!;
+const line = () => document.querySelector(".lm-service[aria-live=polite]")!;
 const drop = () => act(async () => FakeSource.opened.at(-1)!.onerror?.());
 
 describe("the line while the service is away", () => {
