@@ -4,6 +4,7 @@
 // Athena has not read the change.
 
 import type { Card, RunCheck } from "../../lib/contract";
+import { comma } from "../locale/format";
 import { isolated, t } from "../locale/t";
 import { engineName } from "../settings/engine";
 import type { CardView } from "../shell/types";
@@ -32,7 +33,7 @@ export function describeRunCard(card: Card): CardView | null {
   if (a.sandboxed !== true) checks.push({ text: t("runs.card.unsandboxed"), warn: true });
   if (!run.length) checks.push({ text: t("runs.card.unchecked"), warn: true });
   const restored = Array.isArray(a.restored) ? a.restored.filter((n): n is string => typeof n === "string") : [];
-  if (restored.length) checks.push({ text: t("runs.card.restored", { names: isolated(restored.join(", ")) }), warn: true });
+  if (restored.length) checks.push({ text: t("runs.card.restored", { names: restored.map(isolated).join(comma()) }), warn: true });
   checks.push({ text: t("runs.card.unread") }, { text: t("runs.card.clean") });
   if (run.length) checks.push({ text: t("runs.card.moved", { branch: isolated(str(a.where)) }) });
   return { fields, checks, action: t("runs.card.action"), working: t("runs.card.working") };

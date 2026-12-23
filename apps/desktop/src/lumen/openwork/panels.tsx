@@ -3,7 +3,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import type { AgentRun, CodingAgent, Containment, Goal, NightAutonomy, NightReport, Roadmap, RunCheck, Tonight, UsagePlan, UsageSetting } from "../../lib/contract";
-import { dateFormat, numberFormat } from "../locale/format";
+import { comma, dateFormat, numberFormat } from "../locale/format";
 import { said } from "../locale/said";
 import { isolated, t } from "../locale/t";
 import { ago, stamp } from "../places/load";
@@ -263,7 +263,7 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
                 {said(run.reason, run.reason_code)}
               </p>
             ) : null}
-            {run.restored?.length ? <p className="ow-warn">{t("openwork.runs.restored", { names: isolated(run.restored.join(", ")) })}</p> : null}
+            {run.restored?.length ? <p className="ow-warn">{t("openwork.runs.restored", { names: run.restored.map(isolated).join(comma()) })}</p> : null}
             {[...setup, ...run.checks]
               .filter((c) => !c.ok && (c.tail || c.already))
               .map((c, i) => (
@@ -286,7 +286,7 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
             {run.merging ? (
               <>
                 <p className="ow-warn" role="status">
-                  {t("openwork.runs.merging", { commands: isolated([...(plan?.setup ?? []), ...(plan?.checks ?? [])].join(", ")) })}
+                  {t("openwork.runs.merging", { commands: [...(plan?.setup ?? []), ...(plan?.checks ?? [])].map(isolated).join(comma()) })}
                 </p>
                 <button type="button" className="ow-mini" onClick={() => onStop(run)}>
                   {t("openwork.runs.stop")}
