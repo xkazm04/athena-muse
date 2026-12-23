@@ -137,7 +137,11 @@ def keep(
         prior = before.get(key)
         if prior is not None and prior["body"].get("done") is True:
             body["done"] = True
-        origin = need_records.origin_of(daemon, space_id, body, part.get("source"), read)
+        chosen = None
+        if part.get("kind") == "checklist":  # COMPOSITION.md 4: its layer, and the cost chosen in it, stay
+            carried, chosen = need_detail.kept_from(daemon, space_id, key)
+            body |= carried
+        origin = chosen or need_records.origin_of(daemon, space_id, body, part.get("source"), read)
         done = records.put_as(daemon, space_id, "item", body, finds=frozenset(KINDS), origin=origin)
         if done.refused:
             return done.refused

@@ -40,13 +40,11 @@ def test_the_stubs_answer_nothing_until_their_packages_fill_them(daemon: Daemon)
     assert detail.get(daemon, need, "Wedding/Cake") is None
     assert need_overview.latest(daemon, need) is None
     for not_built in (
-        lambda: detail.choose(daemon, need, "Wedding/Cake", "o1"),
-        lambda: list(detail.compose(daemon, engine, need, "Wedding/Cake")),  # type: ignore[arg-type]
         lambda: list(asks.say(daemon, engine, need, "guests", "About eighty")),  # type: ignore[arg-type]
     ):
         with pytest.raises(NotImplementedError):
             not_built()
-    for module in (asks, detail, need_overview):
+    for module in (asks, need_overview):
         assert module.routes(daemon) == []
 
 

@@ -9,16 +9,20 @@
 // schedule, or dated milestones. Plain, or none, draws as before. Sorting and ticking work in each; the
 // page's character reaches every variant through the tokens (theme/character.css).
 //
-// A checklist line may carry its cost, drawn at its end with the checklist's total last (COMPOSITION.md 4).
+// A checklist line may carry its cost, drawn at its end with the checklist's total last, and a layer under
+// it, opened at L2 from its door: options to choose between, the plan to the day, a letter (COMPOSITION.md
+// 4, 6; detail.tsx). A choice made there moves the line's cost and the total at once.
 
 import { useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { Block, BlockValue, CheckItem, PartVariant, TableRow, TableValue, TimelineStep, TimelineValue } from "../../lib/contract";
 import { reasonOf } from "../../main/store";
+import { back, drill } from "../shell/state";
 import { dateFormat, relativeFormat } from "../locale/format";
 import { t } from "../locale/t";
 import type { BlockRenderer } from "../shell/types";
 import { PartContext, usePart } from "./context";
+import { ItemDetailLayer, retotal, useChosen, type CostNow } from "./detail";
 import { day, fieldWord, figure, num } from "./format";
 import { Column, FROM } from "./pieces";
 import { useWhole } from "./whole";
@@ -293,11 +297,14 @@ function TableMore({ block, value }: Props) {
 
 // ---------- checklist ----------
 
-/** The items with the person's latest ticks: what the part was drawn with, then the records now, then
- *  each tick made here (kept as it is made, taken back if the daemon refuses it). */
+/** The items with the person's latest ticks and costs: what the part was drawn with, then the records
+ *  now, then each tick made here (kept as it is made, taken back if the daemon refuses it) and each option
+ *  chosen in a line's layer (detail.tsx). */
 function useTicks(items: CheckItem[]) {
   const { spaceId } = usePart();
   const [ticks, setTicks] = useState<Record<string, boolean>>({});
+  const [read, setRead] = useState<Record<string, CostNow>>({});
+  const chosen = useChosen((s) => s.costs);
   const [problem, setProblem] = useState("");
   useEffect(() => {
     let live = true;
@@ -307,8 +314,17 @@ function useTicks(items: CheckItem[]) {
       .then((records) => {
         if (!live) return;
         const now: Record<string, boolean> = {};
-        for (const r of records) if (keys.has(r.key)) now[r.key] = r.body.done === true;
+        const costs: Record<string, CostNow> = {};
+        for (const r of records) {
+          if (!keys.has(r.key)) continue;
+          now[r.key] = r.body.done === true;
+          if (typeof r.body.cost === "number") {
+            const currency = typeof r.body.currency === "string" ? r.body.currency : undefined;
+            costs[r.key] = { cost: r.body.cost, currency, assumed: r.origin?.kind === "model" && r.origin.ref === "assumed" };
+          }
+        }
         setTicks((made) => ({ ...now, ...made })); // a tick made while the records were read stands
+        setRead(costs);
       })
       .catch(() => undefined); // the part's own value stands
     return () => {
@@ -316,6 +332,11 @@ function useTicks(items: CheckItem[]) {
     };
   }, [spaceId, items]);
   const done = (i: CheckItem) => ticks[i.key] ?? i.done;
+  /** The line with its cost now: chosen here, else as the records hold it, else as drawn. */
+  const now = (i: CheckItem): CheckItem => {
+    const c = chosen[`${spaceId}|${i.key}`] ?? read[i.key];
+    return c ? { ...i, cost: c.cost, currency: c.currency, assumed: c.assumed || undefined } : i;
+  };
   const tick = (i: CheckItem) => {
     const to = !done(i);
     setProblem("");
@@ -325,7 +346,7 @@ function useTicks(items: CheckItem[]) {
       setProblem(reasonOf(e, t("figures.check.problem")));
     });
   };
-  return { done, tick, problem };
+  return { done, tick, now, problem };
 }
 
 /** A checklist's groups in the order each first appears, the lines without one last; null when none has one. */
@@ -371,9 +392,21 @@ function CostTotal({ value, more }: { value: NonNullable<BlockValue["checklist"]
   );
 }
 
-function Checks({ value, variant }: { value: NonNullable<BlockValue["checklist"]>; variant: PartVariant | undefined; block: Block }) {
-  const { done, tick, problem } = useTicks(value.items);
-  const costed = value;
+/** A line's door to the layer under it, after its cost: its kind in a word, the line in its name. */
+function Door({ item, block }: { item: CheckItem; block: Block }) {
+  const { spaceId, panelId } = usePart();
+  if (!item.detail) return null;
+  const open = () => drill(item.text, <ItemDetailLayer spaceId={spaceId} item={item} block={block} panelId={panelId} timeline={LINES.timeline.body} onClose={back} />, panelId);
+  return (
+    <button type="button" className="lm-l-door" data-kind={item.detail} aria-label={t("detail.open", { line: item.text })} onClick={open}>
+      {t(`detail.door.${item.detail}`)}
+    </button>
+  );
+}
+
+function Checks({ value, variant, block }: { value: NonNullable<BlockValue["checklist"]>; variant: PartVariant | undefined; block: Block }) {
+  const { done, tick, now, problem } = useTicks(value.items);
+  const costed = { ...value, items: value.items.map(now), ...retotal(value, value.items, now) };
   const totalled = typeof costed.cost_total === "number";
   const { ref, more } = useWhole<HTMLDivElement>(usePart().panelId, value, totalled);
   const line = (i: CheckItem, n?: number) => (
@@ -393,6 +426,7 @@ function Checks({ value, variant }: { value: NonNullable<BlockValue["checklist"]
         ) : null}
       </label>
       <Cost item={i} />
+      <Door item={i} block={block} />
     </li>
   );
   // the ticks made here count at once; the lines not drawn count as the daemon read them

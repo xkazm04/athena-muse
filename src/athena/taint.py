@@ -214,6 +214,7 @@ FENCES: dict[str, Fence] = {
     "athena.connectors.service.Service._attempt": A_TWIN,
     "athena.engine.scripted._twin_json": THE_FENCE,
     "athena.mcp_views.as_text": AN_OUTSIDE_LEASE,  # the views an outside host reads
+    "athena.needs.detail._pages_text": A_LAYER,  # COMPOSITION.md 4: the suppliers a search found
     "athena.openwork.draft._messages": A_KEPT_NEED,  # LIFECYCLE.md, 6: a need kept as open-ended
     "athena.records.actions._fence": THE_RECORDS,
     "athena.records.actions._list": THE_RECORDS,
