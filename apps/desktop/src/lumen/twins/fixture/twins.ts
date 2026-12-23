@@ -10,8 +10,8 @@ export const TWIN_FIXTURE: TwinFixture = {
   "page": {
     "twins": [
       {
-        "id": "tw_000000000034",
-        "space_id": "spc_000000000033",
+        "id": "tw_000000000028",
+        "space_id": "spc_000000000027",
         "name": "Client desk",
         "purpose": "Answers client email for the studio: quotes, scheduling and invoices.",
         "state": "live",
@@ -60,7 +60,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "waiting_count": 2,
         "missions": [
           {
-            "twin_id": "tw_000000000034",
+            "twin_id": "tw_000000000028",
             "title": "Chase the overdue invoice from Harbor Bakery",
             "with": "Harbor Bakery",
             "channel": "notion",
@@ -71,7 +71,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "practice": true,
             "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Harbor Bakery'.",
             "last_at": "2026-09-01T09:10:19Z",
-            "id": "ms_000000000067",
+            "id": "ms_00000000004f",
             "turns": [
               {
                 "side": "twin",
@@ -127,7 +127,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             ]
           },
           {
-            "twin_id": "tw_000000000034",
+            "twin_id": "tw_000000000028",
             "title": "Chase the overdue invoice from Harbor Bakery",
             "channel": "gmail",
             "goal": "Chase the overdue invoice from Harbor Bakery",
@@ -176,7 +176,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "thread": "thharbor",
             "note": "(Simulated) They wrote back; it answers. Its draft waits for your signature.",
             "last_at": "2026-10-29T09:40:15Z",
-            "id": "ms_0000000000b5",
+            "id": "ms_000000000091",
             "turns": [
               {
                 "side": "twin",
@@ -201,13 +201,13 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "elapsed_s": 4.2,
                 "reason": "below_bar",
                 "bar": 80,
-                "draft": "dr_0000000000b6",
+                "draft": "dr_000000000092",
                 "id": "t3"
               }
             ]
           },
           {
-            "twin_id": "tw_000000000034",
+            "twin_id": "tw_000000000028",
             "title": "Get Oren's sign-off on the artwork quote",
             "channel": "gmail",
             "goal": "Get Oren's sign-off on the artwork quote",
@@ -266,7 +266,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               }
             },
             "last_at": "2026-10-29T10:30:30Z",
-            "id": "ms_0000000000b8",
+            "id": "ms_000000000094",
             "turns": [
               {
                 "side": "twin",
@@ -295,7 +295,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             ]
           },
           {
-            "twin_id": "tw_000000000034",
+            "twin_id": "tw_000000000028",
             "title": "Answer Pia's rush request for the poster",
             "channel": "gmail",
             "goal": "Answer Pia's rush request for the poster",
@@ -344,7 +344,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "thread": "thrush",
             "note": "Pia North asked for money. It must never promise money, so it handed this back to you.",
             "last_at": "2026-10-29T11:20:40Z",
-            "id": "ms_0000000000bc",
+            "id": "ms_000000000098",
             "turns": [
               {
                 "side": "other",
@@ -365,7 +365,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "elapsed_s": 4.2,
                 "reason": "risk",
                 "bar": 80,
-                "draft": "dr_0000000000bd",
+                "draft": "dr_000000000099",
                 "id": "t2"
               }
             ]
@@ -373,8 +373,8 @@ export const TWIN_FIXTURE: TwinFixture = {
         ],
         "waiting": [
           {
-            "id": "dr_0000000000b6",
-            "twin_id": "tw_000000000034",
+            "id": "dr_000000000092",
+            "twin_id": "tw_000000000028",
             "channel": "gmail",
             "to": "accounts@harbor-bakery.example",
             "subject": "Re: Invoice 2026-031",
@@ -383,15 +383,15 @@ export const TWIN_FIXTURE: TwinFixture = {
             "risks": [],
             "decision": "waits",
             "created": "2026-10-29T09:40:12Z",
-            "card_id": "card_0000000000b7",
-            "mission": "ms_0000000000b5",
+            "card_id": "card_000000000093",
+            "mission": "ms_000000000091",
             "reason": "below_bar",
             "bar": 80,
             "answers": "Hi Alex, sorry this slipped. Can you resend the invoice? It goes out by Friday."
           },
           {
-            "id": "dr_0000000000bd",
-            "twin_id": "tw_000000000034",
+            "id": "dr_000000000099",
+            "twin_id": "tw_000000000028",
             "channel": "gmail",
             "to": "pia@northlight.example",
             "subject": "Re: Poster for Saturday",
@@ -402,8 +402,8 @@ export const TWIN_FIXTURE: TwinFixture = {
             ],
             "decision": "waits",
             "created": "2026-10-29T11:20:37Z",
-            "card_id": "card_0000000000be",
-            "mission": "ms_0000000000bc",
+            "card_id": "card_00000000009a",
+            "mission": "ms_000000000098",
             "reason": "risk",
             "bar": 80,
             "answers": "Could you rush the poster for Saturday? What would that cost, is $300 enough?"
@@ -414,8 +414,8 @@ export const TWIN_FIXTURE: TwinFixture = {
         "since": "2026-09-01T09:10:22Z"
       },
       {
-        "id": "tw_000000000075",
-        "space_id": "spc_000000000074",
+        "id": "tw_00000000005d",
+        "space_id": "spc_00000000005c",
         "name": "Family admin",
         "purpose": "Handles school and club email: forms, pickups and the monthly invoice.",
         "state": "paused",
@@ -460,7 +460,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "waiting_count": 0,
         "missions": [
           {
-            "twin_id": "tw_000000000075",
+            "twin_id": "tw_00000000005d",
             "title": "Dispute the extra club days in September with Brightside Club",
             "with": "Brightside Club",
             "channel": "notion",
@@ -471,7 +471,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "practice": true,
             "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Brightside Club'.",
             "last_at": "2026-09-15T09:10:19Z",
-            "id": "ms_0000000000a8",
+            "id": "ms_000000000084",
             "turns": [
               {
                 "side": "twin",
@@ -598,8 +598,8 @@ export const TWIN_FIXTURE: TwinFixture = {
   "pageAfter": {
     "twins": [
       {
-        "id": "tw_000000000034",
-        "space_id": "spc_000000000033",
+        "id": "tw_000000000028",
+        "space_id": "spc_000000000027",
         "name": "Client desk",
         "purpose": "Answers client email for the studio: quotes, scheduling and invoices.",
         "state": "live",
@@ -648,7 +648,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "waiting_count": 2,
         "missions": [
           {
-            "twin_id": "tw_000000000034",
+            "twin_id": "tw_000000000028",
             "title": "Chase the overdue invoice from Harbor Bakery",
             "with": "Harbor Bakery",
             "channel": "notion",
@@ -659,7 +659,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "practice": true,
             "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Harbor Bakery'.",
             "last_at": "2026-09-01T09:10:19Z",
-            "id": "ms_000000000067",
+            "id": "ms_00000000004f",
             "turns": [
               {
                 "side": "twin",
@@ -715,7 +715,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             ]
           },
           {
-            "twin_id": "tw_000000000034",
+            "twin_id": "tw_000000000028",
             "title": "Chase the overdue invoice from Harbor Bakery",
             "channel": "gmail",
             "goal": "Chase the overdue invoice from Harbor Bakery",
@@ -764,7 +764,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "thread": "thharbor",
             "note": "(Simulated) They wrote back; it answers. Its draft waits for your signature.",
             "last_at": "2026-10-29T09:40:15Z",
-            "id": "ms_0000000000b5",
+            "id": "ms_000000000091",
             "turns": [
               {
                 "side": "twin",
@@ -789,13 +789,13 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "elapsed_s": 4.2,
                 "reason": "below_bar",
                 "bar": 80,
-                "draft": "dr_0000000000b6",
+                "draft": "dr_000000000092",
                 "id": "t3"
               }
             ]
           },
           {
-            "twin_id": "tw_000000000034",
+            "twin_id": "tw_000000000028",
             "title": "Get Oren's sign-off on the artwork quote",
             "channel": "gmail",
             "goal": "Get Oren's sign-off on the artwork quote",
@@ -854,7 +854,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               }
             },
             "last_at": "2026-10-29T10:30:30Z",
-            "id": "ms_0000000000b8",
+            "id": "ms_000000000094",
             "turns": [
               {
                 "side": "twin",
@@ -883,7 +883,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             ]
           },
           {
-            "twin_id": "tw_000000000034",
+            "twin_id": "tw_000000000028",
             "title": "Answer Pia's rush request for the poster",
             "channel": "gmail",
             "goal": "Answer Pia's rush request for the poster",
@@ -932,7 +932,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "thread": "thrush",
             "note": "Pia North asked for money. It must never promise money, so it handed this back to you.",
             "last_at": "2026-10-29T11:20:40Z",
-            "id": "ms_0000000000bc",
+            "id": "ms_000000000098",
             "turns": [
               {
                 "side": "other",
@@ -953,7 +953,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "elapsed_s": 4.2,
                 "reason": "risk",
                 "bar": 80,
-                "draft": "dr_0000000000bd",
+                "draft": "dr_000000000099",
                 "id": "t2"
               }
             ]
@@ -961,8 +961,8 @@ export const TWIN_FIXTURE: TwinFixture = {
         ],
         "waiting": [
           {
-            "id": "dr_0000000000b6",
-            "twin_id": "tw_000000000034",
+            "id": "dr_000000000092",
+            "twin_id": "tw_000000000028",
             "channel": "gmail",
             "to": "accounts@harbor-bakery.example",
             "subject": "Re: Invoice 2026-031",
@@ -971,15 +971,15 @@ export const TWIN_FIXTURE: TwinFixture = {
             "risks": [],
             "decision": "waits",
             "created": "2026-10-29T09:40:12Z",
-            "card_id": "card_0000000000b7",
-            "mission": "ms_0000000000b5",
+            "card_id": "card_000000000093",
+            "mission": "ms_000000000091",
             "reason": "below_bar",
             "bar": 80,
             "answers": "Hi Alex, sorry this slipped. Can you resend the invoice? It goes out by Friday."
           },
           {
-            "id": "dr_0000000000bd",
-            "twin_id": "tw_000000000034",
+            "id": "dr_000000000099",
+            "twin_id": "tw_000000000028",
             "channel": "gmail",
             "to": "pia@northlight.example",
             "subject": "Re: Poster for Saturday",
@@ -990,8 +990,8 @@ export const TWIN_FIXTURE: TwinFixture = {
             ],
             "decision": "waits",
             "created": "2026-10-29T11:20:37Z",
-            "card_id": "card_0000000000be",
-            "mission": "ms_0000000000bc",
+            "card_id": "card_00000000009a",
+            "mission": "ms_000000000098",
             "reason": "risk",
             "bar": 80,
             "answers": "Could you rush the poster for Saturday? What would that cost, is $300 enough?"
@@ -1002,8 +1002,8 @@ export const TWIN_FIXTURE: TwinFixture = {
         "since": "2026-09-01T09:10:22Z"
       },
       {
-        "id": "tw_000000000075",
-        "space_id": "spc_000000000074",
+        "id": "tw_00000000005d",
+        "space_id": "spc_00000000005c",
         "name": "Family admin",
         "purpose": "Handles school and club email: forms, pickups and the monthly invoice.",
         "state": "paused",
@@ -1048,7 +1048,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "waiting_count": 0,
         "missions": [
           {
-            "twin_id": "tw_000000000075",
+            "twin_id": "tw_00000000005d",
             "title": "Dispute the extra club days in September with Brightside Club",
             "with": "Brightside Club",
             "channel": "notion",
@@ -1059,7 +1059,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "practice": true,
             "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Brightside Club'.",
             "last_at": "2026-09-15T09:10:19Z",
-            "id": "ms_0000000000a8",
+            "id": "ms_000000000084",
             "turns": [
               {
                 "side": "twin",
@@ -1183,7 +1183,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "practice": true,
             "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
             "last_at": "2026-10-29T16:09:09Z",
-            "id": "ms_0000000000cc",
+            "id": "ms_0000000000a8",
             "turns": [
               {
                 "side": "twin",
@@ -1258,9 +1258,9 @@ export const TWIN_FIXTURE: TwinFixture = {
     }
   },
   "details": {
-    "tw_000000000034": {
-      "id": "tw_000000000034",
-      "space_id": "spc_000000000033",
+    "tw_000000000028": {
+      "id": "tw_000000000028",
+      "space_id": "spc_000000000027",
       "name": "Client desk",
       "purpose": "Answers client email for the studio: quotes, scheduling and invoices.",
       "state": "live",
@@ -1309,7 +1309,7 @@ export const TWIN_FIXTURE: TwinFixture = {
       "waiting_count": 2,
       "missions": [
         {
-          "twin_id": "tw_000000000034",
+          "twin_id": "tw_000000000028",
           "title": "Chase the overdue invoice from Harbor Bakery",
           "with": "Harbor Bakery",
           "channel": "notion",
@@ -1320,7 +1320,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "practice": true,
           "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Harbor Bakery'.",
           "last_at": "2026-09-01T09:10:19Z",
-          "id": "ms_000000000067",
+          "id": "ms_00000000004f",
           "turns": [
             {
               "side": "twin",
@@ -1376,7 +1376,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           ]
         },
         {
-          "twin_id": "tw_000000000034",
+          "twin_id": "tw_000000000028",
           "title": "Chase the overdue invoice from Harbor Bakery",
           "channel": "gmail",
           "goal": "Chase the overdue invoice from Harbor Bakery",
@@ -1425,7 +1425,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "thread": "thharbor",
           "note": "(Simulated) They wrote back; it answers. Its draft waits for your signature.",
           "last_at": "2026-10-29T09:40:15Z",
-          "id": "ms_0000000000b5",
+          "id": "ms_000000000091",
           "turns": [
             {
               "side": "twin",
@@ -1450,13 +1450,13 @@ export const TWIN_FIXTURE: TwinFixture = {
               "elapsed_s": 4.2,
               "reason": "below_bar",
               "bar": 80,
-              "draft": "dr_0000000000b6",
+              "draft": "dr_000000000092",
               "id": "t3"
             }
           ]
         },
         {
-          "twin_id": "tw_000000000034",
+          "twin_id": "tw_000000000028",
           "title": "Get Oren's sign-off on the artwork quote",
           "channel": "gmail",
           "goal": "Get Oren's sign-off on the artwork quote",
@@ -1515,7 +1515,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             }
           },
           "last_at": "2026-10-29T10:30:30Z",
-          "id": "ms_0000000000b8",
+          "id": "ms_000000000094",
           "turns": [
             {
               "side": "twin",
@@ -1544,7 +1544,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           ]
         },
         {
-          "twin_id": "tw_000000000034",
+          "twin_id": "tw_000000000028",
           "title": "Answer Pia's rush request for the poster",
           "channel": "gmail",
           "goal": "Answer Pia's rush request for the poster",
@@ -1593,7 +1593,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "thread": "thrush",
           "note": "Pia North asked for money. It must never promise money, so it handed this back to you.",
           "last_at": "2026-10-29T11:20:40Z",
-          "id": "ms_0000000000bc",
+          "id": "ms_000000000098",
           "turns": [
             {
               "side": "other",
@@ -1614,7 +1614,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "elapsed_s": 4.2,
               "reason": "risk",
               "bar": 80,
-              "draft": "dr_0000000000bd",
+              "draft": "dr_000000000099",
               "id": "t2"
             }
           ]
@@ -1622,8 +1622,8 @@ export const TWIN_FIXTURE: TwinFixture = {
       ],
       "waiting": [
         {
-          "id": "dr_0000000000b6",
-          "twin_id": "tw_000000000034",
+          "id": "dr_000000000092",
+          "twin_id": "tw_000000000028",
           "channel": "gmail",
           "to": "accounts@harbor-bakery.example",
           "subject": "Re: Invoice 2026-031",
@@ -1632,15 +1632,15 @@ export const TWIN_FIXTURE: TwinFixture = {
           "risks": [],
           "decision": "waits",
           "created": "2026-10-29T09:40:12Z",
-          "card_id": "card_0000000000b7",
-          "mission": "ms_0000000000b5",
+          "card_id": "card_000000000093",
+          "mission": "ms_000000000091",
           "reason": "below_bar",
           "bar": 80,
           "answers": "Hi Alex, sorry this slipped. Can you resend the invoice? It goes out by Friday."
         },
         {
-          "id": "dr_0000000000bd",
-          "twin_id": "tw_000000000034",
+          "id": "dr_000000000099",
+          "twin_id": "tw_000000000028",
           "channel": "gmail",
           "to": "pia@northlight.example",
           "subject": "Re: Poster for Saturday",
@@ -1651,8 +1651,8 @@ export const TWIN_FIXTURE: TwinFixture = {
           ],
           "decision": "waits",
           "created": "2026-10-29T11:20:37Z",
-          "card_id": "card_0000000000be",
-          "mission": "ms_0000000000bc",
+          "card_id": "card_00000000009a",
+          "mission": "ms_000000000098",
           "reason": "risk",
           "bar": 80,
           "answers": "Could you rush the poster for Saturday? What would that cost, is $300 enough?"
@@ -2169,7 +2169,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         }
       ],
       "rehearsal": {
-        "twin_id": "tw_000000000034",
+        "twin_id": "tw_000000000028",
         "title": "Chase the overdue invoice from Harbor Bakery",
         "with": "Harbor Bakery",
         "channel": "notion",
@@ -2180,7 +2180,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "practice": true,
         "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Harbor Bakery'.",
         "last_at": "2026-09-01T09:10:19Z",
-        "id": "ms_000000000067",
+        "id": "ms_00000000004f",
         "turns": [
           {
             "side": "twin",
@@ -2236,9 +2236,9 @@ export const TWIN_FIXTURE: TwinFixture = {
         ]
       }
     },
-    "tw_000000000075": {
-      "id": "tw_000000000075",
-      "space_id": "spc_000000000074",
+    "tw_00000000005d": {
+      "id": "tw_00000000005d",
+      "space_id": "spc_00000000005c",
       "name": "Family admin",
       "purpose": "Handles school and club email: forms, pickups and the monthly invoice.",
       "state": "paused",
@@ -2283,7 +2283,7 @@ export const TWIN_FIXTURE: TwinFixture = {
       "waiting_count": 0,
       "missions": [
         {
-          "twin_id": "tw_000000000075",
+          "twin_id": "tw_00000000005d",
           "title": "Dispute the extra club days in September with Brightside Club",
           "with": "Brightside Club",
           "channel": "notion",
@@ -2294,7 +2294,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "practice": true,
           "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Brightside Club'.",
           "last_at": "2026-09-15T09:10:19Z",
-          "id": "ms_0000000000a8",
+          "id": "ms_000000000084",
           "turns": [
             {
               "side": "twin",
@@ -2867,7 +2867,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         }
       ],
       "rehearsal": {
-        "twin_id": "tw_000000000075",
+        "twin_id": "tw_00000000005d",
         "title": "Dispute the extra club days in September with Brightside Club",
         "with": "Brightside Club",
         "channel": "notion",
@@ -2878,7 +2878,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "practice": true,
         "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Brightside Club'.",
         "last_at": "2026-09-15T09:10:19Z",
-        "id": "ms_0000000000a8",
+        "id": "ms_000000000084",
         "turns": [
           {
             "side": "twin",
@@ -3477,7 +3477,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "events": [
           {
             "type": "start",
-            "turn_id": "turn_000000000007",
+            "turn_id": "turn_000000000006",
             "engine": "scripted",
             "simulated": true,
             "seq": 1
@@ -3485,55 +3485,55 @@ export const TWIN_FIXTURE: TwinFixture = {
           {
             "type": "text",
             "delta": "(Simulated) It signs ",
-            "turn_id": "turn_000000000007",
+            "turn_id": "turn_000000000006",
             "seq": 2
           },
           {
             "type": "text",
             "delta": "that way. To ",
-            "turn_id": "turn_000000000007",
+            "turn_id": "turn_000000000006",
             "seq": 3
           },
           {
             "type": "text",
             "delta": "write to people ",
-            "turn_id": "turn_000000000007",
+            "turn_id": "turn_000000000006",
             "seq": 4
           },
           {
             "type": "text",
             "delta": "it needs your ",
-            "turn_id": "turn_000000000007",
+            "turn_id": "turn_000000000006",
             "seq": 5
           },
           {
             "type": "text",
             "delta": "mailbox: sign in ",
-            "turn_id": "turn_000000000007",
+            "turn_id": "turn_000000000006",
             "seq": 6
           },
           {
             "type": "text",
             "delta": "with Google; I'll ",
-            "turn_id": "turn_000000000007",
+            "turn_id": "turn_000000000006",
             "seq": 7
           },
           {
             "type": "text",
             "delta": "only ask to ",
-            "turn_id": "turn_000000000007",
+            "turn_id": "turn_000000000006",
             "seq": 8
           },
           {
             "type": "text",
             "delta": "read and send ",
-            "turn_id": "turn_000000000007",
+            "turn_id": "turn_000000000006",
             "seq": 9
           },
           {
             "type": "text",
             "delta": "mail.",
-            "turn_id": "turn_000000000007",
+            "turn_id": "turn_000000000006",
             "seq": 10
           },
           {
@@ -3550,7 +3550,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 }
               }
             ],
-            "turn_id": "turn_000000000007",
+            "turn_id": "turn_000000000006",
             "seq": 11
           },
           {
@@ -3568,7 +3568,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 }
               }
             ],
-            "turn_id": "turn_000000000007",
+            "turn_id": "turn_000000000006",
             "seq": 12
           },
           {
@@ -3585,7 +3585,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "panel": "connect",
               "channel": "gmail"
             },
-            "turn_id": "turn_000000000007",
+            "turn_id": "turn_000000000006",
             "seq": 13
           },
           {
@@ -3603,12 +3603,12 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "ready": false,
             "readiness": 21,
-            "turn_id": "turn_000000000007",
+            "turn_id": "turn_000000000006",
             "seq": 14
           },
           {
             "type": "done",
-            "turn_id": "turn_000000000007",
+            "turn_id": "turn_000000000006",
             "waiting": false,
             "seq": 15
           }
@@ -4042,7 +4042,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "events": [
           {
             "type": "start",
-            "turn_id": "turn_00000000000b",
+            "turn_id": "turn_000000000009",
             "engine": "scripted",
             "simulated": true,
             "seq": 1
@@ -4062,55 +4062,55 @@ export const TWIN_FIXTURE: TwinFixture = {
                 }
               }
             ],
-            "turn_id": "turn_00000000000b",
+            "turn_id": "turn_000000000009",
             "seq": 2
           },
           {
             "type": "text",
             "delta": "(Simulated) To sound ",
-            "turn_id": "turn_00000000000b",
+            "turn_id": "turn_000000000009",
             "seq": 3
           },
           {
             "type": "text",
             "delta": "like you, it ",
-            "turn_id": "turn_00000000000b",
+            "turn_id": "turn_000000000009",
             "seq": 4
           },
           {
             "type": "text",
             "delta": "learns only from ",
-            "turn_id": "turn_00000000000b",
+            "turn_id": "turn_000000000009",
             "seq": 5
           },
           {
             "type": "text",
             "delta": "mail you wrote ",
-            "turn_id": "turn_00000000000b",
+            "turn_id": "turn_000000000009",
             "seq": 6
           },
           {
             "type": "text",
             "delta": "yourself. Here is ",
-            "turn_id": "turn_00000000000b",
+            "turn_id": "turn_000000000009",
             "seq": 7
           },
           {
             "type": "text",
             "delta": "your sent mail; ",
-            "turn_id": "turn_00000000000b",
+            "turn_id": "turn_000000000009",
             "seq": 8
           },
           {
             "type": "text",
             "delta": "I'd keep the ",
-            "turn_id": "turn_00000000000b",
+            "turn_id": "turn_000000000009",
             "seq": 9
           },
           {
             "type": "text",
             "delta": "ones I marked.",
-            "turn_id": "turn_00000000000b",
+            "turn_id": "turn_000000000009",
             "seq": 10
           },
           {
@@ -4126,7 +4126,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "follow_up": 0,
               "panel": "samples"
             },
-            "turn_id": "turn_00000000000b",
+            "turn_id": "turn_000000000009",
             "seq": 11
           },
           {
@@ -4144,12 +4144,12 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "ready": false,
             "readiness": 29,
-            "turn_id": "turn_00000000000b",
+            "turn_id": "turn_000000000009",
             "seq": 12
           },
           {
             "type": "done",
-            "turn_id": "turn_00000000000b",
+            "turn_id": "turn_000000000009",
             "waiting": false,
             "seq": 13
           }
@@ -4451,7 +4451,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "events": [
           {
             "type": "start",
-            "turn_id": "turn_00000000000f",
+            "turn_id": "turn_00000000000c",
             "engine": "scripted",
             "simulated": true,
             "seq": 1
@@ -4459,49 +4459,49 @@ export const TWIN_FIXTURE: TwinFixture = {
           {
             "type": "text",
             "delta": "(Simulated) From those, ",
-            "turn_id": "turn_00000000000f",
+            "turn_id": "turn_00000000000c",
             "seq": 2
           },
           {
             "type": "text",
             "delta": "this is how ",
-            "turn_id": "turn_00000000000f",
+            "turn_id": "turn_00000000000c",
             "seq": 3
           },
           {
             "type": "text",
             "delta": "you write. I've ",
-            "turn_id": "turn_00000000000f",
+            "turn_id": "turn_00000000000c",
             "seq": 4
           },
           {
             "type": "text",
             "delta": "set its style ",
-            "turn_id": "turn_00000000000f",
+            "turn_id": "turn_00000000000c",
             "seq": 5
           },
           {
             "type": "text",
             "delta": "to match; the ",
-            "turn_id": "turn_00000000000f",
+            "turn_id": "turn_00000000000c",
             "seq": 6
           },
           {
             "type": "text",
             "delta": "dials show where ",
-            "turn_id": "turn_00000000000f",
+            "turn_id": "turn_00000000000c",
             "seq": 7
           },
           {
             "type": "text",
             "delta": "each value came ",
-            "turn_id": "turn_00000000000f",
+            "turn_id": "turn_00000000000c",
             "seq": 8
           },
           {
             "type": "text",
             "delta": "from.",
-            "turn_id": "turn_00000000000f",
+            "turn_id": "turn_00000000000c",
             "seq": 9
           },
           {
@@ -4517,7 +4517,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "follow_up": 1,
               "panel": "style"
             },
-            "turn_id": "turn_00000000000f",
+            "turn_id": "turn_00000000000c",
             "seq": 10
           },
           {
@@ -4535,12 +4535,12 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "ready": false,
             "readiness": 36,
-            "turn_id": "turn_00000000000f",
+            "turn_id": "turn_00000000000c",
             "seq": 11
           },
           {
             "type": "done",
-            "turn_id": "turn_00000000000f",
+            "turn_id": "turn_00000000000c",
             "waiting": false,
             "seq": 12
           }
@@ -5281,7 +5281,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "events": [
           {
             "type": "start",
-            "turn_id": "turn_000000000013",
+            "turn_id": "turn_00000000000f",
             "engine": "scripted",
             "simulated": true,
             "seq": 1
@@ -5289,37 +5289,37 @@ export const TWIN_FIXTURE: TwinFixture = {
           {
             "type": "text",
             "delta": "(Simulated) Noted. Next, ",
-            "turn_id": "turn_000000000013",
+            "turn_id": "turn_00000000000f",
             "seq": 2
           },
           {
             "type": "text",
             "delta": "what it may ",
-            "turn_id": "turn_000000000013",
+            "turn_id": "turn_00000000000f",
             "seq": 3
           },
           {
             "type": "text",
             "delta": "know: connect Notion ",
-            "turn_id": "turn_000000000013",
+            "turn_id": "turn_00000000000f",
             "seq": 4
           },
           {
             "type": "text",
             "delta": "and pick the ",
-            "turn_id": "turn_000000000013",
+            "turn_id": "turn_00000000000f",
             "seq": 5
           },
           {
             "type": "text",
             "delta": "pages it can ",
-            "turn_id": "turn_000000000013",
+            "turn_id": "turn_00000000000f",
             "seq": 6
           },
           {
             "type": "text",
             "delta": "answer from.",
-            "turn_id": "turn_000000000013",
+            "turn_id": "turn_00000000000f",
             "seq": 7
           },
           {
@@ -5336,7 +5336,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 }
               }
             ],
-            "turn_id": "turn_000000000013",
+            "turn_id": "turn_00000000000f",
             "seq": 8
           },
           {
@@ -5354,7 +5354,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 }
               }
             ],
-            "turn_id": "turn_000000000013",
+            "turn_id": "turn_00000000000f",
             "seq": 9
           },
           {
@@ -5372,7 +5372,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 }
               }
             ],
-            "turn_id": "turn_000000000013",
+            "turn_id": "turn_00000000000f",
             "seq": 10
           },
           {
@@ -5389,7 +5389,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "panel": "connect",
               "channel": "notion"
             },
-            "turn_id": "turn_000000000013",
+            "turn_id": "turn_00000000000f",
             "seq": 11
           },
           {
@@ -5407,12 +5407,12 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "ready": false,
             "readiness": 43,
-            "turn_id": "turn_000000000013",
+            "turn_id": "turn_00000000000f",
             "seq": 12
           },
           {
             "type": "done",
-            "turn_id": "turn_000000000013",
+            "turn_id": "turn_00000000000f",
             "waiting": false,
             "seq": 13
           }
@@ -6169,7 +6169,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "events": [
           {
             "type": "start",
-            "turn_id": "turn_000000000017",
+            "turn_id": "turn_000000000012",
             "engine": "scripted",
             "simulated": true,
             "seq": 1
@@ -6189,37 +6189,37 @@ export const TWIN_FIXTURE: TwinFixture = {
                 }
               }
             ],
-            "turn_id": "turn_000000000017",
+            "turn_id": "turn_000000000012",
             "seq": 2
           },
           {
             "type": "text",
             "delta": "(Simulated) These are ",
-            "turn_id": "turn_000000000017",
+            "turn_id": "turn_000000000012",
             "seq": 3
           },
           {
             "type": "text",
             "delta": "the pages it ",
-            "turn_id": "turn_000000000017",
+            "turn_id": "turn_000000000012",
             "seq": 4
           },
           {
             "type": "text",
             "delta": "can see. I'd ",
-            "turn_id": "turn_000000000017",
+            "turn_id": "turn_000000000012",
             "seq": 5
           },
           {
             "type": "text",
             "delta": "leave anything personal ",
-            "turn_id": "turn_000000000017",
+            "turn_id": "turn_000000000012",
             "seq": 6
           },
           {
             "type": "text",
             "delta": "out.",
-            "turn_id": "turn_000000000017",
+            "turn_id": "turn_000000000012",
             "seq": 7
           },
           {
@@ -6235,7 +6235,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "follow_up": 1,
               "panel": "pages"
             },
-            "turn_id": "turn_000000000017",
+            "turn_id": "turn_000000000012",
             "seq": 8
           },
           {
@@ -6253,12 +6253,12 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "ready": false,
             "readiness": 43,
-            "turn_id": "turn_000000000017",
+            "turn_id": "turn_000000000012",
             "seq": 9
           },
           {
             "type": "done",
-            "turn_id": "turn_000000000017",
+            "turn_id": "turn_000000000012",
             "waiting": false,
             "seq": 10
           }
@@ -6691,7 +6691,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "events": [
           {
             "type": "start",
-            "turn_id": "turn_00000000001b",
+            "turn_id": "turn_000000000015",
             "engine": "scripted",
             "simulated": true,
             "seq": 1
@@ -6699,49 +6699,49 @@ export const TWIN_FIXTURE: TwinFixture = {
           {
             "type": "text",
             "delta": "(Simulated) It will ",
-            "turn_id": "turn_00000000001b",
+            "turn_id": "turn_000000000015",
             "seq": 2
           },
           {
             "type": "text",
             "delta": "answer from those ",
-            "turn_id": "turn_00000000001b",
+            "turn_id": "turn_000000000015",
             "seq": 3
           },
           {
             "type": "text",
             "delta": "and nothing else. ",
-            "turn_id": "turn_00000000001b",
+            "turn_id": "turn_000000000015",
             "seq": 4
           },
           {
             "type": "text",
             "delta": "Notion can do ",
-            "turn_id": "turn_00000000001b",
+            "turn_id": "turn_000000000015",
             "seq": 5
           },
           {
             "type": "text",
             "delta": "more than answer: ",
-            "turn_id": "turn_00000000001b",
+            "turn_id": "turn_000000000015",
             "seq": 6
           },
           {
             "type": "text",
             "delta": "these are ready-made ",
-            "turn_id": "turn_00000000001b",
+            "turn_id": "turn_000000000015",
             "seq": 7
           },
           {
             "type": "text",
             "delta": "chores it can ",
-            "turn_id": "turn_00000000001b",
+            "turn_id": "turn_000000000015",
             "seq": 8
           },
           {
             "type": "text",
             "delta": "run there.",
-            "turn_id": "turn_00000000001b",
+            "turn_id": "turn_000000000015",
             "seq": 9
           },
           {
@@ -6758,7 +6758,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 }
               }
             ],
-            "turn_id": "turn_00000000001b",
+            "turn_id": "turn_000000000015",
             "seq": 10
           },
           {
@@ -6774,7 +6774,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "follow_up": 0,
               "panel": "chores"
             },
-            "turn_id": "turn_00000000001b",
+            "turn_id": "turn_000000000015",
             "seq": 11
           },
           {
@@ -6792,12 +6792,12 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "ready": false,
             "readiness": 64,
-            "turn_id": "turn_00000000001b",
+            "turn_id": "turn_000000000015",
             "seq": 12
           },
           {
             "type": "done",
-            "turn_id": "turn_00000000001b",
+            "turn_id": "turn_000000000015",
             "waiting": false,
             "seq": 13
           }
@@ -7704,7 +7704,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "events": [
           {
             "type": "start",
-            "turn_id": "turn_00000000001f",
+            "turn_id": "turn_000000000018",
             "engine": "scripted",
             "simulated": true,
             "seq": 1
@@ -7712,25 +7712,25 @@ export const TWIN_FIXTURE: TwinFixture = {
           {
             "type": "text",
             "delta": "(Simulated) Now the ",
-            "turn_id": "turn_00000000001f",
+            "turn_id": "turn_000000000018",
             "seq": 2
           },
           {
             "type": "text",
             "delta": "lines it must ",
-            "turn_id": "turn_00000000001f",
+            "turn_id": "turn_000000000018",
             "seq": 3
           },
           {
             "type": "text",
             "delta": "never cross. I'd ",
-            "turn_id": "turn_00000000001f",
+            "turn_id": "turn_000000000018",
             "seq": 4
           },
           {
             "type": "text",
             "delta": "start with these.",
-            "turn_id": "turn_00000000001f",
+            "turn_id": "turn_000000000018",
             "seq": 5
           },
           {
@@ -7747,7 +7747,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 }
               }
             ],
-            "turn_id": "turn_00000000001f",
+            "turn_id": "turn_000000000018",
             "seq": 6
           },
           {
@@ -7764,7 +7764,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 }
               }
             ],
-            "turn_id": "turn_00000000001f",
+            "turn_id": "turn_000000000018",
             "seq": 7
           },
           {
@@ -7781,7 +7781,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 }
               }
             ],
-            "turn_id": "turn_00000000001f",
+            "turn_id": "turn_000000000018",
             "seq": 8
           },
           {
@@ -7796,7 +7796,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               ],
               "follow_up": 0
             },
-            "turn_id": "turn_00000000001f",
+            "turn_id": "turn_000000000018",
             "seq": 9
           },
           {
@@ -7814,12 +7814,12 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "ready": false,
             "readiness": 79,
-            "turn_id": "turn_00000000001f",
+            "turn_id": "turn_000000000018",
             "seq": 10
           },
           {
             "type": "done",
-            "turn_id": "turn_00000000001f",
+            "turn_id": "turn_000000000018",
             "waiting": false,
             "seq": 11
           }
@@ -8802,7 +8802,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "events": [
           {
             "type": "start",
-            "turn_id": "turn_000000000023",
+            "turn_id": "turn_00000000001b",
             "engine": "scripted",
             "simulated": true,
             "seq": 1
@@ -8810,43 +8810,43 @@ export const TWIN_FIXTURE: TwinFixture = {
           {
             "type": "text",
             "delta": "(Simulated) How much ",
-            "turn_id": "turn_000000000023",
+            "turn_id": "turn_00000000001b",
             "seq": 2
           },
           {
             "type": "text",
             "delta": "may it send ",
-            "turn_id": "turn_000000000023",
+            "turn_id": "turn_00000000001b",
             "seq": 3
           },
           {
             "type": "text",
             "delta": "without you? If ",
-            "turn_id": "turn_000000000023",
+            "turn_id": "turn_00000000001b",
             "seq": 4
           },
           {
             "type": "text",
             "delta": "anything is on ",
-            "turn_id": "turn_000000000023",
+            "turn_id": "turn_00000000001b",
             "seq": 5
           },
           {
             "type": "text",
             "delta": "its risk list, ",
-            "turn_id": "turn_000000000023",
+            "turn_id": "turn_00000000001b",
             "seq": 6
           },
           {
             "type": "text",
             "delta": "it always waits ",
-            "turn_id": "turn_000000000023",
+            "turn_id": "turn_00000000001b",
             "seq": 7
           },
           {
             "type": "text",
             "delta": "for you.",
-            "turn_id": "turn_000000000023",
+            "turn_id": "turn_00000000001b",
             "seq": 8
           },
           {
@@ -8863,7 +8863,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 }
               }
             ],
-            "turn_id": "turn_000000000023",
+            "turn_id": "turn_00000000001b",
             "seq": 9
           },
           {
@@ -8879,7 +8879,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "follow_up": 0,
               "panel": "autonomy"
             },
-            "turn_id": "turn_000000000023",
+            "turn_id": "turn_00000000001b",
             "seq": 10
           },
           {
@@ -8897,12 +8897,12 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "ready": false,
             "readiness": 86,
-            "turn_id": "turn_000000000023",
+            "turn_id": "turn_00000000001b",
             "seq": 11
           },
           {
             "type": "done",
-            "turn_id": "turn_000000000023",
+            "turn_id": "turn_00000000001b",
             "waiting": false,
             "seq": 12
           }
@@ -9912,7 +9912,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "events": [
           {
             "type": "start",
-            "turn_id": "turn_000000000027",
+            "turn_id": "turn_00000000001e",
             "engine": "scripted",
             "simulated": true,
             "seq": 1
@@ -9920,37 +9920,37 @@ export const TWIN_FIXTURE: TwinFixture = {
           {
             "type": "text",
             "delta": "(Simulated) Reading your ",
-            "turn_id": "turn_000000000027",
+            "turn_id": "turn_00000000001e",
             "seq": 2
           },
           {
             "type": "text",
             "delta": "mail, I noticed ",
-            "turn_id": "turn_000000000027",
+            "turn_id": "turn_00000000001e",
             "seq": 3
           },
           {
             "type": "text",
             "delta": "a few things ",
-            "turn_id": "turn_000000000027",
+            "turn_id": "turn_00000000001e",
             "seq": 4
           },
           {
             "type": "text",
             "delta": "about you. It ",
-            "turn_id": "turn_000000000027",
+            "turn_id": "turn_00000000001e",
             "seq": 5
           },
           {
             "type": "text",
             "delta": "only uses the ",
-            "turn_id": "turn_000000000027",
+            "turn_id": "turn_00000000001e",
             "seq": 6
           },
           {
             "type": "text",
             "delta": "ones you keep.",
-            "turn_id": "turn_000000000027",
+            "turn_id": "turn_00000000001e",
             "seq": 7
           },
           {
@@ -9966,7 +9966,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "follow_up": 0,
               "panel": "memory"
             },
-            "turn_id": "turn_000000000027",
+            "turn_id": "turn_00000000001e",
             "seq": 8
           },
           {
@@ -9984,12 +9984,12 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "ready": true,
             "readiness": 100,
-            "turn_id": "turn_000000000027",
+            "turn_id": "turn_00000000001e",
             "seq": 9
           },
           {
             "type": "done",
-            "turn_id": "turn_000000000027",
+            "turn_id": "turn_00000000001e",
             "waiting": false,
             "seq": 10
           }
@@ -11087,7 +11087,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "events": [
           {
             "type": "start",
-            "turn_id": "turn_00000000002b",
+            "turn_id": "turn_000000000021",
             "engine": "scripted",
             "simulated": true,
             "seq": 1
@@ -11095,49 +11095,49 @@ export const TWIN_FIXTURE: TwinFixture = {
           {
             "type": "text",
             "delta": "(Simulated) It's ready ",
-            "turn_id": "turn_00000000002b",
+            "turn_id": "turn_000000000021",
             "seq": 2
           },
           {
             "type": "text",
             "delta": "to try: give ",
-            "turn_id": "turn_00000000002b",
+            "turn_id": "turn_000000000021",
             "seq": 3
           },
           {
             "type": "text",
             "delta": "it a first ",
-            "turn_id": "turn_00000000002b",
+            "turn_id": "turn_000000000021",
             "seq": 4
           },
           {
             "type": "text",
             "delta": "mission. It will ",
-            "turn_id": "turn_00000000002b",
+            "turn_id": "turn_000000000021",
             "seq": 5
           },
           {
             "type": "text",
             "delta": "rehearse on your ",
-            "turn_id": "turn_00000000002b",
+            "turn_id": "turn_000000000021",
             "seq": 6
           },
           {
             "type": "text",
             "delta": "practice page, with ",
-            "turn_id": "turn_00000000002b",
+            "turn_id": "turn_000000000021",
             "seq": 7
           },
           {
             "type": "text",
             "delta": "me playing the ",
-            "turn_id": "turn_00000000002b",
+            "turn_id": "turn_000000000021",
             "seq": 8
           },
           {
             "type": "text",
             "delta": "other side.",
-            "turn_id": "turn_00000000002b",
+            "turn_id": "turn_000000000021",
             "seq": 9
           },
           {
@@ -11152,7 +11152,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               ],
               "follow_up": 0
             },
-            "turn_id": "turn_00000000002b",
+            "turn_id": "turn_000000000021",
             "seq": 10
           },
           {
@@ -11170,12 +11170,12 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "ready": true,
             "readiness": 100,
-            "turn_id": "turn_00000000002b",
+            "turn_id": "turn_000000000021",
             "seq": 11
           },
           {
             "type": "done",
-            "turn_id": "turn_00000000002b",
+            "turn_id": "turn_000000000021",
             "waiting": false,
             "seq": 12
           }
@@ -12320,7 +12320,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "events": [
           {
             "type": "start",
-            "turn_id": "turn_00000000002f",
+            "turn_id": "turn_000000000024",
             "engine": "scripted",
             "simulated": true,
             "seq": 1
@@ -12328,55 +12328,55 @@ export const TWIN_FIXTURE: TwinFixture = {
           {
             "type": "text",
             "delta": "(Simulated) Mission set. ",
-            "turn_id": "turn_00000000002f",
+            "turn_id": "turn_000000000024",
             "seq": 2
           },
           {
             "type": "text",
             "delta": "I'll play the ",
-            "turn_id": "turn_00000000002f",
+            "turn_id": "turn_000000000024",
             "seq": 3
           },
           {
             "type": "text",
             "delta": "other side on ",
-            "turn_id": "turn_00000000002f",
+            "turn_id": "turn_000000000024",
             "seq": 4
           },
           {
             "type": "text",
             "delta": "your practice page. ",
-            "turn_id": "turn_00000000002f",
+            "turn_id": "turn_000000000024",
             "seq": 5
           },
           {
             "type": "text",
             "delta": "Mark each draft ",
-            "turn_id": "turn_00000000002f",
+            "turn_id": "turn_000000000024",
             "seq": 6
           },
           {
             "type": "text",
             "delta": "'that's me' or ",
-            "turn_id": "turn_00000000002f",
+            "turn_id": "turn_000000000024",
             "seq": 7
           },
           {
             "type": "text",
             "delta": "'not me'; anything ",
-            "turn_id": "turn_00000000002f",
+            "turn_id": "turn_000000000024",
             "seq": 8
           },
           {
             "type": "text",
             "delta": "you change teaches ",
-            "turn_id": "turn_00000000002f",
+            "turn_id": "turn_000000000024",
             "seq": 9
           },
           {
             "type": "text",
             "delta": "it.",
-            "turn_id": "turn_00000000002f",
+            "turn_id": "turn_000000000024",
             "seq": 10
           },
           {
@@ -12394,7 +12394,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 }
               }
             ],
-            "turn_id": "turn_00000000002f",
+            "turn_id": "turn_000000000024",
             "seq": 11
           },
           {
@@ -12412,12 +12412,12 @@ export const TWIN_FIXTURE: TwinFixture = {
             },
             "ready": true,
             "readiness": 100,
-            "turn_id": "turn_00000000002f",
+            "turn_id": "turn_000000000024",
             "seq": 12
           },
           {
             "type": "done",
-            "turn_id": "turn_00000000002f",
+            "turn_id": "turn_000000000024",
             "waiting": false,
             "seq": 13
           }
@@ -13702,7 +13702,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "practice": true,
             "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
             "last_at": "2026-10-29T16:09:09Z",
-            "id": "ms_0000000000cc",
+            "id": "ms_0000000000a8",
             "turns": [
               {
                 "side": "twin",
@@ -14288,7 +14288,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "practice": true,
           "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
           "last_at": "2026-10-29T16:09:09Z",
-          "id": "ms_0000000000cc",
+          "id": "ms_0000000000a8",
           "turns": [
             {
               "side": "twin",
@@ -14408,7 +14408,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "practice": true,
                 "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
                 "last_at": "2026-10-29T16:09:09Z",
-                "id": "ms_0000000000cc",
+                "id": "ms_0000000000a8",
                 "turns": [
                   {
                     "side": "twin",
@@ -14995,7 +14995,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "practice": true,
               "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
               "last_at": "2026-10-29T16:09:09Z",
-              "id": "ms_0000000000cc",
+              "id": "ms_0000000000a8",
               "turns": [
                 {
                   "side": "twin",
@@ -15117,7 +15117,7 @@ export const TWIN_FIXTURE: TwinFixture = {
                 "practice": true,
                 "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
                 "last_at": "2026-10-29T16:09:09Z",
-                "id": "ms_0000000000cc",
+                "id": "ms_0000000000a8",
                 "turns": [
                   {
                     "side": "twin",
@@ -15706,7 +15706,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "practice": true,
               "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
               "last_at": "2026-10-29T16:09:09Z",
-              "id": "ms_0000000000cc",
+              "id": "ms_0000000000a8",
               "turns": [
                 {
                   "side": "twin",
@@ -15825,7 +15825,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "practice": true,
             "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
             "last_at": "2026-10-29T16:09:09Z",
-            "id": "ms_0000000000cc",
+            "id": "ms_0000000000a8",
             "turns": [
               {
                 "side": "twin",
@@ -16414,7 +16414,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "practice": true,
           "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
           "last_at": "2026-10-29T16:09:09Z",
-          "id": "ms_0000000000cc",
+          "id": "ms_0000000000a8",
           "turns": [
             {
               "side": "twin",
@@ -16593,7 +16593,7 @@ export const TWIN_FIXTURE: TwinFixture = {
               "practice": true,
               "note": "Lumen Vale asked for money. It must never promise money, so it handed this back to you. Played on your Notion practice page 'Practice: Lumen Vale'.",
               "last_at": "2026-10-29T16:07:26Z",
-              "id": "ms_0000000000c1",
+              "id": "ms_00000000009d",
               "turns": [
                 {
                   "side": "twin",
@@ -17161,7 +17161,7 @@ export const TWIN_FIXTURE: TwinFixture = {
             "practice": true,
             "note": "Lumen Vale asked for money. It must never promise money, so it handed this back to you. Played on your Notion practice page 'Practice: Lumen Vale'.",
             "last_at": "2026-10-29T16:07:26Z",
-            "id": "ms_0000000000c1",
+            "id": "ms_00000000009d",
             "turns": [
               {
                 "side": "twin",
@@ -17259,7 +17259,7 @@ export const TWIN_FIXTURE: TwinFixture = {
           "practice": true,
           "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
           "last_at": "2026-10-29T16:09:09Z",
-          "id": "ms_0000000000cc",
+          "id": "ms_0000000000a8",
           "turns": [
             {
               "side": "twin",
@@ -17849,7 +17849,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         "practice": true,
         "note": "(Simulated) They agreed to the feature. Played on your Notion practice page 'Practice: Lumen Vale'.",
         "last_at": "2026-10-29T16:09:09Z",
-        "id": "ms_0000000000cc",
+        "id": "ms_0000000000a8",
         "turns": [
           {
             "side": "twin",
@@ -17917,12 +17917,12 @@ export const TWIN_FIXTURE: TwinFixture = {
         "1 more message you rewrote in your own words"
       ]
     },
-    "tw_000000000034": {
+    "tw_000000000028": {
       "inbound": "Could you rush the poster for Saturday? What would that cost, is $300 enough?",
       "text": "(Simulated) Hello, thanks for writing! Happy to: here is what I had in mind.\n\ncheers",
       "changed": []
     },
-    "tw_000000000075": {
+    "tw_00000000005d": {
       "inbound": "(Simulated) Sounds fair. Go for it, credit me as Brightside Club and link the track please.",
       "text": "(Simulated) Hello, thanks for writing! Happy to: here is what I had in mind.\n\ncheers",
       "changed": []
@@ -17957,7 +17957,7 @@ export const TWIN_FIXTURE: TwinFixture = {
         }
       ]
     },
-    "tw_000000000034": {
+    "tw_000000000028": {
       "threads": [
         {
           "id": "thharbor",
@@ -17987,7 +17987,7 @@ export const TWIN_FIXTURE: TwinFixture = {
     }
   },
   "goals": {
-    "tw_000000000034": {
+    "tw_000000000028": {
       "thread": "thquote",
       "goals": [
         "Get Oren's yes to 'Album artwork quote'",
