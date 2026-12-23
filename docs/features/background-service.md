@@ -39,4 +39,7 @@ The desktop shell starts Athena's service (`uv run athena-daemon`), watches it a
 
 `cargo test` in `apps/desktop/src-tauri` runs the supervisor against a fake child;
 `apps/desktop/src/lib/daemon.service.test.ts` and `apps/desktop/src/lumen/service/service.test.tsx` cover the
-window. Not tried: a real start, a real crash, `taskkill` on the real process tree.
+window.
+`the_real_service_comes_back_and_quits_whole` (ignored by default) runs the real service on a new folder: on
+Windows, 2026-12-23, killed outright, it was back in about 5 seconds on another token, and quitting ended its whole
+tree. Not tried: the windows, the tray and her browser's relay in the running app after such a restart.

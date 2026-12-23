@@ -415,6 +415,13 @@ export const useHer = create<HerState>()((set, get) => {
         case "turn_done":
           if ((e.space_id ?? CORE) === get().activeId && !get().streaming) void loadConversation(get().activeId);
           break;
+        case "resync":
+          // This window missed events (her service was away, or a long break): read what it shows again.
+          void api.spaces().then((spaces) => set({ spaces }), () => undefined);
+          void loadCards().catch(() => undefined);
+          void paintLook();
+          if (!get().streaming) void loadConversation(get().activeId);
+          break;
       }
     },
   };

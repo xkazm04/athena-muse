@@ -881,4 +881,30 @@ mod tests {
         assert_eq!(run.log(), ["spawn 0", "end 0"]);
         assert!(wait_until_up(&run.shared).is_none());
     }
+
+    /// The real service on a folder of its own, with no window. By hand, with `ATHENA_DATA_DIR` naming a
+    /// new, empty folder: `cargo test the_real_service -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn the_real_service_comes_back_and_quits_whole() {
+        let data_dir = PathBuf::from(std::env::var_os("ATHENA_DATA_DIR").expect("ATHENA_DATA_DIR names a new folder"));
+        assert!(!data_dir.join("athena.db").exists(), "that folder is in use");
+        let shared = new_shared();
+        start(Arc::clone(&shared), data_dir.clone());
+        let first = wait_for_info(&shared).unwrap();
+        let system = System { data_dir, started: Instant::now() };
+        kill_tree(system.handshake().unwrap().pid);
+        assert!(settles(|| !listening(&first.url)));
+        let gone = Instant::now();
+        while matches!(info_now(&shared), Now::Up(i) if i == first) {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        let second = wait_until_up(&shared).unwrap();
+        println!("back after {:?}", gone.elapsed());
+        assert_ne!(second.token, first.token);
+        assert!(system.probe(&second) == Probe::Serving);
+        assert!(!listening(&first.url) || first.url == second.url);
+        stop(&shared);
+        assert!(settles(|| !listening(&second.url)), "the service outlived the app");
+    }
 }

@@ -269,6 +269,17 @@ describe("her window: the book folded to one page", () => {
     expect(sealState()).toBe("signed");
   });
 
+  it("reads again what it shows after it missed events", async () => {
+    m.cards.mockResolvedValue([]);
+    m.conversation.mockResolvedValue([]);
+    await boot();
+    m.cards.mockImplementation(async (state) => (state === "waiting" ? [card] : []));
+    m.conversation.mockResolvedValue([turn("r1", "person", "Asked elsewhere")]);
+    await act(async () => emitApp({ type: "resync" }));
+    await waitFor(() => expect(sealState()).toBe("waiting"));
+    expect(await screen.findByText("Asked elsewhere", { selector: ".sp-ask" })).toBeTruthy();
+  });
+
   it("switching project switches the book, and a switch mid-reply waits for the reply", async () => {
     m.conversation.mockImplementation(async (id) =>
       id === "spc_1" ? [turn("a1", "person", "Taxes question")] : [{ ...turn("b1", "person", "Garden question"), space_id: "spc_2" }],
