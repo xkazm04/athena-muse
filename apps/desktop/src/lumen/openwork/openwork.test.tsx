@@ -289,6 +289,14 @@ describe("the work view", () => {
     await waitFor(() => expect(within(runs).getByText("It changed nothing.")).toBeTruthy());
   });
 
+  it("names what was put back in the repository while a run worked", async () => {
+    const run: AgentRun = { id: "run_r", goal: "goal_1", agent: "claude_code", sandboxed: false, branch: "athena/x", started: "2026-12-20T22:05:00Z", status: "review", checks: [], restored: ["core.hookspath", "hooks/pre-commit"] };
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [run] });
+    await open();
+    await waitFor(() => expect(panel("Runs").textContent).toContain("Athena put them back"));
+    expect(panel("Runs").textContent).toContain("core.hookspath, hooks/pre-commit");
+  });
+
   it("shows what a failed command printed, folded and as plain text, and when its check failed before", async () => {
     const run: AgentRun = {
       id: "run_4",

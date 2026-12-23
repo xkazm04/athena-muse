@@ -52,6 +52,13 @@ describe("the merge card", () => {
     ]);
   });
 
+  it("names what was put back in the repository while it ran", () => {
+    const view = describeRunCard(card({ restored: ["core.hookspath", "hooks/pre-commit"] }))!;
+    const warned = view.checks!.filter((c) => c.warn).map((c) => c.text);
+    expect(warned[1]).toContain("Athena put them back");
+    expect(warned[1]).toContain("core.hookspath, hooks/pre-commit");
+  });
+
   it("warns when nothing tested the change, and not of a sandbox it ran in", () => {
     const view = describeRunCard(card({ sandboxed: true, checks: [], summary: "", files: 3 }))!;
     expect(view.fields.map(([k]) => k)).toEqual(["Goal", "Into", "Branch", "Agent", "Changed"]);

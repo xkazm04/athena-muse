@@ -162,6 +162,7 @@ export const openwork = {
   "openwork.runs.committed": "Athena committed its work as",
   "openwork.runs.said": "In its words: {words}",
   "openwork.runs.stop": "Stop",
+  "openwork.runs.restored": "Something changed your repository's own settings or files while it ran, and Athena put them back. If you made the change yourself, make it again: {names}",
   "openwork.runs.merge": "A merge waits for your signature.",
   "openwork.runs.started": "Started {when}",
   "openwork.runs.byItself": "Started by itself",

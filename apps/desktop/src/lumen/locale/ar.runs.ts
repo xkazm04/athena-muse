@@ -30,4 +30,5 @@ export const runs = {
   "runs.card.unread": "لم تقرأ Athena التغيير. انظر في الفرع قبل أن توقّع.",
   "runs.card.clean": "لا يُدمج إلا إذا خلا مجلدك من تغييرات غير مُودَعة. ولا يُدفع شيء.",
   "runs.card.action": "اضغط مطولًا للدمج",
+  "runs.card.restored": "أثناء التشغيل غيّر شيءٌ إعدادات مستودعك أو ملفاته، فأعادتها Athena كما كانت: {names}",
 } as const satisfies Partial<Record<keyof typeof en, ArEntry>>;

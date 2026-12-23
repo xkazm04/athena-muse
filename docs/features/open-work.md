@@ -149,6 +149,21 @@ moves as any other. A card decided late changes the goal only while it still sta
 run holds it. A card set aside at signing (the run's commit is gone) stops the run and puts the goal back
 to proposed. A failed goal can be marked done by hand.
 
+**The repository is kept as it was.** A run's copy shares the git folder with the person's checkout, so what
+is written there runs at their next commit or push. From before setup to the end of the checks, what git
+reads there is guarded (`athena.runs.guard`) and put back after setup, after the agent's turn (before any git
+command of Athena's reads it) and after the checks: `config` (a branch's own `branch.*` settings stay, except
+a remote given as an address), `config.worktree` and `commondir`, `hooks/`, `info/`, `remotes/`, `branches/`,
+the same of each submodule's git folder, and a file that an `include.path` or `core.hooksPath` of the
+person's names inside the git folder. The run, the Runs panel and the merge card name what was put back, by
+setting key or file, never by value. The person may have changed one themselves meanwhile, which is why it is
+named. The state is on disk in Athena's folder while anything runs: a daemon killed mid-run puts it back at
+the next start, and there a file that was added or changed is moved to `<run>.moved` in the run's folder
+rather than deleted, since the person may have written it after the crash. Not covered: the person's global
+and system git settings, files outside the git folder (hooks kept in the checkout, an included file beside
+it), the state of a rebase under way, the git folders of submodules and copies made while the run worked, and
+a program left running after the run.
+
 **A failed check says why.** A setup command or check that did not pass keeps the end of what it printed,
 both streams together: `run_tail_lines` lines, at most 4000 characters. Terminal colour and title codes are
 removed, and what looks like a key or a password is held back, as in a file she reads. The command is read as
@@ -218,9 +233,9 @@ Athena's.
   - The agent has the person's rights, so it can read `daemon.json` (the local token) and call the daemon as
     the window does, or write her database, the roadmap's commands included. No check in the daemon can
     hold against that; only a sandbox does.
-  - A copy shares the repository's settings and hooks with the person's checkout, so what setup or a check
-    writes there (an install that sets up hooks) is put back right after it; a branch's own settings stay.
-    A change the person makes to them while a command runs is put back too.
+  - A copy shares the repository's settings and hooks with the person's checkout, so what setup, the agent
+    or a check writes there is put back (above). It is put back after the fact: a command of the person's
+    own run in those minutes meets what was written.
   - Git goes through a Windows junction as through a folder. Before it restores or takes anything in a copy,
     a run whose folder became a link fails: what lies behind it is not the copy's.
 - `sandbox` runs Codex in its workspace-write sandbox without network, the setup and the checks too, so a
@@ -319,7 +334,18 @@ listed proposed goals of every priority as what she would pick, and a night that
 in a log. The report sits in the project's own row beside the roadmap. Rejected: a table of reports (one
 night is all that is asked for), and a second rule in the window kept equal by tests.
 
+**ADR NEXT-z: the whole run is guarded, not only its commands.** An agent's turn was outside the guard, so
+a `core.hooksPath` it set ran the person's next commit before anything was signed. The guard now spans the
+run, reads and writes files rather than asking the repository, and runs and merge checks on one repository
+share one baseline, so neither takes down what the other wrote as the person's own. Rejected: guarding only
+what can run code key by key (a list of keys that run something is never complete), and giving each run its
+own clone (the merge would then fetch from a folder the agent wrote).
+
 ## Verified
+
+- `tests/test_runs_kept.py`: what the agent writes into settings, hooks, `info`, `config.worktree` and
+  `remotes` is put back and named, a planted filter never runs, and a killed daemon's next start puts it back
+  with the added files moved aside.
 
 - `tests/test_openwork.py`: the adopted tree and `git status` unchanged, `.git` included; a planted `.env`,
   `credentials.json` and `secrets/` never opened; the onboarding's questions, the consent, the signature,

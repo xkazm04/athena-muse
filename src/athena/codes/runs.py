@@ -58,6 +58,10 @@ CODES: dict[str, Entry] = {
     "runs.nothing_changed": "It changed nothing.",
     "runs.left_branch": "The agent left its branch, so nothing was taken from its working copy.",
     "runs.broke": "Something went wrong in Athena while this ran.",
+    "runs.not_restored": (
+        "Athena could not put your repository's settings back. "
+        "Look at .git/config and .git/hooks before you commit."
+    ),
     "runs.linked": (
         "A folder of the run's working copy became a link to somewhere else ({path}), "
         "so nothing was restored or taken from it."

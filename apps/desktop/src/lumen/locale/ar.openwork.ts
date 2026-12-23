@@ -245,6 +245,7 @@ export const openwork = {
   "openwork.runs.committed": "أودعت Athena عمله في الإيداع",
   "openwork.runs.said": "بكلماته: {words}",
   "openwork.runs.stop": "إيقاف",
+  "openwork.runs.restored": "تغيّر شيء في إعدادات مستودعك أو ملفاته أثناء التشغيل، فأعادته Athena كما كان. إن كنت أنت من غيّره فأعد التغيير: {names}",
   "openwork.runs.merge": "دمجٌ ينتظر توقيعك.",
   "openwork.runs.started": "بدأ {when}",
   "openwork.runs.byItself": "بدأ من تلقاء نفسه",

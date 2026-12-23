@@ -14,7 +14,7 @@ import shutil
 import stat
 import subprocess
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -175,27 +175,9 @@ class Git:
                 return path  # a folder with files of theirs where a file would be
         return None
 
-    @contextlib.contextmanager
-    def kept(self, top: Path) -> Iterator[None]:
-        """The repository's own settings and hooks, put back after what ran meanwhile. A working copy
-        shares them with the person's checkout, so a command that sets up hooks there (an install script,
-        say) would change the person's folder. A branch's own settings (`branch.*`) are left: they run
-        nothing, and the person may make a branch meanwhile."""
-        common = (top / self._out(["rev-parse", "--git-common-dir"], cwd=top)).resolve()
-        config = common / "config"
-        raw, before = config.read_bytes(), self._settings(config)
-        folders = {common / name: _files(common / name) for name in ("hooks", "info")}
-        try:
-            yield
-        finally:
-            changed = self._put_back(config, raw, before)
-            for folder, files in folders.items():
-                changed = _put_back_files(folder, files) or changed
-            if changed:
-                log.warning("a run's command changed the repository's settings or hooks; they were put back")
-
-    def _settings(self, config: Path) -> dict[str, list[str | None]]:
-        done = self._run(["config", "--file", str(config), "--list", "-z"], cwd=config.parent)
+    def settings(self, config: Path) -> dict[str, list[str | None]]:
+        """One settings file's keys and values, read outside any repository."""
+        done = self._run(["config", "--file", str(config), "--list", "-z"], cwd=self._no_hooks.parent)
         if done.returncode != 0:
             raise GitError("git config")
         held: dict[str, list[str | None]] = {}
@@ -205,24 +187,13 @@ class Git:
                 held.setdefault(key, []).append(value if newline else None)  # None: named, no value
         return held
 
-    def _put_back(self, config: Path, raw: bytes, before: dict[str, list[str | None]]) -> bool:
-        try:
-            after = self._settings(config)
-        except GitError:
-            config.write_bytes(raw)  # left unreadable: the file as it was
-            return True
-        keys = [
-            key
-            for key in dict.fromkeys([*before, *after])
-            if not key.startswith("branch.") and before.get(key) != after.get(key)
-        ]
-        edit = ["config", "--file", str(config)]
-        for key in keys:
-            if key in after:
-                self._out([*edit, "--unset-all", key], cwd=config.parent)
-            for value in before.get(key, []):
-                self._out([*edit, "--add", key, "true" if value is None else value], cwd=config.parent)
-        return bool(keys)
+    def set_setting(self, config: Path, key: str, values: list[str | None], *, held: bool) -> None:
+        """Makes one key of a settings file hold `values`; `held`: it holds something now."""
+        edit, cwd = ["config", "--file", str(config)], self._no_hooks.parent
+        if held:
+            self._out([*edit, "--unset-all", key], cwd=cwd)
+        for value in values:
+            self._out([*edit, "--add", key, "true" if value is None else value], cwd=cwd)
 
     def _who(self, cwd: Path, copy: Copy | None = None) -> list[str]:
         if self._run(["config", "user.email"], cwd=cwd, copy=copy).returncode == 0:
@@ -369,40 +340,6 @@ class Git:
             added += int(parts[0]) if parts[0].isdigit() else 0  # "-" for a binary file
             removed += int(parts[1]) if parts[1].isdigit() else 0
         return {"files": files, "added": added, "removed": removed}
-
-
-def _files(folder: Path) -> dict[str, tuple[bytes, int]] | None:
-    """The files right in a folder of the repository's (hooks, info), each with its mode; None when the
-    folder is a link, the person's own arrangement, which nothing here goes through."""
-    if _is_link(folder):
-        return None
-    if not folder.is_dir():
-        return {}
-    return {p.name: (p.read_bytes(), p.stat().st_mode) for p in folder.iterdir() if p.is_file()}
-
-
-def _put_back_files(folder: Path, before: dict[str, tuple[bytes, int]] | None) -> bool:
-    """Makes the folder's files what they were; whether anything had changed. A link a command put where a
-    folder or a file was is removed as a link: nothing behind it is deleted or written."""
-    if before is None:
-        return False
-    replaced = _is_link(folder)
-    if replaced:
-        delete_tree(folder)
-    after = _files(folder) or {}
-    if after == before and not replaced:
-        return False
-    folder.mkdir(exist_ok=True)
-    for name in after.keys() - before.keys():
-        (folder / name).unlink(missing_ok=True)
-    for name, (data, mode) in before.items():
-        if after.get(name) != (data, mode):
-            path = folder / name
-            if _is_link(path) or path.is_dir():
-                delete_tree(path)
-            path.write_bytes(data)
-            os.chmod(path, mode)
-    return True
 
 
 def _is_link(path: Path) -> bool:

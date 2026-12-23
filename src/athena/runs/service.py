@@ -37,8 +37,8 @@ from athena.engine import DEFAULT_MODELS, engine_model
 from athena.errors import ApiError
 from athena.gate import SetAside
 from athena.openwork import store as openwork
+from athena.runs import guard, output
 from athena.runs import night as nights
-from athena.runs import output
 from athena.runs.agents import Agent, Job, Result, Session, default_agents, run_env
 from athena.runs.brief import branch_name, brief
 from athena.runs.git import Copy, Git, GitError, LinkedFolder, delete_tree
@@ -60,6 +60,9 @@ STOP_WAIT_S = 30.0
 COMMIT_CHARS = 7
 #: The second working copy of a run, beside its own: the commit the run started from, for its checks.
 LOOK_SUFFIX = ".base"
+#: Beside a run's copy while anything of it runs: what the person's repository was (`athena.runs.guard`),
+#: and, after a restart, the files that had been added or changed since.
+KEPT_SUFFIX, MOVED_SUFFIX = ".kept.json", ".moved"
 #: A model's name as it may be handed to a program (on Windows one may be a `.cmd` shim).
 _MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/\[\]-]*")
 
@@ -117,6 +120,7 @@ class Runs:
         self._readings = PlanReadings()
         self._starting = threading.RLock()  # one start at a time, and one merge
         self._lock = threading.Lock()  # guards _live
+        self._guards = guard.Guards()
         self._live: dict[str, _Live] = {}
         self._closing = False
 
@@ -210,6 +214,7 @@ class Runs:
             work = daemon.data_dir.resolve() / "spaces" / space_id / "work"
             branch = branch_name(goal["title"], run_id)
             try:
+                self._guards.settle(git, top)
                 copy = git.add_copy(top, work / run_id, branch, base)
             except GitError as e:
                 raise ApiError("bad_request", said("runs.no_copy", why=str(e))) from None
@@ -374,6 +379,7 @@ class Runs:
                 self._merged(run)
                 return said("runs.merged_before").text
             try:
+                self._guards.settle(git, top)
                 if git.head(top)[1] != wanted:
                     raise ApiError("bad_request", said("runs.merge_branch", branch=wanted))
                 if unclean := git.unclean(top):
@@ -472,13 +478,23 @@ class Runs:
         reason: Said | None = None
         try:
             job.scratch.mkdir(parents=True, exist_ok=True)
-            reason, left = self._setup(live, run, chosen, job, copy, deadline, minutes)
-            if reason is None:  # a copy that could not be set up gets no agent
-                result, reason = self._agent(live, chosen, job, deadline, minutes)
-                if not live.stop.is_set():
-                    reason = self._take(live, run, chosen, job, copy, left, deadline, minutes, reason)
-                    if reason is not None and reason.code["code"] == "runs.check_failed":
-                        reason = self._look_before(live, run, chosen, job, deadline, reason)
+            held = self._guard(run, copy.gitdir)
+            try:
+                reason, left = self._setup(live, run, chosen, job, copy, held, deadline, minutes)
+                if reason is None:  # a copy that could not be set up gets no agent
+                    result, reason = self._agent(live, chosen, job, deadline, minutes)
+                    self._back(run, held)  # before any git of Athena's reads what the agent left
+                    if not live.stop.is_set():
+                        reason = self._take(
+                            live, run, chosen, job, copy, left, held, deadline, minutes, reason
+                        )
+                        if reason is not None and reason.code["code"] == "runs.check_failed":
+                            reason = self._look_before(live, run, chosen, job, held, deadline, reason)
+            finally:
+                self._release(run, held)
+        except guard.NotRestored as e:
+            log.warning("a run's repository was not put back: %s", e)
+            reason = said("runs.not_restored")
         except Exception as e:
             log.warning("a run broke (%s)", type(e).__name__)
             reason = said("runs.broke")
@@ -521,6 +537,7 @@ class Runs:
         chosen: _Chosen,
         job: Job,
         copy: Copy,
+        held: guard.Hold,
         deadline: float,
         minutes: float,
     ) -> tuple[Said | None, list[str]]:
@@ -528,8 +545,8 @@ class Runs:
         there that git does not ignore. Tracked files it changed are put back as they were."""
         if not job.setup:
             return None, []
-        with self._git().kept(Path(run.place["repo"])):
-            reason = self._commands(live, run, chosen, job, "setup", deadline, minutes)
+        reason = self._commands(live, run, chosen, job, "setup", deadline, minutes)
+        self._back(run, held)
         if reason is not None or live.stop.is_set():
             return reason, []
         try:
@@ -548,6 +565,7 @@ class Runs:
         job: Job,
         copy: Copy,
         left: list[str],
+        held: guard.Hold,
         deadline: float,
         minutes: float,
         reason: Said | None,
@@ -566,8 +584,8 @@ class Runs:
         if reason is None and not staged and git.tip(copy) == base:
             return said("runs.nothing_changed")
         if reason is None:
-            with git.kept(Path(run.place["repo"])):
-                reason = self._commands(live, run, chosen, job, "checks", deadline, minutes)
+            reason = self._commands(live, run, chosen, job, "checks", deadline, minutes)
+            self._back(run, held)
         if live.stop.is_set():
             return reason
         if staged:
@@ -635,6 +653,7 @@ class Runs:
         run: Run,
         chosen: _Chosen,
         job: Job,
+        held: guard.Hold,
         deadline: float,
         reason: Said,
     ) -> Said:
@@ -648,7 +667,9 @@ class Runs:
         run.place["failed"] = next(c["command"] for c in checks if not c["ok"])
         self._table().save(run)  # a daemon that dies from here still knows how the run ended
         try:
-            self._second_look(live, run, chosen, job, checks, deadline)
+            self._second_look(live, run, chosen, job, checks, held, deadline)
+        except guard.NotRestored:
+            raise
         except Exception as e:
             log.warning("a run's checks were not looked at again (%s)", type(e).__name__)
         failed = [c for c in checks if not c["ok"]]
@@ -664,6 +685,7 @@ class Runs:
         chosen: _Chosen,
         job: Job,
         checks: list[RunCheck],
+        held: guard.Hold,
         deadline: float,
     ) -> None:
         """The setup and the checks again, in a copy of the run's base on no branch. The checks that
@@ -674,28 +696,29 @@ class Runs:
         scratch.mkdir(parents=True, exist_ok=True)
         try:
             copy = git.add_look(repo, root, run.place["base"])
+            held.join(copy.gitdir)
             inside = job.cwd.relative_to(run.place["work"])
             job = replace(job, cwd=_there(copy.root, inside), scratch=scratch)
-            with git.kept(repo):
-                for number, command in enumerate(job.setup):
-                    if (
-                        live.stop.is_set()
-                        or not self._command(live, chosen, job, command, number, deadline).ok
-                    ):
-                        return
-                if job.setup:
-                    git.after_setup(copy)
-                last = max(n for n, c in enumerate(checks) if not c["ok"])
-                for number, check in enumerate(checks[: last + 1]):
-                    if live.stop.is_set() or time.monotonic() >= deadline:
-                        return
-                    ran = self._command(live, chosen, job, check["command"], number, deadline)
-                    if ran.why is not None or not ran.started:
-                        return
-                    if not check["ok"]:
-                        check["already"] = not ran.ok
+            for number, command in enumerate(job.setup):
+                if live.stop.is_set() or not self._command(live, chosen, job, command, number, deadline).ok:
+                    return
+            if job.setup:
+                self._back(run, held)
+                git.after_setup(copy)
+            last = max(n for n, c in enumerate(checks) if not c["ok"])
+            for number, check in enumerate(checks[: last + 1]):
+                if live.stop.is_set() or time.monotonic() >= deadline:
+                    return
+                ran = self._command(live, chosen, job, check["command"], number, deadline)
+                if ran.why is not None or not ran.started:
+                    return
+                if not check["ok"]:
+                    check["already"] = not ran.ok
         finally:
-            self._remove_tree(repo, root)
+            try:
+                self._back(run, held)  # before git takes the copy away
+            finally:
+                self._remove_tree(repo, root)
 
     def _finish(
         self,
@@ -784,11 +807,57 @@ class Runs:
                 "paths": paths,
                 "checks": body["checks"],
                 "summary": body.get("summary", ""),
+                **({"restored": body["restored"]} if body.get("restored") else {}),
             },
             said("runs.merge_card", goal=body["title"], branch=run.place["base_branch"]),
         )
         run.body["card"] = card["id"]
         self._table().save(run)
+
+    # --- the person's repository ----------------------------------------------------------------------
+
+    def _guard(self, run: Run, own: Path | None = None) -> guard.Hold:
+        """Takes down what git reads of the person's repository, before anything of the run works there."""
+        repo, keep = Path(run.place["repo"]), _beside(run, KEPT_SUFFIX)
+        return self._guards.open(self._git(), repo, keep, own)
+
+    def _back(self, run: Run, held: guard.Hold) -> None:
+        self._named(run, held.back())
+
+    def _release(self, run: Run, held: guard.Hold) -> None:
+        self._named(run, held.close())
+
+    def _named(self, run: Run, names: list[str]) -> None:
+        """Says on the run what was put back: the person may have changed it themselves meanwhile."""
+        had: list[str] = run.body.get("restored", [])
+        if all(n in had for n in names):
+            return
+        log.warning("something of a run changed the repository's settings or files; they were put back")
+        run.body["restored"] = list(dict.fromkeys([*had, *names]))[: guard.NAMES_MAX]
+        self._table().save(run)
+
+    def _restore_left(self) -> None:
+        """What a daemon that died mid-run left changed in a repository is put back. A file added or
+        changed since is moved into the run's folder, not deleted: the person may have written it."""
+        data = self._need().data_dir
+        if data is None:
+            return
+        for keep in data.resolve().glob(f"spaces/*/work/*{KEPT_SUFFIX}"):
+            try:
+                run = self._table().get(keep.name.removesuffix(KEPT_SUFFIX))
+                if run is None:
+                    continue
+                shot = guard.load(keep)
+                if shot.common != guard.common_of(Path(run.place["repo"])):
+                    raise ValueError("another repository")
+                self._named(run, guard.put_back(self._git(), shot, _beside(run, MOVED_SUFFIX)))
+                keep.unlink()
+            except Exception as e:
+                log.warning("a repository was not put back (%s)", type(e).__name__)
+                if run is not None and run.status == "running":
+                    _why(run, said("runs.not_restored"))
+                    run.place["unrestored"] = "1"
+                    self._table().save(run)
 
     # --- the parts ------------------------------------------------------------------------------------
 
@@ -858,6 +927,7 @@ class Runs:
         declined one is dropped."""
         daemon = self._need()
         table = self._table()
+        self._restore_left()  # before any git of Athena's works in those repositories
         for run in table.with_status("running"):
             try:
                 copy = Copy(Path(run.place["work"]), Path(run.place.get("gitdir", "")))
@@ -865,7 +935,9 @@ class Runs:
                 failed = run.place.get("failed")  # its checks had failed it already
                 run.status = "failed" if moved or failed else "stopped"
                 run.body["ended"] = clock.now_iso()
-                if moved:
+                if run.place.get("unrestored"):
+                    run.status, reason = "failed", said("runs.not_restored")
+                elif moved:
                     reason = said("runs.moved_branch", branch=run.place["base_branch"])
                 elif failed:
                     reason = said("runs.check_failed", command=failed)
@@ -974,6 +1046,11 @@ def _inside(copy: Copy, top: Path, folder: Path) -> Path:
 def _look_at(run: Run) -> Path:
     work = Path(run.place["work"])
     return work.with_name(work.name + LOOK_SUFFIX)
+
+
+def _beside(run: Run, suffix: str) -> Path:
+    work = Path(run.place["work"])
+    return work.with_name(work.name + suffix)
 
 
 def _there(root: Path, inside: Path) -> Path:

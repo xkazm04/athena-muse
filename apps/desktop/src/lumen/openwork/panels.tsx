@@ -237,6 +237,7 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
                 {said(run.reason, run.reason_code)}
               </p>
             ) : null}
+            {run.restored?.length ? <p className="ow-warn">{t("openwork.runs.restored", { names: isolated(run.restored.join(", ")) })}</p> : null}
             {[...setup, ...run.checks]
               .filter((c) => !c.ok && (c.tail || c.already))
               .map((c, i) => (
