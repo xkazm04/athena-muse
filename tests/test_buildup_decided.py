@@ -119,6 +119,19 @@ def test_a_grown_project_gives_the_decisions_as_they_stand(
     assert "Hold it for you to read (carried over; you decided it, not them)" in told(daemon, sid)
 
 
+def test_a_choice_the_person_took_back_from_her_stays_theirs(
+    client: TestClient, daemon: Daemon, written: Any
+) -> None:
+    sid = built(client, "letter")  # `send` was hers
+    growth = started(client, "Take it further.", grows=sid)
+    assert put(client, growth, "send", "hold").status_code == 200  # now theirs
+    signed(client, growth)
+    signed(client, started(client, "And once more.", grows=sid))
+    words = told(daemon, sid)
+    assert "Hold it for you to read (carried over from before)" in words
+    assert "Hold it for you to read (carried over; you decided it" not in words
+
+
 def test_an_answer_forgotten_at_delivery_is_not_told(
     client: TestClient, daemon: Daemon, written: Any
 ) -> None:
