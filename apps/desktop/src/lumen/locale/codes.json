@@ -1565,6 +1565,10 @@
       "who"
     ]
   },
+  "engines.closed": {
+    "en": "Athena closed before she answered.",
+    "slots": []
+  },
   "engines.codex_key": {
     "en": "Codex is signed in with an API key, which is billed per use, not your ChatGPT plan: run `codex logout`, then `codex login` and sign in with ChatGPT",
     "slots": []
@@ -1800,6 +1804,10 @@
   },
   "openwork.onboard.drafting": {
     "en": "She is drafting the goals from your answers. Sign when they are there.",
+    "slots": []
+  },
+  "openwork.roadmap.no_work": {
+    "en": "There is no earlier work of that goal to go on from.",
     "slots": []
   },
   "openwork.roadmap.orphan": {
@@ -2419,6 +2427,16 @@
     "en": "Athena is closing.",
     "slots": []
   },
+  "runs.continue_conflict": {
+    "en": "{branch} conflicts with the earlier work, so no agent was started. Start the goal over.",
+    "slots": [
+      "branch"
+    ]
+  },
+  "runs.continue_gone": {
+    "en": "The earlier run's commit is not in the folder any more, so start the goal over.",
+    "slots": []
+  },
   "runs.declined": {
     "en": "You declined the merge.",
     "slots": []
@@ -2483,7 +2501,7 @@
     ]
   },
   "runs.merge_conflict": {
-    "en": "Git could not merge it. The branch {branch} is kept for you to merge by hand.",
+    "en": "It conflicts, so nothing was merged. Merge {branch} by hand and sign to close the goal, or decline and go on from this work.",
     "slots": [
       "branch"
     ]
@@ -2502,6 +2520,12 @@
       "path"
     ]
   },
+  "runs.merge_moved": {
+    "en": "{branch} moved while the checks ran. Sign again.",
+    "slots": [
+      "branch"
+    ]
+  },
   "runs.merge_no_folder": {
     "en": "The project's folder is not where it was.",
     "slots": []
@@ -2516,9 +2540,52 @@
       "branch"
     ]
   },
+  "runs.merged_already": {
+    "en": "Merged into {branch}. {command} does not pass on {branch} without this run either.",
+    "slots": [
+      "branch",
+      "command"
+    ]
+  },
   "runs.merged_before": {
     "en": "It was merged already.",
     "slots": []
+  },
+  "runs.merged_broke": {
+    "en": "Nothing was merged: the merged result could not be checked.",
+    "slots": []
+  },
+  "runs.merged_check": {
+    "en": "Nothing was merged: with this run in it, {command} does not pass, and it passes on {branch} alone.",
+    "slots": [
+      "branch",
+      "command"
+    ]
+  },
+  "runs.merged_setup": {
+    "en": "Nothing was merged: setup did not pass on the merged result: {command}",
+    "slots": [
+      "command"
+    ]
+  },
+  "runs.merged_stopped": {
+    "en": "Nothing was merged: the check of the merged result was stopped. Sign again.",
+    "slots": []
+  },
+  "runs.merged_too_long": {
+    "en": {
+      "one": "Nothing was merged: checking the merged result ran past its {n} minute.",
+      "other": "Nothing was merged: checking the merged result ran past its {n} minutes."
+    },
+    "slots": [
+      "n"
+    ]
+  },
+  "runs.merged_unknown": {
+    "en": "Nothing was merged: {command} did not pass on the merged result, and it could not be checked on the branch alone.",
+    "slots": [
+      "command"
+    ]
   },
   "runs.missing": {
     "en": "{agent} is not on this computer.",
@@ -2577,12 +2644,20 @@
       "agent"
     ]
   },
+  "runs.none_here": {
+    "en": "None of the chosen coding agents is on this computer.",
+    "slots": []
+  },
   "runs.not_adopted": {
     "en": "This project was not made from a folder, so there is no code to work on.",
     "slots": []
   },
   "runs.not_agreed": {
     "en": "An agent would run without a sandbox, and you have not agreed to that.",
+    "slots": []
+  },
+  "runs.not_restored": {
+    "en": "Athena could not put your repository's settings back. Look at .git/config and .git/hooks before you commit.",
     "slots": []
   },
   "runs.nothing_changed": {
