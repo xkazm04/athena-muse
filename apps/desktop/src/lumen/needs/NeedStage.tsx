@@ -1,7 +1,8 @@
 // A need not kept yet (docs/features/needs.md): the page only informs (COMPOSITION.md 3). Its grid holds
 // the parts she drew for it, and a way to add what the person has; her words and her questions live in
-// the decision panel, a centred overlay over the page (Decision.tsx), each question its own thread,
-// keeping as its closing question. The head keeps it or forgets it. Nothing here is a project: the need
+// the decision panel (Decision.tsx), each question its own thread, keeping as its closing question: a
+// column beside the page once it holds a part or a slot, so nothing drawn is hidden; centred over a page
+// with nothing yet; her answer alone, as the page's words, for a plain ask with nothing to decide. The head keeps it or forgets it. Nothing here is a project: the need
 // goes on its own after its days. A reply drawn in threads (ADR NEXT-e) outlines each part in its place
 // first, dashed, and fills it there when it arrives; a need that starts with its questions (ADR NEXT-m)
 // keeps its outlines until the person has answered.
@@ -24,14 +25,16 @@ import { useVoice } from "../shell/words";
 import { partPanel } from "../use/panel";
 import { Ghost } from "../use/workspace";
 import { AddMaterial } from "./AddMaterial";
-import { Decision, DecisionPill } from "./Decision";
+import { Decision, DecisionPill, type DecisionPlace, type Pick } from "./Decision";
 import { glyphOf, placesOf, unplaced, type Place } from "./outline";
 import { pageOf } from "./page";
-import { OVERVIEW, pageSizes } from "./slots";
+import { linesOf, OVERVIEW, pagePlan, type PagePart } from "./slots";
 import { daysLeft, forgetNeed, keepNeed, sayAbout, takeFirst, useDecision } from "./store";
 import "./needs.css";
 
 const ADD = "need-add";
+/** Her answer at most this long is set as a figure is, when it is the page's only words (a sum, a word). */
+const SHORT = 80;
 /** Parts on the page beside its overview; the rest open from their own place at L1. */
 const PARTS_SHOWN = 3;
 const NO_PROMPTS: Prompt[] = [];
@@ -136,6 +139,16 @@ export function NeedStage({ project }: StageProps) {
   const [focusOn, setFocusOn] = useState<"panel" | "pill" | null>(null);
   const small = focused || smallAt === openKey;
 
+  // Where the panel stands: beside a page that holds a part or a slot; her words alone for a plain ask
+  // with no question and nothing drawn; else over the page, centred.
+  const drawnAny = blocks.some((shown) => shown.blocks.length > 0) || (slots?.length ?? 0) > 0;
+  const place: DecisionPlace = drawnAny ? "dock" : !asks.length && !offer && !draft ? "answer" : "centre";
+  const pill = small && place !== "answer";
+  const toOpen = useCallback(() => {
+    setSmallAt(null);
+    setFocusOn("panel");
+  }, []);
+
   const days = project ? daysLeft(project) : 0;
   const head = useMemo<HeadSpec | null>(
     () =>
@@ -147,6 +160,7 @@ export function NeedStage({ project }: StageProps) {
             titleData: true,
             tools: (
               <span className="lm-on-tools">
+                {pill ? <DecisionPill asks={asks} draft={draft} onOpen={toOpen} autoFocus={focusOn === "pill"} /> : null}
                 {refused ? (
                   <span className="lm-chip lm-chip--warn" role="alert" title={refused}>
                     {t("once.problem")}
@@ -160,7 +174,7 @@ export function NeedStage({ project }: StageProps) {
             ),
           }
         : null,
-    [project, days, draft, simulated, refused, busy, running, keep, act, id],
+    [project, days, draft, simulated, refused, busy, running, keep, act, id, pill, asks, toOpen, focusOn],
   );
   useStageHead(head);
   usePrompts(NO_PROMPTS);
@@ -182,12 +196,13 @@ export function NeedStage({ project }: StageProps) {
     const all = [...placed, ...loose];
     const top = all.filter((p) => p.kind === OVERVIEW || p.block?.id === OVERVIEW).slice(0, 1);
     const rest = all.filter((p) => !top.includes(p));
-    const parts = [...top, ...rest];
-    const shownCount = top.length + Math.min(rest.length, PARTS_SHOWN);
-    const sizes = pageSizes(parts.slice(0, shownCount).map((p) => (top.includes(p) ? OVERVIEW : p.kind)));
+    // the parts that stand at L0, placed by how much each matters and what it holds; the rest are spare
+    const shown = [...top, ...rest.slice(0, PARTS_SHOWN)];
+    const plan = pagePlan(shown.map((p) => shapeOf(p, top.includes(p))));
+    const parts = [...plan.map((x) => shown[x.at]!), ...rest.slice(PARTS_SHOWN)];
     const drawn = parts.map((p, n): PanelDef => {
-      const size = sizes[n] ?? { span: 4, rows: 1 };
-      const spare = n >= shownCount;
+      const size = plan[n] ? { span: plan[n].span, rows: plan[n].rows } : { span: 4, rows: 1 };
+      const spare = n >= plan.length;
       if (!p.block) return { ...slotPanel(p.id, p.place!, size), spare };
       return {
         ...partPanel(
@@ -224,7 +239,7 @@ export function NeedStage({ project }: StageProps) {
       {t("once.reading")}
     </p>
   ) : text ? (
-    <div className="lm-on-words" dir="auto">
+    <div className="lm-on-words" dir="auto" data-short={text.length <= SHORT ? "" : undefined}>
       <Prose text={text} live={live} />
     </div>
   ) : (
@@ -252,36 +267,34 @@ export function NeedStage({ project }: StageProps) {
   );
 
   const pick = (ask: ShapeAsk, option: ShapeOption) => {
-    if (ask.kind === "keep") {
-      if (option.life === "none") setDeclined(id);
-      else if (option.life) keep(option.life);
-      return;
-    }
-    void runTurn(`${ask.ask} ${option.label}`, id, { answers: { [ask.id]: option.id } });
+    if (ask.kind !== "keep") return send([{ ask, option }]);
+    if (option.life === "none") setDeclined(id);
+    else if (option.life) keep(option.life);
+  };
+  // The answers picked, sent together as one turn: her next reply reads every one of them (ADR NEXT-n).
+  const send = (picks: Pick[]) => {
+    if (!picks.length) return;
+    const text = picks.map((p) => `${p.ask.ask} ${p.option.label}`).join("\n");
+    void runTurn(text, id, { answers: Object.fromEntries(picks.map((p) => [p.ask.id, p.option.id])) });
   };
   const toSmall = () => {
     setSmallAt(openKey);
     setFocusOn("pill");
-  };
-  const toOpen = () => {
-    setSmallAt(null);
-    setFocusOn("panel");
   };
 
   return (
     <>
       <PanelGrid panels={panels} label={project?.name} rows={3} />
       {project ? (
-        <div className="lm-dc-layer" data-small={small ? "" : undefined}>
-          {small ? (
-            <DecisionPill asks={asks} draft={draft} onOpen={toOpen} autoFocus={focusOn === "pill"} />
-          ) : (
+        <div className="lm-dc-layer" data-small={pill ? "" : undefined} data-place={pill ? undefined : place}>
+          {pill ? null : (
             <Decision
               spaceId={id}
               asks={asks}
               disabled={busy || sayRunning}
               running={running}
               onPick={pick}
+              onSend={send}
               onSay={(ask, words) => void sayAbout(id, ask, words)}
               onClose={toSmall}
               words={herWords}
@@ -292,12 +305,21 @@ export function NeedStage({ project }: StageProps) {
               keepWhy={offer ? said(offer.why, offer.why_code) : undefined}
               keepDeclined={declined === id}
               autoFocus={focusOn === "panel"}
+              place={place}
             />
           )}
         </div>
       ) : null}
     </>
   );
+}
+
+/** What the page's layout reads of one entry: its kind, its lines (the outline's promise until its part is
+ *  in), a table's columns, its slot's weight, and an overview's drawing. */
+function shapeOf(p: Entry, overview: boolean): PagePart {
+  if (overview) return { kind: OVERVIEW, lines: 0, overview: p.value?.overview };
+  const lines = p.value ? linesOf(p.value) : (p.place?.slot.lines ?? 4);
+  return { kind: p.kind, lines, columns: p.value?.table?.columns.length, weight: p.place?.slot.weight };
 }
 
 /** A slot of the outline before its part: dashed in the place the part will take, with what it will hold

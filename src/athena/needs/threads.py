@@ -67,6 +67,7 @@ from athena.contracts import (
     OverviewSpec,
     Palette,
     ShownBlocks,
+    SlotWeight,
 )
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.engine.cli import CLI_TIMEOUT_S, STOPPED, CallLimits, call_limits
@@ -115,6 +116,8 @@ SLOT_PREFIX = "slot-"
 #: The kinds of part the fourth thread draws the overview from (COMPOSITION.md 5).
 OVERVIEW_FROM = ("checklist", "table")
 _PALETTES: tuple[str, ...] = typing.get_args(Palette)
+#: How much a slot may matter (ADR NEXT-n); a second primary is read as supporting.
+WEIGHTS: tuple[str, ...] = typing.get_args(SlotWeight)
 _DIGIT = re.compile(r"\d")
 
 
@@ -200,7 +203,8 @@ OUTLINE_FRAME = (
     "You plan the page that stands beside Athena's answer to a person's need. Another writer answers in "
     "words at the same time; you only say which parts the page holds, and how it looks. Answer with one "
     "JSON object and nothing else:\n"
-    '{"slots": [{"kind": "...", "title": "...", "holds": "...", "lines": 8, "variant": "..."}], '
+    '{"slots": [{"kind": "...", "title": "...", "holds": "...", "lines": 8, "variant": "...", '
+    '"weight": "..."}], '
     '"character": {"preset": "...", "hue": 200, "why": "..."}}\n\n'
     "## Slots\n"
     "A slot is only for what the person would sort, tick, compare or come back to:\n"
@@ -209,7 +213,9 @@ OUTLINE_FRAME = (
     "- timeline: steps by date or in order\n"
     "None for a plain question, a definition, a sum, a translation, a rewrite or anything a few sentences "
     f'answer: then "slots": []. At most {OUTLINE_SLOTS_MAX}, the most useful first, never two that '
-    "would hold the same lines. Each slot:\n"
+    "would hold the same lines. Most pages need one or two; a third only for what neither holds. A "
+    "checklist whose lines carry their costs is the budget already (the page adds them up and draws "
+    "them), so never add a table of the same money beside it. Each slot:\n"
     "- kind: table, checklist or timeline\n"
     "- title: a few words, no digits; it names the part\n"
     f"- holds: what it will show, at most {OUTLINE_HOLDS_MAX} characters; the person reads it while the part "
@@ -217,7 +223,10 @@ OUTLINE_FRAME = (
     f"- lines: how many lines it will hold, 1 to {LINES_MAX}\n"
     "- variant, only when one fits: a table as ledger (money in and out) or cards (options to compare); a "
     "checklist as steps (done in order) or groups (things by kind); a timeline as route (legs of a "
-    "journey), schedule (a day by the hour) or milestones (dated deadlines)\n\n"
+    "journey), schedule (a day by the hour) or milestones (dated deadlines)\n"
+    "- weight: primary for the one part that answers the need (at most one), supporting for what helps "
+    "act on it, aside for what is only good to know. The page gives the primary part the most room and "
+    "decides every part's size and place itself, by what it holds\n\n"
     "## Character\n"
     "With no slots, leave the character out: a page of words keeps the look it has. "
     "How the page looks: start from the preset that fits the need's nature, and name an axis only where "
@@ -458,6 +467,9 @@ def slots_of(raw: Any) -> tuple[list[OutlineSlot], list[str]]:
         lines = item.get("lines")
         if isinstance(lines, int | float) and not isinstance(lines, bool):
             slot["lines"] = max(1, min(LINES_MAX, int(lines)))
+        weight = item.get("weight")
+        if weight in WEIGHTS and (weight != "primary" or not any(s.get("weight") == "primary" for s in out)):
+            slot["weight"] = weight
         variant = item.get("variant")
         if isinstance(variant, str) and variant in VARIANTS.get(kind, ()):
             slot["variant"] = variant

@@ -84,20 +84,31 @@ page, so a floating reply rests in the corner there. Forgetting a need takes its
 ## The decision panel
 
 The owner's words: "Starting from center Q&A interface", "we should be able to split per question thread
-and reduce resolved", "UI cards should be informative". A need's page only informs: its grid holds the
-parts, an overview first across the page when there is one (two rows, the others side by side in the
-row left), and no card of her answer, her asks or her offer. Her words and her questions are on a
-centred overlay over the stage, in the panel's own material, so it wears the page's character
-(`needs/Decision.tsx`).
+and reduce resolved", "UI cards should be informative", and on the night of UI work "Athena's decision
+panel is overcrowded, cannot batch questions". A need's page only informs: its grid holds the parts and
+no card of her answer, her asks or her offer. Her words and her questions are on a panel in the page's
+own material, so it wears the page's character (`needs/Decision.tsx`): centred over the stage while
+nothing is drawn yet, docked at the stage's end once a part is (the page keeps the rest of the width),
+and none at all for a plain ask, whose answer is the page's own words, set large when it is a line.
 
-- **Her words first**, streaming as she writes, then **each question as its own thread**: the question,
-  why she asks it, and its options in a grid, as many as she gave (`options_max`), each with its label,
-  note, approach tag, cost and picture (with where it came from: "Generated", or the site's host).
-- **A pick** is sent as the person's words with `answers`; she may still be writing, and the pick stops
-  that turn and asks again (ADR NEXT-f). The question then **folds to one line**, "Where will you marry?
-  In the country", kept on the panel in the turns after it (`resolved`) and never asked again; opened, it
-  can be answered again.
-- **Words about one question** go from its own input (`POST /spaces/{id}/asks/{ask_id}/say`, at most 600
+- **Where each part stands** is the page's, not the model's (ADR NEXT-n): the outline gives each part a
+  `weight` (primary, supporting or aside; one primary at most), and `needs/slots.ts pagePlan` gives it a
+  size and a place from that and what it holds: the overview the rows its drawing needs (a dashboard one,
+  a collage of seven tiles or more two, one row across when three parts stand under it), a long list a
+  column the page's height, the part that matters most the lead. Three parts at most stand at L0.
+
+- **Her words first**, streaming as she writes, held to four lines with "Read all" while a question is
+  in front, then **one question at a time**: the question, why she asks it, and its options in a list,
+  as many as she gave (`options_max`), each with its label, note, approach tag, cost and picture (with
+  where it came from: "Generated", or the site's host). Numbered steps at the panel's foot move between
+  the questions and mark the ones picked.
+- **Picks are kept, then sent together** (ADR NEXT-n): a pick marks its option and brings the next
+  question not picked forward; "Send 2 answers" sends them as one turn, the person's words one line a
+  question with every `answers` entry; she may still be writing, and sending stops that turn and asks
+  again (ADR NEXT-f). An answered question **folds to one line**, "Where will you marry? In the
+  country", kept on the panel in the turns after it (`resolved`) and never asked again; opened, it can be
+  answered again. The closing question (keeping) is answered on its own pick, as before.
+- **Words about one question** go from its own input, a link "In my own words" under its options (`POST /spaces/{id}/asks/{ask_id}/say`, at most 600
   characters): one call with no tools, held against a turn's budget and kept on the ledger (`tag` ask).
   She answers in a sentence or two in that thread, and may change that question's options or settle it
   with a JSON line after her words, which never reaches the screen; the other questions stand. The
@@ -114,7 +125,7 @@ centred overlay over the stage, in the panel's own material, so it wears the pag
   is "Shall I keep this as a project to sell your flat?": plan the sale (static), keep watching the
   prices (open), or the estimate is enough. The person's words about it are refused: it is answered by
   keeping or not.
-- **Small and open again.** Escape or its button makes it a pill at the stage's foot that says how many
+- **Small and open again.** Escape or its button makes it a pill in the page's head that says how many
   questions are open, and the pill opens it again; focus goes with it. It opens itself when a turn starts
   or brings new open questions, and steps aside while a part is open over the page.
 - Arabic mirrors it (logical properties), nothing is under 12 px, motion stops under reduced motion, and
@@ -378,6 +389,20 @@ estimated $0.03, Claude Code reading the results on Haiku inside it.
   unchanged, and the head's Keep stays for a person who would keep it before it is asked. What something
   is worth is answered first, as the owner's flat sale asks ("Athena should require basic parameters"),
   and its keeping plans the sale.
+
+- **ADR NEXT-n: answers sent together, and the page places what the model weighs** (24 December 2026;
+  the builder's, by the UI night's lens, reversible). The owner on the wedding's first answer: "Athena's
+  decision panel is overcrowded, cannot batch questions", and on the flat: "Dashboard focuses on empty
+  timeline whereas the tables around have no space". Played at 1366 x 768, five questions stood in one
+  scroll over the page, and each pick sent a turn of its own; the flat's strip of five dots took two
+  thirds of the page and its table showed two rows of nine. So the panel shows one question at a time
+  and sends the picks as one turn (the daemon already took several `answers`), and it docks beside a
+  drawn page instead of covering it. The model says only what each part is and how much it matters
+  (`weight`, kept by `threads.slots_of`, a second primary dropped); the size and place are worked out in
+  the window from that and what the part holds (`pagePlan`), as the registry's composition-region
+  technique holds: the model chooses, the layout places. Undone by sending on pick (`Decision` with one
+  step) and by `pagePlan` giving every part an equal band; the weight is optional on the wire, so an old
+  outline draws as before. Rules learnt on the way are in `docs/concepts/next-gen-ui/COMPOSING.md`.
 
 ## Open
 

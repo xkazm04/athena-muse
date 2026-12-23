@@ -1,16 +1,21 @@
-// The decision panel (COMPOSITION.md 2, 3; ADR NEXT-m, docs/features/needs.md): a centred overlay over a
-// need's page where its questions are asked and decided. It holds the conversation: her words first, then
-// each question as its own thread, its options in a grid (a picture where the choice is seen, its label,
-// a note, the approach it stands for and its cost); the person may say something about one question in
-// its thread, and her short reply may change its options. A resolved question folds to one line and can be
-// reopened; keeping is the closing question. Made small, it is a pill at the stage's foot. It wears the
-// page's character through the panel's tokens. The panel package owns this file.
+// The decision panel (COMPOSITION.md 2, 3; ADR NEXT-m, docs/features/needs.md): where a need's questions are
+// asked and decided. It holds the conversation: her words first, then her questions, one at a time, each
+// its own thread (its options in a list: a picture where the choice is seen, its label, a note, the approach
+// it stands for and its cost). A pick is kept, not sent: the person answers as many as they like, moving
+// between them, and sends them together as one turn (ADR NEXT-n). The person may say something about one
+// question in its thread, and her short reply may change its options. A resolved question folds to one line
+// and can be reopened; keeping is the closing question, acted on at once. Beside a drawn page it stands as a
+// column at the page's end, so nothing drawn is hidden; before anything is drawn it stands in the centre;
+// with no question and nothing to draw it is only her answer, set as the page's own words. Made small, it
+// is a pill in the page's head. It wears the page's character through the panel's tokens. The panel
+// package owns this file.
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { OptionApproach, PictureRef, ShapeAsk, ShapeOption } from "../../lib/contract";
 import { typingIn } from "../../ui/keys";
 import { t, type MessageKey } from "../locale/t";
+import { VoiceSlot } from "../shell/Voice";
 import { figure } from "../use/format";
 
 /** One exchange in a question's thread: the person's words and her reply. */
@@ -29,6 +34,15 @@ export interface Saying {
   problem: string;
 }
 
+/** One answer picked and kept for sending. */
+export interface Pick {
+  ask: ShapeAsk;
+  option: ShapeOption;
+}
+
+/** Where the panel stands: beside a drawn page, over a page not drawn yet, or as the page's answer alone. */
+export type DecisionPlace = "dock" | "centre" | "answer";
+
 export interface DecisionProps {
   /** The need it decides for. */
   spaceId: string;
@@ -36,10 +50,12 @@ export interface DecisionProps {
   asks: ShapeAsk[];
   /** Keeping, or her reply in one question's thread, is under way: picks and words wait. */
   disabled: boolean;
-  /** Her answer is being written: words about a question wait; a pick stops it and asks again (ADR NEXT-f). */
+  /** Her answer is being written: words about a question wait; a send stops it and asks again (ADR NEXT-f). */
   running?: boolean;
-  /** The person picked one option of one question; a keep ask's option carries its `life`. */
+  /** The person picked one option of the closing question: it carries its `life`, and is acted on at once. */
   onPick: (ask: ShapeAsk, option: ShapeOption) => void;
+  /** The person sends the answers they picked, together, as one turn. */
+  onSend: (picks: Pick[]) => void;
   /** The person's own words about one question, in its thread (POST /spaces/{id}/asks/{ask_id}/say). */
   onSay: (ask: ShapeAsk, text: string) => void;
   /** The panel is put aside; the page stays as it is. */
@@ -60,6 +76,8 @@ export interface DecisionProps {
   keepDeclined?: boolean;
   /** Focus the panel when it opens (it was opened from its pill). */
   autoFocus?: boolean;
+  /** Where it stands (`DecisionPlace`); the centre when not said. */
+  place?: DecisionPlace;
 }
 
 const APPROACH: Record<OptionApproach, MessageKey> = {
@@ -93,11 +111,34 @@ const keepWords = (ask: ShapeAsk): KeepWords | null => (ask.kind === "keep" ? (K
 
 const NO_THREADS: Readonly<Record<string, readonly ThreadLine[]>> = {};
 
+/** An open question: not resolved, and not the closing one. */
+export const isOpenAsk = (a: ShapeAsk): boolean => a.resolved === undefined && a.kind !== "keep";
+
+/** The picks still worth sending: of a question on the panel that is open or reopened, an option it still has. */
+export function picksOf(asks: readonly ShapeAsk[], picked: Readonly<Record<string, string>>): Pick[] {
+  const out: Pick[] = [];
+  for (const ask of asks) {
+    if (ask.kind === "keep") continue;
+    const option = ask.options.find((o) => o.id === picked[ask.id]);
+    if (option && option.id !== ask.resolved) out.push({ ask, option });
+  }
+  return out;
+}
+
+/** The steps the panel walks, in her order: each open question, the one reopened in its place, then the
+ *  closing question while it stands unanswered. */
+export function stepsOf(asks: readonly ShapeAsk[], reopened: string | null, keepDeclined: boolean): ShapeAsk[] {
+  return asks.filter((a) => a.id === reopened || (a.kind === "keep" ? !keepDeclined : isOpenAsk(a)));
+}
+
 export function Decision(props: DecisionProps): ReactNode {
-  const { asks, draft, words, foot, autoFocus, onClose } = props;
+  const { asks, draft, words, foot, autoFocus, onClose, onSend, disabled, keepDeclined = false, place = "centre" } = props;
   const ref = useRef<HTMLElement>(null);
+  const sendRef = useRef<HTMLButtonElement>(null);
   const title = useId();
   const [reopened, setReopened] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const [at, setAt] = useState<string | null>(null);
   useEffect(() => {
     if (autoFocus) ref.current?.focus();
   }, [autoFocus]);
@@ -108,20 +149,62 @@ export function Decision(props: DecisionProps): ReactNode {
     close.current = onClose;
   });
   useEffect(() => {
+    if (place === "answer") return;
     const down = (e: globalThis.KeyboardEvent) => {
       if (e.key === "Escape" && !e.defaultPrevented && !typingIn(e.target)) close.current();
     };
     window.addEventListener("keydown", down);
     return () => window.removeEventListener("keydown", down);
-  }, []);
+  }, [place]);
   const onKey = (e: KeyboardEvent<HTMLElement>) => {
-    if (e.key !== "Escape") return;
+    if (e.key !== "Escape" || place === "answer") return;
     e.stopPropagation();
     onClose();
   };
-  const open = asks.filter((a) => a.resolved === undefined && a.kind !== "keep").length;
+  const steps = useMemo(() => stepsOf(asks, reopened, keepDeclined), [asks, reopened, keepDeclined]);
+  const picks = useMemo(() => picksOf(asks, picked), [asks, picked]);
+  const folded = asks.filter((a) => !steps.includes(a) && (a.kind !== "keep" || keepDeclined));
+  // the question in front: the one moved to, else the first not picked yet, else the first
+  const current = steps.find((a) => a.id === at) ?? steps.find((a) => a.kind !== "keep" && picked[a.id] === undefined) ?? steps[0];
+  const open = asks.filter(isOpenAsk).length;
+  const scope = steps.filter((a) => a.kind !== "keep");
+
+  // A pick is kept and the next question not answered yet comes forward; with none left, Send has the focus.
+  const choose = (ask: ShapeAsk, option: ShapeOption) => {
+    if (ask.kind === "keep") return props.onPick(ask, option);
+    const next = { ...picked, [ask.id]: option.id };
+    setPicked(next);
+    const after = steps.slice(steps.indexOf(ask) + 1).concat(steps.slice(0, steps.indexOf(ask)));
+    const ahead = after.find((a) => a.kind !== "keep" && next[a.id] === undefined);
+    if (ahead) setAt(ahead.id);
+    else requestAnimationFrame(() => sendRef.current?.focus());
+  };
+  const send = () => {
+    if (!picks.length || disabled) return;
+    onSend(picks);
+    setPicked({});
+    setReopened(null);
+    setAt(null);
+  };
+
+  if (place === "answer") {
+    // a plain ask: her answer is the page's own words, with no panel around it and nothing to decide
+    return (
+      <section ref={ref} className="lm-dc" data-place="answer" aria-label={t("decision.answer")} tabIndex={-1}>
+        <span hidden>
+          <VoiceSlot />
+        </span>
+        <div className="lm-dc__words">{words}</div>
+      </section>
+    );
+  }
+
   return (
-    <section ref={ref} className="lm-dc" role="dialog" aria-modal="false" aria-labelledby={title} tabIndex={-1} onKeyDown={onKey}>
+    <section ref={ref} className="lm-dc" data-place={place} role="dialog" aria-modal="false" aria-labelledby={title} tabIndex={-1} onKeyDown={onKey}>
+      {/* her words stand in this panel: the floating reply rests here, unseen, rather than again in the dock */}
+      <span hidden>
+        <VoiceSlot />
+      </span>
       <header className="lm-dc__head">
         <h2 id={title} className="lm-dc__title">
           {t("decision.title")}
@@ -133,69 +216,136 @@ export function Decision(props: DecisionProps): ReactNode {
         </button>
       </header>
       <div className="lm-dc__body">
-        <div className="lm-dc__words">{words}</div>
-        {foot ? <div className="lm-dc__foot">{foot}</div> : null}
-        {asks.length ? (
-          <ol className="lm-dc__qs" aria-label={t("decision.questions")}>
-            {asks.map((ask) => (
-              <Question key={ask.id} {...props} ask={ask} reopened={reopened === ask.id} onReopen={(on) => setReopened(on ? ask.id : null)} />
+        <Words clamp={place === "dock" && !!current}>{words}</Words>
+        {folded.length ? (
+          <ul className="lm-dc__done" aria-label={t("decision.done")}>
+            {folded.map((ask) => (
+              <Folded key={ask.id} ask={ask} keepDeclined={keepDeclined} onReopen={() => (setReopened(ask.id), setAt(ask.id))} />
             ))}
-          </ol>
+          </ul>
         ) : null}
+        {current ? (
+          <Question key={current.id} {...props} ask={current} reopened={reopened === current.id} picked={picked[current.id]} onChoose={choose} onFold={() => (setReopened(null), setAt(null))} />
+        ) : null}
+        {foot ? <div className="lm-dc__foot">{foot}</div> : null}
       </div>
+      {scope.length ? (
+        <footer className="lm-dc__send">
+          {steps.length > 1 ? (
+            <nav className="lm-dc-steps" aria-label={t("decision.questions")}>
+              {steps.map((ask, n) => (
+                <button
+                  key={ask.id}
+                  type="button"
+                  className="lm-dc-step"
+                  aria-current={ask === current ? "step" : undefined}
+                  data-picked={picked[ask.id] !== undefined ? "" : undefined}
+                  data-keep={ask.kind === "keep" ? "" : undefined}
+                  data-done={ask.kind === "keep" && open === 0 ? "" : undefined}
+                  title={keepWords(ask) ? t(keepWords(ask)!.ask) : ask.ask}
+                  aria-label={t("decision.step", { n: n + 1, ask: keepWords(ask) ? t(keepWords(ask)!.ask) : ask.ask })}
+                  onClick={() => setAt(ask.id)}
+                >
+                  <span aria-hidden="true">{n + 1}</span>
+                </button>
+              ))}
+            </nav>
+          ) : null}
+          <span className="lm-dc__picked" role="status" data-quiet={steps.length > 1 ? "" : undefined}>
+            {picks.length ? t("decision.picked", { n: picks.length, of: scope.length }) : t("decision.pick")}
+          </span>
+          <button ref={sendRef} type="button" className="lm-btn lm-btn--primary lm-dc__go" disabled={!picks.length || disabled} onClick={send}>
+            {picks.length ? t("decision.send", { n: picks.length }) : t("decision.send.none")}
+          </button>
+        </footer>
+      ) : null}
     </section>
   );
 }
 
-/** The panel made small: a pill at the stage's foot that opens it again. */
+/** Her words in the docked panel while a question stands under them: their first lines, and the rest on
+ *  asking, so the question is in view without scrolling. Short words show whole. */
+function Words({ clamp, children }: { clamp: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [whole, setWhole] = useState(false);
+  const [over, setOver] = useState(false);
+  const clamped = clamp && !whole;
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !clamped || typeof ResizeObserver === "undefined") return setOver(false);
+    const fit = () => setOver(el.scrollHeight > el.clientHeight + 2);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [clamped, children]);
+  return (
+    <div className="lm-dc__said">
+      <div ref={ref} className="lm-dc__words" data-clamp={clamped ? "" : undefined}>
+        {children}
+      </div>
+      {clamp && (over || whole) ? (
+        <button type="button" className="lm-link lm-dc__whole" aria-expanded={whole} onClick={() => setWhole(!whole)}>
+          {whole ? t("decision.words.less") : t("decision.words.all")}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** The panel made small: a pill in the page's head that opens it again. */
 export function DecisionPill({ asks, onOpen, autoFocus, draft }: { asks: ShapeAsk[]; onOpen: () => void; autoFocus?: boolean; draft?: boolean }): ReactNode {
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (autoFocus) ref.current?.focus();
   }, [autoFocus]);
-  const open = asks.filter((a) => a.resolved === undefined && a.kind !== "keep").length;
+  const open = asks.filter(isOpenAsk).length;
   return (
-    <button ref={ref} type="button" className="lm-dc-pill" title={t("decision.pill.title")} onClick={onOpen}>
+    <button ref={ref} type="button" className="lm-dc-pill" data-open={open ? "" : undefined} title={t("decision.pill.title")} onClick={onOpen}>
       <span className="lm-dc-pill__dot" aria-hidden="true" />
       {open ? t("decision.pill.open", { n: open }) : draft ? t("decision.pill.draft") : t("decision.pill")}
     </button>
   );
 }
 
-type QuestionProps = DecisionProps & { ask: ShapeAsk; reopened: boolean; onReopen: (on: boolean) => void };
+/** A resolved question, folded to one line: what was asked and what was picked; it opens again. */
+function Folded({ ask, keepDeclined, onReopen }: { ask: ShapeAsk; keepDeclined: boolean; onReopen: () => void }) {
+  const words = keepWords(ask);
+  const resolved = ask.kind === "keep" ? (keepDeclined ? ask.options.find((o) => o.life === "none")?.id : undefined) : ask.resolved;
+  const picked = ask.options.find((o) => o.id === resolved);
+  return (
+    <li className="lm-dc-q" data-folded="">
+      <button type="button" className="lm-dc-q__fold" aria-expanded={false} title={t("decision.reopen")} onClick={onReopen}>
+        <span className="lm-dc-q__asked" dir="auto">
+          {words ? t(words.ask) : ask.ask}
+        </span>
+        <b className="lm-dc-q__picked" dir="auto">
+          {picked ? labelOf(ask, picked) : t("decision.answered")}
+        </b>
+      </button>
+    </li>
+  );
+}
 
-function Question({ ask, reopened, onReopen, disabled, running, onPick, onSay, threads, saying, spaceId, keepWhy, keepDeclined }: QuestionProps) {
+type QuestionProps = DecisionProps & { ask: ShapeAsk; reopened: boolean; picked: string | undefined; onChoose: (ask: ShapeAsk, option: ShapeOption) => void; onFold: () => void };
+
+function Question({ ask, reopened, picked, onChoose, onFold, disabled, running, onSay, threads, saying, spaceId, keepWhy }: QuestionProps) {
   const keep = ask.kind === "keep";
   const words = keepWords(ask);
   const question = words ? t(words.ask) : ask.ask;
-  // keeping folds when "not now" was picked on this page; picked otherwise, the page is a project's
-  const resolved = keep ? (keepDeclined ? ask.options.find((o) => o.life === "none")?.id : undefined) : ask.resolved;
-  const picked = ask.options.find((o) => o.id === resolved);
-  if (resolved !== undefined && !reopened) {
-    return (
-      <li className="lm-dc-q" data-folded="">
-        <button type="button" className="lm-dc-q__fold" aria-expanded={false} title={t("decision.reopen")} onClick={() => onReopen(true)}>
-          <span className="lm-dc-q__asked" dir="auto">
-            {question}
-          </span>
-          <b className="lm-dc-q__picked" dir="auto">
-            {picked ? labelOf(ask, picked) : t("decision.answered")}
-          </b>
-        </button>
-      </li>
-    );
-  }
+  const chosen = picked ?? ask.resolved;
   const why = words?.why ? t(words.why) : keep ? keepWhy || ask.why : ask.why;
   const lines = (threads ?? NO_THREADS)[ask.ask] ?? [];
   const now = saying && saying.askId === ask.id ? saying : null;
+  const [saySome, setSaySome] = useState(false);
   return (
-    <li className="lm-dc-q" data-kind={ask.kind ?? "scope"}>
+    <section className="lm-dc-q" data-kind={ask.kind ?? "scope"} aria-label={question}>
       <div className="lm-dc-q__head">
         <h3 className="lm-dc-q__ask" dir="auto">
           {question}
         </h3>
-        {resolved !== undefined ? (
-          <button type="button" className="lm-link" aria-expanded={true} onClick={() => onReopen(false)}>
+        {reopened ? (
+          <button type="button" className="lm-link" aria-expanded={true} onClick={onFold}>
             {t("decision.fold")}
           </button>
         ) : null}
@@ -207,7 +357,7 @@ function Question({ ask, reopened, onReopen, disabled, running, onPick, onSay, t
       ) : null}
       <div className="lm-dc-opts" role="group" aria-label={question}>
         {ask.options.map((option, n) => (
-          <Option key={option.id} spaceId={spaceId} ask={ask} option={option} first={n === 0} chosen={resolved === option.id} disabled={disabled} onPick={() => onPick(ask, option)} />
+          <Option key={option.id} spaceId={spaceId} ask={ask} option={option} first={n === 0} chosen={chosen === option.id} disabled={disabled} onPick={() => onChoose(ask, option)} />
         ))}
       </div>
       {lines.length || now ? (
@@ -218,8 +368,14 @@ function Question({ ask, reopened, onReopen, disabled, running, onPick, onSay, t
           {now ? <Exchange said={now.said} reply={now.reply} live={now.running} problem={now.problem} /> : null}
         </ul>
       ) : null}
-      {keep ? null : <Say question={question} disabled={disabled || !!running || !!now?.running} onSay={(text) => onSay(ask, text)} />}
-    </li>
+      {keep ? null : saySome || now ? (
+        <Say question={question} disabled={disabled || !!running || !!now?.running} onSay={(text) => onSay(ask, text)} />
+      ) : (
+        <button type="button" className="lm-link lm-dc-q__own" onClick={() => setSaySome(true)}>
+          {t("decision.say.open")}
+        </button>
+      )}
+    </section>
   );
 }
 
@@ -238,14 +394,17 @@ function Option({ spaceId, ask, option, first, chosen, disabled, onPick }: { spa
   return (
     <button type="button" className="lm-dc-opt" data-approach={option.approach} data-picture={option.picture ? "" : undefined} aria-pressed={chosen} disabled={disabled} onClick={onPick}>
       {option.picture ? <Picture spaceId={spaceId} picture={option.picture} /> : null}
-      <span className="lm-dc-opt__label" dir="auto">
-        {labelOf(ask, option)}
-      </span>
-      {note ? (
-        <span className="lm-dc-opt__note" dir="auto">
-          {note}
+      <i className="lm-dc-opt__mark" aria-hidden="true" />
+      <span className="lm-dc-opt__text">
+        <span className="lm-dc-opt__label" dir="auto">
+          {labelOf(ask, option)}
         </span>
-      ) : null}
+        {note ? (
+          <span className="lm-dc-opt__note" dir="auto">
+            {note}
+          </span>
+        ) : null}
+      </span>
       {option.approach || cost || suggested ? (
         <span className="lm-dc-opt__meta">
           {option.approach ? <span className="lm-dc-opt__tag">{t(APPROACH[option.approach])}</span> : null}
@@ -331,7 +490,7 @@ function Say({ question, disabled, onSay }: { question: string; disabled: boolea
         send();
       }}
     >
-      <input className="lm-dc-say__in" value={text} dir="auto" placeholder={t("decision.say.placeholder")} aria-label={t("decision.say.label", { ask: question })} disabled={disabled} onChange={(e) => setText(e.target.value)} />
+      <input className="lm-dc-say__in" autoFocus value={text} dir="auto" placeholder={t("decision.say.placeholder")} aria-label={t("decision.say.label", { ask: question })} disabled={disabled} onChange={(e) => setText(e.target.value)} />
       <button type="submit" className="lm-btn" disabled={disabled || !text.trim()}>
         {t("decision.say.send")}
       </button>

@@ -22,6 +22,18 @@ export const decision = {
   "decision.pill.draft": "Draft project: decisions",
   "decision.pill.title": "Open the decision panel again",
 
+  // answers picked, then sent together (ADR NEXT-n)
+  "decision.answer": "Her answer",
+  "decision.done": "Answered",
+  "decision.step": "Question {n}: {ask}",
+  "decision.pick": "Pick an answer: you send them together",
+  "decision.picked": "{n} of {of} picked",
+  "decision.send": { one: "Send {n} answer", other: "Send {n} answers" },
+  "decision.send.none": "Send answers",
+  "decision.words.all": "Read all",
+  "decision.words.less": "Show less",
+  "decision.say.open": "In my own words",
+
   // one question, its own thread
   "decision.reopen": "Open this question again",
   "decision.answered": "Answered",

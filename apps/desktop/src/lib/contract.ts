@@ -2135,7 +2135,12 @@ export interface OutlineSlot {
   variant?: PartVariant;
   /** Lines it expects, 1..LINES_MAX, for its slot. */
   lines?: number;
+  /** How much it matters on the page; omitted: supporting. */
+  weight?: SlotWeight;
 }
+/** How much a slot matters on its page (ADR NEXT-n): the model says it; the window decides the place from it
+ *  and from what the part holds (lumen/needs/slots.ts). */
+export type SlotWeight = "primary" | "supporting" | "aside";
 export type SlotState = "building" | "failed";
 
 // --- how a page comes together (docs/concepts/next-gen-ui/COMPOSITION.md) -------------------------------

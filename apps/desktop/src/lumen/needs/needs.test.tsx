@@ -234,6 +234,8 @@ describe("a need's page", () => {
   it("sends a pick back as an answer", async () => {
     await open("#p/spc_n/use");
     await click(within(decisions()).getByRole("button", { name: "No hurry" }));
+    expect(daemon.streamRun).not.toHaveBeenCalled(); // kept until sent, with any other picks (ADR NEXT-n)
+    await click(within(decisions()).getByRole("button", { name: "Send 1 answer" }));
     expect(daemon.streamRun).toHaveBeenCalledWith(
       { text: "How fast must it sell? No hurry", space_id: "spc_n", answers: { speed: "later" } },
       expect.any(Function),
@@ -258,6 +260,7 @@ describe("a need's page", () => {
     useNeeds.setState({ first: { id: "spc_n", text: "Price my flat" } });
     await act(async () => useMain.getState().navigate({ view: "lumen", id: "spc_n", phase: "use" }));
     await click(within(decisions()).getByRole("button", { name: "No hurry" }));
+    await click(within(decisions()).getByRole("button", { name: "Send 1 answer" }));
     expect(api.stopTurn).toHaveBeenCalledWith("t1");
   });
 
@@ -275,6 +278,8 @@ describe("a need's page", () => {
     vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, parts: [...(reply.parts ?? []).filter((p) => p.kind !== "shape"), { kind: "shape", asks: [ask, keep] }] }]);
     vi.mocked(api.keepNeed).mockResolvedValue({ space: need });
     await open("#p/spc_n/use");
+    // one question at a time: the closing one is the last step
+    await click(within(decisions()).getByRole("button", { name: "Question 2: Shall I keep this as a project?" }));
     const asked = within(decisions()).getByRole("group", { name: "Shall I keep this as a project?" });
     await click(within(asked).getByRole("button", { name: /^Not now/ }));
     expect(api.keepNeed).not.toHaveBeenCalled();
@@ -454,10 +459,12 @@ describe("the decision panel on a need's page", () => {
   const style = { id: "ask-style", kind: "scope" as const, ask: "How formal is the day?", options: [{ id: "relaxed", label: "Relaxed" }, { id: "black-tie", label: "Black tie" }] };
   const asking: Turn = { ...reply, text: "A September wedding for 90.", parts: [{ kind: "shape", asks: [where, style] }] };
 
-  it("is the page alone for a plain ask with no parts", async () => {
+  it("is the page alone for a plain ask with no parts: her answer its words, with no panel around it", async () => {
+    // played (UI night): a one-line answer stood in a "Decisions" panel with nothing to decide
     vi.mocked(api.conversation).mockResolvedValue([person, { ...reply, text: "17 × 23 is 391.", parts: [] }]);
     await open("#p/spc_n/use");
-    expect(within(decisions()).getByText("17 × 23 is 391.")).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Decisions" })).toBeNull();
+    expect(within(screen.getByRole("region", { name: "Her answer" })).getByText("17 × 23 is 391.")).toBeTruthy();
     expect(panel("Price my flat").querySelectorAll(".lm-panel:not([data-spare])")).toHaveLength(0);
   });
 
@@ -509,6 +516,7 @@ describe("the decision panel on a need's page", () => {
       ev({ type: "done", turn_id: "t_say", waiting: false, seq: 5 });
     });
     await open("#p/spc_n/use");
+    await click(within(decisions()).getByRole("button", { name: "In my own words" }));
     const box = within(decisions()).getByRole("textbox", { name: "Say something about: Where will you marry?" });
     fireEvent.change(box, { target: { value: "Outdoors, by water" } });
     await act(async () => void fireEvent.submit(box.closest("form")!));
@@ -517,7 +525,9 @@ describe("the decision panel on a need's page", () => {
     expect(within(said).getByText("Outdoors, by water")).toBeTruthy();
     expect(within(said).getByText("A garden by the river, then.")).toBeTruthy();
     expect(within(screen.getByRole("group", { name: "Where will you marry?" })).getByRole("button", { name: /A garden by the river/ })).toBeTruthy();
+    await click(within(decisions()).getByRole("button", { name: "Question 2: How formal is the day?" }));
     expect(within(screen.getByRole("group", { name: "How formal is the day?" })).getAllByRole("button")).toHaveLength(2);
+    await click(within(decisions()).getByRole("button", { name: "Question 1: Where will you marry?" }));
     // ended, the page reads what was kept: the thread under its question, the question as it changed
     await act(async () => finish());
     expect(api.conversation).toHaveBeenLastCalledWith("spc_n");

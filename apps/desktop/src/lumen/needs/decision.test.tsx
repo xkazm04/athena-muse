@@ -1,7 +1,8 @@
-// The decision panel (Decision.tsx; COMPOSITION.md 2, ADR NEXT-m): each question its own thread, its
-// options as many as she gave with a note, the approach each stands for, a cost and a picture; a resolved
-// question folded to one line and opened again; words about one question sent from its own input; Escape
-// makes it small. Fixtures invented.
+// The decision panel (Decision.tsx; COMPOSITION.md 2, ADR NEXT-m, ADR NEXT-n): one question in front at a
+// time, its options as many as she gave with a note, the approach each stands for, a cost and a picture;
+// picks kept and sent together; a resolved question folded to one line and opened again; words about one
+// question sent from its own input; Escape makes it small; a plain ask's answer stands with no panel.
+// Fixtures invented.
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
@@ -26,9 +27,10 @@ const cake: ShapeAsk = {
   ],
 };
 const where: ShapeAsk = { id: "ask-where", ask: "Where will you marry?", kind: "scope", resolved: "country", options: [{ id: "city", label: "In the city" }, { id: "country", label: "In the country" }] };
+const guests: ShapeAsk = { id: "ask-guests", ask: "Who comes to the evening?", kind: "scope", options: [{ id: "all", label: "Everyone" }, { id: "close", label: "Close family" }] };
 
 function panel(over: Partial<DecisionProps> = {}) {
-  const props: DecisionProps = { spaceId: "spc_n", asks: [where, cake], disabled: false, onPick: vi.fn(), onSay: vi.fn(), onClose: vi.fn(), words: <p>A September wedding for 90.</p>, ...over };
+  const props: DecisionProps = { spaceId: "spc_n", asks: [where, cake], disabled: false, onPick: vi.fn(), onSend: vi.fn(), onSay: vi.fn(), onClose: vi.fn(), words: <p>A September wedding for 90.</p>, ...over };
   render(<Decision {...props} />);
   return props;
 }
@@ -77,9 +79,44 @@ describe("the decision panel", () => {
     const opened = screen.getByRole("group", { name: "Where will you marry?" });
     expect(within(opened).getByRole("button", { name: "In the country" }).getAttribute("aria-pressed")).toBe("true");
     await act(async () => void fireEvent.click(within(opened).getByRole("button", { name: "In the city" })));
-    expect(props.onPick).toHaveBeenCalledWith(where, where.options[0]);
+    expect(props.onPick).not.toHaveBeenCalled(); // kept, not sent
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send 1 answer" })));
+    expect(props.onSend).toHaveBeenCalledWith([{ ask: where, option: where.options[0] }]);
+    cleanup();
+    panel();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: /Where will you marry\?.*In the country/ })));
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Fold" })));
     expect(screen.queryByRole("group", { name: "Where will you marry?" })).toBeNull();
+  });
+
+  it("shows one question at a time, brings the next forward on a pick, and sends the picks together", async () => {
+    // the owner: "Athena's decision panel is overcrowded, cannot batch questions"
+    const props = panel({ asks: [cake, guests] });
+    expect(screen.getByRole("group", { name: "What kind of cake?" })).toBeTruthy();
+    expect(screen.queryByRole("group", { name: "Who comes to the evening?" })).toBeNull();
+    const steps = screen.getByRole("navigation", { name: "Questions" });
+    expect(within(steps).getAllByRole("button")).toHaveLength(2);
+    expect((screen.getByRole("button", { name: "Send answers" }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: /^Cupcake tower/ })));
+    expect(screen.getByRole("group", { name: "Who comes to the evening?" })).toBeTruthy();
+    expect(within(steps).getAllByRole("button")[0]!.hasAttribute("data-picked")).toBe(true);
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Close family" })));
+    // back to the first: its pick stands, and can be changed before sending
+    await act(async () => void fireEvent.click(within(steps).getAllByRole("button")[0]!));
+    expect(screen.getByRole("button", { name: /^Cupcake tower/ }).getAttribute("aria-pressed")).toBe("true");
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Send 2 answers" })));
+    expect(props.onSend).toHaveBeenCalledWith([
+      { ask: cake, option: cake.options[2] },
+      { ask: guests, option: guests.options[1] },
+    ]);
+    expect(props.onPick).not.toHaveBeenCalled();
+  });
+
+  it("stands as the page's own words for a plain ask, with nothing to decide around it", () => {
+    render(<Decision spaceId="spc_n" asks={[]} disabled={false} onPick={vi.fn()} onSend={vi.fn()} onSay={vi.fn()} onClose={vi.fn()} words={<p>17 × 23 = 391.</p>} place="answer" />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("region", { name: "Her answer" }).textContent).toContain("17 × 23 = 391.");
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("sends words about one question from its own input, and draws what was said under it", async () => {
@@ -96,6 +133,9 @@ describe("the decision panel", () => {
     expect(input.disabled).toBe(true);
     cleanup();
     const again = panel();
+    // the words are a link away, so the options stand alone until they are wanted
+    expect(screen.queryByRole("textbox", { name: "Say something about: What kind of cake?" })).toBeNull();
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "In my own words" })));
     const box = screen.getByRole("textbox", { name: "Say something about: What kind of cake?" });
     fireEvent.change(box, { target: { value: "  Something with fruit " } });
     await act(async () => void fireEvent.submit(box.closest("form")!));
@@ -105,6 +145,7 @@ describe("the decision panel", () => {
 
   it("waits for words while her answer is written, and lets a pick through to stop it", () => {
     panel({ running: true });
+    fireEvent.click(screen.getByRole("button", { name: "In my own words" }));
     expect((screen.getByRole("textbox", { name: "Say something about: What kind of cake?" }) as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: /^Cupcake tower/ }) as HTMLButtonElement).disabled).toBe(false);
   });

@@ -1,14 +1,41 @@
-// The places a need's page gives its parts, of the grid's three rows. The page only informs (COMPOSITION.md
-// 3): her words and her questions are on the decision panel over it, so the parts take the whole grid;
-// the overview, when there is one, is the first part, two rows across, and the others share the row left.
+// The places a need's page gives its parts, of the grid's three rows and twelve columns. The page only
+// informs (COMPOSITION.md 3): her words and her questions are on the decision panel beside it, so the parts
+// take the grid. The model says which parts the page holds and how much each matters (an outline slot's
+// `weight`); the place each takes is decided here, from a short list of spans (12, 8, 6, 4) and rows, by
+// what the part holds (model-composed-workspace, composition-region): an overview that draws a strip is one
+// row across, one that draws many tiles takes two; a long list stands as a column the page's height; a
+// table of three columns or more takes the wider place; what is left of the page is shared by the rest.
 
-import type { BlockValue } from "../../lib/contract";
+import type { BlockValue, OverviewSpec, SlotWeight } from "../../lib/contract";
 import { fitParts } from "../use/arrange";
 
 /** Parts that show one figure: beside a part with rows they take the narrower place. */
 const ONE_FIGURE: ReadonlySet<string> = new Set(["stat", "gauge"]);
 /** The kind of the part that opens the page with the whole of it (the overview package's). */
 export const OVERVIEW = "overview";
+/** The grid a need's page stands on. */
+export const PAGE_ROWS = 3;
+/** Lines from which a list earns the page's height as a column beside a two-row overview. */
+const COLUMN_LINES = 6;
+/** Tiles from which an overview's graphic earns two rows; under it, one row across says it whole. */
+const TILES_TALL = 7;
+/** Columns from which a table needs the wider place to keep its heads whole. */
+const WIDE_COLUMNS = 3;
+
+/** What the page's layout reads of one part: its kind, how many lines it holds, its table's columns, how
+ *  much it matters, and an overview's drawing. */
+export interface PagePart {
+  kind: string;
+  lines: number;
+  columns?: number;
+  weight?: SlotWeight;
+  overview?: OverviewSpec;
+}
+
+export interface Place {
+  span: number;
+  rows: number;
+}
 
 /** How many lines a part's value holds, for the slot it gets: rows, items, steps or points; one else. */
 export function linesOf(value: BlockValue | undefined): number {
@@ -16,16 +43,82 @@ export function linesOf(value: BlockValue | undefined): number {
   return value.table?.rows.length ?? value.checklist?.items.length ?? value.timeline?.steps.length ?? value.items?.length ?? value.rows?.length ?? value.series?.length ?? 1;
 }
 
-/** Each shown part's place on the page, in their order: an overview first, across the page, two rows
- *  (the whole grid when it stands alone); the others side by side in the rows left, a part that shows one
- *  figure the narrower beside one with rows. */
-export function pageSizes(kinds: readonly string[]): { span: number; rows: number }[] {
-  const top = kinds[0] === OVERVIEW ? 1 : 0;
-  const rest = kinds.slice(top);
-  const rows = top ? 1 : 3;
-  const figure = rest.length === 2 ? rest.findIndex((k) => ONE_FIGURE.has(k)) : -1;
-  const spans = rest.length === 2 && figure >= 0 ? rest.map((_, n) => (n === figure ? 4 : 8)) : rest.map(() => 12 / Math.max(1, Math.min(rest.length, 3)));
-  return [...(top ? [{ span: 12, rows: rest.length ? 2 : 3 }] : []), ...spans.map((span) => ({ span, rows }))];
+/** The rows an overview's drawing needs, across the page: a dashboard's strip and a route without bookings
+ *  hung on it say themselves in one; a collage or a board of many tiles takes two. */
+export function overviewRows(spec: OverviewSpec | undefined): number {
+  if (!spec) return 2;
+  const lines = spec.tiles.filter((x) => !!x.item);
+  if (spec.kind === "dashboard") return 1;
+  if (spec.kind === "map") return lines.some((x) => x.group?.startsWith("stop:")) ? 2 : 1;
+  const shown = spec.kind === "collage" ? lines.filter((x) => x.price !== undefined).length || lines.length : lines.length;
+  return shown >= TILES_TALL ? 2 : 1;
+}
+
+const RANK: Record<SlotWeight, number> = { primary: 0, supporting: 1, aside: 2 };
+const wide = (p: PagePart) => p.kind === "table" && (p.columns ?? 0) >= WIDE_COLUMNS;
+/** A part that reads well as a narrow column the page's height: a list of things, not a wide table. */
+const columnar = (p: PagePart) => (p.kind === "checklist" || p.kind === "timeline" || (p.kind === "table" && !wide(p))) && p.lines >= COLUMN_LINES;
+
+/** The parts beside an overview in the order they take their places: the more they matter, the sooner;
+ *  her order among equals. Answers their indexes. */
+export function pageOrder(parts: readonly PagePart[]): number[] {
+  return parts.map((_, n) => n).sort((a, b) => RANK[parts[a]!.weight ?? "supporting"] - RANK[parts[b]!.weight ?? "supporting"] || a - b);
+}
+
+/** One band of the page: `n` parts side by side in `rows` rows, a wide table or the one that matters most
+ *  the wider place when there are two, a part that shows one figure the narrower. */
+function band(parts: readonly PagePart[], rows: number, width = 12): Place[] {
+  if (!parts.length) return [];
+  if (parts.length === 1) return [{ span: width, rows }];
+  if (parts.length === 2) {
+    const [a, b] = parts as [PagePart, PagePart];
+    const narrow = width === 12 ? 4 : width / 2;
+    const broad = width - narrow;
+    const figure = parts.findIndex((p) => ONE_FIGURE.has(p.kind));
+    const lead = figure >= 0 ? 1 - figure : wide(a) !== wide(b) ? (wide(a) ? 0 : 1) : RANK[a.weight ?? "supporting"] !== RANK[b.weight ?? "supporting"] ? (RANK[a.weight ?? "supporting"] < RANK[b.weight ?? "supporting"] ? 0 : 1) : -1;
+    if (lead < 0) return [{ span: width / 2, rows }, { span: width / 2, rows }];
+    return parts.map((_, n) => ({ span: n === lead ? broad : narrow, rows }));
+  }
+  const each = Math.max(4, Math.floor(width / parts.length));
+  return parts.map(() => ({ span: each, rows }));
+}
+
+export interface Placed extends Place {
+  /** The part's index in what was given. */
+  at: number;
+}
+
+/**
+ * Where each part stands on the page, in the order the grid places them (`at` is its index in `parts`).
+ * An overview, given first, stands across the page in the rows its drawing needs (`overviewRows`) and the
+ * parts share the rows it leaves, the more they matter the sooner (`pageOrder`); when it takes two and a
+ * list beside it is long, the overview takes eight columns and the list a column the page's height, the
+ * rest under the overview. With no overview, the part that matters most and a long list share the page so.
+ */
+export function pagePlan(parts: readonly PagePart[]): Placed[] {
+  if (!parts.length) return [];
+  const top = parts[0]!.kind === OVERVIEW ? 0 : -1;
+  const ranked = pageOrder(parts.slice(top + 1)).map((n) => n + top + 1);
+  if (top === 0 && !ranked.length) return [{ at: 0, span: 12, rows: PAGE_ROWS }];
+  // three parts beside an overview each need two rows to show their lines (played: the wedding's and the
+  // trip's lists stood one row tall showing only "11 more"), so the overview takes one row across
+  const tall = top === 0 ? (ranked.length >= 3 ? 1 : overviewRows(parts[0]!.overview)) : PAGE_ROWS;
+  // the column: of the lists that read as one, the one that matters most, the longest among equals
+  const column = ranked.filter((n) => columnar(parts[n]!)).sort((a, b) => RANK[parts[a]!.weight ?? "supporting"] - RANK[parts[b]!.weight ?? "supporting"] || parts[b]!.lines - parts[a]!.lines)[0];
+  const of = (list: number[]) => list.map((n) => parts[n]!);
+  if (column !== undefined && (top === 0 ? tall >= 2 : ranked.length >= 2)) {
+    const others = ranked.filter((n) => n !== column);
+    // the lead (the overview, or the part that matters most), the column beside it, the rest under the lead
+    const lead = top === 0 ? 0 : others.shift()!;
+    const under = band(of(others), 1, 8);
+    return [
+      { at: lead, span: 8, rows: others.length ? 2 : PAGE_ROWS },
+      { at: column, span: 4, rows: PAGE_ROWS },
+      ...others.map((n, i) => ({ at: n, ...under[i]! })),
+    ];
+  }
+  const shared = band(of(ranked), PAGE_ROWS - (top === 0 ? tall : 0));
+  return [...(top === 0 ? [{ at: 0, span: 12, rows: tall }] : []), ...ranked.map((n, i) => ({ at: n, ...shared[i]! }))];
 }
 
 /** A report's parts as the page a project was kept with draws them: its overview apart, and when there is

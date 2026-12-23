@@ -1,32 +1,65 @@
-// The places a need's page gives its parts (needs/slots.ts): the page only informs, so its parts take the
-// whole grid, an overview first across it.
+// The places a need's page gives its parts (needs/slots.ts): the model says what each part is and how much
+// it matters; the page gives each its size and place by what it holds (COMPOSING.md).
 import { describe, expect, it } from "vitest";
 import { fitParts } from "../use/arrange";
-import { keptOrder, keptParts, keptRows, pageSizes } from "./slots";
+import { keptOrder, keptParts, keptRows, OVERVIEW, overviewRows, pagePlan, type PagePart } from "./slots";
 
 describe("the places of a need's page", () => {
+  const part = (kind: string, lines = 4, more: Partial<PagePart> = {}): PagePart => ({ kind, lines, ...more });
+  const overview = (kind: "collage" | "map" | "dashboard" | "board", tiles = 8): PagePart => ({
+    kind: OVERVIEW,
+    lines: 0,
+    overview: { kind, title: "", assumed: false, tiles: Array.from({ length: tiles }, (_, n) => ({ id: `t${n}`, label: "", item: `i${n}` })) },
+  });
+  const sizes = (plan: ReturnType<typeof pagePlan>) => plan.map(({ at, span, rows }) => [at, span, rows]);
+
   it("gives the parts the whole grid, side by side, a figure the narrower beside a part with rows", () => {
-    expect(pageSizes(["table"])).toEqual([{ span: 12, rows: 3 }]);
-    expect(pageSizes(["table", "checklist"])).toEqual([
-      { span: 6, rows: 3 },
-      { span: 6, rows: 3 },
+    expect(sizes(pagePlan([part("table")]))).toEqual([[0, 12, 3]]);
+    expect(sizes(pagePlan([part("table", 3), part("stat", 1)]))).toEqual([
+      [0, 8, 3],
+      [1, 4, 3],
     ]);
-    expect(pageSizes(["stat", "table"])).toEqual([
-      { span: 4, rows: 3 },
-      { span: 8, rows: 3 },
-    ]);
-    expect(pageSizes(["table", "checklist", "timeline"]).map((p) => p.span)).toEqual([4, 4, 4]);
-    expect(pageSizes([])).toEqual([]);
+    expect(pagePlan([part("table", 3), part("checklist", 3), part("timeline", 3)]).map((p) => p.span)).toEqual([4, 4, 4]);
+    expect(pagePlan([])).toEqual([]);
   });
 
-  it("puts an overview first, two rows across the page, and the others side by side in the row it leaves", () => {
-    expect(pageSizes(["overview", "checklist", "table"])).toEqual([
-      { span: 12, rows: 2 },
-      { span: 6, rows: 1 },
-      { span: 6, rows: 1 },
+  it("gives the part that matters most the lead, and a long list the column beside it", () => {
+    // played (flat, UI night): a strip of five dots took two thirds of the page and the table two rows
+    const plan = pagePlan([part("table", 3, { weight: "aside" }), part("checklist", 9), part("table", 5, { weight: "primary", columns: 3 })]);
+    expect(sizes(plan)).toEqual([
+      [2, 8, 2],
+      [1, 4, 3],
+      [0, 8, 1],
     ]);
-    expect(pageSizes(["overview", "checklist", "table", "timeline"]).map((p) => p.span)).toEqual([12, 4, 4, 4]);
-    expect(pageSizes(["overview"])).toEqual([{ span: 12, rows: 3 }]);
+  });
+
+  it("sizes an overview by what it holds, and lays it across one row when three parts stand under it", () => {
+    // a dashboard is one figure and a range: one row, the table under it two
+    expect(sizes(pagePlan([overview("dashboard"), part("table", 9, { columns: 4 })]))).toEqual([
+      [0, 12, 1],
+      [1, 12, 2],
+    ]);
+    // a full collage beside the long checklist: the column beside it, the rest under it
+    expect(sizes(pagePlan([overview("collage", 16), part("checklist", 12), part("timeline", 3)]))).toEqual([
+      [0, 8, 2],
+      [1, 4, 3],
+      [2, 8, 1],
+    ]);
+    // played (wedding, trip): three lists stood a row tall each, showing only "11 more"
+    expect(sizes(pagePlan([overview("collage", 16), part("table", 12), part("timeline", 11), part("checklist", 12)]))).toEqual([
+      [0, 12, 1],
+      [1, 4, 2],
+      [2, 4, 2],
+      [3, 4, 2],
+    ]);
+    expect(sizes(pagePlan([overview("map")]))).toEqual([[0, 12, 3]]);
+  });
+
+  it("knows how tall an overview's graphic reads", () => {
+    expect(overviewRows(overview("dashboard").overview)).toBe(1);
+    expect(overviewRows(overview("collage", 3).overview)).toBe(1);
+    expect(overviewRows(overview("collage", 12).overview)).toBe(2);
+    expect(overviewRows(undefined)).toBe(2);
   });
 
   it("on a kept page, gives a part with lines the rows the stage has left, in order", () => {
