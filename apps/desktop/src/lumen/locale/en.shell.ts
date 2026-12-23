@@ -191,6 +191,7 @@ export const shell = {
   "sheet.hold.again": "Hold to try a second time",
   "sheet.tried": "This may already have happened: it was tried on {when}. Check before you sign; signing tries it a second time.",
   "sheet.tried.sometime": "This may already have happened: it was tried before. Check before you sign; signing tries it a second time.",
+  "sheet.working": "Signed. It is running now, and you can close this.",
   "sheet.receipt.aside": "Set aside: nothing was sent or changed. {why}",
   "sheet.decline": "Decline",
   "sheet.declined": "Declined. Nothing ran.",

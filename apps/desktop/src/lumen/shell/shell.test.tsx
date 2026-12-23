@@ -248,6 +248,29 @@ describe("Lumen in the booted app", () => {
     expect(within(sheet).getByRole("button", { name: "Hold to send" })).toBeTruthy();
   });
 
+  it("says a signature that takes its time is running, keeps its card, and offers the hold again when it is refused", async () => {
+    document.documentElement.setAttribute("data-motion", "calm");
+    let refuse!: (e: Error) => void;
+    vi.mocked(api.decide).mockImplementation(() => new Promise((_, no) => (refuse = no)));
+    await open("#p/spc_a/use", { waiting: [card()] });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "1 waiting for your signature: review and sign" })));
+    const sheet = screen.getByRole("dialog", { name: "Review and sign" });
+    await act(async () => {
+      fireEvent.pointerDown(within(sheet).getByRole("button", { name: "Hold to send" }));
+      await new Promise((r) => setTimeout(r, 40));
+    });
+    // read again meanwhile, the daemon no longer lists it as waiting
+    vi.mocked(api.cards).mockResolvedValue([]);
+    await act(async () => void (await useMain.getState().loadCards()));
+    await waitFor(() => expect(within(sheet).getByRole("status").textContent).toContain("It is running now"), { timeout: 2000 });
+    expect(within(sheet).queryByRole("button", { name: "Hold to send" })).toBeNull();
+    expect(within(sheet).getByText("Mara")).toBeTruthy();
+    vi.mocked(api.cards).mockImplementation(async (which) => (which === "waiting" ? [card()] : []));
+    await act(async () => refuse(new DaemonError(400, "bad_request", "main moved while the checks ran.")));
+    expect((await within(sheet).findByRole("alert")).textContent).toContain("main moved");
+    expect(within(sheet).getByRole("button", { name: "Hold to send" })).toBeTruthy();
+  });
+
   it("shows a structured body on the sheet as its fields, every key and value as signed, in order, nothing cut", async () => {
     const long = "Pay the deposit back within thirty days of the keys being returned, as the lease says. ".repeat(3).trim();
     const body = {

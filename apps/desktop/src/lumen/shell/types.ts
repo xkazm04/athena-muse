@@ -178,6 +178,8 @@ export interface CardView {
   checks?: { text: string; warn?: boolean }[];
   /** The hold button's words. */
   action?: string;
+  /** Said while a signature takes its time, where the frame's own words are not enough. */
+  working?: string;
   /** The words may be copied out (a message the person sends themselves): the button's words. */
   copy?: { label: string; done: string };
 }

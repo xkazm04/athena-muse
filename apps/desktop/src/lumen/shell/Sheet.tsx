@@ -32,6 +32,8 @@ interface SheetItem {
   warning?: string;
   note: ReactNode;
   action: string;
+  /** Said in the buttons' place while a signature takes its time. */
+  working?: string;
   /** Answers what happened, for the receipt; `aside`: the card was set aside and nothing was sent. */
   sign: (body?: string) => Promise<string | { aside: string }>;
   decline?: () => Promise<string>;
@@ -119,6 +121,7 @@ export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatu
     checks,
     note: peer ? <PeerNote spaceId={card.space_id} peerId={peer} simulated={simulated} /> : simulated ? t("sheet.note.simulated") : t("sheet.note.card"),
     action: again ? t("sheet.hold.again") : (own?.action ?? t("sheet.hold")),
+    working: own?.working,
     copy: own?.copy,
     sign: async (edited) => {
       let answer: Card;
@@ -155,6 +158,9 @@ function localItem(item: SignItem): SheetItem {
     sign: async (body) => (await item.onSign(item, body)) || t("sheet.signed.local"),
   };
 }
+
+/** How long a signature runs before the sheet says it is still running, in ms. */
+const SLOW_MS = 800;
 
 /** The item's title in the sheet's head; cut short at 1280 wide, its whole is the tooltip. */
 function SheetTitle({ text }: { text: string }) {
@@ -208,6 +214,14 @@ function SheetOpen({ project }: { project: SpaceSummary | null }) {
           items={items}
           done={receipts[item.id] ?? null}
           aside={aside[item.id] ?? null}
+          onSigning={(it, on) =>
+            setKept((k) => {
+              const next = { ...k };
+              if (on) next[it.id] = it;
+              else delete next[it.id];
+              return next;
+            })
+          }
           onDone={(it) => setKept((k) => ({ ...k, [it.id]: it }))}
           onAside={(it, why) => {
             setKept((k) => ({ ...k, [it.id]: it }));
@@ -229,6 +243,7 @@ function ItemView({
   items,
   done,
   aside,
+  onSigning,
   onDone,
   onAside,
 }: {
@@ -236,11 +251,14 @@ function ItemView({
   items: SheetItem[];
   done: { at: string; words: string; declined?: boolean } | null;
   aside: string | null;
+  /** The item stays on the sheet while its signature runs, also when the cards are read again. */
+  onSigning: (item: SheetItem, on: boolean) => void;
   onDone: (item: SheetItem) => void;
   onAside: (item: SheetItem, why: string) => void;
 }) {
   const [body, setBody] = useState(item.body ?? "");
   const [busy, setBusy] = useState(false);
+  const [slow, setSlow] = useState(false);
   const [problem, setProblem] = useState("");
   const [copied, setCopied] = useState(false);
   // A refused signature is held again from the start: a new hold button each try.
@@ -250,6 +268,8 @@ function ItemView({
   const finish = async (how: "sign" | "decline") => {
     setBusy(true);
     setProblem("");
+    const waited = how === "sign" ? setTimeout(() => setSlow(true), SLOW_MS) : undefined;
+    if (how === "sign") onSigning(item, true);
     try {
       const words = how === "sign" ? await item.sign(item.body !== undefined ? body : undefined) : await item.decline!();
       if (typeof words === "string") {
@@ -258,10 +278,13 @@ function ItemView({
         useSheet.setState({ at: item.id });
       } else onAside(item, words.aside);
     } catch (e) {
+      if (how === "sign") onSigning(item, false);
       setProblem(reasonOf(e, t("sheet.problem")));
       useSheet.setState({ at: item.id });
       setTries((n) => n + 1);
     } finally {
+      clearTimeout(waited);
+      setSlow(false);
       setBusy(false);
     }
   };
@@ -334,6 +357,11 @@ function ItemView({
           <div className="lm-receipt" role="status">
             <span aria-hidden="true">{done.declined ? "×" : "✓"}</span>
             {done.declined ? t("sheet.receipt.declined", { when: clock(done.at), words: done.words }) : t("sheet.receipt", { when: clock(done.at), words: done.words })}
+          </div>
+        ) : slow ? (
+          <div className="lm-receipt" role="status">
+            <span aria-hidden="true">…</span>
+            {item.working ?? t("sheet.working")}
           </div>
         ) : (
           <>

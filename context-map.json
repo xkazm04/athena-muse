@@ -2,13 +2,13 @@
   "version": 2,
   "_note": "Session scan: contexts judged by hand from the tree and the feature docs, membership resolved from git, every source and test file in exactly one context. docs/ is not mapped. Keep it current with ai-registry/scripts/personas-door.mjs contexts refresh.",
   "generator": "claude-code session scan",
-  "generated_at": "2026-12-23T19:42:49.291Z",
+  "generated_at": "2026-12-23T21:04:33.459Z",
   "provenance": {
-    "git_commit": "194709e326dda7a415880548b00708fdc5c8c92e"
+    "git_commit": "75156e078b2558303346be851ff4eea96ba92eba"
   },
   "stats": {
     "contexts": 36,
-    "files": 1322
+    "files": 1334
   },
   "groups": [
     {
@@ -68,12 +68,15 @@
         "src/athena/regions.py",
         "src/athena/routes_turn.py",
         "src/athena/spoken.py",
+        "src/athena/told.py",
         "src/athena/turn.py",
         "tests/test_events_resume.py",
         "tests/test_regions.py",
         "tests/test_spoken.py",
         "tests/test_turn_answers.py",
+        "tests/test_turn_broken.py",
         "tests/test_turn_cost.py",
+        "tests/test_turn_filing.py",
         "tests/test_turn_flow.py",
         "tests/test_turn_left.py",
         "tests/test_turn_moments.py",
@@ -83,7 +86,8 @@
         "tests/test_turn_recalled.py",
         "tests/test_turn_rounds_end.py",
         "tests/test_turn_stage_guard.py",
-        "tests/test_turn_stopped.py"
+        "tests/test_turn_stopped.py",
+        "tests/test_turn_told.py"
       ],
       "entry_points": [
         "src/athena/turn.py",
@@ -557,7 +561,9 @@
         "src/athena/buildup/store.py",
         "tests/test_buildup_adopt_discard.py",
         "tests/test_buildup_decided.py",
+        "tests/test_buildup_fill.py",
         "tests/test_buildup_golden.py",
+        "tests/test_buildup_grown.py",
         "tests/test_buildup_routes.py",
         "tests/test_contract_buildup.py",
         "tests/test_golden_runner.py"
@@ -860,6 +866,7 @@
         "src/athena/runs/agents.py",
         "src/athena/runs/brief.py",
         "src/athena/runs/git.py",
+        "src/athena/runs/guard.py",
         "src/athena/runs/limits.py",
         "src/athena/runs/night.py",
         "src/athena/runs/output.py",
@@ -878,6 +885,10 @@
         "tests/test_openwork_own.py",
         "tests/test_openwork_turn.py",
         "tests/test_runs.py",
+        "tests/test_runs_cause.py",
+        "tests/test_runs_continue.py",
+        "tests/test_runs_kept.py",
+        "tests/test_runs_merged.py",
         "tests/test_runs_night.py",
         "tests/test_runs_output.py",
         "tests/test_runs_waiting.py"
@@ -1014,6 +1025,7 @@
         "tests/test_routines_host.py",
         "tests/test_routines_last_success.py",
         "tests/test_routines_routes.py",
+        "tests/test_routines_signed.py",
         "tests/test_routines_store.py",
         "tests/test_routines_twin.py",
         "tests/test_wake.py"

@@ -21,6 +21,7 @@ export const runs = {
   "runs.card.unread": "Athena has not read the change. Look at the branch before you sign.",
   "runs.card.clean": "It merges only when your folder has no uncommitted changes. Nothing is pushed.",
   "runs.card.action": "Hold to merge",
+  "runs.card.working": "Signed. Athena is checking and merging it. You can close this: the run in the project says how it goes, and can stop it.",
   "runs.card.moved": "If {branch} has moved on since the run started, signing first runs the setup and checks on the merged result. That can take minutes; the run in the project says so and can stop it.",
   "runs.card.restored": "While it ran, something changed your repository's own settings or files, and Athena put them back: {names}",
 } as const satisfies Record<string, Entry>;

@@ -206,8 +206,8 @@ refused, naming the check and the branch, and nothing moves. A control that cann
 keeps what the checks came to (`merged_checks`, with the last lines of a failure). A conflict is found before
 any check runs. While it checks, the run says so (`merging`), with what runs and a **Stop**; another run may
 work meanwhile, a second signature is refused, and Stop, closing the app or the project end it with the card
-waiting again. The next start removes what a killed daemon left. The sheet the signature is given on only
-shows that it is busy, and the card says beforehand that this may happen.
+waiting again. The next start removes what a killed daemon left. The card says beforehand that this may
+happen, and after a moment the sheet it was signed on says it is running and may be closed.
 
 **Run now** (`POST /spaces/{id}/runs`) takes the goal named, or the top queued one. **At night**
 (`night_from_hour` to `night_until_hour`, at most `night_max_runs`) Athena takes the top queued goal; a
