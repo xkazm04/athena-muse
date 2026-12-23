@@ -532,6 +532,7 @@
 }
 
 [data-lumen] .lm-point,
+[data-lumen] .lm-stop,
 [data-lumen] .lm-send {
   display: grid;
   flex: none;
@@ -552,6 +553,15 @@
   background: color-mix(in oklab, var(--lm-a1) 10%, transparent);
 }
 
+[data-lumen] .lm-stop {
+  color: var(--lm-ink);
+  border: 1px solid var(--lm-line2);
+}
+
+[data-lumen] .lm-stop[aria-disabled="true"] {
+  opacity: 0.55;
+}
+
 [data-lumen] .lm-send {
   background: var(--lm-send-bg);
   color: var(--lm-send-ink);
@@ -562,6 +572,7 @@
 }
 
 [data-lumen] .lm-point svg,
+[data-lumen] .lm-stop svg,
 [data-lumen] .lm-send svg {
   inline-size: 16px;
   block-size: 16px;
@@ -698,6 +709,7 @@
   [data-lumen] .lm-suggest button,
   [data-lumen] .lm-field::before,
   [data-lumen] .lm-send,
+  [data-lumen] .lm-stop,
   [data-lumen] .lm-point,
   [data-lumen] .lm-sigcard {
     transition: none;

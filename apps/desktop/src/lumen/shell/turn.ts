@@ -55,6 +55,36 @@ export const useTurn = create<TurnState>()(() => ({ ...IDLE }));
 let current: { ctl: AbortController; space: string; words: TurnWords | null } | null = null;
 /** Each project's turn being read, by its id ("" for core). */
 const readers = new Map<string, AbortController>();
+/** Her turns still coming, by project ("" for core): what the dock's Stop ends. `turnId` is null until its
+ *  `start`, `stopping` once the person pressed Stop. */
+export const useComing = create<{ turns: Record<string, { turnId: string | null; stopping: boolean }> }>()(() => ({ turns: {} }));
+const setComing = (space: string, now: { turnId: string | null; stopping: boolean } | null) =>
+  useComing.setState(({ turns }) => {
+    const next = { ...turns };
+    if (now) next[space] = now;
+    else delete next[space];
+    return { turns: next };
+  });
+
+/** Stop, pressed in the dock: her turn in `space` ends where it stands and what she said stays. The daemon
+ *  ends its stream; when it cannot be told, the turn goes on and Stop can be pressed again. */
+export function stopTurn(space: string): void {
+  const coming = useComing.getState().turns[space];
+  if (!coming || coming.stopping) return;
+  setComing(space, { ...coming, stopping: true });
+  if (!coming.turnId) return; // not started: its `start` sends the stop
+  tellStop(space, coming.turnId);
+}
+
+function tellStop(space: string, turnId: string): void {
+  void Promise.resolve()
+    .then(() => api.stopTurn(turnId))
+    .catch(() => {
+      const now = useComing.getState().turns[space];
+      if (now?.turnId === turnId) setComing(space, { ...now, stopping: false });
+    });
+}
+
 /** The turns whose stream was lost, by id: each reads its kept reply back. */
 const lost = new Map<string, { space: string; read: () => void }>();
 
@@ -90,6 +120,9 @@ export async function runTurn(
   const mine: NonNullable<typeof current> = { ctl, space: key, words: null };
   current = mine;
   readers.set(key, ctl);
+  setComing(key, { turnId: null, stopping: false });
+  /** The person pressed Stop on this turn: its end is theirs, not a lost connection. */
+  const stopping = () => readers.get(key) === ctl && useComing.getState().turns[key]?.stopping === true;
   let lastSeq = 0;
   let turnId: string | null = null;
   let ended = false;
@@ -121,6 +154,11 @@ export async function runTurn(
         switch (e.type) {
           case "start":
             draw({ turnId: e.turn_id });
+            if (readers.get(key) === ctl) {
+              const asked = stopping();
+              setComing(key, { turnId: e.turn_id, stopping: asked });
+              if (asked) tellStop(key, e.turn_id);
+            }
             words.simulated(e.simulated);
             break;
           case "text":
@@ -158,7 +196,8 @@ export async function runTurn(
             break;
           case "error":
             ended = true;
-            words.end(said(e.reason, e.reason_code));
+            if (stopping()) words.stopped(t("ask.stopped"));
+            else words.end(said(e.reason, e.reason_code));
             break;
           case "done":
             ended = true;
@@ -169,7 +208,8 @@ export async function runTurn(
       ctl.signal,
     );
     if (!ctl.signal.aborted && !ended) {
-      if (turnId) void lose(words, key, turnId);
+      if (stopping()) words.stopped(t("ask.stopped"));
+      else if (turnId) void lose(words, key, turnId);
       else words.end();
     }
   } catch (e) {
@@ -178,7 +218,10 @@ export async function runTurn(
       else words.end(reasonOf(e, t("ask.unreachable")));
     }
   } finally {
-    if (readers.get(key) === ctl) readers.delete(key);
+    if (readers.get(key) === ctl) {
+      readers.delete(key);
+      setComing(key, null);
+    }
     if (current === mine) {
       current = null;
       useTurn.setState({ running: false });
@@ -234,6 +277,7 @@ export function resetTurn(): void {
   current = null;
   readers.get(space)?.abort();
   readers.delete(space);
+  setComing(space, null);
   for (const [id, turn] of lost) if (turn.space === space) lost.delete(id);
   useTurn.setState({ ...IDLE });
 }

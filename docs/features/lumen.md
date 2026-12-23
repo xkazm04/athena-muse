@@ -37,7 +37,9 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   **Settings** is a place of its own at `#settings/<item>`, in the person's palette: [Settings in Lumen](lumen-settings.md).
 - **The dock.** The question box (`/` focuses it) streams her turn from `/run` with the project's id;
   suggestions above it, whole chips only; Alt and click on the stage adds a thing to the question.
-  **Her answer follows the person** (ADR NEXT-i): see Decisions.
+  **Her answer follows the person** (ADR NEXT-i): see Decisions. **Stop** stands beside Send while she
+  answers in this project: the reply ends where it is, what she said stays, and one line says the person
+  stopped it.
   **Talking** ([voice](voice.md), ADR 0096): the microphone in the box, or the hold key alone (Right Ctrl by
   default), records while held, shows a level meter and puts her transcript of it in the box, never
   sent. Off, not downloaded (with the size and Download), downloading, listening, writing it down and

@@ -120,6 +120,8 @@ export interface TurnWords {
   lost: (why: string, again: () => void) => void;
   /** The reply as the conversation kept it, in place of what streamed; `reason` when it was stopped. */
   kept: (text: string, reason?: string) => void;
+  /** The person stopped it: `why` stands under what came, as a fact and not a failure. */
+  stopped: (why: string) => void;
   /** It was stopped by the next question: nothing of it is to come back. */
   drop: () => void;
 }
@@ -154,6 +156,7 @@ export function answerTurn(you: string, where: string | null): TurnWords {
     doing: (doing) => put({ doing }),
     spoken: (spoken) => put({ spoken }),
     end: (reason) => put({ full: under(streamed, reason), speaking: false, doing: "", failed: !!reason, lost: null }),
+    stopped: (why) => put({ full: under(streamed, why), speaking: false, doing: "", failed: false, lost: null }),
     lost: (why, again) => put({ full: under(streamed, why), speaking: false, doing: "", failed: true, lost: again }),
     kept: (text, reason) => {
       streamed = text;

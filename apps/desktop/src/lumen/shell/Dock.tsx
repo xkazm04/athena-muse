@@ -10,7 +10,7 @@ import { titleOf } from "../locale/said";
 import { t } from "../locale/t";
 import { Icon } from "./parts";
 import { dropRef, openSheet, closeSheet, setPointing, takeRefs, useSheet, usePoint, useStageHooks } from "./state";
-import { runTurn } from "./turn";
+import { runTurn, stopTurn, useComing } from "./turn";
 import type { Prompt } from "./types";
 import { Corner } from "./Voice";
 import type { ReplyPlacement } from "../prefs";
@@ -124,6 +124,7 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
         >
           {Icon.point}
         </button>
+        <Stop space={project?.id ?? ""} after={() => input.current?.focus()} />
         <button type="submit" className="lm-send" aria-label={t("ask.send")}>
           {Icon.send}
         </button>
@@ -131,6 +132,37 @@ export const Ask = forwardRef<AskHandle, { project: SpaceSummary | null }>(funct
     </form>
   );
 });
+
+/** Ends her reply where it stands, while one is coming in this project; what she said stays. Gone with the
+ *  reply, it gives its focus back to the question box. */
+function Stop({ space, after }: { space: string; after: () => void }) {
+  const coming = useComing((s) => s.turns[space]);
+  const focused = useRef(false);
+  const here = coming !== undefined;
+  const refocus = useRef(after);
+  refocus.current = after;
+  useEffect(() => {
+    if (here || !focused.current) return;
+    focused.current = false;
+    refocus.current();
+  }, [here]);
+  if (!coming) return null;
+  const words = t(coming.stopping ? "ask.stopping" : "ask.stop");
+  return (
+    <button
+      type="button"
+      className="lm-stop"
+      aria-label={words}
+      title={words}
+      aria-disabled={coming.stopping || undefined}
+      onFocus={() => (focused.current = true)}
+      onBlur={() => (focused.current = false)}
+      onClick={() => stopTurn(space)}
+    >
+      {Icon.stop}
+    </button>
+  );
+}
 
 /** Whole chips only: the last suggestion steps aside rather than be cut mid-word. */
 function Suggestions({ prompts, onRun }: { prompts: Prompt[]; onRun: (p: Prompt) => void }) {
