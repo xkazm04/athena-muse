@@ -310,6 +310,23 @@ describe("a stream that is lost", () => {
     expect(read()).toEqual(["Two tracks wait."]);
   });
 
+  it("reads nothing aloud of a reply the person stopped, and the next one whole", async () => {
+    vi.mocked(api.spaces).mockResolvedValue([space("spc_a", "Music")]);
+    vi.mocked(api.stopTurn).mockResolvedValue({ turn_id: "turn_1", stopped: true });
+    await open("#p/spc_a/use", true);
+    const run = await ask("What waits?", "turn_1");
+    await text(run, "turn_1", "Two tracks");
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Stop her reply" })));
+    await act(async () => run.end());
+    expect(useVoice.getState()).toMatchObject({ why: "You stopped it here.", failed: false, speaking: false });
+    expect(read()).toEqual([]);
+    const next = await ask("And now?", "turn_2");
+    await text(next, "turn_2", "Two tracks wait.");
+    await done(next, "turn_2");
+    expect(useVoice.getState().why).toBe("");
+    expect(read()).toEqual(["Two tracks wait."]);
+  });
+
   it("reads a reply the person stopped as a fact, not as a failure", async () => {
     vi.mocked(api.conversation).mockResolvedValue([kept({ text: "Two ", stopped: "You stopped it here.", stopped_code: { code: "engines.stopped", values: {} } })]);
     await cutOff();

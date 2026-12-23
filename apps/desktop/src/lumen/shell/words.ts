@@ -28,6 +28,9 @@ export interface VoiceState {
   simulated: boolean;
   /** Her turn stopped with a reason (shown verbatim). */
   failed: boolean;
+  /** Why it ended before it was whole (stopped, cut, lost), "" when it did not: the last line of `full`,
+   *  shown under her words so a long reply never scrolls it out of sight. */
+  why: string;
   /** A new number per reply: a folded or hidden reply opens again with the next one. */
   seq: number;
   /** Her spoken line for this reply, "" when it has none (the reading then reads `full`); read it with `spokenOf`. */
@@ -57,7 +60,7 @@ export function spokenOf({ spoken }: { spoken: Spoken }): string {
   return typeof spoken === "function" ? spoken() : spoken;
 }
 
-const EMPTY: VoiceState = { full: "", shown: 0, you: null, speaking: false, doing: "", simulated: false, failed: false, seq: 0, spoken: "", where: null, from: undefined, lost: null };
+const EMPTY: VoiceState = { full: "", shown: 0, you: null, speaking: false, doing: "", simulated: false, failed: false, why: "", seq: 0, spoken: "", where: null, from: undefined, lost: null };
 
 export const useVoice = create<VoiceState>()(() => ({ ...EMPTY }));
 
@@ -145,6 +148,7 @@ export function answerTurn(you: string, where: string | null): TurnWords {
     if (useVoice.getState().seq === turn.seq) settle(turn);
   };
   const under = (words: string, reason?: string) => (reason ? (words ? `${words}\n${reason}` : reason) : words);
+  const ended = (words: string, why = "") => ({ full: under(words, why), why, speaking: false, doing: "" });
   return {
     drop: () => {
       if (held.get(where) === turn) held.delete(where);
@@ -156,12 +160,12 @@ export function answerTurn(you: string, where: string | null): TurnWords {
     },
     doing: (doing) => put({ doing }),
     spoken: (spoken) => put({ spoken }),
-    end: (reason) => put({ full: under(streamed, reason), speaking: false, doing: "", failed: !!reason, lost: null }),
-    stopped: (why) => put({ full: under(streamed, why), speaking: false, doing: "", failed: false, lost: null }),
-    lost: (why, again) => put({ full: under(streamed, why), speaking: false, doing: "", failed: true, lost: again }),
+    end: (reason) => put({ ...ended(streamed, reason), failed: !!reason, lost: null }),
+    stopped: (why) => put({ ...ended(streamed, why), failed: false, lost: null }),
+    lost: (why, again) => put({ ...ended(streamed, why), failed: true, lost: again }),
     kept: (text, reason, asked) => {
       streamed = text;
-      put({ full: under(text, reason), speaking: false, doing: "", failed: !!reason && !asked, lost: null });
+      put({ ...ended(text, reason), failed: !!reason && !asked, lost: null });
     },
   };
 }
@@ -199,7 +203,7 @@ export async function say(line: string | Line, { you, opening }: { you?: string;
   const still = motionStilled();
   const { text, spoken } = typeof line === "string" ? { text: line, spoken: "" } : line;
   const where = useHere.getState().id;
-  useVoice.setState({ full: text, shown: still ? text.length : 0, you: you ?? null, speaking: !still, doing: "", failed: false, seq, spoken, where, from: undefined, lost: null });
+  useVoice.setState({ full: text, shown: still ? text.length : 0, you: you ?? null, speaking: !still, doing: "", failed: false, why: "", seq, spoken, where, from: undefined, lost: null });
   if (still) return;
   // A few characters per frame-sized step, so a long line still types at CPS without a render per character.
   const step = 3;
@@ -218,7 +222,7 @@ export async function say(line: string | Line, { you, opening }: { you?: string;
 export function beginTurn(you: string, where: string | null = useHere.getState().id): void {
   typing?.abort();
   typing = null;
-  useVoice.setState({ full: "", shown: 0, you, speaking: true, doing: "", simulated: false, failed: false, seq: nextSeq(), spoken: "", where, from: undefined, lost: null });
+  useVoice.setState({ full: "", shown: 0, you, speaking: true, doing: "", simulated: false, failed: false, why: "", seq: nextSeq(), spoken: "", where, from: undefined, lost: null });
 }
 
 export function turnSimulated(on: boolean): void {

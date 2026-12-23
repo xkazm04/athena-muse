@@ -99,6 +99,15 @@
   color: var(--lm-ink2);
 }
 
+/* Why her reply ended early (stopped, cut, lost): under her words, outside what scrolls or is clamped. */
+[data-lumen] .lm-why {
+  margin: 4px 0 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 18px;
+  color: var(--lm-ink2);
+  white-space: pre-line;
+}
+
 [data-lumen] .lm-you {
   display: block;
   font-size: var(--lm-fs-meta);
@@ -150,6 +159,16 @@
 
 [data-lumen] .lm-corner .lm-line {
   -webkit-line-clamp: 3;
+}
+
+[data-lumen] .lm-corner .lm-line:has(+ .lm-why) {
+  min-block-size: 0;
+  -webkit-line-clamp: 2;
+}
+
+/* The closed island holds two lines of her words; opened, it says why they ended. */
+[data-lumen] .lm-island:not([data-open]) .lm-why {
+  display: none;
 }
 
 /* ---------- Floating: the bubble ---------- */
@@ -271,6 +290,17 @@
   color: var(--lm-ink2);
 }
 
+[data-lumen] .lm-bubble[data-folded] .lm-line:has(+ .lm-why) {
+  max-block-size: calc(var(--lm-rest-h, 96px) - 36px);
+}
+
+[data-lumen] .lm-bubble[data-folded] .lm-why {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 [data-lumen] .lm-bubble[data-folded] .lm-rest {
   display: none;
 }
@@ -389,6 +419,10 @@
   font-size: var(--lm-fs-body);
   line-height: 1.36;
   -webkit-line-clamp: 2;
+}
+
+[data-lumen] .lm-island .lm-why {
+  grid-area: 2 / 1 / auto / -1;
 }
 
 [data-lumen] .lm-island .lm-line--idle {

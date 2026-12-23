@@ -131,6 +131,9 @@ describe("Stop in the dock", () => {
     expect(useVoice.getState()).toMatchObject({ speaking: false, failed: false, lost: null });
     expect(api.conversation).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(screen.getByRole("textbox", { name: "Ask Athena" }));
+    // under her words and not among them, so a long reply never scrolls it out of sight
+    expect(document.querySelector(".lm-why")!.textContent).toBe("You stopped it here.");
+    expect(document.querySelector(".lm-line bdi")!.textContent).toBe("Two tracks");
   });
 
   it("pressed before the turn has its id, is sent with it", async () => {

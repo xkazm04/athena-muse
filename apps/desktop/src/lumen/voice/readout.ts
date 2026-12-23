@@ -363,7 +363,7 @@ export function followReplies(): () => void {
     if (mine !== started) return;
     // Her next reply begins: the one before it stops being read.
     if (reading && useReading.getState().seq !== s.seq) stopReading("idle");
-    if (s.speaking || s.seq === last || !s.full || s.failed || waits(s)) return;
+    if (s.speaking || s.seq === last || !s.full || s.failed || s.why || waits(s)) return;
     last = s.seq;
     if (canRead()) void readReply(s.seq, s.full, spokenOf(s));
   };

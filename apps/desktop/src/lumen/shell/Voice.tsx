@@ -19,11 +19,25 @@ import { finishTyping, useAway, useVoice } from "./words";
 import { ReadControls } from "../voice/Mic";
 import { ProseLines, proseText } from "../../ui/Prose";
 
+/** Her words without the line that says why they ended, which stands under them (`Why`); a reply that is
+ *  that line alone keeps it. */
+const wordsOf = ({ full, why }: { full: string; why: string }): string => (why && full.length > why.length ? full.slice(0, -why.length - 1) : full);
+
+/** Why the reply ended early, in its own place: a long reply scrolls or is clamped above it. */
+function Why() {
+  const why = useVoice((s) => (s.full.length > s.why.length ? s.why : ""));
+  return why ? (
+    <p className="lm-why" aria-live="polite" dir="auto">
+      {why}
+    </p>
+  ) : null;
+}
+
 /** The words, typed so far and the rest held in place, so the reply never changes size while she types.
  *  They come through the prose door (ui/Prose.tsx) as one run of lines in this paragraph: no mark of
  *  markdown shows, a table reads a line per row, and a clamp or a whole-line fit counts every line. */
 function Line({ clampRef }: { clampRef?: Ref<HTMLParagraphElement> }) {
-  const full = useVoice((s) => s.full);
+  const full = useVoice(wordsOf);
   const shown = useVoice((s) => s.shown);
   const you = useVoice((s) => s.you);
   const failed = useVoice((s) => s.failed);
@@ -69,6 +83,7 @@ export function VoiceBody({ compact = false, clampRef }: { compact?: boolean; cl
           <ReadControls />
         </div>
         <Line clampRef={clampRef} />
+        <Why />
       </div>
     </div>
   );
