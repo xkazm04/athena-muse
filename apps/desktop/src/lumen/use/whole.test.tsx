@@ -158,7 +158,7 @@ describe("a part's lines at L0 and at L1", () => {
     room = 40;
     const short = render(<Scoped scope={scope}>{RENDERERS.table.body(ledger, budget)}</Scoped>);
     expect(rows(short.container)).toEqual([]);
-    expect([...short.container.querySelectorAll("tfoot td")].map((c) => c.textContent)).toEqual(["Sum3 more", "12,000"]);
+    expect([...short.container.querySelectorAll("tfoot td")].map((c) => c.textContent)).toEqual(["Sum3 more", "€12,000"]);
     expect(screen.getByRole("button", { name: "3 more" }).closest("tfoot")).toBeTruthy();
     cleanup();
     // a table's cards step aside the same way: its sort row (20) and two cards (40) and the count (10)

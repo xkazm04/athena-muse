@@ -10,7 +10,9 @@ from athena.contracts import COLUMNS_MAX, ITEM_GROUP_MAX, OutlineSlot
 #: The lines each kind answers, as `needs/parts.py` takes them.
 LINES_OF: dict[str, str] = {
     "table": '{"columns": ["...", "..."], "rows": [["...", 12], ["...", 30]]}: at most '
-    f"{COLUMNS_MAX} columns, the first naming each row; a figure is a number, never text.",
+    f"{COLUMNS_MAX} columns, the first naming each row; a figure is a number, never text. A head is a "
+    'few words, and a column of figures names its unit in its head, as "Cost (EUR)" or "Change (%)": '
+    "the page sets its numbers in it.",
     "checklist": '{"items": [{"text": "...", "cost": 450, "currency": "EUR", "detail": "choose"}, '
     '{"text": "..."}]}: '
     "each a thing to do, bring, book or check. On a line that costs money give `cost`, a number, and "
@@ -23,7 +25,8 @@ LINES_OF: dict[str, str] = {
 }
 #: What each variant asks of the lines.
 DRAWN_AS: dict[str, str] = {
-    "ledger": "Drawn as a ledger: money, one row a line of it, its amounts as numbers in one column.",
+    "ledger": "Drawn as a ledger: money, one row a line of it, its amounts as numbers in one column "
+    "whose head names its currency.",
     "cards": "Drawn as cards: one row an option, its columns what tells the options apart.",
     "steps": "Drawn as steps: the lines in the order they are done.",
     "groups": f'Drawn in groups: each line has a "group", a head of at most {ITEM_GROUP_MAX} characters.',

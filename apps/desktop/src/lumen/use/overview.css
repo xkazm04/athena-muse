@@ -22,9 +22,12 @@
 
 [data-lumen] .lm-ov-line {
   color: var(--lm-ink2);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-inline-size: 0;
+}
+
+/* the figure is never the one to give way to the line beside it */
+[data-lumen] .lm-ov-head > .lm-figure {
+  flex: none;
 }
 
 [data-lumen] .lm-ov-assumed,
@@ -54,9 +57,9 @@
   block-size: 100%;
   overflow: hidden;
   padding: calc(var(--lm-row) * 1.5) 0.75em;
-  border: 1px solid var(--lm-rule);
-  border-radius: var(--lm-piece-r);
-  background: var(--lm-wash);
+  border: 0; /* flat on the panel's ground: a tile is never a card in the panel's card (COMPOSING.md) */
+  border-radius: min(var(--lm-piece-r), 8px);
+  background: color-mix(in oklab, var(--lm-a1) 7%, var(--lm-wash));
   color: var(--lm-ink);
   font-size: var(--lm-fs-ui);
   transition:
@@ -69,8 +72,7 @@
 }
 
 [data-lumen] button.lm-ov-tile:hover {
-  border-color: color-mix(in oklab, var(--lm-a1) 45%, var(--lm-rule));
-  background: var(--lm-hover);
+  background: color-mix(in oklab, var(--lm-a1) 14%, var(--lm-wash));
 }
 
 [data-lumen] button.lm-ov-tile:focus-visible {
@@ -113,11 +115,9 @@
   white-space: nowrap;
 }
 
+/* a price is set as every figure on the page is: bold tabular numerals, never a pill around them */
 [data-lumen] .lm-ov-tag {
   align-self: flex-start;
-  padding: 0.1em 0.55em;
-  border: 1px solid color-mix(in oklab, var(--lm-a1) 55%, transparent);
-  border-radius: var(--lm-tag-r);
   color: var(--lm-ink);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -144,32 +144,6 @@
   font-size: var(--lm-fs-ui);
 }
 
-/* ---------- a collage: tiles sized by their cost ---------- */
-
-[data-lumen] .lm-ov-collage {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8em, 1fr));
-  grid-auto-rows: minmax(min-content, auto); /* a row holds its tiles whole: a full collage scrolls */
-  grid-auto-flow: dense;
-  gap: 8px;
-  flex-grow: 1; /* the panel's room goes to the rows, so a dear line's two rows stay taller than one */
-  min-block-size: 0;
-  overflow: auto;
-}
-
-[data-lumen] .lm-ov-cell {
-  min-block-size: 3.4em;
-}
-
-[data-lumen] .lm-ov-cell[data-weight="3"] {
-  grid-column: span 2;
-  grid-row: span 2;
-}
-
-[data-lumen] .lm-ov-cell[data-weight="2"] {
-  grid-column: span 2;
-}
-
 /* ---------- a map: stops and legs, the bookings hung on them ---------- */
 
 [data-lumen] .lm-ov-map {
@@ -178,6 +152,57 @@
   gap: calc(var(--lm-row) * 2);
   min-block-size: 0;
   overflow: auto;
+}
+
+/* one row tall (a page with three parts under it), the overview sets its figure and words beside its
+   graphic, and a route runs on in one line that scrolls, its stops' names on two lines */
+@container style(--lm-rows: 1) {
+  [data-lumen] .lm-ov {
+    display: grid;
+    grid-template-columns: minmax(12em, 17em) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 4px 28px;
+  }
+  [data-lumen] .lm-ov > .lm-ov-head {
+    grid-column: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  [data-lumen] .lm-ov > .lm-ov-head .lm-ov-line {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    font-size: var(--lm-fs-meta);
+  }
+  [data-lumen] .lm-ov > .lm-ov-assumed {
+    grid-column: 1;
+    align-self: end;
+    font-size: var(--lm-fs-label);
+  }
+  [data-lumen] .lm-ov > :not(.lm-ov-head, .lm-ov-assumed) {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    min-block-size: 0;
+  }
+  [data-lumen] .lm-ov-route {
+    flex: none;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  /* the lines hung on the stops or on none are the page's lists' own: one row tall, the route alone stands */
+  [data-lumen] :is(.lm-ov-loose, .lm-ov-hung) {
+    display: none;
+  }
+  [data-lumen] .lm-ov-stop {
+    flex: 0 0 9em;
+  }
+  [data-lumen] .lm-ov-stop b {
+    -webkit-line-clamp: 2;
+  }
 }
 
 /* a long route wraps onto more rows, each row's legs running on to its edge */
@@ -276,28 +301,125 @@
 /* ---------- a dashboard: listings by price per m² ---------- */
 
 [data-lumen] .lm-ov-dash {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--lm-row) * 1.5);
+  display: grid;
+  grid-template-columns: minmax(12em, max-content) minmax(0, 1fr);
+  align-items: end;
+  gap: 10px 32px;
   min-block-size: 0;
   block-size: 100%;
+  container-type: inline-size;
 }
 
-[data-lumen] .lm-ov-strip .lm-ov-axis {
-  stroke: var(--lm-rule);
-  stroke-width: 2;
+@container (max-width: 560px) {
+  [data-lumen] .lm-ov-dash {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
 }
 
-[data-lumen] .lm-ov-strip .lm-ov-mark {
-  fill: color-mix(in oklab, var(--lm-a1) 70%, transparent);
-  stroke: var(--lm-bg);
-  stroke-width: 1;
+[data-lumen] .lm-ov-dash__est {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
 }
 
-[data-lumen] .lm-ov-strip .lm-ov-yours {
-  stroke: var(--lm-ink);
-  stroke-width: 3;
-  stroke-linecap: round;
+[data-lumen] .lm-ov-dash__label {
+  color: var(--lm-ink3);
+  font-size: var(--lm-fs-meta);
+}
+
+[data-lumen] .lm-ov-dash__read {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-ov-dash__read .lm-ov-line {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+/* the range: a track with a mark per listing, the median a tick, the person's flat named above its mark */
+[data-lumen] .lm-ov-range {
+  padding-block-start: 26px;
+  padding-inline: 4px;
+}
+
+[data-lumen] .lm-ov-range__track {
+  position: relative;
+  block-size: 6px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--lm-a1) 16%, var(--lm-wash));
+}
+
+[data-lumen] .lm-ov-range__dot,
+[data-lumen] .lm-ov-range__mid,
+[data-lumen] .lm-ov-range__you {
+  position: absolute;
+  translate: -50% 0;
+}
+
+[data-lumen] .lm-ov-range__dot {
+  inset-block-start: -3px;
+  inline-size: 12px;
+  block-size: 12px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--lm-a1) 60%, var(--lm-bg));
+  box-shadow: 0 0 0 2px var(--lm-bg2);
+}
+
+[data-lumen] .lm-ov-range__mid {
+  inset-block: -6px;
+  inline-size: 2px;
+  background: var(--lm-ink2);
+}
+
+[data-lumen] .lm-ov-range__you {
+  inset-block-end: 0;
+  padding-block-end: 12px;
+  white-space: nowrap;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-ov-range__you::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-end: -4px;
+  inline-size: 3px;
+  block-size: 14px;
+  margin-inline-start: -1.5px;
+  border-radius: 2px;
+  background: var(--lm-ink);
+}
+
+/* near the end the name stands to the mark's start, so it never runs off the panel */
+[data-lumen] .lm-ov-range__you[data-end] {
+  translate: -100% 0;
+}
+
+[data-lumen] .lm-ov-range__you[data-end]::after {
+  inset-inline-start: 100%;
+}
+
+[data-lumen] .lm-ov-range__scale {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin-block-start: 10px;
+  font-size: var(--lm-fs-label);
+  font-variant-numeric: tabular-nums;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-ov-range__m {
+  position: absolute;
+  translate: -50% 0;
+  color: var(--lm-ink2);
 }
 
 /* ---------- a board: the lines in their groups ---------- */

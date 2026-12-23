@@ -268,7 +268,9 @@ BUILD_FRAME = (
     "## Its lines\n{lines}\n"
     f"At most {LINES_MAX} lines, each short. Fill it from the person's words; where something is missing, "
     'use what is usual: the page marks what was assumed. Add "source": "you" only when every figure in '
-    "it is in the person's own words. No markdown, no title, no comment."
+    "it is in the person's own words. Money is in one currency on the whole page: the one the person "
+    "used, else the one of the place the need is in; every part says it the same way. No markdown, no "
+    "title, no comment."
 )
 # The lines each kind answers and what each variant asks of them: needs/part_prompts.py.
 OTHERS = "## The other parts of this page (never repeat their lines)\n{others}"

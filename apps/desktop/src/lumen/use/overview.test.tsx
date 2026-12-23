@@ -92,11 +92,12 @@ afterEach(() => {
 });
 
 describe("a collage", () => {
-  it("draws a tile per line with a cost, its price tag and size, the rest as one, the total, and says what was assumed", () => {
+  it("draws a flat tile per line with a cost, its area its share, the rest as one link, the total, and says what was assumed", () => {
+    // the owner (UI night): "Card inside cards just don't work well": a tile is no card, its price no pill
     body(WEDDING);
     const tiles = screen.getAllByRole("listitem");
-    expect(tiles.map((x) => x.textContent)).toEqual([expect.stringContaining("Venue"), expect.stringContaining("Cake"), "1 more to do"]);
-    expect(tiles[0]!.getAttribute("data-weight")).toBe("3");
+    expect(tiles.map((x) => plain(within(x).getByRole("button").getAttribute("aria-label") ?? ""))).toEqual(["Venue · CZK 120,000", "Cake · CZK 9,000"]);
+    expect(screen.getByRole("button", { name: "1 more to do" })).toBeTruthy();
     expect(plain(tiles[0]!.textContent)).toContain("CZK 120,000");
     expect(plain(screen.getByText(/129,000/).textContent)).toBe("CZK 129,000"); // the total, as the daemon summed it
     expect(screen.getByText("Figures assumed by Athena, to check.")).toBeTruthy();
@@ -137,7 +138,7 @@ describe("a collage", () => {
     // with no line priced there is nothing to hold: every line is its tile, as on a board
     const bare = WEDDING.tiles.map((x) => ({ ...x, price: undefined, currency: undefined }));
     body({ ...WEDDING, tiles: bare, total: undefined, currency: undefined });
-    expect(screen.getAllByRole("listitem").map((x) => x.textContent)).toEqual([expect.stringContaining("Venue"), expect.stringContaining("Cake"), expect.stringContaining("Letter to the guests")]);
+    expect(screen.getAllByRole("listitem").map((x) => within(x).getByRole("button").getAttribute("aria-label"))).toEqual(["Venue", "Cake", "Letter to the guests"]);
   });
 
   it("opens the layer under a tile's line when it has one, as the line's own door does", async () => {
@@ -207,9 +208,18 @@ describe("a dashboard", () => {
     expect(plain(dashboardLine(SALE))).toBe(
       "Median asking price CZK 140,192/m², CZK 136,531 to CZK 145,536; 3 listings from reality.example.cz and second.example.cz, read Dec 23. Nothing readable from other.example.cz.",
     );
+    // beside the range, its figures are on it: the line says only what they were read from
+    expect(plain(dashboardLine(SALE, true))).toBe("3 listings from reality.example.cz and second.example.cz, read Dec 23. Nothing readable from other.example.cz.");
     body(SALE);
-    expect(plain(screen.getAllByText(/7,570,368/)[0]!.textContent)).toBe("CZK 7,570,368"); // the estimate stands as its figure
-    expect(plain(screen.getByText(/Your flat/).closest("p")!.textContent)).toBe("Your flat: 2+kk, 54 m², Praha 7 · CZK 140,192/m² · estimate from asking prices CZK 7,570,368");
+    // the estimate stands as its figure, said to its precision, the exact one its tooltip (UI night: flat)
+    const figure = document.querySelector<HTMLElement>("[data-lm-figure]")!;
+    expect(plain(figure.textContent)).toBe("CZK 7.57M");
+    expect(plain(figure.title)).toBe("CZK 7,570,368");
+    expect(plain(screen.getByText(/Your flat:/).closest("p")!.textContent)).toBe("Your flat: 2+kk, 54 m², Praha 7");
+    // the range names its ends, and the flat at its mark, rounded
+    const range = screen.getByRole("img", { name: "Listings by price per m², your flat marked" });
+    expect(plain(range.textContent)).toContain("CZK 137K/m²");
+    expect(plain(range.textContent)).toContain("CZK 146K/m²");
     // listings are asking prices, and her first words' range is general knowledge: the figure says which it is
     expect(document.querySelector("[data-lm-figure]")!.getAttribute("data-ref")).toContain("Estimate from asking prices read");
     expect(screen.getByRole("img", { name: "Listings by price per m², your flat marked" })).toBeTruthy();
@@ -221,14 +231,12 @@ describe("a dashboard", () => {
     body(none);
     expect(screen.getByText("No listings were read: these are your own figures. Nothing readable from other.example.cz.")).toBeTruthy();
     expect(screen.queryByRole("img")).toBeNull();
-    expect(plain(screen.getByText(/Your flat/).closest("p")!.textContent)).toBe("Your flat: 2+kk, 54 m², Praha 7");
+    expect(plain(screen.getByText(/Your flat:/).closest("p")!.textContent)).toBe("Your flat: 2+kk, 54 m², Praha 7");
   });
 
   it("names the person's own asking price when they said one", () => {
     body({ ...SALE, yours: { ...SALE.yours!, price: 7900000, per_m2: 146296 } });
-    expect(plain(screen.getByText(/Your flat/).closest("p")!.textContent)).toBe(
-      "Your flat: 2+kk, 54 m², Praha 7 · CZK 146,296/m² · asking CZK 7,900,000 · estimate from asking prices CZK 7,570,368",
-    );
+    expect(plain(screen.getByText(/Your flat:/).closest("p")!.textContent)).toBe("Your flat: 2+kk, 54 m², Praha 7 · asking CZK 7,900,000");
   });
 
   it("lists the listings at L1 by price per m², each with its site", () => {

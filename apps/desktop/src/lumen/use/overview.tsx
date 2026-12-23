@@ -14,10 +14,11 @@ import { t, type MessageKey } from "../locale/t";
 import { drill, focusPanel } from "../shell/state";
 import type { BlockRenderer } from "../shell/types";
 import { usePart } from "./context";
-import { day, figure, num } from "./format";
+import { day, figure, num, rough } from "./format";
 import { Column, Glance } from "./pieces";
 import { LineAtL2 } from "./lines";
 import { Said, useLoad } from "./records";
+import { Treemap } from "./treemap";
 import "./overview.css";
 
 type Props = { block: Block; value: BlockValue | undefined };
@@ -95,7 +96,7 @@ function median(xs: number[]): number {
 /** What a dashboard says in one line: the median, the range, how many and from where, and when. Listings
  *  are asking prices, and it says so: her first words' range is general knowledge (needs/threads.py
  *  TALK_WORTH), so the page never shows the two as one estimate. */
-export function dashboardLine(spec: OverviewSpec): string {
+export function dashboardLine(spec: OverviewSpec, drawn = false): string {
   const rows = spec.listings ?? [];
   const read = spec.read_at;
   const unread = spec.unread ?? [];
@@ -104,6 +105,8 @@ export function dashboardLine(spec: OverviewSpec): string {
   const per = rows.map((r) => r.per_m2);
   const currency = rows[0]!.currency;
   const sites = [...new Set(rows.map((r) => host(r.site)))];
+  // beside the range the figures are on it: the line says only what they were read from
+  if (drawn) return [t("overview.dash.sources", { n: rows.length, sites: andList(sites), when: read ? day(read) : "" }), nothing].filter(Boolean).join(" ");
   const said = t("overview.dash.summary", {
     n: rows.length,
     median: perM2(median(per), currency),
@@ -188,31 +191,8 @@ function Tile({ tile, small = false }: { tile: OverviewTile; small?: boolean }) 
 
 const lines = (spec: OverviewSpec) => spec.tiles.filter((x) => !!x.item);
 
-/** A collage holds what has a price: a tile per line with a cost, and the rest as one tile, "N more to do",
- *  that opens their list (the owner's rule; reversible: lumen.md "The overview"). With no line priced there
- *  is nothing to hold, and every line is its tile. */
-function Collage({ spec }: { spec: OverviewSpec }) {
-  const all = lines(spec);
-  const priced = all.filter((x) => x.price !== undefined);
-  const shown = priced.length ? priced : all;
-  const rest = priced.length ? all.filter((x) => x.price === undefined) : [];
-  return (
-    <div className="lm-ov-collage" role="list" aria-label={spec.title}>
-      {shown.map((tile) => (
-        <div key={tile.id} role="listitem" className="lm-ov-cell" data-weight={tile.weight ?? 1}>
-          <Tile tile={tile} />
-        </div>
-      ))}
-      {rest.length ? (
-        <div role="listitem" className="lm-ov-cell" data-weight={1}>
-          <button type="button" className="lm-ov-tile lm-ov-more" data-weight={1} title={t("overview.more.open")} onClick={() => openList(rest[0]!)}>
-            <span className="lm-ov-label">{t("overview.more", { n: rest.length })}</span>
-          </button>
-        </div>
-      ) : null}
-    </div>
-  );
-}
+/** A collage holds what has a price: a treemap of the lines with a cost (treemap.tsx), and the rest as one
+ *  link, "N more to do", that opens their list (the owner's rule; reversible: lumen.md "The overview"). */
 
 function RouteMap({ spec }: { spec: OverviewSpec }) {
   const stops = spec.tiles.filter((x) => x.id.startsWith(STOP));
@@ -248,50 +228,79 @@ function RouteMap({ spec }: { spec: OverviewSpec }) {
 
 /** Listings on one line by price per m², the person's flat marked; an SVG scale runs left to right in every
  *  language, as a scale of figures does. */
-function Strip({ rows, yours, w, h }: { rows: ListingRow[]; yours: OverviewYours | undefined; w: number; h: number }) {
+/** Where a figure stands on the range from `lo` to `hi`, as a share of it (0 to 100). */
+const at = (v: number, lo: number, hi: number) => (hi === lo ? 50 : ((v - lo) / (hi - lo)) * 100);
+
+/** The listings on one labelled range of price per m²: its ends, its median and the person's flat named
+ *  on it, each listing a mark. A number axis, so it runs left to right in every language (ADR 0087). */
+function Range({ rows, yours }: { rows: ListingRow[]; yours: OverviewYours | undefined }) {
   const per = rows.map((r) => r.per_m2);
+  const currency = rows[0]?.currency ?? yours?.currency;
   const mine = yours?.per_m2;
-  const all = mine !== undefined ? [...per, mine] : per;
-  const lo = Math.min(...all);
-  const hi = Math.max(...all);
-  const pad = 10;
-  const x = (v: number) => (hi === lo ? w / 2 : pad + ((v - lo) / (hi - lo)) * (w - 2 * pad));
-  const mid = Math.max(8, Math.min(h - 8, h / 2));
+  const lo = Math.min(...per, ...(mine !== undefined ? [mine] : []));
+  const hi = Math.max(...per, ...(mine !== undefined ? [mine] : []));
+  const mid = median(per);
+  const pos = (v: number): CSSProperties => ({ insetInlineStart: `${at(v, lo, hi)}%` });
+  const said = (v: number) => t("overview.dash.per_m2", { v: rough(v, currency) });
+  // the flat at the median (an estimate worked from it) is named once, on its mark
+  const own = mine !== undefined && Math.abs(mine - mid) <= 0.005 * mid;
   return (
-    <svg className="lm-ov-strip" width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={t("overview.dash.strip")}>
-      <line className="lm-ov-axis" x1={pad} x2={w - pad} y1={mid} y2={mid} />
-      {rows.map((r, n) => (
-        <circle key={`${r.site}-${n}`} className="lm-ov-mark" cx={x(r.per_m2)} cy={mid} r={4}>
-          <title>{`${r.label} · ${perM2(r.per_m2, r.currency)}`}</title>
-        </circle>
-      ))}
-      {mine !== undefined ? <line className="lm-ov-yours" x1={x(mine)} x2={x(mine)} y1={mid - 12} y2={mid + 12} /> : null}
-    </svg>
+    <div className="lm-ov-range" dir="ltr" role="img" aria-label={t("overview.dash.strip")}>
+      <div className="lm-ov-range__track">
+        {rows.map((r, n) => (
+          <i key={`${r.site}-${n}`} className="lm-ov-range__dot" style={pos(r.per_m2)} title={`${r.label} · ${perM2(r.per_m2, r.currency)}`} />
+        ))}
+        <i className="lm-ov-range__mid" style={pos(mid)} title={t("overview.dash.median", { v: perM2(mid, currency) })} />
+        {mine !== undefined ? (
+          <span className="lm-ov-range__you" style={pos(mine)} data-end={at(mine, lo, hi) > 70 ? "" : undefined} title={perM2(mine, currency)}>
+            <b>{t("overview.dash.you")}</b> {own ? t("overview.dash.median", { v: said(mine) }) : said(mine)}
+          </span>
+        ) : null}
+      </div>
+      <div className="lm-ov-range__scale">
+        <span title={perM2(lo, currency)}>{said(lo)}</span>
+        {own ? null : (
+          <span className="lm-ov-range__m" style={pos(mid)} title={perM2(mid, currency)}>
+            {t("overview.dash.median", { v: said(mid) })}
+          </span>
+        )}
+        <span title={perM2(hi, currency)}>{said(hi)}</span>
+      </div>
+    </div>
   );
 }
 
+/** A dashboard: the estimate as large as the page's figures and said to its precision, what it rests on
+ *  under it, and the listings on a labelled range beside it; the listings themselves at L1. */
 function Dashboard({ spec }: { spec: OverviewSpec }) {
   const rows = spec.listings ?? [];
   const yours = spec.yours;
   const estimate = spec.tiles.find((x) => x.id === ESTIMATE);
-  const head = estimate?.price !== undefined ? money(estimate.price, estimate.currency) : yours?.per_m2 !== undefined ? perM2(yours.per_m2, yours.currency) : null;
+  const exact = estimate?.price !== undefined ? money(estimate.price, estimate.currency) : yours?.per_m2 !== undefined ? perM2(yours.per_m2, yours.currency) : null;
+  const head = estimate?.price !== undefined ? rough(estimate.price, estimate.currency) : exact;
+  const named = estimate?.price !== undefined ? t("overview.dash.head") : spec.title;
   return (
-    <div className="lm-ov-dash">
-      <Glance
-        figure={head}
-        title={estimate?.price !== undefined ? t("overview.dash.head") : spec.title}
-        line={dashboardLine(spec)}
-        graphic={rows.length ? (size) => <Strip rows={rows} yours={yours} w={size.w} h={size.h} /> : undefined}
-        wide
-      />
-      {yours ? (
-        <p className="lm-ov-yours-line" dir="auto">
-          <b>{t("overview.dash.yours")}</b> {yours.label}
-          {yours.per_m2 !== undefined ? ` · ${perM2(yours.per_m2, yours.currency)}` : ""}
-          {yours.price !== undefined ? ` · ${t("overview.dash.asking", { v: money(yours.price, yours.currency) })}` : ""}
-          {estimate?.price !== undefined ? ` · ${t("overview.dash.estimate", { v: money(estimate.price, estimate.currency) })}` : ""}
+    <div className="lm-ov-dash" data-listings={rows.length ? "" : undefined}>
+      <div className="lm-ov-dash__est">
+        <small className="lm-ov-dash__label">{named}</small>
+        {head ? (
+          <b className="lm-figure lm-u-figure" data-lm-figure="" dir="auto" data-ref={t("use.figure.ref", { name: named, value: exact ?? head })} title={exact ?? undefined}>
+            {head}
+          </b>
+        ) : null}
+        {yours ? (
+          <p className="lm-ov-yours-line" dir="auto">
+            <b>{t("overview.dash.yours")}</b> {yours.label}
+            {yours.price !== undefined ? ` · ${t("overview.dash.asking", { v: money(yours.price, yours.currency) })}` : ""}
+          </p>
+        ) : null}
+      </div>
+      <div className="lm-ov-dash__read">
+        {rows.length ? <Range rows={rows} yours={yours} /> : null}
+        <p className="lm-ov-line" dir="auto">
+          {dashboardLine(spec, rows.length > 0)}
         </p>
-      ) : null}
+      </div>
     </div>
   );
 }
@@ -331,12 +340,13 @@ function headOf(spec: OverviewSpec): { figure: string | null; line: string } {
 }
 
 export function OverviewBody({ block, value }: Props) {
+  const { spaceId } = usePart();
   const spec = value?.overview;
   if (!spec) return <Glance figure={null} title={block.title} line={t("overview.drawing")} />;
   const look: CSSProperties = {};
   let graphic: ReactNode;
   if (spec.kind === "dashboard") return <Dashboard spec={spec} />;
-  if (spec.kind === "collage") graphic = <Collage spec={spec} />;
+  if (spec.kind === "collage") graphic = <Treemap spec={spec} onOpen={(tile) => openLine(tile, spaceId)} onRest={openList} picture={(p) => <Picture picture={p} />} />;
   else if (spec.kind === "map") graphic = <RouteMap spec={spec} />;
   else graphic = <Board spec={spec} />;
   const head = headOf(spec);

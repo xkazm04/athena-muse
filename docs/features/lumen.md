@@ -203,19 +203,24 @@ no row read, the dashboard shows the person's own figures and no estimate. A red
 read and reads no page again.
 
 **Drawn in the window as a part** (`lumen/use/overview.tsx`), wearing the page's character like any panel.
-A collage holds what has a price: a tile per line with a cost, sized by its weight with its price tag, a
-picture only when the chosen option has one, saying where it came from. A tile's label is never cut: it
-wraps to two lines with an ellipsis after the second, its group head on its own line above, and the rows
-grow to their tiles, so a full collage scrolls in its panel (played: rows held at their floor cut the labels'
-tops in a kept project's two stage rows); the lines with no cost are one tile,
-"N more to do", that opens their list at L1 (with no line priced, every line is its tile). Past the tiles'
+A collage holds what has a price, drawn as a treemap (`use/treemap.tsx`): a flat tile per line with a
+cost, its area its share of the money, the lines of one group side by side in one tint, no border round a
+tile and no pill round a price (the owner, UI night: "Card inside cards just don't work well"; played:
+the wedding's tiles cut "€16,15" and left a large tile empty), a picture at a tile's head only when the
+chosen option has one, saying where it came from. A tile shows what fits it whole, its group stepping
+aside first, then its words, then its price, measured again once the faces load; what steps aside is its
+tooltip and its name. The lines with no cost are one link, "N more to do", that opens their list at L1
+(with no line priced, every line is a tile of one size). One row tall (three parts under it), the
+overview sets its figure and words beside its graphic, and a map its route in one scrolling line. Past the tiles'
 ceiling the daemon leaves out lines with no cost first, so the tags add up to the total. This is the owner's
 rule of 23 December and reversible: the spec still carries every line, so drawing each again is the window's
 change alone; a map draws the stops in order joined by legs, each booking under its stop
-and the rest beside; a dashboard leads with the estimate (or the person's own price per m²), then one
-line: the median asking price, the range, how many listings from which sites and when, and the sites that
-gave nothing (listings are asking prices, and the estimate and the L1 column say so);
-a strip of the listings by price per m² with the person's flat marked; the steps to sell stay in their
+and the rest beside; a dashboard leads with the estimate said to its precision (CZK 11.1M, the exact
+figure its tooltip; played: "CZK 11,111,391" from four asking prices), or the person's own price per m²;
+beside it a range of the listings by price per m², its ends and median named and the person's flat named
+on its mark, rounded (the median said once when the flat stands on it); under it one line of how many
+listings from which sites and when, and the sites that gave nothing (listings are asking prices, and the
+estimate and the L1 column say so); with no range drawn, the line says the median and the range too; the steps to sell stay in their
 checklist, never repeated as chips. A board
 draws the lines in their groups. Figures Athena assumed say so. A tile opens its line: the panel of its
 part takes the stage and the line opens over it (L2) as its own door opens it, the layer under it when it
@@ -338,8 +343,11 @@ was kept with).
   is gone; no total across two currencies; a map's stops in order with the bookings hung; a dashboard's line,
   estimate, flat (with an asking price when said) and strip, none read showing the person's own figures, its
   listings at L1 by price per m²; being drawn, empty and ready; a board's groups; the panel's head.
-  `use/overview.sheet.test.ts`: the sheet's rules that keep a tile's label whole (rows grown to their tiles,
-  the collage filling its panel and scrolling, two lines and an ellipsis, the group head on its own line).
+  `use/overview.sheet.test.ts`: the sheet's rules that keep a tile's label whole (a treemap tile flat and
+  measured, its words never shrunk; a map's or board's tile flat; two lines and an ellipsis, the group head
+  on its own line). `use/treemap.test.ts`: the treemap's areas, bounds and groups; the unit a table's head
+  gives its numbers (a currency by sign or code, none for "$" or two, percent); an estimate to three
+  figures.
 - `lumen/gates/character.test.ts`: every token a character moves at today's value with no character,
   and the sheets reading them (a panel, its head, title, tag and body, the aurora, a table's, a list's
   rows); each axis value setting tokens only, each in its bounds, no colour in `character.css`, and every

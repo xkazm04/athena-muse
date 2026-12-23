@@ -28,12 +28,18 @@ export const overview = {
     one: "Median asking price {median}, {low} to {high}; {n} listing from {sites}, read {when}.",
     other: "Median asking price {median}, {low} to {high}; {n} listings from {sites}, read {when}.",
   },
+  "overview.dash.sources": {
+    one: "{n} listing from {sites}, read {when}.",
+    other: "{n} listings from {sites}, read {when}.",
+  },
   "overview.dash.none": "No listings were read: these are your own figures.",
   "overview.dash.unread": "Nothing readable from {sites}.",
   "overview.dash.yours": "Your flat:",
   "overview.dash.estimate": "estimate from asking prices {v}",
   // the estimate's figure, named for a reader: her first words' range is general knowledge, this is read
   "overview.dash.head": "Estimate from asking prices read",
+  "overview.dash.you": "Your flat",
+  "overview.dash.median": "median {v}",
   "overview.dash.strip": "Listings by price per m², your flat marked",
   "overview.from.pages": "From pages read",
   "overview.from.parts": "From the page's lines",

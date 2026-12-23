@@ -227,6 +227,14 @@ part's title, marked assumed as `record_put` marks it; drawn again, the list hol
 line with the same words keeps its tick. In a project the part ties to records kept the usual way. She is
 told these go in a part, never in her words, and her words then say only what the parts do not show.
 
+Every figure on a page is set the one way (UI night): a column whose head names its currency ("Amount
+(€)", "Cost, CZK") or "%" sets its numbers so, its sum too, as a checklist's costs are set, and a column of
+figures stands at the end under its head in every variant; heads and totals are in the page's words, never
+in capitals. A part is told its heads are a few words with the unit in the head, and that money is in one
+currency on the whole page (`needs/part_prompts.py`, `BUILD_FRAME`). A milestone in a narrow panel sets its
+date and how far off it is on one line, its words under them; a line's layer is a quiet link under its
+cost ("Options ›") rather than a pill beside it.
+
 ## A reply in three threads
 
 A need's reply is three threads at once (`src/athena/needs/threads.py`): her words, a plan of the page

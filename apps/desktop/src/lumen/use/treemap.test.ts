@@ -1,0 +1,63 @@
+// @vitest-environment node
+// The collage's treemap (treemap.tsx) and the units a table's head gives its numbers (format.ts): pure, so
+// the areas and the words are checked without drawing. Fixtures invented.
+import { describe, expect, it } from "vitest";
+import { currencyOfHead, rough, unitOfHead } from "./format";
+import { squarify, treemap } from "./treemap";
+
+const area = (b: { w: number; h: number }) => b.w * b.h;
+
+describe("a collage's treemap", () => {
+  it("fills its box, each tile's area its share of the money, as square as it lays them", () => {
+    const box = { x: 0, y: 0, w: 600, h: 200 };
+    const boxes = squarify([5900, 2500, 1600, 1200, 900], box);
+    const total = 5900 + 2500 + 1600 + 1200 + 900;
+    boxes.forEach((b, n) => expect(area(b)).toBeCloseTo((area(box) * [5900, 2500, 1600, 1200, 900][n]!) / total, 3));
+    for (const b of boxes) {
+      expect(b.x).toBeGreaterThanOrEqual(0);
+      expect(b.y).toBeGreaterThanOrEqual(0);
+      expect(b.x + b.w).toBeLessThanOrEqual(600.001);
+      expect(b.y + b.h).toBeLessThanOrEqual(200.001);
+    }
+    expect(Math.max(...boxes.map((b) => Math.max(b.w / b.h, b.h / b.w)))).toBeLessThan(4);
+    expect(squarify([], box)).toEqual([]);
+    expect(squarify([1], { ...box, w: 0 })).toEqual([{ x: 0, y: 0, w: 0, h: 0 }]);
+  });
+
+  it("keeps a group's lines side by side in its group's place, in the order they were given", () => {
+    const tiles = [
+      { price: 2500, group: "Venue" },
+      { price: 5900, group: "Food" },
+      { price: 1400, group: "Food" },
+      { price: 600, group: "Venue" },
+    ];
+    const { boxes, tint } = treemap(tiles, { x: 0, y: 0, w: 400, h: 300 });
+    expect(tint).toEqual([0, 1, 1, 0]);
+    const food = boxes[1]!;
+    const drinks = boxes[2]!;
+    const venue = boxes[0]!;
+    // the two food lines share one rectangle that the venue's lines do not enter
+    const inside = (b: typeof food, o: typeof food) => !(b.x >= o.x + o.w - 0.001 || o.x >= b.x + b.w - 0.001 || b.y >= o.y + o.h - 0.001 || o.y >= b.y + b.h - 0.001);
+    expect(inside(food, venue) || inside(drinks, venue)).toBe(false);
+    expect(boxes.reduce((s, b) => s + area(b), 0)).toBeCloseTo(400 * 300, 3);
+  });
+});
+
+describe("the unit a table's head gives its numbers", () => {
+  it("reads a currency from a sign or a code, and none when it names two or none", () => {
+    expect(currencyOfHead("Amount (€)")).toBe("EUR");
+    expect(currencyOfHead("Cost, CZK")).toBe("CZK");
+    expect(currencyOfHead("Estimate (USD)")).toBe("USD");
+    expect(currencyOfHead("Price ($)")).toBeUndefined(); // a sign two currencies share names none
+    expect(currencyOfHead("EUR or CZK")).toBeUndefined();
+    expect(currencyOfHead("VAT")).toBeUndefined(); // three capitals that are no currency
+    expect(unitOfHead("Effect on your price, % (rough)")).toBe("percent");
+    expect(unitOfHead("Guests")).toBeUndefined();
+  });
+
+  it("says an estimate to three figures, the exact one kept for its tooltip", () => {
+    expect(rough(11111391, "CZK").replace(/\s/g, " ")).toBe("CZK 11.1M");
+    expect(rough(205767, "CZK").replace(/\s/g, " ")).toBe("CZK 206K");
+    expect(rough(1234)).toBe("1.23K");
+  });
+});

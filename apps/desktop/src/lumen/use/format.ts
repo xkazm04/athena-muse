@@ -24,6 +24,38 @@ export function compact(n: number): string {
 
 export const isCurrency = (unit: string | undefined): unit is string => !!unit && CURRENCY.test(unit);
 
+/** An estimate said to the precision it has: three significant figures in compact form, CZK 11.1M, so a
+ *  figure worked from a handful of asking prices never reads as known to the crown. The exact one is the
+ *  caller's to keep as a tooltip. */
+export function rough(n: number, unit?: string): string {
+  const opts: Intl.NumberFormatOptions = { notation: "compact", maximumSignificantDigits: 3 };
+  if (isCurrency(unit)) {
+    try {
+      return nf({ ...opts, style: "currency", currency: unit }).format(n);
+    } catch {
+      return t("use.unit.code", { v: nf(opts).format(n), code: unit });
+    }
+  }
+  return nf(opts).format(n);
+}
+
+/** The signs a head writes its money in, and the currency each one names; a sign two currencies share ($)
+ *  names none. */
+const SIGNS: Record<string, string> = { "€": "EUR", "£": "GBP", "Kč": "CZK", "¥": "JPY", "₹": "INR", "zł": "PLN", "₩": "KRW" };
+const CODES = new Set(typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("currency") : []);
+
+/** The currency a column's head writes its money in, "Amount (€)" or "Cost, CZK"; none when it names none
+ *  or more than one. A column of numbers under it is set as money, as every other figure on the page is. */
+export function currencyOfHead(head: string): string | undefined {
+  const named = new Set<string>();
+  for (const [sign, code] of Object.entries(SIGNS)) if (head.includes(sign)) named.add(code);
+  for (const word of head.match(/\b[A-Z]{3}\b/g) ?? []) if (CODES.has(word)) named.add(word);
+  return named.size === 1 ? [...named][0] : undefined;
+}
+
+/** The unit a column's head gives its numbers: its currency, else percent when it says "%". */
+export const unitOfHead = (head: string): string | undefined => currencyOfHead(head) ?? (head.includes("%") ? "percent" : undefined);
+
 const UNIT_WORDS: Record<string, MessageKey> = {
   percent: "use.unit.percent",
   seconds: "use.unit.seconds",

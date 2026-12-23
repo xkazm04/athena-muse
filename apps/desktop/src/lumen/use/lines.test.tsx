@@ -54,7 +54,7 @@ describe("a table", () => {
     expect(firsts()).toEqual(["Venue", "Rings", "Cake"]);
     fireEvent.click(screen.getByRole("button", { name: "Item" }));
     expect(firsts()).toEqual(["Cake", "Rings", "Venue"]);
-    expect(screen.getByText("8,800")).toBeTruthy(); // a figure in the reader's own grouping
+    expect(screen.getByText("€8,800")).toBeTruthy(); // a figure in the reader's own grouping, as money: its head names "€"
     expect(screen.getAllByTitle("Assumed by Athena")).toHaveLength(2);
   });
 
@@ -145,7 +145,7 @@ describe("a table as a ledger", () => {
     expect(container.querySelector(".lm-l-table")!.getAttribute("data-variant")).toBe("ledger");
     const foot = container.querySelector("tfoot tr")!;
     expect(foot.getAttribute("data-sum")).toBe("worked");
-    expect([...foot.querySelectorAll("td")].map((c) => c.textContent)).toEqual(["Sum", "9,700"]); // the cake not priced yet counts as none
+    expect([...foot.querySelectorAll("td")].map((c) => c.textContent)).toEqual(["Sum", "€9,700"]); // the cake not priced yet counts as none
     expect(screen.getByRole("columnheader", { name: "€" }).hasAttribute("data-figure")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "€" }));
     const firsts = [...container.querySelectorAll("tbody tr")].map((r) => r.querySelector("td")!.textContent);
@@ -173,13 +173,13 @@ describe("a table as a ledger", () => {
     expect(container.querySelectorAll("tbody tr")).toHaveLength(3);
     const foot = container.querySelector("tfoot tr")!;
     expect(foot.getAttribute("data-sum")).toBe("given");
-    expect(foot.textContent).toBe("Total18,000");
+    expect(foot.textContent).toBe("Total€18,000");
     cleanup();
     // a last row that is not the sum is a line like the others, and the sum is worked out under it
     const off = render(body(as("table", "ledger"), { table: { ...wedding.table!, rows: [...wedding.table!.rows.slice(0, 3), { record_id: "t", cells: ["Cake", null, 400] }] } }));
     expect(off.container.querySelectorAll("tbody tr")).toHaveLength(4);
     expect(off.container.querySelector("tfoot tr")!.getAttribute("data-sum")).toBe("worked");
-    expect(off.container.querySelector("tfoot td:last-child")!.textContent).toBe("18,400");
+    expect(off.container.querySelector("tfoot td:last-child")!.textContent).toBe("€18,400");
   });
 
   it("reads her total wherever it stands: the rows after it are worked from it, drawn under it and never summed", () => {
@@ -211,8 +211,8 @@ describe("a table as a ledger", () => {
     const foot = [...container.querySelectorAll("tfoot tr")];
     expect(foot.map((r) => r.getAttribute("data-sum"))).toEqual(["given", "after"]); // no sum of her own added
     expect(foot.map((r) => [...r.querySelectorAll("td")].map((c) => c.textContent))).toEqual([
-      ["المجموع التقديري", "82"],
-      ["المتبقي من حد 90 يورو", "8"],
+      ["المجموع التقديري", "€82"],
+      ["المتبقي من حد 90 يورو", "€8"],
     ]);
     expect(container.textContent).not.toContain("172");
     cleanup();
@@ -234,7 +234,7 @@ describe("a table as a ledger", () => {
     const en = render(body(as("table", "ledger"), budget));
     fireEvent.click(screen.getByRole("button", { name: "€" }));
     expect([...en.container.querySelectorAll("tbody tr")].map((r) => r.querySelector("td")!.textContent)).toEqual(["Music", "Venue", "Food"]);
-    expect([...en.container.querySelectorAll("tfoot tr")].map((r) => r.textContent)).toEqual(["Total10,200", "Per guest, 90 guests113"]);
+    expect([...en.container.querySelectorAll("tfoot tr")].map((r) => r.textContent)).toEqual(["Total€10,200", "Per guest, 90 guests€113"]);
     cleanup();
     // three small figures where one is the sum of the two above it are lines, not her total
     const small = ledgerOf({ columns: ["text", "days"], heads: ["Item", "Days"], rows: [
@@ -262,14 +262,14 @@ describe("a table as a ledger", () => {
     };
     expect(ledgerOf(table.table!)!.sums).toEqual([null, null, 10200]);
     const { container } = render(body(as("table", "ledger"), table));
-    expect([...container.querySelectorAll("tfoot td")].map((c) => c.textContent)).toEqual(["Sum", "", "10,200"]);
+    expect([...container.querySelectorAll("tfoot td")].map((c) => c.textContent)).toEqual(["Sum", "", "€10,200"]);
   });
 
   it("sums only the rows shown when more were left out, and says so", () => {
     const { container } = render(body(as("table", "ledger"), { table: { columns: ["text", "€"], heads: ["Item", "€"], rows: rows(LINES_MAX), more: 4 } }));
     expect(container.querySelectorAll("tbody tr")).toHaveLength(LINES_MAX);
     expect(container.querySelector("tfoot td")!.textContent).toBe(`Sum of the ${LINES_MAX} shown`);
-    expect(container.querySelector("tfoot td + td")!.textContent).toBe("4,650");
+    expect(container.querySelector("tfoot td + td")!.textContent).toBe("€4,650");
     expect(screen.getByText("4 more not drawn.")).toBeTruthy();
   });
 

@@ -23,7 +23,7 @@ import { t } from "../locale/t";
 import type { BlockRenderer } from "../shell/types";
 import { PartContext, usePart } from "./context";
 import { ItemDetailLayer, retotal, useChosen, type CostNow } from "./detail";
-import { day, fieldWord, figure, num } from "./format";
+import { day, fieldWord, figure, num, unitOfHead } from "./format";
 import { RecordCard, Said, useLoad } from "./records";
 import { Column, FROM } from "./pieces";
 import { useWhole } from "./whole";
@@ -141,10 +141,16 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
   // a ledger sets a column of figures to the end, numbers and figures written with their unit alike; a
   // column with words in it stays as written, its numbers too
   const fig = (c: Cell, i: number) => ((ledger ? ledger.aligned[i] && figureLike(c) : typeof c === "number") ? "" : undefined);
+  // a column of figures stands at the end with its head over it, in every variant
+  const figured = ledger?.aligned ?? value.columns.map((_, i) => body.some((r) => typeof r.cells[i] === "number") && body.every((r) => r.cells[i] === null || typeof r.cells[i] === "number"));
+  // a column whose head names its currency (or "%") sets its numbers so, as the rest of the page does
+  const money = heads.map(unitOfHead);
+  const said = (c: Cell, i: number) => (typeof c === "number" && money[i] ? figure(c, money[i]) : cellText(c));
   const sumCell = (s: number | null, i: number): string => {
     if (i === labelAt) return value.more ? t("character.ledger.shown", { n: body.length }) : t("character.ledger.sum");
     if (s === null) return "";
-    return labelAt < 0 && i === 0 ? t("character.ledger.sum.in", { sum: num(s) }) : num(s);
+    const n = money[i] ? figure(s, money[i]) : num(s);
+    return labelAt < 0 && i === 0 ? t("character.ledger.sum.in", { sum: n }) : n;
   };
   return (
     <div ref={ref} className="lm-l-table" data-variant={variant ?? "plain"} data-all={all ? "" : undefined}>
@@ -152,7 +158,7 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
         <thead data-line-head="">
           <tr>
             {heads.map((h, i) => (
-              <th key={i} scope="col" dir="auto" data-figure={ledger?.aligned[i] ? "" : undefined} aria-sort={sort?.at === i ? (sort.up ? "ascending" : "descending") : undefined}>
+              <th key={i} scope="col" dir="auto" data-figure={figured[i] ? "" : undefined} aria-sort={sort?.at === i ? (sort.up ? "ascending" : "descending") : undefined}>
                 <button type="button" title={t("figures.table.sort", { column: h })} onClick={() => onSort(i)}>
                   {h}
                 </button>
@@ -165,7 +171,7 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
             <tr key={r.record_id} data-line="" data-assumed={r.assumed ? "" : undefined} title={r.assumed ? t("figures.table.assumed") : undefined}>
               {r.cells.map((c, i) => (
                 <td key={i} dir="auto" data-figure={fig(c, i)}>
-                  {cellText(c)}
+                  {said(c, i)}
                 </td>
               ))}
             </tr>
@@ -178,7 +184,7 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
                 <tr data-sum="given" data-assumed={ledger.given.assumed ? "" : undefined} title={t("character.ledger.given.title")}>
                   {ledger.given.cells.map((c, i) => (
                     <td key={i} dir="auto" data-figure={typeof c === "number" ? "" : undefined}>
-                      {cellText(c)}
+                      {said(c, i)}
                       {i === countAt ? more : null}
                     </td>
                   ))}
@@ -187,7 +193,7 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
                   <tr key={r.record_id} data-sum="after" data-assumed={r.assumed ? "" : undefined} title={t("gaps.ledger.after.title")}>
                     {r.cells.map((c, i) => (
                       <td key={i} dir="auto" data-figure={typeof c === "number" ? "" : undefined}>
-                        {cellText(c)}
+                        {said(c, i)}
                       </td>
                     ))}
                   </tr>
