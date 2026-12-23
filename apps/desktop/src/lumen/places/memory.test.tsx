@@ -282,7 +282,7 @@ describe("one memory, one layer down", () => {
     const box = within(record).getByRole("switch", { name: /Forget the exchange it came from too/ });
     expect(box.getAttribute("aria-checked")).toBe("false");
     expect(box.textContent).toContain("Person: the gate code is 4411");
-    expect(within(record).getByText("The conversation itself stays, and she reads the last part of it. Signed cards stay too.")).toBeTruthy();
+    expect(within(record).getByText("The conversation itself stays, and she reads the last part of it. A signed card stays, without the words.")).toBeTruthy();
     fireEvent.click(box);
     vi.mocked(api.deleteMemory).mockResolvedValue(undefined as never);
     await hold(within(record).getByRole("button", { name: "Hold to forget" }));

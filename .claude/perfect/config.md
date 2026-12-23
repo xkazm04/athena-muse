@@ -87,3 +87,6 @@ locale_count: 2                # English and Arabic
 - 2026-12-23: a builder with a window change runs `src/lumen/gates` as well as the files of its own part; put it in the brief.
 - 2026-12-23: before the full gate, look whether `port/integration` has moved, and merge it in first.
 - 2026-12-23: a gate command chained with `echo` or `tail` reports the last command's exit; read the gate's own last line.
+- 2026-12-23, round 5: 13 directions proposed, 10 accepted (49, 50, 51, 53, 54, 55, 57, 58, 60, 61) and shipped on one contract commit. The Director's review found three defects the lots' tests had passed: a page that moved told everything on it as new, a small window that kept old cards after the service came back, and "You declined" said of a project the person closed. The browser look found four: a moved page counted twice, a figure that crushed its title, an arrow that pointed back in Arabic, and a line lying over the projects. The full gate found one: a test that held a sentence just corrected.
+- 2026-12-23: after changing a shown sentence, search the tests for the old one before the full gate.
+- 2026-12-23: a new part of the window is drawn inside `[data-lumen]`, with Lumen's tokens; outside it takes the old light ones.
