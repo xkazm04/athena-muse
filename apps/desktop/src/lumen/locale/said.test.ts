@@ -174,8 +174,8 @@ describe("a card in the reader's words", () => {
     expect(actionName("a_new_action")).toBe("a_new_action");
     setLocale("ar");
     const words = titleOf(card).replace(/[\u2066-\u2069]/g, "");
-    expect(words).toBe("Claude Desktop يطلب: تغيير وصف هذا المشروع إلى: An AI-music channel.");
-    expect(actionName("propose_brief")).toBe("تغيير وصف المشروع");
+    expect(words).toBe("Claude Desktop يطلب: تغيير موجز هذا المشروع إلى: An AI-music channel.");
+    expect(actionName("propose_brief")).toBe("تغيير موجز المشروع");
     expect(actionName("a_new_action")).toBe(`${ISOLATE[0]}a_new_action${ISOLATE[1]}`);
   });
 });
