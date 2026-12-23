@@ -12,6 +12,7 @@ import { applyLocale, setLocale, t, useLocale } from "../locale/t";
 import { loadNeeds, useNeeds } from "../needs/store";
 import { persistToSettings, resolvePrefs, setPrefsPersist, useLocalPrefs } from "../prefs";
 import "../stages";
+import { wornBy } from "../theme/character";
 import { DEFAULT_PALETTE } from "../theme/palette";
 import { LumenContext, type LumenFrame } from "./api";
 import { attach, clearThreads, rest } from "./attention";
@@ -25,6 +26,7 @@ import { addRef, closePop, closeSheet, setBlueprint, setPointing, unfocus, useLa
 import { abortTurn, useTurn } from "./turn";
 import type { Phase, PlaceKey, StageKey, StageProps } from "./types";
 import { Bubble } from "./Voice";
+import { LookChip } from "./Look";
 import { setHere, useVoice } from "./words";
 import { useVoiceFront } from "../voice/Mic";
 import "./frame.css";
@@ -301,8 +303,10 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
         data-stage={stage}
         // A project's own stages wear its tint, the accent from its hue (palettes.css), as the prototype
         // tints each project; the setup, Settings, the twins and the other places keep the palette's own.
+        // A need's or a project's character is worn there too, on six axes and its own hue (ADR NEXT-a).
         data-tint={project ? "" : undefined}
-        style={project ? ({ "--lm-hue": project.hue } as CSSProperties) : undefined}
+        {...wornBy(project?.character)}
+        style={project ? ({ "--lm-hue": project.character?.hue ?? project.hue } as CSSProperties) : undefined}
         data-pointing={pointing ? "" : undefined}
         data-blueprint={blueprint ? "" : undefined}
         onClickCapture={onClickCapture}
@@ -328,7 +332,7 @@ export function LumenShell({ route }: { route: LumenRouteT }) {
           onBlueprintKey={() => useStageHooks.getState().key?.(new KeyboardEvent("keydown", { key: "b" }))}
         />
         <main key={`stage:${locale}`} className="lm-stage" aria-label={t("stage.label")} data-whole={owner?.whole && showStage ? "" : undefined}>
-          {owner?.whole && showStage ? null : <Head stepper={stepper} fallback={fallback} />}
+          {owner?.whole && showStage ? null : <Head stepper={stepper} fallback={fallback} look={project ? <LookChip space={project} /> : null} />}
           <div className="lm-stage__body">
             {showStage && Stage ? (
               <Stage {...props} />

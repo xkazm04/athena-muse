@@ -1,0 +1,198 @@
+/* The Look chip on a need's and a project's head (shell/Look.tsx, ADR NEXT-a): a page's character, its ten
+ * presets, its six axes and its hue. The popover is the frame's own (.lm-pop); a preset's swatch shows
+ * its hue, material, shape and voice through the same tokens the page wears. */
+
+[data-lumen] .lm-chip--look-page span {
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-look__pop {
+  inline-size: 360px;
+  max-block-size: calc(100vh - var(--lm-bar) - var(--lm-head) - 40px);
+  overflow-y: auto;
+  gap: 6px;
+}
+
+[data-lumen] .lm-look__who,
+[data-lumen] .lm-look__why,
+[data-lumen] .lm-look__problem {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-look__why {
+  padding-inline-start: 10px;
+  border-inline-start: 2px solid var(--lm-a1);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-look__problem {
+  color: var(--lm-bad);
+}
+
+[data-lumen] .lm-look__label {
+  margin-block: 8px 2px;
+  font: 500 var(--lm-fs-label) / 1.2 var(--lm-mono);
+  letter-spacing: var(--lm-track-label);
+  text-transform: uppercase;
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-look__presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+[data-lumen] .lm-look__preset {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 5px 8px;
+  border-radius: var(--lm-r-xs);
+  border: 1px solid transparent;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink2);
+  text-align: start;
+}
+
+[data-lumen] .lm-look__preset:hover {
+  background: var(--lm-wash);
+}
+
+[data-lumen] .lm-look__preset[aria-pressed="true"] {
+  border-color: color-mix(in oklab, var(--lm-a1) 45%, transparent);
+  background: var(--lm-wash);
+  color: var(--lm-ink);
+}
+
+/* A swatch: the hue as its colour, the material as its fill, the shape as its corners, the voice as its
+ * letters. It reads the swatch's own attributes, so it shows a preset, not the page. */
+[data-lumen] .lm-look__sw {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 20px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in oklab, var(--lm-project) 55%, transparent);
+  background: color-mix(in oklab, var(--lm-project) 22%, transparent);
+  font: 500 var(--lm-fs-label) / 1 var(--lm-sans);
+  font-style: normal;
+  color: var(--lm-project);
+}
+
+[data-lumen] .lm-look__sw[data-shape="soft"] {
+  border-radius: 999px;
+}
+
+[data-lumen] .lm-look__sw[data-shape="crisp"] {
+  border-radius: 2px;
+}
+
+[data-lumen] .lm-look__sw[data-voice="serif"] {
+  font-family: var(--lm-serif);
+  font-weight: 400;
+}
+
+[data-lumen] .lm-look__sw[data-voice="round"] {
+  font-family: var(--lm-round);
+}
+
+[data-lumen] .lm-look__sw[data-voice="mono"] {
+  font-family: var(--lm-mono);
+}
+
+[data-lumen] .lm-look__sw[data-material="paper"] {
+  background: color-mix(in oklab, var(--lm-project) 12%, var(--lm-bg2));
+}
+
+[data-lumen] .lm-look__sw[data-material="velvet"] {
+  background: radial-gradient(120% 90% at 50% 0%, color-mix(in oklab, var(--lm-project) 45%, transparent), color-mix(in oklab, var(--lm-project) 10%, transparent));
+}
+
+[data-lumen] .lm-look__sw[data-material="grid"] {
+  background:
+    linear-gradient(color-mix(in oklab, var(--lm-project) 30%, transparent) 1px, transparent 1px) 0 0 / 5px 5px,
+    linear-gradient(90deg, color-mix(in oklab, var(--lm-project) 30%, transparent) 1px, transparent 1px) 0 0 / 5px 5px;
+}
+
+[data-lumen] .lm-look__axes {
+  display: grid;
+  gap: 5px;
+}
+
+[data-lumen] .lm-look__axis {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+[data-lumen] .lm-look__axisname {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-seg {
+  display: flex;
+  min-inline-size: 0;
+  padding: 2px;
+  border-radius: var(--lm-r-xs);
+  border: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-seg button {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  padding-block: 4px;
+  border-radius: 6px;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink2);
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-seg button:hover:not(:disabled) {
+  background: var(--lm-hover);
+}
+
+[data-lumen] .lm-seg button[aria-pressed="true"] {
+  background: var(--lm-raised);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-seg button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+[data-lumen] .lm-look__hue input {
+  inline-size: 100%;
+  accent-color: var(--lm-project);
+}
+
+[data-lumen] .lm-look__athena {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin-block-start: 6px;
+  border-color: var(--lm-line);
+}
+
+[data-lumen] .lm-look__athena small {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-look__athena:disabled {
+  opacity: 0.6;
+}
+
+/* Nothing here moves; the block is here because every Lumen sheet carries one. */
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-look__pop {
+    animation: none;
+  }
+}

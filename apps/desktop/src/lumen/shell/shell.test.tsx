@@ -414,6 +414,20 @@ describe("Lumen in the booted app", () => {
     expect(frame().style.getPropertyValue("--lm-hue")).toBe("");
   });
 
+  it("wears a project's character on its frame, its hue the character's; none wears the core look, and the setup the palette's own", async () => {
+    const character = { preset: "ledger", warmth: "cool", voice: "sans", density: "compact", shape: "crisp", material: "paper", tempo: "brisk", hue: 215, by: "person" } as const;
+    await open("#p/spc_a/use", { spaces: [{ ...A, character }, B] });
+    const worn = () => ["warmth", "voice", "density", "shape", "material", "tempo"].map((a) => frame().getAttribute(`data-${a}`));
+    expect(worn()).toEqual(["cool", "sans", "compact", "crisp", "paper", "brisk"]);
+    expect(frame().style.getPropertyValue("--lm-hue")).toBe("215");
+    expect(screen.getByRole("button", { name: "This page's look: Ledger" })).toBeTruthy();
+    await act(async () => useMain.getState().navigate({ view: "lumen", id: "spc_b", phase: "develop" }));
+    expect(worn()).toEqual([null, null, null, null, null, null]);
+    expect(frame().style.getPropertyValue("--lm-hue")).toBe("30");
+    await act(async () => useMain.getState().navigate({ view: "setup", step: null }));
+    expect(frame().hasAttribute("data-material")).toBe(false);
+  });
+
   it("owns the keys: B, U and D step the phases, / focuses the question box, a field keeps its own keys", async () => {
     await open("#p/spc_a/use");
     await press("d");
