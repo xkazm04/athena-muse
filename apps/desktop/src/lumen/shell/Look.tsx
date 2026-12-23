@@ -1,6 +1,7 @@
 // The Look chip on a need's and a project's head (ADR NEXT-a, docs/features/lumen.md "One look, worn per
 // situation"): the page's character, who chose it and her why; the ten presets, the six axes, the hue,
-// and Athena's choice (which clears the person's). Each change is the person's, kept through
+// the palette it carries on this page or the person's own (ADR NEXT-n), and Athena's choice (which clears
+// the person's). Each change is the person's, kept through
 // POST /spaces/{id}, and worn at once: the frame reads the space's character from the store it is in.
 
 import { useRef, useState, type CSSProperties } from "react";
@@ -9,7 +10,8 @@ import { CHARACTER_PRESETS, HUE_MAX, type Character, type SpaceSummary } from ".
 import { reasonOf, useMain } from "../../main/store";
 import { t } from "../locale/t";
 import { useNeeds } from "../needs/store";
-import { AXES, AXIS_VALUES, AXIS_WORDS, PRESET_WORDS, PRESETS, VALUE_WORDS, fromPreset, tuned, type Axis } from "../theme/character";
+import { AXES, AXIS_VALUES, AXIS_WORDS, PRESET_WORDS, PRESETS, VALUE_WORDS, fromPreset, tuned, withPalette, type Axis } from "../theme/character";
+import { PALETTE_INFO, PALETTES } from "../theme/palette";
 import { Icon } from "./parts";
 import { closePop, togglePop, usePop } from "./state";
 import "./look.css";
@@ -170,6 +172,21 @@ export function LookChip({ space }: { space: SpaceSummary }) {
               />
             </label>
           </div>
+
+          <div className="lm-look__axis" role="group" aria-label={t("overview.palette")}>
+            <span className="lm-look__axisname">{t("overview.palette")}</span>
+            <span className="lm-seg">
+              <button type="button" aria-pressed={!character?.palette} disabled={!character} onClick={() => character?.palette && void choose(withPalette(character, null))}>
+                {t("overview.palette.usual")}
+              </button>
+              {PALETTES.map((p) => (
+                <button key={p} type="button" aria-pressed={character?.palette === p} disabled={!character} onClick={() => character && character.palette !== p && void choose(withPalette(character, p))}>
+                  {t(PALETTE_INFO[p].name)}
+                </button>
+              ))}
+            </span>
+          </div>
+          <p className="lm-look__who">{character?.palette ? t("overview.palette.page", { name: t(PALETTE_INFO[character.palette].name) }) : t("overview.palette.own")}</p>
 
           <button type="button" className="lm-opt lm-look__athena" disabled={!character || character.by === "athena"} onClick={() => void choose(null)}>
             <b>{t("character.athena")}</b>

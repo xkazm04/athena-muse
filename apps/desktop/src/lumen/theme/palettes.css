@@ -288,10 +288,19 @@
   --lm-project: hsl(var(--lm-hue, 200) 55% 36%);
 }
 
+/* Pearl on a project's page comes only with a look that carries it (ADR NEXT-n: projects otherwise keep
+ * Lumen's own). Its daylight takes the page's hue in three soft glows, never the deep accents (the owner:
+ * "subtle pink gradients" for a wedding); a warmth still leans the ink. */
 [data-lumen][data-palette="pearl"][data-tint] {
   --lm-tint: hsl(var(--lm-hue, 200) 72% 23%);
   --lm-tint-2: hsl(calc(var(--lm-hue, 200) + 40) 72% 23%);
   --lm-tint-deep: hsl(var(--lm-hue, 200) 60% 80%);
+  --lm-tint-glow: hsl(var(--lm-hue, 200) 80% 88%);
+  --lm-tint-glow-2: hsl(calc(var(--lm-hue, 200) + 20) 75% 90%);
+  --lm-tint-glow-3: hsl(calc(var(--lm-hue, 200) + 340) 60% 92%);
+  --lm-aurora-1: color-mix(in oklab, var(--lm-tint-glow) 90%, transparent);
+  --lm-aurora-2: color-mix(in oklab, var(--lm-tint-glow-2) 70%, transparent);
+  --lm-aurora-3: color-mix(in oklab, var(--lm-tint-glow-3) 60%, transparent);
 }
 
 /* ---------- Dune: the desert at night ---------- */

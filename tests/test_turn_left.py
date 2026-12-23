@@ -16,6 +16,7 @@ from athena.app import Daemon
 from athena.engine import EngineError, TextDelta, Usage
 from athena.engine.cli import STOPPED, current_limits
 from athena.needs import lifecycle
+from athena.usage.params import Params
 from test_need_threads import TRIP, Threaded
 
 COST = 0.0125
@@ -105,6 +106,7 @@ def test_a_need_in_threads_the_window_left_is_kept_with_its_parts_and_every_call
     daemon: Daemon, client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     need = lifecycle.start(daemon, TRIP)["id"]
+    Params(daemon.settings).set("overview_thread", False)  # its own call is counted in test_overview.py
     engine = Threaded()
     engine.cost = 0.001
     _use(monkeypatch, engine)

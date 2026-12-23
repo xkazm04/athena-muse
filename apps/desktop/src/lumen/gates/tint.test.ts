@@ -240,3 +240,133 @@ describe("a page's character", () => {
     expect(contrast(hex("#eef1f8"), panel!)).toBeLessThan(1.5);
   });
 });
+
+// ---------- a page's light (the aurora behind the panels, ADR NEXT-n) ----------
+// On a project's page the aurora's three lights come from its accents, leaned by its warmth, and in Pearl
+// from three soft glows of the page's own hue (the owner: "subtle pink gradients" for a wedding). The
+// aurora is one blurred, translucent layer, so each light reaches the page at the aurora's opacity times
+// its own; every warmth on every material keeps body ink at 4.5:1 and the accent at 3:1 over each light
+// at its strongest, at every fifth hue, in every palette.
+
+type Lab = [number, number, number];
+const toLab = (c: RGB): Lab => {
+  const lin = (x: number) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = c.map(lin) as RGB;
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+};
+const fromLab = ([L, A, B]: Lab): RGB => {
+  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+  const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+  const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+  const enc = (x: number) => Math.min(1, Math.max(0, x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055));
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s].map(enc) as RGB;
+};
+
+/** One colour a token names, at a hue: var(), a hex, rgba(), a hue's hsl() (with its offset), color-mix(). */
+function colour(value: string, hue: number, tokens: Record<string, string>): RGBA {
+  const v = value.trim();
+  const ref = /^var\((--[\w-]+)\)$/.exec(v);
+  if (ref) {
+    expect(tokens[ref[1]!], `${ref[1]} is named`).toBeDefined();
+    return colour(tokens[ref[1]!]!, hue, tokens);
+  }
+  if (v === "transparent") return [0, 0, 0, 0];
+  if (/^#[0-9a-f]{6}$/i.test(v)) return [...hex(v), 1];
+  const rgba = /^rgba\((\d+), (\d+), (\d+), ([\d.]+)\)$/.exec(v);
+  if (rgba) return [Number(rgba[1]) / 255, Number(rgba[2]) / 255, Number(rgba[3]) / 255, Number(rgba[4])];
+  if (v.startsWith("hsl(")) return [...tint(v)(hue), 1];
+  const mix = /^color-mix\(in oklab, (.*)\)$/.exec(v);
+  if (mix) {
+    const [first, second] = splitArgs(mix[1]!);
+    const share = /^(.*) (\d+(?:\.\d+)?)%$/.exec(first!);
+    expect(share, `a share in ${v}`).toBeTruthy();
+    const p = Number(share![2]) / 100;
+    const a = colour(share![1]!, hue, tokens);
+    const b = colour(second!, hue, tokens);
+    const alpha = p * a[3] + (1 - p) * b[3];
+    if (b[3] === 0) return [a[0], a[1], a[2], alpha]; // into transparent: the colour, fainter
+    const [la, lb] = [toLab([a[0], a[1], a[2]]), toLab([b[0], b[1], b[2]])];
+    return [...fromLab([0, 1, 2].map((i) => p * la[i]! + (1 - p) * lb[i]!) as Lab), alpha];
+  }
+  throw new Error(`a colour the gate cannot read: ${v}`);
+}
+
+const LIGHTS = ["--lm-aurora-1", "--lm-aurora-2", "--lm-aurora-3"] as const;
+
+/** The tokens of a project's page in a palette with a warmth: the core, the palette, its tint, the warmth. */
+function pageTokens(name: keyof typeof PALETTES, warmth: (typeof WARMTHS)[number]): Record<string, string> {
+  const p = PALETTES[name];
+  const lean = warmth === "neutral" ? {} : ruleIn(CHAR, `[data-lumen][data-warmth="${warmth}"]`);
+  // the palette's own tinted rule is the more specific: it holds over a warmth's
+  return { ...CORE, ...p.own, ...rule("[data-lumen][data-tint]"), ...lean, ...p.tint };
+}
+
+describe("a page's light", () => {
+  it.each(Object.entries(PALETTES))("keeps body ink at 4.5:1 and the accent at 3:1 over every light of the aurora in %s", (name, p) => {
+    const lows: string[] = [];
+    const grain = { ...grains("[data-lumen]"), ...(name === "lumen" ? {} : grains(SELECTOR[name as keyof typeof SELECTOR])) };
+    for (const warmth of WARMTHS) {
+      const tokens = pageTokens(name as keyof typeof PALETTES, warmth);
+      const opacity = Number(tokens["--lm-aurora-opacity"]);
+      expect(opacity, `${name} names its aurora's opacity`).toBeGreaterThan(0);
+      const inks = ["--lm-ink", "--lm-ink2"].map((k) => colour(tokens[k]!, 0, tokens));
+      for (const material of MATERIALS) {
+        const look = material === "glass" ? {} : ruleIn(CHAR, `[data-lumen][data-material="${material}"]`);
+        const fill = look["--lm-panel-fill"] ?? CORE["--lm-panel-fill"]!;
+        const texture = look["--lm-panel-texture"] ?? CORE["--lm-panel-texture"]!;
+        let ink = Infinity;
+        let accent = Infinity;
+        for (let hue = 0; hue < 360; hue += HUE_STEP) {
+          const grounds = ["--lm-bg", "--lm-bg2"].flatMap((k) => {
+            const bg = hex(p.own[k]!);
+            return LIGHTS.map((light) => {
+              const [r, g, b, a] = colour(tokens[light]!, hue, tokens);
+              return over([r, g, b, a * opacity], bg);
+            });
+          });
+          const panels = grounds.flatMap((g) => paints(fill, hue, tokens, grain).map((stop) => over(stop, g)));
+          const marked = panels.flatMap((panel) => [panel, ...paints(texture, hue, tokens, grain).map((mark) => over(mark, panel))]);
+          const tints = ["--lm-tint", "--lm-tint-2"].map((k) => tint(p.tint[k])(hue));
+          for (const panel of marked) {
+            for (const i of inks) ink = Math.min(ink, contrast([i[0], i[1], i[2]], panel));
+            for (const a of tints) accent = Math.min(accent, contrast(a, panel));
+          }
+        }
+        if (ink < 4.5 || accent < 3) lows.push(`${warmth} ${material}: ink ${ink.toFixed(2)}, accent ${accent.toFixed(2)}`);
+      }
+    }
+    expect(lows).toEqual([]);
+  });
+
+  it("lights Pearl's page with soft glows of its own hue, whatever the warmth", () => {
+    const pearl = PALETTES.pearl.tint;
+    for (const light of LIGHTS) {
+      for (const warmth of WARMTHS) {
+        const tokens = pageTokens("pearl", warmth);
+        for (const hue of [345, 30, 210]) {
+          const [r, g, b, a] = colour(tokens[light]!, hue, tokens);
+          const glow = toLab([r, g, b]);
+          expect(glow[0], `${light} ${warmth} at ${hue} is light`).toBeGreaterThan(0.8);
+          expect(a, `${light} ${warmth} at ${hue} is soft`).toBeLessThanOrEqual(0.9);
+        }
+      }
+      expect(pearl[light], `${light} is Pearl's on a project's page`).toBeDefined();
+    }
+    // a rose page's first light is rose: red above green and blue
+    const [r, g, b] = colour(pageTokens("pearl", "warm")["--lm-aurora-1"]!, 345, pageTokens("pearl", "warm"));
+    expect(r).toBeGreaterThan(g);
+    expect(r).toBeGreaterThan(b);
+  });
+
+  it("can read a colour mixed into another, and into transparent", () => {
+    const tokens = { "--x": "#ff0000", "--y": "#0000ff" };
+    expect(colour("color-mix(in oklab, var(--x) 40%, transparent)", 0, tokens)).toEqual([1, 0, 0, 0.4]);
+    const half = colour("color-mix(in oklab, var(--x) 50%, var(--y))", 0, tokens);
+    expect(half[3]).toBe(1);
+    expect(half[0]).toBeGreaterThan(0.4);
+    expect(half[2]).toBeGreaterThan(0.4);
+  });
+});

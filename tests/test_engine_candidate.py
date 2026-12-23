@@ -18,6 +18,7 @@ from athena.app import Daemon
 from athena.connectors.seal import MemorySeal
 from athena.engine import DEFAULT_CODEX_MODEL, NOT_INSTALLED, PLANNED, sign_in
 from athena.engine.candidate import MAX_TOKENS, NOT_SENT, TEST_TEXT, try_engine
+from athena.engine.claude_code import AROUND_NOTE
 from athena.engine.cli import CliCall, CliResult
 from athena.keys import KeyStore
 
@@ -353,7 +354,8 @@ def test_claude_code_signed_in_runs_on_the_plan_and_settings_sees_it(
     assert program.prompts == [sent["text"]] and sent["text"].startswith(
         f"## Person\n{TEST_TEXT}\n\n## Athena\n"
     )
-    assert program.systems == ["You are Athena."] and '"You are Athena."' in sent["framing"]
+    assert program.systems == ["You are Athena.\n\n" + AROUND_NOTE] and '"You are Athena."' in sent["framing"]
+    assert "email address" in sent["framing"] and "not the person's" in sent["framing"]
     # the fresh answer is kept for Settings
     sign_in.RUNNER = None
     engines = {o["id"]: o for o in client.get("/settings").json()["engines"]}

@@ -184,6 +184,9 @@ A_FOLDER = Fence(
 A_KEPT_NEED = Fence(
     None, "a kept need's roadmap call: it offers no tools; its answer is a roadmap the person steers"
 )
+AN_OVERVIEW = Fence(
+    None, "an overview's listings call: it offers no tools; a row is kept only where its page writes it"
+)
 THE_FENCE = Fence(None, "the fence itself, or a reader looking for one: it fences no new text")
 A_LAYER = Fence(
     None, "a public page read for a checklist line's layer: its call offers no tools; its answer is options"
@@ -215,6 +218,7 @@ FENCES: dict[str, Fence] = {
     "athena.engine.scripted._twin_json": THE_FENCE,
     "athena.mcp_views.as_text": AN_OUTSIDE_LEASE,  # the views an outside host reads
     "athena.needs.detail._pages_text": A_LAYER,  # COMPOSITION.md 4: the suppliers a search found
+    "athena.needs.overview._rows": AN_OVERVIEW,  # COMPOSITION.md 7: similar listings, read
     "athena.openwork.draft._messages": A_KEPT_NEED,  # LIFECYCLE.md, 6: a need kept as open-ended
     "athena.records.actions._fence": THE_RECORDS,
     "athena.records.actions._list": THE_RECORDS,

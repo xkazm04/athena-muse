@@ -30,7 +30,7 @@ SPEC: OverviewSpec = {
 }
 
 
-def test_the_stubs_answer_nothing_until_their_packages_fill_them(daemon: Daemon) -> None:
+def test_nothing_is_found_kept_or_drawn_before_it_was_made(daemon: Daemon) -> None:
     need = lifecycle.start(daemon, "Plan our wedding")["id"]
     engine = Threaded()
     assert pictures.from_site(daemon, need, "https://example.com/cakes", limit=4) == []
@@ -39,7 +39,6 @@ def test_the_stubs_answer_nothing_until_their_packages_fill_them(daemon: Daemon)
     assert web.find(daemon, engine, "wedding cakes Prague", limit=5) == []  # type: ignore[arg-type]
     assert detail.get(daemon, need, "Wedding/Cake") is None
     assert need_overview.latest(daemon, need) is None
-    assert need_overview.routes(daemon) == []  # the last stub: overview's package fills it
 
 
 def test_the_part_prompts_moved_unchanged() -> None:

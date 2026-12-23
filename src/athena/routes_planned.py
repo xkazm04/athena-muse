@@ -25,9 +25,7 @@ class Planned(NamedTuple):
 
 
 PLANNED: dict[str, Planned] = {
-    # How a page comes together (COMPOSITION.md), one group per package: each takes its own lines out.
-    # overview: the blueprint graphic
-    "space_overview": Planned(("GET",), "overview", "the overview of a need's page"),
+    # Empty: every route COMPOSITION.md planned is built. A later package plans its own here.
 }
 
 

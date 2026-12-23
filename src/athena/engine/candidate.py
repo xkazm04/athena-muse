@@ -108,8 +108,10 @@ def _text_and_framing(engine_id: EngineId, model: str) -> tuple[str, str]:
     if engine_id == "claude_code":
         return (
             transcript(messages(), include_system=False),
-            f'Claude Code sends it to {model} with the instruction "{CLAUDE_CODE_SYSTEM}" and its own '
-            "request framing; every tool is off.",
+            f'Claude Code sends it to {model} with the instruction "{CLAUDE_CODE_SYSTEM}", '
+            "Athena's note that the account and the computer are not the person's, and its own request "
+            "framing, which names the "
+            "signed-in account's email address, this folder and the system; every tool is off.",
         )
     if engine_id in PROGRAMS:
         return (
