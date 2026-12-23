@@ -409,6 +409,17 @@ describe("Lumen in the booted app", () => {
     expect(useSheet.getState().receipts).toEqual({});
   });
 
+  it("names the paired computer an app's action runs on", async () => {
+    vi.mocked(api.spaceApps).mockResolvedValue([
+      { app_id: "app_1", kind: "mcp", label: "Studio", slug: "studio", address: "", status: "ok", tools: [], sealed: false, remotes: [{ peer_id: "peer_1", device: "Office PC", remote_app_id: "app_9", status: "ok", tools: [] }] },
+    ] as never);
+    await onSheet(card({ action: "app_act", label: "Post it", args: { app_id: "app_1", tool: "post", arguments: {}, peer_id: "peer_1" } }));
+    const sheet = screen.getByRole("dialog", { name: "Review and sign" });
+    await waitFor(() => expect(sheet.querySelector(".lm-note")!.textContent).toContain("Office PC"));
+    expect(sheet.querySelector(".lm-note")!.textContent).not.toContain("this computer");
+    expect(sheet.querySelector(".lm-meta")!.textContent).not.toContain("peer_1");
+  });
+
   it("streams a question's reply into the floating bubble, with the project's id, and refuses another turn's words", async () => {
     vi.mocked(daemon.streamRun).mockImplementation(async (_body, on) => {
       const ev = (e: TurnEvent) => on(e);

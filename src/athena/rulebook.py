@@ -6,7 +6,8 @@ Nothing is invented: each rule is read from its source's own state, so a source 
 nothing (no spend limit set, local-only off, an active phase). The sources, in the order listed:
 
 - `phase`: a delivered or a closed project (projects.md);
-- `catalog`: every action of the closed catalogue that waits for a signature (`CATALOG`, gated);
+- `catalog`: every action of the closed catalogue that waits for a signature (`CATALOG`, gated), and
+  keeping a record where the project keeps a kind that waits for one;
 - `twin`: the project's twin: whether it is live, each channel's level and signed limit (ADR 0036),
   its never lines, and its rules on who and what (ADR 0047);
 - `agent`: each outside agent connected or waiting, its time and the limits signed for its calls
@@ -27,6 +28,7 @@ from athena.contracts import (
     CATALOG,
     ActionName,
     AgentLease,
+    RecordKind,
     RuleSource,
     SpacePhase,
     SpaceRule,
@@ -36,6 +38,8 @@ from athena.contracts import (
     TwinState,
 )
 from athena.errors import ApiError
+from athena.records.actions import ROUTINE_FINDS
+from athena.records.kinds import FINDS
 from athena.spend import money
 from athena.twins import view
 
@@ -123,6 +127,7 @@ class Held:
     caps: SpendCaps = field(default_factory=lambda: SpendCaps())
     twin: TwinHeld | None = None
     agents: list[AgentLease] = field(default_factory=list)
+    kinds: list[RecordKind] = field(default_factory=list)  # the records it keeps
 
 
 def gather(daemon: Daemon, space_id: str) -> Held:
@@ -156,6 +161,7 @@ def gather(daemon: Daemon, space_id: str) -> Held:
         caps=daemon.spend.caps(space_id),
         twin=twin,
         agents=agents,
+        kinds=daemon.records.kinds(space_id),
     )
 
 
@@ -195,6 +201,31 @@ def _catalog() -> Iterator[SpaceRule]:
         if kind == "gated":
             covers, reason = SIGNED[name]
             yield _rule("catalog", covers, "Waits for your signature.", reason + ".", name)
+
+
+#: What is kept without a signature, as the rule says it: a find from a chat, and what a routine
+#: keeps besides.
+FOUND: tuple[tuple[RecordKind, str], ...] = (("creator", "a creator"), ("track", "a song"))
+ROUTINE_KEEPS: tuple[tuple[RecordKind, str], ...] = (("thread", "conversations"), ("stat", "readings"))
+
+
+def _records(kinds: list[RecordKind]) -> Iterator[SpaceRule]:
+    """Keeping a record is signed by the daemon's records door, not by the catalogue (whose class for
+    `record_put` is the find's), so it has its own rule where the project keeps a kind that waits."""
+    if not set(kinds) - FINDS:
+        return
+    at_once = [f"{word} she finds is kept at once" for kind, word in FOUND if kind in kinds]
+    routine = [word for kind, word in ROUTINE_KEEPS if kind in kinds and kind in ROUTINE_FINDS]
+    if routine:
+        at_once.append(f"a routine also keeps {' and '.join(routine)}")
+    said = ", and ".join(at_once)
+    yield _rule(
+        "catalog",
+        "Keeping a record Athena proposes",
+        f"Waits for your signature. {said[:1].upper()}{said[1:]}." if said else "Waits for your signature.",
+        "A record is what the project holds as true.",
+        "record_put",
+    )
 
 
 def _level(channel: TwinChannel, level: str) -> tuple[str, str]:
@@ -361,7 +392,7 @@ def _memory(held: Held) -> Iterator[SpaceRule]:
 
 def build(held: Held) -> list[SpaceRule]:
     """Every rule that holds, from the snapshot alone: pure."""
-    out: list[SpaceRule] = [*_phase(held), *_catalog()]
+    out: list[SpaceRule] = [*_phase(held), *_catalog(), *_records(held.kinds)]
     if held.twin is not None:
         out += _twin(held.twin)
     out += _agents(held.agents)

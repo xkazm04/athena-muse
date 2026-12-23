@@ -221,3 +221,22 @@ def test_every_rule_carries_its_source_covers_rule_and_reason(
             }
         )
         assert all(isinstance(rule[k], str) and rule[k] for k in ("covers", "rule", "reason"))  # type: ignore[literal-required]
+
+
+def test_keeping_a_record_that_waits_for_a_signature_is_listed() -> None:
+    def records(*kinds: Any) -> list[SpaceRule]:
+        return [r for r in build(Held(space_id="sp_1", kinds=list(kinds))) if r.get("ref") == "record_put"]
+
+    (rule,) = records("request", "creator", "stat")
+    assert rule["covers"] == "Keeping a record Athena proposes"
+    assert rule["rule"] == (
+        "Waits for your signature. A creator she finds is kept at once, and a routine also keeps readings."
+    )
+    assert records("request")[0]["rule"] == "Waits for your signature."
+    assert records() == [] and records("creator", "track") == []
+
+
+def test_the_projects_kinds_reach_the_rules(client: TestClient, daemon: Daemon) -> None:
+    space = daemon.spaces.create({"name": "Desk"})["id"]
+    daemon.records.set_kinds(space, {"kinds": ["request"]})
+    assert [r for r in listed(client, space) if r.get("ref") == "record_put"]

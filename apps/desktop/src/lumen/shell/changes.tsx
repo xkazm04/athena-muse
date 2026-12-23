@@ -14,7 +14,7 @@ export interface Change {
 }
 
 /** A card's own bookkeeping, never listed as a field of it. */
-export const MACHINERY: ReadonlySet<string> = new Set(["interrupted", "pending", "resend", "named", "kept", "moved", "was", "idempotency_key", "bound", "drafted"]);
+export const MACHINERY: ReadonlySet<string> = new Set(["interrupted", "pending", "resend", "peer_id", "named", "kept", "moved", "was", "idempotency_key", "bound", "drafted"]);
 
 const KINDS: ReadonlySet<string> = new Set<RecordKind>(["creator", "track", "thread", "agreement", "file", "render", "release", "stat", "request", "commitment", "finding", "event", "rsvp", "note", "item"]);
 

@@ -14,6 +14,7 @@ import { describeChange, MACHINERY, triedAt } from "./changes";
 import { clock, usePending } from "./Dock";
 import { when } from "../use/format";
 import { HoldButton, Icon, useCutTip } from "./parts";
+import { PeerNote } from "./peer";
 import { useRegistry } from "./registry";
 import { closeSheet, receipt, useSheet } from "./state";
 import type { SignItem } from "./types";
@@ -28,7 +29,7 @@ interface SheetItem {
   checks: { text: string; warn?: boolean }[];
   /** Said above the hold: the action may already have happened. */
   warning?: string;
-  note: string;
+  note: ReactNode;
   action: string;
   /** Answers what happened, for the receipt; `aside`: the card was set aside and nothing was sent. */
   sign: (body?: string) => Promise<string | { aside: string }>;
@@ -106,6 +107,8 @@ export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatu
   const tried = triedAt(card);
   // A twin's describer words its own second try; any other card is held as one here.
   const again = tried !== null && !card.action.startsWith("twin_send");
+  // An app's action offered by a paired computer runs there, not here.
+  const peer = typeof card.args.peer_id === "string" ? card.args.peer_id : "";
   return {
     id: card.id,
     title: titleOf(card),
@@ -113,7 +116,7 @@ export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatu
     fields: [[t("sheet.field.project"), whereName(spaces, card.space_id)], ...(own || change ? [] : [[t("sheet.field.action"), actionName(card.action)] as [string, ReactNode]]), ...args],
     body,
     checks,
-    note: simulated ? t("sheet.note.simulated") : t("sheet.note.card"),
+    note: peer ? <PeerNote spaceId={card.space_id} peerId={peer} simulated={simulated} /> : simulated ? t("sheet.note.simulated") : t("sheet.note.card"),
     action: again ? t("sheet.hold.again") : (own?.action ?? t("sheet.hold")),
     copy: own?.copy,
     sign: async (edited) => {
@@ -127,7 +130,7 @@ export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatu
       }
       void useMain.getState().loadCards();
       if (answer.state === "superseded") return { aside: answer.outcome ?? "" };
-      return answer.outcome ?? t("sheet.signed.card");
+      return answer.outcome ?? t(peer ? "sheet.signed.peer" : "sheet.signed.card");
     },
     decline: async () => {
       await api.decide(card.id, "decline");
