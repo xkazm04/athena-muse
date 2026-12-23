@@ -232,6 +232,35 @@ describe("a need's page", () => {
     );
   });
 
+  it("a pick while she still answers stops that turn in the daemon; leaving the page does not (ADR NEXT-f)", async () => {
+    vi.mocked(api.stopTurn).mockResolvedValue({ turn_id: "t1", stopped: true });
+    vi.mocked(daemon.streamRun).mockImplementation(async (_body, on, signal) => {
+      on({ type: "start", turn_id: "t1", engine: "scripted", model: "scripted", simulated: true, seq: 1 } as TurnEvent);
+      await new Promise<void>((done) => signal?.addEventListener("abort", () => done()));
+    });
+    useNeeds.setState({ needs: [need], load: "ready", first: { id: "spc_n", text: "Price my flat" } });
+    await open("#p/spc_n/use");
+    expect(useTurn.getState()).toMatchObject({ running: true, turnId: "t1" });
+    await act(async () => useMain.getState().navigate({ view: "home" }));
+    expect(useTurn.getState().running).toBe(false);
+    expect(api.stopTurn).not.toHaveBeenCalled(); // she keeps working; the page reads her end when it comes
+
+    // back on the page, a turn running in this window, then a pick while it still answers
+    useNeeds.setState({ first: { id: "spc_n", text: "Price my flat" } });
+    await act(async () => useMain.getState().navigate({ view: "lumen", id: "spc_n", phase: "use" }));
+    await click(within(panel("Shape it")).getByRole("button", { name: "No hurry" }));
+    expect(api.stopTurn).toHaveBeenCalledWith("t1");
+  });
+
+  it("reads the page again when a turn it left ends in the daemon", async () => {
+    vi.mocked(api.conversation).mockResolvedValue([person]);
+    await open("#p/spc_n/use");
+    expect(screen.queryByText(reply.text)).toBeNull();
+    vi.mocked(api.conversation).mockResolvedValue([person, reply]);
+    await act(async () => useMain.setState({ turnDone: { space: "spc_n", n: 1 } }));
+    expect(within(panel("Answer")).getByText(reply.text)).toBeTruthy();
+  });
+
   it("keeps it from the offer, as offered", async () => {
     vi.mocked(api.keepNeed).mockResolvedValue({ space: need });
     await open("#p/spc_n/use");

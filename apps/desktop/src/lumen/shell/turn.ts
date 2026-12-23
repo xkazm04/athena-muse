@@ -4,6 +4,7 @@
 
 import { create } from "zustand";
 import type { Character, OfferPart, OutlineSlot, Phrase, RecalledItem, RunBody, ShapeAsk, ShownBlocks, SlotState, TurnEvent } from "../../lib/contract";
+import * as api from "../../lib/api";
 import { streamRun } from "../../lib/daemon";
 import { reasonOf, useMain } from "../../main/store";
 import { said } from "../locale/said";
@@ -48,7 +49,8 @@ export const useTurn = create<TurnState>()(() => ({ ...IDLE }));
 
 let current: AbortController | null = null;
 
-/** Stops the turn on screen from drawing (a new question, another project). */
+/** Stops the turn on screen from drawing (another project): the turn itself runs to its end in the daemon
+ *  and is kept, so coming back shows it (ADR NEXT-f). */
 export function abortTurn(): void {
   current?.abort();
   current = null;
@@ -66,6 +68,10 @@ export async function runTurn(
   spaceId?: string,
   { exclude = [], answers }: { exclude?: string[]; answers?: Record<string, string> } = {},
 ): Promise<void> {
+  // A new question here stops the one still running in this window (a pick, Try again): its late parts
+  // would draw over the new ones. Leaving a page does not stop a turn (ADR NEXT-f).
+  const before = useTurn.getState();
+  if (current && before.running && before.turnId) stopInDaemon(before.turnId);
   current?.abort();
   const ctl = new AbortController();
   current = ctl;
@@ -148,6 +154,12 @@ export async function runTurn(
       useTurn.setState({ running: false });
     }
   }
+}
+
+function stopInDaemon(turnId: string): void {
+  void Promise.resolve()
+    .then(() => api.stopTurn(turnId))
+    .catch(() => undefined); // a turn that ended already has nothing to stop
 }
 
 /** A look chosen in a turn, on its space in the main store at once, so the frame wears it before the

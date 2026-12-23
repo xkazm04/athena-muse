@@ -252,6 +252,7 @@ import {
   type AgentRuns,
   type RunStartBody,
   type RunAnswer,
+  type TurnStopped,
 } from "./contract";
 import { DaemonError, request, requestBlob, streamNdjson } from "./daemon";
 import type { DeviceKind, DevicesView, Grant, JoinView, OverlayPeers, PairingWindow } from "./fleet";
@@ -888,3 +889,5 @@ export const agentRuns = (spaceId: string) =>
 export const startRun = (spaceId: string, body: RunStartBody = {}) =>
   request<RunAnswer>("POST", path(ROUTES.space_runs, { id: spaceId }), body);
 export const stopRun = (runId: string) => request<RunAnswer>("POST", path(ROUTES.run_stop, { id: runId }), {});
+/** Stop on a chat turn: a turn whose window left runs to its end and is kept (ADR NEXT-f); this ends it. */
+export const stopTurn = (turnId: string) => request<TurnStopped>("POST", path(ROUTES.turn_stop, { id: turnId }), {});

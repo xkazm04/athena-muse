@@ -9,16 +9,17 @@
 // schedule, or dated milestones. Plain, or none, draws as before. Sorting and ticking work in each; the
 // page's character reaches every variant through the tokens (theme/character.css).
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { Block, BlockValue, CheckItem, PartVariant, TableRow, TableValue, TimelineStep, TimelineValue } from "../../lib/contract";
 import { reasonOf } from "../../main/store";
-import { relativeFormat } from "../locale/format";
+import { dateFormat, relativeFormat } from "../locale/format";
 import { t } from "../locale/t";
 import type { BlockRenderer } from "../shell/types";
-import { usePart } from "./context";
+import { PartContext, usePart } from "./context";
 import { day, fieldWord, num } from "./format";
 import { Column, FROM } from "./pieces";
+import { useWhole } from "./whole";
 
 type Props = { block: Block; value: BlockValue | undefined };
 type Cell = TableRow["cells"][number];
@@ -53,17 +54,22 @@ const nextSort = (s: Sort, i: number): Sort => (s?.at === i ? { at: i, up: !s.up
 const headsOf = (value: TableValue) => value.heads.map((h, i) => (h === value.columns[i] ? fieldWord(h) : h));
 
 /**
- * A ledger's foot: the columns that are all figures, and either the row the lines already end with that
- * equals the sum of the rows above it in each of them (a model's "Total", in whatever words), or the sums
- * worked out here. None when no column is all figures.
+ * A ledger's foot: the columns that are all figures, and either her own total (in whatever words), a row
+ * that equals the sum of the rows above it in each of them wherever it stands, with the rows after it
+ * worked from it ("left of the €90 limit"), or the sums worked out here. None when no column is figures.
  */
 export interface Ledger {
   /** The columns of numbers (a cell left empty counts as none yet): these are summed. */
   figures: boolean[];
   /** The columns whose every cell reads as a figure ("2.7 kg", "3 days", 1200): these stand at the end. */
   aligned: boolean[];
-  /** The last row, when it already is the sum. */
+  /** The lines summed and sorted: the rows above her total, or every row. */
+  body: TableRow[];
+  /** Her total, when one of the rows is the sum of the rows above it. */
   given: TableRow | null;
+  /** The rows after her total: worked from it, drawn under it, never summed. */
+  after: TableRow[];
+  /** The sum of each column of figures over `body`; null for a column with no figure in it. */
   sums: (number | null)[];
 }
 
@@ -74,34 +80,57 @@ export const figureLike = (c: Cell): boolean => typeof c === "number" || (typeof
 /** Within half a percent: a written total of rounded figures still reads as their sum. */
 const near = (a: number, b: number) => Math.abs(a - b) <= 0.005 * Math.max(1, Math.abs(a), Math.abs(b));
 
+/** Rows above a total she wrote: two when it is the last row, three when rows follow it, since two small
+ *  figures and their sum ("5, 2, 7 days") are as likely lines of their own. */
+const ABOVE_LAST = 2;
+const ABOVE_INNER = 3;
+
 export function ledgerOf(value: TableValue): Ledger | null {
   const rows = value.rows;
   const figures = value.columns.map((_, i) => rows.some((r) => typeof r.cells[i] === "number") && rows.every((r) => r.cells[i] === null || typeof r.cells[i] === "number"));
   const aligned = value.columns.map((_, i) => rows.some((r) => r.cells[i] !== null) && rows.every((r) => r.cells[i] === null || figureLike(r.cells[i] ?? null)));
   if (!aligned.some(Boolean)) return null;
-  const sum = (list: TableRow[], i: number) => list.reduce((s, r) => s + ((r.cells[i] as number | null) ?? 0), 0);
-  const last = rows[rows.length - 1]!;
-  const above = rows.slice(0, -1);
-  // her last row is the sum when, in every column of numbers it fills, it equals the rows above (a total
-  // row leaves a per-guest column empty), and it fills at least one
-  const fills = figures.map((f, i) => f && typeof last.cells[i] === "number");
-  const given = fills.some(Boolean) && rows.length >= 3 && !value.more && fills.every((f, i) => !f || near(last.cells[i] as number, sum(above, i))) ? last : null;
-  const body = given ? above : rows;
-  return { figures, aligned, given, sums: figures.map((f, i) => (f ? sum(body, i) : null)) };
+  const sum = (list: TableRow[], i: number): number | null =>
+    list.some((r) => typeof r.cells[i] === "number") ? list.reduce((s, r) => s + ((r.cells[i] as number | null) ?? 0), 0) : null;
+  // her total is a row that, in every column of numbers it fills, equals the rows above it (a total row
+  // leaves a per-guest column empty), and fills at least one; the first such row, wherever it stands
+  const totalAt = value.more
+    ? -1
+    : rows.findIndex((row, at) => {
+        if (at < (at === rows.length - 1 ? ABOVE_LAST : ABOVE_INNER)) return false;
+        const fills = figures.map((f, i) => f && typeof row.cells[i] === "number");
+        const above = rows.slice(0, at);
+        return fills.some(Boolean) && fills.every((f, i) => !f || near(row.cells[i] as number, sum(above, i) ?? 0));
+      });
+  const body = totalAt < 0 ? rows : rows.slice(0, totalAt);
+  return {
+    figures,
+    aligned,
+    body,
+    given: totalAt < 0 ? null : rows[totalAt]!,
+    after: totalAt < 0 ? [] : rows.slice(totalAt + 1),
+    sums: figures.map((f, i) => (f ? sum(body, i) : null)),
+  };
 }
 
 function Table({ value, all, variant }: { value: TableValue; all: boolean; variant: PartVariant | undefined }) {
   const [sort, setSort] = useState<Sort>(null);
   const ledger = useMemo(() => (variant === "ledger" ? ledgerOf(value) : null), [value, variant]);
-  const body = useMemo(() => (ledger?.given ? value.rows.slice(0, -1) : value.rows), [ledger, value.rows]);
+  const body = useMemo(() => ledger?.body ?? value.rows, [ledger, value.rows]);
   const rows = useMemo(() => sorted(body, sort), [body, sort]);
   const heads = headsOf(value);
   const onSort = (i: number) => setSort((s) => nextSort(s, i));
-  if (variant === "cards") return <Cards value={value} rows={rows} heads={heads} sort={sort} onSort={onSort} all={all} />;
+  // a ledger's foot: her total, or the sum worked out here
+  const footed = !!ledger && (!!ledger.given || ledger.sums.some((n) => n !== null));
+  // at L0 the rows that do not fit step aside whole, the head before the last of them, the sum never
+  // (whole.tsx), its count in the foot's label so a row keeps the room; at L1, and in the column, every
+  // row stands
+  const { ref, more } = useWhole<HTMLDivElement>(useContext(PartContext)?.panelId, value, footed && variant !== "cards");
+  if (variant === "cards") return <Cards value={value} rows={rows} heads={heads} sort={sort} onSort={onSort} all={all} whole={{ ref, more }} />;
   const assumed = body.some((r) => r.assumed);
   // the sum's label stands in the first column that is not all figures; no column to sum, no sum
   const labelAt = ledger ? ledger.figures.findIndex((f) => !f) : -1;
-  const summed = !!ledger && ledger.figures.some(Boolean);
+  const countAt = Math.max(labelAt, 0);
   // a ledger sets a column of figures to the end, numbers and figures written with their unit alike; a
   // column with words in it stays as written, its numbers too
   const fig = (c: Cell, i: number) => ((ledger ? ledger.aligned[i] && figureLike(c) : typeof c === "number") ? "" : undefined);
@@ -111,9 +140,9 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
     return labelAt < 0 && i === 0 ? t("character.ledger.sum.in", { sum: num(s) }) : num(s);
   };
   return (
-    <div className="lm-l-table" data-variant={variant ?? "plain"} data-all={all ? "" : undefined}>
+    <div ref={ref} className="lm-l-table" data-variant={variant ?? "plain"} data-all={all ? "" : undefined}>
       <table>
-        <thead>
+        <thead data-line-head="">
           <tr>
             {heads.map((h, i) => (
               <th key={i} scope="col" dir="auto" data-figure={ledger?.aligned[i] ? "" : undefined} aria-sort={sort?.at === i ? (sort.up ? "ascending" : "descending") : undefined}>
@@ -126,7 +155,7 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.record_id} data-assumed={r.assumed ? "" : undefined} title={r.assumed ? t("figures.table.assumed") : undefined}>
+            <tr key={r.record_id} data-line="" data-assumed={r.assumed ? "" : undefined} title={r.assumed ? t("figures.table.assumed") : undefined}>
               {r.cells.map((c, i) => (
                 <td key={i} dir="auto" data-figure={fig(c, i)}>
                   {cellText(c)}
@@ -135,21 +164,34 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
             </tr>
           ))}
         </tbody>
-        {ledger && summed ? (
+        {ledger && footed ? (
           <tfoot>
             {ledger.given ? (
-              <tr data-sum="given" data-assumed={ledger.given.assumed ? "" : undefined} title={t("character.ledger.given.title")}>
-                {ledger.given.cells.map((c, i) => (
-                  <td key={i} dir="auto" data-figure={typeof c === "number" ? "" : undefined}>
-                    {cellText(c)}
-                  </td>
+              <>
+                <tr data-sum="given" data-assumed={ledger.given.assumed ? "" : undefined} title={t("character.ledger.given.title")}>
+                  {ledger.given.cells.map((c, i) => (
+                    <td key={i} dir="auto" data-figure={typeof c === "number" ? "" : undefined}>
+                      {cellText(c)}
+                      {i === countAt ? more : null}
+                    </td>
+                  ))}
+                </tr>
+                {ledger.after.map((r) => (
+                  <tr key={r.record_id} data-sum="after" data-assumed={r.assumed ? "" : undefined} title={t("gaps.ledger.after.title")}>
+                    {r.cells.map((c, i) => (
+                      <td key={i} dir="auto" data-figure={typeof c === "number" ? "" : undefined}>
+                        {cellText(c)}
+                      </td>
+                    ))}
+                  </tr>
                 ))}
-              </tr>
+              </>
             ) : (
               <tr data-sum="worked" data-assumed={assumed ? "" : undefined} title={t("character.ledger.sum.title")}>
                 {ledger.sums.map((s, i) => (
                   <td key={i} dir="auto" data-figure={s !== null ? "" : undefined}>
                     {sumCell(s, i)}
+                    {i === countAt ? more : null}
                   </td>
                 ))}
               </tr>
@@ -157,16 +199,37 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
           </tfoot>
         ) : null}
       </table>
-      {value.more ? <p className="lm-from">{t("figures.more", { n: value.more })}</p> : null}
+      {footed ? null : more}
+      {value.more ? (
+        <p className="lm-from" data-line-first="">
+          {t("figures.more", { n: value.more })}
+        </p>
+      ) : null}
     </div>
   );
 }
 
 /** A table as cards: each row a card named by its first cell, its other cells as label and value; the
  *  heads above sort them as a table's do. */
-function Cards({ value, rows, heads, sort, onSort, all }: { value: TableValue; rows: TableRow[]; heads: string[]; sort: Sort; onSort: (i: number) => void; all: boolean }) {
+function Cards({
+  value,
+  rows,
+  heads,
+  sort,
+  onSort,
+  all,
+  whole,
+}: {
+  value: TableValue;
+  rows: TableRow[];
+  heads: string[];
+  sort: Sort;
+  onSort: (i: number) => void;
+  all: boolean;
+  whole: ReturnType<typeof useWhole<HTMLDivElement>>;
+}) {
   return (
-    <div className="lm-l-cards" data-variant="cards" data-all={all ? "" : undefined}>
+    <div ref={whole.ref} className="lm-l-cards" data-variant="cards" data-all={all ? "" : undefined}>
       <div className="lm-l-sortby" role="group" aria-label={t("character.cards.sort")}>
         <span aria-hidden="true">{t("character.cards.sort")}</span>
         {heads.map((h, i) => (
@@ -185,7 +248,7 @@ function Cards({ value, rows, heads, sort, onSort, all }: { value: TableValue; r
       </div>
       <ul>
         {rows.map((r) => (
-          <li key={r.record_id} className="lm-l-card" data-assumed={r.assumed ? "" : undefined} title={r.assumed ? t("figures.table.assumed") : undefined}>
+          <li key={r.record_id} className="lm-l-card" data-line="" data-assumed={r.assumed ? "" : undefined} title={r.assumed ? t("figures.table.assumed") : undefined}>
             <b dir="auto">{cellText(r.cells[0] ?? null)}</b>
             <dl>
               {r.cells.slice(1).map((c, j) =>
@@ -202,7 +265,12 @@ function Cards({ value, rows, heads, sort, onSort, all }: { value: TableValue; r
           </li>
         ))}
       </ul>
-      {value.more ? <p className="lm-from">{t("figures.more", { n: value.more })}</p> : null}
+      {whole.more}
+      {value.more ? (
+        <p className="lm-from" data-line-first="">
+          {t("figures.more", { n: value.more })}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -271,8 +339,9 @@ export function groupsOf(items: CheckItem[]): [string | null, CheckItem[]][] | n
 
 function Checks({ value, variant }: { value: NonNullable<BlockValue["checklist"]>; variant: PartVariant | undefined }) {
   const { done, tick, problem } = useTicks(value.items);
+  const { ref, more } = useWhole<HTMLDivElement>(usePart().panelId, value);
   const line = (i: CheckItem, n?: number) => (
-    <li key={i.key} data-done={done(i) ? "" : undefined}>
+    <li key={i.key} data-line="" data-done={done(i) ? "" : undefined}>
       <label>
         {n !== undefined ? (
           <span className="lm-l-n" aria-hidden="true">
@@ -308,7 +377,7 @@ function Checks({ value, variant }: { value: NonNullable<BlockValue["checklist"]
     );
   } else if (groups) {
     body = groups.map(([g, items]) => (
-      <section key={g ?? ""} className="lm-l-group" data-none={g === null ? "" : undefined}>
+      <section key={g ?? ""} className="lm-l-group" data-line-group="" data-none={g === null ? "" : undefined}>
         <h4>
           <span dir="auto">{g ?? t("character.groups.other")}</span>
           <small>{t("character.groups.count", { done: num(items.filter(done).length), total: num(items.length) })}</small>
@@ -320,9 +389,14 @@ function Checks({ value, variant }: { value: NonNullable<BlockValue["checklist"]
     body = <ul>{value.items.map((i) => line(i))}</ul>;
   }
   return (
-    <div className="lm-l-checks" data-variant={variant === "steps" || groups ? variant : "plain"}>
+    <div ref={ref} className="lm-l-checks" data-variant={variant === "steps" || groups ? variant : "plain"}>
       {body}
-      {value.more ? <p className="lm-from">{t("figures.more", { n: value.more })}</p> : null}
+      {more}
+      {value.more ? (
+        <p className="lm-from" data-line-first="">
+          {t("figures.more", { n: value.more })}
+        </p>
+      ) : null}
       {problem ? (
         <p className="lm-from" role="alert">
           {problem}
@@ -354,8 +428,37 @@ const DAY_MS = 86_400_000;
 /** Whether a step's `when` reads as a date, so its instant is a day the reader can be told. */
 const readsAsDate = (s: TimelineStep): boolean => !!s.at && !!s.when && (DATE_ONLY.test(s.when) || !Number.isNaN(Date.parse(s.when)));
 
-/** When a step happens, in the reader's words: a date it names as a day, a few words as written. */
-const whenOf = (s: TimelineStep): string => (readsAsDate(s) ? day(s.at) : (s.when ?? ""));
+/** A day, or a range of days, written as ISO: "2027-04-07", "2027-04-07–09" in one month, "2027-04-28–05-02"
+ *  across months, "2027-12-30 – 2028-01-02" across years, or "2027-04-07/2027-04-09"; any dash. */
+const ISO_DAYS = /^(\d{4})-(\d{2})-(\d{2})(?:\s*[–—/-]\s*(?:(?:(\d{4})-)?(\d{2})-)?(\d{2}))?$/;
+
+const utcDay = (y: number, m: number, d: number): Date | null => {
+  const at = new Date(Date.UTC(y, m - 1, d));
+  return at.getUTCFullYear() === y && at.getUTCMonth() === m - 1 && at.getUTCDate() === d ? at : null;
+};
+
+/** The first and last day a `when` written as ISO names (`to` null for one day); null when it names no
+ *  real day, or ends before it starts, so its words stand as written. */
+export function isoDays(when: string | undefined): { from: Date; to: Date | null } | null {
+  const m = when ? ISO_DAYS.exec(when.trim()) : null;
+  if (!m) return null;
+  const from = utcDay(Number(m[1]), Number(m[2]), Number(m[3]));
+  if (!from || m[6] === undefined) return from ? { from, to: null } : null;
+  const to = utcDay(Number(m[4] ?? m[1]), Number(m[5] ?? m[2]), Number(m[6]));
+  if (!to || to < from) return null;
+  return { from, to: to.getTime() === from.getTime() ? null : to };
+}
+
+/** Days as the reader's other days are shown ("Apr 7", "Apr 7 – 9", "7–9 أبريل"), by the date written. */
+const DAYS: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", timeZone: "UTC" };
+const daysText = ({ from, to }: { from: Date; to: Date | null }): string => (to ? dateFormat(DAYS).formatRange(from, to) : dateFormat(DAYS).format(from));
+
+/** When a step happens, in the reader's words: the days it names, a date as a day, a few words as written. */
+const whenOf = (s: TimelineStep): string => {
+  const days = isoDays(s.when);
+  if (days) return daysText(days);
+  return readsAsDate(s) ? day(s.at) : (s.when ?? "");
+};
 
 /** Days from today to the day a step names (its UTC date, as a date-only `when` is kept). */
 export function daysTo(at: string, now: Date = new Date()): number {
@@ -371,11 +474,20 @@ const fromToday = (days: number): string => (days === 0 ? t("character.milestone
 const TIME = /\b\d{1,2}(?:[:.]\d{2})?\s?(?:am|pm|a\.m\.|p\.m\.)|\b\d{1,2}[:.]\d{2}\b/i;
 export const timeOf = (s: TimelineStep): string => (s.when ? (TIME.exec(s.when)?.[0] ?? s.when) : "");
 
-const More = ({ value }: { value: TimelineValue }) => (value.more ? <p className="lm-from">{t("figures.more", { n: value.more })}</p> : null);
+const More = ({ value }: { value: TimelineValue }) =>
+  value.more ? (
+    <p className="lm-from" data-line-first="">
+      {t("figures.more", { n: value.more })}
+    </p>
+  ) : null;
+
+/** A timeline's lines, stepping aside whole at L0 when they do not fit (whole.tsx). */
+const useSteps = (value: TimelineValue) => useWhole<HTMLDivElement>(useContext(PartContext)?.panelId, value);
 
 const Done = ({ s }: { s: TimelineStep }) => (s.done ? <small className="lm-l-when"> · {t("figures.steps.done")}</small> : null);
 
 function Plain({ value }: { value: TimelineValue }) {
+  const { ref, more } = useSteps(value);
   const now = Date.now();
   // Among dated steps, today stands before the first step still to come.
   const next = value.dated ? value.steps.findIndex((s) => s.at !== undefined && Date.parse(s.at) >= now) : -1;
@@ -385,14 +497,14 @@ function Plain({ value }: { value: TimelineValue }) {
   value.steps.forEach((s, n) => {
     if (n === next && n > 0) {
       items.push(
-        <li key="today" className="lm-l-today">
+        <li key="today" className="lm-l-today" data-line-mark="">
           {t("figures.steps.today")}
         </li>,
       );
     }
     const past = value.dated && s.at !== undefined && Date.parse(s.at) < now;
     items.push(
-      <li key={s.record_id} data-done={s.done ? "" : undefined} data-past={past ? "" : undefined}>
+      <li key={s.record_id} data-line="" data-done={s.done ? "" : undefined} data-past={past ? "" : undefined}>
         {undated ? null : (
           <span className="lm-l-when" dir="auto">
             {whenOf(s)}
@@ -406,8 +518,9 @@ function Plain({ value }: { value: TimelineValue }) {
     );
   });
   return (
-    <div className="lm-l-steps" data-variant="plain">
+    <div ref={ref} className="lm-l-steps" data-variant="plain">
       <ol data-undated={undated ? "" : undefined}>{items}</ol>
+      {more}
       <More value={value} />
     </div>
   );
@@ -415,16 +528,17 @@ function Plain({ value }: { value: TimelineValue }) {
 
 /** A route: legs drawn as a line through its stops, the first and the last stop marked as its ends. */
 function Route({ value }: { value: TimelineValue }) {
+  const { ref, more } = useSteps(value);
   const last = value.steps.length - 1;
   const now = Date.now();
   return (
-    <div className="lm-l-steps lm-l-route" data-variant="route">
+    <div ref={ref} className="lm-l-steps lm-l-route" data-variant="route">
       <ol>
         {value.steps.map((s, n) => {
           const past = value.dated && s.at !== undefined && Date.parse(s.at) < now;
           const when = whenOf(s);
           return (
-            <li key={s.record_id} data-end={n === 0 ? "from" : n === last && !value.more ? "to" : undefined} data-done={s.done ? "" : undefined} data-past={past ? "" : undefined}>
+            <li key={s.record_id} data-line="" data-end={n === 0 ? "from" : n === last && !value.more ? "to" : undefined} data-done={s.done ? "" : undefined} data-past={past ? "" : undefined}>
               {when ? (
                 <span className="lm-l-when" dir="auto">
                   {when}
@@ -438,6 +552,7 @@ function Route({ value }: { value: TimelineValue }) {
           );
         })}
       </ol>
+      {more}
       <More value={value} />
     </div>
   );
@@ -445,15 +560,16 @@ function Route({ value }: { value: TimelineValue }) {
 
 /** One day by the hour: a time column from each step's `when`, the day named when every step names it. */
 function Schedule({ value }: { value: TimelineValue }) {
+  const { ref, more } = useSteps(value);
   const days = new Set(value.steps.map((s) => (s.at ? s.at.slice(0, 10) : "")));
   const first = value.steps[0]?.at;
   const oneDay = value.dated && days.size === 1 && first ? day(first) : "";
   return (
-    <div className="lm-l-steps lm-l-schedule" data-variant="schedule">
+    <div ref={ref} className="lm-l-steps lm-l-schedule" data-variant="schedule">
       {oneDay ? <p className="lm-l-day">{t("character.schedule.day", { day: oneDay })}</p> : null}
       <ol>
         {value.steps.map((s) => (
-          <li key={s.record_id} data-done={s.done ? "" : undefined}>
+          <li key={s.record_id} data-line="" data-done={s.done ? "" : undefined}>
             <span className="lm-l-time" dir="auto">
               {timeOf(s)}
             </span>
@@ -464,6 +580,7 @@ function Schedule({ value }: { value: TimelineValue }) {
           </li>
         ))}
       </ol>
+      {more}
       <More value={value} />
     </div>
   );
@@ -471,16 +588,22 @@ function Schedule({ value }: { value: TimelineValue }) {
 
 /** Dated markers, each "in N days" when its `when` reads as a date; the next one still to come lit. */
 function Milestones({ value }: { value: TimelineValue }) {
+  const { ref, more } = useSteps(value);
   const now = new Date();
-  const days = value.steps.map((s) => (s.at && readsAsDate(s) ? daysTo(s.at, now) : null));
+  // a range counts to its first day
+  const days = value.steps.map((s) => {
+    const named = isoDays(s.when);
+    if (named) return daysTo(named.from.toISOString(), now);
+    return s.at && readsAsDate(s) ? daysTo(s.at, now) : null;
+  });
   const next = days.findIndex((d) => d !== null && d >= 0);
   return (
-    <div className="lm-l-steps lm-l-milestones" data-variant="milestones">
+    <div ref={ref} className="lm-l-steps lm-l-milestones" data-variant="milestones">
       <ol>
         {value.steps.map((s, n) => {
           const d = days[n] ?? null;
           return (
-            <li key={s.record_id} data-past={d !== null && d < 0 ? "" : undefined} data-next={n === next ? "" : undefined} data-done={s.done ? "" : undefined}>
+            <li key={s.record_id} data-line="" data-past={d !== null && d < 0 ? "" : undefined} data-next={n === next ? "" : undefined} data-done={s.done ? "" : undefined}>
               <span className="lm-l-when" dir="auto">
                 {whenOf(s)}
               </span>
@@ -493,6 +616,7 @@ function Milestones({ value }: { value: TimelineValue }) {
           );
         })}
       </ol>
+      {more}
       <More value={value} />
     </div>
   );

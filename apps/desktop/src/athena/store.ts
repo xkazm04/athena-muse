@@ -180,6 +180,8 @@ export const STATE_WORDS: Record<SealState, string> = {
 };
 
 let controller: AbortController | null = null;
+/** The chat turn streaming now, so Stop can end it in the daemon too: leaving it would keep it running (ADR NEXT-f). */
+let liveTurn: string | null = null;
 let booting: Promise<void> | null = null;
 // Each conversation load takes a ticket; only the newest one may write, so a slow answer for the
 // project the person just left never paints over the one they switched to.
@@ -268,6 +270,7 @@ export const useHer = create<HerState>()((set, get) => {
           (e) => {
             switch (e.type) {
               case "start":
+                if (!get().setup) liveTurn = e.turn_id;
                 set((s) => (s.engine ? { engine: { ...s.engine, engine: e.engine, simulated: e.simulated } } : {}));
                 break;
               case "text":
@@ -303,6 +306,7 @@ export const useHer = create<HerState>()((set, get) => {
         if (!ctrl.signal.aborted) patch((l) => ({ ...l, error: reason(e, UNREACHABLE) }));
       } finally {
         if (controller === ctrl) controller = null;
+        liveTurn = null;
         set({ streaming: false });
       }
 
@@ -350,6 +354,8 @@ export const useHer = create<HerState>()((set, get) => {
 
     stop() {
       if (get().streaming) set({ stoppedByYou: get().sent });
+      const stopping = liveTurn;
+      if (stopping) void Promise.resolve().then(() => api.stopTurn(stopping)).catch(() => undefined);
       controller?.abort();
     },
 

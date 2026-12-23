@@ -115,16 +115,32 @@ round, even, soft, velvet, brisk, 290).
 
 - a table as a **ledger**: figures, and figures written with a short unit ("2.7 kg"), set to the end in
   tabular numerals; under a double rule the sum of each column of numbers, labelled Sum (or "Sum of the
-  30 shown" when more were left out); a last row she wrote that equals the sum of the rows above stands
-  there instead, out of the sort. A column with words in it, or none of numbers, gets no sum.
+  30 shown" when more were left out); a row she wrote that equals the sum of the rows above it stands
+  there instead, out of the sort, wherever it stood: the last row after two or more, any row after three
+  or more, so two small figures and their sum stay lines. The rows after her total were worked from it
+  ("left of the €90 limit"): they stand under it, in her words, and are not summed. A column with words
+  in it, or none of numbers, gets no sum.
 - a table as **cards**: each row a card named by its first cell, the heads above sorting them.
 - a checklist as **steps**: numbered, "3 of 9" with a bar; or in **groups**: a head for each `group` in
   the order each first comes, with its own count, the lines without one last under Other.
 - a timeline as a **route** (its first and last stops marked as ends), a **schedule** (a time column from
   each `when`, the one day named when every step is on it), or **milestones** (each dated one "in 12
-  days", "Today" or "3 days ago", the next one lit).
+  days", "Today" or "3 days ago", the next one lit). A `when` written as an ISO day or range of days
+  ("2027-04-07–09", "2027-04-28–05-02", "2027-12-30 – 2028-01-02") reads as the reader's other days do
+  ("Apr 7 – 9", "7–9 أبريل"), by the date written; a range's milestone counts to its first day, and
+  what names no real day stands as written.
 
 Ticking, sorting, the rows past `LINES_MAX` and the empty state work in every variant.
+
+**Lines that do not fit** (`lumen/use/whole.tsx`). At L0 a checklist's, a timeline's, a table's (its
+rows and cards) and Tonight's lines that do not fit their panel step aside whole, the last first, never
+one cut mid-line: a group's head goes with its last line, today's mark with the last line after it, and
+"4 more not drawn." once any line goes. A table's head gives way before its last row, so a row always
+comes before the head; a ledger's sum is the last to give way, and its count stands beside the sum's
+label, taking no row's room. A quiet "N more" opens the panel at L1, where every line stands and
+scrolls. It measures what the panel holds at the size it is given, so it holds in every density (played
+compact, even and airy on the trip, the mortgage list, the kept wedding and a wedding budget in a short
+slot: no line cut in any).
 
 **Who chooses.** The person, in the Look chip on a need's and a project's head: the ten presets, the six
 axes, the hue, and Athena's choice, kept through `POST /spaces/{id}` as the person's; the chip says who

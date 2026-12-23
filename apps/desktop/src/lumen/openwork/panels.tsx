@@ -9,6 +9,7 @@ import { t } from "../locale/t";
 import { ago, stamp } from "../places/load";
 import { HoldButton } from "../shell/parts";
 import { focusPanel } from "../shell/state";
+import { useWhole } from "../use/whole";
 import { choice, setting, type RoadmapHandle } from "./data";
 import { inOrder, mayRun, tonight, withStatus } from "./model";
 
@@ -33,11 +34,13 @@ const hour = (h: number) => dateFormat({ hour: "numeric", minute: "2-digit" }).f
 export function TonightBody({ plan, handle, closed, settings }: { plan: Roadmap; handle: RoadmapHandle; closed: boolean; settings?: readonly UsageSetting[] }) {
   const max = setting(settings, "night_max_runs", 3);
   const night = tonight(plan, max);
+  // the goals that do not fit step aside whole, counted, and read at L1
+  const { ref, more } = useWhole<HTMLDivElement>("tonight", plan);
   const priorityOf = (g: Goal) => plan.priorities.find((p) => p.id === g.priority)?.title ?? "";
   const list = (goals: Goal[]) => (
     <ul className="ow-list">
       {goals.map((g) => (
-        <li key={g.id}>
+        <li key={g.id} data-line="">
           <span dir="auto">{g.title}</span>
           <small dir="auto">{priorityOf(g)}</small>
         </li>
@@ -45,17 +48,18 @@ export function TonightBody({ plan, handle, closed, settings }: { plan: Roadmap;
     </ul>
   );
   return (
-    <div className="ow-stack">
+    <div ref={ref} className="ow-stack">
       <p className="ow-line">{t(`openwork.tonight.${night.mode}`)}</p>
       {!closed && !mayRun(plan) ? <RunsOff /> : null}
       {night.runs.length ? (
-        <>
+        <div className="lm-whole-group" data-line-group="">
           <h4>{night.mode === "picks" ? t("openwork.tonight.picked") : t("openwork.tonight.queued")}</h4>
           {list(night.runs)}
-        </>
+        </div>
       ) : null}
       {night.proposes.length ? (
-        <>
+        // its head and Approve go with the last goal under it: nothing is approved unseen at L0
+        <div className="lm-whole-group" data-line-group="">
           {/* the button heads what it approves: at 1366 x 768 a list of three would push it out of the panel */}
           <div className="ow-head-row">
             <h4>{t("openwork.tonight.proposed")}</h4>
@@ -71,10 +75,13 @@ export function TonightBody({ plan, handle, closed, settings }: { plan: Roadmap;
             )}
           </div>
           {list(night.proposes)}
-        </>
+        </div>
       ) : null}
+      {more}
       {!night.runs.length && !night.proposes.length ? <p className="ow-none">{night.mode === "written" ? t("openwork.tonight.nothingQueued") : t("openwork.tonight.nothing")}</p> : null}
-      <p className="ow-meta">{t("openwork.tonight.hours", { from: hour(setting(settings, "night_from_hour", 22)), to: hour(setting(settings, "night_until_hour", 6)), n: max })}</p>
+      <p className="ow-meta" data-line-first="">
+        {t("openwork.tonight.hours", { from: hour(setting(settings, "night_from_hour", 22)), to: hour(setting(settings, "night_until_hour", 6)), n: max })}
+      </p>
     </div>
   );
 }

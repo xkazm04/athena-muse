@@ -95,9 +95,11 @@ export function NeedStage({ project }: StageProps) {
       setProblem(reasonOf(e, t("once.reading.problem")));
     }
   }, [id]);
+  // A turn this window left runs on in the daemon and is kept (ADR NEXT-f): when it ends, the page reads again.
+  const doneHere = useMain((s) => (s.turnDone.space === id ? s.turnDone.n : 0));
   useEffect(() => {
     if (!running) void load();
-  }, [running, load]);
+  }, [running, load, doneHere]);
 
   // A need just started from home asks its first words here, once its page stands.
   useEffect(() => {

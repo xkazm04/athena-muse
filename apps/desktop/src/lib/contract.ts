@@ -1715,6 +1715,13 @@ export interface RunBody {
   answers?: Record<string, string>;
 }
 
+/** POST /turns/{id}/stop: Stop on a chat turn. A turn whose window left runs to its end and is kept
+ *  (ADR NEXT-f, needs.md); Stop ends it where it stands. `stopped` is false when it had ended already. */
+export interface TurnStopped {
+  turn_id: string;
+  stopped: boolean;
+}
+
 export interface Turn {
   id: string;
   space_id: string;
@@ -5466,6 +5473,7 @@ export const ROUTES = {
   space_engine: "/spaces/{id}/engine",
   conversation: "/conversation",
   run: "/run",
+  turn_stop: "/turns/{id}/stop",
   cards: "/cards",
   decision: "/decisions/{card_id}",
   ledger: "/ledger",

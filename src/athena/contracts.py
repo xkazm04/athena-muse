@@ -1932,6 +1932,14 @@ class RunBody(TypedDict):
     exclude: NotRequired[list[str]]  # memory ids, at most RECALL_EXCLUDE_MAX
 
 
+class TurnStopped(TypedDict):
+    """POST /turns/{id}/stop: Stop on a chat turn. A turn whose window left runs to its end and is kept
+    (ADR NEXT-f, needs.md); Stop ends it where it stands. `stopped` is False when it had ended already."""
+
+    turn_id: str
+    stopped: bool
+
+
 class DoneEvent(TurnStamp):
     type: Literal["done"]
     waiting: bool
@@ -5696,6 +5704,7 @@ ROUTES = {
     "space_engine": "/spaces/{id}/engine",
     "conversation": "/conversation",
     "run": "/run",
+    "turn_stop": "/turns/{id}/stop",
     "cards": "/cards",
     "decision": "/decisions/{card_id}",
     "ledger": "/ledger",
