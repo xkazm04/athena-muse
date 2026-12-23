@@ -10,7 +10,8 @@ import { resetMain, useMain } from "../../main/store";
 import { setLocale } from "../locale/t";
 import { PanelGrid } from "../shell/Panel";
 import { focusPanel, resetShell, useSheet } from "../shell/state";
-import { SinceStrip } from "./SinceStrip";
+import { setHere } from "../shell/words";
+import { resetSince, SinceStrip } from "./SinceStrip";
 import { BackstopOffer } from "./Backstop";
 import { describeTrustCard } from "./card";
 import { useFindsPanel } from "./Finds";
@@ -57,7 +58,12 @@ const standing = (over: Partial<StandingView["backstop"]> = {}, active = 1): Sta
   backstop: { available: true, registered: false, ...over },
 });
 
-const answer = (over: Partial<SinceAnswer> = {}): SinceAnswer => ({ since: "2026-12-19T09:00:00Z", at: "2026-12-22T10:30:00Z", changes, lines: 3, ...over });
+const AT = "2026-12-22T10:30:00Z";
+const answer = (over: Partial<SinceAnswer> = {}): SinceAnswer => ({ since: "2026-12-19T09:00:00Z", at: AT, changes, lines: 3, ...over });
+/** Three changes: all on screen, none folded. */
+const whole = (over: Partial<SinceAnswer> = {}) => answer({ changes: changes.slice(0, 3), ...over });
+const away = () => act(async () => window.dispatchEvent(new Event("athena:away")));
+const back = () => act(async () => window.dispatchEvent(new Event("athena:back")));
 
 async function strip() {
   let view!: ReturnType<typeof render>;
@@ -70,6 +76,8 @@ async function strip() {
 beforeEach(() => {
   resetMain();
   resetShell();
+  resetSince();
+  setHere(null);
   useStanding.setState({ view: null });
   document.documentElement.setAttribute("data-motion", "calm");
   vi.mocked(api.spaceRoutines).mockResolvedValue([]);
@@ -106,15 +114,75 @@ describe("what changed, above a project", () => {
     expect(titles()).toHaveLength(4);
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Mark as seen" })));
     expect(api.markSeen).toHaveBeenCalledTimes(1);
+    expect(api.markSeen).toHaveBeenCalledWith("spc_a", AT);
     expect(screen.queryByRole("region", { name: "Since you last looked" })).toBeNull();
   });
 
   it("is seen on leaving the project and on putting the window away, once", async () => {
+    vi.mocked(api.changesSince).mockResolvedValue(whole());
     const view = await strip();
-    await act(async () => window.dispatchEvent(new Event("athena:away")));
+    await away();
     await act(async () => view.unmount());
     expect(api.markSeen).toHaveBeenCalledTimes(1);
-    expect(api.markSeen).toHaveBeenCalledWith("spc_a");
+    expect(api.markSeen).toHaveBeenCalledWith("spc_a", AT);
+  });
+
+  it("keeps folded changes new until they were opened", async () => {
+    const first = await strip();
+    await away();
+    await act(async () => first.unmount());
+    expect(api.markSeen).not.toHaveBeenCalled();
+    await back();
+    const view = await strip();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "1 more" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Show fewer" })));
+    await act(async () => view.unmount());
+    expect(api.markSeen).toHaveBeenCalledWith("spc_a", AT);
+  });
+
+  it("does not count what arrived while the window was away", async () => {
+    vi.mocked(api.changesSince).mockResolvedValue(whole());
+    const view = await strip();
+    await away();
+    vi.mocked(api.changesSince).mockResolvedValue(whole({ at: "2026-12-22T11:00:00Z" }));
+    await act(async () => useMain.setState({ reports: { spc_a: { view: undefined } } as never }));
+    await act(async () => view.unmount());
+    expect(vi.mocked(api.markSeen).mock.calls).toEqual([["spc_a", AT]]);
+  });
+
+  it("is not left by going to another page of the same project", async () => {
+    vi.mocked(api.changesSince).mockResolvedValue(whole());
+    setHere("spc_a");
+    const view = await strip();
+    await act(async () => view.unmount());
+    expect(api.markSeen).not.toHaveBeenCalled();
+    await act(async () => setHere("spc_b"));
+    expect(api.markSeen).toHaveBeenCalledWith("spc_a", AT);
+  });
+
+  it("never shows one project's changes under another, nor marks the other", async () => {
+    vi.mocked(api.changesSince).mockResolvedValue(whole());
+    setHere("spc_a");
+    const view = await strip();
+    vi.mocked(api.changesSince).mockReturnValue(new Promise(() => undefined));
+    await act(async () => {
+      setHere("spc_b");
+      view.rerender(<SinceStrip spaceId="spc_b" />);
+    });
+    expect(screen.queryByText("Flat by the park")).toBeNull();
+    await away();
+    expect(vi.mocked(api.markSeen).mock.calls).toEqual([["spc_a", AT]]);
+  });
+
+  it("says a later read that failed over the older answer, and marks nothing", async () => {
+    vi.mocked(api.changesSince).mockResolvedValue(whole());
+    const view = await strip();
+    vi.mocked(api.changesSince).mockRejectedValue(new DaemonError(500, "engine_unavailable", "down"));
+    await back();
+    expect(screen.getByRole("alert").textContent).toContain("What changed could not be read.");
+    expect(screen.getByRole("region", { name: "Since you last looked" })).toBeTruthy();
+    await act(async () => view.unmount());
+    expect(api.markSeen).not.toHaveBeenCalled();
   });
 
   it("reads again when the window comes back", async () => {

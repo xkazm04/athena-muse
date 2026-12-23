@@ -34,6 +34,8 @@ CODES: dict[str, Entry] = {
     "standing.since.failed": "Its last run did not work",
     "standing.since.signed_out": "Could not run: the site asked to sign in again",
     "standing.since.no_browser": "Could not run: her browser was closed",
+    "standing.since.no_engine": "Cannot run: she has no engine to work with. Choose one in Settings",
+    "standing.since.budget_reached": "Waiting: the monthly budget is reached. Raise it in Settings",
     "standing.since.request": "A request came due",
     "standing.since.commitment": "A promise came due",
     "standing.since.event": "On the calendar",

@@ -6,7 +6,7 @@ A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), se
 
 - **A schedule** reads one page on a site the project trusts, keeps what the person asked for as notes, only what is new, and sends nothing. It is set on the project's page (the Schedules panel) or by asking Athena.
 - **A site not yet trusted.** A schedule may name one, as a project kept from a need must: it is there, reads nothing, and says it waits on your signature. The card trusts that site for that project; her browser may then open and read it, and clicking or sending there still files its own card.
-- **Since you last looked.** Above the project's overview: new finds, what routine runs came to and the dates that came due, newest first. A check that found nothing new is not a change. It is absent when there is nothing. It is seen when the person presses Mark as seen, leaves the project or puts the window away.
+- **Since you last looked.** Above the project's overview: new finds, what routine runs came to and the dates that came due, newest first. A check that found nothing new is not a change. It is absent when there is nothing. A schedule or routine that has been failing since, or is skipped for something only the person can end (a sign-in, her browser closed, no engine, the monthly budget), is said, beside what it found while it worked. It is seen up to when it was read: by Mark as seen, which counts the whole list; or by leaving the project, hiding or putting the window away, only when every change was on screen (those folded behind "more" stay new until opened). The project's other pages are not leaving it. A later read that fails is said over the older answer and marks nothing.
 - **What the schedules found.** On a static project's own report too, not only on its page: each schedule with when it runs, how its last run went and when the next is, then the notes it found on its site, newest first (`standing/Finds.tsx`). It stands beside the answer a project was kept with. Absent while the project has no schedule.
 - **With the window closed.** While a schedule is on, or an open-ended project has night work, closing the window hides Athena to a tray icon (Open Athena, Quit Athena) and her background service keeps running. Quit ends both. With neither, closing quits as before.
 - **After she was quit.** With the first schedule, or the first night work, she offers a Windows Task Scheduler entry, `Athena\Schedules`, that starts her hidden as a schedule comes due or at the night's start hour. It is made only on a yes.
@@ -28,7 +28,7 @@ A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), se
 | --- | --- |
 | `POST /spaces/{id}/schedules` | a new `fetch` routine |
 | `DELETE /routines/{id}` | removes a schedule (only a `fetch`); what it found stays |
-| `POST /spaces/{id}/seen`, `GET /spaces/{id}/since` | looking, and what changed since |
+| `POST /spaces/{id}/seen`, `GET /spaces/{id}/since` | looking (at what was read at `until`; omitted, now), and what changed since |
 | `GET /standing`, `POST /standing/backstop` | what keeps running; the yes or no to the task entry |
 
 ## Settings
@@ -63,6 +63,10 @@ simulated listings page served on loopback, its site signed, run twice (3 kept, 
 ### ADR NEXT-a: a schedule's site is trusted by the person's signature (amends ADR 0014)
 
 ADR 0014 let only a chore's onboarding trust a site. A project kept from a need has had none, so a schedule there files a card that trusts its site for that project ([LIFECYCLE.md](../concepts/next-gen-ui/LIFECYCLE.md), section 2: a signature is asked when she would read something that needs a grant). Nothing but the signature grants it: an address typed, asked for in a chat or suggested by a page only names the card. The grant lasts as long as something needs it: with the last schedule on that site it is taken back. Considered: refusing the schedule until a chore signs in, which leaves a kept need with no schedules; and trusting the named site at once, which lets a suggested address widen what she opens.
+
+### ADR NEXT-F: seen means shown
+
+The mark moves to the second before the shown answer's `at` (stamps are whole seconds, so a change made in the second of the read comes back, sometimes once more than needed), never back and never past now. Leaving marks only when the whole list was on screen; otherwise folded changes would be cleared unread. Considered: marking only the rows on screen, which needs a mark per change.
 
 ### ADR NEXT-b: she stays on only while there is something to run
 
