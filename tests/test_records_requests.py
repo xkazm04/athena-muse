@@ -93,11 +93,13 @@ def test_computed_fields_are_only_for_requests_and_promises() -> None:
 def test_a_request_and_a_promise_are_kept_with_their_keys(daemon: Daemon) -> None:
     space = project(daemon)
     asked = daemon.records.put(space, "request", request(due="2026-12-15"), "person")
-    assert asked["key"] == f"Lumen Tide@{AT}" and asked["body"]["due"] == "2026-12-15"
+    assert (
+        asked["key"] == f"Lumen Tide@{AT}@the stems of night ferry" and asked["body"]["due"] == "2026-12-15"
+    )
     named = daemon.records.put(space, "request", {**request(), "key": "stems"}, "person")
     assert named["key"] == "stems" and "key" not in named["body"]
     promised = daemon.records.put(space, "commitment", promise(due="2026-12-24"), "person")
-    assert promised["key"] == f"Me@{AT}" and promised["body"]["source"] == "lumen-offer"
+    assert promised["key"] == f"Me@{AT}@credit in the video" and promised["body"]["source"] == "lumen-offer"
     kept = daemon.records.put(space, "commitment", promise(due="2026-12-24", status="kept"), "person")
     assert (kept["key"], kept["rev"]) == (promised["key"], 2)  # the same promise, now kept
 
@@ -172,7 +174,7 @@ def test_the_report_counts_and_adds_overdue_at_the_time_given(daemon: Daemon) ->
     later = datetime(2026, 12, 31, 12, 0, tzinfo=UTC)
     assert value(daemon.records, space, _b("stat", {**late, "agg": "count"}), [], later) == {"count": 3}
     listed = value(daemon.records, space, _b("list", late, fields=["what", "due"]), [], NOW)
-    assert {i["key"] for i in listed["items"]} == {f"Lumen Tide@{AT}", "masters"}
+    assert {i["key"] for i in listed["items"]} == {f"Lumen Tide@{AT}@the stems of night ferry", "masters"}
     assert all("overdue" not in i["body"] for i in listed["items"])  # computed fields never reach a body
 
 

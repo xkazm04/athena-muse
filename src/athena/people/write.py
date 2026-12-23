@@ -33,9 +33,11 @@ def record(
     by: RecordBy,
     key: str,
     wire: dict[str, Any],
+    at: str = "",
 ) -> str | None:
     """Write a version by ``author`` of ``of``'s record, and answer its key here; None while a file it is
-    nothing without has not arrived."""
+    nothing without has not arrived. `at`: the key the record has here, when it was written before: a
+    reading whose subject changed stays one record, as it is on the other side (ADR NEXT-q)."""
     body = items.from_wire(daemon.store, space_id, me, kind, wire)
     if body is None:
         return None
@@ -47,7 +49,9 @@ def record(
         writer, origin = by, {"kind": DEFAULT_ORIGIN.get(by, "model"), "ref": ""}
     qualifier = items.record_qualifier(of, me, kind, wire)
     try:
-        put = daemon.records.put(space_id, kind, body, writer, origin, qualifier=qualifier, merged=True)
+        put = daemon.records.put(
+            space_id, kind, body, writer, origin, qualifier=qualifier, merged=True, at=at
+        )
     except ApiError as e:
         raise Refused(e.reason) from e
     kept = daemon.records.kinds(space_id)
@@ -80,7 +84,16 @@ def fill(daemon: Daemon, me: str, share_id: str, space_id: str, arrived: Collect
             continue  # the person changed it here since: theirs is newer than the version that stands
         try:
             local = record(
-                daemon, me, space_id, kind, held.of, held.author, said["by"], held.wire_key, said["body"]
+                daemon,
+                me,
+                space_id,
+                kind,
+                held.of,
+                held.author,
+                said["by"],
+                held.wire_key,
+                said["body"],
+                held.local_key if kind == "stat" else "",
             )
         except Refused:  # it stands as it was written before the file came
             continue

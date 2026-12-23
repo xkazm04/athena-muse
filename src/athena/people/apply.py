@@ -104,8 +104,9 @@ def on_record(copy: Copy, env: Envelope) -> Kept:
     held = items.get(store, copy.share_id, item)
     if not items.stands_over(held, body["clock"], author, env["id"]):
         return Kept(item, words=held is None or not held.gone)
+    at = held.local_key if held is not None and kind == "stat" else ""
     local = write.record(
-        copy.daemon, copy.me, copy.space_id, kind, of, author, body["by"], body["key"], body["body"]
+        copy.daemon, copy.me, copy.space_id, kind, of, author, body["by"], body["key"], body["body"], at
     )
     if local is None:
         local = held.local_key if held is not None else ""

@@ -60,9 +60,11 @@ from athena.records.kinds import (
     AS_OF,
     KINDS,
     NAMED_KEY,
+    about,
     check_kind,
     instant,
     key_of,
+    older_key,
     no_such_kind,
     normalise_ref,
     validate,
@@ -208,12 +210,19 @@ class Records:
         """(key, cleaned body), or ApiError in plain words: the kind's validator, its key rule, and
         that every file id it names is one of this project's files. A NAMED_KEY kind's key (a
         thread's, a request's, a promise's) comes in `body["key"]`. `qualifier`: a member's records
-        are keyed under it (`key_of`)."""
+        are keyed under it (`key_of`). A record kept under the older key rule that is about the same
+        subject, or says the same, is the one revised (ADR NEXT-q)."""
         self._space(space_id)
         kind = check_kind(kind)
         cleaned = validate(kind, body)
         given = body.get("key") if kind in NAMED_KEY and isinstance(body, dict) else None
-        key = key_of(kind, {**cleaned, "key": given} if given is not None else cleaned, qualifier)
+        keyed = {**cleaned, "key": given} if given is not None else cleaned
+        key = key_of(kind, keyed, qualifier)
+        older = older_key(kind, keyed, qualifier)
+        if older is not None and not self.latest(space_id, kind, key):
+            kept = self.latest(space_id, kind, older)
+            if kept and about(kind, kept[0]["body"]) == about(kind, cleaned):
+                key = older
         if "files" in cleaned:  # a file it named before that was removed since is no reason to refuse it
             gone = [f for f in cleaned["files"] if not self._file_row(space_id, f)]
             before = self.latest(space_id, kind, key)[:1] if gone else []
@@ -239,17 +248,19 @@ class Records:
         *,
         qualifier: str = "",
         merged: bool = False,
+        at: str = "",
     ) -> RecordItem:
         """Validate, then append a revision (rev+1 of its key, or 1) with its origin (`origin_for`). An
         unchanged body appends nothing and answers the latest revision. A second named source, or
         stale evidence, is refused in plain words (see the module's rules). `qualifier`: a member's
         records are keyed under it (ADR 0066). `merged`: the revision came through a shared project's
-        door, which already decided that it stands; it is not sent on as this side's own."""
+        door, which already decided that it stands; it is not sent on as this side's own. `at`: the key
+        of the record this revises, where the caller holds it (ADR NEXT-q)."""
         if by not in _BY:
             raise ApiError("bad_request", f"by must be one of {', '.join(_BY)}")
         source = origin_for(by, origin)
         key, cleaned = self.prepare(space_id, kind, body, qualifier=qualifier)
-        return self._append(space_id, kind, key, cleaned, by, source, merged=merged)
+        return self._append(space_id, kind, at or key, cleaned, by, source, merged=merged)
 
     def _append(
         self,

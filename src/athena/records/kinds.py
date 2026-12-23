@@ -11,6 +11,11 @@ like `€120` is read by `athena.money`; `$` alone, or a bare number, is refused
 stat may name its `unit` (a `QuantityUnit` or a currency); a stat read as money text takes its
 currency as its unit.
 
+Keys (ADR NEXT-q): a record is known by what tells it from another. A reading is its metric, its time
+and what it is of (`subject`), when it names one; a request or a promise with no key of its own is who,
+when and what. `older_key` is the rule before: a record kept under it goes on being revised there
+(`Records.prepare`), and no kept key is rewritten.
+
 Times (ADR 0061): a record keeps a time as it was written, and it is compared as the instant it names
 (`instant`): `10:00+02:00` is earlier than `09:30Z`. A time is kept only inside the range the code
 computes in, EARLIEST to LATEST in UTC: a due date is read up to a day later (a date alone is due by
@@ -19,6 +24,7 @@ the end of its day), and a calendar that ends in year 9999 has no day after 9999
 
 from __future__ import annotations
 
+import hashlib
 import math
 import re
 import typing
@@ -193,7 +199,7 @@ CATALOG: dict[RecordKind, KindSpec] = {
     "stat": {
         "kind": "stat",
         "description": "One measurement of the channel (views, subscribers...) at the time it was read. "
-        "Keyed by metric and time; a series of one metric draws a trend.",
+        "Keyed by metric, subject and time; a series of one metric draws a trend.",
         "fields": {
             "metric": "What was measured, like views or subscribers",
             "value": "The number read",
@@ -209,7 +215,7 @@ CATALOG: dict[RecordKind, KindSpec] = {
     "request": {
         "kind": "request",
         "description": "Something someone asked for, with when it arrived, when it is due and where it "
-        "stands (open, done or declined). Keyed by the key it was given, else who asked and when.",
+        "stands (open, done or declined). Keyed by the key it was given, else who asked, when and what.",
         "fields": {
             "asked_by": "Who asked: a name, an address or a creator's key",
             "what": "What they asked for",
@@ -226,7 +232,8 @@ CATALOG: dict[RecordKind, KindSpec] = {
     "commitment": {
         "kind": "commitment",
         "description": "Something someone promised, to whom, by when, where it was promised and where "
-        "it stands (open, kept or released). Keyed by the key it was given, else who promised and when.",
+        "it stands (open, kept or released). Keyed by the key it was given, else who promised, when and "
+        "what.",
         "fields": {
             "promised_by": "Who promised",
             "promised_to": "To whom",
@@ -806,12 +813,47 @@ def validate(kind: RecordKind, body: dict[str, Any]) -> dict[str, Any]:
         raise _bad(f"a {kind} record: {e.reason}") from None
 
 
+#: Who and when, the fields a request or a promise with no key of its own is known by beside its `what`.
+_SAID_BY: dict[RecordKind, tuple[str, str]] = {
+    "request": ("asked_by", "received_at"),
+    "commitment": ("promised_by", "made_at"),
+}
+#: The field that tells two records of one older key apart (ADR NEXT-q).
+_ABOUT: dict[RecordKind, str] = {"stat": "subject", "request": "what", "commitment": "what"}
+
+
+def about(kind: RecordKind, body: dict[str, Any]) -> str:
+    """What a reading is of, or what was asked or promised, as a key compares it: its spaces folded and
+    its case dropped. Empty for any other kind, and for a reading that names no subject."""
+    return " ".join(str(body.get(_ABOUT.get(kind, "")) or "").split()).casefold()
+
+
+def _bounded(key: str) -> str:
+    """A computed key that carries free words, within KEY_MAX: cut, with a digest of the whole."""
+    if len(key) <= KEY_MAX:
+        return key
+    return f"{key[: KEY_MAX - 17]}~{hashlib.sha256(key.encode()).hexdigest()[:16]}"
+
+
+def older_key(kind: RecordKind, body: dict[str, Any], qualifier: str = "") -> str | None:
+    """The key this record had under the rule before ADR NEXT-q; None where the rule did not change."""
+    if kind == "stat" and about(kind, body):
+        key = f"{body['metric']}@{body['measured_at']}"
+    elif kind in _SAID_BY and not str(body.get("key") or "").strip():
+        who, when = _SAID_BY[kind]
+        key = normalise_ref(f"{body[who]}@{body[when]}")
+    else:
+        return None
+    return f"{qualifier}:{key}" if qualifier else key
+
+
 def key_of(kind: RecordKind, body: dict[str, Any], qualifier: str = "") -> str:
-    """The record's key under its kind's rule (track: url, stat: `<metric>@<measured_at>`, ...).
+    """The record's key under its kind's rule (track: url, stat: `<metric>@<measured_at>`, with
+    `@<subject>` when it names one, ...).
 
     `body` is a cleaned body; a NAMED_KEY kind's key is not one of its fields and comes in
     `body["key"]` (record_put carries it), else: a thread's address when it has one, a request's
-    `<asked_by>@<received_at>`, a commitment's `<promised_by>@<made_at>`, an event's
+    `<asked_by>@<received_at>@<what>`, a commitment's `<promised_by>@<made_at>@<what>`, an event's
     `<title>@<starts_at>`, a note's title, an item's `<list>/<text>`.
 
     `qualifier`: another person's records are keyed `<qualifier>:<key>`, the qualifier being the first
@@ -820,10 +862,9 @@ def key_of(kind: RecordKind, body: dict[str, Any], qualifier: str = "") -> str:
     given = body.get("key") if kind in NAMED_KEY else None
     if isinstance(given, str) and given.strip() and kind != "thread":
         key = normalise_ref(given)
-    elif kind == "request":
-        key = normalise_ref(f"{body['asked_by']}@{body['received_at']}")
-    elif kind == "commitment":
-        key = normalise_ref(f"{body['promised_by']}@{body['made_at']}")
+    elif kind in _SAID_BY:
+        who, when = _SAID_BY[kind]
+        key = _bounded(normalise_ref(f"{body[who]}@{body[when]}@{about(kind, body)}"))
     elif kind == "creator":
         key = str(body["channel_url"])
     elif kind == "track":
@@ -844,6 +885,8 @@ def key_of(kind: RecordKind, body: dict[str, Any], qualifier: str = "") -> str:
         key = str(body["track_key"])
     elif kind == "stat":
         key = f"{body['metric']}@{body['measured_at']}"
+        if about(kind, body):
+            key = _bounded(f"{key}@{about(kind, body)}")
     elif kind == "finding":
         key = normalise_ref(f"{body['source']}@{body['claim']}")
     elif kind == "event":

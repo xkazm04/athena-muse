@@ -21,7 +21,7 @@ from athena.browser.actions import Dispatched
 from athena.codes import said
 from athena.contracts import Card, RecordBy, RecordItem, RecordKind, RecordOrigin, tool_event
 from athena.errors import ApiError
-from athena.records.kinds import FINDS, KINDS, NAMED_KEY
+from athena.records.kinds import FINDS, KINDS, NAMED_KEY, about, older_key
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -63,7 +63,8 @@ TOOLS: dict[str, dict[str, Any]] = {
                     "key": {
                         "type": "string",
                         "description": "Only for a thread, a request, a commitment, an event or a note: a "
-                        "short name for it (other kinds are keyed by their own fields)",
+                        "short name for it (other kinds are keyed by their own fields). Give the key "
+                        "record_list shows to revise that one",
                     },
                     "body": {
                         "type": "object",
@@ -73,8 +74,11 @@ TOOLS: dict[str, dict[str, Any]] = {
                         "(proposed|agreed|declined), thread_key, plan, fee ({amount, currency} with "
                         "an ISO code; $ alone is refused). file: file_id. render: track_key, state. "
                         "release: track_key, title, track_url, creator_channel_url, genre, credits. "
-                        "stat: metric, value, measured_at, unit. request: asked_by, what, "
-                        "received_at, status (open|done|declined), due. commitment: promised_by, "
+                        "stat: metric, value, measured_at, unit, subject (what or whom the reading is "
+                        "of, like a flat or a listing: give it whenever there can be more than one, as "
+                        "readings of one metric and time with no subject are one). request: asked_by, "
+                        "what, received_at, status (open|done|declined), due (with no key, another "
+                        "`what` is another request, and so for a promise). commitment: promised_by, "
                         "promised_to, what, made_at, status (open|kept|released), source, due. event: title, "
                         "starts_at, ends_at, status (planned|confirmed|cancelled), place, note, files. "
                         "rsvp: event_key (the event's key), answer (yes|no|maybe), note: the person's own "
@@ -235,7 +239,8 @@ def label_of(
     elif kind == "item":
         what = f"{body['list']}: {body['text']}"
     else:
-        what = f"{body['metric']} {body['value']:g} at {body['measured_at']}"
+        of = f" of {body['subject']}" if body.get("subject") else ""
+        what = f"{body['metric']}{of} {body['value']:g} at {body['measured_at']}"
     return _short(f"Keep: {what}", LABEL_MAX)
 
 
@@ -340,6 +345,8 @@ def put_as(
     }
     if kind in NAMED_KEY:
         card_args["key"] = key_of
+    if kind == "stat" and about(kind, cleaned):
+        card_args["filed"] = key_of  # the record this card was filed for (ADR NEXT-q)
     return Put(card=daemon.gate.file(space_id, "record_put", card_args, label), label=label)
 
 
@@ -412,7 +419,13 @@ def execute(daemon: Daemon, card: Card) -> str:
     # One transaction: what is compared is what is written over. The batch tells the windows after it.
     with daemon.records.batch(), daemon.store.tx():
         key_of, _ = daemon.records.prepare(space_id, kind, {**proposed, **key})
-        latest = daemon.records.latest(space_id, kind, key_of)
+        at = str(args.get("filed") or "") if kind == "stat" else ""
+        latest = daemon.records.latest(space_id, kind, at or key_of)
+        older = older_key(kind, proposed)
+        # a reading's card filed before ADR NEXT-q names no key: it was filed for the older one
+        if kind == "stat" and not at and older and not latest and args.get("kept") is not False:
+            latest = daemon.records.latest(space_id, kind, older)
+            at = older if latest else ""
         now = latest[0]["body"] if latest else {}
         named, kept = args.get("named"), bool(args.get("kept"))
         if not isinstance(named, dict):
@@ -422,7 +435,7 @@ def execute(daemon: Daemon, card: Card) -> str:
             moved = {"named": {f: now.get(f) for f in named}, "kept": bool(latest), "moved": True}
         else:
             body = {**now, **{f: proposed[f] for f in named if f in proposed}} if latest else proposed
-            item = daemon.records.put(space_id, kind, {**body, **key}, "person")
+            item = daemon.records.put(space_id, kind, {**body, **key}, "person", at=at)
     if moved:
         daemon.gate.amend(card["id"], moved)
         raise ApiError("bad_request", said("cards.record.moved"))

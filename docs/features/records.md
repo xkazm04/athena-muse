@@ -56,7 +56,7 @@ Two kinds any project may keep, beside the music catalog:
 
 Keys and writing:
 
-- Both are keyed like a conversation: by the short name the writer gives (`key`), else by who asked or promised and when (`<asked_by>@<received_at>`, `<promised_by>@<made_at>`). A status change is a new revision of the same key.
+- Both are keyed like a conversation: by the short name the writer gives (`key`), else by who asked or promised, when and what (`<asked_by>@<received_at>@<what>`, `<promised_by>@<made_at>@<what>`; see [what makes one record one](#what-makes-one-record-one)). A status change is a new revision of the same key.
 - Athena in conversation files a card for either kind; the person's signature keeps it.
 
 **Overdue is computed, never kept.**
@@ -94,6 +94,17 @@ Decision: [ADR 0061](../adr/0061-complete-records-and-fast-lists.md).
 - **What it does.** A list on the wire answers at most `RECORDS_PAGE_MAX` (500) records. What the daemon computes reads every key: what waits on the person, the report's figures and forgetting a source. 501 overdue requests count as 501, and a report part that still reads one older record from someone else stays when a source is forgotten.
 - **Code.** `Records.every` (no page) beside `Records.latest` (one page) in `src/athena/records/store.py`; `report/compute.matching` and `pending.gather` read `every`.
 - **Tests.** `tests/test_records_complete.py`: 501 overdue requests in pending, on the project's summary and in a report count, while the wire still answers 500; forgetting a source with its 500 newest records keeps a part that reads one older record from the person.
+
+## What makes one record one
+
+Decision (ADR NEXT-q): **a record is known by what tells it from another**, so two facts never overwrite each other.
+
+- **Readings.** A stat is keyed by metric, time and, when it names one, its subject (`rent@<time>@flat a`; spaces folded, case dropped). With no subject the key is `<metric>@<measured_at>`, as before. Three rents for three flats on one day are three records, each counted and drawn, and two sources conflict only over the same subject.
+- **Requests and promises** with no key of their own add their `what`: two by one person at one time that say different things are two. One reworded without its key is a second one, so the model is told to revise by the key `record_list` shows. A key too long to keep is cut and ends in a digest of the whole.
+- **Nothing kept is rewritten.** A record kept under the older key that is about the same subject (or says the same `what`) goes on being revised where it is (`records.kinds.older_key`, `Records.prepare`). A card filed before this still signs onto the record it was filed for; a reading's card now keeps that key (`args.filed`).
+- **Shared projects** use the same keys. A reading already held keeps its place on the other side even when its subject changes (`people/apply.py`). An older version on the other side disagrees: it still keys a reading by metric and time, so two subjects overwrite each other there, and what it sends for a second subject arrives here as a change to the one record it kept.
+- **The model** is told to name `subject` whenever there can be more than one. A put that leaves it out is a reading of no subject, not of the one named before.
+- **Tests.** `tests/test_records_keys.py`: three rents, the unchanged key, long keys, two requests and two promises, the older key on one computer and between two, no field carried across subjects, sources, both kinds of waiting card.
 
 ## Signing keeps newer changes
 
