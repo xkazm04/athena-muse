@@ -352,10 +352,11 @@ def compose(
     """One engine call; the answer passes the validation door before it is stored (a failure keeps the
     last good spec); pinned blocks are kept by id; one ledger row, surface `report`, tagged with the
     layout marker (`trigger` is `asked` or `shape`). A `question` the person named (already in words)
-    is the report's, whatever the model wrote; a built-up project's first composition answers the
-    question it was built for."""
+    is the report's, whatever the model wrote; a real engine's first composition of a built-up project
+    answers the question it was built for (a simulated one replays a report that brings its own)."""
     kinds = kinds_of(daemon, space_id)
-    question = question or _built_for(daemon, space_id)
+    if question is None and not engine.simulated:
+        question = _built_for(daemon, space_id)
     space = daemon.spaces.get(space_id)
     name = space["name"]
     decided = decisions.for_turn(daemon, space_id)
