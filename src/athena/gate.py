@@ -204,7 +204,7 @@ class Gate:
         text for a twin's draft: checked for the action, then stored on the card in place of the
         draft's (which stays as `drafted`). A run writes one receipt (ADR 0041), ok or not (a card set
         aside is a run that sent nothing: `failed`, with the reason); a decline runs nothing and writes
-        none. Publishes `card_resolved` when the card changed."""
+        none. Publishes `card_resolved` when the card changed, also when its run raised."""
         before = self.get(card_id)  # unknown_ref when absent
         with self._guard:
             if card_id in self._running:
@@ -242,9 +242,11 @@ class Gate:
         card = self.get(card_id)
         if changed == 0:
             return self._again(card, verdict, edited)
-        if runs:
-            card = self._run(card)
-        self._events.publish({"type": "card_resolved", "card": card})
+        try:
+            if runs:
+                card = self._run(card)
+        finally:  # also when the run raised: the windows read how the card stands now
+            self._events.publish({"type": "card_resolved", "card": self.get(card_id)})
         return card
 
     def _run(self, card: Card) -> Card:

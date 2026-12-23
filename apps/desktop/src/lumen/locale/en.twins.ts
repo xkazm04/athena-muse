@@ -381,4 +381,5 @@ export const twins = {
   "twins.card.byHand": "Signing sends nothing: copy it and send it yourself in WhatsApp.",
   "twins.card.byHand.action": "Hold: I send it myself",
   "twins.card.action": "Hold to send",
+  "twins.card.action.again": "Hold to send again",
 } as const satisfies Record<string, Entry>;

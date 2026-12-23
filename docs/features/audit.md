@@ -38,6 +38,13 @@ Reads, declined cards and local bookkeeping (memory, notes, files brought in) ke
 - **Routes:** `GET /receipts` (every project) and `GET /spaces/{id}/receipts`. Both are newest first, with `limit` up to 200 and `before` = the last page's `next`.
 - **Wire:** `Receipt`, `ReceiptPage`, `ReceiptOutcome` and `RECEIPT_VERSION` in `contracts.py` and `contract.ts`.
 
+## What the signature sheet says
+
+- **A second try says so.** A waiting card whose action may already have happened (`args.interrupted`, `args.pending`, `args.resend`) says so above the hold, with when it was tried, and the hold reads "Hold to try a second time" ("Hold to send again" for a twin's message). The same card's line among what waits on the person says it too (`pending.py`).
+- **After a failed signature.** The gate publishes `card_resolved` also when the run raises, and the sheet reads the cards again before the button can be held. The reason stays on screen and the person's edited words stay.
+- **Set aside.** An answer with `state: "superseded"` shows why nothing was sent, without a tick, and is not counted among what was signed.
+- **Tests.** `tests/test_gate_edits.py`, `tests/test_pending.py`, `apps/desktop/src/lumen/shell/shell.test.tsx` and `apps/desktop/src/lumen/twins/twins.test.tsx`.
+
 ## Verified
 
 - `tests/test_receipts.py`:

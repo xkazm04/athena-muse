@@ -29,5 +29,7 @@ export function describeTwinCard(card: Card): CardView | null {
     return { fields, checks, action: t("twins.card.byHand.action"), copy: { label: t("twins.copy"), done: t("twins.copied") } };
   }
   checks.unshift({ text: t("twins.card.rule") });
-  return { fields, checks, action: t("twins.card.action") };
+  // A send that may already have gone (no answer, or a run cut off) is held as a second one.
+  const again = a.resend === true || !!a.pending || !!a.interrupted;
+  return { fields, checks, action: t(again ? "twins.card.action.again" : "twins.card.action") };
 }

@@ -100,6 +100,15 @@ function brief(card: Card, spaces: SpaceSummary[]): Change | null {
   };
 }
 
+/** When a waiting card's action may already have happened (a run cut off, a send nobody heard back from):
+ *  the time of that try, "" when the card does not say. null when it has not been tried. */
+export function triedAt(card: Card): string | null {
+  const { interrupted, pending, resend } = card.args as Record<string, unknown>;
+  if (!object(interrupted) && !object(pending) && resend !== true) return null;
+  const at = (v: unknown) => (object(v) && typeof v.at === "string" ? v.at : "");
+  return at(interrupted) || at(pending);
+}
+
 /** What a record card or a brief card would change, in words; null for any other card. */
 export function describeChange(card: Card, spaces: SpaceSummary[]): Change | null {
   if (card.action === "record_put") return record(card);

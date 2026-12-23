@@ -233,6 +233,8 @@ describe("Lumen in the booted app", () => {
   it("says why a signature was refused beside the button, outside the sheet's scrolling body", async () => {
     document.documentElement.setAttribute("data-motion", "calm");
     vi.mocked(api.decide).mockRejectedValue(new DaemonError(400, "bad_request", "Your folder has changes that are not committed."));
+    // the daemon leaves a refused card waiting
+    vi.mocked(api.cards).mockImplementation(async (which) => (which === "waiting" ? [card()] : []));
     await open("#p/spc_a/use", { waiting: [card()] });
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "1 waiting for your signature: review and sign" })));
     const sheet = screen.getByRole("dialog", { name: "Review and sign" });
@@ -350,6 +352,61 @@ describe("Lumen in the booted app", () => {
   it("lists none of a card's own bookkeeping as a field", async () => {
     const meta = await onSheet(card({ action: "app_act", label: "Run the tool", args: { tool: "post", interrupted: { at: "2026-12-21T10:00:00Z" }, pending: { key: "k" }, resend: true, idempotency_key: "k" } }));
     expect(rows(meta).map((r) => r[0])).toEqual(["Project", "Action", "tool"]);
+  });
+
+  const holdDown = async (name: string) => {
+    await act(async () => {
+      fireEvent.pointerDown(screen.getByRole("button", { name }));
+      await new Promise((r) => setTimeout(r, 40));
+    });
+  };
+
+  it("says above the hold that the action may already have happened, when, and that this is a second try", async () => {
+    await onSheet(card({ id: "card_8", action: "app_act", label: "Post it", args: { tool: "post", interrupted: { at: "2026-12-21T10:00:00Z", why: "closed" } } }));
+    const note = screen.getByRole("note");
+    expect(note.textContent).toContain("may already have happened");
+    expect(note.textContent).toContain("Dec 21");
+    expect(note.closest(".lm-sb")).toBeNull();
+    expect(screen.getByRole("button", { name: "Hold to try a second time" })).toBeTruthy();
+  });
+
+  it("says the same of a twin's message whose send went unanswered", async () => {
+    await onSheet(card({ args: { to: "Mara", text: "Hi", pending: { key: "k", at: "2026-12-21T10:00:00Z" }, resend: true } }));
+    expect(screen.getByRole("note").textContent).toContain("may already have happened");
+    expect(screen.getByRole("button", { name: "Hold to send again" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Hold to send" })).toBeNull();
+  });
+
+  it("shows the card as it is now before another hold after a failed signature, keeping the reason and the person's words", async () => {
+    document.documentElement.setAttribute("data-motion", "calm");
+    const after = card({ args: { to: "Mara", text: "My own words.", pending: { key: "k", at: "2026-12-21T10:00:00Z" } } });
+    const reload = deferred<Card[]>();
+    vi.mocked(api.decide).mockRejectedValue(new DaemonError(400, "bad_request", "Nobody heard whether it went."));
+    await onSheet(card());
+    vi.mocked(api.cards).mockImplementation(async (which) => (which === "waiting" ? reload.promise : []));
+    await act(async () => void fireEvent.change(screen.getByRole("textbox", { name: "Message text" }), { target: { value: "My own words." } }));
+    await holdDown("Hold to send");
+    // until the card is read again, nothing can be held
+    expect((screen.getByRole("button", { name: "Hold to send" }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => reload.resolve([after]));
+    expect((await screen.findByRole("alert")).textContent).toContain("Nobody heard");
+    expect(screen.getByRole("note").textContent).toContain("may already have happened");
+    expect((screen.getByRole("textbox", { name: "Message text" }) as HTMLTextAreaElement).value).toBe("My own words.");
+    expect((screen.getByRole("button", { name: "Hold to send again" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("says a card set aside sent nothing and why, without a tick and not as signed", async () => {
+    document.documentElement.setAttribute("data-motion", "calm");
+    vi.mocked(api.decide).mockResolvedValue({ ...card(), state: "superseded", outcome: "They wrote again since." });
+    await onSheet(card());
+    vi.mocked(api.cards).mockResolvedValue([]);
+    await holdDown("Hold to send");
+    const said = await screen.findByRole("status");
+    expect(said.textContent).toContain("nothing was sent");
+    expect(said.textContent).toContain("They wrote again since.");
+    expect(said.textContent).not.toContain("✓");
+    expect(said.textContent).not.toContain("Signed");
+    expect(useSheet.getState().receipts).toEqual({});
   });
 
   it("streams a question's reply into the floating bubble, with the project's id, and refuses another turn's words", async () => {
