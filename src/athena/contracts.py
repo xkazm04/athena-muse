@@ -2395,6 +2395,17 @@ class ListingRow(TypedDict):
     site: str  # the address of the page it was read from
 
 
+class OverviewYours(TypedDict):
+    """The person's own on a dashboard (their flat): as they described it, its area, its price per m² (from
+    their asking price when they said one, else the median of the listings read) and their asking price."""
+
+    label: str
+    area_m2: NotRequired[float]
+    per_m2: NotRequired[float]
+    price: NotRequired[float]  # their asking price, only when they said one
+    currency: NotRequired[str]  # ISO 4217, beside `per_m2` and `price`
+
+
 class OverviewSpec(TypedDict):
     """The blueprint graphic of a need's page, drawn by its fourth thread: the value of a part of kind
     `overview` (BlockValue.overview); GET /spaces/{id}/overview answers the newest drawn, else 404."""
@@ -2407,6 +2418,9 @@ class OverviewSpec(TypedDict):
     currency: NotRequired[str]  # ISO 4217, beside `total`
     note: NotRequired[str]
     assumed: bool  # figures not taken from the person or from something read
+    read_at: NotRequired[str]  # a dashboard's: when its newest listing page was read, ISO 8601
+    unread: NotRequired[list[str]]  # a dashboard's: the sites that gave nothing readable, by host
+    yours: NotRequired[OverviewYours]  # a dashboard's: the person's own
 
 
 # --- static projects: schedules and what changed ------------------------------------------------------

@@ -1,0 +1,223 @@
+// The overview of a need's page (docs/features/lumen.md "The overview"): a collage of the lines with their
+// price tags and the total, a map of a route's stops with its bookings hung on them, a dashboard of the
+// listings read with the person's flat marked and the sites that gave nothing named, a board in groups;
+// L1 lists its rows; a tile opens its checklist line; the overview stands first among the parts.
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "../../lib/api";
+import type { Block, BlockValue, OverviewSpec, RecordItem } from "../../lib/contract";
+import { setLocale } from "../locale/t";
+import { resetShell, useLayers } from "../shell/state";
+import type { PartScope } from "./context";
+import { dashboardLine, openLine } from "./overview";
+import { Scoped } from "./panel";
+import { RENDERERS, stateOf } from "./parts";
+
+vi.mock("../../lib/api");
+
+const block: Block = { id: "overview", kind: "overview", title: "The wedding at a glance", span: 12, config: {} };
+const scope: PartScope = { spaceId: "spc_w", on: "reply", view: null, panelId: "need-part-0-overview", reload: vi.fn() };
+const at = (node: ReactNode) => render(<Scoped scope={scope}>{node}</Scoped>);
+const body = (spec: OverviewSpec | undefined) => at(RENDERERS.overview.body(block, spec ? { overview: spec } : undefined));
+const more = (spec: OverviewSpec) => at(RENDERERS.overview.more!(block, { overview: spec }));
+/** The text as a reader sees it: a figure's no-break spaces as plain ones. */
+const plain = (s: string | null | undefined) => (s ?? "").replace(/[\u00a0\u202f]/g, " ");
+
+const WEDDING: OverviewSpec = {
+  kind: "collage",
+  title: "The wedding at a glance",
+  tiles: [
+    { id: "slot-a~1", label: "Venue", item: "Wedding/Venue", price: 120000, currency: "CZK", weight: 3, group: "Day" },
+    { id: "slot-a~2", label: "Cake", item: "Wedding/Cake", price: 9000, currency: "CZK", weight: 1, picture: { src: "/spaces/spc_w/pictures/pic_1", alt: "A white cake", origin: "site", site: "https://www.cukrarna.example.cz/dorty" } },
+    { id: "slot-a~3", label: "Letter to the guests", item: "Wedding/Letter to the guests", weight: 1 },
+  ],
+  total: 129000,
+  currency: "CZK",
+  assumed: true,
+};
+
+const VENUE: RecordItem = {
+  id: "rec_v",
+  space_id: "spc_w",
+  kind: "item",
+  key: "Wedding/Venue",
+  rev: 1,
+  body: { list: "Wedding", text: "Castle garden, Lednice" },
+  by: "athena",
+  created: "2026-12-23T10:00:00Z",
+};
+
+const TRIP: OverviewSpec = {
+  kind: "map",
+  title: "Japan in two weeks",
+  tiles: [
+    { id: "stop:t", label: "Tokyo", group: "Days 1-4" },
+    { id: "stop:k", label: "Kyoto", group: "Days 5-8" },
+    { id: "stop:h", label: "Hakone", group: "Days 9-10" },
+    { id: "slot-b~1", label: "Ryokan in Hakone", item: "Book first/Ryokan in Hakone", price: 900, currency: "EUR", group: "stop:h", weight: 2 },
+    { id: "slot-b~2", label: "Rail passes", item: "Book first/Rail passes", price: 1200, currency: "EUR", weight: 3 },
+  ],
+  total: 2100,
+  currency: "EUR",
+  assumed: true,
+};
+
+const SALE: OverviewSpec = {
+  kind: "dashboard",
+  title: "Your flat among similar ones",
+  tiles: [
+    { id: "estimate", label: "2+kk, 54 m², Praha 7", price: 7570368, currency: "CZK", weight: 3 },
+    { id: "slot-c~1", label: "Energy certificate", item: "Steps to sell/Energy certificate", price: 4500, currency: "CZK", weight: 3 },
+  ],
+  yours: { label: "2+kk, 54 m², Praha 7", area_m2: 54, per_m2: 140192, currency: "CZK" },
+  read_at: "2026-12-23T15:00:02Z",
+  unread: ["other.example.cz"],
+  listings: [
+    { label: "2+kk, Letná", area_m2: 56, price: 8150000, currency: "CZK", per_m2: 145536, place: "Praha 7 - Letná", site: "https://reality.example.cz/a" },
+    { label: "2+kk, Dukelských hrdinů", area_m2: 52, price: 7290000, currency: "CZK", per_m2: 140192, place: "Praha 7", site: "https://reality.example.cz/a" },
+    { label: "2+kk", area_m2: 49, price: 6690000, currency: "CZK", per_m2: 136531, place: "Praha 7", site: "https://www.second.example.cz/b" },
+  ],
+  assumed: false,
+};
+
+beforeEach(() => {
+  setLocale("en");
+  resetShell();
+  vi.mocked(api.spacePicture).mockResolvedValue(new Blob(["x"], { type: "image/jpeg" }));
+});
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+describe("a collage", () => {
+  it("draws a tile per line, its price tag and size, the total, and says what was assumed", () => {
+    body(WEDDING);
+    const tiles = screen.getAllByRole("listitem");
+    expect(tiles.map((x) => x.textContent)).toEqual([expect.stringContaining("Venue"), expect.stringContaining("Cake"), expect.stringContaining("Letter to the guests")]);
+    expect(tiles[0]!.getAttribute("data-weight")).toBe("3");
+    expect(plain(tiles[0]!.textContent)).toContain("CZK 120,000");
+    expect(plain(screen.getByText(/129,000/).textContent)).toBe("CZK 129,000"); // the total, as the daemon summed it
+    expect(screen.getByText("Figures assumed by Athena, to check.")).toBeTruthy();
+    expect(screen.getByText("cukrarna.example.cz")).toBeTruthy(); // a picture says where it came from
+  });
+
+  it("opens a tile's line: its part's panel takes the stage and the line's record opens over it (L2)", async () => {
+    const panel = document.createElement("div");
+    panel.dataset.lmPanel = "need-slot-slot-a";
+    document.body.append(panel);
+    vi.mocked(api.spaceRecords).mockResolvedValue([VENUE]);
+    body(WEDDING);
+    fireEvent.click(screen.getByRole("button", { name: /Venue/, description: "Open “Venue” in its list" }));
+    expect(useLayers.getState().focused).toBe("need-slot-slot-a");
+    const record = useLayers.getState().record!;
+    expect(record.title).toBe("Venue");
+    cleanup();
+    render(<>{record.body}</>);
+    expect(await screen.findByText("Castle garden, Lednice")).toBeTruthy(); // the line's own record
+    expect(api.spaceRecords).toHaveBeenCalledWith("spc_w", "item");
+    panel.remove();
+    expect(openLine({ id: "stop:x", label: "Tokyo" }, "spc_w")).toBe(false); // a stop is no line
+  });
+
+  it("says so when the line's record is gone", async () => {
+    vi.mocked(api.spaceRecords).mockResolvedValue([]);
+    const panel = document.createElement("div");
+    panel.dataset.lmPanel = "need-slot-slot-a";
+    document.body.append(panel);
+    expect(openLine(WEDDING.tiles[0]!, "spc_w")).toBe(true);
+    render(<>{useLayers.getState().record!.body}</>);
+    expect(await screen.findByText("This line is no longer on the page.")).toBeTruthy();
+    panel.remove();
+  });
+
+  it("lists its rows at L1 with the total, and a line opens from there too", () => {
+    more(WEDDING);
+    const rows = screen.getAllByRole("row");
+    expect(rows.map((r) => plain(r.textContent))).toEqual(["LineGroupCost", "VenueDayCZK 120,000", "CakeCZK 9,000", "Letter to the guests", "TotalCZK 129,000"]);
+    const panel = document.createElement("div");
+    panel.dataset.lmPanel = "need-slot-slot-a";
+    document.body.append(panel);
+    fireEvent.click(screen.getByRole("button", { name: "Cake" }));
+    expect(useLayers.getState().record?.title).toBe("Cake");
+    panel.remove();
+  });
+
+  it("has no total in more than one currency, and says so", () => {
+    body({ ...WEDDING, total: undefined, currency: undefined, note: undefined });
+    expect(screen.getByText("2 costs in more than one currency: no total")).toBeTruthy();
+  });
+});
+
+describe("a map", () => {
+  it("draws the stops in order with the bookings hung on theirs, and the rest beside", () => {
+    body(TRIP);
+    const stops = screen.getAllByRole("listitem");
+    expect(stops.map((s) => within(s).getAllByText(/./)[0]!.textContent)).toEqual(["Tokyo", "Kyoto", "Hakone"]);
+    expect(within(stops[2]!).getByText("Ryokan in Hakone")).toBeTruthy();
+    expect(within(screen.getByRole("group", { name: "Not tied to one stop" })).getByText("Rail passes")).toBeTruthy();
+    expect(stops[0]!.hasAttribute("data-end") && stops[2]!.hasAttribute("data-end") && !stops[1]!.hasAttribute("data-end")).toBe(true);
+  });
+
+  it("names each line's stop at L1", () => {
+    more(TRIP);
+    expect(screen.getAllByRole("row").map((r) => plain(r.textContent))).toContain("Ryokan in HakoneHakone€900");
+  });
+});
+
+describe("a dashboard", () => {
+  it("says the median, the range, how many from which sites and when, and the sites with nothing", () => {
+    expect(plain(dashboardLine(SALE))).toBe(
+      "Median CZK 140,192/m², CZK 136,531 to CZK 145,536; 3 listings from reality.example.cz and second.example.cz, read Dec 23. Nothing readable from other.example.cz.",
+    );
+    body(SALE);
+    expect(plain(screen.getAllByText(/7,570,368/)[0]!.textContent)).toBe("CZK 7,570,368"); // the estimate stands as its figure
+    expect(plain(screen.getByText(/Your flat/).closest("p")!.textContent)).toBe("Your flat 2+kk, 54 m², Praha 7 · CZK 140,192/m² · estimate CZK 7,570,368");
+    expect(screen.getByRole("img", { name: "Listings by price per m², your flat marked" })).toBeTruthy();
+    expect(within(screen.getByRole("group", { name: "Steps to sell" })).getByText("Energy certificate")).toBeTruthy();
+  });
+
+  it("with no listing read shows the person's own figures and says none were read", () => {
+    const none: OverviewSpec = { ...SALE, listings: undefined, tiles: [SALE.tiles[1]!], yours: { label: "2+kk, 54 m², Praha 7", area_m2: 54 } };
+    body(none);
+    expect(screen.getByText("No listings were read: these are your own figures. Nothing readable from other.example.cz.")).toBeTruthy();
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(plain(screen.getByText(/Your flat/).closest("p")!.textContent)).toBe("Your flat 2+kk, 54 m², Praha 7");
+  });
+
+  it("names the person's own asking price when they said one", () => {
+    body({ ...SALE, yours: { ...SALE.yours!, price: 7900000, per_m2: 146296 } });
+    expect(plain(screen.getByText(/Your flat/).closest("p")!.textContent)).toBe(
+      "Your flat 2+kk, 54 m², Praha 7 · CZK 146,296/m² · asking CZK 7,900,000 · estimate CZK 7,570,368",
+    );
+  });
+
+  it("lists the listings at L1 by price per m², each with its site", () => {
+    more(SALE);
+    const rows = screen.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell").map((c) => plain(c.textContent)));
+    expect(rows.map((r) => r[4])).toEqual(["CZK 136,531", "CZK 140,192", "CZK 145,536"]);
+    expect(rows[0]![5]).toBe("second.example.cz");
+    expect(screen.getByText("From pages read")).toBeTruthy();
+  });
+});
+
+describe("the overview as a part", () => {
+  it("is being drawn until its value comes, then empty or ready by what it holds", () => {
+    body(undefined);
+    expect(screen.getByText("Being drawn")).toBeTruthy();
+    expect(stateOf(block, { overview: { ...WEDDING, tiles: [] } }, undefined)).toEqual({ state: "empty", empty: "Nothing on the overview yet." });
+    expect(stateOf(block, { overview: WEDDING } as BlockValue, undefined)).toEqual({ state: "ready" });
+  });
+
+  it("draws a board in its groups, the lines with none last", () => {
+    body({ ...WEDDING, kind: "board" });
+    const heads = screen.getAllByRole("heading").map((h) => h.textContent);
+    expect(heads).toEqual(["Day", "Other"]);
+  });
+
+  it("says its kind and its count in the panel's head", () => {
+    expect(RENDERERS.overview.sub!(block, { overview: WEDDING })).toBe("Collage of 3 lines");
+    expect(RENDERERS.overview.sub!(block, { overview: SALE })).toBe("3 listings read");
+  });
+});

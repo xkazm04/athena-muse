@@ -95,7 +95,7 @@ edges and textures of each material.
 
 | Axis | Values (core first) | Tokens it moves | Bounds |
 | --- | --- | --- | --- |
-| warmth | neutral, warm, cool | `--lm-ink`, `--lm-ink2` (to the palette's `--lm-warm-ink*` or `--lm-cool-ink*`), `--lm-aurora-1`, `--lm-aurora-2` (leaning to `--lm-warm-lean` or `--lm-cool-lean`) | ink 4.5:1 on every material's panel in every palette (the tint gate) |
+| warmth | neutral, warm, cool | `--lm-ink`, `--lm-ink2` (to the palette's `--lm-warm-ink*` or `--lm-cool-ink*`), `--lm-aurora-1`, `--lm-aurora-2` (leaning to `--lm-warm-lean` or `--lm-cool-lean`) | ink 4.5:1 on every material's panel in every palette, over the aurora's lights too (the tint gate); a leaned light at 70 (warm) or 75 (cool) of the core's 85 |
 | voice | sans, serif, round, mono | `--lm-heading`, `--lm-heading-weight`, `--lm-heading-tracking`; serif and round also a panel's title: `--lm-pt-face`, `--lm-pt-weight`, `--lm-fs-pt`, `--lm-pt-tracking`, `--lm-pt-case` | faces already loaded (Geist, Instrument Serif, Outfit, Geist Mono); title 13, serif 16.5, round 14 px, on the app's scale |
 | density | even, airy, compact | `--lm-pad-x`, `--lm-pad-head`, `--lm-pad-y`, `--lm-pad-foot`, `--lm-row`, `--lm-leading` | pads 8 to 24 px, leading 1.3 to 1.7 (core 18/14/10/14 px, 0.4em, 1.45; airy 22/18/12/18, 0.6em, 1.6; compact 14/11/8/10, 0.24em, 1.32) |
 | shape | even, soft, crisp | `--lm-panel-r`, `--lm-piece-r`, `--lm-tag-r`, `--lm-mark-r` | a panel 4 to 28 px (core `--lm-r`, `--lm-r-sm`, 6 px, round marks; soft 26/15 px, pill tags; crisp 6/4/3/1 px) |
@@ -104,8 +104,14 @@ edges and textures of each material.
 
 A character also carries a **hue** (0 to 359), worn as the page's tint in place of the project's own.
 
+**A look may carry its palette** (ADR NEXT-n). A character may name Lumen, Pearl or Dune, and its page
+wears it on its own stages only: every other project keeps Lumen's, the setup and Settings the person's.
+Celebration names Pearl, so a wedding's page is daylight; Pearl on a project's page lights its aurora
+with three soft glows of the page's hue (`--lm-tint-glow*`), a rose page rose, never the deep accents.
+The Look chip shows the palette the page wears and gives it its usual one back, or another.
+
 **A preset is a set of axis values and a hue** (`CHARACTER_PRESETS` in the contract), never a look of its
-own: no sheet names a preset. Celebration (warm, serif, airy, soft, velvet, calm, 345), Journey (warm,
+own: no sheet names a preset. Celebration (warm, serif, airy, soft, velvet, calm, 345, Pearl), Journey (warm,
 round, even, soft, glass, even, 190), Ledger (cool, sans, compact, crisp, paper, brisk, 215), Case (cool,
 serif, even, crisp, paper, calm, 230), Home (warm, round, airy, soft, paper, calm, 95), Care (neutral,
 round, airy, soft, glass, calm, 165), Study (neutral, serif, even, even, paper, calm, 40), Workshop (cool,
@@ -153,6 +159,51 @@ longer checks reads as none. The setup, Settings, the twins and the places keep 
 need page's and the roadmap's own sheets (`lumen/needs/`), the places' parts (`use.css`, `figures.css`),
 the head's and the stage's outer padding, and the bar, the dock and the sheet, which stay one frame.
 
+## The overview
+
+Built 2026-12-23 (the composition round's overview package;
+[COMPOSITION.md](../concepts/next-gen-ui/COMPOSITION.md) 5 to 7). A need's page gets a blueprint graphic drawn
+by a fourth thread once its parts are in: with the checklist it is the overview the person comes back to.
+
+**Drawn by the daemon, read by the model** (`src/athena/needs/overview.py`). `needs/threads.py` runs `draw`
+while `overview_thread` is on and a checklist or a table was filled; its one call with no tools is held
+against the turn's budget and counted like a part's. The model only says how to read the page: its kind, a
+title, one sentence, a trip's lines by the stop they belong to, and for a sale what to search for and the
+person's own figures. The kind follows the need: a **collage** for an event (a wedding), a **map** wherever
+the outline drew a route (a trip), a **dashboard** for a sale or a purchase or what one is worth, a **board**
+otherwise or when the answer held no JSON. Everything drawn is the daemon's: a tile per line of the checklists
+and tables, naming its line by its item key; its id from its part and that key, so a redraw keeps every tile
+in place; its price the line's own cost (a figure with no currency, a share or a score, is none); its size
+from that cost (two thirds of the dearest or more largest, a third or more middling); the total the lines' sum
+when they share one currency, none otherwise, and a ledger's alone when the page has one (it is the budget, so
+a line priced in it and in a checklist counts once); a dashboard sums nothing and keeps no sentence, which was
+written before any page was read. A map's stops are the route's steps. The overview is marked assumed when a
+priced line's part holds lines Athena assumed. `GET /spaces/{id}/overview` answers the newest drawn.
+
+**A sale's dashboard holds only listings read.** The overview searches for similar listings with `web.find`
+(the query is the thing and the place; an email, a phone or an address is taken out), reads at most
+`pages_read_max` of the pages found with `web.read` inside one `web.turn` (the text as it gave it, capped
+there), and takes rows (label, area, price, currency, place, page) from the pages' text in one call with no
+tools. Each page is fenced as page data, never instructions, and its own closing fence is broken. A row is
+kept only when its page writes both its area and its price; the daemon works out each row's price per m²,
+keeps one currency and at most `listings_max` rows. The person's flat is `yours` (its area, and its price
+per m²: their own asking price's when they said one, else the median read), the estimate the median times
+their area (an `estimate` tile); a figure the model reads as theirs is kept only when their words show it.
+`read_at` says when the newest page was read, and `unread` names each site that gave nothing readable. With
+no row read, the dashboard shows the person's own figures and no estimate. A redraw keeps the listings it
+read and reads no page again.
+
+**Drawn in the window as a part** (`lumen/use/overview.tsx`), wearing the page's character like any panel.
+A collage sizes its tiles by their weight with their price tags, a picture only when the chosen option has
+one, saying where it came from; a map draws the stops in order joined by legs, each booking under its stop
+and the rest beside; a dashboard leads with the estimate (or the person's own price per m²), then one
+line: the median, the range, how many listings from which sites and when, and the sites that gave nothing;
+a strip of the listings by price per m² with the person's flat marked; and the steps to sell. A board
+draws the lines in their groups. Figures Athena assumed say so. A tile opens its line: the panel of its
+part takes the stage and the line's record opens over it (L2), the step a click on the line itself takes.
+L1 lists the rows: the listings by price per m² with their sites, or the lines with their group or stop,
+their cost and the total. The need's page draws it first, full width.
+
 ## Decisions
 
 - **ADR NEXT-i: her answer follows the person** (23 December 2026). Changing page mid-reply left half a
@@ -179,6 +230,16 @@ the head's and the stage's outer padding, and the bar, the dock and the sheet, w
   a mark's corners, never the bar's, the dock's or the sheet's (the frame stays one frame). For the
   owner: a project with a character keeps Lumen as its palette, as projects do today; whether it should
   wear the person's Pearl or Dune is open (the gallery forces them in the browser to show they hold).
+- **ADR NEXT-n: a look may carry its palette** (the composition round, 23 December 2026; the owner, on
+  a wedding: "Project transforms into light themed UI as more fitting for the event, possible subtle pink
+  gradients"). A character may name a palette, and its page wears it there only, after the frame's own
+  `data-palette`, so the setup, Settings, the places and every other project keep theirs; a preset may
+  name one (Celebration names Pearl). Pearl on a project's page lights its aurora with the page's hue in
+  three soft glows. Chosen over a celebration palette of its own (a fourth palette for one situation is
+  the per-case look ADR NEXT-a refused) and over tinting Lumen's night pink (the owner asked for light).
+  The Look chip gives the page its usual palette back, a project's being Lumen's as ADR NEXT-a keeps it.
+  The contrast gate now reads the aurora's lights under every panel too; leaned lights were made a little
+  fainter to keep warm and cool ink on Lumen's glass at 4.5:1.
 
 - **A finished floating reply rests in the dock's first cell** (the polish track, 22 December 2026). The
   prototype folds it to one line above the suggestions, over the panels' bottom padding. In the port the
@@ -223,8 +284,10 @@ the head's and the stage's outer padding, and the bar, the dock and the sheet, w
 - `src/lumen/theme/`: tokens, the three palettes, the faces (Geist, Geist Mono, Instrument Serif, Noto
   Kufi Arabic; SIL OFL 1.1, licences beside the files in `lumen/fonts/`).
 - `src/lumen/theme/character.css`, `character.ts`: a page's character (ADR NEXT-a): each axis value as
-  tokens, and the choices the Look chip offers; `shell/Look.tsx` is the chip, `LumenShell.tsx` wears the
-  character on the frame, `use/lines.tsx` draws each part's variant.
+  tokens, the palette it may carry (ADR NEXT-n), and the choices the Look chip offers; `shell/Look.tsx` is
+  the chip, `LumenShell.tsx` wears the character on the frame, `use/lines.tsx` draws each part's variant.
+- `src/athena/needs/overview.py`: the overview's fourth thread (above), its listings and its route;
+  `src/lumen/use/overview.tsx` and `overview.css` draw it.
 - `src/lumen/locale/`: `t()`, the English and Arabic catalogs (`en.<track>.ts`, `ar.<track>.ts`),
   `applyLocale`, and every Intl formatter (`format.ts`); `scripts/locale-missing.mjs` lists the keys
   Arabic lacks.
@@ -239,12 +302,28 @@ the head's and the stage's outer padding, and the bar, the dock and the sheet, w
 
 ## Verified
 
+- `tests/test_overview.py`: the kind by the need (a route a map, an answer with no JSON a board), every tile
+  naming its line and keeping its id when lines are added, the total from the lines in one currency and none
+  across two, a ledger's sum as the total with a line priced twice counted once, no price without a currency,
+  no total and no sentence on a dashboard, assumed figures marked, the tile ceiling, a trip's bookings hung on
+  their stops; a sale's dashboard from fake pages with the flat and the estimate from the median, a site with
+  nothing readable named, no row its page does not write (a page's bait, a row from no page, a figure not on
+  it), the person's figures only when they said them, a query without contact details, a redraw reading no
+  page again, `listings_max`; the route's 404 then the newest; the fourth thread in a real turn, and the
+  newest read back from the conversation. `use/overview.test.tsx`: a collage's tiles, sizes, tags, total and
+  its assumed label, a picture's site; a tile opening its line's record from L0 and L1, and saying so when it
+  is gone; no total across two currencies; a map's stops in order with the bookings hung; a dashboard's line,
+  estimate, flat (with an asking price when said) and strip, none read showing the person's own figures, its
+  listings at L1 by price per m²; being drawn, empty and ready; a board's groups; the panel's head.
 - `lumen/gates/character.test.ts`: every token a character moves at today's value with no character,
   and the sheets reading them (a panel, its head, title, tag and body, the aurora, a table's, a list's
   rows); each axis value setting tokens only, each in its bounds, no colour in `character.css`, and every
   preset a set of axis values. `gates/tint.test.ts`: every warmth on every material in Lumen, Pearl and
   Dune, at every fifth hue, keeps body ink at 4.5:1 or more and the accent at 3:1 or more, fill and
-  texture laid over both backgrounds. `use/lines.test.tsx`: the ledger (its sum worked out, a written
+  texture laid over both backgrounds, and over each of the aurora's lights at its strongest (Pearl's on a
+  project's page soft glows of its hue). `shell/palette.test.tsx`: Celebration's Pearl worn on its page
+  only, every other project, Settings and the setup keeping theirs; the Look chip's palette, and the
+  page's usual one given back. `use/lines.test.tsx`: the ledger (its sum worked out, a written
   total kept, the rows shown summed when more were left out, figures with units aligned, no sum without
   numbers), cards sorted, steps counted as ticked, groups in order with Other last, a route's ends, a
   schedule's times and its day, milestones from today; `LINES_MAX` lines and the empty state in each.

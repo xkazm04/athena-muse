@@ -123,6 +123,7 @@ SHAPES = {
         "ChooseBody",
         "OverviewTile",
         "ListingRow",
+        "OverviewYours",
         "OverviewSpec",
         "BlockValue",
         "Character",
@@ -370,18 +371,9 @@ COMPOSITION_ROUTES = {
 }
 
 
-#: Those its package built: taken out of routes_planned, served by the package.
-COMPOSITION_BUILT = frozenset({"space_ask_say", "space_picture", "space_item_detail", "space_item_choose"})
-
-
-def test_the_composition_routes_are_named_planned_by_their_package_and_wrapped_by_the_client() -> None:
-    for key, (track, methods) in COMPOSITION_ROUTES.items():
-        if key in COMPOSITION_BUILT:
-            assert key not in routes_planned.PLANNED and f"ROUTES.{key}," in API, key
-            continue
-        planned = routes_planned.PLANNED[key]
-        assert (planned.track, planned.methods) == (track, methods), key
-        assert f"ROUTES.{key}," in API, key
+def test_the_composition_routes_are_built_by_their_package_and_wrapped_by_the_client() -> None:
+    for key in COMPOSITION_ROUTES:  # all five built: none is answered 501 any more
+        assert key not in routes_planned.PLANNED and f"ROUTES.{key}," in API, key
     # a line's layer is addressed by a record id: an item's key, `<list>/<text>`, holds a slash
     assert (
         "{record_id}"
