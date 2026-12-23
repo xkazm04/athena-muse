@@ -46,8 +46,15 @@ const B = space({ id: "spc_b", name: "Garden", brief: "", hue: 120, updated: "20
 const row = (id: string, line: string, over: Partial<MemoryRow> = {}): MemoryRow => ({ id, kind: "fact", line, created: "2026-12-20T10:00:00Z", space_id: "", by: "person", ...over });
 const page = (rows: MemoryRow[], total = rows.length) => ({ rows, showing: rows.length, total });
 
+/** Every word of each memory the daemon holds, where it is more than the listed line. */
+let words: Record<string, string> = {};
+let listed: MemoryRow[] = [];
+/** The exchange a fact came from, where the daemon still holds one. */
+let exchanges: Record<string, MemoryRow> = {};
+
 /** The daemon's memory, per kind: what `api.memory(ref, kind)` answers. */
 function remembers(facts: MemoryRow[], episodes: MemoryRow[] = [], totals: Partial<Record<MemoryKind, number>> = {}) {
+  listed = [...facts, ...episodes];
   vi.mocked(api.memory).mockImplementation(async (_ref, kind) => (kind === "fact" ? page(facts, totals.fact) : page(episodes, totals.episode)));
 }
 
@@ -83,6 +90,15 @@ beforeEach(() => {
   vi.mocked(api.forgotten).mockResolvedValue([]);
   vi.mocked(api.memoryConflicts).mockResolvedValue({ conflicts: [], total: 0 });
   vi.mocked(api.spaces).mockResolvedValue([A, B]);
+  words = {};
+  listed = [];
+  exchanges = {};
+  vi.mocked(api.memoryDetail).mockImplementation(async (ref, id) => {
+    const found = listed.find((r) => r.id === id && r.space_id === ref);
+    if (!found) throw new DaemonError(404, "unknown_ref", "no such memory here");
+    const exchange = exchanges[id];
+    return { row: found, text: words[id] ?? found.line, ...(exchange ? { exchange } : {}) };
+  });
 });
 
 afterEach(() => {
@@ -103,7 +119,7 @@ describe("core's memory and a project's", () => {
       { fact: 5 },
     );
     await open("#projects/core");
-    expect(h1()).toBe("What Athena knows in every project");
+    expect(h1()).toBe("What Athena keeps in core");
     expect(api.memory).toHaveBeenCalledWith("", "fact", 200);
     expect(api.memory).toHaveBeenCalledWith("", "episode", 200);
     const facts = panel("Facts");
@@ -133,7 +149,7 @@ describe("core's memory and a project's", () => {
     expect(h1()).toBe("What Athena keeps in Garden");
     await act(async () => void fireEvent.change(screen.getByRole("combobox", { name: "Whose memory" }), { target: { value: "" } }));
     expect(useMain.getState().route).toEqual({ view: "core" });
-    expect(h1()).toBe("What Athena knows in every project");
+    expect(h1()).toBe("What Athena keeps in core");
   });
 
   it("reads again when a memory changes or a turn ends", async () => {
@@ -203,6 +219,41 @@ describe("one memory, one layer down", () => {
     expect(within(record).queryByRole("alert")).toBeNull();
   });
 
+  it("edits every word of a long memory, not the line, and its line breaks stay", async () => {
+    const whole = `The boiler log.\n${"Each morning the gauge was read. ".repeat(12)}\nValve seven sticks.`;
+    words = { mem_1: whole };
+    const record = await openFact("#projects/spc_a/memory", row("mem_1", "The boiler log. Each morning…", { space_id: "spc_a" }));
+    expect(api.memoryDetail).toHaveBeenCalledWith("spc_a", "mem_1");
+    const box = within(record).getByRole("textbox", { name: "Its words" }) as HTMLTextAreaElement;
+    expect(box.value).toBe(whole);
+    const save = within(record).getByRole("button", { name: "Save the words" }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.change(box, { target: { value: whole.replace("seven", "nine") } });
+    vi.mocked(api.editMemory).mockResolvedValue(undefined as never);
+    await act(async () => void fireEvent.click(save));
+    expect(api.editMemory).toHaveBeenCalledWith("spc_a", "mem_1", whole.replace("seven", "nine"));
+    expect(save.disabled).toBe(true);
+  });
+
+  it("saves nothing before every word is read, nor when they could not be read", async () => {
+    let fail!: (e: unknown) => void;
+    vi.mocked(api.memoryDetail).mockImplementationOnce(() => new Promise((_ok, no) => (fail = no)));
+    words = { mem_1: "Files in April, on the second Monday." };
+    const record = await openFact("#projects/spc_a/memory", row("mem_1", "Files in April", { space_id: "spc_a" }));
+    const box = () => within(record).getByRole("textbox", { name: "Its words" }) as HTMLTextAreaElement;
+    const save = () => within(record).getByRole("button", { name: "Save the words" }) as HTMLButtonElement;
+    expect(box().disabled).toBe(true);
+    expect(save().disabled).toBe(true);
+    await act(async () => fail(new DaemonError(500, "bad_request", "The database is busy.")));
+    expect(within(record).getByRole("alert").textContent).toContain("The database is busy.");
+    expect(box().disabled).toBe(true);
+    expect(save().disabled).toBe(true);
+    await act(async () => void fireEvent.click(within(record).getByRole("button", { name: "Read it again" })));
+    expect(box().value).toBe("Files in April, on the second Monday.");
+    expect(box().disabled).toBe(false);
+    expect(within(record).queryByRole("alert")).toBeNull();
+  });
+
   it("forgets it on a hold and steps back to the list; Forgotten restores it within the day", async () => {
     const fact = row("mem_1", "Files in April", { space_id: "spc_a" });
     const record = await openFact("#projects/spc_a/memory", fact);
@@ -211,7 +262,7 @@ describe("one memory, one layer down", () => {
     remembers([]);
     vi.mocked(api.forgotten).mockResolvedValue([gone]);
     await hold(within(record).getByRole("button", { name: "Hold to forget" }));
-    expect(api.deleteMemory).toHaveBeenCalledWith("spc_a", "mem_1");
+    expect(api.deleteMemory).toHaveBeenCalledWith("spc_a", "mem_1", false);
     expect(screen.queryByRole("region", { name: "A fact" })).toBeNull();
     const forgotten = panel("Forgotten");
     expect(within(forgotten).getByText("1 can be restored")).toBeTruthy();
@@ -223,6 +274,25 @@ describe("one memory, one layer down", () => {
     expect(api.restoreMemory).toHaveBeenCalledWith("spc_a", "mem_1");
     expect(within(panel("Forgotten")).getByText("Nothing forgotten in the last day.")).toBeTruthy();
     expect(within(panel("Facts")).getByRole("button", { name: /Files in April/ })).toBeTruthy();
+  });
+
+  it("offers the exchange a fact came from, off until ticked, and says what stays", async () => {
+    exchanges = { mem_1: row("ep_1", "Person: the gate code is 4411", { kind: "episode", space_id: "spc_a" }) };
+    const record = await openFact("#projects/spc_a/memory", row("mem_1", "The gate code is 4411", { space_id: "spc_a" }));
+    const box = within(record).getByRole("switch", { name: /Forget the exchange it came from too/ });
+    expect(box.getAttribute("aria-checked")).toBe("false");
+    expect(box.textContent).toContain("Person: the gate code is 4411");
+    expect(within(record).getByText("The conversation itself stays, and she reads the last part of it. Signed cards stay too.")).toBeTruthy();
+    fireEvent.click(box);
+    vi.mocked(api.deleteMemory).mockResolvedValue(undefined as never);
+    await hold(within(record).getByRole("button", { name: "Hold to forget" }));
+    expect(api.deleteMemory).toHaveBeenCalledWith("spc_a", "mem_1", true);
+  });
+
+  it("offers no exchange where none is kept, and still says what stays", async () => {
+    const record = await openFact("#projects/spc_a/memory", row("mem_1", "Told by hand", { space_id: "spc_a" }));
+    expect(within(record).queryByRole("switch")).toBeNull();
+    expect(within(record).getByText(/The conversation itself stays/)).toBeTruthy();
   });
 
   it("a restore the daemon refuses says why, and the row stays", async () => {

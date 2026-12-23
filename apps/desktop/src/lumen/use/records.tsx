@@ -14,30 +14,37 @@ import { byWords, fieldValue, fieldWord, figure, kindWord, originWords, recordNa
 
 export type Load<T> = { state: "reading" } | { state: "ready"; data: T } | { state: "problem"; reason: string };
 
-/** Reads once per key, again on `retry`; a late answer for an older key is dropped. */
-export function useLoad<T>(key: string | null, read: () => Promise<T>, problem: string): [Load<T>, () => void] {
+/** Reads once per key, again on `retry`; a late answer for an older key is dropped. When only `beat`
+ *  moves, the same thing is read again behind what is on screen, which stays until the answer is here (and
+ *  stays if the read fails), so a list keeps its place. */
+export function useLoad<T>(key: string | null, read: () => Promise<T>, problem: string, beat = 0): [Load<T>, () => void] {
   const [load, setLoad] = useState<Load<T>>({ state: "reading" });
   const [n, setN] = useState(0);
   const latest = useRef(read);
   latest.current = read;
+  const asked = useRef("");
   useEffect(() => {
     if (key === null) return;
     let live = true;
-    setLoad({ state: "reading" });
+    const what = `${n} ${key}`;
+    const again = asked.current === what;
+    asked.current = what;
+    if (!again) setLoad({ state: "reading" });
+    const failed = (reason: string) => setLoad((l) => (again && l.state === "ready" ? l : { state: "problem", reason }));
     Promise.resolve()
       .then(() => latest.current())
       .then(
         (data) => {
           if (!live) return;
-          if (data === undefined || data === null) setLoad({ state: "problem", reason: problem });
+          if (data === undefined || data === null) failed(problem);
           else setLoad({ state: "ready", data });
         },
-        (e: unknown) => live && setLoad({ state: "problem", reason: reasonOf(e, problem) }),
+        (e: unknown) => live && failed(reasonOf(e, problem)),
       );
     return () => {
       live = false;
     };
-  }, [key, n, problem]);
+  }, [key, n, problem, beat]);
   return [load, useCallback(() => setN((x) => x + 1), [])];
 }
 

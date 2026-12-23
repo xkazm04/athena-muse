@@ -53,7 +53,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         return JSONResponse(await run_in_threadpool(add, request.path_params["id"], body))
 
     async def space_seen(request: Request) -> Response:
-        return JSONResponse(await run_in_threadpool(since.seen, daemon, request.path_params["id"]))
+        until = (await _body(request)).get("until") if await request.body() else None
+        return JSONResponse(await run_in_threadpool(since.seen, daemon, request.path_params["id"], until))
 
     async def space_since(request: Request) -> Response:
         return JSONResponse(await run_in_threadpool(since.since, daemon, request.path_params["id"]))

@@ -1,12 +1,13 @@
 """What changed in a project since the person last looked (LIFECYCLE.md, 5): what a schedule or a
 routine found, what its runs came to, and the dates that have come due, newest first.
 
-Looking is the person's own act: `seen` moves the mark, and nothing else does."""
+Looking is the person's own act: `seen` moves the mark, and nothing else does. It moves to what was
+shown (`until`, the `at` of the answer on screen), never back and never past now."""
 
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 from athena import clock
@@ -22,8 +23,11 @@ if TYPE_CHECKING:
 
 #: The outcomes of a run that did some of its work.
 WORKED = ("ran", "partial", "failed")
-#: Skips that need the person, and how they are said; any other skip changes nothing worth saying.
-SKIPPED = {"signed_out": "standing.since.signed_out", "no_browser": "standing.since.no_browser"}
+#: Skips that only the person can end, and how they are said; any other skip changes nothing worth saying.
+SKIPPED = {
+    reason: f"standing.since.{reason}"
+    for reason in ("signed_out", "no_browser", "no_engine", "budget_reached")
+}
 
 
 def _row(daemon: Daemon, space_id: str) -> Any:
@@ -33,10 +37,22 @@ def _row(daemon: Daemon, space_id: str) -> Any:
     return rows[0]
 
 
-def seen(daemon: Daemon, space_id: str) -> SeenAnswer:
-    """The person looked now; answers when they looked before."""
-    before = _row(daemon, space_id)["seen_at"]
-    daemon.store.run("UPDATE spaces SET seen_at = ? WHERE id = ?", (clock.now_iso(), space_id))
+def _shown(until: Any) -> str:
+    """The mark for a look at what was read at `until`: the second before it, because stamps are whole
+    seconds and a change made later in that second must come back. Never past now."""
+    read = clock.parse_iso(until) if isinstance(until, str) else None
+    if read is None:
+        raise ApiError("bad_request", "until is a time, as the answer's `at` gives it")
+    return clock.iso(min(read, clock.now()) - timedelta(seconds=1))
+
+
+def seen(daemon: Daemon, space_id: str, until: Any = None) -> SeenAnswer:
+    """The person looked, at what was read at `until` (omitted: now); answers when they looked before."""
+    row = _row(daemon, space_id)
+    before = row["seen_at"]
+    mark = clock.now_iso() if until is None else _shown(until)
+    if mark > (before or row["created"]):
+        daemon.store.run("UPDATE spaces SET seen_at = ? WHERE id = ?", (mark, space_id))
     return {"since": before} if before else {}
 
 
@@ -66,8 +82,27 @@ def _finds(daemon: Daemon, space_id: str, mark: str) -> list[ChangeItem]:
     return [_change(r["created"], r["kind"], _title(json.loads(r["body"]), r["key"])) for r in rows]
 
 
+def _said_of(name: str, mine: list[dict[str, Any]]) -> list[ChangeItem]:
+    """What one routine's runs since the mark come to: how it stands now when that needs saying, and
+    what it found while it worked, however it stands."""
+    worked = [r for r in mine if r["outcome"] in WORKED]
+    telling = [r for r in mine if r["outcome"] in WORKED or r.get("reason", "") in SKIPPED]
+    if not telling:
+        return []
+    last = telling[-1]
+    new = sum(r["kept"] for r in worked)
+    out: list[ChangeItem] = []
+    if last["outcome"] != "ran":
+        code = SKIPPED.get(last.get("reason", "")) or f"standing.since.{last['outcome']}"
+        out.append(_change(last.get("ended") or last["started"], "run", name, said(code)))
+    if new:  # a run that looked and found nothing changed nothing
+        at = worked[-1].get("ended") or worked[-1]["started"]
+        out.append(_change(at, "run", name, said("standing.since.ran", n=len(worked), new=new)))
+    return out
+
+
 def _runs(daemon: Daemon, space_id: str, mark: str) -> list[ChangeItem]:
-    """One line per routine for the runs that ended after `mark`, however many there were."""
+    """The lines of each routine for the runs that ended after `mark`, however many there were."""
     names = {
         r["id"]: r["name"]
         for r in daemon.store.query("SELECT id, name FROM routines WHERE space_id = ?", (space_id,))
@@ -85,21 +120,7 @@ def _runs(daemon: Daemon, space_id: str, mark: str) -> list[ChangeItem]:
         name = names.get(routine_id)
         if name is None:
             continue
-        worked = [r for r in mine if r["outcome"] in WORKED]
-        last = worked[-1] if worked else mine[-1]
-        if not worked:
-            code = SKIPPED.get(last.get("reason", ""))
-            if code is None:
-                continue
-            words = said(code)
-        elif last["outcome"] == "ran":
-            new = sum(r["kept"] for r in worked)
-            if not new:  # it looked and found nothing: nothing changed
-                continue
-            words = said("standing.since.ran", n=len(worked), new=new)
-        else:
-            words = said(f"standing.since.{last['outcome']}")
-        out.append(_change(last.get("ended") or last["started"], "run", name, words))
+        out.extend(_said_of(name, mine))
     return out
 
 
@@ -121,6 +142,7 @@ def _came_due(daemon: Daemon, space_id: str, after: datetime, now: datetime) -> 
 
 def since(daemon: Daemon, space_id: str) -> SinceAnswer:
     row = _row(daemon, space_id)
+    read = clock.now_iso()
     mark = row["seen_at"] or row["created"]
     after = clock.parse_iso(mark) or clock.now()
     changes = [
@@ -130,6 +152,7 @@ def since(daemon: Daemon, space_id: str) -> SinceAnswer:
     ]
     changes.sort(key=lambda c: c["at"], reverse=True)
     out: SinceAnswer = {
+        "at": read,
         "changes": changes[:RECORDS_PAGE_MAX],
         "lines": int(Params(daemon.settings).number("since_lines")),
     }

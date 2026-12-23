@@ -7,7 +7,8 @@ what it covered on `ctx` (`found`, `of`, `kept`, `cards`) and may leave one plai
 
 - `read` opens a page in a hidden tab of her browser with no turn (as a site's look does), decides
   signed-out with the sites' own table, reads the page's text (every part of a long page, up to
-  READ_PARTS_MAX) and closes the tab.
+  `page_read_chars`) and its links, which keep room of their own, says when something was left unread,
+  and closes the tab.
 - `extract` is one tool-less model call on surface `routine` with one ledger row. The ceiling is
   checked BEFORE each call: when what the run has spent leaves no room, CeilingReached. A call the
   engine gives no price for counts as a tenth of the ceiling, so an unpriced engine stops after ten.
@@ -19,19 +20,24 @@ what it covered on `ctx` (`found`, `of`, `kept`, `cards`) and may leave one plai
 
 from __future__ import annotations
 
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from athena.contracts import ChannelKind, RecordItem, RecordKind, Routine, SkipReason
+from athena.usage.params import Params
 
 if TYPE_CHECKING:
     from athena.app import Daemon
     from athena.engine import Engine
 
-#: The most parts of one long page a read follows (each part is one packet of her browser's).
-READ_PARTS_MAX = 8
+#: What her browser's hands write of a part's place in the text, and of how many links they listed.
+_OF = re.compile(r" of (\d+)")
+_SHOWN = re.compile(r"\(showing (\d+) of (\d+)\)\s*$")
+#: A packet holds more than this, so a read that asked for more parts than this allows is going round.
+_PART_LEAST = 200
 #: Heads a page's links in the text a routine reads; `label  address`, one per line, follows.
 LINKS_HEADING = "Links on the page (label, then address):"
 #: An unpriced call counts as this share of the ceiling.
@@ -59,6 +65,8 @@ class PageText:
     url: str  # where the hidden tab ended
     text: str  # the page's text; the caller fences it as page data
     signed_out: bool  # it ended on a sign-in page (a password field showed)
+    cut: bool = False  # some of its text or links were not read
+    bound: int = 20_000  # the most of `text` a prompt takes; `read` has already cut to it
 
 
 def _money(usd: float) -> str:
@@ -175,16 +183,25 @@ class RunContext:
             access, reason = sites.decide(origin, sites.Seen(True, url=final, password=password))
             if access == "signed_out":
                 raise Skip("signed_out", reason)
-            return PageText(final, self._text(tab, host) + self._links(tab), False)
+            limit = int(Params(daemon.settings).number("page_read_chars"))
+            text, of = self._text(tab, host, limit)
+            if of:
+                text = f"{text}\n(showing {len(text)} of {of})"
+            links, unlisted = self._links(tab, limit)
+            whole = text + links
+            return PageText(final, whole, False, cut=bool(of) or unlisted, bound=len(whole))
         finally:
             if isinstance(tab, int):
                 daemon.relay.call("close", tab=tab)
 
-    def _text(self, tab: int, host: str) -> str:
-        """Every part of the page's text (a long page comes in packets that name the next cursor)."""
+    def _text(self, tab: int, host: str, limit: int) -> tuple[str, int]:
+        """The page's text up to `limit` (a long page comes in packets that name the next cursor), and
+        how many characters the page has when not all of it is given (0: all of it)."""
         parts: list[str] = []
         cursor = ""
-        for _ in range(READ_PARTS_MAX):
+        got = total = 0
+        ended = False
+        for _ in range(limit // _PART_LEAST + 1):
             result = self.daemon.relay.call("page_read", {"cursor": cursor} if cursor else {}, tab=tab)
             if not result.get("ok"):
                 if result.get("reason") == "no_browser":
@@ -196,25 +213,41 @@ class RunContext:
             output = str(result.get("output", ""))
             lines = output.split("\n")
             head = lines[0] if lines else ""
-            if head.startswith("cursor: cur_"):
-                parts.append("\n".join(lines[1:-1]))
-                cursor = head.split()[1]
-                continue
-            if head.startswith("chars ") and "of" in head:
-                parts.append("\n".join(lines[1:-1]))
-            else:
-                parts.append(output)
-            break
-        return "\n".join(parts)
+            more = head.startswith("cursor: cur_")
+            packet = more or (head.startswith("chars ") and "of" in head)
+            parts.append("\n".join(lines[1:-1]) if packet else output)
+            got += len(parts[-1])
+            said = _OF.search(head) if packet else None
+            total = int(said.group(1)) if said else total
+            if not more:
+                ended = True
+                break
+            cursor = head.split()[1]
+            if got >= limit:
+                break
+        text = "\n".join(parts)
+        total = total or len(text)
+        if ended and total <= limit:
+            return text, 0
+        return text[:limit], max(total, len(text[:limit]) + 1)
 
-    def _links(self, tab: int) -> str:
+    def _links(self, tab: int, limit: int) -> tuple[str, bool]:
         """The page's links (label and address): page text carries no addresses, and an upload or a
-        thread is only kept with one. Empty when the page has none or the hand did not answer."""
+        thread is only kept with one. They have `limit` characters of their own, cut by whole lines.
+        Answers them ("" when the page has none or the hand did not answer) and whether some are left
+        out, here or by her browser, which lists only so many."""
         found = self.daemon.relay.call("page_links", {}, tab=tab)
         output = str(found.get("output", "")).strip()
         if not found.get("ok") or not output or output == "no links":
-            return ""
-        return f"\n\n{LINKS_HEADING}\n{output}"
+            return "", False
+        counted = _SHOWN.search(output)
+        unlisted = counted is not None and int(counted.group(1)) < int(counted.group(2))
+        if len(output) > limit:
+            kept = output[: limit + 1].split("\n")[:-1]
+            total = int(counted.group(2)) if counted else len(output.split("\n"))
+            output = "\n".join([*kept, f"(showing {len(kept)} of {total})"])
+            unlisted = True
+        return f"\n\n{LINKS_HEADING}\n{output}", unlisted
 
     def extract(self, system: str, user: str, key: str) -> dict[str, Any]:
         """One tool-less model call (surface `routine`, one ledger row), answered as the JSON object under

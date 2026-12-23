@@ -15,7 +15,6 @@ from typing import Any
 import pytest
 
 from athena.app import Daemon
-from athena.browser.relay import Relay
 from athena.engine import TextDelta, ToolCall, Usage
 from athena.standing import backstop
 from browser_kit import FakeShell, trust
@@ -69,11 +68,44 @@ class Pages:
         return f"http://127.0.0.1:{self._server.server_address[1]}"
 
 
-class LoopbackShell(FakeShell):
-    """A `FakeShell` whose tabs hold what the loopback server really answered."""
+#: hands.js: what one packet of a page's text holds, and the most links it lists.
+PACKET_CAP = 1500
+LINKS_CAP = 200
 
-    def __init__(self, relay: Relay) -> None:
-        super().__init__(relay)
+
+class PacketShell(FakeShell):
+    """A `FakeShell` that answers a page's text and links as her browser's hands do: text in packets
+    of PACKET_CAP naming the next cursor and the total, links LINKS_CAP at most with the count."""
+
+    def answer(self, call: dict[str, Any]) -> dict[str, Any]:
+        hand, tab = call["hand"], call.get("tab")
+        if tab not in self.tabs or hand not in ("page_read", "page_links"):
+            return super().answer(call)
+        if hand == "page_links":
+            links = self.tabs[tab].get("links") or []
+            shown = links[:LINKS_CAP]
+            output = "\n".join([*shown, f"(showing {len(shown)} of {len(links)})"]) if links else "no links"
+            return {"ok": True, "output": output, "tab": self.info(tab)}
+        text = self.tabs[tab]["text"]
+        cursor = call["args"].get("cursor", "")
+        if not cursor and len(text) <= PACKET_CAP:
+            return {"ok": True, "output": text, "tab": self.info(tab)}
+        start = int(cursor.rsplit("_", 1)[1]) if cursor else 0
+        room = PACKET_CAP - 160
+        end = min(len(text), start + room)
+        if end < len(text):
+            space = text.rfind(" ", 0, end + 1)
+            if space > start + room - 80:
+                end = space
+        body = text[start:end]
+        span = f"chars {start + 1}-{end} of {len(text)}"
+        head = f"cursor: cur_ab_1_{end} ({span}; pass it)" if end < len(text) else f"{span}, the end"
+        output = f"{head}\n{body}\n(showing {len(body)} of {len(text)})"
+        return {"ok": True, "output": output, "tab": self.info(tab)}
+
+
+class LoopbackShell(PacketShell):
+    """A `PacketShell` whose tabs hold what the loopback server really answered."""
 
     def answer(self, call: dict[str, Any]) -> dict[str, Any]:
         out = super().answer(call)

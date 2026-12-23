@@ -126,6 +126,40 @@ def test_an_item_with_no_address_is_known_by_its_title(daemon: Daemon, pages: Pa
     assert note["key"] == "Flat with no page" and "url" not in note["body"]
 
 
+def test_a_page_longer_than_the_limit_is_said_in_the_run(daemon: Daemon, pages: Pages) -> None:
+    _, routine = made(daemon, pages)
+    daemon.usage.params.set("page_read_chars", 5_000)
+    host = Host(daemon, ScriptedEngine)
+    pages.listings = [(f"/flat/{n}", f"Flat {n}", "two rooms " * 8) for n in range(60)]
+    with LoopbackShell(daemon.relay):
+        run = host.run_now(routine)
+    # every link still reaches her, though the text did not all fit
+    assert run["outcome"] == "ran" and run["found"] >= 30
+    kept_of = daemon.routines.last(routine)
+    assert kept_of is not None
+    codes = [p["code"] for p in kept_of["note_code"]["values"]["sentences"]]  # type: ignore[index,union-attr,call-overload]
+    assert codes == ["routines.fetch.cut", "routines.fetch.capped"]
+
+
+def test_two_with_one_title_and_no_address_are_two_finds(daemon: Daemon, pages: Pages) -> None:
+    space, routine = made(daemon, pages)
+    host = Host(daemon, Lister)
+
+    def run(*rows: str) -> int:
+        pages.listings = [("", "Two-room flat", text) for text in rows]
+        return host.run_now(routine)["kept"]
+
+    with LoopbackShell(daemon.relay):
+        assert run("on Long Street") == 1
+        assert run("on Long Street", "by the park") == 1
+        assert run("by the park", "on  long street") == 0
+        assert run("by the park, price lowered", "on Long Street") == 0  # one changed, not one more
+        assert run("by the park, price lowered", "on Long Street", "in the attic") == 1
+    notes = daemon.records.every(space)
+    assert sorted(r["body"]["text"] for r in notes) == ["by the park", "in the attic", "on Long Street"]
+    assert {r["body"]["title"] for r in notes} == {"Two-room flat"}
+
+
 def test_with_no_browser_the_run_is_skipped_and_stays_due(daemon: Daemon, pages: Pages) -> None:
     _, routine = made(daemon, pages)
     run = Host(daemon, Lister).run_now(routine)

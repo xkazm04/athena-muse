@@ -186,7 +186,7 @@ describe("what she keeps here", () => {
     expect(memory.querySelector(".lm-pl-figrow p")!.textContent).toBe("3 facts · 2 exchanges");
     const recall = within(memory).getByRole("switch", { name: /^Core's facts reach this project/ });
     expect(recall.getAttribute("aria-checked")).toBe("true");
-    expect(recall.textContent).toContain("What Athena knows everywhere comes in here");
+    expect(recall.textContent).toContain("A core fact comes in when what you say here matches it");
     await act(async () => void fireEvent.click(recall));
     expect(api.setCoreRecall).toHaveBeenCalledWith("spc_a", false);
     expect(api.spaces).toHaveBeenCalled();

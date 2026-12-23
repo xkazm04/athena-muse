@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
 import type { Receipt, RecordItem } from "../../lib/contract";
+import { resetMain, useMain } from "../../main/store";
 import { resetShell, useSheet } from "../shell/state";
 import { Receipts, Rules, Sources, Waiting } from "./promises";
 
@@ -36,6 +37,7 @@ const receipt = (id: string, outcome: Receipt["outcome"], summary: string): Rece
 
 beforeEach(() => {
   resetShell();
+  resetMain();
   document.documentElement.setAttribute("data-motion", "calm");
 });
 
@@ -102,5 +104,50 @@ describe("the shared bar's promises", () => {
     act(() => void fireEvent.pointerDown(hold));
     await waitFor(() => expect(api.forgetSource).toHaveBeenCalledWith("spc_a", site));
     expect((await screen.findByRole("status")).textContent).toBe("Forgot the site @mara: 3 revisions, 1 parts taken off the report.");
+  });
+});
+
+describe("an open drawer follows signing", () => {
+  const card = { id: "card_1", space_id: "spc_a", action: "add_app" as const, label: "Add", args: {}, state: "approved" as const, created: "2026-12-21T10:00:00Z" };
+  const resolved = () => act(async () => useMain.getState().handleEvent({ type: "card_resolved", card }));
+  const waits = (lines: string[]) => ({
+    space_id: "spc_a",
+    items: lines.map((line, i) => ({ kind: "card" as const, ref: `card_${i}`, line })),
+    counts: { total: lines.length, cards: lines.length, drafts: 0, unknown: 0, overdue: 0, routines: 0 },
+    at: "2026-12-21T09:00:00Z",
+  });
+
+  it("reads what waits again, once, without emptying the drawer meanwhile", async () => {
+    vi.mocked(api.cards).mockResolvedValue([]);
+    vi.mocked(api.spaces).mockResolvedValue([]);
+    vi.mocked(api.pending).mockResolvedValueOnce(waits(["Send it to Mara", "Add the app"]));
+    render(<Waiting spaceId="spc_a" />);
+    const list = await screen.findByRole("region", { name: "Waiting" });
+    let answer!: (v: ReturnType<typeof waits>) => void;
+    vi.mocked(api.pending).mockReturnValueOnce(new Promise((r) => (answer = r)));
+    await resolved();
+    // the same list stands until the new one is here, so the drawer keeps its place
+    expect(screen.getByRole("region", { name: "Waiting" })).toBe(list);
+    await act(async () => answer(waits(["Add the app"])));
+    expect(screen.getByRole("region", { name: "Waiting" })).toBe(list);
+    expect(within(list).queryByText("Send it to Mara")).toBeNull();
+    expect(api.pending).toHaveBeenCalledTimes(2);
+  });
+
+  it("adds the new receipt and keeps the older pages already read", async () => {
+    vi.mocked(api.cards).mockResolvedValue([]);
+    vi.mocked(api.spaces).mockResolvedValue([]);
+    vi.mocked(api.spaceReceipts)
+      .mockResolvedValueOnce({ receipts: [receipt("rcp_2", "ok", "Second")], next: "rcp_2" })
+      .mockResolvedValueOnce({ receipts: [receipt("rcp_1", "ok", "First")] })
+      .mockResolvedValueOnce({ receipts: [receipt("rcp_3", "ok", "Third"), receipt("rcp_2", "ok", "Second")], next: "rcp_2" });
+    render(<Receipts spaceId="spc_a" />);
+    await screen.findByText("Second");
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: /older/i })));
+    await screen.findByText("First");
+    await resolved();
+    await screen.findByText("Third");
+    expect(screen.getByRole("region").textContent).toMatch(/Third.*Second.*First/);
+    expect(screen.queryByRole("button", { name: /older/i })).toBeNull();
   });
 });

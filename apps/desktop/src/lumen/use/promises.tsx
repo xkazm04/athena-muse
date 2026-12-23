@@ -3,7 +3,7 @@
 // shown before they bite (the rulebook), and the sources a project's records came from, each of which
 // can be forgotten on a hold (ADR 0061).
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import * as api from "../../lib/api";
 import type { PendingKind, PendingView, Receipt, ReceiptOutcome, RecordItem, RecordOrigin, RuleSource, SourceForgotten, SpaceRules } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
@@ -36,7 +36,8 @@ function RecordById({ id }: { id: string }) {
 /** What waits on the person here: cards to sign, a twin's drafts, overdue requests and promises, and
  *  routines that fail or missed their run. A card opens on the sheet; a record opens at L2. */
 export function Waiting({ spaceId }: { spaceId: string }) {
-  const [load, retry] = useLoad<PendingView>(spaceId, () => api.pending(spaceId), t("use.pending.problem"));
+  const beat = useMain((s) => s.cardsRev);
+  const [load, retry] = useLoad<PendingView>(spaceId, () => api.pending(spaceId), t("use.pending.problem"), beat);
   return (
     <div className="lm-u-drawer">
       <p className="lm-lead">{t("use.pending.lead")}</p>
@@ -91,16 +92,25 @@ export function Receipts({ spaceId }: { spaceId: string }) {
   const [more, setMore] = useState<Receipt[]>([]);
   const [next, setNext] = useState<string | undefined>();
   const [problem, setProblem] = useState("");
+  const beat = useMain((s) => s.cardsRev);
+  const shown = useRef<Receipt[]>([]);
   const [load, retry] = useLoad(
     spaceId,
     async () => {
       const page = await api.spaceReceipts(spaceId, { limit: 30 });
-      setNext(page.next);
-      setMore([]);
+      const fresh = new Set(page.receipts.map((r) => r.id));
+      // Read again after a signature: what was already read stays below the new, with its cursor.
+      if (shown.current.some((r) => fresh.has(r.id))) setMore(shown.current.filter((r) => !fresh.has(r.id)));
+      else {
+        setNext(page.next);
+        setMore([]);
+      }
       return page;
     },
     t("use.receipts.problem"),
+    beat,
   );
+  shown.current = load.state === "ready" ? [...load.data.receipts, ...more] : [];
   const older = async () => {
     if (!next) return;
     setProblem("");

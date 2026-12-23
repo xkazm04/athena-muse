@@ -89,6 +89,8 @@ interface Data {
   memoryRev: number;
   /** The last finished turn, numbered so a repeat is new: her book reads its pages again. */
   turnDone: { space: string; turn?: string; n: number };
+  /** Counts the cards filed and resolved: an open drawer that lists what they change reads again. */
+  cardsRev: number;
   /** The last `app` event (a project's apps changed; "" for this computer's own), numbered so a repeat is
    *  new: a project's page reads its apps again. */
   appsChanged: { space: string; n: number };
@@ -169,6 +171,7 @@ const initial = (): Data => ({
   settingsProblem: "",
   memoryRev: 0,
   turnDone: { space: "", turn: "", n: 0 },
+  cardsRev: 0,
   appsChanged: { space: "", n: 0 },
   sites: {},
   wheel: null,
@@ -309,7 +312,9 @@ export const useMain = create<MainState>()((set, get) => ({
         break;
       case "card_filed":
       case "card_resolved": {
+        set({ cardsRev: s.cardsRev + 1 });
         void s.loadCards();
+        void s.loadSpaces(); // each project's counts of what waits
         // The report's cards part shows what waits in this project.
         const open = openReport(s);
         if (open) void s.loadReport(open);

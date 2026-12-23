@@ -135,7 +135,8 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
     async def space_memory(request: Request) -> Response:
         space_id = _known(request.path_params["id"])
         if request.method == "POST":  # ADR 0039: a fact in the person's own words
-            row = memory.add(space_id, (await _body(request)).get("text"))
+            body = await _body(request)
+            row = memory.add(space_id, body.get("text"), replaces=body.get("replaces"))
             remembered(space_id)
             return JSONResponse(row, status_code=201)
         kind = request.query_params.get("kind")
@@ -145,11 +146,17 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         return JSONResponse(memory.page(space_id, cast("MemoryKind | None", kind), limit))
 
     async def memory_item(request: Request) -> Response:
-        """ADR 0039: new words for one memory (POST), or delete it into the trash (DELETE)."""
+        """ADR 0039: one memory whole (GET), new words for it (POST), or delete it into the trash
+        (DELETE)."""
         space_id = _known(request.path_params["id"])
         mem_id = request.path_params["mem_id"]
+        if request.method == "GET":
+            return JSONResponse(memory.detail(space_id, mem_id))
         if request.method == "DELETE":
-            out: Any = memory.delete(space_id, mem_id)
+            exchange = request.query_params.get("exchange")
+            if exchange not in (None, "0", "1"):
+                raise ApiError("bad_request", "exchange is 1 or 0")
+            out: Any = memory.delete(space_id, mem_id, exchange=exchange == "1")
         else:
             out = memory.edit(space_id, mem_id, (await _body(request)).get("text"))
         remembered(space_id)
@@ -369,7 +376,7 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         Route("/spaces", spaces_index, methods=["GET", "POST"]),
         Route("/spaces/{id}", space_item, methods=["GET", "POST", "DELETE"]),
         Route("/spaces/{id}/memory", space_memory, methods=["GET", "POST"]),
-        Route("/spaces/{id}/memory/{mem_id}", memory_item, methods=["POST", "DELETE"]),
+        Route("/spaces/{id}/memory/{mem_id}", memory_item, methods=["GET", "POST", "DELETE"]),
         Route("/spaces/{id}/memory/{mem_id}/core", memory_core, methods=["POST"]),
         Route("/spaces/{id}/memory/{mem_id}/move", memory_move, methods=["POST"]),
         Route("/spaces/{id}/forgotten", memory_forgotten, methods=["GET"]),

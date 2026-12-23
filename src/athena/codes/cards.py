@@ -12,6 +12,15 @@ CODES: dict[str, Entry] = {
     "cards.asks": "{asker} asks: {label}",
     # Her own cards, from a turn (turn.py).
     "cards.brief": "Change this project's brief to: {brief}",
+    # A signature refused because what it would write over changed since the card showed it.
+    "cards.brief.moved": (
+        "The brief changed after this card was made, so nothing was written. The card now shows the brief "
+        "as it is now beside the new one. Sign again to replace it."
+    ),
+    "cards.record.moved": (
+        "This record changed after the card was made, so nothing was kept. The card now shows what is kept "
+        "now beside what it would change. Sign again to make the change."
+    ),
     # A schedule a turn that read outside words asked for (standing/tools.py).
     "cards.schedule": (
         'Add the schedule "{name}": read {url} {when} and keep "{ask}"? It came from a turn that read {read}.'
@@ -35,6 +44,12 @@ CODES: dict[str, Entry] = {
         "filling in and sending there still wait for your signature."
     ),
     "cards.forget": "Forget: {line}",
+    # A fact that takes the place of another (turn.py): signed, the old one goes to the trash.
+    "cards.replace": 'Replace "{old}" with "{new}"?',
+    "cards.replace.read": 'Replace "{old}" with "{new}"? It came from a turn that read {read}.',
+    "cards.replace.unseen": (
+        'Replace "{old}" with "{new}"? It came from {read}, and Athena cannot see what it read.'
+    ),
     "cards.app.site": "Add {origin} to this project",
     "cards.app.tools": "Add the app answering at {address} to this project",
     "cards.app.command": "Let this project start a tool with the command: {command}",
@@ -93,7 +108,7 @@ CODES: dict[str, Entry] = {
     "action.people_admit": "Letting a person into a project you share",
     "action.link_grant": "Letting an app on this computer reach Athena",
     "action.project_start": "Starting a project a connected app asked for",
-    "action.remember": "Keeping a fact from a turn that read something outside",
+    "action.remember": "Keeping a fact that waits for your signature",
     "action.page_open": "Opening a page that is not one of this project's sites",
     "action.record_put": "Keeping a record in this project",
     "action.usage_set": "Changing one of your settings",

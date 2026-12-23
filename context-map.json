@@ -2,13 +2,13 @@
   "version": 2,
   "_note": "Session scan: contexts judged by hand from the tree and the feature docs, membership resolved from git, every source and test file in exactly one context. docs/ is not mapped. Keep it current with ai-registry/scripts/personas-door.mjs contexts refresh.",
   "generator": "claude-code session scan",
-  "generated_at": "2026-12-23T16:53:32.185Z",
+  "generated_at": "2026-12-23T18:06:35.431Z",
   "provenance": {
-    "git_commit": "1d8e1f27a92cfd0d13990b46fbea291bec98519f"
+    "git_commit": "b4cbc8f1f909e067931008115f6ee66f233a1848"
   },
   "stats": {
     "contexts": 36,
-    "files": 1282
+    "files": 1292
   },
   "groups": [
     {
@@ -186,6 +186,7 @@
       "file_paths": [
         "src/athena/delivery.py",
         "src/athena/memory.py",
+        "src/athena/recall_terms.py",
         "src/athena/retention.py",
         "src/athena/taint.py",
         "tests/test_delivery_review.py",
@@ -193,7 +194,10 @@
         "tests/test_forget_bytes.py",
         "tests/test_forget_holds.py",
         "tests/test_memory_correct.py",
+        "tests/test_memory_forget_correct.py",
+        "tests/test_memory_recall.py",
         "tests/test_memory_scope.py",
+        "tests/test_memory_whole.py",
         "tests/test_space_retention.py",
         "tests/test_taint.py",
         "tests/test_taint_crash.py",
@@ -221,6 +225,7 @@
         "pending"
       ],
       "file_paths": [
+        "src/athena/briefs.py",
         "src/athena/errors.py",
         "src/athena/gate.py",
         "src/athena/operations.py",
@@ -228,6 +233,7 @@
         "src/athena/receipts.py",
         "src/athena/rulebook.py",
         "tests/crash_kit.py",
+        "tests/test_briefs.py",
         "tests/test_gate_edits.py",
         "tests/test_gates_script.py",
         "tests/test_operations.py",
@@ -1743,6 +1749,7 @@
         "apps/desktop/src/lumen/shell/attention.test.ts",
         "apps/desktop/src/lumen/shell/attention.ts",
         "apps/desktop/src/lumen/shell/away.test.tsx",
+        "apps/desktop/src/lumen/shell/changes.tsx",
         "apps/desktop/src/lumen/shell/cut.test.tsx",
         "apps/desktop/src/lumen/shell/dock.css",
         "apps/desktop/src/lumen/shell/frame.css",
@@ -1754,6 +1761,7 @@
         "apps/desktop/src/lumen/shell/look.test.tsx",
         "apps/desktop/src/lumen/shell/panel.test.tsx",
         "apps/desktop/src/lumen/shell/parts.tsx",
+        "apps/desktop/src/lumen/shell/peer.tsx",
         "apps/desktop/src/lumen/shell/registry.ts",
         "apps/desktop/src/lumen/shell/sheet.css",
         "apps/desktop/src/lumen/shell/shell.test.tsx",
@@ -1957,6 +1965,7 @@
         "apps/desktop/src/athena/main.tsx",
         "apps/desktop/src/athena/setup.test.tsx",
         "apps/desktop/src/athena/store.ts",
+        "apps/desktop/src/lib/cards.ts",
         "apps/desktop/src/lib/dev/Inspector.test.tsx",
         "apps/desktop/src/lib/dev/Inspector.tsx",
         "apps/desktop/src/lib/dev/app.test.ts",
@@ -2071,6 +2080,7 @@
         "tests/fixtures/usage_codex.json",
         "tests/hermetic.py",
         "tests/hermetic_probe.py",
+        "tests/memory_recall_set.json",
         "tests/test_docs_gate.py",
         "tests/test_hermetic.py",
         "tests/test_showcase.py"

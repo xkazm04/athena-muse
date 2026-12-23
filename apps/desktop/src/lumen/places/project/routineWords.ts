@@ -2,7 +2,7 @@
 // every count, time and spend is the daemon's, and the screen only words it. The daemon's note on a run is
 // already in screen words and is shown as given, beside the line.
 
-import type { Routine, RoutineKind, RoutineRun, SkipReason } from "../../../lib/contract";
+import type { Phrase, Routine, RoutineKind, RoutineRun, SkipReason } from "../../../lib/contract";
 import { t, type MessageKey } from "../../locale/t";
 import { ago } from "../load";
 
@@ -47,9 +47,19 @@ function counts(run: RoutineRun): string {
 export const atLimit = (routine: Routine, run: RoutineRun): boolean =>
   run.outcome === "partial" && run.spent_usd !== undefined && run.spent_usd >= routine.ceiling_usd;
 
+/** The daemon's note that part of the page was not read, alone or among a note's sentences. */
+export function cutShort(run: RoutineRun | undefined): boolean {
+  const sentences = run?.note_code?.values.sentences;
+  const all = Array.isArray(sentences) ? (sentences as Phrase[]) : [run?.note_code];
+  return all.some((p) => p?.code === "routines.fetch.cut");
+}
+
 /** What a run did, in one line: "Ran · found 3, kept 1, 1 draft for you"; "Skipped: her browser is closed". */
 export function runLine(routine: Routine, run: RoutineRun): string {
-  if (run.outcome === "ran") return t("places.rt.ran", { what: counts(run) });
+  if (run.outcome === "ran") {
+    const line = t("places.rt.ran", { what: counts(run) });
+    return cutShort(run) ? `${line} · ${t("places.rt.cut")}` : line;
+  }
   if (run.outcome === "partial") {
     const unit = OF[routine.kind];
     const of = run.of !== undefined && unit ? `${t(unit, { n: run.of })}, ` : "";
@@ -80,7 +90,7 @@ export function spentLine(run: RoutineRun | undefined): string {
 export function toneOf(routine: Routine): "ok" | "warn" | "quiet" {
   const run = routine.last_run;
   if (!run) return "quiet";
-  if (run.outcome === "failed" || run.outcome === "partial" || run.reason === "signed_out") return "warn";
+  if (run.outcome === "failed" || run.outcome === "partial" || run.reason === "signed_out" || cutShort(run)) return "warn";
   return run.outcome === "ran" ? "ok" : "quiet";
 }
 

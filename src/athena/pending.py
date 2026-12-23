@@ -6,7 +6,7 @@ the rules are tested without a daemon. Each item is one plain line and a referen
 
 - **twin_draft**: a twin's message, web message or note held for a signature (a waiting `twin_send`,
   `twin_send_web` or `twin_note` card). One whose send went unconfirmed says it may have gone already.
-- **card**: any other card waiting for a signature.
+- **card**: any other card waiting for a signature. One whose run may already have happened says so.
 - **unknown**: an action that may have happened: a key (one action's attempts, ADR 0056) whose newest
   `unknown` receipt (ADR 0041) has no `ok` after it. The latest outcome per key decides (ADR 0061):
   - an `ok` settles every `unknown` before it: it went;
@@ -134,12 +134,22 @@ def _title(text: Any) -> str:
     return cut(str(text or ""), TITLE_MAX)
 
 
+def _tried(args: dict[str, Any]) -> bool:
+    """Whether a waiting card's action may already have happened: a run cut off (`interrupted`), or a
+    send nobody heard back from (`pending`, `resend`)."""
+    return (
+        isinstance(args.get("interrupted"), dict)
+        or isinstance(args.get("pending"), dict)
+        or args.get("resend") is True
+    )
+
+
 def _card(card: Card) -> PendingItem:
     to = target_of(card)
     if card["action"] in TWIN_CARDS:
         what = "note" if card["action"] == "twin_note" else "message"
         where = f" for {to}" if card["action"] == "twin_note" and to else (f" to {to}" if to else "")
-        if isinstance(card["args"].get("pending"), dict):
+        if _tried(card["args"]):
             line = (
                 f"A twin's {what}{where} may have gone already; Athena looks in your Sent mail before it "
                 "sends it again. It waits for your signature."
@@ -148,6 +158,8 @@ def _card(card: Card) -> PendingItem:
             line = f"A twin's {what}{where} waits for your signature."
         return {"kind": "twin_draft", "ref": card["id"], "line": _line(line), "since": card["created"]}
     line = f"Waiting for your signature: {_title(card['label'])}"
+    if _tried(card["args"]):
+        line = f"It may have happened already; signing tries it a second time: {_title(card['label'])}"
     return {"kind": "card", "ref": card["id"], "line": _line(line), "since": card["created"]}
 
 

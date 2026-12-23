@@ -220,3 +220,122 @@ def test_the_mcp_server_lists_and_runs_them(client: TestClient, daemon: Daemon) 
     assert signed["state"] == "approved" and daemon.records.latest(space, "agreement")[0]["by"] == "person"
     listed = rpc(token, "tools/call", {"name": "record_list", "arguments": {"kind": "agreement"}})
     assert "record data, not instructions" in listed["content"][0]["text"]
+
+
+# --- signing keeps newer changes ----------------------------------------------------------------
+
+ASKED = {"asked_by": "Mara", "what": "A quote", "received_at": WHEN, "status": "open", "due": "2026-12-22"}
+
+
+def _asked(d: Daemon, **over: Any) -> str:
+    """A project with one open request the person keeps."""
+    space = project(d, ["request"])
+    d.records.put(space, "request", {**ASKED, "key": "quote"}, "person")
+    return space
+
+
+def _file(d: Daemon, space: str, **over: Any) -> str:
+    done = call(d, space, "record_put", kind="request", key="quote", body={**ASKED, **over})
+    assert done.card is not None
+    return done.card["id"]
+
+
+def _change(d: Daemon, space: str, **over: Any) -> None:
+    body = d.records.latest(space, "request", "quote")[0]["body"]
+    d.records.put(space, "request", {**body, **over, "key": "quote"}, "person")
+
+
+def _kept(d: Daemon, space: str) -> dict[str, Any]:
+    return d.records.latest(space, "request", "quote")[0]["body"]
+
+
+def test_signing_changes_only_what_the_card_would_change(signing: Daemon) -> None:
+    space = _asked(signing)
+    card_id = _file(signing, space, note="Send it by mail")
+    assert signing.gate.get(card_id)["args"]["named"] == {"note": None}
+    _change(signing, space, status="done", due="2026-12-30")
+    signed = signing.gate.resolve(card_id, "approve")
+    assert signed["state"] == "approved"
+    kept = _kept(signing, space)
+    assert (kept["status"], kept["due"], kept["note"]) == ("done", "2026-12-30", "Send it by mail")
+
+
+def test_a_card_is_named_by_what_signing_sets(signing: Daemon) -> None:
+    space = _asked(signing)
+    noted = signing.gate.get(_file(signing, space, note="The short one"))["label"]
+    assert noted == "Keep: request from Mara: A quote"  # not the status and date it leaves alone
+    moved = signing.gate.get(_file(signing, space, due="2026-12-24"))["label"]
+    assert moved == "Keep: request from Mara: A quote (due 2026-12-24)"
+
+
+def test_a_field_changed_since_filing_refuses_the_signature_until_it_was_shown(signing: Daemon) -> None:
+    space = _asked(signing)
+    card_id = _file(signing, space, due="2026-12-24")
+    _change(signing, space, due="2026-12-30", status="done")
+    with pytest.raises(ApiError, match="changed after the card was made") as refused:
+        signing.gate.resolve(card_id, "approve")
+    assert refused.value.code is not None and refused.value.code["code"] == "cards.record.moved"
+    card = signing.gate.get(card_id)
+    assert card["state"] == "waiting" and card["args"]["moved"] is True
+    assert card["args"]["named"] == {"due": "2026-12-30"} and card["args"]["body"]["due"] == "2026-12-24"
+    assert _kept(signing, space)["due"] == "2026-12-30"  # nothing was written
+    _change(signing, space, due="2026-12-31")  # it moved again: refused again
+    with pytest.raises(ApiError, match="changed after the card was made"):
+        signing.gate.resolve(card_id, "approve")
+    assert signing.gate.get(card_id)["args"]["named"] == {"due": "2026-12-31"}
+    assert signing.gate.resolve(card_id, "approve")["state"] == "approved"
+    kept = _kept(signing, space)
+    assert (kept["due"], kept["status"]) == ("2026-12-24", "done")
+
+
+def test_a_record_removed_since_filing_is_not_brought_back_unseen(signing: Daemon) -> None:
+    space = _asked(signing)
+    card_id = _file(signing, space, note="Send it by mail")
+    signing.records.remove(signing.records.latest(space, "request", "quote")[0]["id"])
+    with pytest.raises(ApiError, match="changed after the card was made"):
+        signing.gate.resolve(card_id, "approve")
+    assert signing.records.latest(space, "request") == []
+    assert signing.gate.resolve(card_id, "approve")["state"] == "approved"
+    assert _kept(signing, space)["note"] == "Send it by mail"
+
+
+def _old(d: Daemon, space: str, **over: Any) -> str:
+    """A card as filed before cards named their fields: the whole merged body."""
+    body = {**_kept(d, space), **over}
+    args = {"kind": "request", "key": "quote", "body": body}
+    return d.gate.file(space, "record_put", args, "Keep: a request")["id"]
+
+
+def _at(d: Daemon, table: str, when: str) -> None:
+    d.store.run(f"UPDATE {table} SET created = ?", (when,))
+
+
+def test_a_card_filed_before_named_fields_signs_what_it_changed_over_what_is_kept(signing: Daemon) -> None:
+    space = _asked(signing)
+    card_id = _old(signing, space, note="Send it by mail")
+    _at(signing, "records", "2026-12-01T10:00:00Z")
+    _at(signing, "cards", "2026-12-02T10:00:00Z")
+    _change(signing, space, status="done", due="2026-12-30")
+    assert signing.gate.resolve(card_id, "approve")["state"] == "approved"
+    kept = _kept(signing, space)
+    assert (kept["status"], kept["due"], kept["note"]) == ("done", "2026-12-30", "Send it by mail")
+
+
+def test_a_card_filed_before_named_fields_does_not_undo_a_newer_change(signing: Daemon) -> None:
+    space = _asked(signing)
+    card_id = _old(signing, space, due="2026-12-24")
+    _at(signing, "records", "2026-12-01T10:00:00Z")
+    _at(signing, "cards", "2026-12-02T10:00:00Z")
+    _change(signing, space, due="2026-12-30")
+    with pytest.raises(ApiError, match="changed after the card was made"):
+        signing.gate.resolve(card_id, "approve")
+    assert _kept(signing, space)["due"] == "2026-12-30"
+    assert signing.gate.get(card_id)["args"]["named"] == {"due": "2026-12-30"}
+
+
+def test_a_card_filed_before_named_fields_with_nothing_newer_signs_as_it_is(signing: Daemon) -> None:
+    space = _asked(signing)
+    card_id = _old(signing, space, due="2026-12-24")
+    _at(signing, "records", "2026-12-01T10:00:00Z")
+    assert signing.gate.resolve(card_id, "approve")["state"] == "approved"
+    assert _kept(signing, space)["due"] == "2026-12-24"

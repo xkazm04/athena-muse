@@ -17,11 +17,12 @@ from __future__ import annotations
 import hashlib
 import re
 import sqlite3
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, cast
 
+from athena import recall_terms
 from athena.clock import mint, now_iso
 from athena.codes import said
 from athena.contracts import (
@@ -29,6 +30,7 @@ from athena.contracts import (
     MEMORY_UNDO_S,
     ForgottenRow,
     MemoryBy,
+    MemoryDetail,
     MemoryKind,
     MemoryPage,
     MemoryRow,
@@ -39,7 +41,6 @@ from athena.settings import Settings
 from athena.store import Store
 
 LINE_MAX = 240
-TERMS_MAX = 12
 #: What replicates between devices (ADR 0017): write-once kinds in the core space, ids shaped like our own.
 REPLICATED_KINDS = ("episode", "fact")
 _MEM_ID = re.compile(r"^mem_[0-9a-f]{12}$")
@@ -119,6 +120,33 @@ def line(text: str) -> str:
     return one if len(one) <= LINE_MAX else one[: LINE_MAX - 1].rstrip() + "…"
 
 
+#: What a memory cut to fit a turn's budget ends with, in her instructions (`recall` gives more of it)
+#: and in what `recall` answers.
+CUT_ASK = " … [cut: ask recall for it]"
+CUT = " … [cut]"
+
+
+def _cut(text: str, room: int, mark: str) -> str:
+    """`text` in at most `room` characters, cut at a word and saying so."""
+    if len(text) <= room:
+        return text
+    head = max(0, room - len(mark))
+    at = max(text.rfind(" ", 0, head + 1), text.rfind("\n", 0, head + 1))
+    return text[: at if at > 0 else head].rstrip() + mark
+
+
+def fit(texts: Sequence[str], budget: int, mark: str) -> list[str]:
+    """Every text inside one budget of characters, in the given order. The shortest are served first
+    and each takes at most an equal share of what is left, so a huge one gets only what the others
+    did not need and never pushes them out."""
+    out = [""] * len(texts)
+    left = budget
+    for n, i in enumerate(sorted(range(len(texts)), key=lambda k: len(texts[k]))):
+        out[i] = _cut(texts[i], left // (len(texts) - n), mark)
+        left -= len(out[i])
+    return out
+
+
 _PROVENANCE = ("by", "turn_id", "card_id", "device", "edited", "read")
 
 
@@ -137,16 +165,7 @@ def _row(r: sqlite3.Row) -> MemoryRow:
 
 
 def _forgotten(r: sqlite3.Row) -> ForgottenRow:
-    row = _row(r)
-    return {**row, "deleted": r["deleted"], "restore_until": r["until"]}
-
-
-def _terms(query: str) -> list[str]:
-    seen: list[str] = []
-    for t in re.findall(r"\w+", query.lower()):
-        if t not in seen:
-            seen.append(t)
-    return seen[:TERMS_MAX]
+    return cast("ForgottenRow", {**_row(r), "deleted": r["deleted"], "restore_until": r["until"]})
 
 
 class Memory:
@@ -185,9 +204,27 @@ class Memory:
         """One fact; by Athena unless `source` says otherwise."""
         return self._insert("fact", space_id, text, source or Source())
 
-    def add(self, space_id: str, text: Any) -> MemoryRow:
-        """A fact in the person's own words (ADR 0039): `by` person, 1 to MEMORY_TEXT_MAX characters."""
-        return self.write_fact(space_id, _clean_text(text), source=Source(by="person"))
+    def add(self, space_id: str, text: Any, *, replaces: Any = None) -> MemoryRow:
+        """A fact in the person's own words (ADR 0039): `by` person, 1 to MEMORY_TEXT_MAX characters.
+        With `replaces`, it takes the place of that fact of the same space (`replace`)."""
+        clean = _clean_text(text)
+        if replaces is None:
+            return self.write_fact(space_id, clean, source=Source(by="person"))
+        if not isinstance(replaces, str):
+            raise ApiError("bad_request", "replaces names a fact by its id")
+        return self.replace(space_id, replaces, clean, source=Source(by="person"))
+
+    def replace(self, space_id: str, old_id: str, text: str, *, source: Source) -> MemoryRow:
+        """A new fact takes the place of an old one of the same space, in one transaction: the old
+        words go to the trash, restorable, and a paired device's copy of them is withdrawn as
+        corrected (ADR 0052). ApiError when `old_id` is no fact kept in `space_id`."""
+        with self._store.tx() as db:
+            row = self._own(db, space_id, old_id)
+            if row["kind"] != "fact":
+                raise ApiError("bad_request", "only a fact is replaced; an exchange is forgotten")
+            self._mark(db, row, "corrected")
+            self._trash(db, old_id, mark=False)
+            return self.write_fact(space_id, text, source=source)
 
     def scope(self, space_id: str) -> Scope:
         """What a view in `space_id` sees. A project lets core's facts in unless the person switched
@@ -207,11 +244,13 @@ class Memory:
         skip: Collection[str] = (),
         core: bool = True,
     ) -> list[MemoryRow]:
-        """Full-text over episodes and facts inside `scope(space_id)`. An episode whose stored text is
-        in `exclude`, and a memory whose id is in `skip` (a handful each: each is one bound value), is
-        left out before the limit, so the next match takes its place. `core=False` keeps core's facts
-        out of a project's recall whatever the project lets in (a connected app asked)."""
-        terms = _terms(query)
+        """The memories inside `scope(space_id)` that the words of `query` find (`recall_terms`), best
+        first: facts and exchanges have `limit` places each, so neither crowds the other out. An
+        episode whose stored text is in `exclude`, and a memory whose id is in `skip` (a handful each:
+        each is one bound value), is left out before the limit, so the next match takes its place.
+        `core=False` keeps core's facts out of a project's recall whatever the project lets in (a
+        connected app asked)."""
+        terms = recall_terms.terms(query)
         if not terms:
             return []
         scope = self.scope(space_id) if core else Scope(space_id, core_facts=False)
@@ -219,21 +258,43 @@ class Memory:
         out = ",".join("?" * len(exclude))
         sent = f"AND NOT (m.kind = 'episode' AND m.text IN ({out})) " if exclude else ""
         sent += f"AND m.id NOT IN ({','.join('?' * len(skip))}) " if skip else ""
-        if self._store.fts:
-            match = " OR ".join(f'"{t}"' for t in terms)
-            rows = self._store.query(
-                "SELECT m.* FROM memory_fts JOIN memory m ON m.rowid = memory_fts.rowid "
-                f"WHERE memory_fts MATCH ? AND {inside} {sent}"
-                "ORDER BY memory_fts.rank LIMIT ?",
-                (match, *params, *exclude, *skip, limit),
-            )
-        else:
-            like = " OR ".join("lower(m.text) LIKE ?" for _ in terms)
-            rows = self._store.query(
-                f"SELECT m.* FROM memory m WHERE ({like}) AND {inside} {sent}ORDER BY m.rowid DESC LIMIT ?",
-                (*(f"%{t}%" for t in terms), *params, *exclude, *skip, limit),
-            )
-        return [_row(r) for r in rows]
+        within = f"{inside} {sent}AND m.kind = ? "
+        bound = (*params, *exclude, *skip)
+        found: list[tuple[float, int, sqlite3.Row]] = []
+        for kind in ("fact", "episode"):
+            if self._store.fts:
+                rows = self._store.query(
+                    "SELECT m.*, m.rowid AS at, memory_fts.rank AS score FROM memory_fts "
+                    "JOIN memory m ON m.rowid = memory_fts.rowid "
+                    f"WHERE memory_fts MATCH ? AND {within}ORDER BY memory_fts.rank LIMIT ?",
+                    (recall_terms.match(terms), *bound, kind, limit),
+                )
+            else:
+                patterns = recall_terms.likes(terms)
+                like = " OR ".join("lower(m.text) LIKE ?" for _ in patterns)
+                rows = self._store.query(
+                    f"SELECT m.*, m.rowid AS at, 0 AS score FROM memory m WHERE ({like}) AND {within}"
+                    "ORDER BY m.rowid DESC LIMIT ?",
+                    (*patterns, *bound, kind, limit),
+                )
+            ranked = [(float(r["score"]), -r["at"], r) for r in rows]
+            if len(ranked) < limit:
+                have = {r["id"] for r in rows}
+                ranked += self._marked(within, (*bound, kind), terms, have)[: limit - len(ranked)]
+            found += ranked
+        return [_row(r) for *_, r in sorted(found, key=lambda f: f[:2])]
+
+    def _marked(
+        self, within: str, bound: tuple[str, ...], terms: list[recall_terms.Term], have: set[str]
+    ) -> list[tuple[float, int, sqlite3.Row]]:
+        """The rows written with Arabic vowel marks that hold a word asked for: the index splits a word
+        at each mark, so these are read and compared without them. Behind every match of the index."""
+        rows = self._store.query(
+            f"SELECT m.*, m.rowid AS at FROM memory m WHERE m.text GLOB ? AND {within}",
+            (f"*[{recall_terms.MARKS}]*", *bound),
+        )
+        scored = [(recall_terms.score(r["text"], terms), r) for r in rows if r["id"] not in have]
+        return sorted(((float(-n) / 1000, -r["at"], r) for n, r in scored if n), key=lambda f: f[:2])
 
     def kept(self, space_id: str, limit: int = 12, *, skip: Collection[str] = ()) -> list[MemoryRow]:
         """Exactly this space's facts (core's when ""), newest first: the frame's kept lines. A fact
@@ -266,6 +327,45 @@ class Memory:
         if not rows:
             raise ApiError("unknown_ref", "no such memory")
         return _row(rows[0])
+
+    def detail(self, space_id: str, mem_id: str) -> MemoryDetail:
+        """One memory kept in exactly `space_id` with every word of it, line breaks included: what the
+        person reads and what an edit starts from. ApiError("unknown_ref") otherwise."""
+        with self._store.tx() as db:
+            row = self._own(db, space_id, mem_id)
+            out: MemoryDetail = {"row": _row(row), "text": row["text"]}
+            if (said := self._exchange(db, row)) is not None:
+                out["exchange"] = _row(said)
+            return out
+
+    def _exchange(self, db: sqlite3.Connection, row: sqlite3.Row) -> sqlite3.Row | None:
+        """The exchange a fact came from: the one of its turn, while it is kept in the same space."""
+        if row["kind"] != "fact" or row["turn_id"] is None:
+            return None
+        found: sqlite3.Row | None = db.execute(
+            "SELECT * FROM memory WHERE turn_id = ? AND space_id = ? AND kind = 'episode' "
+            "ORDER BY rowid DESC LIMIT 1",
+            (row["turn_id"], row["space_id"]),
+        ).fetchone()
+        return found
+
+    def entries(self, rows: Sequence[MemoryRow], budget: int, mark: str) -> list[str]:
+        """Each row as an entry of her instructions or of `recall`: its id, the day its words were kept
+        (or changed) and the whole of them, inside `budget` characters for all the words together
+        (`fit`). A line break continues indented, so a memory's words never read as a heading or
+        another entry."""
+        held: dict[str, str] = {}
+        if rows:
+            marks = ",".join("?" * len(rows))
+            found = self._store.query(
+                f"SELECT id, text FROM memory WHERE id IN ({marks})", tuple(r["id"] for r in rows)
+            )
+            held = {r["id"]: "\n".join(r["text"].strip().splitlines()) for r in found}
+        words = fit([held.get(r["id"], r["line"]) for r in rows], budget, mark)
+        return [
+            f"- [{r['id']}] (kept {r.get('edited', r['created'])[:10]}) " + w.replace("\n", "\n  ")
+            for r, w in zip(rows, words, strict=True)
+        ]
 
     def by_card(self, card_id: str) -> bool:
         """Whether a memory the signed card `card_id` wrote is here, kept or in the trash (ADR 0064):
@@ -374,12 +474,17 @@ class Memory:
             db.execute("UPDATE memory SET text = ?, edited = ? WHERE id = ?", (clean, now_iso(), mem_id))
         return self.get(mem_id)
 
-    def delete(self, space_id: str, mem_id: str) -> ForgottenRow:
+    def delete(self, space_id: str, mem_id: str, *, exchange: bool = False) -> ForgottenRow:
         """The person deletes a memory kept in `space_id`: into the trash, restorable until its
-        `restore_until`, then swept for good."""
+        `restore_until`, then swept for good. With `exchange`, the exchange a fact came from goes in
+        the same transaction, named on the answer; each is restored by itself."""
         with self._store.tx() as db:
-            self._own(db, space_id, mem_id)
-            return self._trash(db, mem_id)
+            row = self._own(db, space_id, mem_id)
+            said = self._exchange(db, row) if exchange else None
+            out = self._trash(db, mem_id)
+            if said is not None:
+                out["exchange"] = self._trash(db, said["id"])["id"]
+            return out
 
     def forgotten(self, space_id: str) -> list[ForgottenRow]:
         """Exactly this space's deleted memories that can still be restored, last deleted first."""

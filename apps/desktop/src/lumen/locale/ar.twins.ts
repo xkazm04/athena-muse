@@ -492,4 +492,5 @@ export const twins = {
   "twins.card.byHand": "التوقيع لا يرسل شيئًا: تنسخها وترسلها بنفسك في WhatsApp.",
   "twins.card.byHand.action": "اضغط مطولًا: سأرسلها بنفسي",
   "twins.card.action": "اضغط مطولًا للإرسال",
+  "twins.card.action.again": "اضغط مطولًا للإرسال مرة ثانية",
 } as const satisfies Partial<Record<keyof typeof en, ArEntry>>;

@@ -100,7 +100,11 @@ kept (an outside agent's with "check it"), an exchange dropped from her recall (
 itself stays readable). The counts say how many of each it keeps in all, and `episode_days` how
 long an exchange stays.
 
-`POST /spaces/{id}/review {drop?, core?, revs?}` applies the person's calls: `drop` goes to the
+The window draws the exchanges as one switch and says how many the project has, not how many are
+listed. Switched off, it sends `drop_exchanges`, that number: every exchange of the project goes, the
+unlisted ones too, and another number now is `review_stale`.
+
+`POST /spaces/{id}/review {drop?, core?, revs?, drop_exchanges?}` applies the person's calls: `drop` goes to the
 trash (restorable for a day), `core` moves facts to core (ADR 0038: an exchange never goes there), the
 rest is kept. Every id is checked first (this project's own; not in both lists), so a call that does
 not read changes nothing. It answers `KeepApplied {dropped, made_core, review}`. An active project

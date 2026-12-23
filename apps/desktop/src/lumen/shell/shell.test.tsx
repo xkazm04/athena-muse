@@ -233,6 +233,8 @@ describe("Lumen in the booted app", () => {
   it("says why a signature was refused beside the button, outside the sheet's scrolling body", async () => {
     document.documentElement.setAttribute("data-motion", "calm");
     vi.mocked(api.decide).mockRejectedValue(new DaemonError(400, "bad_request", "Your folder has changes that are not committed."));
+    // the daemon leaves a refused card waiting
+    vi.mocked(api.cards).mockImplementation(async (which) => (which === "waiting" ? [card()] : []));
     await open("#p/spc_a/use", { waiting: [card()] });
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "1 waiting for your signature: review and sign" })));
     const sheet = screen.getByRole("dialog", { name: "Review and sign" });
@@ -260,7 +262,7 @@ describe("Lumen in the booted app", () => {
       papers: ["Energy certificate", "Floor plan"],
       source: { kind: "mail", thread: "buyer-1" },
     };
-    const commitment = card({ id: "card_9", action: "record_put", label: "Keep a promise", args: { kind: "commitment", key: "deposit", body } });
+    const commitment = card({ id: "card_9", action: "app_act", label: "Keep a promise", args: { kind: "commitment", key: "deposit", body } });
     await open("#p/spc_a/use", { waiting: [commitment] });
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "1 waiting for your signature: review and sign" })));
     const sheet = screen.getByRole("dialog", { name: "Review and sign" });
@@ -287,6 +289,135 @@ describe("Lumen in the booted app", () => {
     }
     expect(within(sheet).getByText(long)).toBeTruthy();
     expect(within(inner).getByRole("list").querySelectorAll("li")).toHaveLength(2);
+  });
+
+  const onSheet = async (c: Card, spaces: SpaceSummary[] = [A, B]) => {
+    await open("#p/spc_a/use", { waiting: [c], spaces });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "1 waiting for your signature: review and sign" })));
+    return screen.getByRole("dialog", { name: "Review and sign" }).querySelector<HTMLElement>(".lm-meta")!;
+  };
+  const request = (over: Record<string, unknown> = {}) =>
+    card({
+      id: "card_7",
+      action: "record_put",
+      label: "Keep: request from Mara",
+      args: {
+        kind: "request",
+        key: "quote",
+        body: { asked_by: "Mara", what: "A quote", status: "open", due: "2026-12-24" },
+        named: { due: "2026-12-22" },
+        kept: true,
+        ...over,
+      },
+    });
+  const rows = (meta: HTMLElement) =>
+    [...meta.querySelectorAll(":scope > div")].map((d) => [d.querySelector("dt")!.textContent, d.querySelector("dd")!.textContent]);
+
+  it("shows a record card as what it changes, in words: what it was and what is proposed", async () => {
+    const meta = await onSheet(request());
+    expect(rows(meta).map((r) => r[0])).toEqual(["Project", "Kind", "Due"]);
+    const due = rows(meta)[2]![1]!;
+    expect(due).toContain("When the card was made");
+    expect(due).toContain("Dec 22");
+    expect(due).toContain("Proposed");
+    expect(due).toContain("Dec 24");
+    expect(meta.textContent).not.toMatch(/named|kept|asked_by|Mara/);
+  });
+
+  it("says a record changed after its card was made, with what it is now", async () => {
+    const meta = await onSheet(request({ named: { due: "2026-12-30" }, moved: true }));
+    expect(rows(meta)[2]![1]).toContain("Now");
+    expect(rows(meta)[2]![1]).toContain("Dec 30");
+    expect(meta.textContent).not.toContain("moved");
+    expect(screen.getByRole("list", { name: "What was checked" }).textContent).toContain("changed after this card was made");
+  });
+
+  it("shows a new record's card, or one filed before, as its fields in words", async () => {
+    const meta = await onSheet(request({ named: { asked_by: null, status: null }, kept: false }));
+    expect(rows(meta).slice(2)).toEqual([
+      ["Asked by", "Mara"],
+      ["Status", "open"],
+    ]);
+  });
+
+  it("shows a proposed brief beside the brief there is now", async () => {
+    const meta = await onSheet(card({ action: "propose_brief", label: "Change the brief", args: { brief: "Two tracks a week", was: "A track a week" } }));
+    expect(rows(meta).slice(1)).toEqual([
+      ["Brief now", "A channel that releases a track a week"],
+      ["Proposed brief", "Two tracks a week"],
+    ]);
+    expect(screen.getByRole("list", { name: "What was checked" }).textContent).toContain("changed after this card was made");
+  });
+
+  it("lists none of a card's own bookkeeping as a field", async () => {
+    const meta = await onSheet(card({ action: "app_act", label: "Run the tool", args: { tool: "post", interrupted: { at: "2026-12-21T10:00:00Z" }, pending: { key: "k" }, resend: true, idempotency_key: "k", turn_id: "turn_1", replaces: "mem_1", replaces_sha: "ab" } }));
+    expect(rows(meta).map((r) => r[0])).toEqual(["Project", "Action", "tool"]);
+  });
+
+  const holdDown = async (name: string) => {
+    await act(async () => {
+      fireEvent.pointerDown(screen.getByRole("button", { name }));
+      await new Promise((r) => setTimeout(r, 40));
+    });
+  };
+
+  it("says above the hold that the action may already have happened, when, and that this is a second try", async () => {
+    await onSheet(card({ id: "card_8", action: "app_act", label: "Post it", args: { tool: "post", interrupted: { at: "2026-12-21T10:00:00Z", why: "closed" } } }));
+    const note = screen.getByRole("note");
+    expect(note.textContent).toContain("may already have happened");
+    expect(note.textContent).toContain("Dec 21");
+    expect(note.closest(".lm-sb")).toBeNull();
+    expect(screen.getByRole("button", { name: "Hold to try a second time" })).toBeTruthy();
+  });
+
+  it("says the same of a twin's message whose send went unanswered", async () => {
+    await onSheet(card({ args: { to: "Mara", text: "Hi", pending: { key: "k", at: "2026-12-21T10:00:00Z" }, resend: true } }));
+    expect(screen.getByRole("note").textContent).toContain("may already have happened");
+    expect(screen.getByRole("button", { name: "Hold to send again" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Hold to send" })).toBeNull();
+  });
+
+  it("shows the card as it is now before another hold after a failed signature, keeping the reason and the person's words", async () => {
+    document.documentElement.setAttribute("data-motion", "calm");
+    const after = card({ args: { to: "Mara", text: "My own words.", pending: { key: "k", at: "2026-12-21T10:00:00Z" } } });
+    const reload = deferred<Card[]>();
+    vi.mocked(api.decide).mockRejectedValue(new DaemonError(400, "bad_request", "Nobody heard whether it went."));
+    await onSheet(card());
+    vi.mocked(api.cards).mockImplementation(async (which) => (which === "waiting" ? reload.promise : []));
+    await act(async () => void fireEvent.change(screen.getByRole("textbox", { name: "Message text" }), { target: { value: "My own words." } }));
+    await holdDown("Hold to send");
+    // until the card is read again, nothing can be held
+    expect((screen.getByRole("button", { name: "Hold to send" }) as HTMLButtonElement).disabled).toBe(true);
+    await act(async () => reload.resolve([after]));
+    expect((await screen.findByRole("alert")).textContent).toContain("Nobody heard");
+    expect(screen.getByRole("note").textContent).toContain("may already have happened");
+    expect((screen.getByRole("textbox", { name: "Message text" }) as HTMLTextAreaElement).value).toBe("My own words.");
+    expect((screen.getByRole("button", { name: "Hold to send again" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("says a card set aside sent nothing and why, without a tick and not as signed", async () => {
+    document.documentElement.setAttribute("data-motion", "calm");
+    vi.mocked(api.decide).mockResolvedValue({ ...card(), state: "superseded", outcome: "They wrote again since." });
+    await onSheet(card());
+    vi.mocked(api.cards).mockResolvedValue([]);
+    await holdDown("Hold to send");
+    const said = await screen.findByRole("status");
+    expect(said.textContent).toContain("nothing was sent");
+    expect(said.textContent).toContain("They wrote again since.");
+    expect(said.textContent).not.toContain("✓");
+    expect(said.textContent).not.toContain("Signed");
+    expect(useSheet.getState().receipts).toEqual({});
+  });
+
+  it("names the paired computer an app's action runs on", async () => {
+    vi.mocked(api.spaceApps).mockResolvedValue([
+      { app_id: "app_1", kind: "mcp", label: "Studio", slug: "studio", address: "", status: "ok", tools: [], sealed: false, remotes: [{ peer_id: "peer_1", device: "Office PC", remote_app_id: "app_9", status: "ok", tools: [] }] },
+    ] as never);
+    await onSheet(card({ action: "app_act", label: "Post it", args: { app_id: "app_1", tool: "post", arguments: {}, peer_id: "peer_1" } }));
+    const sheet = screen.getByRole("dialog", { name: "Review and sign" });
+    await waitFor(() => expect(sheet.querySelector(".lm-note")!.textContent).toContain("Office PC"));
+    expect(sheet.querySelector(".lm-note")!.textContent).not.toContain("this computer");
+    expect(sheet.querySelector(".lm-meta")!.textContent).not.toContain("peer_1");
   });
 
   it("streams a question's reply into the floating bubble, with the project's id, and refuses another turn's words", async () => {

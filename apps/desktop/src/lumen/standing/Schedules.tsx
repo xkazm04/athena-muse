@@ -11,7 +11,7 @@ import { reasonOf, ROUTINES_IDLE, useMain } from "../../main/store";
 import { comma } from "../locale/format";
 import { t, wordsDir } from "../locale/t";
 import { Fit, Hold, Refusal } from "../places/parts";
-import { nextLine } from "../places/project/routineWords";
+import { cutShort, nextLine } from "../places/project/routineWords";
 import { useNow } from "../places/project/Routines";
 import { hostOf } from "../places/project/Sites";
 import { focusPanel, openSheet, useLayers } from "../shell/state";
@@ -78,6 +78,7 @@ export function useSchedulesPanel(project: SpaceSummary): PanelDef {
                 <b dir="auto">{r.name}</b>
                 <small>
                   {whenLine(r)} · <bdi>{hostOf(originOf(r.url))}</bdi> · {nextLine(r, now)}
+                  {cutShort(r.last_run) ? ` · ${t("places.rt.cut")}` : null}
                 </small>
                 <SignIt routine={r} />
               </li>
@@ -145,6 +146,7 @@ function ScheduleRow({ routine }: { routine: Routine }) {
       <b dir="auto">{routine.name}</b>
       <small>
         {whenLine(routine)} · {nextLine(routine, now)}
+        {cutShort(routine.last_run) ? ` · ${t("places.rt.cut")}` : null}
       </small>
       <small dir="ltr" className="lm-st-url">
         {routine.url}

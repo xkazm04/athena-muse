@@ -7,8 +7,8 @@ chat stays in core), [ADR 0039](../adr/0039-memory-the-person-can-correct-and-wh
 (what a turn recalled, shown; "not this one"), [ADR 0052](../adr/0052-forget-reaches-paired-devices-by-deletion-markers.md)
 (forget reaches paired devices), [ADR 0058](../adr/0058-forget-holds.md) (forget holds),
 [ADR 0064](../adr/0064-a-fact-from-a-turn-that-read-outside-words-is-kept-only-once-signed.md) (a fact
-from a turn that read outside words is kept only once signed). Daemon only: no window draws these
-controls yet.
+from a turn that read outside words is kept only once signed). Lumen's Memory place draws the
+reading, correcting and forgetting (`places/Memory.tsx`).
 
 ## What it does
 
@@ -36,6 +36,41 @@ came from), `card_id` (a signed card that wrote it), `device` (the paired device
 from), `edited` (when the person changed its words) and `read` (what the turn it came from had read
 from outside, ADR 0064). Each is omitted when unknown, so a row stored before this reads as it did.
 
+### A long memory is whole
+
+A memory's listed line is cut at 240 characters (`MemoryRow.line`); its words are not.
+
+- `GET /spaces/{id}/memory/{mem_id}` answers `MemoryDetail`: the row and every word, line breaks
+  included. The window edits that and nothing else: until it is read, or when it could not be read,
+  nothing can be saved (before: one word changed in a 464-character memory saved the 240-character
+  line over it).
+- Her instructions and the `recall` tool carry whole words inside `memory_frame_chars` characters
+  (Settings; 6,000, 2,000 to 24,000) for all of a turn's memories together. The shortest are served
+  first and each takes at most an equal share of what is left, so a huge one is cut at a word, ends
+  `… [cut: ask recall for it]` (`[cut]` in `recall`'s own answer), and pushes no other out. A line
+  break continues indented, so a memory's words never read as a heading or another entry.
+  `tests/test_memory_whole.py`.
+
+### What she recalls
+
+No model call, no dependency, no table of its own (`recall_terms.py`, `Memory.recall`):
+
+- Common words of English, Czech and Arabic are left out, so they use none of a question's twelve
+  places; a question of nothing but those searches nothing.
+- An inflected word also searches its start, one or two letters cut; the word found whole counts
+  beside it, so a name beats a common start. An Arabic word searches with and without its article,
+  joined particles, attached pronoun and hamza, and a memory written with vowel marks is read
+  without them. Latin marks are the full-text index's own.
+- Facts have eight places and exchanges eight of their own; a fact already shown as kept uses none.
+  A core fact reaches a project by match only, and the window says that.
+
+Measured 2026-12-23 on `tests/memory_recall_set.json` (83 invented memories, 63 questions; a third
+held out until the end): the expected memory in the first eight, dev 26/36 before and 36/36 after,
+held out 15/18 and 18/18; questions that should find nothing and did, 3/9 and 9/9. The set and the
+change were written by the same hand, so it says the named gaps are closed, not how often a person's
+own questions land. Over 5,000 memories on this computer a recall took 2 ms at the median and 24 ms
+for the slowest question.
+
 ### A fact from a turn that read outside words (ADR 0064)
 
 A turn is tainted once an answer from outside enters it: a page or a tab in her browser, an answer
@@ -59,9 +94,10 @@ tainted turn reaches paired computers only once signed; `read` stays on this com
 
 | Route | Does |
 |---|---|
-| `POST /spaces/{id}/memory {text}` | adds a fact in the person's own words (`by: person`) |
+| `POST /spaces/{id}/memory {text, replaces?}` | adds a fact in the person's own words (`by: person`), in an old fact's place when `replaces` names one |
+| `GET /spaces/{id}/memory/{mem_id}` | one memory whole (`MemoryDetail`) |
 | `POST /spaces/{id}/memory/{mem_id} {text}` | changes a memory's words; recall follows at once |
-| `DELETE /spaces/{id}/memory/{mem_id}` | deletes it into the trash (a `ForgottenRow` with `restore_until`) |
+| `DELETE /spaces/{id}/memory/{mem_id}` | deletes it into the trash (a `ForgottenRow` with `restore_until`); `?exchange=1` takes the exchange a fact came from too |
 | `GET /spaces/{id}/forgotten` | what can still be restored, last deleted first |
 | `POST /spaces/{id}/forgotten/{mem_id}/restore` | puts it back, in its old place |
 | `POST /spaces/core/memory/{mem_id}/move {space_id}` | moves a core fact into a project |
@@ -75,6 +111,29 @@ waking from sleep. What the sweep ends is in no byte of the data folder afterwar
 overwrites the words in the database and its full-text index, the log is emptied after a sweep that
 ended anything, and a replication conflict kept for that memory goes with it (ADR 0058).
 A signed `forget` card goes to the trash too.
+
+### Forget and correct, all the way (ADR NEXT-E)
+
+- **The exchange too.** `MemoryDetail.exchange` is the exchange of the turn a fact came from, while
+  both are kept in one space. The window offers it with a switch, off by default, and says what stays:
+  the conversation itself, which she reads the last part of, and signed cards. `DELETE
+  ?exchange=1` moves both to the trash in one transaction (`ForgottenRow.exchange` names it);
+  restoring brings back each by itself.
+- **A new fact in an old one's place.** The person: `POST` with `replaces`, a fact of the same space.
+  In one transaction the old words go to the trash, their copy on a paired computer is withdrawn as
+  corrected, and the new fact is written.
+- **Her `remember` with `replaces`** removes a memory, so it never runs by itself: it files the
+  `remember` card, which names the old words and the new (and what the turn read), and signing does
+  both. An id outside the view is refused as `forget` refuses it; so is an exchange, and a core fact
+  from a project, because writing its successor there or into core would move words across the wall.
+  A card whose old words changed or moved since it was filed replaces nothing and can be declined; one
+  whose old fact is already gone keeps the new one.
+- **Which is newer.** Each memory in her instructions and in `recall` carries the day its words were
+  kept or last changed, and one line says the newer one holds.
+- **Delivery** drops every exchange, not only the 20 listed (`drop_exchanges`,
+  [projects.md](projects.md#the-review-at-delivery-what-it-keeps)).
+
+`tests/test_memory_forget_correct.py`.
 
 ### On a paired computer (ADR 0039, ADR 0052)
 
@@ -201,7 +260,7 @@ made core in one call: [projects.md](projects.md#the-review-at-delivery-what-it-
 
 ## Open
 
-- No window shows the switch, the provenance or the correction controls yet. Lumen's Use stage shows
+- Lumen's Use stage shows
   what a turn recalled in a project, with "not this one" asking again without it
   ([lumen-use.md](lumen-use.md)); a stored turn's recalled part is drawn nowhere.
 - Design turns, a chore's portal and the twin's setup do not say what they recalled, and take no

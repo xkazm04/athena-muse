@@ -96,6 +96,7 @@ beforeEach(() => {
   vi.mocked(api.memory).mockResolvedValue({ rows: [], showing: 0, total: 0 });
   vi.mocked(api.forgotten).mockResolvedValue([]);
   vi.mocked(api.memoryConflicts).mockResolvedValue({ conflicts: [], total: 0 } as never);
+  vi.mocked(api.memoryDetail).mockImplementation(async (ref, id) => ({ row: fact(id, "Files jointly with Sam", { space_id: ref }), text: "Files jointly with Sam" }));
   vi.mocked(api.retention).mockResolvedValue({ space_id: "spc_a", kept: [], stopped: [], elsewhere: "", erase: "Erasing Taxes removes its memory and its conversation." });
   vi.mocked(api.spaceRoutines).mockResolvedValue([]);
   vi.mocked(api.spaceSites).mockResolvedValue([]);
@@ -115,8 +116,8 @@ describe("every old address lands on its Lumen home", () => {
     ["#home", "Nothing waits on you"],
     ["#projects", "2 projects"],
     ["#projects/spc_a", "Taxes"],
-    ["#projects/core", "What Athena knows in every project"],
-    ["#projects/core/memory", "What Athena knows in every project"],
+    ["#projects/core", "What Athena keeps in core"],
+    ["#projects/core/memory", "What Athena keeps in core"],
     ["#projects/spc_a/memory", "What Athena keeps in Taxes"],
     ["#athena", "Your conversation in Core"],
     ["#athena/p1", "Your conversation in Core"],
@@ -148,7 +149,7 @@ describe("home", () => {
     await open("#home", { coreCounts: { facts: 4, episodes: 9 } });
     const projects = panel("Your projects");
     expect([...projects.querySelectorAll(".lm-pl-project b")].map((b) => b.textContent)).toEqual(["Garden", "Taxes"]);
-    expect(within(panel("Core memory")).getByText("4 facts and 9 exchanges Athena keeps in every project.")).toBeTruthy();
+    expect(within(panel("Core memory")).getByText("4 facts and 9 exchanges Athena keeps in core.")).toBeTruthy();
     expect(within(panel("Waiting on your signature")).getByText("Nothing waits on your signature.")).toBeTruthy();
     await act(async () => void fireEvent.click(within(projects).getByRole("button", { name: "Start a project" })));
     expect(window.location.hash).toBe("#start");

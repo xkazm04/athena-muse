@@ -10,8 +10,12 @@ import type { Card, EngineStatus, SpaceSummary } from "../../lib/contract";
 import { reasonOf, useMain, whereName } from "../../main/store";
 import { actionName, titleOf } from "../locale/said";
 import { t } from "../locale/t";
+import { triedAt } from "../../lib/cards";
+import { describeChange, MACHINERY } from "./changes";
 import { clock, usePending } from "./Dock";
+import { when } from "../use/format";
 import { HoldButton, Icon, useCutTip } from "./parts";
+import { PeerNote } from "./peer";
 import { useRegistry } from "./registry";
 import { closeSheet, receipt, useSheet } from "./state";
 import type { SignItem } from "./types";
@@ -24,9 +28,12 @@ interface SheetItem {
   fields: [string, ReactNode][];
   body?: string;
   checks: { text: string; warn?: boolean }[];
-  note: string;
+  /** Said above the hold: the action may already have happened. */
+  warning?: string;
+  note: ReactNode;
   action: string;
-  sign: (body?: string) => Promise<string>;
+  /** Answers what happened, for the receipt; `aside`: the card was set aside and nothing was sent. */
+  sign: (body?: string) => Promise<string | { aside: string }>;
   decline?: () => Promise<string>;
   /** The words may be copied out: the button's words, and what it says once copied. */
   copy?: { label: string; done: string };
@@ -82,31 +89,49 @@ export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatu
   const body = draftText(card);
   // A track that files this kind of card says what its args mean; any other card shows its args.
   const own = useRegistry.getState().cards[card.action]?.(card) ?? null;
+  // A record card and a brief say what they would change; any other card shows its args.
+  const change = own ? null : describeChange(card, spaces);
   const args: [string, ReactNode][] = own
     ? own.fields
-    : Object.entries(card.args)
-        .filter(([k]) => !(body !== undefined && (k === "text" || k === "body")))
+    : change
+      ? change.fields
+      : Object.entries(card.args)
+        .filter(([k]) => !MACHINERY.has(k) && !(body !== undefined && (k === "text" || k === "body")))
         .map(([k, v]) => [k, <Signed key={k} value={v} />]);
   const checks: SheetItem["checks"] = [
-    ...(own?.checks ?? []),
+    ...(own?.checks ?? change?.checks ?? []),
     { text: t("sheet.check.gated") },
     { text: t("sheet.check.filed", { where: whereName(spaces, card.space_id), when: clock(card.created) }) },
     { text: t("sheet.check.decline") },
   ];
   if (simulated) checks.push({ text: t("sheet.check.simulated"), warn: true });
+  const tried = triedAt(card);
+  // A twin's describer words its own second try; any other card is held as one here.
+  const again = tried !== null && !card.action.startsWith("twin_send");
+  // An app's action offered by a paired computer runs there, not here.
+  const peer = typeof card.args.peer_id === "string" ? card.args.peer_id : "";
   return {
     id: card.id,
     title: titleOf(card),
-    fields: [[t("sheet.field.project"), whereName(spaces, card.space_id)], ...(own ? [] : [[t("sheet.field.action"), actionName(card.action)] as [string, ReactNode]]), ...args],
+    warning: tried === null ? undefined : tried ? t("sheet.tried", { when: when(tried) }) : t("sheet.tried.sometime"),
+    fields: [[t("sheet.field.project"), whereName(spaces, card.space_id)], ...(own || change ? [] : [[t("sheet.field.action"), actionName(card.action)] as [string, ReactNode]]), ...args],
     body,
     checks,
-    note: simulated ? t("sheet.note.simulated") : t("sheet.note.card"),
-    action: own?.action ?? t("sheet.hold"),
+    note: peer ? <PeerNote spaceId={card.space_id} peerId={peer} simulated={simulated} /> : simulated ? t("sheet.note.simulated") : t("sheet.note.card"),
+    action: again ? t("sheet.hold.again") : (own?.action ?? t("sheet.hold")),
     copy: own?.copy,
     sign: async (edited) => {
-      const answer = await api.decide(card.id, "approve", edited !== undefined && edited !== body ? { text: edited } : undefined);
+      let answer: Card;
+      try {
+        answer = await api.decide(card.id, "approve", edited !== undefined && edited !== body ? { text: edited } : undefined);
+      } catch (e) {
+        // Nothing can be held again until the card is read as it is now.
+        await useMain.getState().loadCards();
+        throw e;
+      }
       void useMain.getState().loadCards();
-      return answer.outcome ?? t("sheet.signed.card");
+      if (answer.state === "superseded") return { aside: answer.outcome ?? "" };
+      return answer.outcome ?? t(peer ? "sheet.signed.peer" : "sheet.signed.card");
     },
     decline: async () => {
       await api.decide(card.id, "decline");
@@ -156,6 +181,8 @@ function SheetOpen({ project }: { project: SpaceSummary | null }) {
   const { cards, held } = usePending(project);
   // What was decided here stays on the sheet with its receipt until the sheet closes.
   const [kept, setKept] = useState<Record<string, SheetItem>>({});
+  // Why a card was set aside at signing: not a receipt, since nothing was signed for and nothing ran.
+  const [aside, setAside] = useState<Record<string, string>>({});
 
   const items = useMemo(() => {
     const live = [...held.map(localItem), ...cards.map((c) => cardItem(c, spaces, engine))];
@@ -180,7 +207,13 @@ function SheetOpen({ project }: { project: SpaceSummary | null }) {
           item={item}
           items={items}
           done={receipts[item.id] ?? null}
+          aside={aside[item.id] ?? null}
           onDone={(it) => setKept((k) => ({ ...k, [it.id]: it }))}
+          onAside={(it, why) => {
+            setKept((k) => ({ ...k, [it.id]: it }));
+            setAside((a) => ({ ...a, [it.id]: why }));
+            useSheet.setState({ at: it.id });
+          }}
         />
       ) : (
         <div className="lm-sb">
@@ -195,12 +228,16 @@ function ItemView({
   item,
   items,
   done,
+  aside,
   onDone,
+  onAside,
 }: {
   item: SheetItem;
   items: SheetItem[];
   done: { at: string; words: string; declined?: boolean } | null;
+  aside: string | null;
   onDone: (item: SheetItem) => void;
+  onAside: (item: SheetItem, why: string) => void;
 }) {
   const [body, setBody] = useState(item.body ?? "");
   const [busy, setBusy] = useState(false);
@@ -215,11 +252,14 @@ function ItemView({
     setProblem("");
     try {
       const words = how === "sign" ? await item.sign(item.body !== undefined ? body : undefined) : await item.decline!();
-      onDone(item);
-      receipt(item.id, words, how === "decline");
-      useSheet.setState({ at: item.id });
+      if (typeof words === "string") {
+        onDone(item);
+        receipt(item.id, words, how === "decline");
+        useSheet.setState({ at: item.id });
+      } else onAside(item, words.aside);
     } catch (e) {
       setProblem(reasonOf(e, t("sheet.problem")));
+      useSheet.setState({ at: item.id });
       setTries((n) => n + 1);
     } finally {
       setBusy(false);
@@ -249,7 +289,7 @@ function ItemView({
           </dl>
         ) : null}
         {item.body !== undefined ? (
-          <textarea aria-label={t("sheet.body")} spellCheck={false} value={body} readOnly={!!done} onChange={(e) => setBody(e.target.value)} />
+          <textarea aria-label={t("sheet.body")} spellCheck={false} value={body} readOnly={!!done || aside !== null} onChange={(e) => setBody(e.target.value)} />
         ) : null}
         {item.copy && item.body !== undefined ? (
           <button
@@ -279,8 +319,18 @@ function ItemView({
           {problem}
         </p>
       ) : null}
+      {item.warning && !done && aside === null ? (
+        <p className="lm-sheet__problem" role="note" dir="auto">
+          {item.warning}
+        </p>
+      ) : null}
       <footer className="lm-sf">
-        {done ? (
+        {aside !== null ? (
+          <div className="lm-receipt" role="status">
+            <span aria-hidden="true">×</span>
+            {t("sheet.receipt.aside", { why: aside })}
+          </div>
+        ) : done ? (
           <div className="lm-receipt" role="status">
             <span aria-hidden="true">{done.declined ? "×" : "✓"}</span>
             {done.declined ? t("sheet.receipt.declined", { when: clock(done.at), words: done.words }) : t("sheet.receipt", { when: clock(done.at), words: done.words })}

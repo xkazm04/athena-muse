@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import pytest
 from starlette.testclient import TestClient
 
 from athena import pending, wake
@@ -284,3 +285,14 @@ def test_a_twins_automatic_send_waits_only_while_its_mission_keeps_it_pending(da
     mission.pop("_pending")  # its mission found it in Sent mail
     daemon.twins.save("missions", twin_id, space, "msn_1", mission)
     assert pending.view(daemon, space, datetime.now(UTC))["items"] == []
+
+
+@pytest.mark.parametrize(
+    "tried",
+    [{"interrupted": {"at": "2026-12-21T09:00:00Z"}}, {"pending": {"key": "k"}}, {"resend": True}],
+)
+def test_a_card_whose_action_may_have_happened_says_so(tried: dict[str, Any]) -> None:
+    cards = [_card("card_a", "app_act", **tried), _card("card_s", "twin_send", to="ada@example.org", **tried)]
+    lines = [i["line"] for i in build(Inputs("spc_a", cards=cards), NOW)["items"]]
+    assert all("may have" in line for line in lines), lines
+    assert any(line.startswith("It may have happened already") for line in lines)

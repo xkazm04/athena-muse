@@ -87,6 +87,74 @@ def test_looking_moves_the_mark_and_then_there_is_nothing(client: TestClient, da
     assert client.post(f"/spaces/{space}/seen", json={}).json() == {"since": after["since"]}
 
 
+def looked(client: TestClient, space: str) -> dict[str, Any]:
+    got: dict[str, Any] = client.get(f"/spaces/{space}/since").json()
+    return got
+
+
+def mark(daemon: Daemon, space: str) -> str | None:
+    at: str | None = daemon.store.query("SELECT seen_at FROM spaces WHERE id = ?", (space,))[0]["seen_at"]
+    return at
+
+
+def test_seen_marks_what_was_shown_and_nothing_later(client: TestClient, daemon: Daemon) -> None:
+    space = static_project(daemon, ORIGIN)
+    aged(daemon, space)
+    daemon.records.set_kinds(space, {"kinds": ["note"]})
+    daemon.records.put(space, "note", {"title": "Shown", "text": "x"}, "routine")
+    daemon.store.run("UPDATE records SET created = ? WHERE space_id = ?", (ago(minutes=3), space))
+    shown = looked(client, space)["at"]
+    daemon.records.put(space, "note", {"title": "Same second", "text": "x"}, "routine")
+    daemon.records.put(space, "note", {"title": "Later", "text": "x"}, "routine")
+    daemon.store.run("UPDATE records SET created = ? WHERE body LIKE '%Same second%'", (shown,))
+    daemon.store.run("UPDATE records SET created = ? WHERE body LIKE '%Later%'", (ago(seconds=-1),))
+    assert client.post(f"/spaces/{space}/seen", json={"until": shown}).status_code == 200
+    assert sorted(c["title"] for c in looked(client, space)["changes"]) == ["Later", "Same second"]
+
+
+def test_the_mark_never_goes_back_nor_past_now(client: TestClient, daemon: Daemon) -> None:
+    space = static_project(daemon, ORIGIN)
+    aged(daemon, space)
+    client.post(f"/spaces/{space}/seen", json={"until": ago(minutes=5)})
+    was = mark(daemon, space)
+    assert was is not None and ago(minutes=6) < was < ago(minutes=4)
+    client.post(f"/spaces/{space}/seen", json={"until": ago(days=1)})
+    assert mark(daemon, space) == was
+    client.post(f"/spaces/{space}/seen", json={"until": "2999-01-01T00:00:00Z"})
+    moved = mark(daemon, space)
+    assert moved is not None and was < moved <= clock.now_iso()
+    assert client.post(f"/spaces/{space}/seen", json={"until": "yesterday"}).status_code == 400
+
+
+def test_a_schedule_that_worked_and_stopped_since_is_said_with_its_finds(
+    client: TestClient, daemon: Daemon
+) -> None:
+    space = static_project(daemon, ORIGIN)
+    aged(daemon, space)
+    want = {
+        "Signed out": ("skipped", "signed_out"),
+        "No engine": ("skipped", "no_engine"),
+        "Over budget": ("skipped", "budget_reached"),
+        "Broke": ("failed", ""),
+        "Held": ("skipped", "paused"),
+    }
+    for name, (outcome, reason) in want.items():
+        made = client.post(f"/spaces/{space}/schedules", json=schedule(ORIGIN, name=name)).json()
+        routine = made["routine"]["id"]
+        ran(daemon, space, routine, kept=2, started=ago(hours=2), ended=ago(hours=2))
+        ran(daemon, space, routine, outcome, **({"reason": reason} if reason else {}))
+    got: dict[str, list[str]] = {}
+    for change in looked(client, space)["changes"]:
+        got.setdefault(change["title"], []).append(change["code"]["code"])
+    assert {name: sorted(codes) for name, codes in got.items()} == {
+        "Signed out": ["standing.since.ran", "standing.since.signed_out"],
+        "No engine": ["standing.since.no_engine", "standing.since.ran"],
+        "Over budget": ["standing.since.budget_reached", "standing.since.ran"],
+        "Broke": ["standing.since.failed", "standing.since.ran"],
+        "Held": ["standing.since.ran"],
+    }
+
+
 def test_only_what_a_person_should_hear_of_a_run(client: TestClient, daemon: Daemon) -> None:
     space = static_project(daemon, ORIGIN)
     aged(daemon, space)

@@ -6,14 +6,15 @@ A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), se
 
 - **A schedule** reads one page on a site the project trusts, keeps what the person asked for as notes, only what is new, and sends nothing. It is set on the project's page (the Schedules panel) or by asking Athena.
 - **A site not yet trusted.** A schedule may name one, as a project kept from a need must: it is there, reads nothing, and says it waits on your signature. The card trusts that site for that project; her browser may then open and read it, and clicking or sending there still files its own card.
-- **Since you last looked.** Above the project's overview: new finds, what routine runs came to and the dates that came due, newest first. A check that found nothing new is not a change. It is absent when there is nothing. It is seen when the person presses Mark as seen, leaves the project or puts the window away.
+- **Since you last looked.** Above the project's overview: new finds, what routine runs came to and the dates that came due, newest first. A check that found nothing new is not a change. It is absent when there is nothing. A schedule or routine that has been failing since, or is skipped for something only the person can end (a sign-in, her browser closed, no engine, the monthly budget), is said, beside what it found while it worked. It is seen up to when it was read: by Mark as seen, which counts the whole list; or by leaving the project, hiding or putting the window away, only when every change was on screen (those folded behind "more" stay new until opened). The project's other pages are not leaving it. A later read that fails is said over the older answer and marks nothing.
 - **What the schedules found.** On a static project's own report too, not only on its page: each schedule with when it runs, how its last run went and when the next is, then the notes it found on its site, newest first (`standing/Finds.tsx`). It stands beside the answer a project was kept with. Absent while the project has no schedule.
 - **With the window closed.** While a schedule is on, or an open-ended project has night work, closing the window hides Athena to a tray icon (Open Athena, Quit Athena) and her background service keeps running. Quit ends both. With neither, closing quits as before.
 - **After she was quit.** With the first schedule, or the first night work, she offers a Windows Task Scheduler entry, `Athena\Schedules`, that starts her hidden as a schedule comes due or at the night's start hour. It is made only on a yes.
 
 ## How it works
 
-- **The routine** is kind `fetch` (`routines/fetch.py`): every 15 minutes or more, or daily at HH:MM on this computer's clock. A run reads the page in her browser (a trusted site, ADR 0014), lists the matching items with one model call that has no tools, and keeps each new one as a `note` tagged `found`, keyed by its address, else its title, with the site as its origin. It runs under a routine's spending ceiling, and Pause, Resume and Run now are a routine's.
+- **The routine** is kind `fetch` (`routines/fetch.py`): every 15 minutes or more, or daily at HH:MM on this computer's clock. A run reads the page in her browser (a trusted site, ADR 0014), lists the matching items with one model call that has no tools, and keeps each new one as a `note` tagged `found`, keyed by its address, else its title (entries that share a title and have no address are told apart by their text), with the site as its origin. It runs under a routine's spending ceiling, and Pause, Resume and Run now are a routine's.
+- **A long page** is read up to `page_read_chars` of text, and its links have that much room of their own, cut by whole lines. Where text or links were left out (her browser also lists only 200 links), the fence says how much of the text was given, the run says part of the page was not read, and the schedule's line says it. Every routine that reads a page reads it this way (`routines/context.py`).
 - **On the simulated engine** no model judges what matches what you asked to keep: every link of the page is an item, its text marked `(Simulated)`.
 - **Only new.** A digest of each key is kept (`standing_found`), so a find the person removed does not come back. A run keeps at most `fetch_max_items`; the rest come with the next one.
 - **Another's words.** The page reaches the model only inside its fence. A turn that later reads the notes is tainted like any turn that reads records (ADR 0064): what it wants remembered or scheduled waits on a signature.
@@ -28,12 +29,12 @@ A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), se
 | --- | --- |
 | `POST /spaces/{id}/schedules` | a new `fetch` routine |
 | `DELETE /routines/{id}` | removes a schedule (only a `fetch`); what it found stays |
-| `POST /spaces/{id}/seen`, `GET /spaces/{id}/since` | looking, and what changed since |
+| `POST /spaces/{id}/seen`, `GET /spaces/{id}/since` | looking (at what was read at `until`; omitted, now), and what changed since |
 | `GET /standing`, `POST /standing/backstop` | what keeps running; the yes or no to the task entry |
 
 ## Settings
 
-`schedules_max` (10 per project), `fetch_max_items` (30 per run), `since_lines` (3 rows before the strip folds). They change in a chat like every other usage setting.
+`schedules_max` (10 per project), `fetch_max_items` (30 per run), `page_read_chars` (20,000 per page), `since_lines` (3 rows before the strip folds). They change in a chat like every other usage setting.
 
 ## Verified by
 
@@ -63,6 +64,14 @@ simulated listings page served on loopback, its site signed, run twice (3 kept, 
 ### ADR NEXT-a: a schedule's site is trusted by the person's signature (amends ADR 0014)
 
 ADR 0014 let only a chore's onboarding trust a site. A project kept from a need has had none, so a schedule there files a card that trusts its site for that project ([LIFECYCLE.md](../concepts/next-gen-ui/LIFECYCLE.md), section 2: a signature is asked when she would read something that needs a grant). Nothing but the signature grants it: an address typed, asked for in a chat or suggested by a page only names the card. The grant lasts as long as something needs it: with the last schedule on that site it is taken back. Considered: refusing the schedule until a chore signs in, which leaves a kept need with no schedules; and trusting the named site at once, which lets a suggested address widen what she opens.
+
+### ADR NEXT-F: entries with one title and no address are counted, then told apart by text
+
+There is a new one only when the page lists more of that title than were found before, and it is one whose text was not seen. So when an entry's text changes it is not found again, and the note keeps the first text. The cost: an entry that replaces another of the same title between two runs is not found. Considered: keying by the text, which finds the same entry again whenever the page or the model words it differently.
+
+### ADR NEXT-F: seen means shown
+
+The mark moves to the second before the shown answer's `at` (stamps are whole seconds, so a change made in the second of the read comes back, sometimes once more than needed), never back and never past now. Leaving marks only when the whole list was on screen; otherwise folded changes would be cleared unread. Considered: marking only the rows on screen, which needs a mark per change.
 
 ### ADR NEXT-b: she stays on only while there is something to run
 

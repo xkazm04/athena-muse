@@ -109,3 +109,36 @@ def test_the_route_takes_the_edit_and_runs_the_executor_off_the_loop(
     r = decide(client, other["id"], {"verdict": "approve", "edited": {"text": "x"}})
     assert r.status_code == 400 and daemon.gate.get(other["id"])["state"] == "waiting"
     assert decide(client, other["id"], {"verdict": "decline"}).json()["state"] == "declined"
+
+
+def test_a_run_that_fails_tells_the_windows_how_the_card_stands(daemon: Daemon) -> None:
+    heard: list[Any] = []
+
+    def broke(card: Card) -> str:
+        daemon.gate.amend(card["id"], {"pending": {"key": "k", "at": "2026-12-21T10:00:00Z"}})
+        raise ApiError("bad_request", "Nobody heard whether it went.")
+
+    daemon.gate.set_executor(broke)
+    card = twin_card(daemon)
+    daemon.events.listen(heard.append)
+    with pytest.raises(ApiError, match="Nobody heard"):
+        daemon.gate.resolve(card["id"], "approve")
+    resolved = [e["card"] for e in heard if e["type"] == "card_resolved"]
+    assert len(resolved) == 1 and resolved[0]["state"] == "waiting"
+    assert resolved[0]["args"]["pending"]["key"] == "k"
+
+
+def test_a_window_that_cannot_be_told_does_not_hide_why_the_run_failed(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broke(_: Card) -> str:
+        raise ApiError("bad_request", "Nobody heard.")
+
+    def deaf(_: Any) -> None:
+        raise RuntimeError("closing")
+
+    daemon.gate.set_executor(broke)
+    card = twin_card(daemon)
+    monkeypatch.setattr(daemon.events, "publish", deaf)
+    with pytest.raises(ApiError, match="Nobody heard"):
+        daemon.gate.resolve(card["id"], "approve")

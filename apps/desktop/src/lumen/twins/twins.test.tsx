@@ -379,6 +379,11 @@ describe("its voice, a new mission, a mission and a draft", () => {
 });
 
 describe("the trusted frame's words for a twin's draft", () => {
+  it("holds to send again where the send may already have gone", () => {
+    for (const tried of [{ resend: true }, { pending: { key: "k" } }, { interrupted: { at: "2026-12-21T10:00:00Z" } }])
+      expect(describeTwinCard(twinCard({ args: { to: "Mara", channel: "gmail", ...tried } }))!.action).toBe("Hold to send again");
+  });
+
   it("names to whom, where, how sure against its bar, why it waits and each risk", () => {
     const v = describeTwinCard(twinCard())!;
     expect(v.fields).toEqual([

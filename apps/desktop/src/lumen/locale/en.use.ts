@@ -332,7 +332,7 @@ export const use = {
   "use.rules.chip": "Rules",
   "use.rules.drawer": "The rules that hold here",
   "use.rules.sub": "Shown before they bite",
-  "use.rules.lead": "Every rule that holds in this project, and where it comes from. Athena keeps each one; none bends for a reply.",
+  "use.rules.lead": "The rules that hold in this project, and where each comes from. Athena keeps each one; none bends for a reply.",
   "use.rules.heading": "Rules",
   "use.rules.none": "No rule holds here beyond Athena's own.",
   "use.rules.problem": "Could not read the rules",

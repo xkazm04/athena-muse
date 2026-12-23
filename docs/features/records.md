@@ -95,6 +95,18 @@ Decision: [ADR 0061](../adr/0061-complete-records-and-fast-lists.md).
 - **Code.** `Records.every` (no page) beside `Records.latest` (one page) in `src/athena/records/store.py`; `report/compute.matching` and `pending.gather` read `every`.
 - **Tests.** `tests/test_records_complete.py`: 501 overdue requests in pending, on the project's summary and in a report count, while the wire still answers 500; forgetting a source with its 500 newest records keeps a part that reads one older record from the person.
 
+## Signing keeps newer changes
+
+Decision (ADR NEXT-D): **a signed card changes only what it showed as changing.**
+
+- **A record card.** It keeps the fields it would change and what each was when filed (`args.named`). A field the model only repeated is not one of them. Signing lays those fields over the record as it is at signing; every other field stays as it is now.
+- **Changed since.** A field the card would change that is now neither what it was nor what is proposed refuses the signature, as does a record removed since. Nothing is written. The card waits again with what is there now (`args.named`, `args.moved`), and the next signature is made against that; if it moves again, it is refused again.
+- **A proposed brief** follows the same rule with the brief it was filed over (`args.was`, `src/athena/briefs.py`).
+- **Cards filed before this.** A record card's changes are read from the record's revisions: where its body differs from the last revision written before the card (one written in the same second counts as newer). A record removed before the upgrade left no revisions, so such a card writes it again. A brief card has no old brief, so any change to the project after the card was filed refuses it once.
+- **On the sheet.** Each field is named in words with what it was and what is proposed; after a refusal, what it is now. Nothing of the card's own bookkeeping is listed.
+- **Its title** names a status or a date only when signing sets it. Her window's card (`ui/CardView.tsx`) says the same two things in English: what is there now after a refusal, and that a card may already have run.
+- **Tests.** `tests/test_records_actions.py`, `tests/test_briefs.py`, and the sheet in `apps/desktop/src/lumen/shell/shell.test.tsx`.
+
 ## Open
 
 - The older pages show neither origin nor unit. Lumen's Use workspace shows both, and money in its currency, from a figure down to each revision ([lumen-use.md](lumen-use.md)).

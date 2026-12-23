@@ -152,7 +152,7 @@ describe("home", () => {
       { id: "care-circle", title: "A parent's care circle", short_title: "A parent's care", promise: "", category: "family", job: "claim", senses: [], featured: "proven", origin: "library" },
     ]);
     await open("#home");
-    expect(within(panel("Core memory")).getByText("What Athena knows in every project.")).toBeTruthy();
+    expect(within(panel("Core memory")).getByText("What Athena keeps in core.")).toBeTruthy();
     const chores = panel("Chores");
     expect(within(chores).getByText("1 chore in the library, each with where it stands.")).toBeTruthy();
     await act(async () => void fireEvent.click(within(chores).getByRole("button", { name: "Open the chores" })));
@@ -191,7 +191,7 @@ describe("every project", () => {
     await open("#projects", { spaces: [], coreCounts: { facts: 7, episodes: 4 } });
     expect(h1()).toBe("No projects yet");
     expect(within(panel("Start a project")).getByRole("textbox", { name: "Or name an empty project" })).toBeTruthy();
-    expect(within(panel("Core memory")).getByText("7 facts and 4 exchanges Athena keeps in every project.")).toBeTruthy();
+    expect(within(panel("Core memory")).getByText("7 facts and 4 exchanges Athena keeps in core.")).toBeTruthy();
   });
 
   it("one panel per project, newest first, with its brief's first line, what she keeps and what waits; Open goes to its phase and Its page to its page", async () => {

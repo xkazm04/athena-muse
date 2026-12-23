@@ -24,6 +24,8 @@ from athena.errors import ApiError
 if TYPE_CHECKING:
     from athena.app import Daemon
 
+#: What the signature carries of the person's calls on memory, applied as the delivery review applies them.
+CALLS = ("drop", "core", "revs", "drop_exchanges")
 PATHS: tuple[DevelopPath, ...] = typing.get_args(DevelopPath)
 VIEW_STALE = (
     "What this signature showed changed since you read it (what closing removes, what the playbook keeps, "
@@ -61,7 +63,7 @@ def _rev(body: dict[str, Any]) -> int:
 
 def apply(daemon: Daemon, space_id: str, body: dict[str, Any]) -> DevelopAnswer:
     path, rev = _path(body), _rev(body)
-    calls: dict[str, Any] = {k: body[k] for k in ("drop", "core", "revs") if k in body}
+    calls: dict[str, Any] = {k: body[k] for k in CALLS if k in body}
     book: ReusePlaybook | None = None
     with daemon.store.tx():
         h = history.gather(daemon, space_id)
