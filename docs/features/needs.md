@@ -15,7 +15,8 @@ a provider (none today, so they show without one). An ask's id is the daemon's, 
 one offer to keep it, asked as the panel's closing question. What something is worth (a flat, a house, a
 car) is answered first, with a first range, or with the questions for its basic facts when they are
 missing (for a flat its size, rooms and place); its page holds a table "What sets its price", which the
-overview draws its listings from.
+overview draws its listings from. Her first range says it is from general knowledge, and the dashboard's
+estimate that it is from the asking prices read, so the page never shows the two as one estimate.
 
 | Route | Does |
 |---|---|

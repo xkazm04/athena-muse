@@ -169,11 +169,13 @@ describe("a map", () => {
 describe("a dashboard", () => {
   it("says the median, the range, how many from which sites and when, and the sites with nothing", () => {
     expect(plain(dashboardLine(SALE))).toBe(
-      "Median CZK 140,192/m², CZK 136,531 to CZK 145,536; 3 listings from reality.example.cz and second.example.cz, read Dec 23. Nothing readable from other.example.cz.",
+      "Median asking price CZK 140,192/m², CZK 136,531 to CZK 145,536; 3 listings from reality.example.cz and second.example.cz, read Dec 23. Nothing readable from other.example.cz.",
     );
     body(SALE);
     expect(plain(screen.getAllByText(/7,570,368/)[0]!.textContent)).toBe("CZK 7,570,368"); // the estimate stands as its figure
-    expect(plain(screen.getByText(/Your flat/).closest("p")!.textContent)).toBe("Your flat 2+kk, 54 m², Praha 7 · CZK 140,192/m² · estimate CZK 7,570,368");
+    expect(plain(screen.getByText(/Your flat/).closest("p")!.textContent)).toBe("Your flat 2+kk, 54 m², Praha 7 · CZK 140,192/m² · estimate from asking prices CZK 7,570,368");
+    // listings are asking prices, and her first words' range is general knowledge: the figure says which it is
+    expect(document.querySelector("[data-lm-figure]")!.getAttribute("data-ref")).toContain("Estimate from asking prices read");
     expect(screen.getByRole("img", { name: "Listings by price per m², your flat marked" })).toBeTruthy();
     expect(within(screen.getByRole("group", { name: "Steps to sell" })).getByText("Energy certificate")).toBeTruthy();
   });
@@ -189,7 +191,7 @@ describe("a dashboard", () => {
   it("names the person's own asking price when they said one", () => {
     body({ ...SALE, yours: { ...SALE.yours!, price: 7900000, per_m2: 146296 } });
     expect(plain(screen.getByText(/Your flat/).closest("p")!.textContent)).toBe(
-      "Your flat 2+kk, 54 m², Praha 7 · CZK 146,296/m² · asking CZK 7,900,000 · estimate CZK 7,570,368",
+      "Your flat 2+kk, 54 m², Praha 7 · CZK 146,296/m² · asking CZK 7,900,000 · estimate from asking prices CZK 7,570,368",
     );
   });
 
@@ -198,6 +200,7 @@ describe("a dashboard", () => {
     const rows = screen.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell").map((c) => plain(c.textContent)));
     expect(rows.map((r) => r[4])).toEqual(["CZK 136,531", "CZK 140,192", "CZK 145,536"]);
     expect(rows[0]![5]).toBe("second.example.cz");
+    expect(screen.getByRole("columnheader", { name: "Asking price" })).toBeTruthy();
     expect(screen.getByText("From pages read")).toBeTruthy();
   });
 });

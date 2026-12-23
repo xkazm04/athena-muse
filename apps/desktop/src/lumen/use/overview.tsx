@@ -79,7 +79,9 @@ function median(xs: number[]): number {
   return s.length % 2 ? s[m]! : (s[m - 1]! + s[m]!) / 2;
 }
 
-/** What a dashboard says in one line: the median, the range, how many and from where, and when. */
+/** What a dashboard says in one line: the median, the range, how many and from where, and when. Listings
+ *  are asking prices, and it says so: her first words' range is general knowledge (needs/threads.py
+ *  TALK_WORTH), so the page never shows the two as one estimate. */
 export function dashboardLine(spec: OverviewSpec): string {
   const rows = spec.listings ?? [];
   const read = spec.read_at;
@@ -251,7 +253,7 @@ function Dashboard({ spec }: { spec: OverviewSpec }) {
     <div className="lm-ov-dash">
       <Glance
         figure={head}
-        title={spec.title}
+        title={estimate?.price !== undefined ? t("overview.dash.head") : spec.title}
         line={dashboardLine(spec)}
         graphic={rows.length ? (size) => <Strip rows={rows} yours={yours} w={size.w} h={size.h} /> : undefined}
         wide

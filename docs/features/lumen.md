@@ -197,7 +197,8 @@ read and reads no page again.
 A collage sizes its tiles by their weight with their price tags, a picture only when the chosen option has
 one, saying where it came from; a map draws the stops in order joined by legs, each booking under its stop
 and the rest beside; a dashboard leads with the estimate (or the person's own price per m²), then one
-line: the median, the range, how many listings from which sites and when, and the sites that gave nothing;
+line: the median asking price, the range, how many listings from which sites and when, and the sites that
+gave nothing (listings are asking prices, and the estimate and the L1 column say so);
 a strip of the listings by price per m² with the person's flat marked; and the steps to sell. A board
 draws the lines in their groups. Figures Athena assumed say so. A tile opens its line: the panel of its
 part takes the stage and the line's record opens over it (L2), the step a click on the line itself takes.
