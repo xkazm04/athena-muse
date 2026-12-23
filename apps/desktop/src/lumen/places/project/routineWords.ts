@@ -14,6 +14,7 @@ const SKIP: Record<SkipReason, MessageKey> = {
   signed_out: "places.rt.skip.signed_out",
   no_engine: "places.rt.skip.no_engine",
   no_twin: "places.rt.skip.no_twin",
+  no_channel: "places.rt.skip.no_channel",
   nothing_to_do: "places.rt.skip.nothing_to_do",
   plan_low: "places.rt.skip.plan_low",
   budget_reached: "places.rt.skip.budget_reached",

@@ -266,7 +266,8 @@ PendingKind = Literal[
     "overdue_request",
     "overdue_commitment",
     "routine_failing",
-    "routine_missed",
+    "routine_blocked",  # only the person can end it: a sign-in, the browser, an engine, a budget
+    "routine_missed",  # told, never counted: nothing is asked of the person
 ]
 #: Why the daemon could not run its checks (ADR 0051): the computer slept (the wall clock jumped against
 #: the steady clock, or a wait took far longer than asked), or the daemon was not running at all.
@@ -380,6 +381,7 @@ SkipReason = Literal[
     "signed_out",
     "no_engine",
     "no_twin",
+    "no_channel",  # the twin is there, but speaks on none of the channels this needs
     "nothing_to_do",
     "plan_low",
     "budget_reached",
@@ -706,15 +708,16 @@ class PendingItem(TypedDict):
     ref: str  # the card, receipt, record or routine it is about
     line: str  # plain words, never a message body
     since: NotRequired[str]  # when it began to wait: filed, done, due, run, or woken
+    reason: NotRequired[SkipReason]  # why a routine is blocked, so the window can say where to end it
 
 
 class PendingCounts(TypedDict):
-    total: int
+    total: int  # what the person can act on; a run missed while asleep is not in it
     cards: int  # cards to sign, other than a twin's
     drafts: int  # a twin's drafts and notes held for a signature
     unknown: int  # actions that may have happened: nobody heard whether they went
     overdue: int  # requests and promises past due
-    routines: int  # routines whose last run failed, or that missed runs while the daemon was asleep
+    routines: int  # routines failing, or blocked until the person acts
 
 
 class PendingView(TypedDict):
@@ -1193,6 +1196,9 @@ class SettingsView(TypedDict):
     engine: EngineId  # the engine the next turn runs on
     source: EngineSource
     choice: NotRequired[EngineId]  # the stored choice; omitted when none was made
+    model: NotRequired[str]  # the model the next turn runs on `engine`; always sent
+    #: The model chosen with `choice`; omitted when the engine's default runs.
+    choice_model: NotRequired[str]
     #: Why `engine` cannot run here: the next turn stops on these words, no other engine takes it
     #: (ADR 0032). Omitted when it can run.
     blocked: NotRequired[str]
@@ -1205,6 +1211,7 @@ class SettingsView(TypedDict):
 
 class EngineChoiceBody(TypedDict):
     engine: EngineId
+    model: NotRequired[str]  # the engine's default when omitted: choosing without one drops the last
     # ADR 0055: switch even where a project that follows Settings holds it for a replay; recorded.
     override: NotRequired[bool]
 
@@ -1236,6 +1243,7 @@ class ExportSettings(TypedDict):
     manner: Manner
     memory: MemorySettings
     engine: NotRequired[EngineId]
+    engine_model: NotRequired[str]  # the model chosen with it; omitted for its default
     active_space_id: str
 
 
@@ -4279,9 +4287,21 @@ class TimelineValue(TypedDict):
     more: int  # steps past LINES_MAX, not shown
 
 
+class SumApart(TypedDict):
+    """What a sum counted apart: the total of its records in another unit, never converted."""
+
+    value: float
+    count: int  # how many records are in it
+    unit: NotRequired[str]  # omitted for records that name none
+
+
 class BlockValue(TypedDict):
     count: NotRequired[int]
+    #: A sum over more than one unit is the unit most of its records are in (the first one's, when as
+    #: many are in another), as a checklist's cost is; the others are in `apart`.
     value: NotRequired[float]
+    apart: NotRequired[list[SumApart]]  # a sum's other units, most records first; omitted when none
+    without: NotRequired[int]  # records a sum matched that hold no figure; omitted when none
     unit: NotRequired[str]  # the records' own unit of `value`, `series`, `range`, `bins`, a gauge or a map
     series: NotRequired[list[SeriesPoint]]
     items: NotRequired[list[RecordItem]]

@@ -261,6 +261,9 @@ export type PendingKind =
   | "overdue_request"
   | "overdue_commitment"
   | "routine_failing"
+  /** Only the person can end it: a sign-in, the browser, an engine, a budget. */
+  | "routine_blocked"
+  /** Told, never counted: nothing is asked of the person. */
   | "routine_missed";
 /**
  * Why the daemon could not run its checks (ADR 0051): the computer slept (the wall clock jumped against
@@ -367,6 +370,8 @@ export type SkipReason =
   | "signed_out"
   | "no_engine"
   | "no_twin"
+  /** The twin is there, but speaks on none of the channels this needs. */
+  | "no_channel"
   | "nothing_to_do"
   | "plan_low"
   | "budget_reached";
@@ -1032,9 +1037,12 @@ export interface PendingItem {
   line: string;
   /** When it began to wait: filed, done, due, run, or woken. */
   since?: string;
+  /** Why a routine is blocked, so the window can say where to end it. */
+  reason?: SkipReason;
 }
 
 export interface PendingCounts {
+  /** What the person can act on; a run missed while asleep is not in it. */
   total: number;
   /** Cards to sign, other than a twin's. */
   cards: number;
@@ -1044,7 +1052,7 @@ export interface PendingCounts {
   unknown: number;
   /** Requests and promises past due. */
   overdue: number;
-  /** Routines whose last run failed, or that missed runs while the daemon was asleep. */
+  /** Routines failing, or blocked until the person acts. */
   routines: number;
 }
 
@@ -1546,6 +1554,10 @@ export interface SettingsView {
   source: EngineSource;
   /** The stored choice; omitted when none was made. */
   choice?: EngineId;
+  /** The model the next turn runs on `engine`; always sent. */
+  model?: string;
+  /** The model chosen with `choice`; omitted when the engine's default runs. */
+  choice_model?: string;
   /** Why `engine` cannot run here: the next turn stops on these words (ADR 0032). Omitted when it can. */
   blocked?: string;
   /** While on, no engine whose words leave this computer is built, on any surface (ADR 0034). */
@@ -1559,6 +1571,8 @@ export interface SettingsView {
 
 export interface EngineChoiceBody {
   engine: EngineId;
+  /** The engine's default when omitted: choosing without one drops the last. */
+  model?: string;
   /** ADR 0055: switch even where a project that follows Settings holds it for a replay; recorded. */
   override?: boolean;
 }
@@ -1592,6 +1606,8 @@ export interface ExportSettings {
   manner: Manner;
   memory: MemorySettings;
   engine?: EngineId;
+  /** The model chosen with it; omitted for its default. */
+  engine_model?: string;
   active_space_id: string;
 }
 
@@ -3972,9 +3988,26 @@ export interface TimelineValue {
   dated: boolean;
   more: number;
 }
+/** What a sum counted apart: the total of its records in another unit, never converted. */
+export interface SumApart {
+  value: number;
+  /** How many records are in it. */
+  count: number;
+  /** Omitted for records that name none. */
+  unit?: string;
+}
+
 export interface BlockValue {
   count?: number;
+  /**
+   * A sum over more than one unit is the unit most of its records are in (the first one's, when as many
+   * are in another), as a checklist's cost is; the others are in `apart`.
+   */
   value?: number;
+  /** A sum's other units, most records first; omitted when none. */
+  apart?: SumApart[];
+  /** Records a sum matched that hold no figure; omitted when none. */
+  without?: number;
   /** The records' own unit of `value`, `series`, `range`, `bins`, a gauge or a map (a currency code for money). */
   unit?: string;
   series?: SeriesPoint[];

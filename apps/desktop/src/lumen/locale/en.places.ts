@@ -169,6 +169,7 @@ export const places = {
   "places.rt.skip.signed_out.stats": "sign in to the analytics page again",
   "places.rt.skip.no_engine": "Athena has no engine to think with",
   "places.rt.skip.no_twin": "no twin set up for this project",
+  "places.rt.skip.no_channel": "the twin has no channel to reach them on",
   "places.rt.skip.nothing_to_do": "nothing to do",
   "places.rt.skip.plan_low": "your plan is nearly used up, so it is waiting",
   "places.rt.skip.budget_reached": "the monthly budget is reached, so it is waiting",

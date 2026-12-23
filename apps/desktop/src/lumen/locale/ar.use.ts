@@ -492,6 +492,7 @@ export const use = {
   "use.pending.overdue_request": "طلب متأخر",
   "use.pending.overdue_commitment": "وعد متأخر",
   "use.pending.routine_failing": "مهمة دورية تتعثر",
+  "use.pending.routine_blocked": "مهمة دورية تنتظرك",
   "use.pending.routine_missed": "مهمة دورية فاتها موعد تشغيلها",
   "use.rules.chip": "القواعد",
   "use.rules.drawer": "القواعد السارية هنا",

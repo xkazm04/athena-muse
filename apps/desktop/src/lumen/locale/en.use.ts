@@ -328,6 +328,7 @@ export const use = {
   "use.pending.overdue_request": "An overdue request",
   "use.pending.overdue_commitment": "An overdue promise",
   "use.pending.routine_failing": "A routine failing",
+  "use.pending.routine_blocked": "A routine waiting for you",
   "use.pending.routine_missed": "A routine missed its run",
   "use.rules.chip": "Rules",
   "use.rules.drawer": "The rules that hold here",

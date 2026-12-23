@@ -147,6 +147,8 @@ CATALOGUE: tuple[Param, ...] = (
         24_000,
         "characters",
     ),
+    # One model call from its first byte to its last (ADR NEXT-p, settings.md): read by the turn.
+    Param("answer_max_s", "End an answer that takes longer than this", "number", 600.0, 60, 3600, "seconds"),
     # A reply in three threads (ADR NEXT-e, needs.md): declared here, read by the threads.
     Param("reply_threads", "Answer in three threads: words, the page's outline, its parts", "flag", True),
     Param("reply_talk_waits", "Start her words after the outline, so they can name its parts", "flag", False),

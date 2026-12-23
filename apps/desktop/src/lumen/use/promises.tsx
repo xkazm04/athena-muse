@@ -20,6 +20,7 @@ const PENDING: Record<PendingKind, MessageKey> = {
   overdue_request: "use.pending.overdue_request",
   overdue_commitment: "use.pending.overdue_commitment",
   routine_failing: "use.pending.routine_failing",
+  routine_blocked: "use.pending.routine_blocked",
   routine_missed: "use.pending.routine_missed",
 };
 
