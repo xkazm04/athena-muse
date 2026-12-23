@@ -253,6 +253,8 @@ function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; 
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState("");
   const [done, setDone] = useState("");
+  const [also, setAlso] = useState(false);
+  const exchange = whole.state === "ready" ? whole.data.exchange : undefined;
   const [to, setTo] = useState(spaces[0]?.id ?? "");
   const fact = row.kind === "fact";
 
@@ -309,6 +311,8 @@ function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; 
           </button>
         </div>
       ) : null}
+      {exchange ? <Switch on={also} busy={busy} label={t("places.mem.forget.exchange")} sub={exchange.line} onToggle={() => setAlso((v) => !v)} /> : null}
+      <p className="lm-pl-meta">{t("places.mem.forget.stays")}</p>
       <div className="lm-pl-actions">
         <button
           type="button"
@@ -329,7 +333,7 @@ function Detail({ spaceRef, project, row, spaces, onDone }: { spaceRef: string; 
         >
           {t("places.mem.save")}
         </button>
-        <Hold label={t("places.mem.forget")} disabled={busy} onDone={() => act(() => api.deleteMemory(spaceRef, row.id), t("places.mem.forgot"), t("places.mem.forget.problem"), true)} />
+        <Hold label={t("places.mem.forget")} disabled={busy} onDone={() => act(() => api.deleteMemory(spaceRef, row.id, also && !!exchange), t("places.mem.forgot"), t("places.mem.forget.problem"), true)} />
       </div>
       {fact && project ? (
         <div className="lm-pl-actions">

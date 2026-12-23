@@ -359,6 +359,8 @@ export const places = {
   "places.mem.saved": "Saved.",
   "places.mem.edit.problem": "The words could not be saved.",
   "places.mem.forget": "Hold to forget",
+  "places.mem.forget.exchange": "Forget the exchange it came from too",
+  "places.mem.forget.stays": "The conversation itself stays, and she reads the last part of it. Signed cards stay too.",
   "places.mem.forgot": "Forgotten. It can be restored for a day.",
   "places.mem.forget.problem": "It could not be forgotten.",
   "places.mem.core": "Make it core",

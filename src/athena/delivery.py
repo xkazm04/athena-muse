@@ -155,16 +155,26 @@ def _revs(raw: Any) -> dict[str, str]:
     return {str(k): v for k, v in raw.items()}
 
 
+def _shown(raw: Any) -> int | None:
+    if raw is None:
+        return None
+    if isinstance(raw, bool) or not isinstance(raw, int) or raw < 0:
+        raise ApiError("bad_request", "send drop_exchanges as the number of exchanges you were shown")
+    return raw
+
+
 def apply(daemon: Daemon, space_id: str, body: dict[str, Any]) -> KeepApplied:
     """The person's calls, in one transaction: every id is checked first (this project's own memory or
     decision; `core` names facts only; a decision dropped is an answer, never a card or a rule; nothing
     in both; the words as reviewed, ADR 0058), then `drop` goes to the trash (an answer is forgotten)
     and `core` moves to core. Nothing changes when one call does not read, is stale, or the work stops
-    halfway."""
+    halfway. With `drop_exchanges`, the number of exchanges the person was shown, every exchange of the
+    project goes, the unlisted ones too; another number now is stale."""
     with daemon.store.tx() as db:
         _open(daemon, space_id)
         drop, core = _ids(body.get("drop"), "drop"), _ids(body.get("core"), "core")
         revs = _revs(body.get("revs"))
+        shown = _shown(body.get("drop_exchanges"))
         both = set(drop) & set(core)
         if both:
             raise ApiError("bad_request", "a memory is either dropped or made core, not both")
@@ -191,8 +201,15 @@ def apply(daemon: Daemon, space_id: str, body: dict[str, Any]) -> KeepApplied:
                 raise ApiError("bad_request", "only a fact goes to core; an exchange stays in its project")
             if revs.get(mem_id) != rev(row["text"]):
                 stale.append(mem_id)
-        if stale:
+        every = shown is not None and shown != daemon.memory.counts(space_id)["episodes"]
+        if stale or every:
             raise Stale(stale, review(daemon, space_id))
+        if shown is not None:
+            rows = db.execute(
+                "SELECT id FROM memory WHERE space_id = ? AND kind = 'episode' ORDER BY rowid DESC",
+                (space_id,),
+            )
+            drop = list(dict.fromkeys([*drop, *(r["id"] for r in rows.fetchall())]))
         for mem_id in drop:
             daemon.memory.delete(space_id, mem_id)
         for mem_id in core:

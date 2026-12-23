@@ -61,7 +61,7 @@ from athena.contracts import (
 )
 from athena.engine import Engine, EngineError, McpAccess, TextDelta, ToolCall
 from athena.errors import ApiError
-from athena.memory import CUT, CUT_ASK, Source
+from athena.memory import CUT, CUT_ASK, Source, memory_sha
 from athena.needs import lifecycle as need_life
 from athena.needs import threads as need_threads
 from athena.needs import turn as need_turn
@@ -122,8 +122,12 @@ TOOLS: dict[ActionName, dict[str, Any]] = {
         "remember",
         "Keep one short fact for later. Runs at once, unless this turn read a page, an app's answer or "
         "the project's records, or the call comes from outside Athena's own turn: then it files a card "
-        "the person signs before anything is kept.",
-        {"text": "The fact, in one plain sentence"},
+        "the person signs before anything is kept. With `replaces` it always files that card, since the "
+        "old fact is removed.",
+        {
+            "text": "The fact, in one plain sentence",
+            "replaces": "Optional: the id of a kept fact you were shown that this one takes the place of",
+        },
         ["text"],
     ),
     "forget": _tool(
@@ -303,6 +307,10 @@ def _memory_chars(daemon: Daemon) -> int:
     return int(Params(daemon.settings).number("memory_frame_chars"))
 
 
+#: Said once above the memories: each line carries its day.
+NEWER_HOLDS = "Each memory below says the day it was kept; where two disagree, the newer one holds."
+
+
 def _frame(
     daemon: Daemon,
     space_id: str,
@@ -347,6 +355,8 @@ def _frame(
         space_id, text, exclude=_sent(history), skip=hidden | kept_ids, core=by_app is None
     )
     entries = daemon.memory.entries((*kept, *recalled), _memory_chars(daemon), CUT_ASK)
+    if entries:
+        parts.append(NEWER_HOLDS)
     if kept:
         parts.append("### Kept for this project" if space_id else "### Kept")
         parts.extend(entries[: len(kept)])
@@ -1164,6 +1174,20 @@ def _run_auto(
     if not fact:
         return Dispatched("Nothing to remember.", refused=True)
     read = taint.read_by(source)
+    if replaces := str(call.arguments.get("replaces") or "").strip():
+        # it removes a memory, so it never runs by itself: the card names both (ADR NEXT-E)
+        try:
+            old = daemon.memory.seen(space_id, replaces)  # as `forget` refuses: only what this view sees
+        except ApiError:
+            return Dispatched("There is no such memory.", refused=True)
+        if old["kind"] != "fact":
+            return Dispatched("Only a fact can be replaced.", refused=True)
+        if old["space_id"] != space_id:
+            return Dispatched(
+                "That is a core fact, replaced only in core. Keep the new one here without replaces.",
+                refused=True,
+            )
+        return _ask_to_keep(daemon, space_id, fact, source, read, old["id"])
     if read is not None:
         return _ask_to_keep(daemon, space_id, fact, source, read)
     daemon.memory.write_fact(space_id, fact, source=source)
@@ -1174,25 +1198,46 @@ def _run_auto(
 ASKED_SHOWN = 200
 
 
-def _ask_to_keep(daemon: Daemon, space_id: str, fact: str, source: Source, read: str) -> Dispatched:
-    """A fact from a turn that read `read` from outside: a card the person signs, nothing written
-    (ADR 0064). The card keeps who asked and from which turn, so the signed fact says so."""
-    args: dict[str, Any] = {"text": fact, "read": read, "by": source.by}
+def _ask_to_keep(
+    daemon: Daemon, space_id: str, fact: str, source: Source, read: str | None, replaces: str | None = None
+) -> Dispatched:
+    """A fact that waits for the person: a card they sign, nothing written. One from a turn that read
+    `read` from outside (ADR 0064), or one that takes the place of the fact `replaces`. The card keeps
+    who asked and from which turn, so the signed fact says so, and the old words as they stood."""
+    args: dict[str, Any] = {"text": fact, "by": source.by}
+    if read is not None:
+        args["read"] = read
     if source.turn_id is not None:
         args["turn_id"] = source.turn_id
-    label = taint.ask(_short(fact, ASKED_SHOWN), read)
+    label: Said | str
+    if replaces is None:
+        assert read is not None
+        label = shown = taint.ask(_short(fact, ASKED_SHOWN), read)
+        why = f"{taint.why(read)}, so the fact is kept only once they sign"
+    else:
+        old = daemon.memory.detail(space_id, replaces)["text"]
+        args["replaces"], args["replaces_sha"] = replaces, memory_sha(old)
+        words = {"old": _short(old, ASKED_SHOWN), "new": _short(fact, ASKED_SHOWN)}
+        if read is None:
+            label = said("cards.replace", **words)
+        else:
+            code = "cards.replace.unseen" if read in taint.UNSEEN else "cards.replace.read"
+            label = said(code, read=read, **words)
+        shown = label.text
+        why = "it removes the old fact, so nothing changes until they sign"
     card = daemon.gate.file(space_id, "remember", args, label)
     return Dispatched(
-        f"Filed for the person to sign: {taint.why(read)}, so the fact is kept only once they sign. "
-        "Nothing is kept yet.",
-        [tool_event("remember", label), {"type": "card", "card": card}],
+        f"Filed for the person to sign: {why}. Nothing is kept yet.",
+        [tool_event("remember", shown), {"type": "card", "card": card}],
         card,
     )
 
 
 def _keep(daemon: Daemon, card: Card) -> str:
     """A signed `remember` card (ADR 0064): the fact is kept, with who asked, the turn it came from,
-    the card, and what that turn had read. Nothing is kept in a project that is closed or gone."""
+    the card, and what that turn had read. One that replaces a fact does both at once, unless the old
+    fact's words changed or moved since the card named them. Nothing is kept in a project that is
+    closed or gone."""
     space_id = card["space_id"]
     admission.admit(daemon, space_id, "no fact is kept in it; decline the card instead")
     args = card["args"]
@@ -1203,8 +1248,19 @@ def _keep(daemon: Daemon, card: Card) -> str:
         card_id=card["id"],
         read=str(args.get("read") or "") or None,
     )
-    daemon.memory.write_fact(space_id, str(args["text"]), source=source)
-    return "Kept."
+    text = str(args["text"])
+    old = str(args.get("replaces") or "")
+    with daemon.store.tx() as db:
+        row = db.execute("SELECT space_id, text FROM memory WHERE id = ?", (old,)).fetchone()
+        if row is None:  # nothing replaced, or the old fact is gone already
+            daemon.memory.write_fact(space_id, text, source=source)
+            return "Kept."
+        if row["space_id"] != space_id or memory_sha(row["text"]) != args.get("replaces_sha"):
+            raise ApiError(
+                "bad_request", "The fact it replaces changed since this card was filed; decline it."
+            )
+        daemon.memory.replace(space_id, old, text, source=source)
+    return "Replaced."
 
 
 def _run_portal(

@@ -229,7 +229,7 @@ describe("The Develop stage", () => {
     await act(async () => {
       words = await held.onSign(held);
     });
-    expect(api.develop).toHaveBeenCalledWith("spc_a", { path: "close", rev: 123456, drop: ["mem_2"], revs: { mem_2: "rev_mem_2" } });
+    expect(api.develop).toHaveBeenCalledWith("spc_a", { path: "close", rev: 123456, drop: ["mem_2"], revs: { mem_2: "rev_mem_2" }, drop_exchanges: 1 });
     expect(words).toBe("Archived Window quotes and ended its access.");
     expect(api.spaceDevelop).toHaveBeenCalledTimes(2);
   });
@@ -277,7 +277,7 @@ describe("The Develop stage", () => {
     await act(async () => {
       await held.onSign(held);
     });
-    expect(api.develop).toHaveBeenCalledWith("spc_a", { path: "close", rev: 123456, drop: ["mem_2", "answer:goal"], revs: { mem_2: "rev_mem_2", "answer:goal": "r1" } });
+    expect(api.develop).toHaveBeenCalledWith("spc_a", { path: "close", rev: 123456, drop: ["mem_2", "answer:goal"], revs: { mem_2: "rev_mem_2", "answer:goal": "r1" }, drop_exchanges: 1 });
   });
 
   it("says her catalog lines with voice lines of their own, shorter than the text, which shows whole", async () => {
@@ -297,6 +297,29 @@ describe("The Develop stage", () => {
     expect(words).toBe("Archived Window quotes and ended its access.");
     expect(useVoice.getState().full).toBe(words);
     expect(spokenOf(useVoice.getState())).toBe("Archived. Its access has ended.");
+  });
+
+  it("shows every exchange the project has, not only the listed ones, and drops them all or none", async () => {
+    const view = { ...VIEW, review: { ...VIEW.review, episodes: 27 } };
+    vi.mocked(api.spaceDevelop).mockResolvedValue(view);
+    // refuses as the daemon does: another number of exchanges than it holds is stale
+    vi.mocked(api.develop).mockImplementation(async (_id, body) => {
+      if (body.drop_exchanges !== undefined && body.drop_exchanges !== 27) throw new DaemonError(409, "review_stale", "stale");
+      return { path: "close", space: space({ phase: "closed" }), kept: { space_id: "spc_a", dropped: [], made_core: [], review: view.review } };
+    });
+    await open();
+    const memory = await screen.findByRole("region", { name: "What I'll remember" });
+    expect(within(memory).getByText("The conversation: 27 exchanges")).toBeTruthy();
+    expect(within(memory).getByText("1 of 28 kept")).toBeTruthy();
+    expect(signItem()!.fields).toContainEqual(["Memories", "1 kept · 27 forgotten"]);
+    await act(async () => void fireEvent.click(within(memory).getByRole("switch", { name: "Keep: The conversation: 27 exchanges" })));
+    expect(within(memory).getByText("28 of 28 kept")).toBeTruthy();
+    await act(async () => void fireEvent.click(within(memory).getByRole("switch", { name: "Forget: The conversation: 27 exchanges" })));
+    const held = signItem()!;
+    await act(async () => {
+      await held.onSign(held);
+    });
+    expect(vi.mocked(api.develop).mock.calls[0]![1]).toMatchObject({ drop: ["mem_2"], drop_exchanges: 27 });
   });
 
   it("reads the view again when it changed since, and applies nothing", async () => {

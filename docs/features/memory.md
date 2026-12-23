@@ -94,10 +94,10 @@ tainted turn reaches paired computers only once signed; `read` stays on this com
 
 | Route | Does |
 |---|---|
-| `POST /spaces/{id}/memory {text}` | adds a fact in the person's own words (`by: person`) |
+| `POST /spaces/{id}/memory {text, replaces?}` | adds a fact in the person's own words (`by: person`), in an old fact's place when `replaces` names one |
 | `GET /spaces/{id}/memory/{mem_id}` | one memory whole (`MemoryDetail`) |
 | `POST /spaces/{id}/memory/{mem_id} {text}` | changes a memory's words; recall follows at once |
-| `DELETE /spaces/{id}/memory/{mem_id}` | deletes it into the trash (a `ForgottenRow` with `restore_until`) |
+| `DELETE /spaces/{id}/memory/{mem_id}` | deletes it into the trash (a `ForgottenRow` with `restore_until`); `?exchange=1` takes the exchange a fact came from too |
 | `GET /spaces/{id}/forgotten` | what can still be restored, last deleted first |
 | `POST /spaces/{id}/forgotten/{mem_id}/restore` | puts it back, in its old place |
 | `POST /spaces/core/memory/{mem_id}/move {space_id}` | moves a core fact into a project |
@@ -111,6 +111,29 @@ waking from sleep. What the sweep ends is in no byte of the data folder afterwar
 overwrites the words in the database and its full-text index, the log is emptied after a sweep that
 ended anything, and a replication conflict kept for that memory goes with it (ADR 0058).
 A signed `forget` card goes to the trash too.
+
+### Forget and correct, all the way (ADR NEXT-E)
+
+- **The exchange too.** `MemoryDetail.exchange` is the exchange of the turn a fact came from, while
+  both are kept in one space. The window offers it with a switch, off by default, and says what stays:
+  the conversation itself, which she reads the last part of, and signed cards. `DELETE
+  ?exchange=1` moves both to the trash in one transaction (`ForgottenRow.exchange` names it);
+  restoring brings back each by itself.
+- **A new fact in an old one's place.** The person: `POST` with `replaces`, a fact of the same space.
+  In one transaction the old words go to the trash, their copy on a paired computer is withdrawn as
+  corrected, and the new fact is written.
+- **Her `remember` with `replaces`** removes a memory, so it never runs by itself: it files the
+  `remember` card, which names the old words and the new (and what the turn read), and signing does
+  both. An id outside the view is refused as `forget` refuses it; so is an exchange, and a core fact
+  from a project, because writing its successor there or into core would move words across the wall.
+  A card whose old words changed or moved since it was filed replaces nothing and can be declined; one
+  whose old fact is already gone keeps the new one.
+- **Which is newer.** Each memory in her instructions and in `recall` carries the day its words were
+  kept or last changed, and one line says the newer one holds.
+- **Delivery** drops every exchange, not only the 20 listed (`drop_exchanges`,
+  [projects.md](projects.md#the-review-at-delivery-what-it-keeps)).
+
+`tests/test_memory_forget_correct.py`.
 
 ### On a paired computer (ADR 0039, ADR 0052)
 

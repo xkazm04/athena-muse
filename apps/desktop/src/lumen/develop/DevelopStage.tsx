@@ -221,6 +221,11 @@ function Delivered({ project }: { project: SpaceSummary }) {
   const decisions = useMemo<KeepDecision[]>(() => view?.review.decisions ?? [], [view]);
   const unsaid = decisions.filter((d) => !d.fixed && !d.forgotten && forget[d.id]);
   const answers = decisions.filter((d) => !d.fixed && !d.forgotten).length;
+  // The conversation is one switch, and the list holds only its newest exchanges: switched off, all of
+  // them go, and the daemon is told how many the person was shown.
+  const talk = items.filter((i) => i.memory.kind !== "fact");
+  const allTalk = talk.length > 0 && talk.every((i) => forget[i.memory.id]);
+  const unlisted = allTalk ? view!.review.episodes - talk.length : 0;
 
   // The showcase's time jump: only where the engine is scripted, once per project, never under calm motion.
   const [jump, setJump] = useState(false);
@@ -272,7 +277,7 @@ function Delivered({ project }: { project: SpaceSummary }) {
     if (!view || archived || view.signed) return null;
     const sig = view.signatures[path];
     const kept = items.length + answers - dropped.length - unsaid.length;
-    const gone = dropped.length + unsaid.length;
+    const gone = dropped.length + unsaid.length + unlisted;
     return {
       id: signId(id),
       title: sig.title,
@@ -292,6 +297,7 @@ function Delivered({ project }: { project: SpaceSummary }) {
             rev: view.rev,
             drop: [...dropped.map((i) => i.memory.id), ...unsaid.map((d) => d.id)],
             revs: Object.fromEntries([...dropped.map((i) => [i.memory.id, i.rev]), ...unsaid.map((d) => [d.id, d.rev])]),
+            ...(allTalk ? { drop_exchanges: view.review.episodes } : {}),
           });
         } catch (e) {
           if (e instanceof DaemonError && e.error === "review_stale") {
@@ -315,7 +321,7 @@ function Delivered({ project }: { project: SpaceSummary }) {
         return words.text;
       },
     };
-  }, [view, archived, path, items, dropped, unsaid, answers, id, project, reloadView, reloadOutcome, loadSpaces, lm]);
+  }, [view, archived, path, items, dropped, unsaid, answers, allTalk, unlisted, id, project, reloadView, reloadOutcome, loadSpaces, lm]);
 
   useEffect(() => {
     if (signItem) lm.sign(signItem);
@@ -479,7 +485,7 @@ function memoryPanel(
   return {
     ...base,
     state: "ready",
-    body: <Memory items={items} decisions={decisions} forget={forget} onToggle={toggle} onSetMany={setMany} chosen={chosen} archived={archived} />,
+    body: <Memory items={items} exchanges={develop.data.review.episodes} decisions={decisions} forget={forget} onToggle={toggle} onSetMany={setMany} chosen={chosen} archived={archived} />,
     more: () => <MemoryColumn days={develop.data.review.episode_days} answers={decisions.some((d) => d.source === "answer")} />,
     pointAs: base.title,
   };

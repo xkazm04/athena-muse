@@ -31,7 +31,7 @@ def _recall(daemon: Daemon, query: str, space: str = "") -> str:
 
 def _held(frame: str, mem_id: str) -> str:
     """What one memory's entry says, its continuation lines included."""
-    found = re.search(rf"^- \[{mem_id}\] (.*(?:\n  .*)*)", frame, re.MULTILINE)
+    found = re.search(rf"^- \[{mem_id}\] \(kept [0-9-]+\) (.*(?:\n  .*)*)", frame, re.MULTILINE)
     assert found, frame
     return found.group(1)
 

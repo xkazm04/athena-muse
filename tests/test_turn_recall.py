@@ -193,7 +193,10 @@ def test_facts_are_untouched(daemon: Daemon, branch: str) -> None:
     kept = daemon.memory.write_fact(space, "oolong is the favourite")
     messages = say(daemon, "which oolong", "That one.", space)
     assert recalled(messages) == [core["id"]]
-    assert f"### Kept for this project\n\n- [{kept['id']}] oolong is the favourite" in messages[0]["content"]
+    assert (
+        f"### Kept for this project\n\n- [{kept['id']}] (kept {kept['created'][:10]}) oolong is the favourite"
+        in (messages[0]["content"])
+    )
 
 
 def test_the_recall_tool_still_finds_a_recent_exchange_and_names_it_for_forget(
@@ -205,6 +208,6 @@ def test_the_recall_tool_still_finds_a_recent_exchange_and_names_it_for_forget(
     mem_id = only_episode(daemon, "spare key")
     assert recalled(say(daemon, "forget about the spare key", "Let me look.")) == []
     found = turn.dispatch(daemon, "", ToolCall("c1", "recall", {"query": "spare key pot"}))
-    assert f"- [{mem_id}] Person: The spare key" in found.result
+    assert re.search(rf"- \[{mem_id}\] \(kept [0-9-]+\) Person: The spare key", found.result)
     filed = turn.dispatch(daemon, "", ToolCall("c2", "forget", {"id": mem_id}))
     assert filed.card is not None

@@ -204,9 +204,27 @@ class Memory:
         """One fact; by Athena unless `source` says otherwise."""
         return self._insert("fact", space_id, text, source or Source())
 
-    def add(self, space_id: str, text: Any) -> MemoryRow:
-        """A fact in the person's own words (ADR 0039): `by` person, 1 to MEMORY_TEXT_MAX characters."""
-        return self.write_fact(space_id, _clean_text(text), source=Source(by="person"))
+    def add(self, space_id: str, text: Any, *, replaces: Any = None) -> MemoryRow:
+        """A fact in the person's own words (ADR 0039): `by` person, 1 to MEMORY_TEXT_MAX characters.
+        With `replaces`, it takes the place of that fact of the same space (`replace`)."""
+        clean = _clean_text(text)
+        if replaces is None:
+            return self.write_fact(space_id, clean, source=Source(by="person"))
+        if not isinstance(replaces, str):
+            raise ApiError("bad_request", "replaces names a fact by its id")
+        return self.replace(space_id, replaces, clean, source=Source(by="person"))
+
+    def replace(self, space_id: str, old_id: str, text: str, *, source: Source) -> MemoryRow:
+        """A new fact takes the place of an old one of the same space, in one transaction: the old
+        words go to the trash, restorable, and a paired device's copy of them is withdrawn as
+        corrected (ADR 0052). ApiError when `old_id` is no fact kept in `space_id`."""
+        with self._store.tx() as db:
+            row = self._own(db, space_id, old_id)
+            if row["kind"] != "fact":
+                raise ApiError("bad_request", "only a fact is replaced; an exchange is forgotten")
+            self._mark(db, row, "corrected")
+            self._trash(db, old_id, mark=False)
+            return self.write_fact(space_id, text, source=source)
 
     def scope(self, space_id: str) -> Scope:
         """What a view in `space_id` sees. A project lets core's facts in unless the person switched
@@ -315,12 +333,27 @@ class Memory:
         person reads and what an edit starts from. ApiError("unknown_ref") otherwise."""
         with self._store.tx() as db:
             row = self._own(db, space_id, mem_id)
-            return {"row": _row(row), "text": row["text"]}
+            out: MemoryDetail = {"row": _row(row), "text": row["text"]}
+            if (said := self._exchange(db, row)) is not None:
+                out["exchange"] = _row(said)
+            return out
+
+    def _exchange(self, db: sqlite3.Connection, row: sqlite3.Row) -> sqlite3.Row | None:
+        """The exchange a fact came from: the one of its turn, while it is kept in the same space."""
+        if row["kind"] != "fact" or row["turn_id"] is None:
+            return None
+        found: sqlite3.Row | None = db.execute(
+            "SELECT * FROM memory WHERE turn_id = ? AND space_id = ? AND kind = 'episode' "
+            "ORDER BY rowid DESC LIMIT 1",
+            (row["turn_id"], row["space_id"]),
+        ).fetchone()
+        return found
 
     def entries(self, rows: Sequence[MemoryRow], budget: int, mark: str) -> list[str]:
-        """Each row as an entry of her instructions or of `recall`: its id and its whole words, inside
-        `budget` characters for all of them together (`fit`). A line break continues indented, so a
-        memory's words never read as a heading or another entry."""
+        """Each row as an entry of her instructions or of `recall`: its id, the day its words were kept
+        (or changed) and the whole of them, inside `budget` characters for all the words together
+        (`fit`). A line break continues indented, so a memory's words never read as a heading or
+        another entry."""
         held: dict[str, str] = {}
         if rows:
             marks = ",".join("?" * len(rows))
@@ -329,7 +362,10 @@ class Memory:
             )
             held = {r["id"]: "\n".join(r["text"].strip().splitlines()) for r in found}
         words = fit([held.get(r["id"], r["line"]) for r in rows], budget, mark)
-        return [f"- [{r['id']}] " + w.replace("\n", "\n  ") for r, w in zip(rows, words, strict=True)]
+        return [
+            f"- [{r['id']}] (kept {r.get('edited', r['created'])[:10]}) " + w.replace("\n", "\n  ")
+            for r, w in zip(rows, words, strict=True)
+        ]
 
     def by_card(self, card_id: str) -> bool:
         """Whether a memory the signed card `card_id` wrote is here, kept or in the trash (ADR 0064):
@@ -438,12 +474,17 @@ class Memory:
             db.execute("UPDATE memory SET text = ?, edited = ? WHERE id = ?", (clean, now_iso(), mem_id))
         return self.get(mem_id)
 
-    def delete(self, space_id: str, mem_id: str) -> ForgottenRow:
+    def delete(self, space_id: str, mem_id: str, *, exchange: bool = False) -> ForgottenRow:
         """The person deletes a memory kept in `space_id`: into the trash, restorable until its
-        `restore_until`, then swept for good."""
+        `restore_until`, then swept for good. With `exchange`, the exchange a fact came from goes in
+        the same transaction, named on the answer; each is restored by itself."""
         with self._store.tx() as db:
-            self._own(db, space_id, mem_id)
-            return self._trash(db, mem_id)
+            row = self._own(db, space_id, mem_id)
+            said = self._exchange(db, row) if exchange else None
+            out = self._trash(db, mem_id)
+            if said is not None:
+                out["exchange"] = self._trash(db, said["id"])["id"]
+            return out
 
     def forgotten(self, space_id: str) -> list[ForgottenRow]:
         """Exactly this space's deleted memories that can still be restored, last deleted first."""

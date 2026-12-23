@@ -49,6 +49,8 @@ const page = (rows: MemoryRow[], total = rows.length) => ({ rows, showing: rows.
 /** Every word of each memory the daemon holds, where it is more than the listed line. */
 let words: Record<string, string> = {};
 let listed: MemoryRow[] = [];
+/** The exchange a fact came from, where the daemon still holds one. */
+let exchanges: Record<string, MemoryRow> = {};
 
 /** The daemon's memory, per kind: what `api.memory(ref, kind)` answers. */
 function remembers(facts: MemoryRow[], episodes: MemoryRow[] = [], totals: Partial<Record<MemoryKind, number>> = {}) {
@@ -90,10 +92,12 @@ beforeEach(() => {
   vi.mocked(api.spaces).mockResolvedValue([A, B]);
   words = {};
   listed = [];
+  exchanges = {};
   vi.mocked(api.memoryDetail).mockImplementation(async (ref, id) => {
     const found = listed.find((r) => r.id === id && r.space_id === ref);
     if (!found) throw new DaemonError(404, "unknown_ref", "no such memory here");
-    return { row: found, text: words[id] ?? found.line };
+    const exchange = exchanges[id];
+    return { row: found, text: words[id] ?? found.line, ...(exchange ? { exchange } : {}) };
   });
 });
 
@@ -258,7 +262,7 @@ describe("one memory, one layer down", () => {
     remembers([]);
     vi.mocked(api.forgotten).mockResolvedValue([gone]);
     await hold(within(record).getByRole("button", { name: "Hold to forget" }));
-    expect(api.deleteMemory).toHaveBeenCalledWith("spc_a", "mem_1");
+    expect(api.deleteMemory).toHaveBeenCalledWith("spc_a", "mem_1", false);
     expect(screen.queryByRole("region", { name: "A fact" })).toBeNull();
     const forgotten = panel("Forgotten");
     expect(within(forgotten).getByText("1 can be restored")).toBeTruthy();
@@ -270,6 +274,25 @@ describe("one memory, one layer down", () => {
     expect(api.restoreMemory).toHaveBeenCalledWith("spc_a", "mem_1");
     expect(within(panel("Forgotten")).getByText("Nothing forgotten in the last day.")).toBeTruthy();
     expect(within(panel("Facts")).getByRole("button", { name: /Files in April/ })).toBeTruthy();
+  });
+
+  it("offers the exchange a fact came from, off until ticked, and says what stays", async () => {
+    exchanges = { mem_1: row("ep_1", "Person: the gate code is 4411", { kind: "episode", space_id: "spc_a" }) };
+    const record = await openFact("#projects/spc_a/memory", row("mem_1", "The gate code is 4411", { space_id: "spc_a" }));
+    const box = within(record).getByRole("switch", { name: /Forget the exchange it came from too/ });
+    expect(box.getAttribute("aria-checked")).toBe("false");
+    expect(box.textContent).toContain("Person: the gate code is 4411");
+    expect(within(record).getByText("The conversation itself stays, and she reads the last part of it. Signed cards stay too.")).toBeTruthy();
+    fireEvent.click(box);
+    vi.mocked(api.deleteMemory).mockResolvedValue(undefined as never);
+    await hold(within(record).getByRole("button", { name: "Hold to forget" }));
+    expect(api.deleteMemory).toHaveBeenCalledWith("spc_a", "mem_1", true);
+  });
+
+  it("offers no exchange where none is kept, and still says what stays", async () => {
+    const record = await openFact("#projects/spc_a/memory", row("mem_1", "Told by hand", { space_id: "spc_a" }));
+    expect(within(record).queryByRole("switch")).toBeNull();
+    expect(within(record).getByText(/The conversation itself stays/)).toBeTruthy();
   });
 
   it("a restore the daemon refuses says why, and the row stays", async () => {

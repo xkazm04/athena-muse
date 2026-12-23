@@ -569,6 +569,8 @@ export function PlaybookView({ book, onGone }: { book: ReusePlaybook; onGone: ()
 
 interface MemoryProps {
   items: KeepItem[];
+  /** How many exchanges the project has: the list holds only the newest of them. */
+  exchanges: number;
   /** Her decisions: the build-up's answers (each with a switch), the cards and the rules (fixed). */
   decisions?: KeepDecision[];
   forget: Record<string, boolean>;
@@ -633,7 +635,7 @@ function Row({ id, line, sub, on, fixed, onToggle }: { id: string; line: string;
  * cards signed or declined and the rules, which hold whatever she remembers), then the facts, each with a
  * switch, and the conversation as one row; how many are kept.
  */
-export function Memory({ items, decisions = [], forget, onToggle, onSetMany = null, chosen, archived }: MemoryProps) {
+export function Memory({ items, exchanges, decisions = [], forget, onToggle, onSetMany = null, chosen, archived }: MemoryProps) {
   const answers = decisions.filter((d) => d.source === "answer");
   const fixed: [MessageKey, KeepDecision[]][] = [
     ["develop.mem.signed", decisions.filter((d) => d.source === "card")],
@@ -643,8 +645,9 @@ export function Memory({ items, decisions = [], forget, onToggle, onSetMany = nu
   const episodes = items.filter((i) => i.memory.kind !== "fact");
   const talk = episodes.some((i) => !forget[i.memory.id]);
   const open = answers.filter((d) => !d.forgotten);
-  const kept = items.filter((i) => !forget[i.memory.id]).length + open.filter((d) => !forget[d.id]).length;
-  const n = items.length + open.length;
+  const unlisted = exchanges - episodes.length;
+  const kept = items.filter((i) => !forget[i.memory.id]).length + open.filter((d) => !forget[d.id]).length + (talk ? unlisted : 0);
+  const n = items.length + unlisted + open.length;
   const toggle = archived ? null : onToggle;
   return (
     <div className="lm-dv-mem">
@@ -677,7 +680,7 @@ export function Memory({ items, decisions = [], forget, onToggle, onSetMany = nu
           <h6>{t("develop.mem.episodes")}</h6>
           <Row
             id="episodes"
-            line={t("develop.mem.conversation", { n: episodes.length })}
+            line={t("develop.mem.conversation", { n: exchanges })}
             sub={episodes[0]!.reason}
             on={talk}
             onToggle={toggle && onSetMany ? () => onSetMany(episodes.map((i) => i.memory.id), talk) : null}
