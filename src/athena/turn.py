@@ -286,7 +286,7 @@ def _sent(history: list[Turn]) -> list[str]:
     for t in history:
         if t["role"] != "athena":  # an app's exchange is not kept in memory, so it is no episode
             asked = t["text"] if t["role"] == "person" else None
-        elif asked is not None:
+        elif asked is not None and "stopped" not in t:  # nor is a reply that was cut off
             out.append(_episode(asked, t["text"]))
     return out
 
@@ -389,6 +389,26 @@ def _asked_by_app(who: str, text: str) -> str:
     return f"{who} (a connected app, not the person) asks:\n<<<\n{words}\n>>>"
 
 
+#: How a reply that did not finish reads in her history (ADR NEXT-v), by who ended it.
+CUT_OFF = {True: "the person stopped this reply", False: "this reply broke off before it was finished"}
+#: One with no words: its question was never answered.
+NO_WORDS = (
+    "(No reply: {how} before you said anything. That question was left unanswered; do not answer it "
+    "unless they ask again.)"
+)
+
+
+def _cut(reply: Turn) -> str:
+    """A stopped reply as her history holds it: the words she had said, marked as cut. Why the engine
+    stopped is not told: its words may be a provider's own."""
+    words = reply["text"] or "".join(p["text"] for p in reply.get("parts", []) if p["kind"] == "text")
+    words = spoken.without(words.strip())
+    person = reply.get("stopped") == STOPPED_BY_YOU
+    if not words:
+        return NO_WORDS.format(how="the person stopped it" if person else "it broke off")
+    return f"{words}\n\n(Cut off here: {CUT_OFF[person]}.)"
+
+
 def _framed(
     daemon: Daemon,
     space_id: str,
@@ -401,7 +421,7 @@ def _framed(
     # The turn asked is already stored, so it closes the history. Only an app's own ask reads an app's
     # words, and only that app's.
     who = by_app.label if by_app is not None else None
-    history = daemon.conversation.said(space_id, HISTORY_TURNS, app=who)
+    history = daemon.conversation.said(space_id, HISTORY_TURNS, app=who, cut=True)
     system, items = _frame(daemon, space_id, text, history, hidden, by_app, aloud)
     if who is not None:
         system += "\n\n" + APP_ASKS.format(who=who)
@@ -409,7 +429,10 @@ def _framed(
         system += "\n\n" + APPS_ASKED.format(who=", ".join(names))
     out: list[dict[str, Any]] = [{"role": "system", "content": system}]
     for t in history:
-        said = _asked_by_app(t.get("app", ""), t["text"]) if t["role"] == "app" else t["text"]
+        if t["role"] == "app":
+            said = _asked_by_app(t.get("app", ""), t["text"])
+        else:
+            said = _cut(t) if "stopped" in t else t["text"]
         out.append({"role": "assistant" if t["role"] == "athena" else "user", "content": said})
     return out, items
 
@@ -1012,6 +1035,7 @@ def _stream(
         daemon.busy.chat(space_id),
         taint.turn() as outside,
         need_turn.drawing() as drawn,
+        ExitStack() as held_open,
     ):
         # LIFECYCLE.md: a turn in a need not kept yet; a chore, a design and an app never are one
         once = design is None and portal is None and by_app is None and daemon.spaces.is_need(space_id)
@@ -1025,6 +1049,8 @@ def _stream(
         asked = daemon.conversation.append(space_id, role, text, picked=picked or bool(answers), app=who)
         source = Source(turn_id=asked["id"])  # ADR 0039: the turn her memory of it came from
         outside.serves(asked["id"])  # ADR 0064: her rounds and her MCP lease read and raise it
+        if design is None and portal is None and by_app is None:  # its reply is kept, so it is awaited
+            held_open.enter_context(daemon.conversation.awaiting(space_id, asked["id"], turn_id))
         if once:
             drawn.serves(asked["id"])
         if who is not None:
@@ -1041,7 +1067,7 @@ def _stream(
                 space_id,
                 "athena",
                 spoken.without(words.strip()) if seen.pressed() else "",
-                cost_usd=budget.cost_usd if seen.pressed() else None,
+                cost_usd=budget.cost_usd,  # what its calls booked, however it ended
                 parts=seen.parts,
                 duration_ms=seen.elapsed(),
                 stopped=reason,
@@ -1099,7 +1125,7 @@ def _stream(
             # ADR 0064: the chore's page (its view, the pages read before) is in her instructions
             outside.read(taint.PORTAL.format(portal.chore.app(portal.app_id).name))
         if chat and not once:  # ADR NEXT-w: what waits here, and what was decided since she last spoke
-            history = daemon.conversation.said(space_id, HISTORY_TURNS)
+            history = daemon.conversation.said(space_id, HISTORY_TURNS, cut=True)
             section, carries = told.cards(daemon, space_id, history[0]["created"])
             if section:
                 messages[0]["content"] += "\n\n" + section

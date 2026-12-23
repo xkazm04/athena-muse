@@ -89,7 +89,8 @@ function tellStop(space: string, turnId: string): void {
 const lost = new Map<string, { space: string; read: () => void }>();
 
 useMain.subscribe((state, before) => {
-  if (state.turnDone !== before.turnDone) lost.get(state.turnDone.turn ?? "")?.read();
+  if (state.resynced !== before.resynced) for (const turn of [...lost.values()]) turn.read(); // any may have ended
+  else if (state.turnDone !== before.turnDone) lost.get(state.turnDone.turn ?? "")?.read();
 });
 
 /** The page the turn drew on is left: it draws no more parts there. The turn runs on and its words are
@@ -251,7 +252,10 @@ function lose(words: TurnWords, space: string, turnId: string): Promise<void> {
     }
     lost.delete(turnId);
     const streamed = reply.text || (reply.parts ?? []).map((p) => (p.kind === "text" ? p.text : "")).join("");
-    words.kept(streamed, reply.stopped && said(reply.stopped, reply.stopped_code), byPerson(reply));
+    const why = reply.stopped && said(reply.stopped, reply.stopped_code);
+    // A reply closed with no words (Athena closed before she answered) leaves what had come on screen.
+    if (!streamed && why && !byPerson(reply)) words.end(why);
+    else words.kept(streamed, why, byPerson(reply));
   };
   const again = () => void read(true);
   lost.set(turnId, { space, read: () => void read(false) });

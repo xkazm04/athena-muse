@@ -1,5 +1,6 @@
 """A turn keeps its moments and its stop (ADR 0024): each stored part says when it began, the Athena
-turn how long it took, and a turn the engine stopped is kept with why, out of the model's history.
+turn how long it took, and a turn the engine stopped is kept with why, which the model's history reads as cut
+off (ADR NEXT-v).
 Record tool lines are said in plain words, and the report as other assistants see it has a route."""
 
 from __future__ import annotations
@@ -107,13 +108,15 @@ def test_an_engine_error_keeps_the_stopped_turn_and_its_reason(
     assert [e["type"] for e in published if e["type"] == "turn_done"] == ["turn_done"]
 
 
-def test_the_next_turns_history_leaves_the_stopped_turn_out(daemon: Daemon, tick: _Clock) -> None:
+def test_the_next_turns_history_marks_the_stopped_turn_as_cut(daemon: Daemon, tick: _Clock) -> None:
     space = daemon.spaces.create({"name": "Taxes"})["id"]
     list(run_turn(daemon, _Engine(tick, fail="It stopped"), "first try", space))  # type: ignore[arg-type]
     again = _Engine(tick)
     list(run_turn(daemon, again, "second try", space))  # type: ignore[arg-type]
     history = [(m["role"], m["content"]) for m in again.seen[0][1:]]
-    assert history == [("user", "first try"), ("user", "second try")]
+    assert [role for role, _ in history] == ["user", "assistant", "user"]
+    assert history[1][1].endswith("(Cut off here: this reply broke off before it was finished.)")
+    assert "It stopped" not in history[1][1]
     assert len(daemon.conversation.list(space)) == 4  # the page of the stopped try is still there
     assert [t["role"] for t in daemon.conversation.said(space, 10)] == ["person", "person", "athena"]
 

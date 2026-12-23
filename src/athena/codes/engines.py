@@ -34,6 +34,8 @@ CODES: dict[str, Entry] = {
     # How an answer ended, and why a call was turned away (engine/ending.py, ADR NEXT-p).
     "engines.who.local": "The local model",
     "engines.stopped": "You stopped it here.",
+    # A question the app closed on, closed at the next start (ADR NEXT-v, conversation.py).
+    "engines.closed": "Athena closed before she answered.",
     "engines.time_limit": (
         "The answer ran past its time limit of {seconds} seconds and was stopped. The setting is "
         '"End an answer that takes longer than this".'

@@ -89,6 +89,8 @@ interface Data {
   memoryRev: number;
   /** The last finished turn, numbered so a repeat is new: her book reads its pages again. */
   turnDone: { space: string; turn?: string; n: number };
+  /** Counts `resync`: events were missed, so whatever waits for one reads again. */
+  resynced: number;
   /** Counts the cards filed and resolved: an open drawer that lists what they change reads again. */
   cardsRev: number;
   /** The last `app` event (a project's apps changed; "" for this computer's own), numbered so a repeat is
@@ -171,6 +173,7 @@ const initial = (): Data => ({
   settingsProblem: "",
   memoryRev: 0,
   turnDone: { space: "", turn: "", n: 0 },
+  resynced: 0,
   cardsRev: 0,
   appsChanged: { space: "", n: 0 },
   sites: {},
@@ -297,6 +300,32 @@ export const useMain = create<MainState>()((set, get) => ({
   handleEvent: (e) => {
     const s = get();
     switch (e.type) {
+      case "resync": {
+        // Events were missed (the daemon started again, or this window fell behind, ADR 0084): read
+        // again what is held, and move each number a page watches.
+        set({
+          resynced: s.resynced + 1,
+          cardsRev: s.cardsRev + 1,
+          memoryRev: s.memoryRev + 1,
+          turnDone: { ...s.turnDone, n: s.turnDone.n + 1 },
+          appsChanged: { space: "", n: s.appsChanged.n + 1 },
+        });
+        const gone = () => undefined; // what cannot be read now is read on the next event
+        void s.loadSpaces().then(() => {
+          const open = openReport(get());
+          if (open) void get().loadReport(open);
+        });
+        void s.loadActive();
+        void s.loadCards();
+        void s.loadLedger();
+        void s.loadCoreCounts();
+        void s.loadSettings();
+        void s.loadEngine().catch(gone);
+        if (s.choresLoad === "ready") void s.loadChores();
+        for (const id of Object.keys(s.sites)) void s.loadSites(id).catch(gone);
+        for (const id of Object.keys(s.routines)) void s.loadRoutines(id);
+        break;
+      }
       case "space_changed": {
         // The open project's report follows its kinds: a kind added or dropped changes what it shows.
         const open = openReport(s);

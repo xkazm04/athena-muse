@@ -5,11 +5,17 @@ from __future__ import annotations
 import builtins
 import json
 import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 from athena.clock import mint, now_iso
-from athena.codes import sentence
+from athena.codes import said, sentence
 from athena.contracts import Role, Turn, TurnPart
 from athena.store import Store
+
+#: A row of `settings` per question whose reply is being made, `<prefix><question id>`: what is left of
+#: them at the next start was never answered because the app closed or died (ADR NEXT-v).
+_AWAITED = "awaiting_reply:"
 
 
 def _parts(raw: str | None) -> list[TurnPart] | None:
@@ -133,17 +139,62 @@ class Conversation:
         )
         return [_turn(r) for r in reversed(rows)]
 
-    def said(self, space_id: str, limit: int, *, app: str | None = None) -> builtins.list[Turn]:
+    @contextmanager
+    def awaiting(self, space_id: str, question_id: str, turn_id: str) -> Iterator[None]:
+        """A question whose reply will be kept, while its turn runs. It is forgotten when the turn ends,
+        however it ends; only a process that goes away leaves it (`close_unanswered`). `turn_id` is the
+        id the turn's stream gave its reply, so a window waiting for it finds the closed one."""
+        key = _AWAITED + question_id
+        self._store.run(
+            "INSERT OR REPLACE INTO settings(key, value) VALUES (?, ?)",
+            (key, json.dumps({"space_id": space_id, "turn_id": turn_id})),
+        )
+        try:
+            yield
+        finally:
+            self._store.run("DELETE FROM settings WHERE key = ?", (key,))
+
+    def close_unanswered(self) -> int:
+        """Puts a stopped reply under each question the app closed on; how many. Only for the daemon's
+        start, when no turn runs. A question asked before these rows were kept, a design's, a chore's
+        and a connected app's have none, so they stay as they are."""
+        closed = 0
+        reason = said("engines.closed").text
+        with self._store.tx():
+            for row in self._store.query(
+                "SELECT key, value FROM settings WHERE key LIKE ?", (_AWAITED + "%",)
+            ):
+                question = str(row["key"]).removeprefix(_AWAITED)
+                held = json.loads(row["value"])
+                asked = self.get(held["space_id"], question)  # None: its project is gone
+                answered = self._store.query("SELECT 1 FROM turns WHERE answers = ?", (question,))
+                if asked is not None and not answered:
+                    self.append(
+                        held["space_id"],
+                        "athena",
+                        "",
+                        stopped=reason,
+                        turn_id=held["turn_id"],
+                        answers=question,
+                    )
+                    closed += 1
+                self._store.run("DELETE FROM settings WHERE key = ?", (row["key"],))
+        return closed
+
+    def said(
+        self, space_id: str, limit: int, *, app: str | None = None, cut: bool = False
+    ) -> builtins.list[Turn]:
         """What was said, oldest first, each reply after its own question (`_paired`), for a model's
         history: the last `limit` turns without the ones
-        the engine stopped (they hold no reply of hers, and an empty assistant line misleads a model).
+        the engine stopped (they hold no reply of hers, and an empty assistant line misleads a model),
+        unless `cut` asks for those too, for a reader that words them as cut (`turn._framed`).
         What a connected app asked and her answers to it are left out, so an app's words are in no turn
         the person asks for; `app` names the one app whose own exchanges come in (its own ask)."""
         rows = self._store.query(
             "SELECT * FROM turns WHERE space_id = ? AND (app IS NULL OR app = ?) ORDER BY rowid DESC LIMIT ?",
             (space_id, app, limit),
         )
-        return _paired([t for t in map(_turn, reversed(rows)) if "stopped" not in t])
+        return _paired([t for t in map(_turn, reversed(rows)) if cut or "stopped" not in t])
 
     def asked_by(self, space_id: str, limit: int) -> builtins.list[str]:
         """The connected apps that asked her something among the last `limit` turns, by name."""

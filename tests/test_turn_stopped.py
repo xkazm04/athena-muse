@@ -1,6 +1,6 @@
 """A turn the person stopped is kept (ADR NEXT-p): their question and the words that had come, marked with
 the line the window says, with what it cost, and `turn_done` as for any ended turn. Her next turn's history
-holds the question and not the stopped reply."""
+holds the words she had said, marked as cut (ADR NEXT-v)."""
 
 from __future__ import annotations
 
@@ -177,7 +177,7 @@ def test_stop_after_the_reply_was_kept_keeps_it_once(daemon: Daemon) -> None:
     assert [t["role"] for t in daemon.conversation.list("")] == ["person", "athena"]
 
 
-def test_her_next_turn_reads_the_question_and_not_the_stopped_reply(daemon: Daemon) -> None:
+def test_her_next_turn_reads_the_words_that_had_come_marked_as_cut(daemon: Daemon) -> None:
     engine = Held([TextDelta("Two tracks")])
     driven = drive(daemon, engine)
     assert engine.waiting.wait(5)
@@ -191,7 +191,8 @@ def test_her_next_turn_reads_the_question_and_not_the_stopped_reply(daemon: Daem
     after = Next([])
     list(turn.run_turn(daemon, after, "And now?", ""))  # type: ignore[arg-type]
     said = [(m["role"], m["content"]) for m in after.seen[0][1:]]
-    assert said == [("user", "What waits?"), ("user", "And now?")]
+    cut = "Two tracks\n\n(Cut off here: the person stopped this reply.)"
+    assert said == [("user", "What waits?"), ("assistant", cut), ("user", "And now?")]
 
 
 def test_a_stopped_design_turn_keeps_no_reply(daemon: Daemon) -> None:

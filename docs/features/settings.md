@@ -173,8 +173,8 @@ and the stored choice is shown again.
   the 10 s connect timeout only.
   - A turn the person stopped is kept: their question, the words that had come (or none), the line "You
     stopped it here." as the window said it, with its code (`Turn.stopped_code`), and what its calls cost; `turn_done` is published as for any
-    ended turn. A design or a chore's turn stores nothing. Like any stopped turn, the reply is in no later
-    history and is not remembered as an exchange, so her next turn reads the question alone.
+    ended turn. A design or a chore's turn stores nothing. Like any stopped turn, the reply is not
+    remembered as an exchange; her next turn reads it as below.
   - The Stop holds in the calls a need's reply in threads makes under its own limits too, so a silent
     model there ends as well. A turn a connected app asked for is ended by disconnecting the app, with
     that reason.
@@ -182,6 +182,22 @@ and the stored choice is shown again.
     last, across its retries; a turn puts it on each of its calls, the agent engines' runs included, and
     the end names the setting. A call outside a turn keeps the 300 s default, a draft's writing its own
     limits, and the calls of a reply in three threads the 300 s default.
+- **A reply that did not finish is accounted for** (ADR NEXT-v; `conversation.py`, `turn._framed`).
+  Decision: it stays part of the conversation, for her as for the person.
+  - Her next turn reads the words she had said, marked as cut off: stopped by the person, or broken off.
+    With no words, it reads that the question was left unanswered and that she does not answer it unless
+    asked again. The engine's reason is not told to her, since its words may be the provider's. Other
+    readers of the conversation (a design's, a need's parts) still get no stopped reply.
+  - A question the app closed on, or died on, gets one stopped reply at the next start, "Athena closed
+    before she answered." (`engines.closed`), under the id its stream named. While a turn runs, a row of
+    the `settings` table (`awaiting_reply:<question>`) says its reply is owed; the turn removes it however
+    it ends. Only a process that goes away leaves one, and only the daemon's start reads them (never a
+    read-only open).
+  - A question from before this was kept has no row and is left as it is: it cannot be told from a
+    design's or a chore's, which keep no reply. So are a design's, a chore's and a connected app's. A turn
+    that failed unexpectedly is not called closed: nothing is added for it.
+  - A reply that ended in an error keeps what its calls cost, as a stopped one does.
+  - A window that missed events (`resync`) reads again what it holds, and a reply it was waiting for.
 - **The model chosen is the model that runs** (ADR NEXT-u). `POST /settings/engine` takes `model` beside
   the engine; both are stored together, so a model never follows to another engine, and choosing without
   one goes back to the engine's default. It stands over `ATHENA_MODEL`, as a project's own does. Every

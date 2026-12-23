@@ -339,6 +339,17 @@ describe("a stream that is lost", () => {
     expect(useVoice.getState()).toMatchObject({ full: "Two \nMeta is rate limiting", failed: true, lost: null });
   });
 
+  it("finds the reply the daemon closed at its next start when events were missed, and keeps what had come", async () => {
+    vi.mocked(api.conversation).mockResolvedValue([]);
+    await cutOff();
+    expect(screen.queryByRole("button", { name: "Fetch her reply" })).not.toBeNull();
+    const why = "Athena closed before she answered.";
+    vi.mocked(api.conversation).mockResolvedValue([kept({ text: "", stopped: why, stopped_code: { code: "engines.closed", values: {} } })]);
+    await act(async () => useMain.getState().handleEvent({ type: "resync" }));
+    expect(useVoice.getState()).toMatchObject({ full: `Two \n${why}`, why, failed: true, lost: null });
+    expect(screen.queryByRole("button", { name: "Fetch her reply" })).toBeNull();
+  });
+
   it("says when it cannot be read back, and reads it on a retry", async () => {
     vi.mocked(api.conversation).mockRejectedValue(new DaemonError(0, "bad_request", "Athena's background service is not reachable"));
     await cutOff();

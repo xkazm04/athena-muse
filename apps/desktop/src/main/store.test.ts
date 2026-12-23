@@ -16,6 +16,24 @@ describe("turn_done", () => {
   });
 });
 
+describe("events were missed", () => {
+  it("reads again what the store holds", async () => {
+    vi.clearAllMocks();
+    vi.mocked(api.spaces).mockResolvedValue([]);
+    vi.mocked(api.cards).mockResolvedValue([]);
+    vi.mocked(api.activeSpace).mockResolvedValue({ space_id: "spc_b" });
+    vi.mocked(api.memory).mockResolvedValue({ items: [], total: 0 } as never);
+    vi.mocked(api.spaceSites).mockResolvedValue([]);
+    useMain.setState({ sites: { spc_a: [] } });
+    useMain.getState().handleEvent({ type: "resync" });
+    await vi.waitFor(() => expect(useMain.getState().active).toBe("spc_b"));
+    for (const read of [api.spaces, api.ledger, api.engine, api.settings]) expect(read).toHaveBeenCalled();
+    expect(api.cards).toHaveBeenCalledWith("waiting");
+    expect(api.spaceSites).toHaveBeenCalledWith("spc_a");
+    expect(useMain.getState()).toMatchObject({ resynced: 1, cardsRev: 1, memoryRev: 1, turnDone: { n: 1 }, appsChanged: { n: 1 } });
+  });
+});
+
 describe("a card filed or resolved", () => {
   it("reads the projects again, once per event, so a badge counts what waits now", () => {
     vi.clearAllMocks();

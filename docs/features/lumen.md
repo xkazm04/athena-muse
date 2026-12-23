@@ -216,7 +216,8 @@ their cost and the total. The need's page draws it first, full width.
   second read. A reply and a stopped turn are kept under the stream's own turn id and name the question
   they answer (`Turn.answers`), so the book and a model's history pair them when two turns overlap, and
   pinning a part needs no search. A stream lost before the end says so under what came, reads the kept
-  reply when `turn_done` names it, and offers to fetch it; a fragment is never read aloud. A stage's
+  reply when `turn_done` names it or events were missed (`resync`), and offers to fetch it; a reply closed
+  with no words leaves what had come on screen. A fragment is never read aloud. A stage's
   opening line, which nobody asked for, is not said over a reply still coming or not read yet.
 
 - **ADR NEXT-a: one look, worn per situation** (the reply round, 23 December 2026; the owner: "we change
