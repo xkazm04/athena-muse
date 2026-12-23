@@ -21,6 +21,8 @@ dist/
 .contest/
 # spark vault (Obsidian, not version-controlled)
 .spark/
+# perfect vault (loop state, not version-controlled)
+.perfect/
 *.tsbuildinfo
 # bench run reports (transcripts; never committed)
 runs/
@@ -35,3 +37,15 @@ playbooks/*/senses/media/
 film/
 # the hackathon form answers (local only)
 submission.md
+
+# BEGIN ai-registry linked skills (managed by ai-registry/scripts/link-registry.mjs)
+# Links are machine state; the declarations live in .ai/manifest.yaml (`skills:` and `knowledge.domains`).
+/.claude/skills/spark
+/.claude/skills/perfect
+/.claude/skills/uat
+/.claude/skills/tiger
+/.claude/rules/ai-registry-access.md
+/.claude/rules/ai-registry-software-engineering.md
+/.ai/skill-runs.local.jsonl
+/.ai/queries.local.jsonl
+# END ai-registry linked skills
