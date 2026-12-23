@@ -186,7 +186,8 @@ priced line's part holds lines Athena assumed. `GET /spaces/{id}/overview` answe
 there), and takes rows (label, area, price, currency, place, page) from the pages' text in one call with no
 tools. Each page is fenced as page data, never instructions, and its own closing fence is broken. A row is
 kept only when its page writes both its area and its price; the daemon works out each row's price per m²,
-keeps one currency and at most `listings_max` rows. The person's flat is `yours` (its area, and its price
+keeps one currency and at most `listings_max` rows; its figures are whole units, a half rounded up as the
+window rounds the median it says. The person's flat is `yours` (its area, and its price
 per m²: their own asking price's when they said one, else the median read), the estimate the median times
 their area (an `estimate` tile); a figure the model reads as theirs is kept only when their words show it.
 `read_at` says when the newest page was read, and `unread` names each site that gave nothing readable. With

@@ -25,6 +25,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import math
 import re
 import statistics
 import threading
@@ -418,17 +419,23 @@ def _dashboard(daemon: Daemon, engine: Engine, space_id: str, context: OverviewC
     if asking:
         yours["price"] = asking
     if area and asking:
-        yours["per_m2"] = round(asking / area)
+        yours["per_m2"] = whole(asking / area)
     elif area and median is not None:
-        yours["per_m2"] = round(median)
+        yours["per_m2"] = whole(median)
     if ("per_m2" in yours or "price" in yours) and currency in money.CURRENCIES:
         yours["currency"] = currency
     estimate: OverviewTile | None = None
     if area and median is not None:
-        estimate = {"id": ESTIMATE, "label": label, "price": round(median * area), "weight": 3}
+        estimate = {"id": ESTIMATE, "label": label, "price": whole(median * area), "weight": 3}
         if currency in money.CURRENCIES:
             estimate["currency"] = currency
     return _Listed(yours, estimate, rows, read.read_at, read.unread)
+
+
+def whole(figure: float) -> int:
+    """A figure to the whole unit, a half up, as the window rounds the median it says (Intl's half-expand):
+    Python's `round` takes a half to even, so the flat's price per m² once read one below the summary's."""
+    return math.floor(figure + 0.5)
 
 
 def _persons(need: str) -> str:
@@ -557,7 +564,7 @@ def _row(raw: Any, pages: list[web.Page]) -> ListingRow | None:
         "area_m2": area,
         "price": price,
         "currency": currency,
-        "per_m2": round(price / area),
+        "per_m2": whole(price / area),
         "place": _words(raw.get("place"), LABEL_MAX),
         "site": page["url"],
     }

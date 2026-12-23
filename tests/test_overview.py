@@ -554,6 +554,24 @@ def test_a_redraw_keeps_the_listings_it_read_and_reads_no_page_again(
     assert [t["id"] for t in again["tiles"]] == [t["id"] for t in first["tiles"]]
 
 
+def test_the_flats_price_per_m2_is_the_median_the_dashboard_says(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Played (the flat on Sonnet): four listings, a median of 205 766.5 per m²; the summary said 205 767
+    and the flat 205 766, as Python rounds a half to even and the window half up. Both say one figure."""
+    url = "https://reality.example.cz/prodej/byty/praha-7"
+    text = "Prodej bytu 2+kk 50 m² Praha 7 7 000 000 Kč\nProdej bytu 2+kk 50 m² Praha 7 7 000 050 Kč\n"
+    Web(monkeypatch, {url: {**PAGES[url], "text": text}})
+    row = {"page": 1, "label": "2+kk", "area_m2": 50, "currency": "CZK", "place": "Praha 7"}
+    rows = {"rows": [{**row, "price": 7000000}, {**row, "price": 7000050}]}
+    need, slots, shown = _sale(daemon)
+    spec = ov.draw(daemon, None, need, _context(FLAT, slots, shown, Model(SALE, rows)))  # type: ignore[arg-type]
+    assert spec is not None
+    assert [r["per_m2"] for r in spec.get("listings", [])] == [140000, 140001]
+    assert spec.get("yours", {}).get("per_m2") == 140001  # the median 140 000.5, half up, as the window
+    assert next(t for t in spec["tiles"] if t["id"] == ov.ESTIMATE)["price"] == 7560027
+
+
 def test_the_listings_stop_at_their_setting(daemon: Daemon, monkeypatch: pytest.MonkeyPatch) -> None:
     Web(monkeypatch)
     Params(daemon.settings).set("listings_max", 2)
