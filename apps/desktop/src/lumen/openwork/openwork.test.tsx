@@ -665,6 +665,15 @@ describe("the onboarding", () => {
     expect(line?.warn).toBe(true);
   });
 
+  it("offers a change of answers until the signature, and none after it", () => {
+    const b = { ...buildup([["checks", ["c1"], "you"]]), state: "ready" as const };
+    render(<AdoptReady b={b} wide={false} />);
+    expect(screen.queryByText(t("openwork.ready.change"))).not.toBeNull();
+    cleanup();
+    render(<AdoptReady b={{ ...b, state: "signed" }} wide={false} />);
+    expect(screen.queryByText(t("openwork.ready.change"))).toBeNull();
+  });
+
   it("puts every command on the signature whole, one to a line", () => {
     const b = buildup([["checks", ["c1"], "you"]]);
     const long = "uv run ruff check src tests && uv run ruff format --check src tests && uv run mypy";

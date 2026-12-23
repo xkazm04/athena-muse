@@ -100,7 +100,7 @@ export function AdoptReady({ b, wide }: { b: BuildUp; wide: boolean }) {
           <span>{built ? t("openwork.ready.built") : t("openwork.ready.title")}</span>
         </div>
         <h3>{t("openwork.ready.priorities", { n: b.signature?.work?.length ?? features.length })}</h3>
-        <p className="jr-why">{wide ? t("openwork.ready.changeAbove") : t("openwork.ready.change")}</p>
+        {built ? null : <p className="jr-why">{wide ? t("openwork.ready.changeAbove") : t("openwork.ready.change")}</p>}
       </div>
       {b.carry.length ? (
         <ul className="jr-carry" aria-label={t("journey.ready.carry")}>
