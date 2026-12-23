@@ -73,6 +73,7 @@ export function NeedStage({ project }: StageProps) {
   const liveOffer = useTurn((s) => s.offer);
   const liveOutline = useTurn((s) => s.outline);
   const liveSlots = useTurn((s) => s.slots);
+  const liveMode = useTurn((s) => s.mode);
   const running = turnRunning && turnSpace === id;
   const here = turnSpace === id && turnId !== null;
   const words = useVoice((s) => s.full);
@@ -116,6 +117,9 @@ export function NeedStage({ project }: StageProps) {
   const slots = threaded ? liveOutline : page.outline;
   const slotStates = threaded ? liveSlots : NO_STATES;
   const slotsFailed = threaded ? NO_IDS : page.failed;
+  // Questions first (COMPOSITION.md 1): the slots wait for the person's answers, and the need is a draft project.
+  const later = (threaded ? liveMode : page.mode) === "questions";
+  const draft = page.draft || (threaded && liveMode === "questions");
   const asks = (here && liveAsks) || page.asks;
   const offer = (here && liveOffer) || page.offer;
 
@@ -143,7 +147,7 @@ export function NeedStage({ project }: StageProps) {
     () =>
       project
         ? {
-            kicker: [t("once.kicker"), t("once.goes", { n: days }), ...(simulated ? [t("chip.simulated")] : [])],
+            kicker: [t("once.kicker"), ...(draft ? [t("decision.draft")] : []), t("once.goes", { n: days }), ...(simulated ? [t("chip.simulated")] : [])],
             title: project.brief || project.name,
             titleText: project.brief || project.name,
             titleData: true,
@@ -162,7 +166,7 @@ export function NeedStage({ project }: StageProps) {
             ),
           }
         : null,
-    [project, days, simulated, refused, busy, running, keep, act, id],
+    [project, days, draft, simulated, refused, busy, running, keep, act, id],
   );
   useStageHead(head);
   usePrompts(NO_PROMPTS);
@@ -174,7 +178,7 @@ export function NeedStage({ project }: StageProps) {
     if (!project) return [];
     // An outline's places first, in its order, each keeping its panel from outline to part; then any part
     // no slot names, as a reply in one run draws them.
-    const placed: Entry[] = placesOf(slots, blocks, slotStates, slotsFailed, live).map((place) => ({
+    const placed: Entry[] = placesOf(slots, blocks, slotStates, slotsFailed, live, later).map((place) => ({
       id: `need-slot-${place.slot.id}`,
       kind: place.slot.kind,
       lines: place.value ? linesOf(place.value) : (place.slot.lines ?? 1),
@@ -279,7 +283,7 @@ export function NeedStage({ project }: StageProps) {
     const add: PanelDef = { id: ADD, title: t("once.add"), span: 12, state: "ready", spare: true, body: <AddMaterial spaceId={id} disabled={running} /> };
     // In this order the grid's three rows fill without a fourth: the side column keeps the last third.
     return [answer, ...drawn.slice(0, 1), ...asking, ...drawn.slice(1), ...offering, add];
-  }, [project, id, blocks, slots, slotStates, slotsFailed, asks, askKey, offer, skipped, declined, live, here, failed, words, doing, page, turns, problem, load, renderers, simulated, running, busy, keep, need, grid, measure]);
+  }, [project, id, blocks, slots, slotStates, slotsFailed, later, asks, askKey, offer, skipped, declined, live, here, failed, words, doing, page, turns, problem, load, renderers, simulated, running, busy, keep, need, grid, measure]);
 
   return <PanelGrid panels={panels} label={project?.name} rows={3} onHeight={onHeight} />;
 }
@@ -293,12 +297,13 @@ function slotPanel(id: string, place: Place, size: { span: number; rows: number 
     return { id, title: slot.title, ...size, state: "error", problem: why, focusable: false };
   }
   const building = place.state === "building";
+  const later = place.state === "later";
   return {
     id,
     title: slot.title,
     ...size,
     state: "ready",
-    tag: building ? t("threads.slot.building") : t("threads.slot.waiting"),
+    tag: building ? t("threads.slot.building") : later ? t("decision.slot.later") : t("threads.slot.waiting"),
     focusable: false,
     body: (
       <div className="lm-on-slot" data-building={building ? "" : undefined} data-kind={slot.kind}>
@@ -307,7 +312,7 @@ function slotPanel(id: string, place: Place, size: { span: number; rows: number 
           {slot.holds}
         </p>
         <p className="lm-on-slot-state" role="status">
-          {building ? t("threads.slot.buildingLine", { kind: t(KIND[slot.kind] ?? "threads.kind.table") }) : t("threads.slot.waitingLine")}
+          {building ? t("threads.slot.buildingLine", { kind: t(KIND[slot.kind] ?? "threads.kind.table") }) : later ? t("decision.slot.laterLine") : t("threads.slot.waitingLine")}
         </p>
       </div>
     ),

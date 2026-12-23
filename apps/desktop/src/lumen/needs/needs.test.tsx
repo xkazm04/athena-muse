@@ -379,3 +379,44 @@ describe("a need's page drawn in threads", () => {
     expect(pageOf([person, reply, plain]).blocks).toEqual([]);
   });
 });
+
+// --- questions first (COMPOSITION.md 1, ADR NEXT-h): the page waits for the answers that set its scope ---
+
+describe("a need that starts with its questions", () => {
+  const scope = { id: "ask-where", kind: "scope" as const, ask: "Where will you marry?", options: [{ id: "city", label: "In the city" }, { id: "country", label: "In the country" }] };
+  const asking: Turn = { ...reply, text: "A September wedding for 90. I'll ask a few things first.", parts: [{ kind: "outline", slots: [route, book], mode: "questions" }, { kind: "shape", asks: [scope] }] };
+
+  it("stands its parts as outlines drawn after the answers, none failed, and marks a draft project", async () => {
+    vi.mocked(api.conversation).mockResolvedValue([person, asking]);
+    await open("#p/spc_n/use");
+    for (const title of ["The route", "Book first"]) {
+      const slot = panel(title);
+      expect(within(slot).getByText("Drawn after your answers")).toBeTruthy();
+      expect(within(slot).getByText("Waits for your answers")).toBeTruthy();
+      expect(within(slot).queryByText("The reply ended before this part was built.")).toBeNull();
+    }
+    expect(screen.getByText("Draft project")).toBeTruthy();
+    expect(pageOf([person, asking])).toMatchObject({ mode: "questions", draft: true });
+    const drawn: Turn = { ...reply, id: "turn_b", parts: [{ kind: "outline", slots: [book] }, { kind: "blocks", shown: bookPart }] };
+    expect(pageOf([person, asking, person, drawn])).toMatchObject({ mode: "answer", draft: true }); // a draft until it is kept
+  });
+
+  it("says so while the turn still runs, from the outline's mode", async () => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((r) => (release = r));
+    vi.mocked(api.conversation).mockResolvedValue([person]);
+    vi.mocked(daemon.streamRun).mockImplementation(async (_body, on) => {
+      const ev = (e: unknown) => on(e as TurnEvent);
+      ev({ type: "start", turn_id: "t1", engine: "scripted", model: "scripted", simulated: true, seq: 1 });
+      ev({ type: "outline", turn_id: "t1", seq: 2, slots: [route, book], mode: "questions" });
+      await held;
+      ev({ type: "done", turn_id: "t1", waiting: false, seq: 3 });
+    });
+    useNeeds.setState({ needs: [need], load: "ready", first: { id: "spc_n", text: "Plan our wedding" } });
+    await open("#p/spc_n/use");
+    expect(useTurn.getState().mode).toBe("questions");
+    expect(within(panel("Book first")).getByText("Drawn after your answers")).toBeTruthy();
+    expect(screen.getByText("Draft project")).toBeTruthy();
+    await act(async () => release());
+  });
+});

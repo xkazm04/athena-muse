@@ -4,4 +4,8 @@
 import type { decision as en } from "./en.decision";
 import type { ArEntry } from "./entry";
 
-export const decision = {} satisfies Partial<Record<keyof typeof en, ArEntry>>;
+export const decision = {
+  "decision.draft": "مشروع مسودة",
+  "decision.slot.later": "يُرسم بعد إجاباتك",
+  "decision.slot.laterLine": "ينتظر إجاباتك",
+} satisfies Partial<Record<keyof typeof en, ArEntry>>;

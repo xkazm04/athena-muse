@@ -2,7 +2,7 @@
 // the parts last drawn (with their outline when they were drawn in threads), the asks beside that answer
 // and the newest offer. Pure.
 
-import type { OfferPart, OutlineSlot, ShapeAsk, ShownBlocks, Turn, TurnPart } from "../../lib/contract";
+import type { OfferPart, OutlineMode, OutlineSlot, ShapeAsk, ShownBlocks, Turn, TurnPart } from "../../lib/contract";
 
 export interface Page {
   /** Her newest reply's words; "" before one. */
@@ -15,6 +15,10 @@ export interface Page {
    *  ids of those not filled; empty for a reply in one run. */
   outline: OutlineSlot[];
   failed: string[];
+  /** How that reply started (COMPOSITION.md 1): questions, its slots drawn after the person's answers. */
+  mode: OutlineMode;
+  /** The need began with the questions that set its scope: it is a draft project until it is kept. */
+  draft: boolean;
   /** The asks beside the newest reply. */
   asks: ShapeAsk[];
   offer: OfferPart | null;
@@ -40,6 +44,8 @@ export function pageOf(turns: Turn[]): Page {
     blocks: partsOf(drew, "blocks").map((p) => p.shown),
     outline: outline?.slots ?? [],
     failed: outline?.failed ?? [],
+    mode: outline?.mode ?? "answer",
+    draft: replies.some((x) => partsOf(x, "outline").some((p) => p.mode === "questions")),
     asks: partsOf(last, "shape")[0]?.asks ?? [],
     offer: partsOf(offered, "offer")[0] ?? null,
     asked: person[person.length - 1]?.text ?? "",

@@ -183,11 +183,15 @@ answers short first, says what she assumed, then calls `shape_need`, told the pa
 same time; the asks and the offer appear as soon as it lands. With `reply_talk_waits` she starts once
 the outline is in and is told its parts. A turn's budget and cost count every thread's calls. An engine
 error in her words is the turn's error; in the outline, words alone; in a part, that slot failed.
-How a page comes together ([COMPOSITION](../concepts/next-gen-ui/COMPOSITION.md)) is wired in but not
-drawn yet: the outline may say the reply starts with the questions that set its scope (`mode`, kept while
-`questions_first` is on), and once a checklist or a table is filled a fourth thread asks
-`needs/overview.py` for the page's overview (`overview_thread`), its one call held and counted like a
-part's, shown as a part of kind `overview`; it draws nothing until its package fills it.
+How a page comes together ([COMPOSITION](../concepts/next-gen-ui/COMPOSITION.md)): on a need's first
+turn, while `questions_first` is on, the outline may say the need is a project at first glance (an event
+months ahead, a sale, a move, a renovation, a course of study) with `mode` `questions`, and her words are
+told the same at the same time. Then no part is built: its slots stand as dashed outlines that read
+"Drawn after your answers", the need shows "Draft project", and she writes two sentences, what she
+understood and that she will ask a few things first, and asks the questions that set its scope (each a
+`scope` ask). The first answer draws the page, answered first from then on (ADR NEXT-h). Once a checklist
+or a table is filled a fourth thread asks `needs/overview.py` for the page's overview (`overview_thread`),
+its one call held and counted like a part's, shown as a part of kind `overview`.
 
 The single run stays when threads are off, when the engine cannot make a call without tools (the
 scripted engine can only where it holds a captured play), and when the turn would read something from
@@ -248,6 +252,16 @@ cost, and gave the café one part where Sonnet gave two, so it stays on the turn
   a Stop always did; the Spread's Stop and a new question in the same Lumen window (a pick, Try again)
   send it, and leaving a page does not. A turn walked away from still costs its calls. The owner may
   choose Stop instead.
+
+- **ADR NEXT-h: questions first for a project-like need; keeping asked in the panel** (23 December 2026).
+  The owner's wedding: "Starting from center Q&A interface to ask user about scope defining questions",
+  "draw full picture about the wedding rather than assume". The outline already plans the page, so it
+  also says whether the need starts with questions (`mode`), on its first turn only; her words are told
+  the same rule at the same time rather than waiting for the outline, which cost 5.7 s of first words
+  when measured (above). The two may disagree: an outline that asks first with words that answered
+  leaves no part built beside an answer; words that ask beside an outline that answers build the page
+  beside the questions. Both read as a page, and the next answer settles it. Reversible: the setting
+  `questions_first`.
 
 ## Open
 

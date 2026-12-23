@@ -4,7 +4,8 @@ what she sets beside her answer.
 The asks and the offer are held for the turn while it runs, from her own rounds and from her MCP lease
 alike, and sent once, as `shape` and `offer`, before `done`; in a reply in threads (`needs/threads.py`)
 they are sent as soon as `shape_need` lands, and again only when a later call changes them. The asks are
-at most `asks_max`, each of at most `options_max` options, with the options a careful planner would give.
+at most `asks_max`, each of at most `options_max` options, with the options a careful planner would give;
+while the page waits for its scope (`mode` questions, needs/threads.py) each is a scope question.
 What the turn read from outside is held with them, so a record that says it was read can be checked
 against it."""
 
@@ -16,7 +17,7 @@ from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 
 from athena.browser.actions import Dispatched
-from athena.contracts import ASK_TEXT_MAX, ASKS_CEILING, OPTION_NOTE_MAX, OfferPart, ShapeAsk
+from athena.contracts import ASK_TEXT_MAX, ASKS_CEILING, OPTION_NOTE_MAX, OfferPart, OutlineMode, ShapeAsk
 from athena.needs import offer as offers
 from athena.needs import records as need_records
 from athena.usage.params import Params
@@ -181,6 +182,8 @@ class Drawn:
         self.carried: list[ShapeAsk] = []
         self.offer: OfferPart | None = None
         self.read: list[tuple[str, str]] = []
+        #: How the reply started (COMPOSITION.md 1), once its outline named it; None in a single run.
+        self.mode: OutlineMode | None = None
         #: Her open questions, at most: the setting `asks_max`, read when `shape_need` lands.
         self.asks_max = ASKS_CEILING
         self._serves: list[str] = []
@@ -213,8 +216,11 @@ class Drawn:
         return [dict(e) for e in out]
 
     def asks_now(self) -> list[ShapeAsk]:
+        """The asks in their order, each a scope question while the page waits for its scope (mode
+        questions)."""
         hers = self.asks
-        return [*[a for a in self.carried if not _among(a, hers)], *hers][: self.asks_max]
+        asks = [*[a for a in self.carried if not _among(a, hers)], *hers][: self.asks_max]
+        return [{**a, "kind": "scope"} for a in asks] if self.mode == "questions" else asks
 
     def _now(self) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []

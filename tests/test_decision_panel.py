@@ -12,13 +12,14 @@ import pytest
 from athena import pictures, turn
 from athena.app import Daemon
 from athena.contracts import PictureRef
-from athena.engine import ToolCall
+from athena.engine import TextDelta, ToolCall
 from athena.engine.scripted import ScriptedEngine
 from athena.memory import Source
-from athena.needs import lifecycle
+from athena.needs import lifecycle, threads
 from athena.needs import offer as offers
 from athena.needs import turn as need_turn
 from athena.usage.params import Params
+from test_need_threads import OUTLINE, Threaded, _of, _turn
 
 CAKE = {
     "id": "cake/style",  # a model's own id may hold a slash, which no route segment can carry
@@ -129,3 +130,70 @@ def test_the_scripted_paths_ask_within_the_setting(daemon: Daemon) -> None:
     [shape] = [e for e in events if e["type"] == "shape"]
     open_asks = [a for a in shape["asks"] if a.get("kind") != "keep"]
     assert len(open_asks) <= 1 and all(a["id"].startswith(offers.ASK_PREFIX) for a in open_asks)
+
+
+# --- questions first (COMPOSITION.md 1): a project-like need starts with the questions that set its scope ---
+
+WEDDING = "We're getting married on 12 September with about 90 guests and \u20ac18,000. Help us plan it."
+SCOPE = {
+    "asks": [
+        {
+            "id": "where",
+            "ask": "Where will you marry?",
+            "kind": "detail",
+            "options": [{"id": "city", "label": "In the city"}, {"id": "country", "label": "In the country"}],
+        },
+        {
+            "id": "style",
+            "ask": "How formal is the day?",
+            "options": [{"id": "formal", "label": "Formal"}, {"id": "relaxed", "label": "Relaxed"}],
+        },
+    ],
+    "recurrence": "one_off",
+    "horizon": "months",
+}
+ASKING = [
+    TextDelta("A September wedding for 90 on \u20ac18,000. I'll ask a few things first."),
+    ToolCall("c1", "shape_need", SCOPE),
+]
+
+
+def _sent(engine: Threaded, call: str) -> str:
+    return next(m for name, m, _ in engine.sent if name == call)[0]["content"]
+
+
+def test_questions_first_builds_no_part_until_an_answer_comes(daemon: Daemon) -> None:
+    engine = Threaded({**OUTLINE, "mode": "questions"}, None, ASKING, "  ")
+    need, events = _turn(daemon, engine, WEDDING)
+    assert _of(events, "outline")[0]["mode"] == "questions"
+    assert not _of(events, "slot") and not _of(events, "blocks")  # its slots stand, none is built
+    assert {name for name, *_ in engine.sent} == {"outline", "talk"}
+    asks = _of(events, "shape")[-1]["asks"]
+    assert [a["kind"] for a in asks] == ["scope", "scope"]  # her own kind gives way while the page waits
+    assert threads.OUTLINE_MODE in _sent(engine, "outline") and threads.TALK_QUESTIONS in _sent(
+        engine, "talk"
+    )
+    [kept] = [p for p in daemon.conversation.list(need)[-1]["parts"] or [] if p["kind"] == "outline"]
+    assert kept["mode"] == "questions" and "failed" not in kept
+
+    # an answer comes: the page is drawn, answered first from now on
+    ask, option = asks[0], asks[0]["options"][1]
+    again = Threaded({**OUTLINE, "mode": "questions"})
+    _, picked = _turn(
+        daemon, again, f"{ask['ask']} {option['label']}", need, answers={ask["id"]: option["id"]}
+    )
+    assert "mode" not in _of(picked, "outline")[0] and len(_of(picked, "blocks")) == 2
+    assert threads.OUTLINE_MODE not in _sent(again, "outline") and threads.TALK_QUESTIONS not in _sent(
+        again, "talk"
+    )
+
+
+def test_questions_first_off_answers_first_and_builds_its_parts(daemon: Daemon) -> None:
+    Params(daemon.settings).set("questions_first", False)
+    engine = Threaded({**OUTLINE, "mode": "questions"}, None, ASKING, "  ")
+    _, events = _turn(daemon, engine, WEDDING)
+    assert "mode" not in _of(events, "outline")[0] and len(_of(events, "blocks")) == 2
+    assert threads.OUTLINE_MODE not in _sent(engine, "outline") and threads.TALK_QUESTIONS not in _sent(
+        engine, "talk"
+    )
+    assert [a.get("kind") for a in _of(events, "shape")[-1]["asks"]] == ["detail", None]
