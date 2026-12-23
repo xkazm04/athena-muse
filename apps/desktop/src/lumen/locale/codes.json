@@ -1663,6 +1663,10 @@
     "en": "A priority still has goals under it. Move or drop them first.",
     "slots": []
   },
+  "openwork.roadmap.review": {
+    "en": "A run of that goal waits for your signature. Sign or decline its merge first.",
+    "slots": []
+  },
   "openwork.roadmap.running": {
     "en": "A run is working on that goal. Stop the run first.",
     "slots": []
@@ -2244,6 +2248,12 @@
       "command"
     ]
   },
+  "runs.check_failed_before": {
+    "en": "A check did not pass, and it did not pass before the agent started either: {command}",
+    "slots": [
+      "command"
+    ]
+  },
   "runs.closing": {
     "en": "Athena is closing.",
     "slots": []
@@ -2258,6 +2268,10 @@
   },
   "runs.goal_not_ready": {
     "en": "That goal is done, dropped, running or waiting for your signature.",
+    "slots": []
+  },
+  "runs.goal_waiting": {
+    "en": "A run of that goal waits for your signature. Sign or decline its merge first.",
     "slots": []
   },
   "runs.left_branch": {
@@ -2355,6 +2369,19 @@
     "en": "{branch} already holds commits of this run, though you have not signed them. Look at {branch} before you go on.",
     "slots": [
       "branch"
+    ]
+  },
+  "runs.night_broke": {
+    "en": "Something went wrong in Athena when she tried to start a run.",
+    "slots": []
+  },
+  "runs.night_used": {
+    "en": {
+      "one": "The night's {n} run went to other projects.",
+      "other": "The night's {n} runs went to other projects."
+    },
+    "slots": [
+      "n"
     ]
   },
   "runs.no_agent": {
