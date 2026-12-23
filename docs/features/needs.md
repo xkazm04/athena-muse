@@ -7,8 +7,12 @@ This is the first of the three lives a need can have; a kept need is a project.
 
 What the person types on home is a need. Athena answers it on its own page, with nothing asked first and
 nothing signed. The depth follows the question: a definition gets words; a decision with figures gets the
-parts of a report. Beside the answer stand at most three asks that would change it, and at most one offer
-to keep it.
+parts of a report. Beside the answer stand the questions that would change it, at most `asks_max` (5),
+each of at most `options_max` (6) options a careful planner would give: a note on what it means, the
+approach it stands for (the usual practice for the place or culture, an economic variant, one that stands
+out) and a cost where it has one, and a picture where the choice is seen while `pictures_generator` names
+a provider (none today, so they show without one). An ask's id is the daemon's, from its words. At most
+one offer to keep it.
 
 | Route | Does |
 |---|---|

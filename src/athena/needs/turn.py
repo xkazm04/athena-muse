@@ -1,10 +1,12 @@
-"""A turn in a need (LIFECYCLE.md §2, §3): the tools it is offered, what she is told, and what she sets
-beside her answer.
+"""A turn in a need (LIFECYCLE.md §2, §3; COMPOSITION.md 2): the tools it is offered, what she is told, and
+what she sets beside her answer.
 
 The asks and the offer are held for the turn while it runs, from her own rounds and from her MCP lease
 alike, and sent once, as `shape` and `offer`, before `done`; in a reply in threads (`needs/threads.py`)
-they are sent as soon as `shape_need` lands, and again only when a later call changes them. What the turn
-read from outside is held with them, so a record that says it was read can be checked against it."""
+they are sent as soon as `shape_need` lands, and again only when a later call changes them. The asks are
+at most `asks_max`, each of at most `options_max` options, with the options a careful planner would give.
+What the turn read from outside is held with them, so a record that says it was read can be checked
+against it."""
 
 from __future__ import annotations
 
@@ -14,9 +16,10 @@ from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 
 from athena.browser.actions import Dispatched
-from athena.contracts import ASK_TEXT_MAX, OfferPart, ShapeAsk
+from athena.contracts import ASK_TEXT_MAX, ASKS_CEILING, OPTION_NOTE_MAX, OfferPart, ShapeAsk
 from athena.needs import offer as offers
 from athena.needs import records as need_records
+from athena.usage.params import Params
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -24,71 +27,120 @@ if TYPE_CHECKING:
 
 NAMES: frozenset[str] = frozenset({"shape_need"})
 
-SHAPE_NEED: dict[str, Any] = {
-    "type": "function",
-    "function": {
-        "name": "shape_need",
-        "description": "Set beside your answer what would shape it, and say how long this need matters. "
-        "Call it once, where your instructions say. Asking is never a condition of answering.",
-        "parameters": {
-            "type": "object",
-            "properties": {
-                "asks": {
-                    "type": "array",
-                    "maxItems": offers.ASKS_MAX,
-                    "description": "Only what would change the answer; none for a plain question.",
-                    "items": {
-                        "type": "object",
-                        "properties": {
-                            "id": {"type": "string"},
-                            "ask": {"type": "string", "description": f"At most {ASK_TEXT_MAX} characters"},
-                            "why": {"type": "string", "description": "What the reply would change"},
-                            "options": {
-                                "type": "array",
-                                "minItems": offers.OPTIONS_MIN,
-                                "maxItems": offers.OPTIONS_MAX,
-                                "items": {
-                                    "type": "object",
-                                    "properties": {"id": {"type": "string"}, "label": {"type": "string"}},
-                                    "required": ["id", "label"],
+
+def shape_need(asks_max: int, options_max: int) -> dict[str, Any]:
+    """The tool, its caps the settings' (`asks_max`, `options_max`)."""
+    option = {
+        "type": "object",
+        "properties": {
+            "id": {"type": "string"},
+            "label": {"type": "string"},
+            "note": {
+                "type": "string",
+                "description": f"What choosing it means for them, at most {OPTION_NOTE_MAX} characters",
+            },
+            "approach": {
+                "type": "string",
+                "enum": list(offers.APPROACHES),
+                "description": "usual: the practice for their place or culture; economic: the one that "
+                "costs least; special: the one that stands out",
+            },
+            "cost": {"type": "number", "description": "What it would cost, only where the choice has a cost"},
+            "currency": {"type": "string", "description": "ISO 4217, beside cost"},
+            "picture": {
+                "type": "string",
+                "description": "Only where the choice is seen (a cake, a dress, a venue's style): what a "
+                "picture of this option shows, in a few words",
+            },
+        },
+        "required": ["id", "label"],
+    }
+    return {
+        "type": "function",
+        "function": {
+            "name": "shape_need",
+            "description": "Set the questions that would shape your answer, and say how long this need "
+            "matters. Call it once, where your instructions say.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "asks": {
+                        "type": "array",
+                        "maxItems": asks_max,
+                        "description": "When the page waits for the person, the questions that set the "
+                        "need's scope, the most important first; otherwise only what would change the "
+                        "answer; none for a plain question.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {"type": "string"},
+                                "ask": {
+                                    "type": "string",
+                                    "description": f"At most {ASK_TEXT_MAX} characters",
+                                },
+                                "why": {"type": "string", "description": "What the reply would change"},
+                                "kind": {
+                                    "type": "string",
+                                    "enum": list(offers.MODEL_KINDS),
+                                    "description": "scope: it sets what the need covers (when, where, how "
+                                    "many, how much); detail: it refines one part",
+                                },
+                                "options": {
+                                    "type": "array",
+                                    "minItems": offers.OPTIONS_MIN,
+                                    "maxItems": options_max,
+                                    "description": "The options a careful planner would give: always the "
+                                    "usual practice for their place or culture, and an economic variant "
+                                    "where the choice has a cost.",
+                                    "items": option,
                                 },
                             },
+                            "required": ["id", "ask", "options"],
                         },
-                        "required": ["id", "ask", "options"],
+                    },
+                    "recurrence": {
+                        "type": "string",
+                        "enum": list(offers.RECURRENCE),
+                        "description": "one_off: done once, however long it takes (a sale, a trip, a "
+                        "wedding, a claim, a hire). recurring: the same need comes back on a rhythm (each "
+                        "week's dinners, reordering stock, a monthly report). ongoing: work that is never "
+                        "finished and keeps growing (software, research, a business).",
+                    },
+                    "horizon": {
+                        "type": "string",
+                        "enum": list(offers.HORIZON),
+                        "description": "How long the person will come back to it: hours when today's "
+                        "answer is the end of it.",
+                    },
+                    "offer": {
+                        "type": "object",
+                        "description": "Only when your judgement differs from the usual: nothing for a "
+                        "one-off of hours, open for an ongoing need of months, static for anything else. "
+                        "Static is a project that waits for the person: what they know, an overview, and "
+                        "schedules that fetch. Open is for work you do on your own between visits, goal by "
+                        "goal, with their coding agents.",
+                        "properties": {
+                            "life": {"type": "string", "enum": ["static", "open", "none"]},
+                            "why": {"type": "string", "description": "One sentence the person reads"},
+                        },
+                        "required": ["life"],
                     },
                 },
-                "recurrence": {
-                    "type": "string",
-                    "enum": list(offers.RECURRENCE),
-                    "description": "one_off: done once, however long it takes (a sale, a trip, a wedding, a "
-                    "claim, a hire). recurring: the same need comes back on a rhythm (each week's dinners, "
-                    "reordering stock, a monthly report). ongoing: work that is never finished and keeps "
-                    "growing (software, research, a business).",
-                },
-                "horizon": {
-                    "type": "string",
-                    "enum": list(offers.HORIZON),
-                    "description": "How long the person will come back to it: hours when today's answer "
-                    "is the end of it.",
-                },
-                "offer": {
-                    "type": "object",
-                    "description": "Only when your judgement differs from the usual: nothing for a one-off "
-                    "of hours, open for an ongoing need of months, static for anything else. Static is a "
-                    "project that waits for the person: what they know, an overview, and schedules that "
-                    "fetch. Open is for work you do on your own between visits, goal by goal, with their "
-                    "coding agents.",
-                    "properties": {
-                        "life": {"type": "string", "enum": ["static", "open", "none"]},
-                        "why": {"type": "string", "description": "One sentence the person reads"},
-                    },
-                    "required": ["life"],
-                },
+                "required": ["recurrence", "horizon"],
             },
-            "required": ["recurrence", "horizon"],
         },
-    },
-}
+    }
+
+
+def caps(daemon: Daemon) -> tuple[int, int]:
+    """The questions the panel holds open at once, and the options one offers: `asks_max`, `options_max`."""
+    params = Params(daemon.settings)
+    return int(params.number("asks_max")), int(params.number("options_max"))
+
+
+def shape_need_tool(daemon: Daemon) -> dict[str, Any]:
+    return shape_need(*caps(daemon))
+
 
 FRAME = (
     "## This is a need, not a project\n"
@@ -104,9 +156,10 @@ FRAME = (
     "at once, no signature) and show with show_blocks only when a comparison would help; one figure you "
     "assumed is said in a sentence, not drawn. A figure you did not take from the person or from "
     "something you read is assumed, and the page says so. Name `source` only when the figures are there.\n"
-    "Before you write your answer, call shape_need once: at most three things that would change the answer "
-    "(none for a plain question), and how often and how long this need matters. Then show any part. Then "
-    "write the answer: only what the parts do not show, the last thing you write, and nothing follows it.\n"
+    "Before you write your answer, call shape_need once: the few things that would change the answer "
+    "(none for a plain question), each with the options a careful planner would give, and how often and "
+    "how long this need matters. Then show any part. Then write the answer: only what the parts do not "
+    "show, the last thing you write, and nothing follows it.\n"
     "Nothing from this need is remembered. Asked to remember something, say it stays with this need, and "
     "that keeping the need makes it a project."
 )
@@ -114,6 +167,10 @@ FRAME = (
 
 #: What `shape_need` answers in a reply in threads, where her words came first.
 SET_AFTER = "Set beside your answer, which is on the page already: your turn is over, so write nothing more."
+
+
+def _among(ask: ShapeAsk, others: list[ShapeAsk]) -> bool:
+    return any(o["id"] == ask["id"] or offers.same_words(o["ask"], ask["ask"]) for o in others)
 
 
 class Drawn:
@@ -124,6 +181,8 @@ class Drawn:
         self.carried: list[ShapeAsk] = []
         self.offer: OfferPart | None = None
         self.read: list[tuple[str, str]] = []
+        #: Her open questions, at most: the setting `asks_max`, read when `shape_need` lands.
+        self.asks_max = ASKS_CEILING
         self._serves: list[str] = []
         #: Told each time `shape_need` lands (a reply in threads sends them at once); None: before `done`.
         self.on_set: Callable[[], None] | None = None
@@ -141,7 +200,7 @@ class Drawn:
     def events(self) -> list[dict[str, Any]]:
         """The turn's `shape` and `offer` events, when there is something in them and they were not sent
         already as they stand (`send`). Asks carried from the last answer come first, unless she asked them
-        again (by id or words); then hers, at most ASKS_MAX."""
+        again (by id or words); then hers, at most `asks_max`."""
         out = self._now()
         return [] if self._sent is not None and out == self._sent else out
 
@@ -153,16 +212,13 @@ class Drawn:
         self._sent = out
         return [dict(e) for e in out]
 
+    def asks_now(self) -> list[ShapeAsk]:
+        hers = self.asks
+        return [*[a for a in self.carried if not _among(a, hers)], *hers][: self.asks_max]
+
     def _now(self) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []
-        ids = {a["id"] for a in self.asks}
-        words = {" ".join(a["ask"].casefold().split()) for a in self.asks}
-        kept = [
-            a
-            for a in self.carried
-            if a["id"] not in ids and " ".join(a["ask"].casefold().split()) not in words
-        ]
-        asks = [*kept, *self.asks][: offers.ASKS_MAX]
+        asks = self.asks_now()
         if asks:
             out.append({"type": "shape", "asks": asks})
         if self.offer is not None:
@@ -200,12 +256,34 @@ def saw(turn_id: str | None, where: str, text: str) -> None:
         held.read.append((where, text))
 
 
+def pictured(daemon: Daemon, space_id: str, shaped: offers.Shaped) -> list[ShapeAsk]:
+    """The asks with a picture on each option that is seen by nature, one each from `pictures.generate`
+    while `pictures_generator` names a provider; with none (the default) they show without one."""
+    if not shaped.pictures or Params(daemon.settings).get("pictures_generator") == "none":
+        return shaped.asks
+    from athena import pictures
+
+    out: list[ShapeAsk] = []
+    for ask in shaped.asks:
+        options = []
+        for option in ask["options"]:
+            prompt = shaped.pictures.get((ask["id"], option["id"]))
+            got = pictures.generate(daemon, space_id, prompt, n=1) if prompt else []
+            options.append({**option, "picture": got[0]} if got else option)
+        out.append({**ask, "options": options})
+    return out
+
+
 def act(daemon: Daemon, space_id: str, args: dict[str, Any], source: Source) -> Dispatched:
     """One `shape_need` call: kept for the turn that asked; the last call of a turn stands."""
     held = _serving(source.turn_id)
     if held is None or not daemon.spaces.is_need(space_id):
         return Dispatched("That is only for a need, while you answer it.", refused=True)
-    held.asks = offers.asks(args.get("asks"))
+    asks_max, options_max = caps(daemon)
+    held.asks_max = asks_max
+    held.asks = pictured(
+        daemon, space_id, offers.asks(args.get("asks"), asks_max=asks_max, options_max=options_max)
+    )
     held.offer = offers.offer(args)
     if held.on_set is not None:  # a reply in threads: her words came first (needs/threads.py)
         held.on_set()
@@ -244,7 +322,7 @@ def tools(daemon: Daemon, space_id: str, *, hers: bool = True) -> list[dict[str,
     if hers:
         out += usage_tools.offered()
     out += report_parts.offered(daemon, space_id) + apps_tools.offered(daemon, space_id)
-    return [*out, SHAPE_NEED]
+    return [*out, shape_need_tool(daemon)]
 
 
 def answered(daemon: Daemon, space_id: str, answers: dict[str, str]) -> list[str]:

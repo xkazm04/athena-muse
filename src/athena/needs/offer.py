@@ -1,32 +1,77 @@
-"""What stands beside a need's answer (LIFECYCLE.md §2, §3), from what the model said: at most three asks
-that would shape it, and at most one offer to keep it. Pure: nothing here reads the daemon."""
+"""What stands beside a need's answer (LIFECYCLE.md §2, §3; COMPOSITION.md 2, 3), from what the model said:
+the questions that would shape it, each with the options a careful planner would give, and the offer to
+keep it, asked as the decision panel's closing question. Pure: nothing here reads the daemon; the caps
+come from the settings `asks_max` and `options_max`, which the caller reads."""
 
 from __future__ import annotations
 
-from typing import Any
+import hashlib
+import math
+import typing
+from typing import Any, NamedTuple
 
 from athena.codes import said
 from athena.contracts import (
     ASK_TEXT_MAX,
     OPTION_LABEL_MAX,
+    OPTION_NOTE_MAX,
+    AskKind,
+    KeepLife,
     NeedLife,
     OfferPart,
+    OptionApproach,
     ShapeAsk,
     ShapeOption,
 )
 
-#: Asks beside one answer, at most (the design's three), and the options one holds.
-ASKS_MAX = 3
+#: The options one question holds, at least: a question of one option asks nothing.
 OPTIONS_MIN = 2
-OPTIONS_MAX = 5
+#: The approaches an option may stand for (OptionApproach), and the kinds of question the model asks; keep
+#: is the daemon's own, the closing question made from the offer.
+APPROACHES: tuple[str, ...] = typing.get_args(OptionApproach)
+MODEL_KINDS: tuple[AskKind, ...] = ("scope", "detail")
+#: An ask's id is the daemon's, from its words (as a slot's is from its title): the model's own may hold a
+#: slash, which the route of a question's thread cannot carry.
+ASK_PREFIX = "ask-"
+#: What a picture of an option shows, as the model words it for a generator, at most.
+PICTURE_PROMPT_MAX = 200
+#: The closing question's id, and its words for the model and the tests (the window says its own).
+KEEP_ID = "keep"
+KEEP_ASK = "Shall I keep this as a project?"
+#: Each life a keep option stands for, in a line on what it means (the window says these in its own words).
+KEEP_LIVES: dict[KeepLife, tuple[str, str]] = {
+    "static": (
+        "Keep it as a project",
+        "What you know, an overview and schedules that fetch; it waits for you.",
+    ),
+    "open": ("Keep it open-ended", "I work on it between your visits, goal by goal."),
+    "none": ("Not now", "It stays a need and goes on its own after its days."),
+}
 
 RECURRENCE = ("one_off", "recurring", "ongoing")
 HORIZON = ("hours", "weeks", "months")
 
 
+class Shaped(NamedTuple):
+    """The asks that hold up, and what a picture of each visual option would show, by (ask id, option id)."""
+
+    asks: list[ShapeAsk]
+    pictures: dict[tuple[str, str], str]
+
+
 def _words(raw: Any, cap: int) -> str:
     text = " ".join(raw.split()) if isinstance(raw, str) else ""
     return text if len(text) <= cap else text[: cap - 1].rstrip() + "…"
+
+
+def ask_id(words: str) -> str:
+    """An ask's id, stable by its words: asked again in the same words, it is the same question."""
+    key = " ".join(words.casefold().split())
+    return ASK_PREFIX + hashlib.sha1(key.encode("utf-8")).hexdigest()[:10]
+
+
+def same_words(a: str, b: str) -> bool:
+    return " ".join(a.casefold().split()) == " ".join(b.casefold().split())
 
 
 def default_life(recurrence: Any, horizon: Any) -> NeedLife | None:
@@ -60,6 +105,18 @@ def offer(args: dict[str, Any]) -> OfferPart | None:
     return {"kind": "offer", "life": life, "why": default.text, "why_code": default.code}
 
 
+def keep_ask(made: OfferPart) -> ShapeAsk:
+    """The decision panel's closing question (COMPOSITION.md 3), from the offer: her suggestion first, the
+    other life next, then not keeping it, each with a line on what it means."""
+    first: KeepLife = "open" if made["life"] == "open" else "static"
+    order: tuple[KeepLife, ...] = (first, "static" if first == "open" else "open", "none")
+    options: list[ShapeOption] = [
+        {"id": life, "label": KEEP_LIVES[life][0], "note": KEEP_LIVES[life][1], "life": life}
+        for life in order
+    ]
+    return {"id": KEEP_ID, "kind": "keep", "ask": KEEP_ASK, "why": made["why"], "options": options}
+
+
 def _ident(raw: Any, fallback: str, taken: set[str]) -> str:
     ident = _words(raw, OPTION_LABEL_MAX) or fallback
     while ident in taken:
@@ -68,31 +125,67 @@ def _ident(raw: Any, fallback: str, taken: set[str]) -> str:
     return ident
 
 
-def asks(raw: Any) -> list[ShapeAsk]:
-    """The asks that hold up: each a question with two or more options, at most ASKS_MAX."""
+def _cost(raw: Any) -> float | None:
+    if isinstance(raw, bool) or not isinstance(raw, int | float):
+        return None
+    value = float(raw)
+    return value if math.isfinite(value) and value >= 0 else None
+
+
+def _currency(raw: Any) -> str | None:
+    code = raw.strip().upper() if isinstance(raw, str) else ""
+    return code if len(code) == 3 and code.isalpha() and code.isascii() else None
+
+
+def options_of(raw: Any, cap: int) -> tuple[list[ShapeOption], dict[str, str]]:
+    """The options that hold up, at most `cap`, each with its note, approach and cost when given; and what a
+    picture of each visual one shows, by option id."""
+    options: list[ShapeOption] = []
+    pictures: dict[str, str] = {}
+    values: set[str] = set()
+    for o in raw if isinstance(raw, list) else []:
+        if len(options) == cap:
+            break
+        label = _words(o.get("label"), OPTION_LABEL_MAX) if isinstance(o, dict) else ""
+        if not label:
+            continue
+        option: ShapeOption = {"id": _ident(o.get("id"), f"o{len(options) + 1}", values), "label": label}
+        if note := _words(o.get("note"), OPTION_NOTE_MAX):
+            option["note"] = note
+        if o.get("approach") in APPROACHES:
+            option["approach"] = o["approach"]
+        cost = _cost(o.get("cost"))
+        currency = _currency(o.get("currency"))
+        if cost is not None and currency is not None:  # a cost says its currency, or it is no figure
+            option["cost"], option["currency"] = cost, currency
+        if prompt := _words(o.get("picture"), PICTURE_PROMPT_MAX):
+            pictures[option["id"]] = prompt
+        options.append(option)
+    return options, pictures
+
+
+def asks(raw: Any, *, asks_max: int, options_max: int) -> Shaped:
+    """The asks that hold up, at most `asks_max`: each a question with `OPTIONS_MIN` to `options_max`
+    options, its id the daemon's from its words; the same question twice is asked once."""
     out: list[ShapeAsk] = []
-    ids: set[str] = set()
+    pictures: dict[tuple[str, str], str] = {}
     for item in raw if isinstance(raw, list) else []:
-        if len(out) == ASKS_MAX:
+        if len(out) == asks_max:
             break
         if not isinstance(item, dict):
             continue
         question = _words(item.get("ask"), ASK_TEXT_MAX)
-        options: list[ShapeOption] = []
-        values: set[str] = set()
-        offered = item.get("options")
-        for o in offered if isinstance(offered, list) else []:
-            label = _words(o.get("label"), OPTION_LABEL_MAX) if isinstance(o, dict) else ""
-            if label and len(options) < OPTIONS_MAX:
-                options.append({"id": _ident(o.get("id"), f"o{len(options) + 1}", values), "label": label})
+        options, drawn = options_of(item.get("options"), options_max)
         if not question or len(options) < OPTIONS_MIN:
             continue
-        ask: ShapeAsk = {
-            "id": _ident(item.get("id"), f"a{len(out) + 1}", ids),
-            "ask": question,
-            "options": options,
-        }
+        ident = ask_id(question)
+        if any(a["id"] == ident for a in out):
+            continue
+        ask: ShapeAsk = {"id": ident, "ask": question, "options": options}
         if why := _words(item.get("why"), ASK_TEXT_MAX):
             ask["why"] = why
+        if item.get("kind") in MODEL_KINDS:
+            ask["kind"] = item["kind"]
         out.append(ask)
-    return out
+        pictures |= {(ident, option): prompt for option, prompt in drawn.items()}
+    return Shaped(out, pictures)

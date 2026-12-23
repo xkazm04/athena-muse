@@ -91,7 +91,7 @@ def test_a_need_shows_parts_with_no_project_and_writes_nothing_to_memory(
     assert len(value["items"]) == value["assumed"] == 3  # every figure she made up says so
     assert "(Simulated)" in "".join(e["delta"] for e in _of(events, "text"))
     asks = _of(events, "shape")[0]["asks"]
-    assert 1 <= len(asks) <= 3 and all(2 <= len(a["options"]) <= 5 for a in asks)
+    assert 1 <= len(asks) <= 5 and all(2 <= len(a["options"]) <= 6 for a in asks)  # asks_max, options_max
     assert _of(events, "offer")[0]["life"] == "static"
     assert not _of(events, "card")  # nothing to sign for an answer
     assert events.index(_of(events, "offer")[0]) < events.index(_of(events, "done")[0])
@@ -131,6 +131,11 @@ def _ask(ask_id: str, words: str) -> dict[str, Any]:
     return {"id": ask_id, "ask": words, "options": [{"id": "a", "label": "A"}, {"id": "b", "label": "B"}]}
 
 
+def _id(words: str) -> str:
+    """An ask's id on the page: the daemon's, from its words (the model's own `id` is not kept)."""
+    return offer.ask_id(words)
+
+
 def test_asks_not_answered_stay_after_a_pick_until_answered(daemon: Daemon) -> None:
     """Played on Sonnet (22 Dec 2026): after one pick she redrew with one new ask, and the second ask, not
     answered yet, was gone from the page."""
@@ -153,7 +158,7 @@ def test_asks_not_answered_stay_after_a_pick_until_answered(daemon: Daemon) -> N
 
     again = {**shaped, "asks": [_ask("where", "Where is the job?")]}
     assert asks_after(
-        Engine([ToolCall("c2", "shape_need", again)], "Redrawn."), "Which tone? A", {"tone": "a"}
+        Engine([ToolCall("c2", "shape_need", again)], "Redrawn."), "Which tone? A", {_id("Which tone?"): "a"}
     ) == [
         "Show the pay?",
         "Where is the job?",
@@ -161,10 +166,14 @@ def test_asks_not_answered_stay_after_a_pick_until_answered(daemon: Daemon) -> N
     # asked again in the model's own words, it is one ask; with no shape_need at all, it still stays
     same = {**shaped, "asks": [_ask("pay2", "show the pay?")]}
     assert asks_after(
-        Engine([ToolCall("c3", "shape_need", same)], "Redrawn."), "Where is the job? A", {"where": "a"}
+        Engine([ToolCall("c3", "shape_need", same)], "Redrawn."),
+        "Where is the job? A",
+        {_id("Where is the job?"): "a"},
     ) == ["show the pay?"]
-    assert asks_after(Engine("Redrawn."), "Which tone? B", {"tone": "b"}) == ["show the pay?"]
-    assert asks_after(Engine("Redrawn."), "Show the pay? A", {"pay2": "a"}) == []  # answered, it goes
+    assert asks_after(Engine("Redrawn."), "Which tone? B", {_id("Which tone?"): "b"}) == ["show the pay?"]
+    assert (
+        asks_after(Engine("Redrawn."), "Show the pay? A", {_id("Show the pay?"): "a"}) == []
+    )  # answered, it goes
     # words of their own are no pick: what she sets then is what stands
     list(turn.run_turn(daemon, Engine([ToolCall("c4", "shape_need", shaped)], "Again."), "Start over", need))  # type: ignore[arg-type]
     assert asks_after(Engine("Fine."), "Make it shorter", {}) == []
@@ -185,7 +194,15 @@ def test_she_is_told_which_asks_still_stand_so_she_does_not_ask_them_again(daemo
         )
     )  # type: ignore[arg-type]
     second = Engine("Redrawn.")
-    list(turn.run_turn(daemon, second, "How are the borrowers paid? A", need, answers={"paid": "a"}))  # type: ignore[arg-type]
+    list(
+        turn.run_turn(
+            daemon,
+            second,
+            "How are the borrowers paid? A",
+            need,
+            answers={_id("How are the borrowers paid?"): "a"},
+        )
+    )  # type: ignore[arg-type]
     system = second.sent[0][0][0]["content"]
     assert "- How are the borrowers paid? → A" in system
     still = system.split("## Still asked beside your answer")[1]
@@ -208,7 +225,7 @@ def test_the_model_is_told_the_picks_and_offered_no_memory_writes(daemon: Daemon
     first = Engine([ToolCall("c1", "shape_need", shaping)], "A first pass.")
     list(turn.run_turn(daemon, first, "Price my flat", need))  # type: ignore[arg-type]
     second = Engine("Redrawn.")
-    list(turn.run_turn(daemon, second, "How fast? Now", need, answers={"speed": "now", "gone": "x"}))  # type: ignore[arg-type]
+    list(turn.run_turn(daemon, second, "How fast? Now", need, answers={_id("How fast?"): "now", "gone": "x"}))  # type: ignore[arg-type]
 
     messages, tools = second.sent[0]
     system = messages[0]["content"]
@@ -337,11 +354,11 @@ def test_a_put_in_a_need_is_kept_at_once_whatever_its_kind(daemon: Daemon) -> No
     assert need_records.put(daemon, need, {"kind": "nothing", "body": {}}, []).refused
 
 
-def test_shape_need_says_what_each_life_is_for() -> None:
+def test_shape_need_says_what_each_life_is_for(daemon: Daemon) -> None:
     """Played on Sonnet (22 Dec 2026), told only the enums: a wedding, a café's stock and a flat sale were
     "ongoing" for "months", so offered open-ended, the life for work she does alone between visits; a
     week of dinners was a one-off of hours, so offered nothing. The owner's table says static for all four."""
-    params = need_turn.SHAPE_NEED["function"]["parameters"]["properties"]
+    params = need_turn.shape_need_tool(daemon)["function"]["parameters"]["properties"]
     recurrence = params["recurrence"]["description"]
     assert "a wedding" in recurrence and "each week's dinners" in recurrence and "software" in recurrence
     assert "come back to it" in params["horizon"]["description"]
@@ -366,5 +383,8 @@ def test_the_default_offer_and_the_models_own() -> None:
     worded = offer.offer({"recurrence": "one-off", "horizon": "weeks"})
     assert worded is not None and worded["why_code"]["code"] == "needs.why.static"
     many = [{"ask": f"Q{n}?", "options": [{"label": "a"}, {"label": "b"}]} for n in range(5)]
-    assert [a["id"] for a in offer.asks(many)] == ["a1", "a2", "a3"]
-    assert offer.asks([{"ask": "Only one?", "options": [{"label": "a"}]}, "nonsense"]) == []
+    assert [a["id"] for a in offer.asks(many, asks_max=3, options_max=5).asks] == [
+        offer.ask_id(f"Q{n}?") for n in range(3)
+    ]
+    one = [{"ask": "Only one?", "options": [{"label": "a"}]}, "nonsense"]
+    assert offer.asks(one, asks_max=3, options_max=5).asks == []
