@@ -35,7 +35,7 @@ const drawn = (box: Element) =>
   }, 0);
 
 let room = 0;
-const BOXES = ".lm-l-checks, .lm-l-steps, .lm-l-table, .lm-test-box";
+const BOXES = ".lm-l-checks, .lm-l-steps, .lm-l-table, .lm-l-cards, .lm-test-box";
 const was = {
   client: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientHeight"),
   scroll: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight"),
@@ -129,6 +129,42 @@ describe("a part's lines at L0 and at L1", () => {
     expect(useLayers.getState().focused).toBe("booking");
     expect(document.querySelector(".lm-l-checks [data-line][data-aside]")).toBeNull();
     expect(more.hasAttribute("data-aside")).toBe(true);
+  });
+
+  it("keeps a ledger's rows before its head in a short slot, and its sum to the last (threads shot 12)", () => {
+    const ledger: Block = { ...block, id: "b-t", kind: "table", variant: "ledger" };
+    const budget: BlockValue = {
+      table: {
+        columns: ["text", "€"],
+        heads: ["Item", "€"],
+        rows: [
+          { record_id: "a", cells: ["Venue hire", 3000] },
+          { record_id: "b", cells: ["Catering", 8100] },
+          { record_id: "c", cells: ["Music", 900] },
+        ],
+        more: 0,
+      },
+    };
+    const rows = (c: HTMLElement) => [...c.querySelectorAll("tbody tr")].filter((r) => !asideOf(r)).map((r) => r.querySelector("td")!.textContent);
+    // the head (30), three rows (90) and the sum (30) in 80: one row and the sum, the head gone first
+    room = 80;
+    const { container } = render(<Scoped scope={scope}>{RENDERERS.table.body(ledger, budget)}</Scoped>);
+    expect(rows(container)).toEqual(["Venue hire"]);
+    expect(asideOf(container.querySelector("thead")!)).toBe(true);
+    expect(asideOf(container.querySelector("tfoot tr")!)).toBe(false);
+    expect(screen.getByRole("button", { name: "2 more" })).toBeTruthy();
+    cleanup();
+    // in 40, the sum alone, the count beside its label so it takes no row's room
+    room = 40;
+    const short = render(<Scoped scope={scope}>{RENDERERS.table.body(ledger, budget)}</Scoped>);
+    expect(rows(short.container)).toEqual([]);
+    expect([...short.container.querySelectorAll("tfoot td")].map((c) => c.textContent)).toEqual(["Sum3 more", "12,000"]);
+    expect(screen.getByRole("button", { name: "3 more" }).closest("tfoot")).toBeTruthy();
+    cleanup();
+    // a table's cards step aside the same way: its sort row (20) and two cards (40) and the count (10)
+    room = 70;
+    const cards = render(<Scoped scope={scope}>{RENDERERS.table.body({ ...ledger, variant: "cards" }, budget)}</Scoped>);
+    expect([...cards.container.querySelectorAll("li[data-line]")].filter((l) => !asideOf(l))).toHaveLength(2);
   });
 
   it("draws every line where nothing measures, and in every timeline variant marks its lines", () => {

@@ -26,6 +26,15 @@
   cursor: pointer;
   transition: color 0.16s ease;
 }
+/* in a line that stands (a ledger's foot), beside its label, taking no room of its own */
+[data-lumen] .lm-whole-more[data-whole-more="inline"] {
+  display: inline;
+  margin: 0;
+  margin-inline-start: 0.75em;
+  padding: 0;
+  line-height: inherit;
+  text-transform: none;
+}
 [data-lumen] .lm-whole-more:hover {
   color: var(--lm-a1);
 }

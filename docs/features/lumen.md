@@ -132,12 +132,15 @@ round, even, soft, velvet, brisk, 290).
 
 Ticking, sorting, the rows past `LINES_MAX` and the empty state work in every variant.
 
-**Lines that do not fit** (`lumen/use/whole.tsx`). At L0 a checklist's, a timeline's and Tonight's lines
-that do not fit their panel step aside whole, the last first, never one cut mid-line: a group's head goes
-with its last line, today's mark with the last line after it, and "4 more not drawn." once any line goes.
-A quiet "N more" stands under them and opens the panel at L1, where every line stands and scrolls. It
-measures what the panel holds at the size it is given, so it holds in every density (played compact, even
-and airy on the trip, the mortgage list and the kept wedding: no line cut in any).
+**Lines that do not fit** (`lumen/use/whole.tsx`). At L0 a checklist's, a timeline's, a table's (its
+rows and cards) and Tonight's lines that do not fit their panel step aside whole, the last first, never
+one cut mid-line: a group's head goes with its last line, today's mark with the last line after it, and
+"4 more not drawn." once any line goes. A table's head gives way before its last row, so a row always
+comes before the head; a ledger's sum is the last to give way, and its count stands beside the sum's
+label, taking no row's room. A quiet "N more" opens the panel at L1, where every line stands and
+scrolls. It measures what the panel holds at the size it is given, so it holds in every density (played
+compact, even and airy on the trip, the mortgage list, the kept wedding and a wedding budget in a short
+slot: no line cut in any).
 
 **Who chooses.** The person, in the Look chip on a need's and a project's head: the ten presets, the six
 axes, the hue, and Athena's choice, kept through `POST /spaces/{id}` as the person's; the chip says who

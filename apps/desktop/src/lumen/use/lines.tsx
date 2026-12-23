@@ -120,11 +120,17 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
   const rows = useMemo(() => sorted(body, sort), [body, sort]);
   const heads = headsOf(value);
   const onSort = (i: number) => setSort((s) => nextSort(s, i));
-  if (variant === "cards") return <Cards value={value} rows={rows} heads={heads} sort={sort} onSort={onSort} all={all} />;
+  // a ledger's foot: her total, or the sum worked out here
+  const footed = !!ledger && (!!ledger.given || ledger.sums.some((n) => n !== null));
+  // at L0 the rows that do not fit step aside whole, the head before the last of them, the sum never
+  // (whole.tsx), its count in the foot's label so a row keeps the room; at L1, and in the column, every
+  // row stands
+  const { ref, more } = useWhole<HTMLDivElement>(useContext(PartContext)?.panelId, value, footed && variant !== "cards");
+  if (variant === "cards") return <Cards value={value} rows={rows} heads={heads} sort={sort} onSort={onSort} all={all} whole={{ ref, more }} />;
   const assumed = body.some((r) => r.assumed);
   // the sum's label stands in the first column that is not all figures; no column to sum, no sum
   const labelAt = ledger ? ledger.figures.findIndex((f) => !f) : -1;
-  const summed = !!ledger && ledger.sums.some((n) => n !== null);
+  const countAt = Math.max(labelAt, 0);
   // a ledger sets a column of figures to the end, numbers and figures written with their unit alike; a
   // column with words in it stays as written, its numbers too
   const fig = (c: Cell, i: number) => ((ledger ? ledger.aligned[i] && figureLike(c) : typeof c === "number") ? "" : undefined);
@@ -134,9 +140,9 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
     return labelAt < 0 && i === 0 ? t("character.ledger.sum.in", { sum: num(s) }) : num(s);
   };
   return (
-    <div className="lm-l-table" data-variant={variant ?? "plain"} data-all={all ? "" : undefined}>
+    <div ref={ref} className="lm-l-table" data-variant={variant ?? "plain"} data-all={all ? "" : undefined}>
       <table>
-        <thead>
+        <thead data-line-head="">
           <tr>
             {heads.map((h, i) => (
               <th key={i} scope="col" dir="auto" data-figure={ledger?.aligned[i] ? "" : undefined} aria-sort={sort?.at === i ? (sort.up ? "ascending" : "descending") : undefined}>
@@ -149,7 +155,7 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.record_id} data-assumed={r.assumed ? "" : undefined} title={r.assumed ? t("figures.table.assumed") : undefined}>
+            <tr key={r.record_id} data-line="" data-assumed={r.assumed ? "" : undefined} title={r.assumed ? t("figures.table.assumed") : undefined}>
               {r.cells.map((c, i) => (
                 <td key={i} dir="auto" data-figure={fig(c, i)}>
                   {cellText(c)}
@@ -158,7 +164,7 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
             </tr>
           ))}
         </tbody>
-        {ledger && (ledger.given || summed) ? (
+        {ledger && footed ? (
           <tfoot>
             {ledger.given ? (
               <>
@@ -166,6 +172,7 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
                   {ledger.given.cells.map((c, i) => (
                     <td key={i} dir="auto" data-figure={typeof c === "number" ? "" : undefined}>
                       {cellText(c)}
+                      {i === countAt ? more : null}
                     </td>
                   ))}
                 </tr>
@@ -184,6 +191,7 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
                 {ledger.sums.map((s, i) => (
                   <td key={i} dir="auto" data-figure={s !== null ? "" : undefined}>
                     {sumCell(s, i)}
+                    {i === countAt ? more : null}
                   </td>
                 ))}
               </tr>
@@ -191,16 +199,37 @@ function Table({ value, all, variant }: { value: TableValue; all: boolean; varia
           </tfoot>
         ) : null}
       </table>
-      {value.more ? <p className="lm-from">{t("figures.more", { n: value.more })}</p> : null}
+      {footed ? null : more}
+      {value.more ? (
+        <p className="lm-from" data-line-first="">
+          {t("figures.more", { n: value.more })}
+        </p>
+      ) : null}
     </div>
   );
 }
 
 /** A table as cards: each row a card named by its first cell, its other cells as label and value; the
  *  heads above sort them as a table's do. */
-function Cards({ value, rows, heads, sort, onSort, all }: { value: TableValue; rows: TableRow[]; heads: string[]; sort: Sort; onSort: (i: number) => void; all: boolean }) {
+function Cards({
+  value,
+  rows,
+  heads,
+  sort,
+  onSort,
+  all,
+  whole,
+}: {
+  value: TableValue;
+  rows: TableRow[];
+  heads: string[];
+  sort: Sort;
+  onSort: (i: number) => void;
+  all: boolean;
+  whole: ReturnType<typeof useWhole<HTMLDivElement>>;
+}) {
   return (
-    <div className="lm-l-cards" data-variant="cards" data-all={all ? "" : undefined}>
+    <div ref={whole.ref} className="lm-l-cards" data-variant="cards" data-all={all ? "" : undefined}>
       <div className="lm-l-sortby" role="group" aria-label={t("character.cards.sort")}>
         <span aria-hidden="true">{t("character.cards.sort")}</span>
         {heads.map((h, i) => (
@@ -219,7 +248,7 @@ function Cards({ value, rows, heads, sort, onSort, all }: { value: TableValue; r
       </div>
       <ul>
         {rows.map((r) => (
-          <li key={r.record_id} className="lm-l-card" data-assumed={r.assumed ? "" : undefined} title={r.assumed ? t("figures.table.assumed") : undefined}>
+          <li key={r.record_id} className="lm-l-card" data-line="" data-assumed={r.assumed ? "" : undefined} title={r.assumed ? t("figures.table.assumed") : undefined}>
             <b dir="auto">{cellText(r.cells[0] ?? null)}</b>
             <dl>
               {r.cells.slice(1).map((c, j) =>
@@ -236,7 +265,12 @@ function Cards({ value, rows, heads, sort, onSort, all }: { value: TableValue; r
           </li>
         ))}
       </ul>
-      {value.more ? <p className="lm-from">{t("figures.more", { n: value.more })}</p> : null}
+      {whole.more}
+      {value.more ? (
+        <p className="lm-from" data-line-first="">
+          {t("figures.more", { n: value.more })}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -63,10 +63,11 @@ export function stepAside(el: HTMLElement, more: HTMLElement | null): number {
 
 /**
  * The lines in the element `ref` is given step aside whole when they do not fit, at L0; at L1, or with no
- * panel to open, every line stands. `more` goes after the lines, inside that element. `key` is what is
- * drawn: when it changes the lines are measured again.
+ * panel to open, every line stands. `more` goes after the lines, inside that element; `inline`, it is set
+ * in a line that stands (a ledger's foot), takes no room of its own and is drawn only while a line is
+ * aside. `key` is what is drawn: when it changes the lines are measured again.
  */
-export function useWhole<T extends HTMLElement>(panelId: string | undefined, key: unknown): { ref: RefObject<T>; more: ReactNode } {
+export function useWhole<T extends HTMLElement>(panelId: string | undefined, key: unknown, inline = false): { ref: RefObject<T>; more: ReactNode } {
   const ref = useRef<T>(null);
   const tail = useRef<HTMLButtonElement>(null);
   const all = useLayers((s) => !panelId || s.focused === panelId);
@@ -74,7 +75,8 @@ export function useWhole<T extends HTMLElement>(panelId: string | undefined, key
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const fit = () => setGone(all ? restore(el, tail.current) : stepAside(el, tail.current));
+    const counted = inline ? null : tail.current;
+    const fit = () => setGone(all ? restore(el, counted) : stepAside(el, counted));
     fit();
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(fit);
@@ -82,13 +84,13 @@ export function useWhole<T extends HTMLElement>(panelId: string | undefined, key
     const body = el.closest(".lm-pb");
     if (body) ro.observe(body);
     return () => ro.disconnect();
-  }, [all, key]);
-  const more = panelId ? (
+  }, [all, key, inline]);
+  const more = panelId && (!inline || gone > 0) ? (
     <button
       ref={tail}
       type="button"
       className="lm-whole-more"
-      data-whole-more=""
+      data-whole-more={inline ? "inline" : ""}
       title={t("gaps.whole.more.title")}
       onClick={(e) => {
         e.stopPropagation();
