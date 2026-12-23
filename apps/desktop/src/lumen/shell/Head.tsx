@@ -131,7 +131,8 @@ export function defaultPhase(project: SpaceSummary | null): Phase {
 /** Sources beside the question; the rest are counted, so the question keeps its line. */
 const SOURCES_SHOWN = 3;
 
-export function Head({ stepper, fallback }: { stepper: StepperProps | null; fallback: { kicker: string[]; title: string } }) {
+/** The head; `look` is the Look chip a need's or a project's own stages carry beside their tools (ADR NEXT-a). */
+export function Head({ stepper, fallback, look }: { stepper: StepperProps | null; fallback: { kicker: string[]; title: string }; look?: ReactNode }) {
   const spec = useHead((s) => s.spec);
   const kicker = spec?.kicker ?? fallback.kicker;
   const title = spec?.title ?? fallback.title;
@@ -152,7 +153,12 @@ export function Head({ stepper, fallback }: { stepper: StepperProps | null; fall
       <h1 className="lm-title" title={titleText} dir={typeof title === "string" || spec?.titleData ? "auto" : undefined}>
         {title}
       </h1>
-      {spec?.tools ? <div className="lm-tools">{spec.tools}</div> : null}
+      {spec?.tools || look ? (
+        <div className="lm-tools">
+          {look}
+          {spec?.tools}
+        </div>
+      ) : null}
       {spec?.sources?.length ? (
         <div className="lm-sources">
           {spec.sources.slice(0, SOURCES_SHOWN).map((s) => (

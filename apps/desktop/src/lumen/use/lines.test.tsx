@@ -4,10 +4,11 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as api from "../../lib/api";
-import type { Block, BlockKind, BlockValue, RecordItem } from "../../lib/contract";
+import { LINES_MAX, type Block, type BlockKind, type BlockValue, type RecordItem } from "../../lib/contract";
 import { setLocale } from "../locale/t";
 import type { PartScope } from "./context";
 import { Scoped } from "./panel";
+import { daysTo, figureLike, ledgerOf, timeOf } from "./lines";
 import { RENDERERS, stateOf } from "./parts";
 
 vi.mock("../../lib/api");
@@ -130,5 +131,228 @@ describe("a timeline", () => {
     const { container } = render(body(block("timeline"), { timeline: { dated: false, more: 0, steps: [{ record_id: "a", text: "Shortlist venues" }, { record_id: "b", text: "Book the caterer" }] } }));
     expect(container.querySelectorAll(".lm-l-when")).toHaveLength(0);
     expect(container.querySelector("ol")!.hasAttribute("data-undated")).toBe(true);
+  });
+});
+
+// ---------- a part drawn for its situation (Block.variant; ADR NEXT-a in docs/features/lumen.md) ----------
+
+const as = (kind: BlockKind, variant: Block["variant"]): Block => ({ ...block(kind), variant });
+const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ record_id: `r${i}`, cells: [`Line ${i + 1}`, (i + 1) * 10] as (string | number)[] }));
+
+describe("a table as a ledger", () => {
+  it("sets figures to the end and works out their sum under them, the rows above still sorted by any head", () => {
+    const { container } = render(body(as("table", "ledger"), TABLE));
+    expect(container.querySelector(".lm-l-table")!.getAttribute("data-variant")).toBe("ledger");
+    const foot = container.querySelector("tfoot tr")!;
+    expect(foot.getAttribute("data-sum")).toBe("worked");
+    expect([...foot.querySelectorAll("td")].map((c) => c.textContent)).toEqual(["Sum", "9,700"]); // the cake not priced yet counts as none
+    expect(screen.getByRole("columnheader", { name: "€" }).hasAttribute("data-figure")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "€" }));
+    const firsts = [...container.querySelectorAll("tbody tr")].map((r) => r.querySelector("td")!.textContent);
+    expect(firsts).toEqual(["Rings", "Venue", "Cake"]);
+    expect(container.querySelector("tfoot td")!.textContent).toBe("Sum"); // the sum stays under them
+  });
+
+  it("keeps a total she wrote as the sum when it is one, and draws it under the rule, out of the sort", () => {
+    // Sonnet's wedding budget (22 Dec 2026): a per-guest column only some lines fill, and a "Total" row
+    // of 18,000 that leaves it empty and equals the lines above
+    const wedding: BlockValue = {
+      table: {
+        columns: ["text", "Per guest (€)", "Total (€)"],
+        heads: ["Item", "Per guest (€)", "Total (€)"],
+        rows: [
+          { record_id: "a", cells: ["Food", 90, 8100] },
+          { record_id: "b", cells: ["Drinks", 35, 3150] },
+          { record_id: "c", cells: ["Venue hire", null, 6750] },
+          { record_id: "t", cells: ["Total", null, 18000] },
+        ],
+        more: 0,
+      },
+    };
+    const { container } = render(body(as("table", "ledger"), wedding));
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(3);
+    const foot = container.querySelector("tfoot tr")!;
+    expect(foot.getAttribute("data-sum")).toBe("given");
+    expect(foot.textContent).toBe("Total18,000");
+    cleanup();
+    // a last row that is not the sum is a line like the others, and the sum is worked out under it
+    const off = render(body(as("table", "ledger"), { table: { ...wedding.table!, rows: [...wedding.table!.rows.slice(0, 3), { record_id: "t", cells: ["Cake", null, 400] }] } }));
+    expect(off.container.querySelectorAll("tbody tr")).toHaveLength(4);
+    expect(off.container.querySelector("tfoot tr")!.getAttribute("data-sum")).toBe("worked");
+    expect(off.container.querySelector("tfoot td:last-child")!.textContent).toBe("18,400");
+  });
+
+  it("sums only the rows shown when more were left out, and says so", () => {
+    const { container } = render(body(as("table", "ledger"), { table: { columns: ["text", "€"], heads: ["Item", "€"], rows: rows(LINES_MAX), more: 4 } }));
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(LINES_MAX);
+    expect(container.querySelector("tfoot td")!.textContent).toBe(`Sum of the ${LINES_MAX} shown`);
+    expect(container.querySelector("tfoot td + td")!.textContent).toBe("4,650");
+    expect(screen.getByText("4 more not drawn.")).toBeTruthy();
+  });
+
+  it("sets figures written with their unit to the end, and sums none of them", () => {
+    // Sonnet's café stock (22 Dec 2026): "2.7 kg", "3 days" beside plain numbers; nothing there adds up
+    const cafe: BlockValue = {
+      table: {
+        columns: ["text", "use", "reorder"],
+        heads: ["Item", "Daily use", "Reorder at"],
+        rows: [
+          { record_id: "a", cells: ["Coffee beans", "2.7 kg", "14 kg"] },
+          { record_id: "b", cells: ["Takeaway cups", 150, 1200] },
+          { record_id: "c", cells: ["Milk", "30 L", "120 L, if use-by and fridge space allow"] },
+        ],
+        more: 0,
+      },
+    };
+    expect(ledgerOf(cafe.table!)).toMatchObject({ figures: [false, false, false], aligned: [false, true, false] });
+    const { container } = render(body(as("table", "ledger"), cafe));
+    expect(container.querySelector("tfoot")).toBeNull();
+    expect(screen.getByText("2.7 kg").hasAttribute("data-figure")).toBe(true);
+    expect(screen.getByText("14 kg").hasAttribute("data-figure")).toBe(false); // a column with words in it stays as written
+    expect(screen.getByText("1,200").hasAttribute("data-figure")).toBe(false); // its numbers too
+    expect(figureLike("Coffee beans")).toBe(false);
+  });
+
+  it("draws as today's table with no variant, and as plain", () => {
+    for (const v of [undefined, "plain"] as const) {
+      const { container } = render(body(as("table", v), TABLE));
+      expect(container.querySelector(".lm-l-table")!.getAttribute("data-variant")).toBe("plain");
+      expect(container.querySelector("tfoot")).toBeNull();
+      cleanup();
+    }
+  });
+});
+
+describe("a table as cards", () => {
+  it("draws each row as a card named by its first cell, sorted by the heads above them", () => {
+    const { container } = render(body(as("table", "cards"), TABLE));
+    const names = () => [...container.querySelectorAll(".lm-l-card > b")].map((b) => b.textContent);
+    expect(names()).toEqual(["Venue", "Rings", "Cake"]);
+    expect(container.querySelector(".lm-l-card dt")!.textContent).toBe("€");
+    const by = screen.getByRole("group", { name: "Sort by" });
+    fireEvent.click(within(by).getByRole("button", { name: "€" }));
+    expect(names()).toEqual(["Rings", "Venue", "Cake"]);
+    expect(within(by).getByRole("button", { name: "€" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(by).getByRole("button", { name: "Item" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getAllByTitle("Assumed by Athena")).toHaveLength(2);
+  });
+
+  it("draws LINES_MAX cards and says how many more there are; holds nothing when the table is empty", () => {
+    const { container } = render(body(as("table", "cards"), { table: { columns: ["text", "€"], heads: ["Item", "€"], rows: rows(LINES_MAX), more: 2 } }));
+    expect(container.querySelectorAll(".lm-l-card")).toHaveLength(LINES_MAX);
+    expect(screen.getByText("2 more not drawn.")).toBeTruthy();
+    expect(stateOf(as("table", "cards"), { table: { columns: ["text"], heads: ["Item"], rows: [], more: 0 } }, undefined).state).toBe("empty");
+  });
+});
+
+describe("a checklist as steps or in groups", () => {
+  const LONG: BlockValue = {
+    checklist: {
+      items: [
+        { record_id: "rec_a", key: "L/Flights", text: "Flights", done: true, group: "Now" },
+        { record_id: "rec_b", key: "L/Rooms", text: "Rooms", done: false, group: "Now" },
+        { record_id: "rec_c", key: "L/Rail", text: "Rail pass", done: false },
+        { record_id: "rec_d", key: "L/Tickets", text: "Park tickets", done: false, group: "Later" },
+      ],
+      done: 1,
+      total: 4,
+      more: 0,
+    },
+  };
+
+  it("numbers the steps and says how far along they are, a tick counting at once", async () => {
+    vi.mocked(api.tickRecord).mockResolvedValue(item("L/Rooms", true));
+    const { container } = render(body(as("checklist", "steps"), LONG));
+    expect(container.querySelector(".lm-l-checks")!.getAttribute("data-variant")).toBe("steps");
+    expect(screen.getByRole("status", { name: "1 of 4 ticked" })).toBeTruthy();
+    expect([...container.querySelectorAll(".lm-l-n")].map((n) => n.textContent)).toEqual(["1", "2", "3", "4"]);
+    await act(async () => fireEvent.click(screen.getByRole("checkbox", { name: /Rooms/ })));
+    expect(screen.getByRole("status", { name: "2 of 4 ticked" })).toBeTruthy();
+    expect(api.tickRecord).toHaveBeenCalledWith("rec_b", true);
+  });
+
+  it("heads each group as she named it, in the order each first comes, the lines without one last", async () => {
+    vi.mocked(api.tickRecord).mockResolvedValue(item("L/Tickets", true));
+    const { container } = render(body(as("checklist", "groups"), LONG));
+    const heads = () => [...container.querySelectorAll(".lm-l-group h4")].map((h) => h.textContent);
+    expect(heads()).toEqual(["Now1 of 2", "Later0 of 1", "Other0 of 1"]);
+    expect(container.querySelector(".lm-l-group:last-child")!.hasAttribute("data-none")).toBe(true);
+    await act(async () => fireEvent.click(screen.getByRole("checkbox", { name: /Park tickets/ })));
+    expect(heads()[1]).toBe("Later1 of 1");
+  });
+
+  it("draws as today's list when no line has a group, and draws LINES_MAX lines with the rest counted", () => {
+    const items = Array.from({ length: LINES_MAX }, (_, i) => ({ record_id: `rec_${i}`, key: `L/${i}`, text: `Line ${i}`, done: false }));
+    const { container } = render(body(as("checklist", "groups"), { checklist: { items, done: 0, total: LINES_MAX + 6, more: 6 } }));
+    expect(container.querySelector(".lm-l-checks")!.getAttribute("data-variant")).toBe("plain");
+    expect(container.querySelectorAll("li")).toHaveLength(LINES_MAX);
+    expect(screen.getByText("6 more not drawn.")).toBeTruthy();
+    cleanup();
+    render(body(as("checklist", "steps"), { checklist: { items, done: 0, total: LINES_MAX + 6, more: 6 } }));
+    expect(screen.getByRole("status", { name: `0 of ${LINES_MAX + 6} ticked` })).toBeTruthy();
+    expect(stateOf(as("checklist", "steps"), { checklist: { items: [], done: 0, total: 0, more: 0 } }, undefined).state).toBe("empty");
+  });
+});
+
+describe("a timeline as a route, a schedule or milestones", () => {
+  const dayFromNow = (n: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() + n);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return { when: iso, at: `${iso}T00:00:00Z` };
+  };
+
+  it("marks a route's first and last stops as its ends, and leaves the last open when more follow", () => {
+    const steps = [
+      { record_id: "a", text: "Land in Tokyo", when: "Thu 1 Apr" },
+      { record_id: "b", text: "Ueno", when: "Fri 2 Apr" },
+      { record_id: "c", text: "Fly home from Osaka", when: "Wed 14 Apr" },
+    ];
+    const { container } = render(body(as("timeline", "route"), { timeline: { dated: false, more: 0, steps } }));
+    const ends = () => [...container.querySelectorAll("li")].map((l) => l.getAttribute("data-end"));
+    expect(ends()).toEqual(["from", null, "to"]);
+    expect(screen.getByText("Thu 1 Apr")).toBeTruthy();
+    cleanup();
+    const more = render(body(as("timeline", "route"), { timeline: { dated: false, more: 3, steps } }));
+    expect([...more.container.querySelectorAll("li")].map((l) => l.getAttribute("data-end"))).toEqual(["from", null, null]);
+    expect(screen.getByText("3 more not drawn.")).toBeTruthy();
+  });
+
+  it("sets a schedule's times in their own column and names its one day", () => {
+    const steps = [
+      { record_id: "a", text: "Ceremony", when: "2027-09-12 14:00", at: "2027-09-12T14:00:00Z" },
+      { record_id: "b", text: "Dinner", when: "2027-09-12 18:30", at: "2027-09-12T18:30:00Z" },
+    ];
+    const { container } = render(body(as("timeline", "schedule"), { timeline: { dated: true, more: 0, steps } }));
+    expect([...container.querySelectorAll(".lm-l-time")].map((c) => c.textContent)).toEqual(["14:00", "18:30"]);
+    expect(container.querySelector(".lm-l-day")!.textContent).toMatch(/^One day: /);
+    cleanup();
+    // words that name no time stand as written, and steps over several days name no one day
+    const words = render(body(as("timeline", "schedule"), { timeline: { dated: false, more: 0, steps: [{ record_id: "a", text: "Lunch", when: "Midday" }] } }));
+    expect(words.container.querySelector(".lm-l-time")!.textContent).toBe("Midday");
+    expect(words.container.querySelector(".lm-l-day")).toBeNull();
+    expect(timeOf({ record_id: "x", text: "", when: "from 9 am" })).toBe("9 am");
+  });
+
+  it("tells each milestone's distance from today, lights the next one and marks the ones gone by", () => {
+    const steps = [
+      { record_id: "a", text: "Offer accepted", ...dayFromNow(-3) },
+      { record_id: "b", text: "Valuation", ...dayFromNow(0) },
+      { record_id: "c", text: "Sign the mortgage", ...dayFromNow(12) },
+      { record_id: "d", text: "Ask the bank", when: "Early January" },
+    ];
+    const { container } = render(body(as("timeline", "milestones"), { timeline: { dated: true, more: 0, steps } }));
+    expect([...container.querySelectorAll(".lm-l-rel")].map((r) => r.textContent)).toEqual(["3 days ago", "Today", "in 12 days"]);
+    const li = [...container.querySelectorAll("li")];
+    expect(li[0]!.hasAttribute("data-past")).toBe(true);
+    expect(li[1]!.hasAttribute("data-next")).toBe(true);
+    expect(li[3]!.textContent).toContain("Early January");
+    expect(daysTo(dayFromNow(12).at)).toBe(12);
+  });
+
+  it("draws as today's timeline with no variant, and holds nothing when there are no steps", () => {
+    const { container } = render(body(as("timeline", undefined), { timeline: { dated: false, more: 0, steps: [{ record_id: "a", text: "Book" }] } }));
+    expect(container.querySelector(".lm-l-steps")!.getAttribute("data-variant")).toBe("plain");
+    for (const v of ["route", "schedule", "milestones"] as const) expect(stateOf(as("timeline", v), { timeline: { dated: false, more: 0, steps: [] } }, undefined).state).toBe("empty");
   });
 });

@@ -87,7 +87,7 @@
   position: absolute;
   border-radius: 50%;
   mix-blend-mode: var(--lm-aurora-blend);
-  animation: lm-drift 38s ease-in-out infinite alternate;
+  animation: lm-drift calc(38s * var(--lm-tempo)) ease-in-out infinite alternate;
 }
 
 [data-lumen] .lm-aurora i:nth-child(1) {
@@ -95,7 +95,7 @@
   block-size: 58%;
   inset-inline-start: -6%;
   inset-block-start: -14%;
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--lm-a3) 85%, transparent), transparent);
+  background: radial-gradient(closest-side, var(--lm-aurora-1), transparent);
 }
 
 [data-lumen] .lm-aurora i:nth-child(2) {
@@ -103,8 +103,8 @@
   block-size: 52%;
   inset-inline-end: -8%;
   inset-block-start: -8%;
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--lm-a2) 32%, transparent), transparent);
-  animation-duration: 46s;
+  background: radial-gradient(closest-side, var(--lm-aurora-2), transparent);
+  animation-duration: calc(46s * var(--lm-tempo));
   animation-delay: -12s;
 }
 
@@ -113,8 +113,8 @@
   block-size: 50%;
   inset-inline-start: 22%;
   inset-block-end: -24%;
-  background: radial-gradient(closest-side, color-mix(in oklab, var(--lm-a1) 18%, transparent), transparent);
-  animation-duration: 52s;
+  background: radial-gradient(closest-side, var(--lm-aurora-3), transparent);
+  animation-duration: calc(52s * var(--lm-tempo));
   animation-delay: -20s;
 }
 
