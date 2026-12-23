@@ -1,10 +1,11 @@
 """What a project keeps, for how long, and what closing it stopped (ADR 0049).
 
-`close` runs once a project is closed: it revokes its outside agents and ends every lease on it, stops
-its routines (each one on is paused; their runs stay) and pauses its live twin, and answers what it
-did. It only ever stops what still runs, so it runs again at no cost: on every close, the first or a
-repeated one, and for every closed project at startup (`finish_closes`), which is how a close cut off
-before its cleanup finished is finished (ADR 0060). The closed phase is its record.
+`close` runs once a project is closed: it revokes its outside agents and ends every lease on it, stops its
+routines (each one on is paused; their runs stay), pauses its live twin and withdraws the cards waiting in
+it (ADR NEXT-O), and answers what it did. It only ever stops what still runs, so it runs again at no cost:
+on every close, the first or a repeated one, and for every closed project at startup (`finish_closes`),
+which is how a close cut off before its cleanup finished is finished (ADR 0060). The closed phase is its
+record.
 
 `statement` says what the project keeps: `gather` counts each kind of row it holds from the store,
 `build` (pure) turns the counts into plain lines with how long each stays. Erasing (`Spaces.erase`)
@@ -19,7 +20,8 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from athena.codes import Said, codes, said, texts
-from athena.contracts import RUNS_KEPT, Retention, RetentionLine
+from athena.contracts import RUNS_KEPT, Card, Retention, RetentionLine
+from athena.errors import ApiError
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -33,6 +35,8 @@ ERASE = _ERASE.text
 ELSEWHERE = _ELSEWHERE.text
 NOTHING_NEW = _NOTHING_NEW.text
 TWIN_CLOSED = "The project is closed."
+#: The cards whose owner keeps what it made only on a no: a run's work, a person waiting to join.
+_DECLINED = frozenset({"run_merge", "people_admit"})
 
 
 @dataclass(frozen=True)
@@ -42,11 +46,12 @@ class Stopped:
     agents: int = 0
     routines: int = 0
     twin: bool = False
+    cards: int = 0
 
     @property
     def anything(self) -> bool:
         """Whether this close stopped something that still ran."""
-        return bool(self.agents or self.routines or self.twin)
+        return bool(self.agents or self.routines or self.twin or self.cards)
 
 
 @dataclass(frozen=True)
@@ -66,11 +71,13 @@ class Held:
     notes: int = 0
     twin: int = 0
     episode_days: int | None = None
+    withdraws: int = 0  # waiting cards a close would withdraw; 0 once closed
 
 
 def close(daemon: Daemon, space_id: str) -> Stopped:
-    """Ends what a closed project had running: its agents' access (and every lease on it), its routines
-    and its live twin. Stops only what still runs, so running it again stops nothing more (ADR 0060)."""
+    """Ends what a closed project had running: its agents' access (and every lease on it), its routines,
+    its live twin and its waiting cards. Stops only what still runs, so running it again stops nothing
+    more (ADR 0060)."""
     agents = daemon.agents.close_space(space_id)
     daemon.runs.close_space(space_id)  # a run there ends at once
     routines = 0
@@ -83,7 +90,50 @@ def close(daemon: Daemon, space_id: str) -> Stopped:
     if twin_id is not None and daemon.twins.row(twin_id)["state"] == "live":
         daemon.twins.put(twin_id, state="paused", paused_because=TWIN_CLOSED)
         twin = True
-    return Stopped(agents=agents, routines=routines, twin=twin)
+    return Stopped(agents=agents, routines=routines, twin=twin, cards=withdraw_cards(daemon, space_id))
+
+
+def _withdrawable(daemon: Daemon, space_id: str) -> list[Card]:
+    """The project's waiting cards a close withdraws. A twin's send that may have gone stays: it is how
+    Athena still looks for that message, and declining it is the person's to do."""
+    return [
+        c
+        for c in daemon.gate.list("waiting")
+        if c["space_id"] == space_id and not (c["action"] == "twin_send" and c["args"].get("pending"))
+    ]
+
+
+def _tell_twin(daemon: Daemon, card: Card) -> None:
+    """A twin's card ends as a decline ends it, except that nothing was judged: the person said no to
+    the project, not to the draft."""
+    from athena.twins import missions, web
+
+    args = {k: v for k, v in card["args"].items() if k != "draft"}
+    if card["action"] in missions.TWIN_ACTIONS:
+        missions.declined(daemon, {**card, "args": args})
+    elif card["action"] == "twin_send_web":
+        web.declined(daemon, card)
+
+
+def withdraw_cards(daemon: Daemon, space_id: str) -> int:
+    """Withdraws the cards waiting in a closed project, saying why; reopening brings none back. One
+    being signed now is not waiting, so it is left to its run. Answers how many."""
+    done = 0
+    for _ in range(3):  # a twin told of its draft may file the note of its outcome
+        waiting = _withdrawable(daemon, space_id)
+        if not waiting:
+            break
+        for card in waiting:
+            tried = bool(card["args"].get("interrupted") or card["args"].get("pending"))
+            why = said("retention.card.closed.tried" if tried else "retention.card.closed").text
+            if not daemon.gate.withdraw(card["id"], why, declined=card["action"] in _DECLINED):
+                continue
+            done += 1
+            try:
+                _tell_twin(daemon, card)
+            except ApiError as e:
+                log.warning("a twin was not told its card was withdrawn (%s)", e.error)
+    return done
 
 
 def finish_closes(daemon: Daemon) -> int:
@@ -96,6 +146,7 @@ def finish_closes(daemon: Daemon) -> int:
             finished += close(daemon, row["id"]).anything
         except Exception:  # one project's cleanup never keeps the daemon from starting
             log.exception("finishing the close of %s", row["id"])
+    daemon.agents.set_aside_left(daemon)  # every lease ended with the last run of the app
     return finished
 
 
@@ -124,6 +175,7 @@ def gather(daemon: Daemon, space_id: str) -> Held:
         notes=rows("agent_notes"),
         twin=rows("twins"),
         episode_days=daemon.settings.episode_days(),
+        withdraws=0 if daemon.spaces.phase(space_id) == "closed" else len(_withdrawable(daemon, space_id)),
     )
 
 
@@ -147,6 +199,8 @@ def build(space_id: str, held: Held, stopped: list[Said]) -> Retention:
         if held.episode_days is not None
         else said("retention.kept.deleted")
     )
+    if stopped and held.withdraws:  # what a close would do, stated before it (develop's preview)
+        stopped = [*stopped, said("retention.stopped.cards", n=held.withdraws)]
     lines = [
         _line("facts", held.facts, said("retention.kept.deleted")),
         _line("episodes", held.episodes, exchanges),
@@ -182,6 +236,8 @@ def done_said(stopped: Stopped) -> list[Said]:
         out.append(said("retention.stopped.agents", n=stopped.agents))
     if stopped.twin:
         out.append(said("retention.stopped.twin"))
+    if stopped.cards:
+        out.append(said("retention.stopped.cards", n=stopped.cards))
     return out
 
 

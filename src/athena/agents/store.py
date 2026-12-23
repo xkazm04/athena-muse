@@ -10,11 +10,15 @@ The rows (`agent_leases`) are kept so the window can show who was connected; a t
 memory (`daemon.mcp`), so a daemon that starts again ends every lease it finds. An ended lease is
 listed for an hour, then left out of the list; its row is kept, marked ended, so a receipt that names
 the agent (ADR 0041) still resolves. Both tables are erased with the project.
+
+The minutes of the unattended calls count from the signature, never past the lease's own end, and a grant
+card nobody can use any more (the agent left, was revoked, or its time ran out) is set aside (ADR NEXT-O).
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import threading
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
@@ -23,6 +27,7 @@ from athena import admission
 from athena.agents.ceiling import Ceiling, check, whole
 from athena.agents.notes import Notes
 from athena.clock import mint, now_iso
+from athena.codes import said
 from athena.contracts import (
     AGENT_LABEL_MAX,
     AGENT_MINUTES_DEFAULT,
@@ -34,17 +39,19 @@ from athena.contracts import (
     Card,
 )
 from athena.errors import ApiError
+from athena.gate import SetAside
 from athena.store import Store
 
 if TYPE_CHECKING:
     from athena.app import Daemon
     from athena.mcp import Lease, Leases
 
+log = logging.getLogger(__name__)
+
 #: The tools only an agent's lease is offered.
 AGENT_NAMES = ("card_status", "note_add", "note_list")
 #: How long an ended lease stays in the list (its row stays for the audit).
 ENDED_KEPT = timedelta(hours=1)
-GONE = "That agent is no longer connected, so nothing was allowed."
 
 
 def _iso(moment: datetime) -> str:
@@ -90,6 +97,7 @@ class Agents:
         self._store = store
         self._leases = leases
         self._lock = threading.Lock()
+        self._expiry: dict[str, threading.Timer] = {}  # a grant still waiting when its lease runs out
         self.notes = Notes(store)
         # A token never outlives the daemon: every lease a start finds was ended by the last stop. A
         # store opened only to read (a command line beside the running app, ADR 0063) is no start.
@@ -137,7 +145,8 @@ class Agents:
             ceiling: Ceiling | None = None
             if limits is not None:
                 names, max_calls, ceiling_minutes, file_bytes = limits
-                deadline = datetime.now(UTC) + timedelta(minutes=ceiling_minutes)
+                # until it is signed; the minutes start again at the signature
+                deadline = datetime.now(UTC) + timedelta(minutes=min(ceiling_minutes, minutes))
                 ceiling = Ceiling(names, max_calls, deadline.timestamp(), file_bytes)
             lease = self._leases.mint(
                 space_id,
@@ -162,15 +171,21 @@ class Agents:
                 ),
             )
         if ceiling is not None and limits is not None:
-            card = daemon.gate.file(
-                space_id,
-                "agent_grant",
-                {"lease_id": lease_id, "tools": ceiling.tools, "max_calls": ceiling.max_calls},
-                self._grant_label(daemon, space_id, label, ceiling, limits[2]),
-            )
+            args: dict[str, Any] = {
+                "lease_id": lease_id,
+                "label": label,
+                "tools": ceiling.tools,
+                "max_calls": ceiling.max_calls,
+                "minutes": limits[2],
+            }
+            if ceiling.file_bytes is not None:
+                args["file_bytes"] = ceiling.file_bytes
+            said_as = self._grant_label(daemon, space_id, label, ceiling, limits[2])
+            card = daemon.gate.file(space_id, "agent_grant", args, said_as)
             with ceiling.lock:
                 ceiling.card_id = card["id"]
                 self.kept(lease)
+            self._watch(daemon, lease_id, minutes * 60.0)
         assert daemon.mcp_url is not None
         config = {
             "mcpServers": {
@@ -256,6 +271,7 @@ class Agents:
         never deleted here: the audit's receipts name it (ADR 0041)."""
         if space_id == "" or not daemon.spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
+        self.set_aside_left(daemon)
         rows = self._store.query(
             "SELECT * FROM agent_leases WHERE space_id = ? ORDER BY rowid DESC", (space_id,)
         )
@@ -279,11 +295,41 @@ class Agents:
         )
         if not rows:
             raise ApiError("unknown_ref", "no such agent")
+        row = self._store.query("SELECT card_id FROM agent_leases WHERE id = ?", (lease_id,))[0]
+        if row["card_id"]:
+            daemon.gate.withdraw(row["card_id"], said("cards.agent.revoked").text)
+        self._unwatch(lease_id)
         self._end(self._leases.agent(lease_id))
         self._store.run(
             "UPDATE agent_leases SET revoked = ? WHERE id = ? AND revoked IS NULL", (now_iso(), lease_id)
         )
         return self.view(daemon, lease_id)
+
+    def set_aside_left(self, daemon: Daemon) -> None:
+        """Sets aside each waiting grant card whose agent is no longer connected: its signature would do
+        nothing. At the start (a restart ended every lease), when a lease's time runs out, and whenever
+        a project's agents are listed."""
+        for card in daemon.gate.list("waiting"):
+            if card["action"] != "agent_grant":
+                continue
+            if self._leases.agent(str(card["args"].get("lease_id", ""))) is None:
+                daemon.gate.withdraw(card["id"], said("cards.agent.left").text)
+
+    def _watch(self, daemon: Daemon, lease_id: str, seconds: float) -> None:
+        def ran_out() -> None:
+            try:
+                self.set_aside_left(daemon)
+            except Exception as e:  # the daemon may be going; the next start or listing does it
+                log.warning("a grant card was not set aside (%s)", type(e).__name__)
+
+        timer = threading.Timer(seconds + 1.0, ran_out)
+        timer.daemon = True
+        self._expiry[lease_id] = timer
+        timer.start()
+
+    def _unwatch(self, lease_id: str) -> None:
+        if (timer := self._expiry.pop(lease_id, None)) is not None:
+            timer.cancel()
 
     def _end(self, lease: Lease | None) -> None:
         if lease is None:
@@ -303,6 +349,7 @@ class Agents:
                 with lease.ceiling.lock:
                     lease.ceiling.ended = True
             if lease.lease_id is not None:
+                self._unwatch(lease.lease_id)
                 revoked += self._store.run(
                     "UPDATE agent_leases SET revoked = ? WHERE id = ? AND revoked IS NULL",
                     (now_iso(), lease.lease_id),
@@ -313,6 +360,8 @@ class Agents:
         """The project is erased (its rows went with it): every lease on it ends, an agent's, an
         outside host's plain lease and a turn's alike, and its agents' unattended calls stop (ADR 0060)."""
         for lease in self._leases.drop_space(space_id):
+            if lease.lease_id is not None:
+                self._unwatch(lease.lease_id)
             if lease.ceiling is not None:
                 with lease.ceiling.lock:
                     lease.ceiling.ended = True
@@ -331,15 +380,20 @@ class Agents:
         )
 
     def sign(self, card: Card) -> str:
-        """A signed `agent_grant` card: the lease's unattended calls may run from now on. A lease that
-        ended (or a card that is not its grant) allows nothing."""
+        """A signed `agent_grant` card: the lease's unattended calls may run from now on, for the card's
+        minutes and never past the lease's end; on disk before the answer. A lease that ended (or a card
+        that is not its grant) allows nothing, and the card is set aside."""
         lease = self._leases.agent(str(card["args"].get("lease_id", "")))
         ceiling = lease.ceiling if lease is not None else None
         if lease is None or ceiling is None:
-            return GONE
+            raise SetAside(said("cards.agent.left").text)
         with ceiling.lock:
             if ceiling.ended or ceiling.card_id != card["id"]:
-                return GONE
+                raise SetAside(said("cards.agent.left").text)
+            end = _when(lease.expires).timestamp()
+            minutes = card["args"].get("minutes")
+            if isinstance(minutes, int):  # a card filed before it carried them keeps its own deadline
+                ceiling.deadline = min(ceiling.clock() + minutes * 60, end)
             ceiling.signed = True
             self.kept(lease)
         return f"{lease.label} may now run those calls without asking, within the limits you set."

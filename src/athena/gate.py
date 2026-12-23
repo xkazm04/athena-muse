@@ -185,15 +185,17 @@ class Gate:
         self._events.publish({"type": "card_filed", "card": card})
         return card
 
-    def withdraw(self, card_id: str, why: str) -> None:
-        """Ends a waiting card nothing needs any more: `superseded`, with why. Nothing runs."""
+    def withdraw(self, card_id: str, why: str, *, declined: bool = False) -> bool:
+        """Ends a waiting card nothing needs any more, with why. Nothing runs. `superseded`, or
+        `declined` for a card whose owner keeps what it made only on a no (a run's merge, a person
+        waiting to join). False when it was not waiting: one being signed now is left to its run."""
         changed = self._store.run(
-            "UPDATE cards SET state = 'superseded', resolved = ?, outcome = ?"
-            " WHERE id = ? AND state = 'waiting'",
-            (now_iso(), why, card_id),
+            "UPDATE cards SET state = ?, resolved = ?, outcome = ? WHERE id = ? AND state = 'waiting'",
+            ("declined" if declined else "superseded", now_iso(), why, card_id),
         )
         if changed:
             self._events.publish({"type": "card_resolved", "card": self.get(card_id)})
+        return bool(changed)
 
     def resolve(self, card_id: str, verdict: Verdict, edited: str | None = None) -> Card:
         """One conditional UPDATE (`WHERE state = 'waiting'`), committed with the operation it authorizes

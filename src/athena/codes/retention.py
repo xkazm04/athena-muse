@@ -52,6 +52,13 @@ CODES: dict[str, Entry] = {
         "Revoked the access of {n} outside agents.",
     ),
     "retention.stopped.twin": "Paused its twin: it sends nothing.",
+    "retention.stopped.cards": (
+        "Withdrew {n} waiting card: the project was closed.",
+        "Withdrew {n} waiting cards: the project was closed.",
+    ),
+    # A withdrawn card's outcome.
+    "retention.card.closed": "The project was closed.",
+    "retention.card.closed.tried": "The project was closed. It may already have happened.",
     "retention.standing.agents": "No outside agent has access to it.",
     "retention.standing.routines": ("Its routine is stopped.", "Its {n} routines are stopped."),
     "retention.standing.twin": "Its twin sends nothing.",

@@ -44,6 +44,9 @@ CODES: dict[str, Entry] = {
         "filling in and sending there still wait for your signature."
     ),
     "cards.forget": "Forget: {line}",
+    # A grant for an outside agent that nobody can use any more (agents/store.py, ADR NEXT-O).
+    "cards.agent.left": "That agent is no longer connected, so nothing was allowed.",
+    "cards.agent.revoked": "That agent's access was ended, so nothing was allowed.",
     # What stands in its place once signed, and what signing it comes to (turn.py, ADR NEXT-O).
     "cards.forget.filed": "Asked to forget a kept memory",
     "cards.forget.signed": "Forget a kept memory",

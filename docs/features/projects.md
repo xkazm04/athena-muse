@@ -58,6 +58,14 @@ what stands stopped, in an open one it is `[]`. Nothing is deleted on close.
 Everything else still reads (the conversation, memory, records, the report), and the person can
 still tidy it (name, brief, memory corrections) before erasing it.
 
+## Cards waiting when a project closes (ADR NEXT-O)
+
+Closing withdraws the cards waiting in the project, the outcome saying "The project was closed." (and that it may already have happened, for one tried before). The close states how many, and reopening brings none back. A card being signed at that moment is left to its run.
+
+Each ends the way its owner understands: most are set aside; a run's merge and a person waiting to join are declined, so the run's branch is kept and the person is told; a twin's draft is set aside and its mission handed back as after a decline, without counting as a "no" for what the twin learns. One stays: a twin's send that may already have gone, because its card is how Athena still looks for the message.
+
+ADR NEXT-O: a closed project has nothing waiting that can run, so nothing should count as waiting in it.
+
 ## How it works
 
 - `spaces.phase` (column, NULL = active; a value that does not read is active), `Spaces.phase`,
