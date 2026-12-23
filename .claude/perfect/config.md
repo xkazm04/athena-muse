@@ -19,7 +19,7 @@ locale_count: 2                # English and Arabic
 
 ## Gates
 
-- always, parts that do not depend on each other side by side: `node scripts/check.mjs`; `uv run ruff check src tests`; `uv run ruff format --check src tests`; `uv run mypy`; `uv run pytest -q` (split by test file into shards run side by side; five shards took 7 minutes on 2026-12-23, their times summing to 17); `pnpm -C apps/desktop typecheck`; `pnpm -C apps/desktop lint`; `pnpm -C apps/desktop test`
+- always, parts that do not depend on each other side by side: `node scripts/gates.mjs` runs them all; one by one: `node scripts/check.mjs`; `uv run ruff check src tests`; `uv run ruff format --check src tests`; `uv run mypy`; `uv run pytest -q` (split by test file into shards run side by side; five shards took 7 minutes on 2026-12-23, their times summing to 17); `pnpm -C apps/desktop typecheck`; `pnpm -C apps/desktop lint`; `pnpm -C apps/desktop test`
 - when `apps/desktop/src-tauri` changed: `cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml`
 - when files are added, moved or removed: `node <registry>/scripts/personas-door.mjs contexts refresh`
 - builder: the static gates for the side it touched, plus the test files of its write set and of every caller it changed; the Director runs the whole suite once at the end of the wave
@@ -74,3 +74,6 @@ locale_count: 2                # English and Arabic
 ## Skill improvement log
 
 - 2026-12-23 (perfect 2.11.0): overlay and context map written by init.
+- 2026-12-23, round 1: 12 directions proposed, 8 accepted and shipped by three builders and the Director on contracts committed first; no write set was crossed. The Director's review found four defects that passing tests had not, the full gate two more, and the look in a browser three.
+- 2026-12-23: give builders `pytest`, not `python -m pytest`: the second puts the repository on the path, so an import that works for them fails in the gate.
+- 2026-12-23, friction: 3 builders reporting, 2 lines from one of them, 3 causes with the gate's own, 1 seen twice, 1 fixed. The table is in the vault of the main checkout, which git ignores.
