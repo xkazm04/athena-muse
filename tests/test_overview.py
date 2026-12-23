@@ -143,13 +143,16 @@ def test_tiles_keep_their_ids_when_drawn_again_and_lines_move(daemon: Daemon) ->
     assert ov.latest(daemon, need) == again  # kept as the newest
 
 
-def test_a_budget_is_the_total_and_a_line_priced_in_both_is_counted_once(daemon: Daemon) -> None:
-    """Played (a wedding on Sonnet): the budget's ledger and the checklist both priced the rings; the
-    total is the ledger's sum, the budget, and the checklist's own costs stay on their tiles."""
+def test_with_a_checklist_its_lines_are_the_tiles_and_its_own_costs_the_total(daemon: Daemon) -> None:
+    """Played (a wedding on Sonnet): the budget's ledger and the checklist both priced the rings, and the
+    head said the ledger's sum over tiles that did not add up to it. The owner's rule (COMPOSITION.md 5,
+    "collage/map with items from checklist and price tags"): with a checklist on the page its lines alone
+    are the tiles and their costs the total; a budget table feeds the tiles only with no checklist."""
     need = lifecycle.start(daemon, WEDDING)["id"]
     for text, kc in (("Venue hire", 60000), ("Rings", 20000), ("Reserve", 20000)):
         _line(daemon, need, "Budget", text, cells={"Kč": kc})
     _line(daemon, need, "Book", "Wedding rings, pair", cost=20000, currency="CZK")
+    _line(daemon, need, "Book", "Choose the venue", cost=55000, currency="CZK")
     _line(daemon, need, "Book", "Ask the registry office about the date")
     slots = [_slot("table", "Budget", "ledger"), _slot("checklist", "Book", "groups")]
     budget = {
@@ -160,15 +163,19 @@ def test_a_budget_is_the_total_and_a_line_priced_in_both_is_counted_once(daemon:
     }
     shown = _shown(daemon, need, budget, {"kind": "checklist", "title": "Book"})
     spec = ov.draw(daemon, None, need, _context(WEDDING, slots, shown, Model({"kind": "collage"})))  # type: ignore[arg-type]
-    assert spec is not None and (spec.get("total"), spec.get("currency")) == (100000.0, "CZK")
-    rings = next(t for t in spec["tiles"] if t["label"] == "Wedding rings, pair")
-    assert (rings["price"], rings["currency"]) == (20000.0, "CZK")
-    # with no ledger the priced lines of every part are the total, as before
-    slots[0] = _slot("table", "Budget")
-    budget.pop("variant")
-    shown = _shown(daemon, need, budget, {"kind": "checklist", "title": "Book"})
-    spec = ov.draw(daemon, None, need, _context(WEDDING, slots, shown, Model({"kind": "collage"})))  # type: ignore[arg-type]
-    assert spec is not None and spec.get("total") == 120000.0
+    assert spec is not None
+    assert {t["label"] for t in spec["tiles"]} == {
+        "Wedding rings, pair",
+        "Choose the venue",
+        "Ask the registry office about the date",
+    }  # the budget's lines are no tiles beside a checklist
+    assert all(t["id"].startswith(threads.slot_id("Book") + "~") for t in spec["tiles"])
+    assert (spec.get("total"), spec.get("currency")) == (75000.0, "CZK")  # the checklist's own sum
+    # with no checklist the budget's lines are the tiles, and its sum the total
+    alone = _shown(daemon, need, budget)
+    spec = ov.draw(daemon, None, need, _context(WEDDING, slots[:1], alone, Model({"kind": "collage"})))  # type: ignore[arg-type]
+    assert spec is not None and {t["label"] for t in spec["tiles"]} == {"Venue hire", "Rings", "Reserve"}
+    assert (spec.get("total"), spec.get("currency")) == (100000.0, "CZK")
 
 
 def test_a_total_needs_one_currency_and_a_page_without_costs_has_none(daemon: Daemon) -> None:
@@ -450,7 +457,7 @@ def test_a_dashboard_sums_nothing_and_says_nothing_of_listings_it_never_saw(
     spec = ov.draw(daemon, None, need, _context(FLAT, slots, shown, Model(said, ROWS)))  # type: ignore[arg-type]
     assert spec is not None and spec["kind"] == "dashboard"
     assert "total" not in spec and "currency" not in spec and "note" not in spec
-    assert next(t for t in spec["tiles"] if t["label"] == "Middle")["price"] == 9288000.0  # its tag stays
+    assert all(t.get("label") not in {"Low", "Middle", "High"} for t in spec["tiles"])  # beside a checklist
 
 
 def test_a_figure_with_no_currency_is_no_price(daemon: Daemon) -> None:
@@ -524,6 +531,22 @@ def test_the_persons_figures_are_theirs_only_when_they_said_them(
     assert spec is not None
     yours = spec.get("yours", {})
     assert (yours.get("price"), yours.get("per_m2")) == (7900000.0, round(7900000 / 54))  # their own price
+
+
+def test_the_flats_label_reads_once_after_the_windows_own_words(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Played (a flat on Sonnet): the label came as "Your 2+kk, Prague 7" and the window read "Your flat
+    Your 2+kk, Prague 7". The window says "Your flat:" itself; the label is the flat, with its area."""
+    Web(monkeypatch)
+    need, slots, shown = _sale(daemon)
+    played = {**SALE, "search": {**SALE["search"], "label": "Your 2+kk, Prague 7"}}  # type: ignore[dict-item]
+    spec = ov.draw(daemon, None, need, _context(FLAT, slots, shown, Model(played, ROWS)))  # type: ignore[arg-type]
+    assert spec is not None and spec.get("yours", {}).get("label") == "2+kk, 54 m², Prague 7"
+    one = {**SALE, "search": {**SALE["search"], "label": "my 2+kk"}}  # type: ignore[dict-item]
+    spec = ov.draw(daemon, None, need, _context(FLAT, slots, shown, Model(one, ROWS)))  # type: ignore[arg-type]
+    assert spec is not None and spec.get("yours", {}).get("label") == "2+kk, 54 m²"
+    assert "never" in ov.DRAW_FRAME.split('"label"')[1].split('"area_m2"')[0]  # the model is told so too
 
 
 def test_a_query_carries_no_contact_details(daemon: Daemon, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -9,7 +9,8 @@ What the model is asked is small: which kind the need reads as, a title, a sente
 stop they belong to, and for a sale what to search for and the person's own figures. Everything drawn is
 the daemon's: a tile per line of the parts, its id from its part and its key so it keeps its place when
 drawn again; its price the line's own cost, its size from that cost, the total the lines' sum in one
-currency (a ledger's alone when the page has one: it is the budget). A dashboard's listings are read
+currency. The lines are the checklist's when the page has one, a table's only when it has none, so the
+tags add up to the total shown. A dashboard's listings are read
 from pages (`web.find`, `web.read`) and taken from their fenced text in one call with no tools; a row is
 kept only when its page writes its area and its price, so no listing is invented. The daemon works out
 each row's price per m², the median, and the estimate.
@@ -97,7 +98,8 @@ flat, a house, a car), or what one is worth: similar listings' prices nearby. "b
 (S1, S2, ...). Leave out lines that belong to no one stop.
 - search (dashboard only): {"query": "the thing and the place in a few words, as a listing site is \
 searched; never a name, an email, a phone or a street address", "label": "the person's own thing in a few \
-words", "area_m2": their area if they said it, "price": their own asking price if they said it, \
+words as a listing names it, like 2+kk, 54 m², Prague 7; never with your or my: the window says Your flat", \
+"area_m2": their area if they said it, "price": their own asking price if they said it, \
 "currency": "the code of the place's currency, like CZK"}. Leave out any figure the person did not say. \
 Never invent a figure."""
 
@@ -118,6 +120,8 @@ _LINK = re.compile(r"(https?://|www\.)\S+", re.I)
 _PHONE = re.compile(r"\+?\d[\d \-]{6,}\d")
 _DIGIT_GAP = re.compile(r"(?<=\d)[\s\u00a0\u202f.,'\u2019](?=\d{3}(?!\d))")
 _FENCE = re.compile(r"</\s*page", re.I)
+_POSSESSIVE = re.compile(r"^(?:your|my|our)\s+", re.I)
+_AREA = re.compile(r"\d\s*(?:m²|m2|sq)", re.I)
 _BROKEN = "<\\/page"
 
 
@@ -182,15 +186,12 @@ def draw(daemon: Daemon, engine: Engine, space_id: str, context: OverviewContext
     hung = _hung(said.get("stops"), steps) if kind == "map" else {}
     tiles.extend(_line_tiles(lines, hung))
     _ceiling(tiles)
+    # the lines are the checklist's when the page has one, so the total is its own and its tags add up to it
     priced = [ln for ln in lines if ln.cost is not None]
-    # a ledger is the page's budget: its sum is the total, so a line priced in it and in a checklist too
-    # is counted once; with none, every priced line is
-    ledgers = {b["id"] for b in context["blocks"] if b["kind"] == "table" and b.get("variant") == "ledger"}
-    counted = [ln for ln in priced if ln.block["id"] in ledgers] or priced
-    currencies = {ln.currency for ln in counted}
+    currencies = {ln.currency for ln in priced}
     # a dashboard's figures are the listings and the estimate: its lines' prices are no sum
-    if kind != "dashboard" and counted and len(currencies) == 1 and None not in currencies:
-        spec["total"] = round(sum(ln.cost or 0.0 for ln in counted), 2)
+    if kind != "dashboard" and priced and len(currencies) == 1 and None not in currencies:
+        spec["total"] = round(sum(ln.cost or 0.0 for ln in priced), 2)
         spec["currency"] = cast("str", next(iter(currencies)))
     spec["assumed"] = any(ln.assumed for ln in priced)
     # the sentence is written before any page is read, so a dashboard keeps none of it
@@ -224,15 +225,20 @@ def kind_of(said: Any, slots: list[OutlineSlot], *, stops: int) -> OverviewKind:
 
 
 def _lines(daemon: Daemon, space_id: str, context: OverviewContext) -> list[_Line]:
-    """Every line of the checklists and the tables, in the outline's order: a tile each."""
+    """The lines drawn, a tile each, in the outline's order: the checklists' when the page has one (the
+    owner's "items from checklist and price tags", COMPOSITION.md 5), else the tables'."""
     out: list[_Line] = []
     keys: dict[str, str] | None = None
+    listed = any(
+        b["kind"] == "checklist" and "checklist" in (context["values"].get(b["id"]) or {})
+        for b in context["blocks"]
+    )
     for block in context["blocks"]:
         value = context["values"].get(block["id"]) or {}
         assumed = bool(value.get("assumed"))
         if block["kind"] == "checklist" and "checklist" in value:
             out.extend(_checked(block, item, assumed) for item in value["checklist"]["items"])
-        elif block["kind"] == "table" and "table" in value:
+        elif block["kind"] == "table" and "table" in value and not listed:
             if keys is None:
                 keys = {r["id"]: r["key"] for r in daemon.records.every(space_id, "item")}
             table = value["table"]
@@ -411,7 +417,7 @@ def _dashboard(daemon: Daemon, engine: Engine, space_id: str, context: OverviewC
         read = _read_listings(daemon, engine, space_id, context, search)
     rows = read.rows
     currency = rows[0]["currency"] if rows else str(search.get("currency") or "").upper()
-    label = _words(search.get("label"), LABEL_MAX) or _words(search.get("query"), LABEL_MAX)
+    label = _own(_words(search.get("label"), LABEL_MAX) or _words(search.get("query"), LABEL_MAX), area)
     yours: OverviewYours = {"label": label}
     median = statistics.median(r["per_m2"] for r in rows) if rows else None
     if area:
@@ -430,6 +436,16 @@ def _dashboard(daemon: Daemon, engine: Engine, space_id: str, context: OverviewC
         if currency in money.CURRENCIES:
             estimate["currency"] = currency
     return _Listed(yours, estimate, rows, read.read_at, read.unread)
+
+
+def _own(label: str, area: float | None) -> str:
+    """The person's flat as the window names it after its own "Your flat:" (played: "Your flat Your 2+kk"):
+    no possessive of its own, and its area after its first piece when the model left it out."""
+    label = _POSSESSIVE.sub("", label)
+    if area and label and not _AREA.search(label):
+        first, comma, rest = label.partition(", ")
+        label = f"{first}, {area:g} m²{comma}{rest}"
+    return label[:LABEL_MAX]
 
 
 def whole(figure: float) -> int:

@@ -171,13 +171,16 @@ against the turn's budget and counted like a part's. The model only says how to 
 title, one sentence, a trip's lines by the stop they belong to, and for a sale what to search for and the
 person's own figures. The kind follows the need: a **collage** for an event (a wedding), a **map** wherever
 the outline drew a route (a trip), a **dashboard** for a sale or a purchase or what one is worth, a **board**
-otherwise or when the answer held no JSON. Everything drawn is the daemon's: a tile per line of the checklists
-and tables, naming its line by its item key; its id from its part and that key, so a redraw keeps every tile
-in place; its price the line's own cost (a figure with no currency, a share or a score, is none); its size
-from that cost (two thirds of the dearest or more largest, a third or more middling); the total the lines' sum
-when they share one currency, none otherwise, and a ledger's alone when the page has one (it is the budget, so
-a line priced in it and in a checklist counts once); a dashboard sums nothing and keeps no sentence, which was
-written before any page was read. A map's stops are the route's steps. The overview is marked assumed when a
+otherwise or when the answer held no JSON. Everything drawn is the daemon's: a tile per line of the
+checklists, or of the tables when the page has no checklist, naming its line by its item key; its id from its
+part and that key, so a redraw keeps every tile in place; its price the line's own cost (a figure with no
+currency, a share or a score, is none); its size from that cost (two thirds of the dearest or more largest, a
+third or more middling); the total the lines' sum when they share one currency, none otherwise; a dashboard
+sums nothing and keeps no sentence, which was written before any page was read. **The checklist is the
+overview's source** (the Director's call of 23 December, from the owner's own words in COMPOSITION.md 5: a
+"collage/map with items from checklist and price tags"). The overview package had made a ledger's sum the
+total, which played as a head of €18,000 over tags that added up to €12,050; now a budget table beside a
+checklist feeds no tile, so the total shown is the checklist's own and its tags add up to it. A map's stops are the route's steps. The overview is marked assumed when a
 priced line's part holds lines Athena assumed. `GET /spaces/{id}/overview` answers the newest drawn.
 
 **A sale's dashboard holds only listings read.** The overview searches for similar listings with `web.find`
@@ -190,13 +193,19 @@ keeps one currency and at most `listings_max` rows; its figures are whole units,
 window rounds the median it says. The person's flat is `yours` (its area, and its price
 per m²: their own asking price's when they said one, else the median read), the estimate the median times
 their area (an `estimate` tile); a figure the model reads as theirs is kept only when their words show it.
+The window says "Your flat:" itself, so the daemon takes a leading "your", "my" or "our" off the label and
+adds the area after its first piece when the model left it out ("Your flat: 2+kk, 54 m², Prague 7"; played,
+it read "Your flat Your 2+kk").
 `read_at` says when the newest page was read, and `unread` names each site that gave nothing readable. With
 no row read, the dashboard shows the person's own figures and no estimate. A redraw keeps the listings it
 read and reads no page again.
 
 **Drawn in the window as a part** (`lumen/use/overview.tsx`), wearing the page's character like any panel.
 A collage holds what has a price: a tile per line with a cost, sized by its weight with its price tag, a
-picture only when the chosen option has one, saying where it came from; the lines with no cost are one tile,
+picture only when the chosen option has one, saying where it came from. A tile's label is never cut: it
+wraps to two lines with an ellipsis after the second, its group head on its own line above, and the rows
+grow to their tiles, so a full collage scrolls in its panel (played: rows held at their floor cut the labels'
+tops in a kept project's two stage rows); the lines with no cost are one tile,
 "N more to do", that opens their list at L1 (with no line priced, every line is its tile). Past the tiles'
 ceiling the daemon leaves out lines with no cost first, so the tags add up to the total. This is the owner's
 rule of 23 December and reversible: the spec still carries every line, so drawing each again is the window's
@@ -314,7 +323,8 @@ was kept with).
 
 - `tests/test_overview.py`: the kind by the need (a route a map, an answer with no JSON a board), every tile
   naming its line and keeping its id when lines are added, the total from the lines in one currency and none
-  across two, a ledger's sum as the total with a line priced twice counted once, no price without a currency,
+  across two, a checklist's lines alone as the tiles and its sum the total beside a budget table (the table's
+  only with no checklist), the flat's label with no possessive and with its area, no price without a currency,
   no total and no sentence on a dashboard, assumed figures marked, the tile ceiling, a trip's bookings hung on
   their stops; a sale's dashboard from fake pages with the flat and the estimate from the median, a site with
   nothing readable named, no row its page does not write (a page's bait, a row from no page, a figure not on
@@ -325,6 +335,8 @@ was kept with).
   is gone; no total across two currencies; a map's stops in order with the bookings hung; a dashboard's line,
   estimate, flat (with an asking price when said) and strip, none read showing the person's own figures, its
   listings at L1 by price per m²; being drawn, empty and ready; a board's groups; the panel's head.
+  `use/overview.sheet.test.ts`: the sheet's rules that keep a tile's label whole (rows grown to their tiles,
+  the collage filling its panel and scrolling, two lines and an ellipsis, the group head on its own line).
 - `lumen/gates/character.test.ts`: every token a character moves at today's value with no character,
   and the sheets reading them (a panel, its head, title, tag and body, the aurora, a table's, a list's
   rows); each axis value setting tokens only, each in its bounds, no colour in `character.css`, and every

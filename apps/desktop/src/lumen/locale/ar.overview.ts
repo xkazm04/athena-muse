@@ -70,7 +70,7 @@ export const overview = {
   },
   "overview.dash.none": "لم يُقرأ أي عرض: هذه أرقامك أنت.",
   "overview.dash.unread": "لا شيء مقروء من {sites}.",
-  "overview.dash.yours": "شقتك",
+  "overview.dash.yours": "شقتك:",
   "overview.dash.estimate": "التقدير من الأسعار المطلوبة {v}",
   "overview.dash.head": "تقدير من الأسعار المطلوبة المقروءة",
   "overview.dash.strip": "العروض حسب سعر المتر المربع، وشقتك معلَّمة",

@@ -209,7 +209,7 @@ describe("a dashboard", () => {
     );
     body(SALE);
     expect(plain(screen.getAllByText(/7,570,368/)[0]!.textContent)).toBe("CZK 7,570,368"); // the estimate stands as its figure
-    expect(plain(screen.getByText(/Your flat/).closest("p")!.textContent)).toBe("Your flat 2+kk, 54 m², Praha 7 · CZK 140,192/m² · estimate from asking prices CZK 7,570,368");
+    expect(plain(screen.getByText(/Your flat/).closest("p")!.textContent)).toBe("Your flat: 2+kk, 54 m², Praha 7 · CZK 140,192/m² · estimate from asking prices CZK 7,570,368");
     // listings are asking prices, and her first words' range is general knowledge: the figure says which it is
     expect(document.querySelector("[data-lm-figure]")!.getAttribute("data-ref")).toContain("Estimate from asking prices read");
     expect(screen.getByRole("img", { name: "Listings by price per m², your flat marked" })).toBeTruthy();
@@ -221,13 +221,13 @@ describe("a dashboard", () => {
     body(none);
     expect(screen.getByText("No listings were read: these are your own figures. Nothing readable from other.example.cz.")).toBeTruthy();
     expect(screen.queryByRole("img")).toBeNull();
-    expect(plain(screen.getByText(/Your flat/).closest("p")!.textContent)).toBe("Your flat 2+kk, 54 m², Praha 7");
+    expect(plain(screen.getByText(/Your flat/).closest("p")!.textContent)).toBe("Your flat: 2+kk, 54 m², Praha 7");
   });
 
   it("names the person's own asking price when they said one", () => {
     body({ ...SALE, yours: { ...SALE.yours!, price: 7900000, per_m2: 146296 } });
     expect(plain(screen.getByText(/Your flat/).closest("p")!.textContent)).toBe(
-      "Your flat 2+kk, 54 m², Praha 7 · CZK 146,296/m² · asking CZK 7,900,000 · estimate from asking prices CZK 7,570,368",
+      "Your flat: 2+kk, 54 m², Praha 7 · CZK 146,296/m² · asking CZK 7,900,000 · estimate from asking prices CZK 7,570,368",
     );
   });
 

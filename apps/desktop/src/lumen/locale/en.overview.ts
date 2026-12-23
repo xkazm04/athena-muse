@@ -30,7 +30,7 @@ export const overview = {
   },
   "overview.dash.none": "No listings were read: these are your own figures.",
   "overview.dash.unread": "Nothing readable from {sites}.",
-  "overview.dash.yours": "Your flat",
+  "overview.dash.yours": "Your flat:",
   "overview.dash.estimate": "estimate from asking prices {v}",
   // the estimate's figure, named for a reader: her first words' range is general knowledge, this is read
   "overview.dash.head": "Estimate from asking prices read",
