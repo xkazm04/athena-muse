@@ -91,7 +91,7 @@ const CAKE: ItemDetail = {
   options: [
     { id: "opt-1", label: "Three-tier buttercream", approach: "usual", cost: 520, currency: "EUR", picture: { src: "/spaces/spc_w/pictures/pic_1", alt: "A white cake", origin: "generated", prompt: "A white cake" } },
     { id: "opt-2", label: "Sheet cake", approach: "economic", cost: 260, currency: "EUR" },
-    { id: "opt-3", label: "Bakeshop naked cake", note: "From 90 CZK a piece", cost: 7200, currency: "CZK", site: "https://www.bakeshop.example/cakes", picture: { src: "/spaces/spc_w/pictures/pic_2", alt: "Naked cake", origin: "site", site: "https://www.bakeshop.example/cakes" } },
+    { id: "opt-3", label: "Bakeshop naked cake", note: "From 90 CZK a piece", cost: 7200, currency: "CZK", site: "https://www.bakeshop.example/cakes", picture: { src: "/spaces/spc_w/pictures/pic_2", alt: "Naked cake", origin: "site", site: "https://www.bakeshop.example/cakes", width: 250, height: 250 } },
   ],
   assumed: true,
   composed: "2026-12-23T10:00:00Z",
@@ -145,6 +145,31 @@ describe("a line with a layer under it", () => {
     act(() => send({ type: "done", turn_id: "t", seq: 4, waiting: false }));
     expect(screen.queryByText("Looking for suppliers near you…")).toBeNull();
     await waitFor(() => expect(within(usual!).getByRole("img", { name: "A white cake" })).toBeTruthy());
+  });
+
+  it("an option with no picture draws no box for one; a picture still loading keeps a small box of its own ratio", async () => {
+    // pictures of their own, so none is already read by an earlier test
+    const fresh = CAKE.options.map((o) => (o.picture ? { ...o, picture: { ...o.picture, src: `${o.picture.src}_box` } } : o));
+    vi.mocked(api.itemDetail).mockResolvedValue({ ...CAKE, options: fresh });
+    let loaded: (b: Blob) => void = () => undefined;
+    vi.mocked(api.spacePicture).mockImplementation((_s, id) => (id === "pic_2_box" ? new Promise((ok) => (loaded = ok)) : Promise.resolve(new Blob())));
+    render(body(LIST));
+    await open("Open “Order the cake”");
+    const [usual, economic, bakery] = within(await screen.findByRole("list", { name: "3 options" })).getAllByRole("listitem");
+    expect(economic!.querySelector(".lm-d-pic")).toBeNull(); // its words take the card
+    expect(economic!.hasAttribute("data-pictured")).toBe(false);
+    const box = bakery!.querySelector<HTMLElement>(".lm-d-pic")!;
+    expect(box.hasAttribute("data-loading")).toBe(true);
+    expect(box.style.getPropertyValue("--lm-d-ratio")).toBe("250 / 250");
+    expect(within(box).queryByRole("img")).toBeNull();
+    expect(within(box).getByText("Photo: bakeshop.example")).toBeTruthy(); // where it came from, said while it loads
+    const unsized = usual!.querySelector<HTMLElement>(".lm-d-pic")!;
+    await waitFor(() => expect(within(unsized).getByRole("img", { name: "A white cake" })).toBeTruthy());
+    expect(unsized.hasAttribute("data-loading")).toBe(false);
+    expect(unsized.style.getPropertyValue("--lm-d-ratio")).toBe(""); // a size not known: the picture's own, once read
+    await act(async () => loaded(new Blob()));
+    expect(within(box).getByRole("img", { name: "Naked cake" })).toBeTruthy();
+    expect(box.hasAttribute("data-loading")).toBe(false);
   });
 
   it("reads a kept layer without composing it again, and choosing moves the line's cost and the total", async () => {

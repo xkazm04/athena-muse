@@ -2292,6 +2292,8 @@ class PictureRef(TypedDict):
     origin: PictureOrigin
     site: NotRequired[str]  # origin site: the address of the page it was read from
     prompt: NotRequired[str]  # origin generated: what the generator was asked to draw
+    width: NotRequired[int]  # its size in pixels, as its own header says it; the window keeps its ratio
+    height: NotRequired[int]
 
 
 class AskSayBody(TypedDict):

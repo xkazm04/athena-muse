@@ -186,6 +186,41 @@ def test_a_generated_picture_is_labelled_generated_with_what_it_was_asked_to_dra
     assert off is not None and off.code["code"] == "pictures.generate.off"
 
 
+def test_a_kept_picture_says_its_size_from_its_own_header_so_the_window_keeps_its_ratio(disk: Daemon) -> None:
+    jpeg = (
+        b"\xff\xd8\xff\xe0\x00\x10"
+        + b"JFIF\x00"
+        + b"\x00" * 9
+        + b"\xff\xc0\x00\x11\x08\x01\x2c\x01\x90"
+        + b"\x00" * 12
+    )
+    vp8x = b"RIFF\x24\x00\x00\x00WEBPVP8X\x0a\x00\x00\x00\x00\x00\x00\x00" + (639).to_bytes(3, "little")
+    vp8x += (479).to_bytes(3, "little") + b"\x00" * 8
+    vp8 = b"RIFF\x24\x00\x00\x00WEBPVP8 \x10\x00\x00\x00\x00\x00\x00\x9d\x01\x2a" + (320).to_bytes(
+        2, "little"
+    )
+    vp8 += (200).to_bytes(2, "little") + b"\x00" * 8
+    vp8l = (
+        b"RIFF\x24\x00\x00\x00WEBPVP8L\x10\x00\x00\x00\x2f"
+        + ((99) | (149 << 14)).to_bytes(4, "little")
+        + b"\x00" * 8
+    )
+    assert pictures.size_of(PNG) == (4, 3)
+    assert pictures.size_of(jpeg) == (400, 300)
+    assert (pictures.size_of(vp8x), pictures.size_of(vp8), pictures.size_of(vp8l)) == (
+        (640, 480),
+        (320, 200),
+        (100, 150),
+    )
+    assert pictures.size_of(JPEG) is None and pictures.size_of(SVG) is None  # a header that does not say
+    need = _need(disk)
+    kept = pictures.keep(disk, need, PNG, {"alt": "A cake", "origin": "generated", "prompt": "a cake"})
+    assert kept is not None and (kept["width"], kept["height"]) == (4, 3)
+    assert pictures.picture(disk, need, kept["src"].rsplit("/", 1)[1]) == kept
+    unsized = pictures.keep(disk, need, JPEG, {"alt": "A cake", "origin": "generated", "prompt": "a cake"})
+    assert unsized is not None and "width" not in unsized and "height" not in unsized
+
+
 def test_erasing_the_need_takes_its_pictures(disk: Daemon, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(pictures, "DRAW", pictures.scripted)
     need = _need(disk)
