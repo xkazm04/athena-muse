@@ -5,7 +5,7 @@
 // (ADR NEXT-i). A stream lost before the turn ended reads the kept reply back, under the turn's own id.
 
 import { create } from "zustand";
-import { CORE, type Character, type OfferPart, type OutlineSlot, type Phrase, type RecalledItem, type RunBody, type ShapeAsk, type ShownBlocks, type SlotState, type Turn, type TurnEvent } from "../../lib/contract";
+import { CORE, type Character, type OfferPart, type OutlineMode, type OutlineSlot, type Phrase, type RecalledItem, type RunBody, type ShapeAsk, type ShownBlocks, type SlotState, type Turn, type TurnEvent } from "../../lib/contract";
 import * as api from "../../lib/api";
 import { streamRun } from "../../lib/daemon";
 import { reasonOf, useMain } from "../../main/store";
@@ -36,6 +36,8 @@ export interface TurnState {
   slots: Record<string, SlotNow>;
   /** The look the outline chose for the space it ran in, worn at once (the need's store reads it). */
   look: { spaceId: string; character: Character } | null;
+  /** How the outline said the reply starts (COMPOSITION.md 1): questions while the page waits for them. */
+  mode: OutlineMode | null;
 }
 
 /** One slot's state while its part is built. */
@@ -45,7 +47,7 @@ export interface SlotNow {
   reason_code?: Phrase;
 }
 
-const IDLE: TurnState = { turnId: null, spaceId: "", blocks: [], recalled: [], running: false, text: "", exclude: [], asks: null, offer: null, outline: null, slots: {}, look: null };
+const IDLE: TurnState = { turnId: null, spaceId: "", blocks: [], recalled: [], running: false, text: "", exclude: [], asks: null, offer: null, outline: null, slots: {}, look: null, mode: null };
 
 export const useTurn = create<TurnState>()(() => ({ ...IDLE }));
 
@@ -115,6 +117,7 @@ export async function runTurn(
       body,
       (e) => {
         if (!accept(e)) return;
+        if (e.type === "outline") useTurn.setState({ mode: e.mode ?? "answer" });
         switch (e.type) {
           case "start":
             draw({ turnId: e.turn_id });

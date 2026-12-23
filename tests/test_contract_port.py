@@ -371,7 +371,7 @@ COMPOSITION_ROUTES = {
 
 
 #: Those its package built: taken out of routes_planned, served by the package.
-COMPOSITION_BUILT = frozenset({"space_picture", "space_item_detail", "space_item_choose"})
+COMPOSITION_BUILT = frozenset({"space_ask_say", "space_picture", "space_item_detail", "space_item_choose"})
 
 
 def test_the_composition_routes_are_named_planned_by_their_package_and_wrapped_by_the_client() -> None:

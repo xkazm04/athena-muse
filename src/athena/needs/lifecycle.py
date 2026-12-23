@@ -149,7 +149,12 @@ def keep(daemon: Daemon, space_id: str, body: dict[str, Any]) -> SpaceSummary:
     if "name" in body:
         daemon.spaces.update(space_id, {"name": body["name"]})  # refuses a name out of range first
     turns = daemon.conversation.list(space_id)
-    answer = next((t for t in reversed(turns) if t["role"] == "athena" and "stopped" not in t), None)
+    from athena.needs.turn import is_thread
+
+    answer = next(  # a question's own thread is no answer (needs/asks.py)
+        (t for t in reversed(turns) if t["role"] == "athena" and "stopped" not in t and not is_thread(t)),
+        None,
+    )
     daemon.store.run(
         "UPDATE spaces SET life = ?, expires = NULL, kept_turn = ?, updated = ? WHERE id = ?",
         ("open" if life == "open" else None, answer["id"] if answer else "", clock.now_iso(), space_id),

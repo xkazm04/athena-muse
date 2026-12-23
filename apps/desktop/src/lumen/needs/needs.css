@@ -1,5 +1,5 @@
-/* A need's page, the answer it was kept with, and the quiet list on home (docs/features/needs.md). Lumen
-   tokens only, logical properties, nothing under 12 px. */
+/* A need's page, its decision panel, the answer it was kept with, and the quiet list on home
+   (docs/features/needs.md). Lumen tokens only, logical properties, nothing under 12 px. */
 
 /* no wider than the panel holding them, however wide a table in them: the table scrolls in its own frame */
 [data-lumen] .lm-on-words {
@@ -28,14 +28,6 @@
   color: var(--lm-ink2);
 }
 
-[data-lumen] .lm-on-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 14px;
-  margin-block-start: 14px;
-}
-
 [data-lumen] .lm-on-quiet {
   margin: 0;
   font-size: var(--lm-fs-label);
@@ -54,32 +46,11 @@
   gap: 8px;
 }
 
-[data-lumen] .lm-on-ask {
-  min-inline-size: 0;
-  margin: 0 0 8px;
-  padding: 0;
-  border: 0;
-}
-
-[data-lumen] .lm-on-ask legend {
-  margin-block-end: 4px;
-  padding: 0;
-  font-size: var(--lm-fs-ui);
-  color: var(--lm-ink);
-}
-
 [data-lumen] .lm-on-acts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-}
-
-[data-lumen] .lm-on-why {
-  margin: 0 0 10px;
-  font-size: var(--lm-fs-ui);
-  line-height: 1.5;
-  color: var(--lm-ink2);
 }
 
 [data-lumen] .lm-on-add {
@@ -217,5 +188,446 @@
 @media (prefers-reduced-motion: reduce) {
   [data-lumen] .lm-on-slot[data-building] .lm-w-ghost {
     animation: none;
+  }
+}
+
+
+/* ---------- the decision panel (COMPOSITION.md 2, 3; ADR NEXT-m) ----------
+   A centred overlay over the need's page, in the panel's own material so it wears the page's character;
+   the parts stay in view around it. Made small, a pill at the stage's foot. */
+
+[data-lumen] .lm-dc-layer {
+  position: absolute;
+  inset: 0;
+  z-index: var(--lm-z-focus);
+  display: grid;
+  place-items: center;
+  padding: var(--lm-gap);
+  pointer-events: none;
+}
+
+[data-lumen] .lm-dc-layer[data-small] {
+  place-items: end center;
+  padding-block-end: 4px;
+}
+
+[data-lumen] .lm-dc {
+  pointer-events: auto;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  inline-size: min(780px, 100%);
+  max-block-size: 100%;
+  min-block-size: 0;
+  border: 1px solid var(--lm-panel-edge);
+  border-radius: var(--lm-panel-r);
+  background: var(--lm-panel-fill);
+  box-shadow: var(--lm-shadow-pop);
+  backdrop-filter: var(--lm-panel-blur);
+  color: var(--lm-ink);
+  outline: none;
+  animation: lm-dc-in calc(260ms * var(--lm-tempo)) var(--lm-ease) both;
+}
+
+[data-lumen] .lm-dc:focus-visible {
+  box-shadow: var(--lm-shadow-pop), 0 0 0 2px var(--lm-a1);
+}
+
+@keyframes lm-dc-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+[data-lumen] .lm-dc__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--lm-pad-head) var(--lm-pad-x) 8px;
+  border-block-end: 1px solid var(--lm-rule);
+}
+
+[data-lumen] .lm-dc__title {
+  margin: 0;
+  font: var(--lm-pt-weight) var(--lm-fs-pt) / 1.2 var(--lm-pt-face);
+  letter-spacing: var(--lm-pt-tracking);
+  text-transform: var(--lm-pt-case);
+  color: var(--lm-ink2);
+}
+
+[data-lumen] .lm-dc__draft,
+[data-lumen] .lm-dc__count {
+  display: inline-flex;
+  align-items: center;
+  block-size: 22px;
+  padding-inline: 9px;
+  border-radius: 999px;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink2);
+  background: var(--lm-wash);
+  border: 1px solid var(--lm-line);
+}
+
+[data-lumen] .lm-dc__draft {
+  border-style: dashed;
+  border-color: var(--lm-pending-line);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-dc__small {
+  margin-inline-start: auto;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 30px;
+  block-size: 30px;
+  border: 1px solid var(--lm-line);
+  border-radius: var(--lm-r-xs);
+  background: transparent;
+  font-size: var(--lm-fs-lead);
+  color: var(--lm-ink2);
+  cursor: pointer;
+}
+
+[data-lumen] .lm-dc__small:hover {
+  background: var(--lm-hover);
+}
+
+[data-lumen] .lm-dc__body {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: 14px var(--lm-pad-x) var(--lm-pad-foot);
+}
+
+[data-lumen] .lm-dc__words {
+  min-inline-size: 0;
+}
+
+[data-lumen] .lm-dc__words .lm-on-words {
+  max-inline-size: none;
+}
+
+[data-lumen] .lm-dc__wait,
+[data-lumen] .lm-dc__problem {
+  margin: 0;
+  font-size: var(--lm-fs-body);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-dc__problem {
+  color: var(--lm-bad);
+}
+
+[data-lumen] .lm-dc__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+[data-lumen] .lm-dc__qs {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* one question, its own thread */
+[data-lumen] .lm-dc-q {
+  display: grid;
+  gap: 8px;
+  min-inline-size: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--lm-line);
+  border-radius: var(--lm-piece-r);
+  background: var(--lm-wash);
+}
+
+[data-lumen] .lm-dc-q[data-kind="keep"] {
+  border-color: color-mix(in oklab, var(--lm-a1) 45%, var(--lm-line));
+}
+
+[data-lumen] .lm-dc-q[data-folded] {
+  padding: 0;
+  background: transparent;
+}
+
+[data-lumen] .lm-dc-q__fold {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  inline-size: 100%;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  font: inherit;
+  text-align: start;
+  color: var(--lm-ink2);
+  cursor: pointer;
+}
+
+[data-lumen] .lm-dc-q__fold:hover {
+  background: var(--lm-hover);
+}
+
+[data-lumen] .lm-dc-q__asked {
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-dc-q__picked {
+  font-weight: 500;
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-dc-q__head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+[data-lumen] .lm-dc-q__ask {
+  margin: 0;
+  font: 500 var(--lm-fs-read) / 1.35 var(--lm-heading);
+  letter-spacing: normal;
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-dc-q__why {
+  margin: 0;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  color: var(--lm-ink3);
+}
+
+/* its options, as many as she gave, in a grid */
+[data-lumen] .lm-dc-opts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 8px;
+}
+
+[data-lumen] .lm-dc-opt {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-inline-size: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--lm-line2);
+  border-radius: var(--lm-r-xs);
+  background: var(--lm-raised);
+  font: inherit;
+  text-align: start;
+  color: var(--lm-ink);
+  cursor: pointer;
+  transition:
+    border-color calc(160ms * var(--lm-tempo)) var(--lm-ease),
+    background calc(160ms * var(--lm-tempo)) var(--lm-ease);
+}
+
+[data-lumen] .lm-dc-opt:hover:not(:disabled) {
+  border-color: var(--lm-a1);
+}
+
+[data-lumen] .lm-dc-opt:focus-visible {
+  outline: 2px solid var(--lm-a1);
+  outline-offset: 2px;
+}
+
+[data-lumen] .lm-dc-opt[aria-pressed="true"] {
+  border-color: var(--lm-a1);
+  background: color-mix(in oklab, var(--lm-a1) 14%, var(--lm-raised));
+}
+
+[data-lumen] .lm-dc-opt:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+[data-lumen] .lm-dc-opt__label {
+  font-weight: 500;
+  font-size: var(--lm-fs-ui);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-dc-opt__note {
+  font-size: var(--lm-fs-meta);
+  line-height: 1.4;
+  color: var(--lm-ink2);
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-dc-opt__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-block-start: 2px;
+}
+
+[data-lumen] .lm-dc-opt__tag {
+  padding: 1px 7px;
+  border-radius: var(--lm-tag-r);
+  font: 500 var(--lm-fs-label) / 1.5 var(--lm-mono);
+  letter-spacing: var(--lm-track-tag);
+  color: var(--lm-ink2);
+  background: color-mix(in oklab, var(--lm-a2) 16%, transparent);
+}
+
+[data-lumen] .lm-dc-opt[data-approach="usual"] .lm-dc-opt__tag:first-child {
+  background: color-mix(in oklab, var(--lm-a1) 18%, transparent);
+}
+
+[data-lumen] .lm-dc-opt[data-approach="economic"] .lm-dc-opt__tag:first-child {
+  background: color-mix(in oklab, var(--lm-good) 18%, transparent);
+}
+
+[data-lumen] .lm-dc-opt__cost {
+  font: 500 var(--lm-fs-label) / 1.5 var(--lm-mono);
+  color: var(--lm-ink);
+}
+
+/* a picture where the choice is seen, and where it came from */
+[data-lumen] .lm-dc-pic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  margin-block-end: 4px;
+  overflow: hidden;
+  border-radius: calc(var(--lm-r-xs) - 2px);
+  background: var(--lm-wash);
+}
+
+[data-lumen] .lm-dc-pic img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+[data-lumen] .lm-dc-pic__wait {
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-dc-pic__from {
+  position: absolute;
+  inset-block-end: 4px;
+  inset-inline-start: 4px;
+  max-inline-size: calc(100% - 8px);
+  overflow: hidden;
+  padding: 1px 6px;
+  border-radius: var(--lm-tag-r);
+  font-size: var(--lm-fs-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--lm-ink);
+  background: var(--lm-glass);
+}
+
+/* what was said about it */
+[data-lumen] .lm-dc-q__thread {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+[data-lumen] .lm-dc-q__line {
+  max-inline-size: 85%;
+  padding: 6px 10px;
+  border-radius: var(--lm-r-xs);
+  font-size: var(--lm-fs-meta);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-dc-q__line[data-who="you"] {
+  justify-self: end;
+  color: var(--lm-ink);
+  background: color-mix(in oklab, var(--lm-a1) 12%, transparent);
+}
+
+[data-lumen] .lm-dc-q__line[data-who="her"] {
+  justify-self: start;
+  color: var(--lm-ink2);
+  background: var(--lm-raised);
+}
+
+[data-lumen] .lm-dc-q__problem {
+  color: var(--lm-bad);
+}
+
+[data-lumen] .lm-dc-say {
+  display: flex;
+  gap: 8px;
+}
+
+[data-lumen] .lm-dc-say__in {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 34px;
+  padding-inline: 10px;
+  border: 1px solid var(--lm-line);
+  border-radius: var(--lm-r-sm);
+  background: transparent;
+  font: inherit;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink);
+}
+
+[data-lumen] .lm-dc-say__in:focus-visible {
+  outline: 2px solid var(--lm-a1);
+  outline-offset: 1px;
+}
+
+/* made small: a pill at the stage's foot */
+[data-lumen] .lm-dc-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  block-size: 36px;
+  padding-inline: 16px;
+  border: 1px solid var(--lm-panel-edge);
+  border-radius: 999px;
+  background: var(--lm-panel-fill);
+  box-shadow: var(--lm-shadow-pop);
+  backdrop-filter: var(--lm-panel-blur);
+  font-size: var(--lm-fs-ui);
+  color: var(--lm-ink);
+  cursor: pointer;
+}
+
+[data-lumen] .lm-dc-pill:focus-visible {
+  outline: 2px solid var(--lm-a1);
+  outline-offset: 2px;
+}
+
+[data-lumen] .lm-dc-pill__dot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--lm-a1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-dc {
+    animation: none;
+  }
+  [data-lumen] .lm-dc-opt {
+    transition: none;
   }
 }
