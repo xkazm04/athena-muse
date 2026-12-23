@@ -53,6 +53,24 @@ one read-only signature.
 A build-up is kept in the daemon's store (`buildups`, `workspaces`), erased with its project and
 included in the export.
 
+## Growing keeps the person's words
+
+- **The brief.** A signature writes the project's brief from its plan and keeps what it wrote on the
+  build-up. At the next one, a brief that differs was changed by the person (edited, or proposed by her
+  and signed by them): it stays whole, and the growth's request and the "Done when" lines not already
+  there go under it, each whole and only while the brief's limit has room. The signature says so
+  (`brief_kept`). An untouched brief updates as before. A project signed before this is compared with
+  what its last plan would have written, and one no signature wrote a brief for is the person's.
+- **Their answers.** A note in their own words goes on with the answer it belongs to, into the growth and
+  through a plan written again. What they did on the stage (`payload`) goes on while the question's
+  material still holds every item, bucket and verdict it names.
+- **Code.** `src/athena/buildup/store.py` (`own_brief`, `brief_of`), `session.py` (`sign`, `_under`,
+  `_takes`), `apps/desktop/src/lumen/journey/sign.ts`. **Tests.** `tests/test_buildup_grown.py`,
+  `lumen/journey/journey.test.tsx`.
+- **ADR NEXT-y: a changed brief is told by what was last written, and stays changed.** Once a brief is
+  the person's, no later signature replaces it, though it may add under it. Old and new side by side
+  before signing was the other way; it asks a second decision on the one signature.
+
 ## Simulated
 
 The scripted engine replays the 50 golden paths: a sentence that tells one is answered with its plan, and

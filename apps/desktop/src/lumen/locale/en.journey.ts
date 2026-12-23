@@ -266,6 +266,7 @@ export const journey = {
   "journey.sign.panels": { one: "{n} panel", other: "{n} panels" },
   "journey.sign.gate": "{name} waits for your signature each time",
   "journey.sign.assumed": "Assumed: {line}",
+  "journey.sign.briefKept": "Your brief stays as you wrote it; what this adds goes under it",
   "journey.sign.action": "Hold to allow and build",
   "journey.sign.done": "Allowed. Building the project.",
   "journey.sign.stale": "The plan changed since you read it. Read it again, then sign.",

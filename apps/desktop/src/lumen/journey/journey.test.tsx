@@ -365,4 +365,13 @@ describe("the access signature", () => {
     expect(accessItem(b, vi.fn(), vi.fn())!.fields![0]).toEqual(["Project", "Can we ship on the target date?"]);
     expect(accessItem(b, vi.fn(), vi.fn(), "Relay")!.fields![0]).toEqual(["Project", "Relay"]);
   });
+
+  it("says in one line that a brief the person changed stays as they wrote it", () => {
+    const signature = { rev: 3, grants: [], checks: [], gates: [], assumptions: [] };
+    const b = { id: "bld_x", state: "ready", rev: 3, simulated: true, sentence: "Grow it", blueprint: { parts: [], links: [] }, signature } as unknown as BuildUp;
+    const kept = "Your brief stays as you wrote it; what this adds goes under it";
+    expect(accessItem(b, vi.fn(), vi.fn())!.checks!.map((c) => c.text)).not.toContain(kept);
+    const changed = { ...b, signature: { ...signature, brief_kept: true } };
+    expect(accessItem(changed, vi.fn(), vi.fn())!.checks!.map((c) => c.text)).toContain(kept);
+  });
 });

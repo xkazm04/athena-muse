@@ -10,7 +10,7 @@ from typing import Any, cast
 
 from athena.buildup import BUILDUP_PREFIX
 from athena.clock import mint, now_iso
-from athena.contracts import WorkspaceSpec
+from athena.contracts import BRIEF_MAX, BuildUpPlan, WorkspaceSpec
 from athena.errors import ApiError
 from athena.store import Store
 
@@ -18,6 +18,12 @@ BUILDUP_ID = re.compile(re.escape(BUILDUP_PREFIX) + r"[0-9a-f]{12}")
 
 #: What a row keeps. The blueprint, the picture, the signature, the carry and the previews are computed.
 Kept = dict[str, Any]
+
+
+def brief_of(plan: BuildUpPlan) -> str:
+    """The brief a signature writes for a plan."""
+    lines = [plan["request"], "", "Done when:", *(f"- {d}" for d in plan["done"])]
+    return "\n".join(lines)[:BRIEF_MAX]
 
 
 class BuildUps:
@@ -35,11 +41,40 @@ class BuildUps:
         return row
 
     def get(self, buildup_id: str) -> Kept:
-        """The kept build-up, or ApiError("unknown_ref")."""
+        """The kept build-up, or ApiError("unknown_ref"). One not signed yet says whether the brief of the
+        project it grows is the person's now (`brief_kept`), read each time."""
         rows = self._store.query("SELECT body FROM buildups WHERE id = ?", (buildup_id,))
         if not rows:
             raise ApiError("unknown_ref", "there is no such build-up")
-        return cast("Kept", json.loads(rows[0]["body"]))
+        return self._read(rows[0]["body"])
+
+    def _read(self, body: str) -> Kept:
+        kept = cast("Kept", json.loads(body))
+        if kept["state"] != "signed":
+            kept["brief_kept"] = self.own_brief(kept) is not None
+        return kept
+
+    def own_brief(self, kept: Kept) -> str | None:
+        """The brief of the project this build-up grows when the person changed it since the last
+        signature, else None: it differs from what that signature wrote (ADR NEXT-y). One signed before
+        that was kept is compared with what its plan would have written. A folder's onboarding writes its
+        own brief."""
+        grows = kept.get("grows")
+        if not grows or kept.get("adopts"):
+            return None
+        rows = self._store.query("SELECT brief FROM spaces WHERE id = ?", (grows,))
+        brief = str(rows[0]["brief"] or "") if rows else ""
+        if not brief.strip():
+            return None
+        spec = self.workspace(grows)
+        if spec is None:
+            return brief  # no signature wrote it
+        found = self._store.query("SELECT body FROM buildups WHERE id = ?", (spec["buildup_id"],))
+        last = json.loads(found[0]["body"]) if found else {}
+        written = last.get("brief_signed")
+        if "brief_signed" not in last and last.get("plan") is not None:
+            written = brief_of(last["plan"])
+        return None if written is not None and brief.strip() == written.strip() else brief
 
     def put(self, kept: Kept, *, bump: bool = True) -> Kept:
         """Writes the build-up back, one revision on (`bump`) and `updated` stamped; answers it as kept."""
@@ -68,7 +103,7 @@ class BuildUps:
         rows = self._store.query(
             "SELECT body FROM buildups WHERE state != 'signed' ORDER BY updated DESC, rowid DESC"
         )
-        return [cast("Kept", json.loads(r["body"])) for r in rows]
+        return [self._read(r["body"]) for r in rows]
 
     def delete(self, buildup_id: str) -> None:
         if self._store.run("DELETE FROM buildups WHERE id = ?", (buildup_id,)) == 0:

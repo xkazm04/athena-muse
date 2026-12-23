@@ -32,6 +32,7 @@ export function accessItem(b: BuildUp, onSigned: (s: BuildUpSigned) => void, onS
     ],
     checks: [
       ...sig.checks.map((text) => ({ text })),
+      ...(sig.brief_kept ? [{ text: t("journey.sign.briefKept") }] : []),
       ...sig.gates.map((g) => ({ text: t("journey.sign.gate", { name: g }) })),
       ...sig.assumptions.map((a) => ({ text: t("journey.sign.assumed", { line: a.line }), warn: true })),
     ],

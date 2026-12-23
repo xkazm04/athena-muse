@@ -20,7 +20,7 @@ from athena import engine as engine_mod
 from athena.buildup import blueprint as bp
 from athena.buildup import plan as plans
 from athena.buildup import reading, rules
-from athena.buildup.store import BuildUps, Kept
+from athena.buildup.store import BuildUps, Kept, brief_of
 from athena.clock import mint, now_iso
 from athena.contracts import (
     BRIEF_MAX,
@@ -116,6 +116,8 @@ def view(kept: Kept) -> BuildUp:
         out["current"] = current["id"]
     if kept["state"] in ("ready", "signed"):
         out["signature"] = bp.signature(plan, answers, blue, kept["rev"])
+        if kept.get("brief_kept"):
+            out["signature"]["brief_kept"] = True
     if not signed:
         out["previews"] = bp.previews(plan, answers)
     if kept.get("adopts"):  # LIFECYCLE.md, 6: a folder's onboarding has its own picture and signature lines
@@ -207,6 +209,29 @@ def _settled(
         pruned += more
 
 
+def _takes(question: Question, payload: KindPayload) -> bool:
+    """Whether what the person did on the stage still speaks of this question: it has material, and every
+    item, bucket and verdict the payload names is still there."""
+    material = question.get("material")
+    if material is None:
+        return False
+    items = {i["id"] for i in material["items"]} | {o["value"] for o in question["options"]}
+    buckets = payload.get("buckets", {})
+    verdicts = payload.get("verdicts", {})
+    named = [
+        *payload.get("order", []),
+        *(x for held in buckets.values() for x in held),
+        *verdicts,
+        *(m["item"] for m in payload.get("marks", [])),
+        *payload.get("corrections", {}),
+    ]
+    return (
+        set(named) <= items
+        and set(buckets) <= set(material.get("buckets") or ("must", "nice", "off"))
+        and set(verdicts.values()) <= set(material.get("verdicts") or ("keep", "borrow", "elsewhere"))
+    )
+
+
 def _apply_plan(kept: Kept, result: plans.Read, keep: list[str], engine: Engine) -> str:
     """The new plan in place; answers that still fit carry over, a grown project's kept answers come from
     its earlier round, and what Athena decides without asking is answered. Answers her summary."""
@@ -215,6 +240,9 @@ def _apply_plan(kept: Kept, result: plans.Read, keep: list[str], engine: Engine)
     for a in _answers(kept):  # a plan written again (a corrected profile): what still fits stays
         q = bp.question_of(plan, a["question"])
         if q is not None and reading.check_values(q, a["values"]) is None:
+            payload = a.get("payload")
+            if payload is not None and not _takes(q, payload):
+                a = cast("Answer", {k: v for k, v in a.items() if k != "payload"})
             answers.append(a)
     memory = {a["question"]: a for a in cast("list[Answer]", kept.get("memory", []))}
     for qid in keep:
@@ -225,7 +253,16 @@ def _apply_plan(kept: Kept, result: plans.Read, keep: list[str], engine: Engine)
             and qid not in {a["question"] for a in answers}
             and reading.check_values(q, earlier["values"]) is None
         ):
-            answers.append(_answer(qid, list(earlier["values"]), "memory"))
+            payload = earlier.get("payload")
+            answers.append(
+                _answer(
+                    qid,
+                    list(earlier["values"]),
+                    "memory",
+                    note=earlier.get("note"),
+                    payload=payload if payload is not None and _takes(q, payload) else None,
+                )
+            )
     answers, _ = _settled(plan, answers, result.decided)
     kept.update(plan=plan, answers=answers, decided=dict(result.decided), engine=engine.id)
     kept["simulated"] = engine.simulated
@@ -524,9 +561,21 @@ def _cut(text: str, n: int) -> str:
     return text if len(text) <= n else text[: n - 1].rstrip(" ,;:.-") + "…"
 
 
-def _brief(plan: BuildUpPlan) -> str:
-    lines = [plan["request"], "", "Done when:", *(f"- {d}" for d in plan["done"])]
-    return "\n".join(lines)[:BRIEF_MAX]
+def _under(theirs: str, plan: BuildUpPlan) -> str:
+    """The person's brief, whole, with what a growth adds under it: its request and the "Done when" lines
+    not already there, each whole and while BRIEF_MAX has room."""
+    there = {" ".join(line.split()).removeprefix("- ").casefold() for line in theirs.splitlines()}
+    request = " ".join(plan["request"].split())
+    added = [] if request.casefold() in " ".join(theirs.split()).casefold() else [request]
+    fresh = [d for d in (" ".join(x.split()) for x in plan["done"]) if d.casefold() not in there]
+    # the head goes with its first line, so it never stands alone
+    added += [f"Done when:\n- {d}" if i == 0 else f"- {d}" for i, d in enumerate(fresh)]
+    out, gap = theirs, "\n\n"
+    for line in added:
+        if len(out) + len(gap) + len(line) > BRIEF_MAX:
+            break
+        out, gap = f"{out}{gap}{line}", "\n"
+    return out
 
 
 def _kinds(plan: BuildUpPlan, view_now: BuildUp, had: list[RecordKind]) -> list[RecordKind]:
@@ -572,9 +621,15 @@ def sign(daemon: Daemon, keys: KeyStore, buildup_id: str, rev: Any) -> BuildUpSi
         grows = kept.get("grows")
         if grows:
             daemon.spaces.ensure_open(grows, "it cannot grow")
-            space = daemon.spaces.update(grows, {"brief": _brief(plan)})
+            theirs = store(daemon).own_brief(kept)  # asked before this signature replaces the last one
+            written = brief_of(plan) if theirs is None else _under(theirs, plan)
+            space = daemon.spaces.update(grows, {"brief": written})
         else:
-            space = daemon.spaces.create({"name": _cut(plan["title"], NAME_MAX), "brief": _brief(plan)})
+            theirs = None
+            space = daemon.spaces.create({"name": _cut(plan["title"], NAME_MAX), "brief": brief_of(plan)})
+        # what this signature wrote of its own: None when the brief is the person's, for good
+        kept["brief_signed"] = None if theirs is not None else space["brief"]
+        kept["brief_kept"] = theirs is not None
         space_id = space["id"]
         kept["state"] = "signed"
         kept["space_id"] = space_id

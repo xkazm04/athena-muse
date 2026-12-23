@@ -380,6 +380,7 @@ export const journey = {
   },
   "journey.sign.gate": "{name} ينتظر توقيعك في كل مرة",
   "journey.sign.assumed": "مفترض: {line}",
+  "journey.sign.briefKept": "يبقى موجزك كما كتبته، وما يضيفه هذا التوسيع يأتي تحته",
   "journey.sign.action": "اضغط مطولًا للسماح والبناء",
   "journey.sign.done": "تم السماح. بدأ بناء المشروع.",
   "journey.sign.stale": "تغيّرت الخطة منذ قراءتك لها. يُرجى قراءتها مجددًا ثم التوقيع.",
