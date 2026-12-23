@@ -927,7 +927,8 @@ def sign(daemon: Daemon, buildup_id: str, rev: Any) -> BuildUpSigned:
         given = bp.given_of(answers)
         offered = kept["offered"]
         brief = "\n".join(x for x in (purpose, "Critical: " + ", ".join(p["title"] for p in priorities)) if x)
-        daemon.spaces.update(space_id, {"brief": brief[:BRIEF_MAX]})
+        # kept, so a growth can tell whether the person changed it since (ADR NEXT-y)
+        kept["brief_signed"] = daemon.spaces.update(space_id, {"brief": brief[:BRIEF_MAX]})["brief"]
         kept["state"] = "signed"
         kept["space_id"] = space_id
         kept = builds.put(kept)

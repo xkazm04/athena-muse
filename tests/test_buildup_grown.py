@@ -5,6 +5,7 @@ updates, and a note or what they did on the stage goes on with the answer it bel
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from starlette.testclient import TestClient
@@ -14,8 +15,9 @@ from athena.app import Daemon
 from athena.buildup import session
 from athena.contracts import BRIEF_MAX, BuildUp
 from test_buildup_routes import draft, started, written
+from test_openwork import _agents, _agree, _sign, _start, home, repo
 
-__all__ = ["written"]  # a fixture
+__all__ = ["_agents", "home", "repo", "written"]  # fixtures
 
 MINE = "My own words: never write to the landlord on a Friday."
 DONE = "- The deposit is back, or the claim is filed"
@@ -165,3 +167,15 @@ def test_a_plan_written_again_drops_what_the_new_material_cannot_take(
     assert out.status_code == 200, out.text
     (answer,) = [a for a in again["answers"] if a["question"] == "send"]
     assert answer["note"] == "soon" and "payload" not in answer
+
+
+def test_a_folders_own_brief_is_not_taken_for_the_persons(
+    home: tuple[Daemon, TestClient], repo: Path
+) -> None:
+    daemon, client = home
+    space, onboarding, _ = _start(client, repo)
+    _agree(client, onboarding)
+    _sign(client, onboarding)
+    assert "brief_kept" not in ready(client, "Go on.", grows=space)["signature"]
+    daemon.spaces.update(space, {"brief": MINE})
+    assert ready(client, "Go on.", grows=space)["signature"]["brief_kept"] is True
