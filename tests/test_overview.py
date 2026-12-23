@@ -21,8 +21,9 @@ from athena.needs import lifecycle, threads
 from athena.needs import overview as ov
 from athena.records.kinds import validate
 from athena.report import chat
+from athena.report.validate import check
 from athena.usage.params import Params
-from test_need_threads import OUTLINE, Threaded, _of, _turn
+from test_need_threads import OUTLINE, TRIP, Threaded, _of, _turn
 
 WEDDING = "Plan our wedding in Prague in June for 80 guests"
 FLAT = "I'd like to know what my flat is worth: 2+kk, 54 m², Prague 7, 4th floor with a lift, renovated 2019"
@@ -597,3 +598,56 @@ def test_the_newest_overview_is_read_from_the_conversation_after_a_restart(daemo
     kept = ov.latest(daemon, need)
     ov.DRAWN.pop(daemon.store, None)  # a daemon started again holds nothing in memory
     assert kept is not None and ov.latest(daemon, need) == kept
+
+
+# --- a kept project keeps its overview (the owner: "Blueprint is important for overview together with
+# checklist once user returns") ------------------------------------------------------------------------
+
+
+def test_a_kept_project_shows_its_overview_first_with_its_checklist(
+    client: TestClient, daemon: Daemon
+) -> None:
+    need, events = _turn(daemon, Drawing({"kind": "board", "title": "Japan at a glance"}))
+    drawn = ov.latest(daemon, need)
+    assert drawn is not None
+    assert client.post(f"/needs/{need}/keep", json={"life": "static"}).status_code == 200
+
+    report = client.get(f"/spaces/{need}/report").json()
+    blocks = report["spec"]["blocks"]
+    assert (blocks[0]["id"], blocks[0]["kind"], blocks[0]["span"]) == (ov.PART_ID, "overview", 12)
+    assert "checklist" in [b["kind"] for b in blocks[1:]] and report["dropped"] == 0
+    assert report["values"][ov.PART_ID] == {"overview": drawn} and ov.PART_ID in report["pinned"]
+    # a tile opens its line from the kept page as from the need's: its part's id ends a kept part's id
+    kept = [b["id"] for b in blocks[1:]]
+    for tile in (t for t in drawn["tiles"] if "item" in t):
+        assert any(k.endswith("-" + tile["id"].split("~")[0]) for k in kept), tile
+
+    # read again after a restart, and drawn again by a later turn: the newest, its tiles' ids kept
+    ov.DRAWN.pop(daemon.store, None)
+    assert client.get(f"/spaces/{need}/report").json()["values"][ov.PART_ID] == {"overview": drawn}
+    parts = [e["shown"] for e in _of(events, "blocks") if ov.PART_ID not in e["shown"]["values"]]
+    context: ov.OverviewContext = {
+        "need": f"Person: {TRIP}",
+        "slots": _of(events, "outline")[0]["slots"],
+        "mode": "answer",
+        "blocks": [b for p in parts for b in p["blocks"]],
+        "values": {k: v for p in parts for k, v in p["values"].items()},
+        "call": Model({"kind": "board", "title": "Japan, again"}),
+    }
+    again = ov.draw(daemon, None, need, context)  # type: ignore[arg-type]
+    assert again is not None and again["title"] == "Japan, again"
+    shown = client.get(f"/spaces/{need}/report").json()["values"][ov.PART_ID]["overview"]
+    assert shown == again and [t["id"] for t in shown["tiles"]] == [t["id"] for t in drawn["tiles"]]
+
+
+def test_the_report_door_admits_the_overview_only_as_the_daemons_own_part(
+    client: TestClient, daemon: Daemon
+) -> None:
+    need, _, _ = _wedding(daemon)
+    kinds = daemon.records.kinds(need)
+    own = check({"v": 1, "blocks": [{"id": ov.PART_ID, "kind": "overview", "span": 12}]}, kinds)
+    assert not own.default and own.spec["blocks"][0]["kind"] == "overview"
+    other = check({"v": 1, "blocks": [{"id": "mine", "kind": "overview", "span": 12}]}, kinds)
+    assert other.default  # any other id is a model's, and a model never draws one
+    offered = chat.shown(daemon, need, [{"kind": "overview", "title": "Mine"}])
+    assert offered["blocks"] == [] and offered["dropped"] == 1  # nor shows one in a reply

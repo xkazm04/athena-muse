@@ -36,6 +36,10 @@ from athena.report.default import default_spec
 _DIGIT = re.compile(r"\d")
 _AGGS = frozenset(("count", "sum", "last", "series"))
 NUMBER = "numbers on the report come from what the project keeps"
+#: The overview of a need's page (needs/overview.py, its PART_ID): the daemon's own part, never in the
+#: vocabulary a model composes from, kept with a project kept from a need. It passes the door only by this
+#: id, which neither a model's reply (`chat.shown` names its parts) nor its composition is offered.
+OVERVIEW = "overview"
 
 
 class Checked(NamedTuple):
@@ -198,6 +202,8 @@ def _rows(config: dict[str, Any], kinds: list[RecordKind]) -> list[dict[str, Any
 
 def _block(raw: dict[str, Any], kinds: list[RecordKind], tiles: Collection[str] | None = None) -> Block:
     kind = raw.get("kind")
+    if kind == OVERVIEW and raw.get("id") == OVERVIEW:
+        return _overview(raw)
     if not isinstance(kind, str) or kind not in vocab.BLOCKS:
         raise _Drop(f"{kind!r} is not a part the report can show")
     bk = kind
@@ -525,6 +531,16 @@ def check(raw: Any, kinds: list[RecordKind], name: str = "", tiles: Collection[s
     if not spec["blocks"]:
         return Checked(default_spec(name, kinds), reasons, True, None, codes)
     return Checked(spec, reasons, False, None, codes)
+
+
+def _overview(raw: dict[str, Any]) -> Block:
+    """The overview a kept need brought: its width and its title, the drawing's own (a figure in it is the
+    daemon's, as every figure the drawing shows); its value is the drawing itself."""
+    span = raw.get("span")
+    if isinstance(span, bool) or not isinstance(span, int) or not 1 <= span <= 12:
+        raise _Drop(f"it is {span!r} columns wide; a part is 1 to 12")
+    title = _cut(raw["title"], REPORT_TITLE_MAX) if isinstance(raw.get("title"), str) else ""
+    return {"id": OVERVIEW, "kind": "overview", "title": title, "span": span, "config": {}}
 
 
 def binding(raw: Any, kinds: list[RecordKind]) -> Binding:

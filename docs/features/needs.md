@@ -58,7 +58,11 @@ need from the quiet list, offer or none.
 person's own message, so what she draws from them is theirs. Other file types cannot be read yet.
 
 **Keeping** makes the space a project and keeps the page as it stands: the parts she last drew become its
-report, pinned, and the answer it was kept with stays beside them. Nothing was signed to run, so no
+report, pinned, and the answer it was kept with stays beside them. Its overview is kept too, first and
+across the page with the checklist ("Blueprint is important for overview together with checklist once user
+returns"): the report door admits it as the daemon's own part by its id alone, and its value is the newest
+drawn, so a later drawing keeps its tiles' ids; each other part is `kept-<its id on the need's page>`, so a
+tile still opens its line. Nothing was signed to run, so no
 default routine starts in it. Kept as open-ended, it opens on a roadmap she drafts from what was said,
 beside the answer it was kept with, and the whole page is a press away
 ([open-work.md](open-work.md#without-a-folder)): it has no folder for runs to work in.

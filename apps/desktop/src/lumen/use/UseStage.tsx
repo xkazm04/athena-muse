@@ -10,7 +10,7 @@ import { worded } from "../locale/said";
 import { t } from "../locale/t";
 import { useKeptPanel } from "../needs/kept";
 import { withTheWay } from "../openwork/view";
-import { keptRows, linesOf } from "../needs/slots";
+import { keptOrder, keptRows, linesOf, OVERVIEW } from "../needs/slots";
 import { useFindsPanel } from "../standing/Finds";
 import { useLumen, useStageHead } from "../shell/api";
 import { accented, headDay, phaseLabel } from "../shell/Head";
@@ -317,8 +317,11 @@ export function UseStage({ project }: StageProps) {
         undefined,
       ];
     // Any other report keeps its parts' own sizes, and the rows the stage holds: whole parts only, the
-    // rest counted in the last place (arrange.ts fitParts).
-    let parts = [...(kept ? [kept] : []), ...(finds ? [finds] : []), ...turnPanels, ...view.spec.blocks.map((block) => partOf(block))];
+    // rest counted in the last place (arrange.ts fitParts). A need's overview, kept with it, comes first.
+    const overview = view.spec.blocks.find((b) => b.kind === OVERVIEW);
+    const others = view.spec.blocks.filter((b) => b !== overview).map((block) => partOf(block));
+    const answer = [...(kept ? [kept] : []), ...(finds ? [finds] : [])];
+    let parts = keptOrder(overview ? partOf(overview) : undefined, [...turnPanels, ...others], answer, maxRows ?? 3);
     if (maxRows === null) return [[...parts, ...open], undefined]; // not measured yet: as the report says
     if (kept) {
       // the page a project was kept with: a part with lines takes the rows the stage has left

@@ -28,6 +28,15 @@ export function pageSizes(kinds: readonly string[]): { span: number; rows: numbe
   return [...(top ? [{ span: 12, rows: rest.length ? 2 : 3 }] : []), ...spans.map((span) => ({ span, rows }))];
 }
 
+/** On the page a project was kept with, its parts in their order: its overview first (COMPOSITION.md 5:
+ *  with the checklist, the overview the person comes back to), across the page, two rows when the stage
+ *  holds three or more and one else; then its parts, and the answer it was kept with after them. With no
+ *  overview, the answer first, as before. */
+export function keptOrder<T extends { id: string; span?: number; rows?: number }>(overview: T | undefined, parts: readonly T[], answer: readonly T[], maxRows: number): T[] {
+  if (!overview) return [...answer, ...parts];
+  return [{ ...overview, span: 12, rows: maxRows >= 3 ? 2 : 1 }, ...parts, ...answer];
+}
+
 /** On the page a project was kept with, the rows each part with lines grows to: in order, as many as the
  *  stage has left (`maxRows` down to two) while every part still finds its place. A part that shows one
  *  figure, or that says its own rows, keeps them. Ids of the parts that grow, with their rows. */

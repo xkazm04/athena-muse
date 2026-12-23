@@ -28,7 +28,7 @@ from athena.contracts import (
 )
 from athena.errors import ApiError
 from athena.report import versions
-from athena.report.validate import check
+from athena.report.validate import OVERVIEW, check
 from athena.spaces import PROJECT
 from athena.usage.params import Params
 
@@ -183,13 +183,27 @@ def shown_last(turns: list[Turn]) -> list[dict[str, Any]]:
 
 
 def _keep_parts(daemon: Daemon, space_id: str, turns: list[Turn]) -> None:
-    """The parts on the page become the project's report, pinned so a recompose keeps them."""
-    shown = shown_last(turns)[:BLOCKS_MAX]
+    """The parts on the page become the project's report, pinned so a recompose keeps them: its overview
+    first, across the page (COMPOSITION.md 5: with the checklist, what the person comes back to), its value
+    the newest drawing (report/compose.py). Each other part is `kept-<its id on the need's page>`, so a
+    tile of the overview, whose id starts with its part's, still opens its line."""
+    shown = shown_last(turns)
+    overview = [b for b in shown if b["kind"] == OVERVIEW][:1]
+    parts = [b for b in shown if b["kind"] != OVERVIEW][: BLOCKS_MAX - len(overview)]
     kinds = daemon.records.kinds(space_id)
-    if not shown or not kinds:
+    if not parts or not kinds:
         return
-    span = 8 if len(shown) == 1 else 4  # beside the kept answer's four columns
-    blocks = [{**b, "id": f"kept-{n + 1}", "span": span} for n, b in enumerate(shown)]
+    span = 8 if len(parts) == 1 else 4  # beside the kept answer's four columns
+    taken: set[str] = set()
+
+    def kept_id(block: dict[str, Any], n: int) -> str:
+        made = f"kept-{block['id']}" if isinstance(block.get("id"), str) and block["id"] else ""
+        made = made if made and made not in taken else f"kept-{n + 1}"
+        taken.add(made)
+        return made
+
+    blocks = [{**b, "id": OVERVIEW, "span": 12} for b in overview]
+    blocks += [{**b, "id": kept_id(b, n), "span": span} for n, b in enumerate(parts)]
     checked = check({"v": 1, "blocks": blocks}, kinds, daemon.spaces.get(space_id)["name"])
     if checked.default:
         return
