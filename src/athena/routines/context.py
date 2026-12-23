@@ -307,7 +307,8 @@ class RunContext:
     ) -> str | None:
         """A message in the project's twin's voice on `channel`, filed as a `twin_send_web` card the
         person may edit (twins.web.draft). Answers the card id, or None when the project has no live
-        twin (the caller then raises Skip("no_twin")). Counts `cards`."""
+        twin (the caller then raises Skip("no_twin")). `web.Unreachable` (`web.NoChannel`) when this
+        creator cannot be written to on this channel: the caller passes them over. Counts `cards`."""
         from athena.twins import web
 
         found = self.daemon.records.latest(self.space_id, "creator", creator_key)

@@ -381,7 +381,8 @@ def test_no_live_twin_no_draft(daemon: Daemon) -> None:
     paused, _ = web_twin(daemon, state="paused")
     assert web.draft(daemon, engine, paused, "mail_web", CREATOR, "offer", "") is None
     only_bio, _ = web_twin(daemon, ("bio",))
-    assert web.draft(daemon, engine, only_bio, "comment", TRACK, "offer", "") is None  # not its channel
+    with pytest.raises(web.NoChannel):  # a twin that is there, but not on that channel
+        web.draft(daemon, engine, only_bio, "comment", TRACK, "offer", "")
     assert engine.asked == [] and daemon.gate.list() == []
 
 

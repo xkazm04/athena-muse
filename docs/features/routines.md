@@ -37,6 +37,21 @@ Decision: [ADR 0051](../adr/0051-checks-admit-they-were-asleep-and-reconcile-on-
   - paused routines and closed projects, the day it is shown, the spans kept, an older database, the export;
   - waking runs the twins' checks first; an unconfirmed send found in Sent mail and never sent twice; one that cannot be checked, or did not go, waits.
 
+## Who a routine writes to again
+
+The outreach routine drafts a first message to a creator of a kept song only when they were never written to.
+
+- **Written to.** A `thread` or an `agreement` record of theirs, or a web card of theirs that waits for a signature, was sent, or may have been sent (a receipt `ok` or `unknown`, or a signed card with no receipt saying it failed). Every card and record is looked at, however old.
+- **Not sent.** A card set aside with nothing gone, and a signed card whose send surely failed, leave them to be offered again. A send that fails returns its card to waiting, where it can be signed again.
+- **Declined.** A declined offer rests until the person keeps another song of theirs after declining. A song kept before, kept again, does not count.
+- **Out of reach.** A creator the twin cannot reach (no channel of theirs on the twin, or nothing kept to reach them on) is named in the note and passed over; the others go on, and they do not use up the run's five. When none can be reached the run is skipped `no_channel`, saying what to add. A project with no live twin is still `no_twin`.
+- **Code.** `src/athena/routines/outreach.py`, `src/athena/twins/web.py` (`NoChannel`, `Unreachable`).
+- **Tests.** `tests/test_routine_kinds_outreach.py`: every card state with each receipt, a declined offer and a new song, creators out of reach, the real twin with no such channel, and records past a page.
+
+### Decisions
+
+- **ADR NEXT-s: who is written to again.** A first message is sent once. What cannot be known to have failed counts as sent, since writing to a person twice costs more than not writing. Only a decline can be undone, and only by the person's own act (keeping another song), never by time.
+
 ## Open
 
 - No window shows `last_success` yet.

@@ -17,6 +17,7 @@ from athena.app import Daemon
 from athena.contracts import ChannelKind, RecordItem, RecordKind, Routine, RoutineKind
 from athena.records.actions import _onto_latest
 from athena.routines.context import CeilingReached, PageText, RunContext
+from athena.twins import web
 
 #: The kinds a routine keeps at once (WP2.1 implements the same rule in RunContext.put).
 AT_ONCE: frozenset[RecordKind] = frozenset({"creator", "track", "thread", "stat"})
@@ -50,6 +51,7 @@ class FakeContext(RunContext):
     pages: dict[str, PageText | Exception] = field(default_factory=dict)
     answers: dict[str, list[Any]] = field(default_factory=dict)  # key -> answers, in order
     twin: bool = True
+    channels: set[str] = field(default_factory=lambda: {"mail_web", "bio", "comment"})  # the twin's
     at_ceiling: bool = False  # every extract raises CeilingReached
     reads: list[str] = field(default_factory=list)
     calls: list[Call] = field(default_factory=list)
@@ -99,6 +101,18 @@ class FakeContext(RunContext):
             self.kept += 1
         return item
 
+    def _refuse(self, channel: ChannelKind, creator_key: str) -> None:
+        """What `twins.web.draft` refuses: a channel the twin does not speak on, and a creator with
+        nothing to reach them on by it."""
+        if channel not in self.channels:
+            raise web.NoChannel(channel)
+        found = self.daemon.records.latest(self.space_id, "creator", creator_key)
+        body = found[0]["body"] if found else {}
+        if channel == "mail_web" and not any("@" in str(e) for e in body.get("emails") or []):
+            raise web.Unreachable("no business address kept")
+        if channel == "bio" and not body.get("bio_links"):
+            raise web.Unreachable("no bio link kept")
+
     def draft(
         self,
         channel: ChannelKind,
@@ -109,6 +123,7 @@ class FakeContext(RunContext):
     ) -> str | None:
         if not self.twin:
             return None
+        self._refuse(channel, creator_key)
         args = {
             "channel": channel,
             "creator_key": creator_key,

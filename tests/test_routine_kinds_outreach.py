@@ -5,15 +5,18 @@ is skipped nothing_to_do."""
 
 from __future__ import annotations
 
+import contextlib
 from typing import Any
 
 import pytest
 
 from athena.app import Daemon
+from athena.clock import mint
 from athena.routines import outreach
-from athena.routines.context import Skip
+from athena.routines.context import RunContext, Skip
 from records_kit import project
-from routine_kinds_kit import SITE, context
+from routine_kinds_kit import SITE, context, routine
+from twins_web_kit import DraftEngine, web_twin
 
 WHEN = "2026-11-01T12:00:00Z"
 
@@ -129,3 +132,155 @@ def test_another_projects_waiting_card_does_not_block(daemon: Daemon) -> None:
     ctx = context(daemon, space, "outreach")
     outreach.run(ctx)
     assert len(ctx.drafts) == 1
+
+
+# --- who is written to again (ADR NEXT-s) -----------------------------------------------------------
+
+
+def web_card(d: Daemon, space: str, who: str, purpose: str = "offer") -> str:
+    args = {"creator_key": who, "purpose": purpose, "channel": "comment", "text": "Hello"}
+    return d.gate.file(space, "twin_send_web", args, "Send: offer")["id"]
+
+
+def receipt(d: Daemon, space: str, card: str, outcome: str) -> None:
+    d.store.run(
+        "INSERT INTO receipts(id, space_id, at, version, actor, action, target, summary, idem_key,"
+        " outcome, card_id) VALUES (?,?,?,1,'person','twin_send_web','','',?,?,?)",
+        (mint("rcp_"), space, WHEN, card, outcome, card),
+    )
+
+
+def stand(d: Daemon, card: str, state: str, when: str = "2026-12-01T00:00:00Z") -> None:
+    d.store.run("UPDATE cards SET state = ?, resolved = ? WHERE id = ?", (state, when, card))
+
+
+def offers(d: Daemon, space: str) -> list[str]:
+    ctx = context(d, space, "outreach")
+    with contextlib.suppress(Skip):
+        outreach.run(ctx)
+    return [x["creator_key"] for x in ctx.drafts]
+
+
+@pytest.mark.parametrize(
+    ("state", "outcomes", "again"),
+    [
+        ("waiting", (), False),
+        ("waiting", ("failed",), False),  # it can be signed again: the card is the offer
+        ("waiting", ("unknown",), False),
+        ("approved", (), False),
+        ("approved", ("ok",), False),
+        ("approved", ("unknown",), False),  # it may have gone
+        ("approved", ("failed",), True),  # it surely did not
+        ("approved", ("failed", "ok"), False),
+        ("declined", (), False),
+        ("declined", ("failed",), False),
+        ("declined", ("unknown",), False),
+        ("superseded", (), True),  # nothing went
+        ("superseded", ("failed",), True),
+        ("superseded", ("unknown",), False),
+        ("superseded", ("ok",), False),
+    ],
+)
+def test_every_card_state_decides_whether_an_offer_is_drafted(
+    daemon: Daemon, state: str, outcomes: tuple[str, ...], again: bool
+) -> None:
+    space = project(daemon)
+    who = creator(daemon, space, 1)
+    kept_track(daemon, space, who, 1)
+    card = web_card(daemon, space, who)
+    if state != "waiting":
+        stand(daemon, card, state, "2099-01-01T00:00:00Z")  # decided after the song was kept
+    for outcome in outcomes:
+        receipt(daemon, space, card, outcome)
+    assert offers(daemon, space) == ([who] if again else [])
+
+
+def test_a_declined_offer_rests_until_another_song_of_theirs_is_kept(daemon: Daemon) -> None:
+    space = project(daemon)
+    who = creator(daemon, space, 1)
+    old = kept_track(daemon, space, who, 1)
+    stand(daemon, web_card(daemon, space, who), "declined", "2030-01-01T00:00:00Z")
+    assert offers(daemon, space) == []
+    # the song that was offered about, kept again, is not another song
+    track = daemon.records.latest(space, "track", old)[0]
+    daemon.records.verdict(track["id"], {"verdict": "later"})
+    track = daemon.records.latest(space, "track", old)[0]
+    daemon.records.verdict(track["id"], {"verdict": "keep"})
+    daemon.store.run("UPDATE records SET created = '2031-01-01T00:00:00Z' WHERE rev > 2")
+    assert offers(daemon, space) == []
+    new = kept_track(daemon, space, who, 2)
+    daemon.store.run("UPDATE records SET created = '2031-01-01T00:00:00Z' WHERE key = ?", (new,))
+    ctx = context(daemon, space, "outreach")
+    outreach.run(ctx)
+    assert [d["creator_key"] for d in ctx.drafts] == [who]
+    assert "Song 2" in ctx.drafts[0]["context"]
+    assert offers(daemon, space) == []  # the new card waits
+
+
+def test_a_creator_the_twin_cannot_reach_is_named_and_the_others_go_on(daemon: Daemon) -> None:
+    space = project(daemon)
+    fine = creator(daemon, space, 1)
+    mail = creator(daemon, space, 2, emails=["c2@creators.example"])
+    for who in (fine, mail):
+        kept_track(daemon, space, who, 1)
+    ctx = context(daemon, space, "outreach")
+    ctx.channels = {"comment"}
+    outreach.run(ctx)
+    assert [d["creator_key"] for d in ctx.drafts] == [fine]
+    assert "Creator 2 (business mail)" in ctx.note and "Drafted 1 offer" in ctx.note
+    assert "wait for the next run" not in ctx.note
+
+
+def test_those_nobody_can_reach_do_not_use_up_the_runs_five(daemon: Daemon) -> None:
+    space = project(daemon)
+    reachable = creator(daemon, space, 0)
+    kept_track(daemon, space, reachable, 1)
+    for n in range(1, 7):
+        kept_track(daemon, space, creator(daemon, space, n, emails=[f"c{n}@x.example"]), 1)
+    ctx = context(daemon, space, "outreach")
+    ctx.channels = {"comment"}
+    outreach.run(ctx)
+    assert [d["creator_key"] for d in ctx.drafts] == [reachable]
+    assert "and 3 more" in ctx.note and len(ctx.note) <= 280
+
+
+def test_when_nobody_can_be_reached_the_run_is_skipped_no_channel(daemon: Daemon) -> None:
+    space = project(daemon)
+    kept_track(daemon, space, creator(daemon, space, 1, emails=["c1@creators.example"]), 1)
+    ctx = context(daemon, space, "outreach")
+    ctx.channels = set()
+    with pytest.raises(Skip) as skipped:
+        outreach.run(ctx)
+    assert skipped.value.reason == "no_channel"
+    assert "Creator 1" in skipped.value.note and "add business mail" in skipped.value.note
+
+
+def test_the_real_twin_tells_no_channel_from_no_twin(daemon: Daemon) -> None:
+    space, _ = web_twin(daemon, ("comment",))
+    who = creator(daemon, space, 1, emails=["c1@creators.example"])
+    kept_track(daemon, space, who, 1)
+    ctx = RunContext(daemon, space, routine(space, "outreach"), engine_of=lambda: DraftEngine())
+    with pytest.raises(Skip) as skipped:
+        outreach.run(ctx)
+    assert skipped.value.reason == "no_channel"
+
+
+def test_past_a_page_of_records_nothing_is_forgotten(daemon: Daemon) -> None:
+    space = project(daemon)
+    old = creator(daemon, space, 1)
+    written = creator(daemon, space, 2)
+    kept_track(daemon, space, old, 1)
+    kept_track(daemon, space, written, 1)
+    daemon.records.put(
+        space, "thread", {"key": "t", "creator_key": written, "channel": "bio", "last_at": WHEN}, "person"
+    )
+    with daemon.records.batch():
+        for n in range(501):
+            daemon.records.put(
+                space,
+                "thread",
+                {"key": f"f{n}", "creator_key": "x", "channel": "bio", "last_at": WHEN},
+                "person",
+            )
+            kept_track(daemon, space, "https://x.example/c", n, verdict="pass")
+    assert offers(daemon, space) == [old]

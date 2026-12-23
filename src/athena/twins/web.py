@@ -95,6 +95,21 @@ SUBJECT_RULE = (
 CLOSED = "Nothing was sent: her browser is closed. Open Athena's desktop app, then sign this card again."
 
 
+class Unreachable(ApiError):
+    """This creator cannot be written to on this channel: they have nothing to be reached on by it.
+    Nothing was drafted, and nothing was spent."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__("bad_request", reason)
+
+
+class NoChannel(Unreachable):
+    """The project's twin is there, but does not speak on this channel."""
+
+    def __init__(self, channel: str) -> None:
+        super().__init__(f"the project's twin does not speak on {channel}")
+
+
 # --- the channels -----------------------------------------------------------------------------------
 
 
@@ -246,12 +261,12 @@ def _track_of(daemon: Daemon, space_id: str, creator_key: str) -> dict[str, Any]
     who = normalise_ref(creator_key)
     theirs = [
         dict(r["body"])
-        for r in daemon.records.latest(space_id, "track")
+        for r in daemon.records.every(space_id, "track")
         if normalise_ref(str(r["body"].get("creator_key", ""))) == who
     ]
     kept = [t for t in theirs if t.get("verdict") == "keep"]
     if not theirs:
-        raise ApiError("bad_request", "no track of theirs is kept to comment under")
+        raise Unreachable("no track of theirs is kept to comment under")
     return (kept or theirs)[0]
 
 
@@ -279,11 +294,11 @@ def _recipient(
     if channel == "mail_web":
         address = next((str(e) for e in to.get("emails") or [] if "@" in str(e)), "")
         if not address:
-            raise ApiError("bad_request", f"{who} has no business address kept; find it on their About page")
+            raise Unreachable(f"{who} has no business address kept; find it on their About page")
         return key, who, address
     link = next((str(u) for u in to.get("bio_links") or [] if origin_of(str(u))), "")
     if not link:
-        raise ApiError("bad_request", f"{who} has no bio link kept")
+        raise Unreachable(f"{who} has no bio link kept")
     return key, who, link
 
 
@@ -364,10 +379,11 @@ def draft(
     thread_key: str | None = None,
 ) -> Card | None:
     """One model call in the project's twin's voice for `channel` (compile_voice(..., channel)); files a
-    `twin_send_web` card the person may edit. None when the project has no live twin, or its twin does
-    not speak on that channel. `to` is the creator's record body (for a comment, the track's: the
-    comment goes under it); `purpose` is "offer" or "reply". A creator with no address or link for the
-    channel is ApiError in plain words; a model that fails or writes nothing is EngineError (ledgered)."""
+    `twin_send_web` card the person may edit. None when the project has no live twin; NoChannel when
+    its twin does not speak on that channel. `to` is the creator's record body (for a comment, the
+    track's: the comment goes under it); `purpose` is "offer" or "reply". A creator with no address or
+    link for the channel is Unreachable in plain words; a model that fails or writes nothing is
+    EngineError (ledgered)."""
     if channel not in WEB_CHANNELS:
         raise ApiError("bad_request", "a web channel is mail_web, bio or comment")
     if purpose not in PURPOSES:
@@ -377,7 +393,7 @@ def draft(
         return None
     held = _channel(daemon, twin_id, channel)
     if held is None:
-        return None
+        raise NoChannel(channel)
     creator_key, who, where = _recipient(daemon, space_id, channel, to)
     thread = _thread(daemon, space_id, thread_key) if thread_key else None
     new_thread = channel == "mail_web" and thread is None
