@@ -16,7 +16,8 @@ import type { BlockRenderer } from "../shell/types";
 import { usePart } from "./context";
 import { day, figure, num } from "./format";
 import { Column, Glance } from "./pieces";
-import { RecordCard, Said, useLoad } from "./records";
+import { LineAtL2 } from "./lines";
+import { Said, useLoad } from "./records";
 import "./overview.css";
 
 type Props = { block: Block; value: BlockValue | undefined };
@@ -49,7 +50,7 @@ export function openLine(tile: OverviewTile, spaceId: string): boolean {
   if (!item) return false;
   const id = partPanelOf(tile);
   if (!id) return false;
-  drill(tile.label, <LineRecord spaceId={spaceId} item={item} />, id);
+  drill(tile.label, <LineRecord spaceId={spaceId} item={item} panelId={id} />, id);
   return true;
 }
 
@@ -59,14 +60,15 @@ function openList(tile: OverviewTile): void {
   if (id) focusPanel(id);
 }
 
-/** The record of the line a tile stands for, by its item key. */
-function LineRecord({ spaceId, item }: { spaceId: string; item: string }) {
+/** The line a tile stands for, by its item key, at L2 as its own door opens it (lines.tsx LineAtL2): the
+ *  layer under it when it has one, else its record. */
+function LineRecord({ spaceId, item, panelId }: { spaceId: string; item: string; panelId: string }) {
   const [load, retry] = useLoad(`${spaceId}:${item}`, () => api.spaceRecords(spaceId, "item"), t("overview.line.problem"));
   return (
     <Said load={load} retry={retry} empty={(rows) => (rows.some((r) => r.key === item) ? null : t("overview.line.none"))}>
       {(rows) => {
         const record = rows.find((r) => r.key === item);
-        return record ? <RecordCard record={record} /> : null;
+        return record ? <LineAtL2 spaceId={spaceId} recordId={record.id} panelId={panelId} /> : null;
       }}
     </Said>
   );

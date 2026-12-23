@@ -114,6 +114,7 @@ describe("a collage", () => {
     const record = useLayers.getState().record!;
     expect(record.title).toBe("Venue");
     cleanup();
+    vi.mocked(api.recordHistory).mockResolvedValue([VENUE]);
     render(<>{record.body}</>);
     expect(await screen.findByText("Castle garden, Lednice")).toBeTruthy(); // the line's own record
     expect(api.spaceRecords).toHaveBeenCalledWith("spc_w", "item");
@@ -137,6 +138,23 @@ describe("a collage", () => {
     const bare = WEDDING.tiles.map((x) => ({ ...x, price: undefined, currency: undefined }));
     body({ ...WEDDING, tiles: bare, total: undefined, currency: undefined });
     expect(screen.getAllByRole("listitem").map((x) => x.textContent)).toEqual([expect.stringContaining("Venue"), expect.stringContaining("Cake"), expect.stringContaining("Letter to the guests")]);
+  });
+
+  it("opens the layer under a tile's line when it has one, as the line's own door does", async () => {
+    const panel = document.createElement("div");
+    panel.dataset.lmPanel = "kept-slot-a"; // the project the need was kept as
+    document.body.append(panel);
+    const cake: RecordItem = { ...VENUE, id: "rec_c2", key: "Wedding/Cake", rev: 2, body: { list: "Wedding", text: "Cake", detail: "choose", cost: 9000, currency: "CZK" } };
+    vi.mocked(api.spaceRecords).mockResolvedValue([VENUE, cake]);
+    vi.mocked(api.recordHistory).mockResolvedValue([{ ...cake, id: "rec_c1", rev: 1 }, cake]);
+    vi.mocked(api.itemDetail).mockReturnValue(new Promise(() => undefined)); // its layer, being read
+    expect(openLine(WEDDING.tiles[1]!, "spc_w")).toBe(true);
+    expect(useLayers.getState().focused).toBe("kept-slot-a");
+    render(<>{useLayers.getState().record!.body}</>);
+    await screen.findByRole("status");
+    expect(api.recordHistory).toHaveBeenCalledWith("rec_c2");
+    expect(api.itemDetail).toHaveBeenCalledWith("spc_w", "rec_c2"); // the layer, not the bare record
+    panel.remove();
   });
 
   it("says so when the line's record is gone", async () => {

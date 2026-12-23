@@ -206,7 +206,8 @@ gave nothing (listings are asking prices, and the estimate and the L1 column say
 a strip of the listings by price per m² with the person's flat marked; the steps to sell stay in their
 checklist, never repeated as chips. A board
 draws the lines in their groups. Figures Athena assumed say so. A tile opens its line: the panel of its
-part takes the stage and the line's record opens over it (L2), the step a click on the line itself takes.
+part takes the stage and the line opens over it (L2) as its own door opens it, the layer under it when it
+has one, else its record.
 L1 lists the rows: the listings by price per m² with their sites, or the lines with their group or stop,
 their cost and the total. The need's page draws it first, full width, and so does the project it is kept as
 (two rows of the stage's three, its parts in the row left, the answer it was kept with after them).
