@@ -24,7 +24,7 @@ import {
 import { DaemonError } from "../lib/daemon";
 import { refusal } from "../lumen/locale/said";
 import { t } from "../lumen/locale/t";
-import { notifyDraftJob, notifyUsage } from "../lib/notify";
+import { notifyDraftJob, notifyFinds, notifyUsage } from "../lib/notify";
 import { voiceEvent } from "../lumen/voice/status";
 import { applyLook } from "../ui/look";
 import { parseHash, routeSpace, toHash, type Route } from "./route";
@@ -403,6 +403,11 @@ export const useMain = create<MainState>()((set, get) => ({
       case "routine":
         // The one routine changes in place: no reload, nothing else on the page moves.
         if (e.routine) s.putRoutine(e.routine);
+        // Its run found something: the project's row counts it, and one notification says so while away.
+        if (e.finds) {
+          void s.loadSpaces();
+          void notifyFinds(e);
+        }
         break;
       case "voice":
       case "voice_session":

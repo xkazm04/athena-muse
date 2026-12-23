@@ -677,6 +677,9 @@ class SpaceSummary(TypedDict):
     model: NotRequired[str]  # its own model for that engine; omitted for the engine's default
     #: What waits on the person there (GET /spaces and GET /spaces/{id} only); omitted when nothing does.
     pending: NotRequired[PendingCounts]
+    #: What its schedules found or saw change since the person last looked (GET /spaces and GET
+    #: /spaces/{id} only); omitted when nothing.
+    finds: NotRequired[int]
     #: How it lives (LIFECYCLE.md): a need not kept yet, or an open-ended project; omitted for a static
     #: project, the default. A once-need is listed by GET /needs, never by GET /spaces.
     life: NotRequired[NeedLife]
@@ -3183,13 +3186,24 @@ class LinkConfig(TypedDict):
     chatgpt: str  # the TOML for the Codex config file that ChatGPT's desktop app shares
 
 
+class FindsNotice(TypedDict):
+    """One run of a schedule that found something new or saw a figure change: told once, by the run."""
+
+    space_id: str
+    name: str  # the schedule's, as the person named it
+    n: int  # new finds and changes together, >= 1
+    words: str  # plain words, never the page's own
+    words_code: NotRequired[Phrase]
+
+
 class AppEvent(TypedDict):
     """One SSE message on `/events`. Payload keys by type:
     card_filed / card_resolved: `card`; space_changed: `space_id` (and `erased: true` on erase);
     active_space: `space_id`; engine: `status`; turn_done: `space_id`, `turn_id`; settings: `look`;
     wheel: `wheel`; site: `space_id`, `site` (a look at one of the project's sites changed what it found);
     report: `space_id` (Athena arranged that project's report again);
-    routine: `space_id`, `routine` (a routine ran, skipped or changed);
+    routine: `space_id`, `routine` (a routine ran, skipped or changed), and `finds` when that run found
+    something to tell the person;
     draft_job: `space_id`, `draft_id`, `job` (a draft's job started or ended);
     woke: `asleep` (the daemon woke from a span it could not run in, ADR 0051: what it missed and what it
     checked again; each routine that missed runs is sent again as `routine`);
@@ -3219,6 +3233,7 @@ class AppEvent(TypedDict):
     locale: NotRequired[LocaleView]  # on `settings`, beside `look` (ADR 0082)
     wheel: NotRequired[WheelNote]
     routine: NotRequired[Routine]
+    finds: NotRequired[FindsNotice]
     site: NotRequired[Site]
     draft_id: NotRequired[str]
     job: NotRequired[DraftJob]

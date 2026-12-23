@@ -128,6 +128,26 @@ CATALOGUE: tuple[Param, ...] = (
     Param(
         "fetch_max_items", "Keep at most this many new finds from one fetch", "number", 30.0, 1, 200, "finds"
     ),
+    # What a schedule tells of itself (standing.md): declared here, read by the fetch and its host.
+    Param("notify_finds", "Tell you when a schedule finds something new", "flag", True),
+    Param(
+        "blind_after_runs",
+        "Say a schedule may have stopped working after this many runs in a row that saw nothing",
+        "number",
+        3.0,
+        2,
+        30,
+        "runs",
+    ),
+    Param(
+        "fetch_retry_minutes",
+        "Try a page that could not be read once more after",
+        "number",
+        30.0,
+        5,
+        360,
+        "minutes",
+    ),
     Param("since_lines", "Changes shown above a project before the rest fold", "number", 3.0, 1, 12, "lines"),
     Param(
         "page_read_chars",

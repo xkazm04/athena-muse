@@ -5,6 +5,7 @@
 // asked once, lazily, at the first toast, never at start. Outside Tauri (a plain browser tab, the preview
 // page, tests) it does nothing.
 
+import { said } from "../lumen/locale/said";
 import type { AppEvent, DraftJob } from "./contract";
 import { isTauri } from "./windows";
 
@@ -78,4 +79,11 @@ export async function notifyDraftJob(e: AppEvent): Promise<void> {
 export async function notifyUsage(e: AppEvent): Promise<void> {
   if (e.type !== "usage" || !e.notice?.words) return;
   await toast(e.notice.words);
+}
+
+/** What a schedule's run found, told while the person is away from the window; with focus the project's own
+ *  row says it. */
+export async function notifyFinds(e: AppEvent): Promise<void> {
+  if (e.type !== "routine" || !e.finds?.words || focused()) return;
+  await toast(said(e.finds.words, e.finds.words_code));
 }

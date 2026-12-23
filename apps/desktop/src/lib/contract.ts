@@ -1001,6 +1001,8 @@ export interface SpaceSummary {
   model?: string;
   /** What waits on the person there (GET /spaces and GET /spaces/{id} only); omitted when nothing does. */
   pending?: PendingCounts;
+  /** What its schedules found or saw change since the person last looked (GET /spaces and GET /spaces/{id} only); omitted when nothing. */
+  finds?: number;
   /** How it lives: a need not kept yet, or an open-ended project; omitted for a static one, the default. */
   life?: NeedLife;
   /** A once-need only: when it is forgotten (ISO 8601 UTC). */
@@ -2502,10 +2504,24 @@ export interface RunAnswer {
   run: AgentRun;
 }
 
+/** One run of a schedule that found something new or saw a figure change: told once, by the run. */
+export interface FindsNotice {
+  space_id: string;
+  /** the schedule's, as the person named it */
+  name: string;
+  /** new finds and changes together, >= 1 */
+  n: number;
+  /** plain words, never the page's own */
+  words: string;
+  words_code?: Phrase;
+}
+
 export interface AppEvent {
   type: AppEventType;
   /** usage: the readings changed, and what to tell the person, if anything. */
   notice?: UsageNotice;
+  /** routine: what that run found, when there is something to tell the person. */
+  finds?: FindsNotice;
   card?: Card;
   space_id?: string;
   erased?: boolean;
