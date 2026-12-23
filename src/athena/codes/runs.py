@@ -32,6 +32,10 @@ CODES: dict[str, Entry] = {
     "runs.no_repo": "The project's folder is not a git repository with a commit.",
     "runs.detached": "The project's folder has no branch checked out. Check one out first.",
     "runs.no_copy": "Git could not make the working copy: {why}",
+    "runs.continue_gone": "The earlier run's commit is not in the folder any more, so start the goal over.",
+    "runs.continue_conflict": (
+        "{branch} conflicts with the earlier work, so no agent was started. Start the goal over."
+    ),
     "runs.limit": "{agent} has used {pct}% of its plan, past your line of {line}%.",
     "runs.limit_first": (
         "{agent} has used {pct}% of its plan, past your line of {line}%. "

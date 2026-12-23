@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import json
 import logging
 import os
 import re
@@ -17,7 +18,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, cast
 
 from athena import clock
 from athena.admission import admit
@@ -41,10 +42,10 @@ from athena.runs import guard, output
 from athena.runs import night as nights
 from athena.runs.agents import Agent, Job, Result, Session, default_agents, run_env
 from athena.runs.brief import branch_name, brief
-from athena.runs.git import Copy, Git, GitError, LinkedFolder, delete_tree
+from athena.runs.git import GIT_TIMEOUT_S, Copy, Git, GitError, LinkedFolder, delete_tree
 from athena.runs.limits import PlanReadings
 from athena.runs.process import Program, watched
-from athena.runs.store import Run, RunTable
+from athena.runs.store import Run, RunTable, kept
 from athena.usage.readers import LocalOnly
 
 if TYPE_CHECKING:
@@ -67,6 +68,10 @@ KEPT_SUFFIX, MOVED_SUFFIX = ".kept.json", ".moved"
 _MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/\[\]-]*")
 #: An agent's own failures: with nothing changed they are the agent's, not the goal's.
 _AGENT_BROKE = frozenset({"runs.agent_failed", "runs.no_start"})
+#: The ends from outside that keep what the agent had changed; a project closed or erased does not.
+_KEEPS = frozenset({"runs.stopped", "runs.stopped_closing"})
+#: A failure that says the run's work is not to be built on.
+_NOT_KEPT = frozenset({"runs.left_branch", "runs.linked", "runs.moved_branch", "runs.not_restored"})
 
 
 class LimitReached(ApiError):
@@ -156,7 +161,12 @@ class Runs:
         daemon = self._need()
         if not daemon.spaces.exists(space_id):
             raise ApiError("unknown_ref", "no such project")
-        out: AgentRuns = {"runs": [run.wire() for run in self._table().of_space(space_id)]}
+        runs = self._table().of_space(space_id)
+        out: AgentRuns = {"runs": [run.wire() for run in runs]}
+        keeping = set(kept(runs).values())
+        for one in out["runs"]:
+            if one["id"] in keeping:
+                one["kept"] = True
         params = daemon.usage.params
         folder = openwork.folder_of(daemon, space_id)
         if folder is not None:
@@ -218,11 +228,11 @@ class Runs:
             run_id = clock.mint("agrun_")
             work = daemon.data_dir.resolve() / "spaces" / space_id / "work"
             branch = branch_name(goal["title"], run_id)
-            try:
-                self._guards.settle(git, top)
-                copy = git.add_copy(top, work / run_id, branch, base)
-            except GitError as e:
-                raise ApiError("bad_request", said("runs.no_copy", why=str(e))) from None
+            wanted = goal.get("continues")
+            earlier = self._table().get(wanted) if wanted else None
+            if earlier is not None and (earlier.space_id, earlier.body["goal"]) != (space_id, goal["id"]):
+                earlier = None
+            from_sha = earlier.place.get("head", "") if earlier is not None else ""
             run = Run(
                 run_id,
                 space_id,
@@ -237,16 +247,32 @@ class Runs:
                     "branch": branch,
                     "checks": [],
                     **({"setup": []} if road["setup"] else {}),
+                    **({"continues": wanted} if wanted else {}),
                 },
                 place={
                     "repo": str(top),
-                    "work": str(copy.root),
-                    "gitdir": str(copy.gitdir),
+                    "work": str(work / run_id),
                     "base": base,
                     "base_branch": base_branch,
                     "was": goal["status"],
                 },
             )
+            try:
+                self._guards.settle(git, top)
+                if wanted and not (from_sha and git.has(top, from_sha)):
+                    return self._no_going_on(run, earlier, said("runs.continue_gone"))
+                copy = git.add_copy(top, work / run_id, branch, from_sha or base)
+                run.place["gitdir"] = str(copy.gitdir)
+                if from_sha:
+                    if not git.take_in(copy, base, f"Merge {base_branch} into {branch}"):
+                        self._remove_tree(top, copy.root)
+                        git.drop_empty_branch(top, branch, from_sha)
+                        why = said("runs.continue_conflict", branch=base_branch)
+                        return self._no_going_on(run, None, why)
+                    run.place["start"] = git.tip(copy)  # "it changed nothing" is measured from here
+            except GitError as e:
+                self._drop_copy(run)
+                raise ApiError("bad_request", said("runs.no_copy", why=str(e))) from None
             try:
                 openwork.set_goal_status(daemon, space_id, goal["id"], "running")
                 self._table().insert(run)
@@ -255,7 +281,7 @@ class Runs:
                 raise
             checks, setup = tuple(road["checks"]), tuple(road["setup"])
             job = Job(
-                brief=brief(goal, priority, checks, setup),
+                brief=brief(goal, priority, checks, setup, earlier.wire() if earlier else None),
                 checks=checks,
                 setup=setup,
                 sandboxed=sandboxed,
@@ -274,6 +300,19 @@ class Runs:
             live.thread.start()
         daemon.events.publish({"type": "space_changed", "space_id": space_id})
         return answer
+
+    def _no_going_on(self, run: Run, gone: Run | None, reason: Said) -> AgentRun:
+        """A run that was to go on from earlier work and cannot: written down as failed, no agent started,
+        and its goal failed, so it can be started over. `gone`: the earlier run whose commit is not there."""
+        if gone is not None and gone.place.pop("kept", ""):
+            self._table().save(gone)
+        run.status = "failed"
+        run.body["ended"] = clock.now_iso()
+        _why(run, reason)
+        self._table().insert(run)
+        self._goal(run, "failed")
+        self._changed(run.space_id)
+        return run.wire()
 
     def stop(self, run_id: str) -> AgentRun:
         """Ends a run at once; one that has ended already is answered as it is."""
@@ -431,6 +470,8 @@ class Runs:
     def _dropped(self, run: Run, state: str) -> None:
         run.status = "stopped"
         _why(run, said("runs.declined" if state == "declined" else "runs.merge_gone"))
+        if state == "declined":
+            self._keep(run)
         self._table().save(run)
         self._drop_copy(run)
         self._resolved(run, "proposed")
@@ -466,7 +507,7 @@ class Runs:
         in the person's own repository stay theirs."""
         if self._daemon is None or self._daemon.data_dir is None or not space_id:
             return
-        self._end(lambda live: live.space_id == space_id, "runs.stopped")
+        self._end(lambda live: live.space_id == space_id, "runs.stopped_closed")
         for run in runs:
             self._drop_copy(run)
         work = self._daemon.data_dir.resolve() / "spaces" / space_id / "work"
@@ -489,7 +530,9 @@ class Runs:
                 if reason is None:  # a copy that could not be set up gets no agent
                     result, reason = self._agent(live, chosen, job, deadline, minutes)
                     self._back(run, held)  # before any git of Athena's reads what the agent left
-                    if not live.stop.is_set():
+                    if live.stop.is_set():
+                        self._salvage(live, run, chosen.agent.name, job.scratch, copy)
+                    else:
                         reason = self._take(
                             live, run, chosen, job, copy, left, held, deadline, minutes, reason
                         )
@@ -549,6 +592,7 @@ class Runs:
         """The roadmap's setup, in the copy, before the agent: why the run fails of it, and what it left
         there that git does not ignore. Tracked files it changed are put back as they were."""
         if not job.setup:
+            self._set_up(run, [])
             return None, []
         reason = self._commands(live, run, chosen, job, "setup", deadline, minutes)
         self._back(run, held)
@@ -558,7 +602,7 @@ class Runs:
             left = self._git().after_setup(copy)
         except LinkedFolder as e:
             return said("runs.linked", path=_shown(e.path)), []
-        self._table().save(run)  # the window reads what was set up while the agent works
+        self._set_up(run, left)  # the window reads what was set up while the agent works
         self._changed(run.space_id)
         return None, left
 
@@ -580,35 +624,62 @@ class Runs:
         fails."""
         git = self._git()
         branch, base = run.body["branch"], run.place["base"]
+        start = run.place.get("start", base)
         if not git.on_branch(copy, branch, base):
             return said("runs.left_branch")
         try:
             staged = git.stage(copy, left, job.scratch)
         except LinkedFolder as e:
             return said("runs.linked", path=_shown(e.path))
-        if reason is None and not staged and git.tip(copy) == base:
+        if reason is None and not staged and git.tip(copy) == start:
             return said("runs.nothing_changed")
         if (
             reason is not None
             and reason.code["code"] in _AGENT_BROKE
             and not staged
-            and git.tip(copy) == base
+            and git.tip(copy) == start
         ):
             run.place["blameless"] = "1"
         if reason is None:
             reason = self._commands(live, run, chosen, job, "checks", deadline, minutes)
             self._back(run, held)
-        if live.stop.is_set():
+        if live.stop.is_set() and live.why not in _KEEPS:
             return reason
+        self._commit(git, run, copy, chosen.agent.name, staged)
+        return reason
+
+    def _commit(self, git: Git, run: Run, copy: Copy, agent: str, staged: bool) -> None:
+        """Commits what is staged on the run's branch, and counts what the branch holds past its base."""
         if staged:
             title = run.body["title"].strip()[:72]
-            git.commit(copy, f"{title}\n\nAthena run {run.id}, by {chosen.agent.name}. Not reviewed yet.")
+            git.commit(copy, f"{title}\n\nAthena run {run.id}, by {agent}. Not reviewed yet.")
             run.body["committed"] = git.tip(copy)[:COMMIT_CHARS]  # hers, shown above the agent's own words
-        head = git.tip(copy)
+        base, head = run.place["base"], git.tip(copy)
         if head != base:
             run.place["head"] = head
             run.body["changed"] = git.changed(copy, base, head)
-        return reason
+
+    def _set_up(self, run: Run, left: list[str]) -> None:
+        """Keeps what setup left before the agent starts: what a run ended from outside must not take."""
+        run.place["left"] = json.dumps(left)
+        self._table().save(run)
+        if left:
+            self._changed(run.space_id)
+
+    def _salvage(self, live: _Live | None, run: Run, agent: str, scratch: Path, copy: Copy) -> None:
+        """A run stopped, or cut off by the app closing, keeps what its agent had changed, on its own
+        branch and under the same rules as a finished one. What cannot be taken safely goes as before,
+        and nothing is said of it."""
+        if (live is not None and live.why not in _KEEPS) or "left" not in run.place:
+            return
+        git = self._git(STOP_WAIT_S / 3)
+        try:
+            if git.on_branch(copy, run.body["branch"], run.place["base"]):
+                scratch.mkdir(parents=True, exist_ok=True)
+                staged = git.stage(copy, json.loads(run.place["left"]), scratch)
+                self._commit(git, run, copy, agent, staged)
+        except (GitError, OSError) as e:
+            log.warning("a stopped run's work was not kept (%s)", type(e).__name__)
 
     def _commands(
         self,
@@ -761,12 +832,14 @@ class Runs:
             run.body["used"] = {"input_tokens": used.input_tokens, "output_tokens": used.output_tokens}
             if used.cost_usd is not None:
                 run.body["used"]["cost_usd"] = used.cost_usd
+        if run.status != "review":
+            self._keep(run)
         self._table().save(run)
         if run.status != "review":
             self._drop_copy(run)
         if run.status == "stopped":
             # The person's Stop takes the goal back off the queue; anything else leaves it as it was.
-            self._goal(run, "proposed" if live.why == "runs.stopped" else run.place["was"])
+            self._goal_after_closing(run) if live.why != "runs.stopped" else self._goal(run, "proposed")
         elif run.blameless:
             self._goal(run, run.place["was"])
             if run.night and reason is not None and daemon.spaces.exists(run.space_id):
@@ -790,6 +863,17 @@ class Runs:
         if run.status == "review":
             self._file_card(run)
         self._changed(run.space_id)
+
+    def _keep(self, run: Run) -> None:
+        """Marks a run that ended without a card and left work a new run can go on from."""
+        code = run.body.get("reason_code", {}).get("code")
+        if run.place.get("head") and not run.blameless and code not in _NOT_KEPT:
+            run.place["kept"] = "1"
+
+    def _goal_after_closing(self, run: Run) -> None:
+        """The goal goes back to where it was. One that was going on goes on from this run's work."""
+        on = run.id if run.body.get("continues") and run.place.get("kept") else None
+        self._goal(run, run.place["was"], on)
 
     def _landed(self, run: Run, copy: Copy) -> bool:
         """Whether a commit of the run's is already on the branch it started from, which nobody signed: an
@@ -965,12 +1049,8 @@ class Runs:
             if len(agents) > 1:
                 return said("runs.none_here")
             return said("runs.missing", agent=agents[0].name)
-        try:  # the branch checked out, from the file that names it
-            dot = folder / ".git"
-            if dot.is_file():
-                dot = folder / dot.read_text(encoding="utf-8").partition("gitdir:")[2].strip()
-            head = (dot / "HEAD").read_text(encoding="utf-8")
-        except (OSError, UnicodeDecodeError):
+        head = _head_of(folder)
+        if head is None:
             return said("runs.no_repo")
         return None if head.startswith("ref:") else said("runs.detached")
 
@@ -1005,11 +1085,18 @@ class Runs:
                 else:
                     reason = said("runs.stopped_closing")
                 _why(run, reason)
+                scratch = copy.root.with_name(f"{run.id}.scratch")
+                if not (moved or run.place.get("unrestored")):
+                    self._salvage(None, run, _agent_name(self.agents, run), scratch, copy)
+                self._keep(run)
                 table.save(run)
                 self._drop_copy(run)
                 if daemon.data_dir is not None:
                     delete_tree(daemon.data_dir / "spaces" / run.space_id / "work" / f"{run.id}.scratch")
-                self._goal(run, "failed" if moved or failed else run.place["was"])
+                if moved or failed:
+                    self._goal(run, "failed")
+                else:
+                    self._goal_after_closing(run)
             except Exception as e:
                 log.warning("a run left open was not settled (%s)", type(e).__name__)
         for run in table.with_status("review"):
@@ -1029,6 +1116,8 @@ class Runs:
             self._remove_tree(top, _look_at(run))
         if self._remove_tree(top, Path(run.place["work"])) and top.is_dir():
             self._git().drop_empty_branch(top, run.body["branch"], run.place["base"])
+            if "start" in run.place and not run.place.get("kept"):  # nothing of its own on it
+                self._git().drop_empty_branch(top, run.body["branch"], run.place["start"])
 
     def _remove_tree(self, top: Path, root: Path) -> bool:
         """Removes one working copy and git's note of it; False when `root` is not one of hers."""
@@ -1041,9 +1130,10 @@ class Runs:
             self._git().forget_copy(top, root)
         return True
 
-    def _goal(self, run: Run, status: GoalStatus | str) -> None:
+    def _goal(self, run: Run, status: GoalStatus | str, continues: str | None = None) -> None:
         try:
-            openwork.set_goal_status(self._need(), run.space_id, run.body["goal"], status)  # type: ignore[arg-type]
+            to = cast("GoalStatus", status)
+            openwork.set_goal_status(self._need(), run.space_id, run.body["goal"], to, continues=continues)
         except Exception as e:  # the goal was taken off the roadmap meanwhile
             log.info("a run's goal was not moved (%s)", type(e).__name__)
 
@@ -1058,9 +1148,9 @@ class Runs:
     def _table(self) -> RunTable:
         return RunTable(self._need().store)
 
-    def _git(self) -> Git:
+    def _git(self, timeout: float = GIT_TIMEOUT_S) -> Git:
         data = self._need().data_dir
-        return Git((data or Path.home()).resolve() / "no-hooks")
+        return Git((data or Path.home()).resolve() / "no-hooks", timeout)
 
 
 def _goal(road: Roadmap, goal_id: str | None, waiting: set[str]) -> Goal:
@@ -1102,6 +1192,25 @@ def _inside(copy: Copy, top: Path, folder: Path) -> Path:
         if cwd.is_dir():
             return cwd
     return copy.root
+
+
+def _head_of(folder: Path) -> str | None:
+    """What the HEAD of the repository holding `folder` says, read from the files: `.git` is looked for
+    upward, as git looks. None when there is none to read."""
+    with contextlib.suppress(OSError, UnicodeDecodeError):
+        start = folder.resolve()
+        for at in (start, *start.parents):
+            dot = at / ".git"
+            if dot.is_file():  # a path in it is from the folder that holds it
+                dot = at / dot.read_text(encoding="utf-8").partition("gitdir:")[2].strip()
+            if (dot / "HEAD").is_file():
+                return (dot / "HEAD").read_text(encoding="utf-8")
+    return None
+
+
+def _agent_name(agents: dict[CodingAgent, Agent], run: Run) -> str:
+    found = agents.get(run.body["agent"])
+    return found.name if found is not None else str(run.body["agent"])
 
 
 def _look_at(run: Run) -> Path:

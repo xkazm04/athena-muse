@@ -7,7 +7,7 @@ import { useRef, useState, type FormEvent, type KeyboardEvent, type PointerEvent
 import type { Goal, Priority, Roadmap } from "../../lib/contract";
 import { t } from "../locale/t";
 import { openSheet } from "../shell/state";
-import { ACTS, AFTER, goalsOf, moved, OWN_ACTS, withStatus, type GoalAct } from "./model";
+import { ACTS, AFTER, goalsOf, moved, OWN_ACTS, queuedFrom, withKept, withStatus, type GoalAct } from "./model";
 import type { RoadmapHandle } from "./data";
 
 export interface RoadmapProps {
@@ -22,9 +22,11 @@ export interface RoadmapProps {
   /** Goals whose run waits for the signature, with its card; null while the runs are not read. Omitted
    *  where nothing runs. */
   waiting?: ReadonlyMap<string, string | undefined> | null;
+  /** Goals with earlier work to go on from, each with the run that holds it. */
+  kept?: ReadonlyMap<string, string>;
 }
 
-export function RoadmapBody({ plan, handle, closed, canRun, onRun, own, waiting }: RoadmapProps) {
+export function RoadmapBody({ plan, handle, closed, canRun, onRun, own, waiting, kept }: RoadmapProps) {
   const [drag, setDrag] = useState<{ id: string; to: number } | null>(null);
   const [said, setSaid] = useState("");
   const list = useRef<HTMLOListElement>(null);
@@ -94,6 +96,7 @@ export function RoadmapBody({ plan, handle, closed, canRun, onRun, own, waiting 
             onRun={onRun}
             own={own}
             waiting={waiting}
+            kept={kept}
             dragged={drag?.id === p.id}
             onKey={(e) => onKey(e, p.id, i)}
             onDown={(e) => onDown(e, p.id, i)}
@@ -123,6 +126,7 @@ function PriorityItem({
   onRun,
   own,
   waiting,
+  kept,
   dragged,
   onKey,
   onDown,
@@ -167,7 +171,7 @@ function PriorityItem({
       {goals.length ? (
         <ul className="ow-goals">
           {goals.map((g) => (
-            <GoalRow key={g.id} goal={g} plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} own={own} waiting={waiting} />
+            <GoalRow key={g.id} goal={g} plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} own={own} waiting={waiting} kept={kept} />
           ))}
         </ul>
       ) : (
@@ -185,7 +189,7 @@ function PriorityItem({
   );
 }
 
-function GoalRow({ goal, plan, handle, closed, canRun, onRun, own, waiting }: RoadmapProps & { goal: Goal }) {
+function GoalRow({ goal, plan, handle, closed, canRun, onRun, own, waiting, kept }: RoadmapProps & { goal: Goal }) {
   const [open, setOpen] = useState(false);
   const held = !!waiting?.has(goal.id);
   const card = waiting?.get(goal.id);
@@ -193,11 +197,13 @@ function GoalRow({ goal, plan, handle, closed, canRun, onRun, own, waiting }: Ro
     if (a === "merge") openSheet(card);
     else if (a === "run") onRun(goal);
     else if (a === "work") own?.onWork(goal);
+    else if (a === "continue" || a === "startover") void handle.save({ goals: queuedFrom(plan.goals, goal.id, a === "continue" ? kept?.get(goal.id) : undefined) }, true);
     else void handle.save({ goals: withStatus(plan.goals, new Set([goal.id]), AFTER[a]) }, true);
   };
   // a run that waits for the signature holds its goal: its merge is the one thing to do with it
   const unread = waiting === null && goal.status === "review";
-  const acts: readonly GoalAct[] = closed || unread ? [] : held ? (card ? ["merge"] : []) : own ? OWN_ACTS[goal.status] : ACTS[goal.status].filter((a) => a !== "run" || canRun);
+  const usual = ACTS[goal.status].filter((a) => a !== "run" || canRun);
+  const acts: readonly GoalAct[] = closed || unread ? [] : held ? (card ? ["merge"] : []) : own ? OWN_ACTS[goal.status] : kept?.has(goal.id) ? withKept(usual) : usual;
 
   return (
     <li className="ow-goal" data-status={goal.status} data-open={open ? "" : undefined}>
@@ -215,6 +221,7 @@ function GoalRow({ goal, plan, handle, closed, canRun, onRun, own, waiting }: Ro
             <b>{t("openwork.roadmap.doneWhen")}</b> <span dir="auto">{goal.done_when}</span>
           </p>
           {held ? <p className="ow-meta">{t("openwork.roadmap.waiting")}</p> : null}
+          {goal.status === "queued" && goal.continues ? <p className="ow-meta">{t("openwork.roadmap.continues")}</p> : null}
           {acts.length ? (
             <div className="ow-acts">
               {acts.map((a) => (

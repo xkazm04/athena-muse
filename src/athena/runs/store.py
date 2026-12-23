@@ -38,6 +38,23 @@ class Run:
         return cast("AgentRun", {"id": self.id, "status": self.status, "started": self.started, **seen})
 
 
+def kept(runs: list[Run]) -> dict[str, str]:
+    """For each goal, the newest run whose branch holds work a new run can go on from: the goal's id and
+    the run's. `runs` newest first. Nothing older than a merge, or than a run that waits for one, counts."""
+    out: dict[str, str] = {}
+    settled: set[str] = set()
+    for run in runs:
+        goal = run.body["goal"]
+        if goal in settled:
+            continue
+        if run.status in ("done", "review"):
+            settled.add(goal)
+        elif run.status in ("failed", "stopped") and run.place.get("kept"):
+            out[goal] = run.id
+            settled.add(goal)
+    return out
+
+
 class RunTable:
     def __init__(self, store: Store) -> None:
         self._store = store

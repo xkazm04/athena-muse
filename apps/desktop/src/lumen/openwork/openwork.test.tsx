@@ -528,6 +528,25 @@ describe("a goal whose run waits for the signature", () => {
     expect(api.changeRoadmap).not.toHaveBeenCalled();
   });
 
+  it("offers to go on from kept work or to start over, and sends which", async () => {
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [{ ...waiting, status: "failed", card: undefined, kept: true }] });
+    await open({ goals: goals("failed") });
+    const row = await openGoal();
+    await waitFor(() => expect(buttons(row)).toEqual(["Continue", "Start over", "Mark done", "Drop"]));
+    await act(async () => void fireEvent.click(within(row).getByRole("button", { name: "Continue" })));
+    expect(vi.mocked(api.changeRoadmap).mock.calls[0]![1].goals![0]).toMatchObject({ id: "goal_1", status: "queued", continues: "run_w" });
+    expect(row.textContent).toContain("goes on from the earlier work");
+  });
+
+  it("starts over without the earlier run, and a run says it went on from one", async () => {
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [{ ...waiting, status: "failed", card: undefined, kept: true, continues: "run_0" }] });
+    await open({ goals: goals("failed") });
+    await waitFor(() => expect(panel("Runs").textContent).toContain("Went on from an earlier run"));
+    const row = await openGoal();
+    await act(async () => void fireEvent.click(await within(row).findByRole("button", { name: "Start over" })));
+    expect(vi.mocked(api.changeRoadmap).mock.calls[0]![1].goals![0]).not.toHaveProperty("continues");
+  });
+
   it("opens the merge from the run's own line", async () => {
     vi.mocked(api.agentRuns).mockResolvedValue({ runs: [waiting] });
     await open({ goals: goals("review") });

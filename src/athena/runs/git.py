@@ -52,9 +52,10 @@ class Copy:
 
 
 class Git:
-    def __init__(self, no_hooks: Path) -> None:
+    def __init__(self, no_hooks: Path, timeout: float = GIT_TIMEOUT_S) -> None:
         """`no_hooks` is a folder that does not exist: where hooks are looked for."""
         self._no_hooks = no_hooks
+        self._timeout = timeout
 
     def _run(
         self, args: list[str], *, cwd: Path, copy: Copy | None = None
@@ -73,7 +74,7 @@ class Git:
                 text=True,
                 encoding="utf-8",
                 errors="replace",
-                timeout=GIT_TIMEOUT_S,
+                timeout=self._timeout,
                 stdin=subprocess.DEVNULL,
                 creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
                 check=False,
@@ -209,6 +210,16 @@ class Git:
             with contextlib.suppress(GitError):
                 self._out(["merge", "--abort"], cwd=top)
             raise
+
+    def take_in(self, copy: Copy, sha: str, message: str) -> bool:
+        """Merges `sha` into the copy's HEAD, unsigned; False when it does not go, and nothing is left of
+        the attempt."""
+        who = self._who(copy.root, copy)
+        args = [*who, "-c", "commit.gpgsign=false", "merge", "--no-edit", "--no-verify", "-m", message, sha]
+        if self._run(args, cwd=copy.root, copy=copy).returncode == 0:
+            return True
+        self._run(["merge", "--abort"], cwd=copy.root, copy=copy)
+        return False
 
     def forget_copy(self, top: Path, root: Path) -> None:
         """Drops git's note of one working copy whose folder is gone. Not `worktree prune`, which would

@@ -104,12 +104,23 @@ class FakeOpenwork:
     def roadmap(self, daemon: Daemon, space_id: str) -> Roadmap:
         return copy.deepcopy(self.roads[space_id])
 
-    def set_goal_status(self, daemon: Daemon, space_id: str, goal_id: str, status: GoalStatus) -> None:
+    def set_goal_status(
+        self,
+        daemon: Daemon,
+        space_id: str,
+        goal_id: str,
+        status: GoalStatus,
+        continues: str | None = None,
+    ) -> None:
         found = [one for one in self.roads[space_id]["goals"] if one["id"] == goal_id]
         if not found:  # as the daemon refuses it
             raise ApiError("unknown_ref", "there is no such goal in this project")
         self.moves.append((goal_id, status))
         found[0]["status"] = status
+        if status not in ("queued", "running"):
+            found[0].pop("continues", None)
+        elif continues is not None:
+            found[0]["continues"] = continues
 
     def status(self, space_id: str, goal_id: str = "g1") -> str:
         return next(g["status"] for g in self.roads[space_id]["goals"] if g["id"] == goal_id)

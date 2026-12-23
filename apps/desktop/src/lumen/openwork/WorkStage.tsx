@@ -14,7 +14,7 @@ import { useStanding } from "../standing/state";
 import type { HeadSpec } from "../shell/state";
 import type { PanelDef, StageProps } from "../shell/types";
 import { usePlans, useRoadmap, useRuns } from "./data";
-import { mayRun, waitingRuns } from "./model";
+import { keptRuns, mayRun, waitingRuns } from "./model";
 import { HowControls, HowSummary, LastNight, NightControls, PlansBody, RunsBody, RunsOff, TonightBody } from "./panels";
 import { OwnWork } from "./own";
 import { RoadmapBody } from "./roadmap";
@@ -112,7 +112,7 @@ function Work({ project }: { project: SpaceSummary }) {
     span: 6,
     rows: 2,
     ...roadmapState(),
-    body: plan ? <RoadmapBody plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} waiting={waiting} /> : undefined,
+    body: plan ? <RoadmapBody plan={plan} handle={handle} closed={closed} canRun={canRun} onRun={onRun} waiting={waiting} kept={runsLoad.state === "ready" ? keptRuns(runsLoad.data.runs) : undefined} /> : undefined,
     more: plan
       ? () => (
           <div className="ow-stack">

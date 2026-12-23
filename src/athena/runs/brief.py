@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 
-from athena.contracts import Goal, Priority
+from athena.contracts import AgentRun, Goal, Priority
 
 _OPENING = (
     "You are working alone on one goal in a git working copy made for it. Nobody is there to answer you."
@@ -22,13 +22,42 @@ _RULES = (
 )
 
 
-def brief(goal: Goal, priority: Priority | None, checks: tuple[str, ...], setup: tuple[str, ...] = ()) -> str:
+def _ended(earlier: AgentRun) -> str:
+    """How an earlier run ended, from Athena's own data: a check of the roadmap's by name, a Stop or the
+    time limit. Never a check's output and never the agent's words: those are outside words."""
+    merged = next((c for c in earlier.get("merged_checks", []) if not c["ok"] and not c.get("already")), None)
+    if merged is not None:
+        return f"Merged with the branch as it was then, this check did not pass: {merged['command']}"
+    reason = earlier.get("reason_code")
+    code = reason["code"] if reason else ""
+    if reason and code in ("runs.check_failed", "runs.check_failed_before"):
+        return f"It ended because this check did not pass: {reason.get('values', {}).get('command', '')}"
+    if code in ("runs.stopped", "runs.stopped_closing"):
+        return "It was stopped before it finished."
+    return "It ran out of time." if code == "runs.too_long" else ""
+
+
+def brief(
+    goal: Goal,
+    priority: Priority | None,
+    checks: tuple[str, ...],
+    setup: tuple[str, ...] = (),
+    earlier: AgentRun | None = None,
+) -> str:
     lines = [_OPENING, "", f"Goal: {goal['title'].strip()}"]
     if done := goal["done_when"].strip():
         lines.append(f"Done when: {done}")
     if priority is not None:
         why = str(priority.get("why") or "").strip()
         lines.append(f"Why it matters: {why or priority['title'].strip()}")
+    if earlier is not None:
+        lines += [
+            "",
+            "An earlier run left work on this goal. It is in this copy, with the branch as it is now "
+            "merged in. Look at what is there first.",
+        ]
+        if how := _ended(earlier):
+            lines.append(how)
     if setup:
         lines += ["", "These commands have been run here already, to set the copy up:"]
         lines += [f"- {c}" for c in setup]

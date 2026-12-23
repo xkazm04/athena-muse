@@ -164,6 +164,17 @@ and system git settings, files outside the git folder (hooks kept in the checkou
 it), the state of a rebase under way, the git folders of submodules and copies made while the run worked, and
 a program left running after the run.
 
+**Going on from earlier work.** A run that ended failed, stopped or declined and left work on its branch
+holds it (`kept`), while it is the newest such run of its goal. **Stop**, closing the app and a crash settled
+at the next start commit what the agent had changed, under the same rules as a finished run and without a
+card; a project closed or erased keeps nothing, and work that cannot be taken safely is dropped as before.
+Where there is such work the goal offers **Continue** and **Start over** in the place of queueing it again.
+Continue starts a new branch from the earlier commit with the person's branch merged in, before setup; a
+conflict there, or a commit that is gone, fails the run with that reason, starts no agent and leaves the goal
+to be started over. The counts and the merge show the whole change, and "it changed nothing" is measured from
+where the run started. The brief says an earlier run left work and how it ended, from Athena's own data (the
+check that did not pass, a stop, the time limit), never a check's output or the agent's words.
+
 **A failed check says why.** A setup command or check that did not pass keeps the end of what it printed,
 both streams together: `run_tail_lines` lines, at most 4000 characters. Terminal colour and title codes are
 removed, and what looks like a key or a password is held back, as in a file she reads. The command is read as
@@ -289,9 +300,9 @@ name). A merge happens only from a signed card, only into a clean checkout of
 the branch the run grew from, with `--no-ff`, hooks off; a conflict is aborted and the branch kept.
 An agent without a sandbox can move the branch itself; a run whose commits are on it unsigned fails, says so and
 gets no card (noticed, not prevented). Untracked files do not count as unclean, but the merge is refused while it would write over one, ignored ones
-included (git keeps only those it does not ignore); the card names every file it writes. A stopped run keeps nothing:
-it is taken off the queue (`proposed`) so it is not started again by itself. A declined one keeps its
-branch.
+included (git keeps only those it does not ignore); the card names every file it writes. A stopped run's goal is taken off the queue
+(`proposed`) so it is not started again by itself; what it had done stays on its branch (ADR NEXT-ab), as a
+declined one's does.
 
 **ADR NEXT-d: unsandboxed first, labelled, and behind a consent.** Development starts without a sandbox
 (the owner's call, until the sandbox path is measured). No run starts while `containment` is `none` and
@@ -358,8 +369,16 @@ so it holds across a restart. Rejected: asking the agent whether it is signed in
 can spend the plan, and it misses every other cause), and pausing the whole night (the other agent may
 work). A goal that makes its agent err before changing anything stays queued and is tried once a night.
 
+**ADR NEXT-ab: the work of a run is kept, and going on from it is the person's choice.** "Queue again"
+threw away work already paid for, and Stop and closing the app deleted it. A new run goes on only when the
+person says so, on a new branch with theirs merged in, so the earlier branch stays as it was. Rejected: going
+on by itself at night (bad work would be built on), and telling the agent the earlier check's output or
+summary (outside words in a prompt).
+
 ## Verified
 
+- `tests/test_runs_continue.py`: going on with the branch merged in, a conflict and a commit gone, work kept
+  through Stop, closing and a killed daemon, the brief's words, and what the roadmap refuses.
 - `tests/test_runs_cause.py`: the goal left where it was, the broken agent not started again that night in any
   project, the next agent taking over, and each thing tonight may say.
 - `tests/test_runs_kept.py`: what the agent writes into settings, hooks, `info`, `config.worktree` and

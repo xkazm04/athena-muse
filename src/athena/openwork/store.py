@@ -31,6 +31,7 @@ from athena.contracts import (
 from athena.errors import ApiError
 from athena.openwork.facts import reads_as_run
 from athena.runs.store import RunTable
+from athena.runs.store import kept as work_kept
 
 if TYPE_CHECKING:
     from athena.app import Daemon
@@ -182,8 +183,12 @@ def new_goal(priority: str, title: str, done_when: str, status: GoalStatus = "pr
     }
 
 
-def set_goal_status(daemon: Daemon, space_id: str, goal_id: str, status: GoalStatus) -> None:
-    """Moves one goal, and rewrites the readable copy of the roadmap."""
+def set_goal_status(
+    daemon: Daemon, space_id: str, goal_id: str, status: GoalStatus, continues: str | None = None
+) -> None:
+    """Moves one goal, and rewrites the readable copy of the roadmap. A goal that leaves the queue for
+    anything but its run goes on from no earlier one; `continues` names the run a queued one goes on
+    from."""
     if status not in STATUSES:
         raise ApiError("bad_request", f"a goal's status is one of {', '.join(STATUSES)}")
     with daemon.store.tx():
@@ -192,6 +197,10 @@ def set_goal_status(daemon: Daemon, space_id: str, goal_id: str, status: GoalSta
         if row is None or goal is None:
             raise ApiError("unknown_ref", "there is no such goal in this project")
         goal["status"] = status
+        if status not in ("queued", "running"):
+            goal.pop("continues", None)
+        elif continues is not None:
+            goal["continues"] = continues
         _put(daemon, space_id, row[0], row[1])
         _touch(daemon, space_id)
     _announce(daemon, space_id)
@@ -297,8 +306,12 @@ def _priorities(value: Any, had: list[Priority]) -> list[Priority]:
     return out
 
 
-def _goals(value: Any, had: list[Goal], waiting: typing.Collection[str]) -> list[Goal]:
+def _goals(
+    value: Any, had: list[Goal], waiting: typing.Collection[str], work: typing.Mapping[str, str]
+) -> list[Goal]:
+    """`work`: for each goal, the run whose work it may go on from."""
     known = {g["id"]: g["status"] for g in had}
+    went_on = {g["id"]: g["continues"] for g in had if "continues" in g}
     seen: set[str] = set()
     out: list[Goal] = []
     for item in _items(value, "goals", GOALS_MAX):
@@ -322,6 +335,14 @@ def _goals(value: Any, had: list[Goal], waiting: typing.Collection[str]) -> list
                 "status": cast("GoalStatus", status),
             }
         )
+        # kept only while it is queued for it or worked; a new one only for work there is
+        given = item.get("continues")
+        if status == "running" and gid in went_on:
+            out[-1]["continues"] = went_on[gid]
+        elif status == "queued" and given:
+            if not isinstance(given, str) or given not in (went_on.get(gid), work.get(gid)):
+                raise ApiError("bad_request", said("openwork.roadmap.no_work"))
+            out[-1]["continues"] = given
     if any(g["status"] == "running" and g["id"] not in seen for g in had):
         raise ApiError("bad_request", said("openwork.roadmap.running"))
     if any(g["id"] in waiting and g["id"] not in seen for g in had):
@@ -361,8 +382,9 @@ def change(daemon: Daemon, space_id: str, body: dict[str, Any]) -> Roadmap:
         if "priorities" in body:
             kept["priorities"] = _priorities(body["priorities"], kept["priorities"])
         if "goals" in body:
-            waiting = RunTable(daemon.store).waiting(space_id)
-            kept["goals"] = _goals(body["goals"], kept["goals"], waiting)
+            table = RunTable(daemon.store)
+            work = work_kept(table.of_space(space_id))
+            kept["goals"] = _goals(body["goals"], kept["goals"], table.waiting(space_id), work)
         ids = {p["id"] for p in kept["priorities"]}
         if any(g["priority"] not in ids for g in kept["goals"]):
             raise ApiError("bad_request", said("openwork.roadmap.orphan"))

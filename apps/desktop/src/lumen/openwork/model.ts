@@ -20,7 +20,7 @@ export function inOrder(plan: Roadmap): Goal[] {
   return plan.priorities.flatMap((p) => goalsOf(plan, p));
 }
 
-export type GoalAct = "queue" | "unqueue" | "drop" | "restore" | "done" | "reopen" | "requeue" | "run" | "work" | "merge";
+export type GoalAct = "queue" | "unqueue" | "drop" | "restore" | "done" | "reopen" | "requeue" | "run" | "work" | "merge" | "continue" | "startover";
 
 /** What the person may do with a goal, by where it stands. A running goal is the run's. */
 export const ACTS: Record<GoalStatus, readonly GoalAct[]> = {
@@ -58,7 +58,24 @@ export function waitingRuns(runs: readonly AgentRun[]): Map<string, string | und
   return out;
 }
 
-export const AFTER: Record<Exclude<GoalAct, "run" | "work" | "merge">, GoalStatus> = {
+/** For each goal, the run whose branch holds work a new run can go on from (the daemon's `kept`). */
+export function keptRuns(runs: readonly AgentRun[]): Map<string, string> {
+  return new Map(runs.filter((r) => r.kept).map((r) => [r.goal, r.id]));
+}
+
+/** Where there is work to go on from, the two ways to queue the goal stand in the place of the one. */
+export const withKept = (acts: readonly GoalAct[]): GoalAct[] => acts.flatMap((a) => (a === "queue" || a === "requeue" ? ["continue", "startover"] : [a]));
+
+/** The goal queued: to go on from `run`'s work, or (without one) to start over. */
+export const queuedFrom = (goals: readonly Goal[], id: string, run?: string): Goal[] =>
+  goals.map((g) => {
+    if (g.id !== id) return g;
+    const next: Goal = { ...g, status: "queued" };
+    delete next.continues;
+    return run ? { ...next, continues: run } : next;
+  });
+
+export const AFTER: Record<Exclude<GoalAct, "run" | "work" | "merge" | "continue" | "startover">, GoalStatus> = {
   queue: "queued",
   unqueue: "proposed",
   drop: "dropped",

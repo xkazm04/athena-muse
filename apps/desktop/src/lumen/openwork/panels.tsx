@@ -228,6 +228,7 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
             <p className="ow-meta">
               {agentName(run.agent)} · {run.sandboxed ? t("openwork.runs.sandboxed") : <b className="ow-bare">{t("openwork.runs.unsandboxed")}</b>} · {t("openwork.runs.started", { when: ago(run.started) })}
               {run.night ? ` · ${t("openwork.runs.byItself")}` : ""}
+              {run.continues ? ` · ${t("openwork.runs.continues")}` : ""}
             </p>
             <p className="ow-meta">
               <bdi dir="ltr" className="ow-code">

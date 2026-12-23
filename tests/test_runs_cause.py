@@ -3,7 +3,9 @@ nothing about its goal, the night stops using it, and tonight says before bed wh
 
 from __future__ import annotations
 
+import os
 from datetime import datetime
+from pathlib import Path
 from typing import Any
 
 from runs_kit import Kit, git, goal, kit
@@ -113,6 +115,27 @@ def test_tonight_says_what_would_stop_it(kit: Kit) -> None:
     kit.road["unsandboxed_agreed"] = True
     kit.daemon.settings.set_local_only(True)
     assert problem(kit) == "runs.local_only"
+
+
+def test_a_project_in_a_folder_of_a_repository_is_found_from_above(kit: Kit) -> None:
+    inside = kit.repo / "app" / "src"
+    inside.mkdir(parents=True)
+    kit.work.folders[kit.space] = inside
+    assert problem(kit) is None  # git looks upward, as the run does
+    git(kit.repo, "checkout", "-q", "--detach")
+    assert problem(kit) == "runs.detached"
+
+
+def test_a_git_file_names_its_folder_from_where_it_lies(kit: Kit) -> None:
+    beside = kit.repo.parent / "linked"
+    git(kit.repo, "worktree", "add", "-q", str(beside), "-b", "side")
+    dot = beside / ".git"
+    gitdir = Path(dot.read_text(encoding="utf-8").partition("gitdir:")[2].strip())
+    dot.unlink()  # git hides it, and Windows writes over no hidden file
+    dot.write_text(f"gitdir: {os.path.relpath(gitdir, beside)}\n", encoding="utf-8")
+    (beside / "sub").mkdir()
+    kit.work.folders[kit.space] = beside / "sub"
+    assert problem(kit) is None
 
 
 def test_tonight_with_nothing_for_the_night_says_nothing(kit: Kit) -> None:

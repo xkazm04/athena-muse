@@ -33,6 +33,7 @@ CODES: dict[str, Entry] = {
         "A run of that goal waits for your signature. Sign or decline its merge first."
     ),
     "openwork.roadmap.orphan": "A priority still has goals under it. Move or drop them first.",
+    "openwork.roadmap.no_work": "There is no earlier work of that goal to go on from.",
     "openwork.roadmap.stale": "The roadmap changed since you read it. Read it again.",
     # POST /spaces/{id}/roadmap/draft, and its draft in the background
     "openwork.draft.not_open": "Only an open-ended project has a roadmap.",

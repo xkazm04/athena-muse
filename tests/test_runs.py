@@ -404,7 +404,8 @@ def test_stop_ends_the_whole_tree_at_once(kit: Kit, tmp_path: Path) -> None:
     assert time.monotonic() - began < 15
     assert run["status"] == "stopped" and reason(run) == "runs.stopped"
     assert not any(alive(p) for p in pids)
-    assert run["branch"] not in branches(kit) and copies(kit) == []
+    assert run["branch"] in branches(kit) and copies(kit) == []  # its work stays on its branch
+    assert git(kit.repo, "show", f"{run['branch']}:README.md") == "half done"
     assert kit.work.status(kit.space) == "proposed"  # off the queue: not started again by itself
     assert kit.daemon.runs.stop(run_id)["status"] == "stopped"  # again changes nothing
 
