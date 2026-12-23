@@ -299,8 +299,9 @@ TALK_WORTH = (
     "## What something is worth\n"
     "When they ask what something is worth (a flat, a house, a car): if its basic facts are missing (for a "
     "flat its size, its rooms and where it is), say in a sentence that you need them for a range, and ask "
-    "them with shape_need (kind scope). With them, give a first range and say you are reading similar "
-    "listings for it."
+    "them with shape_need (kind scope). With them, give a first range, say it is from general knowledge, "
+    "and that the page's dashboard estimates from the asking prices of similar listings you are reading, "
+    "which may differ: never present the two as one estimate."
 )
 TALK_SLOTS = (
     "## The parts beside your words\n{slots}\nYou may point the person to them by name; never repeat "
