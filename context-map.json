@@ -2,13 +2,13 @@
   "version": 2,
   "_note": "Session scan: contexts judged by hand from the tree and the feature docs, membership resolved from git, every source and test file in exactly one context. docs/ is not mapped. Keep it current with ai-registry/scripts/personas-door.mjs contexts refresh.",
   "generator": "claude-code session scan",
-  "generated_at": "2026-12-23T21:04:33.459Z",
+  "generated_at": "2026-12-23T21:04:58.146Z",
   "provenance": {
-    "git_commit": "75156e078b2558303346be851ff4eea96ba92eba"
+    "git_commit": "032e2e808e40ca1fecb2cbd84d20bd5342fbbcfd"
   },
   "stats": {
     "contexts": 36,
-    "files": 1334
+    "files": 1335
   },
   "groups": [
     {
@@ -753,6 +753,7 @@
         "apps/desktop/src/lumen/use/lines.tsx",
         "apps/desktop/src/lumen/use/money.test.tsx",
         "apps/desktop/src/lumen/use/overview.css",
+        "apps/desktop/src/lumen/use/overview.sheet.test.ts",
         "apps/desktop/src/lumen/use/overview.test.tsx",
         "apps/desktop/src/lumen/use/overview.tsx",
         "apps/desktop/src/lumen/use/panel.tsx",
