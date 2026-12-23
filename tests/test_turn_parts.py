@@ -18,7 +18,7 @@ from athena.turn import run_turn
 
 
 class _Engine:
-    """Words, a kept fact, more words, then a brief to sign (which ends the rounds)."""
+    """Words, a kept fact, more words, then a brief to sign and then nothing more."""
 
     id = "muse"
     model = "test"
@@ -34,7 +34,7 @@ class _Engine:
             yield TextDelta("Let me ")
             yield TextDelta("note it.")
             yield ToolCall("t1", "remember", {"text": "Taxes are due in April"})
-        else:
+        elif self.rounds == 2:
             yield TextDelta("Noted. ")
             yield ToolCall("t2", "propose_brief", {"brief": "File by April"})
         yield Usage(input_tokens=10, output_tokens=2)

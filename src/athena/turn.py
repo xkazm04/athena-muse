@@ -495,6 +495,16 @@ STOPPED_BY_YOU = said("engines.stopped").text
 
 NOT_OFFERED = "That action is not offered here."
 
+#: Added to a filing's result in a turn that goes on after it (ADR NEXT-w).
+CARD_WAITS = (
+    "(The card waits for the person's signature: this is not done. Do not file it again, and take no step "
+    "that only works once it is signed. Go on with whatever else they asked for, then answer.)"
+)
+#: The result of an action this turn has a card for already: nothing is filed twice (ADR NEXT-w).
+ALREADY_FILED = (
+    "Already filed as card {card} for the person to sign, so it was not filed again. It is not done."
+)
+
 #: Added to the last tool result before the closing call (ADR NEXT-p).
 NO_STEPS_LEFT = (
     "(No more steps are left in this turn. Answer now, from what you have read; do not ask for another tool.)"
@@ -721,7 +731,10 @@ def _rounds(
     hidden: AbstractSet[str] = frozenset(),
     by_app: Asked | None = None,
 ) -> Generator[dict[str, Any], None, Rounds]:
-    """Up to TOOL_ROUNDS_MAX model calls; the turn runs each call's tools between them. When the last of
+    """Up to TOOL_ROUNDS_MAX model calls; the turn runs each call's tools between them. A card filed
+    does not end a chat turn: the model reads that it waits and goes on until it asks for nothing more,
+    and the same action with the same arguments answers with the card already filed (ADR NEXT-w). A
+    design turn and a chore's turn end with the round that filed. When the last of
     them still asked for tools, one closing call reads their results and answers: it is held and booked
     like any other, the tools stay declared (an API may refuse a conversation that holds tool calls
     without them), and a tool it asks for is not run (ADR NEXT-p; not in a design turn, which ends its
@@ -738,6 +751,8 @@ def _rounds(
     # A round runs only what it was offered: a model naming any other catalog action is refused.
     offered = {t.get("function", {}).get("name") for t in tools}
     begun: list[str] = []  # the tool lines of this turn, for when she runs out of steps
+    asked: dict[str, str] = {}  # the card each action of this turn filed, by its name and arguments
+    goes_on = design is None and portal is None
     for step in range(TOOL_ROUNDS_MAX + 1):
         closing = step == TOOL_ROUNDS_MAX
         if closing:
@@ -753,6 +768,10 @@ def _rounds(
         # model restating itself after its tools ran) are not shown or kept. Measured: joined rounds
         # repeated her line on both CLI engines (onboarding parity, no-repeats ~1.8 of 5).
         quiet = design is not None and design.one_line and any(part.strip() for part in reply_parts)
+        before = "".join(reply_parts)
+        # words said before a card was filed and words said after it stand apart
+        apart = goes_on and bool(cards) and bool(before.strip()) and not before.endswith("\n")
+        lead = ""
         try:
             with daemon.spend.held(engine, space_id, messages, tools, turn, surface=surface) as hold:
                 for chunk in hold.watch(under(engine.complete(messages, tools), _answer_limits(daemon))):
@@ -761,6 +780,9 @@ def _rounds(
                         return None
                     if isinstance(chunk, TextDelta):
                         round_text.append(chunk.text)
+                        if apart and not lead and chunk.text:
+                            lead = "\n\n"
+                            yield {"type": "text", "delta": lead}
                         if not quiet:
                             yield {"type": "text", "delta": chunk.text}
                     elif isinstance(chunk, ToolCall):
@@ -776,7 +798,7 @@ def _rounds(
         if cost is not None:
             cost_total = (cost_total or 0.0) + cost
         if not quiet:
-            reply_parts.append("".join(round_text))
+            reply_parts.append(lead + "".join(round_text))
         if closing and not "".join(round_text).strip():
             words = _out_of_steps(begun)
             if "".join(reply_parts).strip():
@@ -819,6 +841,11 @@ def _rounds(
             if name not in offered:
                 messages.append({"role": "tool", "tool_call_id": call.id, "content": NOT_OFFERED})
                 continue
+            same = json.dumps([name, call.arguments], sort_keys=True, default=str)
+            if same in asked:
+                result = ALREADY_FILED.format(card=asked[same])
+                messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
+                continue
             if by_app is None:
                 done = dispatch(daemon, space_id, call, source=source, hidden=hidden)
             elif _ended(by_app):
@@ -831,11 +858,15 @@ def _rounds(
                     done = Dispatched(f"Refused: {e.reason}.", refused=True)
             begun += [str(e["label"]) for e in done.events if e["type"] == "tool"]
             yield from done.events
+            result = done.result
             if done.card is not None:
                 cards.append(done.card)
                 filed = True
-            messages.append({"role": "tool", "tool_call_id": call.id, "content": done.result})
-        if filed or (design is not None and design.round_done()):
+                asked[same] = done.card["id"]
+                if goes_on:
+                    result = f"{result}\n{CARD_WAITS}"
+            messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
+        if (filed and not goes_on) or (design is not None and design.round_done()):
             break
     return reply_parts, cards, cost_total
 

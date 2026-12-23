@@ -158,6 +158,14 @@ and the stored choice is shown again.
     tools stay declared, the last result says no steps are left, and a tool she asks for then is not run.
     If it says nothing, she says she ran out of steps and what she had begun. The call is held and booked
     like any other. A design turn keeps its own ending. ADR NEXT-p.
+- **A card filed does not end the turn** (ADR NEXT-w; `turn.py` `_rounds`). Decision: in a chat turn she
+  reads the results of a round, filed cards and reads alike, and goes on until she asks for no more tools,
+  within the same six calls, the closing call and the spending limits.
+  - A filing's result says the card waits, is not done, is not to be filed again, and that no step which
+    only works once it is signed is taken. The same action with the same arguments in one turn answers with
+    the card already filed. Nothing filed runs without its signature, a page action included.
+  - A design turn, a chore's turn and an engine that runs its own tools end as they did.
+  - When she says nothing, she still says what she filed ("I filed 3 cards for you to sign.").
 - **Stop and the time limit** (`engine/cli.py` `CallLimits`, `engine/wire.py`, ADR NEXT-p). Stop reaches
   every engine: a CLI's process tree is killed, and an HTTP engine's read is made in 0.1 s slices with the
   limits looked at between them, so it ends within a second while waiting for the first byte, between

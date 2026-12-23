@@ -39,6 +39,9 @@ A project may cap what Athena spends on engines billed per token on the person's
   - A refusal or filter on OpenAI's API or Muse books the usage it reported.
   - Claude Code's error results book their reported tokens and cost.
 - **Durable holds.** A metered call's hold is a row (`spend_holds`), checked and written in one transaction, so two calls at once cannot both take the last of a limit, even from two connections. Its first chunk marks it. At start, a hold the last run left becomes its call's row: its estimate if the call had reached the provider, stamped when it did; nothing if not. A call's own end never writes a second row. A project's holds are erased with it; a call still running then files its row as erased (ADR 0062).
+- **A turn that files a card makes one more call** (ADR NEXT-w, [Settings](settings.md)): after the card
+  she reads the result and answers, or files the next thing asked for. Each such call is estimated, held and
+  booked like any other, and a limit that refuses it ends the turn with the reason; the cards filed stand.
 - **Where it shows.**
   - A chat or design turn ends with an error carrying the reason, and the turn is kept with it.
   - A draft's step, the report's composition or a twin's line fails with the reason.
