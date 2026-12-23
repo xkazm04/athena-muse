@@ -92,10 +92,10 @@ afterEach(() => {
 });
 
 describe("a collage", () => {
-  it("draws a tile per line, its price tag and size, the total, and says what was assumed", () => {
+  it("draws a tile per line with a cost, its price tag and size, the rest as one, the total, and says what was assumed", () => {
     body(WEDDING);
     const tiles = screen.getAllByRole("listitem");
-    expect(tiles.map((x) => x.textContent)).toEqual([expect.stringContaining("Venue"), expect.stringContaining("Cake"), expect.stringContaining("Letter to the guests")]);
+    expect(tiles.map((x) => x.textContent)).toEqual([expect.stringContaining("Venue"), expect.stringContaining("Cake"), "1 more to do"]);
     expect(tiles[0]!.getAttribute("data-weight")).toBe("3");
     expect(plain(tiles[0]!.textContent)).toContain("CZK 120,000");
     expect(plain(screen.getByText(/129,000/).textContent)).toBe("CZK 129,000"); // the total, as the daemon summed it
@@ -114,11 +114,47 @@ describe("a collage", () => {
     const record = useLayers.getState().record!;
     expect(record.title).toBe("Venue");
     cleanup();
+    vi.mocked(api.recordHistory).mockResolvedValue([VENUE]);
     render(<>{record.body}</>);
     expect(await screen.findByText("Castle garden, Lednice")).toBeTruthy(); // the line's own record
     expect(api.spaceRecords).toHaveBeenCalledWith("spc_w", "item");
     panel.remove();
     expect(openLine({ id: "stop:x", label: "Tokyo" }, "spc_w")).toBe(false); // a stop is no line
+  });
+
+  it("holds what has a price: the lines with none are one tile that opens their list at L1", () => {
+    const panel = document.createElement("div");
+    panel.dataset.lmPanel = "need-slot-slot-a";
+    document.body.append(panel);
+    const letters = [3, 4].map((n) => ({ id: `slot-a~${n}`, label: `Thing ${n}`, item: `Wedding/Thing ${n}`, weight: 1 }));
+    body({ ...WEDDING, tiles: [...WEDDING.tiles, ...letters] });
+    expect(screen.queryByText("Letter to the guests")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "3 more to do", description: "Open the list they are in" }));
+    expect(useLayers.getState().focused).toBe("need-slot-slot-a");
+    expect(useLayers.getState().record).toBeNull(); // the list itself, at L1
+    panel.remove();
+    cleanup();
+    // with no line priced there is nothing to hold: every line is its tile, as on a board
+    const bare = WEDDING.tiles.map((x) => ({ ...x, price: undefined, currency: undefined }));
+    body({ ...WEDDING, tiles: bare, total: undefined, currency: undefined });
+    expect(screen.getAllByRole("listitem").map((x) => x.textContent)).toEqual([expect.stringContaining("Venue"), expect.stringContaining("Cake"), expect.stringContaining("Letter to the guests")]);
+  });
+
+  it("opens the layer under a tile's line when it has one, as the line's own door does", async () => {
+    const panel = document.createElement("div");
+    panel.dataset.lmPanel = "kept-slot-a"; // the project the need was kept as
+    document.body.append(panel);
+    const cake: RecordItem = { ...VENUE, id: "rec_c2", key: "Wedding/Cake", rev: 2, body: { list: "Wedding", text: "Cake", detail: "choose", cost: 9000, currency: "CZK" } };
+    vi.mocked(api.spaceRecords).mockResolvedValue([VENUE, cake]);
+    vi.mocked(api.recordHistory).mockResolvedValue([{ ...cake, id: "rec_c1", rev: 1 }, cake]);
+    vi.mocked(api.itemDetail).mockReturnValue(new Promise(() => undefined)); // its layer, being read
+    expect(openLine(WEDDING.tiles[1]!, "spc_w")).toBe(true);
+    expect(useLayers.getState().focused).toBe("kept-slot-a");
+    render(<>{useLayers.getState().record!.body}</>);
+    await screen.findByRole("status");
+    expect(api.recordHistory).toHaveBeenCalledWith("rec_c2");
+    expect(api.itemDetail).toHaveBeenCalledWith("spc_w", "rec_c2"); // the layer, not the bare record
+    panel.remove();
   });
 
   it("says so when the line's record is gone", async () => {
@@ -169,13 +205,15 @@ describe("a map", () => {
 describe("a dashboard", () => {
   it("says the median, the range, how many from which sites and when, and the sites with nothing", () => {
     expect(plain(dashboardLine(SALE))).toBe(
-      "Median CZK 140,192/m², CZK 136,531 to CZK 145,536; 3 listings from reality.example.cz and second.example.cz, read Dec 23. Nothing readable from other.example.cz.",
+      "Median asking price CZK 140,192/m², CZK 136,531 to CZK 145,536; 3 listings from reality.example.cz and second.example.cz, read Dec 23. Nothing readable from other.example.cz.",
     );
     body(SALE);
     expect(plain(screen.getAllByText(/7,570,368/)[0]!.textContent)).toBe("CZK 7,570,368"); // the estimate stands as its figure
-    expect(plain(screen.getByText(/Your flat/).closest("p")!.textContent)).toBe("Your flat 2+kk, 54 m², Praha 7 · CZK 140,192/m² · estimate CZK 7,570,368");
+    expect(plain(screen.getByText(/Your flat/).closest("p")!.textContent)).toBe("Your flat: 2+kk, 54 m², Praha 7 · CZK 140,192/m² · estimate from asking prices CZK 7,570,368");
+    // listings are asking prices, and her first words' range is general knowledge: the figure says which it is
+    expect(document.querySelector("[data-lm-figure]")!.getAttribute("data-ref")).toContain("Estimate from asking prices read");
     expect(screen.getByRole("img", { name: "Listings by price per m², your flat marked" })).toBeTruthy();
-    expect(within(screen.getByRole("group", { name: "Steps to sell" })).getByText("Energy certificate")).toBeTruthy();
+    expect(screen.queryByText("Energy certificate")).toBeNull(); // the checklist's lines stay in the checklist
   });
 
   it("with no listing read shows the person's own figures and says none were read", () => {
@@ -183,13 +221,13 @@ describe("a dashboard", () => {
     body(none);
     expect(screen.getByText("No listings were read: these are your own figures. Nothing readable from other.example.cz.")).toBeTruthy();
     expect(screen.queryByRole("img")).toBeNull();
-    expect(plain(screen.getByText(/Your flat/).closest("p")!.textContent)).toBe("Your flat 2+kk, 54 m², Praha 7");
+    expect(plain(screen.getByText(/Your flat/).closest("p")!.textContent)).toBe("Your flat: 2+kk, 54 m², Praha 7");
   });
 
   it("names the person's own asking price when they said one", () => {
     body({ ...SALE, yours: { ...SALE.yours!, price: 7900000, per_m2: 146296 } });
     expect(plain(screen.getByText(/Your flat/).closest("p")!.textContent)).toBe(
-      "Your flat 2+kk, 54 m², Praha 7 · CZK 146,296/m² · asking CZK 7,900,000 · estimate CZK 7,570,368",
+      "Your flat: 2+kk, 54 m², Praha 7 · CZK 146,296/m² · asking CZK 7,900,000 · estimate from asking prices CZK 7,570,368",
     );
   });
 
@@ -198,6 +236,7 @@ describe("a dashboard", () => {
     const rows = screen.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell").map((c) => plain(c.textContent)));
     expect(rows.map((r) => r[4])).toEqual(["CZK 136,531", "CZK 140,192", "CZK 145,536"]);
     expect(rows[0]![5]).toBe("second.example.cz");
+    expect(screen.getByRole("columnheader", { name: "Asking price" })).toBeTruthy();
     expect(screen.getByText("From pages read")).toBeTruthy();
   });
 });

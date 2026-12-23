@@ -21,8 +21,9 @@ from athena.needs import lifecycle, threads
 from athena.needs import overview as ov
 from athena.records.kinds import validate
 from athena.report import chat
+from athena.report.validate import check
 from athena.usage.params import Params
-from test_need_threads import OUTLINE, Threaded, _of, _turn
+from test_need_threads import OUTLINE, TRIP, Threaded, _of, _turn
 
 WEDDING = "Plan our wedding in Prague in June for 80 guests"
 FLAT = "I'd like to know what my flat is worth: 2+kk, 54 m², Prague 7, 4th floor with a lift, renovated 2019"
@@ -142,13 +143,16 @@ def test_tiles_keep_their_ids_when_drawn_again_and_lines_move(daemon: Daemon) ->
     assert ov.latest(daemon, need) == again  # kept as the newest
 
 
-def test_a_budget_is_the_total_and_a_line_priced_in_both_is_counted_once(daemon: Daemon) -> None:
-    """Played (a wedding on Sonnet): the budget's ledger and the checklist both priced the rings; the
-    total is the ledger's sum, the budget, and the checklist's own costs stay on their tiles."""
+def test_with_a_checklist_its_lines_are_the_tiles_and_its_own_costs_the_total(daemon: Daemon) -> None:
+    """Played (a wedding on Sonnet): the budget's ledger and the checklist both priced the rings, and the
+    head said the ledger's sum over tiles that did not add up to it. The owner's rule (COMPOSITION.md 5,
+    "collage/map with items from checklist and price tags"): with a checklist on the page its lines alone
+    are the tiles and their costs the total; a budget table feeds the tiles only with no checklist."""
     need = lifecycle.start(daemon, WEDDING)["id"]
     for text, kc in (("Venue hire", 60000), ("Rings", 20000), ("Reserve", 20000)):
         _line(daemon, need, "Budget", text, cells={"Kč": kc})
     _line(daemon, need, "Book", "Wedding rings, pair", cost=20000, currency="CZK")
+    _line(daemon, need, "Book", "Choose the venue", cost=55000, currency="CZK")
     _line(daemon, need, "Book", "Ask the registry office about the date")
     slots = [_slot("table", "Budget", "ledger"), _slot("checklist", "Book", "groups")]
     budget = {
@@ -159,15 +163,19 @@ def test_a_budget_is_the_total_and_a_line_priced_in_both_is_counted_once(daemon:
     }
     shown = _shown(daemon, need, budget, {"kind": "checklist", "title": "Book"})
     spec = ov.draw(daemon, None, need, _context(WEDDING, slots, shown, Model({"kind": "collage"})))  # type: ignore[arg-type]
-    assert spec is not None and (spec.get("total"), spec.get("currency")) == (100000.0, "CZK")
-    rings = next(t for t in spec["tiles"] if t["label"] == "Wedding rings, pair")
-    assert (rings["price"], rings["currency"]) == (20000.0, "CZK")
-    # with no ledger the priced lines of every part are the total, as before
-    slots[0] = _slot("table", "Budget")
-    budget.pop("variant")
-    shown = _shown(daemon, need, budget, {"kind": "checklist", "title": "Book"})
-    spec = ov.draw(daemon, None, need, _context(WEDDING, slots, shown, Model({"kind": "collage"})))  # type: ignore[arg-type]
-    assert spec is not None and spec.get("total") == 120000.0
+    assert spec is not None
+    assert {t["label"] for t in spec["tiles"]} == {
+        "Wedding rings, pair",
+        "Choose the venue",
+        "Ask the registry office about the date",
+    }  # the budget's lines are no tiles beside a checklist
+    assert all(t["id"].startswith(threads.slot_id("Book") + "~") for t in spec["tiles"])
+    assert (spec.get("total"), spec.get("currency")) == (75000.0, "CZK")  # the checklist's own sum
+    # with no checklist the budget's lines are the tiles, and its sum the total
+    alone = _shown(daemon, need, budget)
+    spec = ov.draw(daemon, None, need, _context(WEDDING, slots[:1], alone, Model({"kind": "collage"})))  # type: ignore[arg-type]
+    assert spec is not None and {t["label"] for t in spec["tiles"]} == {"Venue hire", "Rings", "Reserve"}
+    assert (spec.get("total"), spec.get("currency")) == (100000.0, "CZK")
 
 
 def test_a_total_needs_one_currency_and_a_page_without_costs_has_none(daemon: Daemon) -> None:
@@ -211,6 +219,21 @@ def test_the_tiles_stop_at_the_ceiling(daemon: Daemon) -> None:
     shown = _shown(daemon, need, {"kind": "checklist", "title": "Long"})
     spec = ov.draw(daemon, None, need, _context("x", [_slot("checklist", "Long")], shown, Model()))  # type: ignore[arg-type]
     assert spec is not None and len(spec["tiles"]) == OVERVIEW_TILES_MAX
+
+
+def test_past_the_ceiling_the_lines_with_no_cost_go_first(daemon: Daemon) -> None:
+    """Played (a wedding on Sonnet): 24 tiles of more lines; the collage holds what has a price, so a priced
+    line is never the one left out while a line with none stays."""
+    need = lifecycle.start(daemon, WEDDING)["id"]
+    for n in range(OVERVIEW_TILES_MAX):
+        _line(daemon, need, "Long", f"Thing {n}", order=n)
+    for n in range(3):
+        _line(daemon, need, "Long", f"Priced {n}", cost=100 + n, currency="EUR", order=100 + n)
+    shown = _shown(daemon, need, {"kind": "checklist", "title": "Long"})
+    spec = ov.draw(daemon, None, need, _context("x", [_slot("checklist", "Long")], shown, Model()))  # type: ignore[arg-type]
+    assert spec is not None and len(spec["tiles"]) == OVERVIEW_TILES_MAX
+    assert [t["label"] for t in spec["tiles"] if "price" in t] == ["Priced 0", "Priced 1", "Priced 2"]
+    assert spec.get("total") == 303.0  # every priced line on its tile, so its tags add up to the total
 
 
 def test_a_trip_is_a_map_of_its_stops_with_the_bookings_hung_on_them(daemon: Daemon) -> None:
@@ -434,7 +457,7 @@ def test_a_dashboard_sums_nothing_and_says_nothing_of_listings_it_never_saw(
     spec = ov.draw(daemon, None, need, _context(FLAT, slots, shown, Model(said, ROWS)))  # type: ignore[arg-type]
     assert spec is not None and spec["kind"] == "dashboard"
     assert "total" not in spec and "currency" not in spec and "note" not in spec
-    assert next(t for t in spec["tiles"] if t["label"] == "Middle")["price"] == 9288000.0  # its tag stays
+    assert all(t.get("label") not in {"Low", "Middle", "High"} for t in spec["tiles"])  # beside a checklist
 
 
 def test_a_figure_with_no_currency_is_no_price(daemon: Daemon) -> None:
@@ -510,6 +533,22 @@ def test_the_persons_figures_are_theirs_only_when_they_said_them(
     assert (yours.get("price"), yours.get("per_m2")) == (7900000.0, round(7900000 / 54))  # their own price
 
 
+def test_the_flats_label_reads_once_after_the_windows_own_words(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Played (a flat on Sonnet): the label came as "Your 2+kk, Prague 7" and the window read "Your flat
+    Your 2+kk, Prague 7". The window says "Your flat:" itself; the label is the flat, with its area."""
+    Web(monkeypatch)
+    need, slots, shown = _sale(daemon)
+    played = {**SALE, "search": {**SALE["search"], "label": "Your 2+kk, Prague 7"}}  # type: ignore[dict-item]
+    spec = ov.draw(daemon, None, need, _context(FLAT, slots, shown, Model(played, ROWS)))  # type: ignore[arg-type]
+    assert spec is not None and spec.get("yours", {}).get("label") == "2+kk, 54 m², Prague 7"
+    one = {**SALE, "search": {**SALE["search"], "label": "my 2+kk"}}  # type: ignore[dict-item]
+    spec = ov.draw(daemon, None, need, _context(FLAT, slots, shown, Model(one, ROWS)))  # type: ignore[arg-type]
+    assert spec is not None and spec.get("yours", {}).get("label") == "2+kk, 54 m²"
+    assert "never" in ov.DRAW_FRAME.split('"label"')[1].split('"area_m2"')[0]  # the model is told so too
+
+
 def test_a_query_carries_no_contact_details(daemon: Daemon, monkeypatch: pytest.MonkeyPatch) -> None:
     pages = Web(monkeypatch)
     need, slots, shown = _sale(daemon)
@@ -536,6 +575,24 @@ def test_a_redraw_keeps_the_listings_it_read_and_reads_no_page_again(
     assert pages.read == list(PAGES) and [w for w, _ in model.asked] == ["draw"]
     assert again.get("listings") == first.get("listings")
     assert [t["id"] for t in again["tiles"]] == [t["id"] for t in first["tiles"]]
+
+
+def test_the_flats_price_per_m2_is_the_median_the_dashboard_says(
+    daemon: Daemon, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Played (the flat on Sonnet): four listings, a median of 205 766.5 per m²; the summary said 205 767
+    and the flat 205 766, as Python rounds a half to even and the window half up. Both say one figure."""
+    url = "https://reality.example.cz/prodej/byty/praha-7"
+    text = "Prodej bytu 2+kk 50 m² Praha 7 7 000 000 Kč\nProdej bytu 2+kk 50 m² Praha 7 7 000 050 Kč\n"
+    Web(monkeypatch, {url: {**PAGES[url], "text": text}})
+    row = {"page": 1, "label": "2+kk", "area_m2": 50, "currency": "CZK", "place": "Praha 7"}
+    rows = {"rows": [{**row, "price": 7000000}, {**row, "price": 7000050}]}
+    need, slots, shown = _sale(daemon)
+    spec = ov.draw(daemon, None, need, _context(FLAT, slots, shown, Model(SALE, rows)))  # type: ignore[arg-type]
+    assert spec is not None
+    assert [r["per_m2"] for r in spec.get("listings", [])] == [140000, 140001]
+    assert spec.get("yours", {}).get("per_m2") == 140001  # the median 140 000.5, half up, as the window
+    assert next(t for t in spec["tiles"] if t["id"] == ov.ESTIMATE)["price"] == 7560027
 
 
 def test_the_listings_stop_at_their_setting(daemon: Daemon, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -597,3 +654,56 @@ def test_the_newest_overview_is_read_from_the_conversation_after_a_restart(daemo
     kept = ov.latest(daemon, need)
     ov.DRAWN.pop(daemon.store, None)  # a daemon started again holds nothing in memory
     assert kept is not None and ov.latest(daemon, need) == kept
+
+
+# --- a kept project keeps its overview (the owner: "Blueprint is important for overview together with
+# checklist once user returns") ------------------------------------------------------------------------
+
+
+def test_a_kept_project_shows_its_overview_first_with_its_checklist(
+    client: TestClient, daemon: Daemon
+) -> None:
+    need, events = _turn(daemon, Drawing({"kind": "board", "title": "Japan at a glance"}))
+    drawn = ov.latest(daemon, need)
+    assert drawn is not None
+    assert client.post(f"/needs/{need}/keep", json={"life": "static"}).status_code == 200
+
+    report = client.get(f"/spaces/{need}/report").json()
+    blocks = report["spec"]["blocks"]
+    assert (blocks[0]["id"], blocks[0]["kind"], blocks[0]["span"]) == (ov.PART_ID, "overview", 12)
+    assert "checklist" in [b["kind"] for b in blocks[1:]] and report["dropped"] == 0
+    assert report["values"][ov.PART_ID] == {"overview": drawn} and ov.PART_ID in report["pinned"]
+    # a tile opens its line from the kept page as from the need's: its part's id ends a kept part's id
+    kept = [b["id"] for b in blocks[1:]]
+    for tile in (t for t in drawn["tiles"] if "item" in t):
+        assert any(k.endswith("-" + tile["id"].split("~")[0]) for k in kept), tile
+
+    # read again after a restart, and drawn again by a later turn: the newest, its tiles' ids kept
+    ov.DRAWN.pop(daemon.store, None)
+    assert client.get(f"/spaces/{need}/report").json()["values"][ov.PART_ID] == {"overview": drawn}
+    parts = [e["shown"] for e in _of(events, "blocks") if ov.PART_ID not in e["shown"]["values"]]
+    context: ov.OverviewContext = {
+        "need": f"Person: {TRIP}",
+        "slots": _of(events, "outline")[0]["slots"],
+        "mode": "answer",
+        "blocks": [b for p in parts for b in p["blocks"]],
+        "values": {k: v for p in parts for k, v in p["values"].items()},
+        "call": Model({"kind": "board", "title": "Japan, again"}),
+    }
+    again = ov.draw(daemon, None, need, context)  # type: ignore[arg-type]
+    assert again is not None and again["title"] == "Japan, again"
+    shown = client.get(f"/spaces/{need}/report").json()["values"][ov.PART_ID]["overview"]
+    assert shown == again and [t["id"] for t in shown["tiles"]] == [t["id"] for t in drawn["tiles"]]
+
+
+def test_the_report_door_admits_the_overview_only_as_the_daemons_own_part(
+    client: TestClient, daemon: Daemon
+) -> None:
+    need, _, _ = _wedding(daemon)
+    kinds = daemon.records.kinds(need)
+    own = check({"v": 1, "blocks": [{"id": ov.PART_ID, "kind": "overview", "span": 12}]}, kinds)
+    assert not own.default and own.spec["blocks"][0]["kind"] == "overview"
+    other = check({"v": 1, "blocks": [{"id": "mine", "kind": "overview", "span": 12}]}, kinds)
+    assert other.default  # any other id is a model's, and a model never draws one
+    offered = chat.shown(daemon, need, [{"kind": "overview", "title": "Mine"}])
+    assert offered["blocks"] == [] and offered["dropped"] == 1  # nor shows one in a reply

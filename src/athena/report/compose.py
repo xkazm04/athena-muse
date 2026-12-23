@@ -37,6 +37,7 @@ from athena.contracts import (
     RECOMPOSE_MIN_S,
     REJECTIONS_KEPT,
     BlockMade,
+    BlockValue,
     BlueprintPart,
     FileItem,
     Locale,
@@ -54,7 +55,7 @@ from athena.drafts.author import call_model, first_object
 from athena.engine import EngineError
 from athena.errors import ApiError
 from athena.report import compute, tiles, versions
-from athena.report.validate import Checked, answer_first, check, rules
+from athena.report.validate import OVERVIEW, Checked, answer_first, check, rules
 from athena.report.vocab import composer_docs, tiles_docs
 from athena.store import Store
 
@@ -192,7 +193,10 @@ def _view(
         "reasons": reasons,
         "reasons_code": codes,
         "values": {
-            b["id"]: compute.value(daemon.records, space_id, b, cards, files=files) for b in spec["blocks"]
+            b["id"]: _overview(daemon, space_id)
+            if b["kind"] == OVERVIEW
+            else compute.value(daemon.records, space_id, b, cards, files=files)
+            for b in spec["blocks"]
         },
         "pinned": [b["id"] for b in spec["blocks"] if b["id"] in pins],  # in the report's order
         "region_rev": rev,
@@ -206,6 +210,14 @@ def _view(
     else:
         out["made"] = {b["id"]: "reused" for b in spec["blocks"]}  # the fixed default layout
     return out
+
+
+def _overview(daemon: Daemon, space_id: str) -> BlockValue:
+    """The overview a project kept from a need shows: the newest drawn on its page, as it was drawn."""
+    from athena.needs import overview  # imported here: the needs package reads the report's door
+
+    drawn = overview.latest(daemon, space_id)
+    return {"overview": drawn} if drawn is not None else {}
 
 
 def files_of(daemon: Daemon, space_id: str, blocks: list[Any]) -> dict[str, FileItem] | None:

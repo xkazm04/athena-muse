@@ -117,6 +117,38 @@ Scheduler entry; a night of runs; macOS and Linux; any agent run on this reposit
 - Write first or draw first: her first words wait for the asks and parts she sets before writing (streaming
   changed nothing). Onboarding's approach options are fixed. A redraw keeps renamed lines as records.
 
+## Reply threads, a look per situation, and composition (23 Dec 2026)
+
+**Round 1.** A reply runs in three threads: her words, the page's outline, its parts (ADR NEXT-e in
+[needs](../../features/needs.md)). On eight need turns on Sonnet her first words came at a median 3.8 s
+instead of 18.9 s. A page wears one core look tuned on six axes by a preset Athena picks (ADR NEXT-a in
+[lumen](../../features/lumen.md)), with part variants. Six gaps the shots showed were fixed, among them a
+turn the window left running on and kept (ADR NEXT-f).
+
+**Round 2,** from the owner's wedding and flat-sale notes ([COMPOSITION.md](COMPOSITION.md)):
+- questions first in a centred decision panel, keeping asked there (ADR NEXT-m);
+- costs on checklist lines and a layer under each item, with pictures and public pages read read-only
+  (ADR NEXT-g);
+- the overview drawn as a fourth thread, and a look that may carry its palette (ADR NEXT-n).
+
+Played end to end on Sonnet, and seams fixed. Claude Code tells the model the signed-in account's email,
+its folder and the system. Every system file now says those are not the person's (ADR 0006, item 6):
+without that note, a wedding naming no country was put in Czechia 2 times of 2.
+
+**Not tried:** generated pictures (no generator set), keeping as open-ended, threads in a kept project,
+the new strings in Arabic beyond drafts.
+
+**Open for the owner:**
+- which picture generator, and its budget;
+- a home place in Settings, or ask each time;
+- when keeping is asked;
+- searches in English;
+- threads for kept projects (the flat's steps to sell);
+- plan to the day as a project component;
+- "Not now" stored;
+- the panel's title over a plain answer.
+The letters NEXT-a, e to g, m and n are this session's; NEXT-b to d and h to k are other rounds'.
+
 ## Principles
 
 1. **One shell.** Lumen runs inside the booted app, on the stores and the event stream. The old

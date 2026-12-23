@@ -15,7 +15,8 @@ a provider (none today, so they show without one). An ask's id is the daemon's, 
 one offer to keep it, asked as the panel's closing question. What something is worth (a flat, a house, a
 car) is answered first, with a first range, or with the questions for its basic facts when they are
 missing (for a flat its size, rooms and place); its page holds a table "What sets its price", which the
-overview draws its listings from.
+overview draws its listings from. Her first range says it is from general knowledge, and the dashboard's
+estimate that it is from the asking prices read, so the page never shows the two as one estimate.
 
 | Route | Does |
 |---|---|
@@ -58,7 +59,11 @@ need from the quiet list, offer or none.
 person's own message, so what she draws from them is theirs. Other file types cannot be read yet.
 
 **Keeping** makes the space a project and keeps the page as it stands: the parts she last drew become its
-report, pinned, and the answer it was kept with stays beside them. Nothing was signed to run, so no
+report, pinned, and the answer it was kept with stays beside them. Its overview is kept too, first and
+across the page with the checklist ("Blueprint is important for overview together with checklist once user
+returns"): the report door admits it as the daemon's own part by its id alone, and its value is the newest
+drawn, so a later drawing keeps its tiles' ids; each other part is `kept-<its id on the need's page>`, so a
+tile still opens its line. Nothing was signed to run, so no
 default routine starts in it. Kept as open-ended, it opens on a roadmap she drafts from what was said,
 beside the answer it was kept with, and the whole page is a press away
 ([open-work.md](open-work.md#without-a-folder)): it has no folder for runs to work in.

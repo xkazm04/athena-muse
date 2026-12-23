@@ -484,6 +484,9 @@ def test_a_flats_worth_is_answered_first_and_closes_with_keeping_it_to_sell(daem
     assert (
         threads.OUTLINE_WORTH in outline and "What sets its price" in outline and threads.TALK_WORTH in talk
     )
+    # her first range is general knowledge and the dashboard's are asking prices read: each says which,
+    # so the page never shows two estimates as one
+    assert "from general knowledge" in threads.TALK_WORTH and "asking prices" in threads.TALK_WORTH
     [keep] = [a for a in _of(events, "shape")[-1]["asks"] if a["kind"] == "keep"]
     assert keep["id"] == "keep-sell" and keep["ask"] == "Shall I keep this as a project to sell your flat?"
     assert (
