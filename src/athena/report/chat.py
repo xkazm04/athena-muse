@@ -33,6 +33,7 @@ from athena import regions
 from athena.browser.actions import Dispatched
 from athena.contracts import (
     CHAT_BLOCKS_MAX,
+    VARIANTS,
     Block,
     BlockKind,
     BlockValue,
@@ -81,6 +82,16 @@ WHEN_LINES = (
     "few words). `source` as in record_put. Your words then say only what the part does not show."
 )
 
+#: How a table, a checklist or a timeline may be drawn for its situation (ADR NEXT-a, lumen.md).
+VARIANT = (
+    "Optional, a table, a checklist or a timeline only: how it is drawn for its situation. A table as "
+    "ledger (money in and out) or cards (options to compare); a checklist as steps (done in order) or "
+    "groups (things by kind, each line's `group`); a timeline as route (legs of a journey), schedule (a "
+    "day by the hour) or milestones (dated deadlines). Omitted: plain."
+)
+#: Every variant a kind takes, in the order VARIANTS names them.
+VARIANT_NAMES = list(dict.fromkeys(v for ways in VARIANTS.values() for v in ways))
+
 #: Why each other part of the kit stays on the report, said when one is asked for.
 NOT_IN_CHAT: dict[str, str] = {
     "queue": "a queue asks for a verdict on each track, which the project's report does",
@@ -125,6 +136,7 @@ def _tool(
             "type": "string",
             "description": "Optional: the id of the blueprint tile it fills",
         },
+        "variant": {"type": "string", "enum": VARIANT_NAMES, "description": VARIANT},
     }
     if lines:
         item |= {

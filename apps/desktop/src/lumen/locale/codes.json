@@ -1954,6 +1954,10 @@
     "en": "A cards part",
     "slots": []
   },
+  "report.who.checklist": {
+    "en": "A checklist part",
+    "slots": []
+  },
   "report.who.distribution": {
     "en": "A distribution part",
     "slots": []
@@ -2006,8 +2010,16 @@
     "en": "A stat part",
     "slots": []
   },
+  "report.who.table": {
+    "en": "A table part",
+    "slots": []
+  },
   "report.who.thread": {
     "en": "A thread part",
+    "slots": []
+  },
+  "report.who.timeline": {
+    "en": "A timeline part",
     "slots": []
   },
   "report.who.title": {

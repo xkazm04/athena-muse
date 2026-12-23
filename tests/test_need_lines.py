@@ -326,3 +326,44 @@ def test_a_checklist_lines_group_and_its_variant_are_kept(daemon: Daemon) -> Non
     assert not done.refused and all(
         "group" not in i["body"] for i in daemon.records.every(need, "item") if i["body"]["list"] == "Plan"
     )
+
+
+def test_a_table_a_checklist_or_a_timeline_without_a_title_in_words_is_named_by_its_kind() -> None:
+    """Found by the contract builder (23 Dec 2026): a part of these kinds whose title was empty or held a
+    digit ("Day 1", "Budget 2027") raised instead of being named, since their codes were missing."""
+    for kind, named in (
+        ("table", "A table part"),
+        ("checklist", "A checklist part"),
+        ("timeline", "A timeline part"),
+    ):
+        for title in ("", "Day 1", "Budget 2027"):
+            refused = check(
+                {"v": 1, "blocks": [{"id": "p", "kind": kind, "title": title, "span": 12}]}, ["item"]
+            )
+            assert refused.default and refused.reasons[0].startswith(f"{named}: "), refused.reasons
+
+
+def test_show_blocks_names_a_variant_and_a_parts_signature_reads_it(daemon: Daemon) -> None:
+    """Noted by the contract builder (23 Dec 2026): the tool did not list `variant`, and two parts drawn
+    differently read as the same part to the report's versions."""
+    from athena.report import versions
+
+    need = lifecycle.start(daemon, "Plan our trip")["id"]
+    [tool] = chat.offered(daemon, need)
+    item = tool["function"]["parameters"]["properties"]["blocks"]["items"]["properties"]
+    assert set(item["variant"]["enum"]) == {
+        "plain",
+        "ledger",
+        "cards",
+        "steps",
+        "groups",
+        "route",
+        "schedule",
+        "milestones",
+    }
+    plain: Block = {"id": "p", "kind": "table", "title": "Costs", "span": 12, "config": {}}  # type: ignore[typeddict-item]
+    assert versions.signature(plain) == '["table", null, {}]'  # a part without one is unchanged
+    assert versions.signature({**plain, "variant": "ledger"}) != versions.signature(plain)
+    assert versions.signature({**plain, "variant": "ledger"}) != versions.signature(
+        {**plain, "variant": "cards"}
+    )
