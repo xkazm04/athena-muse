@@ -163,6 +163,16 @@ the first overview, signatures declined) wait for real use.
   for those values, and an option that says none of them leaves the plan's path. A workspace signed
   before this keeps the path it was signed with.
 
+- **ADR NEXT-B: an unsigned build-up is found, resumed or discarded** (23 December 2026). Before, one
+  left part way was reachable only by the browser's history and could not be discarded, and a project
+  grown with a wrong sentence reopened it for good. Home (the three newest, in the projects panel) and
+  every project's page (all of them, a panel only while there is one) list the ones with no project:
+  the sentence, how far it got and when it was touched. A growth and a folder's onboarding belong to
+  their project's Build-up phase. Each is discarded with a hold, with what goes said beside it; the
+  daemon already refused a signed one and one being read. A discarded onboarding leaves the project
+  and the folder: pointing at the folder again starts a new one on the same project
+  (`tests/test_buildup_adopt_discard.py`).
+
 ## Open
 
 - The lock and gate lexicon is English; a plan in Arabic is locked only by what the model writes.

@@ -532,3 +532,19 @@ def test_the_answer_about_afterwards_decides_how_the_project_lives_on(
     space = signed["space"]["id"]
     assert client.post(f"/spaces/{space}/phase", json={"phase": "delivered"}).status_code == 200
     assert client.get(f"/spaces/{space}/develop").json()["suggest"] == "grow"
+
+
+def test_the_list_is_the_unsigned_ones_and_a_discarded_growth_leaves_the_project(
+    client: TestClient, daemon: Daemon, written: Any
+) -> None:
+    b = started(client)
+    sid = client.post(
+        f"/buildups/{b['id']}/sign",
+        json={"rev": client.post(f"/buildups/{b['id']}/decide-rest").json()["rev"]},
+    ).json()["space"]["id"]
+    growth = started(client, "Also get the cleaning fee back.", grows=sid)
+    assert [x["id"] for x in client.get("/buildups").json()["buildups"]] == [growth["id"]]
+    assert client.delete(f"/buildups/{growth['id']}").status_code == 200
+    assert client.get("/buildups").json() == {"buildups": []}
+    assert client.get(f"/spaces/{sid}/workspace").json()["buildup_id"] == b["id"]
+    assert daemon.spaces.get(sid)["built_up"] is True

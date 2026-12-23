@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import * as api from "../../lib/api";
+import { DaemonError } from "../../lib/daemon";
 import { BUILDUP_SENTENCE_MAX, type BuildUp, type BuildUpSigned, type KindPayload, type Question, type SpaceSummary } from "../../lib/contract";
 import { lumenRoute } from "../../main/route";
 import { reasonOf, useMain } from "../../main/store";
@@ -23,6 +24,7 @@ import { line } from "../voice/lines";
 import { Answers, answerWords } from "./Answers";
 import { AskPanel, counts, Ready, Then, Ways } from "./Ask";
 import { Blueprint, BP_PANEL } from "./Blueprint";
+import { Discard } from "./Discard";
 import { QuestionCard } from "./Card";
 import { PictureColumn, Understanding, type FacetKey } from "./Picture";
 import { kindKeysHandler, useJourneyRegistry } from "./registry";
@@ -46,7 +48,7 @@ import { accessItem, admit, morph, signId } from "./sign";
 export function BuildStage({ project }: StageProps) {
   const route = useMain((s) => s.route);
   if (route.view === "buildup") return route.id ? <Session key={route.id} id={route.id} /> : <Start />;
-  if (project) return <ProjectBuild project={project} />;
+  if (project) return <ProjectBuild key={project.id} project={project} />;
   return <Start />;
 }
 
@@ -156,18 +158,29 @@ function Problem({ reason, retry, settings }: { reason: string; retry?: () => vo
 function ProjectBuild({ project }: { project: SpaceSummary }) {
   const [found, setFound] = useState<{ id: string | null; problem?: string; planned?: string } | null>(null);
   const [grow, setGrow] = useState(false);
-  // Whatever the call does, even throw before it answers, ends in a state on screen; a project left
-  // while it reads keeps its answer out.
-  const read = useCallback(() => {
+  const [again, setAgain] = useState(0);
+  // A growth still open goes on; else the build-up the project was signed from, which its workspace spec
+  // names (the daemon lists only unsigned ones). Whatever the calls do, even throw before they answer,
+  // ends in a state on screen; a project left while it reads keeps its answer out.
+  useEffect(() => {
     let live = true;
-    setFound(null);
+    const signedFrom = () =>
+      project.built_up
+        ? api.spaceWorkspace(project.id).then(
+            (spec) => spec.buildup_id,
+            (e: unknown) => {
+              if (e instanceof DaemonError && e.error === "unknown_ref") return null;
+              throw e;
+            },
+          )
+        : Promise.resolve(null);
     Promise.resolve()
-      .then(() => api.buildUps())
+      .then(() => Promise.all([api.buildUps(), signedFrom()]))
       .then(
-        (list) => {
+        ([list, signed]) => {
           if (!live) return;
-          const mine = (list ?? []).filter((b) => b.space_id === project.id || b.grows === project.id).sort((a, b) => b.updated.localeCompare(a.updated));
-          setFound({ id: mine[0]?.id ?? null });
+          const open = (list ?? []).filter((b) => b.state !== "signed" && b.grows === project.id).sort((a, b) => b.updated.localeCompare(a.updated));
+          setFound({ id: open[0]?.id ?? signed });
         },
         (e: unknown) => {
           if (live) setFound(api.isNotBuilt(e) ? { id: null, planned: e.reason } : { id: null, problem: reasonOf(e, t("journey.unreachable")) });
@@ -176,17 +189,20 @@ function ProjectBuild({ project }: { project: SpaceSummary }) {
     return () => {
       live = false;
     };
-  }, [project.id]);
-  useEffect(read, [read]);
+  }, [project.id, project.built_up, again]);
+  const reread = useCallback(() => {
+    setFound(null);
+    setAgain((n) => n + 1);
+  }, []);
   const head = useMemo(() => ({ kicker: [project.name, phaseLabel("build")], title: project.brief || project.name }), [project]);
   if (grow) return <Start grows={project} />;
-  if (found?.id) return <Session id={found.id} project={project} />;
+  if (found?.id) return <Session key={found.id} id={found.id} project={project} onGrow={() => setGrow(true)} onDiscarded={reread} />;
   if (!found) return <Waiting words={t("journey.reading")} head={head} />;
   return (
     <div className="jr-start">
       <Head spec={head} />
       <div className="jr-startf">
-        {found.planned ? <Planned reason={found.planned} /> : found.problem ? <Problem reason={found.problem} retry={read} /> : <p className="jr-hint">{t("journey.project.none")}</p>}
+        {found.planned ? <Planned reason={found.planned} /> : found.problem ? <Problem reason={found.problem} retry={reread} /> : <p className="jr-hint">{t("journey.project.none")}</p>}
         <div className="jr-yn">
           <button type="button" className="jr-go" onClick={() => setGrow(true)}>
             {t("journey.project.grow")}
@@ -222,7 +238,16 @@ function Waiting({ words, head }: { words: string; head?: HeadSpec }) {
 
 // ---------- #build/<id>: a build-up ----------
 
-function Session({ id, project }: { id: string; project?: SpaceSummary }) {
+/** What a project's Build-up phase adds to the build-up it shows. */
+interface InProject {
+  project?: SpaceSummary;
+  /** Grow the project again, from one that is signed. */
+  onGrow?: () => void;
+  /** The growth on screen was discarded. */
+  onDiscarded?: () => void;
+}
+
+function Session({ id, project, onGrow, onDiscarded }: { id: string } & InProject) {
   const s = useSession();
   useEffect(() => {
     void openBuildUp(id);
@@ -256,10 +281,11 @@ function Session({ id, project }: { id: string; project?: SpaceSummary }) {
     );
   }
   if (!b) return <Waiting words={t("journey.reading")} head={head} />;
-  return <Journey b={wordedBuildUp(b)} project={project} />; // a folder's fixed lines, in the reader's words
+  // a folder's fixed lines, in the reader's words
+  return <Journey b={wordedBuildUp(b)} project={project} onGrow={onGrow} onDiscarded={onDiscarded} />;
 }
 
-function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
+function Journey({ b, project, onGrow, onDiscarded }: { b: BuildUp } & InProject) {
   const lm = useLumen();
   const navigate = useMain((s) => s.navigate);
   const spaces = useMain((s) => s.spaces);
@@ -564,12 +590,23 @@ function Journey({ b, project }: { b: BuildUp; project?: SpaceSummary }) {
       }
       onBlueprint={() => setWhole(true)}
       foot={
-        plan && !signed ? (
+        signed ? (
+          onGrow && project?.phase !== "closed" ? (
+            <button type="button" className="jr-btn" onClick={onGrow}>
+              {t("journey.project.grow")}
+            </button>
+          ) : undefined
+        ) : (
           <>
-            <Ways q={q} busy={!!busy || reading} reopened={!!reopened} onDecide={onDecide} onAssume={onAssume} onOwn={() => setNoteOpen(!noteOpen)} onKeep={() => setReopened(null)} />
-            <Then rest={rest} />
+            {plan ? (
+              <>
+                <Ways q={q} busy={!!busy || reading} reopened={!!reopened} onDecide={onDecide} onAssume={onAssume} onOwn={() => setNoteOpen(!noteOpen)} onKeep={() => setReopened(null)} />
+                <Then rest={rest} />
+              </>
+            ) : null}
+            <Discard b={b} onGone={onDiscarded ?? (() => navigate({ view: "home" }))} />
           </>
-        ) : undefined
+        )
       }
     >
       {failure}

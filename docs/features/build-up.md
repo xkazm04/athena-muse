@@ -8,8 +8,10 @@ Built 2026-12-21 (the port's wave 1, the build stage). Design: the Lumen prototy
 
 - **Start.** `#start` asks "Tell me in one sentence what you need." Enter reads it: Athena says what she
   understood and how many questions decide what she builds, and a first sketch of the blueprint appears
-  with question marks where the answers go. `#build/<id>` resumes; `#p/<id>/build` opens a project's own
-  build-up, or offers to grow the project with one.
+  with question marks where the answers go. `#build/<id>` resumes; `#p/<id>/build` goes on with a growth
+  still open, else shows the build-up the project was signed from (the one its workspace spec names)
+  with a way to grow it, else offers to grow the project with one. A signed one's answers are read,
+  not changed. An unsigned one is discarded there with a hold, with what goes said beside it.
 - **The question card.** One question at a time, with why she asks it and what she suggests and why.
   Kinds: a choice, a choice of several with the options that are needed kept, a scale, and an
   assumption ("Not quite" opens the alternatives). A locked option shows its rule. Hovering or focusing
@@ -78,6 +80,10 @@ Built 2026-12-21 (the port's wave 1, the build stage). Design: the Lumen prototy
 - `tests/test_buildup_golden.py`: each of paths 2 to 5's intake questions passes the daemon's door with
   its kind, material and view, and takes the golden question's suggestion. A drawn question takes
   several values, or required options, only when its material says so.
+- `places/unfinished.test.tsx`: the unfinished build-ups on Home and every project's page, resumed,
+  discarded from both, from its own page and from a project's Build-up phase, and the signed build-up
+  in that phase with no "no build-up on record" after signing. The fake lists what the daemon lists
+  (the unsigned ones), so the old phase fails these.
 - `journey/files.test.tsx`: only the names the window does not already hold are asked for, a picture
   the project holds replaces its plate, and a file that is not a picture, a build-up with no project or
   a refusal all leave plates. `tests/test_space_file.py`: a file comes back as its bytes with its media

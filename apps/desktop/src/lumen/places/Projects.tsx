@@ -13,7 +13,8 @@ import { PanelGrid } from "../shell/Panel";
 import type { HeadSpec } from "../shell/state";
 import type { PanelDef } from "../shell/types";
 import { ago, firstLine, stamp } from "./load";
-import { Fields, Go, Hue, lifeOf, openProject, Refusal, waitingOf } from "./parts";
+import { UnfinishedRow, UnfinishedWords, useUnfinished, type Unfinished } from "./unfinished";
+import { Fields, Fit, Go, Hue, lifeOf, openProject, Refusal, waitingOf } from "./parts";
 
 export function ProjectsPlace() {
   const spaces = useMain((s) => s.spaces);
@@ -22,6 +23,7 @@ export function ProjectsPlace() {
   const loadSpaces = useMain((s) => s.loadSpaces);
   const active = useMain((s) => s.active);
   const coreCounts = useMain((s) => s.coreCounts);
+  const unfinished = useUnfinished();
 
   const head = useMemo<HeadSpec>(
     () => ({
@@ -62,6 +64,8 @@ export function ProjectsPlace() {
       state: "ready",
       body: <Start count={spaces.length} />,
     },
+    // only while there is one (or the list was refused): nothing is shown when there are none
+    ...(unfinished.items.length || unfinished.problem ? [unfinishedPanel(unfinished)] : []),
     { id: "adopt", title: t("openwork.adopt.title"), span: 4, rows: 2, focusable: false, state: "ready", body: <AdoptStart full={spaces.length >= SPACES_MAX} /> },
     ...sorted.map((s) => projectPanel(s, s.id === active)),
     {
@@ -83,6 +87,29 @@ export function ProjectsPlace() {
     },
   ];
   return <PanelGrid panels={panels} label={t("places.projects.panels")} />;
+}
+
+function unfinishedPanel(list: Unfinished): PanelDef {
+  const rows = list.items.map((b) => <UnfinishedRow key={b.id} b={b} list={list} />);
+  return {
+    id: "unfinished",
+    title: t("places.unfinished"),
+    span: 4,
+    rows: 2,
+    state: "ready",
+    body: (
+      <div className="lm-pl-stack">
+        {rows.length ? <Fit className="lm-rows">{rows}</Fit> : null}
+        <UnfinishedWords list={list} />
+      </div>
+    ),
+    more: () => (
+      <div className="lm-pl-stack">
+        <div className="lm-rows">{rows}</div>
+        <UnfinishedWords list={list} />
+      </div>
+    ),
+  };
 }
 
 function projectPanel(project: SpaceSummary, active: boolean): PanelDef {

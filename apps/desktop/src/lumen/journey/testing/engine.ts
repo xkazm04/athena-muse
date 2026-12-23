@@ -9,6 +9,7 @@ import type {
   BlueprintLink,
   BlueprintPart,
   BuildUp,
+  BuildUpAbandoned,
   BuildUpChange,
   BuildUpEvent,
   BuildUpPlan,
@@ -16,6 +17,7 @@ import type {
   NewBuildUpBody,
   PartState,
   Question,
+  WorkspaceSpec,
 } from "../../../lib/contract";
 import { answersOf, evaluate, pruned, questionsNow } from "../rules";
 import { GOLDEN, SENTENCES } from "./golden";
@@ -55,12 +57,35 @@ export function planFor(sentence: string, plans: readonly BuildUpPlan[] = GOLDEN
 
 export class FakeEngine {
   private readonly all = new Map<string, BuildUp>();
+  private readonly specs = new Map<string, WorkspaceSpec>();
   private n = 0;
   private turns = 0;
   constructor(private readonly opts: FakeOptions = {}) {}
 
+  /** As the daemon lists them: the ones not signed, the last touched first. */
   list(): BuildUp[] {
-    return [...this.all.values()];
+    return [...this.all.values()]
+      .reverse()
+      .filter((b) => b.state !== "signed")
+      .sort((a, b) => b.updated.localeCompare(a.updated));
+  }
+
+  abandon(id: string): BuildUpAbandoned {
+    if (this.get(id).state === "signed") throw new FakeError(400, "bad_request", "this build-up is signed: it is how the project was made");
+    this.all.delete(id);
+    return { id, abandoned: true };
+  }
+
+  workspace(spaceId: string): WorkspaceSpec {
+    const spec = this.specs.get(spaceId);
+    if (!spec) throw new FakeError(404, "unknown_ref", "this project was not built up from a sentence, so it has no workspace spec");
+    return spec;
+  }
+
+  private open(id: string): BuildUp {
+    const b = this.get(id);
+    if (b.state === "signed") throw new FakeError(400, "bad_request", "this build-up is signed; grow the project to change it");
+    return b;
   }
 
   get(id: string): BuildUp {
@@ -91,7 +116,7 @@ export class FakeEngine {
 
   /** The say stream: the plan read from the sentence, own words taken as an answer, or a correction. */
   say(id: string, body: { question?: string; text?: string; profile?: BuildUpPlan["profile"] }): BuildUpEvent[] {
-    let b = this.get(id);
+    let b = this.open(id);
     const turn = `turn_fake${++this.turns}`;
     let seq = 0;
     const ev: BuildUpEvent[] = [{ type: "start", turn_id: turn, engine: b.engine, simulated: true, seq: ++seq }];
@@ -117,25 +142,25 @@ export class FakeEngine {
   }
 
   answer(id: string, question: string, body: AnswerBody): BuildUp {
-    const b = this.get(id);
+    const b = this.open(id);
     const q = this.question(b, question);
     return this.answered(b, q, body.values, "you", body.note ? { note: body.note, payload: body.payload } : { payload: body.payload });
   }
 
   decide(id: string, question: string): BuildUp {
-    const b = this.get(id);
+    const b = this.open(id);
     const q = this.question(b, question);
     return this.answered(b, q, q.suggest, "athena", {});
   }
 
   notSure(id: string, question: string): BuildUp {
-    const b = this.get(id);
+    const b = this.open(id);
     const q = this.question(b, question);
     return this.answered(b, q, q.suggest, "assumed", {});
   }
 
   rest(id: string): BuildUp {
-    let b = this.get(id);
+    let b = this.open(id);
     for (;;) {
       const q = this.next(b);
       if (!q) return b;
@@ -147,28 +172,30 @@ export class FakeEngine {
     const b = this.get(id);
     if (!b.signature || b.state !== "ready") throw new FakeError(409, "conflict", "Nothing is ready to sign.");
     if (rev !== b.rev) throw new FakeError(409, "review_stale", "The build-up changed since you read it.");
-    const space_id = `sp_fake${this.n}`;
+    const space_id = b.grows ?? `sp_fake${this.n}`;
     const signed: BuildUp = { ...b, state: "signed", space_id, rev: b.rev + 1, updated: AT };
     this.all.set(id, signed);
     const plan = b.plan!;
+    const workspace: WorkspaceSpec = {
+      space_id,
+      buildup_id: id,
+      signed: AT,
+      title: plan.title,
+      intake: plan.intake,
+      archetype: plan.archetype,
+      blueprint: signed.blueprint,
+      grants: b.signature.grants,
+      gates: plan.gates,
+      locks: plan.locks,
+      develop: plan.develop,
+      carry: signed.carry,
+      done: plan.done,
+    };
+    this.specs.set(space_id, workspace);
     return {
       buildup: signed,
-      space: { id: space_id, name: plan.title, brief: b.sentence, apps: [], hue: 210, created: AT, updated: AT, counts: { episodes: 0, facts: 0 } },
-      workspace: {
-        space_id,
-        buildup_id: id,
-        signed: AT,
-        title: plan.title,
-        intake: plan.intake,
-        archetype: plan.archetype,
-        blueprint: signed.blueprint,
-        grants: b.signature.grants,
-        gates: plan.gates,
-        locks: plan.locks,
-        develop: plan.develop,
-        carry: signed.carry,
-        done: plan.done,
-      },
+      space: { id: space_id, name: plan.title, brief: b.sentence, apps: [], hue: 210, created: AT, updated: AT, counts: { episodes: 0, facts: 0 }, built_up: true },
+      workspace,
     };
   }
 

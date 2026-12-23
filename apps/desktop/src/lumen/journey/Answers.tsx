@@ -37,6 +37,7 @@ export function Answers({
   const [all, setAll] = useState(false);
   const plan = b.plan;
   if (!plan) return null;
+  const signed = b.state === "signed"; // a signed build-up's answers stand: the daemon changes none
   const done = questionsNow(plan, answersOf(b))
     .map((q) => [q, b.answers.find((a) => a.question === q.id)] as const)
     .filter((x): x is readonly [Question, Answer] => !!x[1]);
@@ -70,26 +71,37 @@ export function Answers({
         const words = answerWords(q, a);
         const full = answerWords(q, a, true);
         const name = q.short || t(`journey.module.${q.module}`);
+        const said = (
+          <>
+            <span className="jr-dec__k">{name}</span>
+            <span className="jr-dec__v">
+              <i aria-hidden="true">✓</i>
+              {words}
+            </span>
+            {how ? <small className="jr-dec__how">{t(how)}</small> : null}
+          </>
+        );
         return (
           <li key={q.id} className="jr-dec" data-on={reopened === q.id ? "" : undefined} data-how={a.source}>
-            <button
-              type="button"
-              className="jr-dec__b"
-              aria-label={t("journey.answers.changeLabel", { name, value: full })}
-              title={`${name}: ${full}${a.note ? ` · ${a.note}` : ""}`}
-              onClick={() => onReopen(q)}
-            >
-              <span className="jr-dec__k">{name}</span>
-              <span className="jr-dec__v">
-                <i aria-hidden="true">✓</i>
-                {words}
-              </span>
-              {how ? <small className="jr-dec__how">{t(how)}</small> : null}
-              <span className="jr-dec__c" aria-hidden="true">
-                <span className="jr-dec__cw">{t("journey.answers.change")}</span>
-                <i className="lm-chev" />
-              </span>
-            </button>
+            {signed ? (
+              <div className="jr-dec__b" title={`${name}: ${full}${a.note ? ` · ${a.note}` : ""}`}>
+                {said}
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="jr-dec__b"
+                aria-label={t("journey.answers.changeLabel", { name, value: full })}
+                title={`${name}: ${full}${a.note ? ` · ${a.note}` : ""}`}
+                onClick={() => onReopen(q)}
+              >
+                {said}
+                <span className="jr-dec__c" aria-hidden="true">
+                  <span className="jr-dec__cw">{t("journey.answers.change")}</span>
+                  <i className="lm-chev" />
+                </span>
+              </button>
+            )}
           </li>
         );
       })}

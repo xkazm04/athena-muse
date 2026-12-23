@@ -2481,3 +2481,20 @@
   -webkit-line-clamp: none;
   overflow: visible;
 }
+
+/* Discarding an unsigned build-up: the hold, with what goes beside it, on a line of its own. */
+[data-lumen] .jr-discard {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-inline-size: 0;
+}
+
+[data-lumen] .jr-discard small {
+  flex: 1 1 200px;
+  font-size: var(--lm-fs-meta);
+  line-height: 1.4;
+  color: var(--lm-ink3);
+}

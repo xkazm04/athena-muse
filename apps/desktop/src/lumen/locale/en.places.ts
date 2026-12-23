@@ -52,6 +52,15 @@ export const places = {
   "places.home.prompt.start": "Start a project",
   "places.home.prompt.know": "What do you know about me?",
 
+  // build-ups that stopped before their signature
+  "places.unfinished": "Not finished",
+  "places.unfinished.reading": "Still being read",
+  "places.unfinished.stopped": "Reading stopped",
+  "places.unfinished.ready": "Ready to sign",
+  "places.unfinished.answered": "{n} of {total} answered",
+  "places.unfinished.goes": "Discarding one removes its sentence, your answers and its plan. Nothing was built.",
+  "places.unfinished.problem": "The unfinished build-ups could not be read.",
+
   // every project
   "places.projects": "Projects",
   "places.projects.panels": "Every project",
