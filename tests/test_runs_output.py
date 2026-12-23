@@ -10,11 +10,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from tests.runs_kit import CHECK, Kit, git, goal, kit
 
 from athena.contracts import AgentRun, RunCheck
 from athena.runs import output
 from athena.runs.store import RunTable
+from runs_kit import CHECK, Kit, git, goal, kit
 
 __all__ = ["kit"]
 

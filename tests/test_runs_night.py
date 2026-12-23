@@ -6,12 +6,12 @@ from datetime import datetime
 from typing import Any
 
 import pytest
-from tests.runs_kit import Kit, goal, kit, real_roadmap
 
 from athena import clock
 from athena.contracts import AgentRun, AgentRuns, Goal, NightReport
 from athena.openwork import store as openwork
 from athena.runs import night as nights
+from runs_kit import Kit, goal, kit, real_roadmap
 
 __all__ = ["kit"]
 

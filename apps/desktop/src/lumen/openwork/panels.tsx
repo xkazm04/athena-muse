@@ -176,13 +176,19 @@ export function LastNight({ report, runs }: { report: NightReport; runs: AgentRu
 }
 
 /** A setup command or check that did not pass: whether it failed before the agent did anything, and the end
- *  of what it printed, folded. Those are the command's own words, shown as plain text and nothing else. */
-function FailedCommand({ check }: { check: RunCheck }) {
+ *  of what it printed, folded (`told`: the run's reason says the first already). Those are the command's own words, shown as plain text and nothing else. */
+function FailedCommand({ check, told }: { check: RunCheck; told: boolean }) {
   return (
     <div className="ow-failed">
-      {check.already ? <p className="ow-warn">{t("openwork.runs.already", { command: isolated(check.command) })}</p> : null}
+      {check.already && !told ? <p className="ow-warn">{t("openwork.runs.already", { command: isolated(check.command) })}</p> : null}
       {check.tail ? (
-        <details>
+        // opened at its end, where a program says what went wrong
+        <details
+          onToggle={(e) => {
+            const pre = e.currentTarget.querySelector("pre");
+            if (pre) pre.scrollTop = pre.scrollHeight;
+          }}
+        >
           <summary>{t("openwork.runs.tail", { command: isolated(check.command) })}</summary>
           <p className="ow-meta">{t("openwork.runs.output")}</p>
           <pre dir="ltr" tabIndex={0} aria-label={t("openwork.runs.tail", { command: check.command })}>
@@ -234,7 +240,7 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
             {[...setup, ...run.checks]
               .filter((c) => !c.ok && (c.tail || c.already))
               .map((c, i) => (
-                <FailedCommand key={`${i}:${c.command}`} check={c} />
+                <FailedCommand key={`${i}:${c.command}`} check={c} told={run.reason_code?.code === "runs.check_failed_before" && run.reason_code.values?.command === c.command} />
               ))}
             {run.committed ? (
               // hers, above the agent's own words: the agent works before she commits, and may say otherwise

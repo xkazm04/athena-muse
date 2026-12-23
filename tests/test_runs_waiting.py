@@ -6,13 +6,13 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
-from tests.runs_kit import Kit, goal, kit, real_roadmap
 
 from athena.clock import mint
 from athena.contracts import AgentRun
 from athena.errors import ApiError
 from athena.openwork import store as openwork
 from athena.runs.store import Run, RunTable
+from runs_kit import Kit, goal, kit, real_roadmap
 
 __all__ = ["kit"]
 

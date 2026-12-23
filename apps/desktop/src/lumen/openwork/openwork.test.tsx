@@ -317,8 +317,18 @@ describe("the work view", () => {
     expect(pre.textContent).toBe("<img src=x onerror=alert(1)>\n**not** markup");
     expect(pre.querySelector("*")).toBeNull();
     expect(pre.tabIndex).toBe(0);
+    Object.defineProperty(pre, "scrollHeight", { value: 700 });
+    fireEvent(first!, new Event("toggle"));
+    expect(pre.scrollTop).toBe(700); // its end is where a program says what went wrong
     expect(within(runs).getByText(/failed before the agent started/).textContent).toContain("npm test");
     expect(within(runs).queryAllByText(/failed before the agent started/)).toHaveLength(1);
+
+    // the run's reason says it already: it is not said twice
+    cleanup();
+    const reason = "A check did not pass, and it did not pass before the agent started either: npm test";
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [{ ...run, reason, reason_code: { code: "runs.check_failed_before", values: { command: "npm test" } } }] });
+    await open();
+    await waitFor(() => expect(within(panel("Runs")).getAllByText(/before the agent started/)).toHaveLength(1));
   });
 
   it("names the commit Athena made above the agent's own words, whatever they say of commits", async () => {
