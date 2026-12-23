@@ -350,7 +350,7 @@ describe("Lumen in the booted app", () => {
   });
 
   it("lists none of a card's own bookkeeping as a field", async () => {
-    const meta = await onSheet(card({ action: "app_act", label: "Run the tool", args: { tool: "post", interrupted: { at: "2026-12-21T10:00:00Z" }, pending: { key: "k" }, resend: true, idempotency_key: "k" } }));
+    const meta = await onSheet(card({ action: "app_act", label: "Run the tool", args: { tool: "post", interrupted: { at: "2026-12-21T10:00:00Z" }, pending: { key: "k" }, resend: true, idempotency_key: "k", turn_id: "turn_1", replaces: "mem_1", replaces_sha: "ab" } }));
     expect(rows(meta).map((r) => r[0])).toEqual(["Project", "Action", "tool"]);
   });
 

@@ -202,3 +202,14 @@ def test_delivery_refuses_another_number_of_exchanges(daemon: Daemon, client: Te
     for bad in (-1, "3", True):
         assert client.post(REVIEW.format(id=space), json={"drop_exchanges": bad}).status_code == 400
     assert daemon.memory.counts(space)["episodes"] == 4
+
+
+def test_the_signature_after_delivery_drops_every_exchange_too(daemon: Daemon, client: TestClient) -> None:
+    n = REVIEW_EPISODES + 7
+    space = _delivered(daemon, client, n)
+    url = ROUTES["space_develop"].format(id=space)
+    rev = client.get(url).json()["rev"]
+    signed = client.post(url, json={"path": "grow", "rev": rev, "drop_exchanges": n})
+    assert signed.status_code == 200, signed.text
+    assert len(signed.json()["kept"]["dropped"]) == n
+    assert daemon.memory.counts(space)["episodes"] == 0

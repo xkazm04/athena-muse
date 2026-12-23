@@ -131,7 +131,7 @@ CATALOGUE: tuple[Param, ...] = (
     Param("since_lines", "Changes shown above a project before the rest fold", "number", 3.0, 1, 12, "lines"),
     Param(
         "page_read_chars",
-        "Characters of one page a schedule reads, its links apart",
+        "Characters of one page a routine reads, its links apart",
         "number",
         20_000.0,
         5_000,

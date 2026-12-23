@@ -72,7 +72,7 @@
     "slots": []
   },
   "action.remember": {
-    "en": "Keeping a fact from a turn that read something outside",
+    "en": "Keeping a fact that waits for your signature",
     "slots": []
   },
   "action.run_merge": {
@@ -141,6 +141,10 @@
     "slots": [
       "brief"
     ]
+  },
+  "cards.brief.moved": {
+    "en": "The brief changed after this card was made, so nothing was written. The card now shows the brief as it is now beside the new one. Sign again to replace it.",
+    "slots": []
   },
   "cards.element.any": {
     "en": "an element",
@@ -253,6 +257,33 @@
     "en": "Let her wait the page on {site}",
     "slots": [
       "site"
+    ]
+  },
+  "cards.record.moved": {
+    "en": "This record changed after the card was made, so nothing was kept. The card now shows what is kept now beside what it would change. Sign again to make the change.",
+    "slots": []
+  },
+  "cards.replace": {
+    "en": "Replace \"{old}\" with \"{new}\"?",
+    "slots": [
+      "new",
+      "old"
+    ]
+  },
+  "cards.replace.read": {
+    "en": "Replace \"{old}\" with \"{new}\"? It came from a turn that read {read}.",
+    "slots": [
+      "new",
+      "old",
+      "read"
+    ]
+  },
+  "cards.replace.unseen": {
+    "en": "Replace \"{old}\" with \"{new}\"? It came from {read}, and Athena cannot see what it read.",
+    "slots": [
+      "new",
+      "old",
+      "read"
     ]
   },
   "cards.schedule": {
@@ -2197,6 +2228,10 @@
     "en": "Only the first ones were kept; the limit for one run is a setting.",
     "slots": []
   },
+  "routines.fetch.cut": {
+    "en": "Part of this page was not read, so something on it may be missing.",
+    "slots": []
+  },
   "routines.fetch.no_notes": {
     "en": "This project keeps no notes any more, so nothing was kept.",
     "slots": []
@@ -2545,6 +2580,10 @@
     "en": "Keep this need as a project first; nothing runs for a need answered once.",
     "slots": []
   },
+  "standing.since.budget_reached": {
+    "en": "Waiting: the monthly budget is reached. Raise it in Settings",
+    "slots": []
+  },
   "standing.since.commitment": {
     "en": "A promise came due",
     "slots": []
@@ -2559,6 +2598,10 @@
   },
   "standing.since.no_browser": {
     "en": "Could not run: her browser was closed",
+    "slots": []
+  },
+  "standing.since.no_engine": {
+    "en": "Cannot run: she has no engine to work with. Choose one in Settings",
     "slots": []
   },
   "standing.since.partial": {
