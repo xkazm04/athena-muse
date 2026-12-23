@@ -31,7 +31,7 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import BaseRoute, Route
 
 from athena import engine as engine_mod
-from athena import routes_mcp, routes_planned, routes_state, routes_turn
+from athena import pictures, routes_mcp, routes_planned, routes_state, routes_turn
 from athena.agents import routes as routes_agents
 from athena.app import Daemon
 from athena.apps import routes as routes_apps
@@ -46,7 +46,10 @@ from athena.engine import Engine
 from athena.errors import ApiError
 from athena.keys import KeyStore
 from athena.links import routes as routes_links
+from athena.needs import asks as need_asks
+from athena.needs import detail as need_detail
 from athena.needs import lifecycle as needs
+from athena.needs import overview as need_overview
 from athena.needs import routes as routes_needs
 from athena.openwork import routes as routes_openwork
 from athena.peer import devices as peer_devices
@@ -140,6 +143,11 @@ def create_app(daemon: Daemon, token: str, origins: tuple[str, ...] = APP_ORIGIN
         *routes_voice.routes(daemon),  # hearing the person, reading her words out
         *routes_buildup.routes(daemon),  # ADR 0080, 0091: a project from one sentence
         *routes_develop.routes(daemon),  # ADR 0081, ADR 0094: after delivery, and the Reuse playbooks
+        # How a page comes together (COMPOSITION.md): each package serves its own, none until it does.
+        *need_asks.routes(daemon),  # panel: a question's own thread
+        *need_detail.routes(daemon),  # detail: the layer under a checklist line
+        *pictures.routes(daemon),  # detail: a picture's bytes
+        *need_overview.routes(daemon),  # overview: the overview of a need's page
         *peer_wiring.install(daemon),
         *routes_planned.routes(),  # ADR 0080: last, so a built route always matches first
     ]

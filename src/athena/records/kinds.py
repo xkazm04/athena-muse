@@ -33,6 +33,7 @@ from athena.contracts import (
     CommitmentStatus,
     EventStatus,
     FindingHolds,
+    ItemDetailKind,
     QuantityUnit,
     RecordKind,
     RenderState,
@@ -307,6 +308,9 @@ CATALOG: dict[RecordKind, KindSpec] = {
             "cells": "Optional: a table row's other columns, as {column: words or a number}",
             "note": "Optional: a note",
             "group": f"Optional: a checklist line's group head, at most {ITEM_GROUP_MAX} characters",
+            "cost": "Optional: a checklist line's estimated cost, a number of zero or more",
+            "currency": "Optional: the currency of its cost, a code like EUR",
+            "detail": "Optional: the layer composed under a checklist line: choose, plan or letter",
         },
         "numeric": [],
     },
@@ -747,6 +751,18 @@ def _item(b: dict[str, Any]) -> dict[str, Any]:
     if group is not None and len(group) > ITEM_GROUP_MAX:
         raise _bad(f"group is a few words, at most {ITEM_GROUP_MAX} characters")
     _put(out, "group", group)
+    # COMPOSITION.md 4: a checklist line's estimated cost, and the layer composed under it.
+    if b.get("cost") is not None:
+        cost = _number(b, "cost")
+        if cost < 0:
+            raise _bad("cost is an amount of zero or more")
+        out["cost"] = cost
+    currency = _text(b, "currency", required=False)
+    if currency is not None:
+        if currency.upper() not in CURRENCIES:
+            raise _bad("currency is a code like EUR")
+        out["currency"] = currency.upper()
+    _put(out, "detail", _choice(b, "detail", ItemDetailKind, required=False))
     return out
 
 

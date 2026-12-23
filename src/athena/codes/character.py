@@ -15,4 +15,5 @@ CODES: dict[str, Entry] = {
     "character.axis": "A page's {axis} is one of {values}, not “{value}”.",
     "character.hue": "A page's hue is a whole number from 0 to {most}.",
     "character.why": "Athena's reason for a page's character is one sentence of at most {most} characters.",
+    "character.palette": "A page's palette is one of {palettes}, not “{palette}”.",
 }

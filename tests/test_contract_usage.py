@@ -73,3 +73,26 @@ def test_the_reply_threads_settings_are_declared_for_the_threads_to_read() -> No
     for key, bad in (("reply_parts_at_once", 4), ("reply_parts_at_once", 0), ("reply_outline_model", "big")):
         with pytest.raises(ApiError):
             params.set(key, bad)
+
+
+def test_the_composition_settings_are_declared_for_the_three_packages_to_read() -> None:
+    # COMPOSITION.md: declared in the one catalogue, each with its default and its range.
+    params = Daemon.open(None).usage.params
+    flags = ("questions_first", "read_sites", "pictures_site", "pictures_generate", "overview_thread")
+    assert all(params.on(key) for key in flags)
+    numbers = {"asks_max": 5, "options_max": 6, "pages_read_max": 6, "pictures_generated_max": 4}
+    numbers["listings_max"] = 12
+    assert {key: params.number(key) for key in numbers} == numbers
+    assert params.get("pictures_generator") == "none"  # no image key is spent until the owner says so
+    for key, low, high in (("asks_max", 1, 8), ("options_max", 2, 8), ("pages_read_max", 1, 20)):
+        for bad in (low - 1, high + 1):
+            with pytest.raises(ApiError):
+                params.set(key, bad)
+    for key, low, high in (("pictures_generated_max", 0, 8), ("listings_max", 1, 30)):
+        params.set(key, low)
+        params.set(key, high)
+        with pytest.raises(ApiError):
+            params.set(key, high + 1)
+    params.set("pictures_generator", "openai")
+    with pytest.raises(ApiError):
+        params.set("pictures_generator", "midjourney")

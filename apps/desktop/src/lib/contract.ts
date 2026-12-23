@@ -5826,4 +5826,12 @@ export const ROUTES = {
   usage_account_use: "/usage/accounts/{id}/use",
   usage_account_sign_in: "/usage/accounts/{id}/sign_in",
   usage_admin_key: "/usage/admin-keys/{provider}",
+  // how a page comes together (COMPOSITION.md): a question's own thread, a line's layer and its choice, a
+  // picture's bytes, the page's overview. `{record_id}` is the id of any revision of the line
+  // (CheckItem.record_id): an item's key, `<list>/<text>`, holds a slash, which one segment cannot
+  space_ask_say: "/spaces/{id}/asks/{ask_id}/say",
+  space_item_detail: "/spaces/{id}/items/{record_id}/detail",
+  space_item_choose: "/spaces/{id}/items/{record_id}/choose",
+  space_picture: "/spaces/{id}/pictures/{picture_id}",
+  space_overview: "/spaces/{id}/overview",
 } as const;

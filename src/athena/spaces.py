@@ -29,6 +29,7 @@ from athena.contracts import (
     CharacterAxes,
     CharacterBy,
     DraftBadge,
+    Palette,
     Phrase,
     PhraseValue,
     SpaceCounts,
@@ -161,7 +162,9 @@ def _hue(v: Any) -> int:
 AXES: dict[str, tuple[str, ...]] = {
     axis: typing.get_args(hint) for axis, hint in typing.get_type_hints(CharacterAxes).items()
 }
-_CHARACTER_KEYS = frozenset({*AXES, "preset", "hue", "by", "why"})
+_CHARACTER_KEYS = frozenset({*AXES, "preset", "hue", "by", "why", "palette"})
+#: The palettes a character may wear (COMPOSITION.md 7); omitted, the person's own.
+PALETTES: tuple[str, ...] = typing.get_args(Palette)
 
 
 def _refused(code: str, **values: PhraseValue) -> ApiError:
@@ -175,8 +178,9 @@ def _shown(value: Any) -> str:
 
 def character_of(raw: Any, by: CharacterBy) -> Character:
     """A page's character checked strictly, as `by` sets it: a known preset, each axis one of its values,
-    a hue from 0 to HUE_MAX, and on Athena's a `why` of one sentence at most CHARACTER_WHY_MAX long. The
-    `by` sent is never read, and the person's keeps no `why`. ApiError("bad_request") in plain words."""
+    a hue from 0 to HUE_MAX, a palette when one is named, and on Athena's a `why` of one sentence at most
+    CHARACTER_WHY_MAX long. The `by` sent is never read, and the person's keeps no `why`.
+    ApiError("bad_request") in plain words."""
     if not isinstance(raw, dict):
         raise _refused("character.not_one")
     extra = sorted(str(k) for k in set(raw) - _CHARACTER_KEYS)
@@ -197,6 +201,12 @@ def character_of(raw: Any, by: CharacterBy) -> Character:
     if isinstance(hue, bool) or not isinstance(hue, int) or not 0 <= hue <= HUE_MAX:
         raise _refused("character.hue", most=HUE_MAX)
     out |= {"preset": preset, "hue": hue, "by": by}
+    palette = raw.get("palette")
+    if palette is not None:  # COMPOSITION.md 7: the look carries its palette; omitted, the person's
+        if not isinstance(palette, str) or palette not in PALETTES:
+            named_palettes: list[str | Phrase] = list(PALETTES)
+            raise _refused("character.palette", palettes=named_palettes, palette=_shown(palette))
+        out["palette"] = palette
     why = raw.get("why")
     if by == "athena" and why is not None:
         line = " ".join(why.split()) if isinstance(why, str) else ""

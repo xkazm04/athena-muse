@@ -252,6 +252,12 @@ import {
   type AgentRuns,
   type RunStartBody,
   type RunAnswer,
+  // how a page comes together (COMPOSITION.md)
+  type AskSayBody,
+  type ChooseBody,
+  type DetailStreamEvent,
+  type ItemDetail,
+  type OverviewSpec,
 } from "./contract";
 import { DaemonError, request, requestBlob, streamNdjson } from "./daemon";
 import type { DeviceKind, DevicesView, Grant, JoinView, OverlayPeers, PairingWindow } from "./fleet";
@@ -888,3 +894,24 @@ export const agentRuns = (spaceId: string) =>
 export const startRun = (spaceId: string, body: RunStartBody = {}) =>
   request<RunAnswer>("POST", path(ROUTES.space_runs, { id: spaceId }), body);
 export const stopRun = (runId: string) => request<RunAnswer>("POST", path(ROUTES.run_stop, { id: runId }), {});
+
+// How a page comes together (COMPOSITION.md): a question's own thread in the decision panel, the layer under
+// a checklist line (addressed by any revision's record id: an item's key holds a slash), its pictures, and
+// the overview of a need's page. Each answers 501 until its package builds it (routes_planned).
+/** The person's words about one question, in its own thread: her short reply, and the ask changed as a `shape` event. */
+export const askSay = (spaceId: string, askId: string, text: string, onEvent: (e: TurnEvent) => void, signal?: AbortSignal) =>
+  streamNdjson<TurnEvent>("POST", path(ROUTES.space_ask_say, { id: spaceId, ask_id: askId }), { text } satisfies AskSayBody, onEvent, signal);
+/** The layer under a line as last composed; 404 (`DaemonError`) when none was. */
+export const itemDetail = (spaceId: string, recordId: string) =>
+  request<ItemDetail>("GET", path(ROUTES.space_item_detail, { id: spaceId, record_id: recordId }));
+/** Composes the layer under a line: her words as she composes, then the layer (`detail`). */
+export const composeItemDetail = (spaceId: string, recordId: string, onEvent: (e: DetailStreamEvent) => void, signal?: AbortSignal) =>
+  streamNdjson<DetailStreamEvent>("POST", path(ROUTES.space_item_detail, { id: spaceId, record_id: recordId }), {}, onEvent, signal);
+/** One of the layer's options chosen; the line's cost follows it. */
+export const chooseItemOption = (spaceId: string, recordId: string, option: string) =>
+  request<ItemDetail>("POST", path(ROUTES.space_item_choose, { id: spaceId, record_id: recordId }), { option } satisfies ChooseBody);
+/** A picture's bytes, as kept (PictureRef.src names the route): drawn from an object URL, since the daemon wants its bearer. */
+export const spacePicture = (spaceId: string, pictureId: string, signal?: AbortSignal) =>
+  requestBlob("GET", path(ROUTES.space_picture, { id: spaceId, picture_id: pictureId }), undefined, signal);
+/** The newest overview of a need's page; 404 (`DaemonError`) when none was drawn. */
+export const spaceOverview = (spaceId: string) => request<OverviewSpec>("GET", path(ROUTES.space_overview, { id: spaceId }));

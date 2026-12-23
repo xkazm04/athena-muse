@@ -442,6 +442,7 @@ export const codes = {
   "codes.character.axis": "A page's {axis} is one of {values}, not “{value}”.",
   "codes.character.hue": "A page's hue is a whole number from 0 to {most}.",
   "codes.character.why": "Athena's reason for a page's character is one sentence of at most {most} characters.",
+  "codes.character.palette": "A page's palette is one of {palettes}, not “{palette}”.",
   // openwork
   "codes.openwork.adopt.path": "Give the folder's full path.",
   "codes.openwork.adopt.missing": "There is no folder at that path.",

@@ -388,6 +388,13 @@
     "en": "A page's character is its preset, its six axes and a hue.",
     "slots": []
   },
+  "character.palette": {
+    "en": "A page's palette is one of {palettes}, not “{palette}”.",
+    "slots": [
+      "palette",
+      "palettes"
+    ]
+  },
   "character.preset": {
     "en": "There is no preset “{preset}”; the presets are {presets}.",
     "slots": [

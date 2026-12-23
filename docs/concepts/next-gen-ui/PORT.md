@@ -281,6 +281,17 @@ Wave 0's contract track laid this down on `port/contract`.
   dashboard's `ListingRow`s (`OverviewKind`, `OVERVIEW_TILES_MAX`); never in the composer's kit, so the
   vocabulary stays 4. The look's palette: `Character.palette` and `CharacterPresetDef.palette`, the
   celebration preset wearing Pearl. `tests/test_contract_port.py`, key "composition".
+  Planned (501): `space_ask_say` (panel), `space_item_detail`, `space_item_choose`, `space_picture`
+  (detail), `space_overview` (overview); a line's layer is addressed by any revision's record id, since an
+  item's key holds a slash. Kept: the settings `questions_first`, `asks_max`, `options_max`, `read_sites`,
+  `pages_read_max`, `pictures_site`, `pictures_generate`, `pictures_generator` (none until the owner
+  says), `pictures_generated_max`, `overview_thread` and `listings_max`; a character's palette checked at
+  the door; a checklist line's cost, currency and layer kept on its `item` and carried in `CheckItem`;
+  the outline's mode carried on its event and part; the fourth thread run and its spec shown as a part.
+  Stubs with their final signatures, one owner each: `needs/asks.py` (panel), `needs/detail.py`,
+  `needs/part_prompts.py`, `pictures/`, `web/` (detail), `needs/overview.py` (overview), and the
+  window's `needs/Decision.tsx`, `use/detail.tsx`, `use/overview.tsx` and locale files
+  `decision`, `detail`, `overview`. `tests/test_composition_seams.py`.
 
 ## Gates for every track
 

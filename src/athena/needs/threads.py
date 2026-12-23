@@ -16,6 +16,11 @@ three threads started together, merged into the one stream the window reads:
   is the slot's, or as the slot's `failed`.
 
 With `reply_talk_waits` the talk starts once the outline is in, told its slots, so it may name them.
+The outline may name the reply's `mode` (COMPOSITION.md 1), carried on the `outline` event and its part
+while `questions_first` is on; omitted, the reply is answered first. Once the parts are in, a fourth
+thread draws the page's overview (COMPOSITION.md 5) while `overview_thread` is on and a checklist or a
+table was filled: `needs.overview.draw`, its one call held and counted like a part's, its spec shown as a
+part of kind `overview`, id `overview`, kept with the turn as the parts are.
 The single run stays (`able`): threads off, an engine that cannot make a call without tools, or a turn
 that would read outside material the parts could not see (a link in the person's words, the need's
 apps or sites). An engine error in the talk is the turn's error; in the outline it means no parts; in a
@@ -37,28 +42,34 @@ import logging
 import queue
 import re
 import threading
+import typing
 from collections.abc import Callable, Generator, Iterator
 from typing import TYPE_CHECKING, Any, cast
 
-from athena import language
+from athena import language, regions
 from athena.codes import said
 from athena.contracts import (
     CHARACTER_PRESETS,
     CHARACTER_WHY_MAX,
-    COLUMNS_MAX,
     HUE_MAX,
-    ITEM_GROUP_MAX,
     LINES_MAX,
     OUTLINE_HOLDS_MAX,
     OUTLINE_SLOTS_MAX,
     VARIANTS,
+    Block,
     Card,
     EngineId,
+    OutlineMode,
     OutlineSlot,
+    OverviewSpec,
+    Palette,
+    ShownBlocks,
 )
 from athena.engine import EngineError, TextDelta, ToolCall, Usage
 from athena.engine.cli import CLI_TIMEOUT_S, STOPPED, CallLimits, call_limits
 from athena.errors import ApiError
+from athena.needs import overview as need_overview
+from athena.needs import part_prompts
 from athena.needs import parts as need_parts
 from athena.needs import turn as need_turn
 from athena.report import chat as report_parts
@@ -97,6 +108,9 @@ COMPLETES_PLAIN: frozenset[EngineId] = frozenset({"muse", "claude_api", "openai_
 LINK = re.compile(r"(https?://|www\.)\S+", re.I)
 #: A slot's id: the daemon's, from its title.
 SLOT_PREFIX = "slot-"
+#: The kinds of part the fourth thread draws the overview from (COMPOSITION.md 5).
+OVERVIEW_FROM = ("checklist", "table")
+_PALETTES: tuple[str, ...] = typing.get_args(Palette)
 _DIGIT = re.compile(r"\d")
 
 
@@ -212,24 +226,7 @@ BUILD_FRAME = (
     'use what is usual: the page marks what was assumed. Add "source": "you" only when every figure in '
     "it is in the person's own words. No markdown, no title, no comment."
 )
-#: The lines each kind answers, as `needs/parts.py` takes them.
-LINES_OF: dict[str, str] = {
-    "table": '{"columns": ["...", "..."], "rows": [["...", 12], ["...", 30]]}: at most '
-    f"{COLUMNS_MAX} columns, the first naming each row; a figure is a number, never text.",
-    "checklist": '{"items": [{"text": "..."}, {"text": "..."}]}: each a thing to do, bring, book or check.',
-    "timeline": '{"steps": [{"when": "...", "text": "..."}]}: `when` a date like 2027-04-01, a time like '
-    "08:30, or a few words, in order.",
-}
-#: What each variant asks of the lines.
-DRAWN_AS: dict[str, str] = {
-    "ledger": "Drawn as a ledger: money, one row a line of it, its amounts as numbers in one column.",
-    "cards": "Drawn as cards: one row an option, its columns what tells the options apart.",
-    "steps": "Drawn as steps: the lines in the order they are done.",
-    "groups": f'Drawn in groups: each line has a "group", a head of at most {ITEM_GROUP_MAX} characters.',
-    "route": "Drawn as a route: one step a leg of the journey, `when` its day or date.",
-    "schedule": "Drawn as a schedule: one step a slot of the day, `when` its time like 08:30.",
-    "milestones": "Drawn as milestones: one step a dated deadline, `when` its date.",
-}
+# The lines each kind answers and what each variant asks of them: needs/part_prompts.py.
 OTHERS = "## The other parts of this page (never repeat their lines)\n{others}"
 LINES_NOW = "## Its lines now\nKeep a line's words when it still holds, so the person's tick stays:\n{lines}"
 
@@ -318,9 +315,7 @@ def _slot_line(slot: OutlineSlot) -> str:
 def build_messages(
     daemon: Daemon, space_id: str, slot: OutlineSlot, others: list[OutlineSlot]
 ) -> list[dict[str, Any]]:
-    lines = LINES_OF[slot["kind"]]
-    if (drawn := DRAWN_AS.get(slot.get("variant") or "")) is not None:
-        lines += "\n" + drawn
+    lines = part_prompts.lines_for(slot)
     system = BUILD_FRAME.replace("{part}", _slot_line(slot)).replace("{lines}", lines)
     if (words := language.json_lines(language.of(daemon.settings))) is not None:
         system += "\n\n" + words
@@ -410,9 +405,16 @@ def slots_of(raw: Any) -> tuple[list[OutlineSlot], list[str]]:
     return out, dropped
 
 
+def mode_of(raw: Any, questions_first: bool) -> OutlineMode:
+    """How the reply starts, as the outline names it (COMPOSITION.md 1): questions only while
+    `questions_first` is on; anything else is answered first."""
+    return "questions" if questions_first and raw == "questions" else "answer"
+
+
 def character_of(raw: Any) -> dict[str, Any] | None:
-    """The look an outline names, as `spaces.set_character` takes it: its preset's axes, changed only where
-    it named another value, its hue or the preset's, and its why. None when it names no preset."""
+    """The look an outline names, as `spaces.set_character` takes it: its preset's axes and palette,
+    changed only where it named another value, its hue or the preset's, and its why. None when it names
+    no preset."""
     if not isinstance(raw, dict) or raw.get("preset") not in CHARACTER_PRESETS:
         return None
     preset = CHARACTER_PRESETS[raw["preset"]]
@@ -420,6 +422,10 @@ def character_of(raw: Any) -> dict[str, Any] | None:
     for axis, values in AXES.items():
         if raw.get(axis) in values:
             out[axis] = raw[axis]
+    if raw.get("palette") in _PALETTES:
+        out["palette"] = raw["palette"]
+    elif "palette" in preset:  # COMPOSITION.md 7: the celebration turns light
+        out["palette"] = preset["palette"]
     hue = raw.get("hue")
     ok = isinstance(hue, int) and not isinstance(hue, bool) and 0 <= hue <= HUE_MAX
     out["hue"] = hue if ok else preset["hue"]
@@ -474,10 +480,13 @@ def run(
     talk: Talk,
     answers: dict[str, str],
 ) -> Generator[dict[str, Any], None, Rounds]:
-    """The three threads, merged into one stream; answers what the talk's run answers, with the cost of
-    every call of the turn. Closing it (a Stop) ends every thread's process."""
+    """The three threads, and the overview's once the parts are in, merged into one stream; answers what
+    the talk's run answers, with the cost of every call of the turn. Closing it (a Stop) ends every
+    thread's process."""
     params = Params(daemon.settings)
     waits = params.on("reply_talk_waits")
+    questions_first = params.on("questions_first")
+    overview_on = params.on("overview_thread")
     at_once = max(1, int(params.number("reply_parts_at_once")))
     planner = _model(engine, params.get("reply_outline_model"))
     builder = _model(engine, params.get("reply_build_model"))
@@ -487,6 +496,7 @@ def run(
     talk_tools = [t for t in tools if t.get("function", {}).get("name") not in NOT_TALK]
     costs: list[float] = []
     lock = threading.Lock()
+    filled: dict[str, dict[str, Any]] = {}  # by slot id: the `blocks` event its part was shown in
 
     def counted(cost: float | None) -> None:
         if cost is not None:
@@ -520,7 +530,10 @@ def run(
                 if stop.is_set():
                     raise _Failed("needs.slot.stopped")
                 inbox.put(("event", {"type": "slot", "id": slot["id"], "state": "building"}))
-                inbox.put(("event", _built(slot, others)))
+                built = _built(slot, others)
+                with lock:
+                    filled[slot["id"]] = built
+                inbox.put(("event", built))
         except _Failed as f:
             inbox.put(("event", _slot_failed(slot, f.said)))
         except Exception as e:
@@ -556,6 +569,36 @@ def run(
             raise _Failed("needs.slot.refused", why=done.result.split("\n\n")[0][:200])
         return dict(done.events[0])
 
+    def overview_call(asked: list[dict[str, Any]]) -> str:
+        """The overview's one call, held against the turn's budget and counted like a part's."""
+        if stop.is_set():
+            raise EngineError(STOPPED)
+        text, cost = _answer(daemon, builder, _plain_for(builder), space_id, asked, budget, "overview")
+        counted(cost)
+        return text
+
+    def draw_overview(planned: list[OutlineSlot], mode: OutlineMode) -> None:
+        try:
+            with lock:
+                shown = [filled[s["id"]]["shown"] for s in planned if s["id"] in filled]
+            context: need_overview.OverviewContext = {
+                "need": _quoted(daemon, space_id),
+                "slots": planned,
+                "mode": mode,
+                "blocks": [b for one in shown for b in one["blocks"]],
+                "values": {k: v for one in shown for k, v in one["values"].items()},
+                "call": overview_call,
+            }
+            spec = need_overview.draw(daemon, builder, space_id, context)
+            if spec is not None and not stop.is_set():
+                inbox.put(("event", overview_event(daemon, space_id, spec)))
+        except (EngineError, SpendRefused) as e:
+            log.info("reply threads: no overview (%s)", e.reason)
+        except Exception:  # a crash in the overview must still let the turn end
+            log.exception("reply threads: the overview crashed")
+        finally:
+            inbox.put(("overview_end", None))
+
     def talking(slots: list[OutlineSlot] | None) -> None:
         told = [dict(m) for m in messages]
         told[0]["content"] = talk_frame(str(told[0].get("content") or ""), slots)
@@ -586,13 +629,16 @@ def run(
     start("outline", outline)
     if not waits:
         start("talk", lambda: talking(None))
-    outline_done, talk_done, building = False, False, 0
+    outline_done, talk_done, building, drawing = False, False, 0, 0
+    planned: list[OutlineSlot] = []  # the outline as sent
+    mode: OutlineMode = "answer"
+    overview_started = False
     talked: Rounds = None
     spoke: list[str] = []  # the talk's words, as sent
     before: str | None = None  # her words when shape_need landed; None until it did
     after: list[dict[str, Any]] = []  # her words after it, held while they could be her answer again
     try:
-        while not (outline_done and talk_done and building == 0):
+        while not (outline_done and talk_done and building == 0 and drawing == 0):
             kind, item = inbox.get()
             if kind == "outline" or kind == "outline_failed":
                 outline_done = True
@@ -610,9 +656,13 @@ def run(
                         look = _wear(daemon, space_id, found.get("character")) if slots else None
                         if look is not None:
                             event["character"] = look
+                        mode = mode_of(found.get("mode"), questions_first)
+                        if mode == "questions":  # omitted: answered first
+                            event["mode"] = mode
                         yield event
                 else:
                     log.info("reply threads: no outline (%s), so no parts this turn", item)
+                planned = slots
                 gate = threading.Semaphore(at_once)
                 for slot in slots:
                     building += 1
@@ -622,6 +672,15 @@ def run(
                     start("talk", functools.partial(talking, slots))
             elif kind == "part_end":
                 building -= 1
+                if building == 0 and overview_on and not overview_started:
+                    with lock:
+                        drawn_from = [s for s in planned if s["kind"] in OVERVIEW_FROM and s["id"] in filled]
+                    if drawn_from:  # drawn from the checklist's data: a part of it must be in
+                        overview_started = True
+                        drawing += 1
+                        start("overview", functools.partial(draw_overview, planned, mode))
+            elif kind == "overview_end":
+                drawing -= 1
             elif kind == "talk_end":
                 talk_done = True
                 talked = item
@@ -680,6 +739,32 @@ def _wear(daemon: Daemon, space_id: str, raw: Any) -> dict[str, Any] | None:
         return None
     daemon.events.publish({"type": "space_changed", "space_id": space_id})
     return cast("dict[str, Any]", stored["character"])
+
+
+def overview_event(daemon: Daemon, space_id: str, spec: OverviewSpec) -> dict[str, Any]:
+    """The overview as a part of the page: a `blocks` event as a part's is, so the turn keeps it with the
+    parts, of kind `overview` and id `overview`, full width, its value the spec. It is the daemon's own
+    thread's, never offered to a model, so it does not pass the report's door: `draw` answers a spec it
+    checked."""
+    block: Block = {
+        "id": need_overview.PART_ID,
+        "kind": "overview",
+        "title": spec["title"],
+        "span": 12,
+        "config": {},
+    }
+    shown: ShownBlocks = {
+        "blocks": [block],
+        "values": {block["id"]: {"overview": spec}},
+        "dropped": 0,
+        "reasons": [],
+    }
+    return {
+        "type": "blocks",
+        "shown": shown,
+        "region": "records",
+        "region_rev": regions.rev_of(daemon.store, space_id),
+    }
 
 
 def _slot_failed(slot: OutlineSlot, why: Any) -> dict[str, Any]:

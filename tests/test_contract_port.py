@@ -7,9 +7,12 @@ from __future__ import annotations
 
 import re
 import typing
+from pathlib import Path
 
-from athena import contracts
+from athena import contracts, routes_planned
 from test_contract_parity import TS, _py_keys, _ts_interface_keys
+
+API = (Path(__file__).resolve().parents[1] / "apps/desktop/src/lib/api.ts").read_text(encoding="utf-8")
 
 #: The shapes each track's work rests on, by the ADR that sets them.
 SHAPES = {
@@ -355,3 +358,26 @@ def test_the_overview_is_a_part_the_composer_never_offers() -> None:
     assert contracts.VOCAB == 4
     assert typing.get_type_hints(contracts.BlockValue)["overview"] is contracts.OverviewSpec
     assert _py_keys("BlockValue")["overview"] is True
+
+
+#: COMPOSITION.md's routes, by the package that builds each (routes_planned answers 501 until it does).
+COMPOSITION_ROUTES = {
+    "space_ask_say": ("panel", ("POST",)),
+    "space_item_detail": ("detail", ("GET", "POST")),
+    "space_item_choose": ("detail", ("POST",)),
+    "space_picture": ("detail", ("GET",)),
+    "space_overview": ("overview", ("GET",)),
+}
+
+
+def test_the_composition_routes_are_named_planned_by_their_package_and_wrapped_by_the_client() -> None:
+    for key, (track, methods) in COMPOSITION_ROUTES.items():
+        planned = routes_planned.PLANNED[key]
+        assert (planned.track, planned.methods) == (track, methods), key
+        assert f"ROUTES.{key}," in API, key
+    # a line's layer is addressed by a record id: an item's key, `<list>/<text>`, holds a slash
+    assert (
+        "{record_id}"
+        in contracts.ROUTES["space_item_detail"]
+        == contracts.ROUTES["space_item_choose"].replace("choose", "detail")
+    )
