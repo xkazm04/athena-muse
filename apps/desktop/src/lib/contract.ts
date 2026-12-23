@@ -3988,9 +3988,10 @@ export interface TimelineValue {
   dated: boolean;
   more: number;
 }
-/** What a sum counted apart: the total of its records in another unit, never converted. */
+/** What a figure counted apart: its records in another unit, never converted. */
 export interface SumApart {
-  value: number;
+  /** Their total, for a sum; omitted for readings drawn, which have none. */
+  value?: number;
   /** How many records are in it. */
   count: number;
   /** Omitted for records that name none. */
@@ -4000,11 +4001,12 @@ export interface SumApart {
 export interface BlockValue {
   count?: number;
   /**
-   * A sum over more than one unit is the unit most of its records are in (the first one's, when as many
-   * are in another), as a checklist's cost is; the others are in `apart`.
+   * A figure over more than one unit (a sum, a line, a range, bins) is of the unit most of its records
+   * are in (the first one's, when as many are in another), as a checklist's cost is; the others are in
+   * `apart`.
    */
   value?: number;
-  /** A sum's other units, most records first; omitted when none. */
+  /** Its other units, most records first; omitted when none. */
   apart?: SumApart[];
   /** Records a sum matched that hold no figure; omitted when none. */
   without?: number;

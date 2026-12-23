@@ -4288,19 +4288,20 @@ class TimelineValue(TypedDict):
 
 
 class SumApart(TypedDict):
-    """What a sum counted apart: the total of its records in another unit, never converted."""
+    """What a figure counted apart: its records in another unit, never converted."""
 
-    value: float
+    value: NotRequired[float]  # their total, for a sum; omitted for readings drawn, which have none
     count: int  # how many records are in it
     unit: NotRequired[str]  # omitted for records that name none
 
 
 class BlockValue(TypedDict):
     count: NotRequired[int]
-    #: A sum over more than one unit is the unit most of its records are in (the first one's, when as
-    #: many are in another), as a checklist's cost is; the others are in `apart`.
+    #: A figure over more than one unit (a sum, a line, a range, bins) is of the unit most of its records
+    #: are in (the first one's, when as many are in another), as a checklist's cost is; the others are
+    #: in `apart`.
     value: NotRequired[float]
-    apart: NotRequired[list[SumApart]]  # a sum's other units, most records first; omitted when none
+    apart: NotRequired[list[SumApart]]  # its other units, most records first; omitted when none
     without: NotRequired[int]  # records a sum matched that hold no figure; omitted when none
     unit: NotRequired[str]  # the records' own unit of `value`, `series`, `range`, `bins`, a gauge or a map
     series: NotRequired[list[SeriesPoint]]
