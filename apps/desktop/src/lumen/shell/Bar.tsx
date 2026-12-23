@@ -12,7 +12,7 @@ import { dirOf, LOCALES, t, useLocale, type Locale, type MessageKey } from "../l
 import { REPLY_PLACEMENTS, useLocalPrefs, type ReplyPlacement } from "../prefs";
 import { PALETTES, PALETTE_INFO, type Palette } from "../theme/palette";
 import { ARABIC } from "../setup/arabic";
-import { Icon, Seal, type SealState } from "./parts";
+import { Icon, Seal, type SealState, useKeepFocus } from "./parts";
 import { closePop, setBlueprint, togglePop, useLayers, usePop, type PopName } from "./state";
 import { PLACE_KEYS, type StageKey } from "./types";
 import { Island } from "./Voice";
@@ -208,8 +208,10 @@ function Projects({ project }: { project: SpaceSummary | null }) {
 
 /** A popover under its chip; Escape and a click elsewhere close it (keys.ts, LumenShell). */
 function Pop({ name, label, children }: { name: PopName; label: string; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useKeepFocus(ref, true);
   return (
-    <div className="lm-pop" role="dialog" aria-label={label} data-lm-pop={name}>
+    <div ref={ref} className="lm-pop" role="dialog" aria-label={label} data-lm-pop={name} tabIndex={-1}>
       <div className="lm-pop__head">
         <h4>{label}</h4>
         <button type="button" className="lm-x" aria-label={t("pop.close")} onClick={closePop}>

@@ -7,9 +7,12 @@ import type { Card, EngineStatus, SpaceSummary } from "../../lib/contract";
 import { DaemonError } from "../../lib/daemon";
 import { Shell } from "../../main/App";
 import { resetMain, useMain } from "../../main/store";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { setLocale } from "../locale/t";
 import { useLocalPrefs } from "../prefs";
-import { resetShell } from "./state";
+import { handleKey } from "./keys";
+import { resetShell, useSheet } from "./state";
 import { resetTurn } from "./turn";
 import { resetVoice } from "./words";
 
@@ -288,5 +291,96 @@ describe("read what you sign", () => {
     await act(async () => void fireEvent.click(within(within(sheet()).getByRole("group", { name: "Shop" })).getByRole("button", { name: "Reply c5" })));
     expect(text().value).toBe("Draft of c5");
     expect(within(sheet()).queryByRole("group", { name: "Shop" })).toBeNull();
+  });
+});
+
+const press = (key: string, target: Element | Window = document.activeElement ?? window) => act(async () => void fireEvent.keyDown(target, { key }));
+const clickFocused = (el: HTMLElement) =>
+  act(async () => {
+    el.focus();
+    fireEvent.click(el);
+  });
+
+describe("the keyboard keeps its place", () => {
+  it("moves focus into the sheet, and back to what opened it by Escape and by the button", async () => {
+    await open([card("c1")]);
+    await clickFocused(dockCard());
+    expect(sheet().contains(document.activeElement)).toBe(true);
+    await press("Escape");
+    expect(screen.queryByRole("dialog", { name: "Review and sign" })).toBeNull();
+    expect(document.activeElement).toBe(dockCard());
+    await clickFocused(dockCard());
+    await clickFocused(within(sheet()).getByRole("button", { name: "Close" }));
+    expect(document.activeElement).toBe(dockCard());
+  });
+
+  it("leaves a field on the sheet with Escape and stays in the sheet", async () => {
+    await open([card("c1")]);
+    await clickFocused(dockCard());
+    act(() => text().focus());
+    await press("Escape");
+    expect(document.activeElement).toBe(sheet());
+  });
+
+  it("keeps focus in the sheet when a decision brings the next card", async () => {
+    vi.mocked(api.decide).mockResolvedValue({ ...card("c1"), state: "declined" });
+    await open([card("c1"), card("c2")]);
+    await clickFocused(dockCard());
+    waiting = [card("c2")];
+    await clickFocused(within(sheet()).getByRole("button", { name: "Decline" }));
+    expect(sheet().contains(document.activeElement)).toBe(true);
+  });
+
+  it("opens nothing and moves no focus for a card filed while someone types, and announces it once", async () => {
+    await open([card("c1")]);
+    const ask = screen.getByRole("textbox", { name: "Ask Athena" });
+    act(() => ask.focus());
+    const said = () => bare(document.querySelector("[data-lm-announce]")!.textContent);
+    expect(said()).toBe("");
+    const fresh = card("c2", { created: new Date().toISOString() });
+    await file([fresh, card("c1")]);
+    expect(document.activeElement).toBe(ask);
+    expect(useSheet.getState().open).toBe(false);
+    expect(said()).toBe("Waiting for your signature: Reply c2");
+    expect(document.querySelector("[data-lm-announce]")!.getAttribute("aria-live")).toBe("polite");
+    await file([fresh]);
+    await file([card("c0", { created: new Date().toISOString(), label: "Reply c0" }), fresh]);
+    expect(said()).toBe("Waiting for your signature: Reply c0");
+  });
+
+  it("moves focus into a popover and back to its chip", async () => {
+    await open([]);
+    const chip = screen.getByRole("button", { name: /^Replies/ });
+    await clickFocused(chip);
+    const pop = document.querySelector<HTMLElement>('[data-lm-pop="replies"]')!;
+    expect(pop.contains(document.activeElement)).toBe(true);
+    await press("Escape");
+    expect(document.querySelector('[data-lm-pop="replies"]')).toBeNull();
+    expect(document.activeElement).toBe(chip);
+  });
+
+  it("takes B, U, D and / by their place on a layout that is not Latin, and by their sign on a Latin one", () => {
+    const owner = { onPhase: vi.fn(), focusAsk: vi.fn() };
+    const key = (k: string, code: string) => handleKey(new KeyboardEvent("keydown", { key: k, code }), owner);
+    key("ي", "KeyD");
+    key("لا", "KeyB");
+    key("ع", "KeyU");
+    expect(owner.onPhase.mock.calls.map((c) => c[0])).toEqual(["develop", "build", "use"]);
+    key("ظ", "Slash");
+    expect(owner.focusAsk).toHaveBeenCalledTimes(1);
+    owner.onPhase.mockClear();
+    // AZERTY and Dvorak keep their own letters and signs
+    expect(key("é", "KeyD")).toBe(false);
+    expect(key("e", "KeyD")).toBe(false);
+    expect(key("!", "Slash")).toBe(false);
+    key("b", "KeyN");
+    expect(owner.onPhase.mock.calls.map((c) => c[0])).toEqual(["build"]);
+  });
+
+  it("keeps Stop reading, Read again and Fetch her reply on a folded reply", () => {
+    const css = readFileSync(resolve(__dirname, "dock.css"), "utf8");
+    expect(css).not.toMatch(/\[data-folded\] \.lm-who,/);
+    expect(css).toContain("[data-lumen] .lm-bubble[data-folded] .lm-who > :not(.lm-read, .lm-read__btn, .lm-who__retry)");
+    expect(readFileSync(resolve(__dirname, "Voice.tsx"), "utf8")).toContain('className="lm-who__retry"');
   });
 });

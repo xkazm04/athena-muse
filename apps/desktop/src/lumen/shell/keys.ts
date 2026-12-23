@@ -1,7 +1,7 @@
 // Lumen's one keyboard owner. Nothing else in the main window listens for these keys:
 //   Escape  steps back one thing: the sheet, a popover, then a layer (L2 to L1 to L0), then pointing
 //   B U D   a project's phases (Build-up, Use, Develop), after the stage's own handler has had them
-//   /       focuses the question box
+//   /       focuses the question box. On a layout that is not Latin, B, U, D and / go by the key's place
 //   Alt     held, points: Alt and click on the stage names a thing for the question (Dock)
 //   the hold key (Right Ctrl until the tone says otherwise), held alone: hold to talk (voice/holdkey.ts);
 //           Escape first cancels a hold, or closes what it said
@@ -15,6 +15,12 @@ import { back, closePop, closeSheet, setPointing, usePoint, useSheet, useStageHo
 import type { Phase } from "./types";
 
 const PHASE_KEYS: Record<string, Phase> = { b: "build", u: "use", d: "develop" };
+
+/** Where B, U, D and / stand, for a layout whose keys type none of them. */
+const BY_PLACE: Record<string, string> = { KeyB: "b", KeyU: "u", KeyD: "d", Slash: "/" };
+
+/** A Latin letter or a sign: the person's own layout says which key it is (AZERTY, Dvorak). */
+const LATIN = /[\p{Script=Latin}\p{P}\p{S}\p{N}\s]/u;
 
 export interface KeyboardOwner {
   /** A phase key, on a project's stage; null where phases do not apply (the setup). */
@@ -33,7 +39,10 @@ export function handleKey(e: KeyboardEvent, owner: KeyboardOwner): boolean {
   }
   if (typingIn(e.target)) {
     if (e.key === "Escape" && e.target instanceof HTMLElement) {
+      // out of a field on the sheet or a popover, the focus stays on that layer
+      const layer = e.target.closest<HTMLElement>("[data-lm-sheet], [data-lm-pop]");
       e.target.blur();
+      layer?.focus({ preventScroll: true });
       return true;
     }
     return false;
@@ -51,12 +60,13 @@ export function handleKey(e: KeyboardEvent, owner: KeyboardOwner): boolean {
   if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return false;
   const own = useStageHooks.getState().key;
   if (own?.(e)) return true;
-  const phase = PHASE_KEYS[e.key.toLowerCase()];
+  const key = LATIN.test(e.key) ? e.key : (BY_PLACE[e.code] ?? e.key);
+  const phase = PHASE_KEYS[key.toLowerCase()];
   if (phase && owner.onPhase) {
     owner.onPhase(phase);
     return true;
   }
-  if (e.key === "/") {
+  if (key === "/") {
     owner.focusAsk();
     return true;
   }

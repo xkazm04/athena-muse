@@ -2,6 +2,7 @@
 // press-and-hold, which stands for a signature.
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { typingIn } from "../../ui/keys";
 import { motionStilled } from "../../ui/look";
 
 export type SealState = "rest" | "working" | "waiting";
@@ -69,6 +70,27 @@ export const Icon = {
   ),
   more: svg(<path d="M6 12h.01M12 12h.01M18 12h.01" />),
 };
+
+/**
+ * A layer that takes the focus while it is open and gives it back when it goes: to what opened it, or to
+ * `fallback` when that is gone. It takes none from a field the person types in, and gives none back when
+ * the focus has moved elsewhere meanwhile.
+ */
+export function useKeepFocus(ref: RefObject<HTMLElement>, open: boolean, fallback?: () => HTMLElement | null): void {
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!open || !node) return;
+    const opener = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+    if (!typingIn(opener)) node.focus({ preventScroll: true });
+    return () => {
+      const now = document.activeElement;
+      if (now && now !== document.body && !node.contains(now)) return;
+      const to = opener?.isConnected && !opener.closest("[inert]") ? opener : fallback?.();
+      to?.focus({ preventScroll: true });
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening: the opener is read then
+  }, [open]);
+}
 
 /** A name cut short by its box (an ellipsis or a clamp) keeps its whole as the tooltip; read whole, it
  *  has none of its own. Measured after layout and again whenever the box changes size. */

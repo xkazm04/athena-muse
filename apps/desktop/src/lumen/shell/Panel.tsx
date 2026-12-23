@@ -82,9 +82,16 @@ export function Panel({ def }: { def: PanelDef }) {
   const record = useLayers((s) => (s.focused === def.id ? s.record : null));
   const blueprint = useLayers((s) => s.blueprint);
   const pointing = usePoint((s) => s.pointing);
+  // Behind the open one: out of reach of Tab and of a screen reader.
+  const dimmed = useLayers((s) => s.focused !== null && s.focused !== def.id);
   const focusable = def.focusable !== false && def.state !== "pending" && def.state !== "loading";
 
   const open = () => focusPanel(def.id, ref.current?.getBoundingClientRect() ?? null);
+
+  // Opened from inside a panel that now stands behind it: the focus comes along.
+  useLayoutEffect(() => {
+    if (focused && document.activeElement?.closest("[inert]")) ref.current?.querySelector<HTMLElement>(".lm-px")?.focus({ preventScroll: true });
+  }, [focused]);
 
   // L1 grows out of the panel's own place, and L0 shrinks back into it.
   useLayoutEffect(() => {
@@ -118,6 +125,8 @@ export function Panel({ def }: { def: PanelDef }) {
       className="lm-panel"
       data-lm-panel={def.id}
       data-state={def.state}
+      // React 18 has no `inert` prop: the attribute is set as it stands.
+      {...(dimmed ? { inert: "" } : null)}
       data-focus={focused ? "" : undefined}
       data-column={column ? "" : undefined}
       data-spare={def.spare ? "" : undefined}

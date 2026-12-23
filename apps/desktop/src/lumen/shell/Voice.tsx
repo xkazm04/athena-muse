@@ -76,7 +76,7 @@ export function VoiceBody({ compact = false, clampRef }: { compact?: boolean; cl
             </button>
           ) : null}
           {lost ? (
-            <button type="button" onClick={lost}>
+            <button type="button" className="lm-who__retry" onClick={lost}>
               {t("ask.lost.retry")}
             </button>
           ) : null}

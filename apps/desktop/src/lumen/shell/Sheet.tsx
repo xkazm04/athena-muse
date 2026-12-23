@@ -15,7 +15,7 @@ import { describeChange, MACHINERY } from "./changes";
 import { doesOf, leftover } from "./describe";
 import { clock, usePending } from "./Dock";
 import { when } from "../use/format";
-import { HoldButton, Icon } from "./parts";
+import { HoldButton, Icon, useKeepFocus } from "./parts";
 import { PeerNote } from "./peer";
 import { useRegistry } from "./registry";
 import { Signed } from "./signed";
@@ -190,8 +190,28 @@ function SheetOpen({ project }: { project: SpaceSummary | null }) {
     if (item && run?.status === "refused" && !run.seen) patchRun(item.id, { seen: true });
   }, [item, run]);
 
+  // Focus goes into the sheet as it opens and back as it closes; a control that goes with a decision
+  // leaves it on the sheet, not on the page behind.
+  const frame = useRef<HTMLElement>(null);
+  const inside = useRef(false);
+  useKeepFocus(frame, true, () => document.querySelector<HTMLElement>(".lm-sigcard"));
+  useLayoutEffect(() => {
+    if (inside.current && document.activeElement === document.body) frame.current?.focus({ preventScroll: true });
+  });
+
   return (
-    <section className="lm-sheet" data-lm-sheet="" role="dialog" aria-label={t("sheet.label")}>
+    <section
+      ref={frame}
+      className="lm-sheet"
+      data-lm-sheet=""
+      role="dialog"
+      aria-label={t("sheet.label")}
+      tabIndex={-1}
+      onFocus={() => (inside.current = true)}
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) inside.current = false;
+      }}
+    >
       <header className="lm-sh">
         <span className="lm-badge">{t("sheet.badge")}</span>
         <span className="lm-sh__t" dir="auto">

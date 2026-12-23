@@ -77,6 +77,12 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   title and the action it signs read in the reader's language where the daemon filed them as codes
   (her turn's brief, forget and apps, her browser's hands, a twin's sends and notes, and who asks around
   an outside agent's card); a name, an address or a value inside one reads as written.
+- **The keyboard keeps its place** (ADR NEXT-P). The sheet and a popover take the focus as they open and
+  give it back to what opened them, or to the dock's card; a decision that brings the next card keeps it on
+  the sheet; a card filed meanwhile is announced once, politely, and takes no focus. Panels behind the open
+  one are `inert`. B, U, D and `/` go by the key's place where the layout types no Latin letter or sign, so
+  AZERTY and Dvorak keep their own. A resting reply keeps Stop reading, Read again and Fetch her reply.
+  Escape's order is unchanged; stopping her voice has its button and no place in it.
 - **Looks and languages.** Lumen, Pearl and Dune for the setup; projects keep Lumen, each in its own
   tint: on a project's phases, its page and its memory the accents are the project's, from its hue (the
   hue its dot in the bar carries), as the prototype tints Relay cyan, Eldervale amber, Papertrail violet,

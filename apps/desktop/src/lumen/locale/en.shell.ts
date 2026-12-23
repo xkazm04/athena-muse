@@ -145,6 +145,7 @@ export const shell = {
   "sig.signed.title": "All signed",
   "sig.signed.meta": "Last signed at {when}",
   "sig.card.meta": "Filed by Athena at {when}",
+  "sig.announce": "Waiting for your signature: {title}",
   "sig.running": "Signature running",
   "sig.running.meta": { one: "Running now. You can keep working.", other: "{n} running now. You can keep working." },
   "sig.refused": "Signature refused",

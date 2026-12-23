@@ -278,8 +278,20 @@
   margin: 0;
 }
 
-[data-lumen] .lm-bubble[data-folded] .lm-who,
 [data-lumen] .lm-bubble[data-folded] .lm-you {
+  display: none;
+}
+
+/* At rest her name steps aside, but Stop reading, Read again and Fetch her reply stay in reach. */
+[data-lumen] .lm-bubble[data-folded] .lm-who > :not(.lm-read, .lm-read__btn, .lm-who__retry) {
+  display: none;
+}
+
+[data-lumen] .lm-bubble[data-folded] .lm-who {
+  margin: 0;
+}
+
+[data-lumen] .lm-bubble[data-folded] .lm-who:not(:has(button)) {
   display: none;
 }
 
@@ -292,6 +304,11 @@
 
 [data-lumen] .lm-bubble[data-folded] .lm-line:has(+ .lm-why) {
   max-block-size: calc(var(--lm-rest-h, 96px) - 36px);
+}
+
+/* The controls take a line of the resting cell, so the words give one up. */
+[data-lumen] .lm-bubble[data-folded] .lm-voice:has(.lm-who button) .lm-line {
+  max-block-size: calc(var(--lm-rest-h, 96px) - 40px);
 }
 
 [data-lumen] .lm-bubble[data-folded] .lm-why {
@@ -353,7 +370,11 @@
   display: none;
 }
 
-[data-lumen] .lm-vslot .lm-who {
+[data-lumen] .lm-vslot .lm-who > :not(.lm-read, .lm-read__btn, .lm-who__retry) {
+  display: none;
+}
+
+[data-lumen] .lm-vslot .lm-who:not(:has(button)) {
   display: none;
 }
 
@@ -728,6 +749,16 @@
       0 0 0 6px var(--lm-sigcard-pulse),
       0 0 40px var(--lm-sigcard-pulse);
   }
+}
+
+/* Said to a screen reader only. */
+[data-lumen] .lm-announce {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

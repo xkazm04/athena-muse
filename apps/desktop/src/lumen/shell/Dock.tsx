@@ -210,6 +210,9 @@ export function usePending(project: SpaceSummary | null) {
   return { cards, held, count: cards.length + held.length };
 }
 
+/** A card stamped this long before the dock stood is still news: its stamp is the daemon's. */
+const FILED_SLACK_MS = 5000;
+
 function SigCard({ project }: { project: SpaceSummary | null }) {
   const { cards, held, count } = usePending(project);
   const open = useSheet((s) => s.open);
@@ -242,6 +245,17 @@ function SigCard({ project }: { project: SpaceSummary | null }) {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // A card filed while the window is open is said once, politely; it opens nothing and takes no focus.
+  const waiting = useMain((s) => s.waiting);
+  const since = useRef(Date.now());
+  const heard = useRef(new Set<string>());
+  const [news, setNews] = useState("");
+  useEffect(() => {
+    const unheard = waiting.filter((c) => !heard.current.has(c.id));
+    unheard.forEach((c) => heard.current.add(c.id));
+    const filed = unheard.find((c) => Date.parse(c.created) >= since.current - FILED_SLACK_MS);
+    if (filed) setNews(t("sig.announce", { title: titleOf(filed) }));
+  }, [waiting]);
   const last = Object.entries(receipts).sort((a, b) => b[1].at.localeCompare(a[1].at))[0];
   const first = held[0] ?? null;
   const card = first ? null : (cards[0] ?? null);
@@ -253,6 +267,9 @@ function SigCard({ project }: { project: SpaceSummary | null }) {
       : (first?.meta ?? (card ? t("sig.card.meta", { when: clock(card.created) }) : last ? t("sig.signed.meta", { when: clock(last[1].at) }) : t("sig.none.meta")));
   return (
     <div className="lm-sigdock">
+      <span className="lm-announce" aria-live="polite" data-lm-announce="">
+        {news}
+      </span>
       <div className="lm-siglabel" aria-live="polite">
         {refused ? t("sig.refused") : running.length ? t("sig.running") : count ? t("sig.waiting") : t("sig.nothing")}
       </div>

@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { Panel } from "./Panel";
-import { resetShell } from "./state";
+import { focusPanel, resetShell, unfocus } from "./state";
 import type { PanelDef, PanelState } from "./types";
 
 /** A body with a state of its own: what the person typed or what was found lives in it. */
@@ -76,5 +76,23 @@ describe("a panel's name", () => {
     } finally {
       restore();
     }
+  });
+});
+
+describe("a panel behind the open one", () => {
+  it("is inert, and the open one is not", () => {
+    render(
+      <>
+        <Panel def={{ id: "one", title: "One", state: "ready" }} />
+        <Panel def={{ id: "two", title: "Two", state: "ready" }} />
+      </>,
+    );
+    const panel = (name: string) => screen.getByRole("region", { name });
+    expect(panel("Two").hasAttribute("inert")).toBe(false);
+    act(() => focusPanel("one"));
+    expect(panel("One").hasAttribute("inert")).toBe(false);
+    expect(panel("Two").hasAttribute("inert")).toBe(true);
+    act(() => unfocus());
+    expect(panel("Two").hasAttribute("inert")).toBe(false);
   });
 });

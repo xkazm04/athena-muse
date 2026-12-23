@@ -12,7 +12,7 @@ import { t } from "../locale/t";
 import { useNeeds } from "../needs/store";
 import { AXES, AXIS_VALUES, AXIS_WORDS, PRESET_WORDS, PRESETS, VALUE_WORDS, fromPreset, tuned, withPalette, type Axis } from "../theme/character";
 import { PALETTE_INFO, PALETTES } from "../theme/palette";
-import { Icon } from "./parts";
+import { Icon, useKeepFocus } from "./parts";
 import { closePop, togglePop, usePop } from "./state";
 import "./look.css";
 
@@ -55,6 +55,8 @@ export function LookChip({ space }: { space: SpaceSummary }) {
   const character = space.character;
   const name = character ? t(PRESET_WORDS[character.preset]) : t("character.core");
   const [problem, setProblem] = useState("");
+  const pop = useRef<HTMLDivElement>(null);
+  useKeepFocus(pop, open);
   // the last change sent: an earlier answer arriving after it is not worn
   const sent = useRef(0);
 
@@ -98,7 +100,7 @@ export function LookChip({ space }: { space: SpaceSummary }) {
         <b>{name}</b>
       </button>
       {open ? (
-        <div className="lm-pop lm-look__pop" role="dialog" aria-label={t("character.head")} data-lm-pop="character">
+        <div ref={pop} className="lm-pop lm-look__pop" role="dialog" aria-label={t("character.head")} data-lm-pop="character" tabIndex={-1}>
           <div className="lm-pop__head">
             <h4>{t("character.head")}</h4>
             <button type="button" className="lm-x" aria-label={t("pop.close")} onClick={closePop}>

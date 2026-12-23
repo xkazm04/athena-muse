@@ -107,6 +107,11 @@ along. Leaving a project closes its open sheet.
 The sheet lists the project's waiting cards (`/cards`) and anything a stage holds with `sign()`. It says
 what was checked, says Simulated where the engine is scripted, and signs only on a full hold
 (`HoldButton`); a card is decided through `/decisions`. A twin's draft text is editable before signing.
+The sheet holds the item it shows; what is typed and each decision under way live in `useSheet` (`edits`,
+`runs`), so closing the sheet loses neither. A card's words come from its describer (`registerCard`; the
+shell's own are in `describe.tsx`): `fields` in the reader's words, and `shown`, the args those fields carry
+whole; every other arg stands in the folded exact details. A new action with no describer says so on the
+sheet, and `gates/cards.test.ts` fails.
 Its warm dark (`--lm-sig-*`) is the same in every palette.
 
 ## Keys
@@ -114,7 +119,11 @@ Its warm dark (`--lm-sig-*`) is the same in every palette.
 One owner (`keys.ts`): Escape closes the sheet, then a popover, then steps back a layer, then stops
 pointing; B, U and D step a project's phases; `/` focuses the question box; Alt held points (Alt and
 click on any `[data-ref]` adds it to the question). A stage's `useKeyHandler` sees keys first. A key
-typed in a field belongs to the field.
+typed in a field belongs to the field. Where the layout types no Latin letter or sign, B, U, D and `/` go
+by the key's place.
+
+A layer that opens (the sheet, a popover) takes the focus and gives it back (`useKeepFocus`), and panels
+behind the open one are `inert`.
 
 ## Use stage blocks
 
