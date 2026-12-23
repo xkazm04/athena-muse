@@ -1364,7 +1364,7 @@ def _ask_to_keep(
 ) -> Dispatched:
     """A fact that waits for the person: a card they sign, nothing written. One from a turn that read
     `read` from outside (ADR 0064), or one that takes the place of the fact `replaces`. The card keeps
-    who asked and from which turn, so the signed fact says so, and the old words as they stood."""
+    who asked and from which turn, so the signed fact says so, and the old words whole, as they stood."""
     args: dict[str, Any] = {"text": fact, "by": source.by}
     if read is not None:
         args["read"] = read
@@ -1377,7 +1377,7 @@ def _ask_to_keep(
         why = f"{taint.why(read)}, so the fact is kept only once they sign"
     else:
         old = daemon.memory.detail(space_id, replaces)["text"]
-        args["replaces"], args["replaces_sha"] = replaces, memory_sha(old)
+        args["replaces"], args["replaces_sha"], args["old"] = replaces, memory_sha(old), old
         words = {"old": _short(old, ASKED_SHOWN), "new": _short(fact, ASKED_SHOWN)}
         if read is None:
             label = said("cards.replace", **words)
@@ -1422,7 +1422,8 @@ def _keep(daemon: Daemon, card: Card) -> str:
         else:  # nothing replaced, or the old fact is gone already
             daemon.memory.write_fact(space_id, text, source=source)
         if old:  # signed, the old words are on no card (ADR NEXT-O)
-            daemon.gate.reword(card["id"], args, said("cards.replaced", new=_short(text, ASKED_SHOWN)))
+            kept = {k: v for k, v in args.items() if k != "old"}
+            daemon.gate.reword(card["id"], kept, said("cards.replaced", new=_short(text, ASKED_SHOWN)))
     return "Replaced." if row is not None else "Kept."
 
 

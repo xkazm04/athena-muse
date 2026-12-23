@@ -69,12 +69,16 @@ def _cards(db: sqlite3.Connection, rows: Sequence[sqlite3.Row]) -> None:
     ).fetchall()
     for card in found:
         args: dict[str, Any] = json.loads(card["args"])
+        # A replacement card holds the replaced fact whole: it goes with that fact.
+        stale = "old" in args and (args.get("replaces") in ids or args["old"] in texts)
+        if stale:
+            del args["old"]
         # The card that asked for these words: it kept them, or was decided without keeping them.
         own = card["id"] in wrote or args.get("id") in ids
         own = own or (card["state"] != "waiting" and args.get("text") in texts)
         if own:
             _rewrite(db, card["id"], {**args, "text": ""}, said("cards.memory.gone"))
-        elif args.get("replaces") in ids:  # its own words stay: only the old ones go
+        elif stale or args.get("replaces") in ids:  # its own words stay: only the old ones go
             new = _one_line(str(args.get("text", "")))[:200]
             _rewrite(db, card["id"], args, said("cards.replaced", new=new))
 

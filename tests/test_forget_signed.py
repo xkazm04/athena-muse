@@ -132,12 +132,14 @@ def test_a_replaced_fact_leaves_no_word_either(daemon_here: Daemon, tmp_path: Pa
     call = ToolCall("r", "remember", {"text": "the safe code is on paper now", "replaces": old["id"]})
     card = said_in_turn(daemon_here, call, "the safe code changed")
     assert secret in card["label"]  # while it waits the card names both
+    assert card["args"]["old"] == f"the safe code is {secret}"
     lines = [
         json.loads(r[0]) for r in daemon_here.store.query("SELECT parts FROM turns WHERE parts IS NOT NULL")
     ]
     assert secret not in str([p for parts in lines for p in parts if p["kind"] == "tool"])
     signed = daemon_here.gate.resolve(card["id"], "approve")
     assert secret not in str(signed) and "on paper now" in signed["label"]
+    assert "old" not in signed["args"]
     assert secret not in str([tuple(r) for r in daemon_here.store.query("SELECT summary FROM receipts")])
     later(daemon_here, timedelta(seconds=MEMORY_UNDO_S + 1))
     host.sweep(daemon_here)
@@ -154,3 +156,19 @@ def test_a_declined_card_keeps_its_words_while_the_memory_exists(daemon_here: Da
     later(daemon_here, timedelta(seconds=MEMORY_UNDO_S + 1))
     host.sweep(daemon_here)
     assert "4411" in daemon_here.gate.get(card["id"])["label"]
+
+
+def test_a_replacement_card_holds_the_old_fact_whole_until_it_is_signed_or_gone(daemon_here: Daemon) -> None:
+    long = "the gate code is 4411\n" + "and the alarm word is heron " * 20
+    old = daemon_here.memory.add("", long)
+    call = ToolCall("r", "remember", {"text": "the gate code is on paper", "replaces": old["id"]})
+    card = said_in_turn(daemon_here, call, "the gate code changed")
+    kept = daemon_here.memory.detail("", old["id"])["text"]
+    assert card["args"]["old"] == kept
+    daemon_here.gate.resolve(card["id"], "decline")
+    assert daemon_here.gate.get(card["id"])["args"]["old"] == kept  # the fact still exists
+    daemon_here.memory.delete("", old["id"])
+    later(daemon_here, timedelta(seconds=MEMORY_UNDO_S + 1))
+    host.sweep(daemon_here)
+    assert "old" not in daemon_here.gate.get(card["id"])["args"]
+    assert "4411" not in stored(daemon_here)

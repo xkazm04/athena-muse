@@ -250,6 +250,12 @@ describe("read what you sign", () => {
     expect(bare(facts()["Largest file"])).toBe("2,048 bytes");
   });
 
+  it("shows the fact a new one replaces whole when the card carries it", async () => {
+    const long = `The deposit is held until Friday. ${"And then it is returned in full. ".repeat(20)}`.trim();
+    await show(filedAs("remember", { text: "No deposit is held", by: "athena", replaces: "mem_1", replaces_sha: "ab12", old: long }));
+    expect(facts()["It replaces"]).toBe(long);
+  });
+
   it("shows a fact to forget whole when the card carries it, else as the title has it", async () => {
     const long = "The deposit is held by the agency until the keys are returned. ".repeat(4).trim();
     await show(filedAs("forget", { id: "mem_1", text: long, sha: "ab12" }));

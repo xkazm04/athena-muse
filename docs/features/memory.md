@@ -125,6 +125,8 @@ deletes a message by age. The settings lines say so.
 - Signed, the words are on no card and in no receipt summary: the card reads "Forget a kept memory". A
   signed replacement drops the old words from its card the same way. The line in the conversation never
   held them.
+- A replacement card also carries the replaced fact whole (`old`), so the sheet shows it unshortened.
+  Signing drops it, and so does the old fact going for good; a declined card keeps it while the fact exists.
 - When the memory goes for good (the day passed and the sweep ran), so do the other copies
   (`memory_scrub.py`): the card that kept it, any card about it, her `remember` and `forget` lines that
   quoted it, and its place in recalled parts. A declined card keeps its words while the memory exists.

@@ -307,7 +307,8 @@ const DESCRIBE: Record<string, (card: Card) => CardView> = {
   remember: (card) => {
     const out = view(card.args);
     out.arg("sheet.field.fact", "text");
-    out.add("sheet.field.replaced", fromTitle(card, "old") as string | undefined);
+    if (typeof card.args.old === "string") out.arg("sheet.field.replaced.whole", "old");
+    else out.add("sheet.field.replaced", fromTitle(card, "old") as string | undefined);
     out.arg("sheet.field.asked", "by", among({ athena: "sheet.value.athena", agent: "sheet.value.agent" }));
     out.arg("sheet.field.read", "read", readFrom(card));
     return out;

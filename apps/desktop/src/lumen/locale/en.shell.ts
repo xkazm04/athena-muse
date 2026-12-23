@@ -270,6 +270,7 @@ export const shell = {
   "sheet.field.forgets.title": "What she forgets (as the card's title has it)",
   "sheet.field.fact": "What she keeps",
   "sheet.field.replaced": "It replaces (as the card's title has it)",
+  "sheet.field.replaced.whole": "It replaces",
   "sheet.field.asked": "Asked by",
   "sheet.field.read": "It came from",
   "sheet.field.setting": "Setting",

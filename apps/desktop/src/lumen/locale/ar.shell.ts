@@ -280,6 +280,7 @@ export const shell = {
   "sheet.field.forgets.title": "ما ستنساه (كما في عنوان البطاقة)",
   "sheet.field.fact": "ما ستحفظه",
   "sheet.field.replaced": "يحلّ محل (كما في عنوان البطاقة)",
+  "sheet.field.replaced.whole": "يحلّ محل",
   "sheet.field.asked": "بطلب من",
   "sheet.field.read": "مصدره",
   "sheet.field.setting": "الإعداد",
