@@ -38,6 +38,8 @@ export const journey = {
   "journey.project.grow": "Grow it with a new build-up",
 
   // discarding an unsigned build-up
+  "journey.discard.offer": "Discard",
+  "journey.discard.keep": "Keep it",
   "journey.discard.hold": "Hold to discard",
   "journey.discard.new": "Removes the sentence, your answers and the plan. Nothing was built.",
   "journey.discard.grow": "Removes this growth and its answers. The project stays as it is.",

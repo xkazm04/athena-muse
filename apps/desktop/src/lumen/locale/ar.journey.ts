@@ -40,6 +40,8 @@ export const journey = {
   "journey.project.grow": "توسيعه ببناء جديد",
 
   // discarding an unsigned build-up
+  "journey.discard.offer": "تجاهل",
+  "journey.discard.keep": "أبقِه",
   "journey.discard.hold": "اضغط مطوّلاً للتجاهل",
   "journey.discard.new": "يزيل الجملة وإجاباتك والخطة. لم يُبنَ شيء.",
   "journey.discard.grow": "يزيل هذا التوسيع وإجاباته. يبقى المشروع كما هو.",

@@ -58,7 +58,6 @@ export const places = {
   "places.unfinished.stopped": "Reading stopped",
   "places.unfinished.ready": "Ready to sign",
   "places.unfinished.answered": "{n} of {total} answered",
-  "places.unfinished.goes": "Discarding one removes its sentence, your answers and its plan. Nothing was built.",
   "places.unfinished.problem": "The unfinished build-ups could not be read.",
 
   // every project

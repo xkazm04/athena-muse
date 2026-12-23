@@ -165,10 +165,11 @@ the first overview, signatures declined) wait for real use.
 
 - **ADR NEXT-B: an unsigned build-up is found, resumed or discarded** (23 December 2026). Before, one
   left part way was reachable only by the browser's history and could not be discarded, and a project
-  grown with a wrong sentence reopened it for good. Home (the three newest, in the projects panel) and
+  grown with a wrong sentence reopened it for good. Home (the newest, above the projects) and
   every project's page (all of them, a panel only while there is one) list the ones with no project:
   the sentence, how far it got and when it was touched. A growth and a folder's onboarding belong to
-  their project's Build-up phase. Each is discarded with a hold, with what goes said beside it; the
+  their project's Build-up phase. Each is discarded on
+  every project's page or its own: a quiet offer opens the hold, with what goes said beside it; the
   daemon already refused a signed one and one being read. A discarded onboarding leaves the project
   and the folder: pointing at the folder again starts a new one on the same project
   (`tests/test_buildup_adopt_discard.py`).

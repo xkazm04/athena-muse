@@ -16,8 +16,8 @@ again. A place's blueprint chip says nothing on it was composed for the person.
   projects with Start a project and All projects; what waits, opening the signing sheet; her book with
   what it cost (est.); core memory's counts; the chores; and the twins, devices and Settings, each
   a place of its own.
-- **Build-ups not finished.** Home's projects panel and every project's page list the build-ups that
-  stopped before their signature and have no project, to resume or discard on a hold
+- **Build-ups not finished.** Every project's page lists the build-ups that stopped before their
+  signature and have no project, to resume or discard; Home shows the newest one, to go on with
   ([buildup](buildup.md#decisions)).
 - **Every project** (`#projects`). One panel per project, newest first: its brief, what she keeps,
   when it changed, what waits, Open (its phase) and Its page; L1 lists its fields. Start a project goes

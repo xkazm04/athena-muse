@@ -1,17 +1,17 @@
 // The build-ups that stopped before their signature and belong to no project yet: the sentence, how far
-// it got and when it was touched, on Home and on every project's page. Opening one goes on where it
-// stood; discarding one is a hold, the app's way of asking for a loss. A growth of a project, and a
+// it got and when it was touched, on Home (the newest) and on every project's page (all). Opening one
+// goes on where it stood; one is discarded on every project's page and on its own. A growth of a project, and a
 // folder's onboarding, belong to their project's Build-up phase instead.
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import * as api from "../../lib/api";
 import type { BuildUp } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
 import { counts } from "../journey/Ask";
+import { DiscardOffer } from "../journey/Discard";
 import { resetSession, useSession } from "../journey/session";
 import { t } from "../locale/t";
 import { since, useRead } from "./load";
-import { Hold, Refusal } from "./parts";
 
 export interface Unfinished {
   items: BuildUp[];
@@ -58,8 +58,9 @@ export function howFar(b: BuildUp): string {
   return t("places.unfinished.answered", { n: answered, total });
 }
 
-/** One row of the list, as a child of the list it stands in (so a fitted list counts it). */
-export function UnfinishedRow({ b, list }: { b: BuildUp; list: Unfinished }) {
+/** One row of the list, as a child of the list it stands in (so a fitted list counts it). With `list`, it
+ *  can be discarded there. */
+export function UnfinishedRow({ b, list }: { b: BuildUp; list?: Unfinished }) {
   return (
     <div className="lm-pl-unf" role="group" aria-label={b.sentence}>
       <button type="button" className="lm-row lm-pl-unf__open" data-ref={b.sentence} onClick={() => useMain.getState().navigate({ view: "buildup", id: b.id })}>
@@ -70,18 +71,7 @@ export function UnfinishedRow({ b, list }: { b: BuildUp; list: Unfinished }) {
           {howFar(b)} · {since(b.updated)}
         </small>
       </button>
-      <Hold label={t("journey.discard.hold")} disabled={list.busy === b.id} onDone={() => list.discard(b.id)} />
+      {list ? <DiscardOffer b={b} busy={list.busy === b.id} onDone={() => list.discard(b.id)} /> : null}
     </div>
-  );
-}
-
-/** What goes with a discard, said once under the rows, and a refusal. */
-export function UnfinishedWords({ list, children }: { list: Unfinished; children?: ReactNode }) {
-  return (
-    <>
-      {list.items.length ? <p className="lm-pl-meta">{t("places.unfinished.goes")}</p> : null}
-      <Refusal text={list.problem} />
-      {children}
-    </>
   );
 }

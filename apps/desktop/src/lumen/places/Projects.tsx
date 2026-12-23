@@ -13,7 +13,7 @@ import { PanelGrid } from "../shell/Panel";
 import type { HeadSpec } from "../shell/state";
 import type { PanelDef } from "../shell/types";
 import { ago, firstLine, stamp } from "./load";
-import { UnfinishedRow, UnfinishedWords, useUnfinished, type Unfinished } from "./unfinished";
+import { UnfinishedRow, useUnfinished, type Unfinished } from "./unfinished";
 import { Fields, Fit, Go, Hue, lifeOf, openProject, Refusal, waitingOf } from "./parts";
 
 export function ProjectsPlace() {
@@ -100,13 +100,13 @@ function unfinishedPanel(list: Unfinished): PanelDef {
     body: (
       <div className="lm-pl-stack">
         {rows.length ? <Fit className="lm-rows">{rows}</Fit> : null}
-        <UnfinishedWords list={list} />
+        <Refusal text={list.problem} />
       </div>
     ),
     more: () => (
       <div className="lm-pl-stack">
         <div className="lm-rows">{rows}</div>
-        <UnfinishedWords list={list} />
+        <Refusal text={list.problem} />
       </div>
     ),
   };

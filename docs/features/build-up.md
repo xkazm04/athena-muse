@@ -80,8 +80,8 @@ Built 2026-12-21 (the port's wave 1, the build stage). Design: the Lumen prototy
 - `tests/test_buildup_golden.py`: each of paths 2 to 5's intake questions passes the daemon's door with
   its kind, material and view, and takes the golden question's suggestion. A drawn question takes
   several values, or required options, only when its material says so.
-- `places/unfinished.test.tsx`: the unfinished build-ups on Home and every project's page, resumed,
-  discarded from both, from its own page and from a project's Build-up phase, and the signed build-up
+- `places/unfinished.test.tsx`: the unfinished build-ups on every project's page and the newest on
+  Home, resumed, discarded from the list, from its own page and from a project's Build-up phase, and the signed build-up
   in that phase with no "no build-up on record" after signing. The fake lists what the daemon lists
   (the unsigned ones), so the old phase fails these.
 - `journey/files.test.tsx`: only the names the window does not already hold are asked for, a picture

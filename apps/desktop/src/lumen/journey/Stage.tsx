@@ -600,12 +600,10 @@ function Journey({ b, project, onGrow, onDiscarded }: { b: BuildUp } & InProject
         ) : (
           <>
             {plan ? (
-              <>
                 <Ways q={q} busy={!!busy || reading} reopened={!!reopened} onDecide={onDecide} onAssume={onAssume} onOwn={() => setNoteOpen(!noteOpen)} onKeep={() => setReopened(null)} />
-                <Then rest={rest} />
-              </>
             ) : null}
             <Discard b={b} onGone={onDiscarded ?? (() => navigate({ view: "home" }))} />
+            {plan ? <Then rest={rest} /> : null}
           </>
         )
       }

@@ -71,6 +71,8 @@ const go = async (view: Parameters<ReturnType<typeof useMain.getState>["navigate
   act(async () => useMain.getState().navigate(view));
 const click = async (el: HTMLElement) => act(async () => void fireEvent.click(el));
 const row = (sentence: string) => screen.getByRole("group", { name: sentence });
+/** Asks to discard, within `scope`, which opens the hold. */
+const offer = async (scope: Pick<typeof screen, "getByRole"> = screen) => click(scope.getByRole("button", { name: "Discard" }));
 /** A hold under calm motion is done on its first frame. */
 async function hold(el: HTMLElement) {
   await act(async () => {
@@ -103,9 +105,9 @@ afterEach(() => {
 });
 
 describe("build-ups not finished", () => {
-  it("lists them on Home with how far each got, resumes one, and is silent when there are none", async () => {
-    await open("#home");
-    expect(screen.queryByRole("button", { name: "Hold to discard" })).toBeNull();
+  it("lists them on every project's page with how far each got, resumes one, and is silent when there are none", async () => {
+    await open("#projects");
+    expect(screen.queryByText("Not finished")).toBeNull();
     cleanup();
 
     const b = read();
@@ -114,7 +116,7 @@ describe("build-ups not finished", () => {
     const ready = read(SENTENCES[1]!);
     fake.rest(ready.id);
     read("Grow the channel", "spc_a"); // a growth belongs to its project, not to this list
-    await open("#home");
+    await open("#projects");
 
     expect(row(RELAY).textContent).toMatch(/1 of \d+ answered · /);
     expect(row(waiting.sentence).textContent).toContain("Still being read");
@@ -124,8 +126,17 @@ describe("build-ups not finished", () => {
     await click(within(row(RELAY)).getByRole("button", { name: /answered/ }));
     expect(window.location.hash).toBe(`#build/${b.id}`);
     await click(await screen.findByRole("button", { name: "Decide for me" }));
-    await go({ view: "home" });
+    await go({ view: "projects" });
     expect(row(RELAY).textContent).toMatch(/2 of \d+ answered/);
+  });
+
+  it("shows Home the newest one alone, above the projects, to go on with and not to discard", async () => {
+    read("Plan the garden");
+    read();
+    await open("#home");
+    expect(screen.getAllByRole("group", { name: new RegExp(`^(${RELAY.slice(0, 20)}|Plan the garden)`) })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: /All projects/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Discard" })).toBeNull();
   });
 
   it("drops one from the list once it is signed", async () => {
@@ -138,20 +149,26 @@ describe("build-ups not finished", () => {
     expect(screen.queryByRole("group", { name: RELAY })).toBeNull();
   });
 
-  it("discards one from Home on a hold, saying what goes, and the list follows", async () => {
+  it("discards one from the list on a hold, asked for first, saying what goes, and the list follows", async () => {
     const b = read();
-    await open("#home");
-    expect(screen.getByText(/removes its sentence, your answers and its plan/)).toBeTruthy();
+    await open("#projects");
+    expect(within(row(RELAY)).queryByRole("button", { name: "Hold to discard" })).toBeNull();
+    await offer(within(row(RELAY)));
+    expect(within(row(RELAY)).getByText(/Removes the sentence, your answers and the plan/)).toBeTruthy();
+    await click(within(row(RELAY)).getByRole("button", { name: "Keep it" }));
+    expect(within(row(RELAY)).queryByRole("button", { name: "Hold to discard" })).toBeNull();
+    await offer(within(row(RELAY)));
     await hold(within(row(RELAY)).getByRole("button", { name: "Hold to discard" }));
     expect(api.abandonBuildUp).toHaveBeenCalledWith(b.id);
     await waitFor(() => expect(screen.queryByRole("group", { name: RELAY })).toBeNull());
     expect(fake.list()).toEqual([]);
   });
 
-  it("lists them on every project's page, and says why one could not be discarded", async () => {
+  it("says why one could not be discarded, and keeps it", async () => {
     read();
     await open("#projects");
     vi.mocked(api.abandonBuildUp).mockRejectedValueOnce(new DaemonError(409, "space_busy", "Athena is still reading this; try again when she is done"));
+    await offer(within(row(RELAY)));
     await hold(within(row(RELAY)).getByRole("button", { name: "Hold to discard" }));
     expect((await screen.findByRole("alert")).textContent).toContain("still reading this");
     expect(row(RELAY)).toBeTruthy();
@@ -160,6 +177,7 @@ describe("build-ups not finished", () => {
   it("discards one from its own page and goes home", async () => {
     const b = read();
     await open(`#build/${b.id}`);
+    await click(await screen.findByRole("button", { name: "Discard" }));
     expect(await screen.findByText("Removes the sentence, your answers and the plan. Nothing was built.")).toBeTruthy();
     await hold(screen.getByRole("button", { name: "Hold to discard" }));
     await waitFor(() => expect(window.location.hash).toBe("#home"));
@@ -179,7 +197,7 @@ describe("a project's Build-up phase", () => {
     // its answers stand: nothing offers to change one, and nothing to discard
     expect(screen.queryByRole("button", { name: /Change the answer/ })).toBeNull();
     expect(screen.queryByText(/Change any answer/)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Hold to discard" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Discard" })).toBeNull();
     await click(screen.getByRole("button", { name: "Grow it with a new build-up" }));
     expect(screen.getByRole("textbox", { name: "What should this project do next? One sentence." })).toBeTruthy();
   });
@@ -206,6 +224,7 @@ describe("a project's Build-up phase", () => {
     const made = signed(read());
     const growth = read("Also plan the release party", made.id);
     await open(`#p/${made.id}/build`, [made]);
+    await click(await screen.findByRole("button", { name: "Discard" }));
     expect(await screen.findByText("Removes this growth and its answers. The project stays as it is.")).toBeTruthy();
     await hold(screen.getByRole("button", { name: "Hold to discard" }));
     expect(api.abandonBuildUp).toHaveBeenCalledWith(growth.id);
@@ -218,6 +237,7 @@ describe("a project's Build-up phase", () => {
   it("discards a growth of a project that was never built up, and offers one", async () => {
     read("Also plan the release party", space.id);
     await open("#p/spc_a/build");
+    await click(await screen.findByRole("button", { name: "Discard" }));
     await hold(await screen.findByRole("button", { name: "Hold to discard" }));
     expect(await screen.findByText(/This project has no build-up on record/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Grow it with a new build-up" })).toBeTruthy();

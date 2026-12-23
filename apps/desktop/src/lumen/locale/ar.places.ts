@@ -103,7 +103,6 @@ export const places = {
   "places.unfinished.stopped": "توقفت القراءة",
   "places.unfinished.ready": "جاهزة للتوقيع",
   "places.unfinished.answered": "المُجاب عنها: {n} من {total}",
-  "places.unfinished.goes": "تجاهل إحداها يزيل جملتها وإجاباتك وخطتها. لم يُبنَ شيء.",
   "places.unfinished.problem": "تعذّرت قراءة عمليات البناء غير المكتملة.",
 
   // every project
