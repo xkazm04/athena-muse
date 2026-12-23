@@ -226,7 +226,7 @@ checklist, never repeated as chips. A board
 draws the lines in their groups. Figures Athena assumed say so. A tile opens its line: the panel of its
 part takes the stage and the line opens over it (L2) as its own door opens it, the layer under it when it
 has one, else its record.
-L1 lists the rows: the listings by price per m² with their sites, or the lines with their group or stop,
+L1 lists the rows: the listings by price per m² in four columns, each place and site under its name, or the lines with their group or stop,
 their cost and the total. The need's page draws it first, full width, and so does the project it is kept as
 (two rows of the stage's three, its checklists first in the row left, then its other parts and the answer it
 was kept with).

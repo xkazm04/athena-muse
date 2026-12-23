@@ -231,6 +231,13 @@
   flex-shrink: 0;
 }
 
+/* opened, the trail names the model's own titles too: in their case, not a line of capitals */
+[data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-crumbs {
+  font-family: var(--lm-pt-face);
+  letter-spacing: var(--lm-pt-tracking);
+  text-transform: var(--lm-pt-case);
+}
+
 [data-lumen] .lm-stage__body:has(> .lm-dc-layer) .lm-ph > .lm-tag {
   flex: 0 1 auto;
   min-inline-size: 0;
@@ -454,9 +461,11 @@
   min-inline-size: 0;
 }
 
+/* an answered question: what was asked over what was picked, both whole; side by side the question was
+   cut to "Where will the weddin…" */
 [data-lumen] .lm-dc-q__fold {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: baseline;
   gap: 2px 10px;
   inline-size: 100%;
@@ -475,10 +484,7 @@
 }
 
 [data-lumen] .lm-dc-q__asked {
-  overflow: hidden;
   font-size: var(--lm-fs-meta);
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--lm-ink3);
 }
 
@@ -517,9 +523,24 @@
 /* its options, as many as she gave: rows, two abreast where the panel is wide */
 /* centred, three options stand in one row; docked, one under another */
 [data-lumen] .lm-dc-opts {
+  container: lm-dc-opts / inline-size;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 6px;
+}
+
+/* side by side, a tag stands under the option's words: beside them it left the label three words wide */
+@container lm-dc-opts (min-width: 412px) {
+  [data-lumen] .lm-dc-opt {
+    grid-template-columns: 16px minmax(0, 1fr);
+    row-gap: 6px;
+  }
+
+  [data-lumen] .lm-dc-opt__meta {
+    grid-column: 2;
+    grid-auto-flow: column;
+    justify-content: start;
+  }
 }
 
 [data-lumen] .lm-dc-opt {

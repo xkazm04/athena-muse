@@ -31,9 +31,11 @@ the mistake whatever the model writes.
   preamble pushed the options under the panel's foot. Wedding. Panel.
 - **When words about a question are optional, put them a link away ("In my own words")**, because an
   input under every question is one more box in a crowded panel. Panel.
-- **When the panel is centred, let three options stand in one row** (a narrower floor per option),
-  because two columns sent the third option under the foot, cut at the scroll's edge. Wedding,
-  `b1-wedding-1-after`. Token-level CSS in `needs.css`.
+- **When the panel is centred, let three options stand in one row, each tag under its option's words**,
+  because two columns sent the third option under the foot, and a tag beside the words left the label
+  three words wide. Wedding, `b1-wedding-1-after`. Panel CSS (`needs.css`, a container query).
+- **When a question is answered, show what was asked over what was picked, both whole**, because side by
+  side the question was cut to "Where will the weddin…". Wedding, `b1-wedding-old-after`. Panel CSS.
 
 ## The layout
 
@@ -83,6 +85,9 @@ the mistake whatever the model writes.
   decoration, and a line repeating the chart's numbers is the page saying everything twice. When nothing
   is known of the person's own, the median read is the figure. Flat and sale, `b1-sell-1-after`.
   Renderer (`overview.tsx Range`).
+- **When a table stands in a narrow column, give it the columns that hold figures and fold the words
+  that describe a row (its place, its site) under the row's name**, because six columns in the L1 aside
+  cut "Site" at the edge. Flat, `b1-flat-after-L1-0`. Renderer (`overview.tsx`).
 - **When a line has a layer to open, make the door a quiet link under its cost, not a pill beside it**,
   because the pill squeezed a checklist's words to four lines in a column. Wedding checklist. Renderer
   (`use/lines.css`).
@@ -95,6 +100,9 @@ the mistake whatever the model writes.
 - **When words come from the model (titles, heads, totals), never set them in capitals**, because they
   run long, and capitals in a mono face take the width and shout. Every page of the batch. Token
   (`--lm-pt-case` on a need's page) and renderer (`use/lines.css` heads and totals).
+- **When a part is opened, its trail of titles follows the titles' case**, because the trail repeats the
+  model's titles, and "BOOK FAMILY ROOMS FOR 14 NIGHTS NOW, AS BLOSSOM SEASON FILLS EARLY" is a shout.
+  Trip, `b1-trip-after-L2`. Token-level CSS on a need's page (`needs.css`).
 - **When a panel's title and its tag share a head, the title keeps its width first**, because "Wh…"
   beside "Drawn after your answers" named nothing. Wedding, first turn. Token-level CSS (`needs.css`).
 
@@ -103,8 +111,14 @@ the mistake whatever the model writes.
 - A need's page shows her words twice: in the panel and again in the dock's corner, because the shell
   sends a need page's floating reply to the corner (`shell/LumenShell.tsx`). A shell rule, reported, not
   changed here.
-- The L1 crumbs of a part are still in mono capitals, and the listings' L1 table cuts its last column in
-  a narrow column.
+- At L1 a table part shows its table twice: in the body and again, narrower, in the aside
+  (`b1-flat-after-L1-1`). The aside should hold what the body cannot: its explanation and its source.
+  `use/lines.tsx`, another session's file, so not changed tonight.
+- At L1 a dashboard's body stands its figure and range at the top and leaves the rest empty, while its
+  listings scroll in the narrow aside (`b1-flat-after-L1-0`): the listings belong under the range.
+- On a tall window the page's rows are equal thirds, so a one-row dashboard holds half its row empty and
+  an eight-row table a third of its two (`b1-flat-2-after-1920`): a row should be sized by what it holds.
+- A treemap of many small costs still has slivers that carry no words (`b1-wedding-old-after`).
 - The overview repeats its parts' lines (a collage of the budget table beside the table; a route map
   beside the route). Whether the overview should be drawn when one part already holds the same lines is a
   prompt and product question, not settled here.

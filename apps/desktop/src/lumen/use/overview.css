@@ -459,6 +459,17 @@
 }
 
 /* L1: the rows of the graphic */
+[data-lumen] .lm-ov-rows td small {
+  display: block;
+  margin-block-start: 2px;
+  font-size: var(--lm-fs-meta);
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-ov-rows th[data-figure] {
+  text-align: end;
+}
+
 [data-lumen] .lm-ov-rows td[data-figure] {
   text-align: end;
 }

@@ -250,11 +250,12 @@ describe("a dashboard", () => {
     expect(plain(screen.getByText(/Your flat:/).closest("p")!.textContent)).toBe("Your flat: 2+kk, 54 m², Praha 7 · asking CZK 7,900,000");
   });
 
-  it("lists the listings at L1 by price per m², each with its site", () => {
+  it("lists the listings at L1 by price per m², in four columns, each with its place and site under its name", () => {
     more(SALE);
     const rows = screen.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell").map((c) => plain(c.textContent)));
-    expect(rows.map((r) => r[4])).toEqual(["CZK 136,531", "CZK 140,192", "CZK 145,536"]);
-    expect(rows[0]![5]).toBe("second.example.cz");
+    expect(rows.every((r) => r.length === 4)).toBe(true); // six cut "Site" at a narrow aside's edge
+    expect(rows.map((r) => r[3])).toEqual(["CZK 136,531", "CZK 140,192", "CZK 145,536"]);
+    expect(rows[0]![0]).toMatch(/second\.example\.cz$/);
     expect(screen.getByRole("columnheader", { name: "Asking price" })).toBeTruthy();
     expect(screen.getByText("From pages read")).toBeTruthy();
   });

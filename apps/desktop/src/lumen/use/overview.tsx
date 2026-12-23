@@ -397,24 +397,27 @@ export function OverviewMore({ value }: Props) {
           <div className="lm-l-table lm-ov-rows">
             <table>
               <thead>
+                {/* four columns, so the aside's width holds them all: the place and the site under the
+                    listing's name (played: six columns cut "Site" at the column's edge) */}
                 <tr>
                   <th scope="col">{t("overview.col.listing")}</th>
-                  <th scope="col">{t("overview.col.place")}</th>
-                  <th scope="col">{t("overview.col.area")}</th>
-                  <th scope="col">{t("overview.col.price")}</th>
-                  <th scope="col">{t("overview.col.per_m2")}</th>
-                  <th scope="col">{t("overview.col.site")}</th>
+                  <th scope="col" data-figure="">{t("overview.col.area")}</th>
+                  <th scope="col" data-figure="">{t("overview.col.price")}</th>
+                  <th scope="col" data-figure="">{t("overview.col.per_m2")}</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((r, n) => (
                   <tr key={`${r.site}-${n}`}>
-                    <td dir="auto">{r.label}</td>
-                    <td dir="auto">{r.place}</td>
+                    <td dir="auto">
+                      {r.label}
+                      <small dir="auto" title={`${t("overview.col.place")} · ${t("overview.col.site")}`}>
+                        {r.place} · <span title={r.site}>{host(r.site)}</span>
+                      </small>
+                    </td>
                     <td data-figure="">{t("overview.dash.area", { v: num(r.area_m2) })}</td>
                     <td data-figure="">{money(r.price, r.currency)}</td>
                     <td data-figure="">{money(r.per_m2, r.currency)}</td>
-                    <td title={r.site}>{host(r.site)}</td>
                   </tr>
                 ))}
               </tbody>
