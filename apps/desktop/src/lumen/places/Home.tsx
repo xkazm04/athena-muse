@@ -18,7 +18,7 @@ import { openSheet, type HeadSpec } from "../shell/state";
 import type { PanelDef, Prompt } from "../shell/types";
 import { usd } from "./load";
 import { UnfinishedRow, useUnfinished } from "./unfinished";
-import { ClampLine, Fit, Go, Hue, lifeOf, openProject, waitingOf, Refusal } from "./parts";
+import { ClampLine, Fit, Go, Hue, lifeOf, openProject, waitingOf, Refusal, findsOf } from "./parts";
 
 /** How many projects the home lists before "All projects". */
 export const HOME_PROJECTS = 6;
@@ -255,7 +255,7 @@ function heldWord(project: SpaceSummary): string {
 }
 
 function ProjectRow({ project, active }: { project: SpaceSummary; active: boolean }) {
-  const waiting = waitingOf(project);
+  const news = [waitingOf(project), findsOf(project)].filter(Boolean).join(" · ");
   return (
     <button type="button" className="lm-row lm-pl-project" data-ref={project.name} onClick={() => openProject(project)}>
       <span className="lm-pl-project__name">
@@ -268,7 +268,7 @@ function ProjectRow({ project, active }: { project: SpaceSummary; active: boolea
           </small>
         </span>
       </span>
-      {waiting ? <span className="lm-pl-waiting">{waiting}</span> : <span className="lm-pl-meta">{heldWord(project)}</span>}
+      {news ? <span className="lm-pl-waiting">{news}</span> : <span className="lm-pl-meta">{heldWord(project)}</span>}
     </button>
   );
 }

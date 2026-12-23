@@ -19,6 +19,7 @@ export const places = {
   "places.est": "est.",
   "places.more": { one: "and {n} more", other: "and {n} more" },
   "places.waiting.n": { one: "{n} waits on you", other: "{n} wait on you" },
+  "places.finds.new": { one: "{n} new", other: "{n} new" },
   "places.life.active": "In use",
   "places.life.delivered": "Delivered",
   "places.life.closed": "Closed",

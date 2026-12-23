@@ -27,6 +27,12 @@ export function waitingOf(project: SpaceSummary): string {
   return n ? t("places.waiting.n", { n }) : "";
 }
 
+/** What its schedules found or saw change since the person looked, in words; "" when nothing. */
+export function findsOf(project: SpaceSummary): string {
+  const n = project.finds ?? 0;
+  return n ? t("places.finds.new", { n }) : "";
+}
+
 /** Opens a project on its phase (Use while open, Develop once delivered). */
 export function openProject(project: SpaceSummary): void {
   useMain.getState().navigate({ view: "lumen", id: project.id, phase: defaultPhase(project) });

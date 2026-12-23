@@ -188,6 +188,32 @@
   color: var(--lm-ink3);
 }
 
+[data-lumen] .lm-st-figure {
+  flex: none;
+  margin-inline-start: auto;
+  font-size: var(--lm-fs-label);
+  color: var(--lm-ink2);
+  white-space: nowrap;
+}
+
+[data-lumen] .lm-st-figure s {
+  color: var(--lm-ink3);
+}
+
+[data-lumen] .lm-st-figure b {
+  font-weight: 600;
+}
+
+/* said to a screen reader, not drawn */
+[data-lumen] .lm-st-said {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 [data-lumen] .lm-st-detail {
   display: flex;
   flex-direction: column;

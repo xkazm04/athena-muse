@@ -47,7 +47,16 @@ from typing import TYPE_CHECKING, Any, cast
 from starlette.concurrency import run_in_threadpool
 
 from athena.clock import now_iso
-from athena.contracts import AsleepSpan, AsleepWhy, Routine, RoutineRun, SkipReason, UsageHold
+from athena.codes import said
+from athena.contracts import (
+    AsleepSpan,
+    AsleepWhy,
+    FindsNotice,
+    Routine,
+    RoutineRun,
+    SkipReason,
+    UsageHold,
+)
 from athena.engine import EngineError, would_run
 from athena.errors import ApiError
 from athena.keys import KeyStore
@@ -56,6 +65,7 @@ from athena.peer.replicate import conflicts_dir, drop_conflicts
 from athena.routines.context import CeilingReached, Failed, Partial, RunContext, Skip
 from athena.routines.store import TWIN_PREFIX, forget_kept, new_run
 from athena.standing import backstop
+from athena.usage.params import Params
 from athena.wake import Mark, Wake, missed_by, record
 
 if TYPE_CHECKING:
@@ -351,13 +361,31 @@ class Host:
         routines = self._daemon.routines
         if quiet and run["outcome"] == "skipped" and self._repeats(routine, run):
             return run, False
+        kept = cast("dict[str, Any]", run)
+        news = int(kept.get("new", 0)) + int(kept.get("changed", 0))
         written = routines.write_run(run)
         forget_kept(run)
         if not written:
             return run, False
         with contextlib.suppress(ApiError):
-            routines.publish(routines.get(routine["id"]))
+            routines.publish(routines.get(routine["id"]), self._notice(routine, news))
+        if news:  # the project's row counts them, told of or not
+            self._daemon.events.publish({"type": "space_changed", "space_id": routine["space_id"]})
         return run, True
+
+    def _notice(self, routine: Routine, news: int) -> FindsNotice | None:
+        """What the run found, to be told once: none when it found nothing, or the person turned it off.
+        Only the schedule's own name and a number, never a page's words."""
+        if not news or not Params(self._daemon.settings).on("notify_finds"):
+            return None
+        words = said("standing.finds.notice", name=routine["name"], n=news)
+        return {
+            "space_id": routine["space_id"],
+            "name": routine["name"],
+            "n": news,
+            "words": words.text,
+            "words_code": words.code,
+        }
 
     def _repeats(self, routine: Routine, run: RoutineRun) -> bool:
         last = self._daemon.routines.last(routine["id"])

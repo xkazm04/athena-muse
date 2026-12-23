@@ -92,6 +92,26 @@ def test_a_page_that_is_down_fails_and_is_tried_once_more(daemon: Daemon, pages:
         assert later(daemon, routine, minutes=31)
 
 
+def test_when_it_is_due_reads_one_run(daemon: Daemon, pages: Pages, monkeypatch: pytest.MonkeyPatch) -> None:
+    _, routine = made(daemon, pages)
+    host = Host(daemon, Lister)
+    with LoopbackShell(daemon.relay):
+        for _ in range(3):
+            host.run_now(routine)
+    read: list[int] = []
+    real = daemon.store.query
+
+    def counted(sql: str, params: Any = ()) -> Any:
+        rows = real(sql, params)
+        if "FROM routine_runs" in sql:
+            read.append(len(rows))
+        return rows
+
+    monkeypatch.setattr(daemon.store, "query", counted)
+    daemon.routines.due(routine)
+    assert read and max(read) == 1
+
+
 def test_the_retry_is_a_setting(daemon: Daemon, pages: Pages) -> None:
     daemon.usage.params.set("fetch_retry_minutes", 120)
     _, routine = made(daemon, pages, every_minutes=1440)

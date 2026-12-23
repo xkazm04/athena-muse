@@ -57,6 +57,8 @@ export const standing = {
   "standing.finds.reading": "Reading what they found",
   "standing.finds.problem": "What the schedules found could not be read.",
   "standing.finds.none": "Nothing found yet.",
+  "standing.finds.was": "was",
+  "standing.finds.now": "now",
   "standing.since.title": "Since you last looked",
   "standing.since.first": "New here",
   "standing.since.count": { one: "{n} change", other: "{n} changes" },

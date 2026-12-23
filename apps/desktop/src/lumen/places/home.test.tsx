@@ -48,6 +48,7 @@ const B = space({ id: "spc_b", name: "Garden", brief: "", hue: 120, updated: "20
 
 const pending = (total: number): PendingCounts => ({ total, cards: total, drafts: 0, unknown: 0, overdue: 0, routines: 0 });
 
+
 const card = (id: string, space_id: string, label: string): Card => ({ id, space_id, action: "propose_brief", label, args: {}, state: "waiting", created: "2026-12-21T10:00:00Z" });
 
 async function open(hash: string, over: Partial<ReturnType<typeof useMain.getState>> = {}) {
@@ -118,6 +119,14 @@ describe("home", () => {
     expect(within(projects).getByRole("button", { name: "All projects (8)" })).toBeTruthy();
     await act(async () => void fireEvent.click(rows[0]!));
     expect(useMain.getState().route).toEqual({ view: "lumen", id: "spc_7", phase: "use" });
+  });
+
+  it("says how much is new beside what waits, and follows the daemon's count", async () => {
+    await open("#home", { spaces: [{ ...A, pending: pending(2) }, { ...B, finds: 3 }] });
+    const rows = () => [...panel("Your projects").querySelectorAll<HTMLElement>(".lm-pl-project")].map((r) => r.querySelector(".lm-pl-waiting")?.textContent);
+    expect(rows()).toEqual(["3 new", "2 wait on you"]);
+    await act(async () => useMain.setState({ spaces: [{ ...A, pending: pending(2), finds: 1 }, B] }));
+    expect(rows()).toEqual([undefined, "2 wait on you · 1 new"]);
   });
 
   it("says what a project kept from a need holds, which is records, not facts", async () => {

@@ -175,6 +175,14 @@ def _refigure(ctx: RunContext, key: str, seen: dict[str, Any]) -> bool | None:
     return bool(was)
 
 
+def _first_look(ctx: RunContext) -> bool:
+    """No run of the schedule has listed its page yet, so what is there now was there already."""
+    daemon, routine = ctx.daemon, ctx.routine["id"]
+    if marks.seen(daemon, ctx.space_id, digest_of("started", routine)):
+        return False
+    return not daemon.routines.recent(routine, 1, looked=True)
+
+
 def _listed_mark(routine_id: str) -> str:
     return digest_of("listed", routine_id)
 
@@ -187,17 +195,11 @@ def _blind(ctx: RunContext) -> Said | None:
         marks.mark(daemon, ctx.space_id, _listed_mark(routine), now_iso())
         return None
     n = int(Params(daemon.settings).number("blind_after_runs"))
-    before = [r for r in daemon.routines.recent(routine) if looked(r)]
-    if len(before) < n - 1 or any(r["found"] for r in before[: n - 1]):
+    before = daemon.routines.recent(routine, n - 1, looked=True)
+    if len(before) < n - 1 or any(r["found"] for r in before):
         return None
-    ever = marks.seen(daemon, ctx.space_id, _listed_mark(routine)) or any(r["found"] for r in before)
+    ever = marks.seen(daemon, ctx.space_id, _listed_mark(routine)) or daemon.routines.ever_found(routine)
     return said("routines.fetch.blind", n=n) if ever else None
-
-
-def looked(run: dict[str, Any]) -> bool:
-    """The run listed what its page showed. One written before this was kept counts when it ran whole
-    or stopped part way."""
-    return bool(run.get("looked", run["outcome"] in ("ran", "partial")))
 
 
 def _moved(ctx: RunContext, url: str, address: str) -> PageText:
@@ -266,7 +268,9 @@ def run(ctx: RunContext) -> None:
     most = int(Params(daemon.settings).number("fetch_max_items"))
     listed = [found for raw in pages.items(answer, "items") if (found := _item(page.url, raw))]
     ctx.found = len(listed)
-    run_keeps["looked"] = True
+    first = _first_look(ctx)
+    marks.mark(daemon, space, digest_of("started", ctx.routine["id"]), now_iso())
+    run_keeps.update(looked=True, start=first)
     if blind := _blind(ctx):
         notes.append(blind)
         _sentences(ctx, notes)
@@ -300,6 +304,8 @@ def run(ctx: RunContext) -> None:
             continue
         if not daemon.records.latest(space, "note", key):  # else kept already, by another hand
             if ctx.kept >= most:
+                if first:  # there already, though it is kept later
+                    marks.mark(daemon, space, digest_of("there", digests[0]), now_iso())
                 if CAPPED not in ctx.note:
                     notes.append(_fixed(CAPPED))
                     _sentences(ctx, notes)
@@ -318,6 +324,10 @@ def run(ctx: RunContext) -> None:
                 refused += 1
                 continue
             ctx.kept += 1
+            if first or marks.seen(daemon, space, digest_of("there", digests[0])):
+                marks.mark(daemon, space, digest_of("start", done.item["id"]), now_iso())
+            else:
+                run_keeps["new"] = run_keeps.get("new", 0) + 1
             if "url" in body:
                 kept[address.place(body["url"])] = key
         for digest in digests:

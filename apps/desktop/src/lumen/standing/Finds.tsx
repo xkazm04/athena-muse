@@ -25,6 +25,30 @@ const foundBy = (routine: Routine, note: RecordItem): boolean => {
   return Array.isArray(tags) && tags.includes(FOUND) && note.origin?.kind === "site" && note.origin.ref === originOf(routine.url);
 };
 
+const textOf = (v: unknown): string => (typeof v === "string" ? v : "");
+
+/** The figure the person asked about, and what it was before it changed: both said by name to a screen
+ *  reader, struck and plain to the eye. */
+function Figure({ note }: { note: RecordItem }) {
+  const now = textOf(note.body.figure);
+  const was = textOf(note.body.figure_was);
+  if (!now) return null;
+  if (!was) return <bdi className="lm-st-figure">{now}</bdi>;
+  return (
+    <span className="lm-st-figure">
+      <span className="lm-st-said">{t("standing.finds.was")}</span>
+      <s>
+        <bdi>{was}</bdi>
+      </s>
+      <span aria-hidden="true">{" → "}</span>
+      <span className="lm-st-said">{t("standing.finds.now")}</span>
+      <b>
+        <bdi>{now}</bdi>
+      </b>
+    </span>
+  );
+}
+
 const titleOf = (note: RecordItem): string => (typeof note.body.title === "string" && note.body.title) || note.key;
 
 export function useFindsPanel(project: SpaceSummary | null): PanelDef | null {
@@ -90,6 +114,7 @@ export function useFindsPanel(project: SpaceSummary | null): PanelDef | null {
                 .map((note) => (
                   <li key={note.id} className="lm-st-find" title={typeof note.body.text === "string" ? note.body.text : undefined}>
                     <b dir="auto">{titleOf(note)}</b>
+                    <Figure note={note} />
                     <small>{since(note.created, now)}</small>
                   </li>
                 )),

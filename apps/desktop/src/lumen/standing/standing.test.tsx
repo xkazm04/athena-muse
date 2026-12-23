@@ -18,8 +18,10 @@ import { describeTrustCard } from "./card";
 import { useFindsPanel } from "./Finds";
 import { useSchedulesPanel } from "./Schedules";
 import { useStanding } from "./state";
+import { LifeStage } from "../use/LifeStage";
 
 vi.mock("../../lib/api");
+vi.mock("../openwork/WorkStage", () => ({ WorkStage: () => <p>the work</p> }));
 
 // --- fixtures (invented) ---
 
@@ -298,6 +300,15 @@ describe("the schedules on a project's page", () => {
     expect(document.querySelector(".lm-st-blind")).toBeNull();
   });
 
+  it("shows the strip above an open-ended project's own work", async () => {
+    vi.mocked(api.changesSince).mockResolvedValue(whole());
+    await act(async () => {
+      render(<LifeStage {...({ project: { ...project, life: "open" } } as unknown as Parameters<typeof LifeStage>[0])} />);
+    });
+    const strip = screen.getByRole("region", { name: "Since you last looked" });
+    expect(strip.compareDocumentPosition(screen.getByText("the work")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("names both addresses on the card for a page that moved", () => {
     const view = describeTrustCard({ args: { origin: "https://www.a.example", url: "https://www.a.example/l", was: "https://a.example/l", schedule: "Flats" } } as never);
     expect(view.fields).toContainEqual(["Moved from", "https://a.example/l"]);
@@ -358,6 +369,19 @@ const note = (key: string, title: string, created: string, ref: string, tags = [
 });
 
 describe("the schedules and their finds on a static project's own report", () => {
+  it("shows a changed figure as was and now, each named for a screen reader", async () => {
+    const changed = { ...note("f", "Flat", "2026-12-22T09:00:00Z", SITE), rev: 2 };
+    changed.body = { ...changed.body, figure: "8.7M EGP", figure_was: "9.4M EGP" };
+    vi.mocked(api.spaceRoutines).mockResolvedValue([routine()]);
+    vi.mocked(api.spaceRecords).mockResolvedValue([changed]);
+    await act(async () => {
+      render(<Finds />);
+    });
+    const figure = document.querySelector(".lm-st-figure")!;
+    expect(figure.textContent!.replace(/[\u2066-\u2069]/g, "")).toBe("was9.4M EGP → now8.7M EGP");
+    expect(figure.querySelector("s")!.textContent).toContain("9.4M");
+  });
+
   it("shows each schedule with when it runs and its latest finds, newest first, and only its own", async () => {
     // Played on Sonnet (22 Dec 2026): a kept flat sale's schedule and what it found stood only on "Its
     // page"; the page the person kept showed neither.

@@ -16,7 +16,8 @@ from athena.contracts import RECORDS_PAGE_MAX, ChangeItem, SeenAnswer, SinceAnsw
 from athena.errors import ApiError
 from athena.records.kinds import instant
 from athena.report.compute import due_by
-from athena.routines import fetch
+from athena.routines import marks
+from athena.routines.marks import digest_of
 from athena.usage.params import Params
 
 if TYPE_CHECKING:
@@ -53,7 +54,10 @@ def seen(daemon: Daemon, space_id: str, until: Any = None) -> SeenAnswer:
     before = row["seen_at"]
     mark = clock.now_iso() if until is None else _shown(until)
     if mark > (before or row["created"]):
+        counted = new_finds(daemon, space_id)
         daemon.store.run("UPDATE spaces SET seen_at = ? WHERE id = ?", (mark, space_id))
+        if counted != new_finds(daemon, space_id):  # its row on Home follows
+            daemon.events.publish({"type": "space_changed", "space_id": space_id})
     return {"since": before} if before else {}
 
 
@@ -74,13 +78,19 @@ def _title(body: dict[str, Any], key: str) -> str:
 
 
 def _finds(daemon: Daemon, space_id: str, mark: str) -> list[ChangeItem]:
-    """Records a routine first kept after `mark`; a later revision of one is not a new find."""
+    """Records a routine first kept after `mark`; a later revision of one is not a new find, and what was
+    there at a schedule's first look is told as its starting point instead."""
+    there = marks.stamps(daemon, space_id)
     rows = daemon.store.query(
-        "SELECT kind, key, body, created FROM records WHERE space_id = ? AND rev = 1 AND by = 'routine'"
+        "SELECT id, kind, key, body, created FROM records WHERE space_id = ? AND rev = 1 AND by = 'routine'"
         " AND created > ? ORDER BY created DESC, rowid DESC LIMIT ?",
         (space_id, mark, RECORDS_PAGE_MAX),
     )
-    return [_change(r["created"], r["kind"], _title(json.loads(r["body"]), r["key"])) for r in rows]
+    return [
+        _change(r["created"], r["kind"], _title(json.loads(r["body"]), r["key"]))
+        for r in rows
+        if digest_of("start", r["id"]) not in there
+    ]
 
 
 def _changed(daemon: Daemon, space_id: str, mark: str) -> list[ChangeItem]:
@@ -111,9 +121,10 @@ def _why(run: dict[str, Any]) -> str:
 def _blind_of(daemon: Daemon, routine_id: str, name: str) -> list[ChangeItem]:
     """The line for a schedule that may have stopped working: said while the newest run that listed its
     page says so, however long ago it last found something."""
-    newest = next((r for r in daemon.routines.recent(routine_id) if fetch.looked(r)), None)
-    if newest is None:
+    found = daemon.routines.recent(routine_id, 1, looked=True)
+    if not found:
         return []
+    newest = found[0]
     code = newest.get("note_code") or {}
     parts = code.get("values", {}).get("sentences", [code])
     for part in parts:
@@ -131,8 +142,12 @@ def _said_of(name: str, mine: list[dict[str, Any]]) -> list[ChangeItem]:
     if not telling:
         return []
     last = telling[-1]
-    new = sum(r["kept"] for r in worked)
-    out: list[ChangeItem] = []
+    new = sum(r.get("new", 0 if r.get("start") else r["kept"]) for r in worked)
+    out: list[ChangeItem] = [
+        _change(r.get("ended") or r["started"], "run", name, said("standing.since.start", n=r["found"]))
+        for r in worked
+        if r.get("start")
+    ]
     if last["outcome"] != "ran":
         out.append(_change(last.get("ended") or last["started"], "run", name, said(_why(last))))
     if new:  # a run that looked and found nothing changed nothing
@@ -179,6 +194,19 @@ def _came_due(daemon: Daemon, space_id: str, after: datetime, now: datetime) -> 
             words = said(f"standing.since.{kind}")
             out.append(_change(clock.iso(when), "due", _title(body, record["key"]), words))
     return out
+
+
+def new_finds(daemon: Daemon, space_id: str | None = None) -> dict[str, int]:
+    """New finds and changed figures since each project was last looked at, in one read for every project
+    or one; a project with none is not in it."""
+    where, params = ("WHERE s.id = ?", (space_id,)) if space_id is not None else ("", ())
+    news = "COALESCE(json_extract(r.body, '$.new'), 0) + COALESCE(json_extract(r.body, '$.changed'), 0)"
+    rows = daemon.store.query(
+        f"SELECT s.id AS space_id, SUM({news}) AS n FROM routine_runs r JOIN spaces s ON s.id = r.space_id"
+        f" AND COALESCE(r.ended, r.started) > COALESCE(s.seen_at, s.created) {where} GROUP BY s.id",
+        params,
+    )
+    return {r["space_id"]: int(r["n"]) for r in rows if r["n"]}
 
 
 def since(daemon: Daemon, space_id: str) -> SinceAnswer:

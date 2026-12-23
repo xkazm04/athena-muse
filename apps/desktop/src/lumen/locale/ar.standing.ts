@@ -67,6 +67,8 @@ export const standing = {
   "standing.finds.reading": "تقرأ ما وجدته",
   "standing.finds.problem": "تعذّرت قراءة ما وجدته الجداول.",
   "standing.finds.none": "لم يُعثر على شيء بعد.",
+  "standing.finds.was": "كان",
+  "standing.finds.now": "الآن",
   "standing.since.title": "منذ آخر مرة نظرتَ",
   "standing.since.first": "الجديد هنا",
   "standing.since.count": {

@@ -26,6 +26,8 @@ from athena.contracts import (
     CADENCE_MIN_S,
     ROUTINE_CEILING_CENTS,
     RUNS_KEPT,
+    AppEvent,
+    FindsNotice,
     RecordKind,
     Routine,
     RoutineBody,
@@ -113,8 +115,9 @@ class Standing:
 #: What a run keeps in its row for the daemon alone, never on the wire: `unread`, nothing of its page
 #: was read; `again`, it was already the one more try for such a miss; `looked`, its page's items were
 #: listed; `moved`, the address the schedule had when its page was found to have moved; `changed`, the
-#: finds whose figure it saw change.
-KEPT = ("unread", "again", "looked", "moved", "changed")
+#: finds whose figure it saw change; `new`, the finds it kept that are news; `start`, it was the schedule's
+#: first look, so what it kept was there already.
+KEPT = ("unread", "again", "looked", "moved", "changed", "new", "start")
 
 
 def forget_kept(run: RoutineRun) -> None:
@@ -278,15 +281,29 @@ class Routines:
         )
         return _run(rows[0]) if rows else None
 
-    def recent(self, routine_id: str, *, completed: bool = True) -> list[dict[str, Any]]:
-        """The routine's runs, newest first, as kept (`KEPT` included): the completed ones, or all."""
+    def recent(self, routine_id: str, limit: int, *, looked: bool = False) -> list[dict[str, Any]]:
+        """The routine's newest `limit` completed runs, newest first, as kept (`KEPT` included). `looked`:
+        only those that listed their page; a run written before that was kept counts when it ran whole or
+        stopped part way."""
         marks = ",".join("?" for _ in COMPLETED)
-        only, params = (f" AND outcome IN ({marks})", COMPLETED) if completed else ("", ())
+        only = (
+            " AND COALESCE(json_extract(body, '$.looked'), outcome IN ('ran', 'partial'))" if looked else ""
+        )
         rows = self._store.query(
-            f"SELECT body FROM routine_runs WHERE routine_id = ?{only} ORDER BY started DESC, rowid DESC",
-            (routine_id, *params),
+            f"SELECT body FROM routine_runs WHERE routine_id = ? AND outcome IN ({marks}){only}"
+            " ORDER BY started DESC, rowid DESC LIMIT ?",
+            (routine_id, *COMPLETED, limit),
         )
         return [json.loads(r["body"]) for r in rows]
+
+    def ever_found(self, routine_id: str) -> bool:
+        """Any run the routine still keeps listed an item."""
+        rows = self._store.query(
+            "SELECT EXISTS (SELECT 1 FROM routine_runs WHERE routine_id = ?"
+            " AND json_extract(body, '$.found') > 0) AS n",
+            (routine_id,),
+        )
+        return bool(rows[0]["n"])
 
     def due_at(self, routine_id: str, cadence_s: int, created: str) -> datetime:
         """A cadence after the last completed run; at once (its creation) when it never completed. One
@@ -299,7 +316,7 @@ class Routines:
             return _parse(created)
         else:
             usual = _parse(done["started"]) + timedelta(seconds=cadence_s)
-        kept = self.recent(routine_id)[:1]
+        kept = self.recent(routine_id, 1)
         if kept and kept[0].get("moved") and rows and rows[0]["url"] != kept[0]["moved"]:
             return _parse(created)  # its page was moved to where the person signed for: now
         if kept and kept[0].get("unread") and not kept[0].get("again"):
@@ -465,9 +482,13 @@ class Routines:
             )
         return True
 
-    def publish(self, routine: Routine) -> None:
-        if self._events is not None:
-            self._events.publish({"type": "routine", "space_id": routine["space_id"], "routine": routine})
+    def publish(self, routine: Routine, finds: FindsNotice | None = None) -> None:
+        if self._events is None:
+            return
+        event: AppEvent = {"type": "routine", "space_id": routine["space_id"], "routine": routine}
+        if finds is not None:
+            event["finds"] = finds
+        self._events.publish(event)
 
     def _insert(self, space_id: str, routine_id: str, kind: RoutineKind, cadence_s: int) -> None:
         from athena.routines.kinds import NAME

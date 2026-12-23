@@ -34,6 +34,7 @@ from athena.contracts import (
     Verdict,
 )
 from athena.errors import ApiError
+from athena.standing import since
 from athena.twins import missions
 
 LEDGER_LIMIT_MAX = 500
@@ -86,17 +87,22 @@ def routes(daemon: Daemon) -> list[BaseRoute]:
         counts = pending.view(daemon, summary["id"], clock.now())["counts"]
         if counts["total"]:
             summary["pending"] = counts
+        if found := since.new_finds(daemon, summary["id"]).get(summary["id"]):
+            summary["finds"] = found
         return summary
 
     def listed() -> list[SpaceSummary]:
         """Every project with what waits there, read in grouped queries at one `now` (ADR 0061): the
         same counts each project's pending view gives, at a cost that does not grow with the list."""
         waiting = pending.counts_all(daemon, clock.now())
+        found = since.new_finds(daemon)
         out = spaces.list()
         for summary in out:
             counts = waiting.get(summary["id"])
             if counts is not None:
                 summary["pending"] = counts
+            if summary["id"] in found:
+                summary["finds"] = found[summary["id"]]
         return out
 
     async def spaces_index(request: Request) -> Response:

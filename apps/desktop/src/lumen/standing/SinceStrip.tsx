@@ -62,11 +62,12 @@ const keyOf = (c: ChangeItem) => `${c.kind} ${c.at} ${c.title} ${JSON.stringify(
 const counted = (list: ChangeItem[]) => list.reduce((m, c) => m.set(keyOf(c), (m.get(keyOf(c)) ?? 0) + 1), new Map<string, number>());
 
 /** A project's own strip: another project's answer, fold and failure never carry over. */
-export function SinceStrip({ spaceId }: { spaceId: string }) {
-  return <Strip key={spaceId} spaceId={spaceId} />;
+export function SinceStrip({ spaceId, offer = true }: { spaceId: string; offer?: boolean }) {
+  return <Strip key={spaceId} spaceId={spaceId} offer={offer} />;
 }
 
-function Strip({ spaceId }: { spaceId: string }) {
+/** `offer`: whether the task entry is asked here; the work view asks it itself. */
+function Strip({ spaceId, offer }: { spaceId: string; offer: boolean }) {
   const [answer, setAnswer] = useState<SinceAnswer | null>(null);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -154,7 +155,7 @@ function Strip({ spaceId }: { spaceId: string }) {
 
   return (
     <>
-      {scheduled ? <BackstopOffer /> : null}
+      {offer && scheduled ? <BackstopOffer /> : null}
       {failed ? (
         <p className="lm-st-problem" role="alert">
           {t("standing.since.problem")}
