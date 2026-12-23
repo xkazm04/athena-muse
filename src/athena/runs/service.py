@@ -61,6 +61,8 @@ STOP_WAIT_S = 30.0
 COMMIT_CHARS = 7
 #: The second working copy of a run, beside its own: the commit the run started from, for its checks.
 LOOK_SUFFIX = ".base"
+#: The copy a signature checks in: the branch's tip with the run merged into it, and its scratch folder.
+MERGED_SUFFIX, MERGED_SCRATCH = ".merged", ".merged-scratch"
 #: Beside a run's copy while anything of it runs: what the person's repository was (`athena.runs.guard`),
 #: and, after a restart, the files that had been added or changed since.
 KEPT_SUFFIX, MOVED_SUFFIX = ".kept.json", ".moved"
@@ -89,6 +91,15 @@ class _Chosen:
 
 
 @dataclass(frozen=True)
+class _Checked:
+    """A merged result that was checked: the branch's tip it was made of, and the first check that does
+    not pass on that tip alone either ("" when all passed)."""
+
+    tip: str
+    already: str
+
+
+@dataclass(frozen=True)
 class _Ran:
     """One command's end: whether it passed, what ended it (None: itself) and the end of what it
     printed when it did not pass."""
@@ -109,6 +120,7 @@ class _Live:
     judged: bool = False  # its checks have failed it: a Stop now only ends the second look
     program: Program | None = None
     thread: threading.Thread | None = None
+    done: threading.Event | None = None  # a merge's checks: set when they are over, on a caller's thread
 
     def end(self, why: str) -> None:
         self.why = self.why or why
@@ -125,10 +137,11 @@ class Runs:
         self.agents = agents or default_agents()
         self._daemon: Daemon | None = None
         self._readings = PlanReadings()
-        self._starting = threading.RLock()  # one start at a time, and one merge
+        self._starting = threading.RLock()  # one start at a time, and one merge (not its checks)
         self._lock = threading.Lock()  # guards _live
         self._guards = guard.Guards()
         self._live: dict[str, _Live] = {}
+        self._checking: dict[str, _Live] = {}  # signed merges whose checks run now, by run
         self._closing = False
 
     # --- the daemon's life ----------------------------------------------------------------------------
@@ -319,7 +332,9 @@ class Runs:
         self._need()
         if self._table().get(run_id) is None:
             raise ApiError("unknown_ref", "no such run")
-        self._end(lambda live: live is self._live.get(run_id), "runs.stopped")
+        self._end(
+            lambda live: live is self._live.get(run_id) or live is self._checking.get(run_id), "runs.stopped"
+        )
         run = self._table().get(run_id)
         if run is None:
             raise ApiError("unknown_ref", "no such run")
@@ -406,13 +421,28 @@ class Runs:
 
     def merge(self, card: Card) -> str:
         """Runs a signed `run_merge` card: merges only a clean checkout of the branch the run started
-        from; raises with why otherwise, and the branch is left as it is."""
+        from; raises with why otherwise, and the branch is left as it is. A branch that moved on since the
+        run started is first checked with the run merged into it, which takes minutes and holds nothing
+        else up."""
+        said_, tip = self._merge(card, None)
+        if tip is None:
+            return said_
+        already = self._check_merged(str(card["args"]["run"]), tip)
+        return self._merge(card, _Checked(tip, already))[0]
+
+    def _merge(self, card: Card, checked: _Checked | None) -> tuple[str, str | None]:
+        """What the signature came to and None, or ("", the branch's tip) when the merged result has to
+        be checked first. `checked`: it was, on that tip, which must still be the tip."""
         with self._starting:
             run = self._table().get(str(card["args"].get("run", "")))
             if run is not None and run.status == "done":
-                return said("runs.merged_before").text
+                return said("runs.merged_before").text, None
             if run is None or run.status != "review" or run.space_id != card["space_id"]:
                 raise SetAside(said("runs.merge_no_run").text)
+            if checked is not None:  # minutes passed: the app may be closing, or the project closed
+                if self._closing:
+                    raise ApiError("bad_request", said("runs.merged_stopped"))
+                self._need().spaces.ensure_open(run.space_id, "nothing signed in it runs")
             git = self._git()
             top, head, wanted = Path(run.place["repo"]), run.place["head"], run.place["base_branch"]
             if not top.is_dir():
@@ -421,22 +451,177 @@ class Runs:
                 raise SetAside(said("runs.merge_gone").text)
             if git.merged(top, head, wanted):
                 self._merged(run)
-                return said("runs.merged_before").text
+                return said("runs.merged_before").text, None
             try:
                 self._guards.settle(git, top)
-                if git.head(top)[1] != wanted:
+                tip, branch = git.head(top)
+                if branch != wanted:
                     raise ApiError("bad_request", said("runs.merge_branch", branch=wanted))
                 if unclean := git.unclean(top):
                     code = "runs.merge_busy" if unclean == "busy" else "runs.merge_dirty"
                     raise ApiError("bad_request", said(code))
-                if kept := git.in_the_way(top, git.incoming(top, head)):
-                    raise ApiError("bad_request", said("runs.merge_in_way", path=_shown(kept)))
+                if checked is not None and tip != checked.tip:
+                    raise ApiError("bad_request", said("runs.merge_moved", branch=wanted))
+                # a conflict is found here, before any check runs
+                if kept_file := git.in_the_way(top, git.incoming(top, head)):
+                    raise ApiError("bad_request", said("runs.merge_in_way", path=_shown(kept_file)))
+                # a tip inside the run's commit: the merged tree is the tree that was checked
+                unseen = checked is None and not git.holds(top, head, tip)
+                if unseen and openwork.roadmap(self._need(), run.space_id)["checks"]:
+                    return "", tip
                 git.merge(top, head, f"Merge {run.body['branch']}: {run.body['title']}")
             except GitError:
                 reason = said("runs.merge_conflict", branch=run.body["branch"])
                 raise ApiError("bad_request", reason) from None
             self._merged(run)
-            return said("runs.merged", branch=wanted).text
+            if checked is not None and checked.already:
+                return said("runs.merged_already", branch=wanted, command=checked.already).text, None
+            return said("runs.merged", branch=wanted).text, None
+
+    # --- checking the merged result -------------------------------------------------------------------
+
+    def _check_merged(self, run_id: str, tip: str) -> str:
+        """The roadmap's setup and checks on `tip` with the run merged into it, in a copy on no branch.
+        Raises with why the merge must not go; answers the first check that fails on the branch alone too,
+        "" when all passed."""
+        daemon = self._need()
+        run = self._table().get(run_id)
+        if run is None:
+            raise SetAside(said("runs.merge_no_run").text)
+        road = openwork.roadmap(daemon, run.space_id)
+        sandboxed = bool(run.body["sandboxed"])  # contained as the run was
+        if not sandboxed and not road["unsandboxed_agreed"]:
+            raise ApiError("bad_request", said("runs.not_agreed"))
+        agent = self.agents.get(run.body["agent"])
+        program = agent.find() if agent is not None else None
+        if agent is None or (sandboxed and program is None):  # the sandbox is the agent's
+            raise ApiError("bad_request", said("runs.missing", agent=_agent_name(self.agents, run)))
+        live = _Live(run.space_id, done=threading.Event())
+        with self._lock:
+            if self._closing:
+                raise ApiError("bad_request", said("runs.merged_stopped"))
+            self._checking[run.id] = live
+        checks: list[RunCheck] = []
+        try:
+            run.body["merging"] = True
+            run.body.pop("merged_checks", None)
+            self._table().save(run)
+            openwork.announce(daemon, run.space_id)
+            minutes = daemon.usage.params.number("run_max_minutes")
+            deadline = time.monotonic() + minutes * 60
+            work = Path(run.place["work"])
+            job = Job(
+                brief="",
+                checks=tuple(road["checks"]),
+                setup=tuple(road["setup"]),
+                sandboxed=sandboxed,
+                model=DEFAULT_MODELS[agent.id],
+                cwd=work,
+                scratch=_beside(run, MERGED_SCRATCH),
+            )
+            job.scratch.mkdir(parents=True, exist_ok=True)
+            held = self._guard(run)
+            try:
+                chosen = _Chosen(agent, program or [], job.model)
+                return self._merged_result(live, run, chosen, job, held, tip, deadline, int(minutes), checks)
+            finally:
+                self._release(run, held)
+        except guard.NotRestored:
+            raise ApiError("bad_request", said("runs.not_restored")) from None
+        except ApiError:
+            raise
+        except Exception as e:
+            log.warning("a merged result was not checked (%s)", type(e).__name__)
+            raise ApiError("bad_request", said("runs.merged_broke")) from None
+        finally:
+            run.body.pop("merging", None)
+            if checks:
+                run.body["merged_checks"] = checks
+            self._table().save(run)
+            delete_tree(_beside(run, MERGED_SCRATCH))
+            with self._lock:
+                self._checking.pop(run.id, None)
+            openwork.announce(daemon, run.space_id)
+            assert live.done is not None
+            live.done.set()
+
+    def _merged_result(
+        self,
+        live: _Live,
+        run: Run,
+        chosen: _Chosen,
+        job: Job,
+        held: guard.Hold,
+        tip: str,
+        deadline: float,
+        minutes: int,
+        checks: list[RunCheck],
+    ) -> str:
+        """`_check_merged`'s work, under the guard; what each command came to goes into `checks`."""
+
+        def refuse(code: str, **values: str | int) -> ApiError:
+            if live.stop.is_set():
+                return ApiError("bad_request", said("runs.merged_stopped"))
+            return ApiError("bad_request", said(code, **values))
+
+        def late() -> ApiError:
+            return refuse("runs.merged_too_long", n=minutes)
+
+        git = self._git()
+        repo, root = Path(run.place["repo"]), _beside(run, MERGED_SUFFIX)
+        folder = openwork.folder_of(self._need(), run.space_id) or repo
+        try:
+            copy = git.add_look(repo, root, tip)
+            held.join(copy.gitdir)
+            if not git.take_in(copy, run.place["head"], f"Merge {run.body['branch']}"):
+                raise refuse("runs.merge_conflict", branch=run.body["branch"])
+            self._back(run, held)
+            job = replace(job, cwd=_inside(copy, repo, folder))
+            inside = job.cwd.relative_to(copy.root)
+            for part, commands in (("setup", job.setup), ("checks", job.checks)):
+                for number, command in enumerate(commands):
+                    if time.monotonic() >= deadline:
+                        raise late()
+                    ran = self._command(live, chosen, job, command, number, deadline)
+                    if live.stop.is_set():
+                        raise refuse("runs.merged_stopped")
+                    done: RunCheck = {"command": command, "ok": ran.ok}
+                    if not ran.ok and ran.printed:
+                        done["tail"] = ran.printed
+                    if part == "checks" or not ran.ok:
+                        checks.append(done)
+                    if ran.why == "timeout":
+                        raise late()
+                    if part == "setup" and not ran.ok:
+                        raise refuse("runs.merged_setup", command=command)
+                self._back(run, held)
+                if part == "setup" and commands:
+                    try:
+                        git.after_setup(copy)
+                    except LinkedFolder as e:
+                        raise refuse("runs.linked", path=_shown(e.path)) from None
+            failed = [c for c in checks if not c["ok"]]
+            if not failed:
+                return ""
+            # the control: the same checks on the branch alone
+            self._second_look(
+                live, run, chosen, job, checks, held, deadline, at=tip, root=_look_at(run), inside=inside
+            )
+            if time.monotonic() >= deadline and any("already" not in c for c in failed):
+                raise late()
+            unknown = next((c for c in failed if "already" not in c), None)
+            if unknown is not None or live.stop.is_set():
+                raise refuse("runs.merged_unknown", command=(unknown or failed[0])["command"])
+            broke = next((c for c in failed if not c["already"]), None)
+            if broke is not None:
+                wanted = run.place["base_branch"]
+                raise refuse("runs.merged_check", command=broke["command"], branch=wanted)
+            return failed[0]["command"]
+        finally:
+            try:
+                self._back(run, held)  # before git takes the copy away
+            finally:
+                self._remove_tree(repo, root)
 
     def signed(self, card: Card) -> str | None:
         """What a signed merge that was cut off came to: its words when the commit is merged, else None."""
@@ -750,7 +935,9 @@ class Runs:
         run.place["failed"] = next(c["command"] for c in checks if not c["ok"])
         self._table().save(run)  # a daemon that dies from here still knows how the run ended
         try:
-            self._second_look(live, run, chosen, job, checks, held, deadline)
+            inside = job.cwd.relative_to(run.place["work"])
+            at, root = run.place["base"], _look_at(run)
+            self._second_look(live, run, chosen, job, checks, held, deadline, at=at, root=root, inside=inside)
         except guard.NotRestored:
             raise
         except Exception as e:
@@ -770,17 +957,21 @@ class Runs:
         checks: list[RunCheck],
         held: guard.Hold,
         deadline: float,
+        *,
+        at: str,
+        root: Path,
+        inside: Path,
     ) -> None:
-        """The setup and the checks again, in a copy of the run's base on no branch. The checks that
-        passed are run too, up to the last that failed: a later one may need what an earlier one made."""
+        """The setup and the checks again, in a copy of `at` on no branch: the control for a check that
+        failed, on the run's base or on the branch a merge would go into. The checks that passed are run
+        too, up to the last that failed: a later one may need what an earlier one made."""
         git = self._git()
-        repo, root = Path(run.place["repo"]), _look_at(run)
+        repo = Path(run.place["repo"])
         scratch = job.scratch / "base"
         scratch.mkdir(parents=True, exist_ok=True)
         try:
-            copy = git.add_look(repo, root, run.place["base"])
+            copy = git.add_look(repo, root, at)
             held.join(copy.gitdir)
-            inside = job.cwd.relative_to(run.place["work"])
             job = replace(job, cwd=_there(copy.root, inside), scratch=scratch)
             for number, command in enumerate(job.setup):
                 if live.stop.is_set() or not self._command(live, chosen, job, command, number, deadline).ok:
@@ -1056,11 +1247,13 @@ class Runs:
 
     def _end(self, which: _Which, why: str) -> None:
         with self._lock:
-            ending = [live for live in self._live.values() if which(live)] if self._live else []
+            ending = [live for live in [*self._live.values(), *self._checking.values()] if which(live)]
         for live in ending:
             live.end(why)
         for live in ending:
-            if live.thread is not None and live.thread is not threading.current_thread():
+            if live.done is not None:
+                live.done.wait(STOP_WAIT_S)
+            elif live.thread is not None and live.thread is not threading.current_thread():
                 live.thread.join(STOP_WAIT_S)
 
     def _reconcile(self) -> None:
@@ -1101,6 +1294,9 @@ class Runs:
                 log.warning("a run left open was not settled (%s)", type(e).__name__)
         for run in table.with_status("review"):
             try:
+                if run.body.pop("merging", None):  # the app closed while its merge was checked
+                    table.save(run)
+                    self._drop_merged(run)
                 card_id = run.body.get("card")
                 if card_id is None:
                     self._file_card(run)
@@ -1112,12 +1308,18 @@ class Runs:
     def _drop_copy(self, run: Run) -> None:
         """Removes a run's working copies, and its branch when nothing was committed on it."""
         top = Path(run.place["repo"])
-        if os.path.lexists(_look_at(run)):  # left by a daemon that died while it looked again
-            self._remove_tree(top, _look_at(run))
+        self._drop_merged(run)
         if self._remove_tree(top, Path(run.place["work"])) and top.is_dir():
             self._git().drop_empty_branch(top, run.body["branch"], run.place["base"])
             if "start" in run.place and not run.place.get("kept"):  # nothing of its own on it
                 self._git().drop_empty_branch(top, run.body["branch"], run.place["start"])
+
+    def _drop_merged(self, run: Run) -> None:
+        """Removes what a daemon that died while it checked left beside a run's copy."""
+        top = Path(run.place["repo"])
+        for root in (_look_at(run), _beside(run, MERGED_SUFFIX), _beside(run, MERGED_SCRATCH)):
+            if os.path.lexists(root):
+                self._remove_tree(top, root)
 
     def _remove_tree(self, top: Path, root: Path) -> bool:
         """Removes one working copy and git's note of it; False when `root` is not one of hers."""

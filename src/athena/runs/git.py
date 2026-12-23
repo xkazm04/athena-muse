@@ -119,6 +119,10 @@ class Git:
     def _holds(self, top: Path, ref: str, sha: str) -> bool:
         return self._run(["merge-base", "--is-ancestor", sha, ref], cwd=top).returncode == 0
 
+    def holds(self, top: Path, ref: str, sha: str) -> bool:
+        """Whether `sha` is inside `ref`."""
+        return self._holds(top, ref, sha)
+
     def merged(self, top: Path, sha: str, branch: str) -> bool:
         """Whether `branch` holds `sha`, whatever is checked out."""
         return self._holds(top, f"refs/heads/{branch}", sha)

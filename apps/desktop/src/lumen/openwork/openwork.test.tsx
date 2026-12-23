@@ -547,6 +547,28 @@ describe("a goal whose run waits for the signature", () => {
     expect(vi.mocked(api.changeRoadmap).mock.calls[0]![1].goals![0]).not.toHaveProperty("continues");
   });
 
+  it("says a signed merge is being checked, with what, and a Stop", async () => {
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [{ ...waiting, merging: true }] });
+    vi.mocked(api.stopRun).mockResolvedValue({ run: waiting });
+    await open({ goals: goals("review") });
+    const box = panel("Runs");
+    await waitFor(() => expect(box.textContent).toContain("the merged result is checked first: "));
+    expect(box.textContent).toContain("npm test");
+    expect(within(box).queryByRole("button", { name: "Open the merge" })).toBeNull();
+    await act(async () => void fireEvent.click(within(box).getByRole("button", { name: "Stop" })));
+    expect(api.stopRun).toHaveBeenCalledWith("run_w");
+  });
+
+  it("shows what failed on the merged result, its last lines as the command's own", async () => {
+    const merged_checks = [{ command: "npm test", ok: false, already: false, tail: "2 tests failed" }];
+    vi.mocked(api.agentRuns).mockResolvedValue({ runs: [{ ...waiting, merged_checks }] });
+    await open({ goals: goals("review") });
+    const box = panel("Runs");
+    await waitFor(() => expect(box.textContent).toContain("did not pass with the run merged in"));
+    expect(box.querySelector("pre")!.textContent).toBe("2 tests failed");
+    expect(within(box).getByRole("button", { name: "Open the merge" })).toBeTruthy();
+  });
+
   it("opens the merge from the run's own line", async () => {
     vi.mocked(api.agentRuns).mockResolvedValue({ runs: [waiting] });
     await open({ goals: goals("review") });

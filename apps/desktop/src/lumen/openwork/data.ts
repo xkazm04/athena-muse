@@ -95,7 +95,7 @@ export function useRuns(id: string, updated: string): [Load<Runs>, () => void] {
     reload();
   }, [updated, reload]);
   useEffect(() => {
-    if (load.state !== "ready" || !load.data.runs.some((r) => r.status === "running")) return;
+    if (load.state !== "ready" || !load.data.runs.some((r) => r.status === "running" || r.merging)) return;
     const timer = setTimeout(reload, RUNNING_EVERY_MS);
     return () => clearTimeout(timer);
   }, [load, reload]);

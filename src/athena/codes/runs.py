@@ -82,7 +82,10 @@ CODES: dict[str, Entry] = {
         "Your folder has changes that are not committed. Commit them or set them aside, then sign again."
     ),
     "runs.merge_busy": "A merge or rebase is under way in your folder. Finish it, then sign again.",
-    "runs.merge_conflict": "Git could not merge it. The branch {branch} is kept for you to merge by hand.",
+    "runs.merge_conflict": (
+        "It conflicts, so nothing was merged. Merge {branch} by hand and sign to close the goal, "
+        "or decline and go on from this work."
+    ),
     "runs.merge_in_way": (
         "Your folder has {path}, which git does not track and this merge would write over. "
         "Move or rename it, then sign again."
@@ -91,5 +94,24 @@ CODES: dict[str, Entry] = {
     "runs.merge_gone": "The run's commit is not in the folder any more.",
     "runs.merge_no_run": "That run is not waiting to be merged.",
     "runs.merged": "Merged into {branch}.",
+    # A branch that moved on since the run started: the merged result is checked before the merge.
+    "runs.merge_moved": "{branch} moved while the checks ran. Sign again.",
+    "runs.merged_check": (
+        "Nothing was merged: with this run in it, {command} does not pass, and it passes on {branch} alone."
+    ),
+    "runs.merged_setup": "Nothing was merged: setup did not pass on the merged result: {command}",
+    "runs.merged_unknown": (
+        "Nothing was merged: {command} did not pass on the merged result, "
+        "and it could not be checked on the branch alone."
+    ),
+    "runs.merged_too_long": (
+        "Nothing was merged: checking the merged result ran past its {n} minute.",
+        "Nothing was merged: checking the merged result ran past its {n} minutes.",
+    ),
+    "runs.merged_stopped": "Nothing was merged: the check of the merged result was stopped. Sign again.",
+    "runs.merged_broke": "Nothing was merged: the merged result could not be checked.",
+    "runs.merged_already": (
+        "Merged into {branch}. {command} does not pass on {branch} without this run either."
+    ),
     "runs.merged_before": "It was merged already.",
 }

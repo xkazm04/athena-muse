@@ -47,6 +47,7 @@ describe("the merge card", () => {
       ["The agent says", "I added a line."],
     ]);
     expect(view.action).toBe("Hold to merge");
+    expect(view.checks?.at(-1)?.text).toContain("has moved on since the run started");
     expect(view.checks?.filter((c) => c.warn).map((c) => c.text)).toEqual([
       "The agent ran without a sandbox, as you: it could do anything you can on this computer, approving this merge included.",
     ]);

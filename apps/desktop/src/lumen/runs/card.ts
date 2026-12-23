@@ -34,5 +34,6 @@ export function describeRunCard(card: Card): CardView | null {
   const restored = Array.isArray(a.restored) ? a.restored.filter((n): n is string => typeof n === "string") : [];
   if (restored.length) checks.push({ text: t("runs.card.restored", { names: isolated(restored.join(", ")) }), warn: true });
   checks.push({ text: t("runs.card.unread") }, { text: t("runs.card.clean") });
+  if (run.length) checks.push({ text: t("runs.card.moved", { branch: isolated(str(a.where)) }) });
   return { fields, checks, action: t("runs.card.action") };
 }

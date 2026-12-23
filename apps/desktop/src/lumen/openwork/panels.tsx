@@ -208,6 +208,23 @@ function FailedCommand({ check, told }: { check: RunCheck; told: boolean }) {
   );
 }
 
+/** What failed on the merged result, and whether the branch alone fails it too; the output is the
+ *  command's own words, shown as every failed command's. */
+function MergedChecks({ checks }: { checks: RunCheck[] }) {
+  return (
+    <div className="ow-failed">
+      <p className="ow-meta">{t("openwork.runs.merged")}</p>
+      {checks.map((c, i) => (
+        <div key={`${i}:${c.command}`}>
+          <p className="ow-warn">{t(c.already ? "openwork.runs.mergedAlready" : "openwork.runs.mergedFailed", { command: isolated(c.command) })}</p>
+          {/* said above: the folded output alone */}
+          <FailedCommand check={{ ...c, already: undefined }} told />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadmap | null; onStop: (run: AgentRun) => void }) {
   const titleOf = (run: AgentRun) => (plan ? inOrder(plan).find((g) => g.id === run.goal)?.title : undefined) ?? run.branch;
   return (
@@ -266,7 +283,18 @@ export function RunsBody({ runs, plan, onStop }: { runs: AgentRun[]; plan: Roadm
                 {t("openwork.runs.said", { words: run.summary })}
               </p>
             ) : null}
-            {run.card && run.status === "review" ? (
+            {run.merging ? (
+              <>
+                <p className="ow-warn" role="status">
+                  {t("openwork.runs.merging", { commands: isolated([...(plan?.setup ?? []), ...(plan?.checks ?? [])].join(", ")) })}
+                </p>
+                <button type="button" className="ow-mini" onClick={() => onStop(run)}>
+                  {t("openwork.runs.stop")}
+                </button>
+              </>
+            ) : null}
+            {!run.merging && run.merged_checks?.some((c) => !c.ok) ? <MergedChecks checks={run.merged_checks.filter((c) => !c.ok)} /> : null}
+            {run.card && run.status === "review" && !run.merging ? (
               <>
                 <p className="ow-warn">{t("openwork.runs.merge")}</p>
                 <button type="button" className="ow-mini" onClick={() => openSheet(run.card)}>

@@ -54,7 +54,7 @@ export const planned = (plan: Roadmap): Goal[] => inOrder(plan).filter((g) => g.
  *  run's, `runs` newest first). The daemon moves such a goal only when the card is decided. */
 export function waitingRuns(runs: readonly AgentRun[]): Map<string, string | undefined> {
   const out = new Map<string, string | undefined>();
-  for (const run of runs) if (run.status === "review" && !out.has(run.goal)) out.set(run.goal, run.card);
+  for (const run of runs) if (run.status === "review" && !out.has(run.goal)) out.set(run.goal, run.merging ? undefined : run.card);
   return out;
 }
 

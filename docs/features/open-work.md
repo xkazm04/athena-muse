@@ -196,6 +196,19 @@ the setup again and the checks again.
 branch the run started from and has no uncommitted changes to tracked files; otherwise the card stays, with
 the reason. Declining removes the working copy and keeps the branch.
 
+**A branch that moved on is checked first.** When the branch's tip is already inside the run's commit, or the
+roadmap has no checks, the signature merges at once. Otherwise a copy of the tip on no branch, with the run
+merged into it, gets the roadmap's setup and checks as they stand then, contained as the run was, guarded and
+within `run_max_minutes`. When they pass, the branch, its tip and the folder are looked at again before the
+merge. A check that fails there is run on the tip alone, the control: failing there too, the run did not
+break it, and the merge goes on and says which check fails on the branch already; passing there, the merge is
+refused, naming the check and the branch, and nothing moves. A control that cannot run refuses too. The run
+keeps what the checks came to (`merged_checks`, with the last lines of a failure). A conflict is found before
+any check runs. While it checks, the run says so (`merging`), with what runs and a **Stop**; another run may
+work meanwhile, a second signature is refused, and Stop, closing the app or the project end it with the card
+waiting again. The next start removes what a killed daemon left. The sheet the signature is given on only
+shows that it is busy, and the card says beforehand that this may happen.
+
 **Run now** (`POST /spaces/{id}/runs`) takes the goal named, or the top queued one. **At night**
 (`night_from_hour` to `night_until_hour`, at most `night_max_runs`) Athena takes the top queued goal; a
 roadmap that lets her pick also offers the first proposed goal of the first priority that no run has worked
@@ -375,8 +388,17 @@ person says so, on a new branch with theirs merged in, so the earlier branch sta
 on by itself at night (bad work would be built on), and telling the agent the earlier check's output or
 summary (outside words in a prompt).
 
+**ADR NEXT-ac: a merge is checked when the merged tree is not the one that was checked.** Two goals each
+passed alone, both were signed, and the project's own check then failed on the branch with no word said.
+The signature pays the minutes only in that case, with the branch alone as the control so that a check already
+failing there blocks nothing. Rejected: checking every merge (the same tree twice), checking before the card
+is shown (the branch moves while it waits), and merging first and warning after.
+
 ## Verified
 
+- `tests/test_runs_merged.py`: the merge at once, the checked merge, a failure of the merged result alone, a
+  check already failing on the branch, a control that cannot run, the branch moving meanwhile, Stop and both
+  closings, another run working meanwhile, and the next start after a kill.
 - `tests/test_runs_continue.py`: going on with the branch merged in, a conflict and a commit gone, work kept
   through Stop, closing and a killed daemon, the brief's words, and what the roadmap refuses.
 - `tests/test_runs_cause.py`: the goal left where it was, the broken agent not started again that night in any
