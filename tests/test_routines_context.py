@@ -11,11 +11,13 @@ import pytest
 from athena.app import Daemon
 from athena.browser import sites
 from athena.contracts import RecordKind, Routine
-from athena.routines.context import Partial, RunContext, Skip
+from athena.routines import pages
+from athena.routines.context import LINKS_HEADING, PageText, Partial, RunContext, Skip
 from athena.twins import web
 from browser_kit import ORIGIN, FakeShell, trust
 from records_kit import CREATOR, creator, track
 from routines_kit import PricedEngine, project
+from standing_kit import PacketShell
 
 PAGE = f"{ORIGIN}/@lumen/videos"
 
@@ -121,6 +123,58 @@ def test_read_follows_a_long_pages_parts(daemon: Daemon) -> None:
     trust(daemon, ctx.space_id)
     with _LongShell(daemon.relay):
         assert ctx.read(PAGE).text == "first\nsecnd\nthird"
+
+
+def _long(daemon: Daemon, text: str, links: list[str]) -> PageText:
+    ctx = _ctx(daemon)
+    trust(daemon, ctx.space_id)
+    with PacketShell(daemon.relay) as shell:
+        shell.pages[PAGE] = {"links": links}
+        answer = shell.answer
+
+        def with_text(call: dict[str, Any]) -> dict[str, Any]:
+            out = answer(call)
+            if call["hand"] == "open":
+                shell.tabs[out["tab"]["id"]]["text"] = text
+            return out
+
+        shell.answer = with_text  # type: ignore[method-assign]
+        return ctx.read(PAGE)
+
+
+def _words(chars: int) -> str:
+    return ("word " * chars)[:chars]
+
+
+def test_a_long_page_keeps_its_links_and_says_how_much_was_read(daemon: Daemon) -> None:
+    daemon.usage.params.set("page_read_chars", 30_000)
+    link = f"Last one  {ORIGIN}/last"
+    page = _long(daemon, _words(40_000), [link])
+    shown = pages.fenced(page)
+    assert page.cut and "(showing 30000 of 40000)" in shown  # far past eight packets
+    assert f"{LINKS_HEADING}\n{link}" in shown
+
+
+def test_a_page_inside_the_limit_reads_as_before(daemon: Daemon) -> None:
+    daemon.usage.params.set("page_read_chars", 30_000)
+    text = _words(25_000)
+    page = _long(daemon, text, [f"A  {ORIGIN}/a"])
+    assert not page.cut and "of 25000)" not in pages.fenced(page)
+    assert page.text.replace("\n", "") == f"{text}{LINKS_HEADING}A  {ORIGIN}/a(showing 1 of 1)"
+
+
+def test_links_have_room_of_their_own_and_are_cut_by_whole_lines(daemon: Daemon) -> None:
+    daemon.usage.params.set("page_read_chars", 5_000)
+    links = [f"Entry {n}  {ORIGIN}/entry/{n:04}" for n in range(150)]
+    page = _long(daemon, "short", links)
+    *given, said = page.text.split(f"{LINKS_HEADING}\n")[1].splitlines()
+    assert page.cut and 0 < len(given) < 150 and given == links[: len(given)]
+    assert said == f"(showing {len(given)} of 150)"
+
+
+def test_links_her_browser_did_not_list_are_a_cut_too(daemon: Daemon) -> None:
+    page = _long(daemon, "short", [f"E{n}  {ORIGIN}/{n}" for n in range(201)])
+    assert page.cut
 
 
 # --- extract ----------------------------------------------------------------------------------------

@@ -8,6 +8,7 @@ import type { ChangeItem, RecordItem, Routine, SinceAnswer, SpaceSummary, Standi
 import { DaemonError } from "../../lib/daemon";
 import { resetMain, useMain } from "../../main/store";
 import { setLocale } from "../locale/t";
+import { runLine, toneOf } from "../places/project/routineWords";
 import { PanelGrid } from "../shell/Panel";
 import { focusPanel, resetShell, useSheet } from "../shell/state";
 import { setHere } from "../shell/words";
@@ -272,6 +273,17 @@ describe("the schedules on a project's page", () => {
     await act(async () => fireEvent.submit(form));
     expect(api.addSchedule).toHaveBeenLastCalledWith("spc_a", { name: "New listings", url: `${SITE}/flats`, ask: "two-room flats", at: "07:30" });
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("");
+  });
+
+  it("says in the schedule's line that only part of its page was read", async () => {
+    const code = (c: string) => ({ code: c, values: {} });
+    const last = { id: "run_1", routine_id: "rtn_1", started: "2026-12-22T09:00:00Z", ended: "2026-12-22T09:00:30Z", outcome: "ran" as const, found: 3, kept: 2, cards: 0 };
+    const both = { code: "common.sentences", values: { sentences: [code("routines.fetch.cut"), code("routines.fetch.capped")] } };
+    await page([routine({ last_run: { ...last, note_code: both } })]);
+    expect(document.querySelector(".lm-st-detail")!.textContent).toContain("part of the page was not read");
+    expect(runLine(routine(), { ...last, note_code: code("routines.fetch.cut") })).toBe("ran: found 3, kept 2 · part of the page was not read");
+    expect(runLine(routine(), last)).toBe("ran: found 3, kept 2");
+    expect(toneOf(routine({ last_run: { ...last, note_code: code("routines.fetch.cut") } }))).toBe("warn");
   });
 
   it("says one waits on a signature and opens its card", async () => {

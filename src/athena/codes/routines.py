@@ -17,4 +17,5 @@ CODES: dict[str, Entry] = {
     "routines.fetch.capped": "Only the first ones were kept; the limit for one run is a setting.",
     "routines.fetch.no_notes": "This project keeps no notes any more, so nothing was kept.",
     "routines.fetch.untrusted": "This project does not trust that site, so nothing was read.",
+    "routines.fetch.cut": "Part of this page was not read, so something on it may be missing.",
 }

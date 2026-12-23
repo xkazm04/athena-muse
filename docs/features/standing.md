@@ -13,7 +13,8 @@ A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), se
 
 ## How it works
 
-- **The routine** is kind `fetch` (`routines/fetch.py`): every 15 minutes or more, or daily at HH:MM on this computer's clock. A run reads the page in her browser (a trusted site, ADR 0014), lists the matching items with one model call that has no tools, and keeps each new one as a `note` tagged `found`, keyed by its address, else its title, with the site as its origin. It runs under a routine's spending ceiling, and Pause, Resume and Run now are a routine's.
+- **The routine** is kind `fetch` (`routines/fetch.py`): every 15 minutes or more, or daily at HH:MM on this computer's clock. A run reads the page in her browser (a trusted site, ADR 0014), lists the matching items with one model call that has no tools, and keeps each new one as a `note` tagged `found`, keyed by its address, else its title (entries that share a title and have no address are told apart by their text), with the site as its origin. It runs under a routine's spending ceiling, and Pause, Resume and Run now are a routine's.
+- **A long page** is read up to `page_read_chars` of text, and its links have that much room of their own, cut by whole lines. Where text or links were left out (her browser also lists only 200 links), the fence says how much of the text was given, the run says part of the page was not read, and the schedule's line says it. Every routine that reads a page reads it this way (`routines/context.py`).
 - **On the simulated engine** no model judges what matches what you asked to keep: every link of the page is an item, its text marked `(Simulated)`.
 - **Only new.** A digest of each key is kept (`standing_found`), so a find the person removed does not come back. A run keeps at most `fetch_max_items`; the rest come with the next one.
 - **Another's words.** The page reaches the model only inside its fence. A turn that later reads the notes is tainted like any turn that reads records (ADR 0064): what it wants remembered or scheduled waits on a signature.
@@ -33,7 +34,7 @@ A project that waits ([need lifecycle](../concepts/next-gen-ui/LIFECYCLE.md), se
 
 ## Settings
 
-`schedules_max` (10 per project), `fetch_max_items` (30 per run), `since_lines` (3 rows before the strip folds). They change in a chat like every other usage setting.
+`schedules_max` (10 per project), `fetch_max_items` (30 per run), `page_read_chars` (20,000 per page), `since_lines` (3 rows before the strip folds). They change in a chat like every other usage setting.
 
 ## Verified by
 
@@ -63,6 +64,10 @@ simulated listings page served on loopback, its site signed, run twice (3 kept, 
 ### ADR NEXT-a: a schedule's site is trusted by the person's signature (amends ADR 0014)
 
 ADR 0014 let only a chore's onboarding trust a site. A project kept from a need has had none, so a schedule there files a card that trusts its site for that project ([LIFECYCLE.md](../concepts/next-gen-ui/LIFECYCLE.md), section 2: a signature is asked when she would read something that needs a grant). Nothing but the signature grants it: an address typed, asked for in a chat or suggested by a page only names the card. The grant lasts as long as something needs it: with the last schedule on that site it is taken back. Considered: refusing the schedule until a chore signs in, which leaves a kept need with no schedules; and trusting the named site at once, which lets a suggested address widen what she opens.
+
+### ADR NEXT-F: entries with one title and no address are counted, then told apart by text
+
+There is a new one only when the page lists more of that title than were found before, and it is one whose text was not seen. So when an entry's text changes it is not found again, and the note keeps the first text. The cost: an entry that replaces another of the same title between two runs is not found. Considered: keying by the text, which finds the same entry again whenever the page or the model words it differently.
 
 ### ADR NEXT-F: seen means shown
 
