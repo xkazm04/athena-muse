@@ -80,6 +80,53 @@
   padding-block: var(--lm-row);
   cursor: pointer;
 }
+/* a line with a cost or a layer: the tick and its words, then its cost at the end as a ledger's figure */
+[data-lumen] .lm-l-checks li[data-costed] {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+}
+[data-lumen] .lm-l-checks li[data-costed] label {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+[data-lumen] .lm-l-cost {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: end;
+}
+[data-lumen] .lm-l-checks li[data-done] .lm-l-cost {
+  text-decoration: none;
+}
+[data-lumen] .lm-l-cost[data-assumed] {
+  color: var(--lm-ink2);
+}
+/* the checklist's total, last, under a double rule as a ledger's sum; it stays in view and gives way last */
+[data-lumen] .lm-l-total {
+  position: sticky;
+  inset-block-end: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  margin: 0;
+  padding-block: var(--lm-row);
+  border-block-start: 3px double var(--lm-ink4);
+  background: var(--lm-bg2);
+}
+[data-lumen] .lm-l-total-label {
+  flex: 1 1 auto;
+  font: 500 var(--lm-fs-label) / 1.3 var(--lm-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--lm-ink2);
+}
+[data-lumen] .lm-l-total .lm-l-cost {
+  font-weight: 600;
+}
+[data-lumen] .lm-l-total[data-assumed] .lm-l-cost {
+  color: var(--lm-ink2);
+}
 [data-lumen] .lm-l-checks input {
   inline-size: 1em;
   block-size: 1em;

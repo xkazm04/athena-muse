@@ -8,6 +8,8 @@
 // checklist as numbered steps with its progress, or in groups; a timeline as a route of stops, a day's
 // schedule, or dated milestones. Plain, or none, draws as before. Sorting and ticking work in each; the
 // page's character reaches every variant through the tokens (theme/character.css).
+//
+// A checklist line may carry its cost, drawn at its end with the checklist's total last (COMPOSITION.md 4).
 
 import { useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import * as api from "../../lib/api";
@@ -17,7 +19,7 @@ import { dateFormat, relativeFormat } from "../locale/format";
 import { t } from "../locale/t";
 import type { BlockRenderer } from "../shell/types";
 import { PartContext, usePart } from "./context";
-import { day, fieldWord, num } from "./format";
+import { day, fieldWord, figure, num } from "./format";
 import { Column, FROM } from "./pieces";
 import { useWhole } from "./whole";
 
@@ -337,11 +339,45 @@ export function groupsOf(items: CheckItem[]): [string | null, CheckItem[]][] | n
   return groups;
 }
 
-function Checks({ value, variant }: { value: NonNullable<BlockValue["checklist"]>; variant: PartVariant | undefined }) {
+/** A line's cost at its end, as a ledger's figure stands (COMPOSITION.md 4): the option chosen in its layer
+ *  once one is, else her estimate, said so when she assumed it. */
+function Cost({ item }: { item: CheckItem }) {
+  if (typeof item.cost !== "number") return null;
+  return (
+    <span className="lm-l-cost" data-assumed={item.assumed ? "" : undefined} title={item.assumed ? t("detail.cost.assumed") : undefined}>
+      {figure(item.cost, item.currency)}
+    </span>
+  );
+}
+
+/** The checklist's cost, last: the sum of its lines' costs in one currency, and the lines in another one
+ *  counted apart, never converted (compute.py). `more` is the "N more" while lines step aside. */
+function CostTotal({ value, more }: { value: NonNullable<BlockValue["checklist"]>; more: ReactNode }) {
+  if (typeof value.cost_total !== "number") return null;
+  const sum = figure(value.cost_total, value.cost_currency);
+  return (
+    <p className="lm-l-total" role="status" aria-label={t(value.cost_assumed ? "detail.total.assumed" : "detail.total.label", { sum })} data-assumed={value.cost_assumed ? "" : undefined} title={value.cost_assumed ? t("detail.total.title") : undefined}>
+      <span className="lm-l-total-label">
+        <span aria-hidden="true">{t("detail.total")}</span>
+        {more}
+      </span>
+      {value.cost_apart ? (
+        <small className="lm-l-when" dir="auto">
+          {t("detail.total.apart", { n: value.cost_apart })}
+        </small>
+      ) : null}
+      <b className="lm-l-cost">{sum}</b>
+    </p>
+  );
+}
+
+function Checks({ value, variant }: { value: NonNullable<BlockValue["checklist"]>; variant: PartVariant | undefined; block: Block }) {
   const { done, tick, problem } = useTicks(value.items);
-  const { ref, more } = useWhole<HTMLDivElement>(usePart().panelId, value);
+  const costed = value;
+  const totalled = typeof costed.cost_total === "number";
+  const { ref, more } = useWhole<HTMLDivElement>(usePart().panelId, value, totalled);
   const line = (i: CheckItem, n?: number) => (
-    <li key={i.key} data-line="" data-done={done(i) ? "" : undefined}>
+    <li key={i.key} data-line="" data-done={done(i) ? "" : undefined} data-costed={typeof i.cost === "number" || i.detail ? "" : undefined}>
       <label>
         {n !== undefined ? (
           <span className="lm-l-n" aria-hidden="true">
@@ -356,11 +392,13 @@ function Checks({ value, variant }: { value: NonNullable<BlockValue["checklist"]
           </small>
         ) : null}
       </label>
+      <Cost item={i} />
     </li>
   );
   // the ticks made here count at once; the lines not drawn count as the daemon read them
   const ticked = value.done + value.items.reduce((d, i) => d + (done(i) ? 1 : 0) - (i.done ? 1 : 0), 0);
-  const groups = variant === "groups" ? groupsOf(value.items) : null;
+  const items = costed.items;
+  const groups = variant === "groups" ? groupsOf(items) : null;
   let body: ReactNode;
   if (variant === "steps") {
     const words = { done: num(ticked), total: num(value.total) };
@@ -372,26 +410,26 @@ function Checks({ value, variant }: { value: NonNullable<BlockValue["checklist"]
             <i />
           </span>
         </p>
-        <ol>{value.items.map((i, n) => line(i, n + 1))}</ol>
+        <ol>{items.map((i, n) => line(i, n + 1))}</ol>
       </>
     );
   } else if (groups) {
-    body = groups.map(([g, items]) => (
+    body = groups.map(([g, lines]) => (
       <section key={g ?? ""} className="lm-l-group" data-line-group="" data-none={g === null ? "" : undefined}>
         <h4>
           <span dir="auto">{g ?? t("character.groups.other")}</span>
-          <small>{t("character.groups.count", { done: num(items.filter(done).length), total: num(items.length) })}</small>
+          <small>{t("character.groups.count", { done: num(lines.filter(done).length), total: num(lines.length) })}</small>
         </h4>
-        <ul>{items.map((i) => line(i))}</ul>
+        <ul>{lines.map((i) => line(i))}</ul>
       </section>
     ));
   } else {
-    body = <ul>{value.items.map((i) => line(i))}</ul>;
+    body = <ul>{items.map((i) => line(i))}</ul>;
   }
   return (
     <div ref={ref} className="lm-l-checks" data-variant={variant === "steps" || groups ? variant : "plain"}>
       {body}
-      {more}
+      {totalled ? <CostTotal value={costed} more={more} /> : more}
       {value.more ? (
         <p className="lm-from" data-line-first="">
           {t("figures.more", { n: value.more })}
@@ -407,7 +445,7 @@ function Checks({ value, variant }: { value: NonNullable<BlockValue["checklist"]
 }
 
 function ChecklistBody({ block, value }: Props) {
-  return value?.checklist ? <Checks value={value.checklist} variant={block.variant} /> : null;
+  return value?.checklist ? <Checks value={value.checklist} variant={block.variant} block={block} /> : null;
 }
 
 function ChecklistMore({ block, value }: Props) {
@@ -415,7 +453,7 @@ function ChecklistMore({ block, value }: Props) {
   if (!cl) return null;
   return (
     <Column lead={t("figures.check.lead", { done: num(cl.done), total: num(cl.total) })} from={FROM()}>
-      <Checks value={cl} variant={block.variant} />
+      <Checks value={cl} variant={block.variant} block={block} />
     </Column>
   );
 }

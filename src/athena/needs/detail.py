@@ -10,16 +10,39 @@ layer; composing and choosing are not built. The detail package owns this module
 
 from __future__ import annotations
 
+import typing
 from collections.abc import Iterator
 from typing import TYPE_CHECKING, Any
 
 from starlette.routing import BaseRoute
 
-from athena.contracts import ItemDetail
+from athena.contracts import ItemDetail, ItemDetailKind
+from athena.money import CURRENCIES
 
 if TYPE_CHECKING:
     from athena.app import Daemon
     from athena.engine import Engine
+
+
+_KINDS: tuple[str, ...] = typing.get_args(ItemDetailKind)
+
+
+def line_fields(line: Any) -> dict[str, Any]:
+    """What a checklist line the model wrote says of its cost and its layer, as an item keeps them: a
+    cost of zero or more, its currency's code, and the layer's kind. Anything else is left out, so a
+    figure she wrote in words never fails the part."""
+    if not isinstance(line, dict):
+        return {}
+    out: dict[str, Any] = {}
+    cost = line.get("cost")
+    if isinstance(cost, int | float) and not isinstance(cost, bool) and cost >= 0:
+        out["cost"] = float(cost)
+    currency = line.get("currency")
+    if isinstance(currency, str) and currency.strip().upper() in CURRENCIES:
+        out["currency"] = currency.strip().upper()
+    if line.get("detail") in _KINDS:
+        out["detail"] = line["detail"]
+    return out
 
 
 def compose(daemon: Daemon, engine: Engine, space_id: str, key: str) -> Iterator[dict[str, Any]]:

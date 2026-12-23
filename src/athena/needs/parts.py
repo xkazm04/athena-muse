@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 from athena.browser.actions import Dispatched
 from athena.contracts import COLUMNS_MAX, LINES_MAX
 from athena.errors import ApiError
+from athena.needs import detail as need_detail
 from athena.needs import records as need_records
 from athena.records import actions as records
 from athena.records.kinds import KINDS, key_of, validate
@@ -101,6 +102,8 @@ def _lines(part: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]] 
             body["when"] = line["when"].strip()
         if kind == "checklist" and isinstance(line.get("group"), str) and line["group"].strip():
             body["group"] = line["group"].strip()
+        if kind == "checklist":  # COMPOSITION.md 4: its cost and the layer under it
+            body |= need_detail.line_fields(line)
         bodies.append(body)
     return bodies, {}
 

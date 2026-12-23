@@ -4,4 +4,12 @@
 
 import type { Entry } from "./entry";
 
-export const detail = {} satisfies Record<string, Entry>;
+export const detail = {
+  // a line's cost at its end, and the checklist's total last
+  "detail.cost.assumed": "Estimated by Athena",
+  "detail.total": "Total",
+  "detail.total.label": "Total {sum}",
+  "detail.total.assumed": "Total {sum}, estimated",
+  "detail.total.title": "The sum of the lines' costs, some of them estimated by Athena",
+  "detail.total.apart": { one: "{n} line in another currency, not counted", other: "{n} lines in other currencies, not counted" },
+} satisfies Record<string, Entry>;
