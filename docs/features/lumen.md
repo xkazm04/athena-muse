@@ -73,7 +73,84 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
   keep Western digits, data keeps its own direction, and she answers in Arabic
   ([Arabic](arabic.md), ADR 0089).
 
+## One look, worn per situation
+
+Built 2026-12-23 (the reply round's character package). Lumen is one look, and a page wears it for its
+situation: a wedding warm, unhurried and soft, a mortgage's papers cool, compact and crisp on paper. The
+situation moves six axes of that one look; it never gets a style of its own.
+
+**What never changes**, on any page: the palette's dark spatial stage (Lumen's night, Pearl's daylight,
+Dune's warm dark) with panels floating over it; light as attention (the lens, a lit panel, the threads;
+nothing else glows); the type scale and its 12 px floor; the grid and its slots (spans, rows, the dock);
+the contrast floors (body ink 4.5:1 on every panel, the accent 3:1, at every hue); reduced motion (every
+tempo stills). The middle value of each axis is the core as it stands, and with no character a page is
+exactly today's (`gates/character.test.ts`).
+
+**The six axes.** The frame carries each as an attribute (`data-warmth`, `data-voice`, `data-density`,
+`data-shape`, `data-material`, `data-tempo`) on a need's and a project's own stages; each value in
+`lumen/theme/character.css` sets tokens only, and the sheets read the tokens. Colours stay in
+`palettes.css`, which names, for Lumen, Pearl and Dune each, the inks a warmth leans to and the fills,
+edges and textures of each material.
+
+| Axis | Values (core first) | Tokens it moves | Bounds |
+| --- | --- | --- | --- |
+| warmth | neutral, warm, cool | `--lm-ink`, `--lm-ink2` (to the palette's `--lm-warm-ink*` or `--lm-cool-ink*`), `--lm-aurora-1`, `--lm-aurora-2` (leaning to `--lm-warm-lean` or `--lm-cool-lean`) | ink 4.5:1 on every material's panel in every palette (the tint gate) |
+| voice | sans, serif, round, mono | `--lm-heading`, `--lm-heading-weight`, `--lm-heading-tracking`; serif and round also a panel's title: `--lm-pt-face`, `--lm-pt-weight`, `--lm-fs-pt`, `--lm-pt-tracking`, `--lm-pt-case` | faces already loaded (Geist, Instrument Serif, Outfit, Geist Mono); title 13, serif 16.5, round 14 px, on the app's scale |
+| density | even, airy, compact | `--lm-pad-x`, `--lm-pad-head`, `--lm-pad-y`, `--lm-pad-foot`, `--lm-row`, `--lm-leading` | pads 8 to 24 px, leading 1.3 to 1.7 (core 18/14/10/14 px, 0.4em, 1.45; airy 22/18/12/18, 0.6em, 1.6; compact 14/11/8/10, 0.24em, 1.32) |
+| shape | even, soft, crisp | `--lm-panel-r`, `--lm-piece-r`, `--lm-tag-r`, `--lm-mark-r` | a panel 4 to 28 px (core `--lm-r`, `--lm-r-sm`, 6 px, round marks; soft 26/15 px, pill tags; crisp 6/4/3/1 px) |
+| material | glass, paper, velvet, grid | `--lm-panel-fill`, `--lm-panel-edge`, `--lm-panel-blur`, `--lm-panel-shadow`, `--lm-panel-texture` (with its size and blend), `--lm-rule` | paper matte with a fine grain, velvet deep in the page's hue with a sheen, grid a blueprint's lines; every fill and texture under the contrast gate |
+| tempo | even, calm, brisk | `--lm-tempo` (multiplies a panel's, the aurora's and the shimmer's durations), `--lm-spring` | 0.6 to 1.5 (calm 1.4, brisk 0.7); reduced motion stills every tempo |
+
+A character also carries a **hue** (0 to 359), worn as the page's tint in place of the project's own.
+
+**A preset is a set of axis values and a hue** (`CHARACTER_PRESETS` in the contract), never a look of its
+own: no sheet names a preset. Celebration (warm, serif, airy, soft, velvet, calm, 345), Journey (warm,
+round, even, soft, glass, even, 190), Ledger (cool, sans, compact, crisp, paper, brisk, 215), Case (cool,
+serif, even, crisp, paper, calm, 230), Home (warm, round, airy, soft, paper, calm, 95), Care (neutral,
+round, airy, soft, glass, calm, 165), Study (neutral, serif, even, even, paper, calm, 40), Workshop (cool,
+mono, compact, crisp, grid, brisk, 250), Venture (neutral, sans, even, even, glass, brisk, 30), Play (warm,
+round, even, soft, velvet, brisk, 290).
+
+**A part drawn for its situation** (`Block.variant`, in `lumen/use/lines.tsx`; plain or none is today's):
+
+- a table as a **ledger**: figures, and figures written with a short unit ("2.7 kg"), set to the end in
+  tabular numerals; under a double rule the sum of each column of numbers, labelled Sum (or "Sum of the
+  30 shown" when more were left out); a last row she wrote that equals the sum of the rows above stands
+  there instead, out of the sort. A column with words in it, or none of numbers, gets no sum.
+- a table as **cards**: each row a card named by its first cell, the heads above sorting them.
+- a checklist as **steps**: numbered, "3 of 9" with a bar; or in **groups**: a head for each `group` in
+  the order each first comes, with its own count, the lines without one last under Other.
+- a timeline as a **route** (its first and last stops marked as ends), a **schedule** (a time column from
+  each `when`, the one day named when every step is on it), or **milestones** (each dated one "in 12
+  days", "Today" or "3 days ago", the next one lit).
+
+Ticking, sorting, the rows past `LINES_MAX` and the empty state work in every variant.
+
+**Who chooses.** The person, in the Look chip on a need's and a project's head: the ten presets, the six
+axes, the hue, and Athena's choice, kept through `POST /spaces/{id}` as the person's; the chip says who
+chose and, for Athena, her why. Athena's choice sends no character, so the page wears the core look until
+she chooses one (`Spaces.set_character`, which never writes over the person's). A stored character that no
+longer checks reads as none. The setup, Settings, the twins and the places keep their palette's own look.
+
+**Not reading the axes yet**: her answer's own markdown (its tables and lists keep their spacing), the
+need page's and the roadmap's own sheets (`lumen/needs/`), the places' parts (`use.css`, `figures.css`),
+the head's and the stage's outer padding, and the bar, the dock and the sheet, which stay one frame.
+
 ## Decisions
+
+- **ADR NEXT-a: one look, worn per situation** (the reply round, 23 December 2026; the owner: "we change
+  color pallette per use case but the styling remains same and untailored. We hardcode the style instead
+  of having one core design vision and applying specific for given situation"). A page's character is
+  six axes of the one Lumen look and a hue, each value setting tokens only, never a sheet per case; a
+  preset is data (a set of axis values), and a part's variant draws its kind for its situation. Kept as
+  it is: what never changes (above), and the core as the middle value of every axis, so a page with no
+  character is today's to the token (`gates/character.test.ts`). Chosen over per-case themes (the
+  hardcoding the owner named) and over a palette per case (Pearl and Dune stay the person's choice for
+  the setup). Colours stay in `palettes.css`, named per palette, so the contrast gate reads every warmth
+  on every material in Lumen, Pearl and Dune at every hue. Shape moves a panel's, a piece's, a tag's and
+  a mark's corners, never the bar's, the dock's or the sheet's (the frame stays one frame). For the
+  owner: a project with a character keeps Lumen as its palette, as projects do today; whether it should
+  wear the person's Pearl or Dune is open (the gallery forces them in the browser to show they hold).
 
 - **A finished floating reply rests in the dock's first cell** (the polish track, 22 December 2026). The
   prototype folds it to one line above the suggestions, over the panels' bottom padding. In the port the
@@ -117,6 +194,9 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 - `src/lumen/stages.tsx`: who draws each stage; the places register theirs from `src/lumen/places/`.
 - `src/lumen/theme/`: tokens, the three palettes, the faces (Geist, Geist Mono, Instrument Serif, Noto
   Kufi Arabic; SIL OFL 1.1, licences beside the files in `lumen/fonts/`).
+- `src/lumen/theme/character.css`, `character.ts`: a page's character (ADR NEXT-a): each axis value as
+  tokens, and the choices the Look chip offers; `shell/Look.tsx` is the chip, `LumenShell.tsx` wears the
+  character on the frame, `use/lines.tsx` draws each part's variant.
 - `src/lumen/locale/`: `t()`, the English and Arabic catalogs (`en.<track>.ts`, `ar.<track>.ts`),
   `applyLocale`, and every Intl formatter (`format.ts`); `scripts/locale-missing.mjs` lists the keys
   Arabic lacks.
@@ -131,6 +211,18 @@ The twins ([twins in Lumen](lumen-twins.md)) and Settings ([Settings in Lumen](l
 
 ## Verified
 
+- `lumen/gates/character.test.ts`: every token a character moves at today's value with no character,
+  and the sheets reading them (a panel, its head, title, tag and body, the aurora, a table's, a list's
+  rows); each axis value setting tokens only, each in its bounds, no colour in `character.css`, and every
+  preset a set of axis values. `gates/tint.test.ts`: every warmth on every material in Lumen, Pearl and
+  Dune, at every fifth hue, keeps body ink at 4.5:1 or more and the accent at 3:1 or more, fill and
+  texture laid over both backgrounds. `use/lines.test.tsx`: the ledger (its sum worked out, a written
+  total kept, the rows shown summed when more were left out, figures with units aligned, no sum without
+  numbers), cards sorted, steps counted as ticked, groups in order with Other last, a route's ends, a
+  schedule's times and its day, milestones from today; `LINES_MAX` lines and the empty state in each.
+  `shell/look.test.tsx`: the chip's presets, axes, hue (kept once, when let go), Athena's choice sending
+  none, her why, and a change not kept taken back. `shell/shell.test.tsx`: the frame wearing a project's
+  character and its hue, and none on another project or the setup.
 - `lumen/shell/shell.test.tsx`: a project opening with its report's parts as panels, the rail and the
   stepper; reserved outlines, a refusal with its retry, an empty report arranged on request; a project
   with no records; L1 and L2 and Escape back; the sheet's card, its checks and Simulated, signing only on
