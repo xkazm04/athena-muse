@@ -3,8 +3,10 @@ server (both go through `turn.dispatch`).
 
 The catalog's class is the floor: `record_list` answers at once, fenced as record data; `record_put`
 of a find (creator, track) runs at once, written by Athena; a put of any other kind files a card, and
-the signed card writes it, by the person. A put is refused in plain words when the project keeps no
-records, or not that kind. The tools are offered only in a project that keeps at least one kind.
+the signed card writes it, by the person. A card keeps the fields it would change and what each was when
+filed (`named`), and signing lays only those over the record as it is then (ADR NEXT-D). A put is refused
+in plain words when the project keeps no records, or not that kind.
+The tools are offered only in a project that keeps at least one kind.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ from typing import TYPE_CHECKING, Any
 
 from athena import taint
 from athena.browser.actions import Dispatched
+from athena.codes import said
 from athena.contracts import Card, RecordBy, RecordItem, RecordKind, RecordOrigin, tool_event
 from athena.errors import ApiError
 from athena.records.kinds import FINDS, KINDS, NAMED_KEY
@@ -296,6 +299,9 @@ def put_as(
         key_of, cleaned = daemon.records.prepare(space_id, kind, body)
     except ApiError as e:
         return Put(refused=f"Not kept: {e.reason}.")
+    given = set(body) | ({"unit"} if kind == "stat" else set())  # a unit read from money text is named
+    named_by_writer = [f for f in cleaned if f in given]
+    found = daemon.records.latest(space_id, kind, key_of)
     cleaned = _onto_latest(daemon, space_id, kind, key_of, cleaned)
     label = label_of(daemon, space_id, kind, key_of, cleaned)
     if kind in finds:
@@ -308,7 +314,13 @@ def put_as(
             return Put(refused=f"Not kept: {e.reason}.")
         appended = not before or before[0]["id"] != item["id"]
         return Put(item=item, appended=appended, label=label)
-    card_args: dict[str, Any] = {"kind": kind, "body": cleaned}
+    at_filing = found[0]["body"] if found else {}
+    card_args: dict[str, Any] = {
+        "kind": kind,
+        "body": cleaned,
+        "named": {f: at_filing.get(f) for f in named_by_writer if cleaned.get(f) != at_filing.get(f)},
+        "kept": bool(found),
+    }
     if kind in NAMED_KEY:
         card_args["key"] = key_of
     return Put(card=daemon.gate.file(space_id, "record_put", card_args, label), label=label)
@@ -355,16 +367,46 @@ def act(daemon: Daemon, space_id: str, name: str, args: dict[str, Any]) -> Dispa
     return _put(daemon, space_id, args)
 
 
+def _as_filed(
+    daemon: Daemon, card: Card, latest: list[RecordItem], proposed: dict[str, Any]
+) -> tuple[dict[str, Any], bool]:
+    """(`named`, `kept`) of a card filed before cards carried them, from the record's revisions: what it
+    would change is where its body differs from the last revision written before the card. One written in
+    the same second counts as newer, so the doubt costs a second look, never a lost change."""
+    revisions = daemon.records.history(latest[0]["id"]) if latest else []
+    before = [r for r in revisions if r["created"] < card["created"]]
+    body = before[-1]["body"] if before else {}
+    return {f: body.get(f) for f, v in proposed.items() if v != body.get(f)}, bool(before)
+
+
 def execute(daemon: Daemon, card: Card) -> str:
-    """Writes one signed record_put card, by the person. Raises ApiError in plain words when the record
-    can no longer be kept (the project stopped keeping its kind, a file went), so the card stays waiting."""
+    """Writes one signed record_put card, by the person: the fields it would change, over the record as
+    it is now. Raises ApiError in plain words, so the card stays waiting, when the record can no longer be
+    kept (the project stopped keeping its kind, a file went) or when a field it would change was changed
+    since the card showed it: the card then takes what is there now (`moved`)."""
     args = card["args"]
     space_id = card["space_id"]
     kind = args.get("kind")
     if kind not in daemon.records.kinds(space_id):
         raise ApiError("bad_request", f"This project no longer keeps {kind} records.")
-    body = dict(args.get("body") or {})
-    if kind in NAMED_KEY and args.get("key"):
-        body["key"] = args["key"]
-    item = daemon.records.put(space_id, kind, body, "person")
+    proposed = dict(args.get("body") or {})
+    key = {"key": args["key"]} if kind in NAMED_KEY and args.get("key") else {}
+    moved: dict[str, Any] = {}
+    # One transaction: what is compared is what is written over. The batch tells the windows after it.
+    with daemon.records.batch(), daemon.store.tx():
+        key_of, _ = daemon.records.prepare(space_id, kind, {**proposed, **key})
+        latest = daemon.records.latest(space_id, kind, key_of)
+        now = latest[0]["body"] if latest else {}
+        named, kept = args.get("named"), bool(args.get("kept"))
+        if not isinstance(named, dict):
+            named, kept = _as_filed(daemon, card, latest, proposed)
+        gone = kept and not latest  # removed since: writing it would bring it back
+        if gone or any(now.get(f) not in (was, proposed.get(f)) for f, was in named.items()):
+            moved = {"named": {f: now.get(f) for f in named}, "kept": bool(latest), "moved": True}
+        else:
+            body = {**now, **{f: proposed[f] for f in named if f in proposed}} if latest else proposed
+            item = daemon.records.put(space_id, kind, {**body, **key}, "person")
+    if moved:
+        daemon.gate.amend(card["id"], moved)
+        raise ApiError("bad_request", said("cards.record.moved"))
     return f"Kept as revision {item['rev']} of {item['key']}."

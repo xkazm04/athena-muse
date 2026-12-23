@@ -10,6 +10,7 @@ import type { Card, EngineStatus, SpaceSummary } from "../../lib/contract";
 import { reasonOf, useMain, whereName } from "../../main/store";
 import { actionName, titleOf } from "../locale/said";
 import { t } from "../locale/t";
+import { describeChange, MACHINERY } from "./changes";
 import { clock, usePending } from "./Dock";
 import { HoldButton, Icon, useCutTip } from "./parts";
 import { useRegistry } from "./registry";
@@ -82,13 +83,17 @@ export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatu
   const body = draftText(card);
   // A track that files this kind of card says what its args mean; any other card shows its args.
   const own = useRegistry.getState().cards[card.action]?.(card) ?? null;
+  // A record card and a brief say what they would change; any other card shows its args.
+  const change = own ? null : describeChange(card, spaces);
   const args: [string, ReactNode][] = own
     ? own.fields
-    : Object.entries(card.args)
-        .filter(([k]) => !(body !== undefined && (k === "text" || k === "body")))
+    : change
+      ? change.fields
+      : Object.entries(card.args)
+        .filter(([k]) => !MACHINERY.has(k) && !(body !== undefined && (k === "text" || k === "body")))
         .map(([k, v]) => [k, <Signed key={k} value={v} />]);
   const checks: SheetItem["checks"] = [
-    ...(own?.checks ?? []),
+    ...(own?.checks ?? change?.checks ?? []),
     { text: t("sheet.check.gated") },
     { text: t("sheet.check.filed", { where: whereName(spaces, card.space_id), when: clock(card.created) }) },
     { text: t("sheet.check.decline") },
@@ -97,7 +102,7 @@ export function cardItem(card: Card, spaces: SpaceSummary[], engine: EngineStatu
   return {
     id: card.id,
     title: titleOf(card),
-    fields: [[t("sheet.field.project"), whereName(spaces, card.space_id)], ...(own ? [] : [[t("sheet.field.action"), actionName(card.action)] as [string, ReactNode]]), ...args],
+    fields: [[t("sheet.field.project"), whereName(spaces, card.space_id)], ...(own || change ? [] : [[t("sheet.field.action"), actionName(card.action)] as [string, ReactNode]]), ...args],
     body,
     checks,
     note: simulated ? t("sheet.note.simulated") : t("sheet.note.card"),

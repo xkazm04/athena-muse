@@ -12,6 +12,15 @@ CODES: dict[str, Entry] = {
     "cards.asks": "{asker} asks: {label}",
     # Her own cards, from a turn (turn.py).
     "cards.brief": "Change this project's brief to: {brief}",
+    # A signature refused because what it would write over changed since the card showed it.
+    "cards.brief.moved": (
+        "The brief changed after this card was made, so nothing was written. The card now shows the brief "
+        "as it is now beside the new one. Sign again to replace it."
+    ),
+    "cards.record.moved": (
+        "This record changed after the card was made, so nothing was kept. The card now shows what is kept "
+        "now beside what it would change. Sign again to make the change."
+    ),
     # A schedule a turn that read outside words asked for (standing/tools.py).
     "cards.schedule": (
         'Add the schedule "{name}": read {url} {when} and keep "{ask}"? It came from a turn that read {read}.'

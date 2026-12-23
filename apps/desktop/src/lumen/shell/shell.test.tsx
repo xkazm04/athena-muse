@@ -260,7 +260,7 @@ describe("Lumen in the booted app", () => {
       papers: ["Energy certificate", "Floor plan"],
       source: { kind: "mail", thread: "buyer-1" },
     };
-    const commitment = card({ id: "card_9", action: "record_put", label: "Keep a promise", args: { kind: "commitment", key: "deposit", body } });
+    const commitment = card({ id: "card_9", action: "app_act", label: "Keep a promise", args: { kind: "commitment", key: "deposit", body } });
     await open("#p/spc_a/use", { waiting: [commitment] });
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "1 waiting for your signature: review and sign" })));
     const sheet = screen.getByRole("dialog", { name: "Review and sign" });
@@ -287,6 +287,69 @@ describe("Lumen in the booted app", () => {
     }
     expect(within(sheet).getByText(long)).toBeTruthy();
     expect(within(inner).getByRole("list").querySelectorAll("li")).toHaveLength(2);
+  });
+
+  const onSheet = async (c: Card, spaces: SpaceSummary[] = [A, B]) => {
+    await open("#p/spc_a/use", { waiting: [c], spaces });
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "1 waiting for your signature: review and sign" })));
+    return screen.getByRole("dialog", { name: "Review and sign" }).querySelector<HTMLElement>(".lm-meta")!;
+  };
+  const request = (over: Record<string, unknown> = {}) =>
+    card({
+      id: "card_7",
+      action: "record_put",
+      label: "Keep: request from Mara",
+      args: {
+        kind: "request",
+        key: "quote",
+        body: { asked_by: "Mara", what: "A quote", status: "open", due: "2026-12-24" },
+        named: { due: "2026-12-22" },
+        kept: true,
+        ...over,
+      },
+    });
+  const rows = (meta: HTMLElement) =>
+    [...meta.querySelectorAll(":scope > div")].map((d) => [d.querySelector("dt")!.textContent, d.querySelector("dd")!.textContent]);
+
+  it("shows a record card as what it changes, in words: what it was and what is proposed", async () => {
+    const meta = await onSheet(request());
+    expect(rows(meta).map((r) => r[0])).toEqual(["Project", "Kind", "Due"]);
+    const due = rows(meta)[2]![1]!;
+    expect(due).toContain("When the card was made");
+    expect(due).toContain("Dec 22");
+    expect(due).toContain("Proposed");
+    expect(due).toContain("Dec 24");
+    expect(meta.textContent).not.toMatch(/named|kept|asked_by|Mara/);
+  });
+
+  it("says a record changed after its card was made, with what it is now", async () => {
+    const meta = await onSheet(request({ named: { due: "2026-12-30" }, moved: true }));
+    expect(rows(meta)[2]![1]).toContain("Now");
+    expect(rows(meta)[2]![1]).toContain("Dec 30");
+    expect(meta.textContent).not.toContain("moved");
+    expect(screen.getByRole("list", { name: "What was checked" }).textContent).toContain("changed after this card was made");
+  });
+
+  it("shows a new record's card, or one filed before, as its fields in words", async () => {
+    const meta = await onSheet(request({ named: { asked_by: null, status: null }, kept: false }));
+    expect(rows(meta).slice(2)).toEqual([
+      ["Asked by", "Mara"],
+      ["Status", "open"],
+    ]);
+  });
+
+  it("shows a proposed brief beside the brief there is now", async () => {
+    const meta = await onSheet(card({ action: "propose_brief", label: "Change the brief", args: { brief: "Two tracks a week", was: "A track a week" } }));
+    expect(rows(meta).slice(1)).toEqual([
+      ["Brief now", "A channel that releases a track a week"],
+      ["Proposed brief", "Two tracks a week"],
+    ]);
+    expect(screen.getByRole("list", { name: "What was checked" }).textContent).toContain("changed after this card was made");
+  });
+
+  it("lists none of a card's own bookkeeping as a field", async () => {
+    const meta = await onSheet(card({ action: "app_act", label: "Run the tool", args: { tool: "post", interrupted: { at: "2026-12-21T10:00:00Z" }, pending: { key: "k" }, resend: true, idempotency_key: "k" } }));
+    expect(rows(meta).map((r) => r[0])).toEqual(["Project", "Action", "tool"]);
   });
 
   it("streams a question's reply into the floating bubble, with the project's id, and refuses another turn's words", async () => {
