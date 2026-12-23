@@ -581,19 +581,27 @@
   border-color: var(--lm-a1);
   box-shadow: inset 0 0 0 1px var(--lm-a1);
 }
-[data-lumen] .lm-d-pic,
-[data-lumen] .lm-d-plate {
+/* a picture at its own ratio, never a large frame: one height, as wide as its ratio makes it, at most the card */
+[data-lumen] .lm-d-pic {
   position: relative;
   display: block;
-  aspect-ratio: 4 / 3;
+  justify-self: start;
+  block-size: 160px;
+  max-inline-size: 100%;
+  aspect-ratio: var(--lm-d-ratio, auto);
   overflow: hidden;
   border-radius: calc(var(--lm-r) / 2);
   background: var(--lm-wash);
 }
+/* still loading: the same small box, of its ratio when its size is known, else a square */
+[data-lumen] .lm-d-pic[data-loading] {
+  aspect-ratio: var(--lm-d-ratio, 1 / 1);
+}
 [data-lumen] .lm-d-pic img {
   display: block;
-  inline-size: 100%;
   block-size: 100%;
+  inline-size: auto;
+  max-inline-size: 100%;
   object-fit: cover;
 }
 /* where the picture came from, always on it: the supplier's host, or generated */

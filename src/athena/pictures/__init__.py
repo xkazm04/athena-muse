@@ -70,6 +70,48 @@ def kind_of(data: bytes) -> str | None:
     return None
 
 
+def _jpeg_size(data: bytes) -> tuple[int, int] | None:
+    at = 2
+    while at + 9 <= len(data) and data[at] == 0xFF:
+        marker = data[at + 1]
+        if marker == 0xFF:  # a fill byte
+            at += 1
+            continue
+        if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):  # a frame's start: its size
+            height, width = struct.unpack(">HH", data[at + 5 : at + 9])
+            return width, height
+        at += 2 + int.from_bytes(data[at + 2 : at + 4], "big")
+    return None
+
+
+def _webp_size(data: bytes) -> tuple[int, int] | None:
+    if len(data) < 30:
+        return None
+    chunk = data[12:16]
+    if chunk == b"VP8X":
+        return 1 + int.from_bytes(data[24:27], "little"), 1 + int.from_bytes(data[27:30], "little")
+    if chunk == b"VP8 " and data[23:26] == b"\x9d\x01\x2a":
+        return int.from_bytes(data[26:28], "little") & 0x3FFF, int.from_bytes(data[28:30], "little") & 0x3FFF
+    if chunk == b"VP8L" and data[20] == 0x2F:
+        bits = int.from_bytes(data[21:25], "little")
+        return (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+    return None
+
+
+def size_of(data: bytes) -> tuple[int, int] | None:
+    """A picture's width and height in pixels, as its own header says them; None when it does not, so the
+    window keeps a box of the picture's ratio while it loads only when it is known."""
+    kind = kind_of(data)
+    size: tuple[int, int] | None = None
+    if kind == "image/png" and len(data) >= 24 and data[12:16] == b"IHDR":
+        size = struct.unpack(">II", data[16:24])
+    elif kind == "image/jpeg":
+        size = _jpeg_size(data)
+    elif kind == "image/webp":
+        size = _webp_size(data)
+    return size if size and size[0] > 0 and size[1] > 0 else None
+
+
 def _folder(daemon: Daemon, space_id: str) -> Path | None:
     files = space_dir(daemon.data_dir, space_id)
     return None if files is None else files / "pictures"
@@ -92,6 +134,9 @@ def keep(daemon: Daemon, space_id: str, data: bytes, ref: dict[str, Any]) -> Pic
     for field in ("site", "prompt"):
         if isinstance(ref.get(field), str) and ref[field]:
             out[field] = ref[field]
+    size = size_of(data)
+    if size:
+        out["width"], out["height"] = size
     folder.mkdir(parents=True, exist_ok=True)
     (folder / picture_id).write_bytes(data)
     (folder / f"{picture_id}.json").write_text(json.dumps({**out, "mime": kind}, ensure_ascii=False), "utf-8")

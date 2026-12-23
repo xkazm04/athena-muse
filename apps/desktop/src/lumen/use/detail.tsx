@@ -6,7 +6,7 @@
 // never sent. Opened at L2 from the line's door (lines.tsx). The detail package owns this file, lines.tsx
 // and lines.css.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { create } from "zustand";
 import * as api from "../../lib/api";
 import type { Block, BlockValue, CheckItem, ChecklistValue, DetailOption, DetailStreamEvent, ItemDetail, PictureRef } from "../../lib/contract";
@@ -116,10 +116,12 @@ const whence = (p: PictureRef): string => (p.origin === "site" && p.site ? t("de
 
 function Picture({ spaceId, picture }: { spaceId: string; picture: PictureRef | undefined }) {
   const url = usePicture(spaceId, picture);
-  if (!picture) return null; // an option with no picture takes no room for one
+  if (!picture) return null; // an option with no picture draws no box for one: its words take the card
+  // while it loads, a small box of the picture's own ratio when its size is known (see lines.css)
+  const ratio = picture.width && picture.height ? `${picture.width} / ${picture.height}` : undefined;
   return (
-    <span className="lm-d-pic">
-      {url ? <img src={url} alt={picture.alt} draggable={false} /> : <span className="lm-d-plate" aria-hidden="true" />}
+    <span className="lm-d-pic" data-loading={url ? undefined : ""} style={ratio ? ({ "--lm-d-ratio": ratio } as CSSProperties) : undefined}>
+      {url ? <img src={url} alt={picture.alt} draggable={false} /> : null}
       <small className="lm-d-whence" data-origin={picture.origin}>
         {whence(picture)}
       </small>

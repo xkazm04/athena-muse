@@ -2134,6 +2134,9 @@ export interface PictureRef {
   site?: string;
   /** Origin generated: what the generator was asked to draw. */
   prompt?: string;
+  /** Its size in pixels, as its own header says it; the window keeps its ratio while it loads. */
+  width?: number;
+  height?: number;
 }
 /**
  * POST /spaces/{id}/asks/{ask_id}/say (NDJSON, TurnEvent): the person's words about one question, in its own
