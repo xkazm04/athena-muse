@@ -209,8 +209,19 @@ def _error(status: int, code: str, headers: dict[str, str] | None = None) -> htt
     ("status", "code", "says"),
     [
         (401, "invalid_api_key", "OpenAI refused the key"),
-        (404, "model_not_found", "OpenAI has no model gpt-6.2-sol for this key; choose another model"),
-        (400, "context_length_exceeded", "This conversation is too long for gpt-6.2-sol"),
+        (
+            404,
+            "model_not_found",
+            "OpenAI has no model gpt-6.2-sol for this key; "
+            "change the model in Settings or on the project's page",
+        ),
+        (
+            400,
+            "context_length_exceeded",
+            "This conversation is too long for gpt-6.2-sol. "
+            "Start a new project, or choose a model with more room in "
+            "Settings or on the project's page.",
+        ),
         (400, "invalid_value", "OpenAI turned the request away (400, invalid_value)"),
         (429, "insufficient_quota", NO_CREDIT),
     ],

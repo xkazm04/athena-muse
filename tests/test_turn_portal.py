@@ -124,7 +124,7 @@ def test_the_round_loop_still_stops_at_the_cap(daemon: Daemon, library: Path) ->
     portal = Portal(load_chore(library), "desk")
     engine = ScriptEngine([], forever=[ToolCall("c", "desk__read_policy", {})])
     events = run(daemon, engine, portal)
-    assert len(engine.seen) == TOOL_ROUNDS_MAX
+    assert len(engine.seen) == TOOL_ROUNDS_MAX + 1  # and the one closing call (ADR NEXT-p)
     assert events[-1]["type"] == "done"
 
 

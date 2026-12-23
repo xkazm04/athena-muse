@@ -31,6 +31,35 @@ CODES: dict[str, Entry] = {
         "`codex logout`, then `codex login` and sign in with ChatGPT"
     ),
     "engines.muse_unread": "Muse Code says whether it is signed in only when it runs; try it to find out",
+    # How an answer ended, and why a call was turned away (engine/ending.py, ADR NEXT-p).
+    "engines.who.local": "The local model",
+    "engines.answer.cut_off": "{who}'s answer was cut off before it finished",
+    "engines.answer.errored": "{who} stopped the answer with an error ({kind})",
+    "engines.answer.filtered": (
+        "{who}'s content filter stopped the answer, so the turn stopped; "
+        "Athena does not hand it to another model"
+    ),
+    "engines.answer.refused": (
+        "{who}'s model declined to go on with this, so the turn stopped; "
+        "Athena does not hand a refused turn to another model"
+    ),
+    "engines.answer.refused.claude": (
+        "Claude declined to go on with this, so the turn stopped; "
+        "Athena does not hand a refused turn to another model"
+    ),
+    "engines.answer.unreadable": "{who} sent a reply Athena could not read",
+    "engines.too_long": (
+        "This conversation is too long for {model}. Start a new project, or choose a model with more "
+        "room in Settings or on the project's page."
+    ),
+    "engines.no_model": (
+        "{who} has no model {model} for this key; change the model in Settings or on the project's page"
+    ),
+    "engines.no_model.local": (
+        "The local model {model} is not there; pull it first (ollama pull {model}), or change the model "
+        "in Settings or on the project's page"
+    ),
+    "engines.their_words": '{who} answered with an error ({status}). Its own words: "{words}"',
     # A connected account's sign-in (connectors/part.py): where it stands, and why it failed.
     "connectors.waiting": "Finish signing in with {who} in your browser.",
     "connectors.exchanging": "{who} said yes. Checking the account.",

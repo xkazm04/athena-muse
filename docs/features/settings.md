@@ -140,6 +140,24 @@ and the stored choice is shown again.
   in `engine/prices.py` as estimates (est.); the input tokens its prompt cache served or wrote are
   priced at their own rates (ADR 0062). An Anthropic key never makes it the engine on its own:
   it runs only when chosen in Settings or pinned by `ATHENA_ENGINE`.
+- **How an answer ended** (`engine/ending.py`, ADR NEXT-p). The three HTTP engines (Muse and the local
+  model, OpenAI's API, the Claude API) never read a broken answer as finished; the words that came are
+  kept with the turn.
+  - A reply cut at its length limit ends with a line that says so, and none of its tool calls runs.
+  - A filter, a refusal, an `error` chunk, a stream with neither a finish reason nor `[DONE]`, and a
+    connection lost after the answer began each stop the turn and are said. A local server that sends
+    `[DONE]` and no finish reason has finished; one that also sent half a tool call's arguments has
+    that call left unrun, and it says so.
+  - A body that is not the JSON it claims is said in words.
+  - A conversation too long for the model (OpenAI's `context_length_exceeded`, Anthropic's 400 "prompt is
+    too long" and 413) says to start a new project or choose a model with more room. Muse's and a local
+    server's 400 is not guessed at: the provider's own message is shown beside it as theirs, at most 200
+    characters, without the key.
+  - A 404 names the model and says to change it in Settings or on the project's page.
+  - When the sixth model call of a turn still asked for tools, one closing call reads their results: the
+    tools stay declared, the last result says no steps are left, and a tool she asks for then is not run.
+    If it says nothing, she says she ran out of steps and what she had begun. The call is held and booked
+    like any other. A design turn keeps its own ending. ADR NEXT-p.
 - **A project's own engine** (ADR 0032 as amended). `POST /spaces/{id}/engine` (`{engine, model?}`)
   gives a project its own engine and model, refused in the same words as a Settings choice that
   cannot run; `DELETE` puts it back on Settings; `SpaceSummary` shows `engine` and `model` when set.

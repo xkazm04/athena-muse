@@ -34,7 +34,7 @@ from athena.chores import reads
 from athena.chores.portal import SEPARATOR, Portal
 from athena.chores.spec import ChoreError, find_chore, load_chore
 from athena.clock import mint
-from athena.codes import Said, said
+from athena.codes import Said, said, sentence
 from athena.contracts import (
     AGENT_NOTE_MAX,
     APP_LABEL_MAX,
@@ -490,6 +490,27 @@ def _add_app(daemon: Daemon, space_id: str, args: dict[str, Any]) -> tuple[Said,
 
 NOT_OFFERED = "That action is not offered here."
 
+#: Added to the last tool result before the closing call (ADR NEXT-p).
+NO_STEPS_LEFT = (
+    "(No more steps are left in this turn. Answer now, from what you have read; do not ask for another tool.)"
+)
+#: What she says when the closing call says nothing; `begun` is what her steps had done.
+OUT_OF_STEPS = "I ran out of steps before I could answer.{begun} Ask me again to go on."
+
+
+def _out_of_steps(begun: list[str]) -> str:
+    done = "; ".join(dict.fromkeys(begun))
+    return OUT_OF_STEPS.format(begun=f" What I had begun: {done}." if done else "")
+
+
+def _engine_error(e: EngineError) -> dict[str, Any]:
+    """An engine's stop as the turn's error event, with the code of its words where they have one."""
+    event: dict[str, Any] = {"type": "error", "error": "engine_unavailable", "reason": e.reason}
+    if (code := getattr(e, "code", None) or sentence(e.reason)) is not None:
+        event["reason_code"] = code
+    return event
+
+
 #: The actions whose answer carries no outside words: her own memory and the project's own changes
 #: (ADR 0064). Every other door's answer may (a page, an app, the project's records), so it taints the
 #: turn it enters unless the door filed a card instead of answering.
@@ -684,7 +705,11 @@ def _rounds(
     hidden: AbstractSet[str] = frozenset(),
     by_app: Asked | None = None,
 ) -> Generator[dict[str, Any], None, Rounds]:
-    """Up to TOOL_ROUNDS_MAX model calls; the turn runs each call's tools between them. `source` is
+    """Up to TOOL_ROUNDS_MAX model calls; the turn runs each call's tools between them. When the last of
+    them still asked for tools, one closing call reads their results and answers: it is held and booked
+    like any other, the tools stay declared (an API may refuse a conversation that holds tool calls
+    without them), and a tool it asks for is not run (ADR NEXT-p; not in a design turn, which ends its
+    own way). `source` is
     the turn a memory written by one of them came from (ADR 0039); `hidden`, the memories left out of
     this turn, which her recall does not find (ADR 0048). Each call is checked against the
     project's spending limits and held while it runs (ADR 0043): a refused call ends the turn with
@@ -696,7 +721,13 @@ def _rounds(
     cost_total: float | None = None
     # A round runs only what it was offered: a model naming any other catalog action is refused.
     offered = {t.get("function", {}).get("name") for t in tools}
-    for _ in range(TOOL_ROUNDS_MAX):
+    begun: list[str] = []  # the tool lines of this turn, for when she runs out of steps
+    for step in range(TOOL_ROUNDS_MAX + 1):
+        closing = step == TOOL_ROUNDS_MAX
+        if closing:
+            if design is not None:
+                break
+            messages[-1] = {**messages[-1], "content": f"{messages[-1]['content']}\n\n{NO_STEPS_LEFT}"}
         if _ended(by_app):
             yield _disconnected(by_app)
             return None
@@ -723,14 +754,20 @@ def _rounds(
             return None
         except EngineError as e:
             stopped = _disconnected(by_app) if _ended(by_app) else None
-            yield stopped or {"type": "error", "error": "engine_unavailable", "reason": e.reason}
+            yield stopped or _engine_error(e)
             return None
         cost = hold.cost_usd
         if cost is not None:
             cost_total = (cost_total or 0.0) + cost
         if not quiet:
             reply_parts.append("".join(round_text))
-        if not calls:
+        if closing and not "".join(round_text).strip():
+            words = _out_of_steps(begun)
+            if "".join(reply_parts).strip():
+                words = "\n\n" + words
+            reply_parts.append(words)
+            yield {"type": "text", "delta": words}
+        if closing or not calls:
             break
 
         messages.append(
@@ -757,6 +794,7 @@ def _rounds(
                 continue
             if portal is not None and portal.owns(name):
                 (answer, events), filed_card = _run_portal(daemon, space_id, portal, call)
+                begun += [str(e["label"]) for e in events if e["type"] == "tool"]
                 yield from events
                 if filed_card is not None:
                     cards.append(filed_card)
@@ -775,6 +813,7 @@ def _rounds(
                     done = dispatch(daemon, space_id, call, source=source, hidden=hidden, by_app=by_app)
                 except ApiError as e:  # its cards are used up: the model is told, and may say so
                     done = Dispatched(f"Refused: {e.reason}.", refused=True)
+            begun += [str(e["label"]) for e in done.events if e["type"] == "tool"]
             yield from done.events
             if done.card is not None:
                 cards.append(done.card)

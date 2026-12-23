@@ -52,11 +52,10 @@ def test_streamed_text_split_tool_call_and_usage() -> None:
     assert req.url.path == "/v1/chat/completions"
 
 
-def test_bad_tool_json_becomes_empty_args() -> None:
+def test_bad_tool_json_from_a_finished_reply_becomes_empty_args() -> None:
     def handler(_: httpx.Request) -> httpx.Response:
-        return sse(
-            delta(tool_calls=[{"index": 0, "id": "c", "function": {"name": "recall", "arguments": "{oops"}}])
-        )
+        call = {"index": 0, "id": "c", "function": {"name": "recall", "arguments": "{oops"}}
+        return sse({"choices": [{"delta": {"tool_calls": [call]}, "finish_reason": "tool_calls"}]})
 
     assert list(engine(handler).complete([], [])) == [ToolCall("c", "recall", {})]
 

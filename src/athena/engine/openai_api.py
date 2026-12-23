@@ -38,11 +38,10 @@ from typing import Any
 
 import httpx
 
-from athena.clock import mint
 from athena.contracts import EngineId, Probe
-from athena.engine import EngineError, TextDelta, ToolCall, Usage
+from athena.engine import EngineError, TextDelta, ToolCall, Usage, ending
 from athena.engine.claude_api import BACKOFF, RETRIES, WAIT_MAX, _retriable, _retry_after
-from athena.engine.meta import _args, _http_error, http_client, redirected
+from athena.engine.meta import _http_error, http_client, redirected
 
 DEFAULT_BASE_URL = "https://api.openai.com/v1"
 #: OpenAI's go-to model for everyday work (its price list, read 2026-12-21; Codex's own default too).
@@ -52,15 +51,9 @@ MAX_TOKENS = 16000
 #: A reasoning model can be quiet for a while before its first words.
 TIMEOUT = httpx.Timeout(120.0, connect=10.0)
 WHO = "OpenAI"
-REFUSED = (
-    "OpenAI's model declined to go on with this, so the turn stopped; "
-    "Athena does not hand a refused turn to another model"
-)
-FILTERED = (
-    "OpenAI's content filter stopped the answer, so the turn stopped; "
-    "Athena does not hand it to another model"
-)
-CUT_OFF = "OpenAI's answer was cut off before it finished"
+REFUSED = ending.refused(WHO).reason
+FILTERED = ending.filtered(WHO).reason
+CUT_OFF = ending.cut_off(WHO).reason
 NO_CREDIT = "OpenAI says the account behind this key has no credit left"
 #: The error codes that say an account has no credit: no retry helps them.
 NO_CREDIT_CODES = ("insufficient_quota", "billing_hard_limit_reached")
@@ -97,11 +90,7 @@ def error_code(body: bytes | str) -> str:
         data = json.loads(body)
     except (ValueError, TypeError):
         return ""
-    error = data.get("error") if isinstance(data, dict) else None
-    if not isinstance(error, dict):
-        return ""
-    code = error.get("code") or error.get("type") or ""
-    return code if isinstance(code, str) and code.isascii() and len(code) <= 64 else ""
+    return ending.error_kind(data.get("error") if isinstance(data, dict) else None)
 
 
 class OpenAiEngine:
@@ -152,9 +141,9 @@ class OpenAiEngine:
         if code in NO_CREDIT_CODES:
             return EngineError(NO_CREDIT)
         if status == 404 or code == "model_not_found":
-            return EngineError(f"OpenAI has no model {self.model} for this key; choose another model")
+            return ending.no_model(WHO, self.model)
         if code == "context_length_exceeded" or status == 413:
-            return EngineError(f"This conversation is too long for {self.model}")
+            return ending.too_long(self.model)
         if status in (401, 403, 429) or status >= 500:
             return _http_error(status, WHO)
         return EngineError(f"OpenAI turned the request away ({status}{', ' + code if code else ''})")
@@ -209,6 +198,7 @@ class OpenAiEngine:
         body = self.request(messages, tools)
         url = f"{self._base}/chat/completions"
         client = self._client()
+        began = False  # the answer started: a loss from here on is a cut, not an unreachable server
         try:
             for attempt in range(RETRIES + 1):
                 with client.stream("POST", url, json=body, headers=self._headers()) as resp:
@@ -218,101 +208,18 @@ class OpenAiEngine:
                     else:
                         if resp.is_redirect:
                             raise redirected(resp, WHO)
-                        if "application/json" in resp.headers.get("content-type", ""):
-                            yield from self._whole(json.loads(resp.read()))  # an answer not streamed
+                        began = True
+                        got = ending.Chat()
+                        if "application/json" in resp.headers.get("content-type", ""):  # not streamed
+                            data = ending.read_json(resp.read(), WHO)
+                            yield from ending.chat_whole(data, WHO, read_usage, got)
                         else:
-                            yield from self._stream(resp)
+                            yield from ending.chat_stream(resp.iter_lines(), WHO, read_usage, got)
+                        yield from ending.chat_end(got, WHO, self.model, self.max_tokens)
                         return
                 self._wait(pause)  # the same body, the same model
         except httpx.HTTPError as e:
-            raise EngineError("Could not reach OpenAI") from e
-
-    def _stream(self, resp: httpx.Response) -> Iterator[TextDelta | ToolCall | Usage]:
-        calls: dict[int, dict[str, str]] = {}
-        refusal: list[str] = []
-        usage: Usage | None = None
-        finish: str | None = None
-        done = False
-        for line in resp.iter_lines():
-            if not line.startswith("data:"):
-                continue
-            payload = line[5:].strip()
-            if payload == "[DONE]":
-                done = True
-                break
-            try:
-                chunk = json.loads(payload)
-            except ValueError:
-                continue
-            if not isinstance(chunk, dict):
-                continue
-            if isinstance(chunk.get("error"), dict):
-                code = error_code(json.dumps(chunk))
-                raise EngineError(f"OpenAI stopped the answer with an error ({code or 'unknown'})")
-            usage = read_usage(chunk.get("usage")) or usage  # a chunk without counts keeps the earlier
-            for choice in chunk.get("choices") or []:
-                if not isinstance(choice, dict):
-                    continue
-                finish = str(choice.get("finish_reason") or "") or finish
-                step = choice.get("delta") or {}
-                if step.get("content"):
-                    yield TextDelta(str(step["content"]))
-                if step.get("refusal"):
-                    refusal.append(str(step["refusal"]))
-                for tc in step.get("tool_calls") or []:
-                    slot = calls.setdefault(int(tc.get("index") or 0), {"id": "", "name": "", "args": ""})
-                    slot["id"] = str(tc.get("id") or slot["id"])
-                    fn = tc.get("function") or {}
-                    slot["name"] += str(fn.get("name") or "")
-                    slot["args"] += str(fn.get("arguments") or "")
-        if not done and finish is None:
-            raise EngineError(CUT_OFF)
-        found = [
-            ToolCall(slot["id"] or mint("call_"), slot["name"], _args(slot["args"]))
-            for _, slot in sorted(calls.items())
-        ]
-        yield from self._close(found, finish or "", bool(refusal), usage)
-
-    def _whole(self, data: Any) -> Iterator[TextDelta | ToolCall | Usage]:
-        try:
-            choice = data["choices"][0]
-            message = choice["message"]
-        except (KeyError, IndexError, TypeError) as e:
-            raise EngineError("OpenAI sent a reply Athena could not read") from e
-        if message.get("content"):
-            yield TextDelta(str(message["content"]))
-        found = []
-        for tc in message.get("tool_calls") or []:
-            fn = tc.get("function") or {}
-            found.append(
-                ToolCall(
-                    str(tc.get("id") or mint("call_")),
-                    str(fn.get("name") or ""),
-                    _args(str(fn.get("arguments") or "")),
-                )
-            )
-        finish = str(choice.get("finish_reason") or "")
-        yield from self._close(found, finish, bool(message.get("refusal")), read_usage(data.get("usage")))
-
-    def _close(
-        self, calls: list[ToolCall], finish: str, refused: bool, usage: Usage | None
-    ) -> Iterator[TextDelta | ToolCall | Usage]:
-        """After the text: the refusal or the filter; the tool calls, or the line that says the reply
-        was cut short; then the usage, when OpenAI said it."""
-        if refused:
-            raise EngineError(REFUSED)
-        if finish == "content_filter":
-            raise EngineError(FILTERED)
-        if finish == "length":
-            step = "; the tool call it had begun was not run" if calls else ""
-            yield TextDelta(
-                f"\n\n(This reply was cut off: {self.model} reached this reply's length limit "
-                f"({self.max_tokens} tokens) before it finished{step}.)"
-            )
-        else:
-            yield from calls
-        if usage is not None:
-            yield usage
+            raise (ending.cut_off(WHO) if began else EngineError("Could not reach OpenAI")) from e
 
     def probe(self) -> Probe:
         """Reads the model's card (`GET /v1/models/{model}`): the key and the model, checked without

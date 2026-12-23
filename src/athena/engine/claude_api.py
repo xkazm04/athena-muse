@@ -44,7 +44,7 @@ import httpx
 
 from athena.clock import mint
 from athena.contracts import EngineId, Probe
-from athena.engine import EngineError, TextDelta, ToolCall, Usage
+from athena.engine import EngineError, TextDelta, ToolCall, Usage, ending
 from athena.engine.meta import _http_error, http_client, redirected
 
 DEFAULT_BASE_URL = "https://api.anthropic.com"
@@ -64,10 +64,8 @@ BACKOFF = (1.0, 2.0)
 WAIT_MAX = 20.0
 #: Replies kept for their thinking beyond the live tool loop's (a bench or a replay reuses an engine).
 SAID_MAX = 32
-REFUSED = (
-    "Claude declined to go on with this, so the turn stopped; "
-    "Athena does not hand a refused turn to another model"
-)
+REFUSED = ending.Told("engines.answer.refused.claude").reason
+WHO = "Anthropic"
 
 
 def _text_of(content: Any) -> str:
@@ -118,6 +116,20 @@ def _cached(usage: dict[str, Any]) -> tuple[int, int]:
     """The input tokens the prompt cache served and wrote, as the API counts them (0 when it does not
     say): priced at their own rates (ADR 0062)."""
     return int(usage.get("cache_read_input_tokens") or 0), int(usage.get("cache_creation_input_tokens") or 0)
+
+
+def _too_long(body: bytes | str) -> bool:
+    """A 400 for a prompt past the model's context window, as Anthropic's context-windows page words it."""
+    try:
+        data = json.loads(body)
+    except (ValueError, TypeError):
+        return False
+    error = data.get("error") if isinstance(data, dict) else None
+    return (
+        isinstance(error, dict)
+        and error.get("type") == "invalid_request_error"
+        and "prompt is too long" in str(error.get("message") or "").lower()
+    )
 
 
 def _retriable(status: int) -> bool:
@@ -229,13 +241,13 @@ class ClaudeApiEngine:
             "anthropic-version": API_VERSION,
         }
 
-    def _error(self, status: int) -> EngineError:
+    def _error(self, status: int, body: bytes | str = "") -> EngineError:
+        if status == 413 or (status == 400 and _too_long(body)):
+            return ending.too_long(self.model)
         if status == 402:
             return EngineError("Anthropic says the account behind this key has no credit left")
         if status == 404:
-            return EngineError(f"Anthropic has no model {self.model} for this key; check ATHENA_MODEL")
-        if status == 413:
-            return EngineError("This conversation is too long for the Claude API")
+            return ending.no_model(WHO, self.model)
         if status == 529:
             return EngineError("Anthropic is overloaded; try again in a minute")
         return _http_error(status, "Anthropic")
@@ -245,7 +257,7 @@ class ClaudeApiEngine:
         raises the reason it is not tried again: a status no retry helps, the API saying not to, the
         retries spent, or a wait longer than a turn is held for (ADR 0059)."""
         status = resp.status_code
-        error = self._error(status)
+        error = self._error(status, resp.content)
         if not _retriable(status) or resp.headers.get("x-should-retry", "").strip().lower() == "false":
             raise error
         if attempt >= RETRIES:
@@ -269,8 +281,7 @@ class ClaudeApiEngine:
             if stop == "max_tokens"
             else "the conversation filled the model's context window"
         )
-        step = "; the tool call it had begun was not run" if began_a_call else ""
-        return f"\n\n(This reply was cut off: {why} before it finished{step}.)"
+        return ending.cut_note(why, began_a_call)
 
     def _stream_error(self, error: Any) -> EngineError:
         kind = str(error.get("type") or "") if isinstance(error, dict) else ""
@@ -278,7 +289,7 @@ class ClaudeApiEngine:
             return EngineError("Anthropic is overloaded; try again in a minute")
         if kind == "rate_limit_error":
             return EngineError("Anthropic is rate limiting; try again in a minute")
-        return EngineError(f"Anthropic stopped the answer with an error ({kind or 'unknown'})")
+        return ending.errored(WHO, kind)
 
     # -- the request ------------------------------------------------------------------------------
 
@@ -362,6 +373,7 @@ class ClaudeApiEngine:
         body["stream"] = True
         url = f"{self._base}/v1/messages"
         client = self._client()
+        began = False  # the answer started: a loss from here on is a cut, not an unreachable server
         try:
             for attempt in range(RETRIES + 1):
                 with client.stream("POST", url, json=body, headers=self._headers()) as resp:
@@ -371,14 +383,15 @@ class ClaudeApiEngine:
                     else:
                         if resp.is_redirect:
                             raise redirected(resp, "Anthropic")
-                        if "application/json" in resp.headers.get("content-type", ""):
-                            yield from self._whole(json.loads(resp.read()))  # an answer not streamed
+                        began = True
+                        if "application/json" in resp.headers.get("content-type", ""):  # not streamed
+                            yield from self._whole(ending.read_json(resp.read(), WHO))
                         else:
                             yield from self._stream(resp)
                         return
                 self._wait(pause)  # the same body, the same model
         except httpx.HTTPError as e:
-            raise EngineError("Could not reach Anthropic") from e
+            raise (ending.cut_off(WHO) if began else EngineError("Could not reach Anthropic")) from e
 
     def _stream(self, resp: httpx.Response) -> Iterator[TextDelta | ToolCall | Usage]:
         blocks: dict[int, dict[str, Any]] = {}
@@ -435,7 +448,7 @@ class ClaudeApiEngine:
             elif kind == "error":
                 raise self._stream_error(data.get("error"))
         if not finished:
-            raise EngineError("Anthropic's answer was cut off before it finished")
+            raise ending.cut_off(WHO)
         known = (
             None
             if input_tokens is None or output_tokens is None
@@ -445,7 +458,7 @@ class ClaudeApiEngine:
 
     def _whole(self, data: Any) -> Iterator[TextDelta | ToolCall | Usage]:
         if not isinstance(data, dict) or not isinstance(data.get("content"), list):
-            raise EngineError("Anthropic sent a reply Athena could not read")
+            raise ending.unreadable(WHO)
         blocks = [dict(b) for b in data["content"] if isinstance(b, dict)]
         for block in blocks:
             if block.get("type") == "text" and block.get("text"):
@@ -458,7 +471,7 @@ class ClaudeApiEngine:
         """After the text: the refusal; the tool calls (kept with the reply for its replay), or the line
         that says the reply was cut short; then the usage, when the API said it."""
         if stop == "refusal":
-            raise EngineError(REFUSED)
+            raise ending.Told("engines.answer.refused.claude")
         kept = [b for b in blocks if not (b.get("type") == "text" and not b.get("text"))]
         calls = [b for b in kept if b.get("type") == "tool_use"]
         if stop in CUT_SHORT:

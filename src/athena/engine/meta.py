@@ -8,7 +8,6 @@ also checks where each request goes, on every call."""
 
 from __future__ import annotations
 
-import json
 import time
 from collections.abc import Callable, Iterator
 from typing import Any
@@ -16,9 +15,8 @@ from urllib.parse import urlsplit
 
 import httpx
 
-from athena.clock import mint
 from athena.contracts import EngineId, Probe
-from athena.engine import EngineError, TextDelta, ToolCall, Usage
+from athena.engine import EngineError, TextDelta, ToolCall, Usage, ending
 from athena.engine.manifest import endpoint_refusal, is_loopback, manifest
 
 TIMEOUT = httpx.Timeout(60.0, connect=10.0)
@@ -72,14 +70,6 @@ def _http_error(status: int, who: str = "Meta") -> EngineError:
     return EngineError(f"{who} answered with an error ({status})")
 
 
-def _args(raw: str) -> dict[str, Any]:
-    try:
-        value = json.loads(raw) if raw.strip() else {}
-    except ValueError:
-        return {}
-    return value if isinstance(value, dict) else {}
-
-
 def _usage(raw: Any) -> Usage | None:
     """The call's usage when the reply reports both counts, else None: unknown usage stays unknown, so
     the call keeps its spend estimate rather than costing $0 (ADR 0059, ADR 0062). A stream chunk
@@ -126,7 +116,11 @@ class ChatEngine:
             headers["Authorization"] = f"Bearer {self._key}"
         return headers
 
-    def _error(self, status: int) -> EngineError:
+    def _error(self, status: int, body: str = "") -> EngineError:
+        if status == 404:
+            return ending.no_model(self._who, self.model)
+        if status == 400 and (told := ending.their_words(self._who, status, body, self._key)):
+            return told
         return _http_error(status, self._who)
 
     def _unreachable(self) -> str:
@@ -146,6 +140,7 @@ class ChatEngine:
         refused = self._refused()
         if refused is not None:
             raise EngineError(refused)
+        began = False  # the answer started: a loss from here on is a cut, not an unreachable server
         try:
             with self._client() as client:
                 for with_usage in (True, False):
@@ -160,61 +155,20 @@ class ChatEngine:
                             text = resp.read().decode("utf-8", "replace")
                             if resp.status_code == 400 and with_usage and "stream_options" in text:
                                 continue  # the API will not take usage on the stream; ask once without
-                            raise self._error(resp.status_code)
+                            raise self._error(resp.status_code, text)
                         if resp.is_redirect:
                             raise redirected(resp, self._who)
+                        began = True
+                        got = ending.Chat()
                         if "application/json" in resp.headers.get("content-type", ""):
-                            yield from self._whole(json.loads(resp.read()))
+                            data = ending.read_json(resp.read(), self._who)
+                            yield from ending.chat_whole(data, self._who, _usage, got)
                         else:
-                            yield from self._sse(resp)
+                            yield from ending.chat_stream(resp.iter_lines(), self._who, _usage, got)
+                        yield from ending.chat_end(got, self._who, self.model, self.max_tokens)
                         return
         except httpx.HTTPError as e:
-            raise EngineError(self._unreachable()) from e
-
-    def _whole(self, data: Any) -> Iterator[TextDelta | ToolCall | Usage]:
-        try:
-            message = data["choices"][0]["message"]
-        except (KeyError, IndexError, TypeError) as e:
-            who = self._who[:1].upper() + self._who[1:]
-            raise EngineError(f"{who} sent a reply Athena could not read") from e
-        if message.get("content"):
-            yield TextDelta(str(message["content"]))
-        for tc in message.get("tool_calls") or []:
-            fn = tc.get("function") or {}
-            call_id = str(tc.get("id") or mint("call_"))
-            yield ToolCall(call_id, str(fn.get("name") or ""), _args(fn.get("arguments") or ""))
-        usage = _usage(data.get("usage"))
-        if usage:
-            yield usage
-
-    def _sse(self, resp: httpx.Response) -> Iterator[TextDelta | ToolCall | Usage]:
-        calls: dict[int, dict[str, str]] = {}
-        usage: Usage | None = None
-        for line in resp.iter_lines():
-            if not line.startswith("data:"):
-                continue
-            payload = line[5:].strip()
-            if payload == "[DONE]":
-                break
-            try:
-                chunk = json.loads(payload)
-            except ValueError:
-                continue
-            usage = _usage(chunk.get("usage")) or usage
-            for choice in chunk.get("choices") or []:
-                delta = choice.get("delta") or {}
-                if delta.get("content"):
-                    yield TextDelta(str(delta["content"]))
-                for tc in delta.get("tool_calls") or []:
-                    slot = calls.setdefault(int(tc.get("index") or 0), {"id": "", "name": "", "args": ""})
-                    slot["id"] = str(tc.get("id") or slot["id"])
-                    fn = tc.get("function") or {}
-                    slot["name"] += str(fn.get("name") or "")
-                    slot["args"] += str(fn.get("arguments") or "")
-        for _, slot in sorted(calls.items()):
-            yield ToolCall(slot["id"] or mint("call_"), slot["name"], _args(slot["args"]))
-        if usage:
-            yield usage
+            raise (ending.cut_off(self._who) if began else EngineError(self._unreachable())) from e
 
     def probe(self) -> Probe:
         body = {"model": self.model, "messages": [{"role": "user", "content": "ping"}], "max_tokens": 1}
@@ -226,7 +180,7 @@ class ChatEngine:
             with self._client() as client:
                 resp = client.post(f"{self._base}/chat/completions", json=body, headers=self._headers())
             if resp.status_code >= 400:
-                raise self._error(resp.status_code)
+                raise self._error(resp.status_code, resp.text)
             if resp.is_redirect:
                 raise redirected(resp, self._who)
         except httpx.HTTPError:
@@ -269,12 +223,10 @@ class LocalEngine(ChatEngine):
                 "computer; Athena stopped it, so your words stayed here"
             )
 
-    def _error(self, status: int) -> EngineError:
+    def _error(self, status: int, body: str = "") -> EngineError:
         if status == 404:  # Ollama answers 404 for a model it has not pulled
-            return EngineError(
-                f"The local model {self.model} is not there; pull it first (ollama pull {self.model})"
-            )
-        return super()._error(status)
+            return ending.Told("engines.no_model.local", model=self.model)
+        return super()._error(status, body)
 
     def _unreachable(self) -> str:
         return (
