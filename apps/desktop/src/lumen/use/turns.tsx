@@ -25,17 +25,6 @@ const BY: Record<MemoryBy, MessageKey> = {
   device: "use.recall.by.device",
 };
 
-/**
- * The stored reply a streamed turn became. The stream names its turn by an id of its own, and the reply
- * is kept under the conversation's id (athena/turn.py), which is what pin-part reads; the newest reply in
- * the project that shows this part is the one just streamed (a project runs one turn at a time).
- */
-async function storedReply(spaceId: string, streamed: string, partId: string): Promise<string> {
-  const turns = await api.conversation(spaceId);
-  const shows = turns.filter((x) => x.role === "athena" && x.parts?.some((p) => p.kind === "blocks" && p.shown.blocks.some((b) => b.id === partId)));
-  return shows[shows.length - 1]?.id ?? streamed;
-}
-
 /** Pins a part of her reply onto the project's report. */
 function PinPart({ spaceId, turnId, partId }: { spaceId: string; turnId: string; partId: string }) {
   const loadReport = useMain((s) => s.loadReport);
@@ -45,7 +34,8 @@ function PinPart({ spaceId, turnId, partId }: { spaceId: string; turnId: string;
     setState("busy");
     setProblem("");
     try {
-      await api.pinPart(spaceId, { turn_id: await storedReply(spaceId, turnId, partId), part_id: partId });
+      // the reply is kept under the stream's own turn id (athena/turn.py)
+      await api.pinPart(spaceId, { turn_id: turnId, part_id: partId });
       await loadReport(spaceId);
       setState("done");
     } catch (e) {

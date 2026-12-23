@@ -44,7 +44,29 @@ def _turn(r: sqlite3.Row) -> Turn:
         t["stopped"] = r["stopped"]
     if r["app"] is not None:
         t["app"] = r["app"]
+    if r["answers"] is not None:
+        t["answers"] = r["answers"]
     return t
+
+
+def _paired(turns: list[Turn]) -> list[Turn]:
+    """Each reply that names its question right after it: two turns may run at once, so the order they
+    were stored in does not say it. A reply whose question is not among `turns` is older than all of
+    them and goes first. A reply that names none keeps its place."""
+    ids = {t["id"] for t in turns}
+    replies: dict[str, list[Turn]] = {}
+    older: list[Turn] = []
+    for t in turns:
+        if "answers" in t:
+            if t["answers"] in ids:
+                replies.setdefault(t["answers"], []).append(t)
+            else:
+                older.append(t)
+    out = older
+    for t in turns:
+        if "answers" not in t:
+            out += [t, *replies.get(t["id"], [])]
+    return out
 
 
 class Conversation:
@@ -64,17 +86,20 @@ class Conversation:
         stopped: str | None = None,
         picked: bool = False,
         app: str | None = None,
+        turn_id: str | None = None,
+        answers: str | None = None,
     ) -> Turn:
         """`parts` is an Athena turn's text runs, tool lines and cards in the order they streamed;
         `text` stays the whole reply, which the next turn's history reads. `duration_ms` is how long
         the turn took; `stopped` is why the engine ended it early (ADR 0024). `picked` marks a person's
         turn that is one of her suggested answers, picked rather than typed (ADR 0028). `app` is the
-        connected app that asked, on its question (role `app`) and on her answer to it."""
-        turn_id = mint("turn_")
+        connected app that asked, on its question (role `app`) and on her answer to it. `answers` is the
+        question a reply answers, by its turn id; `turn_id` keeps a reply under the id its stream named."""
+        turn_id = turn_id or mint("turn_")
         stored = json.dumps(parts, ensure_ascii=False) if parts is not None else None
         self._store.run(
             "INSERT INTO turns(id, space_id, role, text, created, cost_usd, card_id, parts, duration_ms,"
-            " stopped, picked, app) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            " stopped, picked, app, answers) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (
                 turn_id,
                 space_id,
@@ -88,6 +113,7 @@ class Conversation:
                 stopped,
                 1 if picked else None,
                 app,
+                answers,
             ),
         )
         return _turn(self._store.query("SELECT * FROM turns WHERE id = ?", (turn_id,))[0])
@@ -105,7 +131,8 @@ class Conversation:
         return [_turn(r) for r in reversed(rows)]
 
     def said(self, space_id: str, limit: int, *, app: str | None = None) -> builtins.list[Turn]:
-        """What was said, oldest first, for a model's history: the last `limit` turns without the ones
+        """What was said, oldest first, each reply after its own question (`_paired`), for a model's
+        history: the last `limit` turns without the ones
         the engine stopped (they hold no reply of hers, and an empty assistant line misleads a model).
         What a connected app asked and her answers to it are left out, so an app's words are in no turn
         the person asks for; `app` names the one app whose own exchanges come in (its own ask)."""
@@ -113,7 +140,7 @@ class Conversation:
             "SELECT * FROM turns WHERE space_id = ? AND (app IS NULL OR app = ?) ORDER BY rowid DESC LIMIT ?",
             (space_id, app, limit),
         )
-        return [t for t in map(_turn, reversed(rows)) if "stopped" not in t]
+        return _paired([t for t in map(_turn, reversed(rows)) if "stopped" not in t])
 
     def asked_by(self, space_id: str, limit: int) -> builtins.list[str]:
         """The connected apps that asked her something among the last `limit` turns, by name."""

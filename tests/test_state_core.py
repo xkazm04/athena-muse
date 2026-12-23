@@ -319,6 +319,22 @@ def test_conversation_last_n_oldest_first(daemon: Daemon) -> None:
     assert daemon.conversation.erase_space("") == 6
 
 
+def test_a_models_history_puts_each_reply_after_its_own_question(daemon: Daemon) -> None:
+    add = daemon.conversation.append
+    one, two = add("", "person", "P1")["id"], add("", "person", "P2")["id"]
+    add("", "athena", "A2", answers=two)
+    add("", "athena", "A1", answers=one)
+    assert [t["text"] for t in daemon.conversation.said("", 10)] == ["P1", "A1", "P2", "A2"]
+    # within the limit, a reply whose question fell outside it stands before what is left
+    assert [t["text"] for t in daemon.conversation.said("", 3)] == ["A1", "P2", "A2"]
+    three = add("", "person", "P3")["id"]
+    add("", "athena", "", stopped="It stopped", answers=three)
+    add("", "person", "P4")
+    assert [t["text"] for t in daemon.conversation.said("", 5)] == ["A2", "A1", "P3", "P4"]
+    # as stored on screen: the order they were said in
+    assert [t["text"] for t in daemon.conversation.list("", 4)] == ["A1", "P3", "", "P4"]
+
+
 def test_settings(daemon: Daemon) -> None:
     assert daemon.settings.get("k", "dflt") == "dflt"
     daemon.settings.set("k", "v1")

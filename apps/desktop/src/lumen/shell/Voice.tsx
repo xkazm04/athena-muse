@@ -47,6 +47,7 @@ export function VoiceBody({ compact = false, clampRef }: { compact?: boolean; cl
   const doing = useVoice((s) => s.doing);
   const simulated = useVoice((s) => s.simulated);
   const typing = useVoice((s) => s.shown < s.full.length);
+  const lost = useVoice((s) => s.lost);
   return (
     <div className="lm-voice" data-speaking={speaking ? "" : undefined} data-compact={compact ? "" : undefined}>
       <Seal state={speaking ? "working" : "rest"} small />
@@ -58,6 +59,11 @@ export function VoiceBody({ compact = false, clampRef }: { compact?: boolean; cl
           {typing ? (
             <button type="button" onClick={finishTyping}>
               {t("voice.skip")}
+            </button>
+          ) : null}
+          {lost ? (
+            <button type="button" onClick={lost}>
+              {t("ask.lost.retry")}
             </button>
           ) : null}
           <ReadControls />

@@ -48,13 +48,9 @@ describe("her turns on the stage", () => {
     expect(vi.mocked(daemon.streamRun).mock.calls[1]![0]).toEqual({ text: "Hello" });
   });
 
-  it("draws the parts of her reply as panels, and pins one onto the report under the reply's stored id", async () => {
+  it("draws the parts of her reply as panels, and pins one onto the report under the reply's own id", async () => {
+    // the reply is kept under the stream's own turn id, so the conversation is not read to find it
     vi.mocked(api.pinPart).mockResolvedValue(undefined as never);
-    // the stream's id is its own; the reply is kept under the conversation's id
-    vi.mocked(api.conversation).mockResolvedValue([
-      { id: "turn_q", space_id: "spc_a", role: "person", text: "How many tracks wait?", created: "2026-12-21T09:00:00Z" },
-      { id: "turn_r", space_id: "spc_a", role: "athena", text: "", created: "2026-12-21T09:00:01Z", parts: [{ kind: "blocks", shown: { blocks: [{ id: "part-1", kind: "stat", title: "Tracks waiting", span: 12, config: {} }], values: {}, dropped: 0, reasons: [] } }] },
-    ] as never);
     vi.mocked(api.spaceReport).mockResolvedValue(undefined as never);
     useTurn.setState({
       turnId: "turn_1",
@@ -68,7 +64,8 @@ describe("her turns on the stage", () => {
     expect(within(panel).getByText("3")).toBeTruthy();
     await act(async () => void fireEvent.click(within(panel).getByRole("button", { name: "Open Tracks waiting" })));
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Pin to the report" })));
-    expect(api.pinPart).toHaveBeenCalledWith("spc_a", { turn_id: "turn_r", part_id: "part-1" });
+    expect(api.pinPart).toHaveBeenCalledWith("spc_a", { turn_id: "turn_1", part_id: "part-1" });
+    expect(api.conversation).not.toHaveBeenCalled();
     expect(await screen.findByRole("button", { name: "Pinned to the report" })).toBeTruthy();
   });
 

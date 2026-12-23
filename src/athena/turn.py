@@ -1002,6 +1002,8 @@ def _stream(
                     duration_ms=seen.elapsed(),
                     stopped=seen.stopped,
                     app=who,
+                    turn_id=turn_id,
+                    answers=asked["id"],
                 )
                 daemon.events.publish({"type": "turn_done", "space_id": space_id, "turn_id": turn_id})
             return
@@ -1051,6 +1053,8 @@ def _stream(
             parts=seen.parts if design is None else None,
             duration_ms=seen.elapsed() if design is None else None,
             app=who,
+            turn_id=turn_id,
+            answers=asked["id"],
         )
         if by_app is None and not once:  # an app's words and a need's are never in her memory
             # ADR 0064: the exchange says what the turn read from outside, as a fact it kept would
