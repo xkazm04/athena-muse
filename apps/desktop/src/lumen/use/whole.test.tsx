@@ -1,0 +1,149 @@
+// Lines that do not fit step aside whole (whole.tsx): the character walk's panels cut their last line
+// mid-line (02 "Plan to the day", 04 "Booking order", 06 the mortgage list, 26 "Tonight"). Here heights
+// are given to the lines (jsdom lays nothing out): a box holds what fits, the rest step aside whole and
+// are counted, and "N more" opens the panel, where every line stands again.
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as api from "../../lib/api";
+import type { Block, BlockValue } from "../../lib/contract";
+import { setLocale } from "../locale/t";
+import { resetShell, useLayers } from "../shell/state";
+import type { PartScope } from "./context";
+import { Scoped } from "./panel";
+import { RENDERERS } from "./parts";
+import { stepAside } from "./whole";
+
+vi.mock("../../lib/api");
+
+/** Heights by what an element is: each line 20, a head or a word line 10, the box `room` tall. */
+const HEIGHT: [string, number][] = [
+  ["li", 20],
+  ["tr", 30],
+  ["h4", 10],
+  ["p", 10],
+  ["button", 10],
+];
+const asideOf = (e: Element) => !!e.closest("[data-aside]");
+const drawn = (box: Element) =>
+  [...box.querySelectorAll("*")].reduce((sum, e) => {
+    if (asideOf(e)) return sum;
+    const tag = e.tagName.toLowerCase();
+    // a table's row counts once, its cells not; a list's line once, its words not
+    if (e.closest("li") && tag !== "li") return sum;
+    if (e.closest("tr") && tag !== "tr") return sum;
+    return sum + (HEIGHT.find(([t]) => t === tag)?.[1] ?? 0);
+  }, 0);
+
+let room = 0;
+const BOXES = ".lm-l-checks, .lm-l-steps, .lm-l-table, .lm-test-box";
+const was = {
+  client: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientHeight"),
+  scroll: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollHeight"),
+};
+beforeEach(() => {
+  setLocale("en");
+  resetShell();
+  vi.mocked(api.spaceRecords).mockResolvedValue([]);
+  Object.defineProperty(HTMLElement.prototype, "clientHeight", {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.matches(BOXES) ? Math.min(room, drawn(this)) : 0;
+    },
+  });
+  Object.defineProperty(HTMLElement.prototype, "scrollHeight", {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.matches(BOXES) ? drawn(this) : 0;
+    },
+  });
+});
+afterEach(() => {
+  cleanup();
+  document.body.replaceChildren();
+  if (was.client) Object.defineProperty(HTMLElement.prototype, "clientHeight", was.client);
+  if (was.scroll) Object.defineProperty(HTMLElement.prototype, "scrollHeight", was.scroll);
+});
+
+const box = (html: string): HTMLElement => {
+  const el = document.createElement("div");
+  el.className = "lm-test-box";
+  el.innerHTML = html;
+  document.body.append(el);
+  return el;
+};
+const standing = (el: HTMLElement) => [...el.querySelectorAll("[data-line]")].filter((l) => !asideOf(l)).map((l) => l.textContent);
+
+describe("lines that do not fit", () => {
+  it("step aside whole, the last first, with the words after them; a group goes with its last line", () => {
+    const el = box(`
+      <section data-line-group><h4>Now</h4><ul><li data-line>a</li><li data-line>b</li></ul></section>
+      <section data-line-group><h4>Later</h4><ul><li data-line>c</li><li data-line>d</li><li data-line>e</li></ul></section>
+      <button data-whole-more>more</button>
+      <p data-line-first>4 more not drawn.</p>`);
+    room = 85; // 10 + 40 + 10 + 60 + 10 drawn: the more (10) and a and b (Now's 50) fit
+    expect(stepAside(el, el.querySelector("button"))).toBe(3);
+    expect(standing(el)).toEqual(["a", "b"]);
+    expect(el.querySelectorAll("section")[1]!.hasAttribute("data-aside")).toBe(true);
+    expect(el.querySelector("p")!.hasAttribute("data-aside")).toBe(true);
+    expect(el.querySelector("button")!.hasAttribute("data-aside")).toBe(false);
+    // given the room, every line stands again and the count goes
+    room = 500;
+    expect(stepAside(el, el.querySelector("button"))).toBe(0);
+    expect(standing(el)).toEqual(["a", "b", "c", "d", "e"]);
+    expect(el.querySelector("[data-aside]")).toBe(el.querySelector("button"));
+  });
+
+  it("set today's mark aside when no line stands after it", () => {
+    const el = box(`<ol><li data-line>a</li><li data-line-mark>Today</li><li data-line>b</li><li data-line>c</li></ol><button data-whole-more>more</button>`);
+    room = 50; // a and the mark (20 each) and the count
+    expect(stepAside(el, el.querySelector("button"))).toBe(2);
+    expect(el.querySelector("[data-line-mark]")!.hasAttribute("data-aside")).toBe(true);
+  });
+});
+
+describe("a part's lines at L0 and at L1", () => {
+  const block: Block = { id: "b-c", kind: "checklist", title: "Booking order", span: 4, variant: "groups", config: {}, binding: { kind: "item", filter: { list: "L" } } };
+  const value: BlockValue = {
+    checklist: {
+      items: [
+        { record_id: "r1", key: "L/1", text: "Flights", done: false, group: "Now" },
+        { record_id: "r2", key: "L/2", text: "Family rooms", done: false, group: "Now" },
+        { record_id: "r3", key: "L/3", text: "Rail pass", done: false, group: "Soon" },
+        { record_id: "r4", key: "L/4", text: "Park tickets", done: false, group: "Soon" },
+      ],
+      done: 0,
+      total: 4,
+      more: 0,
+    },
+  };
+  const scope: PartScope = { spaceId: "spc_t", on: "reply", view: null, panelId: "booking", reload: vi.fn() };
+
+  it("shows the lines that fit whole and a quiet count that opens the panel, where every line stands", async () => {
+    room = 75; // Now (10 + 40), Soon's head and one line would be 30 more: Now and the count fit
+    render(<Scoped scope={scope}>{RENDERERS.checklist.body(block, value)}</Scoped>);
+    const more = screen.getByRole("button", { name: "2 more" });
+    expect(more.title).toBe("Open the panel to read every line");
+    expect(screen.getByText("Family rooms").closest("[data-aside]")).toBeNull();
+    expect(screen.getByText("Rail pass").closest("[data-aside]")).not.toBeNull();
+    await act(async () => void fireEvent.click(more));
+    expect(useLayers.getState().focused).toBe("booking");
+    expect(document.querySelector(".lm-l-checks [data-line][data-aside]")).toBeNull();
+    expect(more.hasAttribute("data-aside")).toBe(true);
+  });
+
+  it("draws every line where nothing measures, and in every timeline variant marks its lines", () => {
+    room = 1000;
+    for (const variant of ["plain", "route", "schedule", "milestones"] as const) {
+      const steps = [
+        { record_id: "a", text: "Tokyo", when: "2027-04-01" },
+        { record_id: "b", text: "Kyoto", when: "2027-04-05" },
+      ];
+      const tl: Block = { ...block, id: `b-${variant}`, kind: "timeline", variant };
+      const { container } = render(<Scoped scope={scope}>{RENDERERS.timeline.body(tl, { timeline: { dated: false, more: 0, steps } })}</Scoped>);
+      expect(container.querySelectorAll("[data-line]")).toHaveLength(2);
+      expect(container.querySelector("[data-line][data-aside]")).toBeNull();
+      expect(container.querySelector("[data-whole-more]")!.hasAttribute("data-aside")).toBe(true);
+      cleanup();
+    }
+  });
+});

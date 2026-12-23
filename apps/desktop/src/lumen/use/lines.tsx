@@ -9,16 +9,17 @@
 // schedule, or dated milestones. Plain, or none, draws as before. Sorting and ticking work in each; the
 // page's character reaches every variant through the tokens (theme/character.css).
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { Block, BlockValue, CheckItem, PartVariant, TableRow, TableValue, TimelineStep, TimelineValue } from "../../lib/contract";
 import { reasonOf } from "../../main/store";
 import { dateFormat, relativeFormat } from "../locale/format";
 import { t } from "../locale/t";
 import type { BlockRenderer } from "../shell/types";
-import { usePart } from "./context";
+import { PartContext, usePart } from "./context";
 import { day, fieldWord, num } from "./format";
 import { Column, FROM } from "./pieces";
+import { useWhole } from "./whole";
 
 type Props = { block: Block; value: BlockValue | undefined };
 type Cell = TableRow["cells"][number];
@@ -304,8 +305,9 @@ export function groupsOf(items: CheckItem[]): [string | null, CheckItem[]][] | n
 
 function Checks({ value, variant }: { value: NonNullable<BlockValue["checklist"]>; variant: PartVariant | undefined }) {
   const { done, tick, problem } = useTicks(value.items);
+  const { ref, more } = useWhole<HTMLDivElement>(usePart().panelId, value);
   const line = (i: CheckItem, n?: number) => (
-    <li key={i.key} data-done={done(i) ? "" : undefined}>
+    <li key={i.key} data-line="" data-done={done(i) ? "" : undefined}>
       <label>
         {n !== undefined ? (
           <span className="lm-l-n" aria-hidden="true">
@@ -341,7 +343,7 @@ function Checks({ value, variant }: { value: NonNullable<BlockValue["checklist"]
     );
   } else if (groups) {
     body = groups.map(([g, items]) => (
-      <section key={g ?? ""} className="lm-l-group" data-none={g === null ? "" : undefined}>
+      <section key={g ?? ""} className="lm-l-group" data-line-group="" data-none={g === null ? "" : undefined}>
         <h4>
           <span dir="auto">{g ?? t("character.groups.other")}</span>
           <small>{t("character.groups.count", { done: num(items.filter(done).length), total: num(items.length) })}</small>
@@ -353,9 +355,14 @@ function Checks({ value, variant }: { value: NonNullable<BlockValue["checklist"]
     body = <ul>{value.items.map((i) => line(i))}</ul>;
   }
   return (
-    <div className="lm-l-checks" data-variant={variant === "steps" || groups ? variant : "plain"}>
+    <div ref={ref} className="lm-l-checks" data-variant={variant === "steps" || groups ? variant : "plain"}>
       {body}
-      {value.more ? <p className="lm-from">{t("figures.more", { n: value.more })}</p> : null}
+      {more}
+      {value.more ? (
+        <p className="lm-from" data-line-first="">
+          {t("figures.more", { n: value.more })}
+        </p>
+      ) : null}
       {problem ? (
         <p className="lm-from" role="alert">
           {problem}
@@ -433,11 +440,20 @@ const fromToday = (days: number): string => (days === 0 ? t("character.milestone
 const TIME = /\b\d{1,2}(?:[:.]\d{2})?\s?(?:am|pm|a\.m\.|p\.m\.)|\b\d{1,2}[:.]\d{2}\b/i;
 export const timeOf = (s: TimelineStep): string => (s.when ? (TIME.exec(s.when)?.[0] ?? s.when) : "");
 
-const More = ({ value }: { value: TimelineValue }) => (value.more ? <p className="lm-from">{t("figures.more", { n: value.more })}</p> : null);
+const More = ({ value }: { value: TimelineValue }) =>
+  value.more ? (
+    <p className="lm-from" data-line-first="">
+      {t("figures.more", { n: value.more })}
+    </p>
+  ) : null;
+
+/** A timeline's lines, stepping aside whole at L0 when they do not fit (whole.tsx). */
+const useSteps = (value: TimelineValue) => useWhole<HTMLDivElement>(useContext(PartContext)?.panelId, value);
 
 const Done = ({ s }: { s: TimelineStep }) => (s.done ? <small className="lm-l-when"> · {t("figures.steps.done")}</small> : null);
 
 function Plain({ value }: { value: TimelineValue }) {
+  const { ref, more } = useSteps(value);
   const now = Date.now();
   // Among dated steps, today stands before the first step still to come.
   const next = value.dated ? value.steps.findIndex((s) => s.at !== undefined && Date.parse(s.at) >= now) : -1;
@@ -447,14 +463,14 @@ function Plain({ value }: { value: TimelineValue }) {
   value.steps.forEach((s, n) => {
     if (n === next && n > 0) {
       items.push(
-        <li key="today" className="lm-l-today">
+        <li key="today" className="lm-l-today" data-line-mark="">
           {t("figures.steps.today")}
         </li>,
       );
     }
     const past = value.dated && s.at !== undefined && Date.parse(s.at) < now;
     items.push(
-      <li key={s.record_id} data-done={s.done ? "" : undefined} data-past={past ? "" : undefined}>
+      <li key={s.record_id} data-line="" data-done={s.done ? "" : undefined} data-past={past ? "" : undefined}>
         {undated ? null : (
           <span className="lm-l-when" dir="auto">
             {whenOf(s)}
@@ -468,8 +484,9 @@ function Plain({ value }: { value: TimelineValue }) {
     );
   });
   return (
-    <div className="lm-l-steps" data-variant="plain">
+    <div ref={ref} className="lm-l-steps" data-variant="plain">
       <ol data-undated={undated ? "" : undefined}>{items}</ol>
+      {more}
       <More value={value} />
     </div>
   );
@@ -477,16 +494,17 @@ function Plain({ value }: { value: TimelineValue }) {
 
 /** A route: legs drawn as a line through its stops, the first and the last stop marked as its ends. */
 function Route({ value }: { value: TimelineValue }) {
+  const { ref, more } = useSteps(value);
   const last = value.steps.length - 1;
   const now = Date.now();
   return (
-    <div className="lm-l-steps lm-l-route" data-variant="route">
+    <div ref={ref} className="lm-l-steps lm-l-route" data-variant="route">
       <ol>
         {value.steps.map((s, n) => {
           const past = value.dated && s.at !== undefined && Date.parse(s.at) < now;
           const when = whenOf(s);
           return (
-            <li key={s.record_id} data-end={n === 0 ? "from" : n === last && !value.more ? "to" : undefined} data-done={s.done ? "" : undefined} data-past={past ? "" : undefined}>
+            <li key={s.record_id} data-line="" data-end={n === 0 ? "from" : n === last && !value.more ? "to" : undefined} data-done={s.done ? "" : undefined} data-past={past ? "" : undefined}>
               {when ? (
                 <span className="lm-l-when" dir="auto">
                   {when}
@@ -500,6 +518,7 @@ function Route({ value }: { value: TimelineValue }) {
           );
         })}
       </ol>
+      {more}
       <More value={value} />
     </div>
   );
@@ -507,15 +526,16 @@ function Route({ value }: { value: TimelineValue }) {
 
 /** One day by the hour: a time column from each step's `when`, the day named when every step names it. */
 function Schedule({ value }: { value: TimelineValue }) {
+  const { ref, more } = useSteps(value);
   const days = new Set(value.steps.map((s) => (s.at ? s.at.slice(0, 10) : "")));
   const first = value.steps[0]?.at;
   const oneDay = value.dated && days.size === 1 && first ? day(first) : "";
   return (
-    <div className="lm-l-steps lm-l-schedule" data-variant="schedule">
+    <div ref={ref} className="lm-l-steps lm-l-schedule" data-variant="schedule">
       {oneDay ? <p className="lm-l-day">{t("character.schedule.day", { day: oneDay })}</p> : null}
       <ol>
         {value.steps.map((s) => (
-          <li key={s.record_id} data-done={s.done ? "" : undefined}>
+          <li key={s.record_id} data-line="" data-done={s.done ? "" : undefined}>
             <span className="lm-l-time" dir="auto">
               {timeOf(s)}
             </span>
@@ -526,6 +546,7 @@ function Schedule({ value }: { value: TimelineValue }) {
           </li>
         ))}
       </ol>
+      {more}
       <More value={value} />
     </div>
   );
@@ -533,6 +554,7 @@ function Schedule({ value }: { value: TimelineValue }) {
 
 /** Dated markers, each "in N days" when its `when` reads as a date; the next one still to come lit. */
 function Milestones({ value }: { value: TimelineValue }) {
+  const { ref, more } = useSteps(value);
   const now = new Date();
   // a range counts to its first day
   const days = value.steps.map((s) => {
@@ -542,12 +564,12 @@ function Milestones({ value }: { value: TimelineValue }) {
   });
   const next = days.findIndex((d) => d !== null && d >= 0);
   return (
-    <div className="lm-l-steps lm-l-milestones" data-variant="milestones">
+    <div ref={ref} className="lm-l-steps lm-l-milestones" data-variant="milestones">
       <ol>
         {value.steps.map((s, n) => {
           const d = days[n] ?? null;
           return (
-            <li key={s.record_id} data-past={d !== null && d < 0 ? "" : undefined} data-next={n === next ? "" : undefined} data-done={s.done ? "" : undefined}>
+            <li key={s.record_id} data-line="" data-past={d !== null && d < 0 ? "" : undefined} data-next={n === next ? "" : undefined} data-done={s.done ? "" : undefined}>
               <span className="lm-l-when" dir="auto">
                 {whenOf(s)}
               </span>
@@ -560,6 +582,7 @@ function Milestones({ value }: { value: TimelineValue }) {
           );
         })}
       </ol>
+      {more}
       <More value={value} />
     </div>
   );

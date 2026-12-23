@@ -1,0 +1,37 @@
+/* Lines that do not fit step aside whole (whole.tsx): a line set aside is not drawn at all, never cut, and
+   a quiet "N more" opens the panel where every line reads. Scoped under [data-lumen], logical properties,
+   type through the --lm-fs-* tokens, colours through the palette's tokens. */
+
+[data-lumen] [data-aside] {
+  display: none !important;
+}
+
+/* a group drawn in its parent's own flow (a head and its list), so it can step aside as one */
+[data-lumen] .lm-whole-group {
+  display: contents;
+}
+
+[data-lumen] .lm-whole-more {
+  display: block;
+  align-self: flex-start;
+  text-align: start;
+  margin-block-start: 2px;
+  padding: 1px 0;
+  border: 0;
+  background: none;
+  font: 500 var(--lm-fs-label) / 1.3 var(--lm-mono);
+  letter-spacing: var(--lm-track-tag);
+  white-space: nowrap;
+  color: var(--lm-ink3);
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+[data-lumen] .lm-whole-more:hover {
+  color: var(--lm-a1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-lumen] .lm-whole-more {
+    transition: none;
+  }
+}

@@ -1,0 +1,102 @@
+// Lines that do not fit step aside whole (docs/features/lumen.md, "Lines that do not fit"). At L0 a panel
+// shows the lines that fit, never one cut mid-line, and a quiet "N more" that opens it at L1, where every
+// line reads. It measures what it holds at the size it is given, so it holds in every density, size and
+// language. What steps aside is marked in the markup:
+//   data-line        a line: steps aside whole, the last first, and is counted
+//   data-line-mark   a mark between lines (today): steps aside when no line stands after it
+//   data-line-group  a group with its head: steps aside when none of its lines stands
+//   data-line-head   a table's head: gives way before its last line, so a line always comes first
+//   data-line-first  words after the lines ("4 more not drawn."): give way once any line does
+// A ledger's sum is never marked: it is the last to give way.
+
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { t } from "../locale/t";
+import { focusPanel, useLayers } from "../shell/state";
+import "./whole.css";
+
+const ASIDE = "data-aside";
+const aside = (e: Element, on: boolean) => (on ? e.setAttribute(ASIDE, "") : e.removeAttribute(ASIDE));
+const stands = (e: Element) => !e.hasAttribute(ASIDE);
+
+/** Every line back in its place, the "N more" set aside. */
+function restore(el: HTMLElement, more: HTMLElement | null): number {
+  for (const k of el.querySelectorAll(`[${ASIDE}]`)) aside(k, false);
+  if (more) aside(more, true);
+  return 0;
+}
+
+/**
+ * Steps lines aside, the last first, until what `el` holds fits in it and in the panel body around it;
+ * the number of lines set aside. `more` is the "N more", standing while any line is aside.
+ */
+export function stepAside(el: HTMLElement, more: HTMLElement | null): number {
+  restore(el, more);
+  const body = el.closest<HTMLElement>(".lm-pb");
+  const over = () => el.scrollHeight > el.clientHeight + 1 || (!!body && body !== el && body.scrollHeight > body.clientHeight + 1);
+  const lines = [...el.querySelectorAll<HTMLElement>("[data-line]")];
+  if (!lines.length || !over()) return 0;
+  if (more) aside(more, false);
+  for (const w of el.querySelectorAll("[data-line-first]")) aside(w, true);
+  const head = el.querySelector("[data-line-head]");
+  const marks = [...el.querySelectorAll("[data-line-mark]")];
+  const groups = [...el.querySelectorAll("[data-line-group]")];
+  // a group's head goes with its last line, and a mark with the last line after it, at once: what they
+  // free counts before the next line is set aside
+  const tidy = () => {
+    const standing = lines.filter(stands);
+    for (const m of marks) if (!standing.some((l) => m.compareDocumentPosition(l) & Node.DOCUMENT_POSITION_FOLLOWING)) aside(m, true);
+    for (const g of groups) if (![...g.querySelectorAll("[data-line]")].some(stands)) aside(g, true);
+  };
+  let gone = 0;
+  for (let i = lines.length - 1; i >= 0; i--) {
+    if (gone && !over()) break;
+    if (i === 0 && head && stands(head)) {
+      aside(head, true);
+      if (gone && !over()) break;
+    }
+    aside(lines[i]!, true);
+    gone++;
+    tidy();
+  }
+  return gone;
+}
+
+/**
+ * The lines in the element `ref` is given step aside whole when they do not fit, at L0; at L1, or with no
+ * panel to open, every line stands. `more` goes after the lines, inside that element. `key` is what is
+ * drawn: when it changes the lines are measured again.
+ */
+export function useWhole<T extends HTMLElement>(panelId: string | undefined, key: unknown): { ref: RefObject<T>; more: ReactNode } {
+  const ref = useRef<T>(null);
+  const tail = useRef<HTMLButtonElement>(null);
+  const all = useLayers((s) => !panelId || s.focused === panelId);
+  const [gone, setGone] = useState(0);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => setGone(all ? restore(el, tail.current) : stepAside(el, tail.current));
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    const body = el.closest(".lm-pb");
+    if (body) ro.observe(body);
+    return () => ro.disconnect();
+  }, [all, key]);
+  const more = panelId ? (
+    <button
+      ref={tail}
+      type="button"
+      className="lm-whole-more"
+      data-whole-more=""
+      title={t("gaps.whole.more.title")}
+      onClick={(e) => {
+        e.stopPropagation();
+        focusPanel(panelId, e.currentTarget.closest(".lm-panel")?.getBoundingClientRect() ?? null);
+      }}
+    >
+      {t("gaps.whole.more", { n: gone })}
+    </button>
+  ) : null;
+  return { ref, more };
+}

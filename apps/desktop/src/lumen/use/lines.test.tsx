@@ -359,7 +359,7 @@ describe("a checklist as steps or in groups", () => {
     const { container } = render(body(as("checklist", "groups"), LONG));
     const heads = () => [...container.querySelectorAll(".lm-l-group h4")].map((h) => h.textContent);
     expect(heads()).toEqual(["Now1 of 2", "Later0 of 1", "Other0 of 1"]);
-    expect(container.querySelector(".lm-l-group:last-child")!.hasAttribute("data-none")).toBe(true);
+    expect(container.querySelector(".lm-l-group:last-of-type")!.hasAttribute("data-none")).toBe(true);
     await act(async () => fireEvent.click(screen.getByRole("checkbox", { name: /Park tickets/ })));
     expect(heads()[1]).toBe("Later1 of 1");
   });
