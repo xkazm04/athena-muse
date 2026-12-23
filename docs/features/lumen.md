@@ -125,7 +125,10 @@ round, even, soft, velvet, brisk, 290).
   the order each first comes, with its own count, the lines without one last under Other.
 - a timeline as a **route** (its first and last stops marked as ends), a **schedule** (a time column from
   each `when`, the one day named when every step is on it), or **milestones** (each dated one "in 12
-  days", "Today" or "3 days ago", the next one lit).
+  days", "Today" or "3 days ago", the next one lit). A `when` written as an ISO day or range of days
+  ("2027-04-07–09", "2027-04-28–05-02", "2027-12-30 – 2028-01-02") reads as the reader's other days do
+  ("Apr 7 – 9", "7–9 أبريل"), by the date written; a range's milestone counts to its first day, and
+  what names no real day stands as written.
 
 Ticking, sorting, the rows past `LINES_MAX` and the empty state work in every variant.
 

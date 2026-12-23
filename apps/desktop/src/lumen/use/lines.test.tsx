@@ -433,6 +433,37 @@ describe("a timeline as a route, a schedule or milestones", () => {
     expect(daysTo(dayFromNow(12).at)).toBe(12);
   });
 
+  it("reads a day and a range of days written as ISO as other days are shown, and leaves what it cannot read as written", () => {
+    // the threads walk's trip (23 Dec 2026): "2027-04-07–09" drawn raw beside "Apr 6"
+    const steps = [
+      { record_id: "a", text: "Tokyo", when: "2027-04-06", at: "2027-04-06T00:00:00Z" },
+      { record_id: "b", text: "Hakone", when: "2027-04-07–09" },
+      { record_id: "c", text: "Kyoto", when: "2027-04-28–05-02" },
+      { record_id: "d", text: "Osaka", when: "2027-12-30 – 2028-01-02" },
+      { record_id: "e", text: "Nara", when: "2027-04-11/2027-04-13" },
+      { record_id: "f", text: "Kobe", when: "2027-04-31–33" },
+      { record_id: "g", text: "Nikko", when: "2027-04-09–07" },
+      { record_id: "h", text: "Home", when: "Early May" },
+    ];
+    const whens = (c: HTMLElement) => [...c.querySelectorAll(".lm-l-when")].map((w) => w.textContent!.replace(/\s/g, " "));
+    const expected = ["Apr 6", "Apr 7 – 9", "Apr 28 – May 2", "Dec 30, 2027 – Jan 2, 2028", "Apr 11 – 13", "2027-04-31–33", "2027-04-09–07", "Early May"];
+    for (const v of ["plain", "route", "milestones"] as const) {
+      const { container } = render(body(as("timeline", v), { timeline: { dated: false, more: 0, steps } }));
+      expect(whens(container)).toEqual(expected);
+      cleanup();
+    }
+    setLocale("ar");
+    const ar = render(body(as("timeline", "route"), { timeline: { dated: false, more: 0, steps: steps.slice(1, 2) } }));
+    expect(whens(ar.container)).toEqual(["7–9 أبريل"]);
+    cleanup();
+    setLocale("en");
+    // a range's milestone counts the days to its first day
+    const start = dayFromNow(12).when;
+    const end = dayFromNow(14).when;
+    const ms = render(body(as("timeline", "milestones"), { timeline: { dated: false, more: 0, steps: [{ record_id: "a", text: "Hakone", when: `${start}–${end}` }] } }));
+    expect(ms.container.querySelector(".lm-l-rel")!.textContent).toBe("in 12 days");
+  });
+
   it("draws as today's timeline with no variant, and holds nothing when there are no steps", () => {
     const { container } = render(body(as("timeline", undefined), { timeline: { dated: false, more: 0, steps: [{ record_id: "a", text: "Book" }] } }));
     expect(container.querySelector(".lm-l-steps")!.getAttribute("data-variant")).toBe("plain");

@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 import * as api from "../../lib/api";
 import type { Block, BlockValue, CheckItem, PartVariant, TableRow, TableValue, TimelineStep, TimelineValue } from "../../lib/contract";
 import { reasonOf } from "../../main/store";
-import { relativeFormat } from "../locale/format";
+import { dateFormat, relativeFormat } from "../locale/format";
 import { t } from "../locale/t";
 import type { BlockRenderer } from "../shell/types";
 import { usePart } from "./context";
@@ -387,8 +387,37 @@ const DAY_MS = 86_400_000;
 /** Whether a step's `when` reads as a date, so its instant is a day the reader can be told. */
 const readsAsDate = (s: TimelineStep): boolean => !!s.at && !!s.when && (DATE_ONLY.test(s.when) || !Number.isNaN(Date.parse(s.when)));
 
-/** When a step happens, in the reader's words: a date it names as a day, a few words as written. */
-const whenOf = (s: TimelineStep): string => (readsAsDate(s) ? day(s.at) : (s.when ?? ""));
+/** A day, or a range of days, written as ISO: "2027-04-07", "2027-04-07–09" in one month, "2027-04-28–05-02"
+ *  across months, "2027-12-30 – 2028-01-02" across years, or "2027-04-07/2027-04-09"; any dash. */
+const ISO_DAYS = /^(\d{4})-(\d{2})-(\d{2})(?:\s*[–—/-]\s*(?:(?:(\d{4})-)?(\d{2})-)?(\d{2}))?$/;
+
+const utcDay = (y: number, m: number, d: number): Date | null => {
+  const at = new Date(Date.UTC(y, m - 1, d));
+  return at.getUTCFullYear() === y && at.getUTCMonth() === m - 1 && at.getUTCDate() === d ? at : null;
+};
+
+/** The first and last day a `when` written as ISO names (`to` null for one day); null when it names no
+ *  real day, or ends before it starts, so its words stand as written. */
+export function isoDays(when: string | undefined): { from: Date; to: Date | null } | null {
+  const m = when ? ISO_DAYS.exec(when.trim()) : null;
+  if (!m) return null;
+  const from = utcDay(Number(m[1]), Number(m[2]), Number(m[3]));
+  if (!from || m[6] === undefined) return from ? { from, to: null } : null;
+  const to = utcDay(Number(m[4] ?? m[1]), Number(m[5] ?? m[2]), Number(m[6]));
+  if (!to || to < from) return null;
+  return { from, to: to.getTime() === from.getTime() ? null : to };
+}
+
+/** Days as the reader's other days are shown ("Apr 7", "Apr 7 – 9", "7–9 أبريل"), by the date written. */
+const DAYS: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", timeZone: "UTC" };
+const daysText = ({ from, to }: { from: Date; to: Date | null }): string => (to ? dateFormat(DAYS).formatRange(from, to) : dateFormat(DAYS).format(from));
+
+/** When a step happens, in the reader's words: the days it names, a date as a day, a few words as written. */
+const whenOf = (s: TimelineStep): string => {
+  const days = isoDays(s.when);
+  if (days) return daysText(days);
+  return readsAsDate(s) ? day(s.at) : (s.when ?? "");
+};
 
 /** Days from today to the day a step names (its UTC date, as a date-only `when` is kept). */
 export function daysTo(at: string, now: Date = new Date()): number {
@@ -505,7 +534,12 @@ function Schedule({ value }: { value: TimelineValue }) {
 /** Dated markers, each "in N days" when its `when` reads as a date; the next one still to come lit. */
 function Milestones({ value }: { value: TimelineValue }) {
   const now = new Date();
-  const days = value.steps.map((s) => (s.at && readsAsDate(s) ? daysTo(s.at, now) : null));
+  // a range counts to its first day
+  const days = value.steps.map((s) => {
+    const named = isoDays(s.when);
+    if (named) return daysTo(named.from.toISOString(), now);
+    return s.at && readsAsDate(s) ? daysTo(s.at, now) : null;
+  });
   const next = days.findIndex((d) => d !== null && d >= 0);
   return (
     <div className="lm-l-steps lm-l-milestones" data-variant="milestones">
