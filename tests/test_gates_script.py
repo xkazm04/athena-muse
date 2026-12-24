@@ -17,7 +17,7 @@ def node(*args: str) -> subprocess.CompletedProcess[str]:
 
 def call(expression: str) -> Any:
     """What `expression` gives, with the script's own functions at hand."""
-    source = f"import {{ deal, timesOf }} from {json.dumps(SCRIPT.as_uri())};"
+    source = f"import {{ deal, narrowed, timesOf }} from {json.dumps(SCRIPT.as_uri())};"
     done = node("--input-type=module", "-e", f"{source} console.log(JSON.stringify({expression}))")
     assert done.returncode == 0, done.stderr
     return json.loads(done.stdout)
@@ -48,12 +48,33 @@ def test_a_reports_times_are_added_up_by_file() -> None:
     xml = (
         '<testsuite><testcase classname="tests.test_a" name="x" time="1.5"/>'
         '<testcase classname="tests.test_a.TestIt" name="y" time="0.5"/>'
-        '<testcase classname="tests.test_b" name="z" time="2"/></testsuite>'
+        '<testcase classname="tests.test_b" name="z" time="2"><failure message="no">x</failure>'
+        "</testcase></testsuite>"
     )
     seconds = {"tests/test_a.py": 2, "tests/test_b.py": 2}
-    assert call(f"timesOf({json.dumps(xml)})") == {"seconds": seconds, "tests": 3}
+    assert call(f"timesOf({json.dumps(xml)})") == {
+        "seconds": seconds,
+        "tests": 3,
+        "failed": ["tests/test_b.py"],
+    }
 
 
 def test_a_gate_that_does_not_exist_is_refused_rather_than_green() -> None:
     done = node(str(SCRIPT), "--only", "docs,nothing")
     assert done.returncode == 2 and "no such gate: nothing" in done.stderr
+
+
+def test_a_change_runs_the_gates_of_its_own_side_and_what_failed_the_last_time() -> None:
+    def narrowed(*changed: str, failed: tuple[str, ...] = ()) -> Any:
+        said = {"tests": {"tests/test_a.py": "it changed"}, "all": "", "changed": changed, "failed": failed}
+        return call(f"narrowed({json.dumps(said)}, ['apps/desktop/src/reads.test.ts'])")
+
+    python = narrowed("src/athena/a.py")
+    assert (python["gates"], python["vitest"]) == (["docs", "ruff", "format", "mypy"], [])
+    desktop = narrowed("apps/desktop/src/a.ts")
+    assert desktop["gates"] == ["docs", "typecheck", "lint"]
+    assert desktop["vitest"] == ["apps/desktop/src/a.ts", "apps/desktop/src/reads.test.ts"]
+    assert narrowed("apps/desktop/package.json")["vitest"] is None  # the whole suite
+    assert narrowed("docs/a.md")["gates"] == ["docs"]
+    again = narrowed("docs/a.md", failed=("mypy", "vitest"))
+    assert (again["gates"], again["vitest"]) == (["docs", "mypy"], None)

@@ -88,6 +88,26 @@ says what the console said and which words do not fit. No waiting time has to be
 
 A first look took 19 s and one at an app left up 11 s (24 Dec 2026, one computer, other work running).
 
+## Run only the tests a change can reach
+
+`node scripts/gates.mjs --changed` runs the gates and the tests that what you changed since the last full run can
+affect, and says what it left out. The full run stays the rule before a merge, and is what the next `--changed` goes by.
+
+- **How it knows.** Each full run records, for every Python test file, the functions of `src/athena` it started and the
+  files of the repository it opened, listed or started (`scripts/reach.py`, kept in `runs/gates/reach.json`). A change is
+  a function whose syntax tree differs from that record, so a comment is none, or a changed constant, type or import,
+  followed to whatever names it. `--changed --plan` prints each test file it would run and why.
+- **What runs everything.** A changed `conftest.py`, `hermetic.py`, `pyproject.toml` or `uv.lock`, or a module's bare
+  statement. A test that starts a Python of its own on our code runs at any change of it, since that one is not seen into.
+- **The desktop.** `vitest related` follows the imports; the tests that read files run at any desktop change.
+- **Why not imports for Python.** The shared `client` fixture imports the whole daemon: by imports a typical changed
+  file would pick 96% of the test seconds.
+
+Measured 25 Dec 2026 on 301 test files. One changed function picks a median 5% of the test seconds, one of the last 50
+commits that changed code and tests 21%, and a quarter of those commits almost all. Of the 89 test files those commits
+changed, the code change alone picks 88; the last had an unused import removed. With 150 functions broken at once, all
+1,721 tests that were not picked passed.
+
 ## How it works
 
 - **The inspect pass.** `apps/desktop/scripts/inspect/source-loc.mjs` is a Babel pass, run as a Vite

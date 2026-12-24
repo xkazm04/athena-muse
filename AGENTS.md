@@ -20,7 +20,8 @@ pnpm -C apps/desktop typecheck && pnpm -C apps/desktop lint && pnpm -C apps/desk
 
 `node scripts/gates.mjs` runs all of these side by side and ends in one table, the Python tests dealt over
 shards by each file's last time; `--only`, `--shards` and `--rust` narrow or widen it, and each part's
-output stays in `runs/gates/`.
+output stays in `runs/gates/`. On the way there `--changed` runs only what your change can reach since the last full
+run, and says what it left out ([features/dev-modes](docs/features/dev-modes.md)); a merge takes the full run.
 
 `node scripts/where.mjs <name>` prints one type, function or constant with what it is made of and who uses it;
 `where.mjs spaces/{id}/since` a route's two ends; `where.mjs night work` the parts of the app that match, with their
