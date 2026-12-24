@@ -66,7 +66,7 @@ NDJSON = "application/x-ndjson"
 
 
 def _follow(job: jobs.Job, after: int) -> Response:
-    """A job's follow stream (protocol: contracts.py, above RehearsalPhase). Each wait runs off the
+    """A job's follow stream (protocol: contracts/chores.py, above JobEvent). Each wait runs off the
     loop and is short, so a client that leaves is let go within FOLLOW_WAIT_S; the job runs on."""
 
     async def lines() -> AsyncIterator[bytes]:

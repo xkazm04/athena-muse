@@ -42,6 +42,11 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
 
+# The contract's package gives out every name of its files, which no two of them share
+# (scripts/contract_ts.py refuses it): a new name is written once, in the file it belongs to.
+[tool.ruff.lint.per-file-ignores]
+"src/athena/contracts/__init__.py" = ["F403"]
+
 [tool.mypy]
 strict = true
 python_version = "3.12"

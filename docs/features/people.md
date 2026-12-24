@@ -34,7 +34,7 @@ Built 2026-12-21, in two phases. Decisions: [ADR 0066](../adr/0066-people-are-no
 - **Bundles.** `export` writes what each person lacks past earlier bundles, up to 64 MB a file (`more` says there is another). `--again` starts over after a lost file. Order does not matter, and reading one twice does nothing.
 - **Straight.** When two computers share an overlay (Tailscale), one route on the peer listener, `POST /people/inbox`, takes a parcel and answers with one, up to 4 MB each. Someone who does not answer is tried again after 1 minute, then 2, up to an hour apart, and at once when they reach this side. An address is learnt again from each parcel.
 - **Status** (`GET /people/projects`) says for each person: `up_to_date`, `waiting`, `handed_over` (in a bundle, not confirmed yet), `unreachable`, `refused` or `never`, with how much is still to go, and names the files that wait for bytes.
-- **Routes.** Every answer is typed in `people/wire.py`, named in `contracts.py` and generated into `contract.ts`.
+- **Routes.** Every answer is typed in `people/wire.py`, named in `contracts/reach.py` and generated into `contract.ts`.
 
   | Route | What it does |
   | --- | --- |

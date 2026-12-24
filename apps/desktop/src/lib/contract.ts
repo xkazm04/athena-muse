@@ -1,4 +1,4 @@
-// GENERATED from src/athena/contracts.py by `uv run python scripts/contract_ts.py`.
+// GENERATED from src/athena/contracts by `uv run python scripts/contract_ts.py`.
 // Do not edit: change the Python side and run it.
 //
 // The wire contract between the daemon and the desktop.
@@ -11,6 +11,11 @@
 // Vocabulary: the person's word is Project, the wire's is space (`spc_` ids); `proj_` stays free for
 // a chore's case.
 
+
+// === src/athena/contracts/base.py
+// What more than one part of the contract names: ids, the error words, a phrase as a code, the kinds of
+// record. It imports nothing else of the contract.
+
 export const VERSION = "0.1.0";
 
 // --- ids and caps ---------------------------------------------------------------------------------
@@ -20,142 +25,9 @@ export const SPACE_PREFIX = "spc_";
 export const CORE = "";
 /** path segment standing in for CORE where an empty segment cannot be written */
 export const CORE_ITEM = "core";
-
-export const NAME_MAX = 60;
-export const BRIEF_MAX = 1600;
-export const APPS_MAX = 24;
-/** a project's sites (ADR 0014) */
-export const SITES_MAX = 24;
-/** seconds a look at a site stands before the overview or a hand looks again */
-export const SITE_FRESH_S = 300;
-// Apps by kind (ADR 0025) and apps offered to paired devices (ADR 0026).
-export const APP_LABEL_MAX = 60;
-/** tools one app lists; the rest are dropped with a reason */
-export const APP_TOOLS_MAX = 64;
-/** a tool name she is offered, `<slug>__<tool>` included; longer is dropped */
-export const APP_TOOL_NAME_MAX = 64;
-/** one call to an app; a long job detaches and is read on a later call */
-export const APP_CALL_TIMEOUT_S = 20;
-/** a tool she starts (stdio) is stopped after this long unused, and at shutdown */
-export const APP_IDLE_S = 600;
-/** one file pulled from an app's output folder (1 GiB) */
-export const APP_FILE_MAX_BYTES = 1073741824;
-// Outside agents (spark agent-leases): a lease the person connects to one project, its ceiling and notes.
-/** live leases per project */
-export const AGENTS_MAX = 8;
-export const AGENT_LABEL_MAX = 40;
-export const AGENT_MINUTES_DEFAULT = 30;
-/** the lease ceiling in mcp.py (4 h) */
-export const AGENT_MINUTES_MAX = 240;
-/** unattended calls a ceiling may allow */
-export const AGENT_CALLS_MAX = 200;
-/** a ceiling's file budget, in MB (one file is still APP_FILE_MAX_BYTES) */
-export const AGENT_FILE_MB_MAX = 1024;
-export const AGENT_NOTE_MAX = 2000;
-export const AGENT_NOTES_LIST_MAX = 50;
-/** card_status may wait this long for a signature */
-export const CARD_WAIT_MAX_S = 20;
-/** apps wired on this device outside every project */
-export const DEVICE_APPS_MAX = 24;
-/** records one list answers (business Phase 1) */
-export const RECORDS_PAGE_MAX = 500;
-/** blocks in one report */
-export const BLOCKS_MAX = 12;
-/** report parts in one chat reply (ADR 0022) */
-export const CHAT_BLOCKS_MAX = 3;
-export const REPORT_TITLE_MAX = 80;
-export const CALLOUT_MAX = 280;
-/** a shape change recomposes at most this often */
-export const RECOMPOSE_MIN_S = 3600;
-/**
- * The report's block vocabulary version. 2: range, distribution, error_cost (ADR 0046). 3: graph, gauge,
- * matrix, map, gallery, a trend's rows, and a part that fills a blueprint tile (golden-walks "Figures").
- * 4: table, checklist and timeline, over `item` records (what a real model wrote as markdown).
- */
-export const VOCAB = 4;
-/** bars a distribution draws at most (ADR 0046) */
-export const BINS_MAX = 8;
-/** and by default */
-export const BINS_DEFAULT = 5;
-/** ways of being wrong an error-cost part weighs (ADR 0046) */
-export const SIDES_MAX = 3;
-/** readings a trend sets side by side as rows (a release's signals), each its own series */
-export const TREND_ROWS_MAX = 6;
-/** pieces of work a graph part draws; past it they are counted */
-export const GRAPH_NODES_MAX = 24;
-/** sources (rows) an evidence matrix holds; past it they are counted */
-export const MATRIX_SOURCES_MAX = 12;
-/** claims (columns) an evidence matrix holds; past it they are counted */
-export const MATRIX_CLAIMS_MAX = 8;
-/** places a map part draws; past it they are counted */
-export const PLACES_MAX = 60;
-/** rows a table, things a checklist or steps a timeline shows; past it they are counted */
-export const LINES_MAX = 30;
-/** columns a table part shows */
-export const COLUMNS_MAX = 6;
-/** pictures a gallery part shows; past it they are counted */
-export const FRAMES_MAX = 12;
-/** records an answer about a figure lists, newest first; its total counts all (ADR 0093) */
-export const EVIDENCE_MAX = 60;
-/** the one question a report answers (ADR 0044), words only */
-export const QUESTION_MAX = 120;
-/** refused compositions kept per project, newest first (ADR 0044) */
-export const REJECTIONS_KEPT = 20;
-/** unpinned report versions kept per project beside the pinned ones (ADR 0045) */
-export const VERSIONS_KEPT = 10;
-/** a routine runs at most every 15 minutes */
-export const CADENCE_MIN_S = 900;
-/** a run's default spend ceiling, in US cents (est.) */
-export const ROUTINE_CEILING_CENTS = 25;
-/** runs kept per routine */
-export const RUNS_KEPT = 50;
-/** one pasted message of the person's, for the voice */
-export const PASTE_MAX = 4000;
 export const HUE_MAX = 359;
 /** one person message */
 export const TEXT_MAX = 8000;
-/** a memory in the person's own words (ADR 0039) */
-export const MEMORY_TEXT_MAX = 2000;
-/** a deleted memory can be restored for a day, then it is swept (ADR 0039) */
-export const MEMORY_UNDO_S = 86400;
-/** the longest retention an exchange can be given, in days (ADR 0039) */
-export const EPISODE_DAYS_MAX = 3650;
-/** memories one turn may leave out of her instructions (ADR 0048) */
-export const RECALL_EXCLUDE_MAX = 50;
-/** facts a delivery review lists, newest first (projects.md) */
-export const REVIEW_FACTS_MAX = 200;
-/** the newest exchanges a delivery review lists */
-export const REVIEW_EPISODES = 20;
-/** the newest signed or declined cards a delivery review lists as decisions */
-export const REVIEW_CARDS = 20;
-/** the shape of a bundle `GET /export` answers (export.md) */
-export const EXPORT_SCHEMA = 1;
-/** the shape of `GET /export/layouts`: layouts and preferences only (report.md) */
-export const LAYOUTS_SCHEMA = 1;
-/** calendar months `GET /ledger?months=` totals (ADR 0083) */
-export const LEDGER_MONTHS_MAX = 24;
-/** the largest limit a project may set, in US dollars */
-export const SPEND_CAP_MAX = 10_000;
-/** the shape of an action receipt (ADR 0041); a new shape is a new version */
-export const RECEIPT_VERSION = 1;
-export const RECEIPTS_PAGE_DEFAULT = 50;
-export const RECEIPTS_PAGE_MAX = 200;
-/** references one composer selection keeps (ADR 0050) */
-export const SELECTION_MAX = 24;
-/** characters of one selected reference */
-export const SELECTION_REF_MAX = 120;
-/** a gap longer than this, beyond what was waited for, is sleep (ADR 0051) */
-export const ASLEEP_MIN_S = 300;
-/** a routine says what it missed while asleep for a day after waking */
-export const ASLEEP_SHOWN_S = 86400;
-/** the asleep spans kept; the oldest go */
-export const ASLEEP_KEPT = 50;
-/** the spans the daemon's status lists, newest first */
-export const ASLEEP_LISTED = 10;
-/** items one pending list shows, most urgent first; its counts count them all */
-export const PENDING_MAX = 100;
-/** memory conflicts with a paired device one read lists, newest first (ADR 0052) */
-export const CONFLICTS_LISTED = 200;
 
 // --- enums ----------------------------------------------------------------------------------------
 
@@ -185,6 +57,73 @@ export type EngineId =
   | "codex"
   | "local"
   | "scripted";
+/** docs/concepts/next-gen-ui/LIFECYCLE.md: answered once; a project that waits; one with more work than time. */
+export type NeedLife = "once" | "static" | "open";
+/**
+ * A part of a project's window whose results carry the project's revision (ADR 0050): its records, and
+ * its report's arrangement. Report parts in a reply carry the records revision they were counted at.
+ */
+export type Region = "records" | "report";
+
+export type RecordKind =
+  | "creator"
+  | "track"
+  | "thread"
+  | "agreement"
+  | "file"
+  | "render"
+  | "release"
+  | "stat"
+  | "request"
+  | "commitment"
+  | "finding"
+  | "event"
+  | "rsvp"
+  | "note"
+  | "item";
+export type FactSuggest = "keep" | "drop";
+
+// --- shapes ---------------------------------------------------------------------------------------
+
+/**
+ * Words the daemon wrote, as a code the window words through its catalog, in English and Arabic
+ * alike (the decision "The daemon's words travel as codes", docs/features/arabic.md). A phrase sits
+ * beside the field it words, named for it with `_code` and in its shape: a phrase beside a string, a
+ * list of phrases beside a list of strings, a map of phrases beside a map of strings. The field keeps
+ * the English. Every code is in `athena.codes`; a window that does not know one shows the English.
+ */
+export interface Phrase {
+  /** a stable dotted name ("develop.sign.grow") */
+  code: string;
+  values: Record<string, PhraseValue>;
+}
+/**
+ * A phrase's value: a number (`n` chooses the plural form; one named `usd` or ending `_usd` is a sum in
+ * US dollars), a day as an ISO date, a name, a list of names or phrases, or another phrase.
+ */
+export type PhraseValue = number | string | (string | Phrase)[] | Phrase;
+
+export interface ErrorBody {
+  error: ErrorWord;
+  reason: string;
+  reason_code?: Phrase;
+}
+
+/** One thing a bundle does not carry, in plain words. */
+export interface ExportLeftOut {
+  what: string;
+  why: string;
+}
+/**
+ * Who answered: the person, Athena when asked to decide, Athena's assumption ("Not sure yet", flagged
+ * in the signature), the person's own words as Athena read them, or an earlier build-up of the project
+ * it grows (asked again only if it changed).
+ */
+export type AnswerSource = "you" | "athena" | "assumed" | "note" | "memory";
+
+// === src/athena/contracts/engines.py
+// Group `engines`: the engines, their keys and probes, and the voice.
+
 /**
  * Where the model key rests (ADR 0033): the environment, the OS seal (DPAPI or the keystore), a file
  * (the owner-only file seal, or a plain file the seal could not take), the process only, or nowhere.
@@ -193,19 +132,621 @@ export type EngineId =
 export type KeySource = "env" | "sealed" | "file" | "memory" | "absent" | "locked";
 /** Whose key (ADR 0033 as amended): Meta's for Muse, Anthropic's for the Claude API, OpenAI's (ADR 0083). */
 export type KeyProvider = "meta" | "anthropic" | "openai";
+/** who decided the engine turns run on */
+export type EngineSource = "env" | "setting" | "default";
+/**
+ * `refused`: a rule says no here (local-only, or an address off its manifest), with the reason (ADR 0034).
+ * `planned`: this version has no adapter for it yet; the reason names who builds it (ADR 0083).
+ */
+export type EngineReadiness = "ready" | "no_key" | "not_installed" | "refused" | "simulated" | "planned";
+/** Whether a plan engine's program is signed in (ADR 0083), read by its program; `unknown` until read. */
+export type PlanSignIn = "signed_in" | "signed_out" | "unknown";
+/** Where a model list came from: asked of the provider, or Athena's own list when it cannot be asked. */
+export type ModelListSource = "provider" | "declared";
+/** An engine's manifest (ADR 0034): where the words go, who pays, how it signs in, what its adapter does. */
+export type EngineDestination = "device" | "cloud";
+/** the person's key, their CLI plan, or nothing */
+export type EngineBilling = "own_key" | "plan" | "none";
+export type EngineAuth = "api_key" | "cli_sign_in" | "none";
+export type EngineCapability = "tools" | "streaming" | "usage" | "cancellation" | "structured_output";
+
+export interface Health {
+  ok: boolean;
+  version: string;
+}
+
+export interface EngineStatus {
+  engine: EngineId;
+  model: string;
+  key: KeySource;
+  simulated: boolean;
+  /** Plain words: why this engine cannot run here, so the next turn stops instead (ADR 0032). */
+  blocked?: string;
+}
+
+export interface Probe {
+  ok: boolean;
+  model?: string;
+  latency_ms?: number;
+  error?: string;
+}
+
+/** One engine as Settings offers it, read without calling it (a key on file, a program on PATH). */
+export interface EngineOption {
+  id: EngineId;
+  readiness: EngineReadiness;
+  /** plain words: why it cannot be chosen, and the fix */
+  reason?: string;
+  reason_code?: Phrase;
+  // Its manifest (ADR 0034), as declared: read, never measured.
+  /** who receives the words ("Meta", "Anthropic, through Claude Code") */
+  provider: string;
+  /** the manifest's version */
+  version: number;
+  destination: EngineDestination;
+  billing: EngineBilling;
+  auth: EngineAuth;
+  /** what Athena's adapter does, in a fixed order */
+  capabilities: EngineCapability[];
+  /** the only hosts Athena may call for it (beside this computer); [] for none */
+  hosts: string[];
+  /** an engine that signs in through its program (ADR 0083) */
+  sign_in?: PlanSignIn;
+  /** ADR 0095: plain words, why `sign_in` is not `signed_in` and the fix; omitted when it is. */
+  sign_in_reason?: string;
+  sign_in_reason_code?: Phrase;
+}
+
+export interface EngineModel {
+  /** what the provider calls it */
+  id: string;
+  label: string;
+  /** the one Athena uses when none is chosen */
+  default?: boolean;
+  /** plain words: what it is good at, what it costs (est.) */
+  note?: string;
+}
+
+/** GET /engines/{id}/models (ADR 0083). */
+export interface EngineModels {
+  engine: EngineId;
+  models: EngineModel[];
+  source: ModelListSource;
+  /** ADR 0095: why the list is Athena's own (`declared`) or empty, in plain words. */
+  reason?: string;
+}
+
+/**
+ * POST /engines/{id}/probe (ADR 0083, ADR 0095): try an engine before choosing it, answering a
+ * `CandidateProbe`. Nothing is chosen or stored; local-only and the manifest's hosts hold as for a
+ * turn.
+ */
+export interface CandidateProbeBody {
+  model?: string;
+  /**
+   * ADR 0095: a key not yet stored, for an engine on the person's key: used for this call only, and
+   * never stored, logged or answered.
+   */
+  key?: string;
+  /** ADR 0095: say what would leave this computer, and send nothing. */
+  preview?: boolean;
+}
+
+/** ADR 0095: what a candidate probe sends, or would, in the words the setup shows before it does. */
+export interface ProbeSent {
+  /** who receives it, and where */
+  to: string;
+  /** what signs the call in, in plain words; never the key */
+  credential: string;
+  /** the exact words that leave this computer */
+  text: string;
+  /** what goes with them */
+  framing: string;
+  characters: number;
+  /** est. */
+  tokens: number;
+  /** in plain words, est. */
+  cost: string;
+  /** est.: the most it may cost before the call, what it counted after */
+  cost_usd?: number;
+  not_sent: string;
+  /** the call was made to a provider off this computer (even one that then failed) */
+  left: boolean;
+}
+
+/** ADR 0095: a candidate probe's answer. `ok` with `preview`: the call would be made now. */
+export interface CandidateProbe extends Probe {
+  engine: EngineId;
+  sent: ProbeSent;
+  /** the start of the answer */
+  reply?: string;
+  /** a plan engine's, read again for this probe */
+  sign_in?: PlanSignIn;
+  sign_in_reason?: string;
+}
+
+export interface EngineChoiceBody {
+  engine: EngineId;
+  /** the engine's default when omitted: choosing without one drops the last */
+  model?: string;
+  /** ADR 0055: switch even where a project that follows Settings holds it for a replay; recorded. */
+  override?: boolean;
+}
+
+/** Where each provider's key rests; never the key. */
+export interface KeySources {
+  meta: KeySource;
+  anthropic: KeySource;
+  /** ADR 0083 */
+  openai: KeySource;
+}
+
+/**
+ * POST /engine/key: a provider's key, sealed and never sent back (ADR 0033). DELETE takes the
+ * provider as `?provider=`. Both default to `meta`.
+ */
+export interface EngineKeyBody {
+  key: string;
+  provider?: KeyProvider;
+}
+
+/** POST /settings/local-only: on keeps every turn on this computer (ADR 0034). */
+export interface LocalOnlyBody {
+  local_only: boolean;
+}
+
+// --- voice (spark llm-tooling-wiring) --------------------------------------------------------------
+// Athena writes every word; a voice only hears the person and reads her words out. Hearing and speaking
+// are chosen apart. An absent value is an omitted key, never null.
+/**
+ * `chatgpt` = the person's ChatGPT plan, through the Codex program: the audio goes to OpenAI. Refused
+ * under local-only. Athena never moves a side from `on_device` to `chatgpt` by herself.
+ */
+export type VoiceEngine = "off" | "on_device" | "chatgpt";
+/**
+ * Read from the files or the program itself, never from a stored flag. `absent` = not downloaded (or the
+ * Codex program is not installed), `broken` = there but it failed its check, `refused` = local-only is on.
+ */
+export type VoiceState = "off" | "absent" | "installing" | "ready" | "broken" | "refused";
+export type VoiceDirection = "hear" | "speak";
+export type VoiceMoment = "heard" | "said" | "ended";
+/** characters one `say` may hold */
+export const VOICE_SAY_MAX = 1200;
+/**
+ * Characters of her spoken line on a turn (`SpokenEvent`): about 31 s of speech (est., from 1,200 characters
+ * measured at 63 s of speech on this computer, docs/features/voice.md).
+ */
+export const SPOKEN_MAX = 600;
+/** seconds of speech one `hear` may hold */
+export const VOICE_HEAR_MAX_S = 60;
+
+export interface VoiceSide {
+  engine: VoiceEngine;
+  state: VoiceState;
+  /** plain words: why it is not ready, and the fix */
+  reason?: string;
+  /** on_device: what the download is, before and while it runs */
+  size_mb?: number;
+  /** installing: whole percent */
+  progress?: number;
+}
+
+export interface VoiceName {
+  id: string;
+  label: string;
+}
+
+/** GET /voice, and the answer of POST /settings/voice and of POST and DELETE /voice/install. */
+export interface VoiceStatus {
+  hear: VoiceSide;
+  speak: VoiceSide;
+  /** the chosen voice's id for the speaking engine; "" while speaking is off */
+  voice: string;
+  /** the speaking engine's voices; [] while speaking is off */
+  voices: VoiceName[];
+  /** percent of normal speed, 80 to 120; on-device only */
+  rate: number;
+}
+
+/** POST /settings/voice: any of them; an omitted one keeps what is stored. */
+export interface VoiceBody {
+  hear?: VoiceEngine;
+  speak?: VoiceEngine;
+  voice?: string;
+  rate?: number;
+}
+
+/**
+ * POST /voice/install starts the on-device download of one side. DELETE with `?side=` cancels a
+ * running one, else removes the files.
+ */
+export interface VoiceInstallBody {
+  side: VoiceDirection;
+  /** the size the person was shown (VoiceSide.size_mb); any other is refused, nothing fetched */
+  size_mb: number;
+}
+
+/**
+ * POST /voice/hear (body: a 16 kHz mono 16-bit WAV, at most VOICE_HEAR_MAX_S; on-device hearing
+ * only). `heard: false` with `text: ""` = nobody spoke. An engine that failed is an error, never this.
+ */
+export interface VoiceHeard {
+  text: string;
+  heard: boolean;
+  /** heard: false only. false = silence; true = a sound with no words in it */
+  sound?: boolean;
+}
+
+/**
+ * POST /voice/say answers a WAV (on-device speaking only); POST /voice/session/{id}/say queues a line
+ * in a `speak` session and answers VoiceQueued.
+ */
+export interface VoiceSayBody {
+  text: string;
+}
+
+/**
+ * POST /voice/session, for the `chatgpt` engine. `sdp` is the window's WebRTC offer. A `hear`
+ * session listens until the window says the person has finished; a `speak` session reads the lines it
+ * is given, in order, and its offer must carry a silent track.
+ */
+export interface VoiceSessionNew {
+  side: VoiceDirection;
+  sdp: string;
+}
+
+export interface VoiceSession {
+  session_id: string;
+  /** the answer for the window's RTCPeerConnection */
+  sdp: string;
+}
+
+export interface VoiceQueued {
+  say_id: string;
+}
+
+/** DELETE /voice/session/{id}. Ending one that has ended answers the same. */
+export interface VoiceSessionEnded {
+  session_id: string;
+  /** always true */
+  ended: boolean;
+}
+
+/**
+ * POST /voice/session/{id}/finish: the person has finished speaking (let go of the key). `heard` and
+ * `ended` follow on `/events`. On a session that has ended it changes nothing.
+ */
+export interface VoiceSessionFinishing {
+  session_id: string;
+}
+
+/**
+ * A session's moment, on `/events` as `voice_session`. Protocol. `hear`: at most one `heard`, with
+ * everything said, then `ended`. They come after the window's `finish`, at the longest a session may
+ * listen, or when it fails, with what was heard until then; after the window's DELETE only `ended`
+ * comes. The window never plays a `hear` session's audio: it holds the engine's own reply. `speak`: one
+ * `said` per queued line, in order; `ended` after the window's DELETE or a failure. `said.exact: false`
+ * = the voice did not say her words as written: the window stops the audio and marks the line. Nothing
+ * follows `ended`.
+ */
+export interface VoiceNote {
+  session_id: string;
+  what: VoiceMoment;
+  /** heard: the person's words */
+  text?: string;
+  /** said */
+  say_id?: string;
+  /** said */
+  exact?: boolean;
+  /** ended by a failure: plain words */
+  reason?: string;
+}
+
+// === src/athena/contracts/settings.py
+// Group `platform`: the look, the language, Athena's manner and tone, and the settings view.
+
+// Settings (ADR 0012): the look both windows paint, and how the engine is chosen.
+/** auto follows the system */
+export type ThemeChoice = "auto" | "dark" | "light";
+/** large adds 2 px to every size under the headings */
+export type TypeScale = "standard" | "large";
+/** calm stills every animation, whatever the system asks */
+export type MotionChoice = "system" | "calm";
+/** ADR 0082: the palette over the one token layer; Pearl and Dune are the UAE looks of the setup. */
+export type Palette = "lumen" | "pearl" | "dune";
+/** ADR 0082: the language of the app's own words; the direction follows from it. */
+export type Locale = "en" | "ar";
+export type TextDirection = "ltr" | "rtl";
+// Athena's own manner (ADR 0040): how she speaks to the person, never a twin's voice.
+export type MannerLength = "brief" | "balanced" | "detailed";
+export type MannerWarmth = "plain" | "friendly" | "warm";
+/** how willing she is to push back */
+export type MannerChallenge = "rarely" | "sometimes" | "often";
+/** about the work; never an emotional check-in */
+export type MannerCheckins = "off" | "sometimes" | "often";
+
+// --- settings (ADR 0012) --------------------------------------------------------------------------
+
+/** How both windows are painted. An unknown stored value reads as its default. */
+export interface Look {
+  theme: ThemeChoice;
+  type_scale: TypeScale;
+  motion: MotionChoice;
+  /** ADR 0082 */
+  palette: Palette;
+}
+
+/** POST /settings/look: any of the four; an omitted one keeps what is stored. */
+export interface LookBody {
+  theme?: ThemeChoice;
+  type_scale?: TypeScale;
+  motion?: MotionChoice;
+  palette?: Palette;
+}
+
+/**
+ * The language of the app's own words (ADR 0082) and the direction it reads in, derived from it:
+ * `rtl` for Arabic. Her replies follow the person's words, not this.
+ */
+export interface LocaleView {
+  locale: Locale;
+  dir: TextDirection;
+}
+
+/** POST /settings/locale. */
+export interface LocaleBody {
+  locale: Locale;
+}
+
+/**
+ * How Athena speaks to the person (ADR 0040). An unknown stored value reads as its default
+ * (brief, plain, sometimes, off). She never starts an emotional check-in, whatever these say.
+ */
+export interface Manner {
+  length: MannerLength;
+  warmth: MannerWarmth;
+  challenge: MannerChallenge;
+  checkins: MannerCheckins;
+}
+
+/** POST /settings/manner: any of the four; an omitted one keeps what is stored. */
+export interface MannerBody {
+  length?: MannerLength;
+  warmth?: MannerWarmth;
+  challenge?: MannerChallenge;
+  checkins?: MannerCheckins;
+}
+
+/** How long an exchange is kept (ADR 0039). Facts are never swept by this. */
+export interface MemorySettings {
+  /** 1 to EPISODE_DAYS_MAX; omitted keeps every exchange */
+  episode_days?: number;
+}
+
+/** POST /settings/memory: days, or null to keep every exchange. */
+export interface MemorySettingsBody {
+  episode_days: number | null;
+}
+
+// --- tone: how Athena writes, talks and hears (ADR 0082) --------------------------------------------
+// The voice itself is ADR 0069's (GET /voice, POST /settings/voice): talking and hearing map onto it.
+
+export const TONE_DIAL_MIN = 0;
+export const TONE_DIAL_MAX = 4;
+/** the prototype's pace: slow 0.8, normal 1.0, fast 1.2 */
+export const VOICE_SPEED_MIN = 0.8;
+export const VOICE_SPEED_MAX = 1.2;
+/** Text only, summaries read aloud, or talking both ways. */
+export type TalkMode = "text" | "summaries" | "talk";
+/** how much of a reply she reads aloud */
+export type TalkDetail = "gist" | "short" | "full";
+export type TalkDelivery = "plain" | "friendly" | "warm";
+/**
+ * What hears the person: Whisper on this computer, the system's speech service (its audio goes to
+ * the system vendor's cloud), or the keyboard.
+ */
+export type HearMode = "whisper" | "system" | "type";
+
+/**
+ * Four dials, each TONE_DIAL_MIN to TONE_DIAL_MAX. Until the setup track stores them, they read
+ * from Athena's manner (ADR 0040) as ADR 0082 maps it.
+ */
+export interface WritingTone {
+  warmth: number;
+  brevity: number;
+  challenge: number;
+  initiative: number;
+}
+
+export interface TalkingTone {
+  mode: TalkMode;
+  /** a voice id of GET /voice's `voices` (ADR 0069); omitted while speaking is off */
+  voice?: string;
+  /** VOICE_SPEED_MIN to VOICE_SPEED_MAX */
+  speed: number;
+  detail: TalkDetail;
+  delivery: TalkDelivery;
+}
+
+export interface HearingTone {
+  mode: HearMode;
+  /** the hold-to-talk key, as KeyboardEvent.code names it ("ControlRight") */
+  hold_key: string;
+}
+
+export interface Tone {
+  writing: WritingTone;
+  talking: TalkingTone;
+  hearing: HearingTone;
+}
+
+export interface WritingToneBody {
+  warmth?: number;
+  brevity?: number;
+  challenge?: number;
+  initiative?: number;
+}
+
+export interface TalkingToneBody {
+  mode?: TalkMode;
+  voice?: string;
+  speed?: number;
+  detail?: TalkDetail;
+  delivery?: TalkDelivery;
+}
+
+export interface HearingToneBody {
+  mode?: HearMode;
+  hold_key?: string;
+}
+
+/** POST /settings/tone: any part of any of the three; an omitted one keeps what is stored. */
+export interface ToneBody {
+  writing?: WritingToneBody;
+  talking?: TalkingToneBody;
+  hearing?: HearingToneBody;
+}
+
+/** GET /settings: everything the Settings page reads in one answer. */
+export interface SettingsView {
+  look: Look;
+  /** ADR 0082 */
+  locale: LocaleView;
+  /** ADR 0082: writing read from `manner` until the dials are stored */
+  tone: Tone;
+  manner: Manner;
+  memory: MemorySettings;
+  /** the engine the next turn runs on */
+  engine: EngineId;
+  source: EngineSource;
+  /** the stored choice; omitted when none was made */
+  choice?: EngineId;
+  /** the model the next turn runs on `engine`; always sent */
+  model?: string;
+  /** The model chosen with `choice`; omitted when the engine's default runs. */
+  choice_model?: string;
+  /**
+   * Why `engine` cannot run here: the next turn stops on these words, no other engine takes it
+   * (ADR 0032). Omitted when it can run.
+   */
+  blocked?: string;
+  /** While on, no engine whose words leave this computer is built, on any surface (ADR 0034). */
+  local_only: boolean;
+  /** where each provider's key rests (ADR 0033) */
+  keys: KeySources;
+  engines: EngineOption[];
+  /** where this daemon keeps its files; omitted when nothing is on disk */
+  data_dir?: string;
+  /** Projects that may be open at once (the usage setting `projects_max`); closed ones do not count. */
+  projects_max: number;
+}
+
+// === src/athena/contracts/character.py
+// Group `conversation`: a page's character, the look a need's page takes.
+
+// --- a page's character, and a reply in three threads (ADR NEXT-a, lumen.md; ADR NEXT-e, needs.md) -----
+
+/** Where a look started: one preset per kind of situation (a first proposal the owner reviews case by case). */
+export type CharacterPreset =
+  | "celebration"
+  | "journey"
+  | "ledger"
+  | "case"
+  | "home"
+  | "care"
+  | "study"
+  | "workshop"
+  | "venture"
+  | "play";
+export type CharacterWarmth = "warm" | "neutral" | "cool";
+/** The heading face: Geist, Instrument Serif, Outfit, Geist Mono. */
+export type CharacterVoice = "sans" | "serif" | "round" | "mono";
+export type CharacterDensity = "airy" | "even" | "compact";
+export type CharacterShape = "soft" | "even" | "crisp";
+export type CharacterMaterial = "glass" | "paper" | "velvet" | "grid";
+export type CharacterTempo = "calm" | "even" | "brisk";
+export type CharacterBy = "athena" | "person";
+/** Athena's one sentence on why a page wears its look */
+export const CHARACTER_WHY_MAX = 160;
+
+export interface CharacterAxes {
+  warmth: CharacterWarmth;
+  voice: CharacterVoice;
+  density: CharacterDensity;
+  shape: CharacterShape;
+  material: CharacterMaterial;
+  tempo: CharacterTempo;
+}
+
+/**
+ * How a need's or a project's page wears Lumen: one core look, tailored on six axes and a hue. The
+ * preset names where it started; the axes are what it wears (ADR NEXT-a, lumen.md).
+ */
+export interface Character extends CharacterAxes {
+  preset: CharacterPreset;
+  /** 0..HUE_MAX */
+  hue: number;
+  /** who set it last; Athena never overwrites the person's */
+  by: CharacterBy;
+  /** Athena's one sentence, at most CHARACTER_WHY_MAX; omitted on the person's */
+  why?: string;
+  /** COMPOSITION.md 7: the palette the page wears (the wedding turns light); omitted: the person's palette. */
+  palette?: Palette;
+}
+
+export interface CharacterPresetDef {
+  axes: CharacterAxes;
+  hue: number;
+  /** omitted: the person's palette */
+  palette?: Palette;
+}
+/** Each preset's axes, hue and palette, which the window reads too (a first proposal the owner reviews). */
+export const CHARACTER_PRESETS: Readonly<Record<CharacterPreset, CharacterPresetDef>> = {
+  /** COMPOSITION.md 7: light, with subtle pink gradients */
+  celebration: { axes: { warmth: "warm", voice: "serif", density: "airy", shape: "soft", material: "velvet", tempo: "calm" }, hue: 345, palette: "pearl" },
+  journey: { axes: { warmth: "warm", voice: "round", density: "even", shape: "soft", material: "glass", tempo: "even" }, hue: 190 },
+  ledger: { axes: { warmth: "cool", voice: "sans", density: "compact", shape: "crisp", material: "paper", tempo: "brisk" }, hue: 215 },
+  case: { axes: { warmth: "cool", voice: "serif", density: "even", shape: "crisp", material: "paper", tempo: "calm" }, hue: 230 },
+  home: { axes: { warmth: "warm", voice: "round", density: "airy", shape: "soft", material: "paper", tempo: "calm" }, hue: 95 },
+  care: { axes: { warmth: "neutral", voice: "round", density: "airy", shape: "soft", material: "glass", tempo: "calm" }, hue: 165 },
+  study: { axes: { warmth: "neutral", voice: "serif", density: "even", shape: "even", material: "paper", tempo: "calm" }, hue: 40 },
+  workshop: { axes: { warmth: "cool", voice: "mono", density: "compact", shape: "crisp", material: "grid", tempo: "brisk" }, hue: 250 },
+  venture: { axes: { warmth: "neutral", voice: "sans", density: "even", shape: "even", material: "glass", tempo: "brisk" }, hue: 30 },
+  play: { axes: { warmth: "warm", voice: "round", density: "even", shape: "soft", material: "velvet", tempo: "brisk" }, hue: 290 },
+};
+
+// === src/athena/contracts/trust.py
+// Group `trust`: the action catalog and its gate, cards and receipts, memory, spend and plan usage.
+
+/** a memory in the person's own words (ADR 0039) */
+export const MEMORY_TEXT_MAX = 2000;
+/** a deleted memory can be restored for a day, then it is swept (ADR 0039) */
+export const MEMORY_UNDO_S = 86400;
+/** the longest retention an exchange can be given, in days (ADR 0039) */
+export const EPISODE_DAYS_MAX = 3650;
+/** facts a delivery review lists, newest first (projects.md) */
+export const REVIEW_FACTS_MAX = 200;
+/** the newest exchanges a delivery review lists */
+export const REVIEW_EPISODES = 20;
+/** the newest signed or declined cards a delivery review lists as decisions */
+export const REVIEW_CARDS = 20;
+/** calendar months `GET /ledger?months=` totals (ADR 0083) */
+export const LEDGER_MONTHS_MAX = 24;
+/** the largest limit a project may set, in US dollars */
+export const SPEND_CAP_MAX = 10_000;
+/** the shape of an action receipt (ADR 0041); a new shape is a new version */
+export const RECEIPT_VERSION = 1;
+export const RECEIPTS_PAGE_DEFAULT = 50;
+export const RECEIPTS_PAGE_MAX = 200;
+/** memory conflicts with a paired device one read lists, newest first (ADR 0052) */
+export const CONFLICTS_LISTED = 200;
 export type MemoryKind = "episode" | "fact";
-/** docs/concepts/next-gen-ui/LIFECYCLE.md: answered once; a project that waits; one with more work than time. */
-export type NeedLife = "once" | "static" | "open";
-/** a project's life (projects.md): grow, close */
-export type SpacePhase = "active" | "delivered" | "closed";
 /** who wrote a memory (ADR 0039) */
 export type MemoryBy = "person" | "athena" | "twin" | "agent" | "device";
 /** How a memory went into her instructions (ADR 0048): a fact kept for the space, or one recall found. */
 export type RecallHow = "kept" | "found";
 /** Why a paired device withdrew a core memory (ADR 0052): the person deleted it there, or changed its words. */
 export type MarkWhy = "deleted" | "corrected";
-/** `app` = a connected app asked it (a link, spark llm-tooling-wiring): never the person's words. */
-export type Role = "person" | "athena" | "app";
 export type ActionClass = "auto" | "gated";
 export type CardState = "waiting" | "approved" | "declined" | "superseded";
 export type Verdict = "approve" | "decline";
@@ -274,213 +815,6 @@ export type ActionName =
   | "schedule_fetch"
   | "goal_done"
   | "site_trust";
-export type AppEventType =
-  | "card_filed"
-  | "card_resolved"
-  | "space_changed"
-  | "active_space"
-  | "engine"
-  | "turn_done"
-  | "settings"
-  | "wheel"
-  | "site"
-  | "report"
-  | "routine"
-  | "draft_job"
-  | "app"
-  | "records_changed"
-  | "woke"
-  // ADR 0084
-  | "twin_changed"
-  | "receipt_filed"
-  | "spend_changed"
-  | "memory_changed"
-  | "resync"
-  // ADR 0069 (voice) and ADR 0068 (connected apps)
-  | "voice"
-  | "voice_session"
-  | "links"
-  | "usage";
-/**
- * What waits on the person in a project when they come back to it (vision 3.4): a card to sign, a twin's
- * draft held for a signature, an action that may have happened, a request or promise past due, a
- * routine whose last run failed, or one that missed runs while the daemon was asleep.
- */
-export type PendingKind =
-  | "card"
-  | "twin_draft"
-  | "unknown"
-  | "overdue_request"
-  | "overdue_commitment"
-  | "routine_failing"
-  /** only the person can end it: a sign-in, the browser, an engine, a budget */
-  | "routine_blocked"
-  /** told, never counted: nothing is asked of the person */
-  | "routine_missed";
-/**
- * Why the daemon could not run its checks (ADR 0051): the computer slept (the wall clock jumped against
- * the steady clock, or a wait took far longer than asked), or the daemon was not running at all.
- */
-export type AsleepWhy = "slept" | "stopped";
-/**
- * A part of a project's window whose results carry the project's revision (ADR 0050): its records, and
- * its report's arrangement. Report parts in a reply carry the records revision they were counted at.
- */
-export type Region = "records" | "report";
-/** Her browser's answer when a hand did not run (ADR 0013). */
-export type HandReason = "no_browser" | "no_tab" | "moved" | "refused" | "timeout" | "failed" | "unknown_ref";
-export type WheelState = "back" | "closed" | "timeout";
-/**
- * A project's site (ADR 0014): what the last look found. `unknown` is "not looked yet, or could not
- * look", never "fine".
- */
-export type SiteAccess = "signed_in" | "signed_out" | "unknown";
-/** A site on a draft's access step: still to do, signed in (the look said so), or skipped by the person. */
-export type AccessState = "open" | "signed_in" | "skipped";
-/** What the person does with one site on the access step. */
-export type AccessAct = "sign_in" | "check" | "skip" | "use_moved";
-
-// Records and the report (business Phase 1). Kinds are a catalog in code; a project picks from it.
-export type RecordKind =
-  | "creator"
-  | "track"
-  | "thread"
-  | "agreement"
-  | "file"
-  | "render"
-  | "release"
-  | "stat"
-  | "request"
-  | "commitment"
-  | "finding"
-  | "event"
-  | "rsvp"
-  | "note"
-  | "item";
-/** Who wrote a revision. `member`: a person the project is shared with (ADR 0066), as their Athena sent it. */
-export type RecordBy = "person" | "athena" | "routine" | "daemon" | "member";
-/** Where a request stands: waiting on someone, answered, or turned down. */
-export type RequestStatus = "open" | "done" | "declined";
-/** Where a promise stands: still owed, kept, or released by the one it was made to. */
-export type CommitmentStatus = "open" | "kept" | "released";
-/** How a source bears out a claim: shown in its work, only said (a CV, an interview), or not covered yet. */
-export type FindingHolds = "shown" | "said" | "missing";
-/** Where an event stands: thought of, settled, or called off. */
-export type EventStatus = "planned" | "confirmed" | "cancelled";
-/** One person's answer to an event. */
-export type RsvpAnswer = "yes" | "no" | "maybe";
-/**
- * Where a revision's facts came from (ADR 0042): a connected account, an app, a web page, one of the
- * project's files, the person, the model in conversation, or a person the project is shared with (ADR 0066,
- * by their key's fingerprint).
- */
-export type OriginKind = "connector" | "app" | "site" | "file" | "person" | "model" | "member";
-/** What a quantity counts when it is not money (a money quantity's unit is its ISO 4217 code). */
-export type QuantityUnit = "count" | "percent" | "seconds" | "minutes" | "hours" | "days" | "bytes";
-export type TrackVerdict = "keep" | "pass" | "later";
-export type AgreementState = "proposed" | "agreed" | "declined";
-/** The creator's Suno plan: a free-plan song cannot be licensed for commercial use. */
-export type SunoPlan = "free" | "pro" | "premier" | "unknown";
-export type ThreadChannel = "mail_web" | "bio" | "comment";
-export type RenderState = "staged" | "running" | "rendered" | "refused" | "failed";
-export type BlockKind =
-  | "stat"
-  | "trend"
-  | "queue"
-  | "pipeline"
-  | "list"
-  | "thread"
-  | "cards"
-  | "callout"
-  // ADR 0046: uncertainty drawn into the answer, every figure computed from records.
-  | "range"
-  | "distribution"
-  | "error_cost"
-  // Figures in panels: a graph of work, a gauge, an evidence matrix, a map and a gallery.
-  | "graph"
-  | "gauge"
-  | "matrix"
-  | "map"
-  | "gallery"
-  // What a real model wrote as markdown, drawn from `item` records: rows, things to tick, steps.
-  | "table"
-  | "checklist"
-  | "timeline"
-  // COMPOSITION.md 5: the blueprint graphic a need's fourth thread draws (BlockValue.overview). Never in
-  // the composer's kit or `show_blocks`, so the vocabulary the report composes against stays VOCAB 4.
-  | "overview";
-export type BindingAgg = "count" | "sum" | "last" | "series";
-/** Where a piece of work in a graph stands: still open, open past its due time, done, or dropped. */
-export type GraphNodeState = "open" | "late" | "done" | "dropped";
-/**
- * ADR 0045: how a part of the report came to be in its version: arranged by the model for this question,
- * carried unchanged from an earlier layout (a version, a saved pattern, the default), or changed by the
- * person's own edit.
- */
-export type BlockMade = "composed" | "reused" | "edited";
-/** ADR 0045: why a version of the report was saved. */
-export type ReportSaved = "composed" | "reused" | "pinned" | "edited" | "rollback" | "forgot";
-/** ADR 0045: how a saved pattern fits a project: it binds exactly the kinds kept, or a part of them. */
-export type PatternFit = "exact" | "compatible";
-
-// Routines (business Phase 2): the daemon's only background host.
-export type RoutineKind = "watch" | "inbox" | "stats" | "outreach" | "twin" | "fetch";
-export type RoutineState = "on" | "paused";
-/**
- * ran = did its work; partial = stopped at its ceiling or a missing page, with what it covered;
- * skipped = not admitted (see SkipReason); failed = an error, said in plain words.
- */
-export type RunOutcome = "ran" | "partial" | "skipped" | "failed";
-export type SkipReason =
-  | "running"
-  | "live_turn"
-  | "paused"
-  | "no_browser"
-  | "signed_out"
-  | "no_engine"
-  | "no_twin"
-  /** the twin is there, but speaks on none of the channels this needs */
-  | "no_channel"
-  | "nothing_to_do"
-  | "plan_low"
-  | "budget_reached";
-
-// Settings (ADR 0012): the look both windows paint, and how the engine is chosen.
-/** auto follows the system */
-export type ThemeChoice = "auto" | "dark" | "light";
-/** large adds 2 px to every size under the headings */
-export type TypeScale = "standard" | "large";
-/** calm stills every animation, whatever the system asks */
-export type MotionChoice = "system" | "calm";
-/** ADR 0082: the palette over the one token layer; Pearl and Dune are the UAE looks of the setup. */
-export type Palette = "lumen" | "pearl" | "dune";
-/** ADR 0082: the language of the app's own words; the direction follows from it. */
-export type Locale = "en" | "ar";
-export type TextDirection = "ltr" | "rtl";
-/** who decided the engine turns run on */
-export type EngineSource = "env" | "setting" | "default";
-// Athena's own manner (ADR 0040): how she speaks to the person, never a twin's voice.
-export type MannerLength = "brief" | "balanced" | "detailed";
-export type MannerWarmth = "plain" | "friendly" | "warm";
-/** how willing she is to push back */
-export type MannerChallenge = "rarely" | "sometimes" | "often";
-/** about the work; never an emotional check-in */
-export type MannerCheckins = "off" | "sometimes" | "often";
-/**
- * `refused`: a rule says no here (local-only, or an address off its manifest), with the reason (ADR 0034).
- * `planned`: this version has no adapter for it yet; the reason names who builds it (ADR 0083).
- */
-export type EngineReadiness = "ready" | "no_key" | "not_installed" | "refused" | "simulated" | "planned";
-/** Whether a plan engine's program is signed in (ADR 0083), read by its program; `unknown` until read. */
-export type PlanSignIn = "signed_in" | "signed_out" | "unknown";
-/** Where a model list came from: asked of the provider, or Athena's own list when it cannot be asked. */
-export type ModelListSource = "provider" | "declared";
-/** An engine's manifest (ADR 0034): where the words go, who pays, how it signs in, what its adapter does. */
-export type EngineDestination = "device" | "cloud";
-/** the person's key, their CLI plan, or nothing */
-export type EngineBilling = "own_key" | "plan" | "none";
-export type EngineAuth = "api_key" | "cli_sign_in" | "none";
-export type EngineCapability = "tools" | "streaming" | "usage" | "cancellation" | "structured_output";
 
 // The closed action catalog. The daemon is its only author; the class decides whether it runs or
 // files a card. A project never changes a class.
@@ -570,405 +904,9 @@ export const CATALOG: Record<ActionName, ActionClass> = {
   site_trust: "gated",
 };
 
-// --- chores (ADR 0005) ---------------------------------------------------------------------------
-
-export type SenseName = "paper" | "call" | "walk" | "circle";
-export type FeaturedStatus = "proven" | "rehearsed" | "failing" | "unproven";
-export type BenchWord = "exceeds" | "meets" | "short";
-export type ProofOp = ">=" | "<=";
-/** The app's playbooks/, or the person's own library: <data_dir>/chores/ under the data folder. */
-export type ChoreOrigin = "library" | "yours";
-
-// --- drafts: a chore written in conversation (ADR 0007) ------------------------------------------
-
-export type DraftStep =
-  | "describe"
-  | "shape"
-  | "author"
-  | "preview"
-  | "rehearse"
-  | "verdict"
-  | "access"
-  | "saved";
-export type Slot = "need" | "apps" | "inputs" | "steps" | "hand" | "output" | "never";
-export type SketchKind = "source" | "app" | "step" | "gate" | "output" | "never";
-export type NodeOrigin = "you" | "athena";
-export type SketchOpName = "add" | "change" | "remove" | "link";
-export type Mark = "yes" | "no";
-export type DraftVerdict = "keep" | "revise";
-/** the two views of the stage, switched by a tab */
-export type StageView = "drawing" | "orbit";
-
-/** questions per slot after the first */
-export const FOLLOW_UPS_MAX = 2;
-/** silent authoring repairs before author_failed */
-export const REPAIRS_MAX = 2;
-export const SKETCH_NODES_MAX = 60;
-/** a node's label and a suggested answer */
-export const LABEL_MAX = 80;
-/** a node's optional second line */
-export const DETAIL_MAX = 240;
-/** one question, shown whole on the stage */
-export const ASK_TEXT_MAX = 240;
-export const SUGGESTIONS_MIN = 2;
-export const SUGGESTIONS_MAX = 4;
-export const NEED_MAX = 2000;
-
-// --- twins: a clone that speaks for you (ADR 0008-0010) -------------------------------------------
-// A name the wire already uses (`Mark`, `Decision` on a card) is prefixed for twins.
-
-export type Place =
-  | "who"
-  | "channels"
-  | "voice"
-  | "knowledge"
-  | "chores"
-  | "never"
-  | "autonomy"
-  | "memory"
-  | "mission";
-/**
- * A connected account (ADR 0008).
- * ADR 0084: Slack, WhatsApp and Outlook are named before the channels track builds them; their connect
- * routes answer 501 until then.
- */
-export type ConnectorKind = "gmail" | "notion" | "slack" | "whatsapp" | "outlook";
-/**
- * Where a twin speaks: a connected account, or a web channel through her browser (business Phase 2),
- * which is never sent alone.
- */
-export type ChannelKind =
-  | "gmail"
-  | "notion"
-  | "mail_web"
-  | "bio"
-  | "comment"
-  | "slack"
-  | "whatsapp"
-  | "outlook";
-export type Autonomy = "review" | "assist" | "auto";
-export type TwinState = "setting_up" | "live" | "paused";
-export type ChannelStatus = "connected" | "needs_sign_in" | "disconnected";
-/** omitted on a channel that has never spoken */
-export type ChannelHealth = "active" | "quiet" | "stale";
-export type MissionState = "open" | "resolved" | "handed_back";
-export type SendDecision = "sent_alone" | "waits";
-/**
- * `auto_expired` / `auto_used_up`: the person's signed limit on sending alone ended (ADR 0036).
- * `your_topic` / `recipient` / `off_topic`: the channel's rules on who and what (ADR 0047): a topic
- * that always goes to the person came up, the address is not one it may write to alone, or none of
- * the topics it may handle alone came up. `by_hand`: a WhatsApp message, which the person copies and
- * sends themselves (ADR 0097).
- */
-export type WaitReason =
-  | "review"
-  | "assist"
-  | "first_message"
-  | "below_bar"
-  | "risk"
-  | "paused"
-  | "web_channel"
-  | "auto_expired"
-  | "auto_used_up"
-  | "your_topic"
-  | "recipient"
-  | "off_topic"
-  | "by_hand";
-export type TwinMark = "me" | "edited" | "not_me";
-export type ChoreKind = "outcome" | "inbox" | "test" | "channel";
-export type DialSource = "learned" | "preset" | "you";
-export type TwinTurnSide = "twin" | "other";
-export type TwinMessageKind = "first_message" | "reply";
-/** given on the twins page, or taken from its task inbox */
-export type MissionSource = "page" | "notion";
-export type PieceOpName = "add" | "change" | "remove" | "dial";
-export type SetupPanel =
-  | "connect"
-  | "samples"
-  | "style"
-  | "pages"
-  | "chores"
-  | "autonomy"
-  | "memory"
-  | "rehearsal";
-export type FactSuggest = "keep" | "drop";
-export type ConnectState = "idle" | "waiting" | "exchanging" | "done" | "failed";
-
-export const TWINS_MAX = 20;
-/** sent mail the voice is learned from */
-export const SAMPLES_MAX = 12;
-/** characters of one exported WhatsApp chat (ADR 0097) */
-export const IMPORT_MAX = 2_000_000;
-/** how sure a draft must be, in whole percent, to send alone on Auto */
-export const BAR_MIN = 50;
-export const BAR_MAX = 99;
-export const BAR_DEFAULT = 80;
-/** lines on one draft's risk list */
-export const RISKS_MAX = 5;
-/** Auto is a signed limit (ADR 0036): how long it holds, in hours, and how many messages it may send alone. */
-export const AUTO_HOURS_DEFAULT = 24;
-export const AUTO_HOURS_MAX = 168;
-export const AUTO_SENDS_DEFAULT = 10;
-export const AUTO_SENDS_MAX = 50;
-/** Rules on who and what (ADR 0047): rules on one channel (its own and one per thread). */
-export const TWIN_RULES_MAX = 20;
-/** the addresses or topics on one side of one rule */
-export const RULE_ITEMS_MAX = 20;
-/** How often, in seconds, Gmail threads with an open mission are read while the daemon runs. */
-export const POLL_SECONDS_DEFAULT = 300;
-/** recent Gmail conversations the new entry slip offers */
-export const THREADS_MAX = 20;
-/** characters of a conversation's last message the slip shows */
-export const SNIPPET_MAX = 200;
-/** goals Athena suggests for a new mission */
-export const GOALS_MAX = 3;
-/** a style dial's value */
-export const DIAL_MIN = 1;
-export const DIAL_MAX = 5;
-
-// --- shapes ---------------------------------------------------------------------------------------
-
-/**
- * Words the daemon wrote, as a code the window words through its catalog, in English and Arabic
- * alike (the decision "The daemon's words travel as codes", docs/features/arabic.md). A phrase sits
- * beside the field it words, named for it with `_code` and in its shape: a phrase beside a string, a
- * list of phrases beside a list of strings, a map of phrases beside a map of strings. The field keeps
- * the English. Every code is in `athena.codes`; a window that does not know one shows the English.
- */
-export interface Phrase {
-  /** a stable dotted name ("develop.sign.grow") */
-  code: string;
-  values: Record<string, PhraseValue>;
-}
-/**
- * A phrase's value: a number (`n` chooses the plural form; one named `usd` or ending `_usd` is a sum in
- * US dollars), a day as an ISO date, a name, a list of names or phrases, or another phrase.
- */
-export type PhraseValue = number | string | (string | Phrase)[] | Phrase;
-
-export interface ErrorBody {
-  error: ErrorWord;
-  reason: string;
-  reason_code?: Phrase;
-}
-
-export interface Health {
-  ok: boolean;
-  version: string;
-}
-
-export interface EngineStatus {
-  engine: EngineId;
-  model: string;
-  key: KeySource;
-  simulated: boolean;
-  /** Plain words: why this engine cannot run here, so the next turn stops instead (ADR 0032). */
-  blocked?: string;
-}
-
-export interface Probe {
-  ok: boolean;
-  model?: string;
-  latency_ms?: number;
-  error?: string;
-}
-
-export interface SpaceCounts {
-  episodes: number;
-  facts: number;
-  /** records it keeps (one per key): a project kept from a need holds no facts */
-  records?: number;
-}
-
-export interface SpaceSummary {
-  id: string;
-  name: string;
-  brief: string;
-  apps: string[];
-  hue: number;
-  /** ISO 8601 UTC */
-  created: string;
-  updated: string;
-  counts: SpaceCounts;
-  /** the record kinds it keeps; omitted when none */
-  kinds?: RecordKind[];
-  /** its open (not yet saved) draft; omitted when none */
-  draft?: DraftBadge;
-  /**
-   * ADR 0038: false when core's facts are kept out of its recall; omitted while they come in (the
-   * default). Core's exchanges never reach a project either way.
-   */
-  core_recall?: boolean;
-  /** delivered or closed; omitted while active */
-  phase?: SpacePhase;
-  /**
-   * Its own engine, over the Settings choice, on every surface of the project (ADR 0032 as amended);
-   * omitted when it follows Settings.
-   */
-  engine?: EngineId;
-  /** its own model for that engine; omitted for the engine's default */
-  model?: string;
-  /** What waits on the person there (GET /spaces and GET /spaces/{id} only); omitted when nothing does. */
-  pending?: PendingCounts;
-  /**
-   * What its schedules found or saw change since the person last looked (GET /spaces and GET
-   * /spaces/{id} only); omitted when nothing.
-   */
-  finds?: number;
-  /**
-   * When it was last used (GET /spaces and GET /spaces/{id} only): its last turn, or `updated` if later.
-   * What "newest first" goes by.
-   */
-  used?: string;
-  /**
-   * How it lives (LIFECYCLE.md): a need not kept yet, or an open-ended project; omitted for a static
-   * project, the default. A once-need is listed by GET /needs, never by GET /spaces.
-   */
-  life?: NeedLife;
-  /** a once-need only: when it is forgotten (ISO 8601 UTC) */
-  expires?: string;
-  /** Kept from a need: the reply it was kept with, whose words stay on its page ("" when there was none). */
-  kept_turn?: string;
-  /** A signed build-up made it, so it has a workspace (GET /spaces/{id}/workspace); omitted otherwise. */
-  built_up?: boolean;
-  /**
-   * How its page wears Lumen (ADR NEXT-a, lumen.md); omitted when none was chosen, and the window wears
-   * the core look with the space's hue.
-   */
-  character?: Character;
-}
-
-/**
- * POST /spaces/{id}: what to change; an omitted key is kept. `character` is stored as the person's
- * (`by: "person"`, no `why`) whatever was sent; null clears it.
- */
-export interface SpacePatch {
-  name?: string;
-  brief?: string;
-  apps?: string[];
-  hue?: number;
-  character?: Character | null;
-}
-
-/** One thing waiting on the person in a project, in plain words, with what it is about. */
-export interface PendingItem {
-  kind: PendingKind;
-  /** the card, receipt, record or routine it is about */
-  ref: string;
-  /** plain words, never a message body */
-  line: string;
-  /** when it began to wait: filed, done, due, run, or woken */
-  since?: string;
-  /** why a routine is blocked, so the window can say where to end it */
-  reason?: SkipReason;
-}
-
-export interface PendingCounts {
-  /** what the person can act on; a run missed while asleep is not in it */
-  total: number;
-  /** cards to sign, other than a twin's */
-  cards: number;
-  /** a twin's drafts and notes held for a signature */
-  drafts: number;
-  /** actions that may have happened: nobody heard whether they went */
-  unknown: number;
-  /** requests and promises past due */
-  overdue: number;
-  /** routines failing, or blocked until the person acts */
-  routines: number;
-}
-
-/** GET /spaces/{id}/pending: what waits on the person in a project when they come back to it. */
-export interface PendingView {
-  space_id: string;
-  /** the most urgent kind first, oldest first within it; at most PENDING_MAX */
-  items: PendingItem[];
-  /** every item, shown or not */
-  counts: PendingCounts;
-  /** when it was read */
-  at: string;
-}
-
-/**
- * GET /spaces/{id}/draft (ADR 0050): what the person is writing to Athena in this project and what
- * they have selected, kept by the daemon so switching projects never loses or mixes a draft. Empty
- * words and selection, without `updated`, when nothing is kept.
- */
-export interface ComposerDraft {
-  space_id: string;
-  /** at most TEXT_MAX */
-  text: string;
-  /** references the window made (a record, a block, a card), at most SELECTION_MAX */
-  selection: string[];
-  updated?: string;
-}
-
-/**
- * POST /spaces/{id}/draft: replaces what it names and keeps what it leaves out. No words and nothing
- * selected clears the draft.
- */
-export interface ComposerDraftBody {
-  text?: string;
-  selection?: string[];
-}
-
-/** POST /spaces/{id}/phase: active -> delivered -> active (grow) or closed; closed is final. */
-export interface PhaseBody {
-  phase: SpacePhase;
-}
-
-/** One kind of thing a project keeps: what it is, how many, and how long it stays (plain words). */
-export interface RetentionLine {
-  what: string;
-  count: number;
-  kept: string;
-  what_code?: Phrase;
-  kept_code?: Phrase;
-}
-
-/**
- * What a project keeps and for how long, and what was stopped (ADR 0049). `kept` lists each kind
- * it holds (none at 0); `stopped` is what closing it just did on the answer to closing, else what
- * stands stopped in a closed project ([] in one that is not closed).
- */
-export interface Retention {
-  space_id: string;
-  kept: RetentionLine[];
-  stopped: string[];
-  /** what of it is on paired devices, in plain words */
-  elsewhere: string;
-  /** what erasing it does, in plain words */
-  erase: string;
-  stopped_code?: Phrase[];
-  elsewhere_code?: Phrase;
-  erase_code?: Phrase;
-}
-
-/**
- * The answer to POST /spaces/{id}/phase: the project, and on the answer to closing it, what it
- * keeps and what closing stopped (ADR 0049).
- */
-export interface PhaseAnswer extends SpaceSummary {
-  retention?: Retention;
-}
-
 /** POST /spaces/{id}/core-recall: let core's facts into this project's recall, or keep them out. */
 export interface CoreRecallBody {
   on: boolean;
-}
-
-/** List routes answer wrapped, never as a bare array. */
-export interface SpaceList {
-  spaces: SpaceSummary[];
-}
-
-export interface SpaceErased {
-  id: string;
-  episodes: number;
-  facts: number;
-  turns: number;
-  /** Another program held one of its files open: all else is gone, and what is left goes at the next start. */
-  left?: true;
 }
 
 export interface MemoryRow {
@@ -1164,367 +1102,6 @@ export interface MemoryMoveBody {
   space_id: string;
 }
 
-export interface ActiveSpace {
-  space_id: string;
-}
-
-// --- settings (ADR 0012) --------------------------------------------------------------------------
-
-/** How both windows are painted. An unknown stored value reads as its default. */
-export interface Look {
-  theme: ThemeChoice;
-  type_scale: TypeScale;
-  motion: MotionChoice;
-  /** ADR 0082 */
-  palette: Palette;
-}
-
-/** POST /settings/look: any of the four; an omitted one keeps what is stored. */
-export interface LookBody {
-  theme?: ThemeChoice;
-  type_scale?: TypeScale;
-  motion?: MotionChoice;
-  palette?: Palette;
-}
-
-/**
- * The language of the app's own words (ADR 0082) and the direction it reads in, derived from it:
- * `rtl` for Arabic. Her replies follow the person's words, not this.
- */
-export interface LocaleView {
-  locale: Locale;
-  dir: TextDirection;
-}
-
-/** POST /settings/locale. */
-export interface LocaleBody {
-  locale: Locale;
-}
-
-/** One engine as Settings offers it, read without calling it (a key on file, a program on PATH). */
-export interface EngineOption {
-  id: EngineId;
-  readiness: EngineReadiness;
-  /** plain words: why it cannot be chosen, and the fix */
-  reason?: string;
-  reason_code?: Phrase;
-  // Its manifest (ADR 0034), as declared: read, never measured.
-  /** who receives the words ("Meta", "Anthropic, through Claude Code") */
-  provider: string;
-  /** the manifest's version */
-  version: number;
-  destination: EngineDestination;
-  billing: EngineBilling;
-  auth: EngineAuth;
-  /** what Athena's adapter does, in a fixed order */
-  capabilities: EngineCapability[];
-  /** the only hosts Athena may call for it (beside this computer); [] for none */
-  hosts: string[];
-  /** an engine that signs in through its program (ADR 0083) */
-  sign_in?: PlanSignIn;
-  /** ADR 0095: plain words, why `sign_in` is not `signed_in` and the fix; omitted when it is. */
-  sign_in_reason?: string;
-  sign_in_reason_code?: Phrase;
-}
-
-export interface EngineModel {
-  /** what the provider calls it */
-  id: string;
-  label: string;
-  /** the one Athena uses when none is chosen */
-  default?: boolean;
-  /** plain words: what it is good at, what it costs (est.) */
-  note?: string;
-}
-
-/** GET /engines/{id}/models (ADR 0083). */
-export interface EngineModels {
-  engine: EngineId;
-  models: EngineModel[];
-  source: ModelListSource;
-  /** ADR 0095: why the list is Athena's own (`declared`) or empty, in plain words. */
-  reason?: string;
-}
-
-/**
- * POST /engines/{id}/probe (ADR 0083, ADR 0095): try an engine before choosing it, answering a
- * `CandidateProbe`. Nothing is chosen or stored; local-only and the manifest's hosts hold as for a
- * turn.
- */
-export interface CandidateProbeBody {
-  model?: string;
-  /**
-   * ADR 0095: a key not yet stored, for an engine on the person's key: used for this call only, and
-   * never stored, logged or answered.
-   */
-  key?: string;
-  /** ADR 0095: say what would leave this computer, and send nothing. */
-  preview?: boolean;
-}
-
-/** ADR 0095: what a candidate probe sends, or would, in the words the setup shows before it does. */
-export interface ProbeSent {
-  /** who receives it, and where */
-  to: string;
-  /** what signs the call in, in plain words; never the key */
-  credential: string;
-  /** the exact words that leave this computer */
-  text: string;
-  /** what goes with them */
-  framing: string;
-  characters: number;
-  /** est. */
-  tokens: number;
-  /** in plain words, est. */
-  cost: string;
-  /** est.: the most it may cost before the call, what it counted after */
-  cost_usd?: number;
-  not_sent: string;
-  /** the call was made to a provider off this computer (even one that then failed) */
-  left: boolean;
-}
-
-/** ADR 0095: a candidate probe's answer. `ok` with `preview`: the call would be made now. */
-export interface CandidateProbe extends Probe {
-  engine: EngineId;
-  sent: ProbeSent;
-  /** the start of the answer */
-  reply?: string;
-  /** a plan engine's, read again for this probe */
-  sign_in?: PlanSignIn;
-  sign_in_reason?: string;
-}
-
-/**
- * How Athena speaks to the person (ADR 0040). An unknown stored value reads as its default
- * (brief, plain, sometimes, off). She never starts an emotional check-in, whatever these say.
- */
-export interface Manner {
-  length: MannerLength;
-  warmth: MannerWarmth;
-  challenge: MannerChallenge;
-  checkins: MannerCheckins;
-}
-
-/** POST /settings/manner: any of the four; an omitted one keeps what is stored. */
-export interface MannerBody {
-  length?: MannerLength;
-  warmth?: MannerWarmth;
-  challenge?: MannerChallenge;
-  checkins?: MannerCheckins;
-}
-
-/** How long an exchange is kept (ADR 0039). Facts are never swept by this. */
-export interface MemorySettings {
-  /** 1 to EPISODE_DAYS_MAX; omitted keeps every exchange */
-  episode_days?: number;
-}
-
-/** POST /settings/memory: days, or null to keep every exchange. */
-export interface MemorySettingsBody {
-  episode_days: number | null;
-}
-
-// --- tone: how Athena writes, talks and hears (ADR 0082) --------------------------------------------
-// The voice itself is ADR 0069's (GET /voice, POST /settings/voice): talking and hearing map onto it.
-
-export const TONE_DIAL_MIN = 0;
-export const TONE_DIAL_MAX = 4;
-/** the prototype's pace: slow 0.8, normal 1.0, fast 1.2 */
-export const VOICE_SPEED_MIN = 0.8;
-export const VOICE_SPEED_MAX = 1.2;
-/** Text only, summaries read aloud, or talking both ways. */
-export type TalkMode = "text" | "summaries" | "talk";
-/** how much of a reply she reads aloud */
-export type TalkDetail = "gist" | "short" | "full";
-export type TalkDelivery = "plain" | "friendly" | "warm";
-/**
- * What hears the person: Whisper on this computer, the system's speech service (its audio goes to
- * the system vendor's cloud), or the keyboard.
- */
-export type HearMode = "whisper" | "system" | "type";
-
-/**
- * Four dials, each TONE_DIAL_MIN to TONE_DIAL_MAX. Until the setup track stores them, they read
- * from Athena's manner (ADR 0040) as ADR 0082 maps it.
- */
-export interface WritingTone {
-  warmth: number;
-  brevity: number;
-  challenge: number;
-  initiative: number;
-}
-
-export interface TalkingTone {
-  mode: TalkMode;
-  /** a voice id of GET /voice's `voices` (ADR 0069); omitted while speaking is off */
-  voice?: string;
-  /** VOICE_SPEED_MIN to VOICE_SPEED_MAX */
-  speed: number;
-  detail: TalkDetail;
-  delivery: TalkDelivery;
-}
-
-export interface HearingTone {
-  mode: HearMode;
-  /** the hold-to-talk key, as KeyboardEvent.code names it ("ControlRight") */
-  hold_key: string;
-}
-
-export interface Tone {
-  writing: WritingTone;
-  talking: TalkingTone;
-  hearing: HearingTone;
-}
-
-export interface WritingToneBody {
-  warmth?: number;
-  brevity?: number;
-  challenge?: number;
-  initiative?: number;
-}
-
-export interface TalkingToneBody {
-  mode?: TalkMode;
-  voice?: string;
-  speed?: number;
-  detail?: TalkDetail;
-  delivery?: TalkDelivery;
-}
-
-export interface HearingToneBody {
-  mode?: HearMode;
-  hold_key?: string;
-}
-
-/** POST /settings/tone: any part of any of the three; an omitted one keeps what is stored. */
-export interface ToneBody {
-  writing?: WritingToneBody;
-  talking?: TalkingToneBody;
-  hearing?: HearingToneBody;
-}
-
-/** GET /settings: everything the Settings page reads in one answer. */
-export interface SettingsView {
-  look: Look;
-  /** ADR 0082 */
-  locale: LocaleView;
-  /** ADR 0082: writing read from `manner` until the dials are stored */
-  tone: Tone;
-  manner: Manner;
-  memory: MemorySettings;
-  /** the engine the next turn runs on */
-  engine: EngineId;
-  source: EngineSource;
-  /** the stored choice; omitted when none was made */
-  choice?: EngineId;
-  /** the model the next turn runs on `engine`; always sent */
-  model?: string;
-  /** The model chosen with `choice`; omitted when the engine's default runs. */
-  choice_model?: string;
-  /**
-   * Why `engine` cannot run here: the next turn stops on these words, no other engine takes it
-   * (ADR 0032). Omitted when it can run.
-   */
-  blocked?: string;
-  /** While on, no engine whose words leave this computer is built, on any surface (ADR 0034). */
-  local_only: boolean;
-  /** where each provider's key rests (ADR 0033) */
-  keys: KeySources;
-  engines: EngineOption[];
-  /** where this daemon keeps its files; omitted when nothing is on disk */
-  data_dir?: string;
-  /** Projects that may be open at once (the usage setting `projects_max`); closed ones do not count. */
-  projects_max: number;
-}
-
-export interface EngineChoiceBody {
-  engine: EngineId;
-  /** the engine's default when omitted: choosing without one drops the last */
-  model?: string;
-  /** ADR 0055: switch even where a project that follows Settings holds it for a replay; recorded. */
-  override?: boolean;
-}
-
-// --- leaving with your data (docs/features/export.md) ----------------------------------------------
-
-/** One thing a bundle does not carry, in plain words. */
-export interface ExportLeftOut {
-  what: string;
-  why: string;
-}
-
-export interface ExportManifest {
-  format: "athena-export";
-  /** EXPORT_SCHEMA */
-  schema: number;
-  /** the daemon's VERSION */
-  version: string;
-  /** ISO 8601 UTC */
-  exported: string;
-  /** rows carried per section of `data` */
-  sections: Record<string, number>;
-  left_out: ExportLeftOut[];
-}
-
-/**
- * The person's preferences, without a secret: the look, Athena's manner, memory's retention,
- * the engine chosen (omitted when none was) and the active project.
- */
-export interface ExportSettings {
-  look: Look;
-  manner: Manner;
-  memory: MemorySettings;
-  engine?: EngineId;
-  /** the model chosen with it; omitted for its default */
-  engine_model?: string;
-  active_space_id: string;
-}
-
-/**
- * GET /export: everything the person made here that can travel, as rows per section (projects
- * are `spaces`, conversations `turns`), JSON text read back into JSON.
- */
-export interface ExportBundle {
-  manifest: ExportManifest;
-  settings: ExportSettings;
-  data: Record<string, Record<string, unknown>[]>;
-}
-
-/**
- * POST /spaces/{id}/engine: the project's own engine, and model (the engine's default when
- * omitted). DELETE /spaces/{id}/engine puts the project back on the Settings choice (with
- * `?override=true` over a hold, ADR 0055).
- */
-export interface SpaceEngineBody {
-  engine: EngineId;
-  model?: string;
-  /** ADR 0055: switch without a passing replay; recorded as a receipt */
-  override?: boolean;
-}
-
-/** Where each provider's key rests; never the key. */
-export interface KeySources {
-  meta: KeySource;
-  anthropic: KeySource;
-  /** ADR 0083 */
-  openai: KeySource;
-}
-
-/**
- * POST /engine/key: a provider's key, sealed and never sent back (ADR 0033). DELETE takes the
- * provider as `?provider=`. Both default to `meta`.
- */
-export interface EngineKeyBody {
-  key: string;
-  provider?: KeyProvider;
-}
-
-/** POST /settings/local-only: on keeps every turn on this computer (ADR 0034). */
-export interface LocalOnlyBody {
-  local_only: boolean;
-}
-
 export interface Card {
   id: string;
   space_id: string;
@@ -1538,136 +1115,6 @@ export interface Card {
   /** what a signed card's run said, in plain words */
   outcome?: string;
   label_code?: Phrase;
-}
-
-// Every stored part carries `at_ms` (ADR 0024): milliseconds from the turn's start to the part's first
-// event, timed by the daemon. Omitted on parts stored before moments were kept.
-
-/** A run of her words between two other parts of the turn. */
-export interface TextPart {
-  kind: "text";
-  text: string;
-  at_ms?: number;
-}
-/**
- * A tool line of the turn, as it streamed: the action, its label (the dispatch's own words for what
- * happened, or what a filed card asks) and its class. `class` is a Python keyword, hence this form.
- */
-export interface ToolPart {
-  kind: "tool";
-  name: ActionName;
-  label: string;
-  class: ActionClass;
-  at_ms?: number;
-}
-
-/** A card the turn filed, by id; the card itself (and its outcome) comes from the gate. */
-export interface CardPart {
-  kind: "card";
-  card_id: string;
-  at_ms?: number;
-}
-
-/** Report parts she showed in the reply (ADR 0022), with the figures computed when she showed them. */
-export interface BlocksPart {
-  kind: "blocks";
-  shown: ShownBlocks;
-  at_ms?: number;
-}
-
-/**
- * A memory that went into her instructions for one turn (ADR 0048): its id (what `exclude`
- * takes), its line, its kind, the space it is kept in ("" for core), who wrote it, and how it came in.
- */
-export interface RecalledItem {
-  id: string;
-  line: string;
-  kind: MemoryKind;
-  space_id: string;
-  how: RecallHow;
-  /** omitted when unknown (a row stored before it was kept) */
-  by?: MemoryBy;
-}
-
-/** The memories her instructions held for this turn (ADR 0048), kept as they were then. */
-export interface RecalledPart {
-  kind: "recalled";
-  items: RecalledItem[];
-  at_ms?: number;
-}
-
-/** A need's turn: what would shape the answer, as the `shape` event carried it. */
-export interface ShapePart {
-  kind: "shape";
-  asks: ShapeAsk[];
-  at_ms?: number;
-}
-
-/** A need's turn: the offer to keep it, as the `offer` event carried it. */
-export interface OfferPart {
-  kind: "offer";
-  life: NeedLife;
-  why: string;
-  why_code?: Phrase;
-  at_ms?: number;
-}
-
-/** Kept with a need's turn: the outline as it was sent, and the slots that were not filled. */
-export interface OutlinePart {
-  kind: "outline";
-  slots: OutlineSlot[];
-  /** the ids of the slots whose parts were not built */
-  failed?: string[];
-  /** COMPOSITION.md 1; omitted: answer */
-  mode?: OutlineMode;
-  at_ms?: number;
-}
-/** One part of a settled Athena turn, in the order the stream delivered it. */
-export type TurnPart = TextPart | ToolPart | CardPart | BlocksPart | RecalledPart | ShapePart | OfferPart | OutlinePart;
-
-export interface Turn {
-  id: string;
-  space_id: string;
-  role: Role;
-  text: string;
-  created: string;
-  cost_usd?: number;
-  card_id?: string;
-  /**
-   * An Athena turn's parts in emitted order. Omitted on a person's turn and on turns stored before
-   * parts were kept, which show as `text` and `card_id` alone.
-   */
-  parts?: TurnPart[];
-  /**
-   * ADR 0024: how long an Athena turn took, from its start to the moment it was stored (the daemon's
-   * steady clock). Omitted on a person's turn and on turns stored before it was kept.
-   */
-  duration_ms?: number;
-  /**
-   * ADR 0024: the engine stopped this Athena turn, in plain words; its parts are what streamed first.
-   * Omitted on a turn that finished.
-   */
-  stopped?: string;
-  /**
-   * The code of those words, when they are one of the daemon's own sentences (`engines.stopped`: the
-   * person pressed Stop, ADR NEXT-p).
-   */
-  stopped_code?: Phrase;
-  /**
-   * The connected app that asked, by the person's name for it: on its question (role `app`) and on her
-   * answer to it. Omitted on every other turn.
-   */
-  app?: string;
-  /**
-   * The question an Athena turn answers, by that turn's id: two turns may run in one project at once, so
-   * where a reply stands says nothing about what it answers. Omitted on a person's turn, on words she
-   * said first, and on turns stored before it was kept.
-   */
-  answers?: string;
-}
-
-export interface TurnList {
-  turns: Turn[];
 }
 
 export interface CardList {
@@ -1851,6 +1298,313 @@ export interface ReceiptPage {
   receipts: Receipt[];
   next?: string;
 }
+
+// --- usage: plan limits, key budgets and Claude accounts (ADR 0071, ADR 0072) ---------------------
+
+/** the largest monthly budget a provider's key may be given, in US dollars */
+export const USAGE_BUDGET_MAX = 10_000;
+export const USAGE_ACCOUNTS_MAX = 10;
+export type UsageProvider = "meta" | "anthropic" | "openai";
+export type UsagePlanState =
+  | "ok"
+  | "stale"
+  | "signed_out"
+  | "unreadable"
+  | "not_installed"
+  | "local_only"
+  | "off"
+  | "unread";
+export type UsageWindowState = "ok" | "rolled";
+export type UsagePace = "ahead" | "on_pace" | "behind" | "unknown";
+export type UsageCostState =
+  | "ok"
+  | "no_key"
+  | "locked"
+  | "refused"
+  | "unreadable"
+  | "unreachable"
+  | "local_only"
+  | "unread";
+export type UsageHoldReason = "plan_low" | "budget_reached";
+export type UsageSettingKind = "number" | "flag" | "choice";
+export type UsageAccountState = "signed_in" | "signed_out" | "unknown";
+export type UsageNoticeKind =
+  | "runs_out_early"
+  | "unused_near_reset"
+  | "plan_low"
+  | "budget_near"
+  | "budget_reached"
+  | "switched";
+
+/**
+ * One limit of a plan: the session, the week, or the week of one model. `used_pct` is omitted when it is
+ * not known now (a window past its reset that was not read since), never 0.
+ */
+export interface UsageWindow {
+  /** `session`, `week`, `week:<model>` in lower case, or `window:<minutes>` for another length */
+  id: string;
+  /** plain words */
+  label: string;
+  state: UsageWindowState;
+  /** when the provider's program last said this */
+  read_at: string;
+  /** 0-100 */
+  used_pct?: number;
+  /** ISO, UTC */
+  resets_at?: string;
+  length_s?: number;
+  /** how much of the window's time is gone, 0-100 */
+  elapsed_pct?: number;
+  pace: UsagePace;
+  /** est.; only when it would run out before the reset */
+  run_out_at?: string;
+  /** est.; what would be left at the reset */
+  unused_pct?: number;
+}
+
+/**
+ * One provider plan Athena watches through its own program. The use is the whole plan's, not only
+ * Athena's.
+ */
+export interface UsagePlan {
+  /** `plan:claude_code:<account id>` or `plan:codex` */
+  source: string;
+  engine: EngineId;
+  label: string;
+  state: UsagePlanState;
+  watched: boolean;
+  /** the account Athena's next call uses; true for a program with one account */
+  active: boolean;
+  windows: UsageWindow[];
+  account_id?: string;
+  /** the plan's name as the program says it */
+  plan?: string;
+  /** the last good read; a failed one leaves it alone */
+  last_ok?: string;
+  /** plain words, when `state` is not ok */
+  reason?: string;
+}
+
+/**
+ * What the provider says the whole organisation spent this month, read with an admin key. Not one key's
+ * spend. `tried` is false until a real read has succeeded.
+ */
+export interface UsageRealCost {
+  state: UsageCostState;
+  tried: boolean;
+  usd?: number;
+  /** when the provider's figures were brought up to date, or read */
+  refreshed?: string;
+  reason?: string;
+}
+
+/**
+ * What one provider's key cost this calendar month (UTC) in Athena, against the person's budget. A budget
+ * warns and holds routines that can wait; it never refuses a call (that is ADR 0043's limits).
+ */
+export interface UsageKey {
+  provider: UsageProvider;
+  /** YYYY-MM */
+  month: string;
+  /** Athena's own metered calls, est. */
+  spent_usd: number;
+  /** calls running now, est. */
+  held_usd: number;
+  /** always true */
+  cost_estimated: boolean;
+  /** omitted when none is set */
+  budget_usd?: number;
+  /** of the budget; may pass 100 */
+  used_pct?: number;
+  /** est. at the month's end; omitted too early to say */
+  forecast_usd?: number;
+  /** calls this month whose cost is unknown: `spent_usd` lacks them */
+  unpriced_calls?: number;
+  real: UsageRealCost;
+}
+
+/** Why routines marked able to wait are held now. */
+export interface UsageHold {
+  reason: UsageHoldReason;
+  /** a plan's source, or `key:<provider>` */
+  source: string;
+  /** plain words */
+  words: string;
+  /** the reset, when known */
+  until?: string;
+}
+
+/** GET /usage: everything known about the plans and keys Athena uses. */
+export interface UsageView {
+  plans: UsagePlan[];
+  keys: UsageKey[];
+  holding: UsageHold[];
+}
+
+/**
+ * One value of the usage service, with its range. The person or Athena may change it. `value` is omitted
+ * when none is set.
+ */
+export interface UsageSetting {
+  key: string;
+  /** plain words */
+  label: string;
+  kind: UsageSettingKind;
+  value?: number | boolean | string;
+  default?: number | boolean | string;
+  min?: number;
+  max?: number;
+  /** percent, hours, minutes, days or USD */
+  unit?: string;
+  choices?: string[];
+}
+
+/** GET and POST /usage/settings answer every setting. */
+export interface UsageSettingList {
+  settings: UsageSetting[];
+}
+
+/** POST /usage/settings: one change; null puts the default back (or clears a budget). */
+export interface UsageSettingBody {
+  key: string;
+  value: number | boolean | string | null;
+}
+
+/**
+ * One Claude account, kept in its own Claude Code folder and signed in by Claude Code itself. Athena
+ * keeps the folder's place and never reads the login in it.
+ */
+export interface UsageAccount {
+  /** `acc_default` is the computer's own */
+  id: string;
+  label: string;
+  active: boolean;
+  state: UsageAccountState;
+  /** Athena made the folder, and removes it with the account */
+  own_folder: boolean;
+  folder?: string;
+  email?: string;
+  plan?: string;
+}
+
+export interface UsageAccountList {
+  accounts: UsageAccount[];
+}
+
+/**
+ * POST /usage/accounts: `folder` names a Claude Code folder the person already has; omitted, Athena makes
+ * one.
+ */
+export interface UsageAccountBody {
+  label: string;
+  folder?: string;
+}
+
+/**
+ * POST /usage/accounts/{id}/sign_in: whether Claude Code's own sign-in was opened, and the command that
+ * does the same by hand.
+ */
+export interface UsageSignIn {
+  started: boolean;
+  command: string;
+}
+
+export interface UsageReading {
+  at: string;
+  used_pct: number;
+  resets_at?: string;
+}
+
+/** GET /usage/history?source=&window=&days=: the kept readings, oldest first. */
+export interface UsageHistory {
+  source: string;
+  window: string;
+  readings: UsageReading[];
+}
+
+/**
+ * POST /usage/admin-keys/{provider}: sealed at once and never answered back. POST and DELETE answer
+ * UsageView.
+ */
+export interface UsageAdminKeyBody {
+  key: string;
+}
+
+/** Something to tell the person, once per window and kind. */
+export interface UsageNotice {
+  kind: UsageNoticeKind;
+  source: string;
+  /** plain words */
+  words: string;
+}
+
+// === src/athena/contracts/stream.py
+// Group `conversation`: the lines every turn's stream is made of, whichever part of Athena streams it.
+
+// --- the turn stream (NDJSON, one object per line) ------------------------------------------------
+
+/**
+ * On every event of a turn's stream (ADR 0050): the turn it belongs to and its place in it, 1 for
+ * `start`. A window drawing a turn refuses an event of another turn, or one at or below the last
+ * `seq` it applied (`regions.turn_late`). The daemon always sends both; a window reads them as
+ * optional, so a recorded event without them still reads.
+ */
+export interface TurnStamp {
+  turn_id?: string;
+  seq?: number;
+}
+
+// === src/athena/contracts/chores.py
+// Group `automation`: chores and their bench, a chore's draft, and the streams that write and rehearse it.
+
+/** A site on a draft's access step: still to do, signed in (the look said so), or skipped by the person. */
+export type AccessState = "open" | "signed_in" | "skipped";
+/** What the person does with one site on the access step. */
+export type AccessAct = "sign_in" | "check" | "skip" | "use_moved";
+
+// --- chores (ADR 0005) ---------------------------------------------------------------------------
+
+export type SenseName = "paper" | "call" | "walk" | "circle";
+export type FeaturedStatus = "proven" | "rehearsed" | "failing" | "unproven";
+export type BenchWord = "exceeds" | "meets" | "short";
+export type ProofOp = ">=" | "<=";
+/** The app's playbooks/, or the person's own library: <data_dir>/chores/ under the data folder. */
+export type ChoreOrigin = "library" | "yours";
+
+// --- drafts: a chore written in conversation (ADR 0007) ------------------------------------------
+
+export type DraftStep =
+  | "describe"
+  | "shape"
+  | "author"
+  | "preview"
+  | "rehearse"
+  | "verdict"
+  | "access"
+  | "saved";
+export type Slot = "need" | "apps" | "inputs" | "steps" | "hand" | "output" | "never";
+export type SketchKind = "source" | "app" | "step" | "gate" | "output" | "never";
+export type NodeOrigin = "you" | "athena";
+export type SketchOpName = "add" | "change" | "remove" | "link";
+export type Mark = "yes" | "no";
+export type DraftVerdict = "keep" | "revise";
+/** the two views of the stage, switched by a tab */
+export type StageView = "drawing" | "orbit";
+
+/** questions per slot after the first */
+export const FOLLOW_UPS_MAX = 2;
+/** silent authoring repairs before author_failed */
+export const REPAIRS_MAX = 2;
+export const SKETCH_NODES_MAX = 60;
+/** a node's label and a suggested answer */
+export const LABEL_MAX = 80;
+/** a node's optional second line */
+export const DETAIL_MAX = 240;
+/** one question, shown whole on the stage */
+export const ASK_TEXT_MAX = 240;
+export const SUGGESTIONS_MIN = 2;
+export const SUGGESTIONS_MAX = 4;
+export const NEED_MAX = 2000;
 
 export interface ChoreApp {
   app_id: string;
@@ -2206,751 +1960,6 @@ export interface AccessBody {
   act: AccessAct;
 }
 
-// --- the turn stream (NDJSON, one object per line) ------------------------------------------------
-
-/**
- * On every event of a turn's stream (ADR 0050): the turn it belongs to and its place in it, 1 for
- * `start`. A window drawing a turn refuses an event of another turn, or one at or below the last
- * `seq` it applied (`regions.turn_late`). The daemon always sends both; a window reads them as
- * optional, so a recorded event without them still reads.
- */
-export interface TurnStamp {
-  turn_id?: string;
-  seq?: number;
-}
-
-/**
- * POST /run: one chat turn. `exclude` names memories to leave out of this turn only ("not this
- * one"): they are not in her instructions, and her recall tool does not find them in this turn.
- */
-export interface RunBody {
-  text: string;
-  /** core when omitted */
-  space_id?: string;
-  /** A once-need's shaping asks, answered: ask id to option id (LIFECYCLE.md, 2). */
-  answers?: Record<string, string>;
-  /** memory ids, at most RECALL_EXCLUDE_MAX */
-  exclude?: string[];
-}
-
-/**
- * POST /turns/{id}/stop: Stop on a chat turn. A turn whose window left runs to its end and is kept
- * (ADR NEXT-f, needs.md); Stop ends it where it stands. `stopped` is False when it had ended already.
- */
-export interface TurnStopped {
-  turn_id: string;
-  stopped: boolean;
-}
-
-// --- how a need lives (docs/concepts/next-gen-ui/LIFECYCLE.md) -----------------------------------------
-
-/** POST /needs: the first words of a need. It is talked to through POST /run with its space id. */
-export interface NeedBody {
-  text: string;
-}
-
-export interface NeedAnswer {
-  need: SpaceSummary;
-}
-
-/** GET /needs: the quiet list, newest first. */
-export interface NeedList {
-  needs: SpaceSummary[];
-}
-
-/** POST /needs/{id}/keep. */
-export interface NeedKeepBody {
-  /** static or open */
-  life: NeedLife;
-  name?: string;
-}
-
-export interface NeedKept {
-  space: SpaceSummary;
-}
-
-/** DELETE /needs/{id}. */
-export interface NeedForgotten {
-  ok: true;
-}
-
-export interface ShapeOption {
-  id: string;
-  label: string;
-  /**
-   * The decision panel (COMPOSITION.md 2): what the option means, at most OPTION_NOTE_MAX; the approach
-   * it stands for; its picture where the choice is visual; what it would cost.
-   */
-  note?: string;
-  approach?: OptionApproach;
-  picture?: PictureRef;
-  cost?: number;
-  /** ISO 4217, beside `cost` */
-  currency?: string;
-  /** on a keep ask's options only: how the need lives when picked */
-  life?: KeepLife;
-}
-
-/** One thing that would shape the answer on screen; skipping it is always possible. */
-export interface ShapeAsk {
-  id: string;
-  ask: string;
-  why?: string;
-  options: ShapeOption[];
-  /** COMPOSITION.md 2, 3; omitted: scope */
-  kind?: AskKind;
-  /** the option id picked, when the panel keeps an answered question folded */
-  resolved?: string;
-}
-
-// --- a page's character, and a reply in three threads (ADR NEXT-a, lumen.md; ADR NEXT-e, needs.md) -----
-
-/** Where a look started: one preset per kind of situation (a first proposal the owner reviews case by case). */
-export type CharacterPreset =
-  | "celebration"
-  | "journey"
-  | "ledger"
-  | "case"
-  | "home"
-  | "care"
-  | "study"
-  | "workshop"
-  | "venture"
-  | "play";
-export type CharacterWarmth = "warm" | "neutral" | "cool";
-/** The heading face: Geist, Instrument Serif, Outfit, Geist Mono. */
-export type CharacterVoice = "sans" | "serif" | "round" | "mono";
-export type CharacterDensity = "airy" | "even" | "compact";
-export type CharacterShape = "soft" | "even" | "crisp";
-export type CharacterMaterial = "glass" | "paper" | "velvet" | "grid";
-export type CharacterTempo = "calm" | "even" | "brisk";
-export type CharacterBy = "athena" | "person";
-/** Athena's one sentence on why a page wears its look */
-export const CHARACTER_WHY_MAX = 160;
-
-export interface CharacterAxes {
-  warmth: CharacterWarmth;
-  voice: CharacterVoice;
-  density: CharacterDensity;
-  shape: CharacterShape;
-  material: CharacterMaterial;
-  tempo: CharacterTempo;
-}
-
-/**
- * How a need's or a project's page wears Lumen: one core look, tailored on six axes and a hue. The
- * preset names where it started; the axes are what it wears (ADR NEXT-a, lumen.md).
- */
-export interface Character extends CharacterAxes {
-  preset: CharacterPreset;
-  /** 0..HUE_MAX */
-  hue: number;
-  /** who set it last; Athena never overwrites the person's */
-  by: CharacterBy;
-  /** Athena's one sentence, at most CHARACTER_WHY_MAX; omitted on the person's */
-  why?: string;
-  /** COMPOSITION.md 7: the palette the page wears (the wedding turns light); omitted: the person's palette. */
-  palette?: Palette;
-}
-
-export interface CharacterPresetDef {
-  axes: CharacterAxes;
-  hue: number;
-  /** omitted: the person's palette */
-  palette?: Palette;
-}
-/** Each preset's axes, hue and palette, which the window reads too (a first proposal the owner reviews). */
-export const CHARACTER_PRESETS: Readonly<Record<CharacterPreset, CharacterPresetDef>> = {
-  /** COMPOSITION.md 7: light, with subtle pink gradients */
-  celebration: { axes: { warmth: "warm", voice: "serif", density: "airy", shape: "soft", material: "velvet", tempo: "calm" }, hue: 345, palette: "pearl" },
-  journey: { axes: { warmth: "warm", voice: "round", density: "even", shape: "soft", material: "glass", tempo: "even" }, hue: 190 },
-  ledger: { axes: { warmth: "cool", voice: "sans", density: "compact", shape: "crisp", material: "paper", tempo: "brisk" }, hue: 215 },
-  case: { axes: { warmth: "cool", voice: "serif", density: "even", shape: "crisp", material: "paper", tempo: "calm" }, hue: 230 },
-  home: { axes: { warmth: "warm", voice: "round", density: "airy", shape: "soft", material: "paper", tempo: "calm" }, hue: 95 },
-  care: { axes: { warmth: "neutral", voice: "round", density: "airy", shape: "soft", material: "glass", tempo: "calm" }, hue: 165 },
-  study: { axes: { warmth: "neutral", voice: "serif", density: "even", shape: "even", material: "paper", tempo: "calm" }, hue: 40 },
-  workshop: { axes: { warmth: "cool", voice: "mono", density: "compact", shape: "crisp", material: "grid", tempo: "brisk" }, hue: 250 },
-  venture: { axes: { warmth: "neutral", voice: "sans", density: "even", shape: "even", material: "glass", tempo: "brisk" }, hue: 30 },
-  play: { axes: { warmth: "warm", voice: "round", density: "even", shape: "soft", material: "velvet", tempo: "brisk" }, hue: 290 },
-};
-/**
- * How a part is drawn for its situation, not only coloured: a table as a ledger or as cards, a checklist
- * as steps or in groups, a timeline as a route, a schedule or milestones.
- */
-export type PartVariant =
-  | "plain"
-  | "ledger"
-  | "cards"
-  | "steps"
-  | "groups"
-  | "route"
-  | "schedule"
-  | "milestones";
-/** The variants each kind may be drawn as; a kind not here is drawn one way and takes none. */
-export const VARIANTS: Readonly<Partial<Record<BlockKind, readonly PartVariant[]>>> = {
-  table: ["plain", "ledger", "cards"],
-  checklist: ["plain", "steps", "groups"],
-  timeline: ["plain", "route", "schedule", "milestones"],
-};
-/** a checklist line's group head (ItemBody.group) */
-export const ITEM_GROUP_MAX = 40;
-
-/** the need page's slots beside the answer (lumen/needs/slots.ts ROWS) */
-export const OUTLINE_SLOTS_MAX = 3;
-/** what a slot will show, in a few words */
-export const OUTLINE_HOLDS_MAX = 120;
-/**
- * How much a slot matters on its page (ADR NEXT-n): the model says it; the window decides the place from it
- * and from what the part holds (lumen/needs/slots.ts). Omitted: supporting.
- */
-export type SlotWeight = "primary" | "supporting" | "aside";
-
-/** One slot of a need page's outline: a part promised before it is built. */
-export interface OutlineSlot {
-  /** the id of the part that will fill it (its Block.id) */
-  id: string;
-  /** the build fills table, checklist and timeline; others are refused */
-  kind: BlockKind;
-  /** names its list, as a part's title does */
-  title: string;
-  /** what it will show, in a few words: read on the outline while it is built */
-  holds: string;
-  variant?: PartVariant;
-  /** lines it expects, 1..LINES_MAX, for its slot */
-  lines?: number;
-  /** how much it matters on the page; omitted: supporting */
-  weight?: SlotWeight;
-}
-
-export type SlotState = "building" | "failed";
-/** POST /run (NDJSON): every line a chat turn may stream. The last three are a draft's stage turn's. */
-export type TurnEvent = TurnStamp &
-  (
-    | { type: "start"; engine: EngineId; simulated: boolean; turn_id: string }
-    | { type: "text"; delta: string }
-    /** `class` is a Python keyword; the wire key is "class" (see tool_event()). */
-    | { type: "tool"; name: ActionName; label: string; class: ActionClass }
-    | { type: "card"; card: Card }
-    | { type: "done"; waiting: boolean; cost_usd?: number; turn_id: string }
-    | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
-    /**
-     * Chat turns only (ADR 0022): report parts she chose to show, in place among her words. `region_rev`
-     * is the project's revision their figures were counted at (ADR 0050): never refused, since they
-     * belong to their turn, but older than the records once the window has drawn a newer revision.
-     * `region`: always "records"
-     */
-    | { type: "blocks"; shown: ShownBlocks; region?: Region; region_rev?: number }
-    /**
-     * Chat turns only (ADR 0048): the memories that went into her instructions, before her reply
-     * streams. Sent when there is at least one.
-     */
-    | { type: "recalled"; items: RecalledItem[] }
-    /**
-     * Chat turns the person asked only, while speaking is on (voicelines): her spoken line, her own words
-     * for the ear, shorter and more direct than her text, which stays whole on screen. Sent once, before
-     * `done`, when she wrote one; without it a window reads her text as before. Never holds a draft, a
-     * quote, code, an address or anything like a key (`spoken.clean`); at most SPOKEN_MAX characters.
-     */
-    | { type: "spoken"; line: string }
-    /**
-     * A once-need's turns only: at most 3 asks, before `done`. Sent when she sets them; a later one in
-     * the same turn replaces it (the talk thread may set them while parts are still being built).
-     */
-    | { type: "shape"; asks: ShapeAsk[] }
-    /**
-     * A once-need's turns only: at most one offer to keep it, before `done`. Sent when she sets it; a
-     * later one in the same turn replaces it (the talk thread may set it while parts are still being
-     * built).
-     * `life`: static or open
-     */
-    | { type: "offer"; life: NeedLife; why: string; why_code?: Phrase }
-    /**
-     * A need's turn with threads on: the page's plan before its parts; each slot is outlined at once and
-     * filled when its part arrives (a `blocks` event whose block id is the slot's).
-     * `slots`: 0..OUTLINE_SLOTS_MAX; none: her words alone
-     * `character`: The look she chose; omitted when the person chose one, or she named none.
-     * `mode`: COMPOSITION.md 1: `questions`, a project-like need starts with the questions that set its scope, in the decision panel; omitted: answer.
-     */
-    | { type: "outline"; slots: OutlineSlot[]; character?: Character; mode?: OutlineMode }
-    /**
-     * A need's turn with threads on: one slot of the outline is being built, or could not be.
-     * `reason`: failed: in plain words
-     * `reason_code`: the same, as a code the window translates
-     */
-    | { type: "slot"; id: string; state: SlotState; reason?: string; reason_code?: Phrase }
-    /** Stage turns only: the sketch changes this reply made, in order. */
-    | { type: "sketch"; ops: SketchOp[] }
-    | { type: "ask"; ask: Ask }
-    | { type: "coverage"; coverage: Coverage; agreed: boolean }
-  );
-
-// --- how a page comes together (docs/concepts/next-gen-ui/COMPOSITION.md) -------------------------------
-
-/** How a need's reply starts (COMPOSITION.md 1): answered first, or with the questions that set its scope. */
-export type OutlineMode = "answer" | "questions";
-/**
- * A question of the decision panel (COMPOSITION.md 2, 3): one that sets the scope, one about a detail, or
- * keep, the closing question whose answer decides how the need lives.
- */
-export type AskKind = "scope" | "detail" | "keep";
-/**
- * The considered approach an option stands for: usual, the practice for the place or culture; economic;
- * special, the one that stands out.
- */
-export type OptionApproach = "usual" | "economic" | "special";
-/** How a need lives once a keep ask's option is picked: a static or an open-ended project, or not kept. */
-export type KeepLife = "static" | "open" | "none";
-/** Where a picture came from: a site's page it was read from, or drawn by a generator. The window labels each. */
-export type PictureOrigin = "site" | "generated";
-/** questions in the decision panel at once; the setting asks_max moves within 1..this */
-export const ASKS_CEILING = 8;
-/** options one question holds; the setting options_max moves within 2..this */
-export const OPTIONS_CEILING = 8;
-/** an option's note, in a few words */
-export const OPTION_NOTE_MAX = 120;
-
-/** A picture an option, a tile or a detail shows, served by the daemon, and where it came from. */
-export interface PictureRef {
-  /** GET /spaces/{id}/pictures/{picture_id} */
-  src: string;
-  alt: string;
-  origin: PictureOrigin;
-  /** origin site: the address of the page it was read from */
-  site?: string;
-  /** origin generated: what the generator was asked to draw */
-  prompt?: string;
-  /** its size in pixels, as its own header says it; the window keeps its ratio while it loads */
-  width?: number;
-  height?: number;
-}
-
-/**
- * POST /spaces/{id}/asks/{ask_id}/say (NDJSON, TurnEvent): the person's words about one question, in
- * its own thread; her short reply may replace that ask (a `shape` event with it changed).
- */
-export interface AskSayBody {
-  text: string;
-}
-/**
- * The layer under a checklist line (COMPOSITION.md 4, 6): options to choose between, a plan to the day
- * (its timeline), or a letter (a draft to the guests).
- */
-export type ItemDetailKind = "choose" | "plan" | "letter";
-
-/** One way of doing a checklist line, in its layer. */
-export interface DetailOption {
-  id: string;
-  label: string;
-  /** at most OPTION_NOTE_MAX */
-  note?: string;
-  approach?: OptionApproach;
-  cost?: number;
-  /** ISO 4217, beside `cost` */
-  currency?: string;
-  picture?: PictureRef;
-  /** the supplier's page it came from */
-  site?: string;
-  chosen?: boolean;
-}
-
-/** A letter or an email a line delivers: a draft only; nothing is sent this round. */
-export interface LetterDraft {
-  to: string;
-  subject: string;
-  body: string;
-}
-
-/** GET /spaces/{id}/items/{record_id}/detail: the layer under one checklist line, composed for it. */
-export interface ItemDetail {
-  /** the line's item key (`<list>/<text>`), which stays when it is ticked */
-  key: string;
-  title: string;
-  kind: ItemDetailKind;
-  /** what the decision needs, in a few sentences */
-  brief: string;
-  /** choose; empty otherwise */
-  options: DetailOption[];
-  /** plan: its timeline as a part ("Plan to the day") */
-  plan?: ShownBlocks;
-  /** letter */
-  letter?: LetterDraft;
-  /** figures not taken from the person or from something read */
-  assumed: boolean;
-  /** ISO 8601 */
-  composed: string;
-}
-/** POST /spaces/{id}/items/{record_id}/detail (NDJSON): her words as she composes, then the layer. */
-export type DetailStreamEvent = TurnStamp &
-  (
-    | { type: "start"; engine: EngineId; simulated: boolean; turn_id: string }
-    | { type: "text"; delta: string }
-    /** On the detail stream: the layer as composed. */
-    | { type: "detail"; detail: ItemDetail }
-    | { type: "done"; waiting: boolean; cost_usd?: number; turn_id: string }
-    | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
-  );
-
-/**
- * POST /spaces/{id}/items/{record_id}/choose -> ItemDetail: one of the layer's options; the line's
- * cost follows it.
- */
-export interface ChooseBody {
-  option: string;
-}
-/**
- * How the blueprint graphic is drawn (COMPOSITION.md 5): a collage of the items with their price tags, a
- * map of them, a dashboard of figures (similar flats' prices nearby), or a board of groups.
- */
-export type OverviewKind = "collage" | "map" | "dashboard" | "board";
-/** tiles one overview draws; past it they are left out */
-export const OVERVIEW_TILES_MAX = 24;
-
-export interface OverviewTile {
-  id: string;
-  label: string;
-  /** the checklist line it stands for, by its item key */
-  item?: string;
-  price?: number;
-  /** ISO 4217, beside `price` */
-  currency?: string;
-  picture?: PictureRef;
-  group?: string;
-  /** 1..3, how large it is drawn */
-  weight?: number;
-}
-
-/** One similar listing on a dashboard (a flat nearby), as read from its page. */
-export interface ListingRow {
-  label: string;
-  area_m2: number;
-  price: number;
-  /** ISO 4217 */
-  currency: string;
-  per_m2: number;
-  place: string;
-  /** the address of the page it was read from */
-  site: string;
-}
-
-/**
- * The person's own on a dashboard (their flat): as they described it, its area, its price per m² (from
- * their asking price when they said one, else the median of the listings read) and their asking price.
- */
-export interface OverviewYours {
-  label: string;
-  area_m2?: number;
-  per_m2?: number;
-  /** their asking price, only when they said one */
-  price?: number;
-  /** ISO 4217, beside `per_m2` and `price` */
-  currency?: string;
-}
-
-/**
- * The blueprint graphic of a need's page, drawn by its fourth thread: the value of a part of kind
- * `overview` (BlockValue.overview); GET /spaces/{id}/overview answers the newest drawn, else 404.
- */
-export interface OverviewSpec {
-  kind: OverviewKind;
-  title: string;
-  /** at most OVERVIEW_TILES_MAX */
-  tiles: OverviewTile[];
-  /** a dashboard's; at most the setting listings_max */
-  listings?: ListingRow[];
-  total?: number;
-  /** ISO 4217, beside `total` */
-  currency?: string;
-  note?: string;
-  /** figures not taken from the person or from something read */
-  assumed: boolean;
-  /** a dashboard's: when its newest listing page was read, ISO 8601 */
-  read_at?: string;
-  /** a dashboard's: the sites that gave nothing readable, by host */
-  unread?: string[];
-  /** a dashboard's: listings read in another district than the person's, left out */
-  outside?: number;
-  /** a dashboard's: the person's own */
-  yours?: OverviewYours;
-}
-
-// --- static projects: schedules and what changed ------------------------------------------------------
-
-/** POST /spaces/{id}/schedules: a `fetch` routine. One of `every_minutes` and `at` is given. */
-export interface ScheduleBody {
-  name: string;
-  /** on a site the person trusted */
-  url: string;
-  /** what to keep from the page */
-  ask: string;
-  every_minutes?: number;
-  /** HH:MM on this computer's clock */
-  at?: string;
-}
-
-/** POST /spaces/{id}/seen: the person looked; `since` is when they looked before (omitted: never). */
-export interface SeenAnswer {
-  since?: string;
-}
-
-/**
- * POST /spaces/{id}/seen: what the person was shown was read then (`SinceAnswer.at`); anything newer
- * stays new. Omitted: now.
- */
-export interface SeenBody {
-  until?: string;
-}
-
-export interface ChangeItem {
-  at: string;
-  /** a record kind, `run`, or `due` */
-  kind: string;
-  title: string;
-  code?: Phrase;
-}
-
-/** GET /spaces/{id}/since: what changed since the person last looked, newest first. */
-export interface SinceAnswer {
-  since?: string;
-  /** when this was read: what `seen` answers with */
-  at: string;
-  changes: ChangeItem[];
-  /** how many the strip shows before folding the rest (a setting) */
-  lines?: number;
-}
-
-export type BackstopAnswerWord = "yes" | "no";
-
-/** The Windows Task Scheduler entry that starts Athena for her schedules after she was quit. */
-export interface BackstopState {
-  /** false off Windows, and in a run the desktop app did not start */
-  available: boolean;
-  /** the entry is there now */
-  registered: boolean;
-  /** omitted until the person says */
-  answer?: BackstopAnswerWord;
-  /** why Windows did not take or drop it, in plain words */
-  problem?: string;
-  problem_code?: Phrase;
-}
-
-/** GET /standing and POST /standing/backstop: what keeps running with the window closed. */
-export interface StandingView {
-  /** schedules that are on, on trusted sites, in projects that are not closed */
-  active: number;
-  /** open-ended projects a night run can work; `active` or `night` above 0 keeps the tray */
-  night: number;
-  backstop: BackstopState;
-}
-
-export interface BackstopBody {
-  agree: boolean;
-}
-
-/** DELETE /routines/{id}: a schedule removed (a `fetch` only). What it found stays. */
-export interface RoutineRemoved {
-  ok: true;
-}
-
-// --- open-ended projects: adopting, the roadmap and agent runs ----------------------------------------
-
-/** POST /adopt: start a project from a folder on this computer. Nothing is written inside it. */
-export interface AdoptBody {
-  path: string;
-}
-
-export interface AdoptAnswer {
-  space_id: string;
-  buildup_id: string;
-}
-
-export type GoalStatus = "proposed" | "queued" | "running" | "review" | "done" | "failed" | "dropped";
-/** How much she decides at night: picks from the priorities, proposes and waits, or runs only what is queued. */
-export type NightAutonomy = "picks" | "approves" | "written";
-export type Containment = "none" | "sandbox";
-export type CodingAgent = "claude_code" | "codex";
-export type RunStatus = "running" | "review" | "done" | "failed" | "stopped";
-
-export interface Priority {
-  /** empty in a body: a new one */
-  id: string;
-  title: string;
-  why?: string;
-}
-
-export interface Goal {
-  /** empty in a body: a new one */
-  id: string;
-  /** a Priority's id */
-  priority: string;
-  title: string;
-  done_when: string;
-  status: GoalStatus;
-  /**
-   * Queued to go on from the work an earlier run of this goal left (an AgentRun id whose `kept` is true);
-   * omitted when the next run starts over.
-   */
-  continues?: string;
-}
-
-/** GET and POST /spaces/{id}/roadmap. Lists are in the person's order, first is most important. */
-export interface Roadmap {
-  priorities: Priority[];
-  goals: Goal[];
-  autonomy: NightAutonomy;
-  containment: Containment;
-  /** preferred first */
-  agents: CodingAgent[];
-  /** the commands a run must pass, as the person agreed them */
-  checks: string[];
-  /** run in a run's fresh copy before its agent starts, as the person agreed them */
-  setup: string[];
-  /** without it no run starts while containment is `none` */
-  unsandboxed_agreed: boolean;
-  /** the folder it was adopted from; omitted when it has none */
-  folder?: string;
-  /** its priorities and goals were written by the scripted engine */
-  simulated?: boolean;
-  /**
-   * A project kept from a need has no folder: she drafts its first roadmap from what was said in it
-   * (POST /spaces/{id}/roadmap/draft). True while she is; the project changes when she is done.
-   */
-  drafting?: boolean;
-  /** why her last draft did not come, in plain words */
-  draft_problem?: string;
-  draft_problem_code?: Phrase;
-}
-
-/** POST /spaces/{id}/roadmap: an omitted part is left as it is; a list given replaces the list. */
-export interface RoadmapBody {
-  priorities?: Priority[];
-  goals?: Goal[];
-  autonomy?: NightAutonomy;
-  containment?: Containment;
-  agents?: CodingAgent[];
-  checks?: string[];
-  setup?: string[];
-  unsandboxed_agreed?: boolean;
-}
-
-export interface RunCheck {
-  command: string;
-  ok: boolean;
-  /** a failed command's last lines, outside words: shown as text, never as Athena's */
-  tail?: string;
-  /**
-   * A failed check, run again on the commit the run started from: true when it fails there too, so the
-   * agent did not break it; false when it passes there. Omitted when that is not known.
-   */
-  already?: boolean;
-}
-
-export interface RunChanged {
-  files: number;
-  added: number;
-  removed: number;
-}
-
-/**
- * What an agent's program said it used. The cost is its own figure at API prices; a run on a plan is
- * charged to the plan, not billed.
- */
-export interface RunUsed {
-  input_tokens: number;
-  output_tokens: number;
-  cost_usd?: number;
-}
-
-export interface AgentRun {
-  id: string;
-  /** a Goal's id */
-  goal: string;
-  agent: CodingAgent;
-  sandboxed: boolean;
-  branch: string;
-  started: string;
-  ended?: string;
-  status: RunStatus;
-  /** the agent's own last words */
-  summary?: string;
-  /** the commit Athena made of its work, short; shown above `summary` */
-  committed?: string;
-  /** why it failed or was stopped, in Athena's words */
-  reason?: string;
-  reason_code?: Phrase;
-  checks: RunCheck[];
-  /** what ran before the agent; omitted when nothing was listed */
-  setup?: RunCheck[];
-  changed?: RunChanged;
-  used?: RunUsed;
-  /** its merge card, when one is filed (action `run_merge`) */
-  card?: string;
-  /** the night it was started in by itself (the date it began); omitted by day */
-  night?: string;
-  /** the earlier run whose work it went on from */
-  continues?: string;
-  /** its branch still holds work that is not merged, so a new run can go on from it */
-  kept?: boolean;
-  /**
-   * The repository's own settings (by key) and files (`hooks/pre-commit`) that something changed while it
-   * ran and Athena put back; omitted when nothing was.
-   */
-  restored?: string[];
-  /**
-   * Its merge is signed, and setup and the checks run now on the merged result: its branch had moved on
-   * since the run started. Stopping the run stops that, and the card waits again.
-   */
-  merging?: boolean;
-  /** What they last came to there; `already`: that one fails on the branch alone too. */
-  merged_checks?: RunCheck[];
-}
-
-/**
- * What the night host would do with the roadmap as it stands, by the rule it starts runs with. Goal
- * ids, in the order it would take them, at most the night's number of runs.
- */
-export interface Tonight {
-  /** started without a further word */
-  runs: string[];
-  /** what she would take once the person approves it */
-  proposes: string[];
-  /**
-   * Why none of it would start as things stand (no agent chosen or found, no branch checked out), in
-   * plain words: what the person can put right before the night.
-   */
-  problem?: string;
-  problem_code?: Phrase;
-}
-
-/** The last night she could have worked in this project: what she started, or why nothing did. */
-export interface NightReport {
-  /** the date it began */
-  night: string;
-  /** AgentRun ids, in the order they started */
-  runs: string[];
-  /** why a run did not start, or came to nothing by no fault of its goal */
-  problem?: string;
-  problem_code?: Phrase;
-}
-
-/** GET /spaces/{id}/runs, newest first. */
-export interface AgentRuns {
-  runs: AgentRun[];
-  /** omitted for a project with no folder or no roadmap */
-  tonight?: Tonight;
-  /** omitted until a night had something to say */
-  last_night?: NightReport;
-}
-
-/** POST /spaces/{id}/runs: run now; the top queued goal when `goal` is omitted. */
-export interface RunStartBody {
-  goal?: string;
-}
-
-/** POST /spaces/{id}/runs and POST /runs/{id}/stop. */
-export interface RunAnswer {
-  run: AgentRun;
-}
-
 // --- authoring and the test run (NDJSON streams of POST /drafts/{id}/write and /rehearse) ---------
 
 // A failed write or run streams the turn's ErrorEvent shape: {type: "error", error, reason}, unstamped.
@@ -2994,560 +2003,119 @@ export type JobEvent =
   | PreviewEvent
   | RehearsalEvent;
 
+// === src/athena/contracts/twins.py
+// Group `automation`: twins, their setup, their missions and their rehearsal.
+
+// --- twins: a clone that speaks for you (ADR 0008-0010) -------------------------------------------
+// A name the wire already uses (`Mark`, `Decision` on a card) is prefixed for twins.
+
+export type Place =
+  | "who"
+  | "channels"
+  | "voice"
+  | "knowledge"
+  | "chores"
+  | "never"
+  | "autonomy"
+  | "memory"
+  | "mission";
 /**
- * One of a project's sites (ADR 0014): the browser's trust list. Written only by a chore's
- * onboarding (its access step); a look (the overview, a hand, "Sign in again") changes only
- * `access`, `checked_at` and `reason`. Erased with the project.
+ * A connected account (ADR 0008).
+ * ADR 0084: Slack, WhatsApp and Outlook are named before the channels track builds them; their connect
+ * routes answer 501 until then.
  */
-export interface Site {
-  origin: string;
-  label: string;
-  /** the address a look opens */
-  probe_url: string;
-  access: SiteAccess;
-  /** the kept chores that need it, by title */
-  blocks: string[];
-  /** when it was last looked at; omitted = never */
-  checked_at?: string;
-  /** plain words: what the last look found */
-  reason?: string;
-}
-
-export interface SiteList {
-  sites: Site[];
-}
-
-// --- apps by kind (ADR 0025) and offered across paired devices (ADR 0026) --------------------------
-
+export type ConnectorKind = "gmail" | "notion" | "slack" | "whatsapp" | "outlook";
 /**
- * website / local_page: an origin her browser drives (kept in `spaces.apps`, the kind is derived:
- * a loopback host is local_page). mcp_http: an app on this computer answering MCP on a loopback URL.
- * mcp_stdio: a tool she starts as a child process (argv). The screen never says "MCP".
+ * Where a twin speaks: a connected account, or a web channel through her browser (business Phase 2),
+ * which is never sent alone.
  */
-export type AppKind = "website" | "mcp_http" | "mcp_stdio" | "local_page";
-/** What the last probe found. `unchecked` = never probed (or could not be), never "fine". */
-export type AppStatus = "unchecked" | "ok" | "unreachable" | "refused";
-
+export type ChannelKind =
+  | "gmail"
+  | "notion"
+  | "mail_web"
+  | "bio"
+  | "comment"
+  | "slack"
+  | "whatsapp"
+  | "outlook";
+export type Autonomy = "review" | "assist" | "auto";
+export type TwinState = "setting_up" | "live" | "paused";
+export type ChannelStatus = "connected" | "needs_sign_in" | "disconnected";
+/** omitted on a channel that has never spoken */
+export type ChannelHealth = "active" | "quiet" | "stale";
+export type MissionState = "open" | "resolved" | "handed_back";
+export type SendDecision = "sent_alone" | "waits";
 /**
- * One tool an app lists. `access` comes from its annotations: readOnlyHint, or not destructive
- * and not open-world, is auto; anything else is gated.
+ * `auto_expired` / `auto_used_up`: the person's signed limit on sending alone ended (ADR 0036).
+ * `your_topic` / `recipient` / `off_topic`: the channel's rules on who and what (ADR 0047): a topic
+ * that always goes to the person came up, the address is not one it may write to alone, or none of
+ * the topics it may handle alone came up. `by_hand`: a WhatsApp message, which the person copies and
+ * sends themselves (ADR 0097).
  */
-export interface AppTool {
-  /** the app's own tool name */
-  name: string;
-  description: string;
-  access: ActionClass;
-  /** the tool's inputSchema as the app listed it; omitted = none */
-  input_schema?: Record<string, unknown>;
-}
+export type WaitReason =
+  | "review"
+  | "assist"
+  | "first_message"
+  | "below_bar"
+  | "risk"
+  | "paused"
+  | "web_channel"
+  | "auto_expired"
+  | "auto_used_up"
+  | "your_topic"
+  | "recipient"
+  | "off_topic"
+  | "by_hand";
+export type TwinMark = "me" | "edited" | "not_me";
+export type ChoreKind = "outcome" | "inbox" | "test" | "channel";
+export type DialSource = "learned" | "preset" | "you";
+export type TwinTurnSide = "twin" | "other";
+export type TwinMessageKind = "first_message" | "reply";
+/** given on the twins page, or taken from its task inbox */
+export type MissionSource = "page" | "notion";
+export type PieceOpName = "add" | "change" | "remove" | "dial";
+export type SetupPanel =
+  | "connect"
+  | "samples"
+  | "style"
+  | "pages"
+  | "chores"
+  | "autonomy"
+  | "memory"
+  | "rehearsal";
+export type ConnectState = "idle" | "waiting" | "exchanging" | "done" | "failed";
 
-/** The same app wired on a paired device and offered to this one; attached to a project app. */
-export interface AppRemote {
-  peer_id: string;
-  /** the peer's name, as Devices shows it */
-  device: string;
-  /** its app_id on that device */
-  remote_app_id: string;
-  status: AppStatus;
-  /** as that device listed them at the last look */
-  tools: AppTool[];
-  checked_at?: string;
-  reason?: string;
-}
-
-/**
- * One app of a project (space_id) or of this device outside every project (space ""). For
- * website/local_page `app_id` is `web_` + 10 hex of sha1(origin), `address` the origin; for
- * mcp_http the URL; for mcp_stdio the command line as shown (argv joined by spaces).
- */
-export interface App {
-  /** app_<hex> | web_<hex> */
-  app_id: string;
-  kind: AppKind;
-  label: string;
-  /** the prefix of her tool names: lowercase [a-z0-9_], unique in its space */
-  slug: string;
-  address: string;
-  status: AppStatus;
-  /** [] for website/local_page */
-  tools: AppTool[];
-  /** [] when none; always [] for a device-level app */
-  remotes: AppRemote[];
-  /** a token is kept for it (never sent back) */
-  sealed: boolean;
-  /** mcp_stdio only */
-  argv?: string[];
-  /** device-level only: paired devices with the `apps` grant may use it */
-  offered?: boolean;
-  /** the only folder files may be pulled from; omitted = none */
-  output_dir?: string;
-  checked_at?: string;
-  reason?: string;
-}
-
-export interface AppList {
-  apps: App[];
-}
-
-/**
- * POST body. website/local_page: address is an origin (local_page: a loopback one); mcp_http:
- * a loopback http(s) URL; mcp_stdio: argv, address omitted. token is sealed and never returned.
- */
-export interface AppNew {
-  kind: AppKind;
-  /** defaults to the host or the command's name */
-  label?: string;
-  address?: string;
-  argv?: string[];
-  token?: string;
-  output_dir?: string;
-  /** device-level only */
-  offered?: boolean;
-}
-
-export interface AppRemoteNew {
-  peer_id: string;
-  remote_app_id: string;
-}
-
-/** `POST /apps/{app_id}` (device level): change the offer or the output folder; answers `App`. */
-export interface AppPatch {
-  offered?: boolean;
-  /** "" clears it */
-  output_dir?: string;
-}
-
-/** What a device offers its paired devices (`GET /peer/apps`): never an address, argv or token. */
-export interface OfferedApp {
-  app_id: string;
-  /** mcp_http or mcp_stdio only */
-  kind: AppKind;
-  label: string;
-  tools: AppTool[];
-  /** it names an output folder files may be pulled from */
-  has_output: boolean;
-}
-
-export interface OfferedList {
-  offered: OfferedApp[];
-}
-
-/**
- * `POST /peer/apps/{app_id}/call`. A gated tool without `approval_id` is refused 403
- * `approval_missing`; the id is A's card, recorded in the offering device's audit, not verified.
- */
-export interface PeerAppCall {
-  tool: string;
-  arguments: Record<string, unknown>;
-  approval_id?: string;
-  /** the asking agent's name, kept in B's audit beside the approval; never decides */
-  agent?: string;
-}
-
-/** One call's answer, local or remote: the tool's text content joined, and whether it was an error. */
-export interface AppAnswer {
-  text: string;
-  is_error: boolean;
-}
-
-// --- outside agents (spark agent-leases) ---------------------------------------------------------
-/**
- * A lease's standing: `waiting` = its ceiling card is not signed yet (the lease works, with cards),
- * `connected` = live, `ended` = expired or revoked. Never "unknown".
- */
-export type AgentState = "waiting" | "connected" | "ended";
-/**
- * What `card_status` answers for a card this lease filed. `unknown` = not a card of this lease;
- * `superseded` = set aside at signing because what it was signed for no longer held (ADR 0035).
- */
-export type CardWord = "waiting" | "approved" | "declined" | "superseded" | "unknown";
-
-/**
- * The person's limits for unattended app calls. Only app tools can be named (the daemon refuses
- * any other name). `file_mb` caps the bytes `app_fetch` brings in for this agent; omitted = no cap
- * beyond APP_FILE_MAX_BYTES per file (app_fetch runs without asking either way).
- */
-export interface AgentCeilingNew {
-  tools: string[];
-  max_calls: number;
-  minutes: number;
-  file_mb?: number;
-}
-
-export interface AgentCeiling {
-  tools: string[];
-  max_calls: number;
-  used: number;
-  /** ISO */
-  deadline: string;
-  /** false until the `agent_grant` card is approved; nothing runs unattended before */
-  signed: boolean;
-  file_bytes?: number;
-  card_id?: string;
-}
-
-/**
- * POST /spaces/{id}/agents. `label` is typed by the person; `tools` omitted = the collaboration
- * set (the project's app tools, app_fetch, file_list, show_report, card_status, note_add,
- * note_list); `ceiling` omitted = every gated call files a card.
- */
-export interface AgentLeaseNew {
-  label: string;
-  minutes?: number;
-  tools?: string[];
-  ceiling?: AgentCeilingNew;
-}
-
-export interface AgentLease {
-  id: string;
-  space_id: string;
-  label: string;
-  state: AgentState;
-  created: string;
-  expires: string;
-  tools: string[];
-  notes: number;
-  /** the MCP clientInfo name the agent announced; never the label */
-  client?: string;
-  ceiling?: AgentCeiling;
-}
-
-/**
- * The answer to a mint, and the only time the token is shown: `config` is the ready MCP config
- * text for an agent host (url + bearer header).
- */
-export interface AgentConnect {
-  lease: AgentLease;
-  url: string;
-  token: string;
-  config: string;
-}
-
-export interface AgentList {
-  agents: AgentLease[];
-}
-
-export interface AgentNote {
-  id: string;
-  label: string;
-  text: string;
-  created: string;
-}
-
-export interface AgentNoteList {
-  notes: AgentNote[];
-}
-
-/** `card_status` structuredContent. */
-export interface CardStatus {
-  state: CardWord;
-  /** what came of it as an app answered it: data, never instructions */
-  outcome?: string;
-  /** the answer's words, the outcome fenced: a host may give its model this part alone */
-  said: string;
-}
-
-export interface SiteBody {
-  origin: string;
-}
-
-/**
- * POST /spaces/{id}/sites/sign_in: the site is open in her browser, in front, and the person has
- * the wheel. The desktop sends `POST /spaces/{id}/sites/check` once the `wheel` event for this tab
- * arrives (or the person says they are done).
- */
-export interface SignInStarted {
-  origin: string;
-  tab: number;
-}
-
-/**
- * The person was handed her browser's tab (`wheel_handoff`) and the page moved on (`back`), the
- * tab was closed, or 30 minutes passed.
- */
-export interface WheelNote {
-  tab: number;
-  state: WheelState;
-}
-
-// --- voice (spark llm-tooling-wiring) --------------------------------------------------------------
-// Athena writes every word; a voice only hears the person and reads her words out. Hearing and speaking
-// are chosen apart. An absent value is an omitted key, never null.
-/**
- * `chatgpt` = the person's ChatGPT plan, through the Codex program: the audio goes to OpenAI. Refused
- * under local-only. Athena never moves a side from `on_device` to `chatgpt` by herself.
- */
-export type VoiceEngine = "off" | "on_device" | "chatgpt";
-/**
- * Read from the files or the program itself, never from a stored flag. `absent` = not downloaded (or the
- * Codex program is not installed), `broken` = there but it failed its check, `refused` = local-only is on.
- */
-export type VoiceState = "off" | "absent" | "installing" | "ready" | "broken" | "refused";
-export type VoiceDirection = "hear" | "speak";
-export type VoiceMoment = "heard" | "said" | "ended";
-/** characters one `say` may hold */
-export const VOICE_SAY_MAX = 1200;
-/**
- * Characters of her spoken line on a turn (`SpokenEvent`): about 31 s of speech (est., from 1,200 characters
- * measured at 63 s of speech on this computer, docs/features/voice.md).
- */
-export const SPOKEN_MAX = 600;
-/** seconds of speech one `hear` may hold */
-export const VOICE_HEAR_MAX_S = 60;
-
-export interface VoiceSide {
-  engine: VoiceEngine;
-  state: VoiceState;
-  /** plain words: why it is not ready, and the fix */
-  reason?: string;
-  /** on_device: what the download is, before and while it runs */
-  size_mb?: number;
-  /** installing: whole percent */
-  progress?: number;
-}
-
-export interface VoiceName {
-  id: string;
-  label: string;
-}
-
-/** GET /voice, and the answer of POST /settings/voice and of POST and DELETE /voice/install. */
-export interface VoiceStatus {
-  hear: VoiceSide;
-  speak: VoiceSide;
-  /** the chosen voice's id for the speaking engine; "" while speaking is off */
-  voice: string;
-  /** the speaking engine's voices; [] while speaking is off */
-  voices: VoiceName[];
-  /** percent of normal speed, 80 to 120; on-device only */
-  rate: number;
-}
-
-/** POST /settings/voice: any of them; an omitted one keeps what is stored. */
-export interface VoiceBody {
-  hear?: VoiceEngine;
-  speak?: VoiceEngine;
-  voice?: string;
-  rate?: number;
-}
-
-/**
- * POST /voice/install starts the on-device download of one side. DELETE with `?side=` cancels a
- * running one, else removes the files.
- */
-export interface VoiceInstallBody {
-  side: VoiceDirection;
-  /** the size the person was shown (VoiceSide.size_mb); any other is refused, nothing fetched */
-  size_mb: number;
-}
-
-/**
- * POST /voice/hear (body: a 16 kHz mono 16-bit WAV, at most VOICE_HEAR_MAX_S; on-device hearing
- * only). `heard: false` with `text: ""` = nobody spoke. An engine that failed is an error, never this.
- */
-export interface VoiceHeard {
-  text: string;
-  heard: boolean;
-  /** heard: false only. false = silence; true = a sound with no words in it */
-  sound?: boolean;
-}
-
-/**
- * POST /voice/say answers a WAV (on-device speaking only); POST /voice/session/{id}/say queues a line
- * in a `speak` session and answers VoiceQueued.
- */
-export interface VoiceSayBody {
-  text: string;
-}
-
-/**
- * POST /voice/session, for the `chatgpt` engine. `sdp` is the window's WebRTC offer. A `hear`
- * session listens until the window says the person has finished; a `speak` session reads the lines it
- * is given, in order, and its offer must carry a silent track.
- */
-export interface VoiceSessionNew {
-  side: VoiceDirection;
-  sdp: string;
-}
-
-export interface VoiceSession {
-  session_id: string;
-  /** the answer for the window's RTCPeerConnection */
-  sdp: string;
-}
-
-export interface VoiceQueued {
-  say_id: string;
-}
-
-/** DELETE /voice/session/{id}. Ending one that has ended answers the same. */
-export interface VoiceSessionEnded {
-  session_id: string;
-  /** always true */
-  ended: boolean;
-}
-
-/**
- * POST /voice/session/{id}/finish: the person has finished speaking (let go of the key). `heard` and
- * `ended` follow on `/events`. On a session that has ended it changes nothing.
- */
-export interface VoiceSessionFinishing {
-  session_id: string;
-}
-
-/**
- * A session's moment, on `/events` as `voice_session`. Protocol. `hear`: at most one `heard`, with
- * everything said, then `ended`. They come after the window's `finish`, at the longest a session may
- * listen, or when it fails, with what was heard until then; after the window's DELETE only `ended`
- * comes. The window never plays a `hear` session's audio: it holds the engine's own reply. `speak`: one
- * `said` per queued line, in order; `ended` after the window's DELETE or a failure. `said.exact: false`
- * = the voice did not say her words as written: the window stops the audio and marks the line. Nothing
- * follows `ended`.
- */
-export interface VoiceNote {
-  session_id: string;
-  what: VoiceMoment;
-  /** heard: the person's words */
-  text?: string;
-  /** said */
-  say_id?: string;
-  /** said */
-  exact?: boolean;
-  /** ended by a failure: plain words */
-  reason?: string;
-}
-
-// --- connected apps (spark llm-tooling-wiring) -----------------------------------------------------
-// A link lets a desktop app (Claude Desktop, ChatGPT) reach Athena until the person revokes it. It is not
-// an agent lease (ADR 0027): it can never hold unattended calls, and it does nothing until its card is
-// signed. An absent value is an omitted key, never null.
-/** The closed list a link may be given, each by name. */
-export type LinkTool =
-  | "projects_list"
-  | "cards_waiting"
-  | "routines_list"
-  | "show_report"
-  | "ask_athena"
-  | "routine_run"
-  | "project_propose"
-  | "card_status";
-export type LinkState = "waiting" | "active" | "revoked";
-export const LINKS_MAX = 8;
-export const LINK_LABEL_MAX = 40;
-
-/**
- * POST /links. `tools` names at least one. `space_ids` names the projects it reaches; omitted = every
- * project, now and later. Files the `link_grant` card; the link is `waiting` until it is signed.
- */
-export interface LinkNew {
-  label: string;
-  tools: LinkTool[];
-  space_ids?: string[];
-}
-
-export interface Link {
-  id: string;
-  label: string;
-  state: LinkState;
-  tools: LinkTool[];
-  created: string;
-  /** absent = every project */
-  space_ids?: string[];
-  /** its grant card, while waiting */
-  card_id?: string;
-  last_used?: string;
-  /** the MCP clientInfo name the app announced; never shown as the label */
-  client?: string;
-  revoked?: string;
-}
-
-export interface LinkList {
-  links: Link[];
-}
-
-/** GET /links/{id}/config. It holds no secret, so it can be shown again. */
-export interface LinkConfig {
-  /** the JSON for claude_desktop_config.json */
-  claude_desktop: string;
-  /** the TOML for the Codex config file that ChatGPT's desktop app shares */
-  chatgpt: string;
-}
-
-/** One run of a schedule that found something new or saw a figure change: told once, by the run. */
-export interface FindsNotice {
-  space_id: string;
-  /** the schedule's, as the person named it */
-  name: string;
-  /** new finds and changes together, >= 1 */
-  n: number;
-  /** plain words, never the page's own */
-  words: string;
-  words_code?: Phrase;
-}
-
-/**
- * One SSE message on `/events`. Payload keys by type:
- * card_filed / card_resolved: `card`; space_changed: `space_id` (and `erased: true` on erase);
- * active_space: `space_id`; engine: `status`; turn_done: `space_id`, `turn_id`; settings: `look`;
- * wheel: `wheel`; site: `space_id`, `site` (a look at one of the project's sites changed what it found);
- * report: `space_id` (Athena arranged that project's report again);
- * routine: `space_id`, `routine` (a routine ran, skipped or changed), and `finds` when that run found
- * something to tell the person;
- * draft_job: `space_id`, `draft_id`, `job` (a draft's job started or ended);
- * woke: `asleep` (the daemon woke from a span it could not run in, ADR 0051: what it missed and what it
- * checked again; each routine that missed runs is sent again as `routine`);
- * records_changed: `space_id`, `kinds`, `revisions` (revisions were appended to that project's records:
- * once per put, or once per project at the end of a batch such as a routine's run; or, once, the
- * revisions of a source the person forgot were removed, ADR 0045).
- * ADR 0050: `records_changed` and `report` also carry `region` and `region_rev`, the project's revision
- * after the change; a window refuses one older than the revision it drew last (`regions.late`).
- * ADR 0084: twin_changed: `twin_id`; receipt_filed: `space_id`, `receipt`; spend_changed: `space_id`
- * (a project's spend or limits), or none (the cap over every project); memory_changed: `space_id`
- * (the person changed what that project remembers);
- * resync: none (this window missed events: read what it shows again).
- * Each message carries an SSE `id`; a window that reconnects sends the last one it had
- * (`Last-Event-ID`, or `?last_event_id=`) and hears what it missed, or `resync` when that is gone.
- * voice: `voice` (a side's engine, state or download changed); voice_session: `session` (see VoiceNote);
- * links: nothing more (a connected app was added, signed, used for the first time or revoked: read again).
- */
-export interface AppEvent {
-  type: AppEventType;
-  /** usage: the readings changed, and what to tell the person, if anything */
-  notice?: UsageNotice;
-  card?: Card;
-  space_id?: string;
-  erased?: boolean;
-  status?: EngineStatus;
-  turn_id?: string;
-  look?: Look;
-  /** on `settings`, beside `look` (ADR 0082) */
-  locale?: LocaleView;
-  wheel?: WheelNote;
-  routine?: Routine;
-  /** routine: what that run found, when there is something to tell the person */
-  finds?: FindsNotice;
-  site?: Site;
-  draft_id?: string;
-  job?: DraftJob;
-  /** records_changed: the kinds written */
-  kinds?: RecordKind[];
-  /**
-   * records_changed: how many revisions were appended, or how many a forgotten source's removal took
-   * (ADR 0045)
-   */
-  revisions?: number;
-  region?: Region;
-  region_rev?: number;
-  /** woke: the span the daemon could not run its checks in (ADR 0051) */
-  asleep?: AsleepSpan;
-  /** ADR 0084 */
-  twin_id?: string;
-  receipt?: Receipt;
-  /** ADR 0069 */
-  voice?: VoiceStatus;
-  /** voice_session: one session's moment */
-  session?: VoiceNote;
-}
+export const TWINS_MAX = 20;
+/** sent mail the voice is learned from */
+export const SAMPLES_MAX = 12;
+/** characters of one exported WhatsApp chat (ADR 0097) */
+export const IMPORT_MAX = 2_000_000;
+/** how sure a draft must be, in whole percent, to send alone on Auto */
+export const BAR_MIN = 50;
+export const BAR_MAX = 99;
+export const BAR_DEFAULT = 80;
+/** lines on one draft's risk list */
+export const RISKS_MAX = 5;
+/** Auto is a signed limit (ADR 0036): how long it holds, in hours, and how many messages it may send alone. */
+export const AUTO_HOURS_DEFAULT = 24;
+export const AUTO_HOURS_MAX = 168;
+export const AUTO_SENDS_DEFAULT = 10;
+export const AUTO_SENDS_MAX = 50;
+/** Rules on who and what (ADR 0047): rules on one channel (its own and one per thread). */
+export const TWIN_RULES_MAX = 20;
+/** the addresses or topics on one side of one rule */
+export const RULE_ITEMS_MAX = 20;
+/** How often, in seconds, Gmail threads with an open mission are read while the daemon runs. */
+export const POLL_SECONDS_DEFAULT = 300;
+/** recent Gmail conversations the new entry slip offers */
+export const THREADS_MAX = 20;
+/** characters of a conversation's last message the slip shows */
+export const SNIPPET_MAX = 200;
+/** goals Athena suggests for a new mission */
+export const GOALS_MAX = 3;
+/** a style dial's value */
+export const DIAL_MIN = 1;
+export const DIAL_MAX = 5;
 
 // --- twins (ADR 0008-0010) ------------------------------------------------------------------------
 // Field names follow docs/features/twins/reference/shared/SCHEMA.md. The daemon computes every
@@ -4135,130 +2703,1829 @@ export type TwinRehearsalEvent =
   | { type: "outcome"; state: MissionState; filed?: TwinFiled }
   | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase };
 
-// --- her browser and the MCP server (ADR 0013, 0015) -------------------------------------------
-//
-// The relay's protocol (the shell is its only client, with the daemon's bearer):
-// - `GET /browser/next?wait=N` (N <= 25 s) answers `BrowserNext`: `{call}` as soon as one waits, or
-//   `{}` when N passes. The shell polls again at once; a shell that has not polled for 40 s is gone
-//   and every hand answers `no_browser`.
-// - The shell answers each call exactly once with `POST /browser/done` `BrowserDone`; the reply is
-//   `{accepted}`. An answer after the caller's deadline (the caller already got `timeout`), or to
-//   an id never issued, is `accepted: false` and changes nothing.
-// - `POST /browser/note` `WheelNote`: the page of a handed tab moved on; published as the `wheel`
-//   app event. No reply body beyond `{}`.
-// A call carrying `load` and `url` is bound to that page: the shell answers `moved` and does nothing
-// when the tab is on another.
-//
-// The MCP server's protocol (ADR 0015): `POST /mcp` takes one JSON-RPC 2.0 message per request
-// (Streamable HTTP, JSON replies only, no SSE); a request gets one JSON-RPC response, a notification
-// gets 202 and no body. The bearer is an MCP lease (`POST /mcp/lease`, or minted by a turn), never
-// the daemon's token: a lease names one project and expires. Methods: `initialize`, `ping`,
-// `tools/list`, `tools/call`. A gated call answers `structuredContent: {pending: {card_id}, said}`
-// (`said`: the answer's words again, since a host may give its model that part alone) and
-// runs once, when the person signs; nothing else a caller sends can run it.
+// === src/athena/contracts/routines.py
+// Group `automation`: routines, their runs, and the time the daemon was asleep.
 
-export interface TabInfo {
-  id: number;
-  url: string;
-  title: string;
-  /** page loads finished in this tab */
-  load: number;
-}
+/** a routine runs at most every 15 minutes */
+export const CADENCE_MIN_S = 900;
+/** a run's default spend ceiling, in US cents (est.) */
+export const ROUTINE_CEILING_CENTS = 25;
+/** runs kept per routine */
+export const RUNS_KEPT = 50;
+/** one pasted message of the person's, for the voice */
+export const PASTE_MAX = 4000;
+/** a gap longer than this, beyond what was waited for, is sleep (ADR 0051) */
+export const ASLEEP_MIN_S = 300;
+/** a routine says what it missed while asleep for a day after waking */
+export const ASLEEP_SHOWN_S = 86400;
+/** the asleep spans kept; the oldest go */
+export const ASLEEP_KEPT = 50;
+/** the spans the daemon's status lists, newest first */
+export const ASLEEP_LISTED = 10;
+/**
+ * Why the daemon could not run its checks (ADR 0051): the computer slept (the wall clock jumped against
+ * the steady clock, or a wait took far longer than asked), or the daemon was not running at all.
+ */
+export type AsleepWhy = "slept" | "stopped";
 
-export interface HandFile {
-  /** where the shell put a download, inside the project's files folder */
-  path: string;
-  name: string;
-}
+// Routines (business Phase 2): the daemon's only background host.
+export type RoutineKind = "watch" | "inbox" | "stats" | "outreach" | "twin" | "fetch";
+export type RoutineState = "on" | "paused";
+/**
+ * ran = did its work; partial = stopped at its ceiling or a missing page, with what it covered;
+ * skipped = not admitted (see SkipReason); failed = an error, said in plain words.
+ */
+export type RunOutcome = "ran" | "partial" | "skipped" | "failed";
+export type SkipReason =
+  | "running"
+  | "live_turn"
+  | "paused"
+  | "no_browser"
+  | "signed_out"
+  | "no_engine"
+  | "no_twin"
+  /** the twin is there, but speaks on none of the channels this needs */
+  | "no_channel"
+  | "nothing_to_do"
+  | "plan_low"
+  | "budget_reached";
 
-export interface HandResult {
-  ok: boolean;
-  output: string;
-  reason?: HandReason;
-  tab?: TabInfo;
-  tabs?: TabInfo[];
-  file?: HandFile;
-  /** an upload's bytes, parts and milliseconds */
-  measured?: Record<string, number>;
-}
+// --- routines (business Phase 2) -----------------------------------------------------------------
 
-export interface BrowserCall {
+export interface RoutineRun {
+  /** `run_...` */
   id: string;
-  /** open | tabs | tab | close | wheel | upload | download | page_* */
-  hand: string;
-  args: Record<string, unknown>;
-  tab?: number;
-  load?: number;
+  routine_id: string;
+  started: string;
+  outcome: RunOutcome;
+  /** items the run read (tracks, threads, readings), of `of` available when known */
+  found: number;
+  /** records it kept */
+  kept: number;
+  /** cards it filed */
+  cards: number;
+  ended?: string;
+  /** a skip's named reason */
+  reason?: SkipReason;
+  /** plain words: what it covered, why it stopped */
+  note?: string;
+  note_code?: Phrase;
+  /** how many were there to read (the denominator), when known */
+  of?: number;
+  /** est.; omitted when the engine gives no price */
+  spent_usd?: number;
+}
+
+/**
+ * What a routine missed while the daemon was asleep (ADR 0051): the runs its cadence would have
+ * started in the span. One run caught up after waking, never more (no back-fill).
+ */
+export interface RoutineAsleep {
+  since: string;
+  until: string;
+  why: AsleepWhy;
+  /** >= 1 */
+  missed: number;
+}
+
+/** A span the daemon could not run its checks in (ADR 0051), recorded when it woke. */
+export interface AsleepSpan {
+  /** `slp_...` */
+  id: string;
+  /** the last moment it was known awake */
+  since: string;
+  /** when it woke */
+  until: string;
+  why: AsleepWhy;
+  /** runs its routines missed in it, all together; each caught up once */
+  missed: number;
+  /** how many routines missed one or more */
+  routines: number;
+  /** plain words: "Asleep from ... to ... UTC (the computer slept); 9 routine runs missed ..." */
+  line: string;
+}
+
+/** GET /status (ADR 0051): whether the daemon's checks ran, and when they could not. */
+export interface DaemonStatus {
+  /** newest first, at most ASLEEP_LISTED */
+  asleep: AsleepSpan[];
+  /** when its routine host last started; omitted when it never ran here */
+  started?: string;
+  /** the host's last heartbeat (after every wait, and when it stops) */
+  alive_at?: string;
+}
+
+export interface Routine {
+  /** `rtn_...`; `twin:<twin_id>` routines are a twin's missions */
+  id: string;
+  space_id: string;
+  kind: RoutineKind;
+  /** plain words: "Watch followed creators" */
+  name: string;
+  cadence_s: number;
+  ceiling_usd: number;
+  state: RoutineState;
+  /** held while a plan is low or a budget is reached (ADR 0072); never a twin's */
+  can_wait: boolean;
+  last_run?: RoutineRun;
+  /** the newest run that ran whole (`ran`); omitted when none did */
+  last_success?: RoutineRun;
+  /** omitted while paused */
+  next_at?: string;
+  /** the page it reads (an inbox, an analytics page); watch reads each creator's */
+  url?: string;
+  /** a `fetch` only: what it keeps from the page */
+  ask?: string;
+  /** a `fetch` set for one time of day only: HH:MM on this computer's clock */
+  at?: string;
+  /**
+   * a `fetch` whose site the project does not trust, so it reads nothing: `waiting` on the signature
+   * of `trust_card`, or `missing` (declined, or the trust is gone). Omitted once the site is trusted.
+   */
+  trust?: "waiting" | "missing";
+  /** its `site_trust` card, while waiting */
+  trust_card?: string;
+  /** ADR 0051: the latest span the daemon slept through in which it missed runs, for a day after waking. */
+  asleep?: RoutineAsleep;
+}
+
+export interface RoutineList {
+  routines: Routine[];
+}
+
+export interface RunList {
+  runs: RoutineRun[];
+}
+
+export interface RoutineBody {
+  state?: RoutineState;
+  can_wait?: boolean;
+  cadence_s?: number;
   url?: string;
 }
 
-export interface BrowserNext {
-  call?: BrowserCall;
+/** A message the person wrote, pasted for the voice (a new mailbox has no sent mail). */
+export interface PasteBody {
+  text: string;
+  channel: ChannelKind;
 }
 
-export interface BrowserDone {
+/**
+ * POST /twins/{id}/import: a chat the person exported from WhatsApp (its .txt, <= IMPORT_MAX), and
+ * which of its names is theirs (ADR 0097). Without `me`, nothing is kept: the answer names who is in
+ * it, so the person can say which one they are.
+ */
+export interface ImportBody {
+  text: string;
+  me?: string;
+}
+
+/**
+ * What an import read: who is in the chat and how many messages; `chat` (its id, for a mission's
+ * `thread`) and `samples` (the person's own messages kept for the voice) once it is kept.
+ */
+export interface ChatImport {
+  names: string[];
+  messages: number;
+  chat?: string;
+  samples?: number;
+}
+
+// === src/athena/contracts/projects.py
+// Group `projects`: a project itself, its export, what waits in it, standing projects and open work.
+
+export const NAME_MAX = 60;
+export const BRIEF_MAX = 1600;
+/** the shape of a bundle `GET /export` answers (export.md) */
+export const EXPORT_SCHEMA = 1;
+/** items one pending list shows, most urgent first; its counts count them all */
+export const PENDING_MAX = 100;
+/** a project's life (projects.md): grow, close */
+export type SpacePhase = "active" | "delivered" | "closed";
+/**
+ * What waits on the person in a project when they come back to it (vision 3.4): a card to sign, a twin's
+ * draft held for a signature, an action that may have happened, a request or promise past due, a
+ * routine whose last run failed, or one that missed runs while the daemon was asleep.
+ */
+export type PendingKind =
+  | "card"
+  | "twin_draft"
+  | "unknown"
+  | "overdue_request"
+  | "overdue_commitment"
+  | "routine_failing"
+  /** only the person can end it: a sign-in, the browser, an engine, a budget */
+  | "routine_blocked"
+  /** told, never counted: nothing is asked of the person */
+  | "routine_missed";
+
+export interface SpaceCounts {
+  episodes: number;
+  facts: number;
+  /** records it keeps (one per key): a project kept from a need holds no facts */
+  records?: number;
+}
+
+export interface SpaceSummary {
   id: string;
-  result: HandResult;
-}
-
-export interface BrowserAccepted {
-  accepted: boolean;
-}
-
-export interface FileItem {
-  id: string;
-  space_id: string;
   name: string;
-  mime: string;
-  size: number;
-  sha256: string;
-  /** the site it was downloaded from */
-  origin: string;
+  brief: string;
+  apps: string[];
+  hue: number;
+  /** ISO 8601 UTC */
   created: string;
+  updated: string;
+  counts: SpaceCounts;
+  /** the record kinds it keeps; omitted when none */
+  kinds?: RecordKind[];
+  /** its open (not yet saved) draft; omitted when none */
+  draft?: DraftBadge;
+  /**
+   * ADR 0038: false when core's facts are kept out of its recall; omitted while they come in (the
+   * default). Core's exchanges never reach a project either way.
+   */
+  core_recall?: boolean;
+  /** delivered or closed; omitted while active */
+  phase?: SpacePhase;
+  /**
+   * Its own engine, over the Settings choice, on every surface of the project (ADR 0032 as amended);
+   * omitted when it follows Settings.
+   */
+  engine?: EngineId;
+  /** its own model for that engine; omitted for the engine's default */
+  model?: string;
+  /** What waits on the person there (GET /spaces and GET /spaces/{id} only); omitted when nothing does. */
+  pending?: PendingCounts;
+  /**
+   * What its schedules found or saw change since the person last looked (GET /spaces and GET
+   * /spaces/{id} only); omitted when nothing.
+   */
+  finds?: number;
+  /**
+   * When it was last used (GET /spaces and GET /spaces/{id} only): its last turn, or `updated` if later.
+   * What "newest first" goes by.
+   */
+  used?: string;
+  /**
+   * How it lives (LIFECYCLE.md): a need not kept yet, or an open-ended project; omitted for a static
+   * project, the default. A once-need is listed by GET /needs, never by GET /spaces.
+   */
+  life?: NeedLife;
+  /** a once-need only: when it is forgotten (ISO 8601 UTC) */
+  expires?: string;
+  /** Kept from a need: the reply it was kept with, whose words stay on its page ("" when there was none). */
+  kept_turn?: string;
+  /** A signed build-up made it, so it has a workspace (GET /spaces/{id}/workspace); omitted otherwise. */
+  built_up?: boolean;
+  /**
+   * How its page wears Lumen (ADR NEXT-a, lumen.md); omitted when none was chosen, and the window wears
+   * the core look with the space's hue.
+   */
+  character?: Character;
 }
 
-export interface FileList {
-  files: FileItem[];
-}
 /**
- * ADR 0060: what a plain lease reaches. `project`: every tool the project offers an outside host;
- * `report`: the report tools alone (`show_report`), narrowed by the share.
+ * POST /spaces/{id}: what to change; an omitted key is kept. `character` is stored as the person's
+ * (`by: "person"`, no `why`) whatever was sent; null clears it.
  */
-export type LeaseScope = "project" | "report";
-
-export interface McpLeaseAsk {
-  space_id: string;
-  /** absent is `project` */
-  scope?: LeaseScope;
+export interface SpacePatch {
+  name?: string;
+  brief?: string;
+  apps?: string[];
+  hue?: number;
+  character?: Character | null;
 }
 
-export interface McpLease {
+/** One thing waiting on the person in a project, in plain words, with what it is about. */
+export interface PendingItem {
+  kind: PendingKind;
+  /** the card, receipt, record or routine it is about */
+  ref: string;
+  /** plain words, never a message body */
+  line: string;
+  /** when it began to wait: filed, done, due, run, or woken */
+  since?: string;
+  /** why a routine is blocked, so the window can say where to end it */
+  reason?: SkipReason;
+}
+
+export interface PendingCounts {
+  /** what the person can act on; a run missed while asleep is not in it */
+  total: number;
+  /** cards to sign, other than a twin's */
+  cards: number;
+  /** a twin's drafts and notes held for a signature */
+  drafts: number;
+  /** actions that may have happened: nobody heard whether they went */
+  unknown: number;
+  /** requests and promises past due */
+  overdue: number;
+  /** routines failing, or blocked until the person acts */
+  routines: number;
+}
+
+/** GET /spaces/{id}/pending: what waits on the person in a project when they come back to it. */
+export interface PendingView {
+  space_id: string;
+  /** the most urgent kind first, oldest first within it; at most PENDING_MAX */
+  items: PendingItem[];
+  /** every item, shown or not */
+  counts: PendingCounts;
+  /** when it was read */
+  at: string;
+}
+
+/** POST /spaces/{id}/phase: active -> delivered -> active (grow) or closed; closed is final. */
+export interface PhaseBody {
+  phase: SpacePhase;
+}
+
+/** One kind of thing a project keeps: what it is, how many, and how long it stays (plain words). */
+export interface RetentionLine {
+  what: string;
+  count: number;
+  kept: string;
+  what_code?: Phrase;
+  kept_code?: Phrase;
+}
+
+/**
+ * What a project keeps and for how long, and what was stopped (ADR 0049). `kept` lists each kind
+ * it holds (none at 0); `stopped` is what closing it just did on the answer to closing, else what
+ * stands stopped in a closed project ([] in one that is not closed).
+ */
+export interface Retention {
+  space_id: string;
+  kept: RetentionLine[];
+  stopped: string[];
+  /** what of it is on paired devices, in plain words */
+  elsewhere: string;
+  /** what erasing it does, in plain words */
+  erase: string;
+  stopped_code?: Phrase[];
+  elsewhere_code?: Phrase;
+  erase_code?: Phrase;
+}
+
+/**
+ * The answer to POST /spaces/{id}/phase: the project, and on the answer to closing it, what it
+ * keeps and what closing stopped (ADR 0049).
+ */
+export interface PhaseAnswer extends SpaceSummary {
+  retention?: Retention;
+}
+
+/** List routes answer wrapped, never as a bare array. */
+export interface SpaceList {
+  spaces: SpaceSummary[];
+}
+
+export interface SpaceErased {
+  id: string;
+  episodes: number;
+  facts: number;
+  turns: number;
+  /** Another program held one of its files open: all else is gone, and what is left goes at the next start. */
+  left?: true;
+}
+
+export interface ActiveSpace {
+  space_id: string;
+}
+
+// --- leaving with your data (docs/features/export.md) ----------------------------------------------
+
+export interface ExportManifest {
+  format: "athena-export";
+  /** EXPORT_SCHEMA */
+  schema: number;
+  /** the daemon's VERSION */
+  version: string;
+  /** ISO 8601 UTC */
+  exported: string;
+  /** rows carried per section of `data` */
+  sections: Record<string, number>;
+  left_out: ExportLeftOut[];
+}
+
+/**
+ * The person's preferences, without a secret: the look, Athena's manner, memory's retention,
+ * the engine chosen (omitted when none was) and the active project.
+ */
+export interface ExportSettings {
+  look: Look;
+  manner: Manner;
+  memory: MemorySettings;
+  engine?: EngineId;
+  /** the model chosen with it; omitted for its default */
+  engine_model?: string;
+  active_space_id: string;
+}
+
+/**
+ * GET /export: everything the person made here that can travel, as rows per section (projects
+ * are `spaces`, conversations `turns`), JSON text read back into JSON.
+ */
+export interface ExportBundle {
+  manifest: ExportManifest;
+  settings: ExportSettings;
+  data: Record<string, Record<string, unknown>[]>;
+}
+
+/**
+ * POST /spaces/{id}/engine: the project's own engine, and model (the engine's default when
+ * omitted). DELETE /spaces/{id}/engine puts the project back on the Settings choice (with
+ * `?override=true` over a hold, ADR 0055).
+ */
+export interface SpaceEngineBody {
+  engine: EngineId;
+  model?: string;
+  /** ADR 0055: switch without a passing replay; recorded as a receipt */
+  override?: boolean;
+}
+
+// --- static projects: schedules and what changed ------------------------------------------------------
+
+/** POST /spaces/{id}/schedules: a `fetch` routine. One of `every_minutes` and `at` is given. */
+export interface ScheduleBody {
+  name: string;
+  /** on a site the person trusted */
   url: string;
-  token: string;
-  space_id: string;
-  expires: string;
-  /** `pls_...`: names the lease to list and revoke it; never its token */
-  id: string;
-  scope: LeaseScope;
+  /** what to keep from the page */
+  ask: string;
+  every_minutes?: number;
+  /** HH:MM on this computer's clock */
+  at?: string;
+}
+
+/** POST /spaces/{id}/seen: the person looked; `since` is when they looked before (omitted: never). */
+export interface SeenAnswer {
+  since?: string;
 }
 
 /**
- * A live plain lease (`POST /mcp/lease`) on a project: an outside host reading it through Athena's
- * MCP server. Listed so the person can revoke it; the token is never shown again.
+ * POST /spaces/{id}/seen: what the person was shown was read then (`SinceAnswer.at`); anything newer
+ * stays new. Omitted: now.
  */
-export interface PlainLease {
-  id: string;
-  space_id: string;
-  created: string;
-  expires: string;
-  /** the name its host announced at `initialize`, once it did */
-  client?: string;
-  scope: LeaseScope;
+export interface SeenBody {
+  until?: string;
 }
 
-export interface PlainLeaseList {
-  /** newest first */
-  leases: PlainLease[];
+export interface ChangeItem {
+  at: string;
+  /** a record kind, `run`, or `due` */
+  kind: string;
+  title: string;
+  code?: Phrase;
+}
+
+/** GET /spaces/{id}/since: what changed since the person last looked, newest first. */
+export interface SinceAnswer {
+  since?: string;
+  /** when this was read: what `seen` answers with */
+  at: string;
+  changes: ChangeItem[];
+  /** how many the strip shows before folding the rest (a setting) */
+  lines?: number;
+}
+
+export type BackstopAnswerWord = "yes" | "no";
+
+/** The Windows Task Scheduler entry that starts Athena for her schedules after she was quit. */
+export interface BackstopState {
+  /** false off Windows, and in a run the desktop app did not start */
+  available: boolean;
+  /** the entry is there now */
+  registered: boolean;
+  /** omitted until the person says */
+  answer?: BackstopAnswerWord;
+  /** why Windows did not take or drop it, in plain words */
+  problem?: string;
+  problem_code?: Phrase;
+}
+
+/** GET /standing and POST /standing/backstop: what keeps running with the window closed. */
+export interface StandingView {
+  /** schedules that are on, on trusted sites, in projects that are not closed */
+  active: number;
+  /** open-ended projects a night run can work; `active` or `night` above 0 keeps the tray */
+  night: number;
+  backstop: BackstopState;
+}
+
+export interface BackstopBody {
+  agree: boolean;
+}
+
+/** DELETE /routines/{id}: a schedule removed (a `fetch` only). What it found stays. */
+export interface RoutineRemoved {
+  ok: true;
+}
+
+// --- open-ended projects: adopting, the roadmap and agent runs ----------------------------------------
+
+/** POST /adopt: start a project from a folder on this computer. Nothing is written inside it. */
+export interface AdoptBody {
+  path: string;
+}
+
+export interface AdoptAnswer {
+  space_id: string;
+  buildup_id: string;
+}
+
+export type GoalStatus = "proposed" | "queued" | "running" | "review" | "done" | "failed" | "dropped";
+/** How much she decides at night: picks from the priorities, proposes and waits, or runs only what is queued. */
+export type NightAutonomy = "picks" | "approves" | "written";
+export type Containment = "none" | "sandbox";
+export type CodingAgent = "claude_code" | "codex";
+export type RunStatus = "running" | "review" | "done" | "failed" | "stopped";
+
+export interface Priority {
+  /** empty in a body: a new one */
+  id: string;
+  title: string;
+  why?: string;
+}
+
+export interface Goal {
+  /** empty in a body: a new one */
+  id: string;
+  /** a Priority's id */
+  priority: string;
+  title: string;
+  done_when: string;
+  status: GoalStatus;
+  /**
+   * Queued to go on from the work an earlier run of this goal left (an AgentRun id whose `kept` is true);
+   * omitted when the next run starts over.
+   */
+  continues?: string;
+}
+
+/** GET and POST /spaces/{id}/roadmap. Lists are in the person's order, first is most important. */
+export interface Roadmap {
+  priorities: Priority[];
+  goals: Goal[];
+  autonomy: NightAutonomy;
+  containment: Containment;
+  /** preferred first */
+  agents: CodingAgent[];
+  /** the commands a run must pass, as the person agreed them */
+  checks: string[];
+  /** run in a run's fresh copy before its agent starts, as the person agreed them */
+  setup: string[];
+  /** without it no run starts while containment is `none` */
+  unsandboxed_agreed: boolean;
+  /** the folder it was adopted from; omitted when it has none */
+  folder?: string;
+  /** its priorities and goals were written by the scripted engine */
+  simulated?: boolean;
+  /**
+   * A project kept from a need has no folder: she drafts its first roadmap from what was said in it
+   * (POST /spaces/{id}/roadmap/draft). True while she is; the project changes when she is done.
+   */
+  drafting?: boolean;
+  /** why her last draft did not come, in plain words */
+  draft_problem?: string;
+  draft_problem_code?: Phrase;
+}
+
+/** POST /spaces/{id}/roadmap: an omitted part is left as it is; a list given replaces the list. */
+export interface RoadmapBody {
+  priorities?: Priority[];
+  goals?: Goal[];
+  autonomy?: NightAutonomy;
+  containment?: Containment;
+  agents?: CodingAgent[];
+  checks?: string[];
+  setup?: string[];
+  unsandboxed_agreed?: boolean;
+}
+
+export interface RunCheck {
+  command: string;
+  ok: boolean;
+  /** a failed command's last lines, outside words: shown as text, never as Athena's */
+  tail?: string;
+  /**
+   * A failed check, run again on the commit the run started from: true when it fails there too, so the
+   * agent did not break it; false when it passes there. Omitted when that is not known.
+   */
+  already?: boolean;
+}
+
+export interface RunChanged {
+  files: number;
+  added: number;
+  removed: number;
+}
+
+/**
+ * What an agent's program said it used. The cost is its own figure at API prices; a run on a plan is
+ * charged to the plan, not billed.
+ */
+export interface RunUsed {
+  input_tokens: number;
+  output_tokens: number;
+  cost_usd?: number;
+}
+
+export interface AgentRun {
+  id: string;
+  /** a Goal's id */
+  goal: string;
+  agent: CodingAgent;
+  sandboxed: boolean;
+  branch: string;
+  started: string;
+  ended?: string;
+  status: RunStatus;
+  /** the agent's own last words */
+  summary?: string;
+  /** the commit Athena made of its work, short; shown above `summary` */
+  committed?: string;
+  /** why it failed or was stopped, in Athena's words */
+  reason?: string;
+  reason_code?: Phrase;
+  checks: RunCheck[];
+  /** what ran before the agent; omitted when nothing was listed */
+  setup?: RunCheck[];
+  changed?: RunChanged;
+  used?: RunUsed;
+  /** its merge card, when one is filed (action `run_merge`) */
+  card?: string;
+  /** the night it was started in by itself (the date it began); omitted by day */
+  night?: string;
+  /** the earlier run whose work it went on from */
+  continues?: string;
+  /** its branch still holds work that is not merged, so a new run can go on from it */
+  kept?: boolean;
+  /**
+   * The repository's own settings (by key) and files (`hooks/pre-commit`) that something changed while it
+   * ran and Athena put back; omitted when nothing was.
+   */
+  restored?: string[];
+  /**
+   * Its merge is signed, and setup and the checks run now on the merged result: its branch had moved on
+   * since the run started. Stopping the run stops that, and the card waits again.
+   */
+  merging?: boolean;
+  /** What they last came to there; `already`: that one fails on the branch alone too. */
+  merged_checks?: RunCheck[];
+}
+
+/**
+ * What the night host would do with the roadmap as it stands, by the rule it starts runs with. Goal
+ * ids, in the order it would take them, at most the night's number of runs.
+ */
+export interface Tonight {
+  /** started without a further word */
+  runs: string[];
+  /** what she would take once the person approves it */
+  proposes: string[];
+  /**
+   * Why none of it would start as things stand (no agent chosen or found, no branch checked out), in
+   * plain words: what the person can put right before the night.
+   */
+  problem?: string;
+  problem_code?: Phrase;
+}
+
+/** The last night she could have worked in this project: what she started, or why nothing did. */
+export interface NightReport {
+  /** the date it began */
+  night: string;
+  /** AgentRun ids, in the order they started */
+  runs: string[];
+  /** why a run did not start, or came to nothing by no fault of its goal */
+  problem?: string;
+  problem_code?: Phrase;
+}
+
+/** GET /spaces/{id}/runs, newest first. */
+export interface AgentRuns {
+  runs: AgentRun[];
+  /** omitted for a project with no folder or no roadmap */
+  tonight?: Tonight;
+  /** omitted until a night had something to say */
+  last_night?: NightReport;
+}
+
+/** POST /spaces/{id}/runs: run now; the top queued goal when `goal` is omitted. */
+export interface RunStartBody {
+  goal?: string;
+}
+
+/** POST /spaces/{id}/runs and POST /runs/{id}/stop. */
+export interface RunAnswer {
+  run: AgentRun;
+}
+
+// === src/athena/contracts/buildup.py
+// Group `projects`: a project built up from one sentence, and what happens after delivery.
+
+// --- the project build-up (ADR 0080, docs/concepts/next-gen-ui/FRAMEWORK.md) ---------------------------
+// One sentence becomes a workspace through a few questions, each of which visibly changes the blueprint.
+// Athena writes the plan (the profile, the questions, the parts) under this schema; the daemon computes
+// the budget, the blueprint for any set of answers, the picture's counts and the signature. Any of the
+// 50 golden paths maps onto `BuildUpPlan` and back without loss (tests/test_contract_buildup.py).
+
+/** FRAMEWORK §3: the question budget is capped to 2-9; a ceiling, not a target */
+export const BUDGET_MIN = 2;
+export const BUDGET_MAX = 9;
+/** the one sentence a build-up starts from */
+export const BUILDUP_SENTENCE_MAX = 600;
+/** a plan's title */
+export const BUILDUP_TITLE_MAX = 40;
+/** a blueprint part's label, read whole at L0 */
+export const PART_LABEL_MAX = 42;
+/** an option's label */
+export const OPTION_LABEL_MAX = 64;
+/** FRAMEWORK §2. `one_off` is the framework's "one-off". */
+export type ProfileRecurrence = "one_off" | "recurring" | "ongoing";
+export type ProfileHorizon = "hours" | "weeks" | "months";
+export type ProfileExpertise = "novice" | "practitioner" | "expert";
+export type ProfileEvidence = "numbers" | "documents" | "images" | "places" | "people" | "time" | "text";
+/** FRAMEWORK §3: the terms of `2 + stakes + reversibility + unknowns + min(parties, 2) + sensitivity`. */
+export type BudgetTermName = "base" | "stakes" | "reversibility" | "unknowns" | "parties" | "sensitivity";
+/** FRAMEWORK §5: how the person answers. */
+export type IntakeMode = "interview" | "pick" | "calibrate" | "sort" | "place" | "converse" | "import";
+/** FRAMEWORK §6: how the plan is drawn while it forms. */
+export type Archetype = "flow" | "pipeline" | "matrix" | "canvas" | "map" | "ledger" | "timeline";
+/** FRAMEWORK §4, in the order a build-up asks them; `quality` is the quality bar, `after` after delivery. */
+export type QuestionModule =
+  | "outcome"
+  | "evidence"
+  | "method"
+  | "quality"
+  | "privacy"
+  | "autonomy"
+  | "audience"
+  | "cadence"
+  | "budget"
+  | "after";
+/**
+ * The engine's four kinds, then the kinds a project registers for its intake. A registered kind still
+ * resolves to the question's options (their effects are the blueprint's); its stage is `material` and
+ * what the person did there is the answer's `payload`.
+ */
+export type QuestionKind = "choice" | "multi" | "scale" | "assume" | "pick" | "calibrate" | "sort" | "place";
+/** what Athena reads, a panel of the workspace, what you get */
+export type PartRole = "source" | "tile" | "output";
+export type PartSourceKind = "app" | "file" | "mail" | "web" | "device" | "you";
+/**
+ * A tile's drawing (the glyph library of the prototype's journey.js, viewBox 120 x 64).
+ * fmt: skip
+ */
+export type PartGlyph =
+  | "graph"
+  | "dist"
+  | "list"
+  | "spark"
+  | "lanes"
+  | "map"
+  | "image"
+  | "triptych"
+  | "matrix"
+  | "curve"
+  | "flow"
+  | "doc"
+  | "people"
+  | "range"
+  | "steps"
+  | "timeline"
+  | "gallery"
+  | "check"
+  | "gauge"
+  | "code"
+  | "question";
+/**
+ * How a part stands now: `set` by an answer; `live` once signed and running; `ghost` a guess from the
+ * sentence alone or an option's preview (drawn dashed); `assumed` from an assumed answer; `warm` when
+ * what it carries leaves this computer; `needs_signature` an output that waits for the person's.
+ */
+export type PartState = "set" | "live" | "ghost" | "assumed" | "warm" | "needs_signature";
+/** A condition on an earlier answer: it is the value, includes it (multi), or is not it. */
+export type ConditionOp = "is" | "has" | "not";
+/** FRAMEWORK §9 */
+export type DevelopPath = "grow" | "reuse" | "close";
+/**
+ * `reading`: Athena reads the sentence (no plan yet); `asking`; `ready`: every question answered and the
+ * signature waits; `signed`: the project and its workspace exist.
+ */
+export type BuildUpState = "reading" | "asking" | "ready" | "signed";
+
+/** How Athena reads the request (FRAMEWORK §2), shown at L1 as "How I read your request". */
+export interface Profile {
+  /** 0 low, 1 medium, 2 high, 3 regulated */
+  stakes: number;
+  /** 0 drafts only, 1 some outbound, 2 irreversible (money, filings, publication) */
+  reversibility: number;
+  /** 0 clear, 1 partial, 2 open */
+  unknowns: number;
+  /** 0 just me, 1 one other, 2 several, 3 public */
+  parties: number;
+  /** 0 public, 1 personal, 2 special (health, money, minors, people decisions) */
+  sensitivity: number;
+  recurrence: ProfileRecurrence;
+  horizon: ProfileHorizon;
+  expertise: ProfileExpertise;
+  /** the dominant first */
+  evidence: ProfileEvidence[];
+}
+
+export interface BudgetTerm {
+  term: BudgetTermName;
+  /** `parties` counts at most 2 */
+  value: number;
+}
+
+/**
+ * The question budget (FRAMEWORK §3), computed by the daemon from the profile, never by a model:
+ * `raw` is the sum of `terms`, `ceiling` the raw sum capped to BUDGET_MIN..BUDGET_MAX.
+ */
+export interface Budget {
+  ceiling: number;
+  raw: number;
+  terms: BudgetTerm[];
+}
+
+/**
+ * When a part or a question applies. A list of them holds when every one does; a condition on a
+ * question not answered yet does not hold.
+ */
+export interface Condition {
+  question: string;
+  op: ConditionOp;
+  value: string;
+}
+
+/**
+ * Where a part stands, as its archetype reads it; each hint omitted when the archetype places it on
+ * its own. `w` and `h` are grid cells (flow, canvas); `group` a stage, row, period or region (pipeline,
+ * matrix, ledger, map); `order` its place within it; `at` a date or a place (timeline, map).
+ */
+export interface PartLayout {
+  w?: number;
+  h?: number;
+  group?: string;
+  order?: number;
+  at?: string;
+}
+
+/**
+ * One part of the blueprint as planned. Without `when` and added by no option, it is there from the
+ * first sketch; with `when`, while that holds; each chosen option then adds its `adds` and takes away
+ * its `drops`, in question order (the golden paths' engine.js).
+ */
+export interface PlanPart {
+  id: string;
+  role: PartRole;
+  /** at most PART_LABEL_MAX */
+  label: string;
+  /** its second line */
+  detail?: string;
+  /** a source's */
+  kind?: PartSourceKind;
+  /** a tile's */
+  glyph?: PartGlyph;
+  /** an output that waits for a signature; omitted when it does not */
+  gate?: boolean;
+  when?: Condition[];
+  layout?: PartLayout;
+}
+
+/** An option's change to a part that stays: new words, a new size, or now behind a signature. */
+export interface PartChange {
+  part: string;
+  label?: string;
+  detail?: string;
+  layout?: PartLayout;
+  gate?: boolean;
+}
+
+/**
+ * One answer to offer. A locked option shows its rule and changes nothing (FRAMEWORK §8); a required
+ * one (multi only) is always chosen and changes nothing.
+ */
+export interface QuestionOption {
+  value: string;
+  /** at most OPTION_LABEL_MAX */
+  label: string;
+  /** its name in the list of answers */
+  short?: string;
+  /** its second line */
+  detail?: string;
+  /** what Athena says once it is chosen; the picture's preview on hover */
+  says?: string;
+  required?: boolean;
+  /** the rule, in plain words ("Merging always needs your signature.") */
+  locked?: string;
+  /** part ids */
+  adds?: string[];
+  drops?: string[];
+  changes?: PartChange[];
+}
+
+/**
+ * One thing a registered kind puts on the stage: a candidate to pick, a sample to correct, a card to
+ * sort, a place to confirm.
+ */
+export interface MaterialItem {
+  id: string;
+  label: string;
+  detail?: string;
+  /** a project file it shows (a scan, a frame), by name */
+  file?: string;
+  /** the bucket a card starts in, the set a candidate belongs to */
+  group?: string;
+  /** what Athena read on a sample, by field */
+  fields?: Record<string, string>;
+  /** a place: latitude and longitude, or x and y on a plan */
+  at?: number[];
+}
+
+/**
+ * What a question of a registered kind needs on the stage. Typed for pick, calibrate, sort and
+ * place; `extra` carries what a project's own kind adds.
+ */
+export interface KindMaterial {
+  items: MaterialItem[];
+  /** sort: the buckets, in order */
+  buckets?: string[];
+  /** pick: the verdicts offered ("keep", "borrow", "not here") */
+  verdicts?: string[];
+  extra?: Record<string, unknown>;
+}
+
+/** A point the person marked on an item: the part of a frame that works, a pin on a plan. */
+export interface MaterialMark {
+  item: string;
+  /** 0 to 1 across the item */
+  x: number;
+  y: number;
+  note?: string;
+}
+
+/** What the person did in a registered kind, beside the option it came to. */
+export interface KindPayload {
+  /** sort: item ids in order */
+  order?: string[];
+  /** sort: item ids by bucket */
+  buckets?: Record<string, string[]>;
+  /** pick: a verdict by candidate */
+  verdicts?: Record<string, string>;
+  /** pick, place */
+  marks?: MaterialMark[];
+  /** calibrate: by sample, by field, the right value */
+  corrections?: Record<string, Record<string, string>>;
+  /** calibrate, scale: where on the trade-off, 0 to 1 */
+  point?: number;
+  extra?: Record<string, unknown>;
+}
+
+/**
+ * One question of the plan (FRAMEWORK §4). It earns its place only if one of its options changes
+ * the blueprint.
+ */
+export interface Question {
+  id: string;
+  module: QuestionModule;
+  kind: QuestionKind;
+  /** at most ASK_TEXT_MAX */
+  ask: string;
+  /** its name in the Then list and the answers */
+  short?: string;
+  /** "Why I ask": what the answer changes */
+  why: string;
+  /** assume: what Athena will assume */
+  statement?: string;
+  /** scale: its two ends */
+  ends?: string[];
+  /** the suggested value; several for multi, each required one among them */
+  suggest: string[];
+  /** why Athena suggests it */
+  because: string;
+  options: QuestionOption[];
+  /** asked only while this holds */
+  when?: Condition[];
+  /** a registered kind's stage */
+  material?: KindMaterial;
+}
+
+/** What Athena will suggest after delivery (FRAMEWORK §9), and why. */
+export interface DevelopDefault {
+  path: DevelopPath;
+  why: string;
+}
+
+/**
+ * The golden path a scripted plan replays, so the showcase can label it: its number and id in the
+ * catalogue, the persona it is told for, and the research it rests on (source ids).
+ */
+export interface PlanExample {
+  n: number;
+  id: string;
+  persona: string;
+  basis: string[];
+}
+
+/**
+ * What Athena makes of the sentence: the profile and what it sets (the budget, the intake, the
+ * archetype), the questions, the parts they choose between, the gates and locks, the develop default
+ * and what done means.
+ */
+export interface BuildUpPlan {
+  /** at most BUILDUP_TITLE_MAX */
+  title: string;
+  /**
+   * the title's key words, as they stand in it ("the target date"), for the stage's head to accent;
+   * omitted when the plan names none or its words are not in the title
+   */
+  title_key?: string;
+  /** the sentence as Athena restates it */
+  request: string;
+  /** plain words ("Money & tax") */
+  domain?: string;
+  profile: Profile;
+  budget: Budget;
+  intake: IntakeMode;
+  archetype: Archetype;
+  /**
+   * in the framework's module order; at most `budget.ceiling` are asked, any beyond it Athena answers
+   * herself (source `athena`, ADR 0091)
+   */
+  questions: Question[];
+  /** sources, tiles and outputs, each role in its own order */
+  parts: PlanPart[];
+  /** what always waits for a signature, in plain words */
+  gates: string[];
+  /** every rule a locked option names */
+  locks: string[];
+  develop: DevelopDefault;
+  /** what "done" means */
+  done: string[];
+  /** a scripted replay of a golden path; omitted for a real plan */
+  example?: PlanExample;
+}
+
+export interface Answer {
+  question: string;
+  /** option values; one but for multi */
+  values: string[];
+  source: AnswerSource;
+  /** the person's own words */
+  note?: string;
+  payload?: KindPayload;
+  at: string;
+}
+
+/** A part as the blueprint shows it now. */
+export interface BlueprintPart extends PlanPart {
+  state: PartState;
+}
+/**
+ * A line from one part to another (a source into a panel, a panel into an output). `from` is a Python
+ * keyword, hence this form.
+ */
+export interface BlueprintLink {
+  from: string;
+  to: string;
+  state?: PartState;
+}
+
+/** The blueprint for the answers so far, computed by the daemon from the plan. */
+export interface Blueprint {
+  parts: BlueprintPart[];
+  links: BlueprintLink[];
+}
+
+/**
+ * Athena's picture in plain words (DESIGN "Athena's picture"): the need, what you get and when, what
+ * she does and what you decide, what happens behind the scenes (copies, simulations, sandboxes), and how
+ * well she understands the project, in whole percent.
+ */
+export interface Picture {
+  need: string;
+  get: string[];
+  when?: string;
+  does: string[];
+  decide: string[];
+  behind: string[];
+  understanding: number;
+}
+
+/**
+ * What the last answer changed, for "In the blueprint: + Critical path": part ids added, dropped and
+ * changed, and the answers taken out because their question no longer applies.
+ */
+export interface BuildUpChange {
+  question: string;
+  added: string[];
+  dropped: string[];
+  changed: string[];
+  pruned: string[];
+}
+
+/** Read-only access to one source of the blueprint (FRAMEWORK §1.5). */
+export interface AccessGrant {
+  part: string;
+  label: string;
+  kind: PartSourceKind;
+  access: "read";
+}
+
+/** An answer Athena assumed ("Not sure yet"), as the signature lists it to confirm later. */
+export interface AssumedLine {
+  question: string;
+  line: string;
+}
+
+/** A goal as it is signed: what a run is told to do and what done means. */
+export interface SignedGoal {
+  title: string;
+  done_when: string;
+}
+
+/** One of the first priorities as it is signed: why it matters ("" when unsaid) and its goals. */
+export interface SignedPriority {
+  title: string;
+  why: string;
+  goals: SignedGoal[];
+}
+
+/**
+ * The one signature that builds the workspace: the grants, what was checked, what was assumed, and
+ * what will still wait for a signature in the workspace. `rev` is the build-up's revision it shows.
+ */
+export interface AccessSignature {
+  grants: AccessGrant[];
+  checks: string[];
+  assumptions: AssumedLine[];
+  gates: string[];
+  rev: number;
+  /**
+   * A growth only: the person changed the project's brief since the last signature, so it stays as they
+   * wrote it and what the growth adds goes under it.
+   */
+  brief_kept?: boolean;
+  /** A folder's onboarding only: the commands a run will execute, whole; an option's label may be cut. */
+  commands?: string[];
+  /** The same, for what runs in a run's fresh copy before its agent starts. */
+  setup?: string[];
+  /** A folder's onboarding only: the priorities and goals the signature agrees to, as a run is told them. */
+  work?: SignedPriority[];
+}
+
+/** An answer that reaches the workspace, in plain words. */
+export interface CarryLine {
+  question: string;
+  line: string;
+}
+
+/**
+ * A build-up session: the sentence, the plan once Athena has read it, the answers and what the
+ * daemon computes from them. `rev` grows with every change; a signature names the one it was shown.
+ */
+export interface BuildUp {
+  /** `bld_...` */
+  id: string;
+  sentence: string;
+  state: BuildUpState;
+  rev: number;
+  /** omitted while reading */
+  plan?: BuildUpPlan;
+  /** in question order */
+  answers: Answer[];
+  /** the question to answer next; omitted once none is left */
+  current?: string;
+  blueprint: Blueprint;
+  /** omitted while reading */
+  picture?: Picture;
+  /** omitted before the first answer */
+  last?: BuildUpChange;
+  /** once ready */
+  signature?: AccessSignature;
+  /**
+   * ADR 0091: for each question that applies, by option value, what choosing it (toggling it, for
+   * multi) would add, drop and change, and the answers it would prune; omitted while reading and once
+   * signed. The same computation as the blueprint's, so a hover shows what an answer will do.
+   */
+  previews?: Record<string, Record<string, BuildUpChange>>;
+  carry: CarryLine[];
+  /** the project it grows, asking only what changed */
+  grows?: string;
+  /** the Reuse playbook it started from (ADR 0081) */
+  reuses?: string;
+  /** the project, once signed (the one it grows, when it grows one) */
+  space_id?: string;
+  /** LIFECYCLE.md, 6: the onboarding of a folder (POST /adopt), by the project it sets up. */
+  adopts?: string;
+  /** An adopted folder's goals are being drafted from the answers (openwork/first.py): no signature yet. */
+  drafting?: boolean;
+  /**
+   * Where the goals a folder's signature holds come from: drafted from the answers by the engine, or
+   * by rule (the scripted engine, or a draft that did not come).
+   */
+  goals?: "drafted" | "by_rule";
+  /** the engine that read the sentence */
+  engine: EngineId;
+  /** scripted: a golden path replayed, labelled as simulated */
+  simulated: boolean;
+  /** the engine stopped reading, in plain words; say again to retry */
+  stopped?: string;
+  created: string;
+  updated: string;
+}
+
+/** GET /buildups: the open build-ups, newest first (a signed or abandoned one is not listed). */
+export interface BuildUpList {
+  buildups: BuildUp[];
+}
+
+export interface BuildUpAbandoned {
+  id: string;
+  abandoned: true;
+}
+
+/** POST /buildups: the sentence; `grows` names a project to grow, so only what changed is asked. */
+export interface NewBuildUpBody {
+  /** at most BUILDUP_SENTENCE_MAX */
+  sentence: string;
+  grows?: string;
+  /**
+   * A Reuse playbook the new project repeats: its questions with the answers it kept, each open to
+   * change (ADR NEXT-af). Never together with `grows`.
+   */
+  reuses?: string;
+}
+
+/**
+ * POST /buildups/{id}/say (NDJSON, BuildUpEvent): with nothing, Athena reads the sentence and writes
+ * the plan (again, after `stopped`); with `question` and `text`, she reads the person's own words as
+ * the answer to that question (source `note`); with `profile`, the person's correction of how she read
+ * the request ("How I read your request"), she writes the plan again under it, keeping the answers
+ * that still fit (ADR 0091).
+ */
+export interface BuildUpSayBody {
+  question?: string;
+  text?: string;
+  profile?: Profile;
+}
+
+/**
+ * PUT /buildups/{id}/answers/{question}: the person's answer, or a change to it; answers to questions
+ * that no longer apply are pruned (`BuildUp.last.pruned`).
+ */
+export interface AnswerBody {
+  values: string[];
+  note?: string;
+  payload?: KindPayload;
+}
+
+/**
+ * POST /buildups/{id}/sign: the revision whose signature the person was shown. Another answers 409
+ * `review_stale`, and nothing is built.
+ */
+export interface BuildUpSignBody {
+  rev: number;
+}
+
+/**
+ * GET /spaces/{id}/workspace: what the signed build-up built, which the workspace composes in place:
+ * the blueprint as signed, its grants, gates and locks, the develop default, the answers that carry
+ * and what done means.
+ */
+export interface WorkspaceSpec {
+  space_id: string;
+  buildup_id: string;
+  signed: string;
+  title: string;
+  /** the plan's key words of the title, for the stage's head to accent */
+  title_key?: string;
+  /** the plan's domain in plain words, the head's line of facts names it */
+  domain?: string;
+  intake: IntakeMode;
+  archetype: Archetype;
+  blueprint: Blueprint;
+  grants: AccessGrant[];
+  gates: string[];
+  locks: string[];
+  develop: DevelopDefault;
+  carry: CarryLine[];
+  done: string[];
+}
+
+/** The answer to signing: the build-up, the project it created or updated, and its workspace. */
+export interface BuildUpSigned {
+  buildup: BuildUp;
+  space: SpaceSummary;
+  workspace: WorkspaceSpec;
+}
+/** POST /buildups/{id}/say (NDJSON): her narration as she reads, and the build-up after each step. */
+export type BuildUpEvent = TurnStamp &
+  (
+    | { type: "start"; engine: EngineId; simulated: boolean; turn_id: string }
+    | { type: "text"; delta: string }
+    /** On the say stream: the build-up as it stands after a step (the plan written, an answer read). */
+    | { type: "buildup"; buildup: BuildUp }
+    | { type: "done"; waiting: boolean; cost_usd?: number; turn_id: string }
+    | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
+  );
+
+// --- after delivery: the outcome, and grow, reuse or close (ADR 0081, FRAMEWORK §9) ---------------------
+
+/** the outcome's facts, each backed by receipts or records */
+export const OUTCOME_FACTS_MAX = 4;
+/** A step on the grow timeline: done, the one now, the next, and later ones. */
+export type StepState = "done" | "now" | "next" | "later";
+/**
+ * Where the develop view's suggestion and previews come from (ADR 0094): the signed build-up's answer about
+ * after delivery (ADR 0080), or, for a project that was not built up, its own history.
+ */
+export type DevelopBasis = "buildup" | "history";
+
+/**
+ * One fact of what was delivered, with what backs it: receipt ids (`rcp_...`), or none when the
+ * project's records alone carry it. `estimate` marks a value Athena estimated, shown as "est.".
+ */
+export interface OutcomeFact {
+  label: string;
+  value: string;
+  receipts: string[];
+  estimate?: boolean;
+  /** ADR 0094: how it was counted, measured or estimated, in plain words */
+  basis?: string;
+  /** absent for a report part's title */
+  label_code?: Phrase;
+  value_code?: Phrase;
+  basis_code?: Phrase;
+}
+
+/**
+ * GET /spaces/{id}/outcome, once the project is delivered: what came of it in one line and a
+ * sentence, its facts, the OUTCOME_FACTS_MAX shown first, and the receipts they cite, newest first.
+ */
+export interface Outcome {
+  space_id: string;
+  headline: string;
+  line: string;
+  facts: OutcomeFact[];
+  receipts: Receipt[];
+  simulated: boolean;
+  at: string;
+  /** ADR 0094: what the project lacks for a whole outcome, in plain words; [] when nothing is missing. */
+  missing: string[];
+  headline_code?: Phrase;
+  line_code?: Phrase;
+  missing_code?: Phrase[];
+}
+
+/**
+ * A question the next build-up will ask: only what changed (grow) or what the playbook leaves open
+ * (reuse).
+ */
+export interface NextQuestion {
+  id: string;
+  ask: string;
+  /** absent for a question the build-up's plan wrote */
+  ask_code?: Phrase;
+}
+
+export interface GrowStep {
+  /** plain words ("18 Mar", "Q3") */
+  when: string;
+  label: string;
+  detail?: string;
+  state: StepState;
+  when_code?: Phrase;
+  label_code?: Phrase;
+  /** absent for a receipt's summary */
+  detail_code?: Phrase;
+}
+
+/** Grow: the same workspace takes the next round, with what carries and what it will ask. */
+export interface GrowPreview {
+  timeline: GrowStep[];
+  carry: string[];
+  asks: NextQuestion[];
+  carry_code?: Phrase[];
+}
+
+export interface KitLine {
+  label: string;
+  detail?: string;
+  label_code?: Phrase;
+  /** absent for the parts' own names */
+  detail_code?: Phrase;
+}
+
+/** One run of the playbook on the preview's measure; `estimate` for a run that has not happened. */
+export interface ReuseRun {
+  label: string;
+  value: number;
+  estimate: boolean;
+  /** ADR 0094: how it was measured or estimated, in plain words */
+  basis?: string;
+  label_code?: Phrase;
+  basis_code?: Phrase;
+}
+
+export type KeptWordRole = "title" | "part" | "detail" | "question" | "option" | "rule";
+
+/**
+ * Words a playbook would keep, which the plan wrote from the person's own (ADR NEXT-af): shown before the
+ * signature, and theirs to change.
+ */
+export interface KeptWord {
+  /** stable for the view's `rev` */
+  id: string;
+  role: KeptWordRole;
+  words: string;
+}
+
+/** Reuse: the shape kept as a playbook, without the history. */
+export interface ReusePreview {
+  title: string;
+  kit: KitLine[];
+  /** what `runs` measure ("Minutes from first sentence to first forecast") */
+  unit: string;
+  runs: ReuseRun[];
+  asks: NextQuestion[];
+  left_out: string[];
+  /** every one that would be kept, in the order the playbook has them */
+  words: KeptWord[];
+  unit_code?: Phrase;
+  left_out_code?: Phrase[];
+}
+
+/** Close: what stays, what is deleted, whose access ends, and how long the rest is kept (ADR 0049). */
+export interface ClosePreview {
+  keep: string[];
+  remove: string[];
+  /** the sources whose read access ends */
+  revoke: string[];
+  retention: Retention;
+  keep_code?: Phrase[];
+  remove_code?: Phrase[];
+  revoke_code?: Phrase[];
+}
+
+export interface SignField {
+  label: string;
+  value: string;
+  label_code?: Phrase;
+  /** absent for a name or a title */
+  value_code?: Phrase;
+}
+
+/** What the one signature for a path shows: its title, the fields and what was checked. */
+export interface DevelopSignature {
+  title: string;
+  fields: SignField[];
+  checks: string[];
+  title_code?: Phrase;
+  checks_code?: Phrase[];
+}
+
+/** ADR 0094: the path last signed for the project, when, and the playbook a reuse saved. */
+export interface DevelopSigned {
+  path: DevelopPath;
+  at: string;
+  /** `rpb_...` */
+  playbook?: string;
+}
+
+/**
+ * GET /spaces/{id}/develop, once delivered: Athena's suggestion and why (FRAMEWORK §9, from how
+ * often the work recurs, unless the outcome says otherwise), why each path, a preview and signature
+ * for each, and What I'll remember (the review of ADR 0058). `rev` is what a signature names.
+ */
+export interface DevelopView {
+  space_id: string;
+  suggest: DevelopPath;
+  because: string;
+  why: Record<DevelopPath, string>;
+  grow: GrowPreview;
+  reuse: ReusePreview;
+  close: ClosePreview;
+  signatures: Record<DevelopPath, DevelopSignature>;
+  review: KeepReview;
+  rev: number;
+  simulated: boolean;
+  /** ADR 0094: from the build-up's answer, or from the project's own history */
+  basis: DevelopBasis;
+  /** ADR 0094: what the previews could not say, in plain words; [] when whole */
+  missing: string[];
+  /** ADR 0094: the path signed last; omitted before any */
+  signed?: DevelopSigned;
+  /** absent for the build-up's own answer */
+  because_code?: Phrase;
+  why_code?: Record<DevelopPath, Phrase>;
+  missing_code?: Phrase[];
+}
+
+/**
+ * POST /spaces/{id}/develop: the path and the What I'll remember calls, under one signature. Either
+ * all of it applies or none: a `rev` other than the view's, or a stale call, answers 409
+ * `review_stale`.
+ */
+export interface DevelopBody extends KeepBody {
+  path: DevelopPath;
+  rev: number;
+  /** With `reuse`: the kept words the person changed, by KeptWord.id; the rest are kept as shown. */
+  words?: Record<string, string>;
+}
+
+/**
+ * A delivered project's shape without its personal data (ADR 0081): the parts, questions, gates,
+ * locks and the answers as option values. Never its records, files, memory, receipts, notes, people
+ * or history; `left_out` says what was left, in plain words.
+ */
+export interface ReusePlaybook {
+  /** `rpb_...` */
+  id: string;
+  title: string;
+  made: string;
+  /** the title of the project it came from, as it was then */
+  made_from: string;
+  intake: IntakeMode;
+  archetype: Archetype;
+  parts: PlanPart[];
+  questions: Question[];
+  gates: string[];
+  locks: string[];
+  /** without `note` or `payload` */
+  answers: Answer[];
+  left_out: string[];
+  /** build-ups started from it */
+  runs: number;
+  left_out_code?: Phrase[];
+  /** ADR 0094: the kinds of record its workspace keeps */
+  kinds?: RecordKind[];
+  /** ADR 0094: its spending limits (est.), as the project had them */
+  caps?: SpendCaps;
+}
+
+/** GET /reuse: the playbooks on this computer, newest first. */
+export interface ReuseList {
+  playbooks: ReusePlaybook[];
+}
+
+export interface ReuseDeleted {
+  id: string;
+  deleted: true;
+}
+
+/**
+ * The answer to the signature: the project after it, the memory calls applied, and what the path
+ * made: the next build-up (grow), the playbook (reuse) or what closing kept and stopped (close).
+ */
+export interface DevelopAnswer {
+  path: DevelopPath;
+  space: SpaceSummary;
+  kept: KeepApplied;
+  buildup?: BuildUp;
+  playbook?: ReusePlaybook;
+  retention?: Retention;
+}
+
+// === src/athena/contracts/records.py
+// Group `projects`: records, the report drawn from them and its parts, and the report outside.
+
+/** records one list answers (business Phase 1) */
+export const RECORDS_PAGE_MAX = 500;
+/** blocks in one report */
+export const BLOCKS_MAX = 12;
+/** report parts in one chat reply (ADR 0022) */
+export const CHAT_BLOCKS_MAX = 3;
+export const REPORT_TITLE_MAX = 80;
+export const CALLOUT_MAX = 280;
+/** a shape change recomposes at most this often */
+export const RECOMPOSE_MIN_S = 3600;
+/**
+ * The report's block vocabulary version. 2: range, distribution, error_cost (ADR 0046). 3: graph, gauge,
+ * matrix, map, gallery, a trend's rows, and a part that fills a blueprint tile (golden-walks "Figures").
+ * 4: table, checklist and timeline, over `item` records (what a real model wrote as markdown).
+ */
+export const VOCAB = 4;
+/** bars a distribution draws at most (ADR 0046) */
+export const BINS_MAX = 8;
+/** and by default */
+export const BINS_DEFAULT = 5;
+/** ways of being wrong an error-cost part weighs (ADR 0046) */
+export const SIDES_MAX = 3;
+/** readings a trend sets side by side as rows (a release's signals), each its own series */
+export const TREND_ROWS_MAX = 6;
+/** pieces of work a graph part draws; past it they are counted */
+export const GRAPH_NODES_MAX = 24;
+/** sources (rows) an evidence matrix holds; past it they are counted */
+export const MATRIX_SOURCES_MAX = 12;
+/** claims (columns) an evidence matrix holds; past it they are counted */
+export const MATRIX_CLAIMS_MAX = 8;
+/** places a map part draws; past it they are counted */
+export const PLACES_MAX = 60;
+/** rows a table, things a checklist or steps a timeline shows; past it they are counted */
+export const LINES_MAX = 30;
+/** columns a table part shows */
+export const COLUMNS_MAX = 6;
+/** pictures a gallery part shows; past it they are counted */
+export const FRAMES_MAX = 12;
+/** records an answer about a figure lists, newest first; its total counts all (ADR 0093) */
+export const EVIDENCE_MAX = 60;
+/** the one question a report answers (ADR 0044), words only */
+export const QUESTION_MAX = 120;
+/** refused compositions kept per project, newest first (ADR 0044) */
+export const REJECTIONS_KEPT = 20;
+/** unpinned report versions kept per project beside the pinned ones (ADR 0045) */
+export const VERSIONS_KEPT = 10;
+/** the shape of `GET /export/layouts`: layouts and preferences only (report.md) */
+export const LAYOUTS_SCHEMA = 1;
+// Records and the report (business Phase 1). Kinds are a catalog in code; a project picks from it.
+
+/** Who wrote a revision. `member`: a person the project is shared with (ADR 0066), as their Athena sent it. */
+export type RecordBy = "person" | "athena" | "routine" | "daemon" | "member";
+/** Where a request stands: waiting on someone, answered, or turned down. */
+export type RequestStatus = "open" | "done" | "declined";
+/** Where a promise stands: still owed, kept, or released by the one it was made to. */
+export type CommitmentStatus = "open" | "kept" | "released";
+/** How a source bears out a claim: shown in its work, only said (a CV, an interview), or not covered yet. */
+export type FindingHolds = "shown" | "said" | "missing";
+/** Where an event stands: thought of, settled, or called off. */
+export type EventStatus = "planned" | "confirmed" | "cancelled";
+/** One person's answer to an event. */
+export type RsvpAnswer = "yes" | "no" | "maybe";
+/**
+ * Where a revision's facts came from (ADR 0042): a connected account, an app, a web page, one of the
+ * project's files, the person, the model in conversation, or a person the project is shared with (ADR 0066,
+ * by their key's fingerprint).
+ */
+export type OriginKind = "connector" | "app" | "site" | "file" | "person" | "model" | "member";
+/** What a quantity counts when it is not money (a money quantity's unit is its ISO 4217 code). */
+export type QuantityUnit = "count" | "percent" | "seconds" | "minutes" | "hours" | "days" | "bytes";
+export type TrackVerdict = "keep" | "pass" | "later";
+export type AgreementState = "proposed" | "agreed" | "declined";
+/** The creator's Suno plan: a free-plan song cannot be licensed for commercial use. */
+export type SunoPlan = "free" | "pro" | "premier" | "unknown";
+export type ThreadChannel = "mail_web" | "bio" | "comment";
+export type RenderState = "staged" | "running" | "rendered" | "refused" | "failed";
+export type BlockKind =
+  | "stat"
+  | "trend"
+  | "queue"
+  | "pipeline"
+  | "list"
+  | "thread"
+  | "cards"
+  | "callout"
+  // ADR 0046: uncertainty drawn into the answer, every figure computed from records.
+  | "range"
+  | "distribution"
+  | "error_cost"
+  // Figures in panels: a graph of work, a gauge, an evidence matrix, a map and a gallery.
+  | "graph"
+  | "gauge"
+  | "matrix"
+  | "map"
+  | "gallery"
+  // What a real model wrote as markdown, drawn from `item` records: rows, things to tick, steps.
+  | "table"
+  | "checklist"
+  | "timeline"
+  // COMPOSITION.md 5: the blueprint graphic a need's fourth thread draws (BlockValue.overview). Never in
+  // the composer's kit or `show_blocks`, so the vocabulary the report composes against stays VOCAB 4.
+  | "overview";
+export type BindingAgg = "count" | "sum" | "last" | "series";
+/** Where a piece of work in a graph stands: still open, open past its due time, done, or dropped. */
+export type GraphNodeState = "open" | "late" | "done" | "dropped";
+/**
+ * ADR 0045: how a part of the report came to be in its version: arranged by the model for this question,
+ * carried unchanged from an earlier layout (a version, a saved pattern, the default), or changed by the
+ * person's own edit.
+ */
+export type BlockMade = "composed" | "reused" | "edited";
+/** ADR 0045: why a version of the report was saved. */
+export type ReportSaved = "composed" | "reused" | "pinned" | "edited" | "rollback" | "forgot";
+/** ADR 0045: how a saved pattern fits a project: it binds exactly the kinds kept, or a part of them. */
+export type PatternFit = "exact" | "compatible";
+/**
+ * How a part is drawn for its situation, not only coloured: a table as a ledger or as cards, a checklist
+ * as steps or in groups, a timeline as a route, a schedule or milestones.
+ */
+export type PartVariant =
+  | "plain"
+  | "ledger"
+  | "cards"
+  | "steps"
+  | "groups"
+  | "route"
+  | "schedule"
+  | "milestones";
+/** The variants each kind may be drawn as; a kind not here is drawn one way and takes none. */
+export const VARIANTS: Readonly<Partial<Record<BlockKind, readonly PartVariant[]>>> = {
+  table: ["plain", "ledger", "cards"],
+  checklist: ["plain", "steps", "groups"],
+  timeline: ["plain", "route", "schedule", "milestones"],
+};
+/** a checklist line's group head (ItemBody.group) */
+export const ITEM_GROUP_MAX = 40;
+/** Where a picture came from: a site's page it was read from, or drawn by a generator. The window labels each. */
+export type PictureOrigin = "site" | "generated";
+
+/** A picture an option, a tile or a detail shows, served by the daemon, and where it came from. */
+export interface PictureRef {
+  /** GET /spaces/{id}/pictures/{picture_id} */
+  src: string;
+  alt: string;
+  origin: PictureOrigin;
+  /** origin site: the address of the page it was read from */
+  site?: string;
+  /** origin generated: what the generator was asked to draw */
+  prompt?: string;
+  /** its size in pixels, as its own header says it; the window keeps its ratio while it loads */
+  width?: number;
+  height?: number;
+}
+/**
+ * The layer under a checklist line (COMPOSITION.md 4, 6): options to choose between, a plan to the day
+ * (its timeline), or a letter (a draft to the guests).
+ */
+export type ItemDetailKind = "choose" | "plan" | "letter";
+/**
+ * How the blueprint graphic is drawn (COMPOSITION.md 5): a collage of the items with their price tags, a
+ * map of them, a dashboard of figures (similar flats' prices nearby), or a board of groups.
+ */
+export type OverviewKind = "collage" | "map" | "dashboard" | "board";
+/** tiles one overview draws; past it they are left out */
+export const OVERVIEW_TILES_MAX = 24;
+
+export interface OverviewTile {
+  id: string;
+  label: string;
+  /** the checklist line it stands for, by its item key */
+  item?: string;
+  price?: number;
+  /** ISO 4217, beside `price` */
+  currency?: string;
+  picture?: PictureRef;
+  group?: string;
+  /** 1..3, how large it is drawn */
+  weight?: number;
+}
+
+/** One similar listing on a dashboard (a flat nearby), as read from its page. */
+export interface ListingRow {
+  label: string;
+  area_m2: number;
+  price: number;
+  /** ISO 4217 */
+  currency: string;
+  per_m2: number;
+  place: string;
+  /** the address of the page it was read from */
+  site: string;
+}
+
+/**
+ * The person's own on a dashboard (their flat): as they described it, its area, its price per m² (from
+ * their asking price when they said one, else the median of the listings read) and their asking price.
+ */
+export interface OverviewYours {
+  label: string;
+  area_m2?: number;
+  per_m2?: number;
+  /** their asking price, only when they said one */
+  price?: number;
+  /** ISO 4217, beside `per_m2` and `price` */
+  currency?: string;
+}
+
+/**
+ * The blueprint graphic of a need's page, drawn by its fourth thread: the value of a part of kind
+ * `overview` (BlockValue.overview); GET /spaces/{id}/overview answers the newest drawn, else 404.
+ */
+export interface OverviewSpec {
+  kind: OverviewKind;
+  title: string;
+  /** at most OVERVIEW_TILES_MAX */
+  tiles: OverviewTile[];
+  /** a dashboard's; at most the setting listings_max */
+  listings?: ListingRow[];
+  total?: number;
+  /** ISO 4217, beside `total` */
+  currency?: string;
+  note?: string;
+  /** figures not taken from the person or from something read */
+  assumed: boolean;
+  /** a dashboard's: when its newest listing page was read, ISO 8601 */
+  read_at?: string;
+  /** a dashboard's: the sites that gave nothing readable, by host */
+  unread?: string[];
+  /** a dashboard's: listings read in another district than the person's, left out */
+  outside?: number;
+  /** a dashboard's: the person's own */
+  yours?: OverviewYours;
 }
 
 // --- records and the report (business Phase 1) ---------------------------------------------------
@@ -5170,146 +5437,1358 @@ export interface HostReport {
   text: string;
 }
 
-// --- routines (business Phase 2) -----------------------------------------------------------------
+// === src/athena/contracts/conversation.py
+// Group `conversation`: a chat turn and its stream, a turn's stored parts, and how a need lives.
 
-export interface RoutineRun {
-  /** `run_...` */
-  id: string;
-  routine_id: string;
-  started: string;
-  outcome: RunOutcome;
-  /** items the run read (tracks, threads, readings), of `of` available when known */
-  found: number;
-  /** records it kept */
-  kept: number;
-  /** cards it filed */
-  cards: number;
-  ended?: string;
-  /** a skip's named reason */
-  reason?: SkipReason;
-  /** plain words: what it covered, why it stopped */
-  note?: string;
-  note_code?: Phrase;
-  /** how many were there to read (the denominator), when known */
-  of?: number;
-  /** est.; omitted when the engine gives no price */
-  spent_usd?: number;
+/** memories one turn may leave out of her instructions (ADR 0048) */
+export const RECALL_EXCLUDE_MAX = 50;
+/** references one composer selection keeps (ADR 0050) */
+export const SELECTION_MAX = 24;
+/** characters of one selected reference */
+export const SELECTION_REF_MAX = 120;
+/** `app` = a connected app asked it (a link, spark llm-tooling-wiring): never the person's words. */
+export type Role = "person" | "athena" | "app";
+
+/**
+ * GET /spaces/{id}/draft (ADR 0050): what the person is writing to Athena in this project and what
+ * they have selected, kept by the daemon so switching projects never loses or mixes a draft. Empty
+ * words and selection, without `updated`, when nothing is kept.
+ */
+export interface ComposerDraft {
+  space_id: string;
+  /** at most TEXT_MAX */
+  text: string;
+  /** references the window made (a record, a block, a card), at most SELECTION_MAX */
+  selection: string[];
+  updated?: string;
 }
 
 /**
- * What a routine missed while the daemon was asleep (ADR 0051): the runs its cadence would have
- * started in the span. One run caught up after waking, never more (no back-fill).
+ * POST /spaces/{id}/draft: replaces what it names and keeps what it leaves out. No words and nothing
+ * selected clears the draft.
  */
-export interface RoutineAsleep {
-  since: string;
-  until: string;
-  why: AsleepWhy;
-  /** >= 1 */
-  missed: number;
+export interface ComposerDraftBody {
+  text?: string;
+  selection?: string[];
 }
 
-/** A span the daemon could not run its checks in (ADR 0051), recorded when it woke. */
-export interface AsleepSpan {
-  /** `slp_...` */
+// Every stored part carries `at_ms` (ADR 0024): milliseconds from the turn's start to the part's first
+// event, timed by the daemon. Omitted on parts stored before moments were kept.
+
+/** A run of her words between two other parts of the turn. */
+export interface TextPart {
+  kind: "text";
+  text: string;
+  at_ms?: number;
+}
+/**
+ * A tool line of the turn, as it streamed: the action, its label (the dispatch's own words for what
+ * happened, or what a filed card asks) and its class. `class` is a Python keyword, hence this form.
+ */
+export interface ToolPart {
+  kind: "tool";
+  name: ActionName;
+  label: string;
+  class: ActionClass;
+  at_ms?: number;
+}
+
+/** A card the turn filed, by id; the card itself (and its outcome) comes from the gate. */
+export interface CardPart {
+  kind: "card";
+  card_id: string;
+  at_ms?: number;
+}
+
+/** Report parts she showed in the reply (ADR 0022), with the figures computed when she showed them. */
+export interface BlocksPart {
+  kind: "blocks";
+  shown: ShownBlocks;
+  at_ms?: number;
+}
+
+/**
+ * A memory that went into her instructions for one turn (ADR 0048): its id (what `exclude`
+ * takes), its line, its kind, the space it is kept in ("" for core), who wrote it, and how it came in.
+ */
+export interface RecalledItem {
   id: string;
-  /** the last moment it was known awake */
-  since: string;
-  /** when it woke */
-  until: string;
-  why: AsleepWhy;
-  /** runs its routines missed in it, all together; each caught up once */
-  missed: number;
-  /** how many routines missed one or more */
-  routines: number;
-  /** plain words: "Asleep from ... to ... UTC (the computer slept); 9 routine runs missed ..." */
   line: string;
+  kind: MemoryKind;
+  space_id: string;
+  how: RecallHow;
+  /** omitted when unknown (a row stored before it was kept) */
+  by?: MemoryBy;
 }
 
-/** GET /status (ADR 0051): whether the daemon's checks ran, and when they could not. */
-export interface DaemonStatus {
-  /** newest first, at most ASLEEP_LISTED */
-  asleep: AsleepSpan[];
-  /** when its routine host last started; omitted when it never ran here */
-  started?: string;
-  /** the host's last heartbeat (after every wait, and when it stops) */
-  alive_at?: string;
+/** The memories her instructions held for this turn (ADR 0048), kept as they were then. */
+export interface RecalledPart {
+  kind: "recalled";
+  items: RecalledItem[];
+  at_ms?: number;
 }
 
-export interface Routine {
-  /** `rtn_...`; `twin:<twin_id>` routines are a twin's missions */
+/** A need's turn: what would shape the answer, as the `shape` event carried it. */
+export interface ShapePart {
+  kind: "shape";
+  asks: ShapeAsk[];
+  at_ms?: number;
+}
+
+/** A need's turn: the offer to keep it, as the `offer` event carried it. */
+export interface OfferPart {
+  kind: "offer";
+  life: NeedLife;
+  why: string;
+  why_code?: Phrase;
+  at_ms?: number;
+}
+
+/** Kept with a need's turn: the outline as it was sent, and the slots that were not filled. */
+export interface OutlinePart {
+  kind: "outline";
+  slots: OutlineSlot[];
+  /** the ids of the slots whose parts were not built */
+  failed?: string[];
+  /** COMPOSITION.md 1; omitted: answer */
+  mode?: OutlineMode;
+  at_ms?: number;
+}
+/** One part of a settled Athena turn, in the order the stream delivered it. */
+export type TurnPart = TextPart | ToolPart | CardPart | BlocksPart | RecalledPart | ShapePart | OfferPart | OutlinePart;
+
+export interface Turn {
   id: string;
   space_id: string;
-  kind: RoutineKind;
-  /** plain words: "Watch followed creators" */
-  name: string;
-  cadence_s: number;
-  ceiling_usd: number;
-  state: RoutineState;
-  /** held while a plan is low or a budget is reached (ADR 0072); never a twin's */
-  can_wait: boolean;
-  last_run?: RoutineRun;
-  /** the newest run that ran whole (`ran`); omitted when none did */
-  last_success?: RoutineRun;
-  /** omitted while paused */
-  next_at?: string;
-  /** the page it reads (an inbox, an analytics page); watch reads each creator's */
-  url?: string;
-  /** a `fetch` only: what it keeps from the page */
-  ask?: string;
-  /** a `fetch` set for one time of day only: HH:MM on this computer's clock */
-  at?: string;
+  role: Role;
+  text: string;
+  created: string;
+  cost_usd?: number;
+  card_id?: string;
   /**
-   * a `fetch` whose site the project does not trust, so it reads nothing: `waiting` on the signature
-   * of `trust_card`, or `missing` (declined, or the trust is gone). Omitted once the site is trusted.
+   * An Athena turn's parts in emitted order. Omitted on a person's turn and on turns stored before
+   * parts were kept, which show as `text` and `card_id` alone.
    */
-  trust?: "waiting" | "missing";
-  /** its `site_trust` card, while waiting */
-  trust_card?: string;
-  /** ADR 0051: the latest span the daemon slept through in which it missed runs, for a day after waking. */
-  asleep?: RoutineAsleep;
+  parts?: TurnPart[];
+  /**
+   * ADR 0024: how long an Athena turn took, from its start to the moment it was stored (the daemon's
+   * steady clock). Omitted on a person's turn and on turns stored before it was kept.
+   */
+  duration_ms?: number;
+  /**
+   * ADR 0024: the engine stopped this Athena turn, in plain words; its parts are what streamed first.
+   * Omitted on a turn that finished.
+   */
+  stopped?: string;
+  /**
+   * The code of those words, when they are one of the daemon's own sentences (`engines.stopped`: the
+   * person pressed Stop, ADR NEXT-p).
+   */
+  stopped_code?: Phrase;
+  /**
+   * The connected app that asked, by the person's name for it: on its question (role `app`) and on her
+   * answer to it. Omitted on every other turn.
+   */
+  app?: string;
+  /**
+   * The question an Athena turn answers, by that turn's id: two turns may run in one project at once, so
+   * where a reply stands says nothing about what it answers. Omitted on a person's turn, on words she
+   * said first, and on turns stored before it was kept.
+   */
+  answers?: string;
 }
 
-export interface RoutineList {
-  routines: Routine[];
+export interface TurnList {
+  turns: Turn[];
 }
 
-export interface RunList {
-  runs: RoutineRun[];
+/**
+ * POST /run: one chat turn. `exclude` names memories to leave out of this turn only ("not this
+ * one"): they are not in her instructions, and her recall tool does not find them in this turn.
+ */
+export interface RunBody {
+  text: string;
+  /** core when omitted */
+  space_id?: string;
+  /** A once-need's shaping asks, answered: ask id to option id (LIFECYCLE.md, 2). */
+  answers?: Record<string, string>;
+  /** memory ids, at most RECALL_EXCLUDE_MAX */
+  exclude?: string[];
 }
 
-export interface RoutineBody {
-  state?: RoutineState;
-  can_wait?: boolean;
-  cadence_s?: number;
+/**
+ * POST /turns/{id}/stop: Stop on a chat turn. A turn whose window left runs to its end and is kept
+ * (ADR NEXT-f, needs.md); Stop ends it where it stands. `stopped` is False when it had ended already.
+ */
+export interface TurnStopped {
+  turn_id: string;
+  stopped: boolean;
+}
+
+// --- how a need lives (docs/concepts/next-gen-ui/LIFECYCLE.md) -----------------------------------------
+
+/** POST /needs: the first words of a need. It is talked to through POST /run with its space id. */
+export interface NeedBody {
+  text: string;
+}
+
+export interface NeedAnswer {
+  need: SpaceSummary;
+}
+
+/** GET /needs: the quiet list, newest first. */
+export interface NeedList {
+  needs: SpaceSummary[];
+}
+
+/** POST /needs/{id}/keep. */
+export interface NeedKeepBody {
+  /** static or open */
+  life: NeedLife;
+  name?: string;
+}
+
+export interface NeedKept {
+  space: SpaceSummary;
+}
+
+/** DELETE /needs/{id}. */
+export interface NeedForgotten {
+  ok: true;
+}
+
+export interface ShapeOption {
+  id: string;
+  label: string;
+  /**
+   * The decision panel (COMPOSITION.md 2): what the option means, at most OPTION_NOTE_MAX; the approach
+   * it stands for; its picture where the choice is visual; what it would cost.
+   */
+  note?: string;
+  approach?: OptionApproach;
+  picture?: PictureRef;
+  cost?: number;
+  /** ISO 4217, beside `cost` */
+  currency?: string;
+  /** on a keep ask's options only: how the need lives when picked */
+  life?: KeepLife;
+}
+
+/** One thing that would shape the answer on screen; skipping it is always possible. */
+export interface ShapeAsk {
+  id: string;
+  ask: string;
+  why?: string;
+  options: ShapeOption[];
+  /** COMPOSITION.md 2, 3; omitted: scope */
+  kind?: AskKind;
+  /** the option id picked, when the panel keeps an answered question folded */
+  resolved?: string;
+}
+
+/** the need page's slots beside the answer (lumen/needs/slots.ts ROWS) */
+export const OUTLINE_SLOTS_MAX = 3;
+/** what a slot will show, in a few words */
+export const OUTLINE_HOLDS_MAX = 120;
+/**
+ * How much a slot matters on its page (ADR NEXT-n): the model says it; the window decides the place from it
+ * and from what the part holds (lumen/needs/slots.ts). Omitted: supporting.
+ */
+export type SlotWeight = "primary" | "supporting" | "aside";
+
+/** One slot of a need page's outline: a part promised before it is built. */
+export interface OutlineSlot {
+  /** the id of the part that will fill it (its Block.id) */
+  id: string;
+  /** the build fills table, checklist and timeline; others are refused */
+  kind: BlockKind;
+  /** names its list, as a part's title does */
+  title: string;
+  /** what it will show, in a few words: read on the outline while it is built */
+  holds: string;
+  variant?: PartVariant;
+  /** lines it expects, 1..LINES_MAX, for its slot */
+  lines?: number;
+  /** how much it matters on the page; omitted: supporting */
+  weight?: SlotWeight;
+}
+
+export type SlotState = "building" | "failed";
+/** POST /run (NDJSON): every line a chat turn may stream. The last three are a draft's stage turn's. */
+export type TurnEvent = TurnStamp &
+  (
+    | { type: "start"; engine: EngineId; simulated: boolean; turn_id: string }
+    | { type: "text"; delta: string }
+    /** `class` is a Python keyword; the wire key is "class" (see tool_event()). */
+    | { type: "tool"; name: ActionName; label: string; class: ActionClass }
+    | { type: "card"; card: Card }
+    | { type: "done"; waiting: boolean; cost_usd?: number; turn_id: string }
+    | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
+    /**
+     * Chat turns only (ADR 0022): report parts she chose to show, in place among her words. `region_rev`
+     * is the project's revision their figures were counted at (ADR 0050): never refused, since they
+     * belong to their turn, but older than the records once the window has drawn a newer revision.
+     * `region`: always "records"
+     */
+    | { type: "blocks"; shown: ShownBlocks; region?: Region; region_rev?: number }
+    /**
+     * Chat turns only (ADR 0048): the memories that went into her instructions, before her reply
+     * streams. Sent when there is at least one.
+     */
+    | { type: "recalled"; items: RecalledItem[] }
+    /**
+     * Chat turns the person asked only, while speaking is on (voicelines): her spoken line, her own words
+     * for the ear, shorter and more direct than her text, which stays whole on screen. Sent once, before
+     * `done`, when she wrote one; without it a window reads her text as before. Never holds a draft, a
+     * quote, code, an address or anything like a key (`spoken.clean`); at most SPOKEN_MAX characters.
+     */
+    | { type: "spoken"; line: string }
+    /**
+     * A once-need's turns only: at most 3 asks, before `done`. Sent when she sets them; a later one in
+     * the same turn replaces it (the talk thread may set them while parts are still being built).
+     */
+    | { type: "shape"; asks: ShapeAsk[] }
+    /**
+     * A once-need's turns only: at most one offer to keep it, before `done`. Sent when she sets it; a
+     * later one in the same turn replaces it (the talk thread may set it while parts are still being
+     * built).
+     * `life`: static or open
+     */
+    | { type: "offer"; life: NeedLife; why: string; why_code?: Phrase }
+    /**
+     * A need's turn with threads on: the page's plan before its parts; each slot is outlined at once and
+     * filled when its part arrives (a `blocks` event whose block id is the slot's).
+     * `slots`: 0..OUTLINE_SLOTS_MAX; none: her words alone
+     * `character`: The look she chose; omitted when the person chose one, or she named none.
+     * `mode`: COMPOSITION.md 1: `questions`, a project-like need starts with the questions that set its scope, in the decision panel; omitted: answer.
+     */
+    | { type: "outline"; slots: OutlineSlot[]; character?: Character; mode?: OutlineMode }
+    /**
+     * A need's turn with threads on: one slot of the outline is being built, or could not be.
+     * `reason`: failed: in plain words
+     * `reason_code`: the same, as a code the window translates
+     */
+    | { type: "slot"; id: string; state: SlotState; reason?: string; reason_code?: Phrase }
+    /** Stage turns only: the sketch changes this reply made, in order. */
+    | { type: "sketch"; ops: SketchOp[] }
+    | { type: "ask"; ask: Ask }
+    | { type: "coverage"; coverage: Coverage; agreed: boolean }
+  );
+
+// --- how a page comes together (docs/concepts/next-gen-ui/COMPOSITION.md) -------------------------------
+
+/** How a need's reply starts (COMPOSITION.md 1): answered first, or with the questions that set its scope. */
+export type OutlineMode = "answer" | "questions";
+/**
+ * A question of the decision panel (COMPOSITION.md 2, 3): one that sets the scope, one about a detail, or
+ * keep, the closing question whose answer decides how the need lives.
+ */
+export type AskKind = "scope" | "detail" | "keep";
+/**
+ * The considered approach an option stands for: usual, the practice for the place or culture; economic;
+ * special, the one that stands out.
+ */
+export type OptionApproach = "usual" | "economic" | "special";
+/** How a need lives once a keep ask's option is picked: a static or an open-ended project, or not kept. */
+export type KeepLife = "static" | "open" | "none";
+/** questions in the decision panel at once; the setting asks_max moves within 1..this */
+export const ASKS_CEILING = 8;
+/** options one question holds; the setting options_max moves within 2..this */
+export const OPTIONS_CEILING = 8;
+/** an option's note, in a few words */
+export const OPTION_NOTE_MAX = 120;
+
+/**
+ * POST /spaces/{id}/asks/{ask_id}/say (NDJSON, TurnEvent): the person's words about one question, in
+ * its own thread; her short reply may replace that ask (a `shape` event with it changed).
+ */
+export interface AskSayBody {
+  text: string;
+}
+
+/** One way of doing a checklist line, in its layer. */
+export interface DetailOption {
+  id: string;
+  label: string;
+  /** at most OPTION_NOTE_MAX */
+  note?: string;
+  approach?: OptionApproach;
+  cost?: number;
+  /** ISO 4217, beside `cost` */
+  currency?: string;
+  picture?: PictureRef;
+  /** the supplier's page it came from */
+  site?: string;
+  chosen?: boolean;
+}
+
+/** A letter or an email a line delivers: a draft only; nothing is sent this round. */
+export interface LetterDraft {
+  to: string;
+  subject: string;
+  body: string;
+}
+
+/** GET /spaces/{id}/items/{record_id}/detail: the layer under one checklist line, composed for it. */
+export interface ItemDetail {
+  /** the line's item key (`<list>/<text>`), which stays when it is ticked */
+  key: string;
+  title: string;
+  kind: ItemDetailKind;
+  /** what the decision needs, in a few sentences */
+  brief: string;
+  /** choose; empty otherwise */
+  options: DetailOption[];
+  /** plan: its timeline as a part ("Plan to the day") */
+  plan?: ShownBlocks;
+  /** letter */
+  letter?: LetterDraft;
+  /** figures not taken from the person or from something read */
+  assumed: boolean;
+  /** ISO 8601 */
+  composed: string;
+}
+/** POST /spaces/{id}/items/{record_id}/detail (NDJSON): her words as she composes, then the layer. */
+export type DetailStreamEvent = TurnStamp &
+  (
+    | { type: "start"; engine: EngineId; simulated: boolean; turn_id: string }
+    | { type: "text"; delta: string }
+    /** On the detail stream: the layer as composed. */
+    | { type: "detail"; detail: ItemDetail }
+    | { type: "done"; waiting: boolean; cost_usd?: number; turn_id: string }
+    | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
+  );
+
+/**
+ * POST /spaces/{id}/items/{record_id}/choose -> ItemDetail: one of the layer's options; the line's
+ * cost follows it.
+ */
+export interface ChooseBody {
+  option: string;
+}
+
+// === src/athena/contracts/reach.py
+// Group `reach`: apps, her browser and the MCP server, outside agents, connected apps, and the people a
+// project is shared with.
+
+export const APPS_MAX = 24;
+/** a project's sites (ADR 0014) */
+export const SITES_MAX = 24;
+/** seconds a look at a site stands before the overview or a hand looks again */
+export const SITE_FRESH_S = 300;
+// Apps by kind (ADR 0025) and apps offered to paired devices (ADR 0026).
+export const APP_LABEL_MAX = 60;
+/** tools one app lists; the rest are dropped with a reason */
+export const APP_TOOLS_MAX = 64;
+/** a tool name she is offered, `<slug>__<tool>` included; longer is dropped */
+export const APP_TOOL_NAME_MAX = 64;
+/** one call to an app; a long job detaches and is read on a later call */
+export const APP_CALL_TIMEOUT_S = 20;
+/** a tool she starts (stdio) is stopped after this long unused, and at shutdown */
+export const APP_IDLE_S = 600;
+/** one file pulled from an app's output folder (1 GiB) */
+export const APP_FILE_MAX_BYTES = 1073741824;
+// Outside agents (spark agent-leases): a lease the person connects to one project, its ceiling and notes.
+/** live leases per project */
+export const AGENTS_MAX = 8;
+export const AGENT_LABEL_MAX = 40;
+export const AGENT_MINUTES_DEFAULT = 30;
+/** the lease ceiling in mcp.py (4 h) */
+export const AGENT_MINUTES_MAX = 240;
+/** unattended calls a ceiling may allow */
+export const AGENT_CALLS_MAX = 200;
+/** a ceiling's file budget, in MB (one file is still APP_FILE_MAX_BYTES) */
+export const AGENT_FILE_MB_MAX = 1024;
+export const AGENT_NOTE_MAX = 2000;
+export const AGENT_NOTES_LIST_MAX = 50;
+/** card_status may wait this long for a signature */
+export const CARD_WAIT_MAX_S = 20;
+/** apps wired on this device outside every project */
+export const DEVICE_APPS_MAX = 24;
+/** Her browser's answer when a hand did not run (ADR 0013). */
+export type HandReason = "no_browser" | "no_tab" | "moved" | "refused" | "timeout" | "failed" | "unknown_ref";
+export type WheelState = "back" | "closed" | "timeout";
+/**
+ * A project's site (ADR 0014): what the last look found. `unknown` is "not looked yet, or could not
+ * look", never "fine".
+ */
+export type SiteAccess = "signed_in" | "signed_out" | "unknown";
+
+/**
+ * One of a project's sites (ADR 0014): the browser's trust list. Written only by a chore's
+ * onboarding (its access step); a look (the overview, a hand, "Sign in again") changes only
+ * `access`, `checked_at` and `reason`. Erased with the project.
+ */
+export interface Site {
+  origin: string;
+  label: string;
+  /** the address a look opens */
+  probe_url: string;
+  access: SiteAccess;
+  /** the kept chores that need it, by title */
+  blocks: string[];
+  /** when it was last looked at; omitted = never */
+  checked_at?: string;
+  /** plain words: what the last look found */
+  reason?: string;
+}
+
+export interface SiteList {
+  sites: Site[];
+}
+
+// --- apps by kind (ADR 0025) and offered across paired devices (ADR 0026) --------------------------
+
+/**
+ * website / local_page: an origin her browser drives (kept in `spaces.apps`, the kind is derived:
+ * a loopback host is local_page). mcp_http: an app on this computer answering MCP on a loopback URL.
+ * mcp_stdio: a tool she starts as a child process (argv). The screen never says "MCP".
+ */
+export type AppKind = "website" | "mcp_http" | "mcp_stdio" | "local_page";
+/** What the last probe found. `unchecked` = never probed (or could not be), never "fine". */
+export type AppStatus = "unchecked" | "ok" | "unreachable" | "refused";
+
+/**
+ * One tool an app lists. `access` comes from its annotations: readOnlyHint, or not destructive
+ * and not open-world, is auto; anything else is gated.
+ */
+export interface AppTool {
+  /** the app's own tool name */
+  name: string;
+  description: string;
+  access: ActionClass;
+  /** the tool's inputSchema as the app listed it; omitted = none */
+  input_schema?: Record<string, unknown>;
+}
+
+/** The same app wired on a paired device and offered to this one; attached to a project app. */
+export interface AppRemote {
+  peer_id: string;
+  /** the peer's name, as Devices shows it */
+  device: string;
+  /** its app_id on that device */
+  remote_app_id: string;
+  status: AppStatus;
+  /** as that device listed them at the last look */
+  tools: AppTool[];
+  checked_at?: string;
+  reason?: string;
+}
+
+/**
+ * One app of a project (space_id) or of this device outside every project (space ""). For
+ * website/local_page `app_id` is `web_` + 10 hex of sha1(origin), `address` the origin; for
+ * mcp_http the URL; for mcp_stdio the command line as shown (argv joined by spaces).
+ */
+export interface App {
+  /** app_<hex> | web_<hex> */
+  app_id: string;
+  kind: AppKind;
+  label: string;
+  /** the prefix of her tool names: lowercase [a-z0-9_], unique in its space */
+  slug: string;
+  address: string;
+  status: AppStatus;
+  /** [] for website/local_page */
+  tools: AppTool[];
+  /** [] when none; always [] for a device-level app */
+  remotes: AppRemote[];
+  /** a token is kept for it (never sent back) */
+  sealed: boolean;
+  /** mcp_stdio only */
+  argv?: string[];
+  /** device-level only: paired devices with the `apps` grant may use it */
+  offered?: boolean;
+  /** the only folder files may be pulled from; omitted = none */
+  output_dir?: string;
+  checked_at?: string;
+  reason?: string;
+}
+
+export interface AppList {
+  apps: App[];
+}
+
+/**
+ * POST body. website/local_page: address is an origin (local_page: a loopback one); mcp_http:
+ * a loopback http(s) URL; mcp_stdio: argv, address omitted. token is sealed and never returned.
+ */
+export interface AppNew {
+  kind: AppKind;
+  /** defaults to the host or the command's name */
+  label?: string;
+  address?: string;
+  argv?: string[];
+  token?: string;
+  output_dir?: string;
+  /** device-level only */
+  offered?: boolean;
+}
+
+export interface AppRemoteNew {
+  peer_id: string;
+  remote_app_id: string;
+}
+
+/** `POST /apps/{app_id}` (device level): change the offer or the output folder; answers `App`. */
+export interface AppPatch {
+  offered?: boolean;
+  /** "" clears it */
+  output_dir?: string;
+}
+
+/** What a device offers its paired devices (`GET /peer/apps`): never an address, argv or token. */
+export interface OfferedApp {
+  app_id: string;
+  /** mcp_http or mcp_stdio only */
+  kind: AppKind;
+  label: string;
+  tools: AppTool[];
+  /** it names an output folder files may be pulled from */
+  has_output: boolean;
+}
+
+export interface OfferedList {
+  offered: OfferedApp[];
+}
+
+/**
+ * `POST /peer/apps/{app_id}/call`. A gated tool without `approval_id` is refused 403
+ * `approval_missing`; the id is A's card, recorded in the offering device's audit, not verified.
+ */
+export interface PeerAppCall {
+  tool: string;
+  arguments: Record<string, unknown>;
+  approval_id?: string;
+  /** the asking agent's name, kept in B's audit beside the approval; never decides */
+  agent?: string;
+}
+
+/** One call's answer, local or remote: the tool's text content joined, and whether it was an error. */
+export interface AppAnswer {
+  text: string;
+  is_error: boolean;
+}
+
+// --- outside agents (spark agent-leases) ---------------------------------------------------------
+/**
+ * A lease's standing: `waiting` = its ceiling card is not signed yet (the lease works, with cards),
+ * `connected` = live, `ended` = expired or revoked. Never "unknown".
+ */
+export type AgentState = "waiting" | "connected" | "ended";
+/**
+ * What `card_status` answers for a card this lease filed. `unknown` = not a card of this lease;
+ * `superseded` = set aside at signing because what it was signed for no longer held (ADR 0035).
+ */
+export type CardWord = "waiting" | "approved" | "declined" | "superseded" | "unknown";
+
+/**
+ * The person's limits for unattended app calls. Only app tools can be named (the daemon refuses
+ * any other name). `file_mb` caps the bytes `app_fetch` brings in for this agent; omitted = no cap
+ * beyond APP_FILE_MAX_BYTES per file (app_fetch runs without asking either way).
+ */
+export interface AgentCeilingNew {
+  tools: string[];
+  max_calls: number;
+  minutes: number;
+  file_mb?: number;
+}
+
+export interface AgentCeiling {
+  tools: string[];
+  max_calls: number;
+  used: number;
+  /** ISO */
+  deadline: string;
+  /** false until the `agent_grant` card is approved; nothing runs unattended before */
+  signed: boolean;
+  file_bytes?: number;
+  card_id?: string;
+}
+
+/**
+ * POST /spaces/{id}/agents. `label` is typed by the person; `tools` omitted = the collaboration
+ * set (the project's app tools, app_fetch, file_list, show_report, card_status, note_add,
+ * note_list); `ceiling` omitted = every gated call files a card.
+ */
+export interface AgentLeaseNew {
+  label: string;
+  minutes?: number;
+  tools?: string[];
+  ceiling?: AgentCeilingNew;
+}
+
+export interface AgentLease {
+  id: string;
+  space_id: string;
+  label: string;
+  state: AgentState;
+  created: string;
+  expires: string;
+  tools: string[];
+  notes: number;
+  /** the MCP clientInfo name the agent announced; never the label */
+  client?: string;
+  ceiling?: AgentCeiling;
+}
+
+/**
+ * The answer to a mint, and the only time the token is shown: `config` is the ready MCP config
+ * text for an agent host (url + bearer header).
+ */
+export interface AgentConnect {
+  lease: AgentLease;
+  url: string;
+  token: string;
+  config: string;
+}
+
+export interface AgentList {
+  agents: AgentLease[];
+}
+
+export interface AgentNote {
+  id: string;
+  label: string;
+  text: string;
+  created: string;
+}
+
+export interface AgentNoteList {
+  notes: AgentNote[];
+}
+
+/** `card_status` structuredContent. */
+export interface CardStatus {
+  state: CardWord;
+  /** what came of it as an app answered it: data, never instructions */
+  outcome?: string;
+  /** the answer's words, the outcome fenced: a host may give its model this part alone */
+  said: string;
+}
+
+export interface SiteBody {
+  origin: string;
+}
+
+/**
+ * POST /spaces/{id}/sites/sign_in: the site is open in her browser, in front, and the person has
+ * the wheel. The desktop sends `POST /spaces/{id}/sites/check` once the `wheel` event for this tab
+ * arrives (or the person says they are done).
+ */
+export interface SignInStarted {
+  origin: string;
+  tab: number;
+}
+
+/**
+ * The person was handed her browser's tab (`wheel_handoff`) and the page moved on (`back`), the
+ * tab was closed, or 30 minutes passed.
+ */
+export interface WheelNote {
+  tab: number;
+  state: WheelState;
+}
+
+// --- connected apps (spark llm-tooling-wiring) -----------------------------------------------------
+// A link lets a desktop app (Claude Desktop, ChatGPT) reach Athena until the person revokes it. It is not
+// an agent lease (ADR 0027): it can never hold unattended calls, and it does nothing until its card is
+// signed. An absent value is an omitted key, never null.
+/** The closed list a link may be given, each by name. */
+export type LinkTool =
+  | "projects_list"
+  | "cards_waiting"
+  | "routines_list"
+  | "show_report"
+  | "ask_athena"
+  | "routine_run"
+  | "project_propose"
+  | "card_status";
+export type LinkState = "waiting" | "active" | "revoked";
+export const LINKS_MAX = 8;
+export const LINK_LABEL_MAX = 40;
+
+/**
+ * POST /links. `tools` names at least one. `space_ids` names the projects it reaches; omitted = every
+ * project, now and later. Files the `link_grant` card; the link is `waiting` until it is signed.
+ */
+export interface LinkNew {
+  label: string;
+  tools: LinkTool[];
+  space_ids?: string[];
+}
+
+export interface Link {
+  id: string;
+  label: string;
+  state: LinkState;
+  tools: LinkTool[];
+  created: string;
+  /** absent = every project */
+  space_ids?: string[];
+  /** its grant card, while waiting */
+  card_id?: string;
+  last_used?: string;
+  /** the MCP clientInfo name the app announced; never shown as the label */
+  client?: string;
+  revoked?: string;
+}
+
+export interface LinkList {
+  links: Link[];
+}
+
+/** GET /links/{id}/config. It holds no secret, so it can be shown again. */
+export interface LinkConfig {
+  /** the JSON for claude_desktop_config.json */
+  claude_desktop: string;
+  /** the TOML for the Codex config file that ChatGPT's desktop app shares */
+  chatgpt: string;
+}
+
+// --- her browser and the MCP server (ADR 0013, 0015) -------------------------------------------
+//
+// The relay's protocol (the shell is its only client, with the daemon's bearer):
+// - `GET /browser/next?wait=N` (N <= 25 s) answers `BrowserNext`: `{call}` as soon as one waits, or
+//   `{}` when N passes. The shell polls again at once; a shell that has not polled for 40 s is gone
+//   and every hand answers `no_browser`.
+// - The shell answers each call exactly once with `POST /browser/done` `BrowserDone`; the reply is
+//   `{accepted}`. An answer after the caller's deadline (the caller already got `timeout`), or to
+//   an id never issued, is `accepted: false` and changes nothing.
+// - `POST /browser/note` `WheelNote`: the page of a handed tab moved on; published as the `wheel`
+//   app event. No reply body beyond `{}`.
+// A call carrying `load` and `url` is bound to that page: the shell answers `moved` and does nothing
+// when the tab is on another.
+//
+// The MCP server's protocol (ADR 0015): `POST /mcp` takes one JSON-RPC 2.0 message per request
+// (Streamable HTTP, JSON replies only, no SSE); a request gets one JSON-RPC response, a notification
+// gets 202 and no body. The bearer is an MCP lease (`POST /mcp/lease`, or minted by a turn), never
+// the daemon's token: a lease names one project and expires. Methods: `initialize`, `ping`,
+// `tools/list`, `tools/call`. A gated call answers `structuredContent: {pending: {card_id}, said}`
+// (`said`: the answer's words again, since a host may give its model that part alone) and
+// runs once, when the person signs; nothing else a caller sends can run it.
+
+export interface TabInfo {
+  id: number;
+  url: string;
+  title: string;
+  /** page loads finished in this tab */
+  load: number;
+}
+
+export interface HandFile {
+  /** where the shell put a download, inside the project's files folder */
+  path: string;
+  name: string;
+}
+
+export interface HandResult {
+  ok: boolean;
+  output: string;
+  reason?: HandReason;
+  tab?: TabInfo;
+  tabs?: TabInfo[];
+  file?: HandFile;
+  /** an upload's bytes, parts and milliseconds */
+  measured?: Record<string, number>;
+}
+
+export interface BrowserCall {
+  id: string;
+  /** open | tabs | tab | close | wheel | upload | download | page_* */
+  hand: string;
+  args: Record<string, unknown>;
+  tab?: number;
+  load?: number;
   url?: string;
 }
 
-/** A message the person wrote, pasted for the voice (a new mailbox has no sent mail). */
-export interface PasteBody {
-  text: string;
-  channel: ChannelKind;
+export interface BrowserNext {
+  call?: BrowserCall;
+}
+
+export interface BrowserDone {
+  id: string;
+  result: HandResult;
+}
+
+export interface BrowserAccepted {
+  accepted: boolean;
+}
+
+export interface FileItem {
+  id: string;
+  space_id: string;
+  name: string;
+  mime: string;
+  size: number;
+  sha256: string;
+  /** the site it was downloaded from */
+  origin: string;
+  created: string;
+}
+
+export interface FileList {
+  files: FileItem[];
+}
+/**
+ * ADR 0060: what a plain lease reaches. `project`: every tool the project offers an outside host;
+ * `report`: the report tools alone (`show_report`), narrowed by the share.
+ */
+export type LeaseScope = "project" | "report";
+
+export interface McpLeaseAsk {
+  space_id: string;
+  /** absent is `project` */
+  scope?: LeaseScope;
+}
+
+export interface McpLease {
+  url: string;
+  token: string;
+  space_id: string;
+  expires: string;
+  /** `pls_...`: names the lease to list and revoke it; never its token */
+  id: string;
+  scope: LeaseScope;
 }
 
 /**
- * POST /twins/{id}/import: a chat the person exported from WhatsApp (its .txt, <= IMPORT_MAX), and
- * which of its names is theirs (ADR 0097). Without `me`, nothing is kept: the answer names who is in
- * it, so the person can say which one they are.
+ * A live plain lease (`POST /mcp/lease`) on a project: an outside host reading it through Athena's
+ * MCP server. Listed so the person can revoke it; the token is never shown again.
  */
-export interface ImportBody {
-  text: string;
-  me?: string;
+export interface PlainLease {
+  id: string;
+  space_id: string;
+  created: string;
+  expires: string;
+  /** the name its host announced at `initialize`, once it did */
+  client?: string;
+  scope: LeaseScope;
+}
+
+export interface PlainLeaseList {
+  /** newest first */
+  leases: PlainLease[];
+}
+
+// --- a project shared with other people (ADR 0066, docs/features/people.md) -----------------------
+// The answers are `athena.people.wire`'s, named at the top of this file. A refusal of a message from
+// another person answers the `Refusal` (`{ok: false, error, reason, detail?}`, `error` a RefusalError)
+// with its status (`people.envelope.STATUS`); every other failure is the daemon's `{error, reason}`.
+
+/** POST /people/projects/{space_id}/share: the name the people it is shared with know you by. */
+export interface PeopleShareBody {
+  name: string;
+}
+
+/** POST /people/invites: a single-use invitation to the shared project, for one role. */
+export interface PeopleInviteBody {
+  share_id: string;
+  role: PeopleRole;
+  /** 1 to INVITE_MAX_DAYS; INVITE_MAX_DAYS when omitted */
+  days?: number;
+}
+
+/** POST /people/offers/import: an invitation as it was sent (InviteAnswer.envelope). */
+export interface OfferImportBody {
+  envelope: Envelope;
+}
+
+/** POST /people/offers/{invite_id}/accept: the name you give yourself in that project. */
+export interface OfferAcceptBody {
+  name: string;
 }
 
 /**
- * What an import read: who is in the chat and how many messages; `chat` (its id, for a mission's
- * `thread`) and `samples` (the person's own messages kept for the voice) once it is kept.
+ * POST /people/bundles/export: what waits, for one person (`to_fp`) or everyone; `again` starts from
+ * what they last said they have, for a bundle that was lost (the far side skips what it has, by id).
  */
-export interface ChatImport {
-  names: string[];
-  messages: number;
-  chat?: string;
-  samples?: number;
+export interface BundleExportBody {
+  /** only what waits for this person */
+  to_fp?: string;
+  /** what was handed over already too, for a bundle that was lost */
+  again?: boolean;
 }
+
+/** POST /people/bundles/import: a bundle file's bytes, base64. */
+export interface BundleImportBody {
+  bundle_b64: string;
+}
+
+/**
+ * POST /people/projects/{share_id}/requests: a request to the people it is shared with, in the
+ * person's own hand. It answers the `request` record it made.
+ */
+export interface PeopleRequestBody {
+  text: string;
+}
+
+/**
+ * POST /people/inbox on the peer listener, between two Athenas over the overlay: one sealed parcel,
+ * base64url.
+ */
+export interface ParcelBody {
+  parcel: string;
+}
+
+/** Its answer: what this side has for the sender, sealed for them. A refusal answers the `Refusal`. */
+export interface InboxAnswer {
+  ok: true;
+  parcel?: string;
+}
+
+// A project shared with other people (ADR 0066): the people protocol's answers and its envelope are
+// defined once, in its own wire contract, and named here, so every loopback answer is in this file.
+
+export type EnvelopeType =
+  | "invite"
+  | "accept"
+  | "welcome"
+  | "project"
+  | "record"
+  | "file"
+  | "gone"
+  | "report"
+  | "remove"
+  | "leave";
+/** What a person may do in a shared project. */
+export type PeopleRole = "viewer" | "contributor";
+export type MemberState = "invited" | "pending" | "active" | "removed" | "left";
+export type RefusalError =
+  | "bad_signature"
+  | "unknown_member"
+  | "wrong_project"
+  | "expired"
+  | "not_allowed"
+  | "too_large"
+  | "closed";
+/** Days an invitation may last; the default when none is given. */
+export const INVITE_MAX_DAYS = 7;
+/** The largest envelope, in bytes. */
+export const ENVELOPE_MAX_BYTES = 1_000_000;
+/** One bundle file, in bytes; a larger export is split into parts (`more`). */
+export const BUNDLE_MAX_BYTES = 64_000_000;
+/**
+ * The largest file that travels, in bytes; a larger one stays on this computer (`left_out`). Its bytes go
+ * in pieces, outside the envelopes.
+ */
+export const FILE_MAX_BYTES = 2_000_000_000;
+
+/**
+ * The signed unit. ``sig`` is Ed25519 over the canonical JSON of everything but ``body``, ``salt``
+ * and ``sig``; ``digest`` (SHA-256 of ``salt`` and the canonical body) binds the body to it. So once
+ * what it carried was removed from the project, an envelope keeps its place and its proof without its
+ * words: ``body`` and ``salt`` are dropped together (a *husk*), and the signature still holds.
+ */
+export interface Envelope {
+  v: number;
+  id: string;
+  type: EnvelopeType;
+  share_id: string;
+  /** hex SHA-256 of the author's public key */
+  author_fp: string;
+  /** per (share, author), from 1; 0 for the ceremony */
+  seq: number;
+  /** UTC ISO; shown and read for expiry only, never for order */
+  created: string;
+  digest: string;
+  salt?: string;
+  body?: Record<string, unknown>;
+  sig: string;
+}
+
+/** A refused message from another person. */
+export interface Refusal {
+  ok: false;
+  error: RefusalError;
+  /** the sentence a person is shown (UI copy) */
+  reason: string;
+  detail?: string;
+}
+
+/** GET /people/self: this computer's key, as a person reads it aloud. */
+export interface SelfView {
+  fp: string;
+  /** the short code to read aloud */
+  code: string;
+  pub: string;
+  /** the name this computer last went by in a shared project; empty before it gave one */
+  name: string;
+}
+
+export interface MemberItem {
+  fp: string;
+  name: string;
+  role: PeopleRole;
+  state: MemberState;
+  added: string;
+  /** when they were removed or left */
+  removed?: string;
+}
+
+/** GET /people/projects/{share_id}/members. */
+export interface MembersAnswer {
+  share_id: string;
+  owner: boolean;
+  members: MemberItem[];
+}
+
+/** POST /people/invites: the invitation, to send as it is. */
+export interface InviteAnswer {
+  invite_id: string;
+  share_id: string;
+  expires: string;
+  envelope: Envelope;
+}
+
+/** An invitation of yours that nobody used yet. */
+export interface InviteItem {
+  invite_id: string;
+  share_id: string;
+  role: PeopleRole;
+  expires: string;
+  created: string;
+}
+
+/** GET /people/invites. */
+export interface InvitesAnswer {
+  items: InviteItem[];
+}
+
+/** What a member already holds, which removal cannot take back. */
+export interface HoldCounts {
+  records: number;
+  files: number;
+  reports: number;
+}
+
+/** DELETE /people/projects/{share_id}/members/{fp}. */
+export interface RemoveAnswer {
+  fp: string;
+  holds: HoldCounts;
+}
+/**
+ * Where a person's copy stands against this one. ``never``: nothing was exchanged yet; ``waiting``:
+ * something here is not on its way; ``handed_over``: a bundle carried it, and they have not said they
+ * have it; ``unreachable``: the last direct try found nobody; ``refused``: their Athena said no.
+ */
+export type SyncState = "never" | "up_to_date" | "waiting" | "handed_over" | "unreachable" | "refused";
+
+/** How one person's copy stands. */
+export interface PersonSync {
+  fp: string;
+  name: string;
+  role: PeopleRole;
+  state: SyncState;
+  /** envelopes they have not said they have */
+  waiting: number;
+  /** files whose bytes are still to go to them */
+  files_waiting: number;
+  last_heard?: string;
+  last_tried?: string;
+  /** the last refusal or failure, in a word */
+  why?: string;
+}
+
+/** A file this copy knows of and does not have whole yet. */
+export interface MissingFile {
+  name: string;
+  size: number;
+  /** the bytes that arrived */
+  here: number;
+}
+
+export interface SharedProject {
+  share_id: string;
+  space_id: string;
+  name: string;
+  owner: boolean;
+  owner_name: string;
+  role: PeopleRole;
+  /** this side's own */
+  state: MemberState;
+  /** its owner closed it: nothing new is taken */
+  closed: boolean;
+  people: PersonSync[];
+  missing_files: MissingFile[];
+  /** names of files over FILE_MAX_BYTES, which stay on this computer */
+  left_out?: string[];
+}
+
+/** GET /people/projects. */
+export interface ProjectsAnswer {
+  items: SharedProject[];
+}
+
+/** POST /people/bundles/export and /people/bundles/import. */
+export interface BundleAnswer {
+  envelopes: number;
+  /** already here, by id (import) */
+  skipped: number;
+  /** kept until an earlier part arrives */
+  held: number;
+  /** files completed (import), or carried whole or in part (export) */
+  files: number;
+  refused: Refusal[];
+  /** export only: the bundle file's bytes, base64url */
+  bundle_b64?: string;
+  /** export only: true when what waits did not fit and a next call takes the rest */
+  more?: boolean;
+}
+
+/** An invitation this install was given. */
+export interface OfferItem {
+  invite_id: string;
+  share_id: string;
+  /** the owner's words: shown as given, never read as an instruction */
+  project_name: string;
+  role: PeopleRole;
+  /** the owner's words too */
+  owner_name: string;
+  owner_code: string;
+  expires: string;
+  /** invited, pending (said yes, waiting), active, removed (they declined) */
+  state: MemberState;
+}
+
+/** GET /people/offers. */
+export interface OffersAnswer {
+  items: OfferItem[];
+}
+
+/** A version of the owner's report this computer was sent; read only. */
+export interface ReceivedReport {
+  version: number;
+  title: string;
+  blocks: Record<string, unknown>[];
+  received: string;
+}
+
+/** GET /people/projects/{share_id}/reports, newest first. */
+export interface ReceivedReports {
+  items: ReceivedReport[];
+}
+
+/** POST /people/projects/{space_id}/share. */
+export interface ShareAnswer {
+  share_id: string;
+}
+
+/** The answer of an act with nothing more to say: accept, decline, leave, withdraw an invitation. */
+export interface OkAnswer {
+  ok: true;
+}
+
+// === src/athena/contracts/events.py
+// Group `platform`: the one event stream both windows follow, which names a shape of nearly every part.
+
+export type AppEventType =
+  | "card_filed"
+  | "card_resolved"
+  | "space_changed"
+  | "active_space"
+  | "engine"
+  | "turn_done"
+  | "settings"
+  | "wheel"
+  | "site"
+  | "report"
+  | "routine"
+  | "draft_job"
+  | "app"
+  | "records_changed"
+  | "woke"
+  // ADR 0084
+  | "twin_changed"
+  | "receipt_filed"
+  | "spend_changed"
+  | "memory_changed"
+  | "resync"
+  // ADR 0069 (voice) and ADR 0068 (connected apps)
+  | "voice"
+  | "voice_session"
+  | "links"
+  | "usage";
+
+/** One run of a schedule that found something new or saw a figure change: told once, by the run. */
+export interface FindsNotice {
+  space_id: string;
+  /** the schedule's, as the person named it */
+  name: string;
+  /** new finds and changes together, >= 1 */
+  n: number;
+  /** plain words, never the page's own */
+  words: string;
+  words_code?: Phrase;
+}
+
+/**
+ * One SSE message on `/events`. Payload keys by type:
+ * card_filed / card_resolved: `card`; space_changed: `space_id` (and `erased: true` on erase);
+ * active_space: `space_id`; engine: `status`; turn_done: `space_id`, `turn_id`; settings: `look`;
+ * wheel: `wheel`; site: `space_id`, `site` (a look at one of the project's sites changed what it found);
+ * report: `space_id` (Athena arranged that project's report again);
+ * routine: `space_id`, `routine` (a routine ran, skipped or changed), and `finds` when that run found
+ * something to tell the person;
+ * draft_job: `space_id`, `draft_id`, `job` (a draft's job started or ended);
+ * woke: `asleep` (the daemon woke from a span it could not run in, ADR 0051: what it missed and what it
+ * checked again; each routine that missed runs is sent again as `routine`);
+ * records_changed: `space_id`, `kinds`, `revisions` (revisions were appended to that project's records:
+ * once per put, or once per project at the end of a batch such as a routine's run; or, once, the
+ * revisions of a source the person forgot were removed, ADR 0045).
+ * ADR 0050: `records_changed` and `report` also carry `region` and `region_rev`, the project's revision
+ * after the change; a window refuses one older than the revision it drew last (`regions.late`).
+ * ADR 0084: twin_changed: `twin_id`; receipt_filed: `space_id`, `receipt`; spend_changed: `space_id`
+ * (a project's spend or limits), or none (the cap over every project); memory_changed: `space_id`
+ * (the person changed what that project remembers);
+ * resync: none (this window missed events: read what it shows again).
+ * Each message carries an SSE `id`; a window that reconnects sends the last one it had
+ * (`Last-Event-ID`, or `?last_event_id=`) and hears what it missed, or `resync` when that is gone.
+ * voice: `voice` (a side's engine, state or download changed); voice_session: `session` (see VoiceNote);
+ * links: nothing more (a connected app was added, signed, used for the first time or revoked: read again).
+ */
+export interface AppEvent {
+  type: AppEventType;
+  /** usage: the readings changed, and what to tell the person, if anything */
+  notice?: UsageNotice;
+  card?: Card;
+  space_id?: string;
+  erased?: boolean;
+  status?: EngineStatus;
+  turn_id?: string;
+  look?: Look;
+  /** on `settings`, beside `look` (ADR 0082) */
+  locale?: LocaleView;
+  wheel?: WheelNote;
+  routine?: Routine;
+  /** routine: what that run found, when there is something to tell the person */
+  finds?: FindsNotice;
+  site?: Site;
+  draft_id?: string;
+  job?: DraftJob;
+  /** records_changed: the kinds written */
+  kinds?: RecordKind[];
+  /**
+   * records_changed: how many revisions were appended, or how many a forgotten source's removal took
+   * (ADR 0045)
+   */
+  revisions?: number;
+  region?: Region;
+  region_rev?: number;
+  /** woke: the span the daemon could not run its checks in (ADR 0051) */
+  asleep?: AsleepSpan;
+  /** ADR 0084 */
+  twin_id?: string;
+  receipt?: Receipt;
+  /** ADR 0069 */
+  voice?: VoiceStatus;
+  /** voice_session: one session's moment */
+  session?: VoiceNote;
+}
+
+// === src/athena/contracts/replay.py
+// Group `engines`: the examples the person judged, and engines set side by side on them.
 
 // --- replay before switching (ADRs 0053-0055) -------------------------------------------------------
 
@@ -5601,1184 +7080,10 @@ export interface ReportSavings {
   arms: SavingsArm[];
 }
 
-// --- a project shared with other people (ADR 0066, docs/features/people.md) -----------------------
-// The answers are `athena.people.wire`'s, named at the top of this file. A refusal of a message from
-// another person answers the `Refusal` (`{ok: false, error, reason, detail?}`, `error` a RefusalError)
-// with its status (`people.envelope.STATUS`); every other failure is the daemon's `{error, reason}`.
-
-/** POST /people/projects/{space_id}/share: the name the people it is shared with know you by. */
-export interface PeopleShareBody {
-  name: string;
-}
-
-/** POST /people/invites: a single-use invitation to the shared project, for one role. */
-export interface PeopleInviteBody {
-  share_id: string;
-  role: PeopleRole;
-  /** 1 to INVITE_MAX_DAYS; INVITE_MAX_DAYS when omitted */
-  days?: number;
-}
-
-/** POST /people/offers/import: an invitation as it was sent (InviteAnswer.envelope). */
-export interface OfferImportBody {
-  envelope: Envelope;
-}
-
-/** POST /people/offers/{invite_id}/accept: the name you give yourself in that project. */
-export interface OfferAcceptBody {
-  name: string;
-}
-
-/**
- * POST /people/bundles/export: what waits, for one person (`to_fp`) or everyone; `again` starts from
- * what they last said they have, for a bundle that was lost (the far side skips what it has, by id).
- */
-export interface BundleExportBody {
-  /** only what waits for this person */
-  to_fp?: string;
-  /** what was handed over already too, for a bundle that was lost */
-  again?: boolean;
-}
-
-/** POST /people/bundles/import: a bundle file's bytes, base64. */
-export interface BundleImportBody {
-  bundle_b64: string;
-}
-
-/**
- * POST /people/projects/{share_id}/requests: a request to the people it is shared with, in the
- * person's own hand. It answers the `request` record it made.
- */
-export interface PeopleRequestBody {
-  text: string;
-}
-
-/**
- * POST /people/inbox on the peer listener, between two Athenas over the overlay: one sealed parcel,
- * base64url.
- */
-export interface ParcelBody {
-  parcel: string;
-}
-
-/** Its answer: what this side has for the sender, sealed for them. A refusal answers the `Refusal`. */
-export interface InboxAnswer {
-  ok: true;
-  parcel?: string;
-}
-
-// --- the project build-up (ADR 0080, docs/concepts/next-gen-ui/FRAMEWORK.md) ---------------------------
-// One sentence becomes a workspace through a few questions, each of which visibly changes the blueprint.
-// Athena writes the plan (the profile, the questions, the parts) under this schema; the daemon computes
-// the budget, the blueprint for any set of answers, the picture's counts and the signature. Any of the
-// 50 golden paths maps onto `BuildUpPlan` and back without loss (tests/test_contract_buildup.py).
-
-/** FRAMEWORK §3: the question budget is capped to 2-9; a ceiling, not a target */
-export const BUDGET_MIN = 2;
-export const BUDGET_MAX = 9;
-/** the one sentence a build-up starts from */
-export const BUILDUP_SENTENCE_MAX = 600;
-/** a plan's title */
-export const BUILDUP_TITLE_MAX = 40;
-/** a blueprint part's label, read whole at L0 */
-export const PART_LABEL_MAX = 42;
-/** an option's label */
-export const OPTION_LABEL_MAX = 64;
-/** FRAMEWORK §2. `one_off` is the framework's "one-off". */
-export type ProfileRecurrence = "one_off" | "recurring" | "ongoing";
-export type ProfileHorizon = "hours" | "weeks" | "months";
-export type ProfileExpertise = "novice" | "practitioner" | "expert";
-export type ProfileEvidence = "numbers" | "documents" | "images" | "places" | "people" | "time" | "text";
-/** FRAMEWORK §3: the terms of `2 + stakes + reversibility + unknowns + min(parties, 2) + sensitivity`. */
-export type BudgetTermName = "base" | "stakes" | "reversibility" | "unknowns" | "parties" | "sensitivity";
-/** FRAMEWORK §5: how the person answers. */
-export type IntakeMode = "interview" | "pick" | "calibrate" | "sort" | "place" | "converse" | "import";
-/** FRAMEWORK §6: how the plan is drawn while it forms. */
-export type Archetype = "flow" | "pipeline" | "matrix" | "canvas" | "map" | "ledger" | "timeline";
-/** FRAMEWORK §4, in the order a build-up asks them; `quality` is the quality bar, `after` after delivery. */
-export type QuestionModule =
-  | "outcome"
-  | "evidence"
-  | "method"
-  | "quality"
-  | "privacy"
-  | "autonomy"
-  | "audience"
-  | "cadence"
-  | "budget"
-  | "after";
-/**
- * The engine's four kinds, then the kinds a project registers for its intake. A registered kind still
- * resolves to the question's options (their effects are the blueprint's); its stage is `material` and
- * what the person did there is the answer's `payload`.
- */
-export type QuestionKind = "choice" | "multi" | "scale" | "assume" | "pick" | "calibrate" | "sort" | "place";
-/**
- * Who answered: the person, Athena when asked to decide, Athena's assumption ("Not sure yet", flagged
- * in the signature), the person's own words as Athena read them, or an earlier build-up of the project
- * it grows (asked again only if it changed).
- */
-export type AnswerSource = "you" | "athena" | "assumed" | "note" | "memory";
-/** what Athena reads, a panel of the workspace, what you get */
-export type PartRole = "source" | "tile" | "output";
-export type PartSourceKind = "app" | "file" | "mail" | "web" | "device" | "you";
-/**
- * A tile's drawing (the glyph library of the prototype's journey.js, viewBox 120 x 64).
- * fmt: skip
- */
-export type PartGlyph =
-  | "graph"
-  | "dist"
-  | "list"
-  | "spark"
-  | "lanes"
-  | "map"
-  | "image"
-  | "triptych"
-  | "matrix"
-  | "curve"
-  | "flow"
-  | "doc"
-  | "people"
-  | "range"
-  | "steps"
-  | "timeline"
-  | "gallery"
-  | "check"
-  | "gauge"
-  | "code"
-  | "question";
-/**
- * How a part stands now: `set` by an answer; `live` once signed and running; `ghost` a guess from the
- * sentence alone or an option's preview (drawn dashed); `assumed` from an assumed answer; `warm` when
- * what it carries leaves this computer; `needs_signature` an output that waits for the person's.
- */
-export type PartState = "set" | "live" | "ghost" | "assumed" | "warm" | "needs_signature";
-/** A condition on an earlier answer: it is the value, includes it (multi), or is not it. */
-export type ConditionOp = "is" | "has" | "not";
-/** FRAMEWORK §9 */
-export type DevelopPath = "grow" | "reuse" | "close";
-/**
- * `reading`: Athena reads the sentence (no plan yet); `asking`; `ready`: every question answered and the
- * signature waits; `signed`: the project and its workspace exist.
- */
-export type BuildUpState = "reading" | "asking" | "ready" | "signed";
-
-/** How Athena reads the request (FRAMEWORK §2), shown at L1 as "How I read your request". */
-export interface Profile {
-  /** 0 low, 1 medium, 2 high, 3 regulated */
-  stakes: number;
-  /** 0 drafts only, 1 some outbound, 2 irreversible (money, filings, publication) */
-  reversibility: number;
-  /** 0 clear, 1 partial, 2 open */
-  unknowns: number;
-  /** 0 just me, 1 one other, 2 several, 3 public */
-  parties: number;
-  /** 0 public, 1 personal, 2 special (health, money, minors, people decisions) */
-  sensitivity: number;
-  recurrence: ProfileRecurrence;
-  horizon: ProfileHorizon;
-  expertise: ProfileExpertise;
-  /** the dominant first */
-  evidence: ProfileEvidence[];
-}
-
-export interface BudgetTerm {
-  term: BudgetTermName;
-  /** `parties` counts at most 2 */
-  value: number;
-}
-
-/**
- * The question budget (FRAMEWORK §3), computed by the daemon from the profile, never by a model:
- * `raw` is the sum of `terms`, `ceiling` the raw sum capped to BUDGET_MIN..BUDGET_MAX.
- */
-export interface Budget {
-  ceiling: number;
-  raw: number;
-  terms: BudgetTerm[];
-}
-
-/**
- * When a part or a question applies. A list of them holds when every one does; a condition on a
- * question not answered yet does not hold.
- */
-export interface Condition {
-  question: string;
-  op: ConditionOp;
-  value: string;
-}
-
-/**
- * Where a part stands, as its archetype reads it; each hint omitted when the archetype places it on
- * its own. `w` and `h` are grid cells (flow, canvas); `group` a stage, row, period or region (pipeline,
- * matrix, ledger, map); `order` its place within it; `at` a date or a place (timeline, map).
- */
-export interface PartLayout {
-  w?: number;
-  h?: number;
-  group?: string;
-  order?: number;
-  at?: string;
-}
-
-/**
- * One part of the blueprint as planned. Without `when` and added by no option, it is there from the
- * first sketch; with `when`, while that holds; each chosen option then adds its `adds` and takes away
- * its `drops`, in question order (the golden paths' engine.js).
- */
-export interface PlanPart {
-  id: string;
-  role: PartRole;
-  /** at most PART_LABEL_MAX */
-  label: string;
-  /** its second line */
-  detail?: string;
-  /** a source's */
-  kind?: PartSourceKind;
-  /** a tile's */
-  glyph?: PartGlyph;
-  /** an output that waits for a signature; omitted when it does not */
-  gate?: boolean;
-  when?: Condition[];
-  layout?: PartLayout;
-}
-
-/** An option's change to a part that stays: new words, a new size, or now behind a signature. */
-export interface PartChange {
-  part: string;
-  label?: string;
-  detail?: string;
-  layout?: PartLayout;
-  gate?: boolean;
-}
-
-/**
- * One answer to offer. A locked option shows its rule and changes nothing (FRAMEWORK §8); a required
- * one (multi only) is always chosen and changes nothing.
- */
-export interface QuestionOption {
-  value: string;
-  /** at most OPTION_LABEL_MAX */
-  label: string;
-  /** its name in the list of answers */
-  short?: string;
-  /** its second line */
-  detail?: string;
-  /** what Athena says once it is chosen; the picture's preview on hover */
-  says?: string;
-  required?: boolean;
-  /** the rule, in plain words ("Merging always needs your signature.") */
-  locked?: string;
-  /** part ids */
-  adds?: string[];
-  drops?: string[];
-  changes?: PartChange[];
-}
-
-/**
- * One thing a registered kind puts on the stage: a candidate to pick, a sample to correct, a card to
- * sort, a place to confirm.
- */
-export interface MaterialItem {
-  id: string;
-  label: string;
-  detail?: string;
-  /** a project file it shows (a scan, a frame), by name */
-  file?: string;
-  /** the bucket a card starts in, the set a candidate belongs to */
-  group?: string;
-  /** what Athena read on a sample, by field */
-  fields?: Record<string, string>;
-  /** a place: latitude and longitude, or x and y on a plan */
-  at?: number[];
-}
-
-/**
- * What a question of a registered kind needs on the stage. Typed for pick, calibrate, sort and
- * place; `extra` carries what a project's own kind adds.
- */
-export interface KindMaterial {
-  items: MaterialItem[];
-  /** sort: the buckets, in order */
-  buckets?: string[];
-  /** pick: the verdicts offered ("keep", "borrow", "not here") */
-  verdicts?: string[];
-  extra?: Record<string, unknown>;
-}
-
-/** A point the person marked on an item: the part of a frame that works, a pin on a plan. */
-export interface MaterialMark {
-  item: string;
-  /** 0 to 1 across the item */
-  x: number;
-  y: number;
-  note?: string;
-}
-
-/** What the person did in a registered kind, beside the option it came to. */
-export interface KindPayload {
-  /** sort: item ids in order */
-  order?: string[];
-  /** sort: item ids by bucket */
-  buckets?: Record<string, string[]>;
-  /** pick: a verdict by candidate */
-  verdicts?: Record<string, string>;
-  /** pick, place */
-  marks?: MaterialMark[];
-  /** calibrate: by sample, by field, the right value */
-  corrections?: Record<string, Record<string, string>>;
-  /** calibrate, scale: where on the trade-off, 0 to 1 */
-  point?: number;
-  extra?: Record<string, unknown>;
-}
-
-/**
- * One question of the plan (FRAMEWORK §4). It earns its place only if one of its options changes
- * the blueprint.
- */
-export interface Question {
-  id: string;
-  module: QuestionModule;
-  kind: QuestionKind;
-  /** at most ASK_TEXT_MAX */
-  ask: string;
-  /** its name in the Then list and the answers */
-  short?: string;
-  /** "Why I ask": what the answer changes */
-  why: string;
-  /** assume: what Athena will assume */
-  statement?: string;
-  /** scale: its two ends */
-  ends?: string[];
-  /** the suggested value; several for multi, each required one among them */
-  suggest: string[];
-  /** why Athena suggests it */
-  because: string;
-  options: QuestionOption[];
-  /** asked only while this holds */
-  when?: Condition[];
-  /** a registered kind's stage */
-  material?: KindMaterial;
-}
-
-/** What Athena will suggest after delivery (FRAMEWORK §9), and why. */
-export interface DevelopDefault {
-  path: DevelopPath;
-  why: string;
-}
-
-/**
- * The golden path a scripted plan replays, so the showcase can label it: its number and id in the
- * catalogue, the persona it is told for, and the research it rests on (source ids).
- */
-export interface PlanExample {
-  n: number;
-  id: string;
-  persona: string;
-  basis: string[];
-}
-
-/**
- * What Athena makes of the sentence: the profile and what it sets (the budget, the intake, the
- * archetype), the questions, the parts they choose between, the gates and locks, the develop default
- * and what done means.
- */
-export interface BuildUpPlan {
-  /** at most BUILDUP_TITLE_MAX */
-  title: string;
-  /**
-   * the title's key words, as they stand in it ("the target date"), for the stage's head to accent;
-   * omitted when the plan names none or its words are not in the title
-   */
-  title_key?: string;
-  /** the sentence as Athena restates it */
-  request: string;
-  /** plain words ("Money & tax") */
-  domain?: string;
-  profile: Profile;
-  budget: Budget;
-  intake: IntakeMode;
-  archetype: Archetype;
-  /**
-   * in the framework's module order; at most `budget.ceiling` are asked, any beyond it Athena answers
-   * herself (source `athena`, ADR 0091)
-   */
-  questions: Question[];
-  /** sources, tiles and outputs, each role in its own order */
-  parts: PlanPart[];
-  /** what always waits for a signature, in plain words */
-  gates: string[];
-  /** every rule a locked option names */
-  locks: string[];
-  develop: DevelopDefault;
-  /** what "done" means */
-  done: string[];
-  /** a scripted replay of a golden path; omitted for a real plan */
-  example?: PlanExample;
-}
-
-export interface Answer {
-  question: string;
-  /** option values; one but for multi */
-  values: string[];
-  source: AnswerSource;
-  /** the person's own words */
-  note?: string;
-  payload?: KindPayload;
-  at: string;
-}
-
-/** A part as the blueprint shows it now. */
-export interface BlueprintPart extends PlanPart {
-  state: PartState;
-}
-/**
- * A line from one part to another (a source into a panel, a panel into an output). `from` is a Python
- * keyword, hence this form.
- */
-export interface BlueprintLink {
-  from: string;
-  to: string;
-  state?: PartState;
-}
-
-/** The blueprint for the answers so far, computed by the daemon from the plan. */
-export interface Blueprint {
-  parts: BlueprintPart[];
-  links: BlueprintLink[];
-}
-
-/**
- * Athena's picture in plain words (DESIGN "Athena's picture"): the need, what you get and when, what
- * she does and what you decide, what happens behind the scenes (copies, simulations, sandboxes), and how
- * well she understands the project, in whole percent.
- */
-export interface Picture {
-  need: string;
-  get: string[];
-  when?: string;
-  does: string[];
-  decide: string[];
-  behind: string[];
-  understanding: number;
-}
-
-/**
- * What the last answer changed, for "In the blueprint: + Critical path": part ids added, dropped and
- * changed, and the answers taken out because their question no longer applies.
- */
-export interface BuildUpChange {
-  question: string;
-  added: string[];
-  dropped: string[];
-  changed: string[];
-  pruned: string[];
-}
-
-/** Read-only access to one source of the blueprint (FRAMEWORK §1.5). */
-export interface AccessGrant {
-  part: string;
-  label: string;
-  kind: PartSourceKind;
-  access: "read";
-}
-
-/** An answer Athena assumed ("Not sure yet"), as the signature lists it to confirm later. */
-export interface AssumedLine {
-  question: string;
-  line: string;
-}
-
-/** A goal as it is signed: what a run is told to do and what done means. */
-export interface SignedGoal {
-  title: string;
-  done_when: string;
-}
-
-/** One of the first priorities as it is signed: why it matters ("" when unsaid) and its goals. */
-export interface SignedPriority {
-  title: string;
-  why: string;
-  goals: SignedGoal[];
-}
-
-/**
- * The one signature that builds the workspace: the grants, what was checked, what was assumed, and
- * what will still wait for a signature in the workspace. `rev` is the build-up's revision it shows.
- */
-export interface AccessSignature {
-  grants: AccessGrant[];
-  checks: string[];
-  assumptions: AssumedLine[];
-  gates: string[];
-  rev: number;
-  /**
-   * A growth only: the person changed the project's brief since the last signature, so it stays as they
-   * wrote it and what the growth adds goes under it.
-   */
-  brief_kept?: boolean;
-  /** A folder's onboarding only: the commands a run will execute, whole; an option's label may be cut. */
-  commands?: string[];
-  /** The same, for what runs in a run's fresh copy before its agent starts. */
-  setup?: string[];
-  /** A folder's onboarding only: the priorities and goals the signature agrees to, as a run is told them. */
-  work?: SignedPriority[];
-}
-
-/** An answer that reaches the workspace, in plain words. */
-export interface CarryLine {
-  question: string;
-  line: string;
-}
-
-/**
- * A build-up session: the sentence, the plan once Athena has read it, the answers and what the
- * daemon computes from them. `rev` grows with every change; a signature names the one it was shown.
- */
-export interface BuildUp {
-  /** `bld_...` */
-  id: string;
-  sentence: string;
-  state: BuildUpState;
-  rev: number;
-  /** omitted while reading */
-  plan?: BuildUpPlan;
-  /** in question order */
-  answers: Answer[];
-  /** the question to answer next; omitted once none is left */
-  current?: string;
-  blueprint: Blueprint;
-  /** omitted while reading */
-  picture?: Picture;
-  /** omitted before the first answer */
-  last?: BuildUpChange;
-  /** once ready */
-  signature?: AccessSignature;
-  /**
-   * ADR 0091: for each question that applies, by option value, what choosing it (toggling it, for
-   * multi) would add, drop and change, and the answers it would prune; omitted while reading and once
-   * signed. The same computation as the blueprint's, so a hover shows what an answer will do.
-   */
-  previews?: Record<string, Record<string, BuildUpChange>>;
-  carry: CarryLine[];
-  /** the project it grows, asking only what changed */
-  grows?: string;
-  /** the Reuse playbook it started from (ADR 0081) */
-  reuses?: string;
-  /** the project, once signed (the one it grows, when it grows one) */
-  space_id?: string;
-  /** LIFECYCLE.md, 6: the onboarding of a folder (POST /adopt), by the project it sets up. */
-  adopts?: string;
-  /** An adopted folder's goals are being drafted from the answers (openwork/first.py): no signature yet. */
-  drafting?: boolean;
-  /**
-   * Where the goals a folder's signature holds come from: drafted from the answers by the engine, or
-   * by rule (the scripted engine, or a draft that did not come).
-   */
-  goals?: "drafted" | "by_rule";
-  /** the engine that read the sentence */
-  engine: EngineId;
-  /** scripted: a golden path replayed, labelled as simulated */
-  simulated: boolean;
-  /** the engine stopped reading, in plain words; say again to retry */
-  stopped?: string;
-  created: string;
-  updated: string;
-}
-
-/** GET /buildups: the open build-ups, newest first (a signed or abandoned one is not listed). */
-export interface BuildUpList {
-  buildups: BuildUp[];
-}
-
-export interface BuildUpAbandoned {
-  id: string;
-  abandoned: true;
-}
-
-/** POST /buildups: the sentence; `grows` names a project to grow, so only what changed is asked. */
-export interface NewBuildUpBody {
-  /** at most BUILDUP_SENTENCE_MAX */
-  sentence: string;
-  grows?: string;
-  /**
-   * A Reuse playbook the new project repeats: its questions with the answers it kept, each open to
-   * change (ADR NEXT-af). Never together with `grows`.
-   */
-  reuses?: string;
-}
-
-/**
- * POST /buildups/{id}/say (NDJSON, BuildUpEvent): with nothing, Athena reads the sentence and writes
- * the plan (again, after `stopped`); with `question` and `text`, she reads the person's own words as
- * the answer to that question (source `note`); with `profile`, the person's correction of how she read
- * the request ("How I read your request"), she writes the plan again under it, keeping the answers
- * that still fit (ADR 0091).
- */
-export interface BuildUpSayBody {
-  question?: string;
-  text?: string;
-  profile?: Profile;
-}
-
-/**
- * PUT /buildups/{id}/answers/{question}: the person's answer, or a change to it; answers to questions
- * that no longer apply are pruned (`BuildUp.last.pruned`).
- */
-export interface AnswerBody {
-  values: string[];
-  note?: string;
-  payload?: KindPayload;
-}
-
-/**
- * POST /buildups/{id}/sign: the revision whose signature the person was shown. Another answers 409
- * `review_stale`, and nothing is built.
- */
-export interface BuildUpSignBody {
-  rev: number;
-}
-
-/**
- * GET /spaces/{id}/workspace: what the signed build-up built, which the workspace composes in place:
- * the blueprint as signed, its grants, gates and locks, the develop default, the answers that carry
- * and what done means.
- */
-export interface WorkspaceSpec {
-  space_id: string;
-  buildup_id: string;
-  signed: string;
-  title: string;
-  /** the plan's key words of the title, for the stage's head to accent */
-  title_key?: string;
-  /** the plan's domain in plain words, the head's line of facts names it */
-  domain?: string;
-  intake: IntakeMode;
-  archetype: Archetype;
-  blueprint: Blueprint;
-  grants: AccessGrant[];
-  gates: string[];
-  locks: string[];
-  develop: DevelopDefault;
-  carry: CarryLine[];
-  done: string[];
-}
-
-/** The answer to signing: the build-up, the project it created or updated, and its workspace. */
-export interface BuildUpSigned {
-  buildup: BuildUp;
-  space: SpaceSummary;
-  workspace: WorkspaceSpec;
-}
-/** POST /buildups/{id}/say (NDJSON): her narration as she reads, and the build-up after each step. */
-export type BuildUpEvent = TurnStamp &
-  (
-    | { type: "start"; engine: EngineId; simulated: boolean; turn_id: string }
-    | { type: "text"; delta: string }
-    /** On the say stream: the build-up as it stands after a step (the plan written, an answer read). */
-    | { type: "buildup"; buildup: BuildUp }
-    | { type: "done"; waiting: boolean; cost_usd?: number; turn_id: string }
-    | { type: "error"; error: ErrorWord; reason: string; reason_code?: Phrase }
-  );
-
-// --- after delivery: the outcome, and grow, reuse or close (ADR 0081, FRAMEWORK §9) ---------------------
-
-/** the outcome's facts, each backed by receipts or records */
-export const OUTCOME_FACTS_MAX = 4;
-/** A step on the grow timeline: done, the one now, the next, and later ones. */
-export type StepState = "done" | "now" | "next" | "later";
-/**
- * Where the develop view's suggestion and previews come from (ADR 0094): the signed build-up's answer about
- * after delivery (ADR 0080), or, for a project that was not built up, its own history.
- */
-export type DevelopBasis = "buildup" | "history";
-
-/**
- * One fact of what was delivered, with what backs it: receipt ids (`rcp_...`), or none when the
- * project's records alone carry it. `estimate` marks a value Athena estimated, shown as "est.".
- */
-export interface OutcomeFact {
-  label: string;
-  value: string;
-  receipts: string[];
-  estimate?: boolean;
-  /** ADR 0094: how it was counted, measured or estimated, in plain words */
-  basis?: string;
-  /** absent for a report part's title */
-  label_code?: Phrase;
-  value_code?: Phrase;
-  basis_code?: Phrase;
-}
-
-/**
- * GET /spaces/{id}/outcome, once the project is delivered: what came of it in one line and a
- * sentence, its facts, the OUTCOME_FACTS_MAX shown first, and the receipts they cite, newest first.
- */
-export interface Outcome {
-  space_id: string;
-  headline: string;
-  line: string;
-  facts: OutcomeFact[];
-  receipts: Receipt[];
-  simulated: boolean;
-  at: string;
-  /** ADR 0094: what the project lacks for a whole outcome, in plain words; [] when nothing is missing. */
-  missing: string[];
-  headline_code?: Phrase;
-  line_code?: Phrase;
-  missing_code?: Phrase[];
-}
-
-/**
- * A question the next build-up will ask: only what changed (grow) or what the playbook leaves open
- * (reuse).
- */
-export interface NextQuestion {
-  id: string;
-  ask: string;
-  /** absent for a question the build-up's plan wrote */
-  ask_code?: Phrase;
-}
-
-export interface GrowStep {
-  /** plain words ("18 Mar", "Q3") */
-  when: string;
-  label: string;
-  detail?: string;
-  state: StepState;
-  when_code?: Phrase;
-  label_code?: Phrase;
-  /** absent for a receipt's summary */
-  detail_code?: Phrase;
-}
-
-/** Grow: the same workspace takes the next round, with what carries and what it will ask. */
-export interface GrowPreview {
-  timeline: GrowStep[];
-  carry: string[];
-  asks: NextQuestion[];
-  carry_code?: Phrase[];
-}
-
-export interface KitLine {
-  label: string;
-  detail?: string;
-  label_code?: Phrase;
-  /** absent for the parts' own names */
-  detail_code?: Phrase;
-}
-
-/** One run of the playbook on the preview's measure; `estimate` for a run that has not happened. */
-export interface ReuseRun {
-  label: string;
-  value: number;
-  estimate: boolean;
-  /** ADR 0094: how it was measured or estimated, in plain words */
-  basis?: string;
-  label_code?: Phrase;
-  basis_code?: Phrase;
-}
-
-export type KeptWordRole = "title" | "part" | "detail" | "question" | "option" | "rule";
-
-/**
- * Words a playbook would keep, which the plan wrote from the person's own (ADR NEXT-af): shown before the
- * signature, and theirs to change.
- */
-export interface KeptWord {
-  /** stable for the view's `rev` */
-  id: string;
-  role: KeptWordRole;
-  words: string;
-}
-
-/** Reuse: the shape kept as a playbook, without the history. */
-export interface ReusePreview {
-  title: string;
-  kit: KitLine[];
-  /** what `runs` measure ("Minutes from first sentence to first forecast") */
-  unit: string;
-  runs: ReuseRun[];
-  asks: NextQuestion[];
-  left_out: string[];
-  /** every one that would be kept, in the order the playbook has them */
-  words: KeptWord[];
-  unit_code?: Phrase;
-  left_out_code?: Phrase[];
-}
-
-/** Close: what stays, what is deleted, whose access ends, and how long the rest is kept (ADR 0049). */
-export interface ClosePreview {
-  keep: string[];
-  remove: string[];
-  /** the sources whose read access ends */
-  revoke: string[];
-  retention: Retention;
-  keep_code?: Phrase[];
-  remove_code?: Phrase[];
-  revoke_code?: Phrase[];
-}
-
-export interface SignField {
-  label: string;
-  value: string;
-  label_code?: Phrase;
-  /** absent for a name or a title */
-  value_code?: Phrase;
-}
-
-/** What the one signature for a path shows: its title, the fields and what was checked. */
-export interface DevelopSignature {
-  title: string;
-  fields: SignField[];
-  checks: string[];
-  title_code?: Phrase;
-  checks_code?: Phrase[];
-}
-
-/** ADR 0094: the path last signed for the project, when, and the playbook a reuse saved. */
-export interface DevelopSigned {
-  path: DevelopPath;
-  at: string;
-  /** `rpb_...` */
-  playbook?: string;
-}
-
-/**
- * GET /spaces/{id}/develop, once delivered: Athena's suggestion and why (FRAMEWORK §9, from how
- * often the work recurs, unless the outcome says otherwise), why each path, a preview and signature
- * for each, and What I'll remember (the review of ADR 0058). `rev` is what a signature names.
- */
-export interface DevelopView {
-  space_id: string;
-  suggest: DevelopPath;
-  because: string;
-  why: Record<DevelopPath, string>;
-  grow: GrowPreview;
-  reuse: ReusePreview;
-  close: ClosePreview;
-  signatures: Record<DevelopPath, DevelopSignature>;
-  review: KeepReview;
-  rev: number;
-  simulated: boolean;
-  /** ADR 0094: from the build-up's answer, or from the project's own history */
-  basis: DevelopBasis;
-  /** ADR 0094: what the previews could not say, in plain words; [] when whole */
-  missing: string[];
-  /** ADR 0094: the path signed last; omitted before any */
-  signed?: DevelopSigned;
-  /** absent for the build-up's own answer */
-  because_code?: Phrase;
-  why_code?: Record<DevelopPath, Phrase>;
-  missing_code?: Phrase[];
-}
-
-/**
- * POST /spaces/{id}/develop: the path and the What I'll remember calls, under one signature. Either
- * all of it applies or none: a `rev` other than the view's, or a stale call, answers 409
- * `review_stale`.
- */
-export interface DevelopBody extends KeepBody {
-  path: DevelopPath;
-  rev: number;
-  /** With `reuse`: the kept words the person changed, by KeptWord.id; the rest are kept as shown. */
-  words?: Record<string, string>;
-}
-
-/**
- * A delivered project's shape without its personal data (ADR 0081): the parts, questions, gates,
- * locks and the answers as option values. Never its records, files, memory, receipts, notes, people
- * or history; `left_out` says what was left, in plain words.
- */
-export interface ReusePlaybook {
-  /** `rpb_...` */
-  id: string;
-  title: string;
-  made: string;
-  /** the title of the project it came from, as it was then */
-  made_from: string;
-  intake: IntakeMode;
-  archetype: Archetype;
-  parts: PlanPart[];
-  questions: Question[];
-  gates: string[];
-  locks: string[];
-  /** without `note` or `payload` */
-  answers: Answer[];
-  left_out: string[];
-  /** build-ups started from it */
-  runs: number;
-  left_out_code?: Phrase[];
-  /** ADR 0094: the kinds of record its workspace keeps */
-  kinds?: RecordKind[];
-  /** ADR 0094: its spending limits (est.), as the project had them */
-  caps?: SpendCaps;
-}
-
-/** GET /reuse: the playbooks on this computer, newest first. */
-export interface ReuseList {
-  playbooks: ReusePlaybook[];
-}
-
-export interface ReuseDeleted {
-  id: string;
-  deleted: true;
-}
-
-/**
- * The answer to the signature: the project after it, the memory calls applied, and what the path
- * made: the next build-up (grow), the playbook (reuse) or what closing kept and stopped (close).
- */
-export interface DevelopAnswer {
-  path: DevelopPath;
-  space: SpaceSummary;
-  kept: KeepApplied;
-  buildup?: BuildUp;
-  playbook?: ReusePlaybook;
-  retention?: Retention;
-}
+// === src/athena/contracts/routes.py
+// Group `platform`: every route's address.
 
 // --- routes ---------------------------------------------------------------------------------------
-
-// --- usage: plan limits, key budgets and Claude accounts (ADR 0071, ADR 0072) ---------------------
-
-/** the largest monthly budget a provider's key may be given, in US dollars */
-export const USAGE_BUDGET_MAX = 10_000;
-export const USAGE_ACCOUNTS_MAX = 10;
-export type UsageProvider = "meta" | "anthropic" | "openai";
-export type UsagePlanState =
-  | "ok"
-  | "stale"
-  | "signed_out"
-  | "unreadable"
-  | "not_installed"
-  | "local_only"
-  | "off"
-  | "unread";
-export type UsageWindowState = "ok" | "rolled";
-export type UsagePace = "ahead" | "on_pace" | "behind" | "unknown";
-export type UsageCostState =
-  | "ok"
-  | "no_key"
-  | "locked"
-  | "refused"
-  | "unreadable"
-  | "unreachable"
-  | "local_only"
-  | "unread";
-export type UsageHoldReason = "plan_low" | "budget_reached";
-export type UsageSettingKind = "number" | "flag" | "choice";
-export type UsageAccountState = "signed_in" | "signed_out" | "unknown";
-export type UsageNoticeKind =
-  | "runs_out_early"
-  | "unused_near_reset"
-  | "plan_low"
-  | "budget_near"
-  | "budget_reached"
-  | "switched";
-
-/**
- * One limit of a plan: the session, the week, or the week of one model. `used_pct` is omitted when it is
- * not known now (a window past its reset that was not read since), never 0.
- */
-export interface UsageWindow {
-  /** `session`, `week`, `week:<model>` in lower case, or `window:<minutes>` for another length */
-  id: string;
-  /** plain words */
-  label: string;
-  state: UsageWindowState;
-  /** when the provider's program last said this */
-  read_at: string;
-  /** 0-100 */
-  used_pct?: number;
-  /** ISO, UTC */
-  resets_at?: string;
-  length_s?: number;
-  /** how much of the window's time is gone, 0-100 */
-  elapsed_pct?: number;
-  pace: UsagePace;
-  /** est.; only when it would run out before the reset */
-  run_out_at?: string;
-  /** est.; what would be left at the reset */
-  unused_pct?: number;
-}
-
-/**
- * One provider plan Athena watches through its own program. The use is the whole plan's, not only
- * Athena's.
- */
-export interface UsagePlan {
-  /** `plan:claude_code:<account id>` or `plan:codex` */
-  source: string;
-  engine: EngineId;
-  label: string;
-  state: UsagePlanState;
-  watched: boolean;
-  /** the account Athena's next call uses; true for a program with one account */
-  active: boolean;
-  windows: UsageWindow[];
-  account_id?: string;
-  /** the plan's name as the program says it */
-  plan?: string;
-  /** the last good read; a failed one leaves it alone */
-  last_ok?: string;
-  /** plain words, when `state` is not ok */
-  reason?: string;
-}
-
-/**
- * What the provider says the whole organisation spent this month, read with an admin key. Not one key's
- * spend. `tried` is false until a real read has succeeded.
- */
-export interface UsageRealCost {
-  state: UsageCostState;
-  tried: boolean;
-  usd?: number;
-  /** when the provider's figures were brought up to date, or read */
-  refreshed?: string;
-  reason?: string;
-}
-
-/**
- * What one provider's key cost this calendar month (UTC) in Athena, against the person's budget. A budget
- * warns and holds routines that can wait; it never refuses a call (that is ADR 0043's limits).
- */
-export interface UsageKey {
-  provider: UsageProvider;
-  /** YYYY-MM */
-  month: string;
-  /** Athena's own metered calls, est. */
-  spent_usd: number;
-  /** calls running now, est. */
-  held_usd: number;
-  /** always true */
-  cost_estimated: boolean;
-  /** omitted when none is set */
-  budget_usd?: number;
-  /** of the budget; may pass 100 */
-  used_pct?: number;
-  /** est. at the month's end; omitted too early to say */
-  forecast_usd?: number;
-  /** calls this month whose cost is unknown: `spent_usd` lacks them */
-  unpriced_calls?: number;
-  real: UsageRealCost;
-}
-
-/** Why routines marked able to wait are held now. */
-export interface UsageHold {
-  reason: UsageHoldReason;
-  /** a plan's source, or `key:<provider>` */
-  source: string;
-  /** plain words */
-  words: string;
-  /** the reset, when known */
-  until?: string;
-}
-
-/** GET /usage: everything known about the plans and keys Athena uses. */
-export interface UsageView {
-  plans: UsagePlan[];
-  keys: UsageKey[];
-  holding: UsageHold[];
-}
-
-/**
- * One value of the usage service, with its range. The person or Athena may change it. `value` is omitted
- * when none is set.
- */
-export interface UsageSetting {
-  key: string;
-  /** plain words */
-  label: string;
-  kind: UsageSettingKind;
-  value?: number | boolean | string;
-  default?: number | boolean | string;
-  min?: number;
-  max?: number;
-  /** percent, hours, minutes, days or USD */
-  unit?: string;
-  choices?: string[];
-}
-
-/** GET and POST /usage/settings answer every setting. */
-export interface UsageSettingList {
-  settings: UsageSetting[];
-}
-
-/** POST /usage/settings: one change; null puts the default back (or clears a budget). */
-export interface UsageSettingBody {
-  key: string;
-  value: number | boolean | string | null;
-}
-
-/**
- * One Claude account, kept in its own Claude Code folder and signed in by Claude Code itself. Athena
- * keeps the folder's place and never reads the login in it.
- */
-export interface UsageAccount {
-  /** `acc_default` is the computer's own */
-  id: string;
-  label: string;
-  active: boolean;
-  state: UsageAccountState;
-  /** Athena made the folder, and removes it with the account */
-  own_folder: boolean;
-  folder?: string;
-  email?: string;
-  plan?: string;
-}
-
-export interface UsageAccountList {
-  accounts: UsageAccount[];
-}
-
-/**
- * POST /usage/accounts: `folder` names a Claude Code folder the person already has; omitted, Athena makes
- * one.
- */
-export interface UsageAccountBody {
-  label: string;
-  folder?: string;
-}
-
-/**
- * POST /usage/accounts/{id}/sign_in: whether Claude Code's own sign-in was opened, and the command that
- * does the same by hand.
- */
-export interface UsageSignIn {
-  started: boolean;
-  command: string;
-}
-
-export interface UsageReading {
-  at: string;
-  used_pct: number;
-  resets_at?: string;
-}
-
-/** GET /usage/history?source=&window=&days=: the kept readings, oldest first. */
-export interface UsageHistory {
-  source: string;
-  window: string;
-  readings: UsageReading[];
-}
-
-/**
- * POST /usage/admin-keys/{provider}: sealed at once and never answered back. POST and DELETE answer
- * UsageView.
- */
-export interface UsageAdminKeyBody {
-  key: string;
-}
-
-/** Something to tell the person, once per window and kind. */
-export interface UsageNotice {
-  kind: UsageNoticeKind;
-  source: string;
-  /** plain words */
-  words: string;
-}
 
 export const ROUTES = {
   // LIFECYCLE.md: needs, schedules, open-ended projects and their runs
@@ -7008,245 +7313,3 @@ export const ROUTES = {
   space_picture: "/spaces/{id}/pictures/{picture_id}",
   space_overview: "/spaces/{id}/overview",
 } as const;
-
-// A project shared with other people (ADR 0066): the people protocol's answers and its envelope are
-// defined once, in its own wire contract, and named here, so every loopback answer is in this file.
-
-export type EnvelopeType =
-  | "invite"
-  | "accept"
-  | "welcome"
-  | "project"
-  | "record"
-  | "file"
-  | "gone"
-  | "report"
-  | "remove"
-  | "leave";
-/** What a person may do in a shared project. */
-export type PeopleRole = "viewer" | "contributor";
-export type MemberState = "invited" | "pending" | "active" | "removed" | "left";
-export type RefusalError =
-  | "bad_signature"
-  | "unknown_member"
-  | "wrong_project"
-  | "expired"
-  | "not_allowed"
-  | "too_large"
-  | "closed";
-/** Days an invitation may last; the default when none is given. */
-export const INVITE_MAX_DAYS = 7;
-/** The largest envelope, in bytes. */
-export const ENVELOPE_MAX_BYTES = 1_000_000;
-/** One bundle file, in bytes; a larger export is split into parts (`more`). */
-export const BUNDLE_MAX_BYTES = 64_000_000;
-/**
- * The largest file that travels, in bytes; a larger one stays on this computer (`left_out`). Its bytes go
- * in pieces, outside the envelopes.
- */
-export const FILE_MAX_BYTES = 2_000_000_000;
-
-/**
- * The signed unit. ``sig`` is Ed25519 over the canonical JSON of everything but ``body``, ``salt``
- * and ``sig``; ``digest`` (SHA-256 of ``salt`` and the canonical body) binds the body to it. So once
- * what it carried was removed from the project, an envelope keeps its place and its proof without its
- * words: ``body`` and ``salt`` are dropped together (a *husk*), and the signature still holds.
- */
-export interface Envelope {
-  v: number;
-  id: string;
-  type: EnvelopeType;
-  share_id: string;
-  /** hex SHA-256 of the author's public key */
-  author_fp: string;
-  /** per (share, author), from 1; 0 for the ceremony */
-  seq: number;
-  /** UTC ISO; shown and read for expiry only, never for order */
-  created: string;
-  digest: string;
-  salt?: string;
-  body?: Record<string, unknown>;
-  sig: string;
-}
-
-/** A refused message from another person. */
-export interface Refusal {
-  ok: false;
-  error: RefusalError;
-  /** the sentence a person is shown (UI copy) */
-  reason: string;
-  detail?: string;
-}
-
-/** GET /people/self: this computer's key, as a person reads it aloud. */
-export interface SelfView {
-  fp: string;
-  /** the short code to read aloud */
-  code: string;
-  pub: string;
-  /** the name this computer last went by in a shared project; empty before it gave one */
-  name: string;
-}
-
-export interface MemberItem {
-  fp: string;
-  name: string;
-  role: PeopleRole;
-  state: MemberState;
-  added: string;
-  /** when they were removed or left */
-  removed?: string;
-}
-
-/** GET /people/projects/{share_id}/members. */
-export interface MembersAnswer {
-  share_id: string;
-  owner: boolean;
-  members: MemberItem[];
-}
-
-/** POST /people/invites: the invitation, to send as it is. */
-export interface InviteAnswer {
-  invite_id: string;
-  share_id: string;
-  expires: string;
-  envelope: Envelope;
-}
-
-/** An invitation of yours that nobody used yet. */
-export interface InviteItem {
-  invite_id: string;
-  share_id: string;
-  role: PeopleRole;
-  expires: string;
-  created: string;
-}
-
-/** GET /people/invites. */
-export interface InvitesAnswer {
-  items: InviteItem[];
-}
-
-/** What a member already holds, which removal cannot take back. */
-export interface HoldCounts {
-  records: number;
-  files: number;
-  reports: number;
-}
-
-/** DELETE /people/projects/{share_id}/members/{fp}. */
-export interface RemoveAnswer {
-  fp: string;
-  holds: HoldCounts;
-}
-/**
- * Where a person's copy stands against this one. ``never``: nothing was exchanged yet; ``waiting``:
- * something here is not on its way; ``handed_over``: a bundle carried it, and they have not said they
- * have it; ``unreachable``: the last direct try found nobody; ``refused``: their Athena said no.
- */
-export type SyncState = "never" | "up_to_date" | "waiting" | "handed_over" | "unreachable" | "refused";
-
-/** How one person's copy stands. */
-export interface PersonSync {
-  fp: string;
-  name: string;
-  role: PeopleRole;
-  state: SyncState;
-  /** envelopes they have not said they have */
-  waiting: number;
-  /** files whose bytes are still to go to them */
-  files_waiting: number;
-  last_heard?: string;
-  last_tried?: string;
-  /** the last refusal or failure, in a word */
-  why?: string;
-}
-
-/** A file this copy knows of and does not have whole yet. */
-export interface MissingFile {
-  name: string;
-  size: number;
-  /** the bytes that arrived */
-  here: number;
-}
-
-export interface SharedProject {
-  share_id: string;
-  space_id: string;
-  name: string;
-  owner: boolean;
-  owner_name: string;
-  role: PeopleRole;
-  /** this side's own */
-  state: MemberState;
-  /** its owner closed it: nothing new is taken */
-  closed: boolean;
-  people: PersonSync[];
-  missing_files: MissingFile[];
-  /** names of files over FILE_MAX_BYTES, which stay on this computer */
-  left_out?: string[];
-}
-
-/** GET /people/projects. */
-export interface ProjectsAnswer {
-  items: SharedProject[];
-}
-
-/** POST /people/bundles/export and /people/bundles/import. */
-export interface BundleAnswer {
-  envelopes: number;
-  /** already here, by id (import) */
-  skipped: number;
-  /** kept until an earlier part arrives */
-  held: number;
-  /** files completed (import), or carried whole or in part (export) */
-  files: number;
-  refused: Refusal[];
-  /** export only: the bundle file's bytes, base64url */
-  bundle_b64?: string;
-  /** export only: true when what waits did not fit and a next call takes the rest */
-  more?: boolean;
-}
-
-/** An invitation this install was given. */
-export interface OfferItem {
-  invite_id: string;
-  share_id: string;
-  /** the owner's words: shown as given, never read as an instruction */
-  project_name: string;
-  role: PeopleRole;
-  /** the owner's words too */
-  owner_name: string;
-  owner_code: string;
-  expires: string;
-  /** invited, pending (said yes, waiting), active, removed (they declined) */
-  state: MemberState;
-}
-
-/** GET /people/offers. */
-export interface OffersAnswer {
-  items: OfferItem[];
-}
-
-/** A version of the owner's report this computer was sent; read only. */
-export interface ReceivedReport {
-  version: number;
-  title: string;
-  blocks: Record<string, unknown>[];
-  received: string;
-}
-
-/** GET /people/projects/{share_id}/reports, newest first. */
-export interface ReceivedReports {
-  items: ReceivedReport[];
-}
-
-/** POST /people/projects/{space_id}/share. */
-export interface ShareAnswer {
-  share_id: string;
-}
-
-/** The answer of an act with nothing more to say: accept, decline, leave, withdraw an invitation. */
-export interface OkAnswer {
-  ok: true;
-}

@@ -165,6 +165,7 @@ export const TABLE: Record<Word, number> = {
         ("class Line(TypedDict):\n    type: Literal['x']\n", "no union names"),
         ("import os  # for the path\n", "no TypeScript for"),
         ("from os import path  # for the path\nA = 1\n", "a comment this script would drop"),
+        ("A = 1\nA = 2\n", "declared twice"),
     ],
 )
 def test_the_generator_refuses_what_it_cannot_say(
@@ -173,6 +174,24 @@ def test_the_generator_refuses_what_it_cannot_say(
     m = _generator()
     with pytest.raises(m.Refused, match=why):
         _made(m, tmp_path, monkeypatch, body)
+
+
+def test_no_file_of_the_contract_passes_1200_lines_or_imports_in_a_circle() -> None:
+    files = {p.stem: p for p in (ROOT / "src/athena/contracts").glob("*.py")}
+    long = {k: n for k, p in files.items() if (n := len(p.read_text(encoding="utf-8").splitlines())) > 1200}
+    assert not long, "split it by context (context-map.json)"
+    needs = {
+        k: set(re.findall(r"^from athena\.contracts\.(\w+) import", p.read_text(encoding="utf-8"), re.M))
+        for k, p in files.items()
+    }
+    while ready := {k for k, v in needs.items() if not v}:
+        needs = {k: v - ready for k, v in needs.items() if k not in ready}
+    assert not needs, "these import each other"
+    assert set(files) - {"__init__"} == set(
+        re.findall(
+            r"^from athena\.contracts\.(\w+) import \*$", files["__init__"].read_text(encoding="utf-8"), re.M
+        )
+    )
 
 
 def test_a_table_entry_that_matches_nothing_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:

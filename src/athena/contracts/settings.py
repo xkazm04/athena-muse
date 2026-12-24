@@ -1,0 +1,189 @@
+"""Group `platform`: the look, the language, Athena's manner and tone, and the settings view."""
+
+from __future__ import annotations
+
+from typing import Literal, NotRequired, TypedDict
+
+from athena.contracts.base import EngineId
+from athena.contracts.engines import EngineOption, EngineSource, KeySources
+
+# Settings (ADR 0012): the look both windows paint, and how the engine is chosen.
+ThemeChoice = Literal["auto", "dark", "light"]  # auto follows the system
+TypeScale = Literal["standard", "large"]  # large adds 2 px to every size under the headings
+MotionChoice = Literal["system", "calm"]  # calm stills every animation, whatever the system asks
+#: ADR 0082: the palette over the one token layer; Pearl and Dune are the UAE looks of the setup.
+Palette = Literal["lumen", "pearl", "dune"]
+#: ADR 0082: the language of the app's own words; the direction follows from it.
+Locale = Literal["en", "ar"]
+TextDirection = Literal["ltr", "rtl"]
+# Athena's own manner (ADR 0040): how she speaks to the person, never a twin's voice.
+MannerLength = Literal["brief", "balanced", "detailed"]
+MannerWarmth = Literal["plain", "friendly", "warm"]
+MannerChallenge = Literal["rarely", "sometimes", "often"]  # how willing she is to push back
+MannerCheckins = Literal["off", "sometimes", "often"]  # about the work; never an emotional check-in
+
+
+# --- settings (ADR 0012) --------------------------------------------------------------------------
+
+
+class Look(TypedDict):
+    """How both windows are painted. An unknown stored value reads as its default."""
+
+    theme: ThemeChoice
+    type_scale: TypeScale
+    motion: MotionChoice
+    palette: Palette  # ADR 0082
+
+
+class LookBody(TypedDict):
+    """POST /settings/look: any of the four; an omitted one keeps what is stored."""
+
+    theme: NotRequired[ThemeChoice]
+    type_scale: NotRequired[TypeScale]
+    motion: NotRequired[MotionChoice]
+    palette: NotRequired[Palette]
+
+
+class LocaleView(TypedDict):
+    """The language of the app's own words (ADR 0082) and the direction it reads in, derived from it:
+    `rtl` for Arabic. Her replies follow the person's words, not this."""
+
+    locale: Locale
+    dir: TextDirection
+
+
+class LocaleBody(TypedDict):
+    """POST /settings/locale."""
+
+    locale: Locale
+
+
+class Manner(TypedDict):
+    """How Athena speaks to the person (ADR 0040). An unknown stored value reads as its default
+    (brief, plain, sometimes, off). She never starts an emotional check-in, whatever these say."""
+
+    length: MannerLength
+    warmth: MannerWarmth
+    challenge: MannerChallenge
+    checkins: MannerCheckins
+
+
+class MannerBody(TypedDict):
+    """POST /settings/manner: any of the four; an omitted one keeps what is stored."""
+
+    length: NotRequired[MannerLength]
+    warmth: NotRequired[MannerWarmth]
+    challenge: NotRequired[MannerChallenge]
+    checkins: NotRequired[MannerCheckins]
+
+
+class MemorySettings(TypedDict):
+    """How long an exchange is kept (ADR 0039). Facts are never swept by this."""
+
+    episode_days: NotRequired[int]  # 1 to EPISODE_DAYS_MAX; omitted keeps every exchange
+
+
+class MemorySettingsBody(TypedDict):
+    """POST /settings/memory: days, or null to keep every exchange."""
+
+    episode_days: int | None
+
+
+# --- tone: how Athena writes, talks and hears (ADR 0082) --------------------------------------------
+# The voice itself is ADR 0069's (GET /voice, POST /settings/voice): talking and hearing map onto it.
+
+TONE_DIAL_MIN = 0
+TONE_DIAL_MAX = 4
+VOICE_SPEED_MIN = 0.8  # the prototype's pace: slow 0.8, normal 1.0, fast 1.2
+VOICE_SPEED_MAX = 1.2
+
+#: Text only, summaries read aloud, or talking both ways.
+TalkMode = Literal["text", "summaries", "talk"]
+TalkDetail = Literal["gist", "short", "full"]  # how much of a reply she reads aloud
+TalkDelivery = Literal["plain", "friendly", "warm"]
+#: What hears the person: Whisper on this computer, the system's speech service (its audio goes to
+#: the system vendor's cloud), or the keyboard.
+HearMode = Literal["whisper", "system", "type"]
+
+
+class WritingTone(TypedDict):
+    """Four dials, each TONE_DIAL_MIN to TONE_DIAL_MAX. Until the setup track stores them, they read
+    from Athena's manner (ADR 0040) as ADR 0082 maps it."""
+
+    warmth: int
+    brevity: int
+    challenge: int
+    initiative: int
+
+
+class TalkingTone(TypedDict):
+    mode: TalkMode
+    voice: NotRequired[str]  # a voice id of GET /voice's `voices` (ADR 0069); omitted while speaking is off
+    speed: float  # VOICE_SPEED_MIN to VOICE_SPEED_MAX
+    detail: TalkDetail
+    delivery: TalkDelivery
+
+
+class HearingTone(TypedDict):
+    mode: HearMode
+    hold_key: str  # the hold-to-talk key, as KeyboardEvent.code names it ("ControlRight")
+
+
+class Tone(TypedDict):
+    writing: WritingTone
+    talking: TalkingTone
+    hearing: HearingTone
+
+
+class WritingToneBody(TypedDict):
+    warmth: NotRequired[int]
+    brevity: NotRequired[int]
+    challenge: NotRequired[int]
+    initiative: NotRequired[int]
+
+
+class TalkingToneBody(TypedDict):
+    mode: NotRequired[TalkMode]
+    voice: NotRequired[str]
+    speed: NotRequired[float]
+    detail: NotRequired[TalkDetail]
+    delivery: NotRequired[TalkDelivery]
+
+
+class HearingToneBody(TypedDict):
+    mode: NotRequired[HearMode]
+    hold_key: NotRequired[str]
+
+
+class ToneBody(TypedDict):
+    """POST /settings/tone: any part of any of the three; an omitted one keeps what is stored."""
+
+    writing: NotRequired[WritingToneBody]
+    talking: NotRequired[TalkingToneBody]
+    hearing: NotRequired[HearingToneBody]
+
+
+class SettingsView(TypedDict):
+    """GET /settings: everything the Settings page reads in one answer."""
+
+    look: Look
+    locale: LocaleView  # ADR 0082
+    tone: Tone  # ADR 0082: writing read from `manner` until the dials are stored
+    manner: Manner
+    memory: MemorySettings
+    engine: EngineId  # the engine the next turn runs on
+    source: EngineSource
+    choice: NotRequired[EngineId]  # the stored choice; omitted when none was made
+    model: NotRequired[str]  # the model the next turn runs on `engine`; always sent
+    #: The model chosen with `choice`; omitted when the engine's default runs.
+    choice_model: NotRequired[str]
+    #: Why `engine` cannot run here: the next turn stops on these words, no other engine takes it
+    #: (ADR 0032). Omitted when it can run.
+    blocked: NotRequired[str]
+    #: While on, no engine whose words leave this computer is built, on any surface (ADR 0034).
+    local_only: bool
+    keys: KeySources  # where each provider's key rests (ADR 0033)
+    engines: list[EngineOption]
+    data_dir: NotRequired[str]  # where this daemon keeps its files; omitted when nothing is on disk
+    #: Projects that may be open at once (the usage setting `projects_max`); closed ones do not count.
+    projects_max: int

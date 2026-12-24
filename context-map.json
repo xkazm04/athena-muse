@@ -8,7 +8,7 @@
   },
   "stats": {
     "contexts": 36,
-    "files": 1384
+    "files": 1402
   },
   "groups": [
     {
@@ -62,6 +62,8 @@
       "file_paths": [
         "src/athena/busy.py",
         "src/athena/composer.py",
+        "src/athena/contracts/conversation.py",
+        "src/athena/contracts/stream.py",
         "src/athena/conversation.py",
         "src/athena/driven.py",
         "src/athena/events.py",
@@ -112,6 +114,7 @@
         "character"
       ],
       "file_paths": [
+        "src/athena/contracts/character.py",
         "src/athena/needs/__init__.py",
         "src/athena/needs/asks.py",
         "src/athena/needs/detail.py",
@@ -358,6 +361,7 @@
       ],
       "file_paths": [
         "scripts/codex_seam.py",
+        "src/athena/contracts/engines.py",
         "src/athena/engine/__init__.py",
         "src/athena/engine/candidate.py",
         "src/athena/engine/claude_api.py",
@@ -434,6 +438,7 @@
         "compare"
       ],
       "file_paths": [
+        "src/athena/contracts/replay.py",
         "src/athena/replay/__init__.py",
         "src/athena/replay/__main__.py",
         "src/athena/replay/examples.py",
@@ -568,6 +573,7 @@
         "src/athena/buildup/scripted.py",
         "src/athena/buildup/session.py",
         "src/athena/buildup/store.py",
+        "src/athena/contracts/buildup.py",
         "tests/test_buildup_adopt_discard.py",
         "tests/test_buildup_decided.py",
         "tests/test_buildup_fill.py",
@@ -669,6 +675,7 @@
       ],
       "file_paths": [
         "src/athena/admission.py",
+        "src/athena/contracts/projects.py",
         "src/athena/export.py",
         "src/athena/leftovers.py",
         "src/athena/routes_state.py",
@@ -947,6 +954,7 @@
         "apps/desktop/src/main/report/reportStates.ts",
         "scripts/business_fixture.py",
         "scripts/report_seam.py",
+        "src/athena/contracts/records.py",
         "src/athena/records/__init__.py",
         "src/athena/records/actions.py",
         "src/athena/records/kinds.py",
@@ -1019,6 +1027,7 @@
       "file_paths": [
         "scripts/routines_fixture.py",
         "scripts/routines_seam.py",
+        "src/athena/contracts/routines.py",
         "src/athena/routines/__init__.py",
         "src/athena/routines/address.py",
         "src/athena/routines/context.py",
@@ -1159,6 +1168,7 @@
         "src/athena/chores/reads.py",
         "src/athena/chores/routes_chores.py",
         "src/athena/chores/spec.py",
+        "src/athena/contracts/chores.py",
         "src/athena/drafts/__init__.py",
         "src/athena/drafts/access.py",
         "src/athena/drafts/author.py",
@@ -1230,6 +1240,7 @@
       "file_paths": [
         "scripts/twin_fixture.py",
         "scripts/twin_seam.py",
+        "src/athena/contracts/twins.py",
         "src/athena/twins/__init__.py",
         "src/athena/twins/catalogue.py",
         "src/athena/twins/chats.py",
@@ -1599,6 +1610,7 @@
         "apps/desktop/src/lib/daemon.service.test.ts",
         "apps/desktop/src/lib/daemon.test.ts",
         "apps/desktop/src/lib/daemon.ts",
+        "scripts/contract_ts.py",
         "src/athena/__init__.py",
         "src/athena/app.py",
         "src/athena/clock.py",
@@ -1619,10 +1631,14 @@
         "src/athena/codes/runs.py",
         "src/athena/codes/standing.py",
         "src/athena/codes/twins.py",
-        "src/athena/contracts.py",
+        "src/athena/contracts/__init__.py",
+        "src/athena/contracts/base.py",
+        "src/athena/contracts/events.py",
+        "src/athena/contracts/reach.py",
+        "src/athena/contracts/routes.py",
+        "src/athena/contracts/trust.py",
         "src/athena/routes_planned.py",
         "src/athena/server.py",
-        "scripts/contract_ts.py",
         "tests/codes_kit.py",
         "tests/test_codes.py",
         "tests/test_contract_audit.py",
@@ -1637,7 +1653,7 @@
         "tests/test_server_origins.py"
       ],
       "entry_points": [
-        "src/athena/contracts.py",
+        "src/athena/contracts/__init__.py",
         "apps/desktop/src/lib/contract.ts",
         "src/athena/server.py"
       ],
@@ -1657,6 +1673,7 @@
         "preferences"
       ],
       "file_paths": [
+        "src/athena/contracts/settings.py",
         "src/athena/language.py",
         "src/athena/manner.py",
         "src/athena/routes_settings.py",

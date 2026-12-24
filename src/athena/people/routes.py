@@ -1,7 +1,7 @@
 """The people routes on the loopback (ADR 0066), behind the daemon's bearer like every other route.
 
 Each is a thin door onto ``members``, ``streams``, ``sync`` and ``inbound``; every answer
-is typed in the wire contract (``people/wire.py``, named in ``contracts.py``). A refusal of a message
+is typed in the wire contract (``people/wire.py``, named in ``contracts/reach.py``). A refusal of a message
 from another person (an invitation that is forged or ran out, an envelope in a bundle) answers the
 ``Refusal`` with its status (``envelope.STATUS``); every other failure is the daemon's ApiError.
 

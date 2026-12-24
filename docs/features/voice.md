@@ -28,7 +28,7 @@ answered (`test_a_voice_that_no_longer_starts_says_so_and_points_to_the_other`).
 
 ## How it works
 
-`src/athena/voice/`; the shapes and a session's protocol are in `contracts.py` under "voice".
+`src/athena/voice/`; the shapes and a session's protocol are in `contracts/engines.py` under "voice".
 
 | Route | Does |
 |---|---|

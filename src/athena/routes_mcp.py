@@ -1,7 +1,7 @@
 """Routes of Athena's MCP server (ADR 0015): `POST /mcp` behind a lease, `POST /mcp/lease` behind the
 daemon's token, and a project's live plain leases, listed and revoked behind it too (a revoked lease's
 next call is refused). A plain lease reaches the project's tools, or with `scope: report` the report
-tools alone (ADR 0060). The protocol is in contracts.py and mcp.py."""
+tools alone (ADR 0060). The protocol is in contracts/reach.py and mcp.py."""
 
 from __future__ import annotations
 

@@ -51,5 +51,10 @@ listed under Decision.
 - Nothing hand-written is left in `contract.ts`. A helper or a type only the window uses goes in a
   module of its own.
 - The file is longer than the hand-written one, since Python's fuller comments come along.
-- The order of declarations follows Python's. The people protocol's names (`athena.people.wire`) come
-  last.
+- `contracts.py` became the package `src/athena/contracts/` right after, one file per part of Athena,
+  named for the groups of `context-map.json` and split where a group would pass about 1,000 lines. The
+  largest, `records.py`, has 934 lines (`wc -l`, 2026-12-24). No file imports in a circle, so a shape two
+  parts name stands in the lower one, or in `base.py`. `athena.contracts` gives out every name as before
+  with `import *`, which mypy follows; the script refuses a name two files declare.
+- The order of declarations follows Python's: a file comes after the files it imports, and the people
+  protocol's names (`athena.people.wire`) at the end of `reach.py`'s.

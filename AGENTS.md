@@ -57,7 +57,8 @@ one that leaves no TIME_WAIT and cannot hang a run when suites sharing the machi
 
 The gates are declared in `.ai/manifest.yaml` `capabilities`. Run them before claiming anything
 works; report output faithfully. Architecture: [ADR 0002](docs/adr/0002-two-windows-over-one-loopback-daemon.md).
-The wire contract is `src/athena/contracts.py`. The desktop's `apps/desktop/src/lib/contract.ts` is
+The wire contract is `src/athena/contracts/`, one file per part of Athena; every name is given out by
+`athena.contracts` and imported from there. The desktop's `apps/desktop/src/lib/contract.ts` is
 generated from it, comments included: change the Python side, run `uv run python scripts/contract_ts.py`
 and commit both (`--check` and the parity test fail otherwise). What only TypeScript can say is in that
 script's tables ([ADR 0100](docs/adr/0100-the-desktops-contract-is-generated-from-the-daemons.md)).

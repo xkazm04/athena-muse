@@ -1,6 +1,6 @@
 """Routes of the voice (ADR 0069): GET /voice, POST /settings/voice, POST and DELETE
 /voice/install, POST /voice/hear and /voice/say for the models on this computer, and /voice/session for
-the person's ChatGPT voice. The shapes and a session's protocol are in contracts.py.
+the person's ChatGPT voice. The shapes and a session's protocol are in contracts/engines.py.
 """
 
 from __future__ import annotations

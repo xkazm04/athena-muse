@@ -1,6 +1,6 @@
 // The twins stage over the daemon's own answers: fixture/twins.ts is what the routes answered when
 // scripts/twin_fixture.py drove the daemon (scripted engine, the twin tests' fake Gmail and Notion; every
-// object checked against contracts.py, tests/test_twin_fixture.py keeps it current). The overview, a live
+// object checked against athena.contracts, tests/test_twin_fixture.py keeps it current). The overview, a live
 // twin, a twin being set up and its voice draw those answers as they are. Invented data.
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";

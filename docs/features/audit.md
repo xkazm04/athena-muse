@@ -36,7 +36,7 @@ Reads, declined cards and local bookkeeping (memory, notes, files brought in) ke
   - The routine host acts as `routine`.
   - A twin's mission runs, the rehearsal and the task inbox's note act as `twin`.
 - **Routes:** `GET /receipts` (every project) and `GET /spaces/{id}/receipts`. Both are newest first, with `limit` up to 200 and `before` = the last page's `next`.
-- **Wire:** `Receipt`, `ReceiptPage`, `ReceiptOutcome` and `RECEIPT_VERSION` in `contracts.py` and `contract.ts`.
+- **Wire:** `Receipt`, `ReceiptPage`, `ReceiptOutcome` and `RECEIPT_VERSION` in `contracts/trust.py` and `contract.ts`.
 
 ## What the signature sheet says
 

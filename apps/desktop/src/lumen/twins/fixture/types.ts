@@ -1,7 +1,7 @@
 // The twins' invented example in wire shape: what the daemon answered for the overview, each twin, the
 // setup conversation and its dress rehearsal. Generated into twins.ts by scripts/twin_fixture.py, which
 // drives the daemon itself (scripted engine, fake Gmail and Notion) and checks every object against
-// contracts.py, so the Lumen twins stage's test (../fixture.test.tsx) replays exactly what the routes
+// athena.contracts, so the Lumen twins stage's test (../fixture.test.tsx) replays exactly what the routes
 // answer. Invented data, labelled on screen.
 
 import type {

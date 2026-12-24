@@ -16,9 +16,9 @@ Drives a daemon in-process on the scripted engine, over the fake Gmail and Notio
   is offered, and the goals Athena suggests for Client desk on one of them.
 
 The clock and the ids are pinned, so the output is byte-identical run to run, and writes
-`apps/desktop/src/lumen/twins/fixture/twins.ts`. Every object is checked against the `contracts.py`
-TypedDicts (required keys present, no unknown key, an absent value omitted, never null) and every
-string against the banned words of SCHEMA.md "Words".
+`apps/desktop/src/lumen/twins/fixture/twins.ts`. Every object is checked against the
+`athena.contracts` TypedDicts (required keys present, no unknown key, an absent value omitted, never
+null) and every string against the banned words of SCHEMA.md "Words".
 
     uv run python scripts/twin_fixture.py          # write twins.ts
     uv run python scripts/twin_fixture.py --check  # exit 1 when twins.ts is out of date
@@ -98,7 +98,7 @@ export const TWIN_FIXTURE: TwinFixture = """
 
 
 def check(value: Any, tp: Any, path: str) -> None:
-    """Raises when `value` is not `tp` as contracts.py declares it."""
+    """Raises when `value` is not `tp` as the contract declares it."""
     if tp is Any:
         return
     origin = get_origin(tp)
@@ -132,7 +132,7 @@ def check(value: Any, tp: Any, path: str) -> None:
         if not isinstance(value, dict):
             raise SystemExit(f"{path}: expected {tp.__name__}")
         hints = typing.get_type_hints(tp, localns=globals(), include_extras=True)
-        # contracts.py defers its annotations, so NotRequired is read from the hints, not __required_keys__
+        # the contract defers its annotations, so NotRequired is read from the hints, not __required_keys__
         required = [k for k, h in hints.items() if get_origin(h) is not NotRequired]
         missing = [k for k in required if k not in value]
         unknown = [k for k in value if k not in hints]

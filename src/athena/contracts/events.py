@@ -1,0 +1,107 @@
+"""Group `platform`: the one event stream both windows follow, which names a shape of nearly every part."""
+
+from __future__ import annotations
+
+from typing import Literal, NotRequired, TypedDict
+
+from athena.contracts.base import Phrase, RecordKind, Region
+from athena.contracts.chores import DraftJob
+from athena.contracts.engines import EngineStatus, VoiceNote, VoiceStatus
+from athena.contracts.reach import Site, WheelNote
+from athena.contracts.routines import AsleepSpan, Routine
+from athena.contracts.settings import LocaleView, Look
+from athena.contracts.trust import Card, Receipt, UsageNotice
+
+AppEventType = Literal[
+    "card_filed",
+    "card_resolved",
+    "space_changed",
+    "active_space",
+    "engine",
+    "turn_done",
+    "settings",
+    "wheel",
+    "site",
+    "report",
+    "routine",
+    "draft_job",
+    "app",
+    "records_changed",
+    "woke",
+    # ADR 0084
+    "twin_changed",
+    "receipt_filed",
+    "spend_changed",
+    "memory_changed",
+    "resync",
+    # ADR 0069 (voice) and ADR 0068 (connected apps)
+    "voice",
+    "voice_session",
+    "links",
+    "usage",
+]
+
+
+class FindsNotice(TypedDict):
+    """One run of a schedule that found something new or saw a figure change: told once, by the run."""
+
+    space_id: str
+    name: str  # the schedule's, as the person named it
+    n: int  # new finds and changes together, >= 1
+    words: str  # plain words, never the page's own
+    words_code: NotRequired[Phrase]
+
+
+class AppEvent(TypedDict):
+    """One SSE message on `/events`. Payload keys by type:
+    card_filed / card_resolved: `card`; space_changed: `space_id` (and `erased: true` on erase);
+    active_space: `space_id`; engine: `status`; turn_done: `space_id`, `turn_id`; settings: `look`;
+    wheel: `wheel`; site: `space_id`, `site` (a look at one of the project's sites changed what it found);
+    report: `space_id` (Athena arranged that project's report again);
+    routine: `space_id`, `routine` (a routine ran, skipped or changed), and `finds` when that run found
+    something to tell the person;
+    draft_job: `space_id`, `draft_id`, `job` (a draft's job started or ended);
+    woke: `asleep` (the daemon woke from a span it could not run in, ADR 0051: what it missed and what it
+    checked again; each routine that missed runs is sent again as `routine`);
+    records_changed: `space_id`, `kinds`, `revisions` (revisions were appended to that project's records:
+    once per put, or once per project at the end of a batch such as a routine's run; or, once, the
+    revisions of a source the person forgot were removed, ADR 0045).
+    ADR 0050: `records_changed` and `report` also carry `region` and `region_rev`, the project's revision
+    after the change; a window refuses one older than the revision it drew last (`regions.late`).
+    ADR 0084: twin_changed: `twin_id`; receipt_filed: `space_id`, `receipt`; spend_changed: `space_id`
+    (a project's spend or limits), or none (the cap over every project); memory_changed: `space_id`
+    (the person changed what that project remembers);
+    resync: none (this window missed events: read what it shows again).
+    Each message carries an SSE `id`; a window that reconnects sends the last one it had
+    (`Last-Event-ID`, or `?last_event_id=`) and hears what it missed, or `resync` when that is gone.
+    voice: `voice` (a side's engine, state or download changed); voice_session: `session` (see VoiceNote);
+    links: nothing more (a connected app was added, signed, used for the first time or revoked: read again).
+    """
+
+    type: AppEventType
+    notice: NotRequired[UsageNotice]  # usage: the readings changed, and what to tell the person, if anything
+    card: NotRequired[Card]
+    space_id: NotRequired[str]
+    erased: NotRequired[bool]
+    status: NotRequired[EngineStatus]
+    turn_id: NotRequired[str]
+    look: NotRequired[Look]
+    locale: NotRequired[LocaleView]  # on `settings`, beside `look` (ADR 0082)
+    wheel: NotRequired[WheelNote]
+    routine: NotRequired[Routine]
+    #: routine: what that run found, when there is something to tell the person
+    finds: NotRequired[FindsNotice]
+    site: NotRequired[Site]
+    draft_id: NotRequired[str]
+    job: NotRequired[DraftJob]
+    kinds: NotRequired[list[RecordKind]]  # records_changed: the kinds written
+    #: records_changed: how many revisions were appended, or how many a forgotten source's removal took
+    #: (ADR 0045)
+    revisions: NotRequired[int]
+    region: NotRequired[Region]
+    region_rev: NotRequired[int]
+    asleep: NotRequired[AsleepSpan]  # woke: the span the daemon could not run its checks in (ADR 0051)
+    twin_id: NotRequired[str]  # ADR 0084
+    receipt: NotRequired[Receipt]
+    voice: NotRequired[VoiceStatus]  # ADR 0069
+    session: NotRequired[VoiceNote]  # voice_session: one session's moment

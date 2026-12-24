@@ -33,7 +33,7 @@ locale_count: 2                # English and Arabic
 ## Class C
 
 - The git index; `context-map.json`; `.ai/registry-map.json`; this overlay
-- `src/athena/contracts.py`: changed by the Director before the builders start, and `apps/desktop/src/lib/contract.ts` generated from it in the same commit
+- `src/athena/contracts/`: changed by the Director before the builders start, and `apps/desktop/src/lib/contract.ts` generated from it in the same commit
 - Generated: `apps/desktop/src/lib/contract.ts` (`uv run python scripts/contract_ts.py`); `apps/desktop/src/lumen/locale/en.codes.ts` and `codes.json` (`uv run python -m athena.codes`)
 - ADR numbers: a builder writes `ADR NEXT-<letter>`; the number is picked when the work reaches main
 

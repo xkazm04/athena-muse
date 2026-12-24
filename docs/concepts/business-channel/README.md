@@ -26,7 +26,7 @@ So Athena reaches YouTube Studio and the mailbox the way the owner does, through
 
 **This repository.**
 - Athena is a chat turn, a memory and a signature gate.
-  - Actions: auto `recall | remember | portal_read`; gated `propose_brief | add_app | forget | portal_act` (`src/athena/contracts.py`).
+  - Actions: auto `recall | remember | portal_read`; gated `propose_brief | add_app | forget | portal_act` (`src/athena/contracts/trust.py`).
   - Limits: six model calls per turn; built-in tool parameters are strings only.
   - `Gate.resolve` executes an approved card exactly once.
 - Portal acts are not real. They only fill a `says` template, and portals are reachable only from the bench ([ADR 0005](../../adr/0005-chores-are-data-rehearsed-on-a-bench.md)).
@@ -650,7 +650,7 @@ ADR: *Peer apps over MCP, with a policy as the gate.* Plus gravitone-gcloud's ow
 | WP | What | Files | Acceptance |
 |---|---|---|---|
 | 3.0 | Gravitone's `gt_mv` family (in gravitone-gcloud) | `app/_server/mcp/mv.ts`, its registry entry, `docs/mcp.md` | `import`, `launch` (detached, `budget_usd: 0`, a still is required, otherwise refused) and `collect`. The registry test and the 240-character test pass. `gt_job status` is confirmed end to end on a `job:run:mv.*` job |
-| 3.1 | The contract and the MCP client (**absorbed by [Apps](../../features/apps.md), ADR 0025, 2026-11-04**: an app on this computer, stdio included, its token sealed instead of `mcp.json`) | `contracts.py`, `contract.ts`, `peers_mcp/*`, `mcp.json` handling | The client is ported. Peer tools are listed as `<id>__<tool>`, and the class comes from annotations. A key in `mcp.json` other than `{id, url, token_env}` is refused. The 20 s timeout is tested |
+| 3.1 | The contract and the MCP client (**absorbed by [Apps](../../features/apps.md), ADR 0025, 2026-11-04**: an app on this computer, stdio included, its token sealed instead of `mcp.json`) | `contracts/`, `contract.ts` (generated), `peers_mcp/*`, `mcp.json` handling | The client is ported. Peer tools are listed as `<id>__<tool>`, and the class comes from annotations. A key in `mcp.json` other than `{id, url, token_env}` is refused. The 20 s timeout is tested |
 | 3.2 | The render routine | `routines/render.py`, `renders.py` | It stages the folder. It calls `gt_mv.launch` only after `may_render` passes and within the ceiling, keeps a `render` record, and reads `gt_job status` on a later cycle; the turn never waits. Once the job is done it collects the outputs into `files` and moves the render to `rendered`. A refusal writes its reasons to the `render` record |
 | 3.3 | The release and the upload card | `releases.py`, `browser/actions.py`, `CardView` | A `release` record (title, original track URL, creator channel URL, genre, credits line) renders the description. The upload card shows the attribution and the agreement thread as evidence. The draft is private, synthetic media is declared, and a Public control is refused |
 
@@ -662,7 +662,7 @@ ADR: amends 0007 (and 0010, for a third rubric). Gap: G1.
 
 | WP | What | Files | Acceptance |
 |---|---|---|---|
-| 4.0 | The contract | `contracts.py`, `contract.ts` | `BUSINESS_RUBRIC` slots: the seven chore slots plus `routines`, `records`, `voices` and `report`. The sketch node kinds for each |
+| 4.0 | The contract | `contracts/`, `contract.ts` (generated) | `BUSINESS_RUBRIC` slots: the seven chore slots plus `routines`, `records`, `voices` and `report`. The sketch node kinds for each |
 | 4.1 | The rubric and writing the Project | `drafts/rubric.py`, `drafts/save.py` | Coverage for the new slots is computed from the sketch. At the keep, the agreed sketch writes the Project's routines (paused until access ends), its record kinds, a Twin with the `mail_web`, `bio` and `comment` channels, and a first report spec |
 | 4.2 | The stage's views | `main/stage/*` | Both views (Drawing, Orbit) draw the four new slots. The `voices` slot opens Twins' setup for the business Twin and comes back. The access step covers YouTube, Studio and Proton. The hand-off card lands on the first report |
 | 4.3 | The staged need and the seam | `scripts/stage_seam.py`, `stage_fixture.py` | The music channel is the second staged need. The seam walks it from describe to keep and the first report on Claude Code, with no page scroll, no console error and no banned word, and records the cost from the ledger (est.) |

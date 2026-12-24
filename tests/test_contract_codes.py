@@ -52,16 +52,17 @@ def test_every_worded_field_has_its_code_beside_it_on_both_sides() -> None:
 
 
 def test_a_code_has_the_shape_of_the_field_it_words() -> None:
+    phrase = f"{contracts.Phrase.__module__}.Phrase"
     for name, fields in WORDED.items():
         hints = typing.get_type_hints(getattr(contracts, name))
         for field in fields:
             words, code = repr(hints[field]), repr(hints[f"{field}_code"])
             if "list[" in words:
-                assert code == "list[athena.contracts.Phrase]", (name, field, code)
+                assert code == f"list[{phrase}]", (name, field, code)
             elif "dict[" in words:
-                assert code.startswith("dict[") and code.endswith("athena.contracts.Phrase]"), (name, field)
+                assert code.startswith("dict[") and code.endswith(f"{phrase}]"), (name, field)
             else:
-                assert code == "<class 'athena.contracts.Phrase'>", (name, field, code)
+                assert code == f"<class '{phrase}'>", (name, field, code)
 
 
 def test_every_stream_error_may_carry_its_code() -> None:

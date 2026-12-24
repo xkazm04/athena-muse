@@ -100,7 +100,7 @@ def test_every_people_route_has_a_typed_answer() -> None:
 
 
 def test_the_answers_are_the_people_wire_contracts_own() -> None:
-    # Defined once, in people/wire.py, and named in contracts.py.
+    # Defined once, in people/wire.py, and named in contracts/reach.py.
     for name in ANSWERS:
         if name != "InboxAnswer":
             assert getattr(contracts, name) is getattr(wire, name), name

@@ -65,7 +65,7 @@ proves better. Pencil (dashed violet) is her guess, ink is agreed, a pink edge i
 A node is the person's only when its label and detail are words they typed, quoted; an answer they
 picked from her suggestions is agreed but stays her wording ([ADR 0028](../adr/0028-a-quote-proves-only-the-words-it-holds-and-a-picked-answer-is-agreement.md)).
 
-**Wire** (`src/athena/contracts.py` / `apps/desktop/src/lib/contract.ts`): `POST /drafts {need}`,
+**Wire** (`src/athena/contracts/chores.py` / `apps/desktop/src/lib/contract.ts`): `POST /drafts {need}`,
 `GET /drafts/{id}`, `POST /drafts/{id}/say` (NDJSON `TurnEvent` + `sketch` / `ask` / `coverage`),
 `/confirm`, `/drop`, `/write` (`AuthorEvent`), `/preview` (`previewing`, then `previewed` or `error`),
 `PUT /drafts/{id}/key`, `/rehearse` (`RehearsalEvent`): each of the three starts a job and answers its

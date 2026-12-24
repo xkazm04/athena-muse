@@ -1,0 +1,456 @@
+"""Group `projects`: a project itself, its export, what waits in it, standing projects and open work."""
+
+from __future__ import annotations
+
+from typing import Any, Literal, NotRequired, TypedDict
+
+from athena.contracts.base import EngineId, ExportLeftOut, NeedLife, Phrase, RecordKind
+from athena.contracts.character import Character
+from athena.contracts.chores import DraftBadge
+from athena.contracts.routines import SkipReason
+from athena.contracts.settings import Look, Manner, MemorySettings
+
+NAME_MAX = 60
+BRIEF_MAX = 1600
+EXPORT_SCHEMA = 1  # the shape of a bundle `GET /export` answers (export.md)
+PENDING_MAX = 100  # items one pending list shows, most urgent first; its counts count them all
+SpacePhase = Literal["active", "delivered", "closed"]  # a project's life (projects.md): grow, close
+#: What waits on the person in a project when they come back to it (vision 3.4): a card to sign, a twin's
+#: draft held for a signature, an action that may have happened, a request or promise past due, a
+#: routine whose last run failed, or one that missed runs while the daemon was asleep.
+PendingKind = Literal[
+    "card",
+    "twin_draft",
+    "unknown",
+    "overdue_request",
+    "overdue_commitment",
+    "routine_failing",
+    "routine_blocked",  # only the person can end it: a sign-in, the browser, an engine, a budget
+    "routine_missed",  # told, never counted: nothing is asked of the person
+]
+
+
+class SpaceCounts(TypedDict):
+    episodes: int
+    facts: int
+    records: NotRequired[int]  # records it keeps (one per key): a project kept from a need holds no facts
+
+
+class SpaceSummary(TypedDict):
+    id: str
+    name: str
+    brief: str
+    apps: list[str]
+    hue: int
+    created: str  # ISO 8601 UTC
+    updated: str
+    counts: SpaceCounts
+    kinds: NotRequired[list[RecordKind]]  # the record kinds it keeps; omitted when none
+    draft: NotRequired[DraftBadge]  # its open (not yet saved) draft; omitted when none
+    #: ADR 0038: false when core's facts are kept out of its recall; omitted while they come in (the
+    #: default). Core's exchanges never reach a project either way.
+    core_recall: NotRequired[bool]
+    phase: NotRequired[SpacePhase]  # delivered or closed; omitted while active
+    #: Its own engine, over the Settings choice, on every surface of the project (ADR 0032 as amended);
+    #: omitted when it follows Settings.
+    engine: NotRequired[EngineId]
+    model: NotRequired[str]  # its own model for that engine; omitted for the engine's default
+    #: What waits on the person there (GET /spaces and GET /spaces/{id} only); omitted when nothing does.
+    pending: NotRequired[PendingCounts]
+    #: What its schedules found or saw change since the person last looked (GET /spaces and GET
+    #: /spaces/{id} only); omitted when nothing.
+    finds: NotRequired[int]
+    #: When it was last used (GET /spaces and GET /spaces/{id} only): its last turn, or `updated` if later.
+    #: What "newest first" goes by.
+    used: NotRequired[str]
+    #: How it lives (LIFECYCLE.md): a need not kept yet, or an open-ended project; omitted for a static
+    #: project, the default. A once-need is listed by GET /needs, never by GET /spaces.
+    life: NotRequired[NeedLife]
+    expires: NotRequired[str]  # a once-need only: when it is forgotten (ISO 8601 UTC)
+    #: Kept from a need: the reply it was kept with, whose words stay on its page ("" when there was none).
+    kept_turn: NotRequired[str]
+    #: A signed build-up made it, so it has a workspace (GET /spaces/{id}/workspace); omitted otherwise.
+    built_up: NotRequired[bool]
+    #: How its page wears Lumen (ADR NEXT-a, lumen.md); omitted when none was chosen, and the window wears
+    #: the core look with the space's hue.
+    character: NotRequired[Character]
+
+
+class SpacePatch(TypedDict):
+    """POST /spaces/{id}: what to change; an omitted key is kept. `character` is stored as the person's
+    (`by: "person"`, no `why`) whatever was sent; null clears it."""
+
+    name: NotRequired[str]
+    brief: NotRequired[str]
+    apps: NotRequired[list[str]]
+    hue: NotRequired[int]
+    character: NotRequired[Character | None]
+
+
+class PendingItem(TypedDict):
+    """One thing waiting on the person in a project, in plain words, with what it is about."""
+
+    kind: PendingKind
+    ref: str  # the card, receipt, record or routine it is about
+    line: str  # plain words, never a message body
+    since: NotRequired[str]  # when it began to wait: filed, done, due, run, or woken
+    reason: NotRequired[SkipReason]  # why a routine is blocked, so the window can say where to end it
+
+
+class PendingCounts(TypedDict):
+    total: int  # what the person can act on; a run missed while asleep is not in it
+    cards: int  # cards to sign, other than a twin's
+    drafts: int  # a twin's drafts and notes held for a signature
+    unknown: int  # actions that may have happened: nobody heard whether they went
+    overdue: int  # requests and promises past due
+    routines: int  # routines failing, or blocked until the person acts
+
+
+class PendingView(TypedDict):
+    """GET /spaces/{id}/pending: what waits on the person in a project when they come back to it."""
+
+    space_id: str
+    items: list[PendingItem]  # the most urgent kind first, oldest first within it; at most PENDING_MAX
+    counts: PendingCounts  # every item, shown or not
+    at: str  # when it was read
+
+
+class PhaseBody(TypedDict):
+    """POST /spaces/{id}/phase: active -> delivered -> active (grow) or closed; closed is final."""
+
+    phase: SpacePhase
+
+
+class RetentionLine(TypedDict):
+    """One kind of thing a project keeps: what it is, how many, and how long it stays (plain words)."""
+
+    what: str
+    count: int
+    kept: str
+    what_code: NotRequired[Phrase]
+    kept_code: NotRequired[Phrase]
+
+
+class Retention(TypedDict):
+    """What a project keeps and for how long, and what was stopped (ADR 0049). `kept` lists each kind
+    it holds (none at 0); `stopped` is what closing it just did on the answer to closing, else what
+    stands stopped in a closed project ([] in one that is not closed)."""
+
+    space_id: str
+    kept: list[RetentionLine]
+    stopped: list[str]
+    elsewhere: str  # what of it is on paired devices, in plain words
+    erase: str  # what erasing it does, in plain words
+    stopped_code: NotRequired[list[Phrase]]
+    elsewhere_code: NotRequired[Phrase]
+    erase_code: NotRequired[Phrase]
+
+
+class PhaseAnswer(SpaceSummary):
+    """The answer to POST /spaces/{id}/phase: the project, and on the answer to closing it, what it
+    keeps and what closing stopped (ADR 0049)."""
+
+    retention: NotRequired[Retention]
+
+
+class SpaceList(TypedDict):
+    """List routes answer wrapped, never as a bare array."""
+
+    spaces: list[SpaceSummary]
+
+
+class SpaceErased(TypedDict):
+    id: str
+    episodes: int
+    facts: int
+    turns: int
+    #: Another program held one of its files open: all else is gone, and what is left goes at the next start.
+    left: NotRequired[Literal[True]]
+
+
+class ActiveSpace(TypedDict):
+    space_id: str
+
+
+# --- leaving with your data (docs/features/export.md) ----------------------------------------------
+
+
+class ExportManifest(TypedDict):
+    format: Literal["athena-export"]
+    schema: int  # EXPORT_SCHEMA
+    version: str  # the daemon's VERSION
+    exported: str  # ISO 8601 UTC
+    sections: dict[str, int]  # rows carried per section of `data`
+    left_out: list[ExportLeftOut]
+
+
+class ExportSettings(TypedDict):
+    """The person's preferences, without a secret: the look, Athena's manner, memory's retention,
+    the engine chosen (omitted when none was) and the active project."""
+
+    look: Look
+    manner: Manner
+    memory: MemorySettings
+    engine: NotRequired[EngineId]
+    engine_model: NotRequired[str]  # the model chosen with it; omitted for its default
+    active_space_id: str
+
+
+class ExportBundle(TypedDict):
+    """GET /export: everything the person made here that can travel, as rows per section (projects
+    are `spaces`, conversations `turns`), JSON text read back into JSON."""
+
+    manifest: ExportManifest
+    settings: ExportSettings
+    data: dict[str, list[dict[str, Any]]]
+
+
+class SpaceEngineBody(TypedDict):
+    """POST /spaces/{id}/engine: the project's own engine, and model (the engine's default when
+    omitted). DELETE /spaces/{id}/engine puts the project back on the Settings choice (with
+    `?override=true` over a hold, ADR 0055)."""
+
+    engine: EngineId
+    model: NotRequired[str]
+    override: NotRequired[bool]  # ADR 0055: switch without a passing replay; recorded as a receipt
+
+
+# --- static projects: schedules and what changed ------------------------------------------------------
+
+
+class ScheduleBody(TypedDict):
+    """POST /spaces/{id}/schedules: a `fetch` routine. One of `every_minutes` and `at` is given."""
+
+    name: str
+    url: str  # on a site the person trusted
+    ask: str  # what to keep from the page
+    every_minutes: NotRequired[int]
+    at: NotRequired[str]  # HH:MM on this computer's clock
+
+
+class SeenAnswer(TypedDict):
+    """POST /spaces/{id}/seen: the person looked; `since` is when they looked before (omitted: never)."""
+
+    since: NotRequired[str]
+
+
+class SeenBody(TypedDict):
+    """POST /spaces/{id}/seen: what the person was shown was read then (`SinceAnswer.at`); anything newer
+    stays new. Omitted: now."""
+
+    until: NotRequired[str]
+
+
+class ChangeItem(TypedDict):
+    at: str
+    kind: str  # a record kind, `run`, or `due`
+    title: str
+    code: NotRequired[Phrase]
+
+
+class SinceAnswer(TypedDict):
+    """GET /spaces/{id}/since: what changed since the person last looked, newest first."""
+
+    since: NotRequired[str]
+    at: str  # when this was read: what `seen` answers with
+    changes: list[ChangeItem]
+    lines: NotRequired[int]  # how many the strip shows before folding the rest (a setting)
+
+
+BackstopAnswerWord = Literal["yes", "no"]
+
+
+class BackstopState(TypedDict):
+    """The Windows Task Scheduler entry that starts Athena for her schedules after she was quit."""
+
+    available: bool  # false off Windows, and in a run the desktop app did not start
+    registered: bool  # the entry is there now
+    answer: NotRequired[BackstopAnswerWord]  # omitted until the person says
+    problem: NotRequired[str]  # why Windows did not take or drop it, in plain words
+    problem_code: NotRequired[Phrase]
+
+
+class StandingView(TypedDict):
+    """GET /standing and POST /standing/backstop: what keeps running with the window closed."""
+
+    active: int  # schedules that are on, on trusted sites, in projects that are not closed
+    night: int  # open-ended projects a night run can work; `active` or `night` above 0 keeps the tray
+    backstop: BackstopState
+
+
+class BackstopBody(TypedDict):
+    agree: bool
+
+
+class RoutineRemoved(TypedDict):
+    """DELETE /routines/{id}: a schedule removed (a `fetch` only). What it found stays."""
+
+    ok: Literal[True]
+
+
+# --- open-ended projects: adopting, the roadmap and agent runs ----------------------------------------
+
+
+class AdoptBody(TypedDict):
+    """POST /adopt: start a project from a folder on this computer. Nothing is written inside it."""
+
+    path: str
+
+
+class AdoptAnswer(TypedDict):
+    space_id: str
+    buildup_id: str
+
+
+GoalStatus = Literal["proposed", "queued", "running", "review", "done", "failed", "dropped"]
+#: How much she decides at night: picks from the priorities, proposes and waits, or runs only what is queued.
+NightAutonomy = Literal["picks", "approves", "written"]
+Containment = Literal["none", "sandbox"]
+CodingAgent = Literal["claude_code", "codex"]
+RunStatus = Literal["running", "review", "done", "failed", "stopped"]
+
+
+class Priority(TypedDict):
+    id: str  # empty in a body: a new one
+    title: str
+    why: NotRequired[str]
+
+
+class Goal(TypedDict):
+    id: str  # empty in a body: a new one
+    priority: str  # a Priority's id
+    title: str
+    done_when: str
+    status: GoalStatus
+    #: Queued to go on from the work an earlier run of this goal left (an AgentRun id whose `kept` is true);
+    #: omitted when the next run starts over.
+    continues: NotRequired[str]
+
+
+class Roadmap(TypedDict):
+    """GET and POST /spaces/{id}/roadmap. Lists are in the person's order, first is most important."""
+
+    priorities: list[Priority]
+    goals: list[Goal]
+    autonomy: NightAutonomy
+    containment: Containment
+    agents: list[CodingAgent]  # preferred first
+    checks: list[str]  # the commands a run must pass, as the person agreed them
+    setup: list[str]  # run in a run's fresh copy before its agent starts, as the person agreed them
+    unsandboxed_agreed: bool  # without it no run starts while containment is `none`
+    folder: NotRequired[str]  # the folder it was adopted from; omitted when it has none
+    simulated: NotRequired[bool]  # its priorities and goals were written by the scripted engine
+    #: A project kept from a need has no folder: she drafts its first roadmap from what was said in it
+    #: (POST /spaces/{id}/roadmap/draft). True while she is; the project changes when she is done.
+    drafting: NotRequired[bool]
+    draft_problem: NotRequired[str]  # why her last draft did not come, in plain words
+    draft_problem_code: NotRequired[Phrase]
+
+
+class RoadmapBody(TypedDict):
+    """POST /spaces/{id}/roadmap: an omitted part is left as it is; a list given replaces the list."""
+
+    priorities: NotRequired[list[Priority]]
+    goals: NotRequired[list[Goal]]
+    autonomy: NotRequired[NightAutonomy]
+    containment: NotRequired[Containment]
+    agents: NotRequired[list[CodingAgent]]
+    checks: NotRequired[list[str]]
+    setup: NotRequired[list[str]]
+    unsandboxed_agreed: NotRequired[bool]
+
+
+class RunCheck(TypedDict):
+    command: str
+    ok: bool
+    tail: NotRequired[str]  # a failed command's last lines, outside words: shown as text, never as Athena's
+    #: A failed check, run again on the commit the run started from: true when it fails there too, so the
+    #: agent did not break it; false when it passes there. Omitted when that is not known.
+    already: NotRequired[bool]
+
+
+class RunChanged(TypedDict):
+    files: int
+    added: int
+    removed: int
+
+
+class RunUsed(TypedDict):
+    """What an agent's program said it used. The cost is its own figure at API prices; a run on a plan is
+    charged to the plan, not billed."""
+
+    input_tokens: int
+    output_tokens: int
+    cost_usd: NotRequired[float]
+
+
+class AgentRun(TypedDict):
+    id: str
+    goal: str  # a Goal's id
+    agent: CodingAgent
+    sandboxed: bool
+    branch: str
+    started: str
+    ended: NotRequired[str]
+    status: RunStatus
+    summary: NotRequired[str]  # the agent's own last words
+    committed: NotRequired[str]  # the commit Athena made of its work, short; shown above `summary`
+    reason: NotRequired[str]  # why it failed or was stopped, in Athena's words
+    reason_code: NotRequired[Phrase]
+    checks: list[RunCheck]
+    setup: NotRequired[list[RunCheck]]  # what ran before the agent; omitted when nothing was listed
+    changed: NotRequired[RunChanged]
+    used: NotRequired[RunUsed]
+    card: NotRequired[str]  # its merge card, when one is filed (action `run_merge`)
+    night: NotRequired[str]  # the night it was started in by itself (the date it began); omitted by day
+    continues: NotRequired[str]  # the earlier run whose work it went on from
+    kept: NotRequired[bool]  # its branch still holds work that is not merged, so a new run can go on from it
+    #: The repository's own settings (by key) and files (`hooks/pre-commit`) that something changed while it
+    #: ran and Athena put back; omitted when nothing was.
+    restored: NotRequired[list[str]]
+    #: Its merge is signed, and setup and the checks run now on the merged result: its branch had moved on
+    #: since the run started. Stopping the run stops that, and the card waits again.
+    merging: NotRequired[bool]
+    #: What they last came to there; `already`: that one fails on the branch alone too.
+    merged_checks: NotRequired[list[RunCheck]]
+
+
+class Tonight(TypedDict):
+    """What the night host would do with the roadmap as it stands, by the rule it starts runs with. Goal
+    ids, in the order it would take them, at most the night's number of runs."""
+
+    runs: list[str]  # started without a further word
+    proposes: list[str]  # what she would take once the person approves it
+    #: Why none of it would start as things stand (no agent chosen or found, no branch checked out), in
+    #: plain words: what the person can put right before the night.
+    problem: NotRequired[str]
+    problem_code: NotRequired[Phrase]
+
+
+class NightReport(TypedDict):
+    """The last night she could have worked in this project: what she started, or why nothing did."""
+
+    night: str  # the date it began
+    runs: list[str]  # AgentRun ids, in the order they started
+    problem: NotRequired[str]  # why a run did not start, or came to nothing by no fault of its goal
+    problem_code: NotRequired[Phrase]
+
+
+class AgentRuns(TypedDict):
+    """GET /spaces/{id}/runs, newest first."""
+
+    runs: list[AgentRun]
+    tonight: NotRequired[Tonight]  # omitted for a project with no folder or no roadmap
+    last_night: NotRequired[NightReport]  # omitted until a night had something to say
+
+
+class RunStartBody(TypedDict):
+    """POST /spaces/{id}/runs: run now; the top queued goal when `goal` is omitted."""
+
+    goal: NotRequired[str]
+
+
+class RunAnswer(TypedDict):
+    """POST /spaces/{id}/runs and POST /runs/{id}/stop."""
+
+    run: AgentRun

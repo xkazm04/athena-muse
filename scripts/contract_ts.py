@@ -4,7 +4,7 @@
     uv run python scripts/contract_ts.py --check    changes nothing; exit 1 when the committed file is not
                                                     what the Python side says
 
-It reads the source of `src/athena/contracts.py` and never runs it, so it needs no dependency and the
+It reads the source of `src/athena/contracts/` and never runs it, so it needs no dependency and the
 comments come along: a docstring, a `#:` comment and a comment at the end of a line become `/** */`, a
 plain `#` comment stays a `//` one. What the desktop reads differently from what a Python annotation
 alone can say is in the tables below and nowhere else.
@@ -23,7 +23,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "src/athena/contracts.py"
+SOURCE = ROOT / "src/athena/contracts"
+PACKAGE = "athena.contracts"
 TARGET = ROOT / "apps/desktop/src/lib/contract.ts"
 COMMAND = "uv run python scripts/contract_ts.py"
 WIDTH = 110
@@ -188,9 +189,11 @@ class Shape:
 
 class Writer:
     def __init__(self, source: Path) -> None:
-        self.module = Module(source)
+        self.top = Module(source)
+        self.files: dict[Path, Module] = {}
         self.out: list[str] = []
         self.shapes: dict[str, Shape] = {}
+        self.declared: set[str] = set()
         self.exported: set[str] = set()
         self.named: dict[str, int] = {}
         self.streamed: set[str] = set()
@@ -414,6 +417,9 @@ class Writer:
     def declare(self, node: ast.stmt, m: Module, above: list[str], apart: bool) -> None:
         """Writes one statement under the `#:` comments above it, `apart` from the one before."""
         name, own, ts = self.statement(node, m)
+        if name in self.declared:
+            raise Refused(f"{m.path.name}:{node.lineno}: {name} is declared twice")
+        self.declared.add(name)
         if not ts:
             return
         self.exported.add(name)
@@ -424,17 +430,32 @@ class Writer:
     # --- files ------------------------------------------------------------------------------------------
 
     def contract(self) -> str:
-        m = self.module
+        self.file(self.top)
+        self.finish()
+        return "\n".join([*self.header(), *self.out]) + "\n"
+
+    def file(self, m: Module) -> None:
+        """One file of the contract, after the files of the contract it imports: a line of a stream has to
+        be known before the union that holds it."""
+        self.files[m.path] = m
         foreign: list[tuple[ast.ImportFrom, list[str]]] = []
+        for node in m.tree.body:
+            path = self.part(node) if isinstance(node, ast.ImportFrom) else None
+            if path and path not in self.files:
+                self.file(Module(path))
+        if m is not self.top:
+            name = m.path.relative_to(ROOT).as_posix() if m.path.is_relative_to(ROOT) else m.path.name
+            self.out += ["", *plain([f"=== {name}", *docstring(m.tree)]), ""]
         since = 1
         for node in m.tree.body:
             first, last = node.lineno, self.end(node, m)
             runs = m.blocks(since, first - 1)
             since = last + 1
-            if isinstance(node, ast.Expr):  # the docstring, which is the header
+            if isinstance(node, ast.Expr):  # the docstring, which is the heading
                 continue
             if isinstance(node, ast.ImportFrom):
-                foreign.append((node, [m.take(n) for run in runs for n in run]))
+                if not self.part(node):
+                    foreign.append((node, [m.take(n) for run in runs for n in run]))
                 continue
             said: list[str] = []
             for run in runs:
@@ -454,8 +475,11 @@ class Writer:
             if n in m.comments:
                 self.out += plain([m.take(n)])
         self.imported(foreign)
-        self.finish()
-        return "\n".join([*self.header(), *self.out]) + "\n"
+
+    def part(self, node: ast.ImportFrom) -> Path | None:
+        """The contract's own file an import names, if it is one."""
+        package, _, name = (node.module or "").rpartition(".")
+        return self.top.path.parent / f"{name}.py" if package == PACKAGE else None
 
     def imported(self, imports: list[tuple[ast.ImportFrom, list[str]]]) -> None:
         """The names the contract gives out from another module of the daemon, in that module's order."""
@@ -495,18 +519,18 @@ class Writer:
         loose = {s.name for s in self.shapes.values() if s.line} - self.streamed
         if loose:
             raise Refused(f"a stream's line that no union names: {', '.join(sorted(loose))}")
-        lost = sorted(self.module.left)
-        if lost:
-            raise Refused(f"{self.module.path.name}: a comment this script would drop, line {lost}")
+        for m in self.files.values():
+            if m.left:
+                raise Refused(f"{m.path.name}: a comment this script would drop, line {sorted(m.left)}")
 
     def header(self) -> list[str]:
         source = SOURCE.relative_to(ROOT).as_posix()
         made = [f"GENERATED from {source} by `{COMMAND}`.", "Do not edit: change the Python side and run it."]
-        return [*plain(made), "//", *plain(docstring(self.module.tree)), ""]
+        return [*plain(made), "//", *plain(docstring(self.top.tree)), ""]
 
 
 def build() -> str:
-    return Writer(SOURCE).contract()
+    return Writer(SOURCE / "__init__.py").contract()
 
 
 def main(argv: list[str]) -> int:

@@ -1,7 +1,7 @@
 """Routes of her browser (ADR 0013): the shell's relay, the wheel's note, a project's files (listed, and one
 file's bytes, ADR 0098), and its sites (ADR 0014: listed, looked at, signed in to again; never added here).
 
-The protocol is in contracts.py: `GET /browser/next` is a long-poll the shell repeats, each call is
+The protocol is in contracts/reach.py: `GET /browser/next` is a long-poll the shell repeats, each call is
 answered once with `POST /browser/done`, and a late or unknown answer is `accepted: false`.
 """
 

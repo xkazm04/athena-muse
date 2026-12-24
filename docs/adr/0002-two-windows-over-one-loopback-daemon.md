@@ -21,7 +21,7 @@ windows must agree on the active project, the conversation and the cards waiting
 - **One SSE stream** `/events` keeps both windows in step; the active project lives in the daemon.
 - The wire contract is `src/athena/contracts.py` and `apps/desktop/src/lib/contract.ts`, held equal
   by `tests/test_contract_parity.py`. (Since [ADR 0100](0100-the-desktops-contract-is-generated-from-the-daemons.md)
-  the second is generated from the first.)
+  the second is generated from the first, which is a package of files, `src/athena/contracts/`.)
 
 ## Consequences
 
