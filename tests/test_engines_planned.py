@@ -130,6 +130,10 @@ def _row(daemon: Daemon, space: str, cost: float | None, at: str) -> None:
     )
 
 
+def _apart(*, unpriced: int = 0) -> dict[str, float]:
+    return {"unpriced": unpriced, "plan_calls": 0, "plan_usd": 0.0}
+
+
 def test_the_ledger_totals_calendar_months_when_asked(client: TestClient, daemon: Daemon) -> None:
     _row(daemon, "sp_a", 0.5, "2026-10-30T23:59:59Z")
     _row(daemon, "sp_a", 0.25, "2026-12-01T00:00:00Z")
@@ -138,8 +142,8 @@ def test_the_ledger_totals_calendar_months_when_asked(client: TestClient, daemon
     assert "months" not in client.get("/ledger").json()  # unchanged unless asked
     months = client.get("/ledger?months=2").json()["months"]
     assert months == [
-        {"month": "2026-12", "calls": 2, "cost_usd": 0.25, "cost_estimated": True},
-        {"month": "2026-11", "calls": 1, "cost_usd": 1.0, "cost_estimated": True},
+        {"month": "2026-12", "calls": 2, "cost_usd": 0.25, "cost_estimated": True, **_apart(unpriced=1)},
+        {"month": "2026-11", "calls": 1, "cost_usd": 1.0, "cost_estimated": True, **_apart()},
     ]
     one = client.get("/ledger?space=sp_a&months=24").json()["months"]
     assert [m["month"] for m in one] == ["2026-12", "2026-10"]

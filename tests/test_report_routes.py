@@ -121,13 +121,16 @@ def test_the_ledger_filters_by_project_with_its_own_totals(daemon: Daemon) -> No
     _row(daemon, "", 1.0)
     a = daemon.ledger.page(10, "sp_a")
     assert [r["space_id"] for r in a["rows"]] == ["sp_a", "sp_a"]
-    assert a["totals"] == {"calls": 2, "cost_usd": 0.5, "cost_estimated": True}
+    plan = {"plan_calls": 0, "plan_usd": 0.0}
+    assert a["totals"] == {"calls": 2, "cost_usd": 0.5, "cost_estimated": True, "unpriced": 1, **plan}
     assert daemon.ledger.page(10)["totals"]["calls"] == 4
     assert daemon.ledger.page(1, "sp_a")["totals"]["calls"] == 2  # totals are over every filtered row
     assert daemon.ledger.page(10, "sp_none")["totals"] == {
         "calls": 0,
         "cost_usd": 0.0,
         "cost_estimated": False,
+        "unpriced": 0,
+        **plan,
     }
 
 
