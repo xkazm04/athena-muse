@@ -24,11 +24,12 @@ export function compact(n: number): string {
 
 export const isCurrency = (unit: string | undefined): unit is string => !!unit && CURRENCY.test(unit);
 
-/** An estimate said to the precision it has: three significant figures in compact form, CZK 11.1M, so a
- *  figure worked from a handful of asking prices never reads as known to the crown. The exact one is the
- *  caller's to keep as a tooltip. */
+/** An estimate said to the precision it has: three significant figures, in the one way the page writes
+ *  money (CZK 11,100,000), so a figure worked from a handful of asking prices never reads as known to the
+ *  crown and never stands in a second style beside a table's CZK 180,000 (UI night: "CZK 11.1M" beside
+ *  "CZK 180,000"). The exact one is the caller's to keep as a tooltip. */
 export function rough(n: number, unit?: string): string {
-  const opts: Intl.NumberFormatOptions = { notation: "compact", maximumSignificantDigits: 3 };
+  const opts: Intl.NumberFormatOptions = { maximumSignificantDigits: 3 };
   if (isCurrency(unit)) {
     try {
       return nf({ ...opts, style: "currency", currency: unit }).format(n);
@@ -42,11 +43,16 @@ export function rough(n: number, unit?: string): string {
 /** The signs a head writes its money in, and the currency each one names; a sign two currencies share ($)
  *  names none. */
 const SIGNS: Record<string, string> = { "€": "EUR", "£": "GBP", "Kč": "CZK", "¥": "JPY", "₹": "INR", "zł": "PLN", "₩": "KRW" };
+/** A head that scales its numbers: "(million CZK)", "CZK m", "'000 EUR", "in thousands". */
+const SCALED = /\b(thousands?|millions?|billions?|mil\.?|mln|bn|tis\.?)\b|['’]000|\b[A-Z]{3}\s?[kKmM]\b|\b[kKmM]\s?[A-Z]{3}\b/;
 const CODES = new Set(typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("currency") : []);
 
 /** The currency a column's head writes its money in, "Amount (€)" or "Cost, CZK"; none when it names none
  *  or more than one. A column of numbers under it is set as money, as every other figure on the page is. */
 export function currencyOfHead(head: string): string | undefined {
+  // a head that counts its money in thousands or millions writes no amount of it: its numbers stay as
+  // written (UI night: "Price (million CZK)" set 9.2 as "CZK 9.20")
+  if (SCALED.test(head)) return undefined;
   const named = new Set<string>();
   for (const [sign, code] of Object.entries(SIGNS)) if (head.includes(sign)) named.add(code);
   for (const word of head.match(/\b[A-Z]{3}\b/g) ?? []) if (CODES.has(word)) named.add(word);

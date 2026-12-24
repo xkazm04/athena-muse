@@ -26,11 +26,10 @@ describe("a tile's label is never cut", () => {
     expect(rule(".lm-ov-tile")).toMatch(/border: 0/);
   });
 
-  it("wraps the label to two lines with an ellipsis after the second, and keeps the group head off it", () => {
+  it("wraps the label whole, never clamped, and keeps the group head off it (UI night: a booking cut at two lines)", () => {
     const label = rule(".lm-ov-label");
-    expect(label).toMatch(/-webkit-line-clamp: 2/);
-    expect(label).toMatch(/display: -webkit-box/);
-    expect(label).toMatch(/overflow: hidden/);
+    expect(label).not.toMatch(/line-clamp|overflow: hidden/);
+    expect(label).toMatch(/overflow-wrap: anywhere/);
     expect(label).toMatch(/flex-shrink: 0/);
     expect(rule(".lm-ov-group")).toMatch(/flex-shrink: 0/); // its own line above, never squeezed onto the label
   });

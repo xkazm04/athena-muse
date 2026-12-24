@@ -1,7 +1,8 @@
 // The overview of a need's page (docs/features/lumen.md "The overview"): a collage of the lines with their
 // price tags and the total, a map of a route's stops with its bookings hung on them, a dashboard of the
 // listings read with the person's flat marked and the sites that gave nothing named, a board in groups;
-// L1 lists its rows; a tile opens its checklist line; the overview stands first among the parts.
+// opened (L1) it stands whole with only its source beside it; a tile opens its checklist line; the overview
+// stands first among the parts.
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -169,16 +170,10 @@ describe("a collage", () => {
     panel.remove();
   });
 
-  it("lists its rows at L1 with the total, and a line opens from there too", () => {
+  it("opened (L1), says beside it only what it rests on, never its lines again (UI night: the lines copied and cut, Reserve with them)", () => {
     more(WEDDING);
-    const rows = screen.getAllByRole("row");
-    expect(rows.map((r) => plain(r.textContent))).toEqual(["LineGroupCost", "VenueDayCZK 120,000", "CakeCZK 9,000", "Letter to the guests", "TotalCZK 129,000"]);
-    const panel = document.createElement("div");
-    panel.dataset.lmPanel = "need-slot-slot-a";
-    document.body.append(panel);
-    fireEvent.click(screen.getByRole("button", { name: "Cake" }));
-    expect(useLayers.getState().record?.title).toBe("Cake");
-    panel.remove();
+    expect(screen.queryAllByRole("row")).toHaveLength(0);
+    expect(screen.getByText("From the page's lines")).toBeTruthy();
   });
 
   it("has no total in more than one currency, and says so", () => {
@@ -188,18 +183,43 @@ describe("a collage", () => {
 });
 
 describe("a map", () => {
-  it("draws the stops in order with the bookings hung on theirs, and the rest beside", () => {
+  it("draws the stops in order, and opened, the bookings hung on theirs and the rest beside", () => {
     body(TRIP);
     const stops = screen.getAllByRole("listitem");
     expect(stops.map((s) => within(s).getAllByText(/./)[0]!.textContent)).toEqual(["Tokyo", "Kyoto", "Hakone"]);
-    expect(within(stops[2]!).getByText("Ryokan in Hakone")).toBeTruthy();
-    expect(within(screen.getByRole("group", { name: "Not tied to one stop" })).getByText("Rail passes")).toBeTruthy();
+    // closed, the bookings are their list's own, and stand there
+    expect(screen.queryByText("Ryokan in Hakone")).toBeNull();
     expect(stops[0]!.hasAttribute("data-end") && stops[2]!.hasAttribute("data-end") && !stops[1]!.hasAttribute("data-end")).toBe(true);
+    cleanup();
+    useLayers.setState({ focused: scope.panelId });
+    body(TRIP);
+    expect(within(screen.getAllByRole("listitem")[2]!).getByText("Ryokan in Hakone")).toBeTruthy();
+    expect(within(screen.getByRole("group", { name: "Not tied to one stop" })).getByText("Rail passes")).toBeTruthy();
   });
 
-  it("names each line's stop at L1", () => {
-    more(TRIP);
-    expect(screen.getAllByRole("row").map((r) => plain(r.textContent))).toContain("Ryokan in HakoneHakone€900");
+  it("closed, shows the stops that fit its room whole, then how many more, which opens the route (UI night: fourteen stops, their names cut)", () => {
+    const long = { ...TRIP, tiles: Array.from({ length: 14 }, (_, n) => ({ id: `stop:${n}`, label: `Stop ${n + 1}`, group: "2027-04-0" + ((n % 9) + 1) })) };
+    const route = document.createElement("div");
+    route.dataset.lmPanel = "need-slot-route";
+    route.innerHTML = '<div class="lm-l-route"></div>';
+    document.body.append(route);
+    // a room of 200 px, each stop or the count a row of 40 px: five places
+    const rows = (el: Element) => [...el.querySelectorAll<HTMLElement>(".lm-ov-stop")].filter((x) => !x.hidden).length * 40;
+    const height = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("lm-ov-map") ? rows(this) : 0;
+    });
+    const room = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("lm-ov-map") ? 200 : 0;
+    });
+    body(long);
+    const shown = screen.getAllByRole("listitem").filter((x) => !x.hidden);
+    expect(shown.slice(0, -1).map((s) => within(s).getAllByText(/./)[0]!.textContent)).toEqual(["Stop 1", "Stop 2", "Stop 3", "Stop 4"]);
+    expect(within(shown[0]!).getByText("Apr 1")).toBeTruthy(); // a date in the page's one style
+    fireEvent.click(screen.getByRole("button", { name: "10 more stops" }));
+    expect(useLayers.getState().focused).toBe("need-slot-route");
+    height.mockRestore();
+    room.mockRestore();
+    route.remove();
   });
 });
 
@@ -211,19 +231,30 @@ describe("a dashboard", () => {
     // beside the range, its figures are on it: the line says only what they were read from
     expect(plain(dashboardLine(SALE, true))).toBe("3 listings from reality.example.cz and second.example.cz, read Dec 23. Nothing readable from other.example.cz.");
     body(SALE);
-    // the estimate stands as its figure, said to its precision, the exact one its tooltip (UI night: flat)
+    // the estimate stands as its figure, said to its precision in the page's one money style, the exact one
+    // its tooltip (UI night: "CZK 11.1M" beside a table's "CZK 180,000")
     const figure = document.querySelector<HTMLElement>("[data-lm-figure]")!;
-    expect(plain(figure.textContent)).toBe("CZK 7.57M");
+    expect(plain(figure.textContent)).toBe("CZK 7,570,000");
     expect(plain(figure.title)).toBe("CZK 7,570,368");
     expect(plain(screen.getByText(/Your flat:/).closest("p")!.textContent)).toBe("Your flat: 2+kk, 54 m², Praha 7");
-    // the range names its ends, and the flat at its mark, rounded
-    const range = screen.getByRole("img", { name: "Listings by price per m², your flat marked" });
-    expect(plain(range.textContent)).toContain("CZK 137K/m²");
-    expect(plain(range.textContent)).toContain("CZK 146K/m²");
-    // listings are asking prices, and her first words' range is general knowledge: the figure says which it is
+    // three listings are a sentence, not a strip of three dots across the panel (UI night: the flat)
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(screen.getByText(plain(dashboardLine(SALE)), { normalizer: plain })).toBeTruthy();
+    // listings are asking prices: the figure says which it is
     expect(document.querySelector("[data-lm-figure]")!.getAttribute("data-ref")).toContain("Estimate from asking prices read");
-    expect(screen.getByRole("img", { name: "Listings by price per m², your flat marked" })).toBeTruthy();
     expect(screen.queryByText("Energy certificate")).toBeNull(); // the checklist's lines stay in the checklist
+  });
+
+  it("says one listing as one, not as a range from it to itself", () => {
+    expect(plain(dashboardLine({ ...SALE, listings: [SALE.listings![0]!], unread: [] }))).toBe("One listing read, asking CZK 145,536/m², from reality.example.cz, read Dec 23.");
+  });
+
+  it("draws six listings or more on a range, each figure as the page writes it", () => {
+    const six = [...SALE.listings!, ...SALE.listings!.map((r) => ({ ...r, label: `${r.label} II`, per_m2: r.per_m2 + 1000 }))];
+    body({ ...SALE, listings: six });
+    const range = screen.getByRole("img", { name: "Listings by price per m², your flat marked" });
+    expect(plain(range.textContent)).toContain("CZK 136,531/m²");
+    expect(plain(range.textContent)).toContain("CZK 146,536/m²");
   });
 
   it("with no listing read shows the person's own figures and says none were read", () => {
@@ -236,13 +267,14 @@ describe("a dashboard", () => {
 
   it("with no estimate and no flat of theirs, stands the median read as its figure, named above its tick", () => {
     // played (sale, UI night): no figure stood at all, and the median's name lay over the range's high end
-    body({ ...SALE, tiles: [SALE.tiles[1]!], yours: { label: "flat, Vinohrady" } });
+    const six = [...SALE.listings!, ...SALE.listings!.map((r) => ({ ...r, label: `${r.label} II` }))];
+    body({ ...SALE, listings: six, tiles: [SALE.tiles[1]!], yours: { label: "flat, Vinohrady" } });
     const figure = document.querySelector<HTMLElement>("[data-lm-figure]")!;
-    expect(plain(figure.textContent)).toBe("CZK 140K/m²");
+    expect(plain(figure.textContent)).toBe("CZK 140,192/m²");
     expect(figure.getAttribute("data-ref")).toContain("Median asking price per m² read");
     const range = screen.getByRole("img", { name: "Listings by price per m², your flat marked" });
     expect(range.querySelectorAll(".lm-ov-range__m")).toHaveLength(0); // not again under the track
-    expect(plain(range.querySelector("[data-mid]")!.textContent)).toBe("median CZK 140K/m²");
+    expect(plain(range.querySelector("[data-mid]")!.textContent)).toBe("median CZK 140,192/m²");
   });
 
   it("names the person's own asking price when they said one", () => {
@@ -250,14 +282,18 @@ describe("a dashboard", () => {
     expect(plain(screen.getByText(/Your flat:/).closest("p")!.textContent)).toBe("Your flat: 2+kk, 54 m², Praha 7 · asking CZK 7,900,000");
   });
 
-  it("lists the listings at L1 by price per m², in four columns, each with its place and site under its name", () => {
-    more(SALE);
+  it("opened (L1), lists the listings under it by price per m², in four columns, each with its place and site under its name", () => {
+    useLayers.setState({ focused: scope.panelId });
+    body(SALE);
     const rows = screen.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell").map((c) => plain(c.textContent)));
     expect(rows.every((r) => r.length === 4)).toBe(true); // six cut "Site" at a narrow aside's edge
     expect(rows.map((r) => r[3])).toEqual(["CZK 136,531", "CZK 140,192", "CZK 145,536"]);
     expect(rows[0]![0]).toMatch(/second\.example\.cz$/);
     expect(screen.getByRole("columnheader", { name: "Asking price" })).toBeTruthy();
+    cleanup();
+    more(SALE); // beside them, only what they rest on
     expect(screen.getByText("From pages read")).toBeTruthy();
+    expect(screen.queryAllByRole("row")).toHaveLength(0);
   });
 });
 

@@ -2,13 +2,16 @@
 // line a flat tile whose area is its share of the money, the lines of one group side by side in one tint, the
 // tiles parted by the panel's own ground. No tile is a card: no border, no shadow, no tag around its price,
 // so the panel holds one surface and every figure on it is set the one way the page sets figures. A tile
-// shows what fits it whole (its group, its words, its price, in that order of giving way) and keeps the rest
-// as its tooltip; it opens its line. A line whose chosen option has a picture shows it at the tile's head.
+// shows what fits it whole (its group and its picture give way first) and keeps the rest as its tooltip; it
+// opens its line. A tile too small for its words and its price folds, with the other smallest, into one tile
+// that says how many lines it holds and what they cost, and opens their list (UI night: tiles showing a
+// price with no words, or nothing). A line whose chosen option has a picture shows it at the tile's head.
 // The lines with no price are one quiet link that opens their list; with none priced, every line is a tile
 // of one size, as on a board.
 
-import { useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { OverviewSpec, OverviewTile, PictureRef } from "../../lib/contract";
+import { andList } from "../locale/format";
 import { t } from "../locale/t";
 import { useSize } from "./fit";
 import { figure } from "./format";
@@ -91,9 +94,15 @@ const TINY = 34;
 
 const money = (tile: OverviewTile) => (tile.price === undefined ? "" : figure(tile.price, tile.currency));
 
-/** Each tile shows what fits it whole: its group steps aside first, then its words, then its price. */
-function fitTiles(el: HTMLElement): void {
+/** Each tile shows what fits it whole: its picture steps aside first, then its group, then its words, then
+ *  its price. Answers how many tiles lost their words or their price (or are too small for either). */
+function fitTiles(el: HTMLElement): number {
+  let short = 0;
   for (const tile of el.querySelectorAll<HTMLElement>(".lm-tm-tile")) {
+    if (tile.dataset.tiny !== undefined) {
+      short += 1;
+      continue;
+    }
     const parts = [...tile.querySelectorAll<HTMLElement>("[data-gives]")];
     for (const part of parts) part.hidden = false;
     const cut = () => tile.scrollHeight > tile.clientHeight + 1 || parts.some((w) => !w.hidden && w.scrollWidth > w.clientWidth + 1);
@@ -101,7 +110,28 @@ function fitTiles(el: HTMLElement): void {
       if (!cut()) break;
       part.hidden = true;
     }
+    if (parts.some((w) => w.hidden && Number(w.dataset.gives) <= 2)) short += 1;
   }
+  return short;
+}
+
+/** The id of the tile the smallest lines fold into. */
+const OTHER = "~other";
+
+/** The tiles drawn when the `fold` smallest fold into one: the rest in their order, then the fold, whose
+ *  price is theirs added up when they share one currency. Pure. */
+export function folded(tiles: readonly OverviewTile[], fold: number, label: (n: number) => string): { shown: OverviewTile[]; into: OverviewTile[] } {
+  if (fold < 2 || tiles.length < 3) return { shown: [...tiles], into: [] };
+  const n = Math.min(fold, tiles.length - 1);
+  const into = [...tiles].sort((a, b) => (a.price ?? 0) - (b.price ?? 0)).slice(0, n);
+  const currencies = new Set(into.map((x) => x.currency));
+  const sum = into.reduce((s, x) => s + (x.price ?? 0), 0);
+  const other: OverviewTile = { id: OTHER, label: label(n) };
+  if (currencies.size === 1) {
+    other.price = sum;
+    if (into[0]!.currency) other.currency = into[0]!.currency;
+  }
+  return { shown: [...tiles.filter((x) => !into.includes(x)), other], into };
 }
 
 interface TreemapProps {
@@ -117,17 +147,26 @@ export function Treemap({ spec, onOpen, onRest, picture }: TreemapProps) {
   const priced = costed.length ? costed : lines;
   const rest = lines.filter((x) => !priced.includes(x));
   const [ref, size] = useSize<HTMLDivElement>({ w: 640, h: 220 });
+  // how many of the smallest lines fold into one tile, for this size and these lines: none at first, more
+  // while a tile cannot show its words and its price whole
+  const key = `${Math.round(size.w)}x${Math.round(size.h)}:${priced.map((x) => x.id).join(",")}`;
+  const [fold, setFold] = useState({ key, n: 0 });
+  const n = fold.key === key ? fold.n : 0;
+  const { shown, into } = useMemo(() => (costed.length ? folded(priced, n, (k) => t("overview.tile.other", { n: k })) : { shown: priced, into: [] }), [priced, costed.length, n]);
   const laid = useMemo(
-    () => treemap(priced.map((x) => ({ price: costed.length ? x.price! : 1, group: x.group })), { x: 0, y: 0, w: size.w, h: size.h }),
-    [priced, costed.length, size.w, size.h],
+    () => treemap(shown.map((x) => ({ price: costed.length ? x.price ?? 0 : 1, group: x.id === OTHER ? OTHER : x.group })), { x: 0, y: 0, w: size.w, h: size.h }),
+    [shown, costed.length, size.w, size.h],
   );
-  // each tile shows what fits it whole: its group steps aside first when something would be cut, then its
-  // words, then its price, and a tile with nothing whole shows only its tint (its words stay its tooltip)
+  // each tile shows what fits it whole, and a tile that cannot show its words and its price folds with the
+  // smallest into one that can
   const box = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    const fit = () => fitTiles(el);
+    const fit = () => {
+      const short = fitTiles(el);
+      if (short && costed.length && shown.length > 2) setFold({ key, n: n < 2 ? Math.max(2, short) : n + short });
+    };
     fit();
     // the faces may still be loading: words measured in a fallback face are measured again in their own
     let live = true;
@@ -140,14 +179,25 @@ export function Treemap({ spec, onOpen, onRest, picture }: TreemapProps) {
     <div className="lm-tm">
       <div ref={ref} className="lm-tm-area">
         <div ref={box} className="lm-tm-tiles" role="list" aria-label={spec.title}>
-          {priced.map((tile, n) => {
-            const b = laid.boxes[n] ?? { x: 0, y: 0, w: 0, h: 0 };
+          {shown.map((tile, k) => {
+            const b = laid.boxes[k] ?? { x: 0, y: 0, w: 0, h: 0 };
             const tiny = b.w < TINY || b.h < TINY;
-            const style = { insetInlineStart: b.x, insetBlockStart: b.y, inlineSize: b.w, blockSize: b.h, "--lm-tm-k": (laid.tint[n] ?? 0) % TINTS } as CSSProperties;
+            const other = tile.id === OTHER;
+            const style = { insetInlineStart: b.x, insetBlockStart: b.y, inlineSize: b.w, blockSize: b.h, "--lm-tm-k": (laid.tint[k] ?? 0) % TINTS } as CSSProperties;
             const said = [tile.label, money(tile)].filter(Boolean).join(" · ");
+            const title = other ? t("overview.tile.other.title", { names: andList(into.map((x) => x.label)) }) : t("overview.tile.open", { name: tile.label });
             return (
               <div key={tile.id} role="listitem" className="lm-tm-cell" style={style}>
-                <button type="button" className="lm-tm-tile" data-tiny={tiny ? "" : undefined} data-picture={tile.picture ? "" : undefined} title={t("overview.tile.open", { name: tile.label })} aria-label={said} onClick={() => onOpen(tile)}>
+                <button
+                  type="button"
+                  className="lm-tm-tile"
+                  data-tiny={tiny ? "" : undefined}
+                  data-other={other ? "" : undefined}
+                  data-picture={tile.picture ? "" : undefined}
+                  title={title}
+                  aria-label={said}
+                  onClick={() => (other ? onRest(into[0]!) : onOpen(tile))}
+                >
                   {tiny ? null : (
                     <>
                       {tile.picture ? (

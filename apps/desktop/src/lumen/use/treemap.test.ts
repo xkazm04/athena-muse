@@ -3,7 +3,7 @@
 // the areas and the words are checked without drawing. Fixtures invented.
 import { describe, expect, it } from "vitest";
 import { currencyOfHead, rough, unitOfHead } from "./format";
-import { squarify, treemap } from "./treemap";
+import { folded, squarify, treemap } from "./treemap";
 
 const area = (b: { w: number; h: number }) => b.w * b.h;
 
@@ -43,6 +43,26 @@ describe("a collage's treemap", () => {
   });
 });
 
+describe("the smallest lines of a collage", () => {
+  const tile = (id: string, price: number, currency = "EUR") => ({ id, label: id, item: id, price, currency });
+  const words = (n: number) => `${n} smaller lines`;
+
+  it("fold into one tile that says how many and what they cost, the rest in their order (UI night: tiles with a price and no words)", () => {
+    const tiles = [tile("venue", 5900), tile("cake", 300), tile("food", 2500), tile("fees", 200), tile("rings", 900)];
+    const { shown, into } = folded(tiles, 2, words);
+    expect(into.map((x) => x.id)).toEqual(["fees", "cake"]);
+    expect(shown.map((x) => x.label)).toEqual(["venue", "food", "rings", "2 smaller lines"]);
+    expect(shown.at(-1)).toMatchObject({ price: 500, currency: "EUR" });
+  });
+
+  it("fold none below two, never every line, and add no sum across currencies", () => {
+    const tiles = [tile("a", 10), tile("b", 20, "CZK"), tile("c", 30)];
+    expect(folded(tiles, 1, words).into).toEqual([]);
+    expect(folded(tiles, 9, words).shown).toHaveLength(1 + 0 + 1); // two folded, one stands
+    expect(folded(tiles, 2, words).shown.at(-1)?.price).toBeUndefined();
+  });
+});
+
 describe("the unit a table's head gives its numbers", () => {
   it("reads a currency from a sign or a code, and none when it names two or none", () => {
     expect(currencyOfHead("Amount (€)")).toBe("EUR");
@@ -51,13 +71,18 @@ describe("the unit a table's head gives its numbers", () => {
     expect(currencyOfHead("Price ($)")).toBeUndefined(); // a sign two currencies share names none
     expect(currencyOfHead("EUR or CZK")).toBeUndefined();
     expect(currencyOfHead("VAT")).toBeUndefined(); // three capitals that are no currency
+    // a head that scales its money writes no amount: 9.2 under "million CZK" is no "CZK 9.20" (UI night)
+    expect(currencyOfHead("Price (million CZK)")).toBeUndefined();
+    expect(currencyOfHead("Cost, CZK m")).toBeUndefined();
+    expect(currencyOfHead("Budget ('000 EUR)")).toBeUndefined();
+    expect(currencyOfHead("Price (CZK)")).toBe("CZK");
     expect(unitOfHead("Effect on your price, % (rough)")).toBe("percent");
     expect(unitOfHead("Guests")).toBeUndefined();
   });
 
   it("says an estimate to three figures, the exact one kept for its tooltip", () => {
-    expect(rough(11111391, "CZK").replace(/\s/g, " ")).toBe("CZK 11.1M");
-    expect(rough(205767, "CZK").replace(/\s/g, " ")).toBe("CZK 206K");
-    expect(rough(1234)).toBe("1.23K");
+    expect(rough(11111391, "CZK").replace(/\s/g, " ")).toBe("CZK 11,100,000");
+    expect(rough(205767, "CZK").replace(/\s/g, " ")).toBe("CZK 206,000");
+    expect(rough(1234)).toBe("1,230");
   });
 });

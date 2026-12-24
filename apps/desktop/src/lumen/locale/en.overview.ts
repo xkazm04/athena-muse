@@ -20,6 +20,10 @@ export const overview = {
   "overview.picture.generated": "Generated",
   "overview.more": { one: "{n} more to do", other: "{n} more to do" },
   "overview.more.open": "Open the list they are in",
+  "overview.stops.more": { one: "{n} more stop", other: "{n} more stops" },
+  "overview.stops.open": "Open the route",
+  "overview.tile.other": { one: "{n} smaller line", other: "{n} smaller lines" },
+  "overview.tile.other.title": "Open the list they are in: {names}",
   "overview.map.loose": "Not tied to one stop",
   "overview.board.other": "Other",
   "overview.dash.per_m2": "{v}/m²",
@@ -28,10 +32,17 @@ export const overview = {
     one: "Median asking price {median}, {low} to {high}; {n} listing from {sites}, read {when}.",
     other: "Median asking price {median}, {low} to {high}; {n} listings from {sites}, read {when}.",
   },
+  // the figure is the median already: the sentence says the rest
+  "overview.dash.summary.range": {
+    one: "{low} to {high}; {n} listing from {sites}, read {when}.",
+    other: "{low} to {high}; {n} listings from {sites}, read {when}.",
+  },
   "overview.dash.sources": {
     one: "{n} listing from {sites}, read {when}.",
     other: "{n} listings from {sites}, read {when}.",
   },
+  "overview.dash.single": "One listing read, asking {per}, from {sites}, read {when}.",
+  "overview.dash.single.source": "One listing read, from {sites}, read {when}.",
   "overview.dash.none": "No listings were read: these are your own figures.",
   "overview.dash.unread": "Nothing readable from {sites}.",
   "overview.dash.yours": "Your flat:",

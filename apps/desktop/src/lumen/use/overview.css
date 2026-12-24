@@ -92,11 +92,7 @@
 }
 
 [data-lumen] .lm-ov-label {
-  flex-shrink: 0; /* its two lines grow the row, never sit under the tag */
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  flex-shrink: 0; /* its lines grow the row, never sit under the tag, and are never cut */
   overflow-wrap: anywhere;
 }
 
@@ -155,7 +151,8 @@
 }
 
 /* one row tall (a page with three parts under it), the overview sets its figure and words beside its
-   graphic, and a route runs on in one line that scrolls, its stops' names on two lines */
+   graphic, its sentence whole (UI night: cut at two lines mid-phrase), and a route the stops that fit one
+   line whole, then how many more (RouteMap counts them) */
 @container style(--lm-rows: 1) {
   [data-lumen] .lm-ov {
     display: grid;
@@ -170,11 +167,6 @@
     gap: 2px;
   }
   [data-lumen] .lm-ov > .lm-ov-head .lm-ov-line {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
     font-size: var(--lm-fs-meta);
   }
   [data-lumen] .lm-ov > .lm-ov-assumed {
@@ -187,22 +179,26 @@
     grid-row: 1 / -1;
     min-block-size: 0;
   }
-  [data-lumen] .lm-ov-route {
-    flex: none;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: thin;
-  }
-  /* the lines hung on the stops or on none are the page's lists' own: one row tall, the route alone stands */
-  [data-lumen] .lm-ov-map :is(.lm-ov-loose, .lm-ov-hung) {
-    display: none;
-  }
-  [data-lumen] .lm-ov-stop {
-    flex: 0 0 9em;
-  }
-  [data-lumen] .lm-ov-stop b {
-    -webkit-line-clamp: 2;
-  }
+}
+
+/* closed, the route holds the stops that fit its room whole, each at least ten of its letters wide, the
+   last place the count of the rest (RouteMap measures them); opened, every stop, and the body scrolls */
+[data-lumen] .lm-ov-map:not([data-open]) {
+  flex: 1 1 auto;
+  overflow: hidden;
+}
+
+[data-lumen] .lm-ov-map:not([data-open]) .lm-ov-stop {
+  flex: 1 1 10em;
+  min-inline-size: 10em;
+}
+
+[data-lumen] .lm-ov-map[data-open] {
+  overflow: visible;
+}
+
+[data-lumen] .lm-ov[data-open] {
+  block-size: auto;
 }
 
 /* a long route wraps onto more rows, each row's legs running on to its edge */
@@ -255,11 +251,16 @@
 }
 
 [data-lumen] .lm-ov-stop b {
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
   font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+[data-lumen] .lm-ov-stop--more::before {
+  display: none;
+}
+
+[data-lumen] .lm-ov-stop--more .lm-link {
+  text-align: start;
 }
 
 [data-lumen] .lm-ov-stop small {
@@ -318,6 +319,12 @@
   }
 }
 
+/* opened, the listings stand under the estimate and its range, across the stage */
+[data-lumen] .lm-ov-dash__rows {
+  grid-column: 1 / -1;
+  min-block-size: 0;
+}
+
 [data-lumen] .lm-ov-dash__est {
   display: flex;
   flex-direction: column;
@@ -345,6 +352,7 @@
 
 /* the range: a track with a mark per listing, the median a tick, the person's flat named above its mark */
 [data-lumen] .lm-ov-range {
+  max-inline-size: 40em; /* a scale of a handful of listings, not a rule across the stage */
   padding-block-start: 26px;
   padding-inline: 4px;
 }

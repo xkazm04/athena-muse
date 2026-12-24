@@ -6,19 +6,20 @@
 // worn in the page's character; a picture only where a line's chosen option has one. Every figure is the
 // daemon's (needs/overview.py); this only says it. L1 lists its rows; a tile opens its checklist line.
 
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import * as api from "../../lib/api";
 import type { Block, BlockValue, ListingRow, OverviewSpec, OverviewTile, OverviewYours, PictureRef } from "../../lib/contract";
 import { andList } from "../locale/format";
 import { t, type MessageKey } from "../locale/t";
-import { drill, focusPanel } from "../shell/state";
+import { drill, focusPanel, useLayers } from "../shell/state";
 import type { BlockRenderer } from "../shell/types";
 import { usePart } from "./context";
 import { day, figure, num, rough } from "./format";
 import { Column, Glance } from "./pieces";
-import { LineAtL2 } from "./lines";
+import { LineAtL2, whenOf } from "./lines";
 import { Said, useLoad } from "./records";
 import { Treemap } from "./treemap";
+import { useWhole } from "./whole";
 import "./overview.css";
 
 type Props = { block: Block; value: BlockValue | undefined };
@@ -107,7 +108,15 @@ export function dashboardLine(spec: OverviewSpec, drawn = false): string {
   const sites = [...new Set(rows.map((r) => host(r.site)))];
   // beside the range the figures are on it: the line says only what they were read from
   if (drawn) return [t("overview.dash.sources", { n: rows.length, sites: andList(sites), when: read ? day(read) : "" }), nothing].filter(Boolean).join(" ");
-  const said = t("overview.dash.summary", {
+  // when the median is the panel's figure, the sentence does not say it again
+  const byMedian = !spec.tiles.some((x) => x.id === ESTIMATE && x.price !== undefined) && spec.yours?.per_m2 === undefined;
+  // one listing is no range: its price per m², where and when it was read (UI night: "CZK 198,148 to CZK
+  // 198,148")
+  if (rows.length === 1) {
+    const one = byMedian ? t("overview.dash.single.source", { sites: andList(sites), when: read ? day(read) : "" }) : t("overview.dash.single", { per: perM2(per[0]!, currency), sites: andList(sites), when: read ? day(read) : "" });
+    return [one, nothing].filter(Boolean).join(" ");
+  }
+  const said = t(byMedian ? "overview.dash.summary.range" : "overview.dash.summary", {
     n: rows.length,
     median: perM2(median(per), currency),
     low: money(Math.min(...per), currency),
@@ -194,28 +203,78 @@ const lines = (spec: OverviewSpec) => spec.tiles.filter((x) => !!x.item);
 /** A collage holds what has a price: a treemap of the lines with a cost (treemap.tsx), and the rest as one
  *  link, "N more to do", that opens their list (the owner's rule; reversible: lumen.md "The overview"). */
 
-function RouteMap({ spec }: { spec: OverviewSpec }) {
+/** A route: its stops in order, the legs between them, the lines hung on each. Closed, the stops that fit
+ *  its room whole, each wide enough to read its name, then how many more, which opens the route; the lines
+ *  hung on them are their list's own and stand there. Opened, every stop and what hangs on it. */
+function RouteMap({ spec, open }: { spec: OverviewSpec; open: boolean }) {
   const stops = spec.tiles.filter((x) => x.id.startsWith(STOP));
   const loose = lines(spec).filter((x) => !x.group?.startsWith(STOP));
+  const box = useRef<HTMLDivElement>(null);
+  const [left, setLeft] = useState(0);
+  // closed, the stops that do not fit the room step aside whole from the end, the count taking the last
+  // place (UI night: a hero route of fourteen stops, their names cut at three lines)
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || open) return;
+    const fit = () => {
+      const items = [...el.querySelectorAll<HTMLElement>(".lm-ov-stop:not(.lm-ov-stop--more)")];
+      const more = el.querySelector<HTMLElement>(".lm-ov-stop--more");
+      for (const item of items) item.hidden = false;
+      if (more) more.hidden = true;
+      const over = () => el.scrollHeight > el.clientHeight + 1;
+      let shown = items.length;
+      if (over() && more) {
+        more.hidden = false;
+        while (shown > 1 && over()) items[--shown]!.hidden = true;
+      }
+      setLeft(items.length - shown);
+    };
+    fit();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
+    ro?.observe(el);
+    let live = true;
+    void document.fonts?.ready.then(() => live && fit());
+    return () => {
+      live = false;
+      ro?.disconnect();
+    };
+  }, [open, stops.length]);
   return (
-    <div className="lm-ov-map">
+    <div ref={box} className="lm-ov-map" data-open={open ? "" : undefined}>
       <ol className="lm-ov-route" aria-label={spec.title}>
         {stops.map((stop, n) => (
           <li key={stop.id} className="lm-ov-stop" data-end={n === 0 || n === stops.length - 1 ? "" : undefined}>
             <i className="lm-ov-dot" aria-hidden="true" />
             <b dir="auto">{stop.label}</b>
-            {stop.group ? <small dir="auto">{/^\d{4}-\d{2}-\d{2}$/.test(stop.group) ? day(stop.group) : stop.group}</small> : null}
-            <div className="lm-ov-hung">
-              {lines(spec)
-                .filter((x) => x.group === stop.id)
-                .map((tile) => (
-                  <Tile key={tile.id} tile={tile} small />
-                ))}
-            </div>
+            {stop.group ? <small dir="auto">{whenOf({ record_id: stop.id, text: stop.label, when: stop.group })}</small> : null}
+            {open ? (
+              <div className="lm-ov-hung">
+                {lines(spec)
+                  .filter((x) => x.group === stop.id)
+                  .map((tile) => (
+                    <Tile key={tile.id} tile={tile} small />
+                  ))}
+              </div>
+            ) : null}
           </li>
         ))}
+        {open ? null : (
+          <li className="lm-ov-stop lm-ov-stop--more">
+            <button
+              type="button"
+              className="lm-link"
+              title={t("overview.stops.open")}
+              onClick={() => {
+                const route = routeOf();
+                if (route) focusPanel(route);
+              }}
+            >
+              {t("overview.stops.more", { n: left })}
+            </button>
+          </li>
+        )}
       </ol>
-      {loose.length ? (
+      {open && loose.length ? (
         <div className="lm-ov-loose" aria-label={t("overview.map.loose")} role="group">
           {loose.map((tile) => (
             <Tile key={tile.id} tile={tile} small />
@@ -224,6 +283,11 @@ function RouteMap({ spec }: { spec: OverviewSpec }) {
       ) : null}
     </div>
   );
+}
+
+/** The panel of the route a map's stops are: the page's route timeline, standing aside or not. */
+function routeOf(): string | undefined {
+  return document.querySelector<HTMLElement>(".lm-l-route")?.closest<HTMLElement>("[data-lm-panel]")?.dataset.lmPanel;
 }
 
 /** Listings on one line by price per m², the person's flat marked; an SVG scale runs left to right in every
@@ -241,7 +305,9 @@ function Range({ rows, yours }: { rows: ListingRow[]; yours: OverviewYours | und
   const hi = Math.max(...per, ...(mine !== undefined ? [mine] : []));
   const mid = median(per);
   const pos = (v: number): CSSProperties => ({ insetInlineStart: `${at(v, lo, hi)}%` });
-  const said = (v: number) => t("overview.dash.per_m2", { v: rough(v, currency) });
+  // the listings' own figures, exact, in the one way the page writes money (UI night: "CZK 154K/m²" beside a
+  // table's "CZK 153,571")
+  const said = (v: number) => perM2(v, currency);
   // the flat at the median (an estimate worked from it) is named once, on its mark
   const own = mine !== undefined && Math.abs(mine - mid) <= 0.005 * mid;
   return (
@@ -276,9 +342,51 @@ function Range({ rows, yours }: { rows: ListingRow[]; yours: OverviewYours | und
   );
 }
 
+/** Fewer listings than this are said in a sentence, not drawn on a range: a strip of three to five dots
+ *  across the panel is a widget around one line (UI night, the flat and the sale). */
+export const STRIP_MIN = 6;
+
+/** The listings read, by price per m², the place and the site under each one's name: four columns, so a
+ *  narrow width holds them all; the rows that do not fit step aside whole with their count. */
+function Listings({ rows }: { rows: ListingRow[] }) {
+  const { panelId } = usePart();
+  const { ref, more } = useWhole<HTMLDivElement>(panelId, rows);
+  return (
+    <div ref={ref} className="lm-l-table lm-ov-rows">
+      <table>
+        <thead data-line-head="">
+          <tr>
+            <th scope="col">{t("overview.col.listing")}</th>
+            <th scope="col" data-figure="">{t("overview.col.area")}</th>
+            <th scope="col" data-figure="">{t("overview.col.price")}</th>
+            <th scope="col" data-figure="">{t("overview.col.per_m2")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r, n) => (
+            <tr key={`${r.site}-${n}`} data-line="">
+              <td dir="auto">
+                {r.label}
+                <small dir="auto" title={`${t("overview.col.place")} · ${t("overview.col.site")}`}>
+                  {r.place} · <span title={r.site}>{host(r.site)}</span>
+                </small>
+              </td>
+              <td data-figure="">{t("overview.dash.area", { v: num(r.area_m2) })}</td>
+              <td data-figure="">{money(r.price, r.currency)}</td>
+              <td data-figure="">{money(r.per_m2, r.currency)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {more}
+    </div>
+  );
+}
+
 /** A dashboard: the estimate as large as the page's figures and said to its precision, what it rests on
- *  under it, and the listings on a labelled range beside it; the listings themselves at L1. */
-function Dashboard({ spec }: { spec: OverviewSpec }) {
+ *  under it, and the listings beside it: on a labelled range when there are enough of them, else in one
+ *  sentence. Opened (L1), the listings themselves stand under it. */
+function Dashboard({ spec, open = false }: { spec: OverviewSpec; open?: boolean }) {
   const rows = spec.listings ?? [];
   const yours = spec.yours;
   const estimate = spec.tiles.find((x) => x.id === ESTIMATE);
@@ -293,7 +401,8 @@ function Dashboard({ spec }: { spec: OverviewSpec }) {
           ? perM2(mid, rows[0]!.currency)
           : null;
   const byMedian = estimate?.price === undefined && yours?.per_m2 === undefined && mid !== undefined;
-  const head = estimate?.price !== undefined ? rough(estimate.price, estimate.currency) : byMedian ? t("overview.dash.per_m2", { v: rough(mid!, rows[0]!.currency) }) : exact;
+  // the estimate to its precision; a median read is a figure of the listings', said as they are
+  const head = estimate?.price !== undefined ? rough(estimate.price, estimate.currency) : exact;
   const named = estimate?.price !== undefined ? t("overview.dash.head") : byMedian ? t("overview.dash.head.median") : spec.title;
   return (
     <div className="lm-ov-dash" data-listings={rows.length ? "" : undefined}>
@@ -312,11 +421,16 @@ function Dashboard({ spec }: { spec: OverviewSpec }) {
         ) : null}
       </div>
       <div className="lm-ov-dash__read">
-        {rows.length ? <Range rows={rows} yours={yours} /> : null}
+        {rows.length >= STRIP_MIN ? <Range rows={rows} yours={yours} /> : null}
         <p className="lm-ov-line" dir="auto">
-          {dashboardLine(spec, rows.length > 0)}
+          {dashboardLine(spec, rows.length >= STRIP_MIN)}
         </p>
       </div>
+      {open && rows.length ? (
+        <div className="lm-ov-dash__rows">
+          <Listings rows={[...rows].sort((a, b) => a.per_m2 - b.per_m2)} />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -356,18 +470,19 @@ function headOf(spec: OverviewSpec): { figure: string | null; line: string } {
 }
 
 export function OverviewBody({ block, value }: Props) {
-  const { spaceId } = usePart();
+  const { spaceId, panelId } = usePart();
+  const open = useLayers((s) => s.focused === panelId);
   const spec = value?.overview;
   if (!spec) return <Glance figure={null} title={block.title} line={t("overview.drawing")} />;
   const look: CSSProperties = {};
   let graphic: ReactNode;
-  if (spec.kind === "dashboard") return <Dashboard spec={spec} />;
+  if (spec.kind === "dashboard") return <Dashboard spec={spec} open={open} />;
   if (spec.kind === "collage") graphic = <Treemap spec={spec} onOpen={(tile) => openLine(tile, spaceId)} onRest={openList} picture={(p) => <Picture picture={p} />} />;
-  else if (spec.kind === "map") graphic = <RouteMap spec={spec} />;
+  else if (spec.kind === "map") graphic = <RouteMap spec={spec} open={open} />;
   else graphic = <Board spec={spec} />;
   const head = headOf(spec);
   return (
-    <div className="lm-ov" data-kind={spec.kind} style={look}>
+    <div className="lm-ov" data-kind={spec.kind} data-open={open ? "" : undefined} style={look}>
       <div className="lm-ov-head">
         {head.figure !== null ? (
           <b className="lm-figure lm-u-figure" title={head.figure}>
@@ -384,88 +499,14 @@ export function OverviewBody({ block, value }: Props) {
   );
 }
 
-/** L1: every row the graphic stands for, in a table. */
+/** L1: what the graphic rests on. */
 export function OverviewMore({ value }: Props) {
-  const { spaceId } = usePart();
   const spec = value?.overview;
   if (!spec) return null;
-  if (spec.kind === "dashboard") {
-    const rows = [...(spec.listings ?? [])].sort((a, b) => a.per_m2 - b.per_m2);
-    return (
-      <Column lead={dashboardLine(spec)} from={t("overview.from.pages")}>
-        {rows.length ? (
-          <div className="lm-l-table lm-ov-rows">
-            <table>
-              <thead>
-                {/* four columns, so the aside's width holds them all: the place and the site under the
-                    listing's name (played: six columns cut "Site" at the column's edge) */}
-                <tr>
-                  <th scope="col">{t("overview.col.listing")}</th>
-                  <th scope="col" data-figure="">{t("overview.col.area")}</th>
-                  <th scope="col" data-figure="">{t("overview.col.price")}</th>
-                  <th scope="col" data-figure="">{t("overview.col.per_m2")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r, n) => (
-                  <tr key={`${r.site}-${n}`}>
-                    <td dir="auto">
-                      {r.label}
-                      <small dir="auto" title={`${t("overview.col.place")} · ${t("overview.col.site")}`}>
-                        {r.place} · <span title={r.site}>{host(r.site)}</span>
-                      </small>
-                    </td>
-                    <td data-figure="">{t("overview.dash.area", { v: num(r.area_m2) })}</td>
-                    <td data-figure="">{money(r.price, r.currency)}</td>
-                    <td data-figure="">{money(r.per_m2, r.currency)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-      </Column>
-    );
-  }
-  const shown = lines(spec);
-  const stops = new Map(spec.tiles.filter((x) => x.id.startsWith(STOP)).map((x) => [x.id, x.label]));
-  return (
-    <Column lead={headOf(spec).line} from={t("overview.from.parts")}>
-      <div className="lm-l-table lm-ov-rows">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">{t("overview.col.line")}</th>
-              <th scope="col">{spec.kind === "map" ? t("overview.col.stop") : t("overview.col.group")}</th>
-              <th scope="col">{t("overview.col.cost")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((tile) => (
-              <tr key={tile.id}>
-                <td>
-                  <button type="button" className="lm-link" onClick={() => openLine(tile, spaceId)} dir="auto">
-                    {tile.label}
-                  </button>
-                </td>
-                <td dir="auto">{tile.group ? (stops.get(tile.group) ?? tile.group) : ""}</td>
-                <td data-figure="">{money(tile.price, tile.currency)}</td>
-              </tr>
-            ))}
-          </tbody>
-          {spec.total !== undefined ? (
-            <tfoot>
-              <tr>
-                <th scope="row">{t("overview.col.total")}</th>
-                <td />
-                <td data-figure="">{money(spec.total, spec.currency)}</td>
-              </tr>
-            </tfoot>
-          ) : null}
-        </table>
-      </div>
-    </Column>
-  );
+  // opened, the graphic stands at the stage's width: a dashboard's listings under it, every tile of a
+  // collage, every stop of a route; beside it only what it rests on, never its lines again (UI night: the
+  // lines copied into the pane and cut at its edge, Reserve with them)
+  return <Column from={t(spec.kind === "dashboard" ? "overview.from.pages" : "overview.from.parts")} />;
 }
 
 /** The renderer parts.tsx registers for kind `overview`. */

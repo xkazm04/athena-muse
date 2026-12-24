@@ -9,7 +9,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import * as api from "../../lib/api";
-import type { NeedKeepBody, ShapeAsk, ShapeOption, ShownBlocks, Turn } from "../../lib/contract";
+import type { NeedKeepBody, OverviewSpec, ShapeAsk, ShapeOption, ShownBlocks, Turn } from "../../lib/contract";
 import { reasonOf, useMain } from "../../main/store";
 import { Prose } from "../../ui/Prose";
 import { said } from "../locale/said";
@@ -22,12 +22,13 @@ import { focusPanel, useLayers, type HeadSpec } from "../shell/state";
 import type { PanelDef, Prompt, StageProps } from "../shell/types";
 import { runTurn, useTurn } from "../shell/turn";
 import { useVoice } from "../shell/words";
+import { STOP } from "../use/overview";
 import { partPanel } from "../use/panel";
 import { Ghost } from "../use/workspace";
 import { AddMaterial } from "./AddMaterial";
 import { Decision, DecisionPill, type DecisionPlace, type Pick } from "./Decision";
 import { glyphOf, placesOf, unplaced, type Place } from "./outline";
-import { pageOf } from "./page";
+import { leadOf, pageOf } from "./page";
 import { linesOf, OVERVIEW, pagePlan, type PagePart } from "./slots";
 import { daysLeft, forgetNeed, keepNeed, sayAbout, takeFirst, useDecision } from "./store";
 import "./needs.css";
@@ -45,6 +46,16 @@ const NO_IDS: string[] = [];
 type Entry = { id: string; kind: string; block?: ShownBlocks["blocks"][number]; value?: ShownBlocks["values"][string]; place?: Place };
 
 const isOpen = (a: ShapeAsk) => a.resolved === undefined && a.kind !== "keep";
+
+/** The parts an overview's graphic draws the lines of: the parts its line tiles name (a collage, a board),
+ *  or the route its stops are (a map); a map's lines hung on its stops are only shown opened, so their
+ *  list stands. None for a dashboard, whose listings are read from pages. */
+function drawnBy(spec: OverviewSpec | undefined, entries: readonly Entry[]): Entry[] {
+  if (!spec || spec.kind === "dashboard") return [];
+  if (spec.kind === "map") return spec.tiles.some((x) => x.id.startsWith(STOP)) ? entries.filter((p) => p.kind === "timeline" && p.block?.variant === "route").slice(0, 1) : [];
+  const ids = new Set(spec.tiles.filter((x) => !!x.item).map((x) => x.id.split("~")[0]));
+  return entries.filter((p) => !!p.block && ids.has(p.block.id));
+}
 
 export function NeedStage({ project }: StageProps) {
   const id = project?.id ?? "";
@@ -197,12 +208,16 @@ export function NeedStage({ project }: StageProps) {
     );
     const all = [...placed, ...loose];
     const top = all.filter((p) => p.kind === OVERVIEW || p.block?.id === OVERVIEW).slice(0, 1);
-    const rest = all.filter((p) => !top.includes(p));
+    // the parts whose lines the overview draws stand aside at L0: its graphic is their overview and opens
+    // them, so no line is drawn twice (UI night: the collage of the budget's nine lines over the budget;
+    // the route's fourteen stops over the route)
+    const drawn = drawnBy(top[0]?.value?.overview, all);
+    const rest = all.filter((p) => !top.includes(p) && !drawn.includes(p));
     // the parts that stand at L0, placed by how much each matters and what it holds; the rest are spare
     const shown = [...top, ...rest.slice(0, PARTS_SHOWN)];
     const plan = pagePlan(shown.map((p) => shapeOf(p, top.includes(p))));
-    const parts = [...plan.map((x) => shown[x.at]!), ...rest.slice(PARTS_SHOWN)];
-    const drawn = parts.map((p, n): PanelDef => {
+    const parts = [...plan.map((x) => shown[x.at]!), ...rest.slice(PARTS_SHOWN), ...drawn];
+    const defs = parts.map((p, n): PanelDef => {
       const size = plan[n] ? { span: plan[n].span, rows: plan[n].rows } : { span: 4, rows: 1 };
       const spare = n >= plan.length;
       if (!p.block) return { ...slotPanel(p.id, p.place!, size), spare };
@@ -218,7 +233,7 @@ export function NeedStage({ project }: StageProps) {
       };
     });
     const add: PanelDef = { id: ADD, title: t("once.add"), span: 12, state: "ready", spare: true, body: <AddMaterial spaceId={id} disabled={running} /> };
-    return [...drawn, add];
+    return [...defs, add];
   }, [project, id, blocks, slots, slotStates, slotsFailed, live, later, load, renderers, simulated, running]);
 
   const assumed = blocks.some((shown) => Object.values(shown.values).some((v) => v?.assumed));
@@ -252,6 +267,12 @@ export function NeedStage({ project }: StageProps) {
       </button>
     </p>
   );
+  const short = text && !live && !stopped ? leadOf(text) : null;
+  const lead = short ? (
+    <div className="lm-on-words" dir="auto">
+      <Prose text={short} />
+    </div>
+  ) : undefined;
   const foot = (
     <>
       {assumed ? <p className="lm-on-quiet">{t("once.assumed.note")}</p> : null}
@@ -300,6 +321,7 @@ export function NeedStage({ project }: StageProps) {
               onSay={(ask, words) => void sayAbout(id, ask, words)}
               onClose={toSmall}
               words={herWords}
+              lead={lead}
               foot={foot}
               threads={page.threads}
               saying={sayLive ? saying : null}
