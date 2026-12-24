@@ -1,0 +1,34 @@
+{
+  "$schema": "lens-manifest/1",
+  "id": "com.xkazm04.agent-dx",
+  "version": "1.0.0",
+  "name": "Agent work",
+  "short": "DX",
+  "description": "What a coding agent pays, in reading, waiting and repeated work, to change this part of the repository.",
+  "reader": { "role": "The owner, whose agents build this repository", "density": "standard" },
+  "fields": [
+    { "key": "frictionSites", "label": "Friction", "type": "integer", "unit": "sites", "min": 0, "headline": true, "metric": { "better": "down", "method": "judgement" } },
+    { "key": "largestFileLines", "label": "Largest file", "type": "integer", "unit": "lines", "min": 0, "metric": { "better": "down", "method": "judgement" } },
+    { "key": "testSeconds", "label": "Its tests", "type": "number", "unit": "s", "min": 0, "metric": { "better": "down", "method": "judgement" } },
+    { "key": "handSyncedLines", "label": "Kept in step by hand", "type": "integer", "unit": "lines", "min": 0, "metric": { "better": "down", "method": "judgement" } }
+  ],
+  "health": {
+    "rules": [
+      { "when": { "field": "handSyncedLines", "gt": 1000 }, "health": "bad", "reason": "{handSyncedLines} lines are written twice by hand." },
+      { "when": { "field": "testSeconds", "gt": 120 }, "health": "bad", "reason": "Its tests take {testSeconds} s." },
+      { "when": { "field": "frictionSites", "gt": 0 }, "health": "watch", "reason": "{frictionSites} things here slow an agent down." }
+    ],
+    "default": "good",
+    "rollup": { "method": "worst-of" }
+  },
+  "presentation": {
+    "glyph": { "path": "M3 3 L7 8 L3 13 M9 13 L14 13" },
+    "line": "dotted",
+    "measures": "frictionSites",
+    "evidence": ["frictionSites", "largestFileLines", "testSeconds", "handSyncedLines"]
+  },
+  "scan": {
+    "method": "judgement",
+    "instructions": "Judge what this feature costs a coding agent that has to change it, never the quality of the feature itself. Count a friction site for each of: a source file over 1500 lines an agent has to page through; the same declaration written by hand in more than one file; a routine step (look at a screen, wait for the daemon, run only the tests a change reaches) with no command in scripts/ so each session writes its own; a rule or a map an agent needs that no document near the code names. largestFileLines is the longest tracked source file the feature owns, fixtures and generated files left out. testSeconds is the sum of the feature's own test files in runs/gates/times.json of the newest full gate run, and is left out when there is none. handSyncedLines counts the lines of the smaller copy of a declaration kept in two languages by hand. Evidence is file:line or the count's command; what sessions spend is read from the session logs as totals only, never a session's words. A feature with none of these is no impact."
+  }
+}

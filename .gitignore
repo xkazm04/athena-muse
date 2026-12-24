@@ -23,6 +23,8 @@ dist/
 .spark/
 # perfect vault (loop state, not version-controlled)
 .perfect/
+# lens-scan store, app structure and shots (local measurements, not version-controlled)
+.ai/lens-scan/
 *.tsbuildinfo
 # bench run reports (transcripts; never committed)
 runs/
@@ -44,6 +46,7 @@ submission.md
 /.claude/skills/perfect
 /.claude/skills/uat
 /.claude/skills/tiger
+/.claude/skills/lens-scan
 /.claude/rules/ai-registry-access.md
 /.claude/rules/ai-registry-software-engineering.md
 /.ai/skill-runs.local.jsonl

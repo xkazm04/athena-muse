@@ -1,0 +1,44 @@
+{
+  "$schema": "lens-manifest/1",
+  "id": "com.xkazm04.run-cost",
+  "version": "1.0.0",
+  "name": "Running cost",
+  "short": "RUN",
+  "description": "What Athena takes from the computer while nobody touches her, and how long her own reads take.",
+  "reader": { "role": "The owner, who wants her smooth and light on any laptop", "density": "standard" },
+  "fields": [
+    { "key": "idleCpuPct", "label": "At rest", "type": "number", "unit": "% of a core", "min": 0, "headline": true, "metric": { "better": "down", "method": "static" } },
+    { "key": "idleGpuProcessPct", "label": "At rest, drawing", "type": "number", "unit": "% of a core", "min": 0, "metric": { "better": "down", "method": "static" } },
+    { "key": "endlessAnimations", "label": "Endless animations", "type": "integer", "unit": "animations", "min": 0, "metric": { "better": "down", "method": "static" } },
+    { "key": "slowestReadMs", "label": "Slowest read", "type": "number", "unit": "ms", "min": 0, "metric": { "better": "down", "method": "static" } },
+    { "key": "repeatedReads", "label": "Reads sent twice at start", "type": "integer", "unit": "calls", "min": 0, "metric": { "better": "down", "method": "static" } },
+    { "key": "daemonStartMs", "label": "Daemon start", "type": "number", "unit": "ms", "min": 0, "metric": { "better": "down", "method": "static" } },
+    { "key": "windowMb", "label": "Window memory", "type": "number", "unit": "MB", "min": 0, "metric": { "better": "down", "method": "static" } },
+    { "key": "daemonMb", "label": "Daemon memory", "type": "number", "unit": "MB", "min": 0, "metric": { "better": "down", "method": "static" } }
+  ],
+  "health": {
+    "rules": [
+      { "when": { "field": "idleCpuPct", "gt": 10 }, "health": "bad", "reason": "{idleCpuPct}% of a core with nobody touching her." },
+      { "when": { "field": "idleCpuPct", "gt": 2 }, "health": "watch", "reason": "{idleCpuPct}% of a core with nobody touching her." },
+      { "when": { "field": "slowestReadMs", "gt": 100 }, "health": "watch", "reason": "A read of the daemon takes {slowestReadMs} ms." }
+    ],
+    "default": "good",
+    "rollup": { "method": "worst-of" }
+  },
+  "presentation": {
+    "glyph": { "path": "M2 13 A6 6 0 0 1 14 13 M8 13 L11 7" },
+    "line": "comb",
+    "measures": "idleCpuPct",
+    "evidence": ["idleCpuPct", "idleGpuProcessPct", "endlessAnimations", "slowestReadMs", "daemonStartMs"]
+  },
+  "scan": {
+    "method": "steps",
+    "steps": [
+      {
+        "kind": "script",
+        "run": "node scripts/perf/probe.mjs --rows",
+        "yields": ["idleCpuPct", "idleGpuProcessPct", "windowMb", "endlessAnimations", "slowestReadMs", "repeatedReads", "daemonStartMs", "daemonMb"]
+      }
+    ]
+  }
+}

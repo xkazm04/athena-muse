@@ -1,0 +1,94 @@
+{
+  "$schema": "lens-manifest/1",
+  "id": "performance",
+  "version": "1.0.0",
+  "name": "Performance",
+  "short": "PRF",
+  "description": "How fast she opens and whether she ever stalls. Holds the figures this project's probe reads, until the shared manifest is on this computer.",
+  "reader": {
+    "role": "The owner, who wants her smooth and light on any laptop",
+    "density": "standard"
+  },
+  "fields": [
+    {
+      "key": "startupMs",
+      "label": "Opens in",
+      "type": "number",
+      "unit": "ms",
+      "min": 0,
+      "metric": {
+        "better": "down",
+        "method": "probe"
+      }
+    },
+    {
+      "key": "blockingMs",
+      "label": "Stalled while opening",
+      "type": "number",
+      "unit": "ms",
+      "min": 0,
+      "headline": true,
+      "metric": {
+        "better": "down",
+        "method": "probe"
+      }
+    },
+    {
+      "key": "idleWakeups",
+      "label": "Wake-ups at rest",
+      "type": "number",
+      "unit": "callbacks/s",
+      "min": 0,
+      "metric": {
+        "better": "down",
+        "method": "probe"
+      }
+    },
+    {
+      "key": "memoryMb",
+      "label": "Script memory",
+      "type": "number",
+      "unit": "MB",
+      "min": 0,
+      "metric": {
+        "better": "down",
+        "method": "probe"
+      }
+    }
+  ],
+  "health": {
+    "rules": [
+      {
+        "when": {
+          "field": "startupMs",
+          "gt": 1000
+        },
+        "health": "watch",
+        "reason": "She opens in {startupMs} ms."
+      },
+      {
+        "when": {
+          "field": "blockingMs",
+          "gt": 200
+        },
+        "health": "watch",
+        "reason": "She stalls for {blockingMs} ms while opening."
+      }
+    ],
+    "default": "good",
+    "rollup": {
+      "method": "worst-of"
+    }
+  },
+  "presentation": {
+    "glyph": "pulse",
+    "line": "solid",
+    "measures": "blockingMs",
+    "evidence": [
+      "startupMs",
+      "blockingMs",
+      "idleWakeups",
+      "memoryMb"
+    ]
+  }
+}
